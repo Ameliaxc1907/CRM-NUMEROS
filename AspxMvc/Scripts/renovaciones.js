@@ -5,7 +5,7 @@
 
     function verificarAviso() {
         var modal = document.getElementById("crmRenovacionesModal");
-        if (!modal) return;
+        if (!modal || modal.getAttribute("data-closed") === "1") return;
         clearTimeout(recordatorio);
         if (recordarHasta > Date.now()) {
             if (modal.style.display !== "none") modal.style.display = "none";
@@ -29,15 +29,16 @@
 
     window.crmRenovacionesAvisoCerrar = function () {
         var modal = document.getElementById("crmRenovacionesModal");
-        if (!modal) return;
-        recordarHasta = Date.now() + 60000;
+        if (!modal || modal.getAttribute("data-closed") === "1") return;
+        recordarHasta = 0;
         try {
-            sessionStorage.setItem("crm_renovaciones_recordar_hasta_" + modal.getAttribute("data-alert-key"), String(recordarHasta));
+            sessionStorage.removeItem("crm_renovaciones_recordar_hasta_" + modal.getAttribute("data-alert-key"));
         } catch (ignore) { }
+        modal.setAttribute("data-closed", "1");
         modal.style.display = "none";
         if (focoAnterior && focoAnterior.isConnected) focoAnterior.focus();
         clearTimeout(recordatorio);
-        recordatorio = setTimeout(verificarAviso, 60000);
+        clearTimeout(recordatorio);
     };
 
     function iniciarAviso() {

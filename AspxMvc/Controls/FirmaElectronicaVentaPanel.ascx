@@ -1,4 +1,4 @@
-<%@ Control Language="C#" AutoEventWireup="true" CodeBehind="FirmaElectronicaVentaPanel.ascx.cs" Inherits="AspxMvc.Controls.FirmaElectronicaVentaPanel" %>
+﻿<%@ Control Language="C#" AutoEventWireup="true" CodeBehind="FirmaElectronicaVentaPanel.ascx.cs" Inherits="AspxMvc.Controls.FirmaElectronicaVentaPanel" %>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css" />
 
 <style>
@@ -877,12 +877,361 @@
         border: 1px solid #fecaca;
         border-radius: 6px;
     }
+
+    /* Navegación por pasos (Step Bar) */
+    .fe-steps-nav-bar {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 22px;
+        padding: 6px;
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+    }
+    .fe-step-nav-btn {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 10px 14px;
+        background: transparent;
+        border: 2px solid transparent;
+        border-radius: 8px;
+        cursor: pointer;
+        text-align: left;
+        transition: all 0.2s ease-in-out;
+    }
+    .fe-step-nav-btn:hover {
+        background: #ffffff;
+        border-color: #bae6fd;
+    }
+    .fe-step-nav-btn.fe-step-nav-active {
+        background: #ffffff;
+        border-color: #0284c7;
+        box-shadow: 0 2px 8px rgba(2, 132, 199, 0.12);
+    }
+    .fe-step-nav-num {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        background: #e2e8f0;
+        color: #475569;
+        font-size: 13px;
+        font-weight: 700;
+        flex-shrink: 0;
+    }
+    .fe-step-nav-btn.fe-step-nav-active .fe-step-nav-num {
+        background: #0284c7;
+        color: #ffffff;
+    }
+    .fe-step-nav-text {
+        display: flex;
+        flex-direction: column;
+    }
+    .fe-step-nav-title {
+        font-size: 13px;
+        font-weight: 700;
+        color: #0c4a6e;
+        line-height: 1.2;
+    }
+    .fe-step-nav-subtitle {
+        font-size: 11px;
+        color: #64748b;
+    }
+    .fe-step-nav-divider {
+        color: #cbd5e1;
+        font-size: 14px;
+        padding: 0 4px;
+    }
+
+    /* Barra de navegación de acciones */
+    .fe-step-actions-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        margin-top: 24px;
+        padding-top: 18px;
+        border-top: 1px solid #e2e8f0;
+        flex-wrap: wrap;
+    }
+    .fe-step-actions-hint {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: #64748b;
+        font-size: 12.5px;
+    }
+    .fe-step-actions-right {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    .fe-btn-nav-step {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 9px 18px;
+        font-size: 13px;
+        font-weight: 700;
+        border-radius: 6px;
+        cursor: pointer;
+        transition: all 0.15s ease-in-out;
+    }
+    .fe-btn-nav-primary {
+        background: #0284c7;
+        color: #ffffff;
+        border: none;
+        box-shadow: 0 2px 6px rgba(2, 132, 199, 0.3);
+    }
+    .fe-btn-nav-primary:hover {
+        background: #0369a1;
+    }
+    .fe-btn-nav-secondary {
+        background: #ffffff;
+        color: #334155;
+        border: 1px solid #cbd5e1;
+    }
+    .fe-btn-nav-secondary:hover {
+        background: #f1f5f9;
+    }
+    .fe-btn-nav-check {
+        background: #f0fdf4;
+        color: #15803d;
+        border: 1px solid #bbf7d0;
+    }
+    .fe-btn-nav-check:hover {
+        background: #dcfce7;
+    }
+
+    /* Sección Documentos Efact */
+    .fe-step2-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-bottom: 16px;
+    }
+    .fe-step2-subtitle {
+        margin: 3px 0 0 0;
+        font-size: 12.5px;
+        color: #64748b;
+    }
+    .fe-solicitante-indicator {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        background: #e0f2fe;
+        border: 1px solid #bae6fd;
+        padding: 6px 14px;
+        border-radius: 20px;
+    }
+    .fe-indicator-label {
+        font-size: 11px;
+        font-weight: 700;
+        color: #0369a1;
+        text-transform: uppercase;
+    }
+    .fe-indicator-badge {
+        font-size: 12px;
+        font-weight: 700;
+        color: #0c4a6e;
+    }
+    .fe-docs-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 16px;
+        margin-top: 16px;
+        margin-bottom: 20px;
+    }
+    @media (max-width: 860px) {
+        .fe-docs-grid { grid-template-columns: 1fr; }
+    }
+    .fe-doc-card {
+        background: #ffffff;
+        border: 1px solid #cbd5e1;
+        border-radius: 10px;
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        transition: all 0.2s ease;
+    }
+    .fe-doc-card:hover {
+        border-color: #93c5fd;
+        box-shadow: 0 4px 12px rgba(2, 132, 199, 0.08);
+    }
+    .fe-doc-card.fe-doc-card-pending {
+        border: 2px solid #f59e0b !important;
+        background-color: #fffbeb !important;
+    }
+    .fe-doc-header {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        margin-bottom: 12px;
+    }
+    .fe-doc-icon {
+        width: 36px;
+        height: 36px;
+        border-radius: 8px;
+        background: #e0f2fe;
+        color: #0284c7;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 18px;
+        flex-shrink: 0;
+    }
+    .fe-doc-title-wrap {
+        flex: 1;
+        min-width: 0;
+    }
+    .fe-doc-title {
+        display: block;
+        font-size: 13px;
+        font-weight: 700;
+        color: #0f172a;
+        line-height: 1.25;
+    }
+    .fe-doc-desc {
+        display: block;
+        font-size: 11px;
+        color: #64748b;
+        margin-top: 2px;
+    }
+    .fe-doc-badge {
+        font-size: 10px;
+        font-weight: 700;
+        padding: 2px 7px;
+        border-radius: 4px;
+        text-transform: uppercase;
+        white-space: nowrap;
+    }
+    .fe-doc-badge-req {
+        background: #fee2e2;
+        color: #dc2626;
+    }
+    .fe-doc-badge-opt {
+        background: #f1f5f9;
+        color: #64748b;
+    }
+
+    /* Dropzone de carga */
+    .fe-doc-dropzone {
+        border: 2px dashed #93c5fd;
+        background: #f8fbff;
+        border-radius: 8px;
+        padding: 18px 12px;
+        text-align: center;
+        cursor: pointer;
+        transition: all 0.15s ease-in-out;
+    }
+    .fe-doc-dropzone:hover,
+    .fe-doc-dropzone.fe-drop-hover {
+        border-color: #0284c7;
+        background: #eff6ff;
+    }
+    .fe-dz-prompt {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+    }
+    .fe-dz-icon {
+        font-size: 26px;
+        color: #0284c7;
+    }
+    .fe-dz-main-text {
+        font-size: 12px;
+        font-weight: 600;
+        color: #334155;
+    }
+    .fe-dz-sub-text {
+        font-size: 10.5px;
+        color: #94a3b8;
+    }
+    .fe-dz-btn {
+        margin-top: 6px;
+        padding: 5px 12px;
+        font-size: 11.5px;
+        font-weight: 600;
+        color: #0284c7;
+        background: #ffffff;
+        border: 1px solid #bae6fd;
+        border-radius: 4px;
+        cursor: pointer;
+        pointer-events: none;
+    }
+    .fe-dz-preview {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 8px 12px;
+        background: #f0fdf4;
+        border: 1px solid #bbf7d0;
+        border-radius: 6px;
+        text-align: left;
+    }
+    .fe-prev-icon-success {
+        font-size: 22px;
+        color: #16a34a;
+        flex-shrink: 0;
+    }
+    .fe-prev-info {
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+    }
+    .fe-prev-filename {
+        display: block;
+        font-size: 12px;
+        font-weight: 600;
+        color: #166534;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .fe-prev-filesize {
+        display: block;
+        font-size: 10.5px;
+        color: #15803d;
+    }
+    .fe-btn-quitar-doc {
+        background: transparent;
+        border: none;
+        color: #ef4444;
+        font-size: 15px;
+        cursor: pointer;
+        padding: 4px 6px;
+        border-radius: 4px;
+    }
+    .fe-btn-quitar-doc:hover {
+        background: #fee2e2;
+    }
 </style>
 
 <div id="pnlFirmaConfig" class="fe-venta-container">
     <asp:HiddenField ID="hfClienteId" runat="server" Value="0" />
     <asp:HiddenField ID="hfVigencia" runat="server" Value="10" />
     <asp:HiddenField ID="hfSolicitanteTipo" runat="server" Value="NATURAL_CEDULA" />
+    <asp:HiddenField ID="hfPasoActivo" runat="server" Value="1" />
+    <asp:HiddenField ID="hfCedulaFrontalBase64" runat="server" Value="" />
+    <asp:HiddenField ID="hfCedulaFrontalNombre" runat="server" Value="" />
+    <asp:HiddenField ID="hfCedulaPosteriorBase64" runat="server" Value="" />
+    <asp:HiddenField ID="hfCedulaPosteriorNombre" runat="server" Value="" />
+    <asp:HiddenField ID="hfSelfieCedulaBase64" runat="server" Value="" />
+    <asp:HiddenField ID="hfSelfieCedulaNombre" runat="server" Value="" />
+    <asp:HiddenField ID="hfRucFileBase64" runat="server" Value="" />
+    <asp:HiddenField ID="hfRucFileNombre" runat="server" Value="" />
+    <asp:HiddenField ID="hfArchivoAdicionalBase64" runat="server" Value="" />
+    <asp:HiddenField ID="hfArchivoAdicionalNombre" runat="server" Value="" />
+    <asp:HiddenField ID="hfEfactPayloadJson" runat="server" Value="" />
 
     <!-- 1. Header Principal -->
     <div class="fe-header-card">
@@ -898,6 +1247,30 @@
             <p class="fe-header-desc">Selecciona el formato y la vigencia antes de completar los datos del titular.</p>
         </div>
     </div>
+
+    <!-- Navegación por pasos (Step Bar) -->
+    <div class="fe-steps-nav-bar">
+        <button type="button" id="feStepTab1" class="fe-step-nav-btn fe-step-nav-active" onclick="feCambiarPaso(1); return false;">
+            <span class="fe-step-nav-num">1</span>
+            <div class="fe-step-nav-text">
+                <span class="fe-step-nav-title">Configuración y Datos</span>
+                <span class="fe-step-nav-subtitle">Vigencia y datos del titular</span>
+            </div>
+        </button>
+        <div class="fe-step-nav-divider">
+            <i class="fa fa-chevron-right"></i>
+        </div>
+        <button type="button" id="feStepTab2" class="fe-step-nav-btn" onclick="feNavegarAPaso(2); return false;">
+            <span class="fe-step-nav-num">2</span>
+            <div class="fe-step-nav-text">
+                <span class="fe-step-nav-title">Solicitud del Servicio Efact</span>
+                <span class="fe-step-nav-subtitle">Documentos y biometría</span>
+            </div>
+        </button>
+    </div>
+
+    <!-- Contenedor Paso 1: Configuración y Datos -->
+    <div id="fePaso1Container" class="fe-paso-container">
 
     <!-- 2. Formato y Vigencia Grid -->
     <div class="fe-top-config-grid">
@@ -936,33 +1309,33 @@
                 <span class="fe-section-tag">Tiempo</span>
             </div>
             <div class="fe-vigencia-grid">
-                <asp:LinkButton ID="btnVig7Dias" runat="server" CssClass="fe-vigencia-btn" OnClick="Vigencia_Click" CommandArgument="10">
+                <asp:LinkButton ID="btnVig7Dias" runat="server" CssClass="fe-vigencia-btn" OnClick="Vigencia_Click" CommandArgument="9">
                     <span class="fe-vig-duracion">7 días</span>
-                    <span class="fe-vig-precio">$10.00</span>
+                    <span class="fe-vig-precio">$9.00</span>
                 </asp:LinkButton>
-                <asp:LinkButton ID="btnVig30Dias" runat="server" CssClass="fe-vigencia-btn" OnClick="Vigencia_Click" CommandArgument="11">
+                <asp:LinkButton ID="btnVig30Dias" runat="server" CssClass="fe-vigencia-btn" OnClick="Vigencia_Click" CommandArgument="12">
                     <span class="fe-vig-duracion">30 días</span>
-                    <span class="fe-vig-precio">$11.00</span>
+                    <span class="fe-vig-precio">$12.00</span>
                 </asp:LinkButton>
-                <asp:LinkButton ID="btnVig1Anio" runat="server" CssClass="fe-vigencia-btn" OnClick="Vigencia_Click" CommandArgument="20">
+                <asp:LinkButton ID="btnVig1Anio" runat="server" CssClass="fe-vigencia-btn" OnClick="Vigencia_Click" CommandArgument="21">
                     <span class="fe-vig-duracion">1 año</span>
-                    <span class="fe-vig-precio">$20.00</span>
+                    <span class="fe-vig-precio">$21.00</span>
                 </asp:LinkButton>
-                <asp:LinkButton ID="btnVig2Anios" runat="server" CssClass="fe-vigencia-btn" OnClick="Vigencia_Click" CommandArgument="30">
+                <asp:LinkButton ID="btnVig2Anios" runat="server" CssClass="fe-vigencia-btn" OnClick="Vigencia_Click" CommandArgument="31">
                     <span class="fe-vig-duracion">2 años</span>
-                    <span class="fe-vig-precio">$30.00</span>
+                    <span class="fe-vig-precio">$31.00</span>
                 </asp:LinkButton>
-                <asp:LinkButton ID="btnVig3Anios" runat="server" CssClass="fe-vigencia-btn" OnClick="Vigencia_Click" CommandArgument="39">
+                <asp:LinkButton ID="btnVig3Anios" runat="server" CssClass="fe-vigencia-btn" OnClick="Vigencia_Click" CommandArgument="40">
                     <span class="fe-vig-duracion">3 años</span>
-                    <span class="fe-vig-precio">$39.00</span>
+                    <span class="fe-vig-precio">$40.00</span>
                 </asp:LinkButton>
-                <asp:LinkButton ID="btnVig4Anios" runat="server" CssClass="fe-vigencia-btn" OnClick="Vigencia_Click" CommandArgument="48">
+                <asp:LinkButton ID="btnVig4Anios" runat="server" CssClass="fe-vigencia-btn" OnClick="Vigencia_Click" CommandArgument="49">
                     <span class="fe-vig-duracion">4 años</span>
-                    <span class="fe-vig-precio">$48.00</span>
+                    <span class="fe-vig-precio">$49.00</span>
                 </asp:LinkButton>
-                <asp:LinkButton ID="btnVig5Anios" runat="server" CssClass="fe-vigencia-btn" OnClick="Vigencia_Click" CommandArgument="56">
+                <asp:LinkButton ID="btnVig5Anios" runat="server" CssClass="fe-vigencia-btn" OnClick="Vigencia_Click" CommandArgument="57">
                     <span class="fe-vig-duracion">5 años</span>
-                    <span class="fe-vig-precio">$56.00</span>
+                    <span class="fe-vig-precio">$57.00</span>
                 </asp:LinkButton>
             </div>
             <div class="fe-vigencia-notice">
@@ -1063,7 +1436,7 @@
     </asp:Panel>
 
     <!-- 5. Aviso de Información Precargada / Pendiente -->
-    <asp:Panel ID="pnlAvisoIncompleto" runat="server" CssClass="fe-notice-banner fe-notice-warning" Visible="false">
+    <asp:Panel ID="pnlAvisoIncompleto" runat="server" CssClass="fe-notice-banner fe-notice-warning" style="display:none;">
         <div class="fe-notice-left">
             <svg width="22" height="22" style="width:22px;height:22px;min-width:22px;max-width:22px;display:block;flex-shrink:0;" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="fe-notice-icon">
                 <circle cx="12" cy="12" r="10"></circle>
@@ -1072,17 +1445,17 @@
             </svg>
             <div>
                 <div class="fe-notice-title">Falta completar información para solicitar la firma electrónica.</div>
-                <div class="fe-notice-details">
+                <div id="feAvisoIncompletoDetails" class="fe-notice-details">
                     <asp:Literal ID="litCamposFaltantesResumen" runat="server"></asp:Literal>
                 </div>
             </div>
         </div>
-        <button type="button" class="fe-btn-completar" onclick="feResaltarCamposPendientes(true); return false;">
+        <button type="button" class="fe-btn-completar" onclick="if(window.feResaltarCamposPendientes) { window.feResaltarCamposPendientes(true); } else if(typeof feResaltarCamposPendientes === 'function') { feResaltarCamposPendientes(true); } return false;">
             <i class="fa fa-pencil"></i> Completar información pendiente
         </button>
     </asp:Panel>
 
-    <asp:Panel ID="pnlAvisoCompleto" runat="server" CssClass="fe-notice-banner fe-notice-success" Visible="false">
+    <asp:Panel ID="pnlAvisoCompleto" runat="server" CssClass="fe-notice-banner fe-notice-success" style="display:none;">
         <div class="fe-notice-left">
             <svg width="22" height="22" style="width:22px;height:22px;min-width:22px;max-width:22px;display:block;flex-shrink:0;" viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="fe-notice-icon-success">
                 <circle cx="12" cy="12" r="10"></circle>
@@ -1195,7 +1568,7 @@
                 </div>
                 <div class="fe-input-group">
                     <span class="fe-input-prefix"><i class="fa fa-id-badge"></i></span>
-                    <asp:TextBox ID="txtNumeroIdentificacion" runat="server" CssClass="fe-control-inner" MaxLength="20" placeholder="Ej: 1752283042"></asp:TextBox>
+                    <asp:TextBox ID="txtNumeroIdentificacion" runat="server" CssClass="fe-control-inner" MaxLength="20" placeholder="Ej: 1752283042" oninput="if(window.feActualizarBannerPendientes) window.feActualizarBannerPendientes();"></asp:TextBox>
                 </div>
             </div>
 
@@ -1230,7 +1603,7 @@
                             <path d="M16 12a4 4 0 0 1-4 4"></path>
                         </svg>
                     </span>
-                    <asp:TextBox ID="txtCodigoDactilar" runat="server" CssClass="fe-control-inner" MaxLength="10" placeholder="Ej: A1234B5678"></asp:TextBox>
+                    <asp:TextBox ID="txtCodigoDactilar" runat="server" CssClass="fe-control-inner" MaxLength="10" placeholder="Ej: A1234B5678" oninput="if(window.feActualizarBannerPendientes) window.feActualizarBannerPendientes();" onkeyup="if(window.feActualizarBannerPendientes) window.feActualizarBannerPendientes();" onchange="if(window.feActualizarBannerPendientes) window.feActualizarBannerPendientes();"></asp:TextBox>
                 </div>
             </div>
 
@@ -1242,7 +1615,7 @@
                 </div>
                 <div class="fe-input-group">
                     <span class="fe-input-prefix"><i class="fa fa-user-o"></i></span>
-                    <asp:TextBox ID="txtNombres" runat="server" CssClass="fe-control-inner" MaxLength="120" placeholder="Nombres completos"></asp:TextBox>
+                    <asp:TextBox ID="txtNombres" runat="server" CssClass="fe-control-inner" MaxLength="120" placeholder="Nombres completos" oninput="if(window.feActualizarBannerPendientes) window.feActualizarBannerPendientes();"></asp:TextBox>
                 </div>
             </div>
 
@@ -1254,7 +1627,7 @@
                 </div>
                 <div class="fe-input-group">
                     <span class="fe-input-prefix"><i class="fa fa-user-o"></i></span>
-                    <asp:TextBox ID="txtApellidoP" runat="server" CssClass="fe-control-inner" MaxLength="60" placeholder="Primer apellido"></asp:TextBox>
+                    <asp:TextBox ID="txtApellidoP" runat="server" CssClass="fe-control-inner" MaxLength="60" placeholder="Primer apellido" oninput="if(window.feActualizarBannerPendientes) window.feActualizarBannerPendientes();"></asp:TextBox>
                 </div>
             </div>
 
@@ -1278,7 +1651,7 @@
                 </div>
                 <div class="fe-input-group">
                     <span class="fe-input-prefix"><i class="fa fa-calendar-o"></i></span>
-                    <asp:TextBox ID="txtFechaNacimiento" runat="server" CssClass="fe-control-inner" TextMode="Date"></asp:TextBox>
+                    <asp:TextBox ID="txtFechaNacimiento" runat="server" CssClass="fe-control-inner" TextMode="Date" oninput="if(window.feActualizarBannerPendientes) window.feActualizarBannerPendientes();" onchange="if(window.feActualizarBannerPendientes) window.feActualizarBannerPendientes();"></asp:TextBox>
                 </div>
             </div>
 
@@ -1290,7 +1663,7 @@
                 </div>
                 <div class="fe-input-group">
                     <span class="fe-input-prefix"><i class="fa fa-venus-mars"></i></span>
-                    <asp:DropDownList ID="ddlSexo" runat="server" CssClass="fe-control-inner">
+                    <asp:DropDownList ID="ddlSexo" runat="server" CssClass="fe-control-inner" onchange="if(window.feActualizarBannerPendientes) window.feActualizarBannerPendientes();">
                         <asp:ListItem Value="">-- Seleccione --</asp:ListItem>
                         <asp:ListItem Value="M">Masculino</asp:ListItem>
                         <asp:ListItem Value="F">Femenino</asp:ListItem>
@@ -1321,7 +1694,7 @@
                 </div>
                 <div class="fe-input-group">
                     <span class="fe-input-prefix"><i class="fa fa-mobile" style="font-size:18px;"></i></span>
-                    <asp:TextBox ID="txtCelular" runat="server" CssClass="fe-control-inner" MaxLength="10" placeholder="Ej: 0978879622"></asp:TextBox>
+                    <asp:TextBox ID="txtCelular" runat="server" CssClass="fe-control-inner" MaxLength="10" placeholder="Ej: 0978879622" oninput="if(window.feActualizarBannerPendientes) window.feActualizarBannerPendientes();"></asp:TextBox>
                 </div>
             </div>
 
@@ -1333,7 +1706,7 @@
                 </div>
                 <div class="fe-input-group">
                     <span class="fe-input-prefix"><i class="fa fa-envelope-o"></i></span>
-                    <asp:TextBox ID="txtCorreo" runat="server" CssClass="fe-control-inner" TextMode="Email" MaxLength="100" placeholder="correo@ejemplo.com"></asp:TextBox>
+                    <asp:TextBox ID="txtCorreo" runat="server" CssClass="fe-control-inner" TextMode="Email" MaxLength="100" placeholder="correo@ejemplo.com" oninput="if(window.feActualizarBannerPendientes) window.feActualizarBannerPendientes();"></asp:TextBox>
                 </div>
             </div>
 
@@ -1382,7 +1755,7 @@
                 </div>
                 <div class="fe-input-group">
                     <span class="fe-input-prefix"><i class="fa fa-building-o"></i></span>
-                    <asp:DropDownList ID="ddlCanton" runat="server" CssClass="fe-control-inner">
+                    <asp:DropDownList ID="ddlCanton" runat="server" CssClass="fe-control-inner" onchange="if(window.feActualizarBannerPendientes) window.feActualizarBannerPendientes();">
                     </asp:DropDownList>
                 </div>
             </div>
@@ -1406,13 +1779,249 @@
                             <line x1="12" y1="22" x2="12" y2="18"></line>
                         </svg>
                     </span>
-                    <asp:TextBox ID="txtDireccion" runat="server" CssClass="fe-control-inner" MaxLength="300" placeholder="Calle principal y secundaria"></asp:TextBox>
+                    <asp:TextBox ID="txtDireccion" runat="server" CssClass="fe-control-inner" MaxLength="300" placeholder="Calle principal y secundaria" oninput="if(window.feActualizarBannerPendientes) window.feActualizarBannerPendientes();"></asp:TextBox>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- 7. Modal Popup para completar información pendiente -->
+        <!-- Barra de navegación inferior Paso 1 -->
+        <div class="fe-step-actions-bar">
+            <div class="fe-step-actions-hint">
+                <i class="fa fa-info-circle" style="color:#0284c7;font-size:15px;"></i>
+                <span><strong>Paso 1 de 2:</strong> Complete los datos del solicitante y avance a la carga de requisitos para Efact.</span>
+            </div>
+            <button type="button" id="feBtnSiguientePaso1" class="fe-btn-nav-step fe-btn-nav-primary" onclick="feAvanzarASolicitudEfact(); return false;">
+                <span>Siguiente: Solicitud Efact</span>
+                <i class="fa fa-arrow-right"></i>
+            </button>
+        </div>
+    </div>
+    <!-- Fin Contenedor Paso 1 -->
+
+    <!-- Contenedor Paso 2: Solicitud del Servicio Efact -->
+    <div id="fePaso2Container" class="fe-paso-container" style="display: none;">
+        <div class="fe-form-section-header fe-step2-header">
+            <div class="fe-step2-header-info">
+                <span class="fe-section-pill">SOLICITUD EFACT</span>
+                <h4 class="fe-form-section-title">Requisitos y Documentación para Efact</h4>
+                <p class="fe-step2-subtitle">Adjunte los documentos y biometría necesarios para solicitar la emisión del certificado digital.</p>
+            </div>
+            <div class="fe-solicitante-indicator">
+                <span class="fe-indicator-label">Modalidad:</span>
+                <span id="feBadgeModoSolicitante" class="fe-indicator-badge">Persona Natural</span>
+            </div>
+        </div>
+
+        <div id="feAlertaModoDocs" class="fe-alert fe-alert-info">
+            <i class="fa fa-info-circle fe-alert-icon"></i>
+            <div class="fe-alert-text">
+                <strong>Modalidad de solicitud:</strong> Adjunte los documentos requeridos a continuación para preparar la solicitud.
+            </div>
+        </div>
+
+        <!-- Grid de Tarjetas de Documentos Efact -->
+        <div class="fe-docs-grid">
+            <!-- 1. Documento de Identificación Frontal -->
+            <div class="fe-doc-card" id="cardDocCedulaFrontal">
+                <div class="fe-doc-header">
+                    <div class="fe-doc-icon"><i class="fa fa-id-card-o"></i></div>
+                    <div class="fe-doc-title-wrap">
+                        <span class="fe-doc-title">Documento de Identificación Frontal</span>
+                        <span class="fe-doc-desc">Foto legible del anverso de la cédula o documento.</span>
+                    </div>
+                    <span class="fe-doc-badge fe-doc-badge-req">Obligatorio</span>
+                </div>
+                <div class="fe-doc-dropzone" id="dzCedulaFrontal" onclick="feSeleccionarArchivo('CedulaFrontal');" ondragover="feOnDragOver(event, this);" ondragleave="feOnDragLeave(event, this);" ondrop="feOnDrop(event, 'CedulaFrontal', this);">
+                    <input type="file" id="feFileInp_CedulaFrontal" accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf" style="display:none;" onchange="feHandleFileSelect(this, 'CedulaFrontal');" />
+                    <div class="fe-dz-prompt" id="promptCedulaFrontal">
+                        <i class="fa fa-cloud-upload fe-dz-icon"></i>
+                        <span class="fe-dz-main-text">Arrastra el archivo aquí o haz clic para examinar</span>
+                        <span class="fe-dz-sub-text">Formatos: JPG, PNG, PDF · Máx. 5 MB</span>
+                        <button type="button" class="fe-dz-btn">Examinar archivo</button>
+                    </div>
+                    <div class="fe-dz-preview" id="prevCedulaFrontal" style="display:none;">
+                        <i class="fa fa-check-circle fe-prev-icon-success"></i>
+                        <div class="fe-prev-info">
+                            <span class="fe-prev-filename" id="nameCedulaFrontal">-</span>
+                            <span class="fe-prev-filesize" id="sizeCedulaFrontal">-</span>
+                        </div>
+                        <button type="button" class="fe-btn-quitar-doc" onclick="event.stopPropagation(); feQuitarArchivo('CedulaFrontal');" title="Quitar archivo">
+                            <i class="fa fa-times"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. Documento de Identificación Posterior -->
+            <div class="fe-doc-card" id="cardDocCedulaPosterior">
+                <div class="fe-doc-header">
+                    <div class="fe-doc-icon"><i class="fa fa-id-card"></i></div>
+                    <div class="fe-doc-title-wrap">
+                        <span class="fe-doc-title">Documento de Identificación Posterior</span>
+                        <span class="fe-doc-desc">Foto legible del reverso de la cédula o documento.</span>
+                    </div>
+                    <span class="fe-doc-badge fe-doc-badge-req">Obligatorio</span>
+                </div>
+                <div class="fe-doc-dropzone" id="dzCedulaPosterior" onclick="feSeleccionarArchivo('CedulaPosterior');" ondragover="feOnDragOver(event, this);" ondragleave="feOnDragLeave(event, this);" ondrop="feOnDrop(event, 'CedulaPosterior', this);">
+                    <input type="file" id="feFileInp_CedulaPosterior" accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf" style="display:none;" onchange="feHandleFileSelect(this, 'CedulaPosterior');" />
+                    <div class="fe-dz-prompt" id="promptCedulaPosterior">
+                        <i class="fa fa-cloud-upload fe-dz-icon"></i>
+                        <span class="fe-dz-main-text">Arrastra el archivo aquí o haz clic para examinar</span>
+                        <span class="fe-dz-sub-text">Formatos: JPG, PNG, PDF · Máx. 5 MB</span>
+                        <button type="button" class="fe-dz-btn">Examinar archivo</button>
+                    </div>
+                    <div class="fe-dz-preview" id="prevCedulaPosterior" style="display:none;">
+                        <i class="fa fa-check-circle fe-prev-icon-success"></i>
+                        <div class="fe-prev-info">
+                            <span class="fe-prev-filename" id="nameCedulaPosterior">-</span>
+                            <span class="fe-prev-filesize" id="sizeCedulaPosterior">-</span>
+                        </div>
+                        <button type="button" class="fe-btn-quitar-doc" onclick="event.stopPropagation(); feQuitarArchivo('CedulaPosterior');" title="Quitar archivo">
+                            <i class="fa fa-times"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. Selfie sosteniendo su documento -->
+            <div class="fe-doc-card" id="cardDocSelfie">
+                <div class="fe-doc-header">
+                    <div class="fe-doc-icon"><i class="fa fa-camera"></i></div>
+                    <div class="fe-doc-title-wrap">
+                        <span class="fe-doc-title">Selfie sosteniendo su documento</span>
+                        <span class="fe-doc-desc">Foto nítida del rostro sosteniendo el documento de identidad.</span>
+                    </div>
+                    <span class="fe-doc-badge fe-doc-badge-req">Obligatorio</span>
+                </div>
+                <div class="fe-doc-dropzone" id="dzSelfieCedula" onclick="feSeleccionarArchivo('SelfieCedula');" ondragover="feOnDragOver(event, this);" ondragleave="feOnDragLeave(event, this);" ondrop="feOnDrop(event, 'SelfieCedula', this);">
+                    <input type="file" id="feFileInp_SelfieCedula" accept=".jpg,.jpeg,.png,image/jpeg,image/png" style="display:none;" onchange="feHandleFileSelect(this, 'SelfieCedula');" />
+                    <div class="fe-dz-prompt" id="promptSelfieCedula">
+                        <i class="fa fa-camera fe-dz-icon"></i>
+                        <span class="fe-dz-main-text">Arrastra la foto aquí o haz clic para examinar</span>
+                        <span class="fe-dz-sub-text">Formatos: JPG, PNG (Imagen) · Máx. 5 MB</span>
+                        <button type="button" class="fe-dz-btn">Examinar foto</button>
+                    </div>
+                    <div class="fe-dz-preview" id="prevSelfieCedula" style="display:none;">
+                        <i class="fa fa-check-circle fe-prev-icon-success"></i>
+                        <div class="fe-prev-info">
+                            <span class="fe-prev-filename" id="nameSelfieCedula">-</span>
+                            <span class="fe-prev-filesize" id="sizeSelfieCedula">-</span>
+                        </div>
+                        <button type="button" class="fe-btn-quitar-doc" onclick="event.stopPropagation(); feQuitarArchivo('SelfieCedula');" title="Quitar archivo">
+                            <i class="fa fa-times"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4. Copia de RUC (Condicional: Visible y obligatorio SOLO en Persona Natural con RUC) -->
+            <div class="fe-doc-card" id="cardDocRuc" style="display:none;">
+                <div class="fe-doc-header">
+                    <div class="fe-doc-icon"><i class="fa fa-file-pdf-o"></i></div>
+                    <div class="fe-doc-title-wrap">
+                        <span class="fe-doc-title">Copia de RUC</span>
+                        <span class="fe-doc-desc">Documento del RUC actualizado emitido por el SRI (formato PDF).</span>
+                    </div>
+                    <span class="fe-doc-badge fe-doc-badge-req">Obligatorio (con RUC)</span>
+                </div>
+                <div class="fe-doc-dropzone" id="dzRucFile" onclick="feSeleccionarArchivo('RucFile');" ondragover="feOnDragOver(event, this);" ondragleave="feOnDragLeave(event, this);" ondrop="feOnDrop(event, 'RucFile', this);">
+                    <input type="file" id="feFileInp_RucFile" accept=".pdf,application/pdf" style="display:none;" onchange="feHandleFileSelect(this, 'RucFile');" />
+                    <div class="fe-dz-prompt" id="promptRucFile">
+                        <i class="fa fa-file-pdf-o fe-dz-icon"></i>
+                        <span class="fe-dz-main-text">Arrastra el RUC en PDF aquí o haz clic para examinar</span>
+                        <span class="fe-dz-sub-text">Formato: PDF · Máx. 5 MB</span>
+                        <button type="button" class="fe-dz-btn">Examinar PDF</button>
+                    </div>
+                    <div class="fe-dz-preview" id="prevRucFile" style="display:none;">
+                        <i class="fa fa-check-circle fe-prev-icon-success"></i>
+                        <div class="fe-prev-info">
+                            <span class="fe-prev-filename" id="nameRucFile">-</span>
+                            <span class="fe-prev-filesize" id="sizeRucFile">-</span>
+                        </div>
+                        <button type="button" class="fe-btn-quitar-doc" onclick="event.stopPropagation(); feQuitarArchivo('RucFile');" title="Quitar archivo">
+                            <i class="fa fa-times"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 5. Documentos Adicionales (Opcional) -->
+            <div class="fe-doc-card" id="cardDocAdicional">
+                <div class="fe-doc-header">
+                    <div class="fe-doc-icon"><i class="fa fa-paperclip"></i></div>
+                    <div class="fe-doc-title-wrap">
+                        <span class="fe-doc-title">Documentos Adicionales</span>
+                        <span class="fe-doc-desc">Documentación de respaldo adicional si aplica.</span>
+                    </div>
+                    <span class="fe-doc-badge fe-doc-badge-opt">Opcional</span>
+                </div>
+                <div class="fe-doc-dropzone" id="dzArchivoAdicional" onclick="feSeleccionarArchivo('ArchivoAdicional');" ondragover="feOnDragOver(event, this);" ondragleave="feOnDragLeave(event, this);" ondrop="feOnDrop(event, 'ArchivoAdicional', this);">
+                    <input type="file" id="feFileInp_ArchivoAdicional" accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf" style="display:none;" onchange="feHandleFileSelect(this, 'ArchivoAdicional');" />
+                    <div class="fe-dz-prompt" id="promptArchivoAdicional">
+                        <i class="fa fa-cloud-upload fe-dz-icon"></i>
+                        <span class="fe-dz-main-text">Arrastra documentos de respaldo aquí</span>
+                        <span class="fe-dz-sub-text">Formatos: JPG, PNG, PDF · Máx. 5 MB</span>
+                        <button type="button" class="fe-dz-btn">Examinar archivo</button>
+                    </div>
+                    <div class="fe-dz-preview" id="prevArchivoAdicional" style="display:none;">
+                        <i class="fa fa-check-circle fe-prev-icon-success"></i>
+                        <div class="fe-prev-info">
+                            <span class="fe-prev-filename" id="nameArchivoAdicional">-</span>
+                            <span class="fe-prev-filesize" id="sizeArchivoAdicional">-</span>
+                        </div>
+                        <button type="button" class="fe-btn-quitar-doc" onclick="event.stopPropagation(); feQuitarArchivo('ArchivoAdicional');" title="Quitar archivo">
+                            <i class="fa fa-times"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Avisos de Validación y Estado de Preparación Efact -->
+        <asp:Panel ID="pnlEfactDocsError" runat="server" CssClass="fe-alert fe-alert-danger" Visible="false">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="fe-alert-icon">
+                <circle cx="12" cy="12" r="10"></circle>
+                <line x1="12" y1="8" x2="12" y2="12"></line>
+                <line x1="12" y1="16" x2="12.01" y2="16"></line>
+            </svg>
+            <div class="fe-alert-text">
+                <strong>Documentos pendientes para la solicitud Efact:</strong>
+                <asp:Literal ID="litEfactDocsError" runat="server"></asp:Literal>
+            </div>
+        </asp:Panel>
+
+        <asp:Panel ID="pnlEfactDocsExito" runat="server" CssClass="fe-notice-banner fe-notice-success" Visible="false">
+            <div class="fe-notice-left">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="fe-notice-icon-success">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <polyline points="9 12 11.5 14.5 15.5 9.5"></polyline>
+                </svg>
+                <div>
+                    <div class="fe-notice-title fe-notice-title-success">Estructura de solicitud Efact preparada.</div>
+                    <div class="fe-notice-desc">
+                        <asp:Literal ID="litEfactDocsExito" runat="server">Los datos y documentos Base64 se encuentran listos para el servicio de Efact.</asp:Literal>
+                    </div>
+                </div>
+            </div>
+        </asp:Panel>
+
+        <!-- Barra de acciones inferior Paso 2 -->
+        <div class="fe-step-actions-bar">
+            <button type="button" class="fe-btn-nav-step fe-btn-nav-secondary" onclick="feCambiarPaso(1); return false;">
+                <i class="fa fa-arrow-left"></i>
+                <span>Anterior: Datos del Titular</span>
+            </button>
+            <div class="fe-step-actions-right">
+                <button type="button" class="fe-btn-nav-step fe-btn-nav-check" onclick="feVerificarEstadoDocsEfact(true); return false;">
+                    <i class="fa fa-check"></i>
+                    <span>Verificar Documentos</span>
+                </button>
+                <asp:Button ID="btnValidarPrepararEfact" runat="server" Text="Preparar Solicitud Efact" CssClass="fe-btn-nav-step fe-btn-nav-primary" OnClick="ValidarPrepararEfact_Click" CausesValidation="false" />
+            </div>
+        </div>
+    </div>
+    <!-- Fin Contenedor Paso 2 -->
     <div id="feModalOverlay" class="fe-modal-overlay" style="display: none;">
         <div class="fe-modal-card">
             <div class="fe-modal-header">
@@ -1628,216 +2237,9 @@
     </div>
 </div>
 
+<script src="<%= ResolveUrl("~/Scripts/firma-electronica-venta.js?v=20261020-1") %>"></script>
 <script type="text/javascript">
-    function feAbrirModalCompletar() {
-        feResaltarCamposPendientes();
-        var modal = document.getElementById('feModalOverlay');
-        if (modal) {
-            feCopiarValoresAModal();
-            feActualizarVisibilidadModal();
-            modal.style.display = 'flex';
-        }
+    if (typeof window.feSetupAutoResaltado === "function") {
+        window.feSetupAutoResaltado();
     }
-    function feCerrarModalCompletar() {
-        var modal = document.getElementById('feModalOverlay');
-        if (modal) {
-            modal.style.display = 'none';
-        }
-    }
-    function feResaltarCamposPendientes(focusFirst) {
-        var tipoSol = document.getElementById('<%= hfSolicitanteTipo.ClientID %>') ? document.getElementById('<%= hfSolicitanteTipo.ClientID %>').value : 'NATURAL_CEDULA';
-        var ddlDoc = document.getElementById('<%= ddlTipoDocumento.ClientID %>');
-        var tipoDoc = ddlDoc ? ddlDoc.value : 'CEDULA';
-        var firstPendingInp = null;
-
-        var highlight = function (inputId, isMandatory) {
-            var inp = document.getElementById(inputId);
-            if (!inp) return;
-            var fg = inp.closest ? inp.closest('.fe-field-group') : null;
-            var ig = inp.closest ? inp.closest('.fe-input-group') : null;
-            var val = (inp.value || '').trim();
-            if (isMandatory && val === '') {
-                if (fg) fg.classList.add('fe-field-pending');
-                if (ig) {
-                    ig.style.setProperty('border', '2px solid #f59e0b', 'important');
-                    ig.style.setProperty('background-color', '#fffbeb', 'important');
-                    ig.style.setProperty('box-shadow', '0 0 0 3px rgba(245, 158, 11, 0.35)', 'important');
-                }
-                var pre = fg ? fg.querySelector('.fe-input-prefix') : null;
-                if (pre) {
-                    pre.style.setProperty('background-color', '#fffbeb', 'important');
-                    pre.style.setProperty('color', '#d97706', 'important');
-                }
-                inp.style.setProperty('background-color', '#fffbeb', 'important');
-                if (!firstPendingInp) {
-                    firstPendingInp = inp;
-                }
-            } else {
-                if (fg) fg.classList.remove('fe-field-pending');
-                if (ig) {
-                    ig.style.removeProperty('border');
-                    ig.style.removeProperty('background-color');
-                    ig.style.removeProperty('box-shadow');
-                }
-                var pre = fg ? fg.querySelector('.fe-input-prefix') : null;
-                if (pre) {
-                    pre.style.removeProperty('background-color');
-                    pre.style.removeProperty('color');
-                }
-                inp.style.removeProperty('background-color');
-            }
-        };
-
-        // Formulario principal
-        highlight('<%= txtNumeroIdentificacion.ClientID %>', true);
-        highlight('<%= txtCodigoDactilar.ClientID %>', tipoDoc === 'CEDULA');
-        highlight('<%= txtRucSolicitante.ClientID %>', tipoSol === 'NATURAL_RUC');
-        highlight('<%= txtNombres.ClientID %>', true);
-        highlight('<%= txtApellidoP.ClientID %>', true);
-        highlight('<%= txtFechaNacimiento.ClientID %>', true);
-        highlight('<%= ddlSexo.ClientID %>', true);
-        highlight('<%= txtCelular.ClientID %>', true);
-        highlight('<%= txtCorreo.ClientID %>', true);
-        highlight('<%= ddlProvincia.ClientID %>', true);
-        highlight('<%= ddlCanton.ClientID %>', true);
-        highlight('<%= txtDireccion.ClientID %>', true);
-
-        var esRep = (tipoSol === 'REPRESENTANTE_LEGAL');
-        highlight('<%= txtEmpresaRuc.ClientID %>', esRep);
-        highlight('<%= txtEmpresaRazonSocial.ClientID %>', esRep);
-        highlight('<%= txtEmpresaCargo.ClientID %>', esRep);
-
-        // Modal popup
-        highlight('<%= txtModIdentificacion.ClientID %>', true);
-        highlight('<%= txtModCodigoDactilar.ClientID %>', tipoDoc === 'CEDULA');
-        highlight('<%= txtModRucSol.ClientID %>', tipoSol === 'NATURAL_RUC');
-        highlight('<%= txtModNombres.ClientID %>', true);
-        highlight('<%= txtModApellidoP.ClientID %>', true);
-        highlight('<%= txtModFechaNac.ClientID %>', true);
-        highlight('<%= ddlModSexo.ClientID %>', true);
-        highlight('<%= txtModCelular.ClientID %>', true);
-        highlight('<%= txtModCorreo.ClientID %>', true);
-        highlight('<%= ddlModProvincia.ClientID %>', true);
-        highlight('<%= ddlModCanton.ClientID %>', true);
-        highlight('<%= txtModDireccion.ClientID %>', true);
-        highlight('<%= txtModEmpRuc.ClientID %>', esRep);
-        highlight('<%= txtModEmpRazon.ClientID %>', esRep);
-        highlight('<%= txtModEmpCargo.ClientID %>', esRep);
-
-        if (focusFirst && firstPendingInp) {
-            try {
-                firstPendingInp.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                firstPendingInp.focus();
-            } catch (e) {
-                firstPendingInp.focus();
-            }
-        }
-    }
-    function feCopiarValoresAModal() {
-        var c = function (srcId, dstId) {
-            var s = document.getElementById(srcId);
-            var d = document.getElementById(dstId);
-            if (s && d) d.value = s.value;
-        };
-        c('<%= txtNumeroIdentificacion.ClientID %>', '<%= txtModIdentificacion.ClientID %>');
-        c('<%= txtCodigoDactilar.ClientID %>', '<%= txtModCodigoDactilar.ClientID %>');
-        c('<%= txtRucSolicitante.ClientID %>', '<%= txtModRucSol.ClientID %>');
-        c('<%= txtNombres.ClientID %>', '<%= txtModNombres.ClientID %>');
-        c('<%= txtApellidoP.ClientID %>', '<%= txtModApellidoP.ClientID %>');
-        c('<%= txtFechaNacimiento.ClientID %>', '<%= txtModFechaNac.ClientID %>');
-        c('<%= ddlSexo.ClientID %>', '<%= ddlModSexo.ClientID %>');
-        c('<%= txtCelular.ClientID %>', '<%= txtModCelular.ClientID %>');
-        c('<%= txtCorreo.ClientID %>', '<%= txtModCorreo.ClientID %>');
-        c('<%= ddlProvincia.ClientID %>', '<%= ddlModProvincia.ClientID %>');
-        c('<%= ddlCanton.ClientID %>', '<%= ddlModCanton.ClientID %>');
-        c('<%= txtDireccion.ClientID %>', '<%= txtModDireccion.ClientID %>');
-        c('<%= txtEmpresaRuc.ClientID %>', '<%= txtModEmpRuc.ClientID %>');
-        c('<%= txtEmpresaRazonSocial.ClientID %>', '<%= txtModEmpRazon.ClientID %>');
-        c('<%= txtEmpresaCargo.ClientID %>', '<%= txtModEmpCargo.ClientID %>');
-    }
-    function feActualizarVisibilidadModal() {
-        var tipoSol = document.getElementById('<%= hfSolicitanteTipo.ClientID %>') ? document.getElementById('<%= hfSolicitanteTipo.ClientID %>').value : 'NATURAL_CEDULA';
-        var ddlDoc = document.getElementById('<%= ddlTipoDocumento.ClientID %>');
-        var tipoDoc = ddlDoc ? ddlDoc.value : 'CEDULA';
-
-        var check = function (itemId, inputId, isMandatory) {
-            var item = document.getElementById(itemId);
-            var inp = document.getElementById(inputId);
-            if (!item || !inp) return;
-            var val = (inp.value || '').trim();
-            if (isMandatory && val === '') {
-                item.style.display = 'flex';
-            } else {
-                item.style.display = 'none';
-            }
-        };
-
-        check('feModItemIdentificacion', '<%= txtNumeroIdentificacion.ClientID %>', true);
-        check('feModItemCodigoDactilar', '<%= txtCodigoDactilar.ClientID %>', tipoDoc === 'CEDULA');
-        check('feModItemRucSol', '<%= txtRucSolicitante.ClientID %>', tipoSol === 'NATURAL_RUC');
-        check('feModItemNombres', '<%= txtNombres.ClientID %>', true);
-        check('feModItemApellidoP', '<%= txtApellidoP.ClientID %>', true);
-        check('feModItemFechaNac', '<%= txtFechaNacimiento.ClientID %>', true);
-        check('feModItemSexo', '<%= ddlSexo.ClientID %>', true);
-        check('feModItemCelular', '<%= txtCelular.ClientID %>', true);
-        check('feModItemCorreo', '<%= txtCorreo.ClientID %>', true);
-        check('feModItemProvincia', '<%= ddlProvincia.ClientID %>', true);
-        check('feModItemCanton', '<%= ddlCanton.ClientID %>', true);
-        check('feModItemDireccion', '<%= txtDireccion.ClientID %>', true);
-        
-        var esRep = (tipoSol === 'REPRESENTANTE_LEGAL');
-        check('feModItemEmpRuc', '<%= txtEmpresaRuc.ClientID %>', esRep);
-        check('feModItemEmpRazon', '<%= txtEmpresaRazonSocial.ClientID %>', esRep);
-        check('feModItemEmpCargo', '<%= txtEmpresaCargo.ClientID %>', esRep);
-    }
-    function feSyncModalProvincia(prov) {
-        var ddlProvMain = document.getElementById('<%= ddlProvincia.ClientID %>');
-        if (ddlProvMain) {
-            ddlProvMain.value = prov;
-            if (typeof __doPostBack === 'function') {
-                __doPostBack(ddlProvMain.name, '');
-            }
-        }
-    }
-    function feSetupAutoResaltado() {
-        var aviso = document.getElementById('<%= pnlAvisoIncompleto.ClientID %>');
-        if (aviso && aviso.style.display !== 'none') {
-            feResaltarCamposPendientes(false);
-        }
-    }
-
-    if (typeof Sys !== 'undefined' && Sys.WebForms && Sys.WebForms.PageRequestManager) {
-        Sys.WebForms.PageRequestManager.getInstance().add_pageLoaded(function () {
-            feSetupAutoResaltado();
-        });
-    }
-
-    function feClearFieldHighlight(target) {
-        if (!target) return;
-        var fg = target.closest ? target.closest('.fe-field-group') : null;
-        var ig = target.closest ? target.closest('.fe-input-group') : null;
-        if (fg) fg.classList.remove('fe-field-pending');
-        if (ig) {
-            ig.style.removeProperty('border');
-            ig.style.removeProperty('background-color');
-            ig.style.removeProperty('box-shadow');
-        }
-        var pre = fg ? fg.querySelector('.fe-input-prefix') : null;
-        if (pre) {
-            pre.style.removeProperty('background-color');
-            pre.style.removeProperty('color');
-        }
-        target.style.removeProperty('background-color');
-    }
-
-    // Limpiar resaltado al escribir o seleccionar
-    document.addEventListener('input', function (e) {
-        if (e.target && (e.target.value || '').trim() !== '') {
-            feClearFieldHighlight(e.target);
-        }
-    });
-    document.addEventListener('change', function (e) {
-        if (e.target && (e.target.value || '').trim() !== '') {
-            feClearFieldHighlight(e.target);
-        }
-    });
+</script>

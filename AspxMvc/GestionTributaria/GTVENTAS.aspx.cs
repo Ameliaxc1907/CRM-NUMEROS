@@ -1463,13 +1463,13 @@ namespace AspxMvc
                     OpcionCotizacion("3 años", 46.14m),
                     OpcionCotizacion("4 años", 57.68m));
                     ddlCotParam1.Items.Clear();
-                    ddlCotParam1.Items.Add(new ListItem("7 d\u00edas", "10"));
-                    ddlCotParam1.Items.Add(new ListItem("30 d\u00edas", "11"));
-                    ddlCotParam1.Items.Add(new ListItem("1 a\u00f1o", "20"));
-                    ddlCotParam1.Items.Add(new ListItem("2 a\u00f1os", "30"));
-                    ddlCotParam1.Items.Add(new ListItem("3 a\u00f1os", "39"));
-                    ddlCotParam1.Items.Add(new ListItem("4 a\u00f1os", "48"));
-                    ddlCotParam1.Items.Add(new ListItem("5 a\u00f1os", "56"));
+                    ddlCotParam1.Items.Add(new ListItem("7 d\u00edas", "9"));
+                    ddlCotParam1.Items.Add(new ListItem("30 d\u00edas", "12"));
+                    ddlCotParam1.Items.Add(new ListItem("1 a\u00f1o", "21"));
+                    ddlCotParam1.Items.Add(new ListItem("2 a\u00f1os", "31"));
+                    ddlCotParam1.Items.Add(new ListItem("3 a\u00f1os", "40"));
+                    ddlCotParam1.Items.Add(new ListItem("4 a\u00f1os", "49"));
+                    ddlCotParam1.Items.Add(new ListItem("5 a\u00f1os", "57"));
 
                 PrepararComboCotizacion(ddlCotParam2, lblCotParam2, "Tipo de documento",
                     new ListItem("CÉDULA", "CEDULA"),

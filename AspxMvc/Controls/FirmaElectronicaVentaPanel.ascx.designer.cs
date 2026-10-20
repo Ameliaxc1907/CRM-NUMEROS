@@ -69,5 +69,22 @@ namespace AspxMvc.Controls
         protected global::System.Web.UI.WebControls.TextBox txtModEmpCargo;
         protected global::System.Web.UI.WebControls.Label lblModalError;
         protected global::System.Web.UI.WebControls.Button btnGuardarModal;
+        protected global::System.Web.UI.WebControls.HiddenField hfPasoActivo;
+        protected global::System.Web.UI.WebControls.HiddenField hfCedulaFrontalBase64;
+        protected global::System.Web.UI.WebControls.HiddenField hfCedulaFrontalNombre;
+        protected global::System.Web.UI.WebControls.HiddenField hfCedulaPosteriorBase64;
+        protected global::System.Web.UI.WebControls.HiddenField hfCedulaPosteriorNombre;
+        protected global::System.Web.UI.WebControls.HiddenField hfSelfieCedulaBase64;
+        protected global::System.Web.UI.WebControls.HiddenField hfSelfieCedulaNombre;
+        protected global::System.Web.UI.WebControls.HiddenField hfRucFileBase64;
+        protected global::System.Web.UI.WebControls.HiddenField hfRucFileNombre;
+        protected global::System.Web.UI.WebControls.HiddenField hfArchivoAdicionalBase64;
+        protected global::System.Web.UI.WebControls.HiddenField hfArchivoAdicionalNombre;
+        protected global::System.Web.UI.WebControls.HiddenField hfEfactPayloadJson;
+        protected global::System.Web.UI.WebControls.Panel pnlEfactDocsExito;
+        protected global::System.Web.UI.WebControls.Literal litEfactDocsExito;
+        protected global::System.Web.UI.WebControls.Panel pnlEfactDocsError;
+        protected global::System.Web.UI.WebControls.Literal litEfactDocsError;
+        protected global::System.Web.UI.WebControls.Button btnValidarPrepararEfact;
     }
 }

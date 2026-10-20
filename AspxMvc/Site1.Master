@@ -805,7 +805,7 @@
         }
     </style>
     <telerik:RadCodeBlock ID="renovacionesScriptBlock" runat="server">
-        <script src="<%= ResolveUrl("~/Scripts/renovaciones.js?v=20261019-recordatorio") %>"></script>
+        <script src="<%= ResolveUrl("~/Scripts/renovaciones.js?v=20261020-norecordar") %>"></script>
     </telerik:RadCodeBlock>
 </head>
 <body class="app-body sidebar-v2 module-<%= GetModuleDisplayName().Trim().ToLowerInvariant().Replace(" ", "-") %> page-<%= System.IO.Path.GetFileNameWithoutExtension(Request.AppRelativeCurrentExecutionFilePath).ToLowerInvariant() %><%= Request.QueryString["embedded"] == "1" ? " embedded-shell" : string.Empty %>">
@@ -963,7 +963,10 @@
             if (modal) {
                 modal.style.display = 'none';
                 try {
-                    sessionStorage.setItem('crm_devuelto_dismissed_until', String(Date.now() + 60000));
+                    modal.setAttribute('data-closed', '1');
+                    var clave = modal.getAttribute('data-alert-key') || 'actual';
+                    sessionStorage.setItem('crm_devuelto_dismissed_' + clave, '1');
+                    sessionStorage.removeItem('crm_devuelto_dismissed_until');
                     sessionStorage.setItem('crm_devuelto_version', modal.getAttribute('data-alert-key'));
                 } catch (e) { }
             }
@@ -1016,13 +1019,18 @@
             }
 
             try {
+                var claveDev = modal.getAttribute('data-alert-key') || 'actual';
+                if (sessionStorage.getItem('crm_devuelto_dismissed_' + claveDev) === '1') {
+                    modal.style.display = 'none';
+                    return;
+                }
                 if (Number(sessionStorage.getItem('crm_devuelto_dismissed_until')) > Date.now()) {
                     modal.style.display = 'none';
                     return;
                 }
             } catch (e) { }
 
-            if (modal.getAttribute('data-shown') === '1') {
+            if (modal.getAttribute('data-closed') === '1' || modal.getAttribute('data-shown') === '1') {
                 return;
             }
             modal.setAttribute('data-shown', '1');
@@ -1091,6 +1099,7 @@
         <section class="crm-history-card"><div style="display:flex;justify-content:space-between;align-items:center"><h2 id="crmHistorialTitulo">Historial de devoluciones y retornos</h2><button id="crmHistorialCerrar" type="button" onclick="crmCerrarHistorial()" aria-label="Cerrar historial" class="app-dialog-close" title="Cerrar">&times;</button></div><div id="crmHistorialContenido" aria-live="polite"></div></section>
     </div>
     <script>window.crmRevisionVentasEndpoint = '<%= ResolveUrl("~/GestionTributaria/RevisionVentas.ashx") %>';</script>
-    <script src="<%= ResolveUrl("~/Scripts/revision-ventas.js?v=20261019-recordatorio") %>"></script>
+    <script src="<%= ResolveUrl("~/Scripts/revision-ventas.js?v=20261020-norecordar") %>"></script>
+    <script src="<%= ResolveUrl("~/Scripts/firma-electronica-venta.js?v=20261020-1") %>"></script>
 </body>
 </html>

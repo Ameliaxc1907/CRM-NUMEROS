@@ -70,6 +70,8 @@ namespace AspxMvc.GestionTributaria
         public string EstadoEfact { get; set; }
         public string EstadoSRI { get; set; }
         public bool? FacturaAutorizada { get; set; }
+        public string FormaPago { get; set; }
+        public string MensajeOperacion { get; set; }
     }
 
     internal static class FacturacionElectronicaFlujoService
@@ -429,7 +431,7 @@ namespace AspxMvc.GestionTributaria
         {
             if (factura == null)
             {
-                texto = "PENDIENTE";
+            texto = "PENDIENTE";
                 claseCss = "fe-badge fe-badge--neutral";
                 return;
             }
@@ -475,6 +477,13 @@ namespace AspxMvc.GestionTributaria
                 return;
             }
 
+            if (factura.IdFactura > 0 && string.IsNullOrWhiteSpace(factura.EstadoEfact))
+            {
+                texto = "BORRADOR LOCAL";
+                claseCss = "fe-badge fe-badge--neutral";
+                return;
+            }
+
             texto = "PENDIENTE";
             claseCss = "fe-badge fe-badge--neutral";
         }
@@ -493,13 +502,14 @@ namespace AspxMvc.GestionTributaria
                            COALESCE(NULLIF(LTRIM(RTRIM(F.NumFactura)), ''), EO.NumeroComprobante) AS NumFactura,
                            EO.Estado AS EstadoEfact,
                            EO.EstadoSRI AS EstadoSRI,
-                           EO.FacturaAutorizada AS FacturaAutorizada
+                           EO.FacturaAutorizada AS FacturaAutorizada,
+                           EO.Mensaje AS MensajeOperacion
                       FROM dbo.FacturacionElectronicaFacturas F
                       INNER JOIN GTCLIENTESSERVICIOS V ON V.sec = F.VentaId
                       INNER JOIN CLIENTES C ON C.codCliente = V.idCliente
                       LEFT JOIN Usuario U ON U.usu_secuencial = V.idUser
                       LEFT JOIN (
-                          SELECT FacturaId, NumeroComprobante, Estado, EstadoSRI, FacturaAutorizada,
+                          SELECT FacturaId, NumeroComprobante, Estado, EstadoSRI, FacturaAutorizada, Mensaje,
                                  ROW_NUMBER() OVER (PARTITION BY FacturaId ORDER BY ActualizadoUtc DESC) AS rn
                             FROM dbo.EfactOperacion
                            WHERE Tipo = 'EMISION_FACTURA'

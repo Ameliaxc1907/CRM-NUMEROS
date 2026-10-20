@@ -53,6 +53,21 @@
         return document.querySelector('#fePage .fe-invoice-modal');
     }
 
+    function verificarSaldoDocumental(btnEmitir) {
+        if (!btnEmitir) return;
+        var saldoValido = document.querySelector('input[id$="hfSaldoDocumentalValido"]');
+        var saldoMsg = document.querySelector('input[id$="hfSaldoDocumentalMensaje"]');
+        var puedeEmitir = saldoValido ? saldoValido.value === '1' : true;
+        if (!puedeEmitir) {
+            btnEmitir.disabled = true;
+            btnEmitir.title = saldoMsg && saldoMsg.value ? saldoMsg.value : 'Saldo documental no disponible';
+        } else {
+            btnEmitir.disabled = false;
+            btnEmitir.title = '';
+
+        }
+    }
+
     function seleccionarFactura(fila) {
         var tabla = fila.closest('.fe-invoice-grid');
         Array.prototype.forEach.call(tabla.querySelectorAll('[data-factura-registro]'), function (registro) {
@@ -144,9 +159,10 @@
         } else {
             if (btnEmitir) {
                 btnEmitir.style.display = '';
-                btnEmitir.disabled = false;
+                verificarSaldoDocumental(btnEmitir);
                 btnEmitir.value = 'Emitir a Efact';
-                btnEmitir.title = '';
+            verificarSaldoDocumental(btnEmitir);
+
                 btnEmitir.classList.remove('fe-btn--loading');
             }
             if (btnGuardar) btnGuardar.style.display = '';
@@ -158,6 +174,12 @@
 
     window.feEmisionEnCurso = false;
     window.feConfirmarYBloquearEmision = function (btn) {
+        var saldoValido = document.querySelector('input[id$="hfSaldoDocumentalValido"]');
+        if (saldoValido && saldoValido.value !== '1') {
+            var saldoMsg = document.querySelector('input[id$="hfSaldoDocumentalMensaje"]');
+            alert(saldoMsg && saldoMsg.value ? saldoMsg.value : 'No se puede emitir: saldo documental no disponible o no confirmado.');
+            return false;
+        }
         if (window.feEmisionEnCurso) {
             return false;
         }
@@ -197,8 +219,10 @@
         if (btnEmitir) {
             btnEmitir.style.display = '';
             btnEmitir.disabled = false;
-            btnEmitir.value = 'Emitir a Efact';
             btnEmitir.title = '';
+            btnEmitir.value = 'Emitir a Efact';
+            verificarSaldoDocumental(btnEmitir);
+
             btnEmitir.classList.remove('fe-btn--loading');
         }
         window.feAbrirFactura();
@@ -219,6 +243,10 @@
         if (estado) estado.value = '1';
         var id = modal.querySelector('input[id$="hfFacturaId"]');
         document.getElementById('feFacturaModalTitulo').textContent = id && id.value ? 'Editar factura' : 'Nueva factura';
+        var btnEmitirModal = modal.querySelector('input[id$="btnEmitirEfact"]');
+        if (btnEmitirModal && btnEmitirModal.style.display !== 'none' && btnEmitirModal.value === 'Emitir a Efact') {
+            verificarSaldoDocumental(btnEmitirModal);
+        }
         var mensaje = modal.querySelector('[id$="lblFacturaMensaje"]');
         var primerCampo = mensaje && mensaje.offsetParent !== null ? mensaje
             : modal.querySelector('input:not([type="hidden"]):not([readonly])');

@@ -1,18 +1,20 @@
-﻿(function () {
+(function () {
     'use strict';
-    var version = '', pending = false, timer, previousFocus, reminder;
+    var modalInit = document.getElementById('crmReturnModal');
+    var version = modalInit ? (modalInit.getAttribute('data-alert-key') || '') : '';
+    var pending = false, timer, previousFocus, reminder;
     var endpoint = window.crmRevisionVentasEndpoint;
     if (!endpoint) return;
 
     function programarRecordatorio(hasta) {
         clearTimeout(reminder);
-        if (!hasta || hasta <= Date.now()) return;
+        return;
         reminder = setTimeout(function () {
             if (version !== '0') {
                 try { sessionStorage.removeItem('crm_devuelto_dismissed_until'); } catch (e) { }
                 var modal = document.getElementById('crmReturnModal');
                 if (modal) modal.removeAttribute('data-shown');
-                if (window.crmVerificarAvisoDevuelto) window.crmVerificarAvisoDevuelto();
+                // Solo se muestra al recargar o entrar a nueva vista, no en polling de fondo
             }
         }, hasta - Date.now());
     }
@@ -20,9 +22,9 @@
     var dismissReturn = window.crmCerrarAvisoDevuelto;
     window.crmCerrarAvisoDevuelto = function () {
         if (dismissReturn) dismissReturn();
-        programarRecordatorio(Date.now() + 60000);
+        clearTimeout(reminder);
     };
-    try { programarRecordatorio(Number(sessionStorage.getItem('crm_devuelto_dismissed_until'))); } catch (e) { }
+    clearTimeout(reminder);
 
     window.crmAbrirHistorial = function (venta) {
         venta = Number(venta);
@@ -96,7 +98,7 @@
                 if (changed) {
                     try { sessionStorage.removeItem('crm_devuelto_dismissed_until'); } catch (e) { }
                 }
-                if (window.crmVerificarAvisoDevuelto) window.crmVerificarAvisoDevuelto();
+                // Solo se muestra al recargar o entrar a nueva vista, no en polling de fondo
             }).catch(function () { /* Retry without interrupting the current form. */ pending = false; timer = setTimeout(poll, 3000); })
             .finally(function () { pending = false; if (endpoint && !timer) timer = setTimeout(poll, 250); });
     }

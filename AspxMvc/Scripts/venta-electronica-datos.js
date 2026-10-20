@@ -94,6 +94,7 @@
                     var selector=window.$find && root.dataset.fechaVentaControl?$find(root.dataset.fechaVentaControl):null;
                     var fecha=selector && selector.get_selectedDate();
                     if(fecha)f.FechaEmision=fecha.getFullYear()+'-'+String(fecha.getMonth()+1).padStart(2,'0')+'-'+String(fecha.getDate()).padStart(2,'0');
+                    if(!f.FormaPago)f.FormaPago='01';
                 }
                 modal.querySelectorAll('[data-campo]').forEach(function(c){c.value=f[c.dataset.campo]==null?'':f[c.dataset.campo];mayusculas(c);delete c.dataset.manual;});
                 modal.querySelector('[data-factura-error]').textContent='';modal.showModal();

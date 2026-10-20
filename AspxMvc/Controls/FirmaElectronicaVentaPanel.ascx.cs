@@ -5,6 +5,8 @@ using System.Globalization;
 using System.Linq;
 using System.Web.UI;
 using System.Web.UI.WebControls;
+using AspxMvc.Clases;
+using Newtonsoft.Json.Linq;
 
 namespace AspxMvc.Controls
 {
@@ -41,6 +43,47 @@ namespace AspxMvc.Controls
             { "GALAPAGOS", new[] { "SAN CRISTOBAL", "SANTA CRUZ", "ISABELA" } }
         };
 
+        public FirmaElectronicaVentaPanel()
+        {
+            hfClienteId = new HiddenField { Value = "0" };
+            hfVigencia = new HiddenField { Value = "9" };
+            hfSolicitanteTipo = new HiddenField { Value = "NATURAL_CEDULA" };
+            hfPasoActivo = new HiddenField { Value = "1" };
+            hfCedulaFrontalBase64 = new HiddenField();
+            hfCedulaFrontalNombre = new HiddenField();
+            hfCedulaPosteriorBase64 = new HiddenField();
+            hfCedulaPosteriorNombre = new HiddenField();
+            hfSelfieCedulaBase64 = new HiddenField();
+            hfSelfieCedulaNombre = new HiddenField();
+            hfRucFileBase64 = new HiddenField();
+            hfRucFileNombre = new HiddenField();
+            hfArchivoAdicionalBase64 = new HiddenField();
+            hfArchivoAdicionalNombre = new HiddenField();
+            hfEfactPayloadJson = new HiddenField();
+            txtNumeroIdentificacion = new TextBox();
+            txtCodigoDactilar = new TextBox();
+            txtRucSolicitante = new TextBox();
+            txtNombres = new TextBox();
+            txtApellidoP = new TextBox();
+            txtApellidoM = new TextBox();
+            txtFechaNacimiento = new TextBox();
+            ddlSexo = new DropDownList();
+            ddlNacionalidad = new DropDownList();
+            txtCelular = new TextBox();
+            txtTelefonoSecundario = new TextBox();
+            txtCorreo = new TextBox();
+            txtCorreoSecundario = new TextBox();
+            ddlProvincia = new DropDownList();
+            ddlCanton = new DropDownList();
+            txtDireccion = new TextBox();
+            ddlTipoDocumento = new DropDownList();
+            txtEmpresaRuc = new TextBox();
+            txtEmpresaRazonSocial = new TextBox();
+            txtEmpresaDepartamento = new TextBox();
+            txtEmpresaCargo = new TextBox();
+            txtEmpresaMotivo = new TextBox();
+        }
+
         public int ClienteId
         {
             get
@@ -56,7 +99,7 @@ namespace AspxMvc.Controls
 
         public string VigenciaSeleccionada
         {
-            get { return string.IsNullOrEmpty(hfVigencia.Value) ? "10" : hfVigencia.Value; }
+            get { return string.IsNullOrEmpty(hfVigencia.Value) ? "9" : hfVigencia.Value; }
             set { hfVigencia.Value = value; }
         }
 
@@ -64,6 +107,12 @@ namespace AspxMvc.Controls
         {
             get { return string.IsNullOrEmpty(hfSolicitanteTipo.Value) ? "NATURAL_CEDULA" : hfSolicitanteTipo.Value; }
             set { hfSolicitanteTipo.Value = value; }
+        }
+
+        public string PasoActivo
+        {
+            get { return string.IsNullOrEmpty(hfPasoActivo.Value) ? "1" : hfPasoActivo.Value; }
+            set { hfPasoActivo.Value = value; }
         }
 
         protected void Page_Load(object sender, EventArgs e)
@@ -80,6 +129,10 @@ namespace AspxMvc.Controls
             ActualizarEstilosVigencia();
             ActualizarEstilosSolicitante();
             ValidarCamposObligatorios();
+            if (hfPasoActivo.Value == "2")
+            {
+                ScriptManager.RegisterStartupScript(this, GetType(), "restaurarPasoActivo", "if(typeof feCambiarPaso === 'function') feCambiarPaso(2);", true);
+            }
         }
 
         private void CargarProvincias()
@@ -495,13 +548,13 @@ namespace AspxMvc.Controls
         private void ActualizarEstilosVigencia()
         {
             string vig = VigenciaSeleccionada;
-            MarcarBotonVigencia(btnVig7Dias, vig == "10");
-            MarcarBotonVigencia(btnVig30Dias, vig == "11");
-            MarcarBotonVigencia(btnVig1Anio, vig == "20");
-            MarcarBotonVigencia(btnVig2Anios, vig == "30");
-            MarcarBotonVigencia(btnVig3Anios, vig == "39");
-            MarcarBotonVigencia(btnVig4Anios, vig == "48");
-            MarcarBotonVigencia(btnVig5Anios, vig == "56");
+            MarcarBotonVigencia(btnVig7Dias, vig == "9" || vig == "10");
+            MarcarBotonVigencia(btnVig30Dias, vig == "12" || vig == "11");
+            MarcarBotonVigencia(btnVig1Anio, vig == "21" || vig == "20");
+            MarcarBotonVigencia(btnVig2Anios, vig == "31" || vig == "30");
+            MarcarBotonVigencia(btnVig3Anios, vig == "40" || vig == "39");
+            MarcarBotonVigencia(btnVig4Anios, vig == "49" || vig == "48");
+            MarcarBotonVigencia(btnVig5Anios, vig == "57" || vig == "56");
         }
 
         private void MarcarBotonVigencia(LinkButton btn, bool activo)
@@ -610,19 +663,25 @@ namespace AspxMvc.Controls
         {
             List<string> faltantes = ObtenerCamposFaltantes();
 
+            pnlAvisoIncompleto.Visible = true;
+            pnlAvisoCompleto.Visible = true;
+
             if (faltantes.Count > 0)
             {
-                pnlAvisoIncompleto.Visible = true;
-                pnlAvisoCompleto.Visible = false;
+                pnlAvisoIncompleto.Style["display"] = "flex";
+                pnlAvisoCompleto.Style["display"] = "none";
 
                 string badges = string.Join(" ", faltantes.Select(f => "<span class='fe-missing-badge'>" + f + "</span>"));
                 litCamposFaltantesResumen.Text = "Campos obligatorios pendientes: " + badges;
+                ScriptManager.RegisterStartupScript(this, this.GetType(), "feSyncLive", "if(window.feSetupAutoResaltado) window.feSetupAutoResaltado();", true);
                 return false;
             }
             else
             {
-                pnlAvisoIncompleto.Visible = false;
-                pnlAvisoCompleto.Visible = true;
+                pnlAvisoIncompleto.Style["display"] = "none";
+                pnlAvisoCompleto.Style["display"] = "flex";
+                litCamposFaltantesResumen.Text = string.Empty;
+                ScriptManager.RegisterStartupScript(this, this.GetType(), "feSyncLive", "if(window.feSetupAutoResaltado) window.feSetupAutoResaltado();", true);
                 return true;
             }
         }
@@ -762,5 +821,197 @@ namespace AspxMvc.Controls
                 lblModalError.Visible = true;
             }
         }
+
+        #region Integracion Efact - Solicitud y Documentos
+
+        private static string LimpiarBase64(string valor)
+        {
+            if (string.IsNullOrEmpty(valor)) return string.Empty;
+            int coma = valor.IndexOf(',');
+            if (coma >= 0)
+            {
+                valor = valor.Substring(coma + 1);
+            }
+            return new string(valor.Where(c => !char.IsWhiteSpace(c)).ToArray());
+        }
+
+        private static string ObtenerDescripcionVigencia(string valor)
+        {
+            switch (valor)
+            {
+                case "9": case "10": return "7 días";
+                case "12": case "11": return "30 días";
+                case "21": case "20": return "1 año";
+                case "31": case "30": return "2 años";
+                case "40": case "39": return "3 años";
+                case "49": case "48": return "4 años";
+                case "57": case "56": return "5 años";
+                default: return string.IsNullOrEmpty(valor) ? "1 año" : valor;
+            }
+        }
+
+        public bool ValidarDocumentosEfact(out List<string> faltantes)
+        {
+            faltantes = new List<string>();
+
+            if (string.IsNullOrEmpty(hfCedulaFrontalBase64.Value))
+                faltantes.Add("Documento de identificación frontal");
+
+            if (string.IsNullOrEmpty(hfCedulaPosteriorBase64.Value))
+                faltantes.Add("Documento de identificación posterior");
+
+            if (string.IsNullOrEmpty(hfSelfieCedulaBase64.Value))
+                faltantes.Add("Selfie sosteniendo su documento de identificación");
+
+            if (SolicitanteTipo == "NATURAL_RUC")
+            {
+                if (string.IsNullOrEmpty(hfRucFileBase64.Value))
+                    faltantes.Add("Copia de RUC (obligatoria para Persona Natural con RUC)");
+            }
+
+            return faltantes.Count == 0;
+        }
+
+        internal EfactFirmaPreparacion PrepararSolicitudEfact()
+        {
+            JObject cuerpo = new JObject();
+
+            // Configuración
+            cuerpo["solFormatoFirma"] = "P12";
+            cuerpo["solVigencia"] = ObtenerDescripcionVigencia(VigenciaSeleccionada);
+
+            // Solicitante
+            string tipoSol = SolicitanteTipo;
+            cuerpo["solTipoPersona"] = (tipoSol == "REPRESENTANTE_LEGAL") ? "JURIDICA" : "NATURAL";
+            cuerpo["solTipoIdentificacion"] = ddlTipoDocumento.SelectedValue;
+            cuerpo["solIdentificacion"] = txtNumeroIdentificacion.Text.Trim();
+
+            string dactilar = txtCodigoDactilar.Text.Trim();
+            if (!string.IsNullOrEmpty(dactilar))
+                cuerpo["solCodigoDactilar"] = dactilar;
+
+            cuerpo["solTieneRuc"] = (tipoSol == "NATURAL_RUC");
+            if (tipoSol == "NATURAL_RUC")
+            {
+                string rucSol = txtRucSolicitante.Text.Trim();
+                if (!string.IsNullOrEmpty(rucSol))
+                    cuerpo["solNroRuc"] = rucSol;
+            }
+
+            cuerpo["solNombres"] = txtNombres.Text.Trim();
+            cuerpo["solPrimerApellido"] = txtApellidoP.Text.Trim();
+            string segAp = txtApellidoM.Text.Trim();
+            if (!string.IsNullOrEmpty(segAp))
+                cuerpo["solSegundoApellido"] = segAp;
+
+            string fn = txtFechaNacimiento.Text.Trim();
+            if (!string.IsNullOrEmpty(fn))
+                cuerpo["solFechaNacimiento"] = fn;
+
+            if (!string.IsNullOrEmpty(ddlSexo.SelectedValue))
+                cuerpo["solSexo"] = ddlSexo.SelectedValue;
+
+            if (!string.IsNullOrEmpty(ddlNacionalidad.SelectedValue))
+                cuerpo["solNacionalidad"] = ddlNacionalidad.SelectedValue;
+
+            cuerpo["solTelefono1"] = txtCelular.Text.Trim();
+            string tel2 = txtTelefonoSecundario.Text.Trim();
+            if (!string.IsNullOrEmpty(tel2))
+                cuerpo["solTelefono2"] = tel2;
+
+            cuerpo["solCorreo1"] = txtCorreo.Text.Trim();
+            string cor2 = txtCorreoSecundario.Text.Trim();
+            if (!string.IsNullOrEmpty(cor2))
+                cuerpo["solCorreo2"] = cor2;
+
+            cuerpo["solProvincia"] = ddlProvincia.SelectedValue;
+            cuerpo["solCanton"] = ddlCanton.SelectedValue;
+            cuerpo["solDireccion"] = txtDireccion.Text.Trim();
+
+            // Empresa si es Representante Legal
+            if (tipoSol == "REPRESENTANTE_LEGAL")
+            {
+                cuerpo["solCompanyName"] = txtEmpresaRazonSocial.Text.Trim();
+                if (!string.IsNullOrEmpty(txtEmpresaDepartamento.Text.Trim()))
+                    cuerpo["solDepartment"] = txtEmpresaDepartamento.Text.Trim();
+                cuerpo["solPosition"] = txtEmpresaCargo.Text.Trim();
+                if (!string.IsNullOrEmpty(txtEmpresaMotivo.Text.Trim()))
+                    cuerpo["solReason"] = txtEmpresaMotivo.Text.Trim();
+            }
+
+            // Documentos Biométricos y Soporte
+            if (!string.IsNullOrEmpty(hfCedulaFrontalBase64.Value))
+                cuerpo["cedulaFrontalBase64"] = LimpiarBase64(hfCedulaFrontalBase64.Value);
+
+            if (!string.IsNullOrEmpty(hfCedulaPosteriorBase64.Value))
+                cuerpo["cedulaPosteriorBase64"] = LimpiarBase64(hfCedulaPosteriorBase64.Value);
+
+            if (!string.IsNullOrEmpty(hfSelfieCedulaBase64.Value))
+                cuerpo["selfieCedulaBase64"] = LimpiarBase64(hfSelfieCedulaBase64.Value);
+
+            if (tipoSol == "NATURAL_RUC" && !string.IsNullOrEmpty(hfRucFileBase64.Value))
+                cuerpo["rucFileBase64"] = LimpiarBase64(hfRucFileBase64.Value);
+
+            if (!string.IsNullOrEmpty(hfArchivoAdicionalBase64.Value))
+                cuerpo["archivoAdicionalBase64"] = LimpiarBase64(hfArchivoAdicionalBase64.Value);
+
+            EfactFirmaPreparacion prep = EfactFirmaService.PrepararSolicitud(cuerpo);
+            if (prep != null && prep.Preparada && prep.Cuerpo != null)
+            {
+                hfEfactPayloadJson.Value = prep.Cuerpo.ToString(Newtonsoft.Json.Formatting.None);
+            }
+            return prep;
+        }
+
+        protected void ValidarPrepararEfact_Click(object sender, EventArgs e)
+        {
+            hfPasoActivo.Value = "2";
+            pnlEfactDocsError.Visible = false;
+            pnlEfactDocsExito.Visible = false;
+
+            List<string> faltantes;
+            bool docsOk = ValidarDocumentosEfact(out faltantes);
+
+            if (!docsOk)
+            {
+                pnlEfactDocsError.Visible = true;
+                litEfactDocsError.Text = string.Join(", ", faltantes);
+                return;
+            }
+
+            try
+            {
+                EfactFirmaPreparacion prep = PrepararSolicitudEfact();
+                if (prep != null && prep.Preparada)
+                {
+                    pnlEfactDocsExito.Visible = true;
+                    litEfactDocsExito.Text = "Estructura de solicitud Efact preparada exitosamente. " + (prep.Mensaje ?? string.Empty);
+                }
+                else
+                {
+                    pnlEfactDocsError.Visible = true;
+                    litEfactDocsError.Text = prep != null ? prep.Mensaje : "No fue posible estructurar la solicitud Efact.";
+                }
+            }
+            catch (Exception ex)
+            {
+                pnlEfactDocsError.Visible = true;
+                litEfactDocsError.Text = "Error al estructurar solicitud: " + ex.Message;
+            }
+        }
+
+        public bool PrepararSolicitudEfact(out string mensaje)
+        {
+            var prep = PrepararSolicitudEfact();
+            mensaje = prep != null ? prep.Mensaje : "No se pudo preparar la solicitud Efact.";
+            return prep != null && prep.Preparada;
+        }
+
+        public string ObtenerPayloadEfactJson()
+        {
+            return hfEfactPayloadJson.Value;
+        }
+
+        #endregion
     }
 }

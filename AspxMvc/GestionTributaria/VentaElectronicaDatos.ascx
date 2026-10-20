@@ -56,7 +56,14 @@
                 <label>Tarifa 15%<input data-campo="FacturacionIva15" inputmode="decimal" /></label>
                 <label>IVA 15%<input data-campo="Iva15" inputmode="decimal" /></label>
                 <label>Total<input data-campo="Total" inputmode="decimal" /></label>
-                <label>Forma de pago<select data-campo="FormaPago" disabled><option value="">Listado pendiente</option></select></label>
+                <label>Forma de pago
+                    <select data-campo="FormaPago">
+                        <option value="01">01 - Sin utilización del sistema financiero</option>
+                        <option value="16">16 - Tarjeta de débito</option>
+                        <option value="19">19 - Tarjeta de crédito</option>
+                        <option value="20">20 - Otros con utilización del sistema financiero</option>
+                    </select>
+                </label>
             </div>
             <p data-factura-error role="alert"></p><button type="button" class="ve-boton" data-factura-guardar>Guardar información</button>
         </dialog>

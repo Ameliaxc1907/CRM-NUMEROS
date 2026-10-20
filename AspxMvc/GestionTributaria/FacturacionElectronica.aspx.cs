@@ -952,23 +952,27 @@ namespace AspxMvc.GestionTributaria
 
                 // Consulta y verificación previa de saldo documental
                 var saldoRes = servicioDocs.ConsultarSaldoAsync(idUsuarioEfact).GetAwaiter().GetResult();
-                if (saldoRes != null)
+                if (saldoRes == null)
                 {
-                    if (!saldoRes.ConsultaCorrecta || !saldoRes.SaldoDocumentos.HasValue)
-                    {
-                        if (saldoRes.HttpStatus == 401)
-                        {
-                            MostrarErrorFactura("Error de autenticación con Efact (HTTP 401) al verificar saldo de documentos.");
-                            return;
-                        }
-                    }
-                    else if (saldoRes.SaldoDocumentos.Value <= 0)
-                    {
-                        MostrarErrorFactura("El cliente no dispone de documentos electrónicos en Efact (saldo: 0). Adquiera un paquete de facturación antes de emitir.");
-                        return;
-                    }
+                    MostrarErrorFactura("No se pudo conectar con el servicio de saldo documental de Efact. No se autoriza la emisiÃ³n sin saldo confirmado.");
+                    ActualizarIndicadorSaldoModal(ventaId);
+                    return;
                 }
-
+                else if (!saldoRes.ConsultaCorrecta || !saldoRes.SaldoDocumentos.HasValue)
+                {
+                    string errSaldo = saldoRes.HttpStatus == 401
+                        ? "Error de autenticaciÃ³n con Efact (HTTP 401) al verificar saldo de documentos."
+                        : "No se pudo verificar el saldo documental en Efact por error de conexiÃ³n o credenciales. No se autoriza la emisiÃ³n sin saldo confirmado.";
+                    MostrarErrorFactura(errSaldo);
+                    ActualizarIndicadorSaldoModal(ventaId);
+                    return;
+                }
+                else if (saldoRes.SaldoDocumentos.Value <= 0)
+                {
+                    MostrarErrorFactura("El cliente no dispone de documentos electrÃ³nicos en Efact (saldo: 0). Adquiera un paquete de facturaciÃ³n antes de emitir.");
+                    ActualizarIndicadorSaldoModal(ventaId);
+                    return;
+                }
                 if (!EfactActivacionFunciones.Permite(transporte, EfactFuncion.EmisionFactura))
                 {
                     MostrarErrorFactura("La emisión a Efact está desactivada en este entorno (modo seguro de pruebas).");
@@ -1206,7 +1210,7 @@ namespace AspxMvc.GestionTributaria
                     lblFacturaMensaje.CssClass = "fe-invoice-error";
                     lblFacturaMensaje.Visible = true;
                     hfFacturaModalAbierto.Value = "1";
-                    btnEmitirEfact.Enabled = true;
+                    btnEmitirEfact.Enabled = Convert.ToBoolean(ViewState["EfactSaldoValido"] ?? false);
                 }
                 else
                 {
@@ -1217,7 +1221,7 @@ namespace AspxMvc.GestionTributaria
                     lblFacturaMensaje.CssClass = "fe-invoice-error";
                     lblFacturaMensaje.Visible = true;
                     hfFacturaModalAbierto.Value = "1";
-                    btnEmitirEfact.Enabled = true;
+                    btnEmitirEfact.Enabled = Convert.ToBoolean(ViewState["EfactSaldoValido"] ?? false);
                 }
             }
             catch (InvalidOperationException ex)
@@ -1262,6 +1266,26 @@ namespace AspxMvc.GestionTributaria
             return texto;
         }
 
+        protected string ObtenerDetalleEstadoFactura(object dataItem)
+        {
+            var factura = dataItem as FacturaProcesoElectronico;
+            if (factura == null) return string.Empty;
+
+            string motivo = !string.IsNullOrWhiteSpace(factura.MensajeOperacion)
+                ? factura.MensajeOperacion.Trim()
+                : (!string.IsNullOrWhiteSpace(factura.Observacion) ? factura.Observacion.Trim() : string.Empty);
+
+            if (string.IsNullOrWhiteSpace(motivo)) return string.Empty;
+
+            if (motivo.StartsWith("Emitida y autorizada", StringComparison.OrdinalIgnoreCase))
+                return string.Empty;
+
+            string encoded = HttpUtility.HtmlEncode(motivo);
+            string corto = motivo.Length > 36 ? HttpUtility.HtmlEncode(motivo.Substring(0, 33)) + "…" : encoded;
+            return string.Format(CultureInfo.InvariantCulture,
+                "<div class=\"fe-invoice-status-detail\" title=\"{0}\">{1}</div>", encoded, corto);
+        }
+
         private void ActualizarIndicadorSaldoModal(int ventaId)
         {
             try
@@ -1279,6 +1303,7 @@ namespace AspxMvc.GestionTributaria
                 if (clienteId <= 0)
                 {
                     lblSaldoDocumentalModal.Text = "Saldo disponible: No disponible (Cliente no identificado)";
+                    AplicarEstadoSaldoModal(false, "No se puede emitir: cliente no identificado.");
                     lblSaldoDocumentalModal.CssClass = "fe-invoice-saldo-badge fe-invoice-saldo-badge--warning";
                     return;
                 }
@@ -1289,6 +1314,7 @@ namespace AspxMvc.GestionTributaria
                 if (vinculo == null || !vinculo.IdUsuario.HasValue || vinculo.IdUsuario.Value <= 0)
                 {
                     lblSaldoDocumentalModal.Text = "Saldo disponible: No vinculado a Efact";
+                    AplicarEstadoSaldoModal(false, "No se puede emitir: el cliente no está vinculado a Efact.");
                     lblSaldoDocumentalModal.CssClass = "fe-invoice-saldo-badge fe-invoice-saldo-badge--warning";
                     return;
                 }
@@ -1304,12 +1330,14 @@ namespace AspxMvc.GestionTributaria
                     long saldo = saldoRes.SaldoDocumentos.Value;
                     if (saldo <= 0)
                     {
-                        lblSaldoDocumentalModal.Text = "Saldo disponible: 0 docs (Sin saldo)";
+                        lblSaldoDocumentalModal.Text = "Saldo disponible: 0 docs (Sin saldo disponible)";
+                        AplicarEstadoSaldoModal(false, "El cliente no dispone de documentos electrónicos en Efact (saldo: 0). Adquiera un paquete de facturación.");
                         lblSaldoDocumentalModal.CssClass = "fe-invoice-saldo-badge fe-invoice-saldo-badge--danger";
                     }
                     else
                     {
                         lblSaldoDocumentalModal.Text = "Saldo disponible: " + saldo.ToString(CultureInfo.InvariantCulture) + " docs";
+                        AplicarEstadoSaldoModal(true, string.Empty);
                         lblSaldoDocumentalModal.CssClass = "fe-invoice-saldo-badge";
                     }
                 }
@@ -1317,19 +1345,45 @@ namespace AspxMvc.GestionTributaria
                 {
                     string errDetalle = saldoRes != null && saldoRes.HttpStatus == 401 ? "Error de autenticación" : "No disponible";
                     lblSaldoDocumentalModal.Text = "Saldo disponible: " + errDetalle;
+                    AplicarEstadoSaldoModal(false, "No se pudo verificar el saldo documental en Efact. Emisión bloqueada hasta confirmar el saldo.");
                     lblSaldoDocumentalModal.CssClass = "fe-invoice-saldo-badge fe-invoice-saldo-badge--warning";
                 }
             }
             catch (Exception)
             {
-                lblSaldoDocumentalModal.Text = "Saldo disponible: No disponible";
+                lblSaldoDocumentalModal.Text = "Saldo disponible: No disponible (Error de comunicación)";
+                AplicarEstadoSaldoModal(false, "No se pudo consultar el saldo en Efact por error de comunicación.");
                 lblSaldoDocumentalModal.CssClass = "fe-invoice-saldo-badge fe-invoice-saldo-badge--warning";
+            }
+        }
+
+        private void AplicarEstadoSaldoModal(bool valido, string motivo)
+        {
+            ViewState["EfactSaldoValido"] = valido;
+            ViewState["EfactSaldoMotivo"] = motivo ?? string.Empty;
+            if (hfSaldoDocumentalValido != null)
+                hfSaldoDocumentalValido.Value = valido ? "1" : "0";
+            if (hfSaldoDocumentalMensaje != null)
+                hfSaldoDocumentalMensaje.Value = motivo ?? string.Empty;
+
+            bool soloLectura = Convert.ToBoolean(ViewState["FacturaSoloLectura"]);
+            bool saldoValido = Convert.ToBoolean(ViewState["EfactSaldoValido"] ?? false);
+            string motivoSaldo = Convert.ToString(ViewState["EfactSaldoMotivo"] ?? string.Empty);
+            if (!soloLectura && btnEmitirEfact != null)
+            {
+                if (!valido)
+                {
+                    btnEmitirEfact.Enabled = false;
+                    btnEmitirEfact.ToolTip = motivo;
+                }
             }
         }
 
         private void ActualizarEstadoEmisionOrden(int ventaId, List<FacturaProcesoElectronico> facturas)
         {
             bool soloLectura = Convert.ToBoolean(ViewState["FacturaSoloLectura"]);
+            bool saldoValido = Convert.ToBoolean(ViewState["EfactSaldoValido"] ?? false);
+            string motivoSaldo = Convert.ToString(ViewState["EfactSaldoMotivo"] ?? string.Empty);
             if (soloLectura)
             {
                 btnNuevaFactura.Visible = false;
@@ -1369,12 +1423,14 @@ namespace AspxMvc.GestionTributaria
         private void ConfigurarModalSegunEstado(FacturaProcesoElectronico factura)
         {
             bool soloLectura = Convert.ToBoolean(ViewState["FacturaSoloLectura"]);
+            bool saldoValido = Convert.ToBoolean(ViewState["EfactSaldoValido"] ?? false);
+            string motivoSaldo = Convert.ToString(ViewState["EfactSaldoMotivo"] ?? string.Empty);
             if (factura == null)
             {
                 btnEmitirEfact.Visible = !soloLectura;
-                btnEmitirEfact.Enabled = !soloLectura;
+                btnEmitirEfact.Enabled = !soloLectura && saldoValido;
                 btnEmitirEfact.Text = "Emitir a Efact";
-                btnEmitirEfact.ToolTip = string.Empty;
+                btnEmitirEfact.ToolTip = !saldoValido ? motivoSaldo : string.Empty;
                 btnAgregarFactura.Visible = !soloLectura;
                 EstablecerCamposFacturaSoloLectura(false);
                 return;
@@ -1411,9 +1467,9 @@ namespace AspxMvc.GestionTributaria
             else
             {
                 btnEmitirEfact.Visible = !soloLectura;
-                btnEmitirEfact.Enabled = !soloLectura;
+                btnEmitirEfact.Enabled = !soloLectura && saldoValido;
                 btnEmitirEfact.Text = "Emitir a Efact";
-                btnEmitirEfact.ToolTip = string.Empty;
+                btnEmitirEfact.ToolTip = !saldoValido ? motivoSaldo : string.Empty;
                 btnAgregarFactura.Visible = !soloLectura;
                 EstablecerCamposFacturaSoloLectura(soloLectura);
             }

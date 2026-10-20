@@ -368,6 +368,8 @@
         }
         #fePage .fe-invoice-saldo-badge--warning { border-color: #fde68a; background: #fffbeb; color: #92400e; }
         #fePage .fe-invoice-saldo-badge--danger { border-color: #fecaca; background: #fef2f2; color: #b91c1c; }
+        #fePage .fe-req { color: #dc2626; font-weight: 700; margin-left: 2px; }
+        #fePage .fe-invoice-status-detail { font-size: .68rem; color: #64748b; margin-top: 3px; max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: help; }
         #fePage .fe-invoice-msg--warning {
             display: block;
             margin-bottom: 18px;
@@ -921,6 +923,8 @@
                             </div>
                             <div class="fe-invoice-modal-body">
                                 <asp:HiddenField ID="hfFacturaId" runat="server" />
+                                <asp:HiddenField ID="hfSaldoDocumentalValido" runat="server" Value="0" />
+                                <asp:HiddenField ID="hfSaldoDocumentalMensaje" runat="server" Value="" />
                                 <asp:Label ID="lblFacturaMensaje" runat="server" CssClass="fe-invoice-error" role="alert" tabindex="-1" Visible="False" />
                                 <div id="feFacturaForm" class="fe-invoice-form-grid">
                             <div class="fe-field">
@@ -936,31 +940,31 @@
                                 <asp:TextBox ID="txtFacturaClienteNumeros" runat="server" CssClass="fe-input radPreventDecorate" MaxLength="300" ReadOnly="True"></asp:TextBox>
                             </div>
                             <div class="fe-field">
-                                <label for="<%= txtFacturaFecha.ClientID %>">Fecha de emisión *</label>
+                                <label for="<%= txtFacturaFecha.ClientID %>">Fecha de emisión <span class="fe-req">*</span></label>
                                 <asp:TextBox ID="txtFacturaFecha" runat="server" CssClass="fe-input radPreventDecorate" TextMode="Date"></asp:TextBox>
                             </div>
                             <div class="fe-field">
-                                <label for="<%= txtFacturaRuc.ClientID %>">RUC del cliente a facturar</label>
+                                <label for="<%= txtFacturaRuc.ClientID %>">RUC del cliente a facturar <span class="fe-req">*</span></label>
                                 <asp:TextBox ID="txtFacturaRuc" runat="server" CssClass="fe-input radPreventDecorate" MaxLength="15"></asp:TextBox>
                             </div>
                             <div class="fe-field">
-                                <label for="<%= txtFacturaClienteFactura.ClientID %>">Cliente factura *</label>
+                                <label for="<%= txtFacturaClienteFactura.ClientID %>">Cliente factura <span class="fe-req">*</span></label>
                                 <asp:TextBox ID="txtFacturaClienteFactura" runat="server" CssClass="fe-input radPreventDecorate" MaxLength="300"></asp:TextBox>
                             </div>
                             <div class="fe-field">
-                                <label for="<%= txtFacturaDireccion.ClientID %>">Dirección</label>
+                                <label for="<%= txtFacturaDireccion.ClientID %>">Dirección <span class="fe-req">*</span></label>
                                 <asp:TextBox ID="txtFacturaDireccion" runat="server" CssClass="fe-input radPreventDecorate" MaxLength="500"></asp:TextBox>
                             </div>
                             <div class="fe-field">
-                                <label for="<%= txtFacturaTelefono.ClientID %>">Teléfono</label>
+                                <label for="<%= txtFacturaTelefono.ClientID %>">Teléfono <span class="fe-req">*</span></label>
                                 <asp:TextBox ID="txtFacturaTelefono" runat="server" CssClass="fe-input radPreventDecorate" MaxLength="50"></asp:TextBox>
                             </div>
                             <div class="fe-field">
-                                <label for="<%= txtFacturaCorreo.ClientID %>">Correo</label>
+                                <label for="<%= txtFacturaCorreo.ClientID %>">Correo <span class="fe-req">*</span></label>
                                 <asp:TextBox ID="txtFacturaCorreo" runat="server" CssClass="fe-input radPreventDecorate" MaxLength="254" inputmode="email"></asp:TextBox>
                             </div>
                             <div class="fe-field">
-                                <label for="<%= txtFacturaConcepto.ClientID %>">Concepto *</label>
+                                <label for="<%= txtFacturaConcepto.ClientID %>">Concepto <span class="fe-req">*</span></label>
                                 <asp:TextBox ID="txtFacturaConcepto" runat="server" CssClass="fe-input radPreventDecorate" MaxLength="1000"></asp:TextBox>
                             </div>
                             <div class="fe-field fe-invoice-field-full">
@@ -968,11 +972,11 @@
                                 <asp:TextBox ID="txtFacturaDetalle" runat="server" CssClass="fe-input radPreventDecorate" MaxLength="2000" TextMode="MultiLine" Rows="2"></asp:TextBox>
                             </div>
                             <div class="fe-field">
-                                <label for="<%= txtFacturaCantidad.ClientID %>">Cantidad *</label>
+                                <label for="<%= txtFacturaCantidad.ClientID %>">Cantidad <span class="fe-req">*</span></label>
                                 <asp:TextBox ID="txtFacturaCantidad" runat="server" CssClass="fe-input radPreventDecorate" MaxLength="15" inputmode="decimal" data-factura="cantidad"></asp:TextBox>
                             </div>
                             <div class="fe-field">
-                                <label for="<%= txtFacturaUnitario.ClientID %>">Valor unitario *</label>
+                                <label for="<%= txtFacturaUnitario.ClientID %>">Valor unitario <span class="fe-req">*</span></label>
                                 <asp:TextBox ID="txtFacturaUnitario" runat="server" CssClass="fe-input radPreventDecorate" MaxLength="15" inputmode="decimal" data-factura="unitario"></asp:TextBox>
                             </div>
                             <div class="fe-field">
@@ -1025,6 +1029,7 @@
                                         <span class='<%# ObtenerClaseEstadoFactura(Container.DataItem) %>'>
                                             <%# ObtenerTextoEstadoFactura(Container.DataItem) %>
                                         </span>
+                                        <%# ObtenerDetalleEstadoFactura(Container.DataItem) %>
                                     </ItemTemplate>
                                 </asp:TemplateField>
                                 <asp:BoundField DataField="ClienteFactura" HeaderText="Cliente" ItemStyle-CssClass="fe-invoice-text" />
