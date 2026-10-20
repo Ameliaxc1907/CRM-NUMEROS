@@ -430,6 +430,8 @@ namespace AspxMvc.GestionTributaria
                     cmd.Parameters.AddWithValue("@adj", string.IsNullOrEmpty(archivosAdjuntos) ? (object)DBNull.Value : archivosAdjuntos);
                     conn.Open();
                     cmd.ExecuteNonQuery();
+                    Cliente360ActividadService.RegistrarOportunidad(conn, null, idOportunidad, idUsuario,
+                        "Interacción registrada: " + tipo + " (" + estado + ")", esServicioCliente);
                 }
             }
             } catch (Exception ex) { throw new Exception("Error insertando interaccion: " + ex.Message, ex); }

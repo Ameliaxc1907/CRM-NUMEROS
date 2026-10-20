@@ -1870,6 +1870,8 @@
     <Compile Include="GestionTributaria\ContratoServicios.cs" />
     <Compile Include="GestionTributaria\VentasFlujoService.cs" />
     <Compile Include="GestionTributaria\Cliente360ActividadService.cs" />
+    <Compile Include="GestionTributaria\Cliente360ActividadService.Entidades.cs" />
+    <Compile Include="GestionTributaria\Cliente360ActividadService.SqlLegacy.cs" />
     <Compile Include="GestionTributaria\NotificacionesAutomaticasService.cs" />
     <Compile Include="GestionTributaria\SolicitudCobranzaService.cs" />
     <Compile Include="GestionTributaria\ContratoFormato.ashx.cs">

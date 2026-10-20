@@ -1,4 +1,4 @@
-param([switch]$FrameworkWorker, [string]$TestId, [switch]$SoloCoordinador, [switch]$SoloFormasPago)
+param([switch]$FrameworkWorker, [string]$TestId, [switch]$SoloCoordinador, [switch]$SoloFormasPago, [switch]$SoloCliente360)
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot
 if (!$TestId) { $TestId = [Guid]::NewGuid().ToString('N') }
@@ -14,6 +14,7 @@ if (!$FrameworkWorker) {
         $workerArguments = @('-NoProfile','-File',$PSCommandPath,'-FrameworkWorker','-TestId',$TestId)
         if ($SoloCoordinador) { $workerArguments += '-SoloCoordinador' }
         if ($SoloFormasPago) { $workerArguments += '-SoloFormasPago' }
+        if ($SoloCliente360) { $workerArguments += '-SoloCliente360' }
         & 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe' @workerArguments
         if ($LASTEXITCODE -ne 0) { throw 'Falló una comprobación' }
     } finally {
@@ -36,10 +37,15 @@ Get-ChildItem -LiteralPath (Join-Path $projectRoot 'bin') -Filter '*.dll' | Copy
 $namespaces = [Xml.XmlNamespaceManager]::new($model.NameTable)
 $namespaces.AddNamespace('s', 'http://schemas.microsoft.com/ado/2009/11/edm/ssdl')
 $tables = @('GTCLIENTESSERVICIOS','CLIENTES','GTSERVICIOS','Usuario','VENDEDOR','GTFLUJOESTADO','GTSERVICIODEVREQ','GTSERVICIOREQUISITOS','GTSERVICIOSAREAS','USUARIOTIPO','MENU','MENUACCESO','PERFILES','PERMISO','Mensajes','GTPAGOSERVICIOS')
+if ($SoloCliente360) { $tables += @('CLIENTEPASSWORD','GTCONTACTOS','GTEMAILPARAM','GTTELEFONOSPARAM','GTCLIENTEPERIODSERV','GTINICIAL','GTANALISISTRAMITES','GTINGRESOS','GTINGRESODETALLE') }
 $schema = foreach ($table in $model.SelectNodes('//s:EntityType', $namespaces)) {
     if ($tables -notcontains $table.GetAttribute('Name')) { continue }
     $columns = foreach ($column in $table.SelectNodes('s:Property', $namespaces)) {
         $type = [string]$column.Type
+        if ($SoloCliente360 -and $type -eq 'int' -and (($column.GetAttribute('Name') -eq 'codCliente' -and $table.GetAttribute('Name') -eq 'CLIENTES') -or $column.GetAttribute('Name') -eq 'sec')) {
+            "[$($column.GetAttribute('Name'))] int IDENTITY(1,1) NOT NULL PRIMARY KEY"
+            continue
+        }
         $baseType = $type
         if ($type -in @('nvarchar','varchar','varbinary','nchar','char')) {
             $length = [string]$column.MaxLength
@@ -77,6 +83,10 @@ if (($databaseCreated -join '').Trim().StartsWith('1')) {
     & sqlcmd -S '(localdb)\MSSQLLocalDB' -E -b -d $database -i (Join-Path $testRoot 'schema.sql')
     if ($LASTEXITCODE -ne 0) { throw 'Falló el esquema de pruebas' }
 }
+if ($SoloCliente360) {
+    & sqlcmd -S '(localdb)\MSSQLLocalDB' -E -b -d $database -i (Join-Path $projectRoot 'db\20260805_001_xperticia360_atenciones.sql')
+    if ($LASTEXITCODE -ne 0) { throw 'Falló el esquema de Cliente 360 para las pruebas' }
+}
 & sqlcmd -S '(localdb)\MSSQLLocalDB' -E -b -d $database -i (Join-Path $projectRoot 'db\20260923_003_gestion_facturacion_electronica.sql')
 if ($LASTEXITCODE -ne 0) { throw 'Falló el esquema de gestión electrónica para las pruebas' }
 & sqlcmd -S '(localdb)\MSSQLLocalDB' -E -b -d $database -Q 'ALTER TABLE dbo.FacturacionElectronicaGestion ADD FechaAlerta DATE NULL;'
@@ -110,7 +120,7 @@ $executable = Join-Path $testBin 'RevisionChecks.dll'
 $runtimeBindings = ([xml][IO.File]::ReadAllText((Join-Path $projectRoot 'Web.config'))).configuration.runtime.OuterXml
 $configuration = $configuration.Replace('</configuration>', $runtimeBindings + '</configuration>')
 $configuration | Set-Content -LiteralPath "$executable.config" -Encoding UTF8
-& $compiler /nologo /target:library "/out:$executable" "/r:$testBin\AspxMvc.dll" /r:System.Data.dll /r:System.Web.dll /r:System.Web.Extensions.dll "/r:$testBin\EntityFramework.dll" "/r:$testBin\Telerik.Web.UI.dll" "/r:$testBin\MimeKit.dll" "/r:$testBin\MailKit.dll" (Join-Path $PSScriptRoot 'RevisionVentasChecks.cs')
+& $compiler /nologo /target:library "/out:$executable" "/r:$testBin\AspxMvc.dll" /r:System.Data.dll /r:System.Web.dll /r:System.Web.Extensions.dll "/r:$testBin\EntityFramework.dll" "/r:$testBin\Telerik.Web.UI.dll" "/r:$testBin\MimeKit.dll" "/r:$testBin\MailKit.dll" (Join-Path $PSScriptRoot 'RevisionVentasChecks.cs') (Join-Path $PSScriptRoot 'Cliente360Checks.cs')
 if ($LASTEXITCODE -ne 0) { throw 'Falló la compilación de comprobaciones' }
 $setup = New-Object AppDomainSetup
 $setup.ApplicationBase = $testBin
@@ -122,7 +132,7 @@ try {
     $runnerArguments = New-Object object[] 2
     $runnerArguments[0] = [string]$connection
     $runnerArguments[1] = [string]$projectRoot
-    $runnerMethod = if ($SoloFormasPago) { 'RunFormasPago' } elseif ($SoloCoordinador) { 'RunCoordinador' } else { 'Run' }
+    $runnerMethod = if ($SoloCliente360) { 'RunCliente360' } elseif ($SoloFormasPago) { 'RunFormasPago' } elseif ($SoloCoordinador) { 'RunCoordinador' } else { 'Run' }
     if ($runnerType.GetMethod($runnerMethod).Invoke($runner, $runnerArguments) -ne 0) { throw 'Falló una comprobación' }
 } finally { [AppDomain]::Unload($domain) }
 } catch {

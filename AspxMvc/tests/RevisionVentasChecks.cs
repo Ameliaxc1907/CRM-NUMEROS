@@ -32,6 +32,7 @@ public sealed class RevisionChecksRunner : MarshalByRefObject
     public int Run(string connection, string projectRoot) { return RevisionVentasChecks.Main(new[] { connection, projectRoot }); }
     public int RunCoordinador(string connection, string projectRoot) { return RevisionVentasChecks.Main(new[] { connection, projectRoot, "COORDINADOR" }); }
     public int RunFormasPago(string connection, string projectRoot) { return RevisionVentasChecks.Main(new[] { connection, projectRoot, "FORMAS_PAGO" }); }
+    public int RunCliente360(string connection, string projectRoot) { return Cliente360Checks.Run(connection, projectRoot); }
 }
 
 internal static class RevisionVentasChecks

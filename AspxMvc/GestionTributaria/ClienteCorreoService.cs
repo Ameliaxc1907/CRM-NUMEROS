@@ -32,14 +32,14 @@ namespace AspxMvc.GestionTributaria
             }
         }
 
-        private static void Ejecutar(string sql, params SqlParameter[] parametros)
+        private static int Ejecutar(string sql, params SqlParameter[] parametros)
         {
             using (var conexion = new SqlConnection(Conexion))
             using (var comando = new SqlCommand(sql, conexion))
             {
                 comando.Parameters.AddRange(parametros);
                 conexion.Open();
-                comando.ExecuteNonQuery();
+                return comando.ExecuteNonQuery();
             }
         }
 
@@ -86,7 +86,7 @@ namespace AspxMvc.GestionTributaria
 
         private static void Guardar(int clienteId, int? ventaId, int usuarioId, string cuenta, string tipo, string estado, MimeMessage mensaje)
         {
-            Ejecutar(@"SET XACT_ABORT ON; BEGIN TRANSACTION;
+            int insertados = Ejecutar(@"SET XACT_ABORT ON; BEGIN TRANSACTION;
                 IF NOT EXISTS(SELECT 1 FROM dbo.ClienteCorreoHistorial WITH(UPDLOCK,SERIALIZABLE) WHERE HashMensaje=@hash)
                 INSERT dbo.ClienteCorreoHistorial(ClienteId,VentaId,UsuarioId,Cuenta,Tipo,Estado,MessageId,InReplyTo,HashMensaje,
                     Remitente,Destinatarios,Copias,CopiasOcultas,Asunto,Mensaje,Adjuntos,ContenidoMime,Fecha)
@@ -102,12 +102,20 @@ namespace AspxMvc.GestionTributaria
                 new SqlParameter("@adjuntos", string.Join(", ", mensaje.Attachments.OfType<MimePart>().Select(a => a.FileName))),
                 new SqlParameter("@mime", SqlDbType.VarBinary, -1) { Value = Mime(mensaje) },
                 new SqlParameter("@fecha", mensaje.Date.LocalDateTime));
+            if (insertados > 0) Cliente360ActividadService.Registrar(clienteId, usuarioId,
+                tipo == "EMAIL_IN" ? "Correo recibido" : "Correo preparado para envío", "Estado del correo: " + estado + ".");
         }
 
         internal static void MarcarEnvio(string cuenta, string messageId, string estado)
         {
-            Ejecutar("UPDATE dbo.ClienteCorreoHistorial SET Estado=@estado WHERE HashMensaje=@hash",
-                new SqlParameter("@estado", estado), new SqlParameter("@hash", Hash(cuenta, messageId)));
+            byte[] hash = Hash(cuenta, messageId);
+            int actualizados = Ejecutar("UPDATE dbo.ClienteCorreoHistorial SET Estado=@estado WHERE HashMensaje=@hash AND ISNULL(Estado,'')<>@estado",
+                new SqlParameter("@estado", estado), new SqlParameter("@hash", hash));
+            if (actualizados <= 0) return;
+            var registros = Consultar("SELECT ClienteId,UsuarioId FROM dbo.ClienteCorreoHistorial WHERE HashMensaje=@hash", new SqlParameter("@hash", hash));
+            foreach (DataRow registro in registros.Rows)
+                Cliente360ActividadService.Registrar(Convert.ToInt32(registro["ClienteId"]), Convert.ToInt32(registro["UsuarioId"]),
+                    "Estado del correo actualizado", "Estado: " + estado + ".");
         }
 
         private static ImapClient Conectar(DataRow configuracion)

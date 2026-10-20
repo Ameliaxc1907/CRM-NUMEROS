@@ -576,8 +576,6 @@ namespace AspxMvc.GestionTributaria
                     return;
                 }
 
-                Cliente360ActividadService.RegistrarVenta(ventaId, UsuarioActual,
-                    adjunto == null ? "Correo enviado al cliente" : "Evidencia enviada por correo al cliente");
                 MostrarMensaje("Correo enviado correctamente al cliente.", true);
                 ScriptManager.RegisterStartupScript(this, GetType(), "cerrarCorreo", "feCerrarCorreo();if(window.AppGlobalLoader)window.AppGlobalLoader.hide();", true);
             }

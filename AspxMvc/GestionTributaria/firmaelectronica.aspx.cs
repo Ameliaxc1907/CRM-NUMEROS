@@ -545,8 +545,6 @@ namespace AspxMvc.GestionTributaria
                     return;
                 }
 
-                Cliente360ActividadService.RegistrarVenta(ventaId, UsuarioActual,
-                    adjunto == null ? "Correo de firma electrónica enviado al cliente" : "Evidencia de firma electrónica enviada por correo");
                 MostrarMensaje("Correo enviado correctamente al cliente.", true);
                 ScriptManager.RegisterStartupScript(this, GetType(), "cerrarCorreo", "feCerrarCorreo();if(window.AppGlobalLoader)window.AppGlobalLoader.hide();", true);
             }

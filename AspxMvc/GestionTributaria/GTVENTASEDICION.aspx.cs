@@ -1228,8 +1228,6 @@ namespace AspxMvc.GestionTributaria
                 //db.GTCLIENTESSERVICIOS.Add(c);
                 db.SaveChanges();
                 GuardarDatosRevisionVenta(c.sec);
-                AspxMvc.Cliente360ActividadService.RegistrarVenta(c.sec, idUser,
-                    esCotizacion ? "Cotización editada" : "Venta editada");
                 grabaRequisitos(c.sec);
 
                 if (esCotizacion)
@@ -1679,8 +1677,6 @@ namespace AspxMvc.GestionTributaria
                     db.GTCLIENTESSERVICIOS.Add(c);
                 db.SaveChanges();
                 GuardarDatosRevisionVenta(c.sec);
-                AspxMvc.Cliente360ActividadService.RegistrarVenta(c.sec, idUser,
-                    grabar ? "Venta creada" : "Venta editada");
                 grabaRequisitos(c.sec);
                 limpiar();
                 //CargaGrid();

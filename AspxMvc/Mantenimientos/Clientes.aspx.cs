@@ -1024,8 +1024,6 @@ namespace AspxMvc
                 db.CLIENTES.Add(c);
                 db.SaveChanges();
                 lblIdCliente.Text = c.codCliente.ToString();
-                global::AspxMvc.Cliente360ActividadService.Registrar(c.codCliente, v.validaNumInt(Convert.ToString(Session["userId"])),
-                    "Cliente creado", "Cliente base creado para completar su información.");
                 return true;
             }
             catch
@@ -1875,9 +1873,6 @@ namespace AspxMvc
                 }
                 db.SaveChanges();
                 lblIdCliente.Text = c.codCliente.ToString();
-                global::AspxMvc.Cliente360ActividadService.Registrar(c.codCliente, v.validaNumInt(Convert.ToString(Session["userId"])),
-                    graba ? "Cliente creado" : "Datos del cliente editados",
-                    graba ? "Cliente registrado desde mantenimiento." : "Se actualizaron los datos generales del cliente.");
                 if (v.validaNumInt(lblIdOrden.Text) > 0)
                 {
                     sqlMetodos sql = new sqlMetodos();
@@ -1917,8 +1912,6 @@ namespace AspxMvc
                 cli = db.CLIENTES.Single(a => a.codCliente == codigo);
                 cli.estado = "I";
                 db.SaveChanges();
-                global::AspxMvc.Cliente360ActividadService.Registrar(codigo, v.validaNumInt(Convert.ToString(Session["userId"])),
-                    "Cliente inactivado", "El cliente fue marcado como inactivo.");
                 limpiar();
                 CleanControl(this.Controls);
 

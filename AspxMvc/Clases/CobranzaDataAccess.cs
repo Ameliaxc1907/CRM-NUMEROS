@@ -2597,7 +2597,6 @@ namespace AspxMvc.Clases
             RecalcularCuotasDocumento(idDocumento);
             HttpRuntime.Cache.Remove(SyncCacheKey);
             SincronizarDocumentos(true);
-            global::AspxMvc.Cliente360ActividadService.Registrar(idCliente, usuarioId, "Pago anulado", "Pago #" + idPago + ". Motivo: " + motivo.Trim());
         }
 
         private decimal ObtenerSaldoDisponibleParaRegistro(SqlConnection connection, SqlTransaction transaction,
@@ -2691,7 +2690,7 @@ namespace AspxMvc.Clases
                             cmd.ExecuteNonQuery();
                         }
 
-                        transaction.Commit();
+                        global::AspxMvc.Cliente360ActividadService.Registrar(connection, transaction, input.IdCliente, input.UsuarioRegistro, "Pago en espera de validación registrado", "Pago pendiente de aprobación."); transaction.Commit();
                     }
                     catch
                     {
@@ -2770,7 +2769,7 @@ namespace AspxMvc.Clases
                             }
                         }
 
-                        transaction.Commit();
+                        global::AspxMvc.Cliente360ActividadService.Registrar(connection, transaction, pagoGlobalBase.IdCliente, pagoGlobalBase.UsuarioRegistro, "Pago en espera de validación registrado", "Pago pendiente de aprobación."); transaction.Commit();
                     }
                     catch
                     {
@@ -3117,7 +3116,7 @@ namespace AspxMvc.Clases
                 {
                     cmdUpdate.Parameters.AddWithValue("@IdValidacion", idValidacion);
                     cmdUpdate.Parameters.AddWithValue("@User", idUsuarioValidador);
-                    cmdUpdate.ExecuteNonQuery();
+                    cmdUpdate.ExecuteNonQuery(); global::AspxMvc.Cliente360ActividadService.RegistrarCobranza(connection, null, "CobranzaPagoValidacion", idValidacion, idUsuarioValidador, "APROBAR");
                 }
             }
         }
@@ -3320,7 +3319,8 @@ namespace AspxMvc.Clases
                                 new SqlParameter("@UsuarioGestion", ValorNullable(input.UsuarioRegistro))));
 
                         RegistrarBitacora(connection, transaction, "CobranzaPago", idPago, "CREAR", null,
-                            input.MetodoPago + " - " + input.MontoPagado.ToString("0.00"), input.UsuarioRegistro, input.Observacion);
+                            input.MetodoPago + " - " + input.MontoPagado.ToString("0.00"), input.UsuarioRegistro,
+                            input.Observacion, string.IsNullOrWhiteSpace(input.Referencia) ? string.Empty : "Referencia: " + input.Referencia.Trim() + ".");
 
                         if (idComprobante > 0)
                         {
@@ -3357,14 +3357,6 @@ namespace AspxMvc.Clases
                 }
                 catch { }
             }
-
-            try
-            {
-                global::AspxMvc.Cliente360ActividadService.Registrar(input.IdCliente, input.UsuarioRegistro,
-                    "Pago registrado", "Pago #" + idPago + " por " + input.MontoPagado.ToString("0.00")
-                    + " mediante " + input.MetodoPago + "." + (string.IsNullOrWhiteSpace(input.Referencia) ? string.Empty : " Referencia: " + input.Referencia.Trim() + "."));
-            }
-            catch { }
 
             return idPago;
         }
@@ -3444,9 +3436,6 @@ namespace AspxMvc.Clases
                 });
             }
 
-            global::AspxMvc.Cliente360ActividadService.Registrar(input.IdCliente, input.UsuarioGestion,
-                "Gestión de cobranza registrada", "Acción: " + input.TipoGestion + ". Resultado: " + input.Resultado
-                + "." + (string.IsNullOrWhiteSpace(input.Observacion) ? string.Empty : " Observación: " + input.Observacion.Trim()));
             return idGestion;
         }
 
@@ -3662,11 +3651,9 @@ namespace AspxMvc.Clases
                         new SqlParameter("@IdDocumentoCartera", input.IdDocumentoCartera)));
             }
 
-            RegistrarBitacora("CobranzaAcuerdoPago", idAcuerdo, "CREAR", null, input.Estado + " - " + input.MontoTotal, input.UsuarioRegistro, input.Observacion);
+            RegistrarBitacora("CobranzaAcuerdoPago", idAcuerdo, "CREAR", null,
+                input.Estado + " - " + input.MontoTotal, input.UsuarioRegistro, input.Observacion, input.NumeroCuotas + " cuota(s).");
             SincronizarDocumentos(true);
-            global::AspxMvc.Cliente360ActividadService.Registrar(input.IdCliente, input.UsuarioRegistro,
-                "Acuerdo de pago creado", "Acuerdo #" + idAcuerdo + " por " + input.MontoTotal.ToString("0.00")
-                + " en " + input.NumeroCuotas + " cuota(s)." + (string.IsNullOrWhiteSpace(input.Observacion) ? string.Empty : " Observación: " + input.Observacion.Trim()));
             return idAcuerdo;
         }
 
@@ -4298,7 +4285,7 @@ namespace AspxMvc.Clases
             }
         }
 
-        private void RegistrarBitacora(string entidad, int idEntidad, string accion, string valorAnterior, string valorNuevo, int usuarioId, string observacion)
+        private void RegistrarBitacora(string entidad, int idEntidad, string accion, string valorAnterior, string valorNuevo, int usuarioId, string observacion, string detalleCliente360 = "")
         {
             if (!EsquemaCobranzaDisponible())
                 return;
@@ -4316,9 +4303,22 @@ namespace AspxMvc.Clases
                     new SqlParameter("@ValorNuevo", ValorNullable(valorNuevo)),
                     new SqlParameter("@UsuarioId", ValorNullable(usuarioId)),
                     new SqlParameter("@Observacion", ValorNullable(observacion))));
+            try
+            {
+                using (var conexion = new SqlConnection(_connectionString))
+                {
+                    conexion.Open();
+                    global::AspxMvc.Cliente360ActividadService.RegistrarCobranza(conexion, null, entidad, idEntidad, usuarioId, accion,
+                        "Anterior: " + valorAnterior + ". Nuevo: " + valorNuevo + ". " + detalleCliente360 + " " + observacion);
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceWarning("Cliente 360: no se pudo registrar la actividad de cobranza ({0}).", ex.GetType().Name);
+            }
         }
 
-        private static void RegistrarBitacora(SqlConnection connection, SqlTransaction transaction, string entidad, int idEntidad, string accion, string valorAnterior, string valorNuevo, int usuarioId, string observacion)
+        private static void RegistrarBitacora(SqlConnection connection, SqlTransaction transaction, string entidad, int idEntidad, string accion, string valorAnterior, string valorNuevo, int usuarioId, string observacion, string detalleCliente360 = "")
         {
             EjecutarNonQuery(connection, transaction,
                 @"INSERT INTO dbo.CobranzaBitacora
@@ -4333,6 +4333,8 @@ namespace AspxMvc.Clases
                     new SqlParameter("@ValorNuevo", ValorNullable(valorNuevo)),
                     new SqlParameter("@UsuarioId", ValorNullable(usuarioId)),
                     new SqlParameter("@Observacion", ValorNullable(observacion))));
+            global::AspxMvc.Cliente360ActividadService.RegistrarCobranza(connection, transaction, entidad, idEntidad, usuarioId, accion,
+                "Anterior: " + valorAnterior + ". Nuevo: " + valorNuevo + ". " + detalleCliente360 + " " + observacion);
         }
 
         private bool ExisteObjeto(string nombreCompleto, string tipo)

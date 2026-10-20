@@ -360,7 +360,7 @@ END";
                             }
                         }
 
-                        tx.Commit();
+                        Cliente360ActividadService.RegistrarVenta(tx.Connection, tx, idClienteServicio, idUsuario, "RDEP guardado"); tx.Commit();
                     }
                 }
                 return true;

@@ -444,7 +444,7 @@ LimiteGastos=@limite,BaseRebaja=@base,RebajaProyectada=@rebaja,ActualizadoEn=SYS
                             }
                             else t.Id = Convert.ToInt32(cmd.ExecuteScalar(), CultureInfo.InvariantCulture);
                         }
-                        tx.Commit();
+                        Cliente360ActividadService.RegistrarVenta(tx.Connection, tx, casoId, usuarioId, "Proyección de gastos guardada"); tx.Commit();
                         return t.Id;
                     }
                     catch (SqlException ex) when (ex.Number == 2601 || ex.Number == 2627)
@@ -482,7 +482,7 @@ LimiteGastos=@limite,BaseRebaja=@base,RebajaProyectada=@rebaja,ActualizadoEn=SYS
                             if (cmd.ExecuteNonQuery() != 1)
                                 throw new InvalidOperationException("El trabajador no pertenece a este caso.");
                         }
-                        tx.Commit();
+                        Cliente360ActividadService.RegistrarVenta(tx.Connection, tx, casoId, usuarioId, "Trabajador de proyección eliminado"); tx.Commit();
                     }
                     catch { tx.Rollback(); throw; }
                 }
@@ -663,7 +663,7 @@ VALUES(@caso,@tipo,@ident,@nombres,@apellidos,@cargas,'RDEP',@origen,
                                     throw new InvalidOperationException("No se pudo incorporar el trabajador al caso de Proyección.");
                             }
                         }
-                        tx.Commit(); return seleccion.Count;
+                        Cliente360ActividadService.RegistrarVenta(tx.Connection, tx, casoDestino, usuarioId, "RDEP importado a proyección de gastos"); tx.Commit(); return seleccion.Count;
                     }
                     catch (SqlException ex) when (ex.Number == 2601 || ex.Number == 2627)
                     {

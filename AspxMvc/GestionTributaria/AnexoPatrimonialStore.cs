@@ -182,7 +182,7 @@ namespace AspxMvc.GestionTributaria
                             }
                         }
 
-                        transaccion.Commit();
+                        Cliente360ActividadService.RegistrarVenta(transaccion.Connection, transaccion, idClienteServicio, idUsuario, "Anexo patrimonial guardado"); transaccion.Commit();
                     }
                 }
                 return true;

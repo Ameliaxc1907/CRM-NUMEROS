@@ -826,7 +826,7 @@ namespace AspxMvc.GestionTributaria
             AgregarParametro(comando, "@ganadaInicio", FechaDb(txtGanadaInicio != null ? txtGanadaInicio.Text : null));
             AgregarParametro(comando, "@ganadaMotivo", TextoDb(txtGanadaMotivo != null ? txtGanadaMotivo.Text : null));
             AgregarParametro(comando, "@ganadaObservaciones", TextoDb(txtGanadaObservaciones != null ? txtGanadaObservaciones.Text : null));
-            comando.ExecuteNonQuery();
+            comando.ExecuteNonQuery(); Cliente360ActividadService.RegistrarOportunidad(conexion, transaccion, oportunidadId, UsuarioActual, "Detalle de oportunidad actualizado", false);
         }
 
         private bool ValidarDetalleEtapa(string etapa, out string error)
@@ -888,7 +888,7 @@ namespace AspxMvc.GestionTributaria
             actividad.Parameters.AddWithValue("@tipo", ddlTipoActividad.SelectedValue);
             actividad.Parameters.AddWithValue("@responsable", responsable);
             actividad.Parameters.AddWithValue("@nota", (object)txtNotaActividad.Text.Trim() ?? DBNull.Value);
-            actividad.ExecuteNonQuery();
+            actividad.ExecuteNonQuery(); Cliente360ActividadService.RegistrarOportunidad(conexion, transaccion, oportunidadId, UsuarioActual, "Actividad de seguimiento programada", false);
         }
 
         protected void btnAvanzar_Click(object sender, EventArgs e)
@@ -939,7 +939,7 @@ namespace AspxMvc.GestionTributaria
                         eliminar.Parameters.AddWithValue("@id", OportunidadActual);
                         eliminar.ExecuteNonQuery();
                     }
-                    transaccion.Commit();
+                    Cliente360ActividadService.RegistrarOportunidad(conexion, transaccion, OportunidadActual, UsuarioActual, "Oportunidad eliminada", false); transaccion.Commit();
                     Response.Redirect("Oportunidades.aspx", false);
                     Context.ApplicationInstance.CompleteRequest();
                 }
@@ -959,6 +959,8 @@ namespace AspxMvc.GestionTributaria
             historial.Parameters.AddWithValue("@destino", destino);
             historial.Parameters.AddWithValue("@usuario", UsuarioActual);
             historial.ExecuteNonQuery();
+            Cliente360ActividadService.RegistrarOportunidad(conexion, transaccion, oportunidadId, UsuarioActual,
+                "Etapa comercial: " + destino, false);
         }
 
         private static SqlCommand CrearComando(SqlConnection conexion, SqlTransaction transaccion, string texto)

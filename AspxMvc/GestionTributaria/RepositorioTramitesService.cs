@@ -110,6 +110,7 @@ IF NOT EXISTS (SELECT 1 FROM dbo.AnalisisOportunidadTramite WHERE VentaId=@venta
                         insertar.Parameters.AddWithValue("@venta", ventaId);
                         insertar.Parameters.AddWithValue("@usuario", usuarioId > 0 ? (object)usuarioId : DBNull.Value);
                         insertar.ExecuteNonQuery();
+                        Cliente360ActividadService.RegistrarVenta(conexion, transaccion, ventaId, usuarioId, "Orden incorporada al repositorio de trámites");
                         transaccion.Commit();
                         return true;
                     }

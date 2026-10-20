@@ -161,6 +161,8 @@ END;", conexion, transaccion))
                 comando.Parameters.Add("@referencia", SqlDbType.NVarChar, 64).Value = referencia.Trim();
                 comando.Parameters.Add("@usuario", SqlDbType.Int).Value = (object)usuarioId ?? DBNull.Value;
                 bool iniciado = Convert.ToInt32(comando.ExecuteScalar()) == 1;
+                if (iniciado) Cliente360ActividadService.Registrar(conexion, transaccion, clienteId, usuarioId ?? Cliente360ActividadService.UsuarioActual(),
+                    "Registro de vínculo Efact iniciado", "Referencia: " + referencia + ".", true);
                 transaccion.Commit();
                 return iniciado;
             }
@@ -209,6 +211,8 @@ END;", conexion, transaccion))
                 comando.Parameters.Add("@idVendedor", SqlDbType.BigInt).Value = idVendedor;
                 comando.Parameters.Add("@usuario", SqlDbType.Int).Value = (object)usuarioId ?? DBNull.Value;
                 comando.ExecuteNonQuery();
+                Cliente360ActividadService.Registrar(conexion, transaccion, clienteId, usuarioId ?? Cliente360ActividadService.UsuarioActual(),
+                    "Usuario Efact vinculado", "Referencia: " + referencia + ".", true);
                 transaccion.Commit();
                 return true;
             }
@@ -254,6 +258,8 @@ WHERE V.ClienteId=@cliente AND V.Proveedor=@proveedor AND V.Ambiente=@ambiente
                 comando.Parameters.Add("@verificado", SqlDbType.Bit).Value = resultado.Confirmado;
                 if (comando.ExecuteNonQuery() != 1)
                     throw new InvalidOperationException("No se confirmó la persistencia del resultado Efact. No repita el registro.");
+                Cliente360ActividadService.Registrar(conexion, null, clienteId, usuarioId ?? Cliente360ActividadService.UsuarioActual(),
+                    "Registro de vínculo Efact actualizado", "Referencia: " + referencia + ". Estado: " + EstadoPersistido(resultado.Estado) + ".", true);
             }
         }
 

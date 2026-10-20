@@ -7,6 +7,7 @@ try {
     $efactExe = Join-Path $efactTemp 'EfactRegistroClienteChecks.exe'
     Copy-Item -LiteralPath (Join-Path $efactRoot 'bin/Newtonsoft.Json.dll') -Destination $efactTemp
     $efactSources = @(
+        (Join-Path $efactRoot 'GestionTributaria/Cliente360ActividadService.cs'),
         (Join-Path $PSScriptRoot 'EfactRegistroClienteChecks.cs'),
         (Join-Path $efactRoot 'Clases/EfactRegistroResultado.cs'),
         (Join-Path $efactRoot 'Clases/EfactRegistroCoordinador.cs'),

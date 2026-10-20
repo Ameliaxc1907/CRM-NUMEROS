@@ -204,7 +204,7 @@ VALUES (@venta,@estado,@desde,@hasta,GETDATE(),@usuario,GETDATE(),@usuario);",
                                 new SqlParameter("@desde", fechaDesde.Date), new SqlParameter("@hasta", fechaHasta.Date),
                                 new SqlParameter("@usuario", usuarioId));
 
-                            transaccion.Commit();
+                            Cliente360ActividadService.RegistrarVenta(conexion, transaccion, ventaId, usuarioId, "Orden de devolución creada"); transaccion.Commit();
                             return ventaId;
                         }
                     }
@@ -340,7 +340,7 @@ UPDATE V SET estadoProceso=CASE WHEN @estado IN ('CANCELAR','FINALIZADO') THEN 1
 FROM GTCLIENTESSERVICIOS V
 INNER JOIN GTORDENESDEVOLUCIONES O ON O.VentaId=V.sec
 WHERE O.Id=@orden;", new SqlParameter("@estado", estado), new SqlParameter("@orden", ordenId));
-                    transaccion.Commit();
+                    Cliente360ActividadService.RegistrarVenta(conexion, transaccion, Convert.ToInt32(Escalar(conexion, transaccion, "SELECT VentaId FROM dbo.GTORDENESDEVOLUCIONES WHERE Id=@id", new SqlParameter("@id", ordenId))), usuarioId, "Estado de devolución actualizado"); transaccion.Commit();
                 }
             }
         }
@@ -376,7 +376,7 @@ BEGIN
 END;",
                         new SqlParameter("@analista", analistaId.HasValue ? (object)analistaId.Value : DBNull.Value),
                         new SqlParameter("@orden", ordenId), new SqlParameter("@usuario", usuarioId));
-                    transaccion.Commit();
+                    Cliente360ActividadService.RegistrarVenta(conexion, transaccion, Convert.ToInt32(Escalar(conexion, transaccion, "SELECT VentaId FROM dbo.GTORDENESDEVOLUCIONES WHERE Id=@id", new SqlParameter("@id", ordenId))), usuarioId, "Analista de devolución asignado"); transaccion.Commit();
                 }
             }
         }
@@ -518,7 +518,7 @@ VALUES (@venta, @estado, @desde, @hasta, GETDATE(), @usuario, GETDATE(), @usuari
                         if (!pendienteCoordinador)
                             Ejecutar(conexion, transaccion, activarVentaSql, new SqlParameter("@venta", ventaId));
 
-                        transaccion.Commit();
+                        Cliente360ActividadService.RegistrarVenta(conexion, transaccion, ventaId, usuarioId, "Orden de devolución incorporada desde venta"); transaccion.Commit();
                         return true;
                     }
                     catch

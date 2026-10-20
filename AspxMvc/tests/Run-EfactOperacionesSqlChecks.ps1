@@ -12,6 +12,7 @@ try {
     Copy-Item -LiteralPath (Join-Path $efactOpsRoot 'bin/Newtonsoft.Json.dll') -Destination $efactOpsTemp
     $efactOpsExe = Join-Path $efactOpsTemp 'EfactOperacionesSqlChecks.exe'
     $efactOpsSources = @(
+        (Join-Path $efactOpsRoot 'GestionTributaria/Cliente360ActividadService.cs'),
         (Join-Path $PSScriptRoot 'EfactOperacionesSqlChecks.cs'),
         (Join-Path $efactOpsRoot 'Clases/EfactOperacionRepositorio.cs'),
         (Join-Path $efactOpsRoot 'Clases/EfactApiTransporte.cs'),

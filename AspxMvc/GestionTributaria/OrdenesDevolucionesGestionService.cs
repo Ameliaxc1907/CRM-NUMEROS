@@ -493,6 +493,7 @@ namespace AspxMvc.GestionTributaria
                 new SqlParameter("@evidencia", string.IsNullOrWhiteSpace(evidencia) ? (object)DBNull.Value : evidencia),
                 new SqlParameter("@responsable", (object)venta.asignacionUsuario ?? DBNull.Value), new SqlParameter("@usuario", usuario));
             db.SaveChanges();
+            Cliente360ActividadService.RegistrarVenta(db, venta.sec, usuario, "Gestión de devolución: " + etapa + " (" + area + ")");
         }
 
         internal sealed class Orden

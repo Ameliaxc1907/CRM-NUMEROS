@@ -216,6 +216,7 @@ namespace AspxMvc.GestionTributaria
                         N'Asignada a '+(SELECT usu_nombre FROM Usuario WHERE usu_secuencial=@responsable) END,@usuario;",
                     new SqlParameter("@venta", ventaId), new SqlParameter("@responsable", responsableId),
                     new SqlParameter("@usuario", usuarioId), new SqlParameter("@estado", venta.estadoProceso.Value));
+                Cliente360ActividadService.RegistrarVenta(db, ventaId, usuarioId, responsableId == 0 ? "Asignación de gestión retirada" : "Responsable de gestión cambiado");
                 transaccion.Commit();
             }
         }
@@ -684,6 +685,7 @@ namespace AspxMvc.GestionTributaria
                         ? (object)DBNull.Value : (factura.Observacion ?? string.Empty).Trim()), new SqlParameter("@finalizada", factura.Finalizada));
                 if (guardadas != 1)
                     throw new InvalidOperationException("La orden ya no está activa en Servicio al Cliente, no tiene permisos o el registro no pertenece a esta orden.");
+                Cliente360ActividadService.RegistrarVenta(db, ventaId, usuarioId, factura.IdFactura == 0 ? "Factura registrada" : "Factura actualizada");
             }
         }
 
@@ -706,6 +708,7 @@ namespace AspxMvc.GestionTributaria
                     new SqlParameter("@finalizada", finalizada));
                 if (actualizadas != 1)
                     throw new InvalidOperationException("No puede finalizar este registro: revise el estado de la orden y sus permisos.");
+                Cliente360ActividadService.RegistrarVenta(db, ventaId, usuarioId, finalizada ? "Factura finalizada" : "Factura reabierta");
             }
         }
 

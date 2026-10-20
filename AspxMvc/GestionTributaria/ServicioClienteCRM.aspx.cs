@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Configuration;
 using System.Data;
@@ -187,7 +187,7 @@ namespace AspxMvc.GestionTributaria
                             cmd.Parameters.AddWithValue("@id", clienteId);
                             cmd.Parameters.AddWithValue("@desc", newTel);
                             cmd.Parameters.AddWithValue("@usu", UsuarioActual);
-                            cmd.ExecuteNonQuery();
+                            if (cmd.ExecuteNonQuery() > 0) Cliente360ActividadService.Registrar(conn, null, clienteId, UsuarioActual, "Contacto del cliente agregado", "Datos de contacto registrados desde Servicio al Cliente.");
                         }
                     }
 
@@ -209,7 +209,7 @@ namespace AspxMvc.GestionTributaria
                             cmd.Parameters.AddWithValue("@id", clienteId);
                             cmd.Parameters.AddWithValue("@desc", newMail);
                             cmd.Parameters.AddWithValue("@usu", UsuarioActual);
-                            cmd.ExecuteNonQuery();
+                            if (cmd.ExecuteNonQuery() > 0) Cliente360ActividadService.Registrar(conn, null, clienteId, UsuarioActual, "Contacto del cliente agregado", "Datos de contacto registrados desde Servicio al Cliente.");
                         }
                     }
 
@@ -679,7 +679,7 @@ namespace AspxMvc.GestionTributaria
             comando.Parameters.AddWithValue("@GanadaMotivo", string.IsNullOrWhiteSpace(txtGanadaMotivo.Text) ? (object)DBNull.Value : txtGanadaMotivo.Text);
             comando.Parameters.AddWithValue("@GanadaObservaciones", string.IsNullOrWhiteSpace(txtGanadaObservaciones.Text) ? (object)DBNull.Value : txtGanadaObservaciones.Text);
             
-            comando.ExecuteNonQuery();
+            comando.ExecuteNonQuery(); Cliente360ActividadService.RegistrarOportunidad(conexion, transaccion, SeguimientoId, UsuarioActual, "Detalle de oportunidad actualizado", true);
         }
 
         private void ValidarDetalleEtapa(string etapa)
@@ -760,7 +760,7 @@ namespace AspxMvc.GestionTributaria
             actividad.Parameters.AddWithValue("@tipo", ddlTipoActividad.SelectedValue);
             actividad.Parameters.AddWithValue("@responsable", responsable);
             actividad.Parameters.AddWithValue("@nota", (object)txtNotaActividad.Text.Trim() ?? DBNull.Value);
-            actividad.ExecuteNonQuery();
+            actividad.ExecuteNonQuery(); Cliente360ActividadService.RegistrarOportunidad(conexion, transaccion, SeguimientoId, UsuarioActual, "Actividad de seguimiento programada", true);
         }
 
         protected void btnAvanzar_Click(object sender, EventArgs e)
@@ -811,7 +811,7 @@ namespace AspxMvc.GestionTributaria
                         eliminar.Parameters.AddWithValue("@id", SeguimientoActual);
                         eliminar.ExecuteNonQuery();
                     }
-                    transaccion.Commit();
+                    Cliente360ActividadService.RegistrarOportunidad(conexion, transaccion, SeguimientoActual, UsuarioActual, "Oportunidad eliminada", true); transaccion.Commit();
                     Response.Redirect("ServicioClienteCRM.aspx", false);
                     Context.ApplicationInstance.CompleteRequest();
                 }
@@ -831,6 +831,8 @@ namespace AspxMvc.GestionTributaria
             historial.Parameters.AddWithValue("@destino", destino);
             historial.Parameters.AddWithValue("@usuario", UsuarioActual);
             historial.ExecuteNonQuery();
+            Cliente360ActividadService.RegistrarOportunidad(conexion, transaccion, SeguimientoId, UsuarioActual,
+                "Etapa de seguimiento: " + destino, true);
         }
 
         private static SqlCommand CrearComando(SqlConnection conexion, SqlTransaction transaccion, string texto)

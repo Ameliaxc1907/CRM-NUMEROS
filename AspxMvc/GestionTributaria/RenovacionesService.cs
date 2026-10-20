@@ -219,6 +219,9 @@ namespace AspxMvc.GestionTributaria
             db.Database.ExecuteSqlCommand(@"INSERT dbo.SC_RenovacionHistorial(RenovacionId,UsuarioId,Accion,Detalle)
                 VALUES(@id,@usuario,@accion,@detalle)", new SqlParameter("@id", id), new SqlParameter("@usuario", usuario),
                 new SqlParameter("@accion", accion), new SqlParameter("@detalle", (object)detalle ?? DBNull.Value));
+            int cliente = db.Database.SqlQuery<int>(@"SELECT E.ClienteId FROM dbo.SC_Renovacion R
+                INNER JOIN dbo.SC_RenovacionSerie E ON E.Id=R.SerieId WHERE R.Id=@id", new SqlParameter("@id", id)).FirstOrDefault();
+            Cliente360ActividadService.Registrar(db, cliente, usuario, "Renovación: " + accion, "Renovación #" + id + ".");
         }
 
         internal static void GuardarBorrador(RenovacionPendiente fila, int usuario, string json, bool aceptada, string accion)

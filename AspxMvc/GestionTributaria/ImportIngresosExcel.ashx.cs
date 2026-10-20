@@ -115,6 +115,7 @@ namespace AspxMvc.GestionTributaria
         private void ImportTable(SqlConnection conn, ExcelWorksheet ws, string tableName, string[] importColumns, int idMovimiento, int idServicio, int idCliente, int idUser, string keyColumn)
         {
             int rowCount = ws.Dimension.Rows;
+            int importados = 0;
             int colCount = ws.Dimension.Columns;
 
             var headers = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
@@ -347,11 +348,12 @@ namespace AspxMvc.GestionTributaria
                         cmd.CommandText = $"INSERT INTO {tableName} ({string.Join(", ", colNames)},serie) VALUES ({string.Join(", ", paramNames)},'" + serieVal + "')";
                     try
                     {
-                        cmd.ExecuteNonQuery();
+                        if (cmd.ExecuteNonQuery() > 0) importados++;
                     }
                     catch { }
                 }
             }
+            if (importados > 0) Cliente360ActividadService.Registrar(conn, null, idCliente, idUser, "Ingresos importados desde Excel", importados.ToString() + " registros incorporados.");
         }
     }
 }
