@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Data.SqlClient;
@@ -61,6 +61,8 @@ namespace AspxMvc
             public string MesHasta { get; set; }
             public decimal TasaDevolucion { get; set; }
             public decimal ValorReclamo { get; set; }
+            public decimal? ValorSaldoFavorEstimado { get; set; }
+            public int? OrdenOrigenId { get; set; }
             public int IdColaboradorSolicitudTasa9 { get; set; }
             public string EstadoInterno { get; set; }
             public string PayloadPatrimonial { get; set; }
@@ -261,6 +263,15 @@ namespace AspxMvc
             catch (InvalidOperationException ex) { mostrarMensaje(ex.Message); return false; }
 
             if (validarFormulario && !validarVenta(0, false, preanalisisDevolucion))
+            if (EsModoDevoluciones() && validarFormulario)
+            {
+                decimal estimadoVal = v.validaNum(txtValorSaldoFavorEstimado.Text);
+                if (estimadoVal <= 0)
+                {
+                    mostrarMensaje("EL VALOR DEL SALDO A FAVOR ESTIMADO (CASILLA 869) DEBE SER MAYOR A CERO");
+                    return false;
+                }
+            }
                 return false;
 
             bool requisitosCompletos;
@@ -347,6 +358,7 @@ namespace AspxMvc
                 MesHasta = ddlMesFinal.SelectedIndex > 0 ? ddlMesFinal.SelectedValue : "",
                 TasaDevolucion = v.validaNum(txtTasa.Text),
                 ValorReclamo = v.validaNum(txtValorReclamo.Text),
+                ValorSaldoFavorEstimado = EsModoDevoluciones() ? (decimal?)v.validaNum(txtValorSaldoFavorEstimado.Text) : null,
                 IdColaboradorSolicitudTasa9 = ObtenerColaboradorSolicitudTasa9(),
                 EstadoInterno = condicion == CondicionSinAnticipo ? "COORDINADORC" : "PROCESADO",
                 PayloadPatrimonial = EsAnexoPatrimonial(servicio.descripcion) ? hfPatrimonialData.Value : "",
@@ -569,6 +581,36 @@ namespace AspxMvc
             {
                 mostrarMensaje("NO SE PUDO VALIDAR EL GRUPO DE TERCERA EDAD. REVISE LA ESTRUCTURA DE DATOS");
                 return;
+            }
+            if (EsModoDevoluciones())
+            {
+                foreach (var sItem in servicios)
+                {
+                    if (!GestionTributaria.OrdenesDevolucionesService.EsServicioRentaPorDescripcion(sItem.Servicio))
+                    {
+                        mostrarMensaje("EL SERVICIO SELECCIONADO NO CORRESPONDE A UN SERVICIO AUTORIZADO DE DEVOLUCION DE RENTA");
+                        return;
+                    }
+                    if (sItem.ValorSaldoFavorEstimado == null || sItem.ValorSaldoFavorEstimado.Value <= 0)
+                    {
+                        mostrarMensaje("EL VALOR DEL SALDO A FAVOR ESTIMADO (CASILLA 869) DEBE SER MAYOR A CERO");
+                        return;
+                    }
+                    try
+                    {
+                        GestionTributaria.OrdenesDevolucionesService.ValidarOrdenNoDuplicada(sItem.IdCliente, sItem.IdServicio, sItem.Anio);
+                    }
+                    catch (InvalidOperationException ex)
+                    {
+                        mostrarMensaje(ex.Message.ToUpperInvariant());
+                        return;
+                    }
+                    catch (SqlException ex) when (ex.Number == 51301)
+                    {
+                        mostrarMensaje("OPERACION RECHAZADA: YA EXISTE UNA ORDEN ACTIVA PARA ESTE CLIENTE, SERVICIO Y EJERCICIO FISCAL.");
+                        return;
+                    }
+                }
             }
 
             if (!esCotizacion && estadoOrdenDevolucion != GestionTributaria.OrdenesDevolucionesService.EstadoPreanalisis
@@ -830,7 +872,7 @@ namespace AspxMvc
                     if (string.Equals(estadoAprobado, VentasFlujoService.EstadoIncompleta, StringComparison.OrdinalIgnoreCase))
                         continue;
 
-                    VentasFlujoService.PrepararVentaNueva(idRegistro, idUsuario, estadoOrdenDevolucion);
+                    VentasFlujoService.PrepararVentaNueva(idRegistro, idUsuario, estadoOrdenDevolucion, item.ValorSaldoFavorEstimado, item.OrdenOrigenId);
                 }
                 catch
                 {

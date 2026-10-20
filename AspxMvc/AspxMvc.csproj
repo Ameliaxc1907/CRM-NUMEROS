@@ -2070,6 +2070,7 @@
       <DependentUpon>OportunidadTramite.aspx</DependentUpon>
     </Compile>
     <Compile Include="GestionTributaria\RepositorioTramitesService.cs" />
+    <Compile Include="GestionTributaria\DevolucionDocumentalService.cs" />
     <Compile Include="GestionTributaria\OrdenesDevolucionesGestionService.cs" />
     <Compile Include="GestionTributaria\OrdenesDevolucionesGestion.ascx.cs">
       <DependentUpon>OrdenesDevolucionesGestion.ascx</DependentUpon>

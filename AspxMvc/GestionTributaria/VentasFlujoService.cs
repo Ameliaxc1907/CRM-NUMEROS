@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Data.SqlClient;
 using System.Linq;
@@ -45,6 +45,12 @@ namespace AspxMvc
 
         internal static void PrepararVentaNueva(int idVenta, int idEmisor, string estadoOrdenDevolucion)
         {
+            PrepararVentaNueva(idVenta, idEmisor, estadoOrdenDevolucion, null, null);
+        }
+
+        internal static void PrepararVentaNueva(int idVenta, int idEmisor, string estadoOrdenDevolucion,
+            decimal? valorSaldoFavorEstimado, int? ordenOrigenId = null)
+        {
             using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
             {
                 Datos.GTCLIENTESSERVICIOS venta = db.GTCLIENTESSERVICIOS.FirstOrDefault(a => a.sec == idVenta);
@@ -61,19 +67,19 @@ namespace AspxMvc
                     string cliente = db.CLIENTES.Where(a => a.codCliente == venta.idCliente)
                         .Select(a => a.nombreRazonSocial).FirstOrDefault() ?? "Cliente";
                     CrearNotificaciones(db, venta.sec, idEmisor, ObtenerCoordinadoresComerciales(db),
-                        "Venta sin anticipo pendiente de aprobación, cliente: " + cliente,
+                        "Venta sin anticipo pendiente de aprobaciÃ³n, cliente: " + cliente,
                         "VENTAS", null, null);
                     db.SaveChanges();
                     if (esDevolucion)
                         GestionTributaria.OrdenesDevolucionesService.CrearOrdenDesdeVentaRegistrada(
-                            idVenta, idEmisor, estadoOrdenDevolucion);
+                            idVenta, idEmisor, estadoOrdenDevolucion, valorSaldoFavorEstimado, ordenOrigenId);
                     return;
                 }
 
                 if (esDevolucion)
                 {
                     GestionTributaria.OrdenesDevolucionesService.CrearOrdenDesdeVentaRegistrada(
-                        idVenta, idEmisor, estadoOrdenDevolucion);
+                        idVenta, idEmisor, estadoOrdenDevolucion, valorSaldoFavorEstimado, ordenOrigenId);
                     return;
                 }
 

@@ -20,6 +20,7 @@ namespace AspxMvc
         internal const string TransferidaCobranza = "TRANSFERIDA_COBRANZA";
         internal const string NuevoClienteGanado = "NUEVO_CLIENTE_GANADO";
         internal const string VentaFacturacionElectronica = "VENTA_FACTURACION_ELECTRONICA";
+        internal const string OportunidadRentaRegistrada = "OPORTUNIDAD_RENTA_REGISTRADA";
 
         internal static void NotificarAnalisis(int idVenta, int emisorId, string evento, string accion, bool unica = true)
         {
@@ -35,6 +36,109 @@ namespace AspxMvc
             NotificarPerfiles(idVenta, emisorId, VentaFacturacionElectronica,
                 "Nueva venta disponible en " + bandeja + " de Servicio al Cliente.",
                 new[] { 5, 8 }, true);
+        }
+
+        internal static bool NotificarVendedorAsignado(int idVenta, int emisorId, string mensaje)
+        {
+            if (idVenta <= 0) return false;
+            try
+            {
+                string cadenaConexion = System.Configuration.ConfigurationManager.ConnectionStrings["DB_9AE444_facturacionAvConnectionString"].ConnectionString;
+                using (System.Data.SqlClient.SqlConnection conexion = new System.Data.SqlClient.SqlConnection(cadenaConexion))
+                {
+                    conexion.Open();
+                    using (System.Data.SqlClient.SqlTransaction transaccion = conexion.BeginTransaction(System.Data.IsolationLevel.ReadCommitted))
+                    {
+                        const string queryVendedor = @"
+SELECT TOP (1) U.usu_secuencial
+FROM dbo.GTCLIENTESSERVICIOS V WITH (UPDLOCK, HOLDLOCK)
+LEFT JOIN dbo.VENDEDOR VE ON VE.idUsuario = V.idVendedor1 OR VE.sec = V.idVendedor1
+LEFT JOIN dbo.Usuario U ON U.usu_secuencial = ISNULL(VE.idUsuario, V.idVendedor1)
+WHERE V.sec = @idVenta AND U.usu_estado = 'A';";
+
+                        object destinatarioObj;
+                        using (System.Data.SqlClient.SqlCommand cmdVendedor = new System.Data.SqlClient.SqlCommand(queryVendedor, conexion, transaccion))
+                        {
+                            cmdVendedor.Parameters.AddWithValue("@idVenta", idVenta);
+                            destinatarioObj = cmdVendedor.ExecuteScalar();
+                        }
+
+                        if (destinatarioObj == null || destinatarioObj == DBNull.Value)
+                        {
+                            System.Diagnostics.Trace.TraceInformation("NotificarVendedorAsignado: Venta {0} sin vendedor asignado o inactivo.", idVenta);
+                            transaccion.Commit();
+                            return false;
+                        }
+
+                        int destinatarioId = Convert.ToInt32(destinatarioObj);
+                        if (destinatarioId <= 0)
+                        {
+                            transaccion.Commit();
+                            return false;
+                        }
+
+                        int remitenteId = emisorId > 0 ? emisorId : ResolverRemitenteId(conexion, transaccion);
+
+                        const string queryIdempotencia = @"
+IF NOT EXISTS (
+    SELECT 1 FROM dbo.Mensajes WITH (UPDLOCK, HOLDLOCK)
+    WHERE idServicio = @idVenta 
+      AND DestinatarioID = @destinatarioId 
+      AND origen = @origen 
+      AND estado = @estado
+)
+BEGIN
+    INSERT INTO dbo.Mensajes (RemitenteID, DestinatarioID, Mensaje, FechaEnvio, Leido, origen, estado, idServicio)
+    VALUES (@remitenteId, @destinatarioId, @mensaje, GETDATE(), 0, @origen, @estado, @idVenta);
+    SELECT 1;
+END
+ELSE
+BEGIN
+    SELECT 0;
+END";
+
+                        int insertado = 0;
+                        using (System.Data.SqlClient.SqlCommand cmdInsert = new System.Data.SqlClient.SqlCommand(queryIdempotencia, conexion, transaccion))
+                        {
+                            cmdInsert.Parameters.AddWithValue("@idVenta", idVenta);
+                            cmdInsert.Parameters.AddWithValue("@destinatarioId", destinatarioId);
+                            cmdInsert.Parameters.AddWithValue("@remitenteId", remitenteId);
+                            cmdInsert.Parameters.AddWithValue("@mensaje", string.IsNullOrWhiteSpace(mensaje) ? "Nueva oportunidad de renta registrada." : mensaje.Trim());
+                            cmdInsert.Parameters.AddWithValue("@origen", Origen);
+                            cmdInsert.Parameters.AddWithValue("@estado", OportunidadRentaRegistrada);
+                            object res = cmdInsert.ExecuteScalar();
+                            if (res != null && res != DBNull.Value)
+                                insertado = Convert.ToInt32(res);
+                        }
+
+                        transaccion.Commit();
+                        return insertado > 0;
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceWarning("NotificarVendedorAsignado error en venta {0}: {1}", idVenta, ex);
+                return false;
+            }
+        }
+
+        private static int ResolverRemitenteId(System.Data.SqlClient.SqlConnection conexion, System.Data.SqlClient.SqlTransaction transaccion)
+        {
+            try
+            {
+                using (System.Data.SqlClient.SqlCommand cmd = new System.Data.SqlClient.SqlCommand(
+                    "SELECT TOP (1) usu_secuencial FROM dbo.Usuario WHERE usu_estado='A' ORDER BY CASE WHEN tipoUsuario=1 THEN 0 ELSE 1 END, usu_secuencial",
+                    conexion, transaccion))
+                {
+                    object obj = cmd.ExecuteScalar();
+                    return obj != null && obj != DBNull.Value ? Convert.ToInt32(obj) : 1;
+                }
+            }
+            catch
+            {
+                return 1;
+            }
         }
 
         internal static void NotificarRegistroEditado(int idVenta, int emisorId)

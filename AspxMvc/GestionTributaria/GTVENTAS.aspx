@@ -1,4 +1,4 @@
-<%@ Page Title="" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="GTVENTAS.aspx.cs" Inherits="AspxMvc.GTVENTAS" Culture="es-EC" UICulture="es-EC" ResponseEncoding="utf-8" MaintainScrollPositionOnPostback="true" %>
+﻿<%@ Page Title="" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="GTVENTAS.aspx.cs" Inherits="AspxMvc.GTVENTAS" Culture="es-EC" UICulture="es-EC" ResponseEncoding="utf-8" MaintainScrollPositionOnPostback="true" %>
 <%@ Register Src="~/Controls/PeriodicidadServicioInfo.ascx" TagPrefix="crm" TagName="PeriodicidadServicioInfo" %>
 <%@ Register Src="~/GestionTributaria/VentaElectronicaDatos.ascx" TagPrefix="crm" TagName="VentaElectronicaDatos" %>
 <%@ Register Src="~/Controls/FirmaElectronicaVentaPanel.ascx" TagPrefix="crm" TagName="FirmaElectronicaVentaPanel" %>
@@ -2813,6 +2813,11 @@
                                     <div class="price-row">
                                         <asp:Label ID="lblTasa" runat="server" Text="Tasa:" Visible="False"></asp:Label>
                                         <asp:TextBox ID="txtTasa" runat="server" AutoPostBack="True" Visible="False" CssClass="input-price" OnTextChanged="txtTasa_TextChanged" oninput="filtrarNumeroDecimal(this)" onkeypress="return permitirNumeroDecimal(event,this)" inputmode="decimal"></asp:TextBox>
+                                    </div>
+                                    <div class="price-row" id="divValorSaldoFavorEstimado" runat="server" visible="false">
+                                        <asp:Label ID="lblValorSaldoFavorEstimado" runat="server" Text="Valor Saldo a Favor Estimado (casilla 869):" ToolTip="Copiar de la casilla 869 de la declaraciÃ³n de renta. No es un valor aprobado por el SRI."></asp:Label>
+                                        <asp:TextBox ID="txtValorSaldoFavorEstimado" runat="server" CssClass="input-price" oninput="filtrarNumeroDecimal(this)" onkeypress="return permitirNumeroDecimal(event,this)" inputmode="decimal" placeholder="0.00" ToolTip="Copiar de la casilla 869 de la declaraciÃ³n de renta. No es un valor aprobado por el SRI."></asp:TextBox>
+                                        <small class="text-muted" style="display:block; grid-column:span 2; font-size:11px; color:#6c757d;">Copiar de la casilla 869 de la declaraciÃ³n de renta. No es un valor aprobado por el SRI.</small>
                                     </div>
                                     <div class="price-row">
                                         <label>

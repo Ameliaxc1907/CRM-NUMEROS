@@ -1,4 +1,4 @@
-using AspxMvc.Clases;
+﻿using AspxMvc.Clases;
 using System;
 using System.Collections.Generic;
 using System.Data;
@@ -266,6 +266,7 @@ namespace AspxMvc
                 }
                 ddlServicioLinea.Enabled = false;
                 cargaServicios();
+                if (divValorSaldoFavorEstimado != null) divValorSaldoFavorEstimado.Visible = true;
             }
             else if (esCotizacion)
             {
@@ -4222,7 +4223,7 @@ namespace AspxMvc
 
                 if (esDevoluciones)
                 {
-                    query = query.Where(a => ServiciosExcluidosVentaNueva.Contains(a.idServicio));
+                    query = query.Where(a => a.descripcion == "RECLAMO DE RENTA NATURALES" || a.descripcion == "RECLAMO DE RENTA EMPRESAS");
                 }
                 else
                 {

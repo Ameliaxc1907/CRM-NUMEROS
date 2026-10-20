@@ -1,4 +1,4 @@
-//------------------------------------------------------------------------------
+﻿//------------------------------------------------------------------------------
 // <generado automáticamente>
 //     Este código fue generado por una herramienta.
 //
@@ -1822,6 +1822,21 @@ namespace AspxMvc
         /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.TextBox txtTasa;
+
+        /// <summary>
+        /// Control divValorSaldoFavorEstimado.
+        /// </summary>
+        protected global::System.Web.UI.HtmlControls.HtmlGenericControl divValorSaldoFavorEstimado;
+
+        /// <summary>
+        /// Control lblValorSaldoFavorEstimado.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.Label lblValorSaldoFavorEstimado;
+
+        /// <summary>
+        /// Control txtValorSaldoFavorEstimado.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.TextBox txtValorSaldoFavorEstimado;
 
         /// <summary>
         /// Control lblValor.

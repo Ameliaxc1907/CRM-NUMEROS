@@ -3,6 +3,7 @@ using System.Data;
 using System.IO;
 using System.Linq;
 using System.Web.UI;
+using System.Web.UI.HtmlControls;
 using System.Web.UI.WebControls;
 
 namespace AspxMvc.GestionTributaria
@@ -11,17 +12,44 @@ namespace AspxMvc.GestionTributaria
     {
         public string Bandeja { get; set; }
         public string Area { get; set; }
-        protected Label lblTitulo, lblMensaje, lblMensajeModal, lblCaso, lblImporteVenta, lblImporte;
-        protected TextBox txtFiltro, txtImporte, txtObservacion, txtNumero;
-        protected GridView gvOrdenes, gvHistorial;
-        protected Panel pnlContenido, pnlModal, pnlImporte, pnlPreanalisis, pnlDecision, pnlTramite, pnlDestino;
-        protected HiddenField hfVenta;
-        protected DropDownList ddlDecision, ddlDestino;
-        protected FileUpload archivo;
+        protected Label lblTitulo, lblMensaje, lblMensajeModal, lblCaso, lblImporteVenta, lblImporte, lblMensajeExpediente;
+        protected TextBox txtFiltro, txtImporte, txtObservacion, txtNumero, txtMotivoRechazo;
+        protected GridView gvOrdenes, gvHistorial, gvExpediente;
+        protected Panel pnlContenido, pnlModal, pnlImporte, pnlPreanalisis, pnlDecision, pnlTramite, pnlDestino, pnlExpediente, pnlRechazoMotivo, pnlVisorModal;
+        protected HiddenField hfVenta, hfDocRechazoId;
+        protected DropDownList ddlDecision, ddlDestino, ddlTipoDocumento;
+        protected FileUpload archivo, fuDocumentoExpediente;
         protected HyperLink lnkEvidencia, lnkHistorial, lnkCartera;
         protected CheckBox chkEnLinea;
-        protected Button btnGuardar, btnDevolver, btnEnviarDestino, btnCobranza, btnAnalisis, btnSeguimiento;
+        protected Button btnGuardar, btnDevolver, btnEnviarDestino, btnCobranza, btnAnalisis, btnSeguimiento, btnSubirDocumento, btnConfirmarRechazo, btnCancelarRechazo, btnCerrarVisor;
+        protected HtmlIframe ifrVisor;
         private int Usuario { get { int id; return int.TryParse(Convert.ToString(Session["userId"]), out id) ? id : 0; } }
+
+        public bool PuedeValidar
+        {
+            get
+            {
+                try
+                {
+                    return DevolucionDocumentalService.EsPerfilAutorizadoValidacion(PerfilUsuario);
+                }
+                catch
+                {
+                    return false;
+                }
+            }
+        }
+
+        private int PerfilUsuario
+        {
+            get
+            {
+                int perfil;
+                if (int.TryParse(Convert.ToString(Session["userRole"]), out perfil)) return perfil;
+                if (int.TryParse(Convert.ToString(Session["perfil"]), out perfil)) return perfil;
+                return OrdenesDevolucionesGestionService.Perfil(Usuario);
+            }
+        }
 
         protected void Page_Load(object sender, EventArgs e)
         {
@@ -32,7 +60,12 @@ namespace AspxMvc.GestionTributaria
                 : Bandeja == "ACEPTADAS" ? "Órdenes Aceptadas" : Bandeja == "COBRANZA" ? "Órdenes en Cobranza" : "Órdenes Devueltas";
             var manager = ScriptManager.GetCurrent(Page);
             if (manager != null)
-                foreach (var boton in new[] { btnGuardar, btnDevolver, btnEnviarDestino, btnCobranza, btnAnalisis, btnSeguimiento }) manager.RegisterPostBackControl(boton);
+            {
+                foreach (var boton in new[] { btnGuardar, btnDevolver, btnEnviarDestino, btnCobranza, btnAnalisis, btnSeguimiento, btnSubirDocumento, btnConfirmarRechazo, btnCancelarRechazo, btnCerrarVisor })
+                {
+                    if (boton != null) manager.RegisterPostBackControl(boton);
+                }
+            }
             if (!Page.IsPostBack) Cargar();
         }
 
@@ -51,7 +84,7 @@ namespace AspxMvc.GestionTributaria
 
         protected void Buscar(object sender, EventArgs e) { gvOrdenes.PageIndex = 0; Cargar(); }
         protected void Paginar(object sender, GridViewPageEventArgs e) { gvOrdenes.PageIndex = e.NewPageIndex; Cargar(); }
-        protected void Cerrar(object sender, EventArgs e) { pnlModal.Visible = false; Cargar(); }
+        protected void Cerrar(object sender, EventArgs e) { pnlModal.Visible = false; pnlVisorModal.Visible = false; Cargar(); }
         protected void Devolver(object sender, EventArgs e) { Ejecutar(sender, e); }
 
         private void Cargar()
@@ -104,6 +137,11 @@ namespace AspxMvc.GestionTributaria
                 lnkHistorial.NavigateUrl = "~/GestionTributaria/HistorialDevueltas.aspx?venta=" + venta;
                 gvHistorial.DataSource = OrdenesDevolucionesGestionService.Historial(venta, Area, Usuario, Bandeja);
                 gvHistorial.DataBind();
+
+                pnlRechazoMotivo.Visible = false;
+                pnlVisorModal.Visible = false;
+                CargarExpediente(venta);
+
                 Mensaje("");
                 pnlModal.Visible = true;
             }
@@ -141,6 +179,130 @@ namespace AspxMvc.GestionTributaria
                 + "&proceso=" + System.Web.HttpUtility.UrlEncode(Convert.ToString(fila["Proceso"]));
         }
 
+        #region Expediente Documental (Fase 2 / Fase 3)
+
+        private void CargarExpediente(int ventaId)
+        {
+            try
+            {
+                gvExpediente.DataSource = DevolucionDocumentalService.ObtenerDocumentosPorVenta(ventaId);
+                gvExpediente.DataBind();
+                lblMensajeExpediente.Text = "";
+            }
+            catch (Exception ex)
+            {
+                gvExpediente.DataSource = null;
+                gvExpediente.DataBind();
+                lblMensajeExpediente.Text = ex.Message;
+            }
+        }
+
+        protected void SubirDocumento_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                int venta;
+                if (!int.TryParse(hfVenta.Value, out venta)) throw new InvalidOperationException("Orden no seleccionada.");
+                if (!fuDocumentoExpediente.HasFile) throw new InvalidOperationException("Debe seleccionar un archivo PDF.");
+
+                int ordenId = DevolucionDocumentalService.ObtenerOrdenIdPorVenta(venta);
+                if (ordenId <= 0) throw new InvalidOperationException("Orden de devolución no encontrada.");
+
+                DevolucionDocumentalService.SubirDocumento(ordenId, ddlTipoDocumento.SelectedValue, fuDocumentoExpediente.FileName, fuDocumentoExpediente.FileBytes, Usuario);
+                lblMensajeExpediente.Text = "Documento subido correctamente.";
+                CargarExpediente(venta);
+            }
+            catch (Exception ex)
+            {
+                lblMensajeExpediente.Text = ex.Message;
+            }
+            pnlModal.Visible = true;
+        }
+
+        protected void gvExpediente_RowCommand(object sender, GridViewCommandEventArgs e)
+        {
+            int venta;
+            int.TryParse(hfVenta.Value, out venta);
+
+            try
+            {
+                if (e.CommandName == "VerDoc")
+                {
+                    string ruta = Convert.ToString(e.CommandArgument);
+                    if (!string.IsNullOrEmpty(ruta))
+                    {
+                        ifrVisor.Attributes["src"] = ResolveUrl(ruta);
+                        pnlVisorModal.Visible = true;
+                    }
+                }
+                else if (e.CommandName == "FirmarDoc")
+                {
+                    int docId = Convert.ToInt32(e.CommandArgument);
+                    DevolucionDocumentalService.MarcarFirmado(docId, Usuario);
+                    lblMensajeExpediente.Text = "Documento marcado como FIRMADO.";
+                    if (venta > 0) CargarExpediente(venta);
+                }
+                else if (e.CommandName == "ValidarDoc")
+                {
+                    int docId = Convert.ToInt32(e.CommandArgument);
+                    DevolucionDocumentalService.ValidarDocumento(docId, Usuario, Area);
+                    lblMensajeExpediente.Text = "Documento validado exitosamente.";
+                    if (venta > 0) CargarExpediente(venta);
+                }
+                else if (e.CommandName == "RechazarDoc")
+                {
+                    int docId = Convert.ToInt32(e.CommandArgument);
+                    hfDocRechazoId.Value = docId.ToString();
+                    txtMotivoRechazo.Text = "";
+                    pnlRechazoMotivo.Visible = true;
+                }
+            }
+            catch (Exception ex)
+            {
+                lblMensajeExpediente.Text = ex.Message;
+            }
+            pnlModal.Visible = true;
+        }
+
+        protected void ConfirmarRechazo_Click(object sender, EventArgs e)
+        {
+            int venta;
+            int.TryParse(hfVenta.Value, out venta);
+
+            try
+            {
+                int docId;
+                if (!int.TryParse(hfDocRechazoId.Value, out docId) || docId <= 0)
+                    throw new InvalidOperationException("Documento no seleccionado para rechazo.");
+
+                DevolucionDocumentalService.RechazarDocumento(docId, Usuario, Area, txtMotivoRechazo.Text);
+                pnlRechazoMotivo.Visible = false;
+                lblMensajeExpediente.Text = "Documento RECHAZADO.";
+                if (venta > 0) CargarExpediente(venta);
+            }
+            catch (Exception ex)
+            {
+                lblMensajeExpediente.Text = ex.Message;
+            }
+            pnlModal.Visible = true;
+        }
+
+        protected void CancelarRechazo_Click(object sender, EventArgs e)
+        {
+            pnlRechazoMotivo.Visible = false;
+            txtMotivoRechazo.Text = "";
+            pnlModal.Visible = true;
+        }
+
+        protected void CerrarVisor_Click(object sender, EventArgs e)
+        {
+            pnlVisorModal.Visible = false;
+            ifrVisor.Attributes["src"] = "";
+            pnlModal.Visible = true;
+        }
+
+        #endregion
+
         protected void Ejecutar(object sender, EventArgs e)
         {
             string rutaNueva = null;
@@ -166,7 +328,7 @@ namespace AspxMvc.GestionTributaria
                     else throw new InvalidOperationException("Acción no disponible en esta etapa.");
                 }
                 else if (boton == btnCobranza) OrdenesDevolucionesGestionService.EnviarACobranza(venta, Usuario, Area);
-                else if (boton == btnAnalisis) OrdenesDevolucionesGestionService.EnviarAAnalisis(venta, Usuario, Area);
+                else if (boton == btnAnalisis) OrdenesDevolucionesGestionService.EnviarAAnalisisConValidacion(venta, Usuario, Area);
                 else if (boton == btnSeguimiento) OrdenesDevolucionesGestionService.EnviarASeguimiento(venta, txtNumero.Text, chkEnLinea.Checked, Usuario);
                 else throw new InvalidOperationException("Acción no válida.");
                 pnlModal.Visible = false;

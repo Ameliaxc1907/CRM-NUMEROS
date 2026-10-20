@@ -34,11 +34,77 @@
                 <details><summary>Historial de valores y decisiones</summary><div class="odg-scroll"><asp:GridView ID="gvHistorial" runat="server" AutoGenerateColumns="false" GridLines="None">
                     <Columns><asp:BoundField DataField="Fecha" HeaderText="Fecha" DataFormatString="{0:dd/MM/yyyy HH:mm}" /><asp:BoundField DataField="Usuario" HeaderText="Usuario" /><asp:BoundField DataField="Etapa" HeaderText="Etapa" /><asp:BoundField DataField="Departamento" HeaderText="Departamento" /><asp:BoundField DataField="Aceptacion" HeaderText="Respuesta" /><asp:BoundField DataField="ValorRecuperable" HeaderText="Recuperable" DataFormatString="{0:N2}" /><asp:BoundField DataField="ValorServicioPropuesto" HeaderText="Valor a cobrar" DataFormatString="{0:N2}" /><asp:BoundField DataField="Observaciones" HeaderText="Observaciones" /><asp:TemplateField HeaderText="Evidencia"><ItemTemplate><asp:HyperLink runat="server" Text="Ver archivo" Target="_blank" NavigateUrl='<%# Eval("Evidencia") %>' Visible='<%# !string.IsNullOrWhiteSpace(Convert.ToString(Eval("Evidencia"))) %>' /></ItemTemplate></asp:TemplateField></Columns>
                 </asp:GridView></div></details>
+                <asp:Panel ID="pnlExpediente" runat="server" style="border:1px solid #bfdcf4;border-radius:10px;padding:12px;background:#f8fbfe;">
+                    <label style="font-size:14px;color:#075985;font-weight:bold;margin-bottom:8px;">Expediente Documental de DevoluciÃ³n</label>
+                    <asp:Label ID="lblMensajeExpediente" runat="server" CssClass="odg-message" role="status" style="margin-bottom:8px;" />
+                    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px;">
+                        <asp:DropDownList ID="ddlTipoDocumento" runat="server" CssClass="odg-input" style="max-width:210px;">
+                            <asp:ListItem Value="F701">Formulario 701</asp:ListItem>
+                            <asp:ListItem Value="CARTA_AUTORIZACION">Carta de AutorizaciÃ³n</asp:ListItem>
+                            <asp:ListItem Value="CEDULA_PAPELETA">CÃ©dula / Papeleta</asp:ListItem>
+                            <asp:ListItem Value="CERT_BANCARIA">CertificaciÃ³n Bancaria</asp:ListItem>
+                            <asp:ListItem Value="ANEXO_SUSTENTO">Anexo de Sustento</asp:ListItem>
+                        </asp:DropDownList>
+                        <asp:FileUpload ID="fuDocumentoExpediente" runat="server" accept=".pdf" style="font-size:12px;" />
+                        <asp:Button CausesValidation="false" UseSubmitBehavior="false" ID="btnSubirDocumento" runat="server" Text="Subir Documento" CssClass="odg-btn" OnClick="SubirDocumento_Click" />
+                    </div>
+                    <div class="odg-scroll">
+                        <asp:GridView ID="gvExpediente" runat="server" AutoGenerateColumns="false" GridLines="None" OnRowCommand="gvExpediente_RowCommand" EmptyDataText="No se han cargado documentos en el expediente.">
+                            <Columns>
+                                <asp:BoundField DataField="TipoDocumento" HeaderText="Tipo" />
+                                <asp:TemplateField HeaderText="Documento">
+                                    <ItemTemplate>
+                                        <asp:HyperLink runat="server" Text='<%# Eval("NombreArchivo") %>' NavigateUrl='<%# Eval("RutaArchivo") %>' Target="_blank" />
+                                    </ItemTemplate>
+                                </asp:TemplateField>
+                                <asp:TemplateField HeaderText="Estado">
+                                    <ItemTemplate>
+                                        <span class="odg-badge"><%# Eval("EstadoDocumento") %></span>
+                                        <%# !string.IsNullOrEmpty(Eval("ObservacionesRechazo") as string) ? "<div style=\"color:#c92a2a;font-size:11px;margin-top:4px;\"><b>Motivo:</b> " + Server.HtmlEncode(Eval("ObservacionesRechazo").ToString()) + "</div>" : "" %>
+                                    </ItemTemplate>
+                                </asp:TemplateField>
+                                <asp:BoundField DataField="FechaCarga" HeaderText="Cargado" DataFormatString="{0:dd/MM/yyyy HH:mm}" />
+                                <asp:BoundField DataField="UsuarioCargaNombre" HeaderText="Usuario" />
+                                <asp:TemplateField HeaderText="Acciones">
+                                    <ItemTemplate>
+                                        <div style="display:flex;gap:4px;flex-wrap:wrap;">
+                                            <asp:LinkButton runat="server" CausesValidation="false" Text="Ver" CssClass="odg-btn" CommandName="VerDoc" CommandArgument='<%# Eval("RutaArchivo") %>' />
+                                            <asp:LinkButton runat="server" CausesValidation="false" Text="Firmar" CssClass="odg-btn" CommandName="FirmarDoc" CommandArgument='<%# Eval("Id") %>' Visible='<%# Eval("EstadoDocumento").ToString() == "PENDIENTE_FIRMA" %>' />
+                                            <asp:LinkButton runat="server" CausesValidation="false" Text="Validar" CssClass="odg-btn primary" CommandName="ValidarDoc" CommandArgument='<%# Eval("Id") %>' Visible='<%# Eval("EstadoDocumento").ToString() == "FIRMADO" && PuedeValidar %>' />
+                                            <asp:LinkButton runat="server" CausesValidation="false" Text="Rechazar" CssClass="odg-btn" CommandName="RechazarDoc" CommandArgument='<%# Eval("Id") %>' Visible='<%# Eval("EstadoDocumento").ToString() == "FIRMADO" && PuedeValidar %>' />
+                                        </div>
+                                    </ItemTemplate>
+                                </asp:TemplateField>
+                            </Columns>
+                        </asp:GridView>
+                    </div>
+                    <asp:Panel ID="pnlRechazoMotivo" runat="server" Visible="false" style="margin-top:10px;padding:12px;background:#fff5f5;border:1px solid #ffc9c9;border-radius:8px;">
+                        <asp:HiddenField ID="hfDocRechazoId" runat="server" />
+                        <label style="color:#c92a2a;font-size:12px;font-weight:600;">Motivo obligatorio de rechazo:</label>
+                        <asp:TextBox ID="txtMotivoRechazo" runat="server" CssClass="odg-input" TextMode="MultiLine" Rows="2" MaxLength="500" placeholder="Ingrese el motivo detallado del rechazo" />
+                        <div style="margin-top:8px;display:flex;gap:8px;">
+                            <asp:Button CausesValidation="false" UseSubmitBehavior="false" ID="btnConfirmarRechazo" runat="server" Text="Confirmar Rechazo" CssClass="odg-btn" style="background:#e03131;color:#fff;border-color:#e03131;" OnClick="ConfirmarRechazo_Click" />
+                            <asp:Button CausesValidation="false" UseSubmitBehavior="false" ID="btnCancelarRechazo" runat="server" Text="Cancelar" CssClass="odg-btn" OnClick="CancelarRechazo_Click" />
+                        </div>
+                    </asp:Panel>
+                </asp:Panel>
                 <asp:Panel ID="pnlDestino" runat="server" Visible="false"><label>Departamento que recibirá el preanálisis</label><asp:DropDownList ID="ddlDestino" runat="server" CssClass="odg-input"><asp:ListItem Value="">Seleccione un departamento</asp:ListItem><asp:ListItem Value="COMERCIAL">Comercial</asp:ListItem><asp:ListItem Value="SERVICIO_CLIENTE">Servicio al Cliente</asp:ListItem></asp:DropDownList><asp:Button CausesValidation="false" UseSubmitBehavior="false" ID="btnEnviarDestino" runat="server" Visible="false" Text="Enviar preanálisis completado" CssClass="odg-btn primary" OnClick="Ejecutar" /></asp:Panel>
                 <asp:Panel ID="pnlTramite" runat="server"><label>Número de trámite SRI</label><asp:TextBox ID="txtNumero" runat="server" CssClass="odg-input" MaxLength="100" /><asp:CheckBox ID="chkEnLinea" runat="server" Text="Trámite en línea" /></asp:Panel>
                 <asp:HyperLink ID="lnkCartera" runat="server" CssClass="odg-payment-notice" Text="Hay un pago pendiente. Ir a Registrar Pago con este cliente y proceso →" />
             </div>
             <div class="odg-actions"><asp:Button CausesValidation="false" UseSubmitBehavior="false" ID="btnGuardar" runat="server" Text="Guardar" CssClass="odg-btn primary" OnClick="Ejecutar" /><asp:Button CausesValidation="false" UseSubmitBehavior="false" ID="btnDevolver" runat="server" Text="Devolver orden" CssClass="odg-btn" OnClick="Devolver" /><asp:Button CausesValidation="false" UseSubmitBehavior="false" ID="btnCobranza" runat="server" Text="Enviar a Cobranza" CssClass="odg-btn" OnClick="Ejecutar" /><asp:Button CausesValidation="false" UseSubmitBehavior="false" ID="btnAnalisis" runat="server" Text="Enviar a Análisis" CssClass="odg-btn" OnClick="Ejecutar" /><asp:Button CausesValidation="false" UseSubmitBehavior="false" ID="btnSeguimiento" runat="server" Text="Enviar a Seguimiento" CssClass="odg-btn primary" OnClick="Ejecutar" /><asp:Button CausesValidation="false" UseSubmitBehavior="false" runat="server" Text="×" CssClass="odg-btn app-dialog-close" OnClick="Cerrar" aria-label="Cerrar" ToolTip="Cerrar" /></div>
         </section>
+    </asp:Panel>
+    <asp:Panel ID="pnlVisorModal" runat="server" Visible="false">
+        <div class="odg-backdrop" style="z-index:9999990;"></div>
+        <div class="odg-modal" style="z-index:9999995;width:min(900px,calc(100vw - 32px));height:min(700px,calc(100vh - 40px));display:flex;flex-direction:column;">
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:14px 20px;background:#eaf6ff;border-bottom:1px solid #bddbf1;">
+                <h3 style="margin:0;padding:0;background:transparent;font-size:16px;color:#075985;">Visor de Documento</h3>
+                <asp:Button CausesValidation="false" UseSubmitBehavior="false" ID="btnCerrarVisor" runat="server" Text="Ã—" CssClass="odg-btn app-dialog-close" OnClick="CerrarVisor_Click" aria-label="Cerrar visor" />
+            </div>
+            <div style="flex:1;overflow:hidden;padding:0;">
+                <iframe id="ifrVisor" runat="server" style="width:100%;height:100%;border:none;" />
+            </div>
+        </div>
     </asp:Panel>
 </section>

@@ -264,7 +264,22 @@ namespace AspxMvc.GestionTributaria
             });
         }
 
-        internal static void EnviarAAnalisis(int ventaId, int usuario, string area)
+        /// <summary>
+        /// EnvÃ­a la orden a AnÃ¡lisis previa validaciÃ³n de los requisitos del expediente documental (Fase 3).
+        /// </summary>
+        public static void EnviarAAnalisisConValidacion(int ventaId, int usuario, string area)
+        {
+            var validacion = DevolucionDocumentalService.ValidarRequisitosAnalisisPorVenta(ventaId);
+            if (!validacion.EsValido)
+            {
+                string faltantes = string.Join("; ", validacion.Faltantes);
+                throw new InvalidOperationException("No se puede enviar a AnÃ¡lisis. Faltan requisitos documentales obligatorios: " + faltantes);
+            }
+
+            EnviarAAnalisis(ventaId, usuario, area);
+        }
+
+        private static void EnviarAAnalisis(int ventaId, int usuario, string area)
         {
             Transferir(ventaId, "ANALISIS", "Envío manual de orden autorizada a Análisis.", usuario, (db, venta) =>
             {
@@ -511,6 +526,8 @@ namespace AspxMvc.GestionTributaria
             public byte Grupo { get; set; }
             public string Servicio { get; set; }
             public int ServicioId { get; set; }
+            public decimal? ValorSaldoFavorEstimado { get; set; }
+            public int? OrdenOrigenId { get; set; }
         }
         internal sealed class Contestacion
         {
