@@ -251,6 +251,36 @@ namespace AspxMvc.Clases
             return EfactFormaPagoDto.CatalogoEstandar;
         }
 
+        internal async Task<EfactFacturaEstadoResponse> ConsultarEstadoFacturaAsync(long codFactura)
+        {
+            if (codFactura <= 0)
+                throw new ArgumentOutOfRangeException("codFactura", "El código de factura debe ser un entero positivo.");
+
+            if (!EfactActivacionFunciones.Permite(transporte, EfactFuncion.EstadoFactura))
+                return new EfactFacturaEstadoResponse
+                {
+                    CodFactura = codFactura,
+                    Estado = "DESACTIVADO",
+                    Mensaje = "La consulta de estado de facturas Efact está desactivada en la configuración."
+                };
+
+            try
+            {
+                string ruta = string.Format(CultureInfo.InvariantCulture, "/api/Facturas/estado/{0}", codFactura);
+                EfactApiRespuesta resp = await transporte.EnviarAsync(HttpMethod.Get, ruta, null).ConfigureAwait(false);
+                return InterpretarEstadoFactura(resp, codFactura);
+            }
+            catch (Exception ex)
+            {
+                return new EfactFacturaEstadoResponse
+                {
+                    CodFactura = codFactura,
+                    Estado = "ERROR_CONEXION",
+                    Mensaje = "Error de conexión al consultar estado en Efact: " + ex.Message
+                };
+            }
+        }
+
         internal async Task<EfactOperacionResultado> SolicitarRecargaAsync(EfactOperacionSolicitud operacion, EfactPaqueteSolicitud paquete)
         {
             if (!EfactActivacionFunciones.Permite(transporte, EfactFuncion.CompraDocumentos) || operaciones == null)
@@ -525,6 +555,85 @@ namespace AspxMvc.Clases
                 FacturaAutorizada = autorizada ? (bool?)true : null,
                 Mensaje = MensajeSeguro(autorizada ? "Factura autorizada por el SRI."
                     : "La factura está guardada; la autorización SRI no está confirmada. No vuelva a emitirla.", sri ?? cuerpo) };
+        }
+
+        internal static EfactFacturaEstadoResponse InterpretarEstadoFactura(EfactApiRespuesta respuesta, long codFacturaOriginal)
+        {
+            if (respuesta == null || respuesta.ResultadoDesconocido || !respuesta.HttpStatus.HasValue)
+                return new EfactFacturaEstadoResponse
+                {
+                    CodFactura = codFacturaOriginal,
+                    Estado = "ERROR_CONEXION",
+                    Mensaje = respuesta != null && !string.IsNullOrWhiteSpace(respuesta.MensajeSeguro)
+                        ? respuesta.MensajeSeguro
+                        : "No se pudo comunicar con el servicio Efact para consultar el estado."
+                };
+
+            if (respuesta.HttpStatus < 200 || respuesta.HttpStatus > 299)
+            {
+                return new EfactFacturaEstadoResponse
+                {
+                    CodFactura = codFacturaOriginal,
+                    Estado = "ERROR",
+                    Mensaje = !string.IsNullOrWhiteSpace(respuesta.MensajeSeguro)
+                        ? respuesta.MensajeSeguro
+                        : "Error HTTP " + respuesta.HttpStatus.Value + " devuelto por Efact al consultar estado."
+                };
+            }
+
+            JObject json = LeerObjeto(respuesta) ?? LeerJsonSeguro(respuesta.Contenido);
+            if (json == null)
+            {
+                return new EfactFacturaEstadoResponse
+                {
+                    CodFactura = codFacturaOriginal,
+                    Estado = "ERROR_PARSING",
+                    Mensaje = "Respuesta no estructurada de Efact al consultar estado."
+                };
+            }
+
+            long? cod = Entero(json["codfactura"] ?? json["codFactura"] ?? json["id"], false) ?? codFacturaOriginal;
+            string estado = Texto(json["estado"] ?? json["status"]);
+            string estadoSri = Texto(json["estadoSri"] ?? json["estadoSRI"]);
+            string mensaje = Texto(json["mensaje"] ?? json["message"]);
+            string numAut = Texto(json["numeroAutorizacion"] ?? json["numAutorizacion"] ?? json["claveAcceso"]);
+            string fechaAut = Texto(json["fechaAutorizacion"]);
+
+            JObject sri = json["sri"] as JObject;
+            if (sri != null)
+            {
+                if (string.IsNullOrWhiteSpace(estadoSri)) estadoSri = Texto(sri["estado"] ?? sri["estadoSri"]);
+                if (string.IsNullOrWhiteSpace(mensaje)) mensaje = Texto(sri["mensaje"] ?? sri["observacion"] ?? sri["observaciones"] ?? sri["detalles"]);
+                if (string.IsNullOrWhiteSpace(numAut)) numAut = Texto(sri["numeroAutorizacion"] ?? sri["claveAcceso"] ?? sri["autorizacion"]);
+                if (string.IsNullOrWhiteSpace(fechaAut)) fechaAut = Texto(sri["fechaAutorizacion"] ?? sri["fecha"]);
+            }
+
+            bool? autorizada = null;
+            JToken autToken = json["autorizada"] ?? json["facturaAutorizada"];
+            if (autToken != null && (autToken.Type == JTokenType.Boolean || autToken.Type == JTokenType.Integer))
+            {
+                autorizada = autToken.Type == JTokenType.Boolean ? (bool)autToken : (int)autToken == 1;
+            }
+            else if (string.Equals(estadoSri, "AUTORIZADO", StringComparison.OrdinalIgnoreCase) || string.Equals(estado, "AUTORIZADO", StringComparison.OrdinalIgnoreCase))
+            {
+                autorizada = true;
+            }
+            else if (string.Equals(estadoSri, "RECHAZADO", StringComparison.OrdinalIgnoreCase) || string.Equals(estadoSri, "DEVUELTO", StringComparison.OrdinalIgnoreCase))
+            {
+                autorizada = false;
+            }
+
+            return new EfactFacturaEstadoResponse
+            {
+                CodFactura = cod,
+                Estado = estado ?? (autorizada == true ? "CONFIRMADA" : (autorizada == false ? "RECHAZADA" : "PENDIENTE")),
+                Autorizada = autorizada,
+                EstadoSri = estadoSri,
+                Mensaje = mensaje,
+                NumeroAutorizacion = numAut,
+                FechaAutorizacion = fechaAut,
+                Sri = sri
+            };
         }
 
         private static EfactOperacionSolicitud PrepararOperacion(EfactOperacionSolicitud operacion, string tipo, JObject cuerpo)

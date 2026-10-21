@@ -20,7 +20,7 @@ namespace AspxMvc.Clases
     {
         Registro, Busqueda, Saldo, CompraDocumentos, SeguimientoRecarga,
         CreacionFirma, PagoFirma, SeguimientoPago, Uanataca, EmisionFactura,
-        FormasPago
+        FormasPago, EstadoFactura
     }
 
     internal sealed class EfactActivacionFunciones
@@ -51,13 +51,15 @@ namespace AspxMvc.Clases
                 case EfactFuncion.Uanataca: return "EfactUanatacaLocalHabilitada";
                 case EfactFuncion.EmisionFactura: return "EfactEmisionFacturaLocalHabilitada";
                 case EfactFuncion.FormasPago: return "EfactFormasPagoLocalHabilitada";
+                case EfactFuncion.EstadoFactura: return "EfactEstadoFacturaLocalHabilitado";
                 default: throw new ArgumentOutOfRangeException("funcion");
             }
         }
         internal static bool EsLectura(EfactFuncion funcion)
         {
             return funcion == EfactFuncion.Busqueda || funcion == EfactFuncion.Saldo || funcion == EfactFuncion.SeguimientoRecarga
-                || funcion == EfactFuncion.SeguimientoPago || funcion == EfactFuncion.Uanataca || funcion == EfactFuncion.FormasPago;
+                || funcion == EfactFuncion.SeguimientoPago || funcion == EfactFuncion.Uanataca || funcion == EfactFuncion.FormasPago
+                || funcion == EfactFuncion.EstadoFactura;
         }
         internal bool Habilitada(EfactFuncion funcion) { return habilitadas.Contains(funcion) && (EsLectura(funcion) || permitirEscrituras); }
         internal bool AlgunaLectura
@@ -71,6 +73,7 @@ namespace AspxMvc.Clases
                 if (ruta == "/api/documentos/compra") return EfactFuncion.Saldo;
                 if (ruta == "/api/usuarios-admin/buscar-id") return EfactFuncion.Busqueda;
                 if (ruta == "/api/Facturas/formas-pago") return EfactFuncion.FormasPago;
+                if (Regex.IsMatch(ruta, @"^/api/Facturas/estado/[0-9]+$", RegexOptions.CultureInvariant)) return EfactFuncion.EstadoFactura;
                 if (Regex.IsMatch(ruta, @"^/api/documentos/recargas/[A-Za-z0-9._-]+$", RegexOptions.CultureInvariant)) return EfactFuncion.SeguimientoRecarga;
                 if (Regex.IsMatch(ruta, @"^/api/mobile/e-rubrica/solicitudes/[0-9]+/estado-pago$", RegexOptions.CultureInvariant)) return EfactFuncion.SeguimientoPago;
                 if (Regex.IsMatch(ruta, @"^/api/e-rubrica/uanataca/solicitudes/[0-9]+/estado$", RegexOptions.CultureInvariant)) return EfactFuncion.Uanataca;
@@ -277,6 +280,8 @@ namespace AspxMvc.Clases
                 case "EfactAmbiente": return "PRODUCCION";
                 case "EfactApiBaseConfirmada": return EfactApiTransporte.BaseExistente;
                 case "EfactSaldoLocalHabilitado": return "true";
+                case "EfactFormasPagoLocalHabilitada": return "true";
+                case "EfactEstadoFacturaLocalHabilitado": return "true";
                 case "EfactApiLecturasLocalHabilitadas": return "true";
                 case "EfactApiLecturasProduccionAutorizadas": return "true";
                 case "EfactApiAccesoAnonimoConfirmado": return "true";

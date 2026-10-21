@@ -388,6 +388,126 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.TextBox txtFechaFinalizacion;
 
         /// <summary>
+        /// Control phEvidenciaConfirmacionDisponible.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.PlaceHolder phEvidenciaConfirmacionDisponible;
+
+        /// <summary>
+        /// Control imgEvidenciaConfirmacion.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.Image imgEvidenciaConfirmacion;
+
+        /// <summary>
+        /// Control lblEvidenciaConfirmacionNombre.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.Label lblEvidenciaConfirmacionNombre;
+
+        /// <summary>
+        /// Control btnDescargarConfirmacion.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.LinkButton btnDescargarConfirmacion;
+
+        /// <summary>
+        /// Control phEvidenciaConfirmacionPendiente.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.PlaceHolder phEvidenciaConfirmacionPendiente;
+
+        /// <summary>
+        /// Control phEvidenciaAprobacionDisponible.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.PlaceHolder phEvidenciaAprobacionDisponible;
+
+        /// <summary>
+        /// Control imgEvidenciaAprobacion.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.Image imgEvidenciaAprobacion;
+
+        /// <summary>
+        /// Control lblEvidenciaAprobacionNombre.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.Label lblEvidenciaAprobacionNombre;
+
+        /// <summary>
+        /// Control btnDescargarAprobacion.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.LinkButton btnDescargarAprobacion;
+
+        /// <summary>
+        /// Control phEvidenciaAprobacionPendiente.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.PlaceHolder phEvidenciaAprobacionPendiente;
+
+        /// <summary>
+        /// Control lblEstadoAprobacionTexto.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.Label lblEstadoAprobacionTexto;
+
+        /// <summary>
+        /// Control hfAprobacionRutaVirtual.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.HiddenField hfAprobacionRutaVirtual;
+
+        /// <summary>
+        /// Control hfAprobacionTipo.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.HiddenField hfAprobacionTipo;
+
+        /// <summary>
+        /// Control hfAprobacionNombre.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.HiddenField hfAprobacionNombre;
+
+        /// <summary>
+        /// Control txtConsultaCodFactura.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.TextBox txtConsultaCodFactura;
+
+        /// <summary>
+        /// Control btnConsultarFactura.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.Button btnConsultarFactura;
+
+        /// <summary>
+        /// Control pnlResultadoFactura.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.Panel pnlResultadoFactura;
+
+        /// <summary>
+        /// Control lblFEEstado.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.Label lblFEEstado;
+
+        /// <summary>
+        /// Control lblFEEstadoSri.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.Label lblFEEstadoSri;
+
+        /// <summary>
+        /// Control lblFEAutorizada.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.Label lblFEAutorizada;
+
+        /// <summary>
+        /// Control lblFENumeroAutorizacion.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.Label lblFENumeroAutorizacion;
+
+        /// <summary>
+        /// Control lblFEFechaAutorizacion.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.Label lblFEFechaAutorizacion;
+
+        /// <summary>
+        /// Control lblFEMensaje.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.Label lblFEMensaje;
+
+        /// <summary>
+        /// Control lblConsultaFacturaMensaje.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.Label lblConsultaFacturaMensaje;
+
+        /// <summary>
         /// Control fuEvidencia.
         /// </summary>
         /// <remarks>

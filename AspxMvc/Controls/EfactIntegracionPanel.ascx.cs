@@ -441,6 +441,22 @@ namespace AspxMvc.Controls
                 litEstadoEfact.Text = (resultado.Estado == "CONFIRMADO" || resultado.Estado == "PENDIENTE")
                     ? "Recarga comercial registrada en Efact. PurchaseId: " + resultado.PurchaseId
                     : "Solicitud procesada: " + resultado.Mensaje;
+
+                if (!string.IsNullOrWhiteSpace(resultado.PurchaseId) && vinculo.IdUsuario.HasValue)
+                {
+                    try
+                    {
+                        var recarga = await service.ConsultarRecargaAsync(resultado.PurchaseId, vinculo.IdUsuario.Value);
+                        if (recarga != null && recarga.Evidencia != null && recarga.Evidencia.Valida)
+                        {
+                            MostrarEvidencia(recarga.Evidencia, operacion);
+                            string dataUrl = "data:" + recarga.Evidencia.TipoMime + ";base64," + Convert.ToBase64String(recarga.Evidencia.Datos);
+                            System.Web.UI.ScriptManager.RegisterStartupScript(Page, Page.GetType(), "PopUpCompraExitosa_" + resultado.PurchaseId,
+                                "if(typeof feAbrirCompraModal==='function'){feAbrirCompraModal('" + dataUrl + "','Recarga de documentos realizada exitosamente en Efact.');}else if(typeof crmAbrirCompraModal==='function'){crmAbrirCompraModal('" + dataUrl + "');}", true);
+                        }
+                    }
+                    catch { }
+                }
             });
         }
 

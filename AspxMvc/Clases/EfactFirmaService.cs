@@ -73,13 +73,16 @@ namespace AspxMvc.Clases
                 if (valor == null || (valor.Type != JTokenType.String && valor.Type != JTokenType.Integer
                     && valor.Type != JTokenType.Boolean && valor.Type != JTokenType.Float && valor.Type != JTokenType.Null))
                     return PreparacionError("La solicitud contiene un campo con estructura no documentada.");
-                if (campo.Name.EndsWith("Base64", StringComparison.Ordinal) && valor.Type != JTokenType.Null
-                    && (valor.Type != JTokenType.String || !Base64Documento((string)valor)))
-                    return PreparacionError("Un documento no tiene Base64 válido o supera la cota defensiva local.");
+                if (campo.Name.EndsWith("Base64", StringComparison.Ordinal) && valor.Type != JTokenType.Null)
+                {
+                    string strVal = valor.Type == JTokenType.String ? (string)valor : null;
+                    if (!string.IsNullOrEmpty(strVal) && !Base64Documento(strVal))
+                        return PreparacionError("Un documento no tiene Base64 válido o supera la cota defensiva local.");
+                }
                 if (valor.Type == JTokenType.String)
                 {
                     longitud += ((string)valor).Length;
-                    if (longitud > 6 * 1024 * 1024) return PreparacionError("Los datos superan la cota defensiva local de preparación.");
+                    if (longitud > 70 * 1024 * 1024) return PreparacionError("Los datos superan la cota defensiva local de preparación.");
                 }
                 cuerpo[campo.Name] = valor.DeepClone();
             }
@@ -299,7 +302,7 @@ namespace AspxMvc.Clases
         private static string Texto(JToken valor) { return valor != null && valor.Type == JTokenType.String ? (string)valor : null; }
         private static bool Base64Documento(string valor)
         {
-            if (string.IsNullOrEmpty(valor) || valor.Length > 2 * 1024 * 1024 || valor.Any(char.IsWhiteSpace)) return false;
+            if (string.IsNullOrEmpty(valor) || valor.Length > 20 * 1024 * 1024 || valor.Any(char.IsWhiteSpace)) return false;
             int coma = valor.IndexOf(',');
             if (coma >= 0)
             {

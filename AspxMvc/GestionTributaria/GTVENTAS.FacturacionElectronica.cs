@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Web.UI;
 using System.Web.UI.WebControls;
 
 namespace AspxMvc
@@ -939,6 +940,34 @@ namespace AspxMvc
                 ? "Se aplicó la tarifa masiva de USD $0.06 por documento."
                 : string.Empty;
             AplicarRestriccionesPagoServicio();
+        }
+
+        private void VerificarPopUpRecargaEfact(int ventaId, string estado)
+        {
+            bool esRecargaEfactExitosa = false;
+            string evidenciaDataUrlExitosa = null;
+            try
+            {
+                string carpetaEvidencias = Server.MapPath("~/App_Data/FacturacionElectronicaEvidencias");
+                var evidenciaAprob = GestionTributaria.FacturacionElectronicaFlujoService.ObtenerEvidenciaAprobacionEfact(ventaId, carpetaEvidencias);
+                if (evidenciaAprob != null && evidenciaAprob.TieneAprobacion && !string.IsNullOrWhiteSpace(evidenciaAprob.AprobacionDataUrl))
+                {
+                    esRecargaEfactExitosa = true;
+                    evidenciaDataUrlExitosa = evidenciaAprob.AprobacionDataUrl;
+                }
+            }
+            catch { }
+
+            limpiarDespuesDeGuardar();
+            if (esRecargaEfactExitosa && !string.IsNullOrWhiteSpace(evidenciaDataUrlExitosa))
+            {
+                System.Web.UI.ScriptManager.RegisterStartupScript(this, GetType(), "PopUpCompraExitosa_" + ventaId,
+                    "crmAbrirCompraModal('" + evidenciaDataUrlExitosa + "', 'Recarga comercial realizada exitosamente en Efact.');", true);
+            }
+            else
+            {
+                mostrarMensaje(EsModoCotizacion() && estado == "Espera" ? "COTIZACI\u00d3N REGISTRADA" : "TRANSACCI\u00d3N REGISTRADA");
+            }
         }
     }
 }

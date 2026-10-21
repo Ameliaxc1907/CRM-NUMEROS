@@ -1100,6 +1100,6 @@
     </div>
     <script>window.crmRevisionVentasEndpoint = '<%= ResolveUrl("~/GestionTributaria/RevisionVentas.ashx") %>';</script>
     <script src="<%= ResolveUrl("~/Scripts/revision-ventas.js?v=20261020-norecordar") %>"></script>
-    <script src="<%= ResolveUrl("~/Scripts/firma-electronica-venta.js?v=20261020-1") %>"></script>
+    <script src="<%= ResolveUrl("~/Scripts/firma-electronica-venta.js?v=" + DateTime.UtcNow.Ticks) %>"></script>
 </body>
 </html>

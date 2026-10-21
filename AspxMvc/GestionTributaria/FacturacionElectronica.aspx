@@ -514,6 +514,104 @@
             background: #0369a1 !important;
             background-image: none !important;
         }
+        #fePage .fe-evidence-section {
+            grid-column: span 2;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 16px;
+        }
+        #fePage .fe-evidence-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            max-width: 620px;
+            margin: 10px auto 12px auto;
+        }
+        #fePage .fe-evidence-card {
+            background: #ffffff;
+            border: 1px solid #dbe4ef;
+            border-radius: 10px;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+        }
+        #fePage .fe-evidence-card-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 10px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #f1f5f9;
+        }
+        #fePage .fe-evidence-card-title {
+            font-size: .84rem;
+            font-weight: 700;
+            color: #1e293b;
+            margin: 0;
+            flex: 1;
+            text-align: right;
+        }
+        #fePage .fe-evidence-card-body {
+            min-height: 120px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        #fePage .fe-evidence-preview {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 0;
+        }
+        #fePage .fe-evidence-img {
+            max-width: 100%;
+            max-height: 220px;
+            border-radius: 8px;
+            border: 1px solid #cbd5e1;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+            object-fit: contain;
+            background: #ffffff;
+            cursor: pointer;
+            transition: transform .15s ease;
+        }
+        #fePage .fe-evidence-img:hover {
+            transform: scale(1.02);
+        }
+        #fePage .fe-evidence-name {
+            font-size: .74rem;
+            color: #64748b;
+            word-break: break-all;
+            text-align: center;
+        }
+        #fePage .fe-evidence-placeholder {
+            min-height: 110px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 12px;
+            background: #f8fafc;
+            border: 1px dashed #cbd5e1;
+            border-radius: 8px;
+            gap: 6px;
+        }
+        #fePage .fe-evidence-placeholder p {
+            margin: 0;
+            font-size: .75rem;
+            color: #64748b;
+        }
+        #fePage .fe-evidence-manual-box {
+            margin-top: 10px;
+            padding: 12px 14px;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+        }
         #fePage .fe-invoice-section { margin-top: 22px; overflow: hidden; border: 1px solid #dbe4ef; border-radius: 16px; background: #fff; }
         #fePage .fe-invoice-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 22px 24px; border-bottom: 1px solid #e2e8f0; }
         #fePage .fe-invoice-toolbar h3 { margin: 0; font-size: 1.05rem; color: #153657; }
@@ -536,6 +634,11 @@
         #fePage .fe-invoice-actions .fe-row-action { display: inline-block; margin: 7px 8px 0 0; padding: 5px 9px; border: 1px solid #dbe4ef; border-radius: 7px; background: #fff; color: #1d4ed8; font-size: .7rem; text-decoration: none; }
         #fePage .fe-invoice-status { display: block; width: fit-content; padding: 4px 10px; border-radius: 20px; background: #fff7ed; color: #9a3412; font-size: .7rem; font-weight: 700; }
         #fePage .fe-invoice-status--done { background: #eff6ff; color: #1d4ed8; }
+        #fePage .fe-invoice-status-cell { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+        #fePage .fe-invoice-alert-revisar { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 6px; background: #fffbeb; color: #b45309; border: 1px solid #fde68a; font-size: .68rem; font-weight: 700; line-height: 1.2; margin-top: 2px; }
+        #fePage .fe-invoice-alert-revisar .fe-alert-icon { font-size: .75rem; }
+        #fePage .fe-btn-consultar-estado { display: inline-flex; align-items: center; gap: 3px; margin-top: 3px; padding: 2px 7px; border-radius: 5px; border: 1px solid #bae6fd; background: #f0f9ff; color: #0284c7; font-size: .68rem; font-weight: 600; text-decoration: none; transition: all .15s ease-in-out; }
+        #fePage .fe-btn-consultar-estado:hover { background: #0284c7; color: #ffffff; border-color: #0284c7; text-decoration: none; }
         #fePage .fe-invoice-empty { padding: 40px 24px; color: #64748b; font-size: .85rem; text-align: center; background: #f8fafc; }
         #fePage .fe-invoice-modal { position: fixed; inset: 0; z-index: 13000; display: none; align-items: center; justify-content: center; padding: 20px; background: rgba(15, 23, 42, .58); backdrop-filter: blur(4px); box-sizing: border-box; }
         #fePage .fe-invoice-modal.is-open { display: flex; }
@@ -885,18 +988,82 @@
                         <label for="<%= txtFechaFinalizacion.ClientID %>">Fecha de finalización *</label>
                         <asp:TextBox ID="txtFechaFinalizacion" runat="server" TextMode="Date" CssClass="fe-input"></asp:TextBox>
                     </div>
-                    <div class="fe-field fe-field--wide">
-                        <label for="<%= fuEvidencia.ClientID %>">Evidencia de finalización *</label>
-                        <asp:FileUpload ID="fuEvidencia" runat="server" CssClass="fe-input" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" />
-                        <span class="fe-help">Adjunta una captura que evidencie la realización de la orden.</span>
-                        <span class="fe-help">PDF, JPG o PNG. Máximo 8 MB.</span>
-                        <asp:Label ID="lblEvidenciaActual" runat="server" CssClass="fe-help"></asp:Label>
-                        <asp:LinkButton ID="btnDescargarEvidencia" runat="server" Text="DESCARGAR EVIDENCIA" CssClass="fe-row-action" Visible="False" OnClick="btnDescargarEvidencia_Click" CausesValidation="False"></asp:LinkButton>
+                    <div class="fe-field fe-field--wide fe-evidence-section">
+                        <label class="fe-section-subtitle" style="font-weight:700;color:#1e3a8a;display:block;margin-bottom:6px;">Evidencias de la orden</label>
+                        <span class="fe-help" style="margin-bottom:12px;">Comprobantes automáticos de Numérica/Efact y evidencia de soporte del servicio.</span>
+
+                        <div class="fe-evidence-grid">
+                            <!-- Cuadro de Aprobación de la operación Efact -->
+                            <div class="fe-evidence-card">
+                                <div class="fe-evidence-card-head">
+                                    <span class="fe-badge fe-badge--success">Aprobación</span>
+                                    <h4 class="fe-evidence-card-title">Aprobación de la operación</h4>
+                                </div>
+                                <div class="fe-evidence-card-body">
+                                    <asp:PlaceHolder ID="phEvidenciaAprobacionDisponible" runat="server" Visible="false">
+                                        <div class="fe-evidence-preview">
+                                            <asp:Image ID="imgEvidenciaAprobacion" runat="server" CssClass="fe-evidence-img" AlternateText="Aprobación de la operación" onclick="feAbrirCompraModal(this.src, 'Comprobante oficial de aprobación Efact');" title="Clic para ampliar comprobante" />
+                                            <asp:Label ID="lblEvidenciaAprobacionNombre" runat="server" CssClass="fe-evidence-name"></asp:Label>
+                                            <asp:LinkButton ID="btnDescargarAprobacion" runat="server" Text="DESCARGAR" CssClass="fe-row-action" OnClick="btnDescargarAprobacion_Click" CausesValidation="False" OnClientClick="setTimeout(function(){if(window.AppGlobalLoader)window.AppGlobalLoader.hide();},600);"></asp:LinkButton>
+                                        </div>
+                                    </asp:PlaceHolder>
+                                    <asp:PlaceHolder ID="phEvidenciaAprobacionPendiente" runat="server" Visible="true">
+                                        <div class="fe-evidence-placeholder">
+                                            <asp:Label ID="lblEstadoAprobacionTexto" runat="server" CssClass="fe-badge fe-badge--warning" Text="Pendiente de aprobación en Efact"></asp:Label>
+                                            <p>Disponible tras validar el PurchaseId en Efact.</p>
+                                        </div>
+                                    </asp:PlaceHolder>
+                                </div>
+                            </div>
+                        </div>
+
+                        <asp:PlaceHolder ID="phEvidenciaConfirmacionDisponible" runat="server" Visible="false">
+                            <asp:Image ID="imgEvidenciaConfirmacion" runat="server" Visible="false" />
+                            <asp:Label ID="lblEvidenciaConfirmacionNombre" runat="server" Visible="false" />
+                            <asp:LinkButton ID="btnDescargarConfirmacion" runat="server" Visible="false" OnClick="btnDescargarConfirmacion_Click" CausesValidation="False" />
+                        </asp:PlaceHolder>
+                        <asp:PlaceHolder ID="phEvidenciaConfirmacionPendiente" runat="server" Visible="false" />
+
+                        <!-- Carga manual de respaldo / finalización -->
+                        <div class="fe-evidence-manual-box">
+                            <label for="<%= fuEvidencia.ClientID %>">Evidencia manual de respaldo / finalización *</label>
+                            <asp:FileUpload ID="fuEvidencia" runat="server" CssClass="fe-input" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" />
+                            <span class="fe-help">Adjunta o reemplaza la captura que demuestre la finalización (PDF, JPG o PNG. Máximo 8 MB).</span>
+                            <asp:Label ID="lblEvidenciaActual" runat="server" CssClass="fe-help" style="font-weight:600;color:#0369a1;margin-top:6px;"></asp:Label>
+                            <asp:LinkButton ID="btnDescargarEvidencia" runat="server" Text="DESCARGAR ARCHIVO REGISTRADO" CssClass="fe-row-action" Visible="False" OnClick="btnDescargarEvidencia_Click" CausesValidation="False" OnClientClick="setTimeout(function(){if(window.AppGlobalLoader)window.AppGlobalLoader.hide();},600);"></asp:LinkButton>
+                        </div>
+
+                        <asp:HiddenField ID="hfAprobacionRutaVirtual" runat="server" />
+                        <asp:HiddenField ID="hfAprobacionTipo" runat="server" />
+                        <asp:HiddenField ID="hfAprobacionNombre" runat="server" />
+
                         <div class="fe-contact-actions">
                             <button type="button" class="fe-btn fe-contact-btn radPreventDecorate" onclick="return feAbrirWhatsApp();">WHATSAPP</button>
                             <button type="button" class="fe-btn fe-contact-btn radPreventDecorate" onclick="return feAbrirCorreo();">CORREO</button>
                             <asp:Button ID="btnHistorialPaquetes" runat="server" Text="HISTORIAL" CssClass="fe-btn fe-contact-btn radPreventDecorate" CausesValidation="false" OnClick="btnHistorialPaquetes_Click" />
                             <asp:Button ID="btnHistorialCorreos" runat="server" Text="HISTORIAL DE CORREOS" CssClass="fe-btn fe-contact-btn radPreventDecorate" CausesValidation="false" OnClick="btnHistorialCorreos_Click" />
+                        </div>
+
+                        <%-- Consultar estado de factura Efact --%>
+                        <div class="fe-evidence-manual-box" style="margin-top:18px;">
+                            <label class="fe-section-subtitle" style="font-weight:700;color:#1e3a8a;display:block;margin-bottom:6px;">Consultar estado de factura</label>
+                            <span class="fe-help" style="margin-bottom:10px;">Ingresa el código de factura para consultar su estado en Efact/SRI.</span>
+                            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px;">
+                                <asp:TextBox ID="txtConsultaCodFactura" runat="server" CssClass="fe-input" placeholder="Código de factura" style="max-width:200px;" />
+                                <asp:Button ID="btnConsultarFactura" runat="server" Text="CONSULTAR" CssClass="fe-btn radPreventDecorate" CausesValidation="False" OnClick="btnConsultarFactura_Click" />
+                            </div>
+                            <asp:Panel ID="pnlResultadoFactura" runat="server" Visible="false" style="margin-top:12px;">
+                                <table class="fe-detail-table" style="width:100%;border-collapse:collapse;font-size:0.85rem;">
+                                    <tr><th style="text-align:left;padding:4px 8px;color:#1e3a8a;">Campo</th><th style="text-align:left;padding:4px 8px;color:#1e3a8a;">Valor</th></tr>
+                                    <tr><td style="padding:4px 8px;">Estado</td><td style="padding:4px 8px;"><asp:Label ID="lblFEEstado" runat="server" /></td></tr>
+                                    <tr><td style="padding:4px 8px;">SRI</td><td style="padding:4px 8px;"><asp:Label ID="lblFEEstadoSri" runat="server" /></td></tr>
+                                    <tr><td style="padding:4px 8px;">Autorizada</td><td style="padding:4px 8px;"><asp:Label ID="lblFEAutorizada" runat="server" /></td></tr>
+                                    <tr><td style="padding:4px 8px;">N° Autorización</td><td style="padding:4px 8px;"><asp:Label ID="lblFENumeroAutorizacion" runat="server" /></td></tr>
+                                    <tr><td style="padding:4px 8px;">Fecha Autorización</td><td style="padding:4px 8px;"><asp:Label ID="lblFEFechaAutorizacion" runat="server" /></td></tr>
+                                    <tr><td style="padding:4px 8px;">Mensaje</td><td style="padding:4px 8px;"><asp:Label ID="lblFEMensaje" runat="server" /></td></tr>
+                                </table>
+                            </asp:Panel>
+                            <asp:Label ID="lblConsultaFacturaMensaje" runat="server" CssClass="fe-help" Visible="false" style="color:#b91c1c;margin-top:6px;display:block;" />
                         </div>
                     </div>
                 </div>
@@ -1026,10 +1193,21 @@
                                 </asp:TemplateField>
                                 <asp:TemplateField HeaderText="Estado" ItemStyle-CssClass="fe-invoice-text">
                                     <ItemTemplate>
-                                        <span class='<%# ObtenerClaseEstadoFactura(Container.DataItem) %>'>
+                                        <div class="fe-invoice-status-cell">
+                                            <span class='<%# ObtenerClaseEstadoFactura(Container.DataItem) %>'>
                                             <%# ObtenerTextoEstadoFactura(Container.DataItem) %>
                                         </span>
-                                        <%# ObtenerDetalleEstadoFactura(Container.DataItem) %>
+                                            <%# ObtenerAlertaEstadoFactura(Container.DataItem) %>
+                                            <%# ObtenerDetalleEstadoFactura(Container.DataItem) %>
+                                            <asp:LinkButton ID="btnConsultarEstadoFactura" runat="server"
+                                                CommandName="ConsultarEstado"
+                                                CommandArgument='<%# Eval("IdFactura") %>'
+                                                Visible='<%# TieneCodFactura(Container.DataItem) %>'
+                                                CssClass="fe-btn-consultar-estado"
+                                                ToolTip="Consultar estado actualizado en Efact">
+                                                &#8635; Consultar estado
+                                            </asp:LinkButton>
+                                        </div>
                                     </ItemTemplate>
                                 </asp:TemplateField>
                                 <asp:BoundField DataField="ClienteFactura" HeaderText="Cliente" ItemStyle-CssClass="fe-invoice-text" />
@@ -1086,7 +1264,7 @@
                     </div>
                 </div>
                 <div class="fe-return-actions">
-                    <asp:Button ID="btnCancelarDevolucion" runat="server" Text="CANCELAR" CssClass="fe-btn fe-btn--secondary radPreventDecorate" CausesValidation="False" OnClientClick="return false;" />
+                    <asp:Button ID="btnCancelarDevolucion" runat="server" Text="CANCELAR" CssClass="fe-btn fe-btn--secondary radPreventDecorate" CausesValidation="False" OnClientClick="var p=document.getElementById('<%= pnlDevolucion.ClientID %>')||document.querySelector('[id$=\'pnlDevolucion\']');if(p)p.style.display='none';var h=document.getElementById('<%= hfDevolucionAbierta.ClientID %>')||document.querySelector('[id$=\'hfDevolucionAbierta\']');if(h)h.value='0';if(window.AppGlobalLoader)window.AppGlobalLoader.hide();return false;" />
                     <asp:Button ID="btnConfirmarDevolucion" runat="server" Text="ENVIAR DEVOLUCIÓN" CssClass="fe-btn fe-btn--danger radPreventDecorate" CausesValidation="False" OnClick="btnConfirmarDevolucion_Click" />
                 </div>
             </div>
@@ -1240,6 +1418,31 @@
                 document.getElementById('feCorreoModal').style.display = 'none';
                 document.getElementById('feCorreoError').style.display = 'none';
                 feCorreoEnviando = false;
+                if (window.AppGlobalLoader) window.AppGlobalLoader.hide();
+            }
+
+            function feAbrirCompraModal(dataUrl, detalle) {
+                var modal = document.getElementById('feCompraModal');
+                var img = document.getElementById('imgCompraModal');
+                var lnk = document.getElementById('lnkDescargarCompraModal');
+                var txt = document.getElementById('lblCompraModalDetalle');
+                if (img && dataUrl) img.src = dataUrl;
+                if (lnk && dataUrl) lnk.href = dataUrl;
+                if (txt && detalle) txt.textContent = detalle;
+                if (modal) {
+                    modal.classList.add('is-open');
+                    modal.style.display = 'flex';
+                }
+                if (window.AppGlobalLoader) window.AppGlobalLoader.hide();
+            }
+
+            function feCerrarCompraModal() {
+                var modal = document.getElementById('feCompraModal');
+                if (modal) {
+                    modal.classList.remove('is-open');
+                    modal.style.display = 'none';
+                }
+                if (window.AppGlobalLoader) window.AppGlobalLoader.hide();
             }
         </script>
 
@@ -1327,6 +1530,32 @@
                 </div>
                     </ContentTemplate>
                 </asp:UpdatePanel>
+            </div>
+        </div>
+
+        <!-- Modal Popup: Confirmación de compra realizada -->
+        <div id="feCompraModal" class="fe-invoice-modal" role="dialog" aria-modal="true" aria-labelledby="feCompraModalTitulo" style="display:none;">
+            <div class="fe-invoice-dialog" style="max-width: 600px;">
+                <div class="fe-invoice-modal-header" style="background:#f0fdf4; border-bottom:1px solid #bbf7d0;">
+                    <div>
+                        <span class="fe-badge fe-badge--success" style="margin-bottom:4px; display:inline-block;">COMPRA REALIZADA</span>
+                        <h2 id="feCompraModalTitulo" style="color:#166534; margin:4px 0;">¡Compra de recarga exitosa!</h2>
+                        <p style="color:#15803d; margin:0;">Comprobante de compra generado en la transacción.</p>
+                    </div>
+                    <button type="button" class="fe-invoice-close radPreventDecorate app-dialog-close" onclick="feCerrarCompraModal();" aria-label="Cerrar">&times;</button>
+                </div>
+                <div class="fe-invoice-modal-body" style="text-align:center; padding: 20px;">
+                    <div style="display:inline-block; max-width:100%; margin-bottom:10px;">
+                        <img id="imgCompraModal" class="fe-evidence-img" src="" alt="Comprobante de compra realizada" style="max-height:260px; max-width:100%;" />
+                    </div>
+                    <p id="lblCompraModalDetalle" style="color:#475569; font-size:.88rem; margin:8px 0 0 0;">
+                        La compra de recarga de documentos fue procesada correctamente en Efact.
+                    </p>
+                </div>
+                <div class="fe-invoice-modal-footer">
+                    <button type="button" class="fe-btn fe-btn--secondary radPreventDecorate app-dialog-close" onclick="feCerrarCompraModal();">Cerrar</button>
+                    <a id="lnkDescargarCompraModal" href="#" download="comprobante_compra_efact.svg" class="fe-btn radPreventDecorate" style="text-decoration:none; display:inline-flex; align-items:center;">DESCARGAR COMPROBANTE</a>
+                </div>
             </div>
         </div>
         <crm:HistorialCliente ID="historialCliente" runat="server" />

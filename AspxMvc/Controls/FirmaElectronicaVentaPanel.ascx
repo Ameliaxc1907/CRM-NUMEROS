@@ -1,4 +1,4 @@
-﻿<%@ Control Language="C#" AutoEventWireup="true" CodeBehind="FirmaElectronicaVentaPanel.ascx.cs" Inherits="AspxMvc.Controls.FirmaElectronicaVentaPanel" %>
+<%@ Control Language="C#" AutoEventWireup="true" CodeBehind="FirmaElectronicaVentaPanel.ascx.cs" Inherits="AspxMvc.Controls.FirmaElectronicaVentaPanel" %>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css" />
 
 <style>
@@ -1231,6 +1231,18 @@
     <asp:HiddenField ID="hfRucFileNombre" runat="server" Value="" />
     <asp:HiddenField ID="hfArchivoAdicionalBase64" runat="server" Value="" />
     <asp:HiddenField ID="hfArchivoAdicionalNombre" runat="server" Value="" />
+    <asp:HiddenField ID="hfVideoAceptacionBase64" runat="server" Value="" />
+    <asp:HiddenField ID="hfVideoAceptacionNombre" runat="server" Value="" />
+    <asp:HiddenField ID="hfNombramientoBase64" runat="server" Value="" />
+    <asp:HiddenField ID="hfNombramientoNombre" runat="server" Value="" />
+    <asp:HiddenField ID="hfConstitucionBase64" runat="server" Value="" />
+    <asp:HiddenField ID="hfConstitucionNombre" runat="server" Value="" />
+    <asp:HiddenField ID="hfCedulaRepresentanteBase64" runat="server" Value="" />
+    <asp:HiddenField ID="hfCedulaRepresentanteNombre" runat="server" Value="" />
+    <asp:HiddenField ID="hfAutorizacionBase64" runat="server" Value="" />
+    <asp:HiddenField ID="hfAutorizacionNombre" runat="server" Value="" />
+    <asp:HiddenField ID="hfAceptacionNombramientoBase64" runat="server" Value="" />
+    <asp:HiddenField ID="hfAceptacionNombramientoNombre" runat="server" Value="" />
     <asp:HiddenField ID="hfEfactPayloadJson" runat="server" Value="" />
 
     <!-- 1. Header Principal -->
@@ -1544,6 +1556,57 @@
         </div>
 
         <div class="fe-form-grid">
+            <!-- Bloque Exclusivo Representante Legal (Campos del Representante) -->
+            <asp:Panel ID="pnlInfoRepresentanteLegal" runat="server" Visible="false" CssClass="fe-span-all" style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px 16px; margin-bottom: 6px;">
+                <div class="fe-field-group">
+                    <div class="fe-field-top">
+                        <label class="fe-field-label">TIPO DE DOCUMENTO <span class="fe-req">*</span></label>
+                        <span class="fe-field-pill">Representante</span>
+                    </div>
+                    <div class="fe-input-group">
+                        <span class="fe-input-prefix"><i class="fa fa-id-card-o"></i></span>
+                        <asp:DropDownList ID="ddlTipoDocRepresentante" runat="server" CssClass="fe-control-inner">
+                            <asp:ListItem Value="CEDULA">Cédula</asp:ListItem>
+                            <asp:ListItem Value="PASAPORTE">Pasaporte</asp:ListItem>
+                            <asp:ListItem Value="RUC">RUC</asp:ListItem>
+                        </asp:DropDownList>
+                    </div>
+                </div>
+
+                <div class="fe-field-group">
+                    <div class="fe-field-top">
+                        <label class="fe-field-label">IDENTIFICACIÓN <span class="fe-req">*</span></label>
+                        <span class="fe-field-pill">Representante</span>
+                    </div>
+                    <div class="fe-input-group">
+                        <span class="fe-input-prefix"><i class="fa fa-id-badge"></i></span>
+                        <asp:TextBox ID="txtIdentificacionRepresentante" runat="server" CssClass="fe-control-inner" MaxLength="20" placeholder="Ej: AB1234567" oninput="if(window.feActualizarBannerPendientes) window.feActualizarBannerPendientes();"></asp:TextBox>
+                    </div>
+                </div>
+
+                <div class="fe-field-group">
+                    <div class="fe-field-top">
+                        <label class="fe-field-label">NOMBRES DEL REPRESENTANTE <span class="fe-req">*</span></label>
+                        <span class="fe-field-pill">Representante</span>
+                    </div>
+                    <div class="fe-input-group">
+                        <span class="fe-input-prefix"><i class="fa fa-user"></i></span>
+                        <asp:TextBox ID="txtNombresRepresentante" runat="server" CssClass="fe-control-inner" MaxLength="100" placeholder="Nombres del representante" oninput="if(window.feActualizarBannerPendientes) window.feActualizarBannerPendientes();"></asp:TextBox>
+                    </div>
+                </div>
+
+                <div class="fe-field-group">
+                    <div class="fe-field-top">
+                        <label class="fe-field-label">APELLIDOS DEL REPRESENTANTE <span class="fe-req">*</span></label>
+                        <span class="fe-field-pill">Representante</span>
+                    </div>
+                    <div class="fe-input-group">
+                        <span class="fe-input-prefix"><i class="fa fa-user"></i></span>
+                        <asp:TextBox ID="txtApellidosRepresentante" runat="server" CssClass="fe-control-inner" MaxLength="100" placeholder="Apellidos del representante" oninput="if(window.feActualizarBannerPendientes) window.feActualizarBannerPendientes();"></asp:TextBox>
+                    </div>
+                </div>
+            </asp:Panel>
+
             <!-- Row 1, Col 1: Tipo Documento -->
             <div class="fe-field-group">
                 <div class="fe-field-top">
@@ -1651,7 +1714,10 @@
                 </div>
                 <div class="fe-input-group">
                     <span class="fe-input-prefix"><i class="fa fa-calendar-o"></i></span>
-                    <asp:TextBox ID="txtFechaNacimiento" runat="server" CssClass="fe-control-inner" TextMode="Date" oninput="if(window.feActualizarBannerPendientes) window.feActualizarBannerPendientes();" onchange="if(window.feActualizarBannerPendientes) window.feActualizarBannerPendientes();"></asp:TextBox>
+                    <asp:TextBox ID="txtFechaNacimiento" runat="server" CssClass="fe-control-inner" TextMode="Date" oninput="if(window.feActualizarBannerPendientes) window.feActualizarBannerPendientes(); if(window.feActualizarVisibilidadRucDoc) window.feActualizarVisibilidadRucDoc();" onchange="if(window.feActualizarBannerPendientes) window.feActualizarBannerPendientes(); if(window.feActualizarVisibilidadRucDoc) window.feActualizarVisibilidadRucDoc();"></asp:TextBox>
+                    <div id="feNoticeTerceraEdad" style="display:none; margin-top:4px; font-size:11px; color:#b45309; font-weight:600;">
+                        <i class="fa fa-info-circle"></i> Titular de tercera edad (&ge; 65 años): Se requerirá Video de aceptación en el Paso 2.
+                    </div>
                 </div>
             </div>
 
@@ -1837,7 +1903,7 @@
                     <div class="fe-dz-prompt" id="promptCedulaFrontal">
                         <i class="fa fa-cloud-upload fe-dz-icon"></i>
                         <span class="fe-dz-main-text">Arrastra el archivo aquí o haz clic para examinar</span>
-                        <span class="fe-dz-sub-text">Formatos: JPG, PNG, PDF · Máx. 5 MB</span>
+                        <span class="fe-dz-sub-text">Formatos: JPG, PNG, PDF · Máx. 10 MB</span>
                         <button type="button" class="fe-dz-btn">Examinar archivo</button>
                     </div>
                     <div class="fe-dz-preview" id="prevCedulaFrontal" style="display:none;">
@@ -1868,7 +1934,7 @@
                     <div class="fe-dz-prompt" id="promptCedulaPosterior">
                         <i class="fa fa-cloud-upload fe-dz-icon"></i>
                         <span class="fe-dz-main-text">Arrastra el archivo aquí o haz clic para examinar</span>
-                        <span class="fe-dz-sub-text">Formatos: JPG, PNG, PDF · Máx. 5 MB</span>
+                        <span class="fe-dz-sub-text">Formatos: JPG, PNG, PDF · Máx. 10 MB</span>
                         <button type="button" class="fe-dz-btn">Examinar archivo</button>
                     </div>
                     <div class="fe-dz-preview" id="prevCedulaPosterior" style="display:none;">
@@ -1899,7 +1965,7 @@
                     <div class="fe-dz-prompt" id="promptSelfieCedula">
                         <i class="fa fa-camera fe-dz-icon"></i>
                         <span class="fe-dz-main-text">Arrastra la foto aquí o haz clic para examinar</span>
-                        <span class="fe-dz-sub-text">Formatos: JPG, PNG (Imagen) · Máx. 5 MB</span>
+                        <span class="fe-dz-sub-text">Formatos: JPG, PNG (Imagen) · Máx. 10 MB</span>
                         <button type="button" class="fe-dz-btn">Examinar foto</button>
                     </div>
                     <div class="fe-dz-preview" id="prevSelfieCedula" style="display:none;">
@@ -1916,7 +1982,7 @@
             </div>
 
             <!-- 4. Copia de RUC (Condicional: Visible y obligatorio SOLO en Persona Natural con RUC) -->
-            <div class="fe-doc-card" id="cardDocRuc" style="display:none;">
+            <div class="fe-doc-card" id="cardDocRuc" style="display:none;" runat="server" ClientIDMode="Static">
                 <div class="fe-doc-header">
                     <div class="fe-doc-icon"><i class="fa fa-file-pdf-o"></i></div>
                     <div class="fe-doc-title-wrap">
@@ -1930,7 +1996,7 @@
                     <div class="fe-dz-prompt" id="promptRucFile">
                         <i class="fa fa-file-pdf-o fe-dz-icon"></i>
                         <span class="fe-dz-main-text">Arrastra el RUC en PDF aquí o haz clic para examinar</span>
-                        <span class="fe-dz-sub-text">Formato: PDF · Máx. 5 MB</span>
+                        <span class="fe-dz-sub-text">Formato: PDF · Máx. 10 MB</span>
                         <button type="button" class="fe-dz-btn">Examinar PDF</button>
                     </div>
                     <div class="fe-dz-preview" id="prevRucFile" style="display:none;">
@@ -1940,6 +2006,192 @@
                             <span class="fe-prev-filesize" id="sizeRucFile">-</span>
                         </div>
                         <button type="button" class="fe-btn-quitar-doc" onclick="event.stopPropagation(); feQuitarArchivo('RucFile');" title="Quitar archivo">
+                            <i class="fa fa-times"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Nombramiento del representante (Sociedad) -->
+            <div class="fe-doc-card" id="cardDocNombramiento" runat="server" ClientIDMode="Static" style="display:none;">
+                <div class="fe-doc-header">
+                    <div class="fe-doc-icon"><i class="fa fa-file-text-o"></i></div>
+                    <div class="fe-doc-title-wrap">
+                        <span class="fe-doc-title">Nombramiento del Representante</span>
+                        <span class="fe-doc-desc">Nombramiento vigente inscrito en el registro correspondiente (PDF).</span>
+                    </div>
+                    <span class="fe-doc-badge fe-doc-badge-req">Obligatorio</span>
+                </div>
+                <div class="fe-doc-dropzone" id="dzNombramiento" onclick="feSeleccionarArchivo('Nombramiento');" ondragover="feOnDragOver(event, this);" ondragleave="feOnDragLeave(event, this);" ondrop="feOnDrop(event, 'Nombramiento', this);">
+                    <input type="file" id="feFileInp_Nombramiento" accept=".pdf,application/pdf" style="display:none;" onchange="feHandleFileSelect(this, 'Nombramiento');" />
+                    <div class="fe-dz-prompt" id="promptNombramiento">
+                        <i class="fa fa-file-text-o fe-dz-icon"></i>
+                        <span class="fe-dz-main-text">Arrastra el archivo aquí o haz clic para examinar</span>
+                        <span class="fe-dz-sub-text">Formato: PDF · Máx. 10 MB</span>
+                        <button type="button" class="fe-dz-btn">Examinar archivo</button>
+                    </div>
+                    <div class="fe-dz-preview" id="prevNombramiento" style="display:none;">
+                        <i class="fa fa-check-circle fe-prev-icon-success"></i>
+                        <div class="fe-prev-info">
+                            <span class="fe-prev-filename" id="nameNombramiento">-</span>
+                            <span class="fe-prev-filesize" id="sizeNombramiento">-</span>
+                        </div>
+                        <button type="button" class="fe-btn-quitar-doc" onclick="event.stopPropagation(); feQuitarArchivo('Nombramiento');" title="Quitar archivo">
+                            <i class="fa fa-times"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Constitución de la compañía (Sociedad) -->
+            <div class="fe-doc-card" id="cardDocConstitucion" runat="server" ClientIDMode="Static" style="display:none;">
+                <div class="fe-doc-header">
+                    <div class="fe-doc-icon"><i class="fa fa-building-o"></i></div>
+                    <div class="fe-doc-title-wrap">
+                        <span class="fe-doc-title">Constitución de la Compañía</span>
+                        <span class="fe-doc-desc">Escritura de constitución o documento equivalente (PDF).</span>
+                    </div>
+                    <span class="fe-doc-badge fe-doc-badge-req">Obligatorio</span>
+                </div>
+                <div class="fe-doc-dropzone" id="dzConstitucion" onclick="feSeleccionarArchivo('Constitucion');" ondragover="feOnDragOver(event, this);" ondragleave="feOnDragLeave(event, this);" ondrop="feOnDrop(event, 'Constitucion', this);">
+                    <input type="file" id="feFileInp_Constitucion" accept=".pdf,application/pdf" style="display:none;" onchange="feHandleFileSelect(this, 'Constitucion');" />
+                    <div class="fe-dz-prompt" id="promptConstitucion">
+                        <i class="fa fa-building-o fe-dz-icon"></i>
+                        <span class="fe-dz-main-text">Arrastra el archivo aquí o haz clic para examinar</span>
+                        <span class="fe-dz-sub-text">Formato: PDF · Máx. 10 MB</span>
+                        <button type="button" class="fe-dz-btn">Examinar archivo</button>
+                    </div>
+                    <div class="fe-dz-preview" id="prevConstitucion" style="display:none;">
+                        <i class="fa fa-check-circle fe-prev-icon-success"></i>
+                        <div class="fe-prev-info">
+                            <span class="fe-prev-filename" id="nameConstitucion">-</span>
+                            <span class="fe-prev-filesize" id="sizeConstitucion">-</span>
+                        </div>
+                        <button type="button" class="fe-btn-quitar-doc" onclick="event.stopPropagation(); feQuitarArchivo('Constitucion');" title="Quitar archivo">
+                            <i class="fa fa-times"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Documento de Identificación del Representante Legal (Sociedad) -->
+            <div class="fe-doc-card" id="cardDocCedulaRepresentante" runat="server" ClientIDMode="Static" style="display:none;">
+                <div class="fe-doc-header">
+                    <div class="fe-doc-icon"><i class="fa fa-id-card"></i></div>
+                    <div class="fe-doc-title-wrap">
+                        <span class="fe-doc-title">ID del Representante Legal</span>
+                        <span class="fe-doc-desc">Documento de identificación (frontal y posterior) en un solo archivo PDF o imagen.</span>
+                    </div>
+                    <span class="fe-doc-badge fe-doc-badge-req">Obligatorio</span>
+                </div>
+                <div class="fe-doc-dropzone" id="dzCedulaRepresentante" onclick="feSeleccionarArchivo('CedulaRepresentante');" ondragover="feOnDragOver(event, this);" ondragleave="feOnDragLeave(event, this);" ondrop="feOnDrop(event, 'CedulaRepresentante', this);">
+                    <input type="file" id="feFileInp_CedulaRepresentante" accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf" style="display:none;" onchange="feHandleFileSelect(this, 'CedulaRepresentante');" />
+                    <div class="fe-dz-prompt" id="promptCedulaRepresentante">
+                        <i class="fa fa-id-card fe-dz-icon"></i>
+                        <span class="fe-dz-main-text">Arrastra el archivo aquí o haz clic para examinar</span>
+                        <span class="fe-dz-sub-text">Formatos: JPG, PNG, PDF · Máx. 10 MB</span>
+                        <button type="button" class="fe-dz-btn">Examinar archivo</button>
+                    </div>
+                    <div class="fe-dz-preview" id="prevCedulaRepresentante" style="display:none;">
+                        <i class="fa fa-check-circle fe-prev-icon-success"></i>
+                        <div class="fe-prev-info">
+                            <span class="fe-prev-filename" id="nameCedulaRepresentante">-</span>
+                            <span class="fe-prev-filesize" id="sizeCedulaRepresentante">-</span>
+                        </div>
+                        <button type="button" class="fe-btn-quitar-doc" onclick="event.stopPropagation(); feQuitarArchivo('CedulaRepresentante');" title="Quitar archivo">
+                            <i class="fa fa-times"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Autorización del Representante (Sociedad) -->
+            <div class="fe-doc-card" id="cardDocAutorizacion" runat="server" ClientIDMode="Static" style="display:none;">
+                <div class="fe-doc-header">
+                    <div class="fe-doc-icon"><i class="fa fa-check-square-o"></i></div>
+                    <div class="fe-doc-title-wrap">
+                        <span class="fe-doc-title">Autorización del Representante</span>
+                        <span class="fe-doc-desc">Autorización firmada por el representante legal (PDF).</span>
+                    </div>
+                    <span class="fe-doc-badge fe-doc-badge-req">Obligatorio</span>
+                </div>
+                <div class="fe-doc-dropzone" id="dzAutorizacion" onclick="feSeleccionarArchivo('Autorizacion');" ondragover="feOnDragOver(event, this);" ondragleave="feOnDragLeave(event, this);" ondrop="feOnDrop(event, 'Autorizacion', this);">
+                    <input type="file" id="feFileInp_Autorizacion" accept=".pdf,application/pdf" style="display:none;" onchange="feHandleFileSelect(this, 'Autorizacion');" />
+                    <div class="fe-dz-prompt" id="promptAutorizacion">
+                        <i class="fa fa-check-square-o fe-dz-icon"></i>
+                        <span class="fe-dz-main-text">Arrastra la autorización en PDF aquí</span>
+                        <span class="fe-dz-sub-text">Formato: PDF · Máx. 10 MB</span>
+                        <button type="button" class="fe-dz-btn">Examinar PDF</button>
+                    </div>
+                    <div class="fe-dz-preview" id="prevAutorizacion" style="display:none;">
+                        <i class="fa fa-check-circle fe-prev-icon-success"></i>
+                        <div class="fe-prev-info">
+                            <span class="fe-prev-filename" id="nameAutorizacion">-</span>
+                            <span class="fe-prev-filesize" id="sizeAutorizacion">-</span>
+                        </div>
+                        <button type="button" class="fe-btn-quitar-doc" onclick="event.stopPropagation(); feQuitarArchivo('Autorizacion');" title="Quitar archivo">
+                            <i class="fa fa-times"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Aceptación de Nombramiento (Sociedad) -->
+            <div class="fe-doc-card" id="cardDocAceptacionNombramiento" runat="server" ClientIDMode="Static" style="display:none;">
+                <div class="fe-doc-header">
+                    <div class="fe-doc-icon"><i class="fa fa-certificate"></i></div>
+                    <div class="fe-doc-title-wrap">
+                        <span class="fe-doc-title">Aceptación de Nombramiento</span>
+                        <span class="fe-doc-desc">Documento de aceptación de nombramiento debidamente inscrito (PDF).</span>
+                    </div>
+                    <span class="fe-doc-badge fe-doc-badge-req">Obligatorio</span>
+                </div>
+                <div class="fe-doc-dropzone" id="dzAceptacionNombramiento" onclick="feSeleccionarArchivo('AceptacionNombramiento');" ondragover="feOnDragOver(event, this);" ondragleave="feOnDragLeave(event, this);" ondrop="feOnDrop(event, 'AceptacionNombramiento', this);">
+                    <input type="file" id="feFileInp_AceptacionNombramiento" accept=".pdf,application/pdf" style="display:none;" onchange="feHandleFileSelect(this, 'AceptacionNombramiento');" />
+                    <div class="fe-dz-prompt" id="promptAceptacionNombramiento">
+                        <i class="fa fa-certificate fe-dz-icon"></i>
+                        <span class="fe-dz-main-text">Arrastra el archivo aquí o haz clic para examinar</span>
+                        <span class="fe-dz-sub-text">Formato: PDF · Máx. 10 MB</span>
+                        <button type="button" class="fe-dz-btn">Examinar archivo</button>
+                    </div>
+                    <div class="fe-dz-preview" id="prevAceptacionNombramiento" style="display:none;">
+                        <i class="fa fa-check-circle fe-prev-icon-success"></i>
+                        <div class="fe-prev-info">
+                            <span class="fe-prev-filename" id="nameAceptacionNombramiento">-</span>
+                            <span class="fe-prev-filesize" id="sizeAceptacionNombramiento">-</span>
+                        </div>
+                        <button type="button" class="fe-btn-quitar-doc" onclick="event.stopPropagation(); feQuitarArchivo('AceptacionNombramiento');" title="Quitar archivo">
+                            <i class="fa fa-times"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Video de Aceptación (Tercera Edad >= 65 años) -->
+            <div class="fe-doc-card" id="cardDocVideoAceptacion" runat="server" ClientIDMode="Static" style="display:none;">
+                <div class="fe-doc-header">
+                    <div class="fe-doc-icon"><i class="fa fa-video-camera"></i></div>
+                    <div class="fe-doc-title-wrap">
+                        <span class="fe-doc-title">Video de Aceptación</span>
+                        <span class="fe-doc-desc">Video de aceptación requerido para personas de tercera edad (>= 65 años).</span>
+                    </div>
+                    <span class="fe-doc-badge fe-doc-badge-req" id="badgeVideoAceptacion">Obligatorio (>= 65)</span>
+                </div>
+                <div class="fe-doc-dropzone" id="dzVideoAceptacion" onclick="feSeleccionarArchivo('VideoAceptacion');" ondragover="feOnDragOver(event, this);" ondragleave="feOnDragLeave(event, this);" ondrop="feOnDrop(event, 'VideoAceptacion', this);">
+                    <input type="file" id="feFileInp_VideoAceptacion" accept=".mp4,.webm,.mov,.avi,video/mp4,video/webm,video/quicktime,video/x-msvideo" style="display:none;" onchange="feHandleFileSelect(this, 'VideoAceptacion');" />
+                    <div class="fe-dz-prompt" id="promptVideoAceptacion">
+                        <i class="fa fa-video-camera fe-dz-icon"></i>
+                        <span class="fe-dz-main-text">Arrastra el video aquí o haz clic para examinar</span>
+                        <span class="fe-dz-sub-text">Formatos: MP4, WEBM, MOV, AVI · Máx. 10 MB</span>
+                        <button type="button" class="fe-dz-btn">Examinar video</button>
+                    </div>
+                    <div class="fe-dz-preview" id="prevVideoAceptacion" style="display:none;">
+                        <i class="fa fa-check-circle fe-prev-icon-success"></i>
+                        <div class="fe-prev-info">
+                            <span class="fe-prev-filename" id="nameVideoAceptacion">-</span>
+                            <span class="fe-prev-filesize" id="sizeVideoAceptacion">-</span>
+                        </div>
+                        <button type="button" class="fe-btn-quitar-doc" onclick="event.stopPropagation(); feQuitarArchivo('VideoAceptacion');" title="Quitar archivo">
                             <i class="fa fa-times"></i>
                         </button>
                     </div>
@@ -1961,7 +2213,7 @@
                     <div class="fe-dz-prompt" id="promptArchivoAdicional">
                         <i class="fa fa-cloud-upload fe-dz-icon"></i>
                         <span class="fe-dz-main-text">Arrastra documentos de respaldo aquí</span>
-                        <span class="fe-dz-sub-text">Formatos: JPG, PNG, PDF · Máx. 5 MB</span>
+                        <span class="fe-dz-sub-text">Formatos: JPG, PNG, PDF · Máx. 10 MB</span>
                         <button type="button" class="fe-dz-btn">Examinar archivo</button>
                     </div>
                     <div class="fe-dz-preview" id="prevArchivoAdicional" style="display:none;">

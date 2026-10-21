@@ -188,6 +188,12 @@
             return false;
         }
 
+        var id = (link.id || '').toLowerCase();
+        var txt = (link.innerText || link.textContent || '').trim().toLowerCase();
+        if (id.indexOf('descargar') >= 0 || txt.indexOf('descargar') >= 0) {
+            return false;
+        }
+
         return !/^(javascript:|mailto:|tel:)/i.test(href);
     }
 
@@ -220,8 +226,15 @@
     function wrapPostBack() {
         if (typeof window.__doPostBack === 'function' && !window.__doPostBack._appLoaderWrapped) {
             var originalPostBack = window.__doPostBack;
-            window.__doPostBack = function () {
-                if (hasRecentUserAction()) {
+            window.__doPostBack = function (eventTarget, eventArgument) {
+                var targetStr = String(eventTarget || '').toLowerCase();
+                if (targetStr.indexOf('descargar') >= 0) {
+                    setTimeout(function () {
+                        if (window.AppGlobalLoader) {
+                            window.AppGlobalLoader.hide();
+                        }
+                    }, 500);
+                } else if (hasRecentUserAction()) {
                     show('Procesando...', 0);
                 }
                 return originalPostBack.apply(this, arguments);
@@ -332,8 +345,32 @@
         window.addEventListener('beforeunload', function () {
             if (hasRecentUserAction()) {
                 show('Cargando...', 0);
+                setTimeout(function () {
+                    if (window.AppGlobalLoader && !activeRequests) {
+                        window.AppGlobalLoader.hide();
+                    }
+                }, 5000);
             }
         });
+
+        window.addEventListener('focus', function () {
+            setTimeout(function () {
+                if (window.AppGlobalLoader && !activeRequests) {
+                    window.AppGlobalLoader.hide();
+                }
+            }, 300);
+        });
+
+        document.addEventListener('click', function (event) {
+            var closeBtn = closest(event.target, '.app-dialog-close, [data-hc-cerrar], .fe-invoice-close, .fe-observation-close, [aria-label="Cerrar"], [aria-label="Cerrar formulario"]');
+            if (closeBtn) {
+                setTimeout(function () {
+                    if (window.AppGlobalLoader) {
+                        window.AppGlobalLoader.hide();
+                    }
+                }, 50);
+            }
+        }, true);
 
         window.addEventListener('load', function () {
             activeRequests = 0;

@@ -34,6 +34,25 @@ namespace AspxMvc.GestionTributaria
         public string Ruta { get; set; }
     }
 
+    internal sealed class FacturacionElectronicaEvidenciasInfo
+    {
+        public bool TieneConfirmacion { get; set; }
+        public string ConfirmacionNombre { get; set; }
+        public string ConfirmacionRutaVirtual { get; set; }
+        public string ConfirmacionTipo { get; set; }
+        public string ConfirmacionDataUrl { get; set; }
+        public string ConfirmacionEstadoTexto { get; set; }
+
+        public bool TieneAprobacion { get; set; }
+        public string AprobacionNombre { get; set; }
+        public string AprobacionRutaVirtual { get; set; }
+        public string AprobacionTipo { get; set; }
+        public string AprobacionDataUrl { get; set; }
+        public string AprobacionEstadoTexto { get; set; }
+        public string PurchaseId { get; set; }
+        public string EstadoEfact { get; set; }
+    }
+
     internal sealed class DatosOrdenFacturaElectronica
     {
         public DateTime? FechaVenta { get; set; }
@@ -86,6 +105,9 @@ namespace AspxMvc.GestionTributaria
         public bool? FacturaAutorizada { get; set; }
         public string FormaPago { get; set; }
         public string MensajeOperacion { get; set; }
+        public long? CodFactura { get; set; }
+        public string NumeroAutorizacion { get; set; }
+        public string FechaAutorizacion { get; set; }
     }
 
     internal sealed class ObservacionVentaElectronica
@@ -549,13 +571,14 @@ namespace AspxMvc.GestionTributaria
                            EO.Estado AS EstadoEfact,
                            EO.EstadoSRI AS EstadoSRI,
                            EO.FacturaAutorizada AS FacturaAutorizada,
-                           EO.Mensaje AS MensajeOperacion
+                           EO.Mensaje AS MensajeOperacion,
+                           EO.CodFactura AS CodFactura
                       FROM dbo.FacturacionElectronicaFacturas F
                       INNER JOIN GTCLIENTESSERVICIOS V ON V.sec = F.VentaId
                       INNER JOIN CLIENTES C ON C.codCliente = V.idCliente
                       LEFT JOIN Usuario U ON U.usu_secuencial = V.idUser
                       LEFT JOIN (
-                          SELECT FacturaId, NumeroComprobante, Estado, EstadoSRI, FacturaAutorizada, Mensaje,
+                          SELECT FacturaId, NumeroComprobante, Estado, EstadoSRI, FacturaAutorizada, Mensaje, CodFactura,
                                  ROW_NUMBER() OVER (PARTITION BY FacturaId ORDER BY ActualizadoUtc DESC) AS rn
                             FROM dbo.EfactOperacion
                            WHERE Tipo = 'EMISION_FACTURA'
@@ -709,6 +732,72 @@ namespace AspxMvc.GestionTributaria
                 if (actualizadas != 1)
                     throw new InvalidOperationException("No puede finalizar este registro: revise el estado de la orden y sus permisos.");
                 Cliente360ActividadService.RegistrarVenta(db, ventaId, usuarioId, finalizada ? "Factura finalizada" : "Factura reabierta");
+            }
+        }
+
+        internal static void ActualizarEstadoFacturaEfact(int ventaId, int facturaId, EfactFacturaEstadoResponse estadoEfact, int usuarioId)
+        {
+            if (estadoEfact == null || facturaId <= 0) return;
+
+            using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
+            {
+                string estadoOp = "PENDIENTE";
+                if (estadoEfact.Autorizada == true || string.Equals(estadoEfact.EstadoSri, "AUTORIZADO", StringComparison.OrdinalIgnoreCase))
+                    estadoOp = "CONFIRMADA";
+                else if (string.Equals(estadoEfact.EstadoSri, "RECHAZADO", StringComparison.OrdinalIgnoreCase) || string.Equals(estadoEfact.EstadoSri, "DEVUELTO", StringComparison.OrdinalIgnoreCase))
+                    estadoOp = "RECHAZADA";
+                else if (!string.IsNullOrWhiteSpace(estadoEfact.Estado))
+                    estadoOp = estadoEfact.Estado.Trim().ToUpperInvariant();
+
+                string mensajeDetalle = !string.IsNullOrWhiteSpace(estadoEfact.Mensaje) ? estadoEfact.Mensaje.Trim() : string.Empty;
+                if (!string.IsNullOrWhiteSpace(estadoEfact.NumeroAutorizacion))
+                {
+                    mensajeDetalle = (string.IsNullOrWhiteSpace(mensajeDetalle) ? "" : mensajeDetalle + " | ") +
+                                     "Aut: " + estadoEfact.NumeroAutorizacion.Trim();
+                }
+
+                db.Database.ExecuteSqlCommand(@"
+                    UPDATE dbo.EfactOperacion
+                       SET Estado = @estadoOp,
+                           EstadoSRI = @estadoSri,
+                           FacturaAutorizada = @autorizada,
+                           EstadoExterno = COALESCE(@numeroAut, EstadoExterno),
+                           Mensaje = CASE WHEN LEN(@mensaje) > 0 THEN @mensaje ELSE Mensaje END,
+                           UltimaConsultaUtc = SYSUTCDATETIME(),
+                           ActualizadoUtc = SYSUTCDATETIME()
+                     WHERE FacturaId = @facturaId AND Tipo = 'EMISION_FACTURA';",
+                    new SqlParameter("@estadoOp", estadoOp),
+                    new SqlParameter("@estadoSri", string.IsNullOrEmpty(estadoEfact.EstadoSri) ? (object)DBNull.Value : estadoEfact.EstadoSri),
+                    new SqlParameter("@autorizada", estadoEfact.Autorizada.HasValue ? (object)estadoEfact.Autorizada.Value : DBNull.Value),
+                    new SqlParameter("@numeroAut", string.IsNullOrEmpty(estadoEfact.NumeroAutorizacion) ? (object)DBNull.Value : estadoEfact.NumeroAutorizacion),
+                    new SqlParameter("@mensaje", string.IsNullOrEmpty(mensajeDetalle) ? (object)DBNull.Value : mensajeDetalle),
+                    new SqlParameter("@facturaId", facturaId));
+
+                string obsFactura = null;
+                if (estadoEfact.Autorizada == true || string.Equals(estadoEfact.EstadoSri, "AUTORIZADO", StringComparison.OrdinalIgnoreCase))
+                {
+                    obsFactura = "Autorizada por el SRI: " + (estadoEfact.NumeroAutorizacion ?? string.Empty);
+                    if (!string.IsNullOrWhiteSpace(estadoEfact.FechaAutorizacion))
+                        obsFactura += " - Fecha: " + estadoEfact.FechaAutorizacion;
+                }
+                else if (string.Equals(estadoEfact.EstadoSri, "RECHAZADO", StringComparison.OrdinalIgnoreCase) || string.Equals(estadoEfact.EstadoSri, "DEVUELTO", StringComparison.OrdinalIgnoreCase))
+                {
+                    obsFactura = "Rechazo SRI: " + (!string.IsNullOrWhiteSpace(estadoEfact.Mensaje) ? estadoEfact.Mensaje : "Revisar en cuenta de Efact");
+                }
+
+                if (!string.IsNullOrEmpty(obsFactura))
+                {
+                    db.Database.ExecuteSqlCommand(@"
+                        UPDATE dbo.FacturacionElectronicaFacturas
+                           SET Observacion = @obs
+                         WHERE IdFactura = @facturaId AND VentaId = @ventaId;",
+                        new SqlParameter("@obs", obsFactura),
+                        new SqlParameter("@facturaId", facturaId),
+                        new SqlParameter("@ventaId", ventaId));
+                }
+
+                Cliente360ActividadService.RegistrarVenta(db, ventaId, usuarioId,
+                    "Efact: estado consultado (SRI: " + (estadoEfact.EstadoSri ?? estadoOp) + ")");
             }
         }
 
@@ -896,6 +985,29 @@ namespace AspxMvc.GestionTributaria
                                 ? nota : v.observacionAnalisis + " | " + nota;
                             db.SaveChanges();
                         }
+                    }
+
+                    try
+                    {
+                        var recarga = servicioDocs.ConsultarRecargaAsync(resultado.PurchaseId, idUsuarioEfact).GetAwaiter().GetResult();
+                        if (recarga != null && recarga.Evidencia != null && recarga.Evidencia.Valida)
+                        {
+                            string carpeta = System.Web.Hosting.HostingEnvironment.MapPath("~/App_Data/FacturacionElectronicaEvidencias");
+                            if (!string.IsNullOrWhiteSpace(carpeta))
+                            {
+                                System.IO.Directory.CreateDirectory(carpeta);
+                                string nombreArchivo = string.Format(CultureInfo.InvariantCulture, "efact_aprobacion_{0}_{1}{2}",
+                                    ventaId, resultado.PurchaseId, recarga.Evidencia.Extension);
+                                string rutaFisica = System.IO.Path.Combine(carpeta, nombreArchivo);
+                                System.IO.File.WriteAllBytes(rutaFisica, recarga.Evidencia.Datos);
+                                resultado.EvidenciaRuta = "~/App_Data/FacturacionElectronicaEvidencias/" + nombreArchivo;
+                                resultado.EvidenciaDataUrl = "data:" + recarga.Evidencia.TipoMime + ";base64," + Convert.ToBase64String(recarga.Evidencia.Datos);
+                            }
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        System.Diagnostics.Trace.TraceWarning("Error al consultar comprobante inmediato de recarga {0}: {1}", resultado.PurchaseId, ex.Message);
                     }
                 }
                 return resultado;
@@ -1376,6 +1488,166 @@ namespace AspxMvc.GestionTributaria
             return new string(descompuesto
                 .Where(caracter => CharUnicodeInfo.GetUnicodeCategory(caracter) != UnicodeCategory.NonSpacingMark)
                 .ToArray());
+        }
+
+        internal static FacturacionElectronicaEvidenciasInfo ObtenerEvidenciaAprobacionEfact(int ventaId, string carpetaFisica)
+        {
+            var info = new FacturacionElectronicaEvidenciasInfo();
+            if (ventaId <= 0)
+            {
+                info.AprobacionEstadoTexto = "Venta no válida";
+                return info;
+            }
+
+            try
+            {
+                // 1. Verificar si ya existe comprobante de aprobación en disco para esta venta
+                if (!string.IsNullOrWhiteSpace(carpetaFisica) && System.IO.Directory.Exists(carpetaFisica))
+                {
+                    string patron = string.Format(CultureInfo.InvariantCulture, "efact_aprobacion_{0}_*.*", ventaId);
+                    var archivos = System.IO.Directory.GetFiles(carpetaFisica, patron);
+                    if (archivos.Length > 0)
+                    {
+                        var archivoMasReciente = archivos.OrderByDescending(f => System.IO.File.GetLastWriteTimeUtc(f)).First();
+                        byte[] datos = System.IO.File.ReadAllBytes(archivoMasReciente);
+                        if (datos.Length > 0 && datos.Length <= Clases.EfactEvidenciaValidacion.MaximoBytes)
+                        {
+                            string ext = System.IO.Path.GetExtension(archivoMasReciente).ToLowerInvariant();
+                            string mime = ext == ".png" ? "image/png" : ext == ".svg" ? "image/svg+xml" : ext == ".jpg" || ext == ".jpeg" ? "image/jpeg" : ext == ".pdf" ? "application/pdf" : "application/octet-stream";
+                            info.TieneAprobacion = true;
+                            info.AprobacionNombre = System.IO.Path.GetFileName(archivoMasReciente);
+                            info.AprobacionRutaVirtual = "~/App_Data/FacturacionElectronicaEvidencias/" + System.IO.Path.GetFileName(archivoMasReciente);
+                            info.AprobacionTipo = mime;
+                            info.AprobacionDataUrl = "data:" + mime + ";base64," + Convert.ToBase64String(datos);
+                            info.AprobacionEstadoTexto = "Comprobante de aprobación disponible";
+                            return info;
+                        }
+                    }
+                }
+
+                // 2. Si no está en disco, buscar operación Efact registrada para esta venta
+                string cadena = System.Configuration.ConfigurationManager.ConnectionStrings["DB_9AE444_facturacionAvConnectionString"] != null
+                    ? System.Configuration.ConfigurationManager.ConnectionStrings["DB_9AE444_facturacionAvConnectionString"].ConnectionString
+                    : null;
+                if (string.IsNullOrWhiteSpace(cadena))
+                {
+                    info.AprobacionEstadoTexto = "Sin conexión a base de datos";
+                    return info;
+                }
+                string ambiente = System.Configuration.ConfigurationManager.AppSettings["EfactAmbiente"] ?? "PRODUCCION";
+
+                int clienteId = 0;
+                using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+                {
+                    var venta = db.GTCLIENTESSERVICIOS.FirstOrDefault(a => a.sec == ventaId);
+                    if (venta == null || !venta.idCliente.HasValue)
+                    {
+                        info.AprobacionEstadoTexto = "Venta no encontrada";
+                        return info;
+                    }
+                    clienteId = venta.idCliente.Value;
+                }
+
+                var repoOperacion = new Clases.EfactOperacionRepositorio(cadena);
+                if (!repoOperacion.Disponible)
+                {
+                    info.AprobacionEstadoTexto = "Módulo Efact no inicializado";
+                    return info;
+                }
+
+                var opExistente = repoOperacion.ListarPorCliente(clienteId, "Efact", ambiente)
+                    .FirstOrDefault(o => o.Solicitud.VentaId == ventaId && o.Solicitud.Tipo == "RECARGA_DOCUMENTOS");
+
+                if (opExistente == null || string.IsNullOrWhiteSpace(opExistente.Resultado != null ? opExistente.Resultado.PurchaseId : null))
+                {
+                    info.AprobacionEstadoTexto = "Sin solicitud de recarga Efact registrada";
+                    return info;
+                }
+
+                info.PurchaseId = opExistente.Resultado.PurchaseId;
+                info.EstadoEfact = opExistente.Resultado.EstadoExterno ?? opExistente.Resultado.Estado;
+
+                // 3. Consultar a Efact si la recarga fue aprobada y tiene evidencia
+                var vinculoRepo = new Clases.EfactVinculoRepositorio(cadena);
+                var vinculo = vinculoRepo.Consultar(clienteId, "Efact", ambiente);
+                if (vinculo == null || !vinculo.IdUsuario.HasValue)
+                {
+                    info.AprobacionEstadoTexto = "Cliente no vinculado a Efact";
+                    return info;
+                }
+
+                var transporte = Clases.EfactApiFabrica.CrearOperativo();
+                var servicioDocs = new Clases.EfactDocumentosService(transporte);
+                var recarga = servicioDocs.ConsultarRecargaAsync(info.PurchaseId, vinculo.IdUsuario.Value).GetAwaiter().GetResult();
+
+                if (recarga != null && recarga.Evidencia != null && recarga.Evidencia.Valida)
+                {
+                    if (!string.IsNullOrWhiteSpace(carpetaFisica))
+                    {
+                        System.IO.Directory.CreateDirectory(carpetaFisica);
+                        string nombreArchivo = string.Format(CultureInfo.InvariantCulture, "efact_aprobacion_{0}_{1}{2}",
+                            ventaId, info.PurchaseId, recarga.Evidencia.Extension);
+                        string rutaFisica = System.IO.Path.Combine(carpetaFisica, nombreArchivo);
+                        System.IO.File.WriteAllBytes(rutaFisica, recarga.Evidencia.Datos);
+
+                        info.TieneAprobacion = true;
+                        info.AprobacionNombre = nombreArchivo;
+                        info.AprobacionRutaVirtual = "~/App_Data/FacturacionElectronicaEvidencias/" + nombreArchivo;
+                        info.AprobacionTipo = recarga.Evidencia.TipoMime;
+                        info.AprobacionDataUrl = "data:" + recarga.Evidencia.TipoMime + ";base64," + Convert.ToBase64String(recarga.Evidencia.Datos);
+                        info.AprobacionEstadoTexto = "Comprobante de aprobación Efact recuperado";
+                    }
+                }
+                else
+                {
+                    info.TieneAprobacion = false;
+                    info.AprobacionEstadoTexto = (recarga != null && recarga.Aprobada == true)
+                        ? "Recarga aprobada en Efact (sin comprobante adjunto)"
+                        : "Pendiente de aprobación en Efact";
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceWarning("Error al consultar evidencia de aprobación Efact para venta {0}: {1}", ventaId, ex.Message);
+                info.AprobacionEstadoTexto = "Pendiente de aprobación en Efact";
+            }
+
+            return info;
+        }
+
+        internal static bool GuardarEvidenciaAutomatica(int ventaId, string tipoPrefijo, string contenidoBase64, string carpetaFisica, out string rutaVirtual, out string error)
+        {
+            rutaVirtual = string.Empty;
+            error = string.Empty;
+            if (ventaId <= 0 || string.IsNullOrWhiteSpace(contenidoBase64))
+            {
+                error = "Parámetros de evidencia no válidos.";
+                return false;
+            }
+
+            var validacion = Clases.EfactEvidenciaValidacion.ValidarImagen(contenidoBase64);
+            if (!validacion.Valida || validacion.Datos == null || validacion.Datos.Length == 0)
+            {
+                error = validacion.Mensaje ?? "La imagen no es válida.";
+                return false;
+            }
+
+            try
+            {
+                System.IO.Directory.CreateDirectory(carpetaFisica);
+                string prefijo = string.IsNullOrWhiteSpace(tipoPrefijo) ? "evidencia" : tipoPrefijo.Trim();
+                string nombreArchivo = string.Format(CultureInfo.InvariantCulture, "{0}_{1}_{2:N}{3}",
+                    ventaId, prefijo, Guid.NewGuid(), validacion.Extension);
+                string rutaFisica = System.IO.Path.Combine(carpetaFisica, nombreArchivo);
+                System.IO.File.WriteAllBytes(rutaFisica, validacion.Datos);
+                rutaVirtual = "~/App_Data/FacturacionElectronicaEvidencias/" + nombreArchivo;
+                return true;
+            }
+            catch (Exception ex)
+            {
+                error = "Error al persistir la evidencia: " + ex.Message;
+                return false;
+            }
         }
     }
 }

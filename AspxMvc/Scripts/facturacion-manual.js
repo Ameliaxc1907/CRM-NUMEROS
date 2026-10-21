@@ -266,6 +266,7 @@
         document.body.style.overflow = overflowAnterior || '';
         var estado = document.querySelector('input[id$="hfFacturaModalAbierto"]');
         if (estado) estado.value = '0';
+        if (window.AppGlobalLoader) window.AppGlobalLoader.hide();
         var volver = focoAnterior && focoAnterior !== document.body && focoAnterior.isConnected
             ? focoAnterior : document.querySelector('input[id$="btnNuevaFactura"]');
         if (volver) volver.focus({ preventScroll: true });

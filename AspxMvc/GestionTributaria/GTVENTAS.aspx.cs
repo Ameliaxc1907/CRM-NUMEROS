@@ -3423,8 +3423,8 @@ namespace AspxMvc
                         mensajeCoordinador(c.sec, "Ingreso de venta pago cr\u00e9dito, Cliente: " + txtNombreC.Entries[0].Text + " valor: " + lblSaldo.Text + "");
                     }
                 }
-                limpiarDespuesDeGuardar();
-                mostrarMensaje(EsModoCotizacion() && estado == "Espera" ? "COTIZACI\u00d3N REGISTRADA" : "TRANSACCI\u00d3N REGISTRADA");
+                VerificarPopUpRecargaEfact(c.sec, estado);
+                // Mensaje o popup gestionado por VerificarPopUpRecargaEfact
             }
         }
         void grabaPago(int idVenta)

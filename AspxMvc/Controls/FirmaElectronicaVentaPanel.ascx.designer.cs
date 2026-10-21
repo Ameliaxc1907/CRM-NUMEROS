@@ -32,6 +32,11 @@ namespace AspxMvc.Controls
         protected global::System.Web.UI.WebControls.TextBox txtEmpresaDepartamento;
         protected global::System.Web.UI.WebControls.TextBox txtEmpresaCargo;
         protected global::System.Web.UI.WebControls.TextBox txtEmpresaMotivo;
+        protected global::System.Web.UI.WebControls.Panel pnlInfoRepresentanteLegal;
+        protected global::System.Web.UI.WebControls.DropDownList ddlTipoDocRepresentante;
+        protected global::System.Web.UI.WebControls.TextBox txtIdentificacionRepresentante;
+        protected global::System.Web.UI.WebControls.TextBox txtNombresRepresentante;
+        protected global::System.Web.UI.WebControls.TextBox txtApellidosRepresentante;
         protected global::System.Web.UI.WebControls.DropDownList ddlTipoDocumento;
         protected global::System.Web.UI.HtmlControls.HtmlGenericControl divRucSolicitante;
         protected global::System.Web.UI.WebControls.LinkButton btnTogglePoseeRuc;
@@ -80,11 +85,30 @@ namespace AspxMvc.Controls
         protected global::System.Web.UI.WebControls.HiddenField hfRucFileNombre;
         protected global::System.Web.UI.WebControls.HiddenField hfArchivoAdicionalBase64;
         protected global::System.Web.UI.WebControls.HiddenField hfArchivoAdicionalNombre;
+        protected global::System.Web.UI.WebControls.HiddenField hfVideoAceptacionBase64;
+        protected global::System.Web.UI.WebControls.HiddenField hfVideoAceptacionNombre;
+        protected global::System.Web.UI.WebControls.HiddenField hfNombramientoBase64;
+        protected global::System.Web.UI.WebControls.HiddenField hfNombramientoNombre;
+        protected global::System.Web.UI.WebControls.HiddenField hfConstitucionBase64;
+        protected global::System.Web.UI.WebControls.HiddenField hfConstitucionNombre;
+        protected global::System.Web.UI.WebControls.HiddenField hfCedulaRepresentanteBase64;
+        protected global::System.Web.UI.WebControls.HiddenField hfCedulaRepresentanteNombre;
+        protected global::System.Web.UI.WebControls.HiddenField hfAutorizacionBase64;
+        protected global::System.Web.UI.WebControls.HiddenField hfAutorizacionNombre;
+        protected global::System.Web.UI.WebControls.HiddenField hfAceptacionNombramientoBase64;
+        protected global::System.Web.UI.WebControls.HiddenField hfAceptacionNombramientoNombre;
         protected global::System.Web.UI.WebControls.HiddenField hfEfactPayloadJson;
         protected global::System.Web.UI.WebControls.Panel pnlEfactDocsExito;
         protected global::System.Web.UI.WebControls.Literal litEfactDocsExito;
         protected global::System.Web.UI.WebControls.Panel pnlEfactDocsError;
         protected global::System.Web.UI.WebControls.Literal litEfactDocsError;
         protected global::System.Web.UI.WebControls.Button btnValidarPrepararEfact;
+        protected global::System.Web.UI.HtmlControls.HtmlGenericControl cardDocRuc;
+        protected global::System.Web.UI.HtmlControls.HtmlGenericControl cardDocNombramiento;
+        protected global::System.Web.UI.HtmlControls.HtmlGenericControl cardDocConstitucion;
+        protected global::System.Web.UI.HtmlControls.HtmlGenericControl cardDocCedulaRepresentante;
+        protected global::System.Web.UI.HtmlControls.HtmlGenericControl cardDocAutorizacion;
+        protected global::System.Web.UI.HtmlControls.HtmlGenericControl cardDocAceptacionNombramiento;
+        protected global::System.Web.UI.HtmlControls.HtmlGenericControl cardDocVideoAceptacion;
     }
 }

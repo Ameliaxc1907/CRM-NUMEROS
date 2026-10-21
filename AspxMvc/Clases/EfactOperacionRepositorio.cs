@@ -47,6 +47,8 @@ namespace AspxMvc.Clases
         internal bool? FacturaAutorizada { get; set; }
         internal bool? PagoAprobado { get; set; }
         internal string Mensaje { get; set; }
+        internal string EvidenciaDataUrl { get; set; }
+        internal string EvidenciaRuta { get; set; }
         // Un checkout puede contener un token: estas URL no se persisten ni se registran.
         internal string PaymentUrl { get; set; }
         internal string CheckoutUrl { get; set; }

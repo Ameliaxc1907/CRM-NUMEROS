@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 
 namespace AspxMvc.Clases
 {
@@ -346,6 +347,41 @@ namespace AspxMvc.Clases
             new EfactFormaPagoDto { Codigo = "20", Descripcion = "20 — Otros con utilización del sistema financiero" },
             new EfactFormaPagoDto { Codigo = "21", Descripcion = "21 — Endoso de títulos" }
         };
+    }
+
+    #endregion
+
+    #region 5. Estado de Factura
+
+    /// <summary>
+    /// Modelo de respuesta de estado de factura electrónica:
+    /// GET /api/Facturas/estado/{codfactura}
+    /// </summary>
+    public class EfactFacturaEstadoResponse
+    {
+        [JsonProperty("codfactura")]
+        public long? CodFactura { get; set; }
+
+        [JsonProperty("estado")]
+        public string Estado { get; set; }
+
+        [JsonProperty("autorizada")]
+        public bool? Autorizada { get; set; }
+
+        [JsonProperty("estadoSri")]
+        public string EstadoSri { get; set; }
+
+        [JsonProperty("mensaje")]
+        public string Mensaje { get; set; }
+
+        [JsonProperty("numeroAutorizacion")]
+        public string NumeroAutorizacion { get; set; }
+
+        [JsonProperty("fechaAutorizacion")]
+        public string FechaAutorizacion { get; set; }
+
+        [JsonProperty("sri")]
+        public JObject Sri { get; set; }
     }
 
     #endregion

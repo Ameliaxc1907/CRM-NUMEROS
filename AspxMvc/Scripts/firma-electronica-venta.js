@@ -52,7 +52,67 @@
             nameId: 'nameRucFile',
             sizeId: 'sizeRucFile',
             cardId: 'cardDocRuc',
-            esObligatorio: function (tipoSol) { return tipoSol === 'NATURAL_RUC'; }
+            esObligatorio: function (tipoSol) { return tipoSol === 'NATURAL_RUC' || tipoSol === 'REPRESENTANTE_LEGAL'; }
+        },
+        'Nombramiento': {
+            hfBase64: 'hfNombramientoBase64',
+            hfNombre: 'hfNombramientoNombre',
+            promptId: 'promptNombramiento',
+            prevId: 'prevNombramiento',
+            nameId: 'nameNombramiento',
+            sizeId: 'sizeNombramiento',
+            cardId: 'cardDocNombramiento',
+            esObligatorio: function (tipoSol) { return tipoSol === 'REPRESENTANTE_LEGAL'; }
+        },
+        'Constitucion': {
+            hfBase64: 'hfConstitucionBase64',
+            hfNombre: 'hfConstitucionNombre',
+            promptId: 'promptConstitucion',
+            prevId: 'prevConstitucion',
+            nameId: 'nameConstitucion',
+            sizeId: 'sizeConstitucion',
+            cardId: 'cardDocConstitucion',
+            esObligatorio: function (tipoSol) { return tipoSol === 'REPRESENTANTE_LEGAL'; }
+        },
+        'CedulaRepresentante': {
+            hfBase64: 'hfCedulaRepresentanteBase64',
+            hfNombre: 'hfCedulaRepresentanteNombre',
+            promptId: 'promptCedulaRepresentante',
+            prevId: 'prevCedulaRepresentante',
+            nameId: 'nameCedulaRepresentante',
+            sizeId: 'sizeCedulaRepresentante',
+            cardId: 'cardDocCedulaRepresentante',
+            esObligatorio: function (tipoSol) { return tipoSol === 'REPRESENTANTE_LEGAL'; }
+        },
+        'Autorizacion': {
+            hfBase64: 'hfAutorizacionBase64',
+            hfNombre: 'hfAutorizacionNombre',
+            promptId: 'promptAutorizacion',
+            prevId: 'prevAutorizacion',
+            nameId: 'nameAutorizacion',
+            sizeId: 'sizeAutorizacion',
+            cardId: 'cardDocAutorizacion',
+            esObligatorio: function (tipoSol) { return tipoSol === 'REPRESENTANTE_LEGAL'; }
+        },
+        'AceptacionNombramiento': {
+            hfBase64: 'hfAceptacionNombramientoBase64',
+            hfNombre: 'hfAceptacionNombramientoNombre',
+            promptId: 'promptAceptacionNombramiento',
+            prevId: 'prevAceptacionNombramiento',
+            nameId: 'nameAceptacionNombramiento',
+            sizeId: 'sizeAceptacionNombramiento',
+            cardId: 'cardDocAceptacionNombramiento',
+            esObligatorio: function (tipoSol) { return tipoSol === 'REPRESENTANTE_LEGAL'; }
+        },
+        'VideoAceptacion': {
+            hfBase64: 'hfVideoAceptacionBase64',
+            hfNombre: 'hfVideoAceptacionNombre',
+            promptId: 'promptVideoAceptacion',
+            prevId: 'prevVideoAceptacion',
+            nameId: 'nameVideoAceptacion',
+            sizeId: 'sizeVideoAceptacion',
+            cardId: 'cardDocVideoAceptacion',
+            esObligatorio: function (tipoSol) { return feEsTerceraEdad(); }
         },
         'ArchivoAdicional': {
             hfBase64: 'hfArchivoAdicionalBase64',
@@ -65,6 +125,41 @@
             esObligatorio: function (tipoSol) { return false; }
         }
     };
+
+    function feEsTerceraEdad() {
+        var fnEl = feGetEl('txtFechaNacimiento');
+        var val = fnEl && fnEl.value ? fnEl.value.trim() : '';
+        if (!val) {
+            var fnMod = feGetEl('txtModFechaNac');
+            if (fnMod && fnMod.value) val = fnMod.value.trim();
+        }
+        if (!val) return false;
+        var parts = val.split('-');
+        if (parts.length !== 3) parts = val.split('/');
+        if (parts.length !== 3) return false;
+        var y, m, d;
+        if (parts[0].length === 4) {
+            y = parseInt(parts[0], 10);
+            m = parseInt(parts[1], 10) - 1;
+            d = parseInt(parts[2], 10);
+        } else if (parts[2].length === 4) {
+            d = parseInt(parts[0], 10);
+            m = parseInt(parts[1], 10) - 1;
+            y = parseInt(parts[2], 10);
+        } else {
+            return false;
+        }
+        if (isNaN(y) || isNaN(m) || isNaN(d)) return false;
+        var fechaNac = new Date(y, m, d);
+        if (isNaN(fechaNac.getTime())) return false;
+        var hoy = new Date();
+        var edad = hoy.getFullYear() - fechaNac.getFullYear();
+        var mDiff = hoy.getMonth() - fechaNac.getMonth();
+        if (mDiff < 0 || (mDiff === 0 && hoy.getDate() < fechaNac.getDate())) {
+            edad--;
+        }
+        return edad >= 65;
+    }
 
     function feObtenerCamposFaltantesPaso1() {
         var tipoSolEl = feGetEl('hfSolicitanteTipo');
@@ -128,6 +223,9 @@
             if (!empRuc || empRuc.length !== 13) faltantes.push('RUC de la empresa');
             if (!val('txtEmpresaRazonSocial')) faltantes.push('Razón social de la empresa');
             if (!val('txtEmpresaCargo')) faltantes.push('Cargo del representante');
+            if (!val('txtIdentificacionRepresentante')) faltantes.push('Identificación del representante legal');
+            if (!val('txtNombresRepresentante')) faltantes.push('Nombres del representante legal');
+            if (!val('txtApellidosRepresentante')) faltantes.push('Apellidos del representante legal');
         }
 
         return faltantes;
@@ -313,21 +411,46 @@
         var tipoSolEl = feGetEl('hfSolicitanteTipo');
         var tipoSol = tipoSolEl ? tipoSolEl.value : 'NATURAL_CEDULA';
         var cardRuc = feGetEl('cardDocRuc');
+        var cardNom = feGetEl('cardDocNombramiento');
+        var cardCon = feGetEl('cardDocConstitucion');
+        var cardCedRep = feGetEl('cardDocCedulaRepresentante');
+        var cardAut = feGetEl('cardDocAutorizacion');
+        var cardAcep = feGetEl('cardDocAceptacionNombramiento');
+        var cardVideo = feGetEl('cardDocVideoAceptacion');
         var badgeModo = feGetEl('feBadgeModoSolicitante');
         var alertModo = feGetEl('feAlertaModoDocs');
+
+        var socDisplay = (tipoSol === 'REPRESENTANTE_LEGAL') ? 'flex' : 'none';
+        if (cardNom) cardNom.style.setProperty('display', socDisplay, 'important');
+        if (cardCon) cardCon.style.setProperty('display', socDisplay, 'important');
+        if (cardCedRep) cardCedRep.style.setProperty('display', socDisplay, 'important');
+        if (cardAut) cardAut.style.setProperty('display', socDisplay, 'important');
+        if (cardAcep) cardAcep.style.setProperty('display', socDisplay, 'important');
+
+        var es3raEdad = feEsTerceraEdad();
+        if (cardVideo) {
+            var hfVid = feGetEl('hfVideoAceptacionBase64');
+            var tieneVideo = hfVid && hfVid.value && hfVid.value.trim() !== '';
+            cardVideo.style.setProperty('display', (es3raEdad || tieneVideo) ? 'flex' : 'none', 'important');
+        }
+
+        var notice3ra = document.getElementById('feNoticeTerceraEdad') || feGetEl('feNoticeTerceraEdad');
+        if (notice3ra) {
+            notice3ra.style.display = es3raEdad ? 'block' : 'none';
+        }
 
         if (tipoSol === 'NATURAL_RUC') {
             if (cardRuc) cardRuc.style.setProperty('display', 'flex', 'important');
             if (badgeModo) badgeModo.innerText = 'Persona Natural con RUC';
-            if (alertModo) alertModo.innerHTML = '<i class="fa fa-info-circle fe-alert-icon"></i><div class="fe-alert-text"><strong>Modalidad con RUC:</strong> Se requiere adjuntar la <strong>Copia de RUC</strong> en formato PDF además de los requisitos biométricos.</div>';
+            if (alertModo) alertModo.innerHTML = '<i class="fa fa-info-circle fe-alert-icon"></i><div class="fe-alert-text"><strong>Modalidad con RUC:</strong> Se requiere adjuntar la <strong>Copia de RUC</strong> en formato PDF además de los requisitos biométricos' + (es3raEdad ? ' y el <strong>Video de aceptación</strong> por tercera edad.' : '.') + '</div>';
         } else if (tipoSol === 'REPRESENTANTE_LEGAL') {
             if (cardRuc) cardRuc.style.setProperty('display', 'flex', 'important');
-            if (badgeModo) badgeModo.innerText = 'Representante Legal';
-            if (alertModo) alertModo.innerHTML = '<i class="fa fa-info-circle fe-alert-icon"></i><div class="fe-alert-text"><strong>Modalidad Representante Legal:</strong> Adjunte documentos de identidad y soporte corporativo correspondiente.</div>';
+            if (badgeModo) badgeModo.innerText = 'Representante Legal (Sociedad)';
+            if (alertModo) alertModo.innerHTML = '<i class="fa fa-info-circle fe-alert-icon"></i><div class="fe-alert-text"><strong>Modalidad Representante Legal:</strong> Adjunte Copia de RUC, Nombramiento, Constitución, ID del Representante, Autorización y Aceptación de Nombramiento' + (es3raEdad ? ', más el <strong>Video de aceptación</strong> por tercera edad.' : '.') + '</div>';
         } else {
             if (cardRuc) cardRuc.style.setProperty('display', 'none', 'important');
             if (badgeModo) badgeModo.innerText = 'Persona Natural (Cédula)';
-            if (alertModo) alertModo.innerHTML = '<i class="fa fa-info-circle fe-alert-icon"></i><div class="fe-alert-text"><strong>Modalidad Cédula:</strong> Solo se requieren los documentos de identidad y selfie biométrica. <em>No se exige Copia de RUC.</em></div>';
+            if (alertModo) alertModo.innerHTML = '<i class="fa fa-info-circle fe-alert-icon"></i><div class="fe-alert-text"><strong>Modalidad Cédula:</strong> Solo se requieren los documentos de identidad y selfie biométrica' + (es3raEdad ? ' y el <strong>Video de aceptación</strong> por tercera edad.' : '. <em>No se exige Copia de RUC.</em>') + '</div>';
         }
     }
 
@@ -343,8 +466,8 @@
 
     function feProcessFile(file, tipo) {
         if (!file) return;
-        if (file.size > 5 * 1024 * 1024) {
-            alert('El archivo "' + file.name + '" supera el tamaño máximo permitido de 5 MB.');
+        if (file.size > 10 * 1024 * 1024) {
+            alert('El archivo "' + file.name + '" supera el tamaño máximo permitido de 10 MB.');
             return;
         }
 
@@ -366,6 +489,9 @@
 
             var card = feGetEl(cfg.cardId);
             if (card) card.classList.remove('fe-doc-card-pending');
+        };
+        reader.onerror = function () {
+            alert('Error al leer o procesar el archivo "' + file.name + '". Intente nuevamente.');
         };
         reader.readAsDataURL(file);
     }
@@ -508,6 +634,7 @@
             }
         }
         feActualizarBannerPendientes();
+        try { feActualizarVisibilidadRucDoc(); } catch (ex) { }
     }
 
     function feBindLiveInputs() {
@@ -635,6 +762,7 @@
     // Exponer todas las funciones al objeto global window
     window.feGetEl = feGetEl;
     window.feDocConfig = feDocConfig;
+    window.feEsTerceraEdad = feEsTerceraEdad;
     window.feObtenerCamposFaltantesPaso1 = feObtenerCamposFaltantesPaso1;
     window.feActualizarBannerPendientes = feActualizarBannerPendientes;
     window.feResaltarCamposPendientes = feResaltarCamposPendientes;

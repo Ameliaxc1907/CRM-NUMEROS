@@ -4,6 +4,7 @@ using System.Data;
 using System.Globalization;
 using System.Linq;
 using System.Web.UI;
+using System.Web.UI.HtmlControls;
 using System.Web.UI.WebControls;
 using AspxMvc.Clases;
 using Newtonsoft.Json.Linq;
@@ -82,6 +83,30 @@ namespace AspxMvc.Controls
             txtEmpresaDepartamento = new TextBox();
             txtEmpresaCargo = new TextBox();
             txtEmpresaMotivo = new TextBox();
+            pnlInfoRepresentanteLegal = new Panel();
+            ddlTipoDocRepresentante = new DropDownList();
+            txtIdentificacionRepresentante = new TextBox();
+            txtNombresRepresentante = new TextBox();
+            txtApellidosRepresentante = new TextBox();
+            hfVideoAceptacionBase64 = new HiddenField();
+            hfVideoAceptacionNombre = new HiddenField();
+            hfNombramientoBase64 = new HiddenField();
+            hfNombramientoNombre = new HiddenField();
+            hfConstitucionBase64 = new HiddenField();
+            hfConstitucionNombre = new HiddenField();
+            hfCedulaRepresentanteBase64 = new HiddenField();
+            hfCedulaRepresentanteNombre = new HiddenField();
+            hfAutorizacionBase64 = new HiddenField();
+            hfAutorizacionNombre = new HiddenField();
+            hfAceptacionNombramientoBase64 = new HiddenField();
+            hfAceptacionNombramientoNombre = new HiddenField();
+            cardDocRuc = new HtmlGenericControl("div");
+            cardDocNombramiento = new HtmlGenericControl("div");
+            cardDocConstitucion = new HtmlGenericControl("div");
+            cardDocCedulaRepresentante = new HtmlGenericControl("div");
+            cardDocAutorizacion = new HtmlGenericControl("div");
+            cardDocAceptacionNombramiento = new HtmlGenericControl("div");
+            cardDocVideoAceptacion = new HtmlGenericControl("div");
         }
 
         public int ClienteId
@@ -294,24 +319,53 @@ namespace AspxMvc.Controls
                             if (ddlTipoDocumento.Items.FindByValue("CEDULA") != null)
                                 ddlTipoDocumento.SelectedValue = "CEDULA";
 
-                            // Empresa
-                            txtEmpresaRuc.Text = idNum;
-                            txtEmpresaRazonSocial.Text = (c.nombreRazonSocial ?? string.Empty).Trim();
-                            txtEmpresaCargo.Text = string.IsNullOrEmpty(c.profesion) ? "Gerente General" : c.profesion.Trim();
-                            txtEmpresaDepartamento.Text = "Gerencia";
-                            txtEmpresaMotivo.Text = "Trámites tributarios y legales";
+                            if (ddlTipoDocRepresentante != null && ddlTipoDocRepresentante.Items.FindByValue("CEDULA") != null)
+                                ddlTipoDocRepresentante.SelectedValue = "CEDULA";
 
-                            // Representante
-                            if (!string.IsNullOrEmpty(c.identificacionRep))
-                                txtNumeroIdentificacion.Text = c.identificacionRep.Trim();
-                            else if (tipoCli != "2" && idNum.Length >= 10)
-                                txtNumeroIdentificacion.Text = idNum.Substring(0, 10);
+                            if (tipoCli == "2")
+                            {
+                                // Cliente es Sociedad en CRM:
+                                // Autocompletar datos empresariales con datos del CRM
+                                txtEmpresaRuc.Text = idNum;
+                                txtEmpresaRazonSocial.Text = (c.nombreRazonSocial ?? string.Empty).Trim();
+                                txtEmpresaCargo.Text = string.IsNullOrEmpty(c.profesion) ? "Gerente General" : c.profesion.Trim();
+                                txtEmpresaDepartamento.Text = "Gerencia";
+                                txtEmpresaMotivo.Text = "Trámites tributarios y legales";
+
+                                // Datos de identificación del representante
+                                if (!string.IsNullOrEmpty(c.identificacionRep))
+                                {
+                                    txtIdentificacionRepresentante.Text = c.identificacionRep.Trim();
+                                    txtNumeroIdentificacion.Text = c.identificacionRep.Trim();
+                                }
+                                else
+                                {
+                                    txtIdentificacionRepresentante.Text = string.Empty;
+                                    txtNumeroIdentificacion.Text = string.Empty;
+                                }
+                            }
                             else
-                                txtNumeroIdentificacion.Text = string.Empty;
+                            {
+                                // Cliente es Persona Natural en CRM y selecciona Sociedad:
+                                // El RUC de la empresa DEBE quedar vacío (NO usar identificación personal)
+                                txtEmpresaRuc.Text = string.Empty;
+                                if (string.IsNullOrEmpty(txtEmpresaRazonSocial.Text.Trim()))
+                                    txtEmpresaRazonSocial.Text = string.Empty;
+                                txtEmpresaCargo.Text = string.IsNullOrEmpty(c.profesion) ? "Gerente General" : c.profesion.Trim();
+                                txtEmpresaDepartamento.Text = "Gerencia";
+                                txtEmpresaMotivo.Text = "Trámites tributarios y legales";
+
+                                // Mantener datos personales del cliente en la sección de información del representante
+                                string cedulaPersonal = idNum.Length >= 10 ? idNum.Substring(0, 10) : idNum;
+                                txtIdentificacionRepresentante.Text = cedulaPersonal;
+                                txtNumeroIdentificacion.Text = cedulaPersonal;
+                            }
 
                             divRucSolicitante.Visible = false;
                             pnlAvisoSinRuc.Visible = false;
                             pnlDatosEmpresa.Visible = true;
+                            if (pnlInfoRepresentanteLegal != null)
+                                pnlInfoRepresentanteLegal.Visible = true;
                             break;
                     }
 
@@ -385,6 +439,12 @@ namespace AspxMvc.Controls
                     txtNombres.Text = (pNombre + " " + sNombre).Trim();
                     txtApellidoP.Text = pApellido;
                     txtApellidoM.Text = sApellido;
+
+                    if (SolicitanteTipo == "REPRESENTANTE_LEGAL")
+                    {
+                        txtNombresRepresentante.Text = (pNombre + " " + sNombre).Trim();
+                        txtApellidosRepresentante.Text = (pApellido + " " + sApellido).Trim();
+                    }
 
                     // Fecha de nacimiento
                     if (c.fechaNacimiento.HasValue)
@@ -576,11 +636,32 @@ namespace AspxMvc.Controls
             divRucSolicitante.Visible = (tipo == "NATURAL_RUC");
             divSpacerRow4.Visible = (tipo == "NATURAL_CEDULA");
             pnlDatosEmpresa.Visible = (tipo == "REPRESENTANTE_LEGAL");
+            if (pnlInfoRepresentanteLegal != null)
+                pnlInfoRepresentanteLegal.Visible = (tipo == "REPRESENTANTE_LEGAL");
 
             if (tipo == "REPRESENTANTE_LEGAL")
                 lblTituloStep3.InnerText = "Información del representante";
             else
                 lblTituloStep3.InnerText = "Completa la información del solicitante";
+
+            bool esRep = (tipo == "REPRESENTANTE_LEGAL");
+            bool esRuc = (tipo == "NATURAL_RUC");
+            bool es3ra = EsTerceraEdad();
+
+            if (cardDocRuc != null)
+                cardDocRuc.Style["display"] = (esRep || esRuc) ? "flex" : "none";
+            if (cardDocNombramiento != null)
+                cardDocNombramiento.Style["display"] = esRep ? "flex" : "none";
+            if (cardDocConstitucion != null)
+                cardDocConstitucion.Style["display"] = esRep ? "flex" : "none";
+            if (cardDocCedulaRepresentante != null)
+                cardDocCedulaRepresentante.Style["display"] = esRep ? "flex" : "none";
+            if (cardDocAutorizacion != null)
+                cardDocAutorizacion.Style["display"] = esRep ? "flex" : "none";
+            if (cardDocAceptacionNombramiento != null)
+                cardDocAceptacionNombramiento.Style["display"] = esRep ? "flex" : "none";
+            if (cardDocVideoAceptacion != null)
+                cardDocVideoAceptacion.Style["display"] = (es3ra || !string.IsNullOrEmpty(hfVideoAceptacionBase64.Value)) ? "flex" : "none";
         }
 
         private void MarcarTabSolicitante(LinkButton btn, bool activo)
@@ -654,13 +735,41 @@ namespace AspxMvc.Controls
                     faltantes.Add("Razón social de la empresa");
                 if (string.IsNullOrEmpty(txtEmpresaCargo.Text.Trim()))
                     faltantes.Add("Cargo del representante");
+                if (string.IsNullOrEmpty(txtIdentificacionRepresentante.Text.Trim()))
+                    faltantes.Add("Identificación del representante");
+                if (string.IsNullOrEmpty(txtNombresRepresentante.Text.Trim()))
+                    faltantes.Add("Nombres del representante");
+                if (string.IsNullOrEmpty(txtApellidosRepresentante.Text.Trim()))
+                    faltantes.Add("Apellidos del representante");
             }
 
             return faltantes;
         }
 
+        public bool EsTerceraEdad()
+        {
+            string texto = (txtFechaNacimiento != null ? txtFechaNacimiento.Text : string.Empty).Trim();
+            if (string.IsNullOrEmpty(texto)) return false;
+
+            DateTime fn;
+            string[] formatos = new[] { "yyyy-MM-dd", "dd/MM/yyyy", "d/M/yyyy", "yyyy/MM/dd", "dd-MM-yyyy", "d-M-yyyy" };
+            if (!DateTime.TryParseExact(texto, formatos, CultureInfo.InvariantCulture, DateTimeStyles.None, out fn))
+            {
+                if (!DateTime.TryParse(texto, new CultureInfo("es-EC"), DateTimeStyles.None, out fn))
+                {
+                    if (!DateTime.TryParse(texto, CultureInfo.InvariantCulture, DateTimeStyles.None, out fn))
+                        return false;
+                }
+            }
+
+            int edad = DateTime.Today.Year - fn.Year;
+            if (fn.Date > DateTime.Today.AddYears(-edad)) edad--;
+            return edad >= 65;
+        }
+
         public bool ValidarCamposObligatorios()
         {
+            ActualizarEstilosSolicitante();
             List<string> faltantes = ObtenerCamposFaltantes();
 
             pnlAvisoIncompleto.Visible = true;
@@ -863,10 +972,37 @@ namespace AspxMvc.Controls
             if (string.IsNullOrEmpty(hfSelfieCedulaBase64.Value))
                 faltantes.Add("Selfie sosteniendo su documento de identificación");
 
+            // Si es persona de tercera edad (>= 65 años), exigir video de aceptación
+            if (EsTerceraEdad())
+            {
+                if (string.IsNullOrEmpty(hfVideoAceptacionBase64.Value))
+                    faltantes.Add("Video de aceptación (obligatorio para persona de tercera edad)");
+            }
+
             if (SolicitanteTipo == "NATURAL_RUC")
             {
                 if (string.IsNullOrEmpty(hfRucFileBase64.Value))
                     faltantes.Add("Copia de RUC (obligatoria para Persona Natural con RUC)");
+            }
+            else if (SolicitanteTipo == "REPRESENTANTE_LEGAL")
+            {
+                if (string.IsNullOrEmpty(hfRucFileBase64.Value))
+                    faltantes.Add("Copia de RUC");
+
+                if (string.IsNullOrEmpty(hfNombramientoBase64.Value))
+                    faltantes.Add("Nombramiento del representante");
+
+                if (string.IsNullOrEmpty(hfConstitucionBase64.Value))
+                    faltantes.Add("Constitución de la compañía");
+
+                if (string.IsNullOrEmpty(hfCedulaRepresentanteBase64.Value))
+                    faltantes.Add("Documento de identificación del representante legal");
+
+                if (string.IsNullOrEmpty(hfAutorizacionBase64.Value))
+                    faltantes.Add("Autorización del representante");
+
+                if (string.IsNullOrEmpty(hfAceptacionNombramientoBase64.Value))
+                    faltantes.Add("Aceptación de nombramiento");
             }
 
             return faltantes.Count == 0;
@@ -890,12 +1026,24 @@ namespace AspxMvc.Controls
             if (!string.IsNullOrEmpty(dactilar))
                 cuerpo["solCodigoDactilar"] = dactilar;
 
-            cuerpo["solTieneRuc"] = (tipoSol == "NATURAL_RUC");
-            if (tipoSol == "NATURAL_RUC")
+            if (tipoSol == "REPRESENTANTE_LEGAL")
             {
+                cuerpo["solTieneRuc"] = true;
+                string rucEmp = txtEmpresaRuc.Text.Trim();
+                if (!string.IsNullOrEmpty(rucEmp))
+                    cuerpo["solNroRuc"] = rucEmp;
+            }
+            else if (tipoSol == "NATURAL_RUC")
+            {
+                cuerpo["solTieneRuc"] = true;
                 string rucSol = txtRucSolicitante.Text.Trim();
                 if (!string.IsNullOrEmpty(rucSol))
                     cuerpo["solNroRuc"] = rucSol;
+            }
+            else
+            {
+                cuerpo["solTieneRuc"] = false;
+                cuerpo["solNroRuc"] = string.Empty;
             }
 
             cuerpo["solNombres"] = txtNombres.Text.Trim();
@@ -937,6 +1085,15 @@ namespace AspxMvc.Controls
                 cuerpo["solPosition"] = txtEmpresaCargo.Text.Trim();
                 if (!string.IsNullOrEmpty(txtEmpresaMotivo.Text.Trim()))
                     cuerpo["solReason"] = txtEmpresaMotivo.Text.Trim();
+
+                if (ddlTipoDocRepresentante != null && !string.IsNullOrEmpty(ddlTipoDocRepresentante.SelectedValue))
+                    cuerpo["solIdentificationTypeManager"] = ddlTipoDocRepresentante.SelectedValue;
+                if (txtIdentificacionRepresentante != null && !string.IsNullOrEmpty(txtIdentificacionRepresentante.Text.Trim()))
+                    cuerpo["solIdentificationManager"] = txtIdentificacionRepresentante.Text.Trim();
+                if (txtNombresRepresentante != null && !string.IsNullOrEmpty(txtNombresRepresentante.Text.Trim()))
+                    cuerpo["solNamesManager"] = txtNombresRepresentante.Text.Trim();
+                if (txtApellidosRepresentante != null && !string.IsNullOrEmpty(txtApellidosRepresentante.Text.Trim()))
+                    cuerpo["solLastNameManager"] = txtApellidosRepresentante.Text.Trim();
             }
 
             // Documentos Biométricos y Soporte
@@ -949,8 +1106,26 @@ namespace AspxMvc.Controls
             if (!string.IsNullOrEmpty(hfSelfieCedulaBase64.Value))
                 cuerpo["selfieCedulaBase64"] = LimpiarBase64(hfSelfieCedulaBase64.Value);
 
-            if (tipoSol == "NATURAL_RUC" && !string.IsNullOrEmpty(hfRucFileBase64.Value))
+            if (!string.IsNullOrEmpty(hfVideoAceptacionBase64.Value))
+                cuerpo["videoAceptacionBase64"] = LimpiarBase64(hfVideoAceptacionBase64.Value);
+
+            if (!string.IsNullOrEmpty(hfRucFileBase64.Value))
                 cuerpo["rucFileBase64"] = LimpiarBase64(hfRucFileBase64.Value);
+
+            if (!string.IsNullOrEmpty(hfNombramientoBase64.Value))
+                cuerpo["nombramientoBase64"] = LimpiarBase64(hfNombramientoBase64.Value);
+
+            if (!string.IsNullOrEmpty(hfConstitucionBase64.Value))
+                cuerpo["constitucionBase64"] = LimpiarBase64(hfConstitucionBase64.Value);
+
+            if (!string.IsNullOrEmpty(hfCedulaRepresentanteBase64.Value))
+                cuerpo["cedulaRepresentanteBase64"] = LimpiarBase64(hfCedulaRepresentanteBase64.Value);
+
+            if (!string.IsNullOrEmpty(hfAutorizacionBase64.Value))
+                cuerpo["autorizacionBase64"] = LimpiarBase64(hfAutorizacionBase64.Value);
+
+            if (!string.IsNullOrEmpty(hfAceptacionNombramientoBase64.Value))
+                cuerpo["aceptacionNombramientoBase64"] = LimpiarBase64(hfAceptacionNombramientoBase64.Value);
 
             if (!string.IsNullOrEmpty(hfArchivoAdicionalBase64.Value))
                 cuerpo["archivoAdicionalBase64"] = LimpiarBase64(hfArchivoAdicionalBase64.Value);

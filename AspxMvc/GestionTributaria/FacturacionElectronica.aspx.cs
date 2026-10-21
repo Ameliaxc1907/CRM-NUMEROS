@@ -486,6 +486,137 @@ namespace AspxMvc.GestionTributaria
             HttpContext.Current.ApplicationInstance.CompleteRequest();
         }
 
+        private void CargarEvidenciasGestion(int ventaId, DataRow fila)
+        {
+            string evidenciaNombre = Convert.ToString(fila["EvidenciaNombre"]);
+            string evidenciaRuta = Convert.ToString(fila["EvidenciaRuta"]);
+
+            // En Servicio al Cliente únicamente se presenta la evidencia de Aprobación de la operación Efact
+            if (phEvidenciaConfirmacionDisponible != null) phEvidenciaConfirmacionDisponible.Visible = false;
+            if (phEvidenciaConfirmacionPendiente != null) phEvidenciaConfirmacionPendiente.Visible = false;
+
+            // Aprobación de la operación (Efact / BackOffice)
+            try
+            {
+                string carpetaEvidencias = Server.MapPath("~/App_Data/FacturacionElectronicaEvidencias");
+                var infoAprobacion = FacturacionElectronicaFlujoService.ObtenerEvidenciaAprobacionEfact(ventaId, carpetaEvidencias);
+                if (infoAprobacion != null && infoAprobacion.TieneAprobacion && !string.IsNullOrWhiteSpace(infoAprobacion.AprobacionDataUrl))
+                {
+                    imgEvidenciaAprobacion.ImageUrl = infoAprobacion.AprobacionDataUrl;
+                    imgEvidenciaAprobacion.Visible = true;
+                    lblEvidenciaAprobacionNombre.Text = infoAprobacion.AprobacionNombre ?? "Comprobante Efact";
+                    phEvidenciaAprobacionDisponible.Visible = true;
+                    phEvidenciaAprobacionPendiente.Visible = false;
+                    hfAprobacionRutaVirtual.Value = infoAprobacion.AprobacionRutaVirtual ?? string.Empty;
+                    hfAprobacionTipo.Value = infoAprobacion.AprobacionTipo ?? "image/png";
+                    hfAprobacionNombre.Value = infoAprobacion.AprobacionNombre ?? "efact_aprobacion.png";
+                }
+                else
+                {
+                    phEvidenciaAprobacionDisponible.Visible = false;
+                    phEvidenciaAprobacionPendiente.Visible = true;
+                    lblEstadoAprobacionTexto.Text = (infoAprobacion != null && !string.IsNullOrWhiteSpace(infoAprobacion.AprobacionEstadoTexto))
+                        ? infoAprobacion.AprobacionEstadoTexto : "Pendiente de aprobación en Efact";
+                    hfAprobacionRutaVirtual.Value = string.Empty;
+                    hfAprobacionTipo.Value = string.Empty;
+                    hfAprobacionNombre.Value = string.Empty;
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceWarning("Error al cargar evidencia aprobación Efact venta {0}: {1}", ventaId, ex.Message);
+                phEvidenciaAprobacionDisponible.Visible = false;
+                phEvidenciaAprobacionPendiente.Visible = true;
+                lblEstadoAprobacionTexto.Text = "Pendiente de aprobación en Efact";
+            }
+
+            // Sección manual de respaldo / finalización
+            // No mostrar si corresponde al comprobante automático de Efact
+            bool esEvidenciaAutomatica = !string.IsNullOrWhiteSpace(evidenciaNombre)
+                && (evidenciaNombre.StartsWith("efact_aprobacion_", StringComparison.OrdinalIgnoreCase)
+                    || evidenciaNombre.StartsWith("confirmacion_compra_", StringComparison.OrdinalIgnoreCase)
+                    || evidenciaNombre.StartsWith("comprobante_efact_", StringComparison.OrdinalIgnoreCase));
+            lblEvidenciaActual.Text = (!string.IsNullOrWhiteSpace(evidenciaNombre) && !esEvidenciaAutomatica)
+                ? "Archivo registrado: " + evidenciaNombre : string.Empty;
+            btnDescargarEvidencia.Visible = !string.IsNullOrWhiteSpace(evidenciaRuta) && !esEvidenciaAutomatica;
+        }
+
+        protected void btnDescargarConfirmacion_Click(object sender, EventArgs e)
+        {
+            btnDescargarEvidencia_Click(sender, e);
+        }
+
+        protected void btnDescargarAprobacion_Click(object sender, EventArgs e)
+        {
+            if (string.IsNullOrWhiteSpace(hfAprobacionRutaVirtual.Value))
+            {
+                MostrarMensaje("El comprobante de aprobación no está disponible.", false);
+                return;
+            }
+
+            string raiz = Path.GetFullPath(Server.MapPath("~/App_Data/FacturacionElectronicaEvidencias"));
+            string archivo = Path.GetFullPath(Server.MapPath(hfAprobacionRutaVirtual.Value));
+            if (!archivo.StartsWith(raiz + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) || !File.Exists(archivo))
+            {
+                MostrarMensaje("El archivo de aprobación no está disponible en el servidor.", false);
+                return;
+            }
+
+            Response.Clear();
+            Response.ContentType = string.IsNullOrWhiteSpace(hfAprobacionTipo.Value) ? "application/octet-stream" : hfAprobacionTipo.Value;
+            string nombreDescarga = string.IsNullOrWhiteSpace(hfAprobacionNombre.Value) ? "efact_aprobacion.png" : hfAprobacionNombre.Value;
+            Response.AddHeader("Content-Disposition", "attachment; filename=\"" + nombreDescarga.Replace("\"", string.Empty) + "\"");
+            Response.TransmitFile(archivo);
+            HttpContext.Current.ApplicationInstance.CompleteRequest();
+        }
+
+        protected void btnConsultarFactura_Click(object sender, EventArgs e)
+        {
+            pnlResultadoFactura.Visible = false;
+            lblConsultaFacturaMensaje.Visible = false;
+
+            long codFactura;
+            if (!long.TryParse((txtConsultaCodFactura.Text ?? string.Empty).Trim(), out codFactura) || codFactura <= 0)
+            {
+                lblConsultaFacturaMensaje.Text = "Ingresa un código de factura válido.";
+                lblConsultaFacturaMensaje.Visible = true;
+                return;
+            }
+
+            try
+            {
+                var transporte = EfactApiFabrica.CrearOperativo(HttpContext.Current);
+                var servicio = new EfactDocumentosService(transporte);
+                var resultado = servicio.ConsultarEstadoFacturaAsync(codFactura).GetAwaiter().GetResult();
+                if (resultado == null)
+                {
+                    lblConsultaFacturaMensaje.Text = "No se obtuvo respuesta del servicio Efact.";
+                    lblConsultaFacturaMensaje.Visible = true;
+                    return;
+                }
+                if (resultado.Estado == "ERROR" || resultado.Estado == "ERROR_CONEXION" || resultado.Estado == "ERROR_PARSING" || resultado.Estado == "DESACTIVADO")
+                {
+                    lblConsultaFacturaMensaje.Text = string.IsNullOrWhiteSpace(resultado.Mensaje) ? ("Error: " + resultado.Estado) : resultado.Mensaje;
+                    lblConsultaFacturaMensaje.Visible = true;
+                    return;
+                }
+
+                lblFEEstado.Text = System.Web.HttpUtility.HtmlEncode(resultado.Estado ?? "-");
+                lblFEEstadoSri.Text = System.Web.HttpUtility.HtmlEncode(resultado.EstadoSri ?? "-");
+                lblFEAutorizada.Text = resultado.Autorizada.HasValue ? (resultado.Autorizada.Value ? "Sí" : "No") : "-";
+                lblFENumeroAutorizacion.Text = System.Web.HttpUtility.HtmlEncode(resultado.NumeroAutorizacion ?? "-");
+                lblFEFechaAutorizacion.Text = System.Web.HttpUtility.HtmlEncode(resultado.FechaAutorizacion ?? "-");
+                lblFEMensaje.Text = System.Web.HttpUtility.HtmlEncode(resultado.Mensaje ?? "-");
+                pnlResultadoFactura.Visible = true;
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceWarning("Error al consultar estado factura {0}: {1}", codFactura, ex.Message);
+                lblConsultaFacturaMensaje.Text = "Error al consultar el estado. Intente de nuevo.";
+                lblConsultaFacturaMensaje.Visible = true;
+            }
+        }
+
         protected void btnHistorialPaquetes_Click(object sender, EventArgs e)
         {
             int ventaId;
@@ -785,9 +916,8 @@ namespace AspxMvc.GestionTributaria
                         Convert.ToString(fila["Servicio"]), Convert.ToString(fila["Detalle"])).ToString("yyyy-MM-dd")
                     : Convert.ToDateTime(fila["FechaVencimientoServicio"]).ToString("yyyy-MM-dd"))
                 : Convert.ToDateTime(fila["FechaVencimiento"]).ToString("yyyy-MM-dd");
+            CargarEvidenciasGestion(ventaId, fila);
             string evidencia = Convert.ToString(fila["EvidenciaNombre"]);
-            lblEvidenciaActual.Text = string.IsNullOrWhiteSpace(evidencia) ? string.Empty : "Archivo registrado: " + evidencia;
-            btnDescargarEvidencia.Visible = !string.IsNullOrWhiteSpace(Convert.ToString(fila["EvidenciaRuta"]));
 
             txtReferenciaEfact.ReadOnly = true;
             txtFechaFinalizacion.ReadOnly = soloLectura;
@@ -894,13 +1024,16 @@ namespace AspxMvc.GestionTributaria
         private void CargarFormasPagoEfact()
         {
             if (ddlFacturaFormaPago == null || ddlFacturaFormaPago.Items.Count > 0) return;
+            var codigosPermitidos = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "01", "19", "20" };
             try
             {
                 var transporte = EfactApiFabrica.CrearOperativo(HttpContext.Current);
                 var servicioDocs = new EfactDocumentosService(transporte);
                 var catalogo = servicioDocs.ConsultarFormasPagoAsync().GetAwaiter().GetResult();
                 if (catalogo == null || catalogo.Count == 0) catalogo = EfactFormaPagoDto.CatalogoEstandar;
-                ddlFacturaFormaPago.DataSource = catalogo;
+                var filtrado = catalogo.Where(c => codigosPermitidos.Contains(c.Codigo)).ToList();
+                if (filtrado.Count == 0) filtrado = EfactFormaPagoDto.CatalogoEstandar.Where(c => codigosPermitidos.Contains(c.Codigo)).ToList();
+                ddlFacturaFormaPago.DataSource = filtrado;
                 ddlFacturaFormaPago.DataTextField = "Descripcion";
                 ddlFacturaFormaPago.DataValueField = "Codigo";
                 ddlFacturaFormaPago.DataBind();
@@ -908,7 +1041,7 @@ namespace AspxMvc.GestionTributaria
             catch
             {
                 ddlFacturaFormaPago.Items.Clear();
-                foreach (var item in EfactFormaPagoDto.CatalogoEstandar)
+                foreach (var item in EfactFormaPagoDto.CatalogoEstandar.Where(c => codigosPermitidos.Contains(c.Codigo)))
                     ddlFacturaFormaPago.Items.Add(new ListItem(item.Descripcion, item.Codigo));
             }
             ddlFacturaFormaPago.Items.Insert(0, new ListItem("-- Seleccione --", ""));
@@ -1296,6 +1429,32 @@ namespace AspxMvc.GestionTributaria
                 "<div class=\"fe-invoice-status-detail\" title=\"{0}\">{1}</div>", encoded, corto);
         }
 
+        protected bool TieneCodFactura(object dataItem)
+        {
+            var f = dataItem as FacturaProcesoElectronico;
+            return f != null && f.CodFactura.HasValue && f.CodFactura.Value > 0;
+        }
+
+        protected string ObtenerAlertaEstadoFactura(object dataItem)
+        {
+            var factura = dataItem as FacturaProcesoElectronico;
+            if (factura == null) return string.Empty;
+
+            if (factura.FacturaAutorizada == true
+                || string.Equals(factura.EstadoSRI, "AUTORIZADO", StringComparison.OrdinalIgnoreCase))
+                return string.Empty;
+
+            if (string.Equals(factura.EstadoSRI, "RECHAZADO", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(factura.EstadoSRI, "DEVUELTO", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(factura.EstadoEfact, "RECHAZADA", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(factura.EstadoEfact, "RESULTADO_DESCONOCIDO", StringComparison.OrdinalIgnoreCase))
+            {
+                return "<div class=\"fe-invoice-alert-revisar\" title=\"Comprobante no confirmado o con observaciones por el SRI. Revise los detalles en su cuenta de Efact.\"><span class=\"fe-alert-icon\">&#9888;</span> Revisar en cuenta de Efact</div>";
+            }
+
+            return string.Empty;
+        }
+
         private void ActualizarIndicadorSaldoModal(int ventaId)
         {
             try
@@ -1526,7 +1685,10 @@ namespace AspxMvc.GestionTributaria
             txtFacturaIva.Text = factura.Iva15.ToString("0.00", CultureInfo.InvariantCulture);
             txtFacturaTotal.Text = factura.Total.ToString("0.00", CultureInfo.InvariantCulture);
             CargarFormasPagoEfact();
-            ddlFacturaFormaPago.SelectedValue = factura.FormaPago ?? string.Empty;
+            if (!string.IsNullOrEmpty(factura.FormaPago) && ddlFacturaFormaPago.Items.FindByValue(factura.FormaPago) != null)
+                ddlFacturaFormaPago.SelectedValue = factura.FormaPago;
+            else
+                ddlFacturaFormaPago.ClearSelection();
             btnAgregarFactura.Text = "Guardar cambios";
             lblFacturaMensaje.Visible = false;
             ConfigurarModalSegunEstado(factura);
@@ -1554,6 +1716,16 @@ namespace AspxMvc.GestionTributaria
 
         protected void gvFacturasProceso_RowCommand(object sender, GridViewCommandEventArgs e)
         {
+            if (e.CommandName == "ConsultarEstado")
+            {
+                int ventaIdConsulta, facturaIdConsulta;
+                if (int.TryParse(hfVentaId.Value, out ventaIdConsulta) && int.TryParse(Convert.ToString(e.CommandArgument), out facturaIdConsulta))
+                {
+                    ConsultarEstadoFacturaEfact(ventaIdConsulta, facturaIdConsulta);
+                }
+                return;
+            }
+
             if (e.CommandName != "EditarFactura" && e.CommandName != "FinalizarFactura") return;
             int ventaId, facturaId;
             if (Convert.ToBoolean(ViewState["FacturaSoloLectura"]) || !int.TryParse(hfVentaId.Value, out ventaId)
@@ -1575,6 +1747,69 @@ namespace AspxMvc.GestionTributaria
             }
             catch (InvalidOperationException ex) { MostrarMensaje(ex.Message, false); }
             catch (Exception) { MostrarMensaje("No se pudo cargar o finalizar el registro de facturación.", false); }
+        }
+
+        private void ConsultarEstadoFacturaEfact(int ventaId, int facturaId)
+        {
+            try
+            {
+                var factura = FacturacionElectronicaFlujoService.ObtenerFacturas(ventaId)
+                    .FirstOrDefault(f => f.IdFactura == facturaId);
+                if (factura == null)
+                {
+                    MostrarMensaje("No se encontró la factura seleccionada.", false);
+                    return;
+                }
+
+                if (!factura.CodFactura.HasValue || factura.CodFactura.Value <= 0)
+                {
+                    MostrarMensaje("La factura no tiene un identificador Efact (codFactura) asociado para consultar.", false);
+                    return;
+                }
+
+                var transporte = EfactApiFabrica.CrearOperativo(HttpContext.Current);
+                var servicioDocs = new EfactDocumentosService(transporte);
+                var estadoRespuesta = servicioDocs.ConsultarEstadoFacturaAsync(factura.CodFactura.Value).GetAwaiter().GetResult();
+
+                if (estadoRespuesta == null)
+                {
+                    MostrarMensaje("No se recibió respuesta del servicio Efact.", false);
+                    return;
+                }
+
+                if (estadoRespuesta.Estado == "ERROR_CONEXION" || estadoRespuesta.Estado == "ERROR" || estadoRespuesta.Estado == "DESACTIVADO")
+                {
+                    MostrarMensaje("Atención al consultar Efact: " + estadoRespuesta.Mensaje + " La información local se mantiene intacta.", false);
+                    return;
+                }
+
+                FacturacionElectronicaFlujoService.ActualizarEstadoFacturaEfact(ventaId, facturaId, estadoRespuesta, UsuarioActual);
+                CargarFacturasProceso(ventaId);
+
+                if (estadoRespuesta.Autorizada == true || string.Equals(estadoRespuesta.EstadoSri, "AUTORIZADO", StringComparison.OrdinalIgnoreCase))
+                {
+                    string autMsg = !string.IsNullOrWhiteSpace(estadoRespuesta.NumeroAutorizacion)
+                        ? " N° Autorización: " + estadoRespuesta.NumeroAutorizacion
+                        : "";
+                    MostrarMensaje("Factura autorizada por el SRI." + autMsg, true);
+                }
+                else if (string.Equals(estadoRespuesta.EstadoSri, "RECHAZADO", StringComparison.OrdinalIgnoreCase) || string.Equals(estadoRespuesta.EstadoSri, "DEVUELTO", StringComparison.OrdinalIgnoreCase))
+                {
+                    string rechazoMsg = !string.IsNullOrWhiteSpace(estadoRespuesta.Mensaje) ? estadoRespuesta.Mensaje : "Revisar en cuenta de Efact";
+                    MostrarMensaje("Factura no autorizada por el SRI (" + (estadoRespuesta.EstadoSri ?? "RECHAZADA") + "): " + rechazoMsg + ". Revise en su cuenta de Efact.", false);
+                }
+                else
+                {
+                    string sriMsg = !string.IsNullOrWhiteSpace(estadoRespuesta.EstadoSri)
+                        ? "Estado SRI: " + estadoRespuesta.EstadoSri
+                        : "En proceso de autorización";
+                    MostrarMensaje("Estado de factura consultado en Efact: " + sriMsg + ".", false);
+                }
+            }
+            catch (Exception ex)
+            {
+                MostrarMensaje("No se pudo consultar el estado en Efact: " + ex.Message + ". Los datos guardados se conservan.", false);
+            }
         }
 
         protected void btnEditarServicio_Click(object sender, EventArgs e)

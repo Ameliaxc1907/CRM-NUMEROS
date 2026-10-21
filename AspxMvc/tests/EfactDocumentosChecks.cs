@@ -382,10 +382,33 @@ internal static class EfactDocumentosChecks
         Check(invoiceOne.GetAwaiter().GetResult().Estado == "CONFIRMADA" && invoiceTwo.GetAwaiter().GetResult().Estado == "RESULTADO_DESCONOCIDO"
             && concurrentInvoiceRepository.Finalizaciones == 1, "La emisión ganadora conserva la autorización sin eliminar la protección concurrente");
     }
+    private static void ComprobarEstadoFactura()
+    {
+        var respAut = Response(200, "{\"codfactura\":5555,\"estado\":\"AUTORIZADO\",\"autorizada\":true,\"estadoSri\":\"AUTORIZADO\",\"mensaje\":\"Factura autorizada exitosamente\",\"numeroAutorizacion\":\"1234567890123456789012345678901234567890123456789\",\"fechaAutorizacion\":\"2026-10-21 15:00:00\"}");
+        var estadoAut = EfactDocumentosService.InterpretarEstadoFactura(respAut, 5555);
+        Check(estadoAut.CodFactura == 5555 && estadoAut.Autorizada == true && estadoAut.EstadoSri == "AUTORIZADO"
+            && estadoAut.NumeroAutorizacion == "1234567890123456789012345678901234567890123456789", "Interpretar estado autorizada correcto");
+
+        var respRech = Response(200, "{\"codfactura\":5555,\"estado\":\"RECHAZADO\",\"autorizada\":false,\"estadoSri\":\"RECHAZADO\",\"mensaje\":\"Error en comprobante\"}");
+        var estadoRech = EfactDocumentosService.InterpretarEstadoFactura(respRech, 5555);
+        Check(estadoRech.CodFactura == 5555 && estadoRech.Autorizada == false && estadoRech.EstadoSri == "RECHAZADO"
+            && estadoRech.Mensaje == "Error en comprobante", "Interpretar estado rechazada correcto");
+
+        var respErr = new EfactApiRespuesta { ResultadoDesconocido = true, MensajeSeguro = "Fallo de conexión" };
+        var estadoErr = EfactDocumentosService.InterpretarEstadoFactura(respErr, 5555);
+        Check(estadoErr.CodFactura == 5555 && estadoErr.Estado == "ERROR_CONEXION" && !estadoErr.Autorizada.HasValue,
+            "Error de conexión preserva codFactura y no marca autorizada");
+
+        var transport = new Transporte { Responder = (m, r, b) => Task.FromResult(respAut) };
+        var service = new EfactDocumentosService(transport);
+        var resConsult = service.ConsultarEstadoFacturaAsync(5555).GetAwaiter().GetResult();
+        Check(resConsult.CodFactura == 5555 && transport.UltimaRuta == "/api/Facturas/estado/5555",
+            "ConsultarEstadoFacturaAsync invoca GET /api/Facturas/estado/{codfactura}");
+    }
     public static int Run()
     {
         checks = 0;
-        ComprobarSaldo(); ComprobarRecargas(); ComprobarFacturas(); ComprobarIncertidumbreYConcurrencia();
+        ComprobarSaldo(); ComprobarRecargas(); ComprobarFacturas(); ComprobarIncertidumbreYConcurrencia(); ComprobarEstadoFactura();
         return checks;
     }
 }

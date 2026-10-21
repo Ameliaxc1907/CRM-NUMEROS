@@ -1,4 +1,4 @@
-﻿<%@ Page Title="" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="GTVENTAS.aspx.cs" Inherits="AspxMvc.GTVENTAS" Culture="es-EC" UICulture="es-EC" ResponseEncoding="utf-8" MaintainScrollPositionOnPostback="true" %>
+<%@ Page Title="" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="GTVENTAS.aspx.cs" Inherits="AspxMvc.GTVENTAS" Culture="es-EC" UICulture="es-EC" ResponseEncoding="utf-8" MaintainScrollPositionOnPostback="true" %>
 <%@ Register Src="~/Controls/PeriodicidadServicioInfo.ascx" TagPrefix="crm" TagName="PeriodicidadServicioInfo" %>
 <%@ Register Src="~/GestionTributaria/VentaElectronicaDatos.ascx" TagPrefix="crm" TagName="VentaElectronicaDatos" %>
 <%@ Register Src="~/Controls/FirmaElectronicaVentaPanel.ascx" TagPrefix="crm" TagName="FirmaElectronicaVentaPanel" %>
@@ -3635,6 +3635,45 @@
             <asp:HyperLink ID="lnkVolverRenovaciones" runat="server" NavigateUrl="~/GestionTributaria/Renovaciones.aspx?vista=GESTIONAR" Text="Volver a Gestionar" />
         </div>
     </asp:Panel>
+    <!-- Modal Popup: Confirmación de compra realizada exitosamente -->
+    <div id="crmCompraExitosaModal" class="crm-modal-overlay" style="display:none; position:fixed; inset:0; z-index:13000; align-items:center; justify-content:center; padding:20px; background:rgba(15,23,42,.6); backdrop-filter:blur(4px);">
+        <div style="background:#ffffff; border-radius:16px; box-shadow:0 25px 60px rgba(0,0,0,.25); width:min(600px, 95%); overflow:hidden;">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; padding:18px 24px; background:#f0fdf4; border-bottom:1px solid #bbf7d0;">
+                <div>
+                    <span style="display:inline-block; font-size:.75rem; font-weight:700; color:#15803d; background:#dcfce7; border:1px solid #86efac; border-radius:999px; padding:3px 10px; margin-bottom:4px;">COMPRA REALIZADA</span>
+                    <h3 style="margin:2px 0; color:#166534; font-size:1.3rem;">¡Transacción de recarga exitosa!</h3>
+                    <p style="margin:0; color:#15803d; font-size:.85rem;">La recarga comercial ha sido enviada y registrada en Efact.</p>
+                </div>
+                <button type="button" onclick="crmCerrarCompraModal();" style="border:none; background:transparent; font-size:1.6rem; color:#64748b; cursor:pointer; line-height:1;" aria-label="Cerrar">&times;</button>
+            </div>
+            <div style="padding:20px; text-align:center;">
+                <img id="crmImgCompraExitosa" src="" alt="Comprobante de compra" style="max-width:100%; max-height:260px; border-radius:8px; border:1px solid #cbd5e1; box-shadow:0 2px 6px rgba(0,0,0,.06);" />
+                <p id="crmTxtCompraExitosa" style="margin-top:10px; font-size:.88rem; color:#475569;">Comprobante de compra generado por Efact.</p>
+            </div>
+            <div style="display:flex; justify-content:flex-end; gap:10px; padding:14px 20px; background:#f8fafc; border-top:1px solid #e2e8f0;">
+                <button type="button" class="btn-modern btn-cancel" onclick="crmCerrarCompraModal();">Cerrar</button>
+                <a id="crmLnkDescargarCompra" href="#" download="comprobante_compra_efact.svg" class="btn-modern btn-flow" style="text-decoration:none; display:inline-flex; align-items:center;">DESCARGAR COMPROBANTE</a>
+            </div>
+        </div>
+    </div>
+    <script type="text/javascript">
+        function crmCerrarCompraModal() {
+            var m = document.getElementById('crmCompraExitosaModal');
+            if (m) m.style.display = 'none';
+            if (window.AppGlobalLoader && typeof window.AppGlobalLoader.hide === 'function') window.AppGlobalLoader.hide();
+        }
+        function crmAbrirCompraModal(dataUrl, detalle) {
+            var m = document.getElementById('crmCompraExitosaModal');
+            var img = document.getElementById('crmImgCompraExitosa');
+            var lnk = document.getElementById('crmLnkDescargarCompra');
+            var txt = document.getElementById('crmTxtCompraExitosa');
+            if (img && dataUrl) img.src = dataUrl;
+            if (lnk && dataUrl) lnk.href = dataUrl;
+            if (txt && detalle) txt.textContent = detalle;
+            if (m) m.style.display = 'flex';
+            if (window.AppGlobalLoader && typeof window.AppGlobalLoader.hide === 'function') window.AppGlobalLoader.hide();
+        }
+    </script>
     <script src="<%= ResolveUrl("~/Scripts/venta-electronica-datos.js?v=20261020-consulta-identificacion") %>"></script>
     <asp:UpdateProgress ID="UpdateProgress1" runat="server">
         <ProgressTemplate>
