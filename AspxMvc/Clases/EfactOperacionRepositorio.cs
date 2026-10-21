@@ -311,6 +311,26 @@ WHERE ClienteId=@cliente AND Proveedor=@proveedor AND Ambiente=@ambiente ORDER B
             return results;
         }
 
+        internal bool PurchaseIdAsignadoAOtraVenta(string purchaseId, int ventaId, string proveedor, string ambiente)
+        {
+            if (string.IsNullOrWhiteSpace(purchaseId) || ventaId <= 0) throw new ArgumentException("Se requiere la identidad de la compra y la venta.");
+            EfactOperacionValidacion.Texto(proveedor, 32); EfactOperacionValidacion.Texto(ambiente, 128);
+            if (!Disponible) throw new InvalidOperationException("La persistencia de operaciones Efact no está instalada o es incompatible.");
+            using (var sql = Open())
+            using (var command = new SqlCommand(@"SELECT CASE WHEN EXISTS(
+    SELECT 1 FROM dbo.EfactOperacion
+    WHERE Proveedor=@proveedor AND Ambiente=@ambiente AND Tipo='RECARGA_DOCUMENTOS'
+      AND PurchaseId=@purchase AND VentaId IS NOT NULL AND VentaId<>@venta
+) THEN 1 ELSE 0 END;", sql))
+            {
+                Add(command, "@proveedor", SqlDbType.NVarChar, 32, proveedor);
+                Add(command, "@ambiente", SqlDbType.NVarChar, 128, ambiente);
+                Add(command, "@purchase", SqlDbType.NVarChar, 128, purchaseId);
+                Add(command, "@venta", SqlDbType.Int, 0, ventaId);
+                return Convert.ToInt32(command.ExecuteScalar()) == 1;
+            }
+        }
+
         public bool IntentarIniciar(EfactOperacionSolicitud request)
         {
             Ready(request);

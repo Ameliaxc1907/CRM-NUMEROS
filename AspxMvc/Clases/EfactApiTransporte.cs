@@ -292,9 +292,9 @@ namespace AspxMvc.Clases
         internal static IEfactApiTransporte CrearSoloLecturaLocal(HttpContext contexto)
         {
             bool local = PuedeConsultarPersistenciaLocal(contexto);
-            var funciones = new EfactActivacionFunciones(clave => ConfigurationManager.AppSettings[clave], false);
+            var funciones = new EfactActivacionFunciones(clave => LeerConfiguracion(clave), false);
             bool lecturas = local && funciones.AlgunaLectura
-                && LecturasProduccionAutorizadas(clave => ConfigurationManager.AppSettings[clave]);
+                && LecturasProduccionAutorizadas(clave => LeerConfiguracion(clave));
             // Esta entrega no habilita escrituras reales, incluso si se agregan settings.
             return new EfactApiTransporte(Cliente, new Uri(EfactApiTransporte.BaseExistente), lecturas, false, funciones);
         }
@@ -309,7 +309,12 @@ namespace AspxMvc.Clases
             bool local = contexto != null
                 ? (PuedeConsultarPersistenciaLocal(contexto) || (sesionValida && !string.IsNullOrWhiteSpace(ambiente)))
                 : (!string.IsNullOrWhiteSpace(ambiente));
-            bool permitirEscrituras = local && string.Equals(LeerConfiguracion("EfactCompraDocumentosLocalHabilitada"), "true", StringComparison.OrdinalIgnoreCase);
+            bool permitirEscrituras = local && (
+                string.Equals(LeerConfiguracion("EfactCompraDocumentosLocalHabilitada"), "true", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(LeerConfiguracion("EfactEmisionFacturaLocalHabilitada"), "true", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(LeerConfiguracion("EfactRegistroLocalHabilitado"), "true", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(LeerConfiguracion("EfactCreacionFirmaLocalHabilitada"), "true", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(LeerConfiguracion("EfactPagoFirmaLocalHabilitado"), "true", StringComparison.OrdinalIgnoreCase));
             var funciones = new EfactActivacionFunciones(clave => LeerConfiguracion(clave), permitirEscrituras);
             bool lecturas = local && funciones.AlgunaLectura
                 && LecturasProduccionAutorizadas(clave => LeerConfiguracion(clave));

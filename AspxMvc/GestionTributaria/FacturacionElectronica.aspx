@@ -1043,28 +1043,6 @@
                             <asp:Button ID="btnHistorialPaquetes" runat="server" Text="HISTORIAL" CssClass="fe-btn fe-contact-btn radPreventDecorate" CausesValidation="false" OnClick="btnHistorialPaquetes_Click" />
                             <asp:Button ID="btnHistorialCorreos" runat="server" Text="HISTORIAL DE CORREOS" CssClass="fe-btn fe-contact-btn radPreventDecorate" CausesValidation="false" OnClick="btnHistorialCorreos_Click" />
                         </div>
-
-                        <%-- Consultar estado de factura Efact --%>
-                        <div class="fe-evidence-manual-box" style="margin-top:18px;">
-                            <label class="fe-section-subtitle" style="font-weight:700;color:#1e3a8a;display:block;margin-bottom:6px;">Consultar estado de factura</label>
-                            <span class="fe-help" style="margin-bottom:10px;">Ingresa el código de factura para consultar su estado en Efact/SRI.</span>
-                            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px;">
-                                <asp:TextBox ID="txtConsultaCodFactura" runat="server" CssClass="fe-input" placeholder="Código de factura" style="max-width:200px;" />
-                                <asp:Button ID="btnConsultarFactura" runat="server" Text="CONSULTAR" CssClass="fe-btn radPreventDecorate" CausesValidation="False" OnClick="btnConsultarFactura_Click" />
-                            </div>
-                            <asp:Panel ID="pnlResultadoFactura" runat="server" Visible="false" style="margin-top:12px;">
-                                <table class="fe-detail-table" style="width:100%;border-collapse:collapse;font-size:0.85rem;">
-                                    <tr><th style="text-align:left;padding:4px 8px;color:#1e3a8a;">Campo</th><th style="text-align:left;padding:4px 8px;color:#1e3a8a;">Valor</th></tr>
-                                    <tr><td style="padding:4px 8px;">Estado</td><td style="padding:4px 8px;"><asp:Label ID="lblFEEstado" runat="server" /></td></tr>
-                                    <tr><td style="padding:4px 8px;">SRI</td><td style="padding:4px 8px;"><asp:Label ID="lblFEEstadoSri" runat="server" /></td></tr>
-                                    <tr><td style="padding:4px 8px;">Autorizada</td><td style="padding:4px 8px;"><asp:Label ID="lblFEAutorizada" runat="server" /></td></tr>
-                                    <tr><td style="padding:4px 8px;">N° Autorización</td><td style="padding:4px 8px;"><asp:Label ID="lblFENumeroAutorizacion" runat="server" /></td></tr>
-                                    <tr><td style="padding:4px 8px;">Fecha Autorización</td><td style="padding:4px 8px;"><asp:Label ID="lblFEFechaAutorizacion" runat="server" /></td></tr>
-                                    <tr><td style="padding:4px 8px;">Mensaje</td><td style="padding:4px 8px;"><asp:Label ID="lblFEMensaje" runat="server" /></td></tr>
-                                </table>
-                            </asp:Panel>
-                            <asp:Label ID="lblConsultaFacturaMensaje" runat="server" CssClass="fe-help" Visible="false" style="color:#b91c1c;margin-top:6px;display:block;" />
-                        </div>
                     </div>
                 </div>
                 <section id="seccionFacturas" runat="server" visible="false" class="fe-invoice-section" aria-labelledby="feFacturasProcesoTitulo">

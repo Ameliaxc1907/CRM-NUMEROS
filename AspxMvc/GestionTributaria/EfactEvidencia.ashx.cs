@@ -57,7 +57,7 @@ namespace AspxMvc.GestionTributaria
                 var token = LeerToken(context.Request.QueryString["t"], usuario);
                 int clienteId = (int)token["cliente"];
                 int ventaId = (int)token["venta"];
-                string ambiente = ConfigurationManager.AppSettings["EfactAmbiente"];
+                string ambiente = EfactApiFabrica.LeerConfiguracion("EfactAmbiente") ?? "PRODUCCION";
                 if (!string.Equals((string)token["ambiente"], ambiente, StringComparison.Ordinal))
                 { context.Response.StatusCode = 403; return; }
                 string cadena = ConfigurationManager.ConnectionStrings["DB_9AE444_facturacionAvConnectionString"].ConnectionString;

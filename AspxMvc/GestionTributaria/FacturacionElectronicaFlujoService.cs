@@ -1501,31 +1501,6 @@ namespace AspxMvc.GestionTributaria
 
             try
             {
-                // 1. Verificar si ya existe comprobante de aprobación en disco para esta venta
-                if (!string.IsNullOrWhiteSpace(carpetaFisica) && System.IO.Directory.Exists(carpetaFisica))
-                {
-                    string patron = string.Format(CultureInfo.InvariantCulture, "efact_aprobacion_{0}_*.*", ventaId);
-                    var archivos = System.IO.Directory.GetFiles(carpetaFisica, patron);
-                    if (archivos.Length > 0)
-                    {
-                        var archivoMasReciente = archivos.OrderByDescending(f => System.IO.File.GetLastWriteTimeUtc(f)).First();
-                        byte[] datos = System.IO.File.ReadAllBytes(archivoMasReciente);
-                        if (datos.Length > 0 && datos.Length <= Clases.EfactEvidenciaValidacion.MaximoBytes)
-                        {
-                            string ext = System.IO.Path.GetExtension(archivoMasReciente).ToLowerInvariant();
-                            string mime = ext == ".png" ? "image/png" : ext == ".svg" ? "image/svg+xml" : ext == ".jpg" || ext == ".jpeg" ? "image/jpeg" : ext == ".pdf" ? "application/pdf" : "application/octet-stream";
-                            info.TieneAprobacion = true;
-                            info.AprobacionNombre = System.IO.Path.GetFileName(archivoMasReciente);
-                            info.AprobacionRutaVirtual = "~/App_Data/FacturacionElectronicaEvidencias/" + System.IO.Path.GetFileName(archivoMasReciente);
-                            info.AprobacionTipo = mime;
-                            info.AprobacionDataUrl = "data:" + mime + ";base64," + Convert.ToBase64String(datos);
-                            info.AprobacionEstadoTexto = "Comprobante de aprobación disponible";
-                            return info;
-                        }
-                    }
-                }
-
-                // 2. Si no está en disco, buscar operación Efact registrada para esta venta
                 string cadena = System.Configuration.ConfigurationManager.ConnectionStrings["DB_9AE444_facturacionAvConnectionString"] != null
                     ? System.Configuration.ConfigurationManager.ConnectionStrings["DB_9AE444_facturacionAvConnectionString"].ConnectionString
                     : null;
@@ -1555,7 +1530,8 @@ namespace AspxMvc.GestionTributaria
                     return info;
                 }
 
-                var opExistente = repoOperacion.ListarPorCliente(clienteId, "Efact", ambiente)
+                var operaciones = repoOperacion.ListarPorCliente(clienteId, "Efact", ambiente);
+                var opExistente = operaciones
                     .FirstOrDefault(o => o.Solicitud.VentaId == ventaId && o.Solicitud.Tipo == "RECARGA_DOCUMENTOS");
 
                 if (opExistente == null || string.IsNullOrWhiteSpace(opExistente.Resultado != null ? opExistente.Resultado.PurchaseId : null))
@@ -1567,7 +1543,37 @@ namespace AspxMvc.GestionTributaria
                 info.PurchaseId = opExistente.Resultado.PurchaseId;
                 info.EstadoEfact = opExistente.Resultado.EstadoExterno ?? opExistente.Resultado.Estado;
 
-                // 3. Consultar a Efact si la recarga fue aprobada y tiene evidencia
+                if (repoOperacion.PurchaseIdAsignadoAOtraVenta(info.PurchaseId, ventaId, "Efact", ambiente))
+                {
+                    info.AprobacionEstadoTexto = "El comprobante Efact está asociado a más de una venta y requiere revisión.";
+                    return info;
+                }
+
+                // Reutilizar únicamente el archivo de esta venta y de su purchaseId confirmado como aprobado.
+                if (opExistente.Resultado.Aprobada == true && !string.IsNullOrWhiteSpace(carpetaFisica)
+                    && System.IO.Directory.Exists(carpetaFisica))
+                {
+                    string patron = string.Format(CultureInfo.InvariantCulture, "efact_aprobacion_{0}_{1}.*", ventaId, info.PurchaseId);
+                    string archivo = System.IO.Directory.GetFiles(carpetaFisica, patron).FirstOrDefault();
+                    if (!string.IsNullOrWhiteSpace(archivo))
+                    {
+                        byte[] datos = System.IO.File.ReadAllBytes(archivo);
+                        if (datos.Length > 0 && datos.Length <= Clases.EfactEvidenciaValidacion.MaximoBytes)
+                        {
+                            string ext = System.IO.Path.GetExtension(archivo).ToLowerInvariant();
+                            string mime = ext == ".png" ? "image/png" : ext == ".svg" ? "image/svg+xml" : ext == ".jpg" || ext == ".jpeg" ? "image/jpeg" : ext == ".pdf" ? "application/pdf" : "application/octet-stream";
+                            info.TieneAprobacion = true;
+                            info.AprobacionNombre = System.IO.Path.GetFileName(archivo);
+                            info.AprobacionRutaVirtual = "~/App_Data/FacturacionElectronicaEvidencias/" + System.IO.Path.GetFileName(archivo);
+                            info.AprobacionTipo = mime;
+                            info.AprobacionDataUrl = "data:" + mime + ";base64," + Convert.ToBase64String(datos);
+                            info.AprobacionEstadoTexto = "Comprobante de aprobación disponible";
+                            return info;
+                        }
+                    }
+                }
+
+                // Consultar el estado por la identidad exacta de la operación antes de aceptar evidencia.
                 var vinculoRepo = new Clases.EfactVinculoRepositorio(cadena);
                 var vinculo = vinculoRepo.Consultar(clienteId, "Efact", ambiente);
                 if (vinculo == null || !vinculo.IdUsuario.HasValue)
@@ -1580,7 +1586,9 @@ namespace AspxMvc.GestionTributaria
                 var servicioDocs = new Clases.EfactDocumentosService(transporte);
                 var recarga = servicioDocs.ConsultarRecargaAsync(info.PurchaseId, vinculo.IdUsuario.Value).GetAwaiter().GetResult();
 
-                if (recarga != null && recarga.Evidencia != null && recarga.Evidencia.Valida)
+                if (recarga != null && recarga.ConsultaCorrecta && recarga.IdUsuario == vinculo.IdUsuario.Value
+                    && string.Equals(recarga.PurchaseId, info.PurchaseId, StringComparison.Ordinal)
+                    && recarga.Aprobada == true && recarga.Evidencia != null && recarga.Evidencia.Valida)
                 {
                     if (!string.IsNullOrWhiteSpace(carpetaFisica))
                     {
@@ -1601,7 +1609,7 @@ namespace AspxMvc.GestionTributaria
                 else
                 {
                     info.TieneAprobacion = false;
-                    info.AprobacionEstadoTexto = (recarga != null && recarga.Aprobada == true)
+                    info.AprobacionEstadoTexto = recarga != null && recarga.ConsultaCorrecta && recarga.Aprobada == true
                         ? "Recarga aprobada en Efact (sin comprobante adjunto)"
                         : "Pendiente de aprobación en Efact";
                 }

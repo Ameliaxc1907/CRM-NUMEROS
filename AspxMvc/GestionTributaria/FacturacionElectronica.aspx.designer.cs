@@ -458,56 +458,6 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.HiddenField hfAprobacionNombre;
 
         /// <summary>
-        /// Control txtConsultaCodFactura.
-        /// </summary>
-        protected global::System.Web.UI.WebControls.TextBox txtConsultaCodFactura;
-
-        /// <summary>
-        /// Control btnConsultarFactura.
-        /// </summary>
-        protected global::System.Web.UI.WebControls.Button btnConsultarFactura;
-
-        /// <summary>
-        /// Control pnlResultadoFactura.
-        /// </summary>
-        protected global::System.Web.UI.WebControls.Panel pnlResultadoFactura;
-
-        /// <summary>
-        /// Control lblFEEstado.
-        /// </summary>
-        protected global::System.Web.UI.WebControls.Label lblFEEstado;
-
-        /// <summary>
-        /// Control lblFEEstadoSri.
-        /// </summary>
-        protected global::System.Web.UI.WebControls.Label lblFEEstadoSri;
-
-        /// <summary>
-        /// Control lblFEAutorizada.
-        /// </summary>
-        protected global::System.Web.UI.WebControls.Label lblFEAutorizada;
-
-        /// <summary>
-        /// Control lblFENumeroAutorizacion.
-        /// </summary>
-        protected global::System.Web.UI.WebControls.Label lblFENumeroAutorizacion;
-
-        /// <summary>
-        /// Control lblFEFechaAutorizacion.
-        /// </summary>
-        protected global::System.Web.UI.WebControls.Label lblFEFechaAutorizacion;
-
-        /// <summary>
-        /// Control lblFEMensaje.
-        /// </summary>
-        protected global::System.Web.UI.WebControls.Label lblFEMensaje;
-
-        /// <summary>
-        /// Control lblConsultaFacturaMensaje.
-        /// </summary>
-        protected global::System.Web.UI.WebControls.Label lblConsultaFacturaMensaje;
-
-        /// <summary>
         /// Control fuEvidencia.
         /// </summary>
         /// <remarks>

@@ -570,53 +570,6 @@ namespace AspxMvc.GestionTributaria
             HttpContext.Current.ApplicationInstance.CompleteRequest();
         }
 
-        protected void btnConsultarFactura_Click(object sender, EventArgs e)
-        {
-            pnlResultadoFactura.Visible = false;
-            lblConsultaFacturaMensaje.Visible = false;
-
-            long codFactura;
-            if (!long.TryParse((txtConsultaCodFactura.Text ?? string.Empty).Trim(), out codFactura) || codFactura <= 0)
-            {
-                lblConsultaFacturaMensaje.Text = "Ingresa un código de factura válido.";
-                lblConsultaFacturaMensaje.Visible = true;
-                return;
-            }
-
-            try
-            {
-                var transporte = EfactApiFabrica.CrearOperativo(HttpContext.Current);
-                var servicio = new EfactDocumentosService(transporte);
-                var resultado = servicio.ConsultarEstadoFacturaAsync(codFactura).GetAwaiter().GetResult();
-                if (resultado == null)
-                {
-                    lblConsultaFacturaMensaje.Text = "No se obtuvo respuesta del servicio Efact.";
-                    lblConsultaFacturaMensaje.Visible = true;
-                    return;
-                }
-                if (resultado.Estado == "ERROR" || resultado.Estado == "ERROR_CONEXION" || resultado.Estado == "ERROR_PARSING" || resultado.Estado == "DESACTIVADO")
-                {
-                    lblConsultaFacturaMensaje.Text = string.IsNullOrWhiteSpace(resultado.Mensaje) ? ("Error: " + resultado.Estado) : resultado.Mensaje;
-                    lblConsultaFacturaMensaje.Visible = true;
-                    return;
-                }
-
-                lblFEEstado.Text = System.Web.HttpUtility.HtmlEncode(resultado.Estado ?? "-");
-                lblFEEstadoSri.Text = System.Web.HttpUtility.HtmlEncode(resultado.EstadoSri ?? "-");
-                lblFEAutorizada.Text = resultado.Autorizada.HasValue ? (resultado.Autorizada.Value ? "Sí" : "No") : "-";
-                lblFENumeroAutorizacion.Text = System.Web.HttpUtility.HtmlEncode(resultado.NumeroAutorizacion ?? "-");
-                lblFEFechaAutorizacion.Text = System.Web.HttpUtility.HtmlEncode(resultado.FechaAutorizacion ?? "-");
-                lblFEMensaje.Text = System.Web.HttpUtility.HtmlEncode(resultado.Mensaje ?? "-");
-                pnlResultadoFactura.Visible = true;
-            }
-            catch (Exception ex)
-            {
-                System.Diagnostics.Trace.TraceWarning("Error al consultar estado factura {0}: {1}", codFactura, ex.Message);
-                lblConsultaFacturaMensaje.Text = "Error al consultar el estado. Intente de nuevo.";
-                lblConsultaFacturaMensaje.Visible = true;
-            }
-        }
-
         protected void btnHistorialPaquetes_Click(object sender, EventArgs e)
         {
             int ventaId;

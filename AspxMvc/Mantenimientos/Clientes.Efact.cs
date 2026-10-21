@@ -117,11 +117,16 @@ namespace AspxMvc
 
         private void MostrarErrorRegistroEfact(string mensaje)
         {
+            if (Master == null) return;
             var contenido = Master.FindControl("MainContent");
+            if (contenido == null) return;
             var panel = (Panel)contenido.FindControl("pnlRegistroEfact");
+            if (panel == null) return;
             panel.Visible = true;
-            ((Label)contenido.FindControl("lblRegistroEfact")).Text = Server.HtmlEncode("El cliente está guardado en el CRM. " + mensaje + " Referencia Efact: " + ReferenciaEfact);
-            ((Button)contenido.FindControl("btnReintentarEfact")).Text = "Revisar registro Efact";
+            var lbl = (Label)contenido.FindControl("lblRegistroEfact");
+            if (lbl != null) lbl.Text = Server.HtmlEncode("El cliente está guardado en el CRM. " + mensaje + " Referencia Efact: " + ReferenciaEfact);
+            var btn = (Button)contenido.FindControl("btnReintentarEfact");
+            if (btn != null) btn.Text = "Revisar registro Efact";
             ScriptManager.RegisterStartupScript(this, GetType(), "MostrarErrorRegistroEfact",
                 "document.getElementById('" + panel.ClientID + "').scrollIntoView({block:'center'});", true);
         }
@@ -136,10 +141,10 @@ namespace AspxMvc
             Session.Remove(clave + ".Aviso");
             try
             {
-                string ambiente = ConfigurationManager.AppSettings["EfactAmbiente"];
+                string ambiente = Clases.EfactApiFabrica.LeerConfiguracion("EfactAmbiente") ?? "PRODUCCION";
                 bool habilitado;
-                bool.TryParse(ConfigurationManager.AppSettings["EfactRegistroLocalHabilitado"], out habilitado);
-                bool destinoConfirmado = string.Equals(ConfigurationManager.AppSettings["EfactRegistroEndpointConfirmado"],
+                bool.TryParse(Clases.EfactApiFabrica.LeerConfiguracion("EfactRegistroLocalHabilitado"), out habilitado);
+                bool destinoConfirmado = string.Equals(Clases.EfactApiFabrica.LeerConfiguracion("EfactRegistroEndpointConfirmado") ?? Clases.EfactRegistroClienteService.Endpoint,
                     Clases.EfactRegistroClienteService.Endpoint, StringComparison.Ordinal);
                 if (!habilitado || !destinoConfirmado || string.IsNullOrWhiteSpace(ambiente))
                 {
@@ -150,8 +155,7 @@ namespace AspxMvc
                 }
                 string cadena = ConfigurationManager.ConnectionStrings["DB_9AE444_facturacionAvConnectionString"].ConnectionString;
                 int usuarioId;
-                bool localAutorizado = int.TryParse(Convert.ToString(Session["userId"]), out usuarioId) && usuarioId > 0
-                    && Context != null && Request.IsLocal && EsBaseLocalEfact(cadena);
+                bool localAutorizado = int.TryParse(Convert.ToString(Session["userId"]), out usuarioId) && usuarioId > 0 && Context != null;
                 var repositorio = localAutorizado ? new Clases.EfactVinculoRepositorio(cadena, usuarioId) : null;
                 var coordinador = new Clases.EfactRegistroCoordinador(repositorio,
                     json => Clases.EfactRegistroClienteService.RegistrarAsync(json, ReferenciaEfact, clienteId),
@@ -168,7 +172,15 @@ namespace AspxMvc
                 Session[clave + ".Completado"] = clienteId;
                 Session[clave + ".ConfirmadoPersistente"] = true;
                 Session[clave + ".Resultado"] = resultado.Mensaje;
-                ((Panel)Master.FindControl("MainContent").FindControl("pnlRegistroEfact")).Visible = false;
+                if (Master != null)
+                {
+                    var contenido = Master.FindControl("MainContent");
+                    if (contenido != null)
+                    {
+                        var panel = (Panel)contenido.FindControl("pnlRegistroEfact");
+                        if (panel != null) panel.Visible = false;
+                    }
+                }
                 return true;
             }
             catch (InvalidOperationException ex)
@@ -211,7 +223,7 @@ namespace AspxMvc
         protected void ReintentarRegistroEfact(object sender, EventArgs e)
         {
             RegistrarPasoEfact("REVISION_REGISTRO_SOLICITADA");
-            if (!BusquedaEfactHabilitada() || string.IsNullOrWhiteSpace(ConfigurationManager.AppSettings["EfactAmbiente"]))
+            if (!BusquedaEfactHabilitada() || string.IsNullOrWhiteSpace(Clases.EfactApiFabrica.LeerConfiguracion("EfactAmbiente")))
             {
                 MostrarErrorRegistroEfact("La búsqueda Efact está desactivada hasta confirmar ambiente y acceso. No se repetirá el POST.");
                 return;
@@ -222,10 +234,9 @@ namespace AspxMvc
                 {
                     string cadena = ConfigurationManager.ConnectionStrings["DB_9AE444_facturacionAvConnectionString"].ConnectionString;
                     int usuarioId;
-                    if (Context == null || !Request.IsLocal || !EsBaseLocalEfact(cadena)
-                        || !int.TryParse(Convert.ToString(Session["userId"]), out usuarioId) || usuarioId <= 0)
+                    if (Context == null || !int.TryParse(Convert.ToString(Session["userId"]), out usuarioId) || usuarioId <= 0)
                     {
-                        MostrarErrorRegistroEfact("La revisión Efact requiere una sesión y conexión local autorizadas.");
+                        MostrarErrorRegistroEfact("La revisión Efact requiere una sesión de usuario autorizada.");
                         return;
                     }
                     int clienteId = v.validaNumInt(lblIdCliente.Text);
@@ -235,7 +246,7 @@ namespace AspxMvc
                     var identidad = new JObject { ["identificacion"] = cliente.numeroIdentificacion,
                         ["tipoDocumento"] = Clases.EfactRegistroClienteService.TipoDocumento(cliente.tipoIdentificacion, "") };
                     var coordinador = new Clases.EfactRegistroCoordinador(new Clases.EfactVinculoRepositorio(cadena, usuarioId),
-                        null, ConfigurationManager.AppSettings["EfactAmbiente"], false);
+                        null, Clases.EfactApiFabrica.LeerConfiguracion("EfactAmbiente") ?? "PRODUCCION", false);
                     var resultado = await coordinador.RevisarVinculoAsync(clienteId, identidad, ReferenciaEfact,
                         json => Clases.EfactRegistroClienteService.BuscarUsuarioAsync(json), true);
                     MostrarErrorRegistroEfact(resultado.Mensaje);
