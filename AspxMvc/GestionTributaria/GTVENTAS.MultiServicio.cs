@@ -317,6 +317,8 @@ namespace AspxMvc
             }
             decimal anticipo = v.validaNum(txtAnticipo.Text);
             decimal total = v.validaNum(lblTotal.Text);
+            var periodo = new Datos.GTCLIENTESSERVICIOS { idServicio = idServicio };
+            AplicarPeriodoVenta(periodo);
 
             pendiente = new VentaServicioPendiente
             {
@@ -353,13 +355,10 @@ namespace AspxMvc
                 IdVendedor2 = v.validaNumInt(cbxVendedor2.SelectedValue),
                 IdEjecutivoCuenta = v.validaNumInt(ddlEjecutivoCuenta.SelectedValue),
                 Periodicidad = v.validaNumInt(ddlPeriodicidad.SelectedValue),
-                Anio = (idServicio == 97 || GestionTributaria.OrdenesDevolucionesService.EsServicioRentaPorDescripcion(servicio.descripcion))
-                    && txtProyeccionAnioFiscal.SelectedDate.HasValue
-                    ? txtProyeccionAnioFiscal.SelectedDate.Value.Year.ToString(CultureInfo.InvariantCulture)
-                    : txtAnioInicio.Text,
-                Mes = ddlMesInicio.SelectedIndex > 0 ? ddlMesInicio.SelectedValue : "",
-                AnioHasta = txtAnioFinal.Text,
-                MesHasta = ddlMesFinal.SelectedIndex > 0 ? ddlMesFinal.SelectedValue : "",
+                Anio = periodo.anio,
+                Mes = periodo.mes ?? "",
+                AnioHasta = periodo.anioHasta,
+                MesHasta = periodo.mesHasta ?? "",
                 TasaDevolucion = v.validaNum(txtTasa.Text),
                 ValorReclamo = v.validaNum(txtValorReclamo.Text),
                 ValorSaldoFavorEstimado = GestionTributaria.OrdenesDevolucionesService.EsServicioRentaPorDescripcion(servicio.descripcion) ? (decimal?)v.validaNum(txtValorSaldoFavorEstimado.Text) : null,
@@ -557,6 +556,14 @@ namespace AspxMvc
             if (servicios.Count == 0)
             {
                 mostrarMensaje("AGREGUE AL MENOS UN SERVICIO ANTES DE CONTINUAR");
+                return;
+            }
+
+            if (!esCotizacion && servicios.Any(item => item.EsVentaDevoluciones
+                && !GestionTributaria.OrdenesDevolucionesGestionService.CumpleAnticipoCredito(
+                    GestionTributaria.OrdenesDevolucionesService.EsTerceraEdad(item.Servicio), item.CondicionPago, item.Total, item.Anticipo)))
+            {
+                mostrarMensaje("PARA UNA VENTA A CRÉDITO EL TOTAL DEBE SER POSITIVO Y EL ANTICIPO DEBE CUBRIR AL MENOS EL 50 %, INCLUSO EN PREANÁLISIS");
                 return;
             }
 

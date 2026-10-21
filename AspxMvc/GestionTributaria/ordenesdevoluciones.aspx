@@ -33,9 +33,8 @@
         .od-return-backdrop{position:fixed;inset:0;z-index:999998;background:rgba(15,23,42,.62);backdrop-filter:blur(3px)}
         .od-return-card{position:fixed;top:50%;left:50%;z-index:999999;transform:translate(-50%,-50%);width:min(600px,calc(100vw - 32px));max-height:calc(100vh - 32px);overflow:auto;overflow-wrap:normal;background:#fff;border:1px solid #bfdbfe;border-radius:16px;box-shadow:0 24px 70px rgba(15,23,42,.28)}
         .od-return-header{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding:18px 20px;background:linear-gradient(135deg,#eff6ff,#e0f2fe);border-bottom:1px solid #dbeafe}.od-return-header strong{display:block;color:#0c4a6e;font-size:17px}.od-return-header span{display:block;margin-top:4px;color:#475569;font-size:12px}.od-return-close{border:0;background:transparent;color:#64748b;font-size:24px;line-height:1;cursor:pointer}
-        .od-return-body{display:grid;gap:14px;padding:20px}.od-return-field label{display:block;margin-bottom:6px;color:#52677e;font-size:11px;font-weight:800;text-transform:uppercase}.od-return-card textarea{width:100%;min-height:86px;border:1px solid #bfd5e5;border-radius:8px;padding:10px 12px;resize:vertical;font-size:13px}.od-return-card .od-select{min-height:40px;border-color:#bfd5e5;border-radius:8px;padding:8px 11px;color:#0f172a;font-size:13px}.od-return-card .crm-history-link{display:inline-block;margin-top:6px}
-        .od-return-footer{padding:15px 20px;border-top:1px solid #e2e8f0;background:#f8fafc}.od-return-footer .od-return-actions{grid-template-columns:repeat(3,minmax(0,1fr));margin:0}.od-return-footer .od-return-actions a{border-color:#93c5fd;background:#eff6ff;color:#075985}.od-return-cancel{display:block;margin:10px 0 0 auto;padding:7px 13px;border:1px solid #b8d3e6;border-radius:6px;background:#fff;color:#0c4a6e;font-weight:800;cursor:pointer}.od-return-actions{display:grid;gap:5px;margin-top:7px}.od-return-actions input,.od-return-actions a{display:block;width:100%;padding:6px;border:1px solid #fdba74;border-radius:5px;background:#fff7ed;color:#9a3412;text-align:center;font-size:.69rem;font-weight:800;text-decoration:none}
-        @media(max-width:560px){.od-return-footer .od-return-actions{grid-template-columns:1fr}}
+        .od-return-body{display:grid;gap:14px;padding:20px}.od-grid .crm-history-link{display:inline-block;margin-top:6px}
+        .od-return-footer{padding:15px 20px;border-top:1px solid #e2e8f0;background:#f8fafc}.od-return-cancel{display:block;margin:10px 0 0 auto;padding:7px 13px;border:1px solid #b8d3e6;border-radius:6px;background:#fff;color:#0c4a6e;font-weight:800;cursor:pointer}
         .od-empty{padding:28px;text-align:center;color:#64748b}.od-pager{padding:10px}.od-pager table{margin:auto}.od-pager a,.od-pager span{display:inline-block;padding:5px 9px;margin:0 2px;border:1px solid #bae6fd;border-radius:5px;text-decoration:none}.od-pager span{background:#0565c7;color:#fff}
         @media(max-width:1450px){.od-filters{grid-template-columns:repeat(3,minmax(0,1fr))}.od-client-field{grid-column:span 2}.od-filter-actions{grid-column:span 2;justify-content:flex-end}}
         @media(max-width:900px){.od-filters{grid-template-columns:repeat(2,minmax(0,1fr));padding:16px}.od-filter-actions{grid-column:span 2}}
@@ -79,19 +78,6 @@
                         <asp:TemplateField HeaderText="Detalle" HeaderStyle-CssClass="w-detail" ItemStyle-CssClass="w-detail"><ItemTemplate><%# FormatearDetalle(Eval("Detalle"), Eval("FechaDesde"), Eval("FechaHasta"), Eval("Especificaciones")) %></ItemTemplate></asp:TemplateField>
                         <asp:BoundField DataField="ValorSolicitado" HeaderText="Valor solicitado" DataFormatString="{0:N2}" HeaderStyle-CssClass="w-amount" ItemStyle-CssClass="w-amount" />
                         <asp:TemplateField HeaderText="Estado" HeaderStyle-CssClass="w-state" ItemStyle-CssClass="w-state"><ItemTemplate><asp:DropDownList ID="ddlEstadoFila" runat="server" CssClass="od-select" AutoPostBack="true" OnSelectedIndexChanged="ddlEstadoFila_SelectedIndexChanged"><asp:ListItem>PREANALISIS</asp:ListItem><asp:ListItem>PROCESAR</asp:ListItem><asp:ListItem>CANCELAR</asp:ListItem><asp:ListItem>FINALIZADO</asp:ListItem></asp:DropDownList></ItemTemplate></asp:TemplateField>
-                        <asp:TemplateField HeaderText="Devolver para gestión" HeaderStyle-CssClass="w-return" ItemStyle-CssClass="w-return"><ItemTemplate>
-                            <details class="od-return" onkeydown="if(event.key==='Escape')this.open=false"><summary>Devolver</summary>
-                                <div class="od-return-backdrop" onclick="this.closest('details').open=false"></div>
-                                <div class="od-return-card" role="dialog" aria-modal="true" aria-label="Devolución u observación">
-                                    <div class="od-return-header"><div><strong>Devolución / Observación</strong><span>Seleccione el área que debe continuar la gestión.</span></div><button type="button" class="od-return-close" aria-label="Cerrar" onclick="this.closest('details').open=false">&times;</button></div>
-                                    <div class="od-return-body">
-                                        <div class="od-return-field"><label>Motivo u observación</label><asp:TextBox ID="txtObservacion" runat="server" TextMode="MultiLine" placeholder="Motivo de la devolución..." /><a href="#" class="crm-history-link" data-crm-historial='<%# Eval("VentaId") %>'>Historial</a></div>
-                                        <div class="od-return-field"><label>Destinatario en Comercial</label><asp:DropDownList ID="ddlComercial" runat="server" CssClass="od-select" DataSourceID="dsComercial" DataTextField="usu_nombre" DataValueField="usu_secuencial" AppendDataBoundItems="true"><asp:ListItem Value="0">Todos</asp:ListItem></asp:DropDownList></div>
-                                    </div>
-                                    <div class="od-return-footer"><div class="od-return-actions"><asp:LinkButton ID="btnComercial" runat="server" CommandName="DevolverComercial" CommandArgument='<%# Eval("VentaId") %>'>Comercial</asp:LinkButton><asp:LinkButton ID="btnServicioCliente" runat="server" CommandName="DevolverServicio" CommandArgument='<%# Eval("VentaId") %>'>Servicio al Cliente</asp:LinkButton><asp:LinkButton ID="btnCobranza" runat="server" CommandName="DevolverCobranza" CommandArgument='<%# Eval("VentaId") %>'>Cobranza</asp:LinkButton></div><button type="button" class="od-return-cancel" onclick="this.closest('details').open=false">Cancelar</button></div>
-                                </div>
-                            </details>
-                        </ItemTemplate></asp:TemplateField>
                         <asp:TemplateField HeaderText="Asignación" HeaderStyle-CssClass="w-assign" ItemStyle-CssClass="w-assign"><ItemTemplate><asp:DropDownList ID="ddlAnalista" runat="server" CssClass="od-select" AutoPostBack="true" OnSelectedIndexChanged="ddlAnalista_SelectedIndexChanged" /></ItemTemplate></asp:TemplateField>
                         <asp:TemplateField HeaderText="Gestión" HeaderStyle-CssClass="w-return" ItemStyle-CssClass="w-return"><ItemTemplate>
                             <asp:LinkButton ID="btnGestionarOrden" runat="server" CssClass="od-btn" Text="Gestionar" CommandName="GestionarOrden" CommandArgument='<%# Eval("VentaId") %>' />
@@ -103,12 +89,12 @@
                                     <div class="od-return-footer"><asp:LinkButton ID="btnEnviarProcesar" runat="server" CssClass="od-btn primary" Text="Enviar a Cobranza" CommandArgument='<%# Eval("VentaId") %>' OnClick="btnEnviarProcesar_Click" /><button type="button" class="od-return-cancel" onclick="this.closest('details').open=false">Cancelar</button></div>
                                 </section>
                             </details></asp:Panel>
+                            <a href="#" class="crm-history-link" data-crm-historial='<%# Eval("VentaId") %>'>Historial</a>
                         </ItemTemplate></asp:TemplateField>
                     </Columns>
                     <EmptyDataRowStyle CssClass="od-empty" />
                 </asp:GridView>
             </div>
         </section>
-        <asp:SqlDataSource ID="dsComercial" runat="server" ConnectionString="<%$ ConnectionStrings:DB_9AE444_facturacionAvConnectionString %>" SelectCommand="SELECT usu_secuencial,usu_nombre FROM Usuario WHERE usu_estado='A' AND tipoUsuario IN (2,3) ORDER BY usu_nombre" />
     </div>
 </asp:Content>

@@ -240,14 +240,19 @@ namespace AspxMvc
         private static bool TransferirVenta(int idVenta, string destino, string observacion, int emisorId, int receptorComercial,
             Action<Datos.DB_9AE444_facturacionAvEntities, Datos.GTCLIENTESSERVICIOS> guardarGestion, bool retornarAlOrigen)
         {
-            if (guardarGestion == null && GestionTributaria.OrdenesDevolucionesGestionService.EsGestionada(idVenta))
-                throw new InvalidOperationException("Continúe esta orden desde su bandeja de devoluciones para conservar sus controles e historial.");
             if (string.IsNullOrWhiteSpace(observacion))
                 return false;
 
             using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
             using (var transaccion = db.Database.BeginTransaction())
             {
+                // Bloquear venta y luego orden, igual que al crearla, evita un traslado concurrente sin gestión.
+                if (guardarGestion == null && db.Database.SqlQuery<int>(@"DECLARE @ventaBloqueada int;
+                    SELECT @ventaBloqueada=sec FROM dbo.GTCLIENTESSERVICIOS WITH(UPDLOCK,HOLDLOCK) WHERE sec=@venta;
+                    IF OBJECT_ID('dbo.GTORDENESDEVOLUCIONES','U') IS NULL SELECT 0;
+                    ELSE SELECT COUNT(*) FROM dbo.GTORDENESDEVOLUCIONES WITH(UPDLOCK,HOLDLOCK) WHERE VentaId=@venta",
+                    new SqlParameter("@venta", idVenta)).Single() > 0)
+                    throw new InvalidOperationException("Continúe esta orden desde Gestionar en su bandeja de devoluciones para conservar sus etapas, controles e historial.");
                 Datos.GTCLIENTESSERVICIOS venta = GestionTributaria.HistorialDevueltasService.CargarVenta(db, idVenta);
                 Datos.Usuario emisor = db.Usuario.FirstOrDefault(a => a.usu_secuencial == emisorId && a.usu_estado == "A");
                 if (venta == null || emisor == null || EsCotizacion(venta) || venta.estadoProceso == 1)
@@ -519,16 +524,29 @@ namespace AspxMvc
 
         internal static void ActualizarEstadoPago(Datos.DB_9AE444_facturacionAvEntities db, int idVenta)
         {
+            ActualizarEstadosPago(db, "s.sec = @id", new SqlParameter("@id", idVenta));
+        }
+
+        internal static void ActualizarEstadosPagoOrdenes(Datos.DB_9AE444_facturacionAvEntities db)
+        {
+            ActualizarEstadosPago(db, GestionTributaria.OrdenesDevolucionesGestionService.OrdenGestionadaSql
+                + @" AND EXISTS(SELECT 1 FROM dbo.CobranzaDocumento d
+                    WHERE d.OrigenDocumento='GTCLIENTESSERVICIOS' AND d.IdOrigen=s.sec)");
+        }
+
+        private static void ActualizarEstadosPago(Datos.DB_9AE444_facturacionAvEntities db, string filtro, params object[] parametros)
+        {
             bool esquemaOrdenes = db.Database.SqlQuery<int>(@"SELECT CASE WHEN OBJECT_ID('dbo.GTOrdenDevolucionGestion','U') IS NOT NULL
                 AND OBJECT_ID('dbo.GTCLIENTEGRUPOTERCERAEDAD','U') IS NOT NULL THEN 1 ELSE 0 END").Single() == 1;
             string grupo2 = esquemaOrdenes ? GestionTributaria.OrdenesDevolucionesGestionService.Grupo2GestionadoSql : "1=0";
+            string ordenGestionada = esquemaOrdenes ? GestionTributaria.OrdenesDevolucionesGestionService.OrdenGestionadaSql : "1=0";
             db.Database.ExecuteSqlCommand(@"
                     ;WITH Pagos AS
                     (
                         SELECT s.sec,
                                ISNULL((SELECT SUM(p.pago) FROM GTPAGOSERVICIOS p
                                        WHERE p.idServicio = s.sec AND ISNULL(p.estado, '') <> 'ELIMINADO'
-                                         AND (ISNULL(p.estado, '') <> 'ANULADO' OR NOT (" + grupo2 + @"))), 0)
+                                         AND (ISNULL(p.estado, '') <> 'ANULADO' OR NOT (" + ordenGestionada + @"))), 0)
                              + ISNULL((SELECT SUM(cp.MontoPagado)
                                        FROM CobranzaDocumento d
                                        INNER JOIN CobranzaPago cp ON cp.IdDocumentoCartera = d.IdDocumentoCartera
@@ -536,7 +554,7 @@ namespace AspxMvc
                                          AND d.IdOrigen = s.sec
                                          AND ISNULL(cp.Estado, 'REGISTRADO') NOT IN ('ANULADO','ELIMINADO')), 0) AS Pagado,
                                ISNULL(s.total, 0) - CASE WHEN " + grupo2 + @" THEN 0 ELSE ISNULL(s.anticipo, 0) END AS SaldoBase
-                        FROM GTCLIENTESSERVICIOS s WHERE s.sec = @id
+                        FROM GTCLIENTESSERVICIOS s WHERE " + filtro + @"
                     )
                     UPDATE s
                        SET EstadoPago = CASE WHEN p.SaldoBase - p.Pagado <= 0 THEN 'PAGADA' ELSE 'PENDIENTE' END,
@@ -548,7 +566,7 @@ namespace AspxMvc
                                WHEN p.SaldoBase - p.Pagado <= 0 THEN COALESCE(s.FechaPagoTotal, GETDATE())
                                ELSE NULL END
                     FROM GTCLIENTESSERVICIOS s
-                    INNER JOIN Pagos p ON p.sec = s.sec;", new SqlParameter("@id", idVenta));
+                    INNER JOIN Pagos p ON p.sec = s.sec;", parametros);
         }
 
         internal static List<int> ObtenerReceptoresComerciales(Datos.DB_9AE444_facturacionAvEntities db, Datos.GTCLIENTESSERVICIOS venta)
@@ -571,10 +589,9 @@ namespace AspxMvc
         {
             int ejecutivo = db.CLIENTES.Where(a => a.codCliente == venta.idCliente)
                 .Select(a => a.idEjecutivoCuenta).FirstOrDefault().GetValueOrDefault();
-            if (ejecutivo > 0)
-                return new List<int> { ejecutivo };
-            return db.Usuario.Where(a => (a.tipoUsuario == 5 || a.tipoUsuario == 8) && a.usu_estado == "A")
+            List<int> habilitados = db.Usuario.Where(a => (a.tipoUsuario == 5 || a.tipoUsuario == 8) && a.usu_estado == "A")
                 .Select(a => a.usu_secuencial).ToList();
+            return habilitados.Contains(ejecutivo) ? new List<int> { ejecutivo } : habilitados;
         }
 
         internal static void CrearNotificaciones(Datos.DB_9AE444_facturacionAvEntities db, int idVenta, int emisorId,

@@ -195,8 +195,17 @@ namespace AspxMvc
         private void ActualizarDetallePeriodoRevision()
         {
             if (!EsModoDevoluciones() || Convert.ToBoolean(ViewState["DetallePeriodoManual"] ?? false)) return;
-            string detalle = GestionTributaria.VentaRevisionService.DetallePeriodo(txtAnioInicio.Text,
-                ddlMesInicio.SelectedValue, txtAnioFinal.Text, ddlMesFinal.SelectedValue);
+            var periodo = new Datos.GTCLIENTESSERVICIOS { idServicio = v.validaNumInt(ddlServicios.SelectedValue) };
+            if (UsaAnioFiscal(periodo.idServicio.GetValueOrDefault()) && !EsAnioFiscalValido(txtProyeccionAnioFiscal.SelectedDate))
+            {
+                if (txtDetalle.Text == Convert.ToString(ViewState["DetallePeriodoAutomatico"])) txtDetalle.Text = string.Empty;
+                ViewState.Remove("DetallePeriodoAutomatico");
+                return;
+            }
+            AplicarPeriodoVenta(periodo);
+            string detalle = UsaAnioFiscal(periodo.idServicio.GetValueOrDefault())
+                ? GestionTributaria.VentaRevisionService.DetallePeriodo(periodo.anio, "1", periodo.anio, "12")
+                : GestionTributaria.VentaRevisionService.DetallePeriodo(periodo.anio, periodo.mes, periodo.anioHasta, periodo.mesHasta);
             if (string.IsNullOrEmpty(detalle)) return;
             string anterior = Convert.ToString(ViewState["DetallePeriodoAutomatico"]);
             if (string.IsNullOrWhiteSpace(txtDetalle.Text) || txtDetalle.Text == anterior

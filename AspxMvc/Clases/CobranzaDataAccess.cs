@@ -316,8 +316,14 @@ namespace AspxMvc.Clases
         private void AplicarDisponibilidadOrdenesDevoluciones()
         {
             if (!ExisteObjeto("dbo.GTOrdenDevolucionGestion", "U")) return;
-            EjecutarNonQuery(@"UPDATE D SET Activo=CASE WHEN G.Etapa='EN_COBRANZA' AND G.Aceptacion='ACEPTADA'
-                    AND D.SaldoPendiente>0 AND O.Estado IN ('PREANALISIS','PROCESAR')
+            // En la finalización se conserva la habilitación por solicitud/acuerdo calculada antes.
+            EjecutarNonQuery(@"UPDATE D SET Activo=CASE WHEN G.Aceptacion='ACEPTADA'
+                    AND D.SaldoPendiente>0
+                    AND ((G.Etapa IN ('EN_COBRANZA','ORDENES_ACEPTADAS','EN_SEGUIMIENTO') AND O.Estado IN ('PREANALISIS','PROCESAR'))
+                        OR (G.Etapa='FINALIZADA' AND O.Estado='FINALIZADO' AND D.Activo=1))
+                    AND ISNULL(V.estado,'') NOT IN ('ELIMINADO','COTIZACION') AND ISNULL(V.estadoEliminado,'NO')<>'SI'
+                    AND (LTRIM(RTRIM(ISNULL(V.condicionesPago,'')))<>'3'
+                        OR UPPER(LTRIM(RTRIM(ISNULL(V.aprobacion,'')))) LIKE 'AUTORIZADO%')
                     AND NOT (UPPER(S.descripcion) COLLATE Latin1_General_100_CI_AI='DEVOLUCION IVA TERCERA EDAD' AND ISNULL(C.Grupo,2)=1)
                     THEN 1 ELSE 0 END
                 FROM dbo.CobranzaDocumento D JOIN dbo.GTCLIENTESSERVICIOS V ON V.sec=D.IdOrigen
@@ -325,8 +331,7 @@ namespace AspxMvc.Clases
                 JOIN dbo.GTOrdenDevolucionGestion G ON G.OrdenId=O.Id
                 JOIN dbo.GTSERVICIOS S ON S.idServicio=V.idServicio
                 LEFT JOIN dbo.GTCLIENTEGRUPOTERCERAEDAD C ON C.ClienteId=V.idCliente
-                WHERE D.OrigenDocumento='GTCLIENTESSERVICIOS'
-                    AND ISNULL(V.estado,'') NOT IN ('ELIMINADO','COTIZACION') AND ISNULL(V.estadoEliminado,'NO')<>'SI';", null);
+                WHERE D.OrigenDocumento='GTCLIENTESSERVICIOS';", null);
         }
 
         private void DesactivarCotizacionesEnCobranza(bool forzar = false)
@@ -359,35 +364,14 @@ namespace AspxMvc.Clases
             string filtroContratoTemporal = AspxMvc.ContratoServicios.DesactivarContratoTributariaTemporalmente
                 ? @" AND UPPER(LTRIM(RTRIM(ISNULL(clienteServicio.lineaServicio, '')))) COLLATE Latin1_General_100_CI_AI <> 'TRIBUTARIA'"
                 : string.Empty;
-            string condicionSolicitudAceptada = ExisteObjeto("dbo.ComercialSolicitudCobranza", "U")
-                ? @"EXISTS (SELECT 1 FROM dbo.ComercialSolicitudCobranza solicitud
-                            WHERE solicitud.VentaId = clienteServicio.sec
-                              AND solicitud.Estado = 'ACEPTADA')"
-                : "1 = 0";
-
             EjecutarNonQuery(
                 @"IF COL_LENGTH('dbo.GTCLIENTESSERVICIOS', 'ContratoFirmado') IS NULL
                       RETURN;
 
                   UPDATE documento
-                  SET documento.Activo = CASE WHEN documento.SaldoPendiente > 0
+                  SET documento.Activo = CASE WHEN documento.Activo = 1 AND documento.SaldoPendiente > 0
                                                    AND ISNULL(clienteServicio.ContratoFirmado, 0) = 1
                                                    AND NULLIF(LTRIM(RTRIM(ISNULL(clienteServicio.ContratoArchivoRuta, ''))), '') IS NOT NULL
-                                                   AND
-                                                   (
-                                                       " + condicionSolicitudAceptada + @"
-                                                       OR EXISTS
-                                                       (
-                                                           SELECT 1
-                                                           FROM dbo.CobranzaAcuerdoPago acuerdo
-                                                           INNER JOIN dbo.CobranzaAcuerdoPagoCuota cuota
-                                                                   ON cuota.IdAcuerdo = acuerdo.IdAcuerdo
-                                                           WHERE acuerdo.IdDocumentoCartera = documento.IdDocumentoCartera
-                                                             AND acuerdo.Activo = 1
-                                                             AND acuerdo.Estado IN ('ACTIVO', 'INCUMPLIDO')
-                                                             AND ISNULL(cuota.PagoRecibido, 0) < ISNULL(cuota.MontoCuota, 0)
-                                                       )
-                                                   )
                                               THEN 1 ELSE 0 END,
                       documento.FechaActualizacion = GETDATE()
                   FROM dbo.CobranzaDocumento documento
@@ -453,9 +437,17 @@ namespace AspxMvc.Clases
                 return;
             }
 
-            string grupo2 = ExisteObjeto("dbo.GTOrdenDevolucionGestion", "U")
+            bool ordenesGestionadas = ExisteObjeto("dbo.GTOrdenDevolucionGestion", "U");
+            string grupo2 = ordenesGestionadas
                 && ExisteObjeto("dbo.GTCLIENTEGRUPOTERCERAEDAD", "U")
                 ? GestionTributaria.OrdenesDevolucionesGestionService.Grupo2GestionadoSql : "1=0";
+            if (ordenesGestionadas)
+            {
+                using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+                    GestionTributaria.OrdenesDevolucionesGestionService.CrearCarterasAceptadas(db);
+            }
+            string ordenGestionada = ordenesGestionadas
+                ? GestionTributaria.OrdenesDevolucionesGestionService.OrdenGestionadaSql : "1=0";
             string anticipoAplicable = "CASE WHEN " + grupo2 + " THEN 0 ELSE ISNULL(s.anticipo,0) END";
 
             string consultaPagosSistema = ExisteObjeto("dbo.GTPAGOSERVICIOS", "U")
@@ -466,7 +458,7 @@ namespace AspxMvc.Clases
                     INNER JOIN dbo.GTCLIENTESSERVICIOS s ON s.sec = d.IdOrigen
                     LEFT JOIN dbo.GTPAGOSERVICIOS ps ON ps.idServicio = s.sec
                         AND ISNULL(ps.estado, '') <> 'ELIMINADO'
-                        AND (ISNULL(ps.estado, '') <> 'ANULADO' OR NOT (" + grupo2 + @"))
+                        AND (ISNULL(ps.estado, '') <> 'ANULADO' OR NOT (" + ordenGestionada + @"))
                     WHERE d.OrigenDocumento = 'GTCLIENTESSERVICIOS'
                     GROUP BY d.IdDocumentoCartera"
                 : @"SELECT d.IdDocumentoCartera, CAST(0 AS DECIMAL(18,2)) AS MontoPagadoSistema
@@ -504,7 +496,7 @@ namespace AspxMvc.Clases
                     LEFT JOIN PagosSistema ps ON ps.IdDocumentoCartera = d.IdDocumentoCartera
                     LEFT JOIN PagosCobranza pc ON pc.IdDocumentoCartera = d.IdDocumentoCartera
                     WHERE d.OrigenDocumento = 'GTCLIENTESSERVICIOS'
-                      AND (d.Activo = 1 OR (" + grupo2 + @"))
+                      AND (d.Activo = 1 OR (" + ordenGestionada + @"))
                 )
                 UPDATE d
                 SET
@@ -525,6 +517,11 @@ namespace AspxMvc.Clases
                 FROM dbo.CobranzaDocumento d
                 INNER JOIN Base b ON b.IdDocumentoCartera = d.IdDocumentoCartera;",
                 null);
+            if (ordenesGestionadas)
+            {
+                using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+                    VentasFlujoService.ActualizarEstadosPagoOrdenes(db);
+            }
         }
 
 
