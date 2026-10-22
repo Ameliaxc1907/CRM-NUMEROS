@@ -91,7 +91,8 @@ public static class OrdenesCarteraChecks
             asignacionUsuario int,EsVentaDevoluciones bit DEFAULT 1,NumCotizacion varchar(100),anio varchar(4),mes varchar(20),
             anioHasta varchar(4),mesHasta varchar(20),valorReclamo decimal(18,2),TasaDevolucion decimal(18,2),valor decimal(18,2),iva decimal(18,2));
             CREATE TABLE dbo.GTORDENESDEVOLUCIONES(Id int IDENTITY PRIMARY KEY,VentaId int UNIQUE,Estado varchar(30),ValorServicioPropuesto decimal(18,2),
-                ValorRecuperable decimal(18,2),FechaActualizacion datetime,ActualizadoPor int,FechaDesde date,FechaHasta date,FechaCreacion datetime,CreadoPor int);
+                ValorRecuperable decimal(18,2),FechaActualizacion datetime,ActualizadoPor int,FechaDesde date,FechaHasta date,FechaCreacion datetime,CreadoPor int,
+                ValorSaldoFavorEstimado decimal(18,2),OrdenOrigenId int);
             CREATE TABLE dbo.GTOrdenDevolucionGestion(OrdenId int PRIMARY KEY,Etapa varchar(30),Aceptacion varchar(10),UsuarioActualiza int,
                 ResponsableAnalisisId int,FechaActualizacion datetime,Departamento varchar(30) DEFAULT 'ANALISIS',Evidencia varchar(500));
             CREATE TABLE dbo.GTOrdenDevolucionHistorial(OrdenId int,Etapa varchar(30),Departamento varchar(30),Aceptacion varchar(10),
@@ -114,6 +115,49 @@ public static class OrdenesCarteraChecks
             CREATE TABLE dbo.CobranzaPromesaPago(IdDocumentoCartera int,Activo bit,Estado varchar(30));");
         string script = File.ReadAllText(Path.Combine(root, "db/20260819_001_cobranza_numero_proceso.sql"));
         Sql(Regex.Split(script.Substring(script.IndexOf("CREATE OR ALTER PROCEDURE", StringComparison.Ordinal)), @"(?im)^GO\s*$")[0]);
+    }
+    static void CreacionConTrigger(string root)
+    {
+        var inserciones = Regex.Matches(File.ReadAllText(Path.Combine(root, "GestionTributaria/OrdenesDevolucionesService.cs")),
+            @"INSERT INTO GTORDENESDEVOLUCIONES\s*[^""]+");
+        Check(inserciones.Count == 2, "se comprueban ambas rutas de creación de órdenes");
+        string script = File.ReadAllText(Path.Combine(root, "db/20261022_004_trigger_validar_duplicado_ordenes.sql"));
+        foreach (string batch in Regex.Split(script, @"(?im)^GO\s*$"))
+            if (!string.IsNullOrWhiteSpace(batch)) Sql(batch);
+        Sql("CREATE TABLE dbo.OrdenTriggerAuditoria(Id int IDENTITY(10000,1),OrdenId int)");
+        Sql(@"CREATE TRIGGER dbo.TR_OrdenTriggerAuditoria ON dbo.GTORDENESDEVOLUCIONES AFTER INSERT AS
+            BEGIN SET NOCOUNT ON; INSERT dbo.OrdenTriggerAuditoria(OrdenId) SELECT Id FROM inserted; END");
+        for (int i = 0; i < inserciones.Count; i++)
+        {
+            int venta = 100000 + i;
+            Sql("INSERT dbo.GTCLIENTESSERVICIOS(sec,idCliente,idServicio,anio) VALUES(" + venta + "," + venta + ",69,'2026')");
+            using (var cn = new SqlConnection(connection))
+            using (var cmd = new SqlCommand(inserciones[i].Value, cn))
+            {
+                cmd.Parameters.AddWithValue("@venta", venta);
+                cmd.Parameters.AddWithValue("@estado", "PREANALISIS");
+                cmd.Parameters.AddWithValue("@desde", new DateTime(2026,1,1));
+                cmd.Parameters.AddWithValue("@hasta", new DateTime(2026,12,31));
+                cmd.Parameters.AddWithValue("@usuario", 1);
+                cmd.Parameters.AddWithValue("@valorSaldoFavorEstimado", 1500m);
+                cmd.Parameters.AddWithValue("@ordenOrigenId", DBNull.Value);
+                cn.Open();
+                int ordenId = Convert.ToInt32(cmd.ExecuteScalar());
+                Check(ordenId > 0 && Convert.ToInt32(Sql("SELECT VentaId FROM dbo.GTORDENESDEVOLUCIONES WHERE Id=" + ordenId)) == venta,
+                    "la ruta " + i + " devuelve el ID de su orden con el trigger activo");
+                Check(Convert.ToInt32(Sql("SELECT OrdenId FROM dbo.OrdenTriggerAuditoria WHERE Id>=10000 AND OrdenId=" + ordenId)) == ordenId,
+                    "la identidad generada por otro trigger no sustituye el ID de la orden");
+                int duplicada = venta + 100;
+                Sql("INSERT dbo.GTCLIENTESSERVICIOS(sec,idCliente,idServicio,anio) VALUES(" + duplicada + "," + venta + ",69,'2026')");
+                cmd.Parameters["@venta"].Value = duplicada;
+                bool rechazada = false;
+                try { cmd.ExecuteScalar(); }
+                catch (SqlException ex) { rechazada = ex.Errors.Cast<SqlError>().Any(e => e.Number == 51301); }
+                Check(rechazada && Convert.ToInt32(Sql("SELECT COUNT(*) FROM dbo.GTORDENESDEVOLUCIONES WHERE VentaId=" + duplicada)) == 0,
+                    "el trigger sigue rechazando duplicados sin guardar la orden");
+            }
+        }
+        Console.WriteLine("Ambas rutas crean la orden con triggers activos y conservan el bloqueo de duplicados.");
     }
     static void Cases()
     {
@@ -390,7 +434,7 @@ public static class OrdenesCarteraChecks
         bool creada = false;
         try {
             Sql("CREATE DATABASE [" + database + "]",builder.ConnectionString); creada=true;
-            Schema(args[0]); Cases(); RutasIniciales(); PermisosIniciales(); PeriodosFiscales(); ReceptoresServicioCliente(); Console.WriteLine(checks + " comprobaciones SQL correctas; base aislada de LocalDB."); return 0;
+            Schema(args[0]); Cases(); RutasIniciales(); PermisosIniciales(); PeriodosFiscales(); ReceptoresServicioCliente(); CreacionConTrigger(args[0]); Console.WriteLine(checks + " comprobaciones SQL correctas; base aislada de LocalDB."); return 0;
         }
         catch (Exception ex) { Console.Error.WriteLine(ex); return 1; }
         finally {
