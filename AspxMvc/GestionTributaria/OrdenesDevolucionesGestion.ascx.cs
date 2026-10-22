@@ -12,10 +12,10 @@ namespace AspxMvc.GestionTributaria
     {
         public string Bandeja { get; set; }
         public string Area { get; set; }
-        protected Label lblTitulo, lblMensaje, lblMensajeModal, lblCaso, lblImporteVenta, lblImporte, lblMensajeExpediente;
+        protected Label lblTitulo, lblMensaje, lblMensajeModal, lblCaso, lblImporteVenta, lblImporte, lblMensajeExpediente, lblPagoRegistrado, lblSaldoPendiente;
         protected TextBox txtFiltro, txtImporte, txtObservacion, txtNumero, txtMotivoRechazo;
         protected GridView gvOrdenes, gvHistorial, gvExpediente;
-        protected Panel pnlContenido, pnlModal, pnlImporte, pnlPreanalisis, pnlDecision, pnlTramite, pnlDestino, pnlExpediente, pnlRechazoMotivo, pnlVisorModal;
+        protected Panel pnlContenido, pnlModal, pnlImporte, pnlPreanalisis, pnlDecision, pnlTramite, pnlDestino, pnlExpediente, pnlRechazoMotivo, pnlVisorModal, pnlResumenPago;
         protected HiddenField hfVenta, hfDocRechazoId;
         protected DropDownList ddlDecision, ddlDestino, ddlTipoDocumento;
         protected FileUpload archivo, fuDocumentoExpediente, fuComprobanteSri;
@@ -120,13 +120,9 @@ namespace AspxMvc.GestionTributaria
                 if (datos.Rows.Count != 1) throw new InvalidOperationException("La orden ya cambió de etapa o está asignada a otro usuario.");
                 DataRow fila = datos.Rows[0];
                 hfVenta.Value = venta.ToString();
-                lblImporte.Text = Bandeja == "ANALISIS" ? "Valor recuperable estimado (USD)" : "Valor a cobrar por el servicio (USD)";
                 lblCaso.Text = Server.HtmlEncode(Convert.ToString(fila["Cliente"]) + " · " + fila["Proceso"] + " · " + fila["Servicio"] + " · " + fila["Periodo"]);
                 if (Bandeja == "ANALISIS") lblCaso.Text += Server.HtmlEncode(" · Responsable: " + Convert.ToString(Session["userName"]) + " · " + DateTime.Now.ToString("dd/MM/yyyy HH:mm"));
-                lblImporteVenta.Text = "Total de la venta: USD " + Convert.ToDecimal(fila["TotalVenta"]).ToString("N2")
-                    + (fila["ValorRecuperable"] == DBNull.Value ? "" : " · Recuperable estimado: USD " + Convert.ToDecimal(fila["ValorRecuperable"]).ToString("N2"));
-                txtImporte.Text = Bandeja == "ANALISIS" ? (fila["ValorRecuperable"] == DBNull.Value ? "" : Convert.ToDecimal(fila["ValorRecuperable"]).ToString("0.00"))
-                    : (fila["ValorServicioPropuesto"] == DBNull.Value ? Convert.ToDecimal(fila["TotalVenta"]).ToString("0.00") : Convert.ToDecimal(fila["ValorServicioPropuesto"]).ToString("0.00"));
+                ConfigurarImportes(fila);
                 txtObservacion.Text = Convert.ToString(fila["Observaciones"]);
                 txtNumero.Text = "";
                 chkEnLinea.Checked = false;
@@ -149,6 +145,19 @@ namespace AspxMvc.GestionTributaria
             catch (Exception ex) { Mensaje(ex.Message); Cargar(); }
         }
 
+        private void ConfigurarImportes(DataRow fila)
+        {
+            bool preanalisis = Bandeja == "ANALISIS";
+            lblImporte.Text = preanalisis ? "Valor recuperable estimado (USD)" : "Valor total del servicio propuesto (USD)";
+            lblImporteVenta.Text = "Total de la venta: USD " + Convert.ToDecimal(fila["TotalVenta"]).ToString("N2")
+                + (fila["ValorRecuperable"] == DBNull.Value ? "" : " · Recuperable estimado: USD " + Convert.ToDecimal(fila["ValorRecuperable"]).ToString("N2"));
+            txtImporte.Text = preanalisis ? (fila["ValorRecuperable"] == DBNull.Value ? "" : Convert.ToDecimal(fila["ValorRecuperable"]).ToString("0.00"))
+                : (fila["ValorServicioPropuesto"] == DBNull.Value ? Convert.ToDecimal(fila["TotalVenta"]).ToString("0.00") : Convert.ToDecimal(fila["ValorServicioPropuesto"]).ToString("0.00"));
+            pnlResumenPago.Visible = !preanalisis;
+            lblPagoRegistrado.Text = Convert.ToDecimal(fila["PagoRegistrado"]).ToString("N2");
+            lblSaldoPendiente.Text = Convert.ToDecimal(fila["SaldoPendiente"]).ToString("N2");
+        }
+
         private void ConfigurarAcciones(DataRow fila)
         {
             // Visible devuelve false cuando el popup padre sigue cerrado; usar la etapa directamente.
@@ -165,17 +174,23 @@ namespace AspxMvc.GestionTributaria
             btnCobranza.Visible = aceptada;
             btnAnalisis.Visible = Bandeja == "COBRANZA" || aceptada;
             bool pagoPrevio = OrdenesDevolucionesGestionService.RequierePagoPrevio(OrdenesDevolucionesService.EsTerceraEdad(Convert.ToString(fila["Servicio"])), Convert.ToInt32(fila["Grupo"]), Convert.ToString(fila["condicionesPago"]));
+            bool creditoHabilitado = OrdenesDevolucionesGestionService.CumpleAnticipoCredito(
+                OrdenesDevolucionesService.EsTerceraEdad(Convert.ToString(fila["Servicio"])), Convert.ToString(fila["condicionesPago"]),
+                Convert.ToDecimal(fila["TotalVenta"]), Convert.ToDecimal(fila["PagoRegistrado"]));
             bool retornoSinPago = Bandeja == "ACEPTADAS" && Convert.ToString(fila["Etapa"]) == "ORDENES_ACEPTADAS"
-                && OrdenesDevolucionesService.EsTerceraEdad(Convert.ToString(fila["Servicio"])) && Convert.ToInt32(fila["Grupo"]) == 2
-                && Convert.ToDecimal(fila["PagoRegistrado"]) < Convert.ToDecimal(fila["TotalVenta"]);
+                && (!creditoHabilitado || (OrdenesDevolucionesService.EsTerceraEdad(Convert.ToString(fila["Servicio"]))
+                    && Convert.ToInt32(fila["Grupo"]) == 2 && Convert.ToDecimal(fila["PagoRegistrado"]) < Convert.ToDecimal(fila["TotalVenta"])));
             btnCobranza.Visible = aceptada || retornoSinPago;
-            btnAnalisis.Enabled = !pagoPrevio || (Bandeja == "COBRANZA"
+            btnAnalisis.Enabled = creditoHabilitado && (!pagoPrevio || (Bandeja == "COBRANZA"
                 && Convert.ToDecimal(fila["TotalVenta"]) > 0 && Convert.ToDecimal(fila["PagoRegistrado"]) >= Convert.ToDecimal(fila["TotalVenta"])
-                && fila["ValorServicioPropuesto"] != DBNull.Value && Convert.ToDecimal(fila["ValorServicioPropuesto"]) == Convert.ToDecimal(fila["TotalVenta"]));
-            btnAnalisis.ToolTip = btnAnalisis.Enabled ? "Envío manual a Órdenes Aceptadas" : "Requiere pago completo confirmado por Cobranza.";
+                && fila["ValorServicioPropuesto"] != DBNull.Value && Convert.ToDecimal(fila["ValorServicioPropuesto"]) == Convert.ToDecimal(fila["TotalVenta"])));
+            string bloqueoCredito = "Crédito requiere anticipo o pago confirmado mínimo del 50 % del total.";
+            btnAnalisis.ToolTip = btnAnalisis.Enabled ? "Envío manual a Órdenes Aceptadas"
+                : !creditoHabilitado ? bloqueoCredito : "Requiere pago completo confirmado por Cobranza.";
             btnSeguimiento.Visible = Bandeja == "ACEPTADAS";
             btnSeguimiento.Enabled = !retornoSinPago;
-            lnkCartera.Visible = Bandeja == "COBRANZA" && pagoPrevio && Convert.ToDecimal(fila["PagoRegistrado"]) < Convert.ToDecimal(fila["TotalVenta"]);
+            btnSeguimiento.ToolTip = !creditoHabilitado ? bloqueoCredito : "";
+            lnkCartera.Visible = Bandeja == "COBRANZA" && (pagoPrevio || !creditoHabilitado) && Convert.ToDecimal(fila["PagoRegistrado"]) < Convert.ToDecimal(fila["TotalVenta"]);
             lnkCartera.NavigateUrl = "~/GestionTributaria/Cobranza/RegistroPago.aspx?idCli=" + Convert.ToInt32(fila["ClienteId"])
                 + "&proceso=" + System.Web.HttpUtility.UrlEncode(Convert.ToString(fila["Proceso"]));
         }

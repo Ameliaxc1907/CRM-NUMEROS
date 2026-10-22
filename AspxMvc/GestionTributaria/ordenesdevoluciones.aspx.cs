@@ -2,6 +2,7 @@ using System;
 using System.Data;
 using System.Globalization;
 using System.Linq;
+using System.Web;
 using System.Web.UI;
 using System.Web.UI.WebControls;
 
@@ -10,15 +11,9 @@ namespace AspxMvc.GestionTributaria
     public partial class OrdenesDevoluciones : Page
     {
         private DataTable analistas;
+        private int perfilActual;
 
-        private int UsuarioActual
-        {
-            get
-            {
-                int usuario;
-                return int.TryParse(Convert.ToString(Session["userId"]), out usuario) ? usuario : 0;
-            }
-        }
+        private int UsuarioActual { get; set; }
 
         protected void Page_Load(object sender, EventArgs e)
         {
@@ -27,8 +22,11 @@ namespace AspxMvc.GestionTributaria
                 Response.Redirect("~/PaginasUsuarios/IngresoSistema.aspx");
                 return;
             }
-            if (Clases.AccesoAdministrador.Actual)
-                dsComercial.SelectCommand = Clases.AccesoAdministrador.ConsultaUsuariosActivos;
+            int usuario;
+            UsuarioActual = int.TryParse(Convert.ToString(Session["userId"]), out usuario) ? usuario : 0;
+            perfilActual = OrdenesDevolucionesGestionService.Perfil(UsuarioActual);
+            if (!OrdenesDevolucionesGestionService.PerfilDelArea(perfilActual, "ANALISIS"))
+                throw new HttpException(403, "No tiene acceso a la bandeja inicial de órdenes de Análisis.");
             if (!IsPostBack)
             {
                 try
@@ -107,9 +105,13 @@ namespace AspxMvc.GestionTributaria
             int.TryParse(Convert.ToString(fila["estadoProceso"]), out estadoProc);
             bool activa = estadoProc == 2 || estadoProc == 6;
             bool sinGestion = string.IsNullOrWhiteSpace(Convert.ToString(fila["EtapaGestion"]));
+            int? responsable = fila["asignacionUsuario"] == DBNull.Value ? (int?)null : Convert.ToInt32(fila["asignacionUsuario"]);
+            bool puedeGestionar = activa && (Convert.ToString(fila["Estado"]) == "PREANALISIS" || Convert.ToString(fila["Estado"]) == "PROCESAR")
+                && OrdenesDevolucionesGestionService.PuedeGestionarAnalisis(perfilActual, UsuarioActual, responsable);
+
             if (estado != null)
             {
-                estado.Enabled = sinGestion;
+                estado.Enabled = puedeGestionar && sinGestion;
                 bool gestionDisp = false;
                 if (fila["GestionDisponible"] != DBNull.Value)
                     bool.TryParse(Convert.ToString(fila["GestionDisponible"]), out gestionDisp);
@@ -121,21 +123,17 @@ namespace AspxMvc.GestionTributaria
                 }
             }
 
+            if (analista != null)
+                analista.Enabled = puedeGestionar;
+
             bool esRenta = OrdenesDevolucionesService.EsServicioRentaPorDescripcion(Convert.ToString(fila["Servicio"]));
             LinkButton btnGestionar = (LinkButton)e.Row.FindControl("btnGestionarOrden");
             if (btnGestionar != null)
-                btnGestionar.Visible = activa && sinGestion && (Convert.ToString(fila["Estado"]) == "PREANALISIS" || esRenta);
+                btnGestionar.Visible = puedeGestionar && sinGestion && (Convert.ToString(fila["Estado"]) == "PREANALISIS" || esRenta);
 
             Panel pnlGestion = (Panel)e.Row.FindControl("pnlGestionProcesar");
             if (pnlGestion != null)
-                pnlGestion.Visible = activa && sinGestion && Convert.ToString(fila["Estado"]) == "PROCESAR" && !esRenta;
-
-            foreach (string id in new[] { "btnComercial", "btnServicioCliente", "btnCobranza" })
-            {
-                LinkButton boton = (LinkButton)e.Row.FindControl(id);
-                if (boton != null)
-                    boton.Visible = activa && sinGestion;
-            }
+                pnlGestion.Visible = puedeGestionar && sinGestion && Convert.ToString(fila["Estado"]) == "PROCESAR" && !esRenta;
         }
 
         protected void ddlEstadoFila_SelectedIndexChanged(object sender, EventArgs e)
@@ -176,36 +174,15 @@ namespace AspxMvc.GestionTributaria
 
         protected void gvOrdenes_RowCommand(object sender, GridViewCommandEventArgs e)
         {
-            if (e.CommandName == "GestionarOrden")
-            {
-                try
-                {
-                    int venta = Convert.ToInt32(e.CommandArgument);
-                    if (!OrdenesDevolucionesGestionService.EstructuraDisponible())
-                        throw new InvalidOperationException("Ejecute manualmente " + OrdenesDevolucionesGestionService.Script + ".");
-                    OrdenesDevolucionesGestionService.Gestionar(venta, UsuarioActual);
-                    MostrarMensaje("Orden enviada a Órdenes en Análisis.", true);
-                    CargarOrdenes();
-                }
-                catch (Exception ex) { MostrarMensaje(ex.Message, false); }
-                return;
-            }
-            if (e.CommandName != "DevolverComercial" && e.CommandName != "DevolverServicio" && e.CommandName != "DevolverCobranza")
+            if (e.CommandName != "GestionarOrden")
                 return;
             try
             {
-                int ventaId = Convert.ToInt32(e.CommandArgument, CultureInfo.InvariantCulture);
-                GridViewRow fila = (GridViewRow)((Control)e.CommandSource).NamingContainer;
-                TextBox observacion = (TextBox)fila.FindControl("txtObservacion");
-                DropDownList comercial = (DropDownList)fila.FindControl("ddlComercial");
-                if (string.IsNullOrWhiteSpace(observacion.Text))
-                    throw new InvalidOperationException("Ingrese el motivo u observación de la devolución.");
-                string destino = e.CommandName == "DevolverComercial" ? "COMERCIAL"
-                    : e.CommandName == "DevolverServicio" ? "SERVICIO_CLIENTE" : "COBRANZA";
-                int receptor = destino == "COMERCIAL" ? Convert.ToInt32(comercial.SelectedValue) : 0;
-                if (!OrdenesDevolucionesService.Devolver(ventaId, destino, observacion.Text, UsuarioActual, receptor))
-                    throw new InvalidOperationException("No fue posible devolver la orden. Verifique que siga activa y que su perfil tenga acceso.");
-                MostrarMensaje("La orden fue enviada al área seleccionada.", true);
+                int venta = Convert.ToInt32(e.CommandArgument);
+                if (!OrdenesDevolucionesGestionService.EstructuraDisponible())
+                    throw new InvalidOperationException("Ejecute manualmente " + OrdenesDevolucionesGestionService.Script + ".");
+                OrdenesDevolucionesGestionService.Gestionar(venta, UsuarioActual);
+                MostrarMensaje("Orden enviada a Órdenes en Análisis.", true);
             }
             catch (Exception ex)
             {

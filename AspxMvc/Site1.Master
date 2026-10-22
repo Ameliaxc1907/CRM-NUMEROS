@@ -1,4 +1,4 @@
-<%@ Master Language="C#" AutoEventWireup="true" CodeBehind="Site1.master.cs" Inherits="AspxMvc.Site1" %>
+<%@ Master Language="C#" AutoEventWireup="true" CodeBehind="Site1.Master.cs" Inherits="AspxMvc.Site1" %>
 <%@ Register Assembly="Telerik.Web.UI" Namespace="Telerik.Web.UI" TagPrefix="telerik" %>
 <!DOCTYPE html>
 <html lang="es">
@@ -328,10 +328,6 @@
         @keyframes crmSpin {
             0% { transform: rotate(0deg); }
             100% { transform: rotate(360deg); }
-        }
-        @keyframes crmFadeIn {
-            from { opacity: 0; }
-            to { opacity: 1; }
         }
 
         /* --- ESTILOS DE BOTONES EN LA CABECERA --- */

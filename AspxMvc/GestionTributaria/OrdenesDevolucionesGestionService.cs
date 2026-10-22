@@ -11,6 +11,8 @@ namespace AspxMvc.GestionTributaria
     {
         internal const string Script = "db/20261008_001_flujo_ordenes_devoluciones.sql";
         // Los consumidores usan s como alias de la venta; solo afecta órdenes del nuevo flujo.
+        internal const string OrdenGestionadaSql = @"EXISTS(SELECT 1 FROM dbo.GTORDENESDEVOLUCIONES O
+            JOIN dbo.GTOrdenDevolucionGestion G ON G.OrdenId=O.Id WHERE O.VentaId=s.sec)";
         internal const string Grupo2GestionadoSql = @"EXISTS(SELECT 1 FROM dbo.GTORDENESDEVOLUCIONES O2
             JOIN dbo.GTOrdenDevolucionGestion G2 ON G2.OrdenId=O2.Id
             LEFT JOIN dbo.GTCLIENTEGRUPOTERCERAEDAD C2 ON C2.ClienteId=s.idCliente
@@ -39,14 +41,36 @@ namespace AspxMvc.GestionTributaria
                 : area == "COBRANZA" && perfil == 14;
         }
 
+        internal static bool PuedeGestionarAnalisis(int perfil, int usuario, int? responsable)
+        {
+            return usuario > 0 && PerfilDelArea(perfil, "ANALISIS")
+                && (perfil == 1 || perfil == 7 || perfil == 13
+                    || responsable == usuario || (perfil == 4 && responsable.GetValueOrDefault() == 0));
+        }
+
         internal static bool RequierePagoPrevio(bool terceraEdad, int grupo, string condiciones)
         {
-            return terceraEdad ? grupo != 1 : string.Equals((condiciones ?? "").Trim(), "CONTADO", StringComparison.OrdinalIgnoreCase);
+            string condicion = (condiciones ?? "").Trim();
+            return terceraEdad ? grupo != 1
+                : condicion == "1" || string.Equals(condicion, "CONTADO", StringComparison.OrdinalIgnoreCase);
+        }
+
+        internal static bool CumpleAnticipoCredito(bool terceraEdad, string condiciones, decimal total, decimal pagado)
+        {
+            string condicion = (condiciones ?? "").Trim();
+            if (terceraEdad || (condicion != "2" && !string.Equals(condicion, "CREDITO", StringComparison.OrdinalIgnoreCase)))
+                return true;
+            return total > 0m && pagado > 0m && pagado >= decimal.Round(total * 0.50m, 2);
         }
 
         internal static decimal AnticipoAplicable(string servicio, int grupo, decimal anticipo)
         {
             return OrdenesDevolucionesService.EsTerceraEdad(servicio) && grupo == 2 ? 0m : anticipo;
+        }
+
+        internal static decimal CalcularSaldoPendiente(decimal total, decimal pagado)
+        {
+            return Math.Max(0m, total - pagado);
         }
 
         internal static decimal Importe(string texto, bool permiteCero)
@@ -108,9 +132,13 @@ namespace AspxMvc.GestionTributaria
                 comando.Parameters.AddWithValue("@patron", "%" + (filtro ?? "").Trim() + "%");
                 var tabla = new DataTable();
                 adaptador.Fill(tabla);
+                tabla.Columns.Add("SaldoPendiente", typeof(decimal));
                 foreach (DataRow fila in tabla.Rows)
+                {
+                    fila["SaldoPendiente"] = CalcularSaldoPendiente(Convert.ToDecimal(fila["TotalVenta"]), Convert.ToDecimal(fila["PagoRegistrado"]));
                     if (OrdenesDevolucionesService.EsTerceraEdad(Convert.ToString(fila["Servicio"])) && Convert.ToInt32(fila["Grupo"]) == 2)
                         fila["EstadoPago"] = Convert.ToDecimal(fila["TotalVenta"]) > 0 && Convert.ToDecimal(fila["PagoRegistrado"]) >= Convert.ToDecimal(fila["TotalVenta"]) ? "PAGADA" : "PENDIENTE";
+                }
                 return tabla;
             }
         }
@@ -247,7 +275,8 @@ namespace AspxMvc.GestionTributaria
             {
                 var orden = Cargar(db, ventaId);
                 bool retornoSinPago = area == "ANALISIS" && orden.Etapa == "ORDENES_ACEPTADAS"
-                    && OrdenesDevolucionesService.EsTerceraEdad(orden.Servicio) && orden.Grupo == 2;
+                    && ((OrdenesDevolucionesService.EsTerceraEdad(orden.Servicio) && orden.Grupo == 2)
+                        || !CreditoHabilitado(db, venta, orden));
                 if (!retornoSinPago) ExigirEtapa(orden, "ACEPTADA");
                 if (orden.Departamento != area || (!retornoSinPago && area != "COMERCIAL" && area != "SERVICIO_CLIENTE"))
                     throw new InvalidOperationException("La orden corresponde a otro departamento.");
@@ -289,7 +318,8 @@ namespace AspxMvc.GestionTributaria
                 bool sinAnticipo = orden.Etapa == "ACEPTADA" && (area == "COMERCIAL" || area == "SERVICIO_CLIENTE") && !PagoPrevio(venta, orden);
                 if ((!desdeCobranza && !sinAnticipo) || orden.Departamento != area || orden.Aceptacion != "ACEPTADA")
                     throw new InvalidOperationException("La orden no está aceptada o no corresponde a este departamento.");
-                if (PagoPrevio(venta, orden)) ExigirPagoConfirmado(db, venta, orden);
+                ExigirCondicionesPago(db, venta, orden);
+                PrepararCartera(db, venta, orden, orden.ValorServicioPropuesto ?? venta.total.GetValueOrDefault(), usuario);
                 PrepararOportunidad(db, venta, usuario);
                 db.Database.ExecuteSqlCommand("UPDATE dbo.GTORDENESDEVOLUCIONES SET Estado='PROCESAR',FechaActualizacion=GETDATE(),ActualizadoPor=@usuario WHERE Id=@orden",
                     new SqlParameter("@orden", orden.Id), new SqlParameter("@usuario", usuario));
@@ -389,7 +419,7 @@ namespace AspxMvc.GestionTributaria
                 Autorizar(db, venta, usuario, "ANALISIS");
                 var orden = Cargar(db, ventaId);
                 ExigirEtapa(orden, "ORDENES_ACEPTADAS");
-                if (PagoPrevio(venta, orden)) ExigirPagoConfirmado(db, venta, orden);
+                ExigirCondicionesPago(db, venta, orden);
                 int oportunidad = PrepararOportunidad(db, venta, usuario);
                 var cn = (SqlConnection)db.Database.Connection;
                 var sqlTx = (SqlTransaction)tx.UnderlyingTransaction;
@@ -403,6 +433,7 @@ namespace AspxMvc.GestionTributaria
                 Guardar(db, venta, orden, "EN_SEGUIMIENTO", "ANALISIS", "ACEPTADA", null, null, "Número de trámite: " + numero + ". Enviado a Seguimiento.", null, usuario);
                 tx.Commit();
             }
+            Clases.CobranzaDataAccess.InvalidarSincronizacionOrdenes();
         }
 
         [Obsolete("Use FinalizarConValidacion(int seguimiento, int usuario) en su lugar.", error: true)]
@@ -501,7 +532,7 @@ ORDER BY Id DESC;", cn))
                 var datos = db.Database.SqlQuery<Contestacion>(@"SELECT estadoCrm,estadoSri FROM dbo.GTSEGUIMIENTOTRAMITES WITH(UPDLOCK,HOLDLOCK) WHERE sec=@id AND activo=1", new SqlParameter("@id", seguimiento)).SingleOrDefault();
                 if (datos == null || (datos.estadoCrm != "CONTESTACION" && datos.estadoSri != "CONTESTACION"))
                     throw new InvalidOperationException("Solo puede finalizar manualmente una orden en CONTESTACIÓN.");
-                if (PagoPrevio(venta, orden)) ExigirPagoConfirmado(db, venta, orden);
+                ExigirCondicionesPago(db, venta, orden);
                 db.Database.ExecuteSqlCommand(@"UPDATE dbo.GTSEGUIMIENTOTRAMITES SET estadoCrm='FINALIZADO',activo=0,fechaActualizacion=GETDATE() WHERE sec=@id;
                     INSERT dbo.GTSEGUIMIENTOTRAMITESLOG(idSeguimiento,tipo,mensaje) VALUES(@id,'MANUAL',@mensaje);
                     UPDATE dbo.AnalisisOportunidadTramite SET Estado='GESTIONADO',FechaActualizacion=GETDATE() WHERE VentaId=@venta;
@@ -516,6 +547,7 @@ ORDER BY Id DESC;", cn))
                 Guardar(db, venta, orden, "FINALIZADA", "ANALISIS", "ACEPTADA", null, null, "Finalización manual después de CONTESTACIÓN.", null, usuario);
                 tx.Commit();
             }
+            Clases.CobranzaDataAccess.InvalidarSincronizacionOrdenes();
         }
 
         public static bool EsGestionada(int ventaId)
@@ -535,7 +567,7 @@ ORDER BY Id DESC;", cn))
         {
             if (!VentasFlujoService.DevolverVenta(ventaId, destino, mensaje, usuario, 0, guardar))
                 throw new InvalidOperationException("No se pudo enviar la orden. Verifique su asignación, el estado y los usuarios activos del departamento.");
-            if (destino == "COBRANZA") Clases.CobranzaDataAccess.InvalidarSincronizacionOrdenes();
+            Clases.CobranzaDataAccess.InvalidarSincronizacionOrdenes();
         }
 
         private static void Autorizar(Datos.DB_9AE444_facturacionAvEntities db, Datos.GTCLIENTESSERVICIOS venta, int usuario, string area, bool seguimiento = false)
@@ -547,7 +579,7 @@ ORDER BY Id DESC;", cn))
             if (area == "ANALISIS")
             {
                 if (seguimiento) return; // Mismo equipo operativo que atiende Seguimiento de Trámites.
-                if (venta.asignacionUsuario == usuario || (perfil == 4 && venta.asignacionUsuario.GetValueOrDefault() == 0)) return;
+                if (PuedeGestionarAnalisis(perfil, usuario, venta.asignacionUsuario)) return;
             }
             else if (db.GTFLUJOESTADO.Any(f => f.idServicioFlujo == venta.sec && f.idReceptor == usuario && f.origen == "FLUJO" && f.estado == "PENDIENTE" && f.atendido != true)) return;
             throw new InvalidOperationException("La orden está asignada a otro responsable.");
@@ -582,6 +614,22 @@ ORDER BY Id DESC;", cn))
             return RequierePagoPrevio(OrdenesDevolucionesService.EsTerceraEdad(orden.Servicio), orden.Grupo, venta.condicionesPago);
         }
 
+        private static bool CreditoHabilitado(Datos.DB_9AE444_facturacionAvEntities db, Datos.GTCLIENTESSERVICIOS venta, Orden orden)
+        {
+            bool terceraEdad = OrdenesDevolucionesService.EsTerceraEdad(orden.Servicio);
+            decimal total = venta.total.GetValueOrDefault();
+            decimal anticipo = venta.anticipo.GetValueOrDefault();
+            if (CumpleAnticipoCredito(terceraEdad, venta.condicionesPago, total, anticipo)) return true;
+            return total > 0m && CumpleAnticipoCredito(terceraEdad, venta.condicionesPago, total, anticipo + PagoConfirmado(db, venta));
+        }
+
+        private static void ExigirCondicionesPago(Datos.DB_9AE444_facturacionAvEntities db, Datos.GTCLIENTESSERVICIOS venta, Orden orden)
+        {
+            if (!CreditoHabilitado(db, venta, orden))
+                throw new InvalidOperationException("La venta a crédito requiere un anticipo o pago confirmado mínimo del 50 % del total. Regularice el pago en Cobranza; para trabajar sin anticipo debe usar esa condición y obtener la autorización del coordinador comercial.");
+            if (PagoPrevio(venta, orden)) ExigirPagoConfirmado(db, venta, orden);
+        }
+
         private static decimal PagoConfirmado(Datos.DB_9AE444_facturacionAvEntities db, Datos.GTCLIENTESSERVICIOS venta)
         {
             return db.Database.SqlQuery<decimal>(@"SELECT
@@ -610,29 +658,49 @@ ORDER BY Id DESC;", cn))
 
         private static void PrepararCartera(Datos.DB_9AE444_facturacionAvEntities db, Datos.GTCLIENTESSERVICIOS venta, Orden orden, decimal importe, int usuario)
         {
-            // No convertir una propuesta distinta en otro cargo sobre una venta ya existente.
-            if (importe != venta.total.GetValueOrDefault())
-                throw new InvalidOperationException("El valor a cobrar propuesto difiere del total de la venta. Concilie la obligación de la venta antes de remitirla a Cartera; no se generará otro cargo.");
             if (OrdenesDevolucionesService.EsTerceraEdad(orden.Servicio) && orden.Grupo == 1) return;
+            // No convertir una propuesta distinta en otro cargo sobre una venta ya existente.
+            if (importe <= 0 || importe != venta.total.GetValueOrDefault())
+                throw new InvalidOperationException("El valor a cobrar propuesto difiere del total de la venta. Concilie la obligación de la venta antes de remitirla a Cartera; no se generará otro cargo.");
             db.Database.ExecuteSqlCommand(@"DECLARE @cantidad int=(SELECT COUNT(*) FROM dbo.CobranzaDocumento WITH(UPDLOCK,HOLDLOCK)
                     WHERE OrigenDocumento='GTCLIENTESSERVICIOS' AND IdOrigen=@venta);
                 IF @cantidad>1 THROW 51101,'Existen cuentas duplicadas para esta venta; revise Cartera antes de continuar.',1;
                 IF EXISTS(SELECT 1 FROM dbo.CobranzaDocumento WHERE OrigenDocumento='GTCLIENTESSERVICIOS' AND IdOrigen=@venta
                     AND (IdCliente<>@cliente OR MontoOriginal<>@importe))
-                    THROW 51101,'La cuenta existente no coincide con el cliente o importe aprobado.',1;
-                IF @cantidad=0
-                BEGIN
-                    DECLARE @pagado decimal(18,2)=ISNULL((SELECT SUM(pago) FROM dbo.GTPAGOSERVICIOS WITH(UPDLOCK,HOLDLOCK)
-                        WHERE idServicio=@venta AND ISNULL(estado,'') NOT IN ('ELIMINADO','ANULADO')),0);
-                    DECLARE @saldo decimal(18,2)=CASE WHEN @importe-@anticipo-@pagado>0 THEN @importe-@anticipo-@pagado ELSE 0 END;
-                    INSERT dbo.CobranzaDocumento(IdCliente,OrigenDocumento,IdOrigen,NumeroDocumento,FechaEmision,FechaVencimiento,
-                        MontoOriginal,MontoPagado,SaldoPendiente,EstadoCobranza,Activo,UsuarioRegistro)
-                    VALUES(@cliente,'GTCLIENTESSERVICIOS',@venta,@proceso,CAST(GETDATE() AS date),@vencimiento,@importe,@pagado,
-                        @saldo,CASE WHEN @saldo=0 THEN 'COBRADO_TOTAL' WHEN @pagado>0 THEN 'COBRADO_PARCIAL' ELSE 'PENDIENTE' END,1,@usuario);
-                END;",
-                new SqlParameter("@venta", venta.sec), new SqlParameter("@cliente", venta.idCliente), new SqlParameter("@importe", importe),
-                new SqlParameter("@proceso", venta.proceso ?? "VENTA-" + venta.sec), new SqlParameter("@vencimiento", (object)venta.FechaEntrega ?? DBNull.Value),
-                new SqlParameter("@anticipo", AnticipoAplicable(orden.Servicio, orden.Grupo, venta.anticipo.GetValueOrDefault())), new SqlParameter("@usuario", usuario));
+                    THROW 51101,'La cuenta existente no coincide con el cliente o importe aprobado.',1;",
+                new SqlParameter("@venta", venta.sec), new SqlParameter("@cliente", venta.idCliente), new SqlParameter("@importe", importe));
+            CrearCarterasAceptadas(db, venta.sec, usuario);
+        }
+
+        // También recupera órdenes anteriores que avanzaron a Análisis sin crear su cuenta.
+        internal static void CrearCarterasAceptadas(Datos.DB_9AE444_facturacionAvEntities db, int? ventaId = null, int? usuario = null)
+        {
+            string grupo2 = Grupo2GestionadoSql.Replace("s.", "V.");
+            db.Database.ExecuteSqlCommand(@"INSERT dbo.CobranzaDocumento(IdCliente,OrigenDocumento,IdOrigen,NumeroDocumento,
+                    FechaEmision,FechaVencimiento,MontoOriginal,MontoPagado,SaldoPendiente,EstadoCobranza,Activo,UsuarioRegistro)
+                SELECT V.idCliente,'GTCLIENTESSERVICIOS',V.sec,COALESCE(V.proceso,'VENTA-'+CONVERT(varchar(20),V.sec)),
+                    CAST(GETDATE() AS date),V.FechaEntrega,V.total,P.Pagado,
+                    CASE WHEN B.Saldo>0 THEN B.Saldo ELSE 0 END,
+                    CASE WHEN B.Saldo<=0 THEN 'COBRADO_TOTAL' WHEN P.Pagado>0 THEN 'COBRADO_PARCIAL' ELSE 'PENDIENTE' END,
+                    0,COALESCE(@usuario,G.UsuarioActualiza)
+                FROM dbo.GTCLIENTESSERVICIOS V
+                JOIN dbo.GTORDENESDEVOLUCIONES O ON O.VentaId=V.sec
+                JOIN dbo.GTOrdenDevolucionGestion G ON G.OrdenId=O.Id
+                LEFT JOIN dbo.GTCLIENTEGRUPOTERCERAEDAD C ON C.ClienteId=V.idCliente
+                CROSS APPLY(SELECT ISNULL(SUM(pago),0) AS Pagado FROM dbo.GTPAGOSERVICIOS
+                    WHERE idServicio=V.sec AND ISNULL(estado,'') NOT IN ('ELIMINADO','ANULADO')) P
+                CROSS APPLY(SELECT V.total-CASE WHEN " + grupo2 + @" THEN 0 ELSE ISNULL(V.anticipo,0) END-P.Pagado AS Saldo) B
+                WHERE (@venta IS NULL OR V.sec=@venta) AND V.idCliente>0 AND V.total>0
+                    AND V.idServicio IN (60,61,66,67,68,69)
+                    AND O.Estado IN ('PREANALISIS','PROCESAR') AND ISNULL(O.ValorServicioPropuesto,V.total)=V.total
+                    AND G.Aceptacion='ACEPTADA' AND G.Etapa IN ('ACEPTADA','EN_COBRANZA','ORDENES_ACEPTADAS','EN_SEGUIMIENTO')
+                    AND NOT (V.idServicio=61 AND ISNULL(C.Grupo,2)=1)
+                    AND ISNULL(V.estado,'') NOT IN ('ELIMINADO','COTIZACION') AND ISNULL(V.estadoEliminado,'NO')<>'SI'
+                    AND (LTRIM(RTRIM(ISNULL(V.condicionesPago,'')))<>'3'
+                        OR UPPER(LTRIM(RTRIM(ISNULL(V.aprobacion,'')))) LIKE 'AUTORIZADO%')
+                    AND NOT EXISTS(SELECT 1 FROM dbo.CobranzaDocumento WITH(UPDLOCK,HOLDLOCK)
+                        WHERE OrigenDocumento='GTCLIENTESSERVICIOS' AND IdOrigen=V.sec);",
+                new SqlParameter("@venta", (object)ventaId ?? DBNull.Value), new SqlParameter("@usuario", (object)usuario ?? DBNull.Value));
         }
 
         private static int PrepararOportunidad(Datos.DB_9AE444_facturacionAvEntities db, Datos.GTCLIENTESSERVICIOS venta, int usuario)

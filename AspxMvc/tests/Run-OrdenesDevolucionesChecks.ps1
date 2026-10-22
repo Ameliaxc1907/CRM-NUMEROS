@@ -24,13 +24,31 @@ try {
         if (-not $resultado) { throw $mensaje }
         $script:ordenesChecks++
     }
-    Assert-OrdenesRule (-not (Invoke-OrdenesRule 'RequierePagoPrevio' @($true,1,'CONTADO'))) 'Grupo 1 conserva crédito.'
-    foreach ($condicion in @('CONTADO','CREDITO','SIN ANTICIPO','')) {
+    foreach ($condicion in @('1',' 1 ','CONTADO',' contado ')) {
+        Assert-OrdenesRule (Invoke-OrdenesRule 'RequierePagoPrevio' @($false,2,$condicion)) 'Contado exige pago previo con el código guardado o la descripción anterior.'
+    }
+    foreach ($condicion in @('2','3','CREDITO','SIN ANTICIPO','',$null)) {
+        Assert-OrdenesRule (-not (Invoke-OrdenesRule 'RequierePagoPrevio' @($false,2,$condicion))) 'Otros servicios conservan crédito y sin anticipo.'
+    }
+    foreach ($condicion in @('1','2','3','CONTADO','CREDITO','SIN ANTICIPO','',$null)) {
+        Assert-OrdenesRule (-not (Invoke-OrdenesRule 'RequierePagoPrevio' @($true,1,$condicion))) 'Grupo 1 no exige pago previo.'
         Assert-OrdenesRule (Invoke-OrdenesRule 'RequierePagoPrevio' @($true,2,$condicion)) 'Grupo 2 requiere pago completo.'
     }
-    Assert-OrdenesRule (Invoke-OrdenesRule 'RequierePagoPrevio' @($false,2,'CONTADO')) 'Otros servicios: contado.'
-    Assert-OrdenesRule (-not (Invoke-OrdenesRule 'RequierePagoPrevio' @($false,2,'CREDITO'))) 'Otros servicios conservan crédito.'
-    Assert-OrdenesRule (-not (Invoke-OrdenesRule 'RequierePagoPrevio' @($false,2,'SIN ANTICIPO'))) 'No imponer Grupo 2 a otros servicios.'
+    foreach ($condicion in @('2',' 2 ','CREDITO',' credito ')) {
+        foreach ($casoCredito in @(
+            @(100,0,$false), @(100,49.99,$false), @(100,50,$true), @(100,75,$true),
+            @(115,57.49,$false), @(115,57.50,$true), @(115,115,$true),
+            @(0,0,$false), @(0,50,$false), @(-100,50,$false), @(100,-1,$false),
+            @(0.01,0,$false), @(0.01,0.01,$true)
+        )) {
+            $resultadoCredito = Invoke-OrdenesRule 'CumpleAnticipoCredito' @($false,$condicion,[decimal]$casoCredito[0],[decimal]$casoCredito[1])
+            Assert-OrdenesRule ($resultadoCredito -eq $casoCredito[2]) 'Crédito: total positivo y anticipo/pago confirmado mínimo del 50 %.'
+            Assert-OrdenesRule (Invoke-OrdenesRule 'CumpleAnticipoCredito' @($true,$condicion,[decimal]$casoCredito[0],[decimal]$casoCredito[1])) 'Tercera Edad conserva sus reglas específicas de grupo.'
+        }
+    }
+    foreach ($condicion in @('1','3','CONTADO','SIN ANTICIPO','',$null)) {
+        Assert-OrdenesRule (Invoke-OrdenesRule 'CumpleAnticipoCredito' @($false,$condicion,[decimal]100,[decimal]0)) 'El mínimo de crédito no sustituye la validación de contado ni la autorización sin anticipo.'
+    }
     foreach ($casoAnticipo in @(
         @('DEVOLUCION IVA TERCERA EDAD',2,57.50,0),
         @('DEVOLUCION IVA TERCERA EDAD',2,20,0),
@@ -41,12 +59,20 @@ try {
     )) {
         Assert-OrdenesRule ((Invoke-OrdenesRule 'AnticipoAplicable' @([string]$casoAnticipo[0],[int]$casoAnticipo[1],[decimal]$casoAnticipo[2])) -eq [decimal]$casoAnticipo[3]) 'Solo Grupo 2 Tercera Edad requiere confirmar el anticipo en Cobranza.'
     }
+    foreach ($casoSaldo in @(@(100,0,100),@(100,50,50),@(100,75,25),@(100,100,0),@(100,150,0),@(115,57.50,57.50),@(0,0,0))) {
+        Assert-OrdenesRule ((Invoke-OrdenesRule 'CalcularSaldoPendiente' @([decimal]$casoSaldo[0],[decimal]$casoSaldo[1])) -eq [decimal]$casoSaldo[2]) 'El saldo descuenta anticipo y pagos una sola vez, sin quedar negativo.'
+    }
     foreach ($perfil in @(0,1,2,3,4,5,7,8,10,13,14,99)) {
+        foreach ($responsable in @($null,0,18,22)) {
+            $esperado = $perfil -in @(1,7,13) -or ($perfil -in @(4,10) -and ($responsable -eq 18 -or ($perfil -eq 4 -and -not $responsable)))
+            Assert-OrdenesRule ((Invoke-OrdenesRule 'PuedeGestionarAnalisis' @($perfil,18,$responsable)) -eq $esperado) "Responsabilidad de Análisis: perfil $perfil / asignado $responsable."
+        }
         foreach ($area in @('ANALISIS','COMERCIAL','SERVICIO_CLIENTE','COBRANZA')) {
             $esperado = $perfil -in @(1,7,13) -or ($area -eq 'ANALISIS' -and $perfil -in @(4,10)) -or ($area -eq 'COMERCIAL' -and $perfil -in @(2,3)) -or ($area -eq 'SERVICIO_CLIENTE' -and $perfil -in @(5,8)) -or ($area -eq 'COBRANZA' -and $perfil -eq 14)
             Assert-OrdenesRule ((Invoke-OrdenesRule 'PerfilDelArea' @($perfil,$area)) -eq $esperado) "Permiso $perfil / $area."
         }
     }
+    Assert-OrdenesRule (-not (Invoke-OrdenesRule 'PuedeGestionarAnalisis' @(1,0,$null))) 'Una identidad inválida no obtiene el permiso global.'
     foreach ($importe in @('3.30','3,30',' 3,30 ')) { Assert-OrdenesRule ((Invoke-OrdenesRule 'Importe' @($importe,$false)) -eq 3.30) 'Importe con coma o punto.' }
     Assert-OrdenesRule ((Invoke-OrdenesRule 'Importe' @('0',$true)) -eq 0) 'Estimación cero válida.'
     foreach ($importe in @('','-1','NaN','1.234','1,000.00','1e3','1; DROP TABLE','10000000000000000')) {

@@ -473,6 +473,35 @@ ORDER BY CASE O.Estado WHEN 'PROCESAR' THEN 1 WHEN 'PREANALISIS' THEN 2 WHEN 'CA
             return Clases.AccesoAdministrador.UsuariosActivos(4, 10);
         }
 
+        private static DataRow AutorizarGestionAnalisis(SqlConnection conexion, SqlTransaction transaccion, int ordenId, int usuarioId)
+        {
+            DataTable datos = Consultar(conexion, transaccion, @"DECLARE @venta int=(SELECT VentaId FROM dbo.GTORDENESDEVOLUCIONES WHERE Id=@orden);
+                DECLARE @responsable int;
+                SELECT @responsable=asignacionUsuario FROM dbo.GTCLIENTESSERVICIOS WITH(UPDLOCK,HOLDLOCK) WHERE sec=@venta;
+                SELECT V.sec AS VentaId,V.idServicio,V.asignacionUsuario,V.estadoProceso,V.estado,V.estadoEliminado,
+                    V.condicionesPago,V.aprobacion,O.Estado AS EstadoOrden,ISNULL(U.tipoUsuario,0) AS Perfil
+                FROM dbo.GTCLIENTESSERVICIOS V
+                JOIN dbo.GTORDENESDEVOLUCIONES O WITH(UPDLOCK,HOLDLOCK) ON O.VentaId=V.sec
+                LEFT JOIN dbo.Usuario U WITH(HOLDLOCK) ON U.usu_secuencial=@usuario AND U.usu_estado='A'
+                WHERE O.Id=@orden;", new SqlParameter("@orden", ordenId), new SqlParameter("@usuario", usuarioId));
+            if (datos.Rows.Count != 1) throw new InvalidOperationException("No existe la orden.");
+            DataRow orden = datos.Rows[0];
+            int? responsable = orden["asignacionUsuario"] == DBNull.Value ? (int?)null : Convert.ToInt32(orden["asignacionUsuario"]);
+            if (!OrdenesDevolucionesGestionService.PuedeGestionarAnalisis(Convert.ToInt32(orden["Perfil"]), usuarioId, responsable))
+                throw new InvalidOperationException("Su perfil o asignación no permite modificar esta orden de Análisis.");
+            string estado = Convert.ToString(orden["EstadoOrden"]);
+            int proceso = orden["estadoProceso"] == DBNull.Value ? 0 : Convert.ToInt32(orden["estadoProceso"]);
+            if (!EsServicioDevolucionId(orden["idServicio"] == DBNull.Value ? 0 : Convert.ToInt32(orden["idServicio"]))
+                || (proceso != 2 && proceso != 6) || (estado != EstadoPreanalisis && estado != EstadoProcesar)
+                || Normalizar(Convert.ToString(orden["estado"])) == "ELIMINADO" || Normalizar(Convert.ToString(orden["estado"])) == "COTIZACION"
+                || Normalizar(Convert.ToString(orden["estadoEliminado"])) == "SI")
+                throw new InvalidOperationException("La orden ya no está activa en Análisis.");
+            if (Convert.ToString(orden["condicionesPago"]).Trim() == "3"
+                && !Normalizar(Convert.ToString(orden["aprobacion"])).StartsWith("AUTORIZADO", StringComparison.Ordinal))
+                throw new InvalidOperationException("La venta sin anticipo requiere aprobación del coordinador comercial antes de gestionar la orden.");
+            return orden;
+        }
+
         internal static void ActualizarEstado(int ordenId, string estado, int usuarioId)
         {
             if (estado != EstadoPreanalisis && estado != EstadoProcesar && estado != EstadoCancelar && estado != EstadoFinalizado)
@@ -483,13 +512,8 @@ ORDER BY CASE O.Estado WHEN 'PROCESAR' THEN 1 WHEN 'PREANALISIS' THEN 2 WHEN 'CA
                 conexion.Open();
                 using (SqlTransaction transaccion = conexion.BeginTransaction())
                 {
-                    object pendienteCoordinador = Escalar(conexion, transaccion, @"SELECT COUNT(*)
-                        FROM dbo.GTORDENESDEVOLUCIONES O JOIN dbo.GTCLIENTESSERVICIOS V ON V.sec=O.VentaId
-                        WHERE O.Id=@orden AND LTRIM(RTRIM(ISNULL(V.condicionesPago,'')))='3'
-                            AND UPPER(LTRIM(RTRIM(ISNULL(V.aprobacion,'')))) NOT LIKE 'AUTORIZADO%'",
-                        new SqlParameter("@orden", ordenId));
-                    if (Convert.ToInt32(pendienteCoordinador) > 0)
-                        throw new InvalidOperationException("La venta sin anticipo requiere aprobación del coordinador comercial antes de gestionar la orden.");
+                    DataRow orden = AutorizarGestionAnalisis(conexion, transaccion, ordenId, usuarioId);
+                    int ventaId = Convert.ToInt32(orden["VentaId"]);
                     object gestion = Escalar(conexion, transaccion, @"IF OBJECT_ID('dbo.GTOrdenDevolucionGestion','U') IS NULL SELECT 0;
                         ELSE SELECT COUNT(*) FROM dbo.GTORDENESDEVOLUCIONES O JOIN dbo.GTCLIENTESSERVICIOS V ON V.sec=O.VentaId
                         WHERE O.Id=@orden AND (EXISTS(SELECT 1 FROM dbo.GTOrdenDevolucionGestion G WHERE G.OrdenId=O.Id)
@@ -499,12 +523,7 @@ ORDER BY CASE O.Estado WHEN 'PROCESAR' THEN 1 WHEN 'PREANALISIS' THEN 2 WHEN 'CA
                         throw new InvalidOperationException("Esta orden tiene una gestión en curso. Continúe desde su bandeja; solo se finaliza manualmente después de CONTESTACIÓN.");
                     if (estado == EstadoProcesar || estado == EstadoFinalizado)
                     {
-                        object venta = Escalar(conexion, transaccion,
-                            "SELECT VentaId FROM GTORDENESDEVOLUCIONES WHERE Id=@orden",
-                            new SqlParameter("@orden", ordenId));
-                        if (venta != null)
-                            ExigirPagoTerceraEdadGrupo2(conexion, transaccion,
-                                Convert.ToInt32(venta, CultureInfo.InvariantCulture));
+                        ExigirPagoTerceraEdadGrupo2(conexion, transaccion, ventaId);
                     }
                     Ejecutar(conexion, transaccion, @"
 UPDATE GTORDENESDEVOLUCIONES
@@ -520,7 +539,7 @@ UPDATE V SET estadoProceso=CASE WHEN @estado IN ('CANCELAR','FINALIZADO') THEN 1
 FROM GTCLIENTESSERVICIOS V
 INNER JOIN GTORDENESDEVOLUCIONES O ON O.VentaId=V.sec
 WHERE O.Id=@orden;", new SqlParameter("@estado", estado), new SqlParameter("@orden", ordenId));
-                    Cliente360ActividadService.RegistrarVenta(conexion, transaccion, Convert.ToInt32(Escalar(conexion, transaccion, "SELECT VentaId FROM dbo.GTORDENESDEVOLUCIONES WHERE Id=@id", new SqlParameter("@id", ordenId))), usuarioId, "Estado de devolución actualizado"); transaccion.Commit();
+                    Cliente360ActividadService.RegistrarVenta(conexion, transaccion, ventaId, usuarioId, "Estado de devolución actualizado"); transaccion.Commit();
                 }
             }
         }
@@ -532,6 +551,7 @@ WHERE O.Id=@orden;", new SqlParameter("@estado", estado), new SqlParameter("@ord
                 conexion.Open();
                 using (SqlTransaction transaccion = conexion.BeginTransaction())
                 {
+                    DataRow orden = AutorizarGestionAnalisis(conexion, transaccion, ordenId, usuarioId);
                     if (analistaId.HasValue)
                     {
                         int existe = Convert.ToInt32(Escalar(conexion, transaccion,
@@ -556,25 +576,9 @@ BEGIN
 END;",
                         new SqlParameter("@analista", analistaId.HasValue ? (object)analistaId.Value : DBNull.Value),
                         new SqlParameter("@orden", ordenId), new SqlParameter("@usuario", usuarioId));
-                    Cliente360ActividadService.RegistrarVenta(conexion, transaccion, Convert.ToInt32(Escalar(conexion, transaccion, "SELECT VentaId FROM dbo.GTORDENESDEVOLUCIONES WHERE Id=@id", new SqlParameter("@id", ordenId))), usuarioId, "Analista de devolución asignado"); transaccion.Commit();
+                    Cliente360ActividadService.RegistrarVenta(conexion, transaccion, Convert.ToInt32(orden["VentaId"]), usuarioId, "Analista de devolución asignado"); transaccion.Commit();
                 }
             }
-        }
-
-        internal static bool Devolver(int ventaId, string destino, string observacion, int usuarioId, int receptorComercial)
-        {
-            bool resultado = VentasFlujoService.DevolverVenta(ventaId, destino, observacion, usuarioId, receptorComercial);
-            if (resultado)
-            {
-                using (SqlConnection conexion = new SqlConnection(CadenaConexion))
-                using (SqlCommand comando = new SqlCommand("UPDATE GTCLIENTESSERVICIOS SET estado='PROCESADO' WHERE sec=@venta", conexion))
-                {
-                    comando.Parameters.AddWithValue("@venta", ventaId);
-                    conexion.Open();
-                    comando.ExecuteNonQuery();
-                }
-            }
-            return resultado;
         }
 
         internal static bool EsServicioDevolucionId(int servicioId)

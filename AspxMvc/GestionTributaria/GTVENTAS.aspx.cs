@@ -2581,7 +2581,7 @@ namespace AspxMvc
                 }
                 txtAnioInicio.Text = c.anio;
                 int anioProyeccion;
-                txtProyeccionAnioFiscal.SelectedDate = c.idServicio == 97
+                txtProyeccionAnioFiscal.SelectedDate = UsaAnioFiscal(c.idServicio.GetValueOrDefault())
                     && int.TryParse(c.anio, out anioProyeccion) && anioProyeccion >= 2000 && anioProyeccion <= 2100
                     ? (DateTime?)new DateTime(anioProyeccion, 1, 1) : null;
                 //if(txtAnioInicio.Text.Trim() != "")
@@ -3064,11 +3064,13 @@ namespace AspxMvc
             int idCliente = v.validaNumInt(txtNombreC.Entries[0].Value);
             int idServicio = v.validaNumInt(ddlServicios.SelectedValue);
             int idPeriodicidad = v.validaNumInt(ddlPeriodicidad.SelectedValue);
-            string anio = txtAnioInicio.Text.Trim();
-            string mes = ddlMesInicio.SelectedIndex > 0 ? ddlMesInicio.SelectedValue : "";
-            string anioHasta = txtAnioFinal.Text.Trim();
-            string mesHasta = ddlMesFinal.SelectedIndex > 0 ? ddlMesFinal.SelectedValue : "";
-            bool usaPeriodo = tienePeriodoVisible();
+            var periodo = new Datos.GTCLIENTESSERVICIOS { idServicio = idServicio };
+            AplicarPeriodoVenta(periodo);
+            string anio = (periodo.anio ?? "").Trim();
+            string mes = periodo.mes ?? "";
+            string anioHasta = (periodo.anioHasta ?? "").Trim();
+            string mesHasta = periodo.mesHasta ?? "";
+            bool usaPeriodo = UsaAnioFiscal(idServicio) || tienePeriodoVisible();
 
             using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
             {
@@ -3089,6 +3091,40 @@ namespace AspxMvc
                         )
                     ));
             }
+        }
+
+        private static bool UsaAnioFiscal(int servicioId)
+        {
+            return servicioId == 97 || GestionTributaria.OrdenesDevolucionesService.EsServicioRentaId(servicioId);
+        }
+
+        private static bool EsAnioFiscalValido(DateTime? fecha)
+        {
+            return fecha.HasValue && fecha.Value.Year >= 2000 && fecha.Value.Year <= 2100;
+        }
+
+        private string LeerAnioFiscalSeleccionado()
+        {
+            DateTime? fecha = txtProyeccionAnioFiscal.SelectedDate;
+            if (!EsAnioFiscalValido(fecha))
+                throw new InvalidOperationException("SELECCIONE UN AÑO FISCAL VÁLIDO PARA EL SERVICIO");
+            return fecha.Value.Year.ToString(CultureInfo.InvariantCulture);
+        }
+
+        private void AplicarPeriodoVenta(Datos.GTCLIENTESSERVICIOS venta, bool soloCamposVisibles = false)
+        {
+            if (UsaAnioFiscal(venta.idServicio.GetValueOrDefault()))
+            {
+                venta.anio = LeerAnioFiscalSeleccionado();
+                venta.mes = null;
+                venta.anioHasta = null;
+                venta.mesHasta = null;
+                return;
+            }
+            if (!soloCamposVisibles || txtAnioInicio.Visible) venta.anio = txtAnioInicio.Text;
+            if (soloCamposVisibles ? ddlMesInicio.Visible : ddlMesInicio.SelectedIndex > 0) venta.mes = ddlMesInicio.SelectedValue;
+            if (!soloCamposVisibles || txtAnioFinal.Visible) venta.anioHasta = txtAnioFinal.Text;
+            if (soloCamposVisibles ? ddlMesFinal.Visible : ddlMesFinal.SelectedIndex > 0) venta.mesHasta = ddlMesFinal.SelectedValue;
         }
 
         bool validarVenta(int idVentaActual, bool validarDuplicado, bool preanalisisDevolucion = false)
@@ -3156,14 +3192,10 @@ namespace AspxMvc
                 calculoTotal();
             SincronizarAnioFiscalDesdeFormulario();
             SincronizarValoresRentaDesdeFormulario();
-            bool esRenta = EsServicioRentaSeleccionado();
-            if ((v.validaNumInt(ddlServicios.SelectedValue) == 97 || esRenta)
-                && (!txtProyeccionAnioFiscal.SelectedDate.HasValue
-                    || txtProyeccionAnioFiscal.SelectedDate.Value.Year < 2000
-                    || txtProyeccionAnioFiscal.SelectedDate.Value.Year > 2100))
+            if (UsaAnioFiscal(v.validaNumInt(ddlServicios.SelectedValue)))
             {
-                mostrarMensaje((esRenta ? "SELECCIONE EL A\u00d1O DE LA DEVOLUCI\u00d3N" : "SELECCIONE UN A\u00d1O FISCAL V\u00c1LIDO PARA PROYECCI\u00d3N DE GASTOS"));
-                return false;
+                try { LeerAnioFiscalSeleccionado(); }
+                catch (InvalidOperationException ex) { mostrarMensaje(ex.Message); return false; }
             }
             if (string.IsNullOrWhiteSpace(ddlCondiciones.SelectedValue))
             {
@@ -3231,12 +3263,22 @@ namespace AspxMvc
                 mostrarMensaje("EL ANTICIPO NO PUEDE SUPERAR EL TOTAL");
                 return false;
             }
-            if (!preanalisisDevolucion && ddlCondiciones.SelectedValue == CondicionCredito)
+            if (ddlCondiciones.SelectedValue == CondicionCredito)
             {
-                decimal anticipoMinimo = decimal.Round(v.validaNum(lblTotal.Text) * PorcentajeMinimoAnticipoCredito, 2);
-                if (v.validaNum(txtAnticipo.Text) < anticipoMinimo)
+                decimal totalCredito = v.validaNum(lblTotal.Text);
+                decimal anticipoCredito = v.validaNum(txtAnticipo.Text);
+                decimal anticipoMinimo = decimal.Round(totalCredito * PorcentajeMinimoAnticipoCredito, 2);
+                bool creditoDevolucion = EsModoDevoluciones()
+                    && !GestionTributaria.OrdenesDevolucionesService.EsTerceraEdad(ddlServicios.SelectedItem.Text);
+                bool anticipoValido = preanalisisDevolucion || anticipoCredito >= anticipoMinimo;
+                if (creditoDevolucion)
+                    anticipoValido = GestionTributaria.OrdenesDevolucionesGestionService.CumpleAnticipoCredito(false,
+                        ddlCondiciones.SelectedValue, totalCredito, anticipoCredito);
+                if (!anticipoValido)
                 {
-                    mostrarMensaje("PARA UNA VENTA A CR\u00c9DITO EL ANTICIPO M\u00cdNIMO ES EL 50% DEL TOTAL: $" + anticipoMinimo.ToString("N2"));
+                    mostrarMensaje(creditoDevolucion && totalCredito <= 0m
+                        ? "PARA UNA VENTA A CRÉDITO DEFINA UN TOTAL MAYOR A CERO ANTES DE CALCULAR EL ANTICIPO"
+                        : "PARA UNA VENTA A CR\u00c9DITO EL ANTICIPO M\u00cdNIMO ES EL 50% DEL TOTAL: $" + anticipoMinimo.ToString("N2"));
                     return false;
                 }
             }
@@ -3433,14 +3475,7 @@ namespace AspxMvc
                 c.valor = v.validaNum(txtValorSolicitar.Text);
                 c.rebaja = ObtenerDescuentoPorcentaje().ToString(CultureInfo.InvariantCulture);
 
-                c.anio = txtAnioInicio.Text;
-                if (c.idServicio == 97)
-                    c.anio = txtProyeccionAnioFiscal.SelectedDate.Value.Year.ToString(CultureInfo.InvariantCulture);
-                if (ddlMesInicio.SelectedIndex > 0)
-                    c.mes = ddlMesInicio.SelectedValue;
-                c.anioHasta = txtAnioFinal.Text;
-                if (ddlMesFinal.SelectedIndex > 0)
-                    c.mesHasta = ddlMesFinal.SelectedValue;
+                AplicarPeriodoVenta(c);
                 PrepararDetalleProveedorFacturacionElectronica();
                 c.Detalle = txtDetalle.Text;
                 c.cargoExtra = v.validaNum(txtExtra.Text);
@@ -4450,16 +4485,7 @@ namespace AspxMvc
                 c.valor = v.validaNum(txtValorSolicitar.Text);
                 c.rebaja = ObtenerDescuentoPorcentaje().ToString(CultureInfo.InvariantCulture);
 
-                if (txtAnioInicio.Visible == true)
-                    c.anio = txtAnioInicio.Text;
-                if (c.idServicio == 97)
-                    c.anio = txtProyeccionAnioFiscal.SelectedDate.Value.Year.ToString(CultureInfo.InvariantCulture);
-                if (ddlMesInicio.Visible == true)
-                    c.mes = ddlMesInicio.SelectedValue;
-                if (txtAnioFinal.Visible == true)
-                    c.anioHasta = txtAnioFinal.Text;
-                if (ddlMesFinal.Visible == true)
-                    c.mesHasta = ddlMesFinal.SelectedValue;
+                AplicarPeriodoVenta(c, true);
 
                 PrepararDetalleProveedorFacturacionElectronica();
                 c.Detalle = txtDetalle.Text;
@@ -4835,14 +4861,7 @@ namespace AspxMvc
                 c.valor = v.validaNum(txtValorSolicitar.Text);
                 c.rebaja = ObtenerDescuentoPorcentaje().ToString(CultureInfo.InvariantCulture);
 
-                c.anio = txtAnioInicio.Text;
-                if (c.idServicio == 97)
-                    c.anio = txtProyeccionAnioFiscal.SelectedDate.Value.Year.ToString(CultureInfo.InvariantCulture);
-                if (ddlMesInicio.SelectedIndex > 0)
-                    c.mes = ddlMesInicio.SelectedValue;
-                c.anioHasta = txtAnioFinal.Text;
-                if (ddlMesFinal.SelectedIndex > 0)
-                    c.mesHasta = ddlMesFinal.SelectedValue;
+                AplicarPeriodoVenta(c);
                 PrepararDetalleProveedorFacturacionElectronica();
                 c.Detalle = txtDetalle.Text;
                 c.cargoExtra = v.validaNum(txtExtra.Text);
