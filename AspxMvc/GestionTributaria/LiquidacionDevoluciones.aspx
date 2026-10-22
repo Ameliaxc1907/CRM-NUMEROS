@@ -222,6 +222,7 @@
 
             <div class="liq-actions" id="divAccionCartera" runat="server">
                 <asp:Button ID="btnAplicarCartera" runat="server" Text="Aplicar Compensación de Cartera" CssClass="st-btn st-btn-primary" OnClick="btnAplicarCartera_Click" OnClientClick="return confirm('¿Está seguro de aplicar la compensación sobre las deudas seleccionadas? Esta acción amortizará la cartera del cliente.');" />
+                <asp:Button ID="btnCerrarSinCartera" runat="server" Text="Cerrar Liquidación (Sin Cartera)" CssClass="st-btn st-btn-success" Visible="false" OnClick="btnCerrarSinCartera_Click" OnClientClick="return confirm('¿Está seguro de cerrar la liquidación comercial y marcarla como PAGADA sin compensación de cartera?');" />
             </div>
         </asp:Panel>
 
@@ -238,6 +239,10 @@
                 <div class="liq-field">
                     <label>Fecha de Emisión de Factura</label>
                     <asp:TextBox ID="txtFechaFactura" runat="server" CssClass="input" TextMode="Date" />
+                </div>
+                <div class="liq-field">
+                    <label>Monto Facturado ($)</label>
+                    <asp:TextBox ID="txtMontoFacturadoHonorarios" runat="server" CssClass="input" placeholder="Ej. 200.00" />
                 </div>
                 <div class="liq-field" style="display:flex;align-items:flex-end;">
                     <asp:Button ID="btnRegistrarFactura" runat="server" Text="Registrar Factura de Honorarios" CssClass="st-btn st-btn-primary" OnClick="btnRegistrarFactura_Click" />

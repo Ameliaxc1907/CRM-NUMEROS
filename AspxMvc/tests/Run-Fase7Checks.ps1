@@ -4,7 +4,7 @@ $projectRoot = Split-Path $PSScriptRoot -Parent
 $msbuild = 'C:\Program Files (x86)\Microsoft Visual Studio\2019\Community\MSBuild\Current\Bin\MSBuild.exe'
 
 Write-Output "================================================================================"
-Write-Output "AUDITORIA INTEGRAL DE FASE 7: PRUEBAS T-7.1 A T-7.7"
+Write-Output "AUDITORIA INTEGRAL DE FASE 7: PRUEBAS T-7.1 A T-7.10"
 Write-Output "================================================================================"
 
 # 1. Compilacion de AspxMvc.csproj
@@ -123,7 +123,7 @@ $hasServiceRegFac = $serviceSource -match "NumeroFacturaHonorarios = @nroFactura
 # Prueba unitaria de validacion de factura vacia
 $t77_empty_ok = $false
 try {
-    $p7 = [object[]]::new(4); $p7[0] = 1; $p7[1] = "  "; $p7[2] = [DateTime]::Now; $p7[3] = 1
+    $p7 = [object[]]::new(5); $p7[0] = 1; $p7[1] = "  "; $p7[2] = [DateTime]::Now; $p7[3] = [decimal]0.00; $p7[4] = 1
     $regFacMethod.Invoke($null, $p7)
 } catch {
     $msg = $_.Exception.GetBaseException().Message
@@ -132,6 +132,58 @@ try {
 
 Assert-Check ($hasDdlNumFac -and $hasDdlFecFac -and $hasServiceRegFac -and $t77_empty_ok) "T-7.7" "Registro manual de factura externa de honorarios (D-5) con validacion y persistencia dedicada."
 
+# --------------------------------------------------------------------------------
+# T-7.8: Registrar factura con monto -> El monto se persiste y valida
+# --------------------------------------------------------------------------------
+$hasDdlMontoFac = $ddlFactura -match "MontoFacturaHonorarios DECIMAL\(18,2\)"
+$hasServiceMontoParam = $serviceSource -match "decimal montoFacturado"
+$hasServiceMontoCol = $serviceSource -match "MontoFacturaHonorarios"
+$hasUiTxtMonto = $uiSource -match 'ID="txtMontoFacturadoHonorarios"'
+
+$t78_negative_ok = $false
+try {
+    $p8 = [object[]]::new(5); $p8[0] = 1; $p8[1] = "001-001-000123456"; $p8[2] = [DateTime]::Now; $p8[3] = [decimal]-50.00; $p8[4] = 1
+    $regFacMethod.Invoke($null, $p8)
+} catch {
+    $msg = $_.Exception.GetBaseException().Message
+    if ($msg -match "no puede ser negativo") { $t78_negative_ok = $true }
+}
+
+Assert-Check ($hasDdlMontoFac -and $hasServiceMontoParam -and $hasServiceMontoCol -and $hasUiTxtMonto -and $t78_negative_ok) "T-7.8" "Persistencia del Monto Facturado en honorarios externos y validacion de monto no negativo."
+
+# --------------------------------------------------------------------------------
+# T-7.9: Cerrar liquidacion sin cartera -> Pasa a PAGADA correctamente
+# --------------------------------------------------------------------------------
+$cerrarMethod = $liqService.GetMethod("CerrarLiquidacionSinCartera", [Reflection.BindingFlags]'Static,Public')
+$hasCerrarMethod = ($null -ne $cerrarMethod)
+$hasUiBtnCerrar = $uiSource -match 'ID="btnCerrarSinCartera"'
+
+$t79_invalid_id_ok = $false
+try {
+    $p9 = [object[]]::new(2); $p9[0] = -1; $p9[1] = 1
+    $cerrarMethod.Invoke($null, $p9)
+} catch {
+    $msg = $_.Exception.GetBaseException().Message
+    if ($msg -match "no v.*lido") { $t79_invalid_id_ok = $true }
+}
+
+Assert-Check ($hasCerrarMethod -and $hasUiBtnCerrar -and $t79_invalid_id_ok) "T-7.9" "Transicion explicita a PAGADA para liquidacion sin cartera mediante CerrarLiquidacionSinCartera."
+
+# --------------------------------------------------------------------------------
+# T-7.10: Compensacion parcial -> SaldoRestante = SaldoAnterior - MontoAplicado - MontoCondonado, NO cero
+# --------------------------------------------------------------------------------
+$hasFormulaSaldoRest = $serviceSource -match "decimal saldoRestante = saldoAnterior - item\.MontoAplicado - item\.MontoCondonado;"
+$hasParamSaldoRest = $serviceSource.Contains('cmdDet.Parameters.AddWithValue("@saldoRest", saldoRestante);')
+$hasSumSaldosRestantes = $serviceSource.Contains('sumaSaldosRestantes += saldoRestante;')
+$hasLiqSaldoRestParam = $serviceSource.Contains('cmdLiqUpd.Parameters.AddWithValue("@saldoDeudaRestante", sumaSaldosRestantes);')
+
+$idxAplicar = $serviceSource.IndexOf('AplicarCompensacionCartera')
+$idxRegFac = $serviceSource.IndexOf('RegistrarFacturaHonorarios', $idxAplicar)
+$bodyAplicar = $serviceSource.Substring($idxAplicar, $idxRegFac - $idxAplicar)
+$noHardcodedZeroInAplicar = -not ($bodyAplicar -match 'SaldoDeudaCarteraRestante\s*=\s*0\.00')
+
+Assert-Check ($hasFormulaSaldoRest -and $hasParamSaldoRest -and $hasSumSaldosRestantes -and $hasLiqSaldoRestParam -and $noHardcodedZeroInAplicar) "T-7.10" "Compensacion parcial calcula SaldoRestante exacto por documento y actualiza saldo acumulado restante sin asumir cero."
+
 Write-Output "================================================================================"
-Write-Output "RESULTADO FINAL: $passed / 7 PRUEBAS SATISFACTORIAS EN FASE 7. CERO ERRORES."
+Write-Output "RESULTADO FINAL: $passed / 10 PRUEBAS SATISFACTORIAS EN FASE 7. CERO ERRORES."
 Write-Output "================================================================================"

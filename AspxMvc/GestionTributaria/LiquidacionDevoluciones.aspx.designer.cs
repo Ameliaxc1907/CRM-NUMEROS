@@ -48,11 +48,13 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.GridView gvDeudasCompensadas;
         protected global::System.Web.UI.HtmlControls.HtmlGenericControl divAccionCartera;
         protected global::System.Web.UI.WebControls.Button btnAplicarCartera;
+        protected global::System.Web.UI.WebControls.Button btnCerrarSinCartera;
 
         // Fase 7: Factura de Honorarios
         protected global::System.Web.UI.WebControls.Panel pnlFacturaHonorarios;
         protected global::System.Web.UI.WebControls.TextBox txtNumeroFactura;
         protected global::System.Web.UI.WebControls.TextBox txtFechaFactura;
+        protected global::System.Web.UI.WebControls.TextBox txtMontoFacturadoHonorarios;
         protected global::System.Web.UI.WebControls.Button btnRegistrarFactura;
         protected global::System.Web.UI.WebControls.Label lblFacturaRegistradaInfo;
     }

@@ -173,7 +173,7 @@ namespace AspxMvc.GestionTributaria
             btnDevolver.Visible = Bandeja == "ANALISIS";
             btnDevolver.Text = "Enviar preanálisis";
             btnCobranza.Visible = aceptada;
-            btnAnalisis.Visible = Bandeja == "COBRANZA" || Bandeja == "ANALISIS" || aceptada;
+            btnAnalisis.Visible = Bandeja == "COBRANZA" || aceptada;
             bool pagoPrevio = OrdenesDevolucionesGestionService.RequierePagoPrevio(OrdenesDevolucionesService.EsTerceraEdad(Convert.ToString(fila["Servicio"])), Convert.ToInt32(fila["Grupo"]), Convert.ToString(fila["condicionesPago"]));
             bool creditoHabilitado = OrdenesDevolucionesGestionService.CumpleAnticipoCredito(
                 OrdenesDevolucionesService.EsTerceraEdad(Convert.ToString(fila["Servicio"])), Convert.ToString(fila["condicionesPago"]),
@@ -182,11 +182,11 @@ namespace AspxMvc.GestionTributaria
                 && (!creditoHabilitado || (OrdenesDevolucionesService.EsTerceraEdad(Convert.ToString(fila["Servicio"]))
                     && Convert.ToInt32(fila["Grupo"]) == 2 && Convert.ToDecimal(fila["PagoRegistrado"]) < Convert.ToDecimal(fila["TotalVenta"])));
             btnCobranza.Visible = aceptada || retornoSinPago;
-            btnAnalisis.Enabled = Bandeja == "ANALISIS" || (creditoHabilitado && (!pagoPrevio || (Bandeja == "COBRANZA"
+            btnAnalisis.Enabled = creditoHabilitado && (!pagoPrevio || (Bandeja == "COBRANZA"
                 && Convert.ToDecimal(fila["TotalVenta"]) > 0 && Convert.ToDecimal(fila["PagoRegistrado"]) >= Convert.ToDecimal(fila["TotalVenta"])
-                && fila["ValorServicioPropuesto"] != DBNull.Value && Convert.ToDecimal(fila["ValorServicioPropuesto"]) == Convert.ToDecimal(fila["TotalVenta"]))));
+                && fila["ValorServicioPropuesto"] != DBNull.Value && Convert.ToDecimal(fila["ValorServicioPropuesto"]) == Convert.ToDecimal(fila["TotalVenta"])));
             string bloqueoCredito = "Crédito requiere anticipo o pago confirmado mínimo del 50 % del total.";
-            btnAnalisis.ToolTip = btnAnalisis.Enabled ? (Bandeja == "ANALISIS" ? "Validar expediente y enviar a Órdenes Aceptadas" : "Envío manual a Órdenes Aceptadas")
+            btnAnalisis.ToolTip = btnAnalisis.Enabled ? "Envío manual a Órdenes Aceptadas"
                 : !creditoHabilitado ? bloqueoCredito : "Requiere pago completo confirmado por Cobranza.";
             btnSeguimiento.Visible = Bandeja == "ACEPTADAS";
             btnSeguimiento.Enabled = !retornoSinPago;

@@ -326,6 +326,7 @@ WHERE Id = @id;", cn))
                 throw new InvalidOperationException("Debe seleccionar al menos una deuda para aplicar compensación.");
 
             decimal subtotalCliente = 0m;
+            decimal totalDeudaConsultada = 0m;
             int ventaId = 0;
             string estadoLiq = string.Empty;
             bool aceptada = false;
@@ -334,7 +335,7 @@ WHERE Id = @id;", cn))
             {
                 cn.Open();
                 using (var cmd = new SqlCommand(@"
-SELECT Estado, AceptadaPorCliente, SubtotalCliente, VentaId
+SELECT Estado, AceptadaPorCliente, SubtotalCliente, VentaId, TotalDeudaCarteraConsultada
 FROM dbo.GTLiquidacionDevolucion
 WHERE Id = @id;", cn))
                 {
@@ -348,6 +349,7 @@ WHERE Id = @id;", cn))
                         aceptada = Convert.ToBoolean(dr["AceptadaPorCliente"]);
                         subtotalCliente = dr["SubtotalCliente"] != DBNull.Value ? Convert.ToDecimal(dr["SubtotalCliente"]) : 0m;
                         ventaId = Convert.ToInt32(dr["VentaId"]);
+                        totalDeudaConsultada = dr["TotalDeudaCarteraConsultada"] != DBNull.Value ? Convert.ToDecimal(dr["TotalDeudaCarteraConsultada"]) : 0m;
                     }
                 }
 
@@ -413,6 +415,7 @@ WHERE Id = @id;", cn))
                 }
 
                 // Aplicación y persistencia transaccional
+                decimal sumaSaldosRestantes = 0m;
                 using (var tx = cn.BeginTransaction())
                 {
                     try
@@ -445,7 +448,9 @@ WHERE IdDocumentoCartera = @idDoc;", cn, tx))
                                 throw new InvalidOperationException("El monto compensado (" + (item.MontoAplicado + item.MontoCondonado).ToString("C2") + ") supera el saldo pendiente del documento " + nroDoc);
                             }
 
-                            decimal saldoRestante = saldoAnterior - (item.MontoAplicado + item.MontoCondonado);
+                            // T-7.10: SaldoRestante exacto = SaldoAnteriorDocumento - MontoAplicado - MontoCondonado
+                            decimal saldoRestante = saldoAnterior - item.MontoAplicado - item.MontoCondonado;
+                            sumaSaldosRestantes += saldoRestante;
 
                             // Registrar pago en Cartera si aplica monto efectivo (T-7.3)
                             int idPagoGenerado = 0;
@@ -500,7 +505,7 @@ WHERE IdDocumentoCartera = @idDoc;", cn, tx))
                                 }
                             }
 
-                            // T-7.4: Inserción en GTLiquidacionDevolucionDetalleDeuda
+                            // T-7.4 y T-7.10: Inserción en GTLiquidacionDevolucionDetalleDeuda con SaldoRestante real
                             using (var cmdDet = new SqlCommand(@"
 INSERT INTO dbo.GTLiquidacionDevolucionDetalleDeuda
 (LiquidacionId, IdDocumentoCartera, NumeroDocumento, MontoOriginalDocumento, SaldoAnterior,
@@ -524,13 +529,13 @@ VALUES
                             }
                         }
 
-                        // T-7.5 y T-7.6: Actualizar GTLiquidacionDevolucion
+                        // T-7.5, T-7.6 y T-7.10: Actualizar GTLiquidacionDevolucion con saldo acumulado restante
                         decimal netoFinalTransferir = Math.Max(0m, subtotalCliente - totalAplicado - totalCondonado);
 
                         using (var cmdLiqUpd = new SqlCommand(@"
 UPDATE dbo.GTLiquidacionDevolucion
 SET MontoDeudaCarteraAplicado = @totalApli,
-    SaldoDeudaCarteraRestante = 0.00,
+    SaldoDeudaCarteraRestante = @saldoDeudaRestante,
     ValorNetoTransferirCliente = @netoFinal,
     Estado = 'PAGADA',
     FechaModificacion = GETDATE(),
@@ -538,6 +543,7 @@ SET MontoDeudaCarteraAplicado = @totalApli,
 WHERE Id = @liqId;", cn, tx))
                         {
                             cmdLiqUpd.Parameters.AddWithValue("@totalApli", totalAplicado + totalCondonado);
+                            cmdLiqUpd.Parameters.AddWithValue("@saldoDeudaRestante", sumaSaldosRestantes);
                             cmdLiqUpd.Parameters.AddWithValue("@netoFinal", netoFinalTransferir);
                             cmdLiqUpd.Parameters.AddWithValue("@usuario", usuario);
                             cmdLiqUpd.Parameters.AddWithValue("@liqId", liquidacionId);
@@ -556,9 +562,10 @@ WHERE Id = @liqId;", cn, tx))
         }
 
         /// <summary>
-        /// Registra el número y fecha de factura manual/externa de honorarios comerciales (T-7.7 / Decisión D-5).
+        /// Registra el número, fecha y monto de factura manual/externa de honorarios comerciales (T-7.7 y T-7.8 / Decisión D-5).
+        /// Si el cliente no registra deudas de cartera por compensar, formaliza la liquidación directamente a PAGADA.
         /// </summary>
-        public static void RegistrarFacturaHonorarios(int liquidacionId, string nroFactura, DateTime fechaFactura, int usuario)
+        public static void RegistrarFacturaHonorarios(int liquidacionId, string nroFactura, DateTime fechaFactura, decimal montoFacturado, int usuario)
         {
             if (liquidacionId <= 0)
                 throw new InvalidOperationException("Identificador de liquidación no válido.");
@@ -570,23 +577,132 @@ WHERE Id = @liqId;", cn, tx))
             if (fechaFactura == DateTime.MinValue || fechaFactura > DateTime.Now.AddDays(1))
                 throw new InvalidOperationException("Ingrese una fecha de factura válida.");
 
+            if (montoFacturado < 0m)
+                throw new InvalidOperationException("El monto facturado no puede ser negativo.");
+
             using (var cn = new SqlConnection(CadenaConexion))
-            using (var cmd = new SqlCommand(@"
+            {
+                cn.Open();
+
+                string estadoActual = string.Empty;
+                int ventaId = 0;
+                decimal subtotalCliente = 0m;
+                using (var cmdLiq = new SqlCommand("SELECT Estado, VentaId, SubtotalCliente FROM dbo.GTLiquidacionDevolucion WHERE Id = @id;", cn))
+                {
+                    cmdLiq.Parameters.AddWithValue("@id", liquidacionId);
+                    using (var dr = cmdLiq.ExecuteReader())
+                    {
+                        if (!dr.Read())
+                            throw new InvalidOperationException("No se encontró la liquidación especificada.");
+                        estadoActual = Convert.ToString(dr["Estado"]);
+                        ventaId = Convert.ToInt32(dr["VentaId"]);
+                        subtotalCliente = dr["SubtotalCliente"] != DBNull.Value ? Convert.ToDecimal(dr["SubtotalCliente"]) : 0m;
+                    }
+                }
+
+                int idCliente = 0;
+                using (var cmdCli = new SqlCommand("SELECT idCliente FROM dbo.GTCLIENTESSERVICIOS WHERE sec = @ventaId;", cn))
+                {
+                    cmdCli.Parameters.AddWithValue("@ventaId", ventaId);
+                    object oCli = cmdCli.ExecuteScalar();
+                    if (oCli != null && oCli != DBNull.Value)
+                        idCliente = Convert.ToInt32(oCli);
+                }
+
+                int deudasPendientes = 0;
+                if (idCliente > 0)
+                {
+                    using (var cmdDeudas = new SqlCommand(@"
+SELECT COUNT(1) 
+FROM dbo.CobranzaDocumento 
+WHERE IdCliente = @idCliente 
+  AND SaldoPendiente > 0 
+  AND EstadoCobranza NOT IN ('COBRADO_TOTAL', 'ANULADO');", cn))
+                    {
+                        cmdDeudas.Parameters.AddWithValue("@idCliente", idCliente);
+                        deudasPendientes = Convert.ToInt32(cmdDeudas.ExecuteScalar());
+                    }
+                }
+
+                bool tieneColMonto = false;
+                using (var cmdCol = new SqlCommand("SELECT COL_LENGTH('dbo.GTLiquidacionDevolucion', 'MontoFacturaHonorarios');", cn))
+                {
+                    object o = cmdCol.ExecuteScalar();
+                    tieneColMonto = (o != null && o != DBNull.Value);
+                }
+
+                bool pasaAPagada = (deudasPendientes == 0 && estadoActual == "ACEPTADA");
+                string setMonto = tieneColMonto ? "MontoFacturaHonorarios = @montoFactura," : "";
+                string setTransicion = pasaAPagada ? "Estado = 'PAGADA', ValorNetoTransferirCliente = SubtotalCliente, SaldoDeudaCarteraRestante = 0.00, MontoDeudaCarteraAplicado = 0.00," : "";
+
+                string sql = @"
 UPDATE dbo.GTLiquidacionDevolucion
 SET NumeroFacturaHonorarios = @nroFactura,
     FechaFacturaHonorarios = @fechaFactura,
+    " + setMonto + @"
+    " + setTransicion + @"
+    FechaModificacion = GETDATE(),
+    UsuarioModificacion = @usuario
+WHERE Id = @id;";
+
+                using (var cmd = new SqlCommand(sql, cn))
+                {
+                    cmd.Parameters.AddWithValue("@id", liquidacionId);
+                    cmd.Parameters.AddWithValue("@nroFactura", nroFactura);
+                    cmd.Parameters.AddWithValue("@fechaFactura", fechaFactura);
+                    if (tieneColMonto)
+                        cmd.Parameters.AddWithValue("@montoFactura", montoFacturado);
+                    cmd.Parameters.AddWithValue("@usuario", usuario);
+                    int filas = cmd.ExecuteNonQuery();
+                    if (filas == 0)
+                        throw new InvalidOperationException("No se encontró la liquidación especificada.");
+                }
+            }
+        }
+
+        /// <summary>
+        /// Cierra la liquidación comercial y realiza la transición a PAGADA cuando no hay deudas en cartera pendientes (T-7.9).
+        /// </summary>
+        public static void CerrarLiquidacionSinCartera(int liquidacionId, int usuario)
+        {
+            if (liquidacionId <= 0)
+                throw new InvalidOperationException("Identificador de liquidación no válido.");
+
+            using (var cn = new SqlConnection(CadenaConexion))
+            {
+                cn.Open();
+                string estado = null;
+                decimal subtotalCli = 0m;
+                using (var cmdSel = new SqlCommand("SELECT Estado, SubtotalCliente FROM dbo.GTLiquidacionDevolucion WHERE Id = @id;", cn))
+                {
+                    cmdSel.Parameters.AddWithValue("@id", liquidacionId);
+                    using (var dr = cmdSel.ExecuteReader())
+                    {
+                        if (!dr.Read())
+                            throw new InvalidOperationException("No se encontró la liquidación especificada.");
+                        estado = Convert.ToString(dr["Estado"]);
+                        subtotalCli = dr["SubtotalCliente"] != DBNull.Value ? Convert.ToDecimal(dr["SubtotalCliente"]) : 0m;
+                    }
+                }
+
+                if (estado != "ACEPTADA")
+                    throw new InvalidOperationException("Solo se puede cerrar una liquidación en estado ACEPTADA.");
+
+                using (var cmdUpd = new SqlCommand(@"
+UPDATE dbo.GTLiquidacionDevolucion
+SET Estado = 'PAGADA',
+    MontoDeudaCarteraAplicado = 0.00,
+    SaldoDeudaCarteraRestante = 0.00,
+    ValorNetoTransferirCliente = @neto,
     FechaModificacion = GETDATE(),
     UsuarioModificacion = @usuario
 WHERE Id = @id;", cn))
-            {
-                cmd.Parameters.AddWithValue("@id", liquidacionId);
-                cmd.Parameters.AddWithValue("@nroFactura", nroFactura);
-                cmd.Parameters.AddWithValue("@fechaFactura", fechaFactura);
-                cmd.Parameters.AddWithValue("@usuario", usuario);
-                cn.Open();
-                int filas = cmd.ExecuteNonQuery();
-                if (filas == 0)
-                    throw new InvalidOperationException("No se encontró la liquidación especificada.");
+                {
+                    cmdUpd.Parameters.AddWithValue("@neto", subtotalCli);
+                    cmdUpd.Parameters.AddWithValue("@usuario", usuario);
+                    cmdUpd.Parameters.AddWithValue("@id", liquidacionId);
+                    cmdUpd.ExecuteNonQuery();
+                }
             }
         }
 
