@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Data;
 using System.Globalization;
 using System.Linq;
@@ -31,14 +31,21 @@ namespace AspxMvc.GestionTributaria
                 dsComercial.SelectCommand = Clases.AccesoAdministrador.ConsultaUsuariosActivos;
             if (!IsPostBack)
             {
-                CargarServicios();
-                int venta;
-                if (int.TryParse(Request.QueryString["venta"], out venta) && venta > 0)
+                try
                 {
-                    using (var db = new Datos.DB_9AE444_facturacionAvEntities())
-                        txtProceso.Text = db.GTCLIENTESSERVICIOS.Where(v => v.sec == venta).Select(v => v.proceso).FirstOrDefault() ?? "";
+                    CargarServicios();
+                    int venta;
+                    if (int.TryParse(Request.QueryString["venta"], out venta) && venta > 0)
+                    {
+                        using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+                            txtProceso.Text = db.GTCLIENTESSERVICIOS.Where(v => v.sec == venta).Select(v => v.proceso).FirstOrDefault() ?? "";
+                    }
+                    CargarOrdenes();
                 }
-                CargarOrdenes();
+                catch (Exception ex)
+                {
+                    MostrarMensaje("No fue posible cargar las órdenes de devolución: " + ex.Message, false);
+                }
             }
         }
 
@@ -74,29 +81,55 @@ namespace AspxMvc.GestionTributaria
                 return;
             DataRowView fila = (DataRowView)e.Row.DataItem;
             DropDownList estado = (DropDownList)e.Row.FindControl("ddlEstadoFila");
-            if (estado.Items.FindByValue(Convert.ToString(fila["Estado"])) != null)
-                estado.SelectedValue = Convert.ToString(fila["Estado"]);
+            if (estado != null)
+            {
+                string estadoFila = Convert.ToString(fila["Estado"]);
+                if (estado.Items.FindByValue(estadoFila) != null)
+                    estado.SelectedValue = estadoFila;
+            }
 
             DropDownList analista = (DropDownList)e.Row.FindControl("ddlAnalista");
-            if (analistas == null)
-                analistas = OrdenesDevolucionesService.ObtenerAnalistas();
-            analista.DataSource = analistas;
-            analista.DataTextField = "usu_nombre";
-            analista.DataValueField = "usu_secuencial";
-            analista.DataBind();
-            analista.Items.Insert(0, new ListItem("Seleccione", string.Empty));
-            string asignado = fila["asignacionUsuario"] == DBNull.Value ? string.Empty : Convert.ToString(fila["asignacionUsuario"]);
-            if (analista.Items.FindByValue(asignado) != null)
-                analista.SelectedValue = asignado;
+            if (analista != null)
+            {
+                if (analistas == null)
+                    analistas = OrdenesDevolucionesService.ObtenerAnalistas();
+                analista.DataSource = analistas;
+                analista.DataTextField = "usu_nombre";
+                analista.DataValueField = "usu_secuencial";
+                analista.DataBind();
+                analista.Items.Insert(0, new ListItem("Seleccione", string.Empty));
+                string asignado = fila["asignacionUsuario"] == DBNull.Value ? string.Empty : Convert.ToString(fila["asignacionUsuario"]);
+                if (analista.Items.FindByValue(asignado) != null)
+                    analista.SelectedValue = asignado;
+            }
 
-            bool activa = Convert.ToInt32(fila["estadoProceso"]) == 2 || Convert.ToInt32(fila["estadoProceso"]) == 6;
+            int estadoProc;
+            int.TryParse(Convert.ToString(fila["estadoProceso"]), out estadoProc);
+            bool activa = estadoProc == 2 || estadoProc == 6;
             bool sinGestion = string.IsNullOrWhiteSpace(Convert.ToString(fila["EtapaGestion"]));
-            estado.Enabled = sinGestion;
-            if (Convert.ToBoolean(fila["GestionDisponible"]) && Convert.ToString(fila["Estado"]) != "FINALIZADO")
-                estado.Items.Remove(estado.Items.FindByValue("FINALIZADO"));
+            if (estado != null)
+            {
+                estado.Enabled = sinGestion;
+                bool gestionDisp = false;
+                if (fila["GestionDisponible"] != DBNull.Value)
+                    bool.TryParse(Convert.ToString(fila["GestionDisponible"]), out gestionDisp);
+                if (gestionDisp && Convert.ToString(fila["Estado"]) != "FINALIZADO")
+                {
+                    var itemFinalizado = estado.Items.FindByValue("FINALIZADO");
+                    if (itemFinalizado != null)
+                        estado.Items.Remove(itemFinalizado);
+                }
+            }
+
             bool esRenta = OrdenesDevolucionesService.EsServicioRentaPorDescripcion(Convert.ToString(fila["Servicio"]));
-            ((LinkButton)e.Row.FindControl("btnGestionarOrden")).Visible = activa && sinGestion && (Convert.ToString(fila["Estado"]) == "PREANALISIS" || esRenta);
-            ((Panel)e.Row.FindControl("pnlGestionProcesar")).Visible = activa && sinGestion && Convert.ToString(fila["Estado"]) == "PROCESAR" && !esRenta;
+            LinkButton btnGestionar = (LinkButton)e.Row.FindControl("btnGestionarOrden");
+            if (btnGestionar != null)
+                btnGestionar.Visible = activa && sinGestion && (Convert.ToString(fila["Estado"]) == "PREANALISIS" || esRenta);
+
+            Panel pnlGestion = (Panel)e.Row.FindControl("pnlGestionProcesar");
+            if (pnlGestion != null)
+                pnlGestion.Visible = activa && sinGestion && Convert.ToString(fila["Estado"]) == "PROCESAR" && !esRenta;
+
             foreach (string id in new[] { "btnComercial", "btnServicioCliente", "btnCobranza" })
             {
                 LinkButton boton = (LinkButton)e.Row.FindControl(id);

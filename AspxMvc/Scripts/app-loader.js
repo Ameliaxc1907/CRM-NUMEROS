@@ -337,6 +337,11 @@
                 setTimeout(function () {
                     if (!event.defaultPrevented && hasRecentUserAction()) {
                         show('Cargando...', 80);
+                        setTimeout(function () {
+                            if (window.AppGlobalLoader && !activeRequests) {
+                                window.AppGlobalLoader.hide();
+                            }
+                        }, 8000);
                     }
                 }, 0);
             }

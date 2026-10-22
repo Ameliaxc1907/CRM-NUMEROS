@@ -691,6 +691,10 @@ namespace AspxMvc
 
             ActualizarUrlItemSiExiste("Seguimiento Trámites", "~/GestionTributaria/Seguimiento.aspx");
             ActualizarUrlItemSiExiste("Seguimiento Tramites", "~/GestionTributaria/Seguimiento.aspx");
+            ActualizarUrlItemSiExiste("ORDENES DEVOLUCIONES", "~/GestionTributaria/ordenesdevoluciones.aspx");
+            ActualizarUrlItemSiExiste("Ordenes Devoluciones", "~/GestionTributaria/ordenesdevoluciones.aspx");
+            ActualizarUrlItemSiExiste("\u00D3RDENES DEVOLUCIONES", "~/GestionTributaria/ordenesdevoluciones.aspx");
+            ActualizarUrlItemSiExiste("\u00D3rdenes Devoluciones", "~/GestionTributaria/ordenesdevoluciones.aspx");
             ActualizarUrlItemSiExiste("Seguimiento de Trámites", "~/GestionTributaria/Seguimiento.aspx");
             ActualizarUrlItemSiExiste("Seguimiento de Tramites", "~/GestionTributaria/Seguimiento.aspx");
         }

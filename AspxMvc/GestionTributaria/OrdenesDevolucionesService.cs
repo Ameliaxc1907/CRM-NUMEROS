@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Configuration;
 using System.Data;
@@ -49,7 +49,7 @@ IF NOT EXISTS (SELECT 1 FROM GTCLIENTEGRUPOTERCERAEDAD WITH (UPDLOCK, HOLDLOCK) 
         {
             const string consulta = @"
 SELECT idServicio, descripcion
-FROM GTSERVICIOS
+FROM GTSERVICIOS WITH (NOLOCK)
 WHERE UPPER(LTRIM(RTRIM(descripcion))) IN (
     'DEVOLUCION IVA DISCAPACITADOS',
     'DEVOLUCION IVA TERCERA EDAD',
@@ -228,7 +228,7 @@ WHERE codCliente=@cliente AND estado='A';", new SqlParameter("@cliente", cliente
 
                         DataTable servicio = Consultar(conexion, transaccion, @"
 SELECT TOP (1) idServicio,descripcion
-FROM GTSERVICIOS
+FROM GTSERVICIOS WITH (NOLOCK)
 WHERE idServicio=@servicio AND UPPER(LTRIM(RTRIM(descripcion))) IN (
     'DEVOLUCION IVA DISCAPACITADOS','DEVOLUCION IVA TERCERA EDAD',
     'RECLAMO DE IVA EMPRESAS','RECLAMO DE IVA NATURALES',
@@ -452,10 +452,10 @@ SELECT O.Id AS OrdenId,V.sec AS VentaId,V.proceso AS Proceso,V.NumCotizacion,
        O.FechaDesde,O.FechaHasta,O.Estado,V.estadoProceso,V.asignacionUsuario,
        ISNULL(Analista.usu_nombre,'Sin asignar') AS Analista," + (gestionDisponible ? "ISNULL(G.Etapa,'')" : "CAST('' AS varchar(25))")
        + " AS EtapaGestion,CAST(" + (gestionDisponible ? "1" : "0") + @" AS bit) AS GestionDisponible
-FROM GTORDENESDEVOLUCIONES O " + (gestionDisponible ? "LEFT JOIN dbo.GTOrdenDevolucionGestion G ON G.OrdenId=O.Id " : "") + @"
-INNER JOIN GTCLIENTESSERVICIOS V ON V.sec=O.VentaId
-INNER JOIN CLIENTES C ON C.codCliente=V.idCliente
-INNER JOIN GTSERVICIOS S ON S.idServicio=V.idServicio
+FROM GTORDENESDEVOLUCIONES O WITH (NOLOCK) " + (gestionDisponible ? "LEFT JOIN dbo.GTOrdenDevolucionGestion G WITH (NOLOCK) ON G.OrdenId=O.Id " : "") + @"
+INNER JOIN GTCLIENTESSERVICIOS V WITH (NOLOCK) ON V.sec=O.VentaId
+INNER JOIN CLIENTES C WITH (NOLOCK) ON C.codCliente=V.idCliente
+INNER JOIN GTSERVICIOS S WITH (NOLOCK) ON S.idServicio=V.idServicio
 OUTER APPLY (SELECT TOP (1) VE.nombre FROM VENDEDOR VE
              WHERE VE.idUsuario=V.idVendedor1 OR VE.sec=V.idVendedor1
              ORDER BY CASE WHEN VE.idUsuario=V.idVendedor1 THEN 0 ELSE 1 END) Vendedor
@@ -625,7 +625,7 @@ WHERE sec = @venta AND ISNULL(estadoEliminado, 'NO') <> 'SI';",
                         if (!EsServicioDevolucionId(idServicio))
                             return false;
 
-                        object descObj = Escalar(conexion, transaccion, "SELECT descripcion FROM GTSERVICIOS WHERE idServicio = @servicio", new SqlParameter("@servicio", idServicio));
+                        object descObj = Escalar(conexion, transaccion, "SELECT descripcion FROM GTSERVICIOS WITH (NOLOCK) WHERE idServicio = @servicio", new SqlParameter("@servicio", idServicio));
                         string nombreServicio = Convert.ToString(descObj);
                         bool esRenta = EsServicioRentaPorDescripcion(nombreServicio);
 
@@ -792,7 +792,7 @@ END",
         {
             object servicio = Escalar(conexion, transaccion, @"
 SELECT S.descripcion FROM GTCLIENTESSERVICIOS V
-INNER JOIN GTSERVICIOS S ON S.idServicio=V.idServicio WHERE V.sec=@venta;",
+INNER JOIN GTSERVICIOS S WITH (NOLOCK) ON S.idServicio=V.idServicio WHERE V.sec=@venta;",
                 new SqlParameter("@venta", ventaId));
             if (!EsTerceraEdad(Convert.ToString(servicio))) return;
 
@@ -805,7 +805,7 @@ SELECT V.total, V.EstadoPago,
                  WHERE D.OrigenDocumento='GTCLIENTESSERVICIOS' AND D.IdOrigen=V.sec
                    AND ISNULL(CP.Estado,'REGISTRADO') NOT IN ('ANULADO','ELIMINADO')),0) AS Pagado
 FROM GTCLIENTESSERVICIOS V
-INNER JOIN GTSERVICIOS S ON S.idServicio=V.idServicio
+INNER JOIN GTSERVICIOS S WITH (NOLOCK) ON S.idServicio=V.idServicio
 INNER JOIN GTCLIENTEGRUPOTERCERAEDAD G ON G.ClienteId=V.idCliente AND G.Grupo=2
 WHERE V.sec=@venta AND UPPER(LTRIM(RTRIM(S.descripcion)))='DEVOLUCION IVA TERCERA EDAD';",
                 new SqlParameter("@venta", ventaId));
