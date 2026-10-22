@@ -1,10 +1,15 @@
 <%@ Page Title="Órdenes devoluciones" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="ordenesdevoluciones.aspx.cs" Inherits="AspxMvc.GestionTributaria.OrdenesDevoluciones" %>
+<%@ Register Src="~/GestionTributaria/OrdenesDevolucionesGestion.ascx" TagPrefix="od" TagName="Gestion" %>
 
 <asp:Content ID="ContentHead" ContentPlaceHolderID="head" runat="server">
     <style>
         #odPage{width:100%;max-width:100%;margin:8px 0 34px;padding:0 12px;color:#0f172a;font-family:'Segoe UI',sans-serif;text-align:left}#odPage *{box-sizing:border-box}
         .od-card{background:#fff;border:1px solid #cce4f5;border-radius:10px;box-shadow:0 3px 14px rgba(2,132,199,.06)}.od-header{padding:18px 22px;margin-bottom:13px;border-top:4px solid #0284c7}
         .od-kicker{font-size:.7rem;font-weight:800;letter-spacing:.09em;color:#0284c7;text-transform:uppercase}.od-header h1{margin:3px 0;color:#0c4a6e;font-size:1.7rem}.od-header p{margin:0;color:#64748b;font-size:.84rem}
+        .od-tabs{display:flex;gap:8px;margin-bottom:14px;border-bottom:2px solid #e2e8f0;padding-bottom:2px}
+        .od-tab{display:inline-flex;align-items:center;padding:10px 18px;font-size:.86rem;font-weight:700;color:#64748b;text-decoration:none;border-radius:8px 8px 0 0;transition:all .15s}
+        .od-tab:hover{color:#0284c7;background:#f0f9ff}
+        .od-tab.active{color:#0284c7;background:#fff;border-bottom:3px solid #0284c7;box-shadow:0 2px 4px rgba(2,132,199,.08)}
         .od-filters{display:grid;grid-template-columns:minmax(240px,1.6fr) minmax(110px,.75fr) minmax(125px,.8fr) minmax(155px,1fr) minmax(145px,.85fr) minmax(145px,.85fr) auto;gap:14px;padding:20px;margin-bottom:14px;align-items:end;border-radius:14px;background:linear-gradient(180deg,#fff,#f9fcff)}
         .od-field{min-width:0}.od-field label{display:block;margin-bottom:8px;color:#426079;font-size:.7rem;font-weight:700;letter-spacing:.025em;text-transform:uppercase}
         #odPage .od-filters .od-control{display:block;width:100%;max-width:none;min-width:0;height:44px!important;min-height:44px!important;margin:0!important;padding:0 12px!important;border:1px solid #cbdbe9!important;border-radius:10px!important;background:#fff!important;color:#263d53;font:400 13px 'Segoe UI',sans-serif;box-shadow:none!important;transition:border-color .15s,box-shadow .15s}
@@ -50,51 +55,69 @@
             <p>Administre las solicitudes tributarias registradas desde Comercial sin mezclarlas con el flujo general.</p>
         </header>
 
+        <nav class="od-tabs" role="tablist">
+            <a href="<%= ResolveUrl("~/GestionTributaria/ordenesdevoluciones.aspx?tab=registradas") %>" class="od-tab <%= TabActiva == "registradas" ? "active" : "" %>">
+                1. Órdenes Registradas
+            </a>
+            <a href="<%= ResolveUrl("~/GestionTributaria/ordenesdevoluciones.aspx?tab=analisis") %>" class="od-tab <%= TabActiva == "analisis" ? "active" : "" %>">
+                2. Preanálisis y Expediente
+            </a>
+            <a href="<%= ResolveUrl("~/GestionTributaria/ordenesdevoluciones.aspx?tab=aceptadas") %>" class="od-tab <%= TabActiva == "aceptadas" ? "active" : "" %>">
+                3. Aceptadas / Trámite SRI
+            </a>
+        </nav>
+
         <asp:Panel ID="pnlMensaje" runat="server" Visible="false" CssClass="od-message"><asp:Label ID="lblMensaje" runat="server" /></asp:Panel>
 
-        <section class="od-card od-filters" data-filtros-auto="1">
-            <div class="od-field od-client-field"><label for="<%= txtCliente.ClientID %>_Input">Cliente / razón social</label><div class="od-client-search"><svg class="od-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m16 16 4.5 4.5" /></svg><telerik:RadComboBox ID="txtCliente" runat="server" CssClass="od-client-combo" Width="100%" RenderMode="Lightweight" EnableLoadOnDemand="true" AllowCustomText="true" ShowMoreResultsBox="true" EmptyMessage="Buscar cliente o identificación..." OnItemsRequested="txtCliente_ItemsRequested" /></div></div>
-            <div class="od-field"><label>N° proceso</label><asp:TextBox ID="txtProceso" runat="server" CssClass="od-control" placeholder="Ej. 10243" /></div>
-            <div class="od-field"><label>Estado</label><asp:DropDownList ID="ddlEstado" runat="server" CssClass="od-control"><asp:ListItem Value="">Activas</asp:ListItem><asp:ListItem>PREANALISIS</asp:ListItem><asp:ListItem>PROCESAR</asp:ListItem><asp:ListItem>CANCELAR</asp:ListItem><asp:ListItem>FINALIZADO</asp:ListItem></asp:DropDownList></div>
-            <div class="od-field"><label>Servicio</label><asp:DropDownList ID="ddlServicio" runat="server" CssClass="od-control" /></div>
-            <div class="od-field"><label>Ingreso desde</label><asp:TextBox ID="txtDesde" runat="server" TextMode="Date" CssClass="od-control" /></div>
-            <div class="od-field"><label>Ingreso hasta</label><asp:TextBox ID="txtHasta" runat="server" TextMode="Date" CssClass="od-control" /></div>
-            <div class="od-filter-actions"><asp:Button ID="btnLimpiar" runat="server" Text="Limpiar" CssClass="od-btn" OnClick="btnLimpiar_Click" /><asp:Button ID="btnConsultar" runat="server" Text="Consultar" CssClass="od-btn primary" OnClick="btnConsultar_Click"  data-consultar-auto="1" CausesValidation="false"/></div>
-        </section>
+        <asp:Panel ID="pnlTabRegistradas" runat="server">
+            <section class="od-card od-filters" data-filtros-auto="1">
+                <div class="od-field od-client-field"><label for="<%= txtCliente.ClientID %>_Input">Cliente / razón social</label><div class="od-client-search"><svg class="od-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m16 16 4.5 4.5" /></svg><telerik:RadComboBox ID="txtCliente" runat="server" CssClass="od-client-combo" Width="100%" RenderMode="Lightweight" EnableLoadOnDemand="true" AllowCustomText="true" ShowMoreResultsBox="true" EmptyMessage="Buscar cliente o identificación..." OnItemsRequested="txtCliente_ItemsRequested" /></div></div>
+                <div class="od-field"><label>N° proceso</label><asp:TextBox ID="txtProceso" runat="server" CssClass="od-control" placeholder="Ej. 10243" /></div>
+                <div class="od-field"><label>Estado</label><asp:DropDownList ID="ddlEstado" runat="server" CssClass="od-control"><asp:ListItem Value="">Activas</asp:ListItem><asp:ListItem>PREANALISIS</asp:ListItem><asp:ListItem>PROCESAR</asp:ListItem><asp:ListItem>CANCELAR</asp:ListItem><asp:ListItem>FINALIZADO</asp:ListItem></asp:DropDownList></div>
+                <div class="od-field"><label>Servicio</label><asp:DropDownList ID="ddlServicio" runat="server" CssClass="od-control" /></div>
+                <div class="od-field"><label>Ingreso desde</label><asp:TextBox ID="txtDesde" runat="server" TextMode="Date" CssClass="od-control" /></div>
+                <div class="od-field"><label>Ingreso hasta</label><asp:TextBox ID="txtHasta" runat="server" TextMode="Date" CssClass="od-control" /></div>
+                <div class="od-filter-actions"><asp:Button ID="btnLimpiar" runat="server" Text="Limpiar" CssClass="od-btn" OnClick="btnLimpiar_Click" /><asp:Button ID="btnConsultar" runat="server" Text="Consultar" CssClass="od-btn primary" OnClick="btnConsultar_Click"  data-consultar-auto="1" CausesValidation="false"/></div>
+            </section>
 
-        <section class="od-card od-table-card">
-            <div class="od-table-title"><span>Bandeja de órdenes en Análisis</span><asp:Label ID="lblCantidad" runat="server" CssClass="od-badge" /></div>
-            <div class="od-table-scroll">
-                <asp:GridView ID="gvOrdenes" runat="server" AutoGenerateColumns="false" CssClass="od-grid" GridLines="None" DataKeyNames="OrdenId,VentaId" AllowPaging="true" PageSize="20" OnPageIndexChanging="gvOrdenes_PageIndexChanging" OnRowDataBound="gvOrdenes_RowDataBound" OnRowCommand="gvOrdenes_RowCommand" EmptyDataText="No existen órdenes con los filtros seleccionados." PagerStyle-CssClass="od-pager">
-                    <Columns>
-                        <asp:BoundField DataField="Proceso" HeaderText="N° proceso" HeaderStyle-CssClass="w-process" ItemStyle-CssClass="w-process" />
-                        <asp:BoundField DataField="Vendedor" HeaderText="Vendedor" HeaderStyle-CssClass="w-person" ItemStyle-CssClass="w-person" />
-                        <asp:BoundField DataField="Ejecutivo" HeaderText="Ejecutivo" HeaderStyle-CssClass="w-person" ItemStyle-CssClass="w-person" />
-                        <asp:BoundField DataField="Ingreso" HeaderText="Ingreso" DataFormatString="{0:dd/MM/yyyy}" HeaderStyle-CssClass="w-date" ItemStyle-CssClass="w-date" />
-                        <asp:BoundField DataField="EntregaMax" HeaderText="Entrega máx." DataFormatString="{0:dd/MM/yyyy}" HeaderStyle-CssClass="w-date" ItemStyle-CssClass="w-date" />
-                        <asp:BoundField DataField="Codigo" HeaderText="Cód." HeaderStyle-CssClass="w-code" ItemStyle-CssClass="w-code" />
-                        <asp:BoundField DataField="Cliente" HeaderText="Cliente" HeaderStyle-CssClass="w-client" ItemStyle-CssClass="w-client" />
-                        <asp:BoundField DataField="Servicio" HeaderText="Servicio" HeaderStyle-CssClass="w-service" ItemStyle-CssClass="w-service" />
-                        <asp:TemplateField HeaderText="Detalle" HeaderStyle-CssClass="w-detail" ItemStyle-CssClass="w-detail"><ItemTemplate><%# FormatearDetalle(Eval("Detalle"), Eval("FechaDesde"), Eval("FechaHasta"), Eval("Especificaciones")) %></ItemTemplate></asp:TemplateField>
-                        <asp:BoundField DataField="ValorSolicitado" HeaderText="Valor solicitado" DataFormatString="{0:N2}" HeaderStyle-CssClass="w-amount" ItemStyle-CssClass="w-amount" />
-                        <asp:TemplateField HeaderText="Estado" HeaderStyle-CssClass="w-state" ItemStyle-CssClass="w-state"><ItemTemplate><asp:DropDownList ID="ddlEstadoFila" runat="server" CssClass="od-select" AutoPostBack="true" OnSelectedIndexChanged="ddlEstadoFila_SelectedIndexChanged"><asp:ListItem>PREANALISIS</asp:ListItem><asp:ListItem>PROCESAR</asp:ListItem><asp:ListItem>CANCELAR</asp:ListItem><asp:ListItem>FINALIZADO</asp:ListItem></asp:DropDownList></ItemTemplate></asp:TemplateField>
-                        <asp:TemplateField HeaderText="Asignación" HeaderStyle-CssClass="w-assign" ItemStyle-CssClass="w-assign"><ItemTemplate><asp:DropDownList ID="ddlAnalista" runat="server" CssClass="od-select" AutoPostBack="true" OnSelectedIndexChanged="ddlAnalista_SelectedIndexChanged" /></ItemTemplate></asp:TemplateField>
-                        <asp:TemplateField HeaderText="Gestión" HeaderStyle-CssClass="w-return" ItemStyle-CssClass="w-return"><ItemTemplate>
-                            <asp:LinkButton ID="btnGestionarOrden" runat="server" CssClass="od-btn" Text="Gestionar" CommandName="GestionarOrden" CommandArgument='<%# Eval("VentaId") %>' />
-                            <asp:Panel ID="pnlGestionProcesar" runat="server"><details class="od-return"><summary>Gestionar</summary>
-                                <div class="od-return-backdrop" onclick="this.closest('details').open=false"></div>
-                                <section class="od-return-card" role="dialog" aria-modal="true" aria-label="Enviar a Cobranza">
-                                    <div class="od-return-header"><strong>Enviar a Cobranza</strong><button type="button" class="od-return-close" aria-label="Cerrar" onclick="this.closest('details').open=false">&times;</button></div>
-                                    <div class="od-return-body">Esta orden continuará directamente en Cobranza, conservando las reglas de pago de su servicio.</div>
-                                    <div class="od-return-footer"><asp:LinkButton ID="btnEnviarProcesar" runat="server" CssClass="od-btn primary" Text="Enviar a Cobranza" CommandArgument='<%# Eval("VentaId") %>' OnClick="btnEnviarProcesar_Click" /><button type="button" class="od-return-cancel" onclick="this.closest('details').open=false">Cancelar</button></div>
-                                </section>
-                            </details></asp:Panel>
-                            <a href="#" class="crm-history-link" data-crm-historial='<%# Eval("VentaId") %>'>Historial</a>
-                        </ItemTemplate></asp:TemplateField>
-                    </Columns>
-                    <EmptyDataRowStyle CssClass="od-empty" />
-                </asp:GridView>
-            </div>
-        </section>
+            <section class="od-card od-table-card">
+                <div class="od-table-title"><span>Bandeja de órdenes en Análisis</span><asp:Label ID="lblCantidad" runat="server" CssClass="od-badge" /></div>
+                <div class="od-table-scroll">
+                    <asp:GridView ID="gvOrdenes" runat="server" AutoGenerateColumns="false" CssClass="od-grid" GridLines="None" DataKeyNames="OrdenId,VentaId" AllowPaging="true" PageSize="20" OnPageIndexChanging="gvOrdenes_PageIndexChanging" OnRowDataBound="gvOrdenes_RowDataBound" OnRowCommand="gvOrdenes_RowCommand" EmptyDataText="No existen órdenes con los filtros seleccionados." PagerStyle-CssClass="od-pager">
+                        <Columns>
+                            <asp:BoundField DataField="Proceso" HeaderText="N° proceso" HeaderStyle-CssClass="w-process" ItemStyle-CssClass="w-process" />
+                            <asp:BoundField DataField="Vendedor" HeaderText="Vendedor" HeaderStyle-CssClass="w-person" ItemStyle-CssClass="w-person" />
+                            <asp:BoundField DataField="Ejecutivo" HeaderText="Ejecutivo" HeaderStyle-CssClass="w-person" ItemStyle-CssClass="w-person" />
+                            <asp:BoundField DataField="Ingreso" HeaderText="Ingreso" DataFormatString="{0:dd/MM/yyyy}" HeaderStyle-CssClass="w-date" ItemStyle-CssClass="w-date" />
+                            <asp:BoundField DataField="EntregaMax" HeaderText="Entrega máx." DataFormatString="{0:dd/MM/yyyy}" HeaderStyle-CssClass="w-date" ItemStyle-CssClass="w-date" />
+                            <asp:BoundField DataField="Codigo" HeaderText="Cód." HeaderStyle-CssClass="w-code" ItemStyle-CssClass="w-code" />
+                            <asp:BoundField DataField="Cliente" HeaderText="Cliente" HeaderStyle-CssClass="w-client" ItemStyle-CssClass="w-client" />
+                            <asp:BoundField DataField="Servicio" HeaderText="Servicio" HeaderStyle-CssClass="w-service" ItemStyle-CssClass="w-service" />
+                            <asp:TemplateField HeaderText="Detalle" HeaderStyle-CssClass="w-detail" ItemStyle-CssClass="w-detail"><ItemTemplate><%# FormatearDetalle(Eval("Detalle"), Eval("FechaDesde"), Eval("FechaHasta"), Eval("Especificaciones")) %></ItemTemplate></asp:TemplateField>
+                            <asp:BoundField DataField="ValorSolicitado" HeaderText="Valor solicitado" DataFormatString="{0:N2}" HeaderStyle-CssClass="w-amount" ItemStyle-CssClass="w-amount" />
+                            <asp:TemplateField HeaderText="Estado" HeaderStyle-CssClass="w-state" ItemStyle-CssClass="w-state"><ItemTemplate><asp:DropDownList ID="ddlEstadoFila" runat="server" CssClass="od-select" AutoPostBack="true" OnSelectedIndexChanged="ddlEstadoFila_SelectedIndexChanged"><asp:ListItem>PREANALISIS</asp:ListItem><asp:ListItem>PROCESAR</asp:ListItem><asp:ListItem>CANCELAR</asp:ListItem><asp:ListItem>FINALIZADO</asp:ListItem></asp:DropDownList></ItemTemplate></asp:TemplateField>
+                            <asp:TemplateField HeaderText="Asignación" HeaderStyle-CssClass="w-assign" ItemStyle-CssClass="w-assign"><ItemTemplate><asp:DropDownList ID="ddlAnalista" runat="server" CssClass="od-select" AutoPostBack="true" OnSelectedIndexChanged="ddlAnalista_SelectedIndexChanged" /></ItemTemplate></asp:TemplateField>
+                            <asp:TemplateField HeaderText="Gestión" HeaderStyle-CssClass="w-return" ItemStyle-CssClass="w-return"><ItemTemplate>
+                                <asp:LinkButton ID="btnGestionarOrden" runat="server" CssClass="od-btn" Text="Gestionar" CommandName="GestionarOrden" CommandArgument='<%# Eval("VentaId") %>' />
+                                <asp:Panel ID="pnlGestionProcesar" runat="server"><details class="od-return"><summary>Gestionar</summary>
+                                    <div class="od-return-backdrop" onclick="this.closest('details').open=false"></div>
+                                    <section class="od-return-card" role="dialog" aria-modal="true" aria-label="Enviar a Cobranza">
+                                        <div class="od-return-header"><strong>Enviar a Cobranza</strong><button type="button" class="od-return-close" aria-label="Cerrar" onclick="this.closest('details').open=false">&times;</button></div>
+                                        <div class="od-return-body">Esta orden continuará directamente en Cobranza, conservando las reglas de pago de su servicio.</div>
+                                        <div class="od-return-footer"><asp:LinkButton ID="btnEnviarProcesar" runat="server" CssClass="od-btn primary" Text="Enviar a Cobranza" CommandArgument='<%# Eval("VentaId") %>' OnClick="btnEnviarProcesar_Click" /><button type="button" class="od-return-cancel" onclick="this.closest('details').open=false">Cancelar</button></div>
+                                    </section>
+                                </details></asp:Panel>
+                                <a href="#" class="crm-history-link" data-crm-historial='<%# Eval("VentaId") %>'>Historial</a>
+                            </ItemTemplate></asp:TemplateField>
+                        </Columns>
+                        <EmptyDataRowStyle CssClass="od-empty" />
+                    </asp:GridView>
+                </div>
+            </section>
+        </asp:Panel>
+
+        <asp:Panel ID="pnlTabGestion" runat="server" Visible="false">
+            <od:Gestion ID="gestionDevoluciones" runat="server" />
+        </asp:Panel>
     </div>
 </asp:Content>

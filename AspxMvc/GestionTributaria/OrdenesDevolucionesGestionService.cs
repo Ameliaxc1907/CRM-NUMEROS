@@ -316,7 +316,8 @@ namespace AspxMvc.GestionTributaria
                 var orden = Cargar(db, ventaId);
                 bool desdeCobranza = orden.Etapa == "EN_COBRANZA" && area == "COBRANZA";
                 bool sinAnticipo = orden.Etapa == "ACEPTADA" && (area == "COMERCIAL" || area == "SERVICIO_CLIENTE") && !PagoPrevio(venta, orden);
-                if ((!desdeCobranza && !sinAnticipo) || orden.Departamento != area || orden.Aceptacion != "ACEPTADA")
+                bool desdePreanalisis = (orden.Etapa == "EN_ANALISIS" || orden.Etapa == "PREANALISIS") && area == "ANALISIS";
+                if ((!desdeCobranza && !sinAnticipo && !desdePreanalisis) || orden.Departamento != area || (!desdePreanalisis && orden.Aceptacion != "ACEPTADA"))
                     throw new InvalidOperationException("La orden no está aceptada o no corresponde a este departamento.");
                 ExigirCondicionesPago(db, venta, orden);
                 PrepararCartera(db, venta, orden, orden.ValorServicioPropuesto ?? venta.total.GetValueOrDefault(), usuario);

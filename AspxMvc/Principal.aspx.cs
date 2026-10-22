@@ -1,4 +1,4 @@
-using AspxMvc.Clases;
+﻿using AspxMvc.Clases;
 using System;
 using System.Collections.Generic;
 using System.Configuration;
@@ -43,13 +43,21 @@ namespace AspxMvc
             {
                 if (Session["userName"] == null)
                     Response.Redirect("~/PaginasUsuarios/IngresoSistema.aspx");
-                CargarPanelOperativo();
+                try
+                {
+                    CargarPanelOperativo();
+                }
+                catch (Exception ex)
+                {
+                    System.Diagnostics.Trace.TraceError("Error al cargar panel operativo de Principal: {0}", ex);
+                    lblTitulo.Text = "PANEL DE INFORMACIÓN";
+                }
             }
 
         }
         void CargarPanelOperativo()
         {
-            int tipoUsuario = (int)Session["tipouser"];
+            int tipoUsuario = Session["tipouser"] != null && int.TryParse(Session["tipouser"].ToString(), out int tu) ? tu : 0;
             string modulo = Session["modulo"] == null ? "GENERAL" : Session["modulo"].ToString();
             bool esCobranza = EsPerfilCobranzaActual();
             Panel1.Visible = true;

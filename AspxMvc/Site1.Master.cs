@@ -686,7 +686,8 @@ namespace AspxMvc
 
         private void LimitarMenuFlujoAnalisis()
         {
-            if (!ObtenerModuloActual().ToUpperInvariant().Contains("ANALISIS"))
+            string mod = ObtenerModuloActual().ToUpperInvariant();
+            if (!mod.Contains("ANALISIS") && !mod.Contains("ADMINIS") && !mod.Contains("GERENCIA"))
                 return;
 
             ActualizarUrlItemSiExiste("Seguimiento Trámites", "~/GestionTributaria/Seguimiento.aspx");

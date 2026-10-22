@@ -10,10 +10,42 @@ namespace AspxMvc.GestionTributaria
 {
     public partial class OrdenesDevoluciones : Page
     {
+        protected Panel pnlTabRegistradas;
+        protected Panel pnlTabGestion;
+        protected OrdenesDevolucionesGestion gestionDevoluciones;
+        public string TabActiva { get; set; }
+
         private DataTable analistas;
         private int perfilActual;
 
         private int UsuarioActual { get; set; }
+
+        protected void Page_Init(object sender, EventArgs e)
+        {
+            string tab = (Request.QueryString["tab"] ?? "registradas").ToLowerInvariant();
+            if (tab == "analisis")
+            {
+                TabActiva = "analisis";
+                if (gestionDevoluciones != null)
+                {
+                    gestionDevoluciones.Bandeja = "ANALISIS";
+                    gestionDevoluciones.Area = "ANALISIS";
+                }
+            }
+            else if (tab == "aceptadas")
+            {
+                TabActiva = "aceptadas";
+                if (gestionDevoluciones != null)
+                {
+                    gestionDevoluciones.Bandeja = "ACEPTADAS";
+                    gestionDevoluciones.Area = "ANALISIS";
+                }
+            }
+            else
+            {
+                TabActiva = "registradas";
+            }
+        }
 
         protected void Page_Load(object sender, EventArgs e)
         {
@@ -25,20 +57,44 @@ namespace AspxMvc.GestionTributaria
             int usuario;
             UsuarioActual = int.TryParse(Convert.ToString(Session["userId"]), out usuario) ? usuario : 0;
             perfilActual = OrdenesDevolucionesGestionService.Perfil(UsuarioActual);
+            if (perfilActual == 0 && Session["tipouser"] != null)
+            {
+                int.TryParse(Convert.ToString(Session["tipouser"]), out perfilActual);
+            }
             if (!OrdenesDevolucionesGestionService.PerfilDelArea(perfilActual, "ANALISIS"))
-                throw new HttpException(403, "No tiene acceso a la bandeja inicial de órdenes de Análisis.");
+            {
+                MostrarMensaje("No tiene acceso a la bandeja de órdenes de Análisis.", false);
+                if (pnlTabRegistradas != null) pnlTabRegistradas.Visible = false;
+                if (pnlTabGestion != null) pnlTabGestion.Visible = false;
+                return;
+            }
+
+            if (pnlTabRegistradas != null) pnlTabRegistradas.Visible = (TabActiva == "registradas");
+            if (pnlTabGestion != null) pnlTabGestion.Visible = (TabActiva == "analisis" || TabActiva == "aceptadas");
+
             if (!IsPostBack)
             {
                 try
                 {
-                    CargarServicios();
-                    int venta;
-                    if (int.TryParse(Request.QueryString["venta"], out venta) && venta > 0)
+                    if (TabActiva == "registradas")
                     {
-                        using (var db = new Datos.DB_9AE444_facturacionAvEntities())
-                            txtProceso.Text = db.GTCLIENTESSERVICIOS.Where(v => v.sec == venta).Select(v => v.proceso).FirstOrDefault() ?? "";
+                        CargarServicios();
+                        int venta;
+                        if (int.TryParse(Request.QueryString["venta"], out venta) && venta > 0)
+                        {
+                            using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+                                txtProceso.Text = db.GTCLIENTESSERVICIOS.Where(v => v.sec == venta).Select(v => v.proceso).FirstOrDefault() ?? "";
+                        }
+                        CargarOrdenes();
                     }
-                    CargarOrdenes();
+                    else if ((TabActiva == "analisis" || TabActiva == "aceptadas") && gestionDevoluciones != null)
+                    {
+                        int venta;
+                        if (int.TryParse(Request.QueryString["venta"], out venta) && venta > 0)
+                        {
+                            gestionDevoluciones.AbrirGestion(venta);
+                        }
+                    }
                 }
                 catch (Exception ex)
                 {
@@ -182,6 +238,13 @@ namespace AspxMvc.GestionTributaria
                 if (!OrdenesDevolucionesGestionService.EstructuraDisponible())
                     throw new InvalidOperationException("Ejecute manualmente " + OrdenesDevolucionesGestionService.Script + ".");
                 OrdenesDevolucionesGestionService.Gestionar(venta, UsuarioActual);
+                if (Response != null)
+                {
+                    Response.Redirect("~/GestionTributaria/ordenesdevoluciones.aspx?tab=analisis&venta=" + venta, false);
+                    if (Context != null && Context.ApplicationInstance != null)
+                        Context.ApplicationInstance.CompleteRequest();
+                    return;
+                }
                 MostrarMensaje("Orden enviada a Órdenes en Análisis.", true);
             }
             catch (Exception ex)
@@ -230,7 +293,6 @@ namespace AspxMvc.GestionTributaria
             ddlServicio.Items.Insert(0, new ListItem("Todos", "0"));
         }
 
-
         protected void txtCliente_ItemsRequested(object sender, Telerik.Web.UI.RadComboBoxItemsRequestedEventArgs e)
         {
             using (var db = new Datos.DB_9AE444_facturacionAvEntities())
@@ -247,6 +309,7 @@ namespace AspxMvc.GestionTributaria
                 e.Message = clientes.Count + " clientes encontrados; escriba más para precisar la búsqueda.";
             }
         }
+
         private sealed class ClienteSugerenciaRevision
         {
             public int Id { get; set; }
