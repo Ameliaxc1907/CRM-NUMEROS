@@ -92,6 +92,79 @@ namespace AspxMvc
             return servicio != null && EsServicioConInstitucion(servicio.descripcion);
         }
 
+        private bool EsServicioRentaSeleccionado()
+        {
+            if (ddlServicios == null || ddlServicios.SelectedItem == null) return false;
+            return GestionTributaria.OrdenesDevolucionesService.EsServicioRentaPorDescripcion(ddlServicios.SelectedItem.Text);
+        }
+
+        private bool EsServicioDevolucionSeleccionado()
+        {
+            if (ddlServicios == null || ddlServicios.SelectedItem == null) return false;
+            int idServicio = v.validaNumInt(ddlServicios.SelectedValue);
+            return GestionTributaria.OrdenesDevolucionesService.EsServicioDevolucionId(idServicio)
+                || GestionTributaria.OrdenesDevolucionesService.EsServicioRentaPorDescripcion(ddlServicios.SelectedItem.Text);
+        }
+
+        internal void SincronizarAnioFiscalDesdeFormulario()
+        {
+            if ((!txtProyeccionAnioFiscal.SelectedDate.HasValue || txtProyeccionAnioFiscal.SelectedDate.Value.Year < 2000)
+                && Request != null && Request.Form != null)
+            {
+                string raw = Request.Form["pgFiscalYearSelect"];
+                if (string.IsNullOrWhiteSpace(raw))
+                {
+                    foreach (string key in Request.Form.AllKeys)
+                    {
+                        if (key != null && key.EndsWith("pgFiscalYearSelect", StringComparison.OrdinalIgnoreCase))
+                        {
+                            raw = Request.Form[key];
+                            break;
+                        }
+                    }
+                }
+                int anio;
+                if (!string.IsNullOrWhiteSpace(raw) && int.TryParse(raw.Trim(), out anio) && anio >= 2000 && anio <= 2100)
+                {
+                    txtProyeccionAnioFiscal.SelectedDate = new DateTime(anio, 1, 1);
+                }
+            }
+            if (txtProyeccionAnioFiscal.SelectedDate.HasValue && txtProyeccionAnioFiscal.SelectedDate.Value.Year >= 2000)
+            {
+                txtAnioInicio.Text = txtProyeccionAnioFiscal.SelectedDate.Value.Year.ToString(CultureInfo.InvariantCulture);
+            }
+        }
+
+        internal void SincronizarValoresRentaDesdeFormulario()
+        {
+            if (!EsServicioRentaSeleccionado())
+                return;
+
+            decimal estimado = v.validaNum(txtValorSaldoFavorEstimado.Text);
+            if (estimado > 0m)
+            {
+                txtValorReclamo.Text = FormatoCotizacion(estimado);
+                Datos.GTSERVICIOS srv = ServicioSeleccionadoCotizacion();
+                if (srv != null)
+                {
+                    decimal tasa = TasaPorMontoCotizacion(srv, estimado);
+                    if (tasa > 0m)
+                        txtTasa.Text = FormatoCotizacion(tasa);
+                    else if (v.validaNum(txtTasa.Text) <= 0m)
+                        txtTasa.Text = "10.00";
+
+                    decimal tasaAplicada = v.validaNum(txtTasa.Text);
+                    txtValorSolicitar.Text = FormatoCotizacion(decimal.Round(estimado * tasaAplicada / 100m, 2));
+                    calcularValorTarifa();
+                }
+            }
+        }
+
+        protected void txtValorSaldoFavorEstimado_TextChanged(object sender, EventArgs e)
+        {
+            SincronizarValoresRentaDesdeFormulario();
+        }
+
         private static readonly Dictionary<string, decimal> TasasDirectasCotizacion = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase)
         {
             { "NEGOCIACION NOTAS DE CREDITO", 10m },
@@ -266,7 +339,7 @@ namespace AspxMvc
                 }
                 ddlServicioLinea.Enabled = false;
                 cargaServicios();
-                if (divValorSaldoFavorEstimado != null) divValorSaldoFavorEstimado.Visible = true;
+                if (divValorSaldoFavorEstimado != null) divValorSaldoFavorEstimado.Visible = false;
             }
             else if (esCotizacion)
             {
@@ -3081,12 +3154,15 @@ namespace AspxMvc
             }
             if (EsFacturacionElectronicaSeleccionada())
                 calculoTotal();
-            if (v.validaNumInt(ddlServicios.SelectedValue) == 97
+            SincronizarAnioFiscalDesdeFormulario();
+            SincronizarValoresRentaDesdeFormulario();
+            bool esRenta = EsServicioRentaSeleccionado();
+            if ((v.validaNumInt(ddlServicios.SelectedValue) == 97 || esRenta)
                 && (!txtProyeccionAnioFiscal.SelectedDate.HasValue
                     || txtProyeccionAnioFiscal.SelectedDate.Value.Year < 2000
                     || txtProyeccionAnioFiscal.SelectedDate.Value.Year > 2100))
             {
-                mostrarMensaje("SELECCIONE UN AÑO FISCAL VÁLIDO PARA PROYECCIÓN DE GASTOS");
+                mostrarMensaje((esRenta ? "SELECCIONE EL A\u00d1O DE LA DEVOLUCI\u00d3N" : "SELECCIONE UN A\u00d1O FISCAL V\u00c1LIDO PARA PROYECCI\u00d3N DE GASTOS"));
                 return false;
             }
             if (string.IsNullOrWhiteSpace(ddlCondiciones.SelectedValue))
@@ -3564,7 +3640,12 @@ namespace AspxMvc
             if (divDevolucionFechaFin != null) divDevolucionFechaFin.Visible = false;
             if (pnlDevolucionInfo != null) pnlDevolucionInfo.Visible = false;
             if (divDetalleHeaderDevolucion != null) divDetalleHeaderDevolucion.Style["display"] = "flex";
-            if (divProyeccionAnioFiscal != null) divProyeccionAnioFiscal.Visible = false;
+            if (divProyeccionAnioFiscal != null)
+            {
+                divProyeccionAnioFiscal.Visible = false;
+                divProyeccionAnioFiscal.Attributes["class"] = "form-item mt-3";
+            }
+            if (divValorSaldoFavorEstimado != null) divValorSaldoFavorEstimado.Visible = false;
 
             lblAnioHasta.Visible = false;
             lblMesInicio.Visible = false;
@@ -3757,13 +3838,20 @@ namespace AspxMvc
                     if (pnlPeriodosContenedor != null) pnlPeriodosContenedor.Visible = false;
                     if (txtDetalle != null && string.IsNullOrEmpty(txtDetalle.Text))
                     {
-                        txtDetalle.Text = "Elaboración y presentación de la proyección de gastos personales del contribuyente, optimizando el cálculo de deducciones y cargas familiares, conforme a la normativa tributaria ecuatoriana vigente para el año fiscal seleccionado.";
+                        txtDetalle.Text = "Elaboracion y presentacion de la proyeccion de gastos personales del contribuyente, optimizando el calculo de deducciones y cargas familiares, conforme a la normativa tributaria ecuatoriana vigente para el anio fiscal seleccionado.";
                     }
                 }
 
-                if (srvNombre == "RECLAMO DE RENTA NATURALES" || srvNombre == "RECLAMO RENTA NATURALES")
+                bool esRentaNaturales = srvNombre == "RECLAMO DE RENTA NATURALES" || srvNombre == "RECLAMO RENTA NATURALES";
+                bool esRentaEmpresas = srvNombre == "RECLAMO DE RENTA EMPRESAS" || srvNombre == "RECLAMO RENTA EMPRESAS";
+                if (esRentaNaturales || esRentaEmpresas)
                 {
-                    if (divProyeccionAnioFiscal != null) divProyeccionAnioFiscal.Visible = true;
+                    if (divProyeccionAnioFiscal != null)
+                    {
+                        divProyeccionAnioFiscal.Visible = true;
+                        divProyeccionAnioFiscal.Attributes["class"] = "form-item mt-3 renta-year-only";
+                    }
+                    if (divValorSaldoFavorEstimado != null) divValorSaldoFavorEstimado.Visible = true;
                     if (divDetalleHeaderDevolucion != null) divDetalleHeaderDevolucion.Style["display"] = "flex";
                     if (lblDetalleTitle != null) lblDetalleTitle.InnerHtml = "Detalle del servicio / Alcance <span style=\"color:red;\">*</span>";
                     if (divEspecificaciones != null) divEspecificaciones.Visible = false;
@@ -3781,7 +3869,9 @@ namespace AspxMvc
 
                     if (txtDetalle != null && string.IsNullOrEmpty(txtDetalle.Text))
                     {
-                        txtDetalle.Text = "Elaboración y presentación del reclamo de devolución del Impuesto a la Renta para personas naturales, incluyendo el análisis de la declaración base de retenciones de renta y la documentación de soporte requerida, conforme a la normativa tributaria vigente.";
+                        txtDetalle.Text = esRentaNaturales
+                            ? "Elaboracion y presentacion del reclamo de devolucion del Impuesto a la Renta para personas naturales, incluyendo el analisis de la declaracion base de retenciones de renta y la documentacion de soporte requerida, conforme a la normativa tributaria vigente."
+                            : "Elaboracion y presentacion del reclamo de devolucion del Impuesto a la Renta para personas juridicas / empresas, incluyendo el analisis de la declaracion base de retenciones de renta y la documentacion de soporte requerida, conforme a la normativa tributaria vigente.";
                     }
                 }
                 
@@ -3810,7 +3900,12 @@ namespace AspxMvc
                     if (lblDetalleTitle != null) lblDetalleTitle.InnerHtml = "Detalle del servicio / Alcance";
                     if (divEspecificaciones != null) divEspecificaciones.Visible = true;
                     if (pnlCantidadServicio != null) pnlCantidadServicio.Visible = false;
-                    if (divProyeccionAnioFiscal != null) divProyeccionAnioFiscal.Visible = false;
+                    if (divProyeccionAnioFiscal != null)
+            {
+                divProyeccionAnioFiscal.Visible = false;
+                divProyeccionAnioFiscal.Attributes["class"] = "form-item mt-3";
+            }
+            if (divValorSaldoFavorEstimado != null) divValorSaldoFavorEstimado.Visible = false;
                     if (pnlDeclaracionIva != null) pnlDeclaracionIva.Visible = false;
                     
                     if (txtDetalle != null && string.IsNullOrEmpty(txtDetalle.Text))
@@ -4221,7 +4316,7 @@ namespace AspxMvc
 
                 if (esDevoluciones)
                 {
-                    query = query.Where(a => a.descripcion == "RECLAMO DE RENTA NATURALES" || a.descripcion == "RECLAMO DE RENTA EMPRESAS");
+                    query = query.Where(a => ServiciosExcluidosVentaNueva.Contains(a.idServicio));
                 }
                 else
                 {
@@ -4787,18 +4882,29 @@ namespace AspxMvc
 
         protected void Button4_Click(object sender, EventArgs e)
         {
-            GuardarLoteServicios(EsModoCotizacion() ? "REGISTRADA" : EstadoPendienteAprobacion);
+            SincronizarAnioFiscalDesdeFormulario();
+            SincronizarValoresRentaDesdeFormulario();
+            string estadoDevolucion = null;
+            if (EsModoDevoluciones() || EsServicioDevolucionSeleccionado())
+            {
+                estadoDevolucion = GestionTributaria.OrdenesDevolucionesService.EstadoProcesar;
+            }
+            GuardarLoteServicios(EsModoCotizacion() ? "REGISTRADA" : EstadoPendienteAprobacion, estadoDevolucion);
         }
 
         protected void btnPreanalisisDevolucion_Click(object sender, EventArgs e)
         {
-            if (EsModoDevoluciones())
+            SincronizarAnioFiscalDesdeFormulario();
+            SincronizarValoresRentaDesdeFormulario();
+            if (EsModoDevoluciones() || EsServicioDevolucionSeleccionado())
                 GuardarLoteServicios(EstadoPendienteAprobacion, GestionTributaria.OrdenesDevolucionesService.EstadoPreanalisis);
         }
 
         protected void btnProcesarDevolucion_Click(object sender, EventArgs e)
         {
-            if (EsModoDevoluciones())
+            SincronizarAnioFiscalDesdeFormulario();
+            SincronizarValoresRentaDesdeFormulario();
+            if (EsModoDevoluciones() || EsServicioDevolucionSeleccionado())
                 GuardarLoteServicios(EstadoPendienteAprobacion, GestionTributaria.OrdenesDevolucionesService.EstadoProcesar);
         }
 

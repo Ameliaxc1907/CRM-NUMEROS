@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Configuration;
 using System.Data;
 using System.Data.SqlClient;
@@ -148,7 +148,8 @@ namespace AspxMvc.GestionTributaria
                 Autorizar(db, venta, usuario, "ANALISIS");
                 var orden = Cargar(db, ventaId);
                 if (orden.Etapa != null) throw new InvalidOperationException("La orden ya fue gestionada. Revise su bandeja de destino.");
-                if (orden.Estado != "PREANALISIS") throw new InvalidOperationException("PROCESAR debe enviarse directamente a Cobranza desde el popup.");
+                if (orden.Estado != "PREANALISIS" && !OrdenesDevolucionesService.EsServicioRentaId(venta.idServicio.GetValueOrDefault()))
+                    throw new InvalidOperationException("PROCESAR debe enviarse directamente a Cobranza desde el popup.");
                 Guardar(db, venta, orden, "EN_ANALISIS", "ANALISIS", null, null, null, "Orden enviada para preanálisis.", null, usuario);
                 tx.Commit();
             }
@@ -297,6 +298,86 @@ namespace AspxMvc.GestionTributaria
             });
         }
 
+        #region Registro de Trámite SRI y Pase a Seguimiento (Fase 4 / C1-C3)
+
+        /// <summary>
+        /// Valida el formato y unicidad del número de trámite SRI para seguimiento activo (T-4.1, T-4.2).
+        /// </summary>
+        public static void ValidarNumeroTramite(string numeroTramite)
+        {
+            numeroTramite = (numeroTramite ?? string.Empty).Trim();
+            if (numeroTramite.Length < 3 || numeroTramite.Length > 100)
+            {
+                throw new InvalidOperationException("Ingrese el número de trámite (entre 3 y 100 caracteres).");
+            }
+
+            using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+            {
+                int duplicados = db.Database.SqlQuery<int>(
+                    "SELECT COUNT(*) FROM dbo.GTSEGUIMIENTOTRAMITES WHERE tramiteNum = @num AND activo = 1",
+                    new SqlParameter("@num", numeroTramite)).FirstOrDefault();
+
+                if (duplicados > 0)
+                {
+                    throw new InvalidOperationException("El número de trámite ya está asociado a otro registro activo de Seguimiento.");
+                }
+            }
+        }
+
+        /// <summary>
+        /// Valida la obligatoriedad, formato y tamaño del comprobante de presentación SRI (T-4.3, T-4.4).
+        /// </summary>
+        public static void ValidarComprobantePresentacionSri(string comprobanteNombre, byte[] comprobanteBytes)
+        {
+            if (comprobanteBytes == null || comprobanteBytes.Length == 0)
+            {
+                throw new InvalidOperationException("El comprobante de presentación al SRI es obligatorio.");
+            }
+
+            DevolucionDocumentalService.ValidarComprobanteSri(comprobanteNombre, comprobanteBytes);
+        }
+
+        /// <summary>
+        /// Registra el trámite manual con comprobante obligatorio y realiza el pase a seguimiento (Fase 4 / C1-C3).
+        /// </summary>
+        public static void EnviarASeguimientoConComprobante(
+            int ventaId,
+            string numeroTramite,
+            bool enLinea,
+            byte[] comprobanteBytes,
+            string comprobanteNombre,
+            int usuario)
+        {
+            // 1. Validar que numeroTramite no esté vacío (3-100 caracteres) (T-4.1)
+            // 2. Verificar que no exista un trámite activo con ese número en GTSEGUIMIENTOTRAMITES (T-4.2)
+            ValidarNumeroTramite(numeroTramite);
+
+            // 3. Validar que comprobanteBytes no sea nulo y cumpla con %PDF- y <= 5MB (T-4.3, T-4.4)
+            ValidarComprobantePresentacionSri(comprobanteNombre, comprobanteBytes);
+
+            // 4. Invocar al servicio documental para guardar el comprobante en GTExpedienteDevolucionDocumento como 'COMPROBANTE_SRI' (T-4.5)
+            int ordenId = DevolucionDocumentalService.ObtenerOrdenIdPorVenta(ventaId);
+            if (ordenId <= 0)
+            {
+                using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+                {
+                    var orden = Cargar(db, ventaId);
+                    if (orden != null) ordenId = orden.Id;
+                }
+            }
+            if (ordenId <= 0)
+            {
+                throw new InvalidOperationException("No se encontró una orden de devolución activa asociada a la venta.");
+            }
+
+            DevolucionDocumentalService.GuardarComprobanteSri(ordenId, comprobanteNombre, comprobanteBytes, usuario);
+
+            // 5. Invocar al método original para insertar en GTSEGUIMIENTOTRAMITES y actualizar estados (T-4.6, T-4.7)
+            EnviarASeguimiento(ventaId, numeroTramite.Trim(), enLinea, usuario);
+        }
+
+        #endregion
+
         internal static void EnviarASeguimiento(int ventaId, string numero, bool enLinea, int usuario)
         {
             numero = (numero ?? "").Trim();
@@ -324,7 +405,89 @@ namespace AspxMvc.GestionTributaria
             }
         }
 
+        [Obsolete("Use FinalizarConValidacion(int seguimiento, int usuario) en su lugar.", error: true)]
         public static void Finalizar(int seguimiento, int usuario)
+        {
+            throw new InvalidOperationException("Invocación no permitida: Debe utilizar FinalizarConValidacion.");
+        }
+
+        /// <summary>
+        /// Valida que el trámite cuente con resolución definitiva y liquidación comercial aceptada o pagada antes del cierre (Fase 8).
+        /// </summary>
+        public static void ValidarRequisitosFinalizacion(int seguimiento)
+        {
+            if (seguimiento <= 0)
+                throw new InvalidOperationException("Identificador de trámite no válido.");
+
+            using (var cn = new SqlConnection(Cadena))
+            {
+                cn.Open();
+                // 1. Validar resolucionValidada == 1 y estado en CONTESTACION
+                using (var cmdTramite = new SqlCommand(@"
+SELECT estadoCrm, estadoSri, ISNULL(resolucionValidada, 0) AS resolucionValidada, activo
+FROM dbo.GTSEGUIMIENTOTRAMITES
+WHERE sec = @sec;", cn))
+                {
+                    cmdTramite.Parameters.AddWithValue("@sec", seguimiento);
+                    using (var dr = cmdTramite.ExecuteReader())
+                    {
+                        if (!dr.Read())
+                            throw new InvalidOperationException("El trámite no fue encontrado.");
+
+                        bool resolucionValidada = Convert.ToBoolean(dr["resolucionValidada"]);
+                        string estCrm = Convert.ToString(dr["estadoCrm"]);
+                        string estSri = Convert.ToString(dr["estadoSri"]);
+                        bool enContestacion = string.Equals(estCrm, "CONTESTACION", StringComparison.OrdinalIgnoreCase) ||
+                                              string.Equals(estSri, "CONTESTACION", StringComparison.OrdinalIgnoreCase);
+
+                        if (!resolucionValidada)
+                        {
+                            throw new InvalidOperationException("No se puede finalizar: El trámite no tiene una resolución definitiva validada.");
+                        }
+
+                        if (!enContestacion)
+                        {
+                            throw new InvalidOperationException("No se puede finalizar: El trámite debe encontrarse en estado CONTESTACION.");
+                        }
+                    }
+                }
+
+                // 2. Validar que exista la liquidación comercial y su estado sea ACEPTADA o PAGADA
+                using (var cmdLiq = new SqlCommand(@"
+SELECT TOP 1 Estado, AceptadaPorCliente
+FROM dbo.GTLiquidacionDevolucion
+WHERE TramiteId = @sec
+ORDER BY Id DESC;", cn))
+                {
+                    cmdLiq.Parameters.AddWithValue("@sec", seguimiento);
+                    using (var drLiq = cmdLiq.ExecuteReader())
+                    {
+                        if (!drLiq.Read())
+                        {
+                            throw new InvalidOperationException("No se puede finalizar: No existe una liquidación comercial registrada.");
+                        }
+
+                        string estado = Convert.ToString(drLiq["Estado"]);
+                        if (!string.Equals(estado, "ACEPTADA", StringComparison.OrdinalIgnoreCase) &&
+                            !string.Equals(estado, "PAGADA", StringComparison.OrdinalIgnoreCase))
+                        {
+                            throw new InvalidOperationException("No se puede finalizar: La liquidación comercial debe estar ACEPTADA o PAGADA.");
+                        }
+                    }
+                }
+            }
+        }
+
+        /// <summary>
+        /// Wrapper seguro con validación previa de resolución y liquidación comercial (Fase 8).
+        /// </summary>
+        public static void FinalizarConValidacion(int seguimiento, int usuario)
+        {
+            ValidarRequisitosFinalizacion(seguimiento);
+            FinalizarInterno(seguimiento, usuario);
+        }
+
+        private static void FinalizarInterno(int seguimiento, int usuario)
         {
             using (var db = new Datos.DB_9AE444_facturacionAvEntities())
             using (var tx = db.Database.BeginTransaction())

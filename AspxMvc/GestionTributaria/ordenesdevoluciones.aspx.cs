@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Data;
 using System.Globalization;
 using System.Linq;
@@ -94,8 +94,9 @@ namespace AspxMvc.GestionTributaria
             estado.Enabled = sinGestion;
             if (Convert.ToBoolean(fila["GestionDisponible"]) && Convert.ToString(fila["Estado"]) != "FINALIZADO")
                 estado.Items.Remove(estado.Items.FindByValue("FINALIZADO"));
-            ((LinkButton)e.Row.FindControl("btnGestionarOrden")).Visible = activa && sinGestion && Convert.ToString(fila["Estado"]) == "PREANALISIS";
-            ((Panel)e.Row.FindControl("pnlGestionProcesar")).Visible = activa && sinGestion && Convert.ToString(fila["Estado"]) == "PROCESAR";
+            bool esRenta = OrdenesDevolucionesService.EsServicioRentaPorDescripcion(Convert.ToString(fila["Servicio"]));
+            ((LinkButton)e.Row.FindControl("btnGestionarOrden")).Visible = activa && sinGestion && (Convert.ToString(fila["Estado"]) == "PREANALISIS" || esRenta);
+            ((Panel)e.Row.FindControl("pnlGestionProcesar")).Visible = activa && sinGestion && Convert.ToString(fila["Estado"]) == "PROCESAR" && !esRenta;
             foreach (string id in new[] { "btnComercial", "btnServicioCliente", "btnCobranza" })
             {
                 LinkButton boton = (LinkButton)e.Row.FindControl(id);

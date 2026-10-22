@@ -90,6 +90,11 @@ WHERE C.codCliente=@cliente AND C.estado='A';",
             return normalizado == "RECLAMO DE RENTA NATURALES" || normalizado == "RECLAMO DE RENTA EMPRESAS";
         }
 
+        internal static bool EsServicioRentaId(int servicioId)
+        {
+            return servicioId == 68 || servicioId == 69;
+        }
+
         internal static void ValidarOrdenNoDuplicada(int clienteId, int servicioId, string anioFiscal)
         {
             using (SqlConnection conexion = new SqlConnection(CadenaConexion))
@@ -117,7 +122,7 @@ WHERE CS.idCliente = @clienteId
   AND (
         (NULLIF(LTRIM(RTRIM(CS.anio)), '') IS NOT NULL AND CS.anio = @anioFiscal)
         OR
-        (NULLIF(LTRIM(RTRIM(CS.anio)), '') IS NULL AND YEAR(O.FechaDesde) = CAST(@anioFiscal AS INT))
+        (NULLIF(LTRIM(RTRIM(CS.anio)), '') IS NULL AND YEAR(O.FechaDesde) = TRY_CAST(@anioFiscal AS INT))
       )
   AND ISNULL(CS.estadoEliminado, 'NO') <> 'SI'
   AND ISNULL(G.Etapa, O.Estado) NOT IN ('FINALIZADO', 'FINALIZADA', 'CLIENTE_RECHAZO', 'CLIENTE_RECHAZA', 'RECHAZADA')
@@ -617,7 +622,7 @@ WHERE sec = @venta AND ISNULL(estadoEliminado, 'NO') <> 'SI';",
                             return false;
 
                         int idServicio = venta.Rows[0]["idServicio"] == DBNull.Value ? 0 : Convert.ToInt32(venta.Rows[0]["idServicio"]);
-                        if (!EsServicioDevolucionId(idServicio) || !Convert.ToBoolean(venta.Rows[0]["EsVentaDevoluciones"]))
+                        if (!EsServicioDevolucionId(idServicio))
                             return false;
 
                         object descObj = Escalar(conexion, transaccion, "SELECT descripcion FROM GTSERVICIOS WHERE idServicio = @servicio", new SqlParameter("@servicio", idServicio));

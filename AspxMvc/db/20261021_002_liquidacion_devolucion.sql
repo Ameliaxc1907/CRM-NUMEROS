@@ -1,9 +1,9 @@
 -- ====================================================================================================
 -- Script: db/20261021_002_liquidacion_devolucion.sql
--- Descripción: Registro maestro de liquidación comercial, cálculo y ajuste auditado de honorarios.
--- Módulo: Gestión Tributaria - Devolución de Renta / Liquidación Comercial
+-- Descripcin: Registro maestro de liquidacin comercial, clculo y ajuste auditado de honorarios.
+-- Mdulo: Gestin Tributaria - Devolucin de Renta / Liquidacin Comercial (Fase 6)
 -- Dependencias: dbo.GTORDENESDEVOLUCIONES(Id), dbo.GTSEGUIMIENTOTRAMITES(sec), dbo.GTCLIENTESSERVICIOS(sec)
--- Idempotencia: Verificación con OBJECT_ID antes de creación y constraints nombrados.
+-- Idempotencia: Verificacin con OBJECT_ID y COL_LENGTH antes de creacin/alteracin.
 -- ====================================================================================================
 
 SET NOCOUNT ON;
@@ -30,13 +30,17 @@ BEGIN TRY
             ValorNetoDevueltoSRI DECIMAL(18,2) NOT NULL CONSTRAINT DF_GTLiquidacion_NetoSRI DEFAULT (0.00),
             
             -- Modalidad de Entrega del SRI
-            ModalidadDevolucion VARCHAR(30) NOT NULL,
+            ModalidadDevolucion VARCHAR(50) NOT NULL,
             NumeroNotaCredito VARCHAR(100) NULL,
             CodigoEndoso VARCHAR(100) NULL,
             FechaVerificacionEndoso DATETIME NULL,
             UsuarioVerificoEndoso INT NULL,
             
-            -- Honorarios Comerciales Números Software (D-2 / D-3)
+            -- Base y Descuento Financiero (Fase 6)
+            BaseCalculoHonorarios VARCHAR(30) NOT NULL CONSTRAINT DF_GTLiquidacion_Base DEFAULT ('CAPITAL'),
+            ValorDescuentoFinanciero DECIMAL(18,2) NOT NULL CONSTRAINT DF_GTLiquidacion_DescFin DEFAULT (0.00),
+
+            -- Honorarios Comerciales Nmeros Software (D-2 / D-3)
             PorcentajePactado DECIMAL(5,2) NOT NULL CONSTRAINT DF_GTLiquidacion_Porc DEFAULT (0.00),
             ValorHonorariosCalculado DECIMAL(18,2) NOT NULL CONSTRAINT DF_GTLiquidacion_HonCalc DEFAULT (0.00),
             ValorHonorariosFinal DECIMAL(18,2) NOT NULL CONSTRAINT DF_GTLiquidacion_HonFin DEFAULT (0.00),
@@ -50,11 +54,11 @@ BEGIN TRY
             MontoDeudaCarteraAplicado DECIMAL(18,2) NOT NULL CONSTRAINT DF_GTLiquidacion_DeudaApli DEFAULT (0.00),
             SaldoDeudaCarteraRestante DECIMAL(18,2) NOT NULL CONSTRAINT DF_GTLiquidacion_DeudaRest DEFAULT (0.00),
             
-            -- Liquidación Final al Cliente
+            -- Liquidacin Final al Cliente
             SubtotalCliente DECIMAL(18,2) NOT NULL CONSTRAINT DF_GTLiquidacion_Subtotal DEFAULT (0.00),
             ValorNetoTransferirCliente DECIMAL(18,2) NOT NULL CONSTRAINT DF_GTLiquidacion_NetoCli DEFAULT (0.00),
             
-            -- Estados de Gestión y Auditoría de Fechas
+            -- Estados de Gestin y Auditora de Fechas
             Estado VARCHAR(30) NOT NULL CONSTRAINT DF_GTLiquidacion_Estado DEFAULT ('PENDIENTE'),
             AceptadaPorCliente BIT NOT NULL CONSTRAINT DF_GTLiquidacion_Aceptada DEFAULT (0),
             FechaAceptacionCliente DATETIME NULL,
@@ -73,7 +77,7 @@ BEGIN TRY
             CONSTRAINT FK_GTLiquidacion_Venta FOREIGN KEY (VentaId) 
                 REFERENCES dbo.GTCLIENTESSERVICIOS(sec),
             CONSTRAINT CK_GTLiquidacion_Estado CHECK (Estado IN ('PENDIENTE', 'ACEPTADA', 'RECHAZADA', 'PAGADA', 'ANULADA')),
-            CONSTRAINT CK_GTLiquidacion_Modalidad CHECK (ModalidadDevolucion IN ('ACREDITACION_BANCARIA', 'NOTA_CREDITO_DESMATERIALIZADA')),
+            CONSTRAINT CK_GTLiquidacion_Modalidad CHECK (ModalidadDevolucion IN ('ACREDITACION_BANCARIA', 'NOTA_CREDITO_DESMATERIALIZADA', 'BANCO', 'NOTA DE CREDITO', 'NO APLICA')),
             CONSTRAINT CK_GTLiquidacion_HonorariosFinal CHECK (ValorHonorariosFinal >= 0.00),
             CONSTRAINT CK_GTLiquidacion_Diferencia CHECK (DiferenciaHonorarios = (ValorHonorariosFinal - ValorHonorariosCalculado)),
             -- Regla de Integridad Estricta: Si el estado es ACEPTADA, AceptadaPorCliente debe ser obligatoriamente 1
@@ -86,6 +90,32 @@ BEGIN TRY
         CREATE NONCLUSTERED INDEX IX_GTLiquidacion_Estado 
             ON dbo.GTLiquidacionDevolucion(Estado)
             INCLUDE (OrdenId, VentaId, SubtotalCliente, ValorNetoTransferirCliente);
+    END
+    ELSE
+    BEGIN
+        -- Idempotencia para tablas ya creadas
+        IF COL_LENGTH('dbo.GTLiquidacionDevolucion', 'BaseCalculoHonorarios') IS NULL
+        BEGIN
+            ALTER TABLE dbo.GTLiquidacionDevolucion 
+                ADD BaseCalculoHonorarios VARCHAR(30) NOT NULL 
+                    CONSTRAINT DF_GTLiquidacion_Base DEFAULT ('CAPITAL');
+        END;
+
+        IF COL_LENGTH('dbo.GTLiquidacionDevolucion', 'ValorDescuentoFinanciero') IS NULL
+        BEGIN
+            ALTER TABLE dbo.GTLiquidacionDevolucion 
+                ADD ValorDescuentoFinanciero DECIMAL(18,2) NOT NULL 
+                    CONSTRAINT DF_GTLiquidacion_DescFin DEFAULT (0.00);
+        END;
+
+        -- Actualizar constraint de modalidad si existe
+        IF EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = 'CK_GTLiquidacion_Modalidad')
+        BEGIN
+            ALTER TABLE dbo.GTLiquidacionDevolucion DROP CONSTRAINT CK_GTLiquidacion_Modalidad;
+            ALTER TABLE dbo.GTLiquidacionDevolucion 
+                ADD CONSTRAINT CK_GTLiquidacion_Modalidad 
+                    CHECK (ModalidadDevolucion IN ('ACREDITACION_BANCARIA', 'NOTA_CREDITO_DESMATERIALIZADA', 'BANCO', 'NOTA DE CREDITO', 'NO APLICA'));
+        END;
     END;
 
     COMMIT TRANSACTION;
@@ -98,7 +128,7 @@ GO
 
 /*
 -- ====================================================================================================
--- ROLLBACK (COMENTADO - EJECUTAR ÚNICAMENTE PARA REVERTIR ESTE SCRIPT)
+-- ROLLBACK (COMENTADO - EJECUTAR sNICAMENTE PARA REVERTIR ESTE SCRIPT)
 -- ====================================================================================================
 IF OBJECT_ID('dbo.GTLiquidacionDevolucion', 'U') IS NOT NULL
     DROP TABLE dbo.GTLiquidacionDevolucion;

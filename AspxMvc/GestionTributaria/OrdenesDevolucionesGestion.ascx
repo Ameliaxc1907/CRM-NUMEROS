@@ -89,7 +89,13 @@
                     </asp:Panel>
                 </asp:Panel>
                 <asp:Panel ID="pnlDestino" runat="server" Visible="false"><label>Departamento que recibirá el preanálisis</label><asp:DropDownList ID="ddlDestino" runat="server" CssClass="odg-input"><asp:ListItem Value="">Seleccione un departamento</asp:ListItem><asp:ListItem Value="COMERCIAL">Comercial</asp:ListItem><asp:ListItem Value="SERVICIO_CLIENTE">Servicio al Cliente</asp:ListItem></asp:DropDownList><asp:Button CausesValidation="false" UseSubmitBehavior="false" ID="btnEnviarDestino" runat="server" Visible="false" Text="Enviar preanálisis completado" CssClass="odg-btn primary" OnClick="Ejecutar" /></asp:Panel>
-                <asp:Panel ID="pnlTramite" runat="server"><label>Número de trámite SRI</label><asp:TextBox ID="txtNumero" runat="server" CssClass="odg-input" MaxLength="100" /><asp:CheckBox ID="chkEnLinea" runat="server" Text="Trámite en línea" /></asp:Panel>
+                <asp:Panel ID="pnlTramite" runat="server">
+                    <label>Número de trámite SRI</label>
+                    <asp:TextBox ID="txtNumero" runat="server" CssClass="odg-input" MaxLength="100" />
+                    <asp:CheckBox ID="chkEnLinea" runat="server" Text="Trámite en línea" />
+                    <label style="margin-top:8px;display:block;">Adjunte comprobante de presentación al SRI (PDF obligatorio, máx. 5MB)</label>
+                    <asp:FileUpload ID="fuComprobanteSri" runat="server" CssClass="odg-input" />
+                </asp:Panel>
                 <asp:HyperLink ID="lnkCartera" runat="server" CssClass="odg-payment-notice" Text="Hay un pago pendiente. Ir a Registrar Pago con este cliente y proceso →" />
             </div>
             <div class="odg-actions"><asp:Button CausesValidation="false" UseSubmitBehavior="false" ID="btnGuardar" runat="server" Text="Guardar" CssClass="odg-btn primary" OnClick="Ejecutar" /><asp:Button CausesValidation="false" UseSubmitBehavior="false" ID="btnDevolver" runat="server" Text="Devolver orden" CssClass="odg-btn" OnClick="Devolver" /><asp:Button CausesValidation="false" UseSubmitBehavior="false" ID="btnCobranza" runat="server" Text="Enviar a Cobranza" CssClass="odg-btn" OnClick="Ejecutar" /><asp:Button CausesValidation="false" UseSubmitBehavior="false" ID="btnAnalisis" runat="server" Text="Enviar a Análisis" CssClass="odg-btn" OnClick="Ejecutar" /><asp:Button CausesValidation="false" UseSubmitBehavior="false" ID="btnSeguimiento" runat="server" Text="Enviar a Seguimiento" CssClass="odg-btn primary" OnClick="Ejecutar" /><asp:Button CausesValidation="false" UseSubmitBehavior="false" runat="server" Text="×" CssClass="odg-btn app-dialog-close" OnClick="Cerrar" aria-label="Cerrar" ToolTip="Cerrar" /></div>

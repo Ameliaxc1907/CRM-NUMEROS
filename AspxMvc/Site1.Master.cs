@@ -987,7 +987,12 @@ namespace AspxMvc
                 if (item.Items.Count > 0)
                 {
                     bool esRenovaciones = string.Equals((item.NavigateUrl ?? string.Empty).TrimStart('~', '/'), "GestionTributaria/Renovaciones.aspx", StringComparison.OrdinalIgnoreCase);
-                    if (esRenovaciones) item.CssClass = (item.CssClass + " side-renovaciones").Trim();
+                    if (esRenovaciones)
+                    {
+                        item.Text = "Servicios Recurrentes";
+                        item.ToolTip = item.Text;
+                        item.CssClass = (item.CssClass + " side-renovaciones").Trim();
+                    }
                     else item.NavigateUrl = string.Empty;
                     item.CssClass = (item.CssClass + " side-menu-section").Trim();
                 }

@@ -541,6 +541,15 @@
             outline: none;
         }
 
+        .renta-year-only .RadPicker,
+        .renta-year-only .RadDatePicker,
+        .renta-year-only .rcTable,
+        .renta-year-only .RadInput,
+        .renta-year-only table.rcTable,
+        .renta-year-only table {
+            display: none !important;
+        }
+
         .price-summary-card {
             background: #f8fafc;
             padding: 15px;
@@ -2018,7 +2027,21 @@
                                 <div class="form-item mt-3" id="divProyeccionAnioFiscal" runat="server" visible="false">
                                     <label class="label-modern" style="color: #2a52be; font-weight: bold; font-size: 13px;">A&ntilde;o Fiscal <span style="color: red;">*</span></label>
                                     <telerik:RadDatePicker ID="txtProyeccionAnioFiscal" runat="server" Width="100%" Culture="es-EC" DateInput-DateFormat="yyyy" DateInput-DisplayDateFormat="yyyy"></telerik:RadDatePicker>
-                                    <select id="pgFiscalYearSelect" class="input-modern-full" aria-label="Año Fiscal" style="display:none"><option value="">Seleccione año</option></select>
+                                    <select id="pgFiscalYearSelect" name="pgFiscalYearSelect" class="input-modern-full" aria-label="Año Fiscal" style="display:none">
+                                        <option value="">Seleccione a&ntilde;o</option>
+                                        <option value="2026">2026</option>
+                                        <option value="2025">2025</option>
+                                        <option value="2024">2024</option>
+                                        <option value="2023">2023</option>
+                                        <option value="2022">2022</option>
+                                        <option value="2021">2021</option>
+                                        <option value="2020">2020</option>
+                                        <option value="2019">2019</option>
+                                        <option value="2018">2018</option>
+                                        <option value="2017">2017</option>
+                                        <option value="2016">2016</option>
+                                        <option value="2015">2015</option>
+                                    </select>
                                 </div>
 
                                 <asp:Panel ID="pnlAsesoriaUI" runat="server" Visible="False" CssClass="crm-section service-parameter-panel tributaria-asesoria-panel">
@@ -2815,9 +2838,9 @@
                                         <asp:TextBox ID="txtTasa" runat="server" AutoPostBack="True" Visible="False" CssClass="input-price" OnTextChanged="txtTasa_TextChanged" oninput="filtrarNumeroDecimal(this)" onkeypress="return permitirNumeroDecimal(event,this)" inputmode="decimal"></asp:TextBox>
                                     </div>
                                     <div class="price-row" id="divValorSaldoFavorEstimado" runat="server" visible="false">
-                                        <asp:Label ID="lblValorSaldoFavorEstimado" runat="server" Text="Valor Saldo a Favor Estimado (casilla 869):" ToolTip="Copiar de la casilla 869 de la declaraciÃ³n de renta. No es un valor aprobado por el SRI."></asp:Label>
-                                        <asp:TextBox ID="txtValorSaldoFavorEstimado" runat="server" CssClass="input-price" oninput="filtrarNumeroDecimal(this)" onkeypress="return permitirNumeroDecimal(event,this)" inputmode="decimal" placeholder="0.00" ToolTip="Copiar de la casilla 869 de la declaraciÃ³n de renta. No es un valor aprobado por el SRI."></asp:TextBox>
-                                        <small class="text-muted" style="display:block; grid-column:span 2; font-size:11px; color:#6c757d;">Copiar de la casilla 869 de la declaraciÃ³n de renta. No es un valor aprobado por el SRI.</small>
+                                        <asp:Label ID="lblValorSaldoFavorEstimado" runat="server" Text="Valor Saldo a Favor Estimado (casilla 869):" ToolTip="Copiar de la casilla 869 de la declaraci&oacute;n de renta. No es un valor aprobado por el SRI."></asp:Label>
+                                        <asp:TextBox ID="txtValorSaldoFavorEstimado" runat="server" AutoPostBack="True" OnTextChanged="txtValorSaldoFavorEstimado_TextChanged" CssClass="input-price" oninput="filtrarNumeroDecimal(this)" onkeypress="return permitirNumeroDecimal(event,this)" inputmode="decimal" placeholder="0.00" ToolTip="Copiar de la casilla 869 de la declaraci&oacute;n de renta. No es un valor aprobado por el SRI."></asp:TextBox>
+                                        <small class="text-muted" style="display:block; grid-column:span 2; font-size:11px; color:#6c757d;">Copiar de la casilla 869 de la declaraci&oacute;n de renta. No es un valor aprobado por el SRI.</small>
                                     </div>
                                     <div class="price-row">
                                         <label>
@@ -3497,7 +3520,7 @@
                             <asp:Button ID="Button1" runat="server" OnClick="Button1_Click" Text="Enviar Orden" Visible="False" CssClass="btn-modern btn-primary" />
                             <asp:Button ID="Button2" runat="server" OnClick="Button2_Click" Text="Poner en Espera" CssClass="btn-modern btn-wait" />
                             <asp:Button ID="Button4" runat="server" OnClick="Button4_Click" Text="Enviar al Flujo" CssClass="btn-modern btn-flow" />
-                            <asp:Button ID="btnPreanalisisDevolucion" runat="server" OnClick="btnPreanalisisDevolucion_Click" Text="PREANÁLISIS" CssClass="btn-modern btn-flow" Visible="false" />
+                            <asp:Button ID="btnPreanalisisDevolucion" runat="server" OnClick="btnPreanalisisDevolucion_Click" Text="PREANALISIS" CssClass="btn-modern btn-flow" Visible="false" />
                             <asp:Button ID="btnProcesarDevolucion" runat="server" OnClick="btnProcesarDevolucion_Click" Text="PROCESAR" CssClass="btn-modern btn-flow" Visible="false" />
                             <asp:Button ID="Button3" runat="server" OnClick="Button3_Click" Text="Actualizar" Visible="False" CssClass="btn-modern btn-update" />
                             <asp:Button ID="nuevo" runat="server" Text="Cancelar" OnClick="nuevo_Click1" CssClass="btn-modern btn-cancel" />
@@ -3906,59 +3929,134 @@
             window.renderReclamoRentaLayout = function () {
                 var ddlServ = document.querySelector("[id$='ddlServicios']");
                 var srv = ddlServ && ddlServ.selectedIndex >= 0 ? ddlServ.options[ddlServ.selectedIndex].text.trim().toUpperCase() : '';
-                if (srv !== 'RECLAMO DE RENTA NATURALES' && srv !== 'RECLAMO RENTA NATURALES') return;
+                var esRenta = srv === 'RECLAMO DE RENTA NATURALES' || srv === 'RECLAMO RENTA NATURALES' ||
+                              srv === 'RECLAMO DE RENTA EMPRESAS' || srv === 'RECLAMO RENTA EMPRESAS';
+                if (!esRenta) return;
 
-                var layout = document.querySelector('.sales-service-layout');
-                var config = document.querySelector('.sales-service-config');
-                var detailsCol = document.querySelector('.sales-service-details');
-                var detailsContainer = document.querySelector("[id$='asesoria-inputs-container']");
-                var priceCard = document.querySelector('.price-summary-card');
-                var reqPanel = document.querySelector("[id$='pnlRequisitos']");
-                var divAnioFiscal = document.querySelector("[id$='divProyeccionAnioFiscal']");
+                try {
+                    var layout = document.querySelector('.sales-service-layout');
+                    var config = document.querySelector('.sales-service-config');
+                    var detailsCol = document.querySelector('.sales-service-details');
+                    var detailsContainer = document.querySelector("[id$='asesoria-inputs-container']");
+                    var priceCard = document.querySelector('.price-summary-card');
+                    var reqPanel = document.querySelector("[id$='pnlRequisitos']");
+                    var divAnioFiscal = document.querySelector("[id$='divProyeccionAnioFiscal']");
 
-                if (layout) {
-                    if (config) {
-                        config.style.setProperty('grid-column', '1', 'important');
+                    if (layout) {
+                        layout.style.setProperty('display', 'flex', 'important');
+                        layout.style.setProperty('flex-direction', 'column', 'important');
+
+                        if (detailsContainer) {
+                            layout.appendChild(detailsContainer);
+                            detailsContainer.style.setProperty('grid-column', '1 / -1', 'important');
+                            detailsContainer.style.marginTop = "20px";
+                        }
+                        if (reqPanel) {
+                            layout.appendChild(reqPanel);
+                            reqPanel.style.marginTop = "20px";
+                            reqPanel.style.width = "100%";
+                        }
+                        if (priceCard) {
+                            layout.appendChild(priceCard);
+                            priceCard.style.marginTop = "20px";
+                            priceCard.style.width = "100%";
+                        }
                     }
-                    if (reqPanel) {
-                        layout.insertBefore(reqPanel, config.nextSibling);
-                        reqPanel.style.setProperty('grid-column', '2', 'important');
-                        reqPanel.style.marginTop = '0';
+
+                    if (detailsCol) {
+                        detailsCol.style.display = 'none';
                     }
 
-                    if (detailsContainer) {
-                        layout.appendChild(detailsContainer);
-                        detailsContainer.style.setProperty('grid-column', '1 / -1', 'important');
-                        detailsContainer.style.marginTop = "20px";
+                    var pnlInfo = document.querySelector("[id$='pnlDevolucionInfo']");
+                    if (pnlInfo) pnlInfo.style.display = 'none';
+
+                    var divEspec = document.querySelector("[id$='divEspecificaciones']");
+                    if (divEspec) divEspec.style.display = 'none';
+
+                    if (divAnioFiscal) {
+                        divAnioFiscal.classList.add('renta-year-only');
+                        var lbl = divAnioFiscal.querySelector('label');
+                        if (lbl) lbl.innerHTML = 'A&ntilde;o de la Devoluci&oacute;n <span style="color:red;">*</span>';
+
+                        var nextEl = divAnioFiscal.nextElementSibling;
+                        if (nextEl && nextEl.tagName === 'TEXTAREA') {
+                            nextEl.style.display = 'none';
+                        }
+
+                        divAnioFiscal.querySelectorAll('.RadPicker, .RadDatePicker, .rcTable, .RadInput, table').forEach(function (el) {
+                            el.style.display = 'none';
+                        });
+
+                        // Selector de solo anios sin calendario
+                        var selector = document.getElementById('pgFiscalYearSelect');
+                        var fecha = window.$find && $find('<%= txtProyeccionAnioFiscal.ClientID %>');
+                        if (selector) {
+                            selector.style.display = 'block';
+                            if (selector.options.length <= 1) {
+                                var actualAnio = new Date().getFullYear();
+                                for (var anio = actualAnio + 1; anio >= 2015; anio--) {
+                                    selector.add(new Option(String(anio), String(anio)));
+                                }
+                            }
+                            if (fecha) {
+                                var elegido = fecha.get_selectedDate();
+                                if (elegido) {
+                                    selector.value = String(elegido.getFullYear());
+                                }
+                                if (fecha.get_element()) {
+                                    fecha.get_element().style.display = 'none';
+                                }
+                            }
+                            selector.onchange = function () {
+                                var f = window.$find && $find('<%= txtProyeccionAnioFiscal.ClientID %>');
+                                if (f) {
+                                    if (selector.value) f.set_selectedDate(new Date(Number(selector.value), 0, 1));
+                                    else f.clear();
+                                }
+                            };
+
+                            var syncAll = function () {
+                                var s = document.getElementById('pgFiscalYearSelect');
+                                var f = window.$find && $find('<%= txtProyeccionAnioFiscal.ClientID %>');
+                                if (s && s.value && f) {
+                                    f.set_selectedDate(new Date(Number(s.value), 0, 1));
+                                }
+                                var est = document.querySelector("[id$='txtValorSaldoFavorEstimado']");
+                                var rec = document.querySelector("[id$='txtValorReclamo']");
+                                if (est && rec && (!rec.value || rec.value === '0' || rec.value === '0.00' || rec.value === '')) {
+                                    rec.value = est.value;
+                                }
+                            };
+                            var txtEst = document.querySelector("[id$='txtValorSaldoFavorEstimado']");
+                            var txtRec = document.querySelector("[id$='txtValorReclamo']");
+                            if (txtEst && txtRec && !txtEst._syncAttached) {
+                                var syncMonto = function () {
+                                    if (!txtRec.value || txtRec.value === '0' || txtRec.value === '0.00' || txtRec.value === '') {
+                                        txtRec.value = txtEst.value;
+                                    }
+                                };
+                                ['input', 'change', 'blur'].forEach(function(ev) { txtEst.addEventListener(ev, syncMonto); });
+                                txtEst._syncAttached = true;
+                            }
+                            var btnPre = document.querySelector("[id$='btnPreanalisisDevolucion']");
+                            if (btnPre && !btnPre._syncAttached) {
+                                ['click', 'mousedown'].forEach(function(ev) { btnPre.addEventListener(ev, syncAll); });
+                                btnPre._syncAttached = true;
+                            }
+                            var btnProc = document.querySelector("[id$='btnProcesarDevolucion']");
+                            if (btnProc && !btnProc._syncAttached) {
+                                ['click', 'mousedown'].forEach(function(ev) { btnProc.addEventListener(ev, syncAll); });
+                                btnProc._syncAttached = true;
+                            }
+                            var btnFlow = document.querySelector("[id$='Button4']");
+                            if (btnFlow && !btnFlow._syncAttached) {
+                                ['click', 'mousedown'].forEach(function(ev) { btnFlow.addEventListener(ev, syncAll); });
+                                btnFlow._syncAttached = true;
+                            }
+                        }
                     }
-                }
-
-                if (layout && priceCard) {
-                    layout.parentNode.insertBefore(priceCard, layout.nextSibling);
-                    priceCard.style.setProperty('grid-column', '1 / -1', 'important');
-                    priceCard.style.marginTop = "20px";
-                    priceCard.style.width = "100%";
-                }
-
-                if (detailsCol) {
-                    detailsCol.style.display = 'none';
-                }
-
-                var pnlInfo = document.querySelector("[id$='pnlDevolucionInfo']");
-                if (pnlInfo) pnlInfo.style.display = 'none';
-
-                var divEspec = document.querySelector("[id$='divEspecificaciones']");
-                if (divEspec) divEspec.style.display = 'none';
-
-                if (divAnioFiscal) {
-                    var lbl = divAnioFiscal.querySelector('label');
-                    if (lbl) lbl.innerHTML = 'A&ntilde;o de la Devoluci&oacute;n <span style="color:red;">*</span>';
-
-                    // Asegurar que no haya hermanos vacíos molestos al lado
-                    var nextEl = divAnioFiscal.nextElementSibling;
-                    if (nextEl && nextEl.tagName === 'TEXTAREA') {
-                        nextEl.style.display = 'none';
-                    }
+                } catch (err) {
+                    console.error('Error in renderReclamoRentaLayout:', err);
                 }
             };
 
@@ -4348,7 +4446,7 @@
             window.renderDevolucionLayout = function () {
                 var ddlServ = document.querySelector("[id$='ddlServicios']");
                 var srv = ddlServ && ddlServ.selectedIndex >= 0 ? ddlServ.options[ddlServ.selectedIndex].text.trim().toUpperCase() : '';
-                if (srv === 'RECLAMO DE IVA NATURALES' || srv === 'RECLAMO DE RENTA NATURALES' || srv === 'RECLAMO RENTA NATURALES') return;
+                if (srv === 'RECLAMO DE IVA NATURALES' || srv === 'RECLAMO DE RENTA NATURALES' || srv === 'RECLAMO RENTA NATURALES' || srv === 'RECLAMO DE RENTA EMPRESAS' || srv === 'RECLAMO RENTA EMPRESAS') return;
 
                 var pnlInfo = document.querySelector("[id$='pnlDevolucionInfo']");
                 var pnlAnio = document.querySelector("[id$='divProyeccionAnioFiscal']");

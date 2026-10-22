@@ -30,7 +30,8 @@ namespace AspxMvc.GestionTributaria
             "CARTA_AUTORIZACION",
             "CEDULA_PAPELETA",
             "CERT_BANCARIA",
-            "ANEXO_SUSTENTO"
+            "ANEXO_SUSTENTO",
+            "COMPROBANTE_SRI"
         };
 
         #region Verificación de Estructura DDL (Bloque 3 / T-3.7)
@@ -100,6 +101,20 @@ namespace AspxMvc.GestionTributaria
             {
                 throw new InvalidOperationException("El archivo no es un documento PDF válido (cabecera corrupta o formato incompatible).");
             }
+        }
+
+        /// <summary>
+        /// Valida el comprobante de presentación al SRI (PDF obligatorio, máx. 5MB, Magic Bytes %PDF) (Fase 4 / B2).
+        /// </summary>
+        public static void ValidarComprobanteSri(string nombreArchivo, byte[] contenido)
+        {
+            if (contenido == null || contenido.Length == 0)
+                throw new InvalidOperationException("El contenido del comprobante está vacío.");
+
+            if (contenido.Length > 5 * 1024 * 1024)
+                throw new InvalidOperationException("El comprobante excede el tamaño máximo permitido de 5 MB.");
+
+            ValidarArchivo(nombreArchivo, contenido);
         }
 
         /// <summary>
@@ -208,7 +223,10 @@ namespace AspxMvc.GestionTributaria
                 throw new InvalidOperationException("Identificador de orden no válido.");
 
             // Validaciones puras de archivo (tamaño, extensión y magic bytes)
-            ValidarArchivo(nombreArchivo, contenido);
+            if (tipoDoc == "COMPROBANTE_SRI")
+                ValidarComprobanteSri(nombreArchivo, contenido);
+            else
+                ValidarArchivo(nombreArchivo, contenido);
 
             // Cálculo de Hash SHA-256 (T-2.1)
             string hashSha256 = CalcularHashSha256(contenido);
@@ -434,6 +452,7 @@ WHERE Id = @id;", cn))
 
         /// <summary>
         /// Evalúa la lista de pares (TipoDocumento, EstadoDocumento) contra los requisitos bloqueantes.
+        /// COMPROBANTE_SRI NO es bloqueante en fase de análisis inicial (Fase 4 / B3).
         /// </summary>
         public static ResultadoValidacionRequisitos EvaluarRequisitosAnalisis(IEnumerable<KeyValuePair<string, string>> documentos)
         {
@@ -445,6 +464,12 @@ WHERE Id = @id;", cn))
             {
                 foreach (var doc in documentos)
                 {
+                    // COMPROBANTE_SRI no bloquea el pase a análisis (B3)
+                    if (string.Equals(doc.Key, "COMPROBANTE_SRI", StringComparison.OrdinalIgnoreCase))
+                    {
+                        continue;
+                    }
+
                     if (string.Equals(doc.Key, "F701", StringComparison.OrdinalIgnoreCase) &&
                         string.Equals(doc.Value, "VALIDADO", StringComparison.OrdinalIgnoreCase))
                     {
@@ -481,7 +506,7 @@ WHERE Id = @id;", cn))
             using (var cmd = new SqlCommand(@"
 SELECT TipoDocumento, EstadoDocumento
 FROM dbo.GTExpedienteDevolucionDocumento
-WHERE OrdenId = @ordenId AND EsRequisitoBloqueante = 1;", cn))
+WHERE OrdenId = @ordenId AND EsRequisitoBloqueante = 1 AND TipoDocumento <> 'COMPROBANTE_SRI';", cn))
             {
                 cmd.Parameters.AddWithValue("@ordenId", ordenId);
                 cn.Open();
@@ -606,6 +631,122 @@ ORDER BY d.Id ASC;", cn))
                 {
                     throw new InvalidOperationException("Su perfil no está autorizado para validar o rechazar documentos del expediente (requiere rol de Análisis o Administrador).");
                 }
+            }
+        }
+
+        /// <summary>
+        /// Registra o actualiza el comprobante de presentación SRI en GTExpedienteDevolucionDocumento en estado VALIDADO (Fase 4 / C2.4).
+        /// </summary>
+        public static int GuardarComprobanteSri(int ordenId, string nombreArchivo, byte[] contenido, int usuario)
+        {
+            VerificarEstructura();
+
+            if (ordenId <= 0)
+                throw new InvalidOperationException("Identificador de orden no válido.");
+
+            ValidarComprobanteSri(nombreArchivo, contenido);
+
+            string hashSha256 = CalcularHashSha256(contenido);
+            string tipoDoc = "COMPROBANTE_SRI";
+            string nombreSeguro = Path.GetFileName(nombreArchivo ?? "comprobante_sri.pdf");
+            string nombreFinalArchivo = string.Format("{0}_{1}_{2}", DateTime.Now.ToString("yyyyMMdd_HHmmss"), tipoDoc, nombreSeguro);
+            string carpetaRelativa = string.Format("~/Documentos/OrdenesDevoluciones/{0}/{1}/", ordenId, tipoDoc);
+
+            string carpetaFisica = HostingEnvironment.MapPath(carpetaRelativa);
+            if (string.IsNullOrEmpty(carpetaFisica))
+            {
+                carpetaFisica = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Documentos", "OrdenesDevoluciones", ordenId.ToString(), tipoDoc);
+            }
+
+            if (!Directory.Exists(carpetaFisica))
+            {
+                Directory.CreateDirectory(carpetaFisica);
+            }
+
+            string rutaFisicaArchivo = Path.Combine(carpetaFisica, nombreFinalArchivo);
+            string rutaVirtualGuardar = carpetaRelativa + nombreFinalArchivo;
+
+            File.WriteAllBytes(rutaFisicaArchivo, contenido);
+
+            try
+            {
+                using (var cn = new SqlConnection(CadenaConexion))
+                {
+                    cn.Open();
+                    int docExistenteId = 0;
+                    using (var cmdSelect = new SqlCommand("SELECT Id FROM dbo.GTExpedienteDevolucionDocumento WHERE OrdenId=@ordenId AND TipoDocumento='COMPROBANTE_SRI'", cn))
+                    {
+                        cmdSelect.Parameters.AddWithValue("@ordenId", ordenId);
+                        object val = cmdSelect.ExecuteScalar();
+                        if (val != null && val != DBNull.Value) docExistenteId = Convert.ToInt32(val);
+                    }
+
+                    if (docExistenteId > 0)
+                    {
+                        using (var cmdUpdate = new SqlCommand(@"
+UPDATE dbo.GTExpedienteDevolucionDocumento
+SET NombreArchivo = @nombreArchivo,
+    RutaArchivo = @rutaArchivo,
+    HashSha256 = @hashSha256,
+    EstadoDocumento = 'VALIDADO',
+    FechaCarga = GETDATE(),
+    UsuarioCarga = @usuario,
+    FechaValidacion = GETDATE(),
+    UsuarioValido = @usuario,
+    ObservacionesRechazo = NULL,
+    EsRequisitoBloqueante = 0
+WHERE Id = @id;", cn))
+                        {
+                            cmdUpdate.Parameters.AddWithValue("@id", docExistenteId);
+                            cmdUpdate.Parameters.AddWithValue("@nombreArchivo", nombreSeguro);
+                            cmdUpdate.Parameters.AddWithValue("@rutaArchivo", rutaVirtualGuardar);
+                            cmdUpdate.Parameters.AddWithValue("@hashSha256", hashSha256);
+                            cmdUpdate.Parameters.AddWithValue("@usuario", usuario);
+                            cmdUpdate.ExecuteNonQuery();
+                            return docExistenteId;
+                        }
+                    }
+                    else
+                    {
+                        using (var cmdInsert = new SqlCommand(@"
+INSERT INTO dbo.GTExpedienteDevolucionDocumento
+(OrdenId, TipoDocumento, NombreArchivo, RutaArchivo, HashSha256, EstadoDocumento, FechaCarga, UsuarioCarga, FechaValidacion, UsuarioValido, EsRequisitoBloqueante, FechaRegistro)
+VALUES
+(@ordenId, 'COMPROBANTE_SRI', @nombreArchivo, @rutaArchivo, @hashSha256, 'VALIDADO', GETDATE(), @usuario, GETDATE(), @usuario, 0, GETDATE());
+SELECT SCOPE_IDENTITY();", cn))
+                        {
+                            cmdInsert.Parameters.AddWithValue("@ordenId", ordenId);
+                            cmdInsert.Parameters.AddWithValue("@nombreArchivo", nombreSeguro);
+                            cmdInsert.Parameters.AddWithValue("@rutaArchivo", rutaVirtualGuardar);
+                            cmdInsert.Parameters.AddWithValue("@hashSha256", hashSha256);
+                            cmdInsert.Parameters.AddWithValue("@usuario", usuario);
+                            object identity = cmdInsert.ExecuteScalar();
+                            return Convert.ToInt32(identity);
+                        }
+                    }
+                }
+            }
+            catch
+            {
+                if (File.Exists(rutaFisicaArchivo))
+                {
+                    try { File.Delete(rutaFisicaArchivo); } catch { }
+                }
+                throw;
+            }
+        }
+
+        /// <summary>
+        /// Comprueba si una orden cuenta con un comprobante SRI registrado en estado VALIDADO.
+        /// </summary>
+        public static bool TieneComprobanteSriValidado(int ordenId)
+        {
+            using (var cn = new SqlConnection(CadenaConexion))
+            using (var cmd = new SqlCommand("SELECT CASE WHEN EXISTS (SELECT 1 FROM dbo.GTExpedienteDevolucionDocumento WHERE OrdenId=@ordenId AND TipoDocumento='COMPROBANTE_SRI' AND EstadoDocumento='VALIDADO') THEN 1 ELSE 0 END", cn))
+            {
+                cmd.Parameters.AddWithValue("@ordenId", ordenId);
+                cn.Open();
+                return Convert.ToInt32(cmd.ExecuteScalar()) == 1;
             }
         }
 

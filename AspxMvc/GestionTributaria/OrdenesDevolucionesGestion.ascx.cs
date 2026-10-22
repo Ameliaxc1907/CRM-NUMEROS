@@ -18,7 +18,7 @@ namespace AspxMvc.GestionTributaria
         protected Panel pnlContenido, pnlModal, pnlImporte, pnlPreanalisis, pnlDecision, pnlTramite, pnlDestino, pnlExpediente, pnlRechazoMotivo, pnlVisorModal;
         protected HiddenField hfVenta, hfDocRechazoId;
         protected DropDownList ddlDecision, ddlDestino, ddlTipoDocumento;
-        protected FileUpload archivo, fuDocumentoExpediente;
+        protected FileUpload archivo, fuDocumentoExpediente, fuComprobanteSri;
         protected HyperLink lnkEvidencia, lnkHistorial, lnkCartera;
         protected CheckBox chkEnLinea;
         protected Button btnGuardar, btnDevolver, btnEnviarDestino, btnCobranza, btnAnalisis, btnSeguimiento, btnSubirDocumento, btnConfirmarRechazo, btnCancelarRechazo, btnCerrarVisor;
@@ -86,6 +86,7 @@ namespace AspxMvc.GestionTributaria
         protected void Paginar(object sender, GridViewPageEventArgs e) { gvOrdenes.PageIndex = e.NewPageIndex; Cargar(); }
         protected void Cerrar(object sender, EventArgs e) { pnlModal.Visible = false; pnlVisorModal.Visible = false; Cargar(); }
         protected void Devolver(object sender, EventArgs e) { Ejecutar(sender, e); }
+        protected void btnSeguimiento_Click(object sender, EventArgs e) { Ejecutar(btnSeguimiento, e); }
 
         private void Cargar()
         {
@@ -329,7 +330,12 @@ namespace AspxMvc.GestionTributaria
                 }
                 else if (boton == btnCobranza) OrdenesDevolucionesGestionService.EnviarACobranza(venta, Usuario, Area);
                 else if (boton == btnAnalisis) OrdenesDevolucionesGestionService.EnviarAAnalisisConValidacion(venta, Usuario, Area);
-                else if (boton == btnSeguimiento) OrdenesDevolucionesGestionService.EnviarASeguimiento(venta, txtNumero.Text, chkEnLinea.Checked, Usuario);
+                else if (boton == btnSeguimiento)
+                {
+                    byte[] compBytes = (fuComprobanteSri != null && fuComprobanteSri.HasFile) ? fuComprobanteSri.FileBytes : null;
+                    string compNombre = (fuComprobanteSri != null && fuComprobanteSri.HasFile) ? fuComprobanteSri.FileName : null;
+                    OrdenesDevolucionesGestionService.EnviarASeguimientoConComprobante(venta, txtNumero.Text, chkEnLinea.Checked, compBytes, compNombre, Usuario);
+                }
                 else throw new InvalidOperationException("Acción no válida.");
                 pnlModal.Visible = false;
                 Mensaje("Gestión guardada correctamente. Consulte la bandeja de destino.");
