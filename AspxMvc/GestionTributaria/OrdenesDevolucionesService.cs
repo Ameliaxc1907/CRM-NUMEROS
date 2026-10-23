@@ -334,12 +334,10 @@ VALUES
                                 new SqlParameter("@cotizacion", numeroCotizacionGenerado), new SqlParameter("@venta", ventaId));
 
                             int ordenId = Convert.ToInt32(Escalar(conexion, transaccion, @"
-DECLARE @nuevaOrden TABLE (Id int NOT NULL);
 INSERT INTO GTORDENESDEVOLUCIONES
     (VentaId,Estado,FechaDesde,FechaHasta,FechaCreacion,CreadoPor,FechaActualizacion,ActualizadoPor,ValorSaldoFavorEstimado,OrdenOrigenId)
-OUTPUT INSERTED.Id INTO @nuevaOrden (Id)
 VALUES (@venta,@estado,@desde,@hasta,GETDATE(),@usuario,GETDATE(),@usuario,@valorSaldoFavorEstimado,@ordenOrigenId);
-SELECT Id FROM @nuevaOrden;",
+SELECT CAST(SCOPE_IDENTITY() AS int);",
                                 new SqlParameter("@venta", ventaId), new SqlParameter("@estado", estadoOrden),
                                 new SqlParameter("@desde", fechaDesde.Date), new SqlParameter("@hasta", fechaHasta.Date),
                                 new SqlParameter("@usuario", usuarioId),
@@ -726,12 +724,10 @@ WHERE O.Id = @ordenOrigenId;", new SqlParameter("@ordenOrigenId", ordenOrigenId.
                         }
 
                         int ordenId = Convert.ToInt32(Escalar(conexion, transaccion, @"
-DECLARE @nuevaOrden TABLE (Id int NOT NULL);
 INSERT INTO GTORDENESDEVOLUCIONES
     (VentaId, Estado, FechaDesde, FechaHasta, FechaCreacion, CreadoPor, FechaActualizacion, ActualizadoPor, ValorSaldoFavorEstimado, OrdenOrigenId)
-OUTPUT INSERTED.Id INTO @nuevaOrden (Id)
 VALUES (@venta, @estado, @desde, @hasta, GETDATE(), @usuario, GETDATE(), @usuario, @valorSaldoFavorEstimado, @ordenOrigenId);
-SELECT Id FROM @nuevaOrden;",
+SELECT CAST(SCOPE_IDENTITY() AS int);",
                             new SqlParameter("@venta", ventaId),
                             new SqlParameter("@estado", estadoOrden),
                             new SqlParameter("@desde", fechaDesde.Date),
