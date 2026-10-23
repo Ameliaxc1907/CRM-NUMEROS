@@ -182,14 +182,13 @@ namespace AspxMvc.GestionTributaria
             if (analista != null)
                 analista.Enabled = puedeGestionar;
 
-            bool esRenta = OrdenesDevolucionesService.EsServicioRentaPorDescripcion(Convert.ToString(fila["Servicio"]));
             LinkButton btnGestionar = (LinkButton)e.Row.FindControl("btnGestionarOrden");
             if (btnGestionar != null)
-                btnGestionar.Visible = puedeGestionar && sinGestion && (Convert.ToString(fila["Estado"]) == "PREANALISIS" || esRenta);
+                btnGestionar.Visible = puedeGestionar && sinGestion && Convert.ToString(fila["Estado"]) == "PREANALISIS";
 
             Panel pnlGestion = (Panel)e.Row.FindControl("pnlGestionProcesar");
             if (pnlGestion != null)
-                pnlGestion.Visible = puedeGestionar && sinGestion && Convert.ToString(fila["Estado"]) == "PROCESAR" && !esRenta;
+                pnlGestion.Visible = puedeGestionar && sinGestion && Convert.ToString(fila["Estado"]) == "PROCESAR";
         }
 
         protected void ddlEstadoFila_SelectedIndexChanged(object sender, EventArgs e)

@@ -48,6 +48,65 @@ namespace AspxMvc.GestionTributaria
                     || responsable == usuario || (perfil == 4 && responsable.GetValueOrDefault() == 0));
         }
 
+        internal static bool PuedeGestionarDocumento(int perfil, int usuario, string area, int? responsable, bool tieneAsignacionFlujo)
+        {
+            if (usuario <= 0 || !PerfilDelArea(perfil, area)) return false;
+            if (area == "ANALISIS")
+                return responsable == usuario || (perfil == 4 && responsable.GetValueOrDefault() == 0);
+            return tieneAsignacionFlujo;
+        }
+
+        internal static bool EstadoOrdenActivoParaDocumentos(string estado)
+        {
+            estado = (estado ?? string.Empty).Trim().ToUpperInvariant();
+            return estado != "CANCELAR" && estado != "FINALIZADO";
+        }
+
+        internal static void ExigirAccesoDocumental(int ordenId, int usuario, bool requiereRenta)
+        {
+            if (ordenId <= 0 || usuario <= 0)
+                throw new InvalidOperationException("Orden o usuario no válido para gestionar el expediente.");
+
+            using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+            {
+                var acceso = db.Database.SqlQuery<AccesoDocumental>(@"
+SELECT O.Id AS OrdenId,O.VentaId,O.Estado,G.Etapa,G.Departamento,
+       V.asignacionUsuario,S.idServicio AS ServicioId,S.descripcion AS Servicio
+FROM dbo.GTORDENESDEVOLUCIONES O
+JOIN dbo.GTCLIENTESSERVICIOS V ON V.sec=O.VentaId
+JOIN dbo.GTSERVICIOS S ON S.idServicio=V.idServicio
+LEFT JOIN dbo.GTOrdenDevolucionGestion G ON G.OrdenId=O.Id
+WHERE O.Id=@orden AND ISNULL(V.estadoEliminado,'NO')<>'SI' AND ISNULL(V.estado,'') NOT IN ('ELIMINADO','COTIZACION')",
+                    new SqlParameter("@orden", ordenId)).SingleOrDefault();
+                if (acceso == null || !EstadoOrdenActivoParaDocumentos(acceso.Estado)
+                    || !OrdenesDevolucionesService.EsServicioDevolucionId(acceso.ServicioId))
+                    throw new InvalidOperationException("La orden de devolución no existe, no está activa o no pertenece al flujo de devoluciones.");
+                if (requiereRenta && !OrdenesDevolucionesService.EsServicioRentaPorDescripcion(acceso.Servicio))
+                    throw new InvalidOperationException("El expediente solicitado solo corresponde a un Reclamo de Renta.");
+
+                string area = (acceso.Departamento ?? string.Empty).Trim().ToUpperInvariant();
+                if (!EtapaPermiteGestionDocumental(area, acceso.Etapa))
+                    throw new InvalidOperationException("La orden no está en una etapa habilitada para gestionar documentos.");
+
+                int perfil = db.Usuario.Where(u => u.usu_secuencial == usuario && u.usu_estado == "A")
+                    .Select(u => u.tipoUsuario).FirstOrDefault().GetValueOrDefault();
+                bool asignacionFlujo = area != "ANALISIS" && db.GTFLUJOESTADO.Any(f => f.idServicioFlujo == acceso.VentaId
+                    && f.idReceptor == usuario && f.origen == "FLUJO" && f.estado == "PENDIENTE" && f.atendido != true);
+
+                if (!PuedeGestionarDocumento(perfil, usuario, area, acceso.asignacionUsuario, asignacionFlujo))
+                    throw new InvalidOperationException("El usuario no está autorizado para gestionar esta orden en su bandeja actual.");
+            }
+        }
+
+        internal static bool EtapaPermiteGestionDocumental(string area, string etapa)
+        {
+            if (area == "ANALISIS") return etapa == "EN_ANALISIS" || etapa == "ORDENES_ACEPTADAS";
+            if (area == "COBRANZA") return etapa == "EN_COBRANZA";
+            if (area == "COMERCIAL" || area == "SERVICIO_CLIENTE")
+                return etapa == "PENDIENTE_ACEPTACION" || etapa == "RECHAZADA" || etapa == "ACEPTADA";
+            return false;
+        }
+
         internal static bool RequierePagoPrevio(bool terceraEdad, int grupo, string condiciones)
         {
             string condicion = (condiciones ?? "").Trim();
@@ -176,7 +235,7 @@ namespace AspxMvc.GestionTributaria
                 Autorizar(db, venta, usuario, "ANALISIS");
                 var orden = Cargar(db, ventaId);
                 if (orden.Etapa != null) throw new InvalidOperationException("La orden ya fue gestionada. Revise su bandeja de destino.");
-                if (orden.Estado != "PREANALISIS" && !OrdenesDevolucionesService.EsServicioRentaId(venta.idServicio.GetValueOrDefault()))
+                if (orden.Estado != "PREANALISIS")
                     throw new InvalidOperationException("PROCESAR debe enviarse directamente a Cobranza desde el popup.");
                 Guardar(db, venta, orden, "EN_ANALISIS", "ANALISIS", null, null, null, "Orden enviada para preanálisis.", null, usuario);
                 tx.Commit();
@@ -379,6 +438,13 @@ namespace AspxMvc.GestionTributaria
             string comprobanteNombre,
             int usuario)
         {
+            var requisitosDocumentales = DevolucionDocumentalService.ValidarRequisitosAnalisisPorVenta(ventaId);
+            if (!requisitosDocumentales.EsValido)
+            {
+                throw new InvalidOperationException("No se puede enviar a Seguimiento. Faltan requisitos documentales obligatorios: "
+                    + string.Join("; ", requisitosDocumentales.Faltantes));
+            }
+
             // 1. Validar que numeroTramite no esté vacío (3-100 caracteres) (T-4.1)
             // 2. Verificar que no exista un trámite activo con ese número en GTSEGUIMIENTOTRAMITES (T-4.2)
             ValidarNumeroTramite(numeroTramite);
@@ -401,10 +467,36 @@ namespace AspxMvc.GestionTributaria
                 throw new InvalidOperationException("No se encontró una orden de devolución activa asociada a la venta.");
             }
 
-            DevolucionDocumentalService.GuardarComprobanteSri(ordenId, comprobanteNombre, comprobanteBytes, usuario);
+            var comprobanteAnterior = DevolucionDocumentalService.ObtenerComprobanteSri(ordenId);
+            int idComprobante = 0;
+            DevolucionDocumentalService.ComprobanteSriSnapshot comprobanteNuevo = null;
 
-            // 5. Invocar al método original para insertar en GTSEGUIMIENTOTRAMITES y actualizar estados (T-4.6, T-4.7)
-            EnviarASeguimiento(ventaId, numeroTramite.Trim(), enLinea, usuario);
+            try
+            {
+                idComprobante = DevolucionDocumentalService.GuardarComprobanteSri(ordenId, comprobanteNombre, comprobanteBytes, usuario);
+                comprobanteNuevo = DevolucionDocumentalService.ObtenerComprobanteSri(ordenId, idComprobante);
+                if (comprobanteNuevo == null)
+                    throw new InvalidOperationException("No se pudo confirmar el comprobante de presentación guardado.");
+
+                // 5. Invocar al método original para insertar en GTSEGUIMIENTOTRAMITES y actualizar estados (T-4.6, T-4.7)
+                EnviarASeguimiento(ventaId, numeroTramite.Trim(), enLinea, usuario);
+            }
+            catch (Exception ex)
+            {
+                if (idComprobante > 0 && comprobanteNuevo != null)
+                {
+                    try
+                    {
+                        DevolucionDocumentalService.RestaurarComprobanteSri(ordenId, comprobanteAnterior, comprobanteNuevo);
+                    }
+                    catch (Exception errorRestauracion)
+                    {
+                        throw new InvalidOperationException("El envío a Seguimiento falló y no se pudo restaurar el comprobante anterior. Requiere revisión manual.", new AggregateException(ex, errorRestauracion));
+                    }
+                }
+
+                throw;
+            }
         }
 
         #endregion
@@ -434,7 +526,8 @@ namespace AspxMvc.GestionTributaria
                 Guardar(db, venta, orden, "EN_SEGUIMIENTO", "ANALISIS", "ACEPTADA", null, null, "Número de trámite: " + numero + ". Enviado a Seguimiento.", null, usuario);
                 tx.Commit();
             }
-            Clases.CobranzaDataAccess.InvalidarSincronizacionOrdenes();
+            try { Clases.CobranzaDataAccess.InvalidarSincronizacionOrdenes(); }
+            catch (Exception ex) { System.Diagnostics.Trace.TraceWarning("No se pudo invalidar la sincronización de órdenes: " + ex.Message); }
         }
 
         [Obsolete("Use FinalizarConValidacion(int seguimiento, int usuario) en su lugar.", error: true)]
@@ -761,6 +854,17 @@ ORDER BY Id DESC;", cn))
             public int ServicioId { get; set; }
             public decimal? ValorSaldoFavorEstimado { get; set; }
             public int? OrdenOrigenId { get; set; }
+        }
+        internal sealed class AccesoDocumental
+        {
+            public int OrdenId { get; set; }
+            public int VentaId { get; set; }
+            public string Estado { get; set; }
+            public string Etapa { get; set; }
+            public string Departamento { get; set; }
+            public int? asignacionUsuario { get; set; }
+            public int ServicioId { get; set; }
+            public string Servicio { get; set; }
         }
         internal sealed class Contestacion
         {

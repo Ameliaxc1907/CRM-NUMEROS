@@ -34,6 +34,24 @@ namespace AspxMvc.GestionTributaria
             "COMPROBANTE_SRI"
         };
 
+        /// <summary>
+        /// Comprueba que la orden de devolución exista antes de operar sobre su expediente.
+        /// </summary>
+        public static void ValidarOrdenExiste(int ordenId)
+        {
+            if (ordenId <= 0)
+                throw new InvalidOperationException("Identificador de orden no válido.");
+
+            using (var cn = new SqlConnection(CadenaConexion))
+            using (var cmd = new SqlCommand("SELECT CASE WHEN EXISTS (SELECT 1 FROM dbo.GTORDENESDEVOLUCIONES WHERE Id = @ordenId) THEN 1 ELSE 0 END", cn))
+            {
+                cmd.Parameters.AddWithValue("@ordenId", ordenId);
+                cn.Open();
+                if (Convert.ToInt32(cmd.ExecuteScalar()) != 1)
+                    throw new InvalidOperationException("La orden de devolución indicada no existe.");
+            }
+        }
+
         #region Verificación de Estructura DDL (Bloque 3 / T-3.7)
 
         /// <summary>
@@ -73,6 +91,14 @@ namespace AspxMvc.GestionTributaria
             tipoDoc = (tipoDoc ?? string.Empty).Trim().ToUpperInvariant();
             if (!TiposPermitidos.Contains(tipoDoc))
                 throw new InvalidOperationException("Tipo de documento no admitido: " + tipoDoc);
+        }
+
+        /// <summary>
+        /// La carta de autorización validada es el respaldo registrado de la aceptación del reclamo.
+        /// </summary>
+        public static bool TieneAceptacionReclamoRegistrada(string estadoCartaAutorizacion)
+        {
+            return string.Equals((estadoCartaAutorizacion ?? string.Empty).Trim(), "VALIDADO", StringComparison.OrdinalIgnoreCase);
         }
 
         /// <summary>
@@ -218,6 +244,8 @@ namespace AspxMvc.GestionTributaria
             tipoDoc = tipoDoc.Trim().ToUpperInvariant();
 
             VerificarEstructura();
+            ValidarOrdenExiste(ordenId);
+            OrdenesDevolucionesGestionService.ExigirAccesoDocumental(ordenId, usuario, tipoDoc != "COMPROBANTE_SRI");
 
             if (ordenId <= 0)
                 throw new InvalidOperationException("Identificador de orden no válido.");
@@ -258,6 +286,7 @@ namespace AspxMvc.GestionTributaria
 
             try
             {
+                OrdenesDevolucionesGestionService.ExigirAccesoDocumental(ordenId, usuario, tipoDoc != "COMPROBANTE_SRI");
                 using (var cn = new SqlConnection(CadenaConexion))
                 using (var cmd = new SqlCommand(@"
 INSERT INTO dbo.GTExpedienteDevolucionDocumento
@@ -309,37 +338,34 @@ SELECT SCOPE_IDENTITY();", cn))
         /// <summary>
         /// Marca un documento como FIRMADO tras la recepción de la firma del cliente (T-2.5).
         /// </summary>
-        public static void MarcarFirmado(int documentoId, int usuario)
+        public static void MarcarFirmado(int documentoId, int ordenId, int usuario)
         {
             VerificarEstructura();
+            OrdenesDevolucionesGestionService.ExigirAccesoDocumental(ordenId, usuario, true);
 
             using (var cn = new SqlConnection(CadenaConexion))
             {
                 cn.Open();
-                using (var cmdSelect = new SqlCommand("SELECT EstadoDocumento FROM dbo.GTExpedienteDevolucionDocumento WHERE Id=@id", cn))
+                using (var tx = cn.BeginTransaction(IsolationLevel.Serializable))
                 {
-                    cmdSelect.Parameters.AddWithValue("@id", documentoId);
-                    object estadoObj = cmdSelect.ExecuteScalar();
-                    if (estadoObj == null || estadoObj == DBNull.Value)
-                        throw new InvalidOperationException("Documento no encontrado.");
-
-                    string estadoActual = estadoObj.ToString();
-                    if (estadoActual == "FIRMADO")
-                        return; // Idempotente
-
+                    string estadoActual = ObtenerEstadoDocumento(cn, tx, documentoId, ordenId);
+                    if (estadoActual == "FIRMADO") { tx.Commit(); return; }
                     ValidarTransicion(estadoActual, "FIRMADO");
-                }
-
-                using (var cmdUpdate = new SqlCommand(@"
+                    using (var cmdUpdate = new SqlCommand(@"
 UPDATE dbo.GTExpedienteDevolucionDocumento
 SET EstadoDocumento = 'FIRMADO',
     FechaCarga = ISNULL(FechaCarga, GETDATE()),
     UsuarioCarga = @usuario
-WHERE Id = @id;", cn))
-                {
-                    cmdUpdate.Parameters.AddWithValue("@id", documentoId);
-                    cmdUpdate.Parameters.AddWithValue("@usuario", usuario);
-                    cmdUpdate.ExecuteNonQuery();
+WHERE Id = @id AND OrdenId = @orden AND EstadoDocumento = @estado;", cn, tx))
+                    {
+                        cmdUpdate.Parameters.AddWithValue("@id", documentoId);
+                        cmdUpdate.Parameters.AddWithValue("@orden", ordenId);
+                        cmdUpdate.Parameters.AddWithValue("@estado", estadoActual);
+                        cmdUpdate.Parameters.AddWithValue("@usuario", usuario);
+                        if (cmdUpdate.ExecuteNonQuery() != 1)
+                            throw new InvalidOperationException("El documento cambió de estado o no pertenece a la orden indicada.");
+                    }
+                    tx.Commit();
                 }
             }
         }
@@ -347,36 +373,35 @@ WHERE Id = @id;", cn))
         /// <summary>
         /// Valida formalmente un documento por un usuario con rol autorizado (T-2.6, T-2.7, T-2.10, T-2.11).
         /// </summary>
-        public static void ValidarDocumento(int documentoId, int usuario, string rol = "ANALISIS")
+        public static void ValidarDocumento(int documentoId, int ordenId, int usuario, string rol = "ANALISIS")
         {
             VerificarEstructura();
             VerificarPermisoValidacion(usuario, rol);
+            OrdenesDevolucionesGestionService.ExigirAccesoDocumental(ordenId, usuario, true);
 
             using (var cn = new SqlConnection(CadenaConexion))
             {
                 cn.Open();
-                using (var cmdSelect = new SqlCommand("SELECT EstadoDocumento FROM dbo.GTExpedienteDevolucionDocumento WHERE Id=@id", cn))
+                using (var tx = cn.BeginTransaction(IsolationLevel.Serializable))
                 {
-                    cmdSelect.Parameters.AddWithValue("@id", documentoId);
-                    object estadoObj = cmdSelect.ExecuteScalar();
-                    if (estadoObj == null || estadoObj == DBNull.Value)
-                        throw new InvalidOperationException("Documento no encontrado.");
-
-                    string estadoActual = estadoObj.ToString();
+                    string estadoActual = ObtenerEstadoDocumento(cn, tx, documentoId, ordenId);
                     ValidarTransicion(estadoActual, "VALIDADO");
-                }
-
-                using (var cmdUpdate = new SqlCommand(@"
+                    using (var cmdUpdate = new SqlCommand(@"
 UPDATE dbo.GTExpedienteDevolucionDocumento
 SET EstadoDocumento = 'VALIDADO',
     FechaValidacion = GETDATE(),
     UsuarioValido = @usuario,
     ObservacionesRechazo = NULL
-WHERE Id = @id;", cn))
-                {
-                    cmdUpdate.Parameters.AddWithValue("@id", documentoId);
-                    cmdUpdate.Parameters.AddWithValue("@usuario", usuario);
-                    cmdUpdate.ExecuteNonQuery();
+WHERE Id = @id AND OrdenId = @orden AND EstadoDocumento = @estado;", cn, tx))
+                    {
+                        cmdUpdate.Parameters.AddWithValue("@id", documentoId);
+                        cmdUpdate.Parameters.AddWithValue("@orden", ordenId);
+                        cmdUpdate.Parameters.AddWithValue("@estado", estadoActual);
+                        cmdUpdate.Parameters.AddWithValue("@usuario", usuario);
+                        if (cmdUpdate.ExecuteNonQuery() != 1)
+                            throw new InvalidOperationException("El documento cambió de estado o no pertenece a la orden indicada.");
+                    }
+                    tx.Commit();
                 }
             }
         }
@@ -384,10 +409,11 @@ WHERE Id = @id;", cn))
         /// <summary>
         /// Rechaza un documento exigiendo un motivo obligatorio (T-2.8, T-2.9).
         /// </summary>
-        public static void RechazarDocumento(int documentoId, int usuario, string rol, string motivoObligatorio)
+        public static void RechazarDocumento(int documentoId, int ordenId, int usuario, string rol, string motivoObligatorio)
         {
             VerificarEstructura();
             VerificarPermisoValidacion(usuario, rol);
+            OrdenesDevolucionesGestionService.ExigirAccesoDocumental(ordenId, usuario, true);
 
             if (string.IsNullOrWhiteSpace(motivoObligatorio))
                 throw new InvalidOperationException("Debe ingresar obligatoriamente un motivo para rechazar el documento.");
@@ -397,29 +423,27 @@ WHERE Id = @id;", cn))
             using (var cn = new SqlConnection(CadenaConexion))
             {
                 cn.Open();
-                using (var cmdSelect = new SqlCommand("SELECT EstadoDocumento FROM dbo.GTExpedienteDevolucionDocumento WHERE Id=@id", cn))
+                using (var tx = cn.BeginTransaction(IsolationLevel.Serializable))
                 {
-                    cmdSelect.Parameters.AddWithValue("@id", documentoId);
-                    object estadoObj = cmdSelect.ExecuteScalar();
-                    if (estadoObj == null || estadoObj == DBNull.Value)
-                        throw new InvalidOperationException("Documento no encontrado.");
-
-                    string estadoActual = estadoObj.ToString();
+                    string estadoActual = ObtenerEstadoDocumento(cn, tx, documentoId, ordenId);
                     ValidarTransicion(estadoActual, "RECHAZADO", motivoObligatorio);
-                }
-
-                using (var cmdUpdate = new SqlCommand(@"
+                    using (var cmdUpdate = new SqlCommand(@"
 UPDATE dbo.GTExpedienteDevolucionDocumento
 SET EstadoDocumento = 'RECHAZADO',
     FechaValidacion = GETDATE(),
     UsuarioValido = @usuario,
     ObservacionesRechazo = @motivo
-WHERE Id = @id;", cn))
-                {
-                    cmdUpdate.Parameters.AddWithValue("@id", documentoId);
-                    cmdUpdate.Parameters.AddWithValue("@usuario", usuario);
-                    cmdUpdate.Parameters.AddWithValue("@motivo", motivoObligatorio);
-                    cmdUpdate.ExecuteNonQuery();
+WHERE Id = @id AND OrdenId = @orden AND EstadoDocumento = @estado;", cn, tx))
+                    {
+                        cmdUpdate.Parameters.AddWithValue("@id", documentoId);
+                        cmdUpdate.Parameters.AddWithValue("@orden", ordenId);
+                        cmdUpdate.Parameters.AddWithValue("@estado", estadoActual);
+                        cmdUpdate.Parameters.AddWithValue("@usuario", usuario);
+                        cmdUpdate.Parameters.AddWithValue("@motivo", motivoObligatorio);
+                        if (cmdUpdate.ExecuteNonQuery() != 1)
+                            throw new InvalidOperationException("El documento cambió de estado o no pertenece a la orden indicada.");
+                    }
+                    tx.Commit();
                 }
             }
         }
@@ -427,9 +451,32 @@ WHERE Id = @id;", cn))
         /// <summary>
         /// Sobrecarga de rechazo con rol por defecto 'ANALISIS'.
         /// </summary>
-        public static void RechazarDocumento(int documentoId, int usuario, string motivoObligatorio)
+        public static void RechazarDocumento(int documentoId, int ordenId, int usuario, string motivoObligatorio)
         {
-            RechazarDocumento(documentoId, usuario, "ANALISIS", motivoObligatorio);
+            RechazarDocumento(documentoId, ordenId, usuario, "ANALISIS", motivoObligatorio);
+        }
+
+        private static string ObtenerEstadoDocumento(SqlConnection cn, SqlTransaction tx, int documentoId, int ordenId)
+        {
+            using (var cmd = new SqlCommand(@"SELECT OrdenId,EstadoDocumento
+FROM dbo.GTExpedienteDevolucionDocumento WITH (UPDLOCK,HOLDLOCK)
+WHERE Id=@id;", cn, tx))
+            {
+                cmd.Parameters.AddWithValue("@id", documentoId);
+                using (var dr = cmd.ExecuteReader())
+                {
+                    if (!dr.Read()) throw new InvalidOperationException("Documento no encontrado.");
+                    int ordenDocumento = Convert.ToInt32(dr["OrdenId"]);
+                    if (!DocumentoPerteneceAOrden(ordenDocumento, ordenId))
+                        throw new InvalidOperationException("El documento no pertenece a la orden indicada.");
+                    return Convert.ToString(dr["EstadoDocumento"]);
+                }
+            }
+        }
+
+        internal static bool DocumentoPerteneceAOrden(int ordenDocumento, int ordenSolicitada)
+        {
+            return ordenDocumento > 0 && ordenSolicitada > 0 && ordenDocumento == ordenSolicitada;
         }
 
         #endregion
@@ -456,7 +503,18 @@ WHERE Id = @id;", cn))
         /// </summary>
         public static ResultadoValidacionRequisitos EvaluarRequisitosAnalisis(IEnumerable<KeyValuePair<string, string>> documentos)
         {
+            return EvaluarRequisitosAnalisis(documentos, true);
+        }
+
+        public static ResultadoValidacionRequisitos EvaluarRequisitosAnalisis(IEnumerable<KeyValuePair<string, string>> documentos, bool requiereDocumentosRenta)
+        {
             var resultado = new ResultadoValidacionRequisitos();
+            if (!requiereDocumentosRenta)
+            {
+                resultado.EsValido = true;
+                return resultado;
+            }
+
             bool f701Validado = false;
             bool cartaValidada = false;
 
@@ -538,6 +596,32 @@ WHERE OrdenId = @ordenId AND EsRequisitoBloqueante = 1 AND TipoDocumento <> 'COM
                 r.Faltantes.Add("Orden de devolución no encontrada para la venta especificada");
                 return r;
             }
+
+            string servicio;
+            using (var cn = new SqlConnection(CadenaConexion))
+            using (var cmd = new SqlCommand(@"
+SELECT TOP 1 S.descripcion
+FROM dbo.GTORDENESDEVOLUCIONES O
+JOIN dbo.GTCLIENTESSERVICIOS V ON V.sec = O.VentaId
+JOIN dbo.GTSERVICIOS S ON S.idServicio = V.idServicio
+WHERE O.Id = @ordenId;", cn))
+            {
+                cmd.Parameters.AddWithValue("@ordenId", ordenId);
+                cn.Open();
+                servicio = Convert.ToString(cmd.ExecuteScalar());
+            }
+
+            if (string.IsNullOrWhiteSpace(servicio))
+            {
+                var r = new ResultadoValidacionRequisitos();
+                r.EsValido = false;
+                r.Faltantes.Add("No se pudo determinar el servicio de la orden");
+                return r;
+            }
+
+            bool requiereDocumentosRenta = OrdenesDevolucionesService.EsServicioRentaPorDescripcion(servicio);
+            if (!requiereDocumentosRenta)
+                return EvaluarRequisitosAnalisis(Enumerable.Empty<KeyValuePair<string, string>>(), false);
 
             return ValidarRequisitosAnalisis(ordenId);
         }
@@ -640,6 +724,8 @@ ORDER BY d.Id ASC;", cn))
         public static int GuardarComprobanteSri(int ordenId, string nombreArchivo, byte[] contenido, int usuario)
         {
             VerificarEstructura();
+            ValidarOrdenExiste(ordenId);
+            OrdenesDevolucionesGestionService.ExigirAccesoDocumental(ordenId, usuario, false);
 
             if (ordenId <= 0)
                 throw new InvalidOperationException("Identificador de orden no válido.");
@@ -649,7 +735,7 @@ ORDER BY d.Id ASC;", cn))
             string hashSha256 = CalcularHashSha256(contenido);
             string tipoDoc = "COMPROBANTE_SRI";
             string nombreSeguro = Path.GetFileName(nombreArchivo ?? "comprobante_sri.pdf");
-            string nombreFinalArchivo = string.Format("{0}_{1}_{2}", DateTime.Now.ToString("yyyyMMdd_HHmmss"), tipoDoc, nombreSeguro);
+            string nombreFinalArchivo = string.Format("{0}_{1}_{2}_{3}", DateTime.Now.ToString("yyyyMMdd_HHmmss"), tipoDoc, Guid.NewGuid().ToString("N"), nombreSeguro);
             string carpetaRelativa = string.Format("~/Documentos/OrdenesDevoluciones/{0}/{1}/", ordenId, tipoDoc);
 
             string carpetaFisica = HostingEnvironment.MapPath(carpetaRelativa);
@@ -658,32 +744,39 @@ ORDER BY d.Id ASC;", cn))
                 carpetaFisica = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Documentos", "OrdenesDevoluciones", ordenId.ToString(), tipoDoc);
             }
 
-            if (!Directory.Exists(carpetaFisica))
-            {
-                Directory.CreateDirectory(carpetaFisica);
-            }
-
             string rutaFisicaArchivo = Path.Combine(carpetaFisica, nombreFinalArchivo);
             string rutaVirtualGuardar = carpetaRelativa + nombreFinalArchivo;
 
-            File.WriteAllBytes(rutaFisicaArchivo, contenido);
+            bool archivoCreadoPorOperacion = false;
+            bool commitIntentado = false;
+            bool commitConfirmado = false;
 
             try
             {
+                Directory.CreateDirectory(carpetaFisica);
+                using (var archivo = new FileStream(rutaFisicaArchivo, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                {
+                    archivoCreadoPorOperacion = true;
+                    archivo.Write(contenido, 0, contenido.Length);
+                }
+
+                OrdenesDevolucionesGestionService.ExigirAccesoDocumental(ordenId, usuario, false);
                 using (var cn = new SqlConnection(CadenaConexion))
                 {
                     cn.Open();
-                    int docExistenteId = 0;
-                    using (var cmdSelect = new SqlCommand("SELECT Id FROM dbo.GTExpedienteDevolucionDocumento WHERE OrdenId=@ordenId AND TipoDocumento='COMPROBANTE_SRI'", cn))
+                    using (var tx = cn.BeginTransaction())
                     {
-                        cmdSelect.Parameters.AddWithValue("@ordenId", ordenId);
-                        object val = cmdSelect.ExecuteScalar();
-                        if (val != null && val != DBNull.Value) docExistenteId = Convert.ToInt32(val);
-                    }
+                        int docExistenteId = 0;
+                        using (var cmdSelect = new SqlCommand("SELECT Id FROM dbo.GTExpedienteDevolucionDocumento WHERE OrdenId=@ordenId AND TipoDocumento='COMPROBANTE_SRI'", cn, tx))
+                        {
+                            cmdSelect.Parameters.AddWithValue("@ordenId", ordenId);
+                            object val = cmdSelect.ExecuteScalar();
+                            if (val != null && val != DBNull.Value) docExistenteId = Convert.ToInt32(val);
+                        }
 
-                    if (docExistenteId > 0)
-                    {
-                        using (var cmdUpdate = new SqlCommand(@"
+                        if (docExistenteId > 0)
+                        {
+                            using (var cmdUpdate = new SqlCommand(@"
 UPDATE dbo.GTExpedienteDevolucionDocumento
 SET NombreArchivo = @nombreArchivo,
     RutaArchivo = @rutaArchivo,
@@ -695,43 +788,65 @@ SET NombreArchivo = @nombreArchivo,
     UsuarioValido = @usuario,
     ObservacionesRechazo = NULL,
     EsRequisitoBloqueante = 0
-WHERE Id = @id;", cn))
-                        {
-                            cmdUpdate.Parameters.AddWithValue("@id", docExistenteId);
-                            cmdUpdate.Parameters.AddWithValue("@nombreArchivo", nombreSeguro);
-                            cmdUpdate.Parameters.AddWithValue("@rutaArchivo", rutaVirtualGuardar);
-                            cmdUpdate.Parameters.AddWithValue("@hashSha256", hashSha256);
-                            cmdUpdate.Parameters.AddWithValue("@usuario", usuario);
-                            cmdUpdate.ExecuteNonQuery();
-                            return docExistenteId;
+WHERE Id = @id AND OrdenId = @ordenId AND TipoDocumento = 'COMPROBANTE_SRI';", cn, tx))
+                            {
+                                cmdUpdate.Parameters.AddWithValue("@id", docExistenteId);
+                                cmdUpdate.Parameters.AddWithValue("@ordenId", ordenId);
+                                cmdUpdate.Parameters.AddWithValue("@nombreArchivo", nombreSeguro);
+                                cmdUpdate.Parameters.AddWithValue("@rutaArchivo", rutaVirtualGuardar);
+                                cmdUpdate.Parameters.AddWithValue("@hashSha256", hashSha256);
+                                cmdUpdate.Parameters.AddWithValue("@usuario", usuario);
+                                if (cmdUpdate.ExecuteNonQuery() != 1)
+                                    throw new InvalidOperationException("El comprobante cambió o dejó de pertenecer a la orden antes de actualizarse.");
+                                commitIntentado = true;
+                                tx.Commit();
+                                commitConfirmado = true;
+                                return docExistenteId;
+                            }
                         }
-                    }
-                    else
-                    {
-                        using (var cmdInsert = new SqlCommand(@"
+                        else
+                        {
+                            using (var cmdInsert = new SqlCommand(@"
 INSERT INTO dbo.GTExpedienteDevolucionDocumento
 (OrdenId, TipoDocumento, NombreArchivo, RutaArchivo, HashSha256, EstadoDocumento, FechaCarga, UsuarioCarga, FechaValidacion, UsuarioValido, EsRequisitoBloqueante, FechaRegistro)
 VALUES
 (@ordenId, 'COMPROBANTE_SRI', @nombreArchivo, @rutaArchivo, @hashSha256, 'VALIDADO', GETDATE(), @usuario, GETDATE(), @usuario, 0, GETDATE());
-SELECT SCOPE_IDENTITY();", cn))
-                        {
-                            cmdInsert.Parameters.AddWithValue("@ordenId", ordenId);
-                            cmdInsert.Parameters.AddWithValue("@nombreArchivo", nombreSeguro);
-                            cmdInsert.Parameters.AddWithValue("@rutaArchivo", rutaVirtualGuardar);
-                            cmdInsert.Parameters.AddWithValue("@hashSha256", hashSha256);
-                            cmdInsert.Parameters.AddWithValue("@usuario", usuario);
-                            object identity = cmdInsert.ExecuteScalar();
-                            return Convert.ToInt32(identity);
+SELECT SCOPE_IDENTITY();", cn, tx))
+                            {
+                                cmdInsert.Parameters.AddWithValue("@ordenId", ordenId);
+                                cmdInsert.Parameters.AddWithValue("@nombreArchivo", nombreSeguro);
+                                cmdInsert.Parameters.AddWithValue("@rutaArchivo", rutaVirtualGuardar);
+                                cmdInsert.Parameters.AddWithValue("@hashSha256", hashSha256);
+                                cmdInsert.Parameters.AddWithValue("@usuario", usuario);
+                                object identity = cmdInsert.ExecuteScalar();
+                                int nuevoId = Convert.ToInt32(identity);
+                                commitIntentado = true;
+                                tx.Commit();
+                                commitConfirmado = true;
+                                return nuevoId;
+                            }
                         }
                     }
                 }
             }
-            catch
+            catch (Exception ex)
             {
-                if (File.Exists(rutaFisicaArchivo))
+                if (commitIntentado)
                 {
-                    try { File.Delete(rutaFisicaArchivo); } catch { }
+                    if (!commitConfirmado)
+                        throw new InvalidOperationException("El resultado del registro SQL es incierto. El archivo se conservó para evitar dejar una referencia sin archivo; verifique el comprobante antes de reintentar.", ex);
+                    throw;
                 }
+
+                if (archivoCreadoPorOperacion && File.Exists(rutaFisicaArchivo))
+                {
+                    try { File.Delete(rutaFisicaArchivo); }
+                    catch (Exception errorLimpieza)
+                    {
+                        throw new IOException("Falló la operación y no se pudo eliminar el archivo creado; requiere limpieza manual.", new AggregateException(ex, errorLimpieza));
+                    }
+                }
+
                 throw;
             }
         }
@@ -748,6 +863,152 @@ SELECT SCOPE_IDENTITY();", cn))
                 cn.Open();
                 return Convert.ToInt32(cmd.ExecuteScalar()) == 1;
             }
+        }
+
+        internal sealed class ComprobanteSriSnapshot
+        {
+            public int Id { get; set; }
+            public string NombreArchivo { get; set; }
+            public string RutaArchivo { get; set; }
+            public string HashSha256 { get; set; }
+            public string EstadoDocumento { get; set; }
+            public DateTime? FechaCarga { get; set; }
+            public int? UsuarioCarga { get; set; }
+            public DateTime? FechaValidacion { get; set; }
+            public int? UsuarioValido { get; set; }
+            public string ObservacionesRechazo { get; set; }
+            public bool EsRequisitoBloqueante { get; set; }
+        }
+
+        internal static ComprobanteSriSnapshot ObtenerComprobanteSri(int ordenId, int? documentoId = null)
+        {
+            VerificarEstructura();
+
+            using (var cn = new SqlConnection(CadenaConexion))
+            using (var cmd = new SqlCommand(@"
+SELECT TOP 1 Id, NombreArchivo, RutaArchivo, HashSha256, EstadoDocumento,
+       FechaCarga, UsuarioCarga, FechaValidacion, UsuarioValido,
+       ObservacionesRechazo, EsRequisitoBloqueante
+FROM dbo.GTExpedienteDevolucionDocumento
+WHERE OrdenId = @ordenId AND TipoDocumento = 'COMPROBANTE_SRI'"
+                + (documentoId.HasValue ? " AND Id = @id" : "")
+                + " ORDER BY Id DESC;", cn))
+            {
+                cmd.Parameters.AddWithValue("@ordenId", ordenId);
+                if (documentoId.HasValue)
+                    cmd.Parameters.AddWithValue("@id", documentoId.Value);
+
+                cn.Open();
+                using (var dr = cmd.ExecuteReader())
+                {
+                    if (!dr.Read())
+                        return null;
+
+                    return new ComprobanteSriSnapshot
+                    {
+                        Id = Convert.ToInt32(dr["Id"]),
+                        NombreArchivo = Convert.ToString(dr["NombreArchivo"]),
+                        RutaArchivo = Convert.ToString(dr["RutaArchivo"]),
+                        HashSha256 = dr["HashSha256"] == DBNull.Value ? null : Convert.ToString(dr["HashSha256"]),
+                        EstadoDocumento = Convert.ToString(dr["EstadoDocumento"]),
+                        FechaCarga = dr["FechaCarga"] == DBNull.Value ? (DateTime?)null : Convert.ToDateTime(dr["FechaCarga"]),
+                        UsuarioCarga = dr["UsuarioCarga"] == DBNull.Value ? (int?)null : Convert.ToInt32(dr["UsuarioCarga"]),
+                        FechaValidacion = dr["FechaValidacion"] == DBNull.Value ? (DateTime?)null : Convert.ToDateTime(dr["FechaValidacion"]),
+                        UsuarioValido = dr["UsuarioValido"] == DBNull.Value ? (int?)null : Convert.ToInt32(dr["UsuarioValido"]),
+                        ObservacionesRechazo = dr["ObservacionesRechazo"] == DBNull.Value ? null : Convert.ToString(dr["ObservacionesRechazo"]),
+                        EsRequisitoBloqueante = Convert.ToBoolean(dr["EsRequisitoBloqueante"])
+                    };
+                }
+            }
+        }
+
+        internal static void RestaurarComprobanteSri(int ordenId, ComprobanteSriSnapshot anterior, ComprobanteSriSnapshot nuevo)
+        {
+            if (nuevo == null || string.IsNullOrWhiteSpace(nuevo.RutaArchivo))
+                throw new InvalidOperationException("No se dispone de la referencia del comprobante recién guardado para restaurarlo.");
+
+            using (var cn = new SqlConnection(CadenaConexion))
+            {
+                cn.Open();
+                using (var tx = cn.BeginTransaction())
+                {
+                    try
+                    {
+                        int filas;
+                        if (anterior == null)
+                        {
+                            using (var cmd = new SqlCommand(@"
+DELETE FROM dbo.GTExpedienteDevolucionDocumento
+WHERE Id = @id AND OrdenId = @ordenId AND TipoDocumento = 'COMPROBANTE_SRI' AND RutaArchivo = @rutaNueva;", cn, tx))
+                            {
+                                cmd.Parameters.AddWithValue("@id", nuevo.Id);
+                                cmd.Parameters.AddWithValue("@ordenId", ordenId);
+                                cmd.Parameters.AddWithValue("@rutaNueva", nuevo.RutaArchivo);
+                                filas = cmd.ExecuteNonQuery();
+                            }
+                        }
+                        else
+                        {
+                            using (var cmd = new SqlCommand(@"
+UPDATE dbo.GTExpedienteDevolucionDocumento
+SET NombreArchivo = @nombre,
+    RutaArchivo = @ruta,
+    HashSha256 = @hash,
+    EstadoDocumento = @estado,
+    FechaCarga = @fechaCarga,
+    UsuarioCarga = @usuarioCarga,
+    FechaValidacion = @fechaValidacion,
+    UsuarioValido = @usuarioValido,
+    ObservacionesRechazo = @observaciones,
+    EsRequisitoBloqueante = @bloqueante
+WHERE Id = @id AND OrdenId = @ordenId AND TipoDocumento = 'COMPROBANTE_SRI' AND RutaArchivo = @rutaNueva;", cn, tx))
+                            {
+                                cmd.Parameters.AddWithValue("@nombre", anterior.NombreArchivo);
+                                cmd.Parameters.AddWithValue("@ruta", anterior.RutaArchivo);
+                                cmd.Parameters.AddWithValue("@hash", (object)anterior.HashSha256 ?? DBNull.Value);
+                                cmd.Parameters.AddWithValue("@estado", anterior.EstadoDocumento);
+                                cmd.Parameters.AddWithValue("@fechaCarga", (object)anterior.FechaCarga ?? DBNull.Value);
+                                cmd.Parameters.AddWithValue("@usuarioCarga", (object)anterior.UsuarioCarga ?? DBNull.Value);
+                                cmd.Parameters.AddWithValue("@fechaValidacion", (object)anterior.FechaValidacion ?? DBNull.Value);
+                                cmd.Parameters.AddWithValue("@usuarioValido", (object)anterior.UsuarioValido ?? DBNull.Value);
+                                cmd.Parameters.AddWithValue("@observaciones", (object)anterior.ObservacionesRechazo ?? DBNull.Value);
+                                cmd.Parameters.AddWithValue("@bloqueante", anterior.EsRequisitoBloqueante);
+                                cmd.Parameters.AddWithValue("@id", nuevo.Id);
+                                cmd.Parameters.AddWithValue("@ordenId", ordenId);
+                                cmd.Parameters.AddWithValue("@rutaNueva", nuevo.RutaArchivo);
+                                filas = cmd.ExecuteNonQuery();
+                            }
+                        }
+
+                        if (filas != 1)
+                            throw new InvalidOperationException("El comprobante cambió durante el envío; no se restauró automáticamente.");
+
+                        tx.Commit();
+                    }
+                    catch
+                    {
+                        tx.Rollback();
+                        throw;
+                    }
+                }
+            }
+
+            if (anterior == null || !string.Equals(anterior.RutaArchivo, nuevo.RutaArchivo, StringComparison.OrdinalIgnoreCase))
+            {
+                string rutaFisica = MapearRutaFisicaComprobante(nuevo.RutaArchivo);
+                if (File.Exists(rutaFisica))
+                    File.Delete(rutaFisica);
+            }
+        }
+
+        private static string MapearRutaFisicaComprobante(string rutaVirtual)
+        {
+            string ruta = HostingEnvironment.MapPath(rutaVirtual);
+            if (!string.IsNullOrEmpty(ruta))
+                return ruta;
+
+            string relativa = (rutaVirtual ?? string.Empty).Replace("~/", string.Empty).Replace('/', Path.DirectorySeparatorChar);
+            return Path.Combine(AppDomain.CurrentDomain.BaseDirectory, relativa);
         }
 
         #endregion

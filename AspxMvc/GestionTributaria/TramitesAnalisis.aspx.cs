@@ -9,6 +9,8 @@ namespace AspxMvc.GestionTributaria
 {
     public partial class TramitesAnalisis : Page
     {
+        protected global::System.Web.UI.WebControls.HyperLink lnkIrOrdenesAceptadas;
+
         private readonly string connectionString = ConfigurationManager.ConnectionStrings["DB_9AE444_facturacionAvConnectionString"].ConnectionString;
 
         private int UsuarioActual
@@ -321,7 +323,7 @@ IF EXISTS (SELECT 1 FROM dbo.GTSEGUIMIENTOTRAMITES WHERE tramiteNum=@numero AND 
 IF EXISTS (SELECT 1 FROM dbo.GTSEGUIMIENTOTRAMITES WHERE idOportunidad=@id)
 BEGIN
     UPDATE dbo.GTSEGUIMIENTOTRAMITES SET idCliente=@cliente,idServicio=@servicio,nombreRazonSocial=@nombre,tipoTramite=@tipo,detalle=@detalle,
-        valorSolicitado=@valor,tasa=@tasaSeguimiento,tasaExito=COALESCE(@tasaExitoSeguimiento,tasaExito),tramiteNum=@numero,tramiteEnLinea=@tramiteEnLinea,estadoCrm='EN_SEGUIMIENTO',fechaActualizacion=GETDATE() WHERE idOportunidad=@id;
+        valorSolicitado=@valor,tasa=@tasaSeguimiento,tasaExito=COALESCE(@tasaExitoSeguimiento,tasaExito),tramiteNum=@numero,tramiteEnLinea=@tramiteEnLinea,estadoCrm='EN_SEGUIMIENTO',activo=1,fechaActualizacion=GETDATE() WHERE idOportunidad=@id;
     DECLARE @existente INT=(SELECT TOP 1 sec FROM dbo.GTSEGUIMIENTOTRAMITES WHERE idOportunidad=@id ORDER BY sec DESC);
     INSERT INTO dbo.GTSEGUIMIENTOTRAMITESLOG(idSeguimiento,tipo,mensaje) VALUES(@existente,'ACTUALIZACION','Trámite enviado desde Gestión de análisis después de resolver pendientes.');
     SELECT CAST(1 AS INT); RETURN;
@@ -421,13 +423,20 @@ END", conexion))
 
         private bool ObtenerIdGestion(out int id)
         {
+            lnkIrOrdenesAceptadas.NavigateUrl = ResolveUrl("~/GestionTributaria/ordenesdevoluciones.aspx?tab=aceptadas");
             if (int.TryParse(hdnTramiteGestionId.Value, out id))
             {
                 DataTable caso = Consultar("SELECT ISNULL(VentaId,0) AS VentaId FROM dbo.AnalisisOportunidadTramite WHERE Id=@id", new SqlParameter("@id", id));
-                if (caso.Rows.Count > 0 && OrdenesDevolucionesGestionService.EsGestionada(Convert.ToInt32(caso.Rows[0]["VentaId"])))
+                if (caso.Rows.Count > 0)
                 {
-                    MostrarMensajeModal("Continúe esta devolución desde Órdenes Aceptadas.");
-                    return false;
+                    int ventaId = Convert.ToInt32(caso.Rows[0]["VentaId"]);
+                    if (OrdenesDevolucionesGestionService.EsGestionada(ventaId))
+                    {
+                        pnlGestion.Visible = false;
+                        lnkIrOrdenesAceptadas.NavigateUrl = ResolveUrl("~/GestionTributaria/ordenesdevoluciones.aspx?tab=aceptadas&venta=" + ventaId);
+                        MostrarMensaje("Continúe esta devolución desde Órdenes Aceptadas.", true);
+                        return false;
+                    }
                 }
                 return true;
             }

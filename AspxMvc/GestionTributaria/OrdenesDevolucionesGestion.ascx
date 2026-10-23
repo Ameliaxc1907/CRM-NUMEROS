@@ -30,7 +30,7 @@
                 <asp:Panel ID="pnlPreanalisis" runat="server"><p>Registre la estimación obtenida fuera del sistema. Este importe todavía no ha sido aprobado ni acreditado por el SRI.</p></asp:Panel>
                 <asp:Panel ID="pnlImporte" runat="server"><label><asp:Label ID="lblImporte" runat="server" /></label><asp:TextBox ID="txtImporte" runat="server" CssClass="odg-input" inputmode="decimal" MaxLength="19" /></asp:Panel>
                 <asp:Panel ID="pnlResumenPago" runat="server" CssClass="odg-payment-summary"><div><label>Anticipo y pagos reconocidos (USD)</label><strong><asp:Label ID="lblPagoRegistrado" runat="server" /></strong></div><div><label>Saldo pendiente por cobrar (USD)</label><strong><asp:Label ID="lblSaldoPendiente" runat="server" /></strong></div></asp:Panel>
-                <asp:Panel ID="pnlDecision" runat="server"><label>Respuesta del cliente</label><asp:DropDownList ID="ddlDecision" runat="server" CssClass="odg-input"><asp:ListItem Value="">Seleccione una respuesta</asp:ListItem><asp:ListItem Value="ACEPTADA">ACEPTADA</asp:ListItem><asp:ListItem Value="RECHAZADA">RECHAZADA</asp:ListItem></asp:DropDownList><p>El total propuesto incluye el anticipo. El saldo pendiente corresponde a la venta registrada menos el anticipo y los pagos reconocidos. Si propone un total diferente al de la venta, debe conciliarse antes de enviarlo a Cartera.</p></asp:Panel>
+                <asp:Panel ID="pnlDecision" runat="server"><label>Respuesta del cliente a la propuesta de honorarios</label><asp:DropDownList ID="ddlDecision" runat="server" CssClass="odg-input"><asp:ListItem Value="">Seleccione una respuesta</asp:ListItem><asp:ListItem Value="ACEPTADA">ACEPTADA</asp:ListItem><asp:ListItem Value="RECHAZADA">RECHAZADA</asp:ListItem></asp:DropDownList><p>Esta respuesta corresponde únicamente a la propuesta comercial. La autorización del reclamo se acredita por separado con la carta firmada y validada. El total propuesto incluye el anticipo; el saldo pendiente corresponde a la venta registrada menos el anticipo y los pagos reconocidos.</p></asp:Panel>
                 <div><label>Observaciones</label><asp:TextBox ID="txtObservacion" runat="server" CssClass="odg-input" TextMode="MultiLine" Rows="3" MaxLength="2000" /></div>
                 <div><label>Evidencia opcional (PDF, PNG o JPG, hasta 4 MB)</label><asp:FileUpload ID="archivo" runat="server" accept=".pdf,.png,.jpg,.jpeg" /><asp:HyperLink ID="lnkEvidencia" runat="server" Text="Ver evidencia guardada" Target="_blank" /></div>
                 <asp:HyperLink ID="lnkHistorial" runat="server" Text="Ver movimientos entre departamentos" Target="_blank" />
@@ -39,6 +39,7 @@
                 </asp:GridView></div></details>
                 <asp:Panel ID="pnlExpediente" runat="server" style="border:1px solid #bfdcf4;border-radius:10px;padding:12px;background:#f8fbfe;">
                     <label style="font-size:14px;color:#075985;font-weight:bold;margin-bottom:8px;">Expediente Documental de DevoluciÃ³n</label>
+                    <asp:Label ID="lblAceptacionReclamo" runat="server" CssClass="odg-message" role="status" style="display:block;margin-bottom:8px;" />
                     <asp:Label ID="lblMensajeExpediente" runat="server" CssClass="odg-message" role="status" style="margin-bottom:8px;" />
                     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px;">
                         <asp:DropDownList ID="ddlTipoDocumento" runat="server" CssClass="odg-input" style="max-width:210px;">
@@ -68,6 +69,8 @@
                                 </asp:TemplateField>
                                 <asp:BoundField DataField="FechaCarga" HeaderText="Cargado" DataFormatString="{0:dd/MM/yyyy HH:mm}" />
                                 <asp:BoundField DataField="UsuarioCargaNombre" HeaderText="Usuario" />
+                                <asp:BoundField DataField="FechaValidacion" HeaderText="Validado" DataFormatString="{0:dd/MM/yyyy HH:mm}" />
+                                <asp:BoundField DataField="UsuarioValidoNombre" HeaderText="Validó" />
                                 <asp:TemplateField HeaderText="Acciones">
                                     <ItemTemplate>
                                         <div style="display:flex;gap:4px;flex-wrap:wrap;">

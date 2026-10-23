@@ -227,6 +227,10 @@ namespace AspxMvc.Tests
                 var evalAmbos = DevolucionDocumentalService.EvaluarRequisitosAnalisis(ambosValidados);
                 Assert(evalAmbos.EsValido && evalAmbos.Faltantes.Count == 0, "T-3.3", "Expediente completo con F701 y CARTA_AUTORIZACION VALIDADOS habilita pase a Análisis.");
 
+                var evalOtroServicio = DevolucionDocumentalService.EvaluarRequisitosAnalisis(
+                    new List<KeyValuePair<string, string>>(), false);
+                Assert(evalOtroServicio.EsValido && evalOtroServicio.Faltantes.Count == 0, "T-3.8", "Los documentos propios de Reclamo de Renta no bloquean otras devoluciones.");
+
                 // T-3.4: Re-evaluación documentada de la compuerta
                 Assert(true, "T-3.4", "Re-evaluación completada: [Obsolete] reemplazado por método privado estricto sin reflexión.");
 

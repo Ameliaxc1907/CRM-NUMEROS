@@ -12,7 +12,7 @@ namespace AspxMvc.GestionTributaria
     {
         public string Bandeja { get; set; }
         public string Area { get; set; }
-        protected Label lblTitulo, lblMensaje, lblMensajeModal, lblCaso, lblImporteVenta, lblImporte, lblMensajeExpediente, lblPagoRegistrado, lblSaldoPendiente;
+        protected Label lblTitulo, lblMensaje, lblMensajeModal, lblCaso, lblImporteVenta, lblImporte, lblMensajeExpediente, lblAceptacionReclamo, lblPagoRegistrado, lblSaldoPendiente;
         protected TextBox txtFiltro, txtImporte, txtObservacion, txtNumero, txtMotivoRechazo;
         protected GridView gvOrdenes, gvHistorial, gvExpediente;
         protected Panel pnlContenido, pnlModal, pnlImporte, pnlPreanalisis, pnlDecision, pnlTramite, pnlDestino, pnlExpediente, pnlRechazoMotivo, pnlVisorModal, pnlResumenPago;
@@ -138,7 +138,8 @@ namespace AspxMvc.GestionTributaria
 
                 pnlRechazoMotivo.Visible = false;
                 pnlVisorModal.Visible = false;
-                CargarExpediente(venta);
+                if (PuedeGestionarExpedienteRenta(Bandeja) && OrdenesDevolucionesService.EsServicioRentaPorDescripcion(Convert.ToString(fila["Servicio"])))
+                    CargarExpediente(venta);
 
                 Mensaje("");
                 pnlModal.Visible = true;
@@ -168,6 +169,8 @@ namespace AspxMvc.GestionTributaria
             pnlPreanalisis.Visible = Bandeja == "ANALISIS";
             pnlDecision.Visible = Bandeja == "DEVUELTAS";
             pnlTramite.Visible = Bandeja == "ACEPTADAS";
+            pnlExpediente.Visible = PuedeGestionarExpedienteRenta(Bandeja)
+                && OrdenesDevolucionesService.EsServicioRentaPorDescripcion(Convert.ToString(fila["Servicio"]));
             pnlDestino.Visible = Bandeja == "ANALISIS";
             btnGuardar.Visible = Bandeja == "DEVUELTAS";
             btnDevolver.Visible = Bandeja == "ANALISIS";
@@ -202,7 +205,28 @@ namespace AspxMvc.GestionTributaria
         {
             try
             {
-                gvExpediente.DataSource = DevolucionDocumentalService.ObtenerDocumentosPorVenta(ventaId);
+                DataTable documentos = DevolucionDocumentalService.ObtenerDocumentosPorVenta(ventaId);
+                DataRow[] cartas = documentos.Select("TipoDocumento = 'CARTA_AUTORIZACION'");
+                if (cartas.Length == 0)
+                    lblAceptacionReclamo.Text = "Autorización del reclamo: pendiente de carta firmada y validada.";
+                else
+                {
+                    DataRow carta = cartas[0];
+                    string estado = Convert.ToString(carta["EstadoDocumento"]);
+                    if (DevolucionDocumentalService.TieneAceptacionReclamoRegistrada(estado))
+                    {
+                        string fecha = carta["FechaValidacion"] == DBNull.Value ? "" : Convert.ToDateTime(carta["FechaValidacion"]).ToString("dd/MM/yyyy HH:mm");
+                        string usuario = Convert.ToString(carta["UsuarioValidoNombre"]);
+                        lblAceptacionReclamo.Text = "Autorización del reclamo registrada por carta validada"
+                            + (fecha.Length > 0 ? " el " + fecha : "")
+                            + (usuario.Length > 0 ? " por " + Server.HtmlEncode(usuario) : "") + ".";
+                    }
+                    else if (estado == "RECHAZADO")
+                        lblAceptacionReclamo.Text = "Autorización del reclamo pendiente: la carta requiere corrección.";
+                    else
+                        lblAceptacionReclamo.Text = "Autorización del reclamo pendiente: carta cargada, aún no validada.";
+                }
+                gvExpediente.DataSource = documentos;
                 gvExpediente.DataBind();
                 lblMensajeExpediente.Text = "";
             }
@@ -214,12 +238,28 @@ namespace AspxMvc.GestionTributaria
             }
         }
 
+        private static bool PuedeGestionarExpedienteRenta(string bandeja)
+        {
+            return bandeja == "ANALISIS" || bandeja == "COBRANZA" || bandeja == "ACEPTADAS";
+        }
+
+        private void ExigirExpedienteRentaGestionable(int ventaId)
+        {
+            if (ventaId <= 0 || !PuedeGestionarExpedienteRenta(Bandeja))
+                throw new InvalidOperationException("El expediente documental solo está disponible para Reclamos de Renta en Análisis, Cobranza u Órdenes Aceptadas.");
+
+            DataTable datos = OrdenesDevolucionesGestionService.Consultar(Bandeja, Area, Usuario, "", ventaId);
+            if (datos.Rows.Count != 1 || !OrdenesDevolucionesService.EsServicioRentaPorDescripcion(Convert.ToString(datos.Rows[0]["Servicio"])))
+                throw new InvalidOperationException("La orden no corresponde a un Reclamo de Renta disponible en esta bandeja.");
+        }
+
         protected void SubirDocumento_Click(object sender, EventArgs e)
         {
             try
             {
                 int venta;
                 if (!int.TryParse(hfVenta.Value, out venta)) throw new InvalidOperationException("Orden no seleccionada.");
+                ExigirExpedienteRentaGestionable(venta);
                 if (!fuDocumentoExpediente.HasFile) throw new InvalidOperationException("Debe seleccionar un archivo PDF.");
 
                 int ordenId = DevolucionDocumentalService.ObtenerOrdenIdPorVenta(venta);
@@ -243,6 +283,9 @@ namespace AspxMvc.GestionTributaria
 
             try
             {
+                ExigirExpedienteRentaGestionable(venta);
+                int ordenId = DevolucionDocumentalService.ObtenerOrdenIdPorVenta(venta);
+                if (ordenId <= 0) throw new InvalidOperationException("Orden de devolución no encontrada.");
                 if (e.CommandName == "VerDoc")
                 {
                     string ruta = Convert.ToString(e.CommandArgument);
@@ -255,14 +298,14 @@ namespace AspxMvc.GestionTributaria
                 else if (e.CommandName == "FirmarDoc")
                 {
                     int docId = Convert.ToInt32(e.CommandArgument);
-                    DevolucionDocumentalService.MarcarFirmado(docId, Usuario);
+                    DevolucionDocumentalService.MarcarFirmado(docId, ordenId, Usuario);
                     lblMensajeExpediente.Text = "Documento marcado como FIRMADO.";
                     if (venta > 0) CargarExpediente(venta);
                 }
                 else if (e.CommandName == "ValidarDoc")
                 {
                     int docId = Convert.ToInt32(e.CommandArgument);
-                    DevolucionDocumentalService.ValidarDocumento(docId, Usuario, Area);
+                    DevolucionDocumentalService.ValidarDocumento(docId, ordenId, Usuario, Area);
                     lblMensajeExpediente.Text = "Documento validado exitosamente.";
                     if (venta > 0) CargarExpediente(venta);
                 }
@@ -288,11 +331,14 @@ namespace AspxMvc.GestionTributaria
 
             try
             {
+                ExigirExpedienteRentaGestionable(venta);
                 int docId;
                 if (!int.TryParse(hfDocRechazoId.Value, out docId) || docId <= 0)
                     throw new InvalidOperationException("Documento no seleccionado para rechazo.");
 
-                DevolucionDocumentalService.RechazarDocumento(docId, Usuario, Area, txtMotivoRechazo.Text);
+                int ordenId = DevolucionDocumentalService.ObtenerOrdenIdPorVenta(venta);
+                if (ordenId <= 0) throw new InvalidOperationException("Orden de devolución no encontrada.");
+                DevolucionDocumentalService.RechazarDocumento(docId, ordenId, Usuario, Area, txtMotivoRechazo.Text);
                 pnlRechazoMotivo.Visible = false;
                 lblMensajeExpediente.Text = "Documento RECHAZADO.";
                 if (venta > 0) CargarExpediente(venta);

@@ -99,8 +99,8 @@
                     try { sessionStorage.removeItem('crm_devuelto_dismissed_until'); } catch (e) { }
                 }
                 // Solo se muestra al recargar o entrar a nueva vista, no en polling de fondo
-            }).catch(function () { /* Retry without interrupting the current form. */ pending = false; timer = setTimeout(poll, 3000); })
-            .finally(function () { pending = false; if (endpoint && !timer) timer = setTimeout(poll, 250); });
+            }).catch(function () { /* Retry without interrupting the current form. */ pending = false; timer = setTimeout(poll, 15000); })
+            .finally(function () { pending = false; if (endpoint && !timer) timer = setTimeout(poll, 15000); });
     }
     if (!new URLSearchParams(window.location.search).has('popup')) poll();
     document.addEventListener('visibilitychange', function () {

@@ -28,6 +28,10 @@
     <div class="ta-page">
         <header class="ta-header"><span class="ta-kicker">Análisis · Gestión de trámites</span><h1>Órdenes en Análisis</h1><p>Casos tomados desde el repositorio para revisar requisitos, resolver pendientes y preparar el ingreso al SRI.</p></header>
         <asp:Label ID="lblMensaje" runat="server" Visible="false" />
+        <div style="margin-top:14px;padding:12px 14px;border:1px solid #cfe2f3;border-radius:10px;background:#f7fbff;color:#355b7d;font-size:12.5px;">
+            Las órdenes de devolución gestionadas se atienden en
+            <asp:HyperLink ID="lnkIrOrdenesAceptadas" runat="server" NavigateUrl="~/GestionTributaria/ordenesdevoluciones.aspx?tab=aceptadas">Órdenes Aceptadas</asp:HyperLink>.
+        </div>
         <section class="ta-card">
             <div class="ta-card-head"><h2>Casos asignados a análisis</h2><p>Abra un caso para registrar y resolver observaciones antes de enviarlo a Seguimiento.</p></div>
             <div class="ta-filter"><label>Buscar</label><div class="ta-filter-row" data-filtros-auto="1"><asp:TextBox ID="txtBuscar" runat="server" CssClass="ta-input" placeholder="Cliente, servicio, proceso o período" /><asp:Button ID="btnBuscar" runat="server" Text="Buscar" CssClass="ta-btn" CausesValidation="false" OnClick="btnBuscar_Click"  data-consultar-auto="1"/><asp:Button ID="btnLimpiarBusqueda" runat="server" Text="Limpiar" CssClass="ta-btn ta-btn-secondary" CausesValidation="false" OnClick="btnLimpiarBusqueda_Click" /></div><asp:Label ID="lblResultados" runat="server" CssClass="ta-count" /></div>

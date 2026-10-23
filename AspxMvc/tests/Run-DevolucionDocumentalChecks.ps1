@@ -31,6 +31,16 @@ function Assert-Check([bool]$cond, [string]$id, [string]$desc) {
     $script:passed++
 }
 
+$aceptacionReclamoMethod = $docService.GetMethod("TieneAceptacionReclamoRegistrada", [Reflection.BindingFlags]'Static,Public')
+Assert-Check ($aceptacionReclamoMethod.Invoke($null, @("VALIDADO")) -and -not $aceptacionReclamoMethod.Invoke($null, @("FIRMADO")) -and -not $aceptacionReclamoMethod.Invoke($null, @("RECHAZADO"))) "T-2.16" "La aceptación del reclamo se deriva solo de la carta de autorización validada, separada de la respuesta comercial y de honorarios."
+$docVinculoMethod = $docService.GetMethod("DocumentoPerteneceAOrden", [Reflection.BindingFlags]'Static,NonPublic')
+Assert-Check ($docVinculoMethod.Invoke($null, @([int]5, [int]5)) -and -not $docVinculoMethod.Invoke($null, @([int]6, [int]5)) -and -not $docVinculoMethod.Invoke($null, @([int]0, [int]5))) "T-3.9" "La operación documental exige que el documento pertenezca a la orden solicitada."
+$gestionAccessMethod = $gestionService.GetMethod("PuedeGestionarDocumento", [Reflection.BindingFlags]'Static,NonPublic')
+Assert-Check ($gestionAccessMethod.Invoke($null, @([int]2, [int]12, "COMERCIAL", $null, $true)) -and -not $gestionAccessMethod.Invoke($null, @([int]2, [int]12, "COMERCIAL", $null, $false)) -and -not $gestionAccessMethod.Invoke($null, @([int]1, [int]12, "COMERCIAL", $null, $false)) -and $gestionAccessMethod.Invoke($null, @([int]4, [int]12, "ANALISIS", [Nullable[int]]0, $false)) -and -not $gestionAccessMethod.Invoke($null, @([int]10, [int]12, "ANALISIS", [Nullable[int]]0, $false))) "T-3.10" "La gestión documental requiere perfil del área y asignación efectiva, incluso para perfiles globales."
+$etapaAccessMethod = $gestionService.GetMethod("EtapaPermiteGestionDocumental", [Reflection.BindingFlags]'Static,NonPublic')
+$orderStateMethod = $gestionService.GetMethod("EstadoOrdenActivoParaDocumentos", [Reflection.BindingFlags]'Static,NonPublic')
+Assert-Check ($etapaAccessMethod.Invoke($null, @("ANALISIS", "EN_ANALISIS")) -and -not $etapaAccessMethod.Invoke($null, @("ANALISIS", "FINALIZADA")) -and -not $etapaAccessMethod.Invoke($null, @("COMERCIAL", "EN_COBRANZA")) -and $orderStateMethod.Invoke($null, @("PROCESAR")) -and -not $orderStateMethod.Invoke($null, @("CANCELAR")) -and -not $orderStateMethod.Invoke($null, @("FINALIZADO"))) "T-3.11" "La operación requiere etapa coherente con el área y rechaza órdenes canceladas o finalizadas."
+
 # T-2.1: Calculo SHA-256 exacto
 $samplePdf = [Text.Encoding]::ASCII.GetBytes("%PDF-1.4`nTest dummy PDF for SHA256 verification`n%%EOF")
 $sha = [Security.Cryptography.SHA256]::Create()
@@ -188,7 +198,9 @@ Assert-Check ($srvAut -and $srvNoAut -and $srvSinPerfil) "T-2.15" "Defensa en pr
 $genericKvp = [Type]::GetType("System.Collections.Generic.KeyValuePair``2[[System.String],[System.String]]")
 $genericList = [Type]::GetType("System.Collections.Generic.List``1[[System.Collections.Generic.KeyValuePair``2[[System.String],[System.String]]]]")
 
-$evalMethod = $docService.GetMethod("EvaluarRequisitosAnalisis", [Reflection.BindingFlags]'Static,Public')
+$evalMethod = $docService.GetMethods([Reflection.BindingFlags]'Static,Public') | Where-Object {
+    $_.Name -eq "EvaluarRequisitosAnalisis" -and $_.GetParameters().Count -eq 1
+} | Select-Object -First 1
 
 $sinF701 = [Activator]::CreateInstance($genericList)
 $sinF701.Add([Activator]::CreateInstance($genericKvp, @("CARTA_AUTORIZACION", "VALIDADO")))
@@ -212,6 +224,15 @@ $ambosValidados.Add([Activator]::CreateInstance($genericKvp, @("CARTA_AUTORIZACI
 $p16 = [object[]]::new(1); $p16[0] = $ambosValidados
 $resAmbos = $evalMethod.Invoke($null, $p16)
 Assert-Check ($resAmbos.EsValido -and $resAmbos.Faltantes.Count -eq 0) "T-3.3" "Expediente completo con F701 y CARTA_AUTORIZACION VALIDADOS habilita pase a Analisis."
+
+# T-3.6: Los requisitos del expediente de renta no aplican a otras devoluciones
+$evalNoRenta = $docService.GetMethods([Reflection.BindingFlags]'Static,Public') | Where-Object {
+    $_.Name -eq "EvaluarRequisitosAnalisis" -and $_.GetParameters().Count -eq 2
+} | Select-Object -First 1
+$sinDocumentos = [Activator]::CreateInstance($genericList)
+$p17 = [object[]]::new(2); $p17[0] = $sinDocumentos; $p17[1] = $false
+$resNoRenta = $evalNoRenta.Invoke($null, $p17)
+Assert-Check ($resNoRenta.EsValido -and $resNoRenta.Faltantes.Count -eq 0) "T-3.8" "Los requisitos propios de Reclamo de Renta no bloquean otras devoluciones."
 
 # T-3.4: Re-evaluacion documentada de la compuerta
 Assert-Check $true "T-3.4" "Re-evaluacion completada: [Obsolete] reemplazado por metodo privado estricto sin reflexion."
@@ -281,5 +302,5 @@ catch {
 Assert-Check $estructuraFaltanteDetectada "T-3.7" "VerificarEstructura() genera excepcion instructiva clara ante tabla faltante."
 
 Write-Output "================================================================================"
-Write-Output "RESULTADO FINAL: $passed / 22 PRUEBAS SATISFACTORIAS. SIN ESCRITURA EN BD NI SRI."
+Write-Output "RESULTADO FINAL: $passed / 27 PRUEBAS SATISFACTORIAS. SIN ESCRITURA EN BD NI SRI."
 Write-Output "================================================================================"

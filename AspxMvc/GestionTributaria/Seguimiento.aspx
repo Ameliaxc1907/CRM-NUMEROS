@@ -114,8 +114,20 @@ FROM dbo.GTSEGUIMIENTOTRAMITES;";
         return valor == DBNull.Value ? "0" : Convert.ToInt32(valor).ToString(CultureInfo.InvariantCulture);
     }
 
+    private bool ExisteTabla(string nombre)
+    {
+        using (SqlConnection cn = new SqlConnection(CadenaConexion))
+        using (SqlCommand cmd = new SqlCommand("SELECT CASE WHEN OBJECT_ID(@nombre, 'U') IS NULL THEN 0 ELSE 1 END", cn))
+        {
+            cmd.Parameters.AddWithValue("@nombre", nombre);
+            cn.Open();
+            return Convert.ToInt32(cmd.ExecuteScalar()) == 1;
+        }
+    }
+
     private void CargarGrid()
     {
+        bool tieneLiquidacion = ExisteTabla("dbo.GTLiquidacionDevolucion");
         StringBuilder sql = new StringBuilder(@"
 SELECT g.sec," + (AspxMvc.GestionTributaria.OrdenesDevolucionesGestionService.EstructuraDisponible()
             ? @"CAST(CASE WHEN EXISTS(SELECT 1 FROM dbo.GTORDENESDEVOLUCIONES OD JOIN dbo.GTOrdenDevolucionGestion GD ON GD.OrdenId=OD.Id
@@ -137,11 +149,13 @@ SELECT g.sec," + (AspxMvc.GestionTributaria.OrdenesDevolucionesGestionService.Es
        g.tasa,g.tasaExito,g.tasaVenta,g.ventaPronosticada,g.ventaAproximada,
        g.ultimaRevision,g.ultimaRevisionExitosa,g.ultimoError,g.intentosFallidos,g.activo,
        ISNULL(g.resolucionValidada, 0) AS resolucionValidada,
+       " + (tieneLiquidacion ? "ISNULL(liq.Estado, '') AS EstadoLiquidacion," : "CAST('' AS NVARCHAR(30)) AS EstadoLiquidacion,") + @"
        (SELECT COUNT(1) FROM dbo.GTSEGUIMIENTOTRAMITESPROVIDENCIA p WHERE p.idSeguimiento=g.sec) AS cantidadProvidencias
 FROM dbo.GTSEGUIMIENTOTRAMITES g
 LEFT JOIN dbo.AnalisisOportunidadTramite o ON o.Id=g.idOportunidad
 LEFT JOIN dbo.GTCLIENTESSERVICIOS v ON v.sec=o.VentaId
 OUTER APPLY (SELECT TOP 1 t.Institucion FROM dbo.GTANALISISTRAMITES t WHERE t.idVenta=o.VentaId ORDER BY t.sec DESC) ta
+" + (tieneLiquidacion ? "OUTER APPLY (SELECT TOP 1 l.Estado FROM dbo.GTLiquidacionDevolucion l WHERE l.TramiteId=g.sec ORDER BY l.Id DESC) liq" : "") + @"
 WHERE 1=1 ");
 
         List<SqlParameter> parametros = new List<SqlParameter>();
@@ -1048,7 +1062,7 @@ VALUES(@sec,'OBSERVACION',@mensaje);", cn))
                         <asp:TemplateField HeaderText="Fecha acreditación"><ItemTemplate><%# Fecha(Eval("fechaAcreditacionFinal")) %></ItemTemplate></asp:TemplateField>
                         <asp:TemplateField HeaderText="Observación"><ItemTemplate><span class="obs-preview" title='<%# Server.HtmlEncode(Convert.ToString(Eval("observacion"))) %>'><%# TextoOGuion(Eval("observacion")) %></span><asp:LinkButton ID="btnObservacion" runat="server" Text="Observación" CssClass="st-btn st-btn-row st-btn-soft" CommandName="Observacion" CommandArgument='<%# Eval("sec") %>' /></ItemTemplate></asp:TemplateField>
                         <asp:TemplateField HeaderText=""><ItemTemplate><asp:LinkButton ID="btnDetalle" runat="server" Text="Detalle" CssClass="st-btn st-btn-row st-btn-detail" CommandName="VerDetalle" CommandArgument='<%# Eval("sec") %>' /></ItemTemplate></asp:TemplateField>
-                        <asp:TemplateField HeaderText="Orden de devolución"><ItemTemplate><asp:LinkButton ID="btnFinalizarOrden" runat="server" Text="Finalizar orden" CssClass="st-btn st-btn-row st-btn-soft" CommandName="FinalizarOrden" CommandArgument='<%# Eval("sec") %>' Visible='<%# Convert.ToBoolean(Eval("EsOrdenDevolucion")) && (Convert.ToString(Eval("estadoCrm")) == "CONTESTACION" || Convert.ToString(Eval("estadoSri")) == "CONTESTACION") %>' OnClientClick="return confirm('¿Finalizar esta orden después de la contestación del SRI?');" /><asp:HyperLink ID="lnkLiquidarFila" runat="server" Text="Liquidar" CssClass="st-btn st-btn-row st-btn-primary" NavigateUrl='<%# "LiquidacionDevoluciones.aspx?idTramite=" + Eval("sec") %>' Visible='<%# PuedeLiquidarTramite(Eval("resolucionValidada"), Eval("estadoCrm"), Eval("estadoSri")) %>' style="margin-left:4px;" /></ItemTemplate></asp:TemplateField>
+                        <asp:TemplateField HeaderText="Orden de devolución"><ItemTemplate><asp:LinkButton ID="btnFinalizarOrden" runat="server" Text="Finalizar orden" CssClass="st-btn st-btn-row st-btn-soft" CommandName="FinalizarOrden" CommandArgument='<%# Eval("sec") %>' Visible='<%# Convert.ToBoolean(Eval("EsOrdenDevolucion")) && (Convert.ToString(Eval("estadoCrm")) == "CONTESTACION" || Convert.ToString(Eval("estadoSri")) == "CONTESTACION") && (Convert.ToString(Eval("EstadoLiquidacion")) == "ACEPTADA" || Convert.ToString(Eval("EstadoLiquidacion")) == "PAGADA") %>' ToolTip="Requiere liquidación ACEPTADA o PAGADA." OnClientClick="return confirm('¿Finalizar esta orden después de la contestación del SRI?');" /><asp:HyperLink ID="lnkLiquidarFila" runat="server" Text="Liquidar" CssClass="st-btn st-btn-row st-btn-primary" NavigateUrl='<%# "LiquidacionDevoluciones.aspx?idTramite=" + Eval("sec") %>' Visible='<%# PuedeLiquidarTramite(Eval("resolucionValidada"), Eval("estadoCrm"), Eval("estadoSri")) %>' style="margin-left:4px;" /></ItemTemplate></asp:TemplateField>
                     </Columns>
                     <PagerStyle HorizontalAlign="Center" />
                 </asp:GridView>

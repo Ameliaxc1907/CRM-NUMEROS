@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Configuration;
 using System.Data;
 using System.Data.SqlClient;
@@ -47,14 +47,7 @@ namespace AspxMvc.GestionTributaria
                 return;
             }
             string version = context.Request.QueryString["version"];
-            DateTime fin = DateTime.UtcNow.AddSeconds(25);
-            AvisoRevision aviso;
-            do
-            {
-                aviso = AvisosRevisionService.Consultar(context);
-                if (aviso.Version != version || string.IsNullOrEmpty(version)) break;
-                await Task.Delay(1000);
-            } while (DateTime.UtcNow < fin && context.Response.IsClientConnected);
+            AvisoRevision aviso = AvisosRevisionService.Consultar(context);
             context.Response.Write(json.Serialize(aviso));
         }
     }

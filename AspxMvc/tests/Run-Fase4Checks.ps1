@@ -143,7 +143,9 @@ $guardarMethod = $docService.GetMethod("GuardarComprobanteSri", [Reflection.Bind
 $tieneGuardar = ($null -ne $guardarMethod)
 
 # Verificar que COMPROBANTE_SRI NO bloquee el pase a analisis inicial (B3)
-$evalMethod = $docService.GetMethod("EvaluarRequisitosAnalisis", [Reflection.BindingFlags]'Static,Public')
+$evalMethod = $docService.GetMethods([Reflection.BindingFlags]'Static,Public') |
+    Where-Object { $_.Name -eq "EvaluarRequisitosAnalisis" -and $_.GetParameters().Count -eq 1 } |
+    Select-Object -First 1
 $docPairType = [Type]::GetType('System.Collections.Generic.KeyValuePair`2[System.String,System.String]')
 $listType = [Type]::GetType('System.Collections.Generic.List`1').MakeGenericType($docPairType)
 $docList = [Activator]::CreateInstance($listType)

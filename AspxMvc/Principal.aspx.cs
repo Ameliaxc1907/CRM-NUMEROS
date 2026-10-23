@@ -1,4 +1,4 @@
-﻿using AspxMvc.Clases;
+using AspxMvc.Clases;
 using System;
 using System.Collections.Generic;
 using System.Configuration;
@@ -32,8 +32,17 @@ namespace AspxMvc
         public string ChartEmbudoComercialJson { get; set; } = "{\"labels\":[],\"values\":[]}";
         public string ChartResumenOperativoJson { get; set; } = "{\"labels\":[],\"values\":[]}";
         public string ChartTareasMensajesJson { get; set; } = "{\"labels\":[],\"values\":[]}";
-        void cargaOrdenes()
+        private int ObtenerUserIdSesion()
         {
+            return Session["userId"] != null && int.TryParse(Session["userId"].ToString(), out int id) ? id : 0;
+        }
+
+        private int ObtenerTipoUsuarioSesion()
+        {
+            return Session["tipouser"] != null && int.TryParse(Session["tipouser"].ToString(), out int tu) ? tu : 0;
+        }
+
+        void cargaOrdenes()        {
 
         }
 
@@ -322,8 +331,8 @@ namespace AspxMvc
         }
         void CargaGrid()
         {
-            int idUser = (int)Session["userId"];
-            int tipoUsuario = (int)Session["tipouser"];
+            int idUser = ObtenerUserIdSesion();
+            int tipoUsuario = ObtenerTipoUsuarioSesion();
             string cond = "";
             if (EsPerfilComercial(tipoUsuario))
             {
@@ -556,7 +565,7 @@ namespace AspxMvc
         private void CargarHistorialMensajes(int idServicio, string tipo)
         {
             // Ejemplo rápido con SQL (adapta a tu conexión)
-            int idUser = (int)Session["userId"];
+            int idUser = ObtenerUserIdSesion();
             string cond = " and DestinatarioID = "+ idUser.ToString() +"";
             string consulta = "SELECT MensajeID, (select usu_nombre from usuario where usu_secuencial = RemitenteID) as remitente, (select usu_nombre from usuario where usu_secuencial = DestinatarioID) as Destinatario, Mensaje, FechaEnvio, Leido, MensajePadreID, origen, estado, idServicio FROM Mensajes WHERE idServicio = " + idServicio + " and origen = '" + tipo + "' "+ cond +" order by mensajeId desc";
             DataTable dt;
@@ -573,7 +582,7 @@ namespace AspxMvc
                 return;
             }
 
-            int tipoUsuario = (int)Session["tipouser"];
+            int tipoUsuario = ObtenerTipoUsuarioSesion();
             CargarVentasPendientesPorPerfil(tipoUsuario);
 
             string script = "function f(){$find(\"" + RadWindow1.ClientID + "\").show(); Sys.Application.remove_load(f);}Sys.Application.add_load(f);";
@@ -630,7 +639,7 @@ namespace AspxMvc
             }
 
             DateTime fecha = DateTime.Today;
-            int idUser = (int)Session["userId"];
+            int idUser = ObtenerUserIdSesion();
 
 
             for (int i = 0; i < chkAreasDestino.Items.Count - 1; i++)
@@ -879,7 +888,7 @@ namespace AspxMvc
         }
         public List<Tarea> ObtenerTareasDesdeDB()
         {
-            int idUserSession = (int)(Session["userId"] ?? 1);
+            int idUserSession = (ObtenerUserIdSesion() > 0 ? ObtenerUserIdSesion() : 1);
             string cacheKey = "Principal.Tareas." + idUserSession;
             List<Tarea> cacheTareas = Context.Items[cacheKey] as List<Tarea>;
             if (cacheTareas != null)
@@ -921,7 +930,7 @@ namespace AspxMvc
 
         private void InvalidarCacheTareas()
         {
-            int idUserSession = (int)(Session["userId"] ?? 1);
+            int idUserSession = (ObtenerUserIdSesion() > 0 ? ObtenerUserIdSesion() : 1);
             Context.Items.Remove("Principal.Tareas." + idUserSession);
         }
 
@@ -968,7 +977,7 @@ namespace AspxMvc
         {
             using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
             {
-                int idUserSession = (int)(Session["userId"] ?? 1);
+                int idUserSession = (ObtenerUserIdSesion() > 0 ? ObtenerUserIdSesion() : 1);
                 // CORRECCIÓN: FirstOrDefault para evitar errores si el ID es 0
                 var t = db.Tarea.FirstOrDefault(a => a.tar_secuencial == id);
                 bool esNuevo = false;
@@ -1047,7 +1056,7 @@ namespace AspxMvc
                 ScriptManager.RegisterClientScriptBlock(this, GetType(), "mensaje", "alert('Ingrese el texto del anuncio');", true);
                 return;
             }
-            int idUser = (int)Session["userId"];
+            int idUser = ObtenerUserIdSesion();
             int destino = v.validaNumInt(ddlAnuncioUsuario.SelectedValue);
             sqlMetodos sql = new sqlMetodos();
             if (destino > 0)
@@ -1071,8 +1080,8 @@ namespace AspxMvc
         }
         void CargarIndicadoresOperativos()
         {
-            int idUser = (int)Session["userId"];
-            int tipoUsuario = (int)Session["tipouser"];
+            int idUser = ObtenerUserIdSesion();
+            int tipoUsuario = ObtenerTipoUsuarioSesion();
             string cond = condicionProcesoUsuario();
             int procesosCurso;
             int procesosFinalizados;
@@ -1108,8 +1117,8 @@ namespace AspxMvc
         }
         void CargarIndicadoresComerciales()
         {
-            int idUser = (int)Session["userId"];
-            int tipoUsuario = (int)Session["tipouser"];
+            int idUser = ObtenerUserIdSesion();
+            int tipoUsuario = ObtenerTipoUsuarioSesion();
             string condProcesos = condicionProcesoUsuario();
             string condClientes = condicionClienteUsuario();
             int alertasUsuario = contarSql("SELECT COUNT(*) FROM GTFLUJOESTADO WHERE idReceptor = " + idUser + " AND estado = 'PENDIENTE' AND ISNULL(atendido,0) = 0")
@@ -1354,7 +1363,7 @@ namespace AspxMvc
         }
         void AgregarAlertasPendientes(DataTable pendientes)
         {
-            int idUser = (int)Session["userId"];
+            int idUser = ObtenerUserIdSesion();
             try
             {
                 sqlMetodos sql = new sqlMetodos();
@@ -1420,7 +1429,7 @@ namespace AspxMvc
         }
         void CargarGraficoVentasMensuales()
         {
-            int tipoUsuario = (int)Session["tipouser"];
+            int tipoUsuario = ObtenerTipoUsuarioSesion();
             DataTable datos = CrearTablaVentasMensuales();
             try
             {
@@ -1520,7 +1529,7 @@ namespace AspxMvc
         }
         void CargarGraficoEmbudoComercial()
         {
-            int tipoUsuario = (int)Session["tipouser"];
+            int tipoUsuario = ObtenerTipoUsuarioSesion();
             string cond = condicionProcesoUsuario();
             DataTable datos = new DataTable();
             datos.Columns.Add("Etapa", typeof(string));
@@ -2122,8 +2131,8 @@ namespace AspxMvc
 
         string condicionProcesoUsuario()
         {
-            int idUser = (int)Session["userId"];
-            int tipoUsuario = (int)Session["tipouser"];
+            int idUser = ObtenerUserIdSesion();
+            int tipoUsuario = ObtenerTipoUsuarioSesion();
             if (EsPerfilGlobal(tipoUsuario))
                 return "";
             if (EsPerfilComercial(tipoUsuario))
@@ -2143,8 +2152,8 @@ namespace AspxMvc
         }
         string condicionClienteUsuario()
         {
-            int idUser = (int)Session["userId"];
-            int tipoUsuario = (int)Session["tipouser"];
+            int idUser = ObtenerUserIdSesion();
+            int tipoUsuario = ObtenerTipoUsuarioSesion();
             if (EsPerfilGlobal(tipoUsuario) || tipoUsuario == 14 || tipoUsuario == 6 || tipoUsuario == 16)
                 return "";
             if (EsPerfilComercial(tipoUsuario))
@@ -2179,7 +2188,7 @@ namespace AspxMvc
         }
         void CargarAnuncios()
         {
-            int idUser = (int)Session["userId"];
+            int idUser = ObtenerUserIdSesion();
             DataTable dt = new DataTable();
             using (SqlConnection conn = new SqlConnection(connStr))
             {
