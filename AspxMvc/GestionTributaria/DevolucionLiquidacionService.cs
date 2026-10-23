@@ -867,7 +867,7 @@ WHERE Id = @liqId AND Estado='ACEPTADA' AND AceptadaPorCliente=1;", cn, tx))
             if (nroFactura.Length < 3 || nroFactura.Length > 100)
                 throw new InvalidOperationException("Debe ingresar un número de factura válido (mínimo 3 caracteres).");
 
-            if (fechaFactura < new DateTime(1753,1,1))
+            if (fechaFactura < new DateTime(1753,1,1) || fechaFactura > DateTime.Now.AddDays(1))
                 throw new InvalidOperationException("Ingrese una fecha de factura válida.");
 
             if (montoFacturado < 0m)
