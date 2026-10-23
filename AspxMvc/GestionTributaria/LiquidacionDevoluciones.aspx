@@ -99,6 +99,7 @@
                 <div class="liq-field">
                     <label>Porcentaje Pactado (%)</label>
                     <asp:TextBox ID="txtPorcentajePactado" runat="server" CssClass="input" Text="0.00" />
+                    <small>Confirme el porcentaje pactado. La sugerencia de la venta no establece una tarifa comercial definitiva.</small>
                 </div>
                 <div class="liq-field">
                     <label>Descuento Financiero ($)</label>
@@ -116,9 +117,12 @@
                     <div class="val-readonly"><asp:Label ID="lblHonorariosCalculados" runat="server" Text="0.00" /></div>
                 </div>
                 <div class="liq-field">
-                    <label>Honorarios Finales Acordados ($)</label>
-                    <asp:TextBox ID="txtHonorariosFinal" runat="server" CssClass="input" Text="0.00" />
+                    <label>Base imponible final de honorarios ($)</label>
+                    <asp:TextBox ID="txtHonorariosFinal" runat="server" CssClass="input" Text="0.00" AutoPostBack="true" OnTextChanged="txtHonorariosFinal_TextChanged" />
                 </div>
+                <div class="liq-field"><label>IVA configurado en la venta (%)</label><div class="val-readonly"><asp:Label ID="lblPorcentajeIva" runat="server" /></div></div>
+                <div class="liq-field"><label>IVA de honorarios ($)</label><div class="val-readonly"><asp:Label ID="lblIvaHonorarios" runat="server" /></div></div>
+                <div class="liq-field"><label>Total de honorarios a retener ($)</label><div class="val-readonly"><asp:Label ID="lblTotalHonorarios" runat="server" /></div></div>
                 <div class="liq-field" style="grid-column: span 2;">
                     <label>Motivo de Ajuste (Obligatorio si se modifican los honorarios calculados)</label>
                     <asp:TextBox ID="txtMotivoAjuste" runat="server" CssClass="input" TextMode="MultiLine" Rows="2" placeholder="Describa la justificación comercial o contractual del ajuste..." />
@@ -136,13 +140,18 @@
             <div class="liq-grid">
                 <div class="liq-field">
                     <label>Nro. de Nota de Crédito</label>
-                    <asp:TextBox ID="txtNumeroNotaCredito" runat="server" CssClass="input" MaxLength="100" />
+                    <asp:TextBox ID="txtNumeroNotaCredito" runat="server" CssClass="input" MaxLength="100" ReadOnly="true" />
                 </div>
                 <div class="liq-field">
                     <label>Código de Endoso / Depósito Centralizado</label>
                     <asp:TextBox ID="txtCodigoEndoso" runat="server" CssClass="input" MaxLength="100" placeholder="Ej. END-2026-NCD-00123" />
                 </div>
             </div>
+            <p>Guarde el borrador antes de verificar el endoso de esta nota de crédito.</p>
+            <asp:FileUpload ID="fuEndoso" runat="server" />
+            <asp:CheckBox ID="chkEndosoRevisado" runat="server" Text="Revisé la evidencia y verifiqué el código de endoso de esta nota de crédito." />
+            <asp:Button ID="btnVerificarEndoso" runat="server" Text="Guardar evidencia y verificar endoso" CssClass="st-btn st-btn-secondary" Visible="false" OnClick="btnVerificarEndoso_Click" />
+            <asp:HyperLink ID="lnkEndosoLiquidacion" runat="server" Text="Abrir evidencia de endoso" Target="_blank" Visible="false" />
         </asp:Panel>
 
         <!-- 4. ESTADO Y ACCIONES DE LIQUIDACIÓN -->
@@ -155,14 +164,27 @@
             </div>
 
             <div class="liq-actions">
-                <asp:Button ID="btnEmitirLiquidacion" runat="server" Text="Guardar / Emitir Liquidación Comercial" CssClass="st-btn st-btn-primary" OnClick="btnEmitirLiquidacion_Click" />
+                <asp:Button ID="btnEmitirLiquidacion" runat="server" Text="Guardar borrador de liquidación" CssClass="st-btn st-btn-primary" OnClick="btnEmitirLiquidacion_Click" />
                 <asp:Button ID="btnRegistrarAceptacion" runat="server" Text="Registrar Aceptación del Cliente" CssClass="st-btn st-btn-success" Visible="false" OnClick="btnRegistrarAceptacion_Click" OnClientClick="return confirm('¿Confirmar la aceptación formal de la liquidación por parte del cliente?');" />
             </div>
+            <asp:Panel ID="pnlDocumentosLiquidacion" runat="server" Visible="false">
+                <p>Si cambia los valores del borrador, deberá emitir una hoja nueva y revisar nuevamente sus respaldos.</p>
+                <asp:HiddenField ID="hfHojaLiquidacionId" runat="server" />
+                <asp:Button ID="btnGenerarHoja" runat="server" Text="Emitir hoja de liquidación" CssClass="st-btn st-btn-primary" OnClick="btnGenerarHoja_Click" />
+                <asp:HyperLink ID="lnkHojaLiquidacion" runat="server" Text="Abrir hoja imprimible" Target="_blank" Visible="false" />
+                <p><asp:Label ID="lblReferenciaHoja" runat="server" /></p>
+                <asp:FileUpload ID="fuFirma" runat="server" />
+                <asp:CheckBox ID="chkFirmaRevisada" runat="server" Text="Revisé la firma del cliente y confirmé que este PDF corresponde a la hoja vigente de esta liquidación." />
+                <asp:HyperLink ID="lnkFirmaLiquidacion" runat="server" Text="Abrir aceptación firmada" Target="_blank" Visible="false" />
+            </asp:Panel>
         </div>
 
         <!-- 5. CRUCE DE CARTERA COMERCIAL (FASE 7) -->
         <asp:Panel ID="pnlCruceCartera" runat="server" CssClass="liq-card" Visible="false">
             <h3>5. Cruce y Compensación de Cartera (Fase 7)</h3>
+            <p>Retención provisional de honorarios: $<asp:Label ID="lblRetencionProvisional" runat="server" />.
+                Ya descontada del neto SRI. La venta se reserva y no se ofrece para cobrar nuevamente.
+                Esta retención requiere conciliación contable; no representa un pago real ni un asiento.</p>
             <p style="font-size:12px;color:#64748b;margin-top:0;">Seleccione los documentos de cartera que desea amortizar con el saldo a favor disponible del cliente.</p>
 
             <div style="background:#f8fafc;padding:12px;border:1px solid #e2e8f0;border-radius:6px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;">

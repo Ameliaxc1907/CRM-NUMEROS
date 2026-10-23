@@ -19,6 +19,7 @@ namespace AspxMvc.GestionTributaria
 
         protected void Page_Load(object sender, EventArgs e)
         {
+            Page.Form.Enctype = "multipart/form-data";
             if (Session["userName"] == null)
             {
                 Response.Redirect("~/PaginasUsuarios/IngresoSistema.aspx");
@@ -44,85 +45,33 @@ namespace AspxMvc.GestionTributaria
         {
             try
             {
-                // Validación de estado CONTESTACION y resolución validada
-                DevolucionLiquidacionService.ValidarEstadoTramiteParaLiquidacion(idTramite);
+                int usuario;
+                int.TryParse(Convert.ToString(Session["userId"]), out usuario);
+                var financiera = ResolucionDefinitivaService.ObtenerResolucionFinanciera(idTramite, usuario);
 
+                DevolucionLiquidacionService.ValidarIdentificadores(idTramite, financiera.OrdenId, financiera.VentaId, financiera);
+                lblNroProceso.Text = "TRM-" + idTramite.ToString("D6", CultureInfo.InvariantCulture);
+                lblTramiteNum.Text = Server.HtmlEncode(financiera.NumeroTramite);
+                lblCliente.Text = Server.HtmlEncode(financiera.Cliente);
+                lblRuc.Text = Server.HtmlEncode(financiera.Identificacion);
+                lblNroResolucion.Text = Server.HtmlEncode(financiera.NumeroResolucion);
+                lblFechaResolucion.Text = financiera.FechaResolucion.ToString("dd/MM/yyyy",CultureInfo.InvariantCulture);
+                lblFormaPagoSRI.Text = financiera.FormaPago;
+                lblNumeroNotaCreditoSRI.Text = Server.HtmlEncode(financiera.NumeroNotaCredito);
+                lblCapitalAprobado.Text = financiera.Capital.ToString("F2",CultureInfo.InvariantCulture);
+                lblTotalConIntereses.Text = financiera.TotalConIntereses.ToString("F2",CultureInfo.InvariantCulture);
+                lblInteresesAprobado.Text = (financiera.TotalConIntereses-financiera.Capital).ToString("F2",CultureInfo.InvariantCulture);
+                lblCompensacion.Text = financiera.CompensacionSri.ToString("F2",CultureInfo.InvariantCulture);
+                lblNetoDevueltoSRI.Text = financiera.NetoSri.ToString("F2",CultureInfo.InvariantCulture);
+                hfIdVenta.Value = financiera.VentaId.ToString(CultureInfo.InvariantCulture);
+                hfIdOrden.Value = financiera.OrdenId.ToString(CultureInfo.InvariantCulture);
+                lnkVolver.NavigateUrl = "ordenesdevoluciones.aspx?tab=aceptadas&venta=" + financiera.VentaId;
+                lnkVolver.Text = "← Volver a Órdenes Aceptadas";
+                txtNumeroNotaCredito.Text = financiera.NumeroNotaCredito;
+                pnlEndoso.Visible = financiera.FormaPago == "NOTA DE CREDITO";
                 using (var cn = new SqlConnection(CadenaConexion))
                 {
                     cn.Open();
-                    using (var cmd = new SqlCommand(@"
-SELECT g.sec AS TramiteId,
-       'TRM-' + RIGHT('000000'+CONVERT(VARCHAR(12),g.sec),6) AS NroProceso,
-       g.tramiteNum,
-       g.nombreRazonSocial,
-       COALESCE(c.ruc, c.cedula, '-') AS RucCliente,
-       g.tipoTramite,
-       g.nroContestacion,
-       g.fechaContestacion,
-       ISNULL(g.valorAprobado, 0.00) AS CapitalAprobado,
-       ISNULL(g.valorAprobadoIntereses, ISNULL(g.valorAprobado, 0.00)) AS TotalConIntereses,
-       ISNULL(g.valorDeudaCompensada, 0.00) AS DeudaCompensada,
-       ISNULL(g.valorDevolucionCompensada, ISNULL(g.valorAprobadoIntereses, 0.00) - ISNULL(g.valorDeudaCompensada, 0.00)) AS NetoDevueltoSRI,
-       ISNULL(g.formaPago, 'BANCO') AS FormaPago,
-       ISNULL(g.numeroNotaCredito, '') AS NumeroNotaCredito,
-       g.estadoCrm,
-       g.estadoSri,
-       ISNULL(g.resolucionValidada, 0) AS ResolucionValidada,
-       g.tasa,
-       o.Id AS OportunidadId,
-       o.VentaId,
-       (SELECT TOP 1 od.Id FROM dbo.GTORDENESDEVOLUCIONES od WHERE od.VentaId = o.VentaId ORDER BY od.Id DESC) AS OrdenId
-FROM dbo.GTSEGUIMIENTOTRAMITES g
-LEFT JOIN dbo.AnalisisOportunidadTramite o ON o.Id = g.idOportunidad
-LEFT JOIN dbo.GTCLIENTESSERVICIOS v ON v.sec = o.VentaId
-LEFT JOIN dbo.CLIENTES c ON c.codCliente = v.codCliente OR c.nombreRazonSocial = g.nombreRazonSocial
-WHERE g.sec = @sec;", cn))
-                    {
-                        cmd.Parameters.AddWithValue("@sec", idTramite);
-                        using (var dr = cmd.ExecuteReader())
-                        {
-                            if (!dr.Read())
-                            {
-                                MostrarMensaje("No se encontraron los datos del trámite indicado.", false);
-                                btnEmitirLiquidacion.Enabled = false;
-                                return;
-                            }
-
-                            lblNroProceso.Text = Convert.ToString(dr["NroProceso"]);
-                            lblTramiteNum.Text = Convert.ToString(dr["tramiteNum"]);
-                            lblCliente.Text = Convert.ToString(dr["nombreRazonSocial"]);
-                            lblRuc.Text = Convert.ToString(dr["RucCliente"]);
-                            lblNroResolucion.Text = dr["nroContestacion"] != DBNull.Value ? Convert.ToString(dr["nroContestacion"]) : "S/N";
-                            lblFechaResolucion.Text = dr["fechaContestacion"] != DBNull.Value ? Convert.ToDateTime(dr["fechaContestacion"]).ToString("dd/MM/yyyy") : "-";
-
-                            string formaPago = Convert.ToString(dr["FormaPago"]);
-                            lblFormaPagoSRI.Text = formaPago;
-                            lblNumeroNotaCreditoSRI.Text = Convert.ToString(dr["NumeroNotaCredito"]);
-
-                            decimal capital = Convert.ToDecimal(dr["CapitalAprobado"]);
-                            decimal totalConInt = Convert.ToDecimal(dr["TotalConIntereses"]);
-                            decimal compensacion = Convert.ToDecimal(dr["DeudaCompensada"]);
-                            decimal netoSri = Convert.ToDecimal(dr["NetoDevueltoSRI"]);
-                            decimal intereses = Math.Max(0m, totalConInt - capital);
-
-                            lblCapitalAprobado.Text = capital.ToString("F2", CultureInfo.InvariantCulture);
-                            lblTotalConIntereses.Text = totalConInt.ToString("F2", CultureInfo.InvariantCulture);
-                            lblInteresesAprobado.Text = intereses.ToString("F2", CultureInfo.InvariantCulture);
-                            lblCompensacion.Text = compensacion.ToString("F2", CultureInfo.InvariantCulture);
-                            lblNetoDevueltoSRI.Text = netoSri.ToString("F2", CultureInfo.InvariantCulture);
-
-                            hfIdVenta.Value = dr["VentaId"] != DBNull.Value ? Convert.ToString(dr["VentaId"]) : "0";
-                            hfIdOrden.Value = dr["OrdenId"] != DBNull.Value ? Convert.ToString(dr["OrdenId"]) : "0";
-
-                            bool esNotaCredito = formaPago.ToUpperInvariant().Contains("NOTA") || formaPago.ToUpperInvariant().Contains("CREDITO");
-                            pnlEndoso.Visible = esNotaCredito;
-                            if (esNotaCredito)
-                            {
-                                txtNumeroNotaCredito.Text = Convert.ToString(dr["NumeroNotaCredito"]);
-                            }
-                        }
-                    }
-
                     // Verificar si ya existe liquidación registrada para este trámite
                     using (var cmdLiq = new SqlCommand(@"
 SELECT TOP 1 *
@@ -136,7 +85,30 @@ ORDER BY Id DESC;", cn))
                             if (drLiq.Read())
                             {
                                 int idLiq = Convert.ToInt32(drLiq["Id"]);
+                                DevolucionLiquidacionService.ValidarLiquidacionExistente(idLiq, idTramite, usuario);
                                 hfIdLiquidacion.Value = idLiq.ToString(CultureInfo.InvariantCulture);
+                                pnlDocumentosLiquidacion.Visible = true;
+                                bool pendiente = Convert.ToString(drLiq["Estado"]) == "PENDIENTE";
+                                btnEmitirLiquidacion.Enabled = pendiente;
+                                btnCalcularHonorarios.Enabled = pendiente;
+                                txtHonorariosFinal.Enabled = pendiente;
+                                txtPorcentajePactado.Enabled = pendiente;
+                                txtDescuentoFinanciero.Enabled = pendiente;
+                                ddlBaseCalculo.Enabled = pendiente;
+                                txtMotivoAjuste.Enabled = pendiente;
+                                txtCodigoEndoso.Enabled = pendiente;
+                                btnGenerarHoja.Visible = pendiente;
+                                btnVerificarEndoso.Visible = pendiente;
+                                fuFirma.Enabled = pendiente;
+                                fuEndoso.Enabled = pendiente;
+                                chkFirmaRevisada.Enabled = pendiente;
+                                chkEndosoRevisado.Enabled = pendiente;
+                                hfHojaLiquidacionId.Value = drLiq["HojaLiquidacionDocumentoId"] == DBNull.Value ? "0" : Convert.ToString(drLiq["HojaLiquidacionDocumentoId"]);
+                                btnRegistrarAceptacion.Enabled = pendiente && hfHojaLiquidacionId.Value != "0";
+                                PrepararDocumento(lnkHojaLiquidacion, drLiq["HojaLiquidacionDocumentoId"], idLiq);
+                                PrepararDocumento(lnkFirmaLiquidacion, drLiq["AceptacionFirmadaDocumentoId"], idLiq);
+                                PrepararDocumento(lnkEndosoLiquidacion, drLiq["EvidenciaEndosoDocumentoId"], idLiq);
+                                lblReferenciaHoja.Text = "Liquidación " + idLiq + ", hoja vigente " + hfHojaLiquidacionId.Value + ". Revise que el PDF firmado corresponda a esta hoja.";
 
                                 string baseCalc = Convert.ToString(drLiq["BaseCalculoHonorarios"]);
                                 if (ddlBaseCalculo.Items.FindByValue(baseCalc) != null)
@@ -146,6 +118,11 @@ ORDER BY Id DESC;", cn))
                                 txtDescuentoFinanciero.Text = Convert.ToDecimal(drLiq["ValorDescuentoFinanciero"]).ToString("F2", CultureInfo.InvariantCulture);
                                 lblHonorariosCalculados.Text = Convert.ToDecimal(drLiq["ValorHonorariosCalculado"]).ToString("F2", CultureInfo.InvariantCulture);
                                 txtHonorariosFinal.Text = Convert.ToDecimal(drLiq["ValorHonorariosFinal"]).ToString("F2", CultureInfo.InvariantCulture);
+                                lblPorcentajeIva.Text = Convert.ToDecimal(drLiq["PorcentajeIvaHonorarios"]).ToString("F2",CultureInfo.InvariantCulture);
+                                lblIvaHonorarios.Text = Convert.ToDecimal(drLiq["ValorIvaHonorarios"]).ToString("F2",CultureInfo.InvariantCulture);
+                                lblTotalHonorarios.Text = Convert.ToDecimal(drLiq["TotalHonorarios"]).ToString("F2",CultureInfo.InvariantCulture);
+                                lblRetencionProvisional.Text = lblTotalHonorarios.Text;
+                                lblMontoBase.Text = ObtenerMontoBaseSegunSeleccion().ToString("F2",CultureInfo.InvariantCulture);
                                 txtMotivoAjuste.Text = drLiq["MotivoAjusteHonorarios"] != DBNull.Value ? Convert.ToString(drLiq["MotivoAjusteHonorarios"]) : string.Empty;
                                 lblSubtotalCliente.Text = Convert.ToDecimal(drLiq["SubtotalCliente"]).ToString("F2", CultureInfo.InvariantCulture);
 
@@ -174,19 +151,8 @@ ORDER BY Id DESC;", cn))
                                     gvCarteraCliente.Visible = true;
                                     pnlDeudasYaCompensadas.Visible = false;
 
-                                    int idCliente = 0;
-                                    using (var cmdCli = new SqlCommand("SELECT idCliente FROM dbo.GTCLIENTESSERVICIOS WHERE sec = @ventaId;", cn))
-                                    {
-                                        cmdCli.Parameters.AddWithValue("@ventaId", drLiq["VentaId"]);
-                                        object oCli = cmdCli.ExecuteScalar();
-                                        if (oCli != null && oCli != DBNull.Value) idCliente = Convert.ToInt32(oCli);
-                                    }
-
-                                    decimal subtotalCli = Convert.ToDecimal(drLiq["SubtotalCliente"]);
-                                    lblDisponibleCruce.Text = subtotalCli.ToString("C2", CultureInfo.InvariantCulture);
-
-                                    var cobranzaDa = new AspxMvc.Clases.CobranzaDataAccess();
-                                    var dtCartera = cobranzaDa.ObtenerDocumentosPendientesPago(idCliente);
+                                    lblDisponibleCruce.Text = Convert.ToDecimal(drLiq["SubtotalCliente"]).ToString("C2",CultureInfo.InvariantCulture);
+                                    var dtCartera = DevolucionLiquidacionService.ObtenerCarteraLiquidacion(idLiq, idTramite, usuario);
                                     gvCarteraCliente.DataSource = dtCartera;
                                     gvCarteraCliente.DataBind();
                                     if (dtCartera == null || dtCartera.Rows.Count == 0)
@@ -222,9 +188,9 @@ ORDER BY Id DESC;", cn))
                                 else
                                 {
                                     lblEstadoBadge.CssClass = "liq-badge badge-pending";
-                                    btnRegistrarAceptacion.Visible = true;
-                                    btnEmitirLiquidacion.Text = "Guardar Cambios de Liquidación";
-                                    lblAuditoria.Text = "Liquidación en estado PENDIENTE";
+                                    btnRegistrarAceptacion.Visible = pendiente;
+                                    btnEmitirLiquidacion.Text = "Guardar cambios del borrador";
+                                    lblAuditoria.Text = "Liquidación en estado " + Server.HtmlEncode(estado);
                                     pnlCruceCartera.Visible = false;
                                     pnlFacturaHonorarios.Visible = false;
                                 }
@@ -248,17 +214,19 @@ ORDER BY Id DESC;", cn))
                                     {
                                         txtMontoFacturadoHonorarios.Text = montoReg.Value.ToString("F2", CultureInfo.InvariantCulture);
                                     }
-                                    else if (drLiq["ValorHonorariosFinal"] != DBNull.Value)
+                                    else if (drLiq["TotalHonorarios"] != DBNull.Value)
                                     {
-                                        txtMontoFacturadoHonorarios.Text = Convert.ToDecimal(drLiq["ValorHonorariosFinal"]).ToString("F2", CultureInfo.InvariantCulture);
+                                        txtMontoFacturadoHonorarios.Text = Convert.ToDecimal(drLiq["TotalHonorarios"]).ToString("F2", CultureInfo.InvariantCulture);
                                     }
 
-                                    string montoTexto = montoReg.HasValue ? " · Monto Facturado: $" + montoReg.Value.ToString("N2", CultureInfo.InvariantCulture) : (drLiq["ValorHonorariosFinal"] != DBNull.Value ? " · Monto Facturado: $" + Convert.ToDecimal(drLiq["ValorHonorariosFinal"]).ToString("N2", CultureInfo.InvariantCulture) : "");
-                                    lblFacturaRegistradaInfo.Text = "Factura registrada: " + nroFac + (string.IsNullOrEmpty(fechaStr) ? "" : " (" + fechaStr + ")") + montoTexto;
+                                    string montoTexto = montoReg.HasValue ? " · Monto Facturado: $" + montoReg.Value.ToString("N2", CultureInfo.InvariantCulture) : (drLiq["TotalHonorarios"] != DBNull.Value ? " · Monto Facturado: $" + Convert.ToDecimal(drLiq["TotalHonorarios"]).ToString("N2", CultureInfo.InvariantCulture) : "");
+                                    btnRegistrarFactura.Enabled = false;
+                                    txtNumeroFactura.Enabled = txtFechaFactura.Enabled = txtMontoFacturadoHonorarios.Enabled = false;
+                                    lblFacturaRegistradaInfo.Text = "Factura registrada: " + Server.HtmlEncode(nroFac) + (string.IsNullOrEmpty(fechaStr) ? "" : " (" + fechaStr + ")") + montoTexto;
                                 }
-                                else if (drLiq["ValorHonorariosFinal"] != DBNull.Value)
+                                else if (drLiq["TotalHonorarios"] != DBNull.Value)
                                 {
-                                    txtMontoFacturadoHonorarios.Text = Convert.ToDecimal(drLiq["ValorHonorariosFinal"]).ToString("F2", CultureInfo.InvariantCulture);
+                                    txtMontoFacturadoHonorarios.Text = Convert.ToDecimal(drLiq["TotalHonorarios"]).ToString("F2", CultureInfo.InvariantCulture);
                                 }
                             }
                             else
@@ -266,7 +234,8 @@ ORDER BY Id DESC;", cn))
                                 // Nueva liquidación: inicializar sugerencias
                                 decimal porcentajeSugerido = DevolucionLiquidacionService.ObtenerPorcentajeSugerido(idTramite);
                                 txtPorcentajePactado.Text = porcentajeSugerido.ToString("F2", CultureInfo.InvariantCulture);
-                                RecalcularEnPantalla();
+                                lblPorcentajeIva.Text = DevolucionLiquidacionService.ObtenerPorcentajeIvaHonorarios(idTramite, usuario).ToString("F2",CultureInfo.InvariantCulture);
+                                RecalcularEnPantalla(true);
                             }
                         }
                     }
@@ -276,6 +245,11 @@ ORDER BY Id DESC;", cn))
             {
                 MostrarMensaje(ex.Message, false);
                 btnEmitirLiquidacion.Enabled = false;
+                btnRegistrarAceptacion.Visible = false;
+                btnGenerarHoja.Visible = false;
+                btnVerificarEndoso.Visible = false;
+                pnlCruceCartera.Visible = false;
+                pnlFacturaHonorarios.Visible = false;
             }
         }
 
@@ -298,41 +272,39 @@ ORDER BY Id DESC;", cn))
             return monto;
         }
 
-        private void RecalcularEnPantalla()
+        private void RecalcularEnPantalla(bool inicializarBase = false)
         {
             decimal montoBase = ObtenerMontoBaseSegunSeleccion();
             lblMontoBase.Text = montoBase.ToString("F2", CultureInfo.InvariantCulture);
 
-            decimal porcentaje = 0m;
-            if (!decimal.TryParse(txtPorcentajePactado.Text, NumberStyles.Any, CultureInfo.InvariantCulture, out porcentaje) &&
-                !decimal.TryParse(txtPorcentajePactado.Text, out porcentaje))
-            {
-                porcentaje = 0m;
-            }
-
-            decimal descFinanciero = 0m;
-            if (!decimal.TryParse(txtDescuentoFinanciero.Text, NumberStyles.Any, CultureInfo.InvariantCulture, out descFinanciero) &&
-                !decimal.TryParse(txtDescuentoFinanciero.Text, out descFinanciero))
-            {
-                descFinanciero = 0m;
-            }
+            decimal porcentaje = ResolucionDefinitivaService.LeerMontoResolucion(txtPorcentajePactado.Text);
+            decimal descFinanciero = ResolucionDefinitivaService.LeerMontoResolucion(txtDescuentoFinanciero.Text);
 
             decimal honorariosCalc = DevolucionLiquidacionService.CalcularHonorarios(montoBase, porcentaje, descFinanciero);
             lblHonorariosCalculados.Text = honorariosCalc.ToString("F2", CultureInfo.InvariantCulture);
 
-            // Si es nuevo cálculo o no se ha modificado manualmente, sincronizar honorarios final
-            txtHonorariosFinal.Text = honorariosCalc.ToString("F2", CultureInfo.InvariantCulture);
+            // Inicializa la base sugerida solo al crear; recalcular conserva la edición manual.
+            if (inicializarBase) txtHonorariosFinal.Text = honorariosCalc.ToString("F2", CultureInfo.InvariantCulture);
 
-            decimal netoSri = 0m;
-            decimal.TryParse(lblNetoDevueltoSRI.Text, NumberStyles.Any, CultureInfo.InvariantCulture, out netoSri);
-
-            decimal subtotal = Math.Max(0m, netoSri - honorariosCalc);
-            lblSubtotalCliente.Text = subtotal.ToString("F2", CultureInfo.InvariantCulture);
+            decimal baseFinal = ResolucionDefinitivaService.LeerMontoResolucion(txtHonorariosFinal.Text);
+            decimal tasa = ResolucionDefinitivaService.LeerMontoResolucion(lblPorcentajeIva.Text);
+            decimal iva = DevolucionLiquidacionService.CalcularIvaHonorarios(baseFinal, tasa);
+            decimal total = baseFinal + iva;
+            lblIvaHonorarios.Text = iva.ToString("F2",CultureInfo.InvariantCulture);
+            lblTotalHonorarios.Text = total.ToString("F2",CultureInfo.InvariantCulture);
+            decimal netoSri = ResolucionDefinitivaService.LeerMontoResolucion(lblNetoDevueltoSRI.Text);
+            if (total > netoSri) throw new InvalidOperationException("Los honorarios con IVA superan el neto SRI.");
+            lblSubtotalCliente.Text = (netoSri-total).ToString("F2",CultureInfo.InvariantCulture);
         }
 
+        protected void txtHonorariosFinal_TextChanged(object sender, EventArgs e)
+        {
+            try { RecalcularEnPantalla(); }
+            catch (Exception ex) { MostrarMensaje(ex.Message, false); }
+        }
         protected void ddlBaseCalculo_SelectedIndexChanged(object sender, EventArgs e)
         {
-            RecalcularEnPantalla();
+            txtHonorariosFinal_TextChanged(sender, e);
         }
 
         protected void btnCalcularHonorarios_Click(object sender, EventArgs e)
@@ -352,150 +324,67 @@ ORDER BY Id DESC;", cn))
         {
             try
             {
+                int usuario = Convert.ToInt32(Session["userId"]);
                 int idTramite = Convert.ToInt32(hfIdTramite.Value);
-                int idOrden = Convert.ToInt32(hfIdOrden.Value);
-                int idVenta = Convert.ToInt32(hfIdVenta.Value);
-
-                decimal porcentaje = 0m;
-                if (!decimal.TryParse(txtPorcentajePactado.Text, NumberStyles.Any, CultureInfo.InvariantCulture, out porcentaje) &&
-                    !decimal.TryParse(txtPorcentajePactado.Text, out porcentaje))
-                {
-                    throw new InvalidOperationException("Ingrese un porcentaje de honorarios válido.");
-                }
-
-                decimal descFinanciero = 0m;
-                if (!decimal.TryParse(txtDescuentoFinanciero.Text, NumberStyles.Any, CultureInfo.InvariantCulture, out descFinanciero) &&
-                    !decimal.TryParse(txtDescuentoFinanciero.Text, out descFinanciero))
-                {
-                    descFinanciero = 0m;
-                }
-
-                decimal honorariosCalc = 0m;
-                if (!decimal.TryParse(lblHonorariosCalculados.Text, NumberStyles.Any, CultureInfo.InvariantCulture, out honorariosCalc) &&
-                    !decimal.TryParse(lblHonorariosCalculados.Text, out honorariosCalc))
-                {
-                    honorariosCalc = 0m;
-                }
-
-                decimal honorariosFinal = 0m;
-                if (!decimal.TryParse(txtHonorariosFinal.Text, NumberStyles.Any, CultureInfo.InvariantCulture, out honorariosFinal) &&
-                    !decimal.TryParse(txtHonorariosFinal.Text, out honorariosFinal))
-                {
-                    throw new InvalidOperationException("Ingrese un valor válido para los honorarios finales.");
-                }
-
-                decimal netoSri = 0m;
-                decimal.TryParse(lblNetoDevueltoSRI.Text, NumberStyles.Any, CultureInfo.InvariantCulture, out netoSri);
-
-                string motivo = txtMotivoAjuste.Text;
-                string baseCalculo = ddlBaseCalculo.SelectedValue;
-                string formaPago = lblFormaPagoSRI.Text;
-                string nroNC = txtNumeroNotaCredito.Text;
-                string codEndoso = txtCodigoEndoso.Text;
-
-                // Validación de liquidación comercial (T-6.3, T-6.5, T-6.6)
-                DevolucionLiquidacionService.ValidarLiquidacion(honorariosCalc, honorariosFinal, netoSri, motivo);
-                DevolucionLiquidacionService.ValidarEndosoNotaCredito(formaPago, codEndoso);
-
-                int usuario = 0;
-                int.TryParse(Convert.ToString(Session["userId"]), out usuario);
-
-                int idLiqExistente = 0;
-                int.TryParse(hfIdLiquidacion.Value, out idLiqExistente);
-
-                if (idLiqExistente > 0)
-                {
-                    // Actualizar liquidación existente
-                    using (var cn = new SqlConnection(CadenaConexion))
-                    using (var cmd = new SqlCommand(@"
-UPDATE dbo.GTLiquidacionDevolucion
-SET BaseCalculoHonorarios = @base,
-    PorcentajePactado = @porc,
-    ValorDescuentoFinanciero = @descFin,
-    ValorHonorariosCalculado = @honCalc,
-    ValorHonorariosFinal = @honFin,
-    DiferenciaHonorarios = @dif,
-    MotivoAjusteHonorarios = @motivo,
-    SubtotalCliente = @subtotal,
-    ValorNetoTransferirCliente = @subtotal,
-    NumeroNotaCredito = @nroNC,
-    CodigoEndoso = @codEndoso,
-    UsuarioModificacion = @usuario,
-    FechaModificacion = GETDATE()
-WHERE Id = @id AND Estado = 'PENDIENTE';", cn))
-                    {
-                        cmd.Parameters.AddWithValue("@id", idLiqExistente);
-                        cmd.Parameters.AddWithValue("@base", baseCalculo);
-                        cmd.Parameters.AddWithValue("@porc", porcentaje);
-                        cmd.Parameters.AddWithValue("@descFin", descFinanciero);
-                        cmd.Parameters.AddWithValue("@honCalc", honorariosCalc);
-                        cmd.Parameters.AddWithValue("@honFin", honorariosFinal);
-                        cmd.Parameters.AddWithValue("@dif", honorariosFinal - honorariosCalc);
-                        cmd.Parameters.AddWithValue("@motivo", (object)(motivo ?? string.Empty).Trim());
-                        cmd.Parameters.AddWithValue("@subtotal", Math.Max(0m, netoSri - honorariosFinal));
-                        cmd.Parameters.AddWithValue("@nroNC", (object)(nroNC ?? string.Empty).Trim());
-                        cmd.Parameters.AddWithValue("@codEndoso", (object)(codEndoso ?? string.Empty).Trim());
-                        cmd.Parameters.AddWithValue("@usuario", usuario);
-                        cn.Open();
-                        cmd.ExecuteNonQuery();
-                    }
-
-                    MostrarMensaje("Liquidación actualizada correctamente en estado PENDIENTE.", true);
-                }
-                else
-                {
-                    // Nueva liquidación
-                    int nuevoId = DevolucionLiquidacionService.RegistrarLiquidacion(
-                        idTramite,
-                        idOrden,
-                        idVenta,
-                        baseCalculo,
-                        porcentaje,
-                        descFinanciero,
-                        honorariosCalc,
-                        honorariosFinal,
-                        motivo,
-                        formaPago,
-                        nroNC,
-                        codEndoso,
-                        usuario);
-
-                    hfIdLiquidacion.Value = nuevoId.ToString(CultureInfo.InvariantCulture);
-                    MostrarMensaje("Liquidación comercial emitida exitosamente en estado PENDIENTE. Lista para aceptación del cliente.", true);
-                }
-
+                int idLiquidacion;
+                int.TryParse(hfIdLiquidacion.Value, out idLiquidacion);
+                int id = DevolucionLiquidacionService.GuardarLiquidacion(idLiquidacion, idTramite,
+                    Convert.ToInt32(hfIdOrden.Value), Convert.ToInt32(hfIdVenta.Value), ddlBaseCalculo.SelectedValue,
+                    ResolucionDefinitivaService.LeerMontoResolucion(txtPorcentajePactado.Text),
+                    ResolucionDefinitivaService.LeerMontoResolucion(txtDescuentoFinanciero.Text),
+                    ResolucionDefinitivaService.LeerMontoResolucion(txtHonorariosFinal.Text), txtMotivoAjuste.Text,
+                    lblFormaPagoSRI.Text, txtNumeroNotaCredito.Text, txtCodigoEndoso.Text, usuario);
+                hfIdLiquidacion.Value = id.ToString(CultureInfo.InvariantCulture);
+                MostrarMensaje("Borrador guardado. Los honorarios se recalcularon en el servicio.", true);
                 CargarDatos(idTramite);
             }
-            catch (Exception ex)
+            catch (Exception ex) { MostrarMensaje(ex.Message, false); }
+        }
+
+        private static void PrepararDocumento(System.Web.UI.WebControls.HyperLink enlace, object documento, int liquidacion)
+        {
+            enlace.Visible = documento != DBNull.Value && Convert.ToInt32(documento) > 0;
+            if (enlace.Visible)
+                enlace.NavigateUrl = "LiquidacionDocumento.ashx?liquidacion=" + liquidacion + "&documento=" + Convert.ToInt32(documento);
+        }
+
+        protected void btnGenerarHoja_Click(object sender, EventArgs e)
+        {
+            try
             {
-                MostrarMensaje(ex.Message, false);
+                LiquidacionDocumentoService.EmitirHoja(Convert.ToInt32(hfIdLiquidacion.Value), Convert.ToInt32(hfIdTramite.Value), Convert.ToInt32(Session["userId"]));
+                MostrarMensaje("Hoja emitida y archivada. Abra la hoja vigente para imprimirla y obtener la firma del cliente.", true);
+                CargarDatos(Convert.ToInt32(hfIdTramite.Value));
             }
+            catch (Exception ex) { MostrarMensaje(ex.Message, false); }
+        }
+
+        protected void btnVerificarEndoso_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                if (!fuEndoso.HasFile) throw new InvalidOperationException("Adjunte la evidencia del endoso en PDF.");
+                LiquidacionDocumentoService.RegistrarEndoso(Convert.ToInt32(hfIdLiquidacion.Value), Convert.ToInt32(hfIdTramite.Value),
+                    Convert.ToInt32(Session["userId"]), fuEndoso.FileBytes, fuEndoso.FileName, chkEndosoRevisado.Checked, txtCodigoEndoso.Text);
+                chkEndosoRevisado.Checked = false;
+                MostrarMensaje("Endoso verificado con evidencia. Emita la hoja vigente de liquidación.", true);
+                CargarDatos(Convert.ToInt32(hfIdTramite.Value));
+            }
+            catch (Exception ex) { MostrarMensaje(ex.Message, false); }
         }
 
         protected void btnRegistrarAceptacion_Click(object sender, EventArgs e)
         {
             try
             {
-                int idLiquidacion = 0;
-                if (!int.TryParse(hfIdLiquidacion.Value, out idLiquidacion) || idLiquidacion <= 0)
-                {
-                    throw new InvalidOperationException("No hay una liquidación activa seleccionada para aceptar.");
-                }
-
-                int usuario = 0;
-                int.TryParse(Convert.ToString(Session["userId"]), out usuario);
-
-                DevolucionLiquidacionService.RegistrarAceptacionCliente(idLiquidacion, DateTime.Now, usuario);
-
-                MostrarMensaje("Aceptación del cliente formalizada exitosamente. La liquidación ha cambiado a estado ACEPTADA.", true);
-
-                int idTramite = Convert.ToInt32(hfIdTramite.Value);
-                CargarDatos(idTramite);
+                if (!fuFirma.HasFile) throw new InvalidOperationException("Adjunte la aceptación firmada en PDF.");
+                LiquidacionDocumentoService.RegistrarAceptacionFirmada(Convert.ToInt32(hfIdLiquidacion.Value), Convert.ToInt32(hfIdTramite.Value),
+                    Convert.ToInt32(Session["userId"]), fuFirma.FileBytes, fuFirma.FileName, chkFirmaRevisada.Checked, Convert.ToInt32(hfHojaLiquidacionId.Value));
+                chkFirmaRevisada.Checked = false;
+                MostrarMensaje("Aceptación firmada vinculada a la hoja vigente. Liquidación ACEPTADA.", true);
+                CargarDatos(Convert.ToInt32(hfIdTramite.Value));
             }
-            catch (Exception ex)
-            {
-                MostrarMensaje(ex.Message, false);
-            }
+            catch (Exception ex) { MostrarMensaje(ex.Message, false); }
         }
 
         protected void btnAplicarCartera_Click(object sender, EventArgs e)
@@ -518,18 +407,8 @@ WHERE Id = @id AND Estado = 'PENDIENTE';", cn))
                         var txtCond = row.FindControl("txtMontoCondonar") as System.Web.UI.WebControls.TextBox;
                         var txtMotivo = row.FindControl("txtMotivoCondonacion") as System.Web.UI.WebControls.TextBox;
 
-                        decimal montoApli = 0m;
-                        if (txtApli != null)
-                        {
-                            decimal.TryParse(txtApli.Text, NumberStyles.Any, CultureInfo.InvariantCulture, out montoApli);
-                        }
-
-                        decimal montoCond = 0m;
-                        if (txtCond != null)
-                        {
-                            decimal.TryParse(txtCond.Text, NumberStyles.Any, CultureInfo.InvariantCulture, out montoCond);
-                        }
-
+                        decimal montoApli = ResolucionDefinitivaService.LeerMontoResolucion(txtApli == null ? "" : txtApli.Text);
+                        decimal montoCond = ResolucionDefinitivaService.LeerMontoResolucion(txtCond == null ? "" : txtCond.Text);
                         string motivo = txtMotivo != null ? txtMotivo.Text : string.Empty;
 
                         deudas.Add(new CompensacionCarteraDto
@@ -573,21 +452,13 @@ WHERE Id = @id AND Estado = 'PENDIENTE';", cn))
                 DateTime fechaFactura;
                 if (!DateTime.TryParse(txtFechaFactura.Text, out fechaFactura))
                 {
-                    fechaFactura = DateTime.Now;
+                    throw new InvalidOperationException("Ingrese una fecha de factura válida.");
                 }
 
                 int usuario = 0;
                 int.TryParse(Convert.ToString(Session["userId"]), out usuario);
 
-                decimal montoFacturado = 0m;
-                if (!string.IsNullOrWhiteSpace(txtMontoFacturadoHonorarios.Text))
-                {
-                    if (!decimal.TryParse(txtMontoFacturadoHonorarios.Text.Trim().Replace(',', '.'), NumberStyles.Any, CultureInfo.InvariantCulture, out montoFacturado) || montoFacturado < 0m)
-                    {
-                        MostrarMensaje("Debe ingresar un monto facturado válido mayor o igual a cero.", false);
-                        return;
-                    }
-                }
+                decimal montoFacturado = ResolucionDefinitivaService.LeerMontoResolucion(txtMontoFacturadoHonorarios.Text);
 
                 DevolucionLiquidacionService.RegistrarFacturaHonorarios(idLiq, nroFactura, fechaFactura, montoFacturado, usuario);
 

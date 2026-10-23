@@ -168,6 +168,7 @@ namespace AspxMvc.GestionTributaria
                     //string codigo = rdgPagos.Items[i]["codigo"].Text;
                     //valor = v.validaNum(rdgPagos.Items[i]["Valor"].Text);
                     using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
+                    using (var tx = db.Database.BeginTransaction())
                     {
                         pago = obtenerSaldoPago(db, idPago);
                         if (pago <= 0)
@@ -191,6 +192,17 @@ namespace AspxMvc.GestionTributaria
                             int idUSer = v.validaNumInt(Session["userId"].ToString());
                             if (pagoSer > 0)
                             {
+                                try
+                                {
+                                    DevolucionLiquidacionService.ExigirVentaSinRetencion((System.Data.SqlClient.SqlConnection)db.Database.Connection,
+                                        (System.Data.SqlClient.SqlTransaction)tx.UnderlyingTransaction, idServCli);
+                                }
+                                catch (InvalidOperationException ex)
+                                {
+                                    ScriptManager.RegisterClientScriptBlock(this, GetType(), "msgbox",
+                                        "alert('" + HttpUtility.JavaScriptStringEncode(ex.Message) + "');", true);
+                                    return;
+                                }
                                 decimal saldoServicio = obtenerSaldoServicio(db, idServCli);
                                 if (pagoSer > saldoServicio)
                                 {
@@ -215,6 +227,13 @@ namespace AspxMvc.GestionTributaria
                                 actualizarEstadoServicio(db, ser, idServCli);
                                 db.SaveChanges();
                             }
+                        }
+                        try { tx.Commit(); }
+                        catch (Exception)
+                        {
+                            ScriptManager.RegisterClientScriptBlock(this, GetType(), "msgbox",
+                                "alert('Confirmación incierta. Revise los pagos y la venta antes de reintentar. No se restauran movimientos automáticamente.');", true);
+                            return;
                         }
                         cargaGrid();
                         cargaGridPagados();
@@ -344,7 +363,7 @@ namespace AspxMvc.GestionTributaria
 
         void actualizarEstadoServicio(Datos.DB_9AE444_facturacionAvEntities db, Datos.GTCLIENTESSERVICIOS servicio, int idServicio)
         {
-            VentasFlujoService.ActualizarEstadoPago(idServicio);
+            VentasFlujoService.ActualizarEstadoPago(db, idServicio);
         }
 
         DataTable ejecutarConsultaTabla(Clases.sqlMetodos sql, string consulta, SqlParameter[] parametros)

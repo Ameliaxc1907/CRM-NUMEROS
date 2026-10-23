@@ -540,7 +540,37 @@ namespace AspxMvc
                 AND OBJECT_ID('dbo.GTCLIENTEGRUPOTERCERAEDAD','U') IS NOT NULL THEN 1 ELSE 0 END").Single() == 1;
             string grupo2 = esquemaOrdenes ? GestionTributaria.OrdenesDevolucionesGestionService.Grupo2GestionadoSql : "1=0";
             string ordenGestionada = esquemaOrdenes ? GestionTributaria.OrdenesDevolucionesGestionService.OrdenGestionadaSql : "1=0";
-            db.Database.ExecuteSqlCommand(@"
+            bool condonaciones = db.Database.SqlQuery<int>(@"SELECT CASE WHEN OBJECT_ID('dbo.GTLiquidacionDevolucionDetalleDeuda','U') IS NOT NULL
+ AND OBJECT_ID('dbo.GTLiquidacionDevolucion','U') IS NOT NULL THEN 1 ELSE 0 END").Single() == 1;
+            db.Database.ExecuteSqlCommand(ConsultaEstadosPago(filtro, grupo2, ordenGestionada, condonaciones), parametros);
+        }
+
+        internal static void ActualizarEstadoPago(SqlConnection cn, SqlTransaction tx, int ventaId)
+        {
+            bool esquema;
+            using (var cmd = new SqlCommand(@"SELECT CASE WHEN OBJECT_ID('dbo.GTOrdenDevolucionGestion','U') IS NOT NULL
+ AND OBJECT_ID('dbo.GTCLIENTEGRUPOTERCERAEDAD','U') IS NOT NULL THEN 1 ELSE 0 END;", cn, tx))
+                esquema = Convert.ToInt32(cmd.ExecuteScalar()) == 1;
+            string grupo2 = esquema ? GestionTributaria.OrdenesDevolucionesGestionService.Grupo2GestionadoSql : "1=0";
+            string gestionada = esquema ? GestionTributaria.OrdenesDevolucionesGestionService.OrdenGestionadaSql : "1=0";
+            bool condonaciones;
+            using (var cmd = new SqlCommand(@"SELECT CASE WHEN OBJECT_ID('dbo.GTLiquidacionDevolucionDetalleDeuda','U') IS NOT NULL
+ AND OBJECT_ID('dbo.GTLiquidacionDevolucion','U') IS NOT NULL THEN 1 ELSE 0 END;", cn, tx))
+                condonaciones = Convert.ToInt32(cmd.ExecuteScalar()) == 1;
+            using (var cmd = new SqlCommand(ConsultaEstadosPago("s.sec=@venta", grupo2, gestionada, condonaciones), cn, tx))
+            {
+                cmd.Parameters.AddWithValue("@venta", ventaId);
+                cmd.ExecuteNonQuery();
+            }
+        }
+
+        private static string ConsultaEstadosPago(string filtro, string grupo2, string ordenGestionada, bool condonaciones)
+        {
+            string condonado = condonaciones ? @"ISNULL((SELECT SUM(detalle.MontoCondonado)
+FROM dbo.GTLiquidacionDevolucionDetalleDeuda detalle JOIN dbo.GTLiquidacionDevolucion l ON l.Id=detalle.LiquidacionId
+JOIN dbo.CobranzaDocumento deuda ON deuda.IdDocumentoCartera=detalle.IdDocumentoCartera
+WHERE l.Estado='PAGADA' AND deuda.OrigenDocumento='GTCLIENTESSERVICIOS' AND deuda.IdOrigen=s.sec),0)" : "0";
+            return @"
                     ;WITH Pagos AS
                     (
                         SELECT s.sec,
@@ -553,7 +583,7 @@ namespace AspxMvc
                                        WHERE d.OrigenDocumento = 'GTCLIENTESSERVICIOS'
                                          AND d.IdOrigen = s.sec
                                          AND ISNULL(cp.Estado, 'REGISTRADO') NOT IN ('ANULADO','ELIMINADO')), 0) AS Pagado,
-                               ISNULL(s.total, 0) - CASE WHEN " + grupo2 + @" THEN 0 ELSE ISNULL(s.anticipo, 0) END AS SaldoBase
+                               ISNULL(s.total, 0) - CASE WHEN " + grupo2 + @" THEN 0 ELSE ISNULL(s.anticipo, 0) END - " + condonado + @" AS SaldoBase
                         FROM GTCLIENTESSERVICIOS s WHERE " + filtro + @"
                     )
                     UPDATE s
@@ -566,7 +596,7 @@ namespace AspxMvc
                                WHEN p.SaldoBase - p.Pagado <= 0 THEN COALESCE(s.FechaPagoTotal, GETDATE())
                                ELSE NULL END
                     FROM GTCLIENTESSERVICIOS s
-                    INNER JOIN Pagos p ON p.sec = s.sec;", parametros);
+                    INNER JOIN Pagos p ON p.sec = s.sec;";
         }
 
         internal static List<int> ObtenerReceptoresComerciales(Datos.DB_9AE444_facturacionAvEntities db, Datos.GTCLIENTESSERVICIOS venta)

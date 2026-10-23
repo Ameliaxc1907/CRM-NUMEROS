@@ -2,6 +2,10 @@ namespace AspxMvc.GestionTributaria
 {
     public partial class LiquidacionDevoluciones
     {
+        protected global::System.Web.UI.WebControls.Label lblPorcentajeIva;
+        protected global::System.Web.UI.WebControls.Label lblIvaHonorarios;
+        protected global::System.Web.UI.WebControls.Label lblTotalHonorarios;
+        protected global::System.Web.UI.WebControls.Label lblRetencionProvisional;
         protected global::System.Web.UI.WebControls.Content Content1;
         protected global::System.Web.UI.WebControls.Content Content2;
         protected global::System.Web.UI.WebControls.HiddenField hfIdTramite;
@@ -39,6 +43,18 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.Label lblAuditoria;
         protected global::System.Web.UI.WebControls.Button btnEmitirLiquidacion;
         protected global::System.Web.UI.WebControls.Button btnRegistrarAceptacion;
+        protected global::System.Web.UI.WebControls.Panel pnlDocumentosLiquidacion;
+        protected global::System.Web.UI.WebControls.HiddenField hfHojaLiquidacionId;
+        protected global::System.Web.UI.WebControls.Button btnGenerarHoja;
+        protected global::System.Web.UI.WebControls.Button btnVerificarEndoso;
+        protected global::System.Web.UI.WebControls.FileUpload fuFirma;
+        protected global::System.Web.UI.WebControls.FileUpload fuEndoso;
+        protected global::System.Web.UI.WebControls.CheckBox chkFirmaRevisada;
+        protected global::System.Web.UI.WebControls.CheckBox chkEndosoRevisado;
+        protected global::System.Web.UI.WebControls.HyperLink lnkHojaLiquidacion;
+        protected global::System.Web.UI.WebControls.HyperLink lnkFirmaLiquidacion;
+        protected global::System.Web.UI.WebControls.HyperLink lnkEndosoLiquidacion;
+        protected global::System.Web.UI.WebControls.Label lblReferenciaHoja;
 
         // Fase 7: Cruce de Cartera
         protected global::System.Web.UI.WebControls.Panel pnlCruceCartera;

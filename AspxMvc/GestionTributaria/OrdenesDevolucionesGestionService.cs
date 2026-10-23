@@ -147,12 +147,17 @@ WHERE O.Id=@orden AND ISNULL(V.estadoEliminado,'NO')<>'SI' AND ISNULL(V.estado,'
             int perfil = Perfil(usuario);
             if (!PerfilDelArea(perfil, area)) throw new InvalidOperationException("No tiene acceso a este departamento.");
             string etapas = bandeja == "ANALISIS" ? "'EN_ANALISIS'"
-                : bandeja == "ACEPTADAS" ? "'ORDENES_ACEPTADAS'"
+                : bandeja == "ACEPTADAS" ? "'ORDENES_ACEPTADAS','EN_SEGUIMIENTO'"
                 : bandeja == "COBRANZA" ? "'EN_COBRANZA'" : "'PENDIENTE_ACEPTACION','RECHAZADA','ACEPTADA'";
             string sql = @"SELECT O.Id AS OrdenId,V.sec AS VentaId,V.idCliente AS ClienteId,V.proceso AS Proceso,C.nombreRazonSocial AS Cliente,
                 S.descripcion AS Servicio,CONVERT(varchar(10),O.FechaDesde,103)+' a '+CONVERT(varchar(10),O.FechaHasta,103) AS Periodo,
                 O.ValorRecuperable,O.ValorServicioPropuesto,G.Etapa,G.Aceptacion,G.Observaciones,G.Evidencia,G.FechaActualizacion,
                 ISNULL(U.usu_nombre,'') AS Responsable,ISNULL(V.total,0) AS TotalVenta,
+                (SELECT TOP 1 seguimiento.sec FROM dbo.GTSEGUIMIENTOTRAMITES seguimiento
+                    JOIN dbo.AnalisisOportunidadTramite oportunidad ON oportunidad.Id=seguimiento.idOportunidad
+                    WHERE oportunidad.VentaId=V.sec AND seguimiento.activo=1 AND seguimiento.resolucionValidada=1
+                    AND (seguimiento.estadoCrm='CONTESTACION' OR seguimiento.estadoSri='CONTESTACION')
+                    ORDER BY seguimiento.sec DESC) AS TramiteLiquidacionId,
                 ISNULL(V.EstadoPago,'PENDIENTE') AS EstadoPago,V.condicionesPago,ISNULL(CG.Grupo,2) AS Grupo,
                 CASE WHEN " + Grupo2GestionadoSql.Replace("s.", "V.") + @" THEN 0 ELSE ISNULL(V.anticipo,0) END
                     +ISNULL((SELECT SUM(P.pago) FROM dbo.GTPAGOSERVICIOS P WHERE P.idServicio=V.sec AND ISNULL(P.estado,'') NOT IN ('ANULADO','ELIMINADO')),0)
@@ -516,6 +521,8 @@ WHERE O.Id=@orden AND ISNULL(V.estadoEliminado,'NO')<>'SI' AND ISNULL(V.estado,'
                 int oportunidad = PrepararOportunidad(db, venta, usuario);
                 var cn = (SqlConnection)db.Database.Connection;
                 var sqlTx = (SqlTransaction)tx.UnderlyingTransaction;
+                if (!DevolucionDocumentalService.TieneComprobanteSriValidado(cn, sqlTx, orden.Id))
+                    throw new InvalidOperationException("Falta el comprobante SRI validado y con respaldo íntegro de esta orden.");
                 int pendientes = db.Database.SqlQuery<int>("SELECT COUNT(*) FROM dbo.AnalisisOportunidadTramiteObservacion WHERE OportunidadId=@id AND Estado='PENDIENTE'", new SqlParameter("@id", oportunidad)).Single();
                 if (pendientes > 0) throw new InvalidOperationException("Resuelva las observaciones pendientes del trámite antes de enviarlo.");
                 if (!TramitesAnalisis.SincronizarSeguimiento(cn, sqlTx, oportunidad, numero, enLinea))
@@ -626,6 +633,10 @@ ORDER BY Id DESC;", cn))
                 var datos = db.Database.SqlQuery<Contestacion>(@"SELECT estadoCrm,estadoSri FROM dbo.GTSEGUIMIENTOTRAMITES WITH(UPDLOCK,HOLDLOCK) WHERE sec=@id AND activo=1", new SqlParameter("@id", seguimiento)).SingleOrDefault();
                 if (datos == null || (datos.estadoCrm != "CONTESTACION" && datos.estadoSri != "CONTESTACION"))
                     throw new InvalidOperationException("Solo puede finalizar manualmente una orden en CONTESTACIÓN.");
+                int liquidacionId = db.Database.SqlQuery<int>("SELECT TOP 1 Id FROM dbo.GTLiquidacionDevolucion WHERE TramiteId=@id ORDER BY Id DESC",
+                    new SqlParameter("@id", seguimiento)).FirstOrDefault();
+                DevolucionLiquidacionService.ExigirAceptacionValida((SqlConnection)db.Database.Connection,
+                    (SqlTransaction)tx.UnderlyingTransaction, liquidacionId, usuario);
                 ExigirCondicionesPago(db, venta, orden);
                 db.Database.ExecuteSqlCommand(@"UPDATE dbo.GTSEGUIMIENTOTRAMITES SET estadoCrm='FINALIZADO',activo=0,fechaActualizacion=GETDATE() WHERE sec=@id;
                     INSERT dbo.GTSEGUIMIENTOTRAMITESLOG(idSeguimiento,tipo,mensaje) VALUES(@id,'MANUAL',@mensaje);

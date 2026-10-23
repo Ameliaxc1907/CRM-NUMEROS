@@ -103,6 +103,7 @@
                     <asp:FileUpload ID="fuComprobanteSri" runat="server" CssClass="odg-input" />
                 </asp:Panel>
                 <asp:HyperLink ID="lnkCartera" runat="server" CssClass="odg-payment-notice" Text="Hay un pago pendiente. Ir a Registrar Pago con este cliente y proceso →" />
+                <asp:HyperLink ID="lnkLiquidacion" runat="server" CssClass="odg-payment-notice" Text="Gestionar liquidación, retención provisional y compensación de cartera →" Visible="false" />
             </div>
             <div class="odg-actions"><asp:Button CausesValidation="false" UseSubmitBehavior="false" ID="btnGuardar" runat="server" Text="Guardar" CssClass="odg-btn primary" OnClick="Ejecutar" /><asp:Button CausesValidation="false" UseSubmitBehavior="false" ID="btnDevolver" runat="server" Text="Devolver orden" CssClass="odg-btn" OnClick="Devolver" /><asp:Button CausesValidation="false" UseSubmitBehavior="false" ID="btnCobranza" runat="server" Text="Enviar a Cobranza" CssClass="odg-btn" OnClick="Ejecutar" /><asp:Button CausesValidation="false" UseSubmitBehavior="false" ID="btnAnalisis" runat="server" Text="Enviar a Análisis" CssClass="odg-btn" OnClick="Ejecutar" /><asp:Button CausesValidation="false" UseSubmitBehavior="false" ID="btnSeguimiento" runat="server" Text="Enviar a Seguimiento" CssClass="odg-btn primary" OnClick="Ejecutar" /><asp:Button CausesValidation="false" UseSubmitBehavior="false" runat="server" Text="×" CssClass="odg-btn app-dialog-close" OnClick="Cerrar" aria-label="Cerrar" ToolTip="Cerrar" /></div>
         </section>

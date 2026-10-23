@@ -9,6 +9,7 @@
 <%@ Import Namespace="System.IO" %>
 <%@ Import Namespace="System.Linq" %>
 <%@ Import Namespace="System.Text" %>
+<%@ Import Namespace="AspxMvc.GestionTributaria" %>
 
 <script runat="server">
     private string CadenaConexion
@@ -43,6 +44,9 @@ SELECT CASE
      AND COL_LENGTH('dbo.GTSEGUIMIENTOTRAMITES','fechaEmision') IS NOT NULL
      AND COL_LENGTH('dbo.GTSEGUIMIENTOTRAMITES','observacion') IS NOT NULL
      AND COL_LENGTH('dbo.GTSEGUIMIENTOTRAMITES','formaPagoManual') IS NOT NULL
+     AND COL_LENGTH('dbo.GTSEGUIMIENTOTRAMITES','numeroNotaCredito') IS NOT NULL
+     AND COL_LENGTH('dbo.GTSEGUIMIENTOTRAMITES','fechaResolucionFirme') IS NOT NULL
+     AND COL_LENGTH('dbo.GTSEGUIMIENTOTRAMITES','resolucionValidada') IS NOT NULL
      AND OBJECT_ID('dbo.GTSEGUIMIENTOTRAMITESPROVIDENCIA','U') IS NOT NULL
     THEN 1 ELSE 0 END";
 
@@ -61,7 +65,7 @@ SELECT CASE
         pnlContenido.Visible = disponible;
         if (!disponible)
         {
-            lblMensaje.Text = "Falta la estructura actualizada de Seguimiento. Ejecute db/20261001_002_seguimiento_multiples_providencias.sql.";
+            lblMensaje.Text = "Falta la estructura actualizada de Seguimiento. Verifique las migraciones db/20261001_002_seguimiento_multiples_providencias.sql y db/20261024_001_seguimiento_resolucion_definitiva.sql.";
             return;
         }
 
@@ -327,6 +331,8 @@ WHERE 1=1 ");
                 txtResFecha.Text = dr["fechaContestacion"] == DBNull.Value ? string.Empty : Convert.ToDateTime(dr["fechaContestacion"]).ToString("yyyy-MM-dd");
                 txtResValorAprobado.Text = dr["valorAprobado"] == DBNull.Value ? string.Empty : Convert.ToDecimal(dr["valorAprobado"]).ToString("F2", CultureInfo.InvariantCulture);
                 txtResValorAprobadoIntereses.Text = dr["valorAprobadoIntereses"] == DBNull.Value ? string.Empty : Convert.ToDecimal(dr["valorAprobadoIntereses"]).ToString("F2", CultureInfo.InvariantCulture);
+                lblResIntereses.Text = dr["valorAprobado"] == DBNull.Value || dr["valorAprobadoIntereses"] == DBNull.Value
+                    ? "—" : (Convert.ToDecimal(dr["valorAprobadoIntereses"]) - Convert.ToDecimal(dr["valorAprobado"])).ToString("F2", CultureInfo.InvariantCulture);
                 txtResValorDeudaCompensada.Text = dr["valorDeudaCompensada"] == DBNull.Value ? "0.00" : Convert.ToDecimal(dr["valorDeudaCompensada"]).ToString("F2", CultureInfo.InvariantCulture);
                 txtResValorDevolucionCompensada.Text = dr["valorDevolucionCompensada"] == DBNull.Value ? string.Empty : Convert.ToDecimal(dr["valorDevolucionCompensada"]).ToString("F2", CultureInfo.InvariantCulture);
 
@@ -334,21 +340,21 @@ WHERE 1=1 ");
                 if (ddlResFormaPago.Items.FindByValue(fpVal) != null)
                     ddlResFormaPago.SelectedValue = fpVal;
 
-                int colNC = -1;
-                try { colNC = dr.GetOrdinal("numeroNotaCredito"); } catch { }
-                txtResNumeroNotaCredito.Text = (colNC >= 0 && !dr.IsDBNull(colNC)) ? dr.GetString(colNC) : string.Empty;
+                txtResNumeroNotaCredito.Text = dr["numeroNotaCredito"] == DBNull.Value ? string.Empty : Convert.ToString(dr["numeroNotaCredito"]);
                 divNotaCredito.Style["display"] = ddlResFormaPago.SelectedValue == "NOTA DE CREDITO" ? "block" : "none";
                 txtFechaAcreditacion.Text = dr["fechaAcreditacionFinal"] == DBNull.Value ? string.Empty : Convert.ToDateTime(dr["fechaAcreditacionFinal"]).ToString("yyyy-MM-dd");
                 litErrorDetalle.Text = dr["ultimoError"] == DBNull.Value || string.IsNullOrWhiteSpace(Convert.ToString(dr["ultimoError"]))
                     ? "<span class='ok-note'>Sin errores pendientes.</span>"
                     : "<span class='error-note'>" + Server.HtmlEncode(Convert.ToString(dr["ultimoError"])) + "</span>";
                 PrepararLink(lnkContestacion, dr["pdfContestacion"], "Abrir PDF de contestación");
-                int colVal = -1;
-                try { colVal = dr.GetOrdinal("resolucionValidada"); } catch { }
-                bool resVal = (colVal >= 0 && !dr.IsDBNull(colVal)) ? Convert.ToBoolean(dr[colVal]) : false;
+                bool resVal = dr["resolucionValidada"] != DBNull.Value && Convert.ToBoolean(dr["resolucionValidada"]);
+                btnGuardarResolucionDefinitiva.Enabled = !resVal && Convert.ToBoolean(dr["activo"])
+                    && !string.Equals(Convert.ToString(dr["estadoCrm"]), "FINALIZADO", StringComparison.OrdinalIgnoreCase);
+                btnGuardarResolucionDefinitiva.ToolTip = resVal
+                    ? "La resolución ya está validada. Solicite revisión del expediente para cualquier corrección." : string.Empty;
                 string crmEst = dr["estadoCrm"] != DBNull.Value ? Convert.ToString(dr["estadoCrm"]) : string.Empty;
                 string sriEst = dr["estadoSri"] != DBNull.Value ? Convert.ToString(dr["estadoSri"]) : string.Empty;
-                bool puedeLiq = resVal && (string.Equals(crmEst, "CONTESTACION", StringComparison.OrdinalIgnoreCase) || string.Equals(sriEst, "CONTESTACION", StringComparison.OrdinalIgnoreCase));
+                bool puedeLiq = PuedeLiquidarTramite(resVal, crmEst, sriEst);
                 lnkIrALiquidacion.Visible = puedeLiq;
                 lnkIrALiquidacion.NavigateUrl = "LiquidacionDevoluciones.aspx?idTramite=" + sec.ToString(CultureInfo.InvariantCulture);
             }
@@ -482,43 +488,12 @@ VALUES(@sec,'MANUAL',@mensajeManual);", cn))
                 throw new InvalidOperationException("Ingrese una fecha de resolución válida.");
             }
 
-            decimal capital;
-            if (!decimal.TryParse(txtResValorAprobado.Text, NumberStyles.Any, CultureInfo.InvariantCulture, out capital) &&
-                !decimal.TryParse(txtResValorAprobado.Text, out capital))
-            {
-                throw new InvalidOperationException("Ingrese un monto válido para el capital aprobado.");
-            }
-
-            decimal totalConIntereses;
-            if (!decimal.TryParse(txtResValorAprobadoIntereses.Text, NumberStyles.Any, CultureInfo.InvariantCulture, out totalConIntereses) &&
-                !decimal.TryParse(txtResValorAprobadoIntereses.Text, out totalConIntereses))
-            {
-                throw new InvalidOperationException("Ingrese un monto válido para el total con intereses.");
-            }
-
-            decimal compensacion = 0m;
-            if (!string.IsNullOrWhiteSpace(txtResValorDeudaCompensada.Text))
-            {
-                if (!decimal.TryParse(txtResValorDeudaCompensada.Text, NumberStyles.Any, CultureInfo.InvariantCulture, out compensacion) &&
-                    !decimal.TryParse(txtResValorDeudaCompensada.Text, out compensacion))
-                {
-                    throw new InvalidOperationException("Ingrese un monto válido para la deuda compensada.");
-                }
-            }
-
-            decimal netoRemanente;
-            if (string.IsNullOrWhiteSpace(txtResValorDevolucionCompensada.Text))
-            {
-                netoRemanente = totalConIntereses - compensacion;
-            }
-            else
-            {
-                if (!decimal.TryParse(txtResValorDevolucionCompensada.Text, NumberStyles.Any, CultureInfo.InvariantCulture, out netoRemanente) &&
-                    !decimal.TryParse(txtResValorDevolucionCompensada.Text, out netoRemanente))
-                {
-                    throw new InvalidOperationException("Ingrese un monto válido para el saldo neto devuelto.");
-                }
-            }
+            decimal capital = ResolucionDefinitivaService.LeerMontoResolucion(txtResValorAprobado.Text);
+            decimal totalConIntereses = ResolucionDefinitivaService.LeerMontoResolucion(txtResValorAprobadoIntereses.Text);
+            decimal compensacion = string.IsNullOrWhiteSpace(txtResValorDeudaCompensada.Text)
+                ? 0m : ResolucionDefinitivaService.LeerMontoResolucion(txtResValorDeudaCompensada.Text);
+            decimal netoRemanente = string.IsNullOrWhiteSpace(txtResValorDevolucionCompensada.Text)
+                ? totalConIntereses - compensacion : ResolucionDefinitivaService.LeerMontoResolucion(txtResValorDevolucionCompensada.Text);
 
             string formaPago = ddlResFormaPago.SelectedValue;
             string nroNotaCredito = txtResNumeroNotaCredito.Text;
@@ -544,11 +519,11 @@ VALUES(@sec,'MANUAL',@mensajeManual);", cn))
         }
         catch (Exception ex)
         {
-            lblMensaje.Text = ex.Message;
+            lblMensaje.Text = Server.HtmlEncode(ex.Message);
         }
     }
 
-        protected bool PuedeLiquidarTramite(object resValidadaObj, object crmObj, object sriObj)
+    protected bool PuedeLiquidarTramite(object resValidadaObj, object crmObj, object sriObj)
     {
         if (resValidadaObj == null || resValidadaObj == DBNull.Value) return false;
         bool validada = Convert.ToBoolean(resValidadaObj);
@@ -558,7 +533,7 @@ VALUES(@sec,'MANUAL',@mensajeManual);", cn))
         return string.Equals(crm, "CONTESTACION", StringComparison.OrdinalIgnoreCase) ||
                string.Equals(sri, "CONTESTACION", StringComparison.OrdinalIgnoreCase);
     }
-protected void ddlResFormaPago_SelectedIndexChanged(object sender, EventArgs e)
+    protected void ddlResFormaPago_SelectedIndexChanged(object sender, EventArgs e)
     {
         divNotaCredito.Style["display"] = ddlResFormaPago.SelectedValue == "NOTA DE CREDITO" ? "block" : "none";
     }
@@ -803,24 +778,17 @@ SELECT @actualizados;", cn))
 
     protected void ddlFormaPagoFila_SelectedIndexChanged(object sender, EventArgs e)
     {
-        DropDownList control = (DropDownList)sender;
-        int sec = ObtenerSecFila(control);
-        if (sec <= 0) return;
-        string formaPago = FormaPagoLista(control.SelectedValue);
-        using (SqlConnection cn = new SqlConnection(CadenaConexion))
-        using (SqlCommand cmd = new SqlCommand(@"
-UPDATE dbo.GTSEGUIMIENTOTRAMITES
-SET formaPago=@formaPago,formaPagoManual=1,fechaActualizacion=GETDATE() WHERE sec=@sec;
-INSERT INTO dbo.GTSEGUIMIENTOTRAMITESLOG(idSeguimiento,tipo,mensaje)
-VALUES(@sec,'FORMA_PAGO',@mensaje);", cn))
+        try
         {
-            cmd.Parameters.Add("@formaPago", SqlDbType.NVarChar, 150).Value = formaPago;
-            cmd.Parameters.AddWithValue("@sec", sec);
-            cmd.Parameters.AddWithValue("@mensaje", "Forma de pago actualizada manualmente a " + formaPago + ".");
-            cn.Open();
-            cmd.ExecuteNonQuery();
+            DropDownList control = (DropDownList)sender;
+            int sec = ObtenerSecFila(control);
+            if (sec <= 0) return;
+            int usuario;
+            int.TryParse(Convert.ToString(Session["userId"]), out usuario);
+            ResolucionDefinitivaService.ActualizarFormaPagoProvisional(sec, control.SelectedValue, usuario);
+            lblMensaje.Text = "Forma de pago actualizada correctamente.";
         }
-        lblMensaje.Text = "Forma de pago actualizada correctamente.";
+        catch (Exception ex) { lblMensaje.Text = Server.HtmlEncode(ex.Message); }
         CargarGrid();
     }
 
@@ -1058,7 +1026,7 @@ VALUES(@sec,'OBSERVACION',@mensaje);", cn))
                         <asp:BoundField DataField="valorAprobadoIntereses" HeaderText="Valor + intereses" DataFormatString="{0:C2}" />
                         <asp:BoundField DataField="valorDeudaCompensada" HeaderText="Compensación SRI" DataFormatString="{0:C2}" />
                         <asp:BoundField DataField="valorDevolucionCompensada" HeaderText="Neto devuelto" DataFormatString="{0:C2}" />
-                        <asp:TemplateField HeaderText="Forma de pago"><ItemTemplate><asp:DropDownList ID="ddlFormaPagoFila" runat="server" CssClass="input grid-input grid-select" AutoPostBack="true" SelectedValue='<%# FormaPagoLista(Eval("formaPago")) %>' OnSelectedIndexChanged="ddlFormaPagoFila_SelectedIndexChanged"><asp:ListItem Value="NOTA DE CREDITO" Text="Nota de crédito" /><asp:ListItem Value="BANCO" Text="Banco" /><asp:ListItem Value="NO APLICA" Text="No aplica" /></asp:DropDownList></ItemTemplate></asp:TemplateField>
+                        <asp:TemplateField HeaderText="Forma de pago"><ItemTemplate><asp:DropDownList ID="ddlFormaPagoFila" runat="server" CssClass="input grid-input grid-select" AutoPostBack="true" SelectedValue='<%# FormaPagoLista(Eval("formaPago")) %>' Enabled='<%# !Convert.ToBoolean(Eval("resolucionValidada")) && Convert.ToBoolean(Eval("activo")) %>' OnSelectedIndexChanged="ddlFormaPagoFila_SelectedIndexChanged"><asp:ListItem Value="NOTA DE CREDITO" Text="Nota de crédito" /><asp:ListItem Value="BANCO" Text="Banco" /><asp:ListItem Value="NO APLICA" Text="No aplica" /></asp:DropDownList></ItemTemplate></asp:TemplateField>
                         <asp:TemplateField HeaderText="Fecha acreditación"><ItemTemplate><%# Fecha(Eval("fechaAcreditacionFinal")) %></ItemTemplate></asp:TemplateField>
                         <asp:TemplateField HeaderText="Observación"><ItemTemplate><span class="obs-preview" title='<%# Server.HtmlEncode(Convert.ToString(Eval("observacion"))) %>'><%# TextoOGuion(Eval("observacion")) %></span><asp:LinkButton ID="btnObservacion" runat="server" Text="Observación" CssClass="st-btn st-btn-row st-btn-soft" CommandName="Observacion" CommandArgument='<%# Eval("sec") %>' /></ItemTemplate></asp:TemplateField>
                         <asp:TemplateField HeaderText=""><ItemTemplate><asp:LinkButton ID="btnDetalle" runat="server" Text="Detalle" CssClass="st-btn st-btn-row st-btn-detail" CommandName="VerDetalle" CommandArgument='<%# Eval("sec") %>' /></ItemTemplate></asp:TemplateField>
@@ -1095,6 +1063,7 @@ VALUES(@sec,'OBSERVACION',@mensaje);", cn))
                         <div class="field"><label>Fecha Notificación</label><asp:TextBox ID="txtResFecha" runat="server" CssClass="input" TextMode="Date" /></div>
                         <div class="field"><label>Capital Aprobado ($)</label><asp:TextBox ID="txtResValorAprobado" runat="server" CssClass="input" /></div>
                         <div class="field"><label>Total con Intereses ($)</label><asp:TextBox ID="txtResValorAprobadoIntereses" runat="server" CssClass="input" /></div>
+                        <div class="field"><label>Intereses incluidos en el registro ($)</label><asp:Label ID="lblResIntereses" runat="server" Text="—" /></div>
                         <div class="field"><label>Deuda Compensada ($)</label><asp:TextBox ID="txtResValorDeudaCompensada" runat="server" CssClass="input" Text="0.00" /></div>
                         <div class="field"><label>Neto Devuelto SRI ($)</label><asp:TextBox ID="txtResValorDevolucionCompensada" runat="server" CssClass="input" /></div>
                         <div class="field"><label>Forma de Pago</label>
@@ -1107,7 +1076,7 @@ VALUES(@sec,'OBSERVACION',@mensaje);", cn))
                         <div class="field" id="divNotaCredito" runat="server"><label>Nro. Nota de Crédito</label><asp:TextBox ID="txtResNumeroNotaCredito" runat="server" CssClass="input" MaxLength="100" /></div>
                     </div>
                     <div style="margin-top:10px;font-size:11px;color:#64748b;line-height:1.4;">
-                        <em>El Total (Capital + Intereses) debe ser mayor o igual al Capital. El interés aislado se calculará automáticamente para la liquidación.</em>
+                        <em>Registre una resolución definitiva; una providencia o requerimiento no constituye una resolución. El total incluye capital e intereses. Los intereses se muestran por separado al consultar el registro. La compensación corresponde a deudas con el SRI.</em>
                     </div>
                     <div style="margin-top:12px;">
                         <asp:Button ID="btnGuardarResolucionDefinitiva" runat="server" Text="Registrar Resolución Definitiva" CssClass="st-btn st-btn-primary" OnClick="btnGuardarResolucionDefinitiva_Click" />

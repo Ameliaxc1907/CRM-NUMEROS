@@ -2082,6 +2082,11 @@
     <Compile Include="GestionTributaria\DevolucionDocumentalService.cs" />
     <Compile Include="GestionTributaria\ResolucionDefinitivaService.cs" />
     <Compile Include="GestionTributaria\DevolucionLiquidacionService.cs" />
+    <Compile Include="GestionTributaria\LiquidacionDocumentoService.cs" />
+    <Compile Include="GestionTributaria\LiquidacionDocumento.ashx.cs">
+      <DependentUpon>LiquidacionDocumento.ashx</DependentUpon>
+    </Compile>
+    <Content Include="GestionTributaria\LiquidacionDocumento.ashx" />
     <Compile Include="GestionTributaria\LiquidacionDevoluciones.aspx.cs">
       <DependentUpon>LiquidacionDevoluciones.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>

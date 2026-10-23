@@ -19,7 +19,7 @@ namespace AspxMvc.GestionTributaria
         protected HiddenField hfVenta, hfDocRechazoId;
         protected DropDownList ddlDecision, ddlDestino, ddlTipoDocumento;
         protected FileUpload archivo, fuDocumentoExpediente, fuComprobanteSri;
-        protected HyperLink lnkEvidencia, lnkHistorial, lnkCartera;
+        protected HyperLink lnkEvidencia, lnkHistorial, lnkCartera, lnkLiquidacion;
         protected CheckBox chkEnLinea;
         protected Button btnGuardar, btnDevolver, btnEnviarDestino, btnCobranza, btnAnalisis, btnSeguimiento, btnSubirDocumento, btnConfirmarRechazo, btnCancelarRechazo, btnCerrarVisor;
         protected HtmlIframe ifrVisor;
@@ -138,7 +138,7 @@ namespace AspxMvc.GestionTributaria
 
                 pnlRechazoMotivo.Visible = false;
                 pnlVisorModal.Visible = false;
-                if (PuedeGestionarExpedienteRenta(Bandeja) && OrdenesDevolucionesService.EsServicioRentaPorDescripcion(Convert.ToString(fila["Servicio"])))
+                if (Convert.ToString(fila["Etapa"]) != "EN_SEGUIMIENTO" && PuedeGestionarExpedienteRenta(Bandeja) && OrdenesDevolucionesService.EsServicioRentaPorDescripcion(Convert.ToString(fila["Servicio"])))
                     CargarExpediente(venta);
 
                 Mensaje("");
@@ -168,8 +168,9 @@ namespace AspxMvc.GestionTributaria
             pnlImporte.Visible = editaImporte;
             pnlPreanalisis.Visible = Bandeja == "ANALISIS";
             pnlDecision.Visible = Bandeja == "DEVUELTAS";
-            pnlTramite.Visible = Bandeja == "ACEPTADAS";
-            pnlExpediente.Visible = PuedeGestionarExpedienteRenta(Bandeja)
+            bool seguimiento = Convert.ToString(fila["Etapa"]) == "EN_SEGUIMIENTO";
+            pnlTramite.Visible = Bandeja == "ACEPTADAS" && !seguimiento;
+            pnlExpediente.Visible = !seguimiento && PuedeGestionarExpedienteRenta(Bandeja)
                 && OrdenesDevolucionesService.EsServicioRentaPorDescripcion(Convert.ToString(fila["Servicio"]));
             pnlDestino.Visible = Bandeja == "ANALISIS";
             btnGuardar.Visible = Bandeja == "DEVUELTAS";
@@ -191,12 +192,15 @@ namespace AspxMvc.GestionTributaria
             string bloqueoCredito = "Crédito requiere anticipo o pago confirmado mínimo del 50 % del total.";
             btnAnalisis.ToolTip = btnAnalisis.Enabled ? "Envío manual a Órdenes Aceptadas"
                 : !creditoHabilitado ? bloqueoCredito : "Requiere pago completo confirmado por Cobranza.";
-            btnSeguimiento.Visible = Bandeja == "ACEPTADAS";
+            btnSeguimiento.Visible = Bandeja == "ACEPTADAS" && !seguimiento;
             btnSeguimiento.Enabled = !retornoSinPago;
             btnSeguimiento.ToolTip = !creditoHabilitado ? bloqueoCredito : "";
             lnkCartera.Visible = Bandeja == "COBRANZA" && (pagoPrevio || !creditoHabilitado) && Convert.ToDecimal(fila["PagoRegistrado"]) < Convert.ToDecimal(fila["TotalVenta"]);
             lnkCartera.NavigateUrl = "~/GestionTributaria/Cobranza/RegistroPago.aspx?idCli=" + Convert.ToInt32(fila["ClienteId"])
                 + "&proceso=" + System.Web.HttpUtility.UrlEncode(Convert.ToString(fila["Proceso"]));
+            lnkLiquidacion.Visible = seguimiento && fila["TramiteLiquidacionId"] != DBNull.Value
+                && OrdenesDevolucionesService.EsServicioRentaPorDescripcion(Convert.ToString(fila["Servicio"]));
+            lnkLiquidacion.NavigateUrl = "~/GestionTributaria/LiquidacionDevoluciones.aspx?idTramite=" + Convert.ToString(fila["TramiteLiquidacionId"]);
         }
 
         #region Expediente Documental (Fase 2 / Fase 3)
