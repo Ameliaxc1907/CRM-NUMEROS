@@ -834,6 +834,12 @@ namespace AspxMvc
                 mostrarMensaje("LA COTIZACI\u00d3N YA FUE CONVERTIDA O CAMBI\u00d3 DE ESTADO");
                 return;
             }
+            catch (InvalidOperationException ex)
+            {
+                System.Diagnostics.Trace.TraceError("Error al guardar lote de venta/cotización: {0}", ex);
+                mostrarMensaje("NO SE REGISTRÓ NINGÚN SERVICIO. " + ex.Message);
+                return;
+            }
             catch (Exception ex)
             {
                 System.Diagnostics.Trace.TraceError("Error al guardar lote de venta/cotización: {0}", ex);

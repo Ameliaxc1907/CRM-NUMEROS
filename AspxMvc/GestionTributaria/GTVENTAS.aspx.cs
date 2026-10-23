@@ -3016,7 +3016,7 @@ namespace AspxMvc
         void mostrarMensaje(string mensaje)
         {
             if (procesandoLoteRenovaciones) { ultimoMensajeRenovacion = mensaje; return; }
-            ScriptManager.RegisterClientScriptBlock(this, GetType(), "msgbox", "alert('" + mensaje.Replace("'", "\\'") + "');", true);
+            ScriptManager.RegisterClientScriptBlock(this, GetType(), "msgbox", "alert('" + HttpUtility.JavaScriptStringEncode(mensaje) + "');", true);
         }
 
         bool tienePeriodoVisible()

@@ -32,6 +32,7 @@ public sealed class RevisionChecksRunner : MarshalByRefObject
     public int Run(string connection, string projectRoot) { return RevisionVentasChecks.Main(new[] { connection, projectRoot }); }
     public int RunCoordinador(string connection, string projectRoot) { return RevisionVentasChecks.Main(new[] { connection, projectRoot, "COORDINADOR" }); }
     public int RunFormasPago(string connection, string projectRoot) { return RevisionVentasChecks.Main(new[] { connection, projectRoot, "FORMAS_PAGO" }); }
+    public int RunDatosElectronicos(string connection, string projectRoot) { return RevisionVentasChecks.Main(new[] { connection, projectRoot, "DATOS_ELECTRONICOS" }); }
     public int RunCliente360(string connection, string projectRoot) { return Cliente360Checks.Run(connection, projectRoot); }
 }
 
@@ -189,6 +190,15 @@ internal static class RevisionVentasChecks
                 Console.WriteLine("COMPLETADO: " + checks + " comprobaciones de facturas y formas de pago en LocalDB aislada.");
                 return 0;
             }
+            if (args.Length > 2 && args[2] == "DATOS_ELECTRONICOS")
+            {
+                Sql(@"INSERT Usuario(usu_secuencial,usu_nombre,usu_estado,tipoUsuario)
+                    VALUES(3,'Prueba Comercial','A',2),(4,'Prueba Servicio Dos','A',5),(6,'Prueba Cobranza','A',14),
+                        (80,'Inactivo Servicio','I',5),(81,'Coordinador Servicio','A',8),(83,'Administrador inactivo','I',1);");
+                ElectronicCreationChecks(args[1]);
+                Console.WriteLine("COMPLETADO: " + checks + " comprobaciones de datos electrónicos en LocalDB aislada.");
+                return 0;
+            }
             BillingControls();
             using (var db = new DB_9AE444_facturacionAvEntities())
                 Call(revision, "Guardar", db, 5, 37, sale.AddDays(24), false);
@@ -309,7 +319,7 @@ internal static class RevisionVentasChecks
             SharedServiceManagementChecks();
             EditableServiceFieldsChecks();
             AdministratorGlobalAccessChecks();
-            ElectronicCreationChecks();
+            ElectronicCreationChecks(args[1]);
             ReturnNavigationChecks();
             AnalysisServiceRoutingChecks();
             Console.WriteLine("COMPLETADO: " + checks + " comprobaciones.");
@@ -625,7 +635,7 @@ internal static class RevisionVentasChecks
             "Los filtros de respuestas de otros usuarios conservan su comportamiento");
     }
 
-    private static void ElectronicCreationChecks()
+    private static void ElectronicCreationChecks(string projectRoot)
     {
         const string service="AspxMvc.GestionTributaria.VentaElectronicaDatosService";
         Sql("ALTER TABLE dbo.VentaPaqueteFacturacion DROP COLUMN NombreFirma,DocumentoFirma,NombreClave,DocumentoClave;");
@@ -695,13 +705,35 @@ internal static class RevisionVentasChecks
             .Replace("\"FirmaElectronica\":true","\"FirmaElectronica\":false");
         denied=false;
         using(var db=new DB_9AE444_facturacionAvEntities())
-            try { Call(service,"Guardar",db,9501,3,conArchivos); }
+            try
+            {
+                using(var tx=db.Database.BeginTransaction(IsolationLevel.Serializable))
+                {
+                    db.Database.ExecuteSqlCommand(@"INSERT GTCLIENTESSERVICIOS(sec,idCliente,idServicio,idUser,estado,estadoProceso,estadoEliminado)
+                        VALUES(9503,1,150,3,'PROCESADO',2,'NO');");
+                    Call(service,"Guardar",db,9503,3,conArchivos);
+                    tx.Commit();
+                }
+            }
             catch(InvalidOperationException ex) { denied=ex.Message.Contains("actualización"); }
-        Check(denied,"Sin migración, los adjuntos solicitan actualizar la base y no se descartan silenciosamente");
+        Check(denied && Convert.ToInt32(Value("SELECT COUNT(*) FROM GTCLIENTESSERVICIOS WHERE sec=9503"))==0,
+            "Sin migración, los adjuntos solicitan actualizar la base y revierten toda la venta");
         Check(Call(service,"DocumentoRequisito",9501,2,"Firma")==null && Call(service,"DocumentoRequisito",9501,2,"Clave")==null,
             "Las descargas de adjuntos ausentes no provocan errores de columnas");
-        Sql(@"ALTER TABLE dbo.VentaPaqueteFacturacion ADD NombreFirma NVARCHAR(260) NULL,DocumentoFirma VARBINARY(MAX) NULL,
-            NombreClave NVARCHAR(260) NULL,DocumentoClave VARBINARY(MAX) NULL;");
+        for(int i=0;i<2;i++)
+            Sql(File.ReadAllText(Path.Combine(projectRoot,"db","20261019_001_archivos_requisitos_paquete.sql")));
+        using(var db=new DB_9AE444_facturacionAvEntities())
+        using(var tx=db.Database.BeginTransaction(IsolationLevel.Serializable))
+        {
+            db.Database.ExecuteSqlCommand(@"INSERT GTCLIENTESSERVICIOS(sec,idCliente,idServicio,idUser,estado,estadoProceso,estadoEliminado)
+                VALUES(9503,1,150,3,'PROCESADO',2,'NO');");
+            Call(service,"Guardar",db,9503,3,conArchivos.Replace("\"PuntoEmision\"","\"PdfToken\":\""+token+"\",\"PuntoEmision\""));
+            tx.Commit();
+        }
+        Check(Convert.ToInt32(Value(@"SELECT COUNT(*) FROM GTCLIENTESSERVICIOS V INNER JOIN VentaPaqueteFacturacion P ON P.VentaId=V.sec
+            WHERE V.sec=9503 AND DATALENGTH(DocumentoPdf)>0 AND DATALENGTH(DocumentoFirma)>0 AND DATALENGTH(DocumentoClave)>0"))==1,
+            "La migración permite registrar una venta nueva con PDF, firma y clave en la misma transacción");
+        Sql("DELETE VentaPaqueteFacturacion WHERE VentaId=9503; DELETE GTCLIENTESSERVICIOS WHERE sec=9503;");
         using(var db=new DB_9AE444_facturacionAvEntities()) Call(service,"Guardar",db,9501,3,conArchivos);
         Check(Convert.ToBoolean(Value("SELECT FirmaElectronica FROM VentaPaqueteFacturacion WHERE VentaId=9501"))
             && Convert.ToBoolean(Value("SELECT Clave FROM VentaPaqueteFacturacion WHERE VentaId=9501")),

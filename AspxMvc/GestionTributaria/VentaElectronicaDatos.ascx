@@ -3,7 +3,7 @@
     <asp:Panel ID="paquete" runat="server" CssClass="paquete-requisitos">
         <h3>Requisitos del paquete de facturación</h3><p>Los requisitos se marcan al completar los datos. Puede guardarlos pendientes.</p>
         <div class="paquete-requisitos-grid">
-            <div class="paquete-requisito"><h4><span data-cumplido="pdf">N/A</span> Archivo PDF</h4>
+            <div class="paquete-requisito"><h4><span data-cumplido="pdf">N/A</span> Archivo PDF RUC</h4>
                 <asp:FileUpload ID="archivo" runat="server" accept="application/pdf,.pdf" onchange="this.closest('.paquete-requisito').querySelector('[id$=cargarArchivo]').click();" />
                 <asp:Button ID="cargarArchivo" runat="server" Text="Subir PDF" CausesValidation="false" OnClick="SubirPdf" CssClass="ve-boton radPreventDecorate" Style="display:none!important" />
                 <asp:Label ID="archivoActual" runat="server" data-archivo="pdf" />

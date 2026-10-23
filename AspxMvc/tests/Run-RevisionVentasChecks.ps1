@@ -1,4 +1,4 @@
-param([switch]$FrameworkWorker, [string]$TestId, [switch]$SoloCoordinador, [switch]$SoloFormasPago, [switch]$SoloCliente360)
+param([switch]$FrameworkWorker, [string]$TestId, [switch]$SoloCoordinador, [switch]$SoloFormasPago, [switch]$SoloCliente360, [switch]$SoloDatosElectronicos)
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot
 if (!$TestId) { $TestId = [Guid]::NewGuid().ToString('N') }
@@ -15,6 +15,7 @@ if (!$FrameworkWorker) {
         if ($SoloCoordinador) { $workerArguments += '-SoloCoordinador' }
         if ($SoloFormasPago) { $workerArguments += '-SoloFormasPago' }
         if ($SoloCliente360) { $workerArguments += '-SoloCliente360' }
+        if ($SoloDatosElectronicos) { $workerArguments += '-SoloDatosElectronicos' }
         & 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe' @workerArguments
         if ($LASTEXITCODE -ne 0) { throw 'Falló una comprobación' }
     } finally {
@@ -132,7 +133,7 @@ try {
     $runnerArguments = New-Object object[] 2
     $runnerArguments[0] = [string]$connection
     $runnerArguments[1] = [string]$projectRoot
-    $runnerMethod = if ($SoloCliente360) { 'RunCliente360' } elseif ($SoloFormasPago) { 'RunFormasPago' } elseif ($SoloCoordinador) { 'RunCoordinador' } else { 'Run' }
+    $runnerMethod = if ($SoloCliente360) { 'RunCliente360' } elseif ($SoloDatosElectronicos) { 'RunDatosElectronicos' } elseif ($SoloFormasPago) { 'RunFormasPago' } elseif ($SoloCoordinador) { 'RunCoordinador' } else { 'Run' }
     if ($runnerType.GetMethod($runnerMethod).Invoke($runner, $runnerArguments) -ne 0) { throw 'Falló una comprobación' }
 } finally { [AppDomain]::Unload($domain) }
 } catch {
