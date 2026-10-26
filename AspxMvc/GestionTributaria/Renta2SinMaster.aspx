@@ -1,4 +1,4 @@
-﻿<%@ Page Language="C#" AutoEventWireup="true" CodeBehind="Renta2SinMaster.aspx.cs" Inherits="AspxMvc.GestionTributaria.Renta2SinMaster" %>
+<%@ Page Language="C#" AutoEventWireup="true" CodeBehind="Renta2SinMaster.aspx.cs" Inherits="AspxMvc.GestionTributaria.Renta2SinMaster" %>
 
 <!DOCTYPE html>
 
@@ -434,6 +434,94 @@
             transition: all 0.3s;
         }
 
+        /* Estilo horizontal para el selector mensual de ingresos */
+        .rdg-meses-horizontal {
+            border: none !important;
+            background: transparent !important;
+        }
+
+        .rdg-meses-horizontal .rgMasterTable {
+            width: 100% !important;
+            border-collapse: separate !important;
+            border-spacing: 0 !important;
+        }
+
+        .rdg-meses-horizontal thead {
+            display: none !important;
+        }
+
+        .rdg-meses-horizontal tbody {
+            display: grid !important;
+            grid-template-columns: repeat(6, 1fr) !important;
+            gap: 10px !important;
+            padding: 4px 0 !important;
+        }
+
+        @media (min-width: 1200px) {
+            .rdg-meses-horizontal tbody {
+                grid-template-columns: repeat(12, 1fr) !important;
+            }
+        }
+
+        .rdg-meses-horizontal tbody tr {
+            display: flex !important;
+            flex-direction: column !important;
+            align-items: center !important;
+            justify-content: space-between !important;
+            background: #ffffff !important;
+            border: 1px solid #e2e8f0 !important;
+            border-radius: 8px !important;
+            padding: 8px 4px !important;
+            min-height: 75px !important;
+            box-sizing: border-box !important;
+            transition: all 0.2s ease !important;
+        }
+
+        .rdg-meses-horizontal tbody tr:hover {
+            border-color: #143a52 !important;
+            box-shadow: 0 4px 10px rgba(20, 58, 82, 0.12) !important;
+            transform: translateY(-2px);
+        }
+
+        .rdg-meses-horizontal tbody tr td {
+            border: none !important;
+            padding: 2px 4px !important;
+            text-align: center !important;
+            width: 100% !important;
+            box-sizing: border-box !important;
+        }
+
+        .rdg-meses-horizontal tbody tr td:nth-child(2) {
+            font-weight: 700 !important;
+            color: #143a52 !important;
+            font-size: 0.72rem !important;
+            text-transform: uppercase !important;
+            letter-spacing: 0.04em !important;
+        }
+
+        .rdg-meses-horizontal tbody tr td:nth-child(3) {
+            color: #059669 !important;
+            font-weight: 700 !important;
+            font-size: 0.85rem !important;
+        }
+
+        .rdg-meses-horizontal tbody tr td:nth-child(5) a {
+            display: inline-block !important;
+            padding: 3px 10px !important;
+            background: #143a52 !important;
+            color: #ffffff !important;
+            border-radius: 4px !important;
+            text-decoration: none !important;
+            font-size: 0.7rem !important;
+            font-weight: 600 !important;
+            transition: background 0.2s !important;
+        }
+
+        .rdg-meses-horizontal tbody tr td:nth-child(5) a:hover {
+            background: #1e527a !important;
+            color: #ffffff !important;
+        }
+
         #chkListaDecIva label {
             margin-left: 5px;
             cursor: pointer;
@@ -496,7 +584,7 @@
                     </telerik:RadTabStrip>
                 </div>
 
-                <div class="main-card-service" style="margin-top: -1px; border-top-left-radius: 0; border-top-right-radius: 0; padding: 10px;">
+                <div class="main-card-service" style="display: none;">
                     <table class="nav-justified" style="width: 100%;">
                         <tr>
                             <td style="display: flex; justify-content: center;">
@@ -529,19 +617,15 @@
                     <telerik:RadAjaxPanel ID="RadAjaxPanel1" runat="server" LoadingPanelID="RadAjaxLoadingPanel1">
 
                         <div class="main-container-modern">
-                            <header class="header-minimalist">
-                                <div class="header-content">
-                                    <span class="header-subtitle">Gestión de Finanzas</span>
-                                    <h1 class="main-title">INGRESOS</h1>
-                                    <div class="status-badge">
-                                        <asp:Label ID="lblInfoMensual" runat="server" Text="Información Mensual"></asp:Label>
-                                    </div>
+                            <div class="ingresos-top-months-card" style="margin-bottom: 20px; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px 18px; box-shadow: 0 4px 12px rgba(0,0,0,0.03);">
+                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; border-bottom: 1px solid #f1f5f9; padding-bottom: 8px;">
+                                    <span style="font-size: 0.82rem; font-weight: 700; color: #143a52; text-transform: uppercase; letter-spacing: 0.05em;">
+                                        Selección y Resumen Mensual
+                                    </span>
+                                    <span style="font-size: 0.75rem; color: #64748b;">Haga clic en 'Detalles' para visualizar las facturas de cada mes</span>
                                 </div>
-                            </header>
-                            <table>
-                                <tr>
-                                    <td style="width: 30%">
-                                        <telerik:RadGrid ID="rdgMeses" runat="server" OnItemCommand="rdgMeses_ItemCommand">
+                                <div class="rdg-meses-horizontal-wrap">
+                                    <telerik:RadGrid ID="rdgMeses" runat="server" OnItemCommand="rdgMeses_ItemCommand" CssClass="rdg-meses-horizontal" Width="100%">
                                             <GroupingSettings CollapseAllTooltip="Collapse all groups" />
                                             <MasterTableView AutoGenerateColumns="False" DataKeyNames="NumMes">
                                                 <Columns>
@@ -567,9 +651,19 @@
                                                 </Columns>
                                             </MasterTableView>
                                         </telerik:RadGrid>
-                                    </td>
-
-                                    <td style="vertical-align: top">
+                                </div>
+                            </div>
+                            
+<header class="header-minimalist">
+                                <div class="header-content">
+                                    <span class="header-subtitle">Gestión de Finanzas</span>
+                                    <h1 class="main-title">INGRESOS</h1>
+                                    <div class="status-badge">
+                                        <asp:Label ID="lblInfoMensual" runat="server" Text="Información Mensual"></asp:Label>
+                                    </div>
+                                </div>
+                            </header>
+                            <div class="ingresos-facturas-container" style="width: 100%;">
                                         <table>
                                             <tr>
                                                 <td style="background-color: #143a52; height: 50px">
@@ -876,9 +970,7 @@
                                         <asp:Label ID="lblErrores" runat="server" ForeColor="red"></asp:Label>
                                         <asp:SqlDataSource ID="SqlCasilla" runat="server" ConnectionString="<%$ ConnectionStrings:DB_9AE444_facturacionAvConnectionString %>" SelectCommand="SELECT [idCasilla] FROM [GTCASILLAS] where ventas = 'true' ORDER BY idCasilla"></asp:SqlDataSource>
 
-                                    </td>
-                                </tr>
-                            </table>
+                            </div>
 
                             <telerik:RadWindow RenderMode="Lightweight" ID="rdwFactura" runat="server"
                                 Width="1000px" Height="500px" Modal="true">

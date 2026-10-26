@@ -591,6 +591,136 @@
     <link rel="stylesheet" href="../Content/ventas-servicios.css?v=20261019-proveedor-compacto" />
 
     <script src="../Scripts/ventas-anexo-patrimonial.js?v=20260908-modalfix" type="text/javascript"></script>
+    <style>
+        .crm-devolucion-docs { background:#f8fbff; border:1px solid #cfe2f5; border-radius:12px; padding:16px 18px; margin-top:16px; box-sizing:border-box; }
+        .crm-devolucion-docs__header { display:flex; align-items:flex-start; justify-content:space-between; flex-wrap:wrap; gap:12px; margin-bottom:14px; }
+        .crm-devolucion-docs__title { color:#075985; font-weight:700; font-size:14px; margin:0 0 4px 0; }
+        .crm-devolucion-docs__desc { color:#475569; font-size:12px; margin:0; line-height:1.45; }
+        .crm-devolucion-docs__badge { flex:0 0 auto; display:inline-flex; align-items:center; gap:6px; color:#075985; background:#e0f2fe; border:1px solid #bae6fd; border-radius:999px; padding:4px 10px; font-size:11px; font-weight:700; }
+        .crm-devolucion-docs__form { display:grid; grid-template-columns:minmax(180px, 230px) minmax(0, 1fr); gap:14px; align-items:end; }
+        .crm-devolucion-docs__form--with-action { grid-template-columns:minmax(180px, 230px) minmax(0, 1fr) auto; }
+        .crm-devolucion-docs__field { min-width:0; display:flex; flex-direction:column; gap:6px; }
+        .crm-devolucion-docs__select { width:100%; min-height:36px; padding:7px 9px; border:1px solid #b9d4ee; border-radius:8px; background:#fff; color:#0f172a; font-size:12px; box-sizing:border-box; }
+        .crm-devolucion-docs__file { width:100%; max-width:100%; box-sizing:border-box; padding:8px 10px; border:1px solid #b9d4ee; border-radius:8px; background:#fff; color:#0f172a; font-size:12px; }
+        .crm-devolucion-docs__hint { color:#64748b; font-size:11px; line-height:1.4; }
+        .crm-devolucion-docs__list { display:flex; flex-direction:column; gap:8px; margin-top:14px; }
+        .crm-devolucion-docs__empty { color:#64748b; font-size:12px; padding:10px 12px; border:1px dashed #cbd5e1; border-radius:8px; background:#fff; }
+        .crm-devolucion-docs__item { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; border:1px solid #dbeafe; border-radius:9px; background:#fff; padding:9px 12px; min-width:0; }
+        .crm-devolucion-docs__item-info { display:flex; align-items:center; gap:9px; min-width:0; flex:1 1 auto; }
+        .crm-devolucion-docs__item-icon { color:#b91c1c; font-size:16px; flex:0 0 auto; }
+        .crm-devolucion-docs__item-copy { display:flex; flex-direction:column; gap:2px; min-width:0; }
+        .crm-devolucion-docs__item-name { color:#0f172a; font-size:12px; font-weight:600; overflow-wrap:anywhere; }
+        .crm-devolucion-docs__item-size { color:#64748b; font-size:10px; }
+        .crm-devolucion-docs__item-type { display:flex; align-items:center; flex-wrap:wrap; gap:8px; flex:0 1 260px; min-width:0; }
+        .crm-devolucion-docs__item-label { color:#075985; font-size:11px; font-weight:700; white-space:nowrap; }
+        .crm-devolucion-docs__item-type .crm-devolucion-docs__select { min-width:130px; }
+        .crm-devolucion-docs__message { display:block; margin-top:10px; font-size:12px; }
+        .crm-devolucion-docs__remove { display:inline-flex; align-items:center; justify-content:center; min-height:36px; padding:0 12px; border:1px solid #fecaca; border-radius:8px; background:#fff; color:#b91c1c; font-size:11px; font-weight:700; cursor:pointer; text-decoration:none; white-space:nowrap; }
+        .crm-devolucion-docs__remove:hover { background:#fef2f2; text-decoration:none; }
+        .crm-devolucion-docs__actions { display:flex; justify-content:flex-end; align-items:end; }
+        .crm-devolucion-docs__upload { min-width:150px; }
+        .crm-devolucion-docs__existing { margin-top:18px; padding-top:14px; border-top:1px dashed #cbd5e1; }
+        .crm-devolucion-docs__existing-title { color:#075985; font-weight:700; font-size:12px; margin-bottom:8px; }
+        .crm-devolucion-docs__table-wrap { width:100%; overflow-x:auto; -webkit-overflow-scrolling:touch; }
+        .crm-devolucion-docs__table { width:100%; min-width:560px; }
+        .crm-devolucion-docs__inner { width:100%; max-width:980px; margin:0 auto; }
+        .crm-devolucion-docs__toolbar { display:flex; justify-content:center; align-items:flex-end; gap:12px; flex-wrap:wrap; }
+        .crm-devolucion-docs__toolbar-field { display:flex; flex-direction:column; gap:6px; min-width:260px; max-width:360px; width:100%; }
+        .crm-devolucion-docs__add { min-width:190px; }
+        .crm-devolucion-docs__pending { display:flex; flex-direction:column; gap:10px; margin-top:14px; }
+        .crm-devolucion-docs__pending-row { display:grid; grid-template-columns:minmax(180px,220px) minmax(0,1fr) auto; gap:12px; align-items:end; background:#fff; border:1px solid #dbeafe; border-radius:9px; padding:10px 12px; }
+        .crm-devolucion-docs__pending-field { display:flex; flex-direction:column; gap:5px; min-width:0; }
+        .crm-devolucion-docs__pending-label { color:#075985; font-size:11px; font-weight:700; }
+        .crm-devolucion-docs__pending-file { width:100%; box-sizing:border-box; padding:7px 9px; border:1px solid #b9d4ee; border-radius:8px; background:#fff; font-size:12px; }
+        .crm-devolucion-docs__pending-meta { display:flex; align-items:center; gap:8px; }
+        .crm-devolucion-docs__pending-file-row { display:flex; align-items:center; gap:8px; min-width:0; }
+        .crm-devolucion-docs__pending-file-row .crm-devolucion-docs__pending-file { flex:1 1 auto; min-width:0; min-height:36px; }
+        .crm-devolucion-docs__pending-state { flex:0 0 auto; white-space:nowrap; }
+        .crm-devolucion-docs__add { display:inline-flex; align-items:center; justify-content:center; min-height:36px; }
+        .crm-devolucion-docs__pending-state { color:#0369a1; background:#e0f2fe; border:1px solid #bae6fd; border-radius:999px; padding:2px 8px; font-size:10px; font-weight:700; }
+        .crm-devolucion-docs__pending-actions { display:flex; justify-content:flex-end; align-items:end; }
+        .crm-devolucion-docs__actions { justify-content:center; }
+        @media (max-width: 760px) {
+            .crm-devolucion-docs__toolbar { flex-direction:column; align-items:stretch; }
+            .crm-devolucion-docs__toolbar-field { max-width:none; }
+            .crm-devolucion-docs__pending-row { grid-template-columns:1fr; }
+            .crm-devolucion-docs__pending-actions { justify-content:stretch; }
+            .crm-devolucion-docs__pending-actions .crm-devolucion-docs__remove { width:100%; }
+        }
+        @media (max-width: 900px) {
+            .crm-devolucion-docs__form,
+            .crm-devolucion-docs__form--with-action { grid-template-columns:1fr; }
+            .crm-devolucion-docs__actions { justify-content:stretch; }
+            .crm-devolucion-docs__upload { width:100%; }
+        }
+        @media (max-width: 760px) {
+            .crm-devolucion-docs { padding:14px; }
+            .crm-devolucion-docs__item { flex-direction:column; align-items:stretch; }
+            .crm-devolucion-docs__item-type { flex:1 1 auto; }
+            .crm-devolucion-docs__item-type .crm-devolucion-docs__select { width:100%; max-width:none; }
+        }
+    </style>
+    <script type="text/javascript">
+        function agregarDocumentoDevolucion() {
+            var ddl = document.getElementById('<%= ddlTipoDocumentoDevolucion.ClientID %>');
+            var cont = document.getElementById('divDocumentosDevolucionPendientes');
+            if (!ddl || !cont) return;
+
+            var idx = cont.getAttribute('data-next') || '0';
+            cont.setAttribute('data-next', String(Number(idx) + 1));
+
+            var fila = document.createElement('div');
+            fila.className = 'crm-devolucion-docs__pending-row';
+
+            var campoTipo = document.createElement('div');
+            campoTipo.className = 'crm-devolucion-docs__pending-field';
+            var labelTipo = document.createElement('label');
+            labelTipo.className = 'crm-devolucion-docs__pending-label';
+            labelTipo.textContent = 'Tipo documental';
+            var selectTipo = document.createElement('select');
+            selectTipo.className = 'crm-devolucion-docs__select';
+            selectTipo.name = 'docDevTipo_' + idx;
+            selectTipo.innerHTML = ddl.innerHTML;
+            selectTipo.value = ddl.value;
+            campoTipo.appendChild(labelTipo);
+            campoTipo.appendChild(selectTipo);
+
+            var campoArchivo = document.createElement('div');
+            campoArchivo.className = 'crm-devolucion-docs__pending-field';
+            var labelArchivo = document.createElement('label');
+            labelArchivo.className = 'crm-devolucion-docs__pending-label';
+            labelArchivo.textContent = 'Archivo PDF';
+            var inputArchivo = document.createElement('input');
+            inputArchivo.type = 'file';
+            inputArchivo.name = 'docDevArchivo_' + idx;
+            inputArchivo.accept = '.pdf,application/pdf';
+            inputArchivo.className = 'crm-devolucion-docs__pending-file';
+            var estado = document.createElement('span');
+            estado.className = 'crm-devolucion-docs__pending-state';
+            estado.textContent = 'Pendiente';
+            var filaArchivo = document.createElement('div');
+            filaArchivo.className = 'crm-devolucion-docs__pending-file-row';
+            filaArchivo.appendChild(inputArchivo);
+            filaArchivo.appendChild(estado);
+            campoArchivo.appendChild(labelArchivo);
+            campoArchivo.appendChild(filaArchivo);
+
+            var acciones = document.createElement('div');
+            acciones.className = 'crm-devolucion-docs__pending-actions';
+            var quitar = document.createElement('button');
+            quitar.type = 'button';
+            quitar.className = 'crm-devolucion-docs__remove';
+            quitar.textContent = 'Quitar';
+            quitar.onclick = function () {
+                if (fila.parentNode) fila.parentNode.removeChild(fila);
+            };
+            acciones.appendChild(quitar);
+
+            fila.appendChild(campoTipo);
+            fila.appendChild(campoArchivo);
+            fila.appendChild(acciones);
+            cont.appendChild(fila);
+        }    </script>
 </asp:Content>
 <asp:Content ID="Content2" ContentPlaceHolderID="MainContent" runat="server">
     <style>
@@ -863,7 +993,6 @@
 
                                 <div class="col-side" style="display :none">
 
-
                                     <div class="form-group"   style="display: none">
                                         <label class="label-modern">
                                             <asp:Label ID="lblIdServicio" runat="server" Visible="False"></asp:Label>
@@ -873,7 +1002,6 @@
                                         <asp:DropDownList ID="ddlEjecutivoCuenta" runat="server" Width="100%" CssClass="input-modern" Visible="False"></asp:DropDownList>
                                         <asp:Label ID="lblIdEjecutivoCuenta" runat="server" Visible="False"></asp:Label>
                                     </div>
-
 
 
                                     <div class="form-group"   style="display: none">
@@ -970,7 +1098,6 @@
                                         </div>
                                     </div>
                                 </asp:Panel>
-
 
 
                                 <asp:Panel ID="pnlFacturacionElectronica" runat="server" Visible="False" CssClass="service-parameter-panel efact-config crm-section">
@@ -1157,7 +1284,6 @@
                                         </div>
                                     </div>
                                 </asp:Panel>
-
 
 
                                 <asp:Panel ID="pnlDeclaracionRenta" runat="server" Visible="False" CssClass="service-parameter-panel declaration-income-tax-config crm-section">
@@ -1473,9 +1599,59 @@
                                             <asp:Label ID="lblEstadoContrato" runat="server" CssClass="contract-requirement-status"></asp:Label>
                                         </asp:Panel>
                                         <asp:CheckBoxList ID="chkRequisitos" runat="server" RepeatColumns="2" CssClass="modern-chk-list"></asp:CheckBoxList>
+                                        <asp:Panel ID="pnlDocumentosDevolucion" runat="server" Visible="false" CssClass="crm-devolucion-docs">
+    <div class="crm-devolucion-docs__inner">
+        <div class="crm-devolucion-docs__header">
+            <div>
+                <div class="crm-devolucion-docs__title">Documentos Requeridos de Devoluci&oacute;n</div>
+                <p class="crm-devolucion-docs__desc">Adjunte o consulte los documentos del expediente de devoluci&oacute;n en formato PDF.</p>
+            </div>
+            <span class="crm-devolucion-docs__badge"><i class="fa fa-file-pdf-o" aria-hidden="true"></i> PDF</span>
+        </div>
+        <div class="crm-devolucion-docs__toolbar">
+            <div class="crm-devolucion-docs__toolbar-field">
+                <label class="label-modern" for="<%= ddlTipoDocumentoDevolucion.ClientID %>">Tipo de documento</label>
+                <asp:DropDownList ID="ddlTipoDocumentoDevolucion" runat="server" CssClass="input-modern-full crm-devolucion-docs__select">
+                    <asp:ListItem Value="F701">Formulario 701</asp:ListItem>
+                    <asp:ListItem Value="CARTA_AUTORIZACION">Carta de Autorizaci&oacute;n</asp:ListItem>
+                    <asp:ListItem Value="CEDULA_PAPELETA">C&eacute;dula / Papeleta</asp:ListItem>
+
+
+                </asp:DropDownList>
+            </div>
+            <button type="button" class="btn-modern crm-devolucion-docs__add" onclick="agregarDocumentoDevolucion();">+ Agregar documento</button>
+        </div>
+        <p class="crm-devolucion-docs__hint">Seleccione el tipo y agregue una fila por cada archivo. Use «Guardar documentos» para persistir las filas pendientes.</p>
+        <div id="divDocumentosDevolucionPendientes" class="crm-devolucion-docs__pending" aria-live="polite"></div>
+        <div class="crm-devolucion-docs__actions">
+            <asp:Button ID="btnSubirDocumentoDevolucion" runat="server" Text="Guardar documentos" CssClass="btn-modern crm-devolucion-docs__upload" CausesValidation="false" OnClick="btnSubirDocumentoDevolucion_Click" />
+        </div>
+        <asp:Label ID="lblMensajeDocDevolucion" runat="server" CssClass="crm-devolucion-docs__message" /><div class="crm-devolucion-docs__existing">
+                                                <div class="crm-devolucion-docs__existing-title">Documentos ya adjuntados</div>
+                                                <div class="crm-devolucion-docs__table-wrap">
+                                                    <asp:GridView ID="gvDocumentosDevolucion" runat="server" AutoGenerateColumns="false" GridLines="None" OnRowCommand="gvDocumentosDevolucion_RowCommand" CssClass="crm-grid crm-devolucion-docs__table" EmptyDataText="No se han cargado documentos en el expediente de esta venta.">
+                                                        <Columns>
+                                                            <asp:TemplateField HeaderText="Tipo"><ItemTemplate><%# FormatearTipoDocumentoDevolucion(Eval("TipoDocumento")) %></ItemTemplate></asp:TemplateField>
+                                                            <asp:TemplateField HeaderText="Documento">
+                                                                <ItemTemplate>
+                                                                    <asp:HyperLink runat="server" Text='<%# Eval("NombreArchivo") %>' NavigateUrl='<%# Eval("RutaArchivo") %>' Target="_blank" />
+                                                                </ItemTemplate>
+                                                            </asp:TemplateField>
+                                                            <asp:BoundField DataField="EstadoDocumento" HeaderText="Estado" />
+                                                            <asp:BoundField DataField="FechaCarga" HeaderText="Fecha" DataFormatString="{0:dd/MM/yyyy HH:mm}" />
+                                                            <asp:TemplateField HeaderText="">
+                                                                <ItemTemplate>
+                                                                    <asp:LinkButton runat="server" Text="Quitar" CssClass="crm-devolucion-docs__remove" CommandName="QuitarDocumento" CommandArgument='<%# Eval("Id") %>' CausesValidation="false" OnClientClick="return confirm('¿Quitar este documento?');" Visible='<%# Convert.ToString(Eval("TipoDocumento")) != "COMPROBANTE_SRI" %>' />
+                                                                </ItemTemplate>
+                                                            </asp:TemplateField>
+                                                        </Columns>
+                                                    </asp:GridView>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        </asp:Panel>
                                     </div>
                                 </asp:Panel>
-
 
                                 <asp:Panel ID="pnlRelacionDependenciaAyuda" runat="server" Visible="False" CssClass="relation-dependency-info" role="note">
                                     <span class="relation-dependency-info-icon" aria-hidden="true">i</span>
@@ -1531,7 +1707,6 @@
                                 </div>
 
 
-
                             </div>
 
                             <asp:Panel ID="pnlAnexoPatrimonial" runat="server" Visible="False" CssClass="patrimonial-panel crm-section">
@@ -1539,7 +1714,6 @@
                                 <asp:HiddenField ID="hfPatrimonialLoadedFor" runat="server" />
                                 <asp:Button ID="btnPatrimonialRecalcular" runat="server" Text="Recalcular anexo"
                                     OnClick="btnPatrimonialRecalcular_Click" CssClass="patrimonial-server-trigger" UseSubmitBehavior="False" />
-
 
                                 <!-- PESTAÑAS PRINCIPALES DIMM / SRI -->
                                 <div class="patrimonial-main-tabs" role="tablist" aria-label="Secciones del Anexo Patrimonial">
@@ -2269,6 +2443,7 @@
             <asp:PostBackTrigger ControlID="Button2" />
             <asp:PostBackTrigger ControlID="Button3" />
             <asp:PostBackTrigger ControlID="Button4" />
+            <asp:PostBackTrigger ControlID="btnSubirDocumentoDevolucion" />
         </Triggers>
     </asp:UpdatePanel>
     <script src="<%= ResolveUrl("~/Scripts/venta-electronica-datos.js?v=20261020-consulta-identificacion") %>"></script>

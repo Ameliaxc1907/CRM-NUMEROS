@@ -50,7 +50,10 @@ namespace AspxMvc.GestionTributaria
 
         internal static bool PuedeGestionarDocumento(int perfil, int usuario, string area, int? responsable, bool tieneAsignacionFlujo)
         {
-            if (usuario <= 0 || !PerfilDelArea(perfil, area)) return false;
+            if (usuario <= 0) return false;
+            if (string.IsNullOrEmpty(area))
+                return PerfilDelArea(perfil, "COMERCIAL") || PerfilDelArea(perfil, "ADMINISTRACION") || perfil == 1 || perfil == 7 || perfil == 13;
+            if (!PerfilDelArea(perfil, area)) return false;
             if (area == "ANALISIS")
                 return responsable == usuario || (perfil == 4 && responsable.GetValueOrDefault() == 0);
             return tieneAsignacionFlujo;
@@ -100,8 +103,9 @@ WHERE O.Id=@orden AND ISNULL(V.estadoEliminado,'NO')<>'SI' AND ISNULL(V.estado,'
 
         internal static bool EtapaPermiteGestionDocumental(string area, string etapa)
         {
+            if (string.IsNullOrEmpty(area) && string.IsNullOrEmpty(etapa)) return true;
             if (area == "ANALISIS") return etapa == "EN_ANALISIS" || etapa == "ORDENES_ACEPTADAS";
-            if (area == "COBRANZA") return etapa == "EN_COBRANZA";
+            if (area == "COBRANZA") return false;
             if (area == "COMERCIAL" || area == "SERVICIO_CLIENTE")
                 return etapa == "PENDIENTE_ACEPTACION" || etapa == "RECHAZADA" || etapa == "ACEPTADA";
             return false;
@@ -240,26 +244,38 @@ WHERE O.Id=@orden AND ISNULL(V.estadoEliminado,'NO')<>'SI' AND ISNULL(V.estado,'
                 Autorizar(db, venta, usuario, "ANALISIS");
                 var orden = Cargar(db, ventaId);
                 if (orden.Etapa != null) throw new InvalidOperationException("La orden ya fue gestionada. Revise su bandeja de destino.");
-                if (orden.Estado != "PREANALISIS")
-                    throw new InvalidOperationException("PROCESAR debe enviarse directamente a Cobranza desde el popup.");
-                Guardar(db, venta, orden, "EN_ANALISIS", "ANALISIS", null, null, null, "Orden enviada para preanálisis.", null, usuario);
+                if (orden.Estado == "PROCESAR")
+                {
+                    Guardar(db, venta, orden, "ORDENES_ACEPTADAS", "ANALISIS", "ACEPTADA", null, null,
+                        "PROCESAR: habilitada para ingreso de nÃºmero de trÃ¡mite SRI y seguimiento.", null, usuario);
+                }
+                else if (orden.Estado == "PREANALISIS")
+                {
+                    Guardar(db, venta, orden, "EN_ANALISIS", "ANALISIS", null, null, null, "Orden enviada para preanÃ¡lisis.", null, usuario);
+                }
+                else
+                {
+                    throw new InvalidOperationException("Solo se pueden gestionar Ã³rdenes en PREANALISIS o PROCESAR.");
+                }
                 tx.Commit();
             }
         }
 
-        internal static void EnviarProcesarACobranza(int ventaId, int usuario)
+        internal static void EnviarProcesarATramite(int ventaId, int usuario)
         {
-            Transferir(ventaId, "COBRANZA", "Orden PROCESAR enviada directamente a Cobranza.", usuario, (db, venta) =>
+            Transferir(ventaId, "ANALISIS", "Orden PROCESAR enviada a TrÃ¡mite SRI.", usuario, (db, venta) =>
             {
                 var orden = Cargar(db, ventaId);
                 if (orden.Estado != "PROCESAR" || orden.Etapa != null)
-                    throw new InvalidOperationException("La orden ya cambió de estado o fue gestionada.");
-                bool grupo1 = OrdenesDevolucionesService.EsTerceraEdad(orden.Servicio) && orden.Grupo == 1;
-                if (venta.total.GetValueOrDefault() <= 0 && !grupo1) throw new InvalidOperationException("La venta no tiene un valor a cobrar definido.");
-                Guardar(db, venta, orden, "EN_COBRANZA", "COBRANZA", "ACEPTADA", null, venta.total > 0 ? venta.total : null,
-                    "PROCESAR: continuar la ruta autorizada; no requiere preanálisis adicional.", null, usuario);
-                if (!grupo1) PrepararCartera(db, venta, orden, venta.total.Value, usuario);
+                    throw new InvalidOperationException("La orden ya cambiÃ³ de estado o fue gestionada.");
+                Guardar(db, venta, orden, "ORDENES_ACEPTADAS", "ANALISIS", "ACEPTADA", null, null,
+                    "PROCESAR: continuar la ruta autorizada; habilitada para ingreso de nÃºmero de trÃ¡mite SRI.", null, usuario);
             });
+        }
+
+        internal static void EnviarProcesarACobranza(int ventaId, int usuario)
+        {
+            EnviarProcesarATramite(ventaId, usuario);
         }
 
         internal static void GuardarPreanalisis(int ventaId, decimal importe, string observacion, string evidencia, int usuario, string destino)
@@ -517,7 +533,6 @@ WHERE O.Id=@orden AND ISNULL(V.estadoEliminado,'NO')<>'SI' AND ISNULL(V.estado,'
                 Autorizar(db, venta, usuario, "ANALISIS");
                 var orden = Cargar(db, ventaId);
                 ExigirEtapa(orden, "ORDENES_ACEPTADAS");
-                ExigirCondicionesPago(db, venta, orden);
                 int oportunidad = PrepararOportunidad(db, venta, usuario);
                 var cn = (SqlConnection)db.Database.Connection;
                 var sqlTx = (SqlTransaction)tx.UnderlyingTransaction;
@@ -541,6 +556,43 @@ WHERE O.Id=@orden AND ISNULL(V.estadoEliminado,'NO')<>'SI' AND ISNULL(V.estado,'
         public static void Finalizar(int seguimiento, int usuario)
         {
             throw new InvalidOperationException("Invocación no permitida: Debe utilizar FinalizarConValidacion.");
+        }
+
+        /// <summary>
+        /// Determina si una liquidaciÃ³n comercial exige factura de honorarios para finalizar el trÃ¡mite (Fase 8).
+        /// Reglas de negocio confirmadas:
+        /// 1. Si TotalHonorarios = 0, NO se exige factura.
+        /// 2. Liquidaciones histÃ³ricas (sin TotalHonorarios o registradas antes de la fecha de corte 2026-10-26) no se bloquean por falta de factura.
+        /// 3. Liquidaciones nuevas con TotalHonorarios > 0 requieren factura registrada.
+        /// </summary>
+        public static bool RequiereFacturaHonorarios(object totalHonorariosObj, object fechaRegistroLiqObj, object fechaAceptacionLiqObj, string estadoLiq)
+        {
+            if (totalHonorariosObj == null || totalHonorariosObj == DBNull.Value)
+                return false;
+
+            decimal totalHonorarios = Convert.ToDecimal(totalHonorariosObj);
+            if (totalHonorarios <= 0m)
+                return false;
+
+            // Distinguir registros histÃ³ricos previos a la implementaciÃ³n de la factura externa (2026-10-26)
+            DateTime fechaCorte = new DateTime(2026, 10, 26, 0, 0, 0);
+            DateTime? fechaRegistro = (fechaRegistroLiqObj != null && fechaRegistroLiqObj != DBNull.Value)
+                ? Convert.ToDateTime(fechaRegistroLiqObj)
+                : (DateTime?)null;
+            DateTime? fechaAceptacion = (fechaAceptacionLiqObj != null && fechaAceptacionLiqObj != DBNull.Value)
+                ? Convert.ToDateTime(fechaAceptacionLiqObj)
+                : (DateTime?)null;
+
+            if (fechaRegistro.HasValue && fechaRegistro.Value < fechaCorte)
+                return false;
+
+            if (!fechaRegistro.HasValue && fechaAceptacion.HasValue && fechaAceptacion.Value < fechaCorte)
+                return false;
+
+            if (!fechaRegistro.HasValue && !fechaAceptacion.HasValue)
+                return false;
+
+            return true;
         }
 
         /// <summary>
@@ -581,12 +633,18 @@ WHERE sec = @sec;", cn))
                         {
                             throw new InvalidOperationException("No se puede finalizar: El trámite debe encontrarse en estado CONTESTACION.");
                         }
+
+                        bool activo = dr["activo"] != DBNull.Value && Convert.ToBoolean(dr["activo"]);
+                        if (!activo || string.Equals(estCrm, "FINALIZADO", StringComparison.OrdinalIgnoreCase))
+                        {
+                            throw new InvalidOperationException("No se puede finalizar: El trÃ¡mite ya se encuentra inactivo o finalizado.");
+                        }
                     }
                 }
 
                 // 2. Validar que exista la liquidación comercial y su estado sea ACEPTADA o PAGADA
                 using (var cmdLiq = new SqlCommand(@"
-SELECT TOP 1 Estado, AceptadaPorCliente
+SELECT TOP 1 Estado, AceptadaPorCliente, TotalHonorarios, NumeroFacturaHonorarios, FechaRegistro, FechaAceptacionCliente
 FROM dbo.GTLiquidacionDevolucion
 WHERE TramiteId = @sec
 ORDER BY Id DESC;", cn))
@@ -604,6 +662,18 @@ ORDER BY Id DESC;", cn))
                             !string.Equals(estado, "PAGADA", StringComparison.OrdinalIgnoreCase))
                         {
                             throw new InvalidOperationException("No se puede finalizar: La liquidación comercial debe estar ACEPTADA o PAGADA.");
+                        }
+
+                        // ValidaciÃ³n de factura de honorarios (Fase 8)
+                        object totalHonObj = drLiq["TotalHonorarios"];
+                        object fRegObj = drLiq["FechaRegistro"];
+                        object fAcepObj = drLiq["FechaAceptacionCliente"];
+                        string nroFactura = Convert.ToString(drLiq["NumeroFacturaHonorarios"]);
+
+                        if (RequiereFacturaHonorarios(totalHonObj, fRegObj, fAcepObj, estado) &&
+                            string.IsNullOrWhiteSpace(nroFactura))
+                        {
+                            throw new InvalidOperationException("No se puede finalizar: La liquidaciÃ³n comercial requiere registrar la factura de honorarios.");
                         }
                     }
                 }
@@ -635,8 +705,20 @@ ORDER BY Id DESC;", cn))
                     throw new InvalidOperationException("Solo puede finalizar manualmente una orden en CONTESTACIÓN.");
                 int liquidacionId = db.Database.SqlQuery<int>("SELECT TOP 1 Id FROM dbo.GTLiquidacionDevolucion WHERE TramiteId=@id ORDER BY Id DESC",
                     new SqlParameter("@id", seguimiento)).FirstOrDefault();
-                DevolucionLiquidacionService.ExigirAceptacionValida((SqlConnection)db.Database.Connection,
+                var filaLiq = DevolucionLiquidacionService.ExigirAceptacionValida((SqlConnection)db.Database.Connection,
                     (SqlTransaction)tx.UnderlyingTransaction, liquidacionId, usuario);
+                if (filaLiq != null)
+                {
+                    object totalHon = filaLiq.Table.Columns.Contains("TotalHonorarios") ? filaLiq["TotalHonorarios"] : null;
+                    object fReg = filaLiq.Table.Columns.Contains("FechaRegistro") ? filaLiq["FechaRegistro"] : null;
+                    object fAcep = filaLiq.Table.Columns.Contains("FechaAceptacionCliente") ? filaLiq["FechaAceptacionCliente"] : null;
+                    string nroFactura = filaLiq.Table.Columns.Contains("NumeroFacturaHonorarios") ? Convert.ToString(filaLiq["NumeroFacturaHonorarios"]) : null;
+                    string estLiq = Convert.ToString(filaLiq["Estado"]);
+                    if (RequiereFacturaHonorarios(totalHon, fReg, fAcep, estLiq) && string.IsNullOrWhiteSpace(nroFactura))
+                    {
+                        throw new InvalidOperationException("No se puede finalizar: La liquidaciÃ³n comercial requiere registrar la factura de honorarios.");
+                    }
+                }
                 ExigirCondicionesPago(db, venta, orden);
                 db.Database.ExecuteSqlCommand(@"UPDATE dbo.GTSEGUIMIENTOTRAMITES SET estadoCrm='FINALIZADO',activo=0,fechaActualizacion=GETDATE() WHERE sec=@id;
                     INSERT dbo.GTSEGUIMIENTOTRAMITESLOG(idSeguimiento,tipo,mensaje) VALUES(@id,'MANUAL',@mensaje);
@@ -653,6 +735,47 @@ ORDER BY Id DESC;", cn))
                 tx.Commit();
             }
             Clases.CobranzaDataAccess.InvalidarSincronizacionOrdenes();
+        }
+
+        /// <summary>
+        /// Determina si una venta de devoluciÃ³n de renta es definitiva.
+        /// Conforme a la regla comercial acordada, la venta generada permanece pendiente/borrador
+        /// y no se considera definitiva hasta que exista la resoluciÃ³n con nota de crÃ©dito registrada.
+        /// </summary>
+        public static bool EsVentaDefinitiva(int ventaId)
+        {
+            if (ventaId <= 0) return false;
+            using (var cn = new SqlConnection(Cadena))
+            using (var cmd = new SqlCommand(@"
+SELECT TOP 1
+    T.resolucionValidada,
+    T.formaPago,
+    T.numeroNotaCredito,
+    V.vendido,
+    V.estadoProceso
+FROM dbo.GTCLIENTESSERVICIOS V WITH (NOLOCK)
+JOIN dbo.AnalisisOportunidadTramite O WITH (NOLOCK) ON O.VentaId = V.sec
+JOIN dbo.GTSEGUIMIENTOTRAMITES T WITH (NOLOCK) ON T.idOportunidad = O.Id
+WHERE V.sec = @venta
+ORDER BY T.sec DESC;", cn))
+            {
+                cmd.Parameters.AddWithValue("@venta", ventaId);
+                cn.Open();
+                using (var dr = cmd.ExecuteReader())
+                {
+                    if (!dr.Read()) return false;
+                    bool resolucionValidada = !dr.IsDBNull(0) && Convert.ToBoolean(dr[0]);
+                    string formaPago = dr.IsDBNull(1) ? string.Empty : Convert.ToString(dr[1]).Trim().ToUpperInvariant();
+                    string numeroNotaCredito = dr.IsDBNull(2) ? string.Empty : Convert.ToString(dr[2]).Trim();
+
+                    if (!resolucionValidada) return false;
+
+                    if (formaPago == "NOTA DE CREDITO")
+                        return numeroNotaCredito.Length >= 3;
+
+                    return true;
+                }
+            }
         }
 
         public static bool EsGestionada(int ventaId)

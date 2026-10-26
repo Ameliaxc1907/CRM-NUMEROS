@@ -928,6 +928,13 @@ namespace AspxMvc.GestionTributaria
                     if (tipo == true || permiteEditarTasa)
                     {
                         txtTasa.Text = c.TasaDevolucion != null ? c.TasaDevolucion.ToString() : "";
+                        bool esDevolucion = OrdenesDevolucionesService.EsServicioDevolucionId(idServicio);
+                        if (pnlDocumentosDevolucion != null)
+                        {
+                            pnlDocumentosDevolucion.Visible = esDevolucion;
+                            if (esDevolucion)
+                                CargarExpedienteDevolucionEdicion(idVenta);
+                        }
                         txtValorReclamo.Text = c.valorReclamo != null ? c.valorReclamo.ToString() : "";
                         lblTasa.Visible = true;
                         txtTasa.Visible = true;
@@ -2398,6 +2405,178 @@ namespace AspxMvc.GestionTributaria
             txtNombreC.Entries.Insert(0, new AutoCompleteBoxEntry(db.CLIENTES.Single(a => a.codCliente == idCliente).nombreRazonSocial, idCliente.ToString()));
             txtNombreC_EntryAdded1(null, null);
             txtValorReclamo.Text = item["valor"].Text;
+        }
+
+        private void CargarExpedienteDevolucionEdicion(int ventaId)
+        {
+            try
+            {
+                if (gvDocumentosDevolucion != null && ventaId > 0)
+                {
+                    gvDocumentosDevolucion.DataSource = DevolucionDocumentalService.ObtenerDocumentosPorVenta(ventaId);
+                    gvDocumentosDevolucion.DataBind();
+                }
+            }
+            catch (Exception ex)
+            {
+                if (lblMensajeDocDevolucion != null)
+                    lblMensajeDocDevolucion.Text = ex.Message;
+            }
+        }
+
+        protected string FormatearTipoDocumentoDevolucion(object tipo)
+        {
+            switch (Convert.ToString(tipo))
+            {
+                case "F701": return "Formulario 701";
+                case "CARTA_AUTORIZACION": return "Carta de Autorización";
+                case "CEDULA_PAPELETA": return "Cédula / Papeleta";
+                case "CERT_BANCARIA": return "Certificación Bancaria";
+                case "ANEXO_SUSTENTO": return "Anexo de Sustento";
+                case "COMPROBANTE_SRI": return "Comprobante SRI";
+                default: return Convert.ToString(tipo);
+            }
+        }
+
+        protected void gvDocumentosDevolucion_RowCommand(object sender, GridViewCommandEventArgs e)
+        {
+            if (!string.Equals(e.CommandName, "QuitarDocumento", StringComparison.OrdinalIgnoreCase))
+                return;
+
+            int idVenta = v.validaNumInt(lblIdVenta.Text);
+            int documentoId;
+            if (idVenta <= 0 || !int.TryParse(Convert.ToString(e.CommandArgument), out documentoId) || documentoId <= 0)
+            {
+                if (lblMensajeDocDevolucion != null)
+                    lblMensajeDocDevolucion.Text = "No se pudo identificar el documento a quitar.";
+                return;
+            }
+
+            try
+            {
+                int ordenId = DevolucionDocumentalService.ObtenerOrdenIdPorVenta(idVenta);
+                if (ordenId <= 0)
+                    throw new InvalidOperationException("No se encontró una orden de devolución asociada a esta venta.");
+                int idUser = Session["userId"] != null ? Convert.ToInt32(Session["userId"]) : 0;
+                DevolucionDocumentalService.EliminarDocumento(documentoId, ordenId, idUser);
+                if (lblMensajeDocDevolucion != null)
+                    lblMensajeDocDevolucion.Text = "Documento quitado correctamente.";
+            }
+            catch (Exception ex)
+            {
+                if (lblMensajeDocDevolucion != null)
+                    lblMensajeDocDevolucion.Text = HttpUtility.HtmlEncode(ex.Message);
+            }
+            CargarExpedienteDevolucionEdicion(idVenta);
+        }
+
+        private const string PrefijoArchivoDocumentoDevolucion = "docDevArchivo_";
+        private const string PrefijoTipoDocumentoDevolucion = "docDevTipo_";
+
+        private List<KeyValuePair<string, HttpPostedFile>> ObtenerArchivosDevolucionPendientes()
+        {
+            var lista = new List<KeyValuePair<string, HttpPostedFile>>();
+            if (Request == null || Request.Files == null)
+                return lista;
+
+            foreach (string key in Request.Files.AllKeys)
+            {
+                if (string.IsNullOrEmpty(key) || !key.StartsWith(PrefijoArchivoDocumentoDevolucion, StringComparison.OrdinalIgnoreCase))
+                    continue;
+
+                HttpPostedFile archivo = Request.Files[key];
+                if (archivo == null || archivo.ContentLength <= 0 || string.IsNullOrWhiteSpace(archivo.FileName))
+                    continue;
+
+                string sufijo = key.Substring(PrefijoArchivoDocumentoDevolucion.Length);
+                string tipo = Request.Form[PrefijoTipoDocumentoDevolucion + sufijo];
+                if (string.IsNullOrWhiteSpace(tipo))
+                    tipo = ddlTipoDocumentoDevolucion.SelectedValue;
+
+                lista.Add(new KeyValuePair<string, HttpPostedFile>(tipo, archivo));
+            }
+            return lista;
+        }
+
+        protected void btnSubirDocumentoDevolucion_Click(object sender, EventArgs e)
+        {
+            int idVenta = v.validaNumInt(lblIdVenta.Text);
+            if (idVenta <= 0)
+            {
+                if (lblMensajeDocDevolucion != null)
+                    lblMensajeDocDevolucion.Text = "Primero seleccione o guarde la venta para asociar el documento.";
+                return;
+            }
+
+            var archivos = ObtenerArchivosDevolucionPendientes();
+            if (archivos.Count == 0)
+            {
+                if (lblMensajeDocDevolucion != null)
+                    lblMensajeDocDevolucion.Text = "Agregue al menos un documento PDF antes de guardar.";
+                return;
+            }
+
+            try
+            {
+                int ordenId = DevolucionDocumentalService.ObtenerOrdenIdPorVenta(idVenta);
+                if (ordenId <= 0)
+                {
+                    if (lblMensajeDocDevolucion != null)
+                        lblMensajeDocDevolucion.Text = "No se encontró una orden de devolución asociada a esta venta.";
+                    return;
+                }
+
+                int idUser = Session["userId"] != null ? Convert.ToInt32(Session["userId"]) : 0;
+                var tiposUsados = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                var mensajes = new List<string>();
+
+                foreach (var item in archivos)
+                {
+                    string tipo = item.Key;
+                    HttpPostedFile archivo = item.Value;
+                    tipo = (tipo ?? string.Empty).Trim().ToUpperInvariant();
+                    if (tipo.Length == 0)
+                        tipo = ddlTipoDocumentoDevolucion.SelectedValue;
+
+                    if (!tiposUsados.Add(tipo))
+                    {
+                        mensajes.Add("No se cargó " + archivo.FileName + ": ya hay otro archivo con el mismo tipo en esta selección.");
+                        continue;
+                    }
+
+                    try
+                    {
+                        DevolucionDocumentalService.SubirDocumento(ordenId, tipo, archivo.FileName,
+                            LeerContenidoArchivoDocumento(archivo), idUser);
+                        mensajes.Add("Documento cargado: " + archivo.FileName);
+                    }
+                    catch (Exception exDoc)
+                    {
+                        mensajes.Add(archivo.FileName + ": " + exDoc.Message);
+                    }
+                }
+
+                if (lblMensajeDocDevolucion != null)
+                    lblMensajeDocDevolucion.Text = string.Join("<br/>", mensajes.Select(HttpUtility.HtmlEncode));
+                CargarExpedienteDevolucionEdicion(idVenta);
+            }
+            catch (Exception ex)
+            {
+                if (lblMensajeDocDevolucion != null)
+                    lblMensajeDocDevolucion.Text = HttpUtility.HtmlEncode(ex.Message);
+            }
+        }
+        private static byte[] LeerContenidoArchivoDocumento(HttpPostedFile archivo)
+        {
+            if (archivo == null)
+                return new byte[0];
+            if (archivo.InputStream.CanSeek)
+                archivo.InputStream.Position = 0;
+            using (var memoria = new MemoryStream())
+            {
+                archivo.InputStream.CopyTo(memoria);
+                return memoria.ToArray();
+            }
         }
 
     }

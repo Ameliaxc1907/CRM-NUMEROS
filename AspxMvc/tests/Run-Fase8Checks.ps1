@@ -1,10 +1,10 @@
-param([switch]$SkipBuild)
+﻿param([switch]$SkipBuild)
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path $PSScriptRoot -Parent
 $msbuild = 'C:\Program Files (x86)\Microsoft Visual Studio\2019\Community\MSBuild\Current\Bin\MSBuild.exe'
 
 Write-Output "================================================================================"
-Write-Output "AUDITORIA INTEGRAL DE FASE 8: PRUEBAS T-8.1 A T-8.7"
+Write-Output "AUDITORIA INTEGRAL DE FASE 8: PRUEBAS T-8.1 A T-8.10"
 Write-Output "================================================================================"
 
 # 1. Compilacion de AspxMvc.csproj
@@ -112,6 +112,59 @@ $uiTryCatch = $uiSource -match 'catch\s*\(Exception ex\)\s*\{\s*lblMensaje\.Text
 
 Assert-Check ($uiSuccessMsg -and $uiTryCatch) "T-8.7" "Mensaje de exito instructivo y captura integral de InvalidOperationException visibles en Seguimiento.aspx."
 
+# --------------------------------------------------------------------------------
+# T-8.8: Validacion condicional de factura de honorarios (Decision 2 y 3)
+# --------------------------------------------------------------------------------
+$reqFacturaMethod = $gestionService.GetMethod("RequiereFacturaHonorarios", [Reflection.BindingFlags]'Static,Public')
+$hasReqFacturaMethod = ($reqFacturaMethod -ne $null)
+
+$t88_casoNuevo = $false
+$t88_casoCero = $false
+$t88_casoHistorico = $false
+$t88_casoNull = $false
+if ($hasReqFacturaMethod) {
+    $p1 = [object[]]@([decimal]150.00, [DateTime]::Now, [DateTime]::Now, "ACEPTADA")
+    $t88_casoNuevo = [bool]$reqFacturaMethod.Invoke($null, $p1)
+
+    $p2 = [object[]]@([decimal]0.00, [DateTime]::Now, [DateTime]::Now, "ACEPTADA")
+    $t88_casoCero = [bool]$reqFacturaMethod.Invoke($null, $p2)
+
+    $p3 = [object[]]@([decimal]150.00, [DateTime]::new(2026, 10, 20), $null, "ACEPTADA")
+    $t88_casoHistorico = [bool]$reqFacturaMethod.Invoke($null, $p3)
+
+    $p4 = [object[]]@($null, [DateTime]::Now, [DateTime]::Now, "ACEPTADA")
+    $t88_casoNull = [bool]$reqFacturaMethod.Invoke($null, $p4)
+}
+
+$hasInvoiceGuardInVal = $serviceSource -match 'RequiereFacturaHonorarios\([\s\S]*?string\.IsNullOrWhiteSpace\(nroFactura\)\)'
+$hasInvoiceGuardInFinalizar = $serviceSource -match 'FinalizarInterno[\s\S]*?RequiereFacturaHonorarios\([\s\S]*?string\.IsNullOrWhiteSpace\(nroFactura\)\)'
+$hasInvoiceInUI = $uiSource -match 'RequiereFacturaHonorarios\(' -and $uiSource -match 'EstadoFacturaLiquidacion\('
+
+Assert-Check ($hasReqFacturaMethod -and $t88_casoNuevo -and (-not $t88_casoCero) -and (-not $t88_casoHistorico) -and (-not $t88_casoNull) -and $hasInvoiceGuardInVal -and $hasInvoiceGuardInFinalizar -and $hasInvoiceInUI) "T-8.8" "Factura de honorarios requerida condicionalmente (exigida en nuevos con honorarios > 0, eximida en cero e historicos) en backend y UI."
+
+# --------------------------------------------------------------------------------
+# T-8.9: Prevencion de re-finalizacion y tramite inactivo
+# --------------------------------------------------------------------------------
+$hasActivoQuery = $serviceSource -match 'SELECT estadoCrm, estadoSri, ISNULL\(resolucionValidada, 0\) AS resolucionValidada, activo'
+$hasActivoGuard = $serviceSource -match 'if\s*\(!activo\s*\|\|\s*string\.Equals\(estCrm,\s*"FINALIZADO"'
+$hasUiActivoGuard = $uiSource -match 'if\s*\(!activo\s*\|\|\s*string\.Equals\(crm,\s*"FINALIZADO"'
+
+Assert-Check ($hasActivoQuery -and $hasActivoGuard -and $hasUiActivoGuard) "T-8.9" "Compuerta de finalizacion y UI bloquean tramites inactivos o previamente finalizados."
+
+# --------------------------------------------------------------------------------
+# T-8.10: Acceso documental por rol institucional (Decision 1)
+# --------------------------------------------------------------------------------
+$liqDocServicePath = Join-Path $projectRoot 'GestionTributaria\LiquidacionDocumentoService.cs'
+$liqDocServiceSource = Get-Content $liqDocServicePath -Raw
+$liqAshxPath = Join-Path $projectRoot 'GestionTributaria\LiquidacionDocumento.ashx.cs'
+$liqAshxSource = Get-Content $liqAshxPath -Raw
+
+$hasExigirUsuario = $liqDocServiceSource -match 'DevolucionLiquidacionService\.ExigirUsuario\(cn,\s*null,\s*usuario\);'
+$hasSinFiltroAsignacion = -not ($liqDocServiceSource -match 'asignacionUsuario')
+$hasAshxSecurity = $liqAshxSource -match 'nosniff' -and $liqAshxSource -match 'Content-Security-Policy' -and $liqAshxSource -match '403'
+
+Assert-Check ($hasExigirUsuario -and $hasSinFiltroAsignacion -and $hasAshxSecurity) "T-8.10" "Descarga de respaldos en LiquidacionDocumento.ashx validada por rol/area institucional sin restriccion de asignacion individual."
+
 Write-Output "================================================================================"
-Write-Output "RESULTADO FINAL: $passed / 7 PRUEBAS SATISFACTORIAS EN FASE 8. CERO ERRORES."
+Write-Output "RESULTADO FINAL: $passed / 10 PRUEBAS SATISFACTORIAS EN FASE 8. CERO ERRORES."
 Write-Output "================================================================================"

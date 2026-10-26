@@ -893,6 +893,22 @@ namespace AspxMvc
                 }
             }
 
+            List<KeyValuePair<VentaServicioPendiente, Datos.GTCLIENTESSERVICIOS>> devoluciones =
+                guardados.Where(item => item.Key.EsVentaDevoluciones).ToList();
+            var mensajesDocumentos = new List<string>();
+            if (!esCotizacion)
+            {
+                if (devoluciones.Count == 1)
+                    mensajesDocumentos = GuardarDocumentoDevolucionSiExiste(devoluciones[0].Value.sec);
+                else if (devoluciones.Count > 1)
+                    advertencias.Add("documentos de la devolución: adjúntelos desde la edición de cada venta");
+            }
+            var documentosFallidos = mensajesDocumentos
+                .Where(mensaje => !mensaje.StartsWith("Documento cargado:", StringComparison.OrdinalIgnoreCase))
+                .ToList();
+            if (documentosFallidos.Count > 0)
+                advertencias.Add("documentos de la devolución: " + string.Join("; ", documentosFallidos));
+
             if (!esCotizacion && idCotizacionOrigen > 0)
                 NotificacionesAutomaticasService.NotificarCotizacionAceptada(
                     guardados.Select(a => a.Value.sec).FirstOrDefault(), idUsuario);

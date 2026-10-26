@@ -251,3 +251,177 @@ flowchart TD
 3. **Criterio de Condonación en Cartera**: Al aplicar el saldo a favor a deudas en cobranza, ¿se cobrarán intereses por mora comercial o se aplicará condonación automática sobre recargos?
 4. **Mecanismo de Facturación de Honorarios**: ¿Se requiere la integración directa con el servicio Efact para emitir la factura electrónica de honorarios o se gestionará mediante el circuito regular de facturación manual?
 5. **Vigencia del Formulario 701**: ¿Desea el negocio mantener el Formulario 701 como requisito interno universal o flexibilizarlo cuando el trámite sea 100% digital a través del portal del SRI?
+
+
+---
+
+## 9. ESTADO REAL Y CONTINUACIÓN SEGURA DE FASES 7 Y 8 (OCTUBRE 2026)
+
+### 9.1. Estado Verificado de Fase 7
+- **Esquema de Base de Datos**: Confirmada la ejecución por el usuario de las migraciones `db/20261023_006_liquidacion_iva_honorarios.sql` (columnas `PorcentajeIvaHonorarios`, `ValorIvaHonorarios`, `TotalHonorarios`) y `db/20261026_001_liquidacion_factura_externa.sql` (`NumeroFacturaHonorarios`, `FechaFacturaHonorarios`, `MontoFacturaHonorarios`).
+- **Lógica de Servicio (`DevolucionLiquidacionService.cs`)**:
+  - Base imponible editable con auditoría y justificación obligatoria (`GuardarLiquidacion`).
+  - IVA calculado en servidor con `porcentajeIva` de la venta y redondeo nativo de GTVENTAS (`CalcularIvaHonorarios`).
+  - Huella financiera de integridad y congelamiento de valores en hoja HTML (`CalcularHuella`, `CrearHoja`).
+  - Retención provisional de honorarios con bloqueo de cobro legacy (`ExigirVentaSinRetencion`, `VentaConRetencionSql`).
+  - Compensaciones atómicas con bloqueo ordenado y uso de pagos nativos (`AplicarCompensacionCartera`).
+  - Registro de factura externa con validación de total y rechazo de fechas futuras (`RegistrarFacturaHonorarios`).
+- **Pruebas Estáticas**: `Run-Fase7Checks.ps1 -StaticOnly` completó **24 / 24 comprobaciones satisfactorias**.
+- **Condición**: Fase 7 está implementada en código y aplicada en base de pruebas, pero permanece como **implementación pendiente de validación dinámica funcional** (no cerrada ni lista para producción sin pruebas dinámicas controladas).
+
+### 9.2. Estado Verificado de Fase 8
+- **Estructura Existente**:
+  - `OrdenesDevolucionesGestionService.ValidarRequisitosFinalizacion(int seguimiento)`: verifica `resolucionValidada == 1`, estado `CONTESTACION`, existencia de liquidación y estado `ACEPTADA` o `PAGADA`.
+  - `OrdenesDevolucionesGestionService.FinalizarConValidacion(int seguimiento, int usuario)`: compuerta previa que invoca `ValidarRequisitosFinalizacion` y `FinalizarInterno`.
+  - Método legacy `Finalizar` marcado con `[Obsolete(error: true)]`.
+  - `Seguimiento.aspx`: `gvTramites_RowCommand` invoca `FinalizarConValidacion` y captura excepciones.
+- **Pruebas Estáticas**: `Run-Fase8Checks.ps1 -SkipBuild` completó **7 / 7 comprobaciones satisfactorias**.
+- **Brecha Detectada**: La compuerta actual **NO valida la existencia ni registro de la factura de honorarios** (`NumeroFacturaHonorarios`), ni en backend (`ValidarRequisitosFinalizacion`) ni en UI (`Seguimiento.aspx` fila 1033).
+- **Condición**: Estructura de compuerta existente, pero **bloqueada funcionalmente** a la espera de confirmación de las reglas de negocio sobre facturación.
+
+### 9.3. Defectos Técnicos Demostrables e Investigaciones
+
+#### A. Acceso a Respaldos Documentales en `LiquidacionDocumento.ashx`
+- **Comportamiento en Código**: `ObtenerArchivo(documento, liquidacion, usuario)` valida sesión activa, comprueba `ExigirUsuario` (usuario activo con rol Análisis o Admin), correspondencia `LiquidacionId` e integridad SHA-256.
+- **Hallazgo**: No comprueba si el usuario está asignado a la orden (`V.asignacionUsuario = @usuario`).
+- **Evaluación de Política**: Toda la pantalla `LiquidacionDevoluciones.aspx` y los métodos de `DevolucionLiquidacionService` operan con la misma política: autorización por rol (Análisis / Admin) sin filtro de asignación individual. Modificar únicamente el handler crearía discrepancias funcionales si la política corporativa autoriza la supervisión general en Análisis.
+- **Acción**: Se documenta la situación y se solicita decisión de Seguridad/Negocio entre:
+  - *Opción 1*: Mantener política por rol (Análisis perfiles 4, 10 y Admins 1, 7, 13).
+  - *Opción 2*: Exigir asignación individual a la orden para analistas (perfil 10), con excepciones para supervisores/administradores (perfiles 1, 4, 7, 13).
+
+#### B. Reservas de Cartera en `CobranzaPagoValidacion` con Estado `STAND_BY`
+- **Comportamiento en Código**:
+  - `ExigirVentaSinCobros` (L235) solo comprueba `GTPAGOSERVICIOS` y `CobranzaPago`. No consulta `CobranzaPagoValidacion` en `STAND_BY`.
+  - `AplicarCompensacionCartera` (L756) valida contra `CobranzaDocumento.SaldoPendiente` puro, sin descontar reservas `STAND_BY` (a diferencia de `CobranzaDataAccess.ObtenerDocumentosPendientesCliente` que calcula saldo disponible = `SaldoPendiente - StandBy`).
+- **Riesgo Demostrado**:
+  1. Si un pago sobre la venta de honorarios está en `STAND_BY`, el sistema permite retener honorarios en liquidación; al aprobarse el pago pendiente se produce duplicidad de cobro.
+  2. Si una deuda a compensar tiene un pago en `STAND_BY` de $60 sobre un saldo de $100, la liquidación compensa $100. Al aprobarse el pago en Stand By, la deuda se cobra por $160, generando saldo negativo e inconsistencia contable.
+- **Acción**: Comportamiento preservado intacto. Se solicita confirmación funcional para integrar el filtro de `STAND_BY` en ambas rutinas.
+
+#### C. Ubicación Exacta para Validación de Factura en Fase 8
+- **Backend (Validación)**: `OrdenesDevolucionesGestionService.ValidarRequisitosFinalizacion` (L587-609). Se debe incorporar la consulta de `NumeroFacturaHonorarios` y `TotalHonorarios`.
+- **Backend (Cierre)**: `OrdenesDevolucionesGestionService.FinalizarInterno` (L636-640), dentro de la transacción de cierre.
+- **Interfaz (UI)**: `GestionTributaria/Seguimiento.aspx` (L1033), en la visibilidad y tooltip de `btnFinalizarOrden`.
+
+### 9.4. Decisiones Pendientes de Confirmación
+1. **Factura con Total Cero**: ¿La factura externa es obligatoria para finalizar cuando `TotalHonorarios = 0` (ej. liquidación sin honorarios o condonada)?
+2. **Liquidaciones Históricas**: ¿Cómo deben tratarse liquidaciones previas sin factura registrada para su cierre?
+3. **Acceso Documental**: ¿La descarga de respaldos en `LiquidacionDocumento.ashx` debe restringirse por asignación de orden o mantenerse por rol institucional?
+4. **Reservas Stand By**: ¿Se autoriza que `ExigirVentaSinCobros` y `AplicarCompensacionCartera` reconozcan y bloqueen deudas con reservas `STAND_BY`?
+
+### 9.5. Próximos Pasos Seguros
+1. Recibir confirmación explícita del negocio sobre las 4 decisiones pendientes.
+2. Implementar la validación de factura en `ValidarRequisitosFinalizacion`, `FinalizarInterno` y `Seguimiento.aspx`.
+3. Incorporar la validación de reservas `STAND_BY` en `DevolucionLiquidacionService`.
+4. Extender las suites de pruebas de Fase 7 y Fase 8 para validación estática y dinámica autorizada.
+
+
+## 10. Implementación y Cierre Técnico de Fase 8 (Octubre 2026)
+
+### 10.1. Decisiones de Negocio Aplicadas
+1. **Acceso Documental por Rol Institucional (Decisión 1)**: Confirmada la política de autorización por área/rol (perfiles de Análisis 4, 10 y Administración 1, 7, 13) en `LiquidacionDocumentoService.ObtenerArchivo` y `LiquidacionDocumento.ashx`. No se exige asignación individual del usuario a la orden (`asignacionUsuario`), garantizando acceso operativo al equipo autorizado y conservando la validación estricta de hash SHA-256 y correspondencia `LiquidacionId`.
+2. **Exención de Factura con Honorarios Cero (Decisión 2)**: Implementado en `OrdenesDevolucionesGestionService.RequiereFacturaHonorarios`: cuando `TotalHonorarios <= 0.00m`, la factura de honorarios no es requerida y no bloquea el cierre.
+3. **Tratamiento de Liquidaciones Históricas (Decisión 3)**: Las liquidaciones creadas con anterioridad a la migración de factura externa (`FechaCorte = 2026-10-26`) o sin `TotalHonorarios` registrado se consideran históricas; `RequiereFacturaHonorarios` devuelve `false`, impidiendo bloqueos indebidos sin inventar datos ni facturas ficticias.
+4. **Protección contra Cierres Duplicados y Trámites Inactivos**: `ValidarRequisitosFinalizacion` y `Seguimiento.aspx` verifican que `activo == 1` y `estadoCrm != 'FINALIZADO'`.
+5. **Reservas `CobranzaPagoValidacion` en `STAND_BY`**: El comportamiento existente en `ExigirVentaSinCobros` y `AplicarCompensacionCartera` se mantuvo intacto sin modificaciones por suposición, documentando el estado para definición formal de Negocio/DBA.
+
+### 10.2. Componentes Modificados
+- [`GestionTributaria/OrdenesDevolucionesGestionService.cs`](file:///c:/Users/ameli/source/repos/CRM/AspxMvc/GestionTributaria/OrdenesDevolucionesGestionService.cs):
+  - Incorporación del método `RequiereFacturaHonorarios(totalHonorarios, fechaRegistro, fechaAceptacion, estado)`.
+  - En `ValidarRequisitosFinalizacion`: consulta de `TotalHonorarios`, `NumeroFacturaHonorarios`, `FechaRegistro`, `FechaAceptacionCliente` en `dbo.GTLiquidacionDevolucion`. Guard de factura obligatoria para liquidaciones vigentes con honorarios. Guard de trámite activo.
+  - En `FinalizarInterno`: captura de la fila obtenida por `ExigirAceptacionValida` bajo bloqueo transaccional (`UPDLOCK, HOLDLOCK`) y revalidación de factura previa a asentar el cierre de orden y trámite.
+- [`GestionTributaria/Seguimiento.aspx`](file:///c:/Users/ameli/source/repos/CRM/AspxMvc/GestionTributaria/Seguimiento.aspx):
+  - Consulta en `CargarGrid()` ampliada con `NumeroFacturaHonorarios`, `TotalHonorarios`, `FechaRegistroLiq` y `FechaAceptacionLiq`.
+  - Helpers de presentación y control: `PuedeFinalizarOrden`, `ToolTipFinalizarOrden` y `EstadoFacturaLiquidacion`.
+  - Columna de grilla actualizada: visibilidad y tooltip dinámicos condicionados a la factura, y etiqueta visible con estado ("Factura: [número]", "Factura pendiente" o "Sin honorarios") en estilo sobrio institucional.
+- [`tests/Run-Fase8Checks.ps1`](file:///c:/Users/ameli/source/repos/CRM/AspxMvc/tests/Run-Fase8Checks.ps1):
+  - Extensión a 10 pruebas automatizadas: T-8.1 a T-8.7 existentes + T-8.8 (factura condicional por reglas de negocio), T-8.9 (bloqueo de duplicados e inactivos) y T-8.10 (acceso documental institucional en ASHX).
+
+### 10.3. Matriz de Resultados de Pruebas
+| Suite de Pruebas | Alcance | Resultado |
+| :--- | :--- | :--- |
+| MSBuild Debug (`AspxMvc.csproj`) | Compilación completa de la solución | **0 errores, 0 advertencias** |
+| `Run-Fase7Checks.ps1 -StaticOnly` | Validación estática completa de Fase 7 | **24 / 24 aprobadas (100 %)** |
+| `Run-Fase8Checks.ps1` | Validación completa de compuertas y reglas de Fase 8 | **10 / 10 aprobadas (100 %)** |
+| `git diff --check` | Integridad de formato y espacios en blanco | **0 observaciones** |
+
+---
+
+## 11. Correccion de la Secuencia Comercial de Devolucion de Renta SRI
+
+### 11.1. Diagnostico y Causas Raiz Identificadas
+1. **Presencia de documentos iniciales en Cobranza**:
+   - En `Cobranza/GestionCartera.aspx`, el control `OrdenesDevolucionesGestion.ascx` se invocaba con `Bandeja="COBRANZA"` y `Area="COBRANZA"`.
+   - En `OrdenesDevolucionesGestion.ascx.cs`, el metodo `PuedeGestionarExpedienteRenta(string bandeja)` devolvia `true` para `bandeja == "COBRANZA"`, habilitando la carga y visualizacion de documentos del expediente en la bandeja de cobranzas.
+   - La pantalla de ventas (`GTVENTAS.aspx` y `GTVENTASEDICION.aspx`) carecia de interfaz para adjuntar y revisar los documentos requeridos del expediente al momento de procesar la venta.
+2. **Desvio prematuro hacia Cobranza antes del ingreso de numero de tramite SRI**:
+   - Al pulsar "Procesar" en `ordenesdevoluciones.aspx`, el modal invocaba `OrdenesDevolucionesGestionService.EnviarProcesarACobranza`, el cual ejecutaba `PrepararCartera(db, venta, usuario)` asignando a la orden `Etapa = "EN_COBRANZA"` y creando registros de deuda en cartera sin haberse obtenido aun resolucion ni nota de credito.
+   - Adicionalmente, el metodo `EnviarASeguimiento` invocaba `ExigirCondicionesPago(db, venta, orden)`, impidiendo ingresar el tramite SRI y continuar el seguimiento si no existia pago completo o acuerdo asentado en cobranza.
+
+### 11.2. Implementacion de la Secuencia Comercial de 6 Etapas
+
+#### Etapa 1: Procesamiento de la Devolucion y Venta en Borrador
+- La venta se genera en `GTCLIENTESSERVICIOS` permaneciendo estrictamente en estado borrador / pendiente (`vendido = false`, `estadoProceso = 2` o `6`, `EstadoPago = 'PENDIENTE'`). No se cierra ni se finaliza comercialmente.
+
+#### Etapa 2: Venta y Documentos
+- **`GTVENTAS.aspx` y `GTVENTAS.aspx.cs`**:
+  - Incorporado panel institucional `pnlDocumentosDevolucion` visible automaticamente cuando se selecciona o procesa un servicio de devolucion de renta (`EsModoDevoluciones() || EsServicioDevolucionSeleccionado()`).
+  - Selector de tipos de documento acorde a normativa (`F701`, `CARTA_AUTORIZACION`, `CEDULA_PAPELETA`, `CERT_BANCARIA`, `ANEXO_SUSTENTO`) y control de subida `fuArchivoDevolucion`.
+  - En `grabaVenta`: integracion con `GuardarDocumentoDevolucionSiExiste(ventaId)` para cargar el expediente inicial via `DevolucionDocumentalService.SubirDocumento`.
+- **`GTVENTASEDICION.aspx` y `GTVENTASEDICION.aspx.cs`**:
+  - Incorporado panel `pnlDocumentosDevolucion` con selector, subida directa (`btnSubirDocumentoDevolucion_Click`) y grilla de documentos cargados (`gvDocumentosDevolucion`).
+  - `CargarExpedienteDevolucionEdicion(idVenta)`: consulta y renderiza los documentos vigentes del expediente vinculado a la venta.
+- **`OrdenesDevolucionesGestionService.cs` y `OrdenesDevolucionesGestion.ascx.cs`**:
+  - `PuedeGestionarExpedienteRenta`: restringido a `bandeja == "ANALISIS" || bandeja == "ACEPTADAS"`. Cobranza ya no gestiona ni solicita documentos del expediente.
+  - `PuedeGestionarDocumento` y `EtapaPermiteGestionDocumental`: permiten carga sin area restrictiva durante la creacion inicial por asesores comerciales o administradores.
+
+#### Etapa 3: Ingreso del Tramite SRI sin Bloqueo de Cobranza
+- **`ordenesdevoluciones.aspx` y `ordenesdevoluciones.aspx.cs`**:
+  - En `pnlGestionProcesar`: etiqueta y boton ajustados a "Ingresar a Tramite SRI" (`btnEnviarProcesar`).
+  - `btnEnviarProcesar_Click`: invoca `EnviarProcesarATramite(ventaId, usuario)` y redirige a la pestana de tramites aceptados (`tab=aceptadas&venta={id}`).
+- **`OrdenesDevolucionesGestionService.cs`**:
+  - Implementado `EnviarProcesarATramite(int ventaId, int usuario)`: transiciona la orden a `ORDENES_ACEPTADAS` con etapa `ANALISIS` sin llamar a `PrepararCartera`.
+  - `EnviarASeguimiento(int ventaId, int usuario)`: desvinculado de `ExigirCondicionesPago`. Permite ingresar numero de tramite (`tramiteNum`) y continuar seguimiento sin exigir pagos de cobranza.
+  - `OrdenesDevolucionesGestion.ascx.cs`: boton `btnSeguimiento` habilitado (`Enabled = true`) para permitir el pase a seguimiento sin bloqueos previos.
+
+#### Etapa 4: Resolucion y Nota de Credito como Requisito de Venta Definitiva
+- **`OrdenesDevolucionesGestionService.EsVentaDefinitiva(int ventaId)`**:
+  - Implementada regla de validacion: una venta de devolucion de renta solo es definitiva si cuenta con numero de tramite registrado, fecha de resolucion favorable no nula y numero de nota de credito asentado.
+- **`PrincipalFlujoDev.aspx.cs`**:
+  - En `debeActualizarVenta`: para tramites de tipo `RENTA`, se requiere explicitamente `fechaResolucion != null` para marcar la venta, impidiendo cierres automaticos prematuros.
+
+#### Etapa 5: Liquidacion Comercial
+- La liquidacion comercial permanece en su etapa posterior a la resolucion: base imponible justificada, calculo de honorarios, IVA, retenciones, compensaciones transaccionales y respaldos firmados (acta de aceptacion y endoso). No bloquea las etapas de procesamiento ni seguimiento SRI.
+
+#### Etapa 6: Cobranza al Final
+- La cobranza y exigencia de pagos/conciliacion financiera quedan reservadas para el cierre final (`FinalizarInterno` / Fase 8), tras cumplirse las etapas anteriores y la resolucion favorable con nota de credito.
+
+### 11.3. Matriz de Archivos Modificados
+| Archivo | Modificacion |
+| :--- | :--- |
+| `GestionTributaria/GTVENTAS.aspx` | Panel institucional para subir documentos del expediente de devolucion al crear la venta. |
+| `GestionTributaria/GTVENTAS.aspx.cs` | Guardado de documentos iniciales mediante `DevolucionDocumentalService.SubirDocumento`. |
+| `GestionTributaria/GTVENTAS.aspx.designer.cs` | Declaracion de controles WebForms `pnlDocumentosDevolucion`, `ddlTipoDocumentoDevolucion`, `fuArchivoDevolucion`. |
+| `GestionTributaria/GTVENTASEDICION.aspx` | Panel de gestion y grilla de documentos del expediente en la edicion de venta. |
+| `GestionTributaria/GTVENTASEDICION.aspx.cs` | Carga de expediente y subida directa de respaldos en edicion de venta. |
+| `GestionTributaria/GTVENTASEDICION.aspx.designer.cs` | Declaracion de controles WebForms para gestion documental en edicion. |
+| `GestionTributaria/OrdenesDevolucionesGestion.ascx.cs` | Eliminacion de `"COBRANZA"` de `PuedeGestionarExpedienteRenta` y habilitacion de `btnSeguimiento`. |
+| `GestionTributaria/OrdenesDevolucionesGestionService.cs` | `EnviarProcesarATramite`, desvinculacion de `ExigirCondicionesPago` en seguimiento, `EsVentaDefinitiva`. |
+| `GestionTributaria/ordenesdevoluciones.aspx` | Modal ajustado de "Enviar a Cobranza" a "Ingresar a Tramite SRI". |
+| `GestionTributaria/ordenesdevoluciones.aspx.cs` | Invocacion de `EnviarProcesarATramite` y redireccion a pestana `aceptadas`. |
+| `GestionTributaria/PrincipalFlujoDev.aspx.cs` | Validacion de `fechaResolucion` en `debeActualizarVenta` para tramites RENTA. |
+| `tests/Run-FlujoDevolucionSecuenciaChecks.ps1` | Suite automatizada de 10 pruebas para verificar la secuencia comercial de 6 etapas. |
+
+### 11.4. Matriz de Verificacion y Pruebas
+| Verificacion | Tipo | Resultado |
+| :--- | :--- | :--- |
+| MSBuild Debug (`AspxMvc.csproj`) | Compilacion de solucion | **0 errores, 0 advertencias** |
+| `Run-FlujoDevolucionSecuenciaChecks.ps1` | Pruebas de secuencia comercial (C-1 a C-10) | **10 / 10 aprobadas (100 %)** |
+| `Run-DevolucionDocumentalChecks.ps1` | Pruebas de seguridad e integridad documental | **27 / 27 aprobadas (100 %)** |
+| `Run-Fase4Checks.ps1` | Pruebas de seguimiento SRI y estados | **8 / 8 aprobadas (100 %)** |
+| `Run-Fase7Checks.ps1 -StaticOnly` | Pruebas de liquidacion, IVA y retenciones | **24 / 24 aprobadas (100 %)** |
+| `Run-Fase8Checks.ps1` | Pruebas de compuerta final y facturacion | **10 / 10 aprobadas (100 %)** |
+| `git diff --check` | Formato y espacios en blanco | **0 observaciones** |
+
+> [!IMPORTANT]
+> **Estado de Pruebas Dinamicas**: Todas las validaciones ejecutadas son estaticas y de compilacion sobre el codigo fuente. No se ejecutaron pruebas dinamicas contra base de datos real, migraciones ni workers en segundo plano, en estricto cumplimiento de las reglas del proyecto.

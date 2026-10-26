@@ -153,13 +153,13 @@ SELECT g.sec," + (AspxMvc.GestionTributaria.OrdenesDevolucionesGestionService.Es
        g.tasa,g.tasaExito,g.tasaVenta,g.ventaPronosticada,g.ventaAproximada,
        g.ultimaRevision,g.ultimaRevisionExitosa,g.ultimoError,g.intentosFallidos,g.activo,
        ISNULL(g.resolucionValidada, 0) AS resolucionValidada,
-       " + (tieneLiquidacion ? "ISNULL(liq.Estado, '') AS EstadoLiquidacion," : "CAST('' AS NVARCHAR(30)) AS EstadoLiquidacion,") + @"
+       " + (tieneLiquidacion ? "ISNULL(liq.Estado, '') AS EstadoLiquidacion, liq.TotalHonorarios, ISNULL(liq.NumeroFacturaHonorarios, '') AS NumeroFacturaHonorarios, liq.FechaRegistro AS FechaRegistroLiq, liq.FechaAceptacionCliente AS FechaAceptacionLiq," : "CAST('' AS NVARCHAR(30)) AS EstadoLiquidacion, CAST(NULL AS DECIMAL(18,2)) AS TotalHonorarios, CAST('' AS NVARCHAR(100)) AS NumeroFacturaHonorarios, CAST(NULL AS DATETIME) AS FechaRegistroLiq, CAST(NULL AS DATETIME) AS FechaAceptacionLiq,") + @"
        (SELECT COUNT(1) FROM dbo.GTSEGUIMIENTOTRAMITESPROVIDENCIA p WHERE p.idSeguimiento=g.sec) AS cantidadProvidencias
 FROM dbo.GTSEGUIMIENTOTRAMITES g
 LEFT JOIN dbo.AnalisisOportunidadTramite o ON o.Id=g.idOportunidad
 LEFT JOIN dbo.GTCLIENTESSERVICIOS v ON v.sec=o.VentaId
 OUTER APPLY (SELECT TOP 1 t.Institucion FROM dbo.GTANALISISTRAMITES t WHERE t.idVenta=o.VentaId ORDER BY t.sec DESC) ta
-" + (tieneLiquidacion ? "OUTER APPLY (SELECT TOP 1 l.Estado FROM dbo.GTLiquidacionDevolucion l WHERE l.TramiteId=g.sec ORDER BY l.Id DESC) liq" : "") + @"
+ " + (tieneLiquidacion ? "OUTER APPLY (SELECT TOP 1 l.Estado, l.TotalHonorarios, l.NumeroFacturaHonorarios, l.FechaRegistro, l.FechaAceptacionCliente FROM dbo.GTLiquidacionDevolucion l WHERE l.TramiteId=g.sec ORDER BY l.Id DESC) liq" : "") + @"
 WHERE 1=1 ");
 
         List<SqlParameter> parametros = new List<SqlParameter>();
@@ -532,6 +532,83 @@ VALUES(@sec,'MANUAL',@mensajeManual);", cn))
         string sri = Convert.ToString(sriObj);
         return string.Equals(crm, "CONTESTACION", StringComparison.OrdinalIgnoreCase) ||
                string.Equals(sri, "CONTESTACION", StringComparison.OrdinalIgnoreCase);
+    }
+
+    protected bool PuedeFinalizarOrden(object esOrdenObj, object crmObj, object sriObj, object estLiqObj,
+        object totalHonObj, object nroFacturaObj, object fRegObj, object fAcepObj, object activoObj)
+    {
+        if (esOrdenObj == null || esOrdenObj == DBNull.Value || !Convert.ToBoolean(esOrdenObj))
+            return false;
+
+        bool activo = activoObj != null && activoObj != DBNull.Value && Convert.ToBoolean(activoObj);
+        string crm = Convert.ToString(crmObj);
+        string sri = Convert.ToString(sriObj);
+        if (!activo || string.Equals(crm, "FINALIZADO", StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        bool enContestacion = string.Equals(crm, "CONTESTACION", StringComparison.OrdinalIgnoreCase) ||
+                              string.Equals(sri, "CONTESTACION", StringComparison.OrdinalIgnoreCase);
+        if (!enContestacion)
+            return false;
+
+        string estadoLiq = Convert.ToString(estLiqObj);
+        bool liqValida = string.Equals(estadoLiq, "ACEPTADA", StringComparison.OrdinalIgnoreCase) ||
+                         string.Equals(estadoLiq, "PAGADA", StringComparison.OrdinalIgnoreCase);
+        if (!liqValida)
+            return false;
+
+        bool reqFactura = AspxMvc.GestionTributaria.OrdenesDevolucionesGestionService.RequiereFacturaHonorarios(
+            totalHonObj, fRegObj, fAcepObj, estadoLiq);
+        if (reqFactura && string.IsNullOrWhiteSpace(Convert.ToString(nroFacturaObj)))
+            return false;
+
+        return true;
+    }
+
+    protected string ToolTipFinalizarOrden(object esOrdenObj, object crmObj, object sriObj, object estLiqObj,
+        object totalHonObj, object nroFacturaObj, object fRegObj, object fAcepObj)
+    {
+        string estadoLiq = Convert.ToString(estLiqObj);
+        if (!string.Equals(estadoLiq, "ACEPTADA", StringComparison.OrdinalIgnoreCase) &&
+            !string.Equals(estadoLiq, "PAGADA", StringComparison.OrdinalIgnoreCase))
+        {
+            return "Requiere liquidación ACEPTADA o PAGADA.";
+        }
+
+        bool reqFactura = AspxMvc.GestionTributaria.OrdenesDevolucionesGestionService.RequiereFacturaHonorarios(
+            totalHonObj, fRegObj, fAcepObj, estadoLiq);
+        if (reqFactura && string.IsNullOrWhiteSpace(Convert.ToString(nroFacturaObj)))
+        {
+            return "Requiere registrar la factura de honorarios en la liquidación antes de finalizar.";
+        }
+
+        return "Finalizar orden después de la contestación del SRI.";
+    }
+
+    protected string EstadoFacturaLiquidacion(object estLiqObj, object totalHonObj, object nroFacturaObj, object fRegObj, object fAcepObj)
+    {
+        string estadoLiq = Convert.ToString(estLiqObj);
+        if (!string.Equals(estadoLiq, "ACEPTADA", StringComparison.OrdinalIgnoreCase) &&
+            !string.Equals(estadoLiq, "PAGADA", StringComparison.OrdinalIgnoreCase))
+        {
+            return string.Empty;
+        }
+
+        bool reqFactura = AspxMvc.GestionTributaria.OrdenesDevolucionesGestionService.RequiereFacturaHonorarios(
+            totalHonObj, fRegObj, fAcepObj, estadoLiq);
+        string nroFactura = Convert.ToString(nroFacturaObj);
+
+        if (!reqFactura)
+        {
+            if (totalHonObj != null && totalHonObj != DBNull.Value && Convert.ToDecimal(totalHonObj) <= 0m)
+                return "Sin honorarios";
+            return string.Empty;
+        }
+
+        if (!string.IsNullOrWhiteSpace(nroFactura))
+            return "Factura: " + Server.HtmlEncode(nroFactura);
+
+        return "Factura pendiente";
     }
     protected void ddlResFormaPago_SelectedIndexChanged(object sender, EventArgs e)
     {
@@ -1030,7 +1107,7 @@ VALUES(@sec,'OBSERVACION',@mensaje);", cn))
                         <asp:TemplateField HeaderText="Fecha acreditación"><ItemTemplate><%# Fecha(Eval("fechaAcreditacionFinal")) %></ItemTemplate></asp:TemplateField>
                         <asp:TemplateField HeaderText="Observación"><ItemTemplate><span class="obs-preview" title='<%# Server.HtmlEncode(Convert.ToString(Eval("observacion"))) %>'><%# TextoOGuion(Eval("observacion")) %></span><asp:LinkButton ID="btnObservacion" runat="server" Text="Observación" CssClass="st-btn st-btn-row st-btn-soft" CommandName="Observacion" CommandArgument='<%# Eval("sec") %>' /></ItemTemplate></asp:TemplateField>
                         <asp:TemplateField HeaderText=""><ItemTemplate><asp:LinkButton ID="btnDetalle" runat="server" Text="Detalle" CssClass="st-btn st-btn-row st-btn-detail" CommandName="VerDetalle" CommandArgument='<%# Eval("sec") %>' /></ItemTemplate></asp:TemplateField>
-                        <asp:TemplateField HeaderText="Orden de devolución"><ItemTemplate><asp:LinkButton ID="btnFinalizarOrden" runat="server" Text="Finalizar orden" CssClass="st-btn st-btn-row st-btn-soft" CommandName="FinalizarOrden" CommandArgument='<%# Eval("sec") %>' Visible='<%# Convert.ToBoolean(Eval("EsOrdenDevolucion")) && (Convert.ToString(Eval("estadoCrm")) == "CONTESTACION" || Convert.ToString(Eval("estadoSri")) == "CONTESTACION") && (Convert.ToString(Eval("EstadoLiquidacion")) == "ACEPTADA" || Convert.ToString(Eval("EstadoLiquidacion")) == "PAGADA") %>' ToolTip="Requiere liquidación ACEPTADA o PAGADA." OnClientClick="return confirm('¿Finalizar esta orden después de la contestación del SRI?');" /><asp:HyperLink ID="lnkLiquidarFila" runat="server" Text="Liquidar" CssClass="st-btn st-btn-row st-btn-primary" NavigateUrl='<%# "LiquidacionDevoluciones.aspx?idTramite=" + Eval("sec") %>' Visible='<%# PuedeLiquidarTramite(Eval("resolucionValidada"), Eval("estadoCrm"), Eval("estadoSri")) %>' style="margin-left:4px;" /></ItemTemplate></asp:TemplateField>
+                        <asp:TemplateField HeaderText="Orden de devolución"><ItemTemplate><asp:LinkButton ID="btnFinalizarOrden" runat="server" Text="Finalizar orden" CssClass="st-btn st-btn-row st-btn-soft" CommandName="FinalizarOrden" CommandArgument='<%# Eval("sec") %>' Visible='<%# PuedeFinalizarOrden(Eval("EsOrdenDevolucion"), Eval("estadoCrm"), Eval("estadoSri"), Eval("EstadoLiquidacion"), Eval("TotalHonorarios"), Eval("NumeroFacturaHonorarios"), Eval("FechaRegistroLiq"), Eval("FechaAceptacionLiq"), Eval("activo")) %>' ToolTip='<%# ToolTipFinalizarOrden(Eval("EsOrdenDevolucion"), Eval("estadoCrm"), Eval("estadoSri"), Eval("EstadoLiquidacion"), Eval("TotalHonorarios"), Eval("NumeroFacturaHonorarios"), Eval("FechaRegistroLiq"), Eval("FechaAceptacionLiq")) %>' OnClientClick="return confirm('¿Finalizar esta orden después de la contestación del SRI?');" /><asp:HyperLink ID="lnkLiquidarFila" runat="server" Text="Liquidar" CssClass="st-btn st-btn-row st-btn-primary" NavigateUrl='<%# "LiquidacionDevoluciones.aspx?idTramite=" + Eval("sec") %>' Visible='<%# PuedeLiquidarTramite(Eval("resolucionValidada"), Eval("estadoCrm"), Eval("estadoSri")) %>' style="margin-left:4px;" /><div style="font-size:11px;color:#555;margin-top:2px;"><%# EstadoFacturaLiquidacion(Eval("EstadoLiquidacion"), Eval("TotalHonorarios"), Eval("NumeroFacturaHonorarios"), Eval("FechaRegistroLiq"), Eval("FechaAceptacionLiq")) %></div></ItemTemplate></asp:TemplateField>
                     </Columns>
                     <PagerStyle HorizontalAlign="Center" />
                 </asp:GridView>

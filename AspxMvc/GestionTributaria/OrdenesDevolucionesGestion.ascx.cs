@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Data;
 using System.IO;
 using System.Linq;
@@ -193,8 +193,8 @@ namespace AspxMvc.GestionTributaria
             btnAnalisis.ToolTip = btnAnalisis.Enabled ? "Envío manual a Órdenes Aceptadas"
                 : !creditoHabilitado ? bloqueoCredito : "Requiere pago completo confirmado por Cobranza.";
             btnSeguimiento.Visible = Bandeja == "ACEPTADAS" && !seguimiento;
-            btnSeguimiento.Enabled = !retornoSinPago;
-            btnSeguimiento.ToolTip = !creditoHabilitado ? bloqueoCredito : "";
+            btnSeguimiento.Enabled = true;
+            btnSeguimiento.ToolTip = "";
             lnkCartera.Visible = Bandeja == "COBRANZA" && (pagoPrevio || !creditoHabilitado) && Convert.ToDecimal(fila["PagoRegistrado"]) < Convert.ToDecimal(fila["TotalVenta"]);
             lnkCartera.NavigateUrl = "~/GestionTributaria/Cobranza/RegistroPago.aspx?idCli=" + Convert.ToInt32(fila["ClienteId"])
                 + "&proceso=" + System.Web.HttpUtility.UrlEncode(Convert.ToString(fila["Proceso"]));
@@ -244,13 +244,13 @@ namespace AspxMvc.GestionTributaria
 
         private static bool PuedeGestionarExpedienteRenta(string bandeja)
         {
-            return bandeja == "ANALISIS" || bandeja == "COBRANZA" || bandeja == "ACEPTADAS";
+            return bandeja == "ANALISIS" || bandeja == "ACEPTADAS";
         }
 
         private void ExigirExpedienteRentaGestionable(int ventaId)
         {
             if (ventaId <= 0 || !PuedeGestionarExpedienteRenta(Bandeja))
-                throw new InvalidOperationException("El expediente documental solo está disponible para Reclamos de Renta en Análisis, Cobranza u Órdenes Aceptadas.");
+                throw new InvalidOperationException("El expediente documental solo est\u00e1 disponible para Reclamos de Renta en An\u00e1lisis u \u00d3rdenes Aceptadas.");
 
             DataTable datos = OrdenesDevolucionesGestionService.Consultar(Bandeja, Area, Usuario, "", ventaId);
             if (datos.Rows.Count != 1 || !OrdenesDevolucionesService.EsServicioRentaPorDescripcion(Convert.ToString(datos.Rows[0]["Servicio"])))

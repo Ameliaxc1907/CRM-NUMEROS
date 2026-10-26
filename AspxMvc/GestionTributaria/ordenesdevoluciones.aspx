@@ -1,4 +1,4 @@
-<%@ Page Title="Órdenes devoluciones" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="ordenesdevoluciones.aspx.cs" Inherits="AspxMvc.GestionTributaria.OrdenesDevoluciones" %>
+﻿<%@ Page Title="Órdenes devoluciones" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="ordenesdevoluciones.aspx.cs" Inherits="AspxMvc.GestionTributaria.OrdenesDevoluciones" %>
 <%@ Register Src="~/GestionTributaria/OrdenesDevolucionesGestion.ascx" TagPrefix="od" TagName="Gestion" %>
 
 <asp:Content ID="ContentHead" ContentPlaceHolderID="head" runat="server">
@@ -101,10 +101,10 @@
                                 <asp:LinkButton ID="btnGestionarOrden" runat="server" CssClass="od-btn" Text="Gestionar" CommandName="GestionarOrden" CommandArgument='<%# Eval("VentaId") %>' />
                                 <asp:Panel ID="pnlGestionProcesar" runat="server"><details class="od-return"><summary>Gestionar</summary>
                                     <div class="od-return-backdrop" onclick="this.closest('details').open=false"></div>
-                                    <section class="od-return-card" role="dialog" aria-modal="true" aria-label="Enviar a Cobranza">
-                                        <div class="od-return-header"><strong>Enviar a Cobranza</strong><button type="button" class="od-return-close" aria-label="Cerrar" onclick="this.closest('details').open=false">&times;</button></div>
-                                        <div class="od-return-body">Esta orden continuará directamente en Cobranza, conservando las reglas de pago de su servicio.</div>
-                                        <div class="od-return-footer"><asp:LinkButton ID="btnEnviarProcesar" runat="server" CssClass="od-btn primary" Text="Enviar a Cobranza" CommandArgument='<%# Eval("VentaId") %>' OnClick="btnEnviarProcesar_Click" /><button type="button" class="od-return-cancel" onclick="this.closest('details').open=false">Cancelar</button></div>
+                                    <section class="od-return-card" role="dialog" aria-modal="true" aria-label="Ingresar a Tr&aacute;mite SRI">
+                                        <div class="od-return-header"><strong>Ingresar a Tr&aacute;mite SRI</strong><button type="button" class="od-return-close" aria-label="Cerrar" onclick="this.closest('details').open=false">&times;</button></div>
+                                        <div class="od-return-body">Esta orden pasar&aacute; a Tr&aacute;mite SRI para registrar el n&uacute;mero de tr&aacute;mite y comprobante de presentaci&oacute;n.</div>
+                                        <div class="od-return-footer"><asp:LinkButton ID="btnEnviarProcesar" runat="server" CssClass="od-btn primary" Text="Ingresar a Tr&aacute;mite SRI" CommandArgument='<%# Eval("VentaId") %>' OnClick="btnEnviarProcesar_Click" /><button type="button" class="od-return-cancel" onclick="this.closest('details').open=false">Cancelar</button></div>
                                     </section>
                                 </details></asp:Panel>
                                 <a href="#" class="crm-history-link" data-crm-historial='<%# Eval("VentaId") %>'>Historial</a>

@@ -1,4 +1,4 @@
-﻿<%@ Page Title="" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="Renta1.aspx.cs" Inherits="AspxMvc.GestionTributaria.Renta1" %>
+<%@ Page Title="" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="Renta1.aspx.cs" Inherits="AspxMvc.GestionTributaria.Renta1" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
 
@@ -566,7 +566,7 @@
             flex: 1 !important;
             width: 100% !important;
             min-width: 0 !important;
-            height: calc(100vh - 176px) !important; /* Pantalla menos cabecera y tabs */
+            height: calc(100vh - 235px) !important; /* Pantalla menos cabecera fija y tabs */
             overflow-y: auto !important; /* AQUÍ está tu único scroll */
             overflow-x: hidden;
             border: 1px solid #d5e0ea;
@@ -604,6 +604,20 @@
     <div style="height: 12px"></div>
     <div class="medical-container">
         <div class="section-tabs-wrap">
+            <div class="client-fixed-header-bar" style="display: flex; justify-content: space-between; align-items: center; background: #ffffff; border: 1px solid #d5e0ea; border-left: 5px solid #125b7c; border-radius: 8px; padding: 10px 18px; margin-bottom: 10px; box-shadow: 0 4px 14px rgba(18,91,124,0.08);">
+                <div style="display: flex; align-items: center; gap: 12px;">
+                    <span style="background: #eaf3f8; color: #125b7c; border-radius: 6px; padding: 4px 10px; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;">
+                        CLIENTE SELECCIONADO
+                    </span>
+                    <h2 style="margin: 0; color: #0f172a; font-size: 1.25rem; font-weight: 800; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;">
+                        <asp:Label ID="lblNombreHeader" runat="server"></asp:Label>
+                    </h2>
+                </div>
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    <span style="color: #64748b; font-size: 0.8rem; font-weight: 600; text-transform: uppercase;">SERVICIO:</span>
+                    <span style="color: #125b7c; font-size: 0.95rem; font-weight: 700;">DECLARACIÓN RENTA</span>
+                </div>
+            </div>
             <telerik:RadTabStrip RenderMode="Lightweight" runat="server" ID="RadTabStrip1"
                 MultiPageID="paginas" Skin="Bootstrap" SelectedIndex="1"
                 CausesValidation="False" OnTabClick="RadTabStrip1_TabClick1"

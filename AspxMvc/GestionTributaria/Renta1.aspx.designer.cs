@@ -1,4 +1,4 @@
-﻿//------------------------------------------------------------------------------
+//------------------------------------------------------------------------------
 // <generado automáticamente>
 //     Este código fue generado por una herramienta.
 //
@@ -75,6 +75,7 @@ namespace AspxMvc.GestionTributaria
         /// Campo generado automáticamente.
         /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
         /// </remarks>
+        protected global::System.Web.UI.WebControls.Label lblNombreHeader;
         protected global::System.Web.UI.WebControls.Label lblNombre;
 
         /// <summary>

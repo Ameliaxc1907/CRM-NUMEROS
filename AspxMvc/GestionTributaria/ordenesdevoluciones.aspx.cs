@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Data;
 using System.Globalization;
 using System.Linq;
@@ -259,11 +259,20 @@ namespace AspxMvc.GestionTributaria
             {
                 if (!OrdenesDevolucionesGestionService.EstructuraDisponible())
                     throw new InvalidOperationException("Ejecute manualmente " + OrdenesDevolucionesGestionService.Script + ".");
-                OrdenesDevolucionesGestionService.EnviarProcesarACobranza(Convert.ToInt32(((LinkButton)sender).CommandArgument), UsuarioActual);
-                MostrarMensaje("Orden enviada directamente a Cobranza.", true);
-                CargarOrdenes();
+                int ventaId = Convert.ToInt32(((LinkButton)sender).CommandArgument);
+                OrdenesDevolucionesGestionService.EnviarProcesarATramite(ventaId, UsuarioActual);
+                MostrarMensaje("Orden enviada a Tr\u00e1mite SRI para ingreso del tr\u00e1mite y seguimiento.", true);
+                if (Response != null)
+                {
+                    Response.Redirect("~/GestionTributaria/ordenesdevoluciones.aspx?tab=aceptadas&venta=" + ventaId, false);
+                    if (Context != null && Context.ApplicationInstance != null)
+                        Context.ApplicationInstance.CompleteRequest();
+                }
             }
-            catch (Exception ex) { MostrarMensaje(ex.Message, false); }
+            catch (Exception ex)
+            {
+                MostrarMensaje(ex.Message, false);
+            }
         }
 
         protected string FormatearDetalle(object detalle, object desde, object hasta, object especificaciones)

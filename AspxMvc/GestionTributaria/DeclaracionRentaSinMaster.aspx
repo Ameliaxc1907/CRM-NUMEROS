@@ -1,4 +1,4 @@
-﻿<%@ Page Language="C#" AutoEventWireup="true" CodeBehind="DeclaracionRentaSinMaster.aspx.cs" Inherits="AspxMvc.GestionTributaria.DeclaracionRentaSinMaster" %>
+<%@ Page Language="C#" AutoEventWireup="true" CodeBehind="DeclaracionRentaSinMaster.aspx.cs" Inherits="AspxMvc.GestionTributaria.DeclaracionRentaSinMaster" %>
 
 <!DOCTYPE html>
 
@@ -1254,7 +1254,7 @@
             mso-diagonal-up: none;
             mso-protection: locked hidden;
             height: 16pt;
-            width: 268435456px;
+
         }
 
         .auto-style21 {
@@ -1578,7 +1578,7 @@
             font-style: normal;
             font-family: Calibri,sans-serif;
             mso-protection: locked hidden;
-            width: 268435456px;
+
         }
 
         .auto-style39 {
@@ -1594,7 +1594,7 @@
             font-style: normal;
             font-family: Calibri,sans-serif;
             mso-protection: locked hidden;
-            width: 268435456px;
+
         }
 
         .auto-style40 {
@@ -1612,7 +1612,7 @@
             mso-diagonal-down: none;
             mso-diagonal-up: none;
             mso-protection: locked hidden;
-            width: 268435456px;
+
         }
 
         .auto-style41 {
@@ -1630,7 +1630,7 @@
             mso-diagonal-down: none;
             mso-diagonal-up: none;
             mso-protection: locked hidden;
-            width: 268435456px;
+
         }
 
         .auto-style42 {
@@ -1646,7 +1646,7 @@
             font-style: normal;
             font-family: Calibri,sans-serif;
             mso-protection: locked hidden;
-            width: 268435456px;
+
         }
 
         .auto-style43 {
@@ -1662,7 +1662,7 @@
             font-style: normal;
             font-family: Calibri,sans-serif;
             mso-protection: locked hidden;
-            width: 268435456px;
+
         }
 
         .auto-style44 {
@@ -1709,16 +1709,51 @@
             font-style: normal;
             font-family: Calibri,sans-serif;
             mso-protection: locked hidden;
-            width: 268435456px;
+
             height: 14pt;
         }
         -->
+        html, body {
+            margin: 0;
+            padding: 0;
+            background-color: #f8fafc;
+            overflow-x: auto;
+        }
+
+        #form1 {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 15px 10px;
+            box-sizing: border-box;
+        }
+
+        .declaracion-tabla-contenedor {
+            width: 100%;
+            max-width: 1120px;
+            margin: 0 auto;
+            background: #ffffff;
+            border: 1px solid #dbe4ef;
+            border-radius: 8px;
+            box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+            padding: 15px 20px;
+            box-sizing: border-box;
+            overflow-x: auto;
+        }
+
+        .declaracion-tabla-principal {
+            border-collapse: collapse;
+            width: 100%;
+            margin: 0 auto;
+            font-family: Calibri, 'Segoe UI', sans-serif;
+        }
     </style>
 </head>
 <body>
     <form id="form1" runat="server">
-        <div style="width: 100%"></div>
-        <table border='0' cellpadding='0' cellspacing='0' style='border-collapse: collapse; width: 90%; margin: 0 auto; font-family: Calibri'>
+        <div class="declaracion-tabla-contenedor">
+        <table border='0' cellpadding='0' cellspacing='0' class="declaracion-tabla-principal">
 
             <tr height='28' style='mso-height-source: userset; height: 21pt'>
                 <td colspan='10' height='28' class='x72' style='height: 21pt;'>Declaración Borrador Impuesto a la Renta Personas No Obligadas a Llevar Contabilidad</td>
@@ -3434,6 +3469,7 @@ devolución a la fecha de la presente declaración</td>
  </tr>
             <![endif]>
         </table>
+        </div>
     </form>
 </body>
 </html>

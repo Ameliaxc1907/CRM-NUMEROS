@@ -1426,6 +1426,61 @@ namespace AspxMvc
         /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.Panel pnlRequisitos;
+        /// <summary>
+        /// Control pnlDocumentosDevolucion.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automÃ¡ticamente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Panel pnlDocumentosDevolucion;
+
+        /// <summary>
+        /// Control ddlTipoDocumentoDevolucion.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automÃ¡ticamente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.DropDownList ddlTipoDocumentoDevolucion;
+
+        /// <summary>
+        /// Control fuArchivoDevolucion.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automÃ¡ticamente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.FileUpload fuArchivoDevolucion;
+
+        /// <summary>
+        /// Control hfTiposDocumentosDevolucion.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.HiddenField hfTiposDocumentosDevolucion;
+
+        /// <summary>
+        /// Control btnSubirDocumentoDevolucion.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Button btnSubirDocumentoDevolucion;
+
+        /// <summary>
+        /// Control gvDocumentosDevolucion.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.GridView gvDocumentosDevolucion;
+
+        /// <summary>
+        /// Control lblMensajeDocDevolucion.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automÃ¡ticamente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Label lblMensajeDocDevolucion;
 
         /// <summary>
         /// Control pnlFirmaElectronicaVenta.

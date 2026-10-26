@@ -377,6 +377,91 @@ SELECT SCOPE_IDENTITY();", cn, tx))
 
         #endregion
 
+        #region Eliminación Documental
+
+        /// <summary>
+        /// Elimina un documento del expediente y su archivo físico, preservando el resto.
+        /// </summary>
+        public static void EliminarDocumento(int documentoId, int ordenId, int usuario)
+        {
+            VerificarEstructura();
+            ValidarOrdenExiste(ordenId);
+            OrdenesDevolucionesGestionService.ExigirAccesoDocumental(ordenId, usuario, true);
+
+            string tipoDocumento;
+            string rutaVirtual;
+            string hashSha256;
+            string rutaFisica;
+            string rutaTemporal;
+            bool archivoMovido = false;
+
+            using (var cn = new SqlConnection(CadenaConexion))
+            {
+                cn.Open();
+                using (var tx = cn.BeginTransaction(IsolationLevel.Serializable))
+                {
+                    using (var cmd = new SqlCommand(@"
+SELECT TipoDocumento, RutaArchivo, HashSha256
+FROM dbo.GTExpedienteDevolucionDocumento WITH (UPDLOCK, HOLDLOCK)
+WHERE Id = @id AND OrdenId = @orden;", cn, tx))
+                    {
+                        cmd.Parameters.AddWithValue("@id", documentoId);
+                        cmd.Parameters.AddWithValue("@orden", ordenId);
+                        using (var dr = cmd.ExecuteReader())
+                        {
+                            if (!dr.Read())
+                                throw new InvalidOperationException("El documento no existe o no pertenece a esta devolución.");
+                            tipoDocumento = Convert.ToString(dr["TipoDocumento"]);
+                            rutaVirtual = Convert.ToString(dr["RutaArchivo"]);
+                            hashSha256 = Convert.ToString(dr["HashSha256"]);
+                        }
+                    }
+
+                    ExigirRespaldoDocumento(ordenId, tipoDocumento, rutaVirtual, hashSha256);
+                    rutaFisica = MapearArchivoDocumento(rutaVirtual);
+                    rutaTemporal = rutaFisica + ".deleting-" + Guid.NewGuid().ToString("N");
+
+                    try
+                    {
+                        File.Move(rutaFisica, rutaTemporal);
+                        archivoMovido = true;
+
+                        using (var cmdDelete = new SqlCommand(@"
+DELETE FROM dbo.GTExpedienteDevolucionDocumento
+WHERE Id = @id AND OrdenId = @orden;", cn, tx))
+                        {
+                            cmdDelete.Parameters.AddWithValue("@id", documentoId);
+                            cmdDelete.Parameters.AddWithValue("@orden", ordenId);
+                            if (cmdDelete.ExecuteNonQuery() != 1)
+                                throw new InvalidOperationException("El documento no pudo eliminarse de la devolución.");
+                        }
+
+                        tx.Commit();
+                    }
+                    catch
+                    {
+                        if (archivoMovido && File.Exists(rutaTemporal))
+                        {
+                            try { File.Move(rutaTemporal, rutaFisica); }
+                            catch { }
+                        }
+                        throw;
+                    }
+                }
+            }
+
+            if (archivoMovido && File.Exists(rutaTemporal))
+            {
+                try { File.Delete(rutaTemporal); }
+                catch (Exception ex)
+                {
+                    System.Diagnostics.Trace.TraceWarning("No se pudo eliminar el archivo temporal del documento {0}: {1}", documentoId, ex.Message);
+                }
+            }
+        }
+
+        #endregion
+
         #region Ciclo de Vida y Transiciones de Estado (T-2.5 a T-2.12)
 
         /// <summary>

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Data.SqlClient;
@@ -425,7 +425,7 @@ namespace AspxMvc.GestionTributaria
             if (tipo == "IVA")
                 return fechaResolucion != null;
             if (tipo == "RENTA")
-                return true;
+                return fechaResolucion != null;
             return fechaResolucion != null;
         }
 

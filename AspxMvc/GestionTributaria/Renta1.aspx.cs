@@ -1,4 +1,4 @@
-﻿using AspxMvc.Clases;
+using AspxMvc.Clases;
 using System;
 using System.Collections.Generic;
 using System.Data;
@@ -160,6 +160,7 @@ namespace AspxMvc.GestionTributaria
                 Datos.CLIENTES c = new Datos.CLIENTES();
                 c = db.CLIENTES.Single(a => a.codCliente == idCli);
                 lblNombre.Text = c.nombreRazonSocial;
+                lblNombreHeader.Text = c.nombreRazonSocial;
                 txt790.Text = c.prDiscapacidad.ToString();
                 //try
                 //{
