@@ -380,6 +380,7 @@ namespace AspxMvc.GestionTributaria
                 if (OrdenesDevolucionesGestionService.Consultar(Bandeja, Area, Usuario, "", venta).Rows.Count != 1)
                     throw new InvalidOperationException("La orden ya no está disponible en esta bandeja.");
                 var boton = (Button)sender;
+                string mensajeExito = "Gestión guardada correctamente. Consulte la bandeja de destino.";
                 if (boton == btnGuardar || boton == btnEnviarDestino || boton == btnDevolver)
                 {
                     string evidencia = SubirEvidencia(out rutaNueva);
@@ -389,22 +390,60 @@ namespace AspxMvc.GestionTributaria
                         if (boton != btnGuardar && ddlDestino.SelectedValue == "") throw new InvalidOperationException("Seleccione el departamento manualmente.");
                         OrdenesDevolucionesGestionService.GuardarPreanalisis(venta, importe, txtObservacion.Text, evidencia, Usuario,
                             boton != btnGuardar ? ddlDestino.SelectedValue : null);
+                        if (boton != btnGuardar)
+                        {
+                            string dpto = ddlDestino.SelectedValue == "COMERCIAL" ? "Comercial" : "Servicio al Cliente";
+                            mensajeExito = "Preanálisis completado. La venta se dirigió al departamento de " + dpto + ".";
+                        }
+                        else
+                        {
+                            mensajeExito = "Preanálisis guardado correctamente en Análisis.";
+                        }
                     }
                     else if (Bandeja == "DEVUELTAS")
-                        OrdenesDevolucionesGestionService.Decidir(venta, ddlDecision.SelectedValue, importe, txtObservacion.Text, evidencia, Usuario, Area);
+                    {
+                        string decision = ddlDecision.SelectedValue;
+                        string destino = OrdenesDevolucionesGestionService.Decidir(venta, decision, importe, txtObservacion.Text, evidencia, Usuario, Area);
+                        if (decision == "ACEPTADA")
+                        {
+                            if (destino == "COBRANZA")
+                            {
+                                mensajeExito = "Orden marcada como aceptada. La venta se dirigió al departamento de Cobranza para la gestión del cobro.";
+                            }
+                            else
+                            {
+                                string dpto = destino == "COMERCIAL" ? "Comercial" : "Servicio al Cliente";
+                                mensajeExito = "Orden marcada como aceptada. La venta se encuentra en " + dpto + " (pendiente de envío a Análisis o Cobranza).";
+                            }
+                        }
+                        else if (decision == "RECHAZADA")
+                        {
+                            string dpto = Area == "COMERCIAL" ? "Comercial" : "Servicio al Cliente";
+                            mensajeExito = "Propuesta comercial registrada como rechazada en el departamento de " + dpto + ".";
+                        }
+                    }
                     else throw new InvalidOperationException("Acción no disponible en esta etapa.");
                 }
-                else if (boton == btnCobranza) OrdenesDevolucionesGestionService.EnviarACobranza(venta, Usuario, Area);
-                else if (boton == btnAnalisis) OrdenesDevolucionesGestionService.EnviarAAnalisisConValidacion(venta, Usuario, Area);
+                else if (boton == btnCobranza)
+                {
+                    OrdenesDevolucionesGestionService.EnviarACobranza(venta, Usuario, Area);
+                    mensajeExito = "Orden aceptada enviada correctamente al departamento de Cobranza.";
+                }
+                else if (boton == btnAnalisis)
+                {
+                    OrdenesDevolucionesGestionService.EnviarAAnalisisConValidacion(venta, Usuario, Area);
+                    mensajeExito = "Orden aceptada enviada correctamente al departamento de Análisis (Trámite SRI / Órdenes Aceptadas).";
+                }
                 else if (boton == btnSeguimiento)
                 {
                     byte[] compBytes = (fuComprobanteSri != null && fuComprobanteSri.HasFile) ? fuComprobanteSri.FileBytes : null;
                     string compNombre = (fuComprobanteSri != null && fuComprobanteSri.HasFile) ? fuComprobanteSri.FileName : null;
                     OrdenesDevolucionesGestionService.EnviarASeguimientoConComprobante(venta, txtNumero.Text, chkEnLinea.Checked, compBytes, compNombre, Usuario);
+                    mensajeExito = "Trámite registrado correctamente. La venta se dirigió al departamento de Seguimiento de Trámites SRI.";
                 }
                 else throw new InvalidOperationException("Acción no válida.");
                 pnlModal.Visible = false;
-                Mensaje("Gestión guardada correctamente. Consulte la bandeja de destino.");
+                Mensaje(mensajeExito);
                 Cargar();
             }
             catch (Exception ex)

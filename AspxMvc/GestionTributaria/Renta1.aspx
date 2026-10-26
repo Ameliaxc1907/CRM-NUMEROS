@@ -1,4 +1,4 @@
-<%@ Page Title="" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="Renta1.aspx.cs" Inherits="AspxMvc.GestionTributaria.Renta1" %>
+﻿<%@ Page Title="" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="Renta1.aspx.cs" Inherits="AspxMvc.GestionTributaria.Renta1" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
 
@@ -448,6 +448,12 @@
         }
 
         .section-tabs-wrap {
+            position: sticky !important;
+            top: 0 !important;
+            z-index: 1000 !important;
+            background: #f8f9fa !important;
+            padding-top: 4px !important;
+            padding-bottom: 4px !important;
             width: 100%;
             min-width: 0;
         }
@@ -636,7 +642,7 @@
 
                     <telerik:RadAjaxPanel ID="RadAjaxPanel1" runat="server" Width="100%" LoadingPanelID="RadAjaxLoadingPanel1">
                         <div class="main-container-modern">
-                            <div class="header-minimalist">
+                            <div class="header-minimalist" style="display: none;">
                                 <div class="header-content">
                                     <span class="header-subtitle">Gestión de Servicio</span>
                                     <h1 class="main-title">
@@ -646,7 +652,7 @@
                                 </div>
                             </div>
 
-                            <div class="main-card-service">
+                            <div class="main-card-service" style="display: none;">
                                 <div class="section-header-modern">
                                     <h3>DATOS DEL CLIENTE</h3>
                                 </div>

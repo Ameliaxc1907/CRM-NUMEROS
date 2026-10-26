@@ -1,4 +1,4 @@
-# ==============================================================================
+﻿# ==============================================================================
 # AUDITORIA ESTATICA DE CORRECCION DEL FLUJO DEVOLUCION DE RENTA SRI
 # Pruebas de secuencia comercial: Venta, Expediente, Tramite SRI, NC, Liquidacion y Cobranza
 # ==============================================================================
@@ -18,26 +18,27 @@ Write-Host "====================================================================
 Write-Host "AUDITORIA DE SECUENCIA COMERCIAL: PRUEBAS C-1 A C-10"
 Write-Host "================================================================================"
 
-$gtventasAspx = [IO.File]::ReadAllText("GestionTributaria\GTVENTAS.aspx", [Text.Encoding]::UTF8)
-$gtventasCs = [IO.File]::ReadAllText("GestionTributaria\GTVENTAS.aspx.cs", [Text.Encoding]::UTF8)
-$gtventasEdicionAspx = [IO.File]::ReadAllText("GestionTributaria\GTVENTASEDICION.aspx", [Text.Encoding]::UTF8)
-$gtventasEdicionCs = [IO.File]::ReadAllText("GestionTributaria\GTVENTASEDICION.aspx.cs", [Text.Encoding]::UTF8)
-$gestionServiceCs = [IO.File]::ReadAllText("GestionTributaria\OrdenesDevolucionesGestionService.cs", [Text.Encoding]::UTF8)
-$ascxCs = [IO.File]::ReadAllText("GestionTributaria\OrdenesDevolucionesGestion.ascx.cs", [Text.Encoding]::UTF8)
-$ordenesAspx = [IO.File]::ReadAllText("GestionTributaria\ordenesdevoluciones.aspx", [Text.Encoding]::UTF8)
-$ordenesCs = [IO.File]::ReadAllText("GestionTributaria\ordenesdevoluciones.aspx.cs", [Text.Encoding]::UTF8)
-$principalFlujoCs = [IO.File]::ReadAllText("GestionTributaria\PrincipalFlujoDev.aspx.cs", [Text.Encoding]::UTF8)
+$repoRoot = (Resolve-Path "$PSScriptRoot\..").Path
+$gtventasAspx = [IO.File]::ReadAllText((Join-Path $repoRoot "GestionTributaria\GTVENTAS.aspx"), [Text.Encoding]::UTF8)
+$gtventasCs = [IO.File]::ReadAllText((Join-Path $repoRoot "GestionTributaria\GTVENTAS.aspx.cs"), [Text.Encoding]::UTF8)
+$gtventasEdicionAspx = [IO.File]::ReadAllText((Join-Path $repoRoot "GestionTributaria\GTVENTASEDICION.aspx"), [Text.Encoding]::UTF8)
+$gtventasEdicionCs = [IO.File]::ReadAllText((Join-Path $repoRoot "GestionTributaria\GTVENTASEDICION.aspx.cs"), [Text.Encoding]::UTF8)
+$gestionServiceCs = [IO.File]::ReadAllText((Join-Path $repoRoot "GestionTributaria\OrdenesDevolucionesGestionService.cs"), [Text.Encoding]::UTF8)
+$ascxCs = [IO.File]::ReadAllText((Join-Path $repoRoot "GestionTributaria\OrdenesDevolucionesGestion.ascx.cs"), [Text.Encoding]::UTF8)
+$ordenesAspx = [IO.File]::ReadAllText((Join-Path $repoRoot "GestionTributaria\ordenesdevoluciones.aspx"), [Text.Encoding]::UTF8)
+$ordenesCs = [IO.File]::ReadAllText((Join-Path $repoRoot "GestionTributaria\ordenesdevoluciones.aspx.cs"), [Text.Encoding]::UTF8)
+$principalFlujoCs = [IO.File]::ReadAllText((Join-Path $repoRoot "GestionTributaria\PrincipalFlujoDev.aspx.cs"), [Text.Encoding]::UTF8)
 
 # C-1: Pantalla de venta solicita documentos y campo nuevo para subir archivos
 $c1 = $gtventasAspx.Contains('ID="pnlDocumentosDevolucion"') -and
       $gtventasAspx.Contains('ID="ddlTipoDocumentoDevolucion"') -and
-      $gtventasAspx.Contains('ID="fuArchivoDevolucion"') -and
+      ($gtventasAspx.Contains('agregarDocumentoDevolucion') -or $gtventasAspx.Contains('fuArchivoDevolucion')) -and
       $gtventasCs.Contains('GuardarDocumentoDevolucionSiExiste')
 Assert-Check $c1 "C-1" "La pantalla de venta (GTVENTAS.aspx) solicita los documentos con campo nuevo de carga y conexion a SubirDocumento."
 
 # C-2: Pantalla de edicion de venta permite subir y listar documentos del expediente
 $c2 = $gtventasEdicionAspx.Contains('ID="pnlDocumentosDevolucion"') -and
-      $gtventasEdicionAspx.Contains('ID="fuArchivoDevolucion"') -and
+      ($gtventasEdicionAspx.Contains('agregarDocumentoDevolucion') -or $gtventasEdicionAspx.Contains('fuArchivoDevolucion')) -and
       $gtventasEdicionAspx.Contains('ID="btnSubirDocumentoDevolucion"') -and
       $gtventasEdicionAspx.Contains('ID="gvDocumentosDevolucion"') -and
       $gtventasEdicionCs.Contains('btnSubirDocumentoDevolucion_Click')

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Configuration;
 using System.Data;
@@ -523,6 +523,12 @@ ORDER BY CASE O.Estado WHEN 'PROCESAR' THEN 1 WHEN 'PREANALISIS' THEN 2 WHEN 'CA
                         throw new InvalidOperationException("Esta orden tiene una gestión en curso. Continúe desde su bandeja; solo se finaliza manualmente después de CONTESTACIÓN.");
                     if (estado == EstadoProcesar || estado == EstadoFinalizado)
                     {
+                        if (estado == EstadoProcesar)
+                        {
+                            int? responsable = orden["asignacionUsuario"] == DBNull.Value ? (int?)null : Convert.ToInt32(orden["asignacionUsuario"]);
+                            if (!responsable.HasValue || responsable.Value <= 0)
+                                throw new InvalidOperationException("Es obligatorio seleccionar a alguien en asignación antes de pasar la orden a PROCESAR.");
+                        }
                         ExigirPagoTerceraEdadGrupo2(conexion, transaccion, ventaId);
                     }
                     Ejecutar(conexion, transaccion, @"
@@ -546,6 +552,9 @@ WHERE O.Id=@orden;", new SqlParameter("@estado", estado), new SqlParameter("@ord
 
         internal static void Asignar(int ordenId, int? analistaId, int usuarioId)
         {
+            if (!analistaId.HasValue || analistaId.Value <= 0)
+                throw new InvalidOperationException("Es obligatorio seleccionar a alguien en asignación.");
+
             using (SqlConnection conexion = new SqlConnection(CadenaConexion))
             {
                 conexion.Open();

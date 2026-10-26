@@ -241,6 +241,8 @@ WHERE O.Id=@orden AND ISNULL(V.estadoEliminado,'NO')<>'SI' AND ISNULL(V.estado,'
             using (var tx = db.Database.BeginTransaction())
             {
                 var venta = HistorialDevueltasService.CargarVenta(db, ventaId);
+                if (!venta.asignacionUsuario.HasValue || venta.asignacionUsuario.Value <= 0)
+                    throw new InvalidOperationException("Es obligatorio seleccionar a alguien en asignación antes de gestionar la orden.");
                 Autorizar(db, venta, usuario, "ANALISIS");
                 var orden = Cargar(db, ventaId);
                 if (orden.Etapa != null) throw new InvalidOperationException("La orden ya fue gestionada. Revise su bandeja de destino.");
@@ -265,6 +267,8 @@ WHERE O.Id=@orden AND ISNULL(V.estadoEliminado,'NO')<>'SI' AND ISNULL(V.estado,'
         {
             Transferir(ventaId, "ANALISIS", "Orden PROCESAR enviada a TrÃ¡mite SRI.", usuario, (db, venta) =>
             {
+                if (!venta.asignacionUsuario.HasValue || venta.asignacionUsuario.Value <= 0)
+                    throw new InvalidOperationException("Es obligatorio seleccionar a alguien en asignación antes de ingresar a trámite SRI.");
                 var orden = Cargar(db, ventaId);
                 if (orden.Estado != "PROCESAR" || orden.Etapa != null)
                     throw new InvalidOperationException("La orden ya cambiÃ³ de estado o fue gestionada.");
@@ -307,7 +311,7 @@ WHERE O.Id=@orden AND ISNULL(V.estadoEliminado,'NO')<>'SI' AND ISNULL(V.estado,'
             }
         }
 
-        internal static void Decidir(int ventaId, string decision, decimal importe, string observacion, string evidencia, int usuario, string area)
+        internal static string Decidir(int ventaId, string decision, decimal importe, string observacion, string evidencia, int usuario, string area)
         {
             if (decision != "ACEPTADA" && decision != "RECHAZADA") throw new InvalidOperationException("Respuesta del cliente no válida.");
             if (area != "COMERCIAL" && area != "SERVICIO_CLIENTE") throw new InvalidOperationException("Esta decisión corresponde a Comercial o Servicio al Cliente.");
@@ -338,7 +342,7 @@ WHERE O.Id=@orden AND ISNULL(V.estadoEliminado,'NO')<>'SI' AND ISNULL(V.estado,'
                     PrepararCartera(db, venta, orden, importe, usuario);
                     Guardar(db, venta, orden, "EN_COBRANZA", "COBRANZA", "ACEPTADA", null, null, "Aceptación del cliente enviada a Cobranza.", null, usuario);
                 });
-                return;
+                return "COBRANZA";
             }
             using (var db = new Datos.DB_9AE444_facturacionAvEntities())
             using (var tx = db.Database.BeginTransaction())
@@ -347,6 +351,7 @@ WHERE O.Id=@orden AND ISNULL(V.estadoEliminado,'NO')<>'SI' AND ISNULL(V.estado,'
                 guardarDecision(db, venta);
                 tx.Commit();
             }
+            return area;
         }
 
         internal static void EnviarACobranza(int ventaId, int usuario, string area)

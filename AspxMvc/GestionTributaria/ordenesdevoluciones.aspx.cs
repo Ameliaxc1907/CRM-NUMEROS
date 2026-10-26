@@ -74,6 +74,11 @@ namespace AspxMvc.GestionTributaria
 
             if (!IsPostBack)
             {
+                if (Session["od_mensaje"] != null)
+                {
+                    MostrarMensaje(Convert.ToString(Session["od_mensaje"]), true);
+                    Session.Remove("od_mensaje");
+                }
                 try
                 {
                     if (TabActiva == "registradas")
@@ -155,6 +160,11 @@ namespace AspxMvc.GestionTributaria
                 string asignado = fila["asignacionUsuario"] == DBNull.Value ? string.Empty : Convert.ToString(fila["asignacionUsuario"]);
                 if (analista.Items.FindByValue(asignado) != null)
                     analista.SelectedValue = asignado;
+                if (string.IsNullOrEmpty(asignado))
+                {
+                    analista.CssClass = "od-select od-select-required";
+                    analista.ToolTip = "Es obligatorio seleccionar a alguien en asignación";
+                }
             }
 
             int estadoProc;
@@ -216,8 +226,13 @@ namespace AspxMvc.GestionTributaria
                 GridViewRow fila = (GridViewRow)lista.NamingContainer;
                 int ordenId = Convert.ToInt32(gvOrdenes.DataKeys[fila.RowIndex].Values["OrdenId"]);
                 int analista;
-                int? analistaId = int.TryParse(lista.SelectedValue, out analista) ? (int?)analista : null;
-                OrdenesDevolucionesService.Asignar(ordenId, analistaId, UsuarioActual);
+                if (!int.TryParse(lista.SelectedValue, out analista) || analista <= 0)
+                {
+                    MostrarMensaje("Es obligatorio seleccionar a alguien en asignación.", false);
+                    CargarOrdenes();
+                    return;
+                }
+                OrdenesDevolucionesService.Asignar(ordenId, analista, UsuarioActual);
                 MostrarMensaje("Asignación actualizada correctamente.", true);
             }
             catch (Exception ex)
@@ -234,6 +249,17 @@ namespace AspxMvc.GestionTributaria
             try
             {
                 int venta = Convert.ToInt32(e.CommandArgument);
+                GridViewRow fila = ((Control)e.CommandSource).NamingContainer as GridViewRow;
+                if (fila != null)
+                {
+                    DropDownList ddl = fila.FindControl("ddlAnalista") as DropDownList;
+                    int analistaId;
+                    if (ddl != null && (!int.TryParse(ddl.SelectedValue, out analistaId) || analistaId <= 0))
+                    {
+                        MostrarMensaje("Es obligatorio seleccionar a alguien en asignación antes de gestionar la orden.", false);
+                        return;
+                    }
+                }
                 if (!OrdenesDevolucionesGestionService.EstructuraDisponible())
                     throw new InvalidOperationException("Ejecute manualmente " + OrdenesDevolucionesGestionService.Script + ".");
                 OrdenesDevolucionesGestionService.Gestionar(venta, UsuarioActual);
@@ -257,11 +283,25 @@ namespace AspxMvc.GestionTributaria
         {
             try
             {
+                LinkButton btn = (LinkButton)sender;
+                GridViewRow fila = btn.NamingContainer as GridViewRow;
+                if (fila != null)
+                {
+                    DropDownList ddl = fila.FindControl("ddlAnalista") as DropDownList;
+                    int analistaId;
+                    if (ddl != null && (!int.TryParse(ddl.SelectedValue, out analistaId) || analistaId <= 0))
+                    {
+                        MostrarMensaje("Es obligatorio seleccionar a alguien en asignación antes de ingresar a trámite SRI.", false);
+                        return;
+                    }
+                }
                 if (!OrdenesDevolucionesGestionService.EstructuraDisponible())
                     throw new InvalidOperationException("Ejecute manualmente " + OrdenesDevolucionesGestionService.Script + ".");
-                int ventaId = Convert.ToInt32(((LinkButton)sender).CommandArgument);
+                int ventaId = Convert.ToInt32(btn.CommandArgument);
                 OrdenesDevolucionesGestionService.EnviarProcesarATramite(ventaId, UsuarioActual);
-                MostrarMensaje("Orden enviada a Tr\u00e1mite SRI para ingreso del tr\u00e1mite y seguimiento.", true);
+                string msgAceptada = "Orden marcada como aceptada. La venta se dirigió al departamento de Análisis (Trámite SRI / Órdenes Aceptadas).";
+                Session["od_mensaje"] = msgAceptada;
+                MostrarMensaje(msgAceptada, true);
                 if (Response != null)
                 {
                     Response.Redirect("~/GestionTributaria/ordenesdevoluciones.aspx?tab=aceptadas&venta=" + ventaId, false);
