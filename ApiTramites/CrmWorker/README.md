@@ -4,14 +4,18 @@ Este Worker reutiliza la lógica probada de `ApiTramites` pero trabaja directame
 
 ## Flujo
 
-El Worker **no decide el estado SRI**. Lee solamente registros activos de `GTSEGUIMIENTOTRAMITES` cuyo `estadoSri` ya sea `NOTIFICADO`.
+El Worker consulta primero el estado público de los trámites activos de `GTSEGUIMIENTOTRAMITES`. La búsqueda autenticada de documentos se inicia cuando el SRI responde `NOTIFICADO`.
 
-- `tramiteEnLinea = 0`: usa `SriProvidenciaRobustaService` -> Documentos notificados electrónicamente.
+- `tramiteEnLinea = 0`: usa `SriProvidenciaRobustaService` para providencias y resoluciones, incluidas las devoluciones de IVA. Si no obtiene documentos electrónicos, consulta el Historial y las notificaciones físicas con la misma sesión.
 - `tramiteEnLinea = 1`: usa `SriHistorialTramitesService` -> Trámites / Historial de mis trámites.
-- No existe fallback automático entre ambos procesos.
+- Las rutas de respaldo no cambian el canal `tramiteEnLinea`. Cada PDF se valida contra el número del trámite antes de guardarlo.
 - Las credenciales se obtienen por `idCliente` desde `CLIENTEPASSWORD`.
 - Cada trámite se procesa en un `try/catch` independiente; un fallo no detiene el lote.
 - Los PDFs se guardan por defecto en `AspxMvc/Documentos/SeguimientoTramites` y SQL conserva la ruta web.
+- Una revisión con documentos pendientes o errores no muestra el aviso de finalización correcta. Los fallos de búsqueda quedan registrados para su revisión.
+- La liquidación también se extrae del PDF de la resolución: tabla de compensación/neto o importes explícitos del apartado RESUELVE. Se comprueba la pertenencia al trámite y que total menos compensación sea igual al neto. Los ceros requieren evidencia explícita.
+- Una resolución bancaria completa aporta los importes reconocidos y la forma de pago sin consultar módulos de notas de crédito. La fecha de resolución no se guarda como fecha de emisión o acreditación efectiva.
+- Para notas de crédito se conservan el buzón y el estado de cuenta y se completa la búsqueda de compensaciones. Solo se combinan fuentes con importes coincidentes. Las resoluciones financieras ya validadas y la forma de pago fijada manualmente se conservan.
 
 ## 1. Base de datos
 

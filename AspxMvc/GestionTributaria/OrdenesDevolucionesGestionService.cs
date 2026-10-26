@@ -250,64 +250,68 @@ WHERE O.Id=@orden AND ISNULL(V.estadoEliminado,'NO')<>'SI' AND ISNULL(V.estado,'
 
         internal static void Gestionar(int ventaId, int usuario)
         {
+            GestionarOrdenRegistrada(ventaId, usuario, false);
+        }
+
+        private static void GestionarOrdenRegistrada(int ventaId, int usuario, bool soloProcesar)
+        {
             using (var db = new Datos.DB_9AE444_facturacionAvEntities())
             using (var tx = db.Database.BeginTransaction())
             {
                 var venta = HistorialDevueltasService.CargarVenta(db, ventaId);
-                // Asignacion opcional por el momento
-                // Asignacion opcional
                 Autorizar(db, venta, usuario, "ANALISIS");
                 var orden = Cargar(db, ventaId);
-                if (orden.Etapa != null) throw new InvalidOperationException("La orden ya fue gestionada. Revise su bandeja de destino.");
-                if (orden.Estado == "PROCESAR")
+                string etapa = ResolverEtapaInicial(orden.Estado, venta.estadoProceso.GetValueOrDefault(), orden.Etapa, soloProcesar);
+                bool aceptada = etapa == "ORDENES_ACEPTADAS";
+                decimal? valorRecuperable = null;
+                decimal? valorServicio = null;
+                string observacion = aceptada ? "PROCESAR: habilitada para ingreso de número de trámite SRI y seguimiento." : "Orden enviada para preanálisis.";
+                if (soloProcesar)
                 {
-                    Guardar(db, venta, orden, "ORDENES_ACEPTADAS", "ANALISIS", "ACEPTADA", null, null,
-                        "PROCESAR: habilitada para ingreso de n\u00famero de tr\u00e1mite SRI y seguimiento.", null, usuario);
+                    ExigirCondicionesPago(db, venta, orden);
+                    PrepararCartera(db, venta, orden, orden.ValorServicioPropuesto ?? venta.total.GetValueOrDefault(), usuario);
+                    PrepararOportunidad(db, venta, usuario);
+
+                    decimal recuperable = (orden.ValorRecuperable.HasValue && orden.ValorRecuperable.Value > 0)
+                        ? orden.ValorRecuperable.Value
+                        : ((venta.valorReclamo.HasValue && venta.valorReclamo.Value > 0)
+                            ? venta.valorReclamo.Value
+                            : (orden.ValorSaldoFavorEstimado ?? 0m));
+                    decimal honorarios = (orden.ValorServicioPropuesto.HasValue && orden.ValorServicioPropuesto.Value > 0)
+                        ? orden.ValorServicioPropuesto.Value
+                        : (venta.total ?? 0m);
+
+                    if (recuperable > 0m && (!venta.valorReclamo.HasValue || venta.valorReclamo.Value <= 0m))
+                        venta.valorReclamo = recuperable;
+                    if (honorarios > 0m && (!venta.total.HasValue || venta.total.Value <= 0m))
+                        venta.total = honorarios;
+
+                    valorRecuperable = recuperable > 0 ? (decimal?)recuperable : null;
+                    valorServicio = honorarios > 0 ? (decimal?)honorarios : null;
+                    observacion = "PROCESAR: continuar la ruta autorizada a Tr\u00e1mite SRI.";
                 }
-                else if (orden.Estado == "PREANALISIS")
-                {
-                    Guardar(db, venta, orden, "EN_ANALISIS", "ANALISIS", null, null, null, "Orden enviada para prean\u00e1lisis.", null, usuario);
-                }
-                else
-                {
-                    throw new InvalidOperationException("Solo se pueden gestionar \u00f3rdenes en PREANALISIS o PROCESAR.");
-                }
+                Guardar(db, venta, orden, etapa, "ANALISIS", aceptada ? "ACEPTADA" : null,
+                    valorRecuperable, valorServicio, observacion, null, usuario);
                 tx.Commit();
             }
         }
 
         internal static void EnviarProcesarATramite(int ventaId, int usuario)
         {
-            Transferir(ventaId, "ANALISIS", "PROCESAR: continuar la ruta autorizada a Tr\u00e1mite SRI.", usuario, (db, venta) =>
-            {
-                // Asignacion opcional por el momento
-                // Asignacion opcional
-                var orden = Cargar(db, ventaId);
-                if (orden.Estado != "PROCESAR" || orden.Etapa != null)
-                    throw new InvalidOperationException("La orden ya cambi\u00f3 de estado o fue gestionada.");
-                ExigirCondicionesPago(db, venta, orden);
-                PrepararCartera(db, venta, orden, orden.ValorServicioPropuesto ?? venta.total.GetValueOrDefault(), usuario);
-                PrepararOportunidad(db, venta, usuario);
+            GestionarOrdenRegistrada(ventaId, usuario, true);
+        }
 
-                decimal recuperable = (orden.ValorRecuperable.HasValue && orden.ValorRecuperable.Value > 0)
-                    ? orden.ValorRecuperable.Value
-                    : ((venta.valorReclamo.HasValue && venta.valorReclamo.Value > 0)
-                        ? venta.valorReclamo.Value
-                        : (orden.ValorSaldoFavorEstimado ?? 0m));
-                decimal honorarios = (orden.ValorServicioPropuesto.HasValue && orden.ValorServicioPropuesto.Value > 0)
-                    ? orden.ValorServicioPropuesto.Value
-                    : (venta.total ?? 0m);
-
-                if (recuperable > 0m && (!venta.valorReclamo.HasValue || venta.valorReclamo.Value <= 0m))
-                    venta.valorReclamo = recuperable;
-                if (honorarios > 0m && (!venta.total.HasValue || venta.total.Value <= 0m))
-                    venta.total = honorarios;
-
-                Guardar(db, venta, orden, "ORDENES_ACEPTADAS", "ANALISIS", "ACEPTADA",
-                    recuperable > 0 ? (decimal?)recuperable : null,
-                    honorarios > 0 ? (decimal?)honorarios : null,
-                    "PROCESAR: continuar la ruta autorizada a Tr\u00e1mite SRI.", null, usuario);
-            });
+        internal static string ResolverEtapaInicial(string estadoOrden, int estadoProceso, string etapaActual, bool soloProcesar)
+        {
+            if (estadoProceso != 2 && estadoProceso != 6)
+                throw new InvalidOperationException("La orden ya no está en Análisis. Consulte su bandeja actual.");
+            if (etapaActual != null)
+                throw new InvalidOperationException("La orden ya fue gestionada. Revise su bandeja de destino.");
+            if (soloProcesar && estadoOrden != OrdenesDevolucionesService.EstadoProcesar)
+                throw new InvalidOperationException("La orden cambió de estado; debe estar en PROCESAR para enviarla a Trámite SRI.");
+            if (estadoOrden == OrdenesDevolucionesService.EstadoProcesar) return "ORDENES_ACEPTADAS";
+            if (estadoOrden == OrdenesDevolucionesService.EstadoPreanalisis) return "EN_ANALISIS";
+            throw new InvalidOperationException("Solo se pueden gestionar órdenes en PREANALISIS o PROCESAR.");
         }
 
         internal static void GuardarPreanalisis(int ventaId, decimal importe, string observacion, string evidencia, int usuario, string destino)

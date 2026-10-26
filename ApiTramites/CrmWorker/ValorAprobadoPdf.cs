@@ -100,7 +100,7 @@ internal static class ValorAprobadoPdf
     private static string Normalizar(string texto) => new string(texto.Normalize(NormalizationForm.FormD)
         .Where(c => CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark).ToArray()).ToUpperInvariant();
 
-    private static string LeerFilas(UglyToad.PdfPig.Content.Page pagina)
+    internal static List<List<UglyToad.PdfPig.Content.Word>> AgruparFilas(UglyToad.PdfPig.Content.Page pagina)
     {
         var filas = new List<List<UglyToad.PdfPig.Content.Word>>();
         foreach (var palabra in pagina.GetWords().OrderByDescending(w => w.BoundingBox.Bottom).ThenBy(w => w.BoundingBox.Left))
@@ -113,7 +113,12 @@ internal static class ValorAprobadoPdf
             }
             fila.Add(palabra);
         }
-        return string.Join("\n", filas.Select(fila =>
+        return filas;
+    }
+
+    private static string LeerFilas(UglyToad.PdfPig.Content.Page pagina)
+    {
+        return string.Join("\n", AgruparFilas(pagina).Select(fila =>
         {
             var linea = new StringBuilder();
             UglyToad.PdfPig.Content.Word? anterior = null;

@@ -2,6 +2,24 @@ using ApiTramites.Services;
 using Microsoft.Playwright;
 using System.Reflection;
 
+if (args.Contains("--solo-liquidacion-resolucion"))
+{
+    LiquidacionResolucionChecks.Run();
+    return;
+}
+
+if (args.Contains("--solo-documentos-worker"))
+{
+    await DocumentosWorkerChecks.RunAsync();
+    return;
+}
+
+if (args.Contains("--solo-login-devolucion"))
+{
+    await LoginDevolucionChecks.RunAsync();
+    return;
+}
+
 if (args.Contains("--solo-intereses"))
 {
     await InteresesChecks.RunAsync();

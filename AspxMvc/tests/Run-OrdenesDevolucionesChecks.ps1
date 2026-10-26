@@ -64,7 +64,7 @@ try {
     }
     foreach ($perfil in @(0,1,2,3,4,5,7,8,10,13,14,99)) {
         foreach ($responsable in @($null,0,18,22)) {
-            $esperado = $perfil -in @(1,7,13) -or ($perfil -in @(4,10) -and ($responsable -eq 18 -or ($perfil -eq 4 -and -not $responsable)))
+            $esperado = $perfil -in @(1,7,13) -or ($perfil -in @(4,10) -and ($perfil -eq 4 -or -not $responsable -or $responsable -eq 18))
             Assert-OrdenesRule ((Invoke-OrdenesRule 'PuedeGestionarAnalisis' @($perfil,18,$responsable)) -eq $esperado) "Responsabilidad de Análisis: perfil $perfil / asignado $responsable."
         }
         foreach ($area in @('ANALISIS','COMERCIAL','SERVICIO_CLIENTE','COBRANZA')) {
@@ -73,6 +73,23 @@ try {
         }
     }
     Assert-OrdenesRule (-not (Invoke-OrdenesRule 'PuedeGestionarAnalisis' @(1,0,$null))) 'Una identidad inválida no obtiene el permiso global.'
+    foreach ($proceso in @(2,6)) {
+        Assert-OrdenesRule ((Invoke-OrdenesRule 'ResolverEtapaInicial' @('PROCESAR',$proceso,$null,$true)) -eq 'ORDENES_ACEPTADAS') 'PROCESAR avanza dentro de Analisis a Ordenes Aceptadas, incluido el estado 6 del proceso 1429.'
+        Assert-OrdenesRule ((Invoke-OrdenesRule 'ResolverEtapaInicial' @('PROCESAR',$proceso,$null,$false)) -eq 'ORDENES_ACEPTADAS') 'Gestionar conserva el destino de las ordenes PROCESAR.'
+        Assert-OrdenesRule ((Invoke-OrdenesRule 'ResolverEtapaInicial' @('PREANALISIS',$proceso,$null,$false)) -eq 'EN_ANALISIS') 'PREANALISIS conserva su bandeja inicial.'
+    }
+    $rechazosEtapa = @(
+        @('PREANALISIS',6,$null,$true), @('PROCESAR',6,'EN_ANALISIS',$true),
+        @('PROCESAR',6,'ORDENES_ACEPTADAS',$true), @('PROCESAR',6,'EN_SEGUIMIENTO',$true),
+        @('PROCESAR',6,'FINALIZADA',$true), @('CANCELAR',6,$null,$false),
+        @('FINALIZADO',6,$null,$false), @('OTRO',6,$null,$false)
+    )
+    foreach ($proceso in @(0,1,3,7,10,11)) { $rechazosEtapa += ,@('PROCESAR',$proceso,$null,$true) }
+    foreach ($caso in $rechazosEtapa) {
+        $rechazado = $false
+        try { [void](Invoke-OrdenesRule 'ResolverEtapaInicial' $caso) } catch [InvalidOperationException] { $rechazado = $true }
+        Assert-OrdenesRule $rechazado 'No avanza una orden ya gestionada, de otro departamento o con un estado no permitido.'
+    }
     foreach ($importe in @('3.30','3,30',' 3,30 ')) { Assert-OrdenesRule ((Invoke-OrdenesRule 'Importe' @($importe,$false)) -eq 3.30) 'Importe con coma o punto.' }
     Assert-OrdenesRule ((Invoke-OrdenesRule 'Importe' @('0',$true)) -eq 0) 'Estimación cero válida.'
     foreach ($importe in @('','-1','NaN','1.234','1,000.00','1e3','1; DROP TABLE','10000000000000000')) {
@@ -94,7 +111,7 @@ try {
 <configuration><system.web><compilation debug="true" targetFramework="4.7.2"/><httpRuntime targetFramework="4.7.2"/><pages><controls><add tagPrefix="telerik" namespace="Telerik.Web.UI" assembly="Telerik.Web.UI"/></controls></pages></system.web></configuration>
 '@
     [IO.File]::WriteAllText((Join-Path $ordenesTemp 'Web.config'), $ordenesConfig)
-    foreach ($ordenesRelative in @('GestionTributaria/GTVENTAS.aspx','GestionTributaria/ordenesdevoluciones.aspx','GestionTributaria/TramitesAnalisis.aspx','GestionTributaria/OrdenesDevueltas.aspx','GestionTributaria/OrdenesDevolucionesGestion.ascx','GestionTributaria/Seguimiento.aspx','GestionTributaria/Cobranza/GestionCartera.aspx','GestionTributaria/Cobranza/RegistroPago.aspx','Controls/AccionesCobranza.ascx','Controls/PeriodicidadServicioInfo.ascx')) {
+    foreach ($ordenesRelative in @('GestionTributaria/GTVENTAS.aspx','GestionTributaria/VentaElectronicaDatos.ascx','GestionTributaria/ordenesdevoluciones.aspx','GestionTributaria/TramitesAnalisis.aspx','GestionTributaria/OrdenesDevueltas.aspx','GestionTributaria/OrdenesDevolucionesGestion.ascx','GestionTributaria/Seguimiento.aspx','GestionTributaria/Cobranza/GestionCartera.aspx','GestionTributaria/Cobranza/RegistroPago.aspx','Controls/AccionesCobranza.ascx','Controls/PeriodicidadServicioInfo.ascx','Controls/FirmaElectronicaVentaPanel.ascx')) {
         $ordenesTarget = Join-Path $ordenesTemp $ordenesRelative
         [void][IO.Directory]::CreateDirectory((Split-Path $ordenesTarget -Parent))
         Copy-Item -LiteralPath (Join-Path $ordenesRoot $ordenesRelative) -Destination $ordenesTarget

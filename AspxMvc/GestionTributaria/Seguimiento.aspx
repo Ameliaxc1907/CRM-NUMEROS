@@ -118,12 +118,22 @@ FROM dbo.GTSEGUIMIENTOTRAMITES;";
         return valor == DBNull.Value ? "0" : Convert.ToInt32(valor).ToString(CultureInfo.InvariantCulture);
     }
 
-    private bool ExisteTabla(string nombre)
+    private bool ExisteEstructuraLiquidacion()
     {
+        const string sql = @"
+SELECT CASE WHEN OBJECT_ID('dbo.GTLiquidacionDevolucion', 'U') IS NOT NULL
+ AND COL_LENGTH('dbo.GTLiquidacionDevolucion', 'Id') IS NOT NULL
+ AND COL_LENGTH('dbo.GTLiquidacionDevolucion', 'TramiteId') IS NOT NULL
+ AND COL_LENGTH('dbo.GTLiquidacionDevolucion', 'Estado') IS NOT NULL
+ AND COL_LENGTH('dbo.GTLiquidacionDevolucion', 'TotalHonorarios') IS NOT NULL
+ AND COL_LENGTH('dbo.GTLiquidacionDevolucion', 'NumeroFacturaHonorarios') IS NOT NULL
+ AND COL_LENGTH('dbo.GTLiquidacionDevolucion', 'FechaRegistro') IS NOT NULL
+ AND COL_LENGTH('dbo.GTLiquidacionDevolucion', 'FechaAceptacionCliente') IS NOT NULL
+ THEN 1 ELSE 0 END";
+
         using (SqlConnection cn = new SqlConnection(CadenaConexion))
-        using (SqlCommand cmd = new SqlCommand("SELECT CASE WHEN OBJECT_ID(@nombre, 'U') IS NULL THEN 0 ELSE 1 END", cn))
+        using (SqlCommand cmd = new SqlCommand(sql, cn))
         {
-            cmd.Parameters.AddWithValue("@nombre", nombre);
             cn.Open();
             return Convert.ToInt32(cmd.ExecuteScalar()) == 1;
         }
@@ -131,7 +141,8 @@ FROM dbo.GTSEGUIMIENTOTRAMITES;";
 
     private void CargarGrid()
     {
-        bool tieneLiquidacion = ExisteTabla("dbo.GTLiquidacionDevolucion");
+        bool tieneLiquidacion = ExisteEstructuraLiquidacion();
+        lblAvisoLiquidacion.Visible = !tieneLiquidacion;
         StringBuilder sql = new StringBuilder(@"
 SELECT g.sec," + (AspxMvc.GestionTributaria.OrdenesDevolucionesGestionService.EstructuraDisponible()
             ? @"CAST(CASE WHEN EXISTS(SELECT 1 FROM dbo.GTORDENESDEVOLUCIONES OD JOIN dbo.GTOrdenDevolucionGestion GD ON GD.OrdenId=OD.Id
@@ -1066,6 +1077,7 @@ VALUES(@sec,'OBSERVACION',@mensaje);", cn))
     <asp:Panel ID="pnlSinEstructura" runat="server" Visible="false" CssClass="no-structure">La base necesita la migración actualizada de Seguimiento de Trámites.</asp:Panel>
 
     <asp:Panel ID="pnlContenido" runat="server">
+        <asp:Label ID="lblAvisoLiquidacion" runat="server" Visible="false" CssClass="st-message" Text="La estructura de liquidaciones no está actualizada. Los datos de liquidación y la finalización de órdenes no están disponibles. Revise las migraciones db/20261023_006_liquidacion_iva_honorarios.sql y db/20261026_001_liquidacion_factura_externa.sql." />
         <div class="st-summary">
             <div class="metric"><span>Total</span><strong><asp:Label ID="lblTotal" runat="server" Text="0" /></strong></div>
             <div class="metric"><span>Activos</span><strong><asp:Label ID="lblActivos" runat="server" Text="0" /></strong></div>

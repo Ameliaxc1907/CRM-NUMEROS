@@ -346,16 +346,16 @@ VALUES(@sec,@tipo,@mensaje);";
         await RegistrarActividad360Async(cn, sec, "Revisión SRI sin documento disponible", "Tipo de revisión: " + tipo);
     }
 
-    public async Task<(string? Resolucion, DateTime? Fecha, decimal? Aprobado)?> ObtenerDatosInteresesAsync(int sec)
+    public async Task<(string? Resolucion, DateTime? Fecha, decimal? Aprobado, bool Validada)?> ObtenerDatosInteresesAsync(int sec)
     {
         await using var cn = new SqlConnection(_connectionString);
-        await using var cmd = new SqlCommand("SELECT nroContestacion,fechaContestacion,valorAprobado FROM dbo.GTSEGUIMIENTOTRAMITES WHERE sec=@sec", cn);
+        await using var cmd = new SqlCommand("SELECT nroContestacion,fechaContestacion,valorAprobado,ISNULL(resolucionValidada,0) FROM dbo.GTSEGUIMIENTOTRAMITES WHERE sec=@sec", cn);
         cmd.Parameters.AddWithValue("@sec", sec);
         await cn.OpenAsync();
         await using var reader = await cmd.ExecuteReaderAsync();
         if (!await reader.ReadAsync()) return null;
         return (reader.IsDBNull(0) ? null : reader.GetString(0), reader.IsDBNull(1) ? null : reader.GetDateTime(1),
-            reader.IsDBNull(2) ? null : reader.GetDecimal(2));
+            reader.IsDBNull(2) ? null : reader.GetDecimal(2), reader.GetBoolean(3));
     }
 
     public async Task<string> GuardarInteresesAsync(int sec, ResultadoValorConIntereses resultado)
@@ -366,23 +366,30 @@ UPDATE dbo.GTSEGUIMIENTOTRAMITES
 SET valorAprobadoIntereses=COALESCE(@valor,valorAprobadoIntereses),
     fechaEmision=CASE WHEN @valor IS NOT NULL THEN COALESCE(@fechaEmision,fechaEmision) ELSE fechaEmision END,
     formaPago=CASE WHEN @valor IS NOT NULL AND ISNULL(formaPagoManual,0)=0
-        THEN COALESCE(NULLIF(@formaPago,''),formaPago) ELSE formaPago END,
-    valorDeudaCompensada=CASE WHEN @fuente='RESOLUCION_COMPENSACION' THEN @deudaCompensada ELSE valorDeudaCompensada END,
-    valorDevolucionCompensada=CASE WHEN @fuente='RESOLUCION_COMPENSACION' THEN @devolucionCompensada ELSE valorDevolucionCompensada END,
-    pdfResolucionCompensacion=CASE WHEN @fuente='RESOLUCION_COMPENSACION'
-        THEN COALESCE(@pdfCompensacion,pdfResolucionCompensacion) ELSE pdfResolucionCompensacion END,
-    ultimoError=CASE WHEN @valor IS NULL THEN @mensaje ELSE ultimoError END,
+        THEN COALESCE(NULLIF(NULLIF(@formaPago,''),'NO APLICA'),formaPago) ELSE formaPago END,
+    valorDeudaCompensada=COALESCE(@deudaCompensada,valorDeudaCompensada),
+    valorDevolucionCompensada=COALESCE(@devolucionCompensada,valorDevolucionCompensada),
+    pdfResolucionCompensacion=COALESCE(@pdfCompensacion,pdfResolucionCompensacion),
+    ultimoError=CASE WHEN @completo=0 THEN @mensaje ELSE ultimoError END,
     fechaActualizacion=GETDATE()
-WHERE sec=@sec;
+WHERE sec=@sec AND ISNULL(resolucionValidada,0)=0
+  AND (@valor IS NULL OR @valor>=ISNULL(valorAprobado,0))
+  AND (COALESCE(@valor,valorAprobadoIntereses) IS NULL
+       OR COALESCE(@deudaCompensada,valorDeudaCompensada) IS NULL
+       OR COALESCE(@devolucionCompensada,valorDevolucionCompensada) IS NULL
+       OR COALESCE(@valor,valorAprobadoIntereses)=COALESCE(@deudaCompensada,valorDeudaCompensada)+COALESCE(@devolucionCompensada,valorDevolucionCompensada));
+IF @@ROWCOUNT=0 AND EXISTS(SELECT 1 FROM dbo.GTSEGUIMIENTOTRAMITES WHERE sec=@sec AND ISNULL(resolucionValidada,0)=0)
+    THROW 51042,'Los importes SRI no concuerdan con los importes actuales del trámite. Se conservaron los datos para revisión.',1;
 INSERT INTO dbo.GTSEGUIMIENTOTRAMITESLOG(idSeguimiento,tipo,mensaje) VALUES(@sec,@tipo,@mensaje);
 SELECT @mensaje;", cn);
         cmd.Parameters.AddWithValue("@sec", sec);
-        cmd.Parameters.Add("@fuente", System.Data.SqlDbType.NVarChar, 40).Value = resultado.Emision?.Fuente ?? string.Empty;
+        cmd.Parameters.Add("@completo", System.Data.SqlDbType.Bit).Value = resultado.TieneImportesCompletos;
         var valor = cmd.Parameters.Add("@valor", System.Data.SqlDbType.Decimal);
         valor.Precision = 18;
         valor.Scale = 2;
         valor.Value = (object?)resultado.Emision?.Valor ?? DBNull.Value;
-        AddNullable(cmd, "@fechaEmision", resultado.Emision?.Fecha);
+        AddNullable(cmd, "@fechaEmision", resultado.Emision is { } emision && !emision.Fuente.StartsWith("RESOLUCION_", StringComparison.Ordinal)
+            ? emision.Fecha : (DateTime?)null);
         AddNullable(cmd, "@formaPago", resultado.Emision?.FormaPago);
         var deuda = cmd.Parameters.Add("@deudaCompensada", System.Data.SqlDbType.Decimal);
         deuda.Precision = 18;
@@ -394,7 +401,8 @@ SELECT @mensaje;", cn);
         devolucion.Value = (object?)resultado.ValorDevolucionCompensada ?? DBNull.Value;
         AddNullable(cmd, "@pdfCompensacion", resultado.RutaPdfCompensacion);
         cmd.Parameters.Add("@mensaje", System.Data.SqlDbType.NVarChar, 1400).Value = resultado.Mensaje.Length > 1400 ? resultado.Mensaje[..1400] : resultado.Mensaje;
-        cmd.Parameters.Add("@tipo", System.Data.SqlDbType.NVarChar, 40).Value = resultado.Emision is null ? "INTERESES_PENDIENTE" : "INTERESES";
+        cmd.Parameters.Add("@tipo", System.Data.SqlDbType.NVarChar, 40).Value = !resultado.TieneImportesCompletos
+            ? "INTERESES_PENDIENTE" : resultado.Emision!.Fuente.StartsWith("RESOLUCION_", StringComparison.Ordinal) ? "DATOS_RESOLUCION" : "INTERESES";
         await cn.OpenAsync();
         string estado = (string)(await cmd.ExecuteScalarAsync())!;
         await RegistrarActividad360Async(cn, sec, "Cálculo de intereses SRI actualizado", "Resultado: " + estado);

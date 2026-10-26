@@ -142,7 +142,7 @@ Log($"Inicio Worker CRM. Trámites activos a consultar: {tramites.Count}.");
 
 var correctos = 0;
 var noNotificados = 0;
-var pendientes = 0;
+var pendientes = new HashSet<int>();
 var errores = 0;
 var clavesPorActualizar = 0;
 var accesosRechazados = new HashSet<string>(StringComparer.Ordinal);
@@ -262,8 +262,9 @@ foreach (var tramite in tramites)
                         ValorAprobadoPdf.Leer(resolucionRenta.RutaPdf, tramite.NumeroTramite, tramite.ValorSolicitado));
                     await sql.RegistrarErrorAsync(tramite.Sec, "PROVIDENCIA_PENDIENTE",
                         "No se pudo confirmar la providencia del trámite en línea, no existe para este caso.");
+                    pendientes.Add(tramite.Sec);
                     await CompletarInteresesAsync(tramite,
-                        (t, r, f, a) => historial.BuscarValorConInteresesAsync(t, r, f, a, carpetaTramite));
+                        (t, r, f, a) => historial.BuscarValorConInteresesAsync(t, r, f, a, carpetaTramite), resolucionRenta.RutaPdf);
                     correctos++;
                     continue;
                 }
@@ -285,7 +286,7 @@ foreach (var tramite in tramites)
             if (resultado.Documentos.Count == 0)
             {
                 await sql.MarcarSinDocumentoAsync(tramite.Sec, resultado.Mensaje ?? "Trámite en línea revisado sin documento descargable.", "HISTORIAL");
-                pendientes++;
+                pendientes.Add(tramite.Sec);
                 continue;
             }
 
@@ -313,72 +314,15 @@ foreach (var tramite in tramites)
                     : "No se pudo confirmar la providencia del trámite en línea. " + providenciasLinea.Mensaje;
                 await sql.RegistrarErrorAsync(tramite.Sec, "PROVIDENCIA_PENDIENTE",
                     mensajeProvidencia);
+                pendientes.Add(tramite.Sec);
             }
-            await CompletarInteresesAsync(tramite, (t, r, f, a) => historial.BuscarValorConInteresesAsync(t, r, f, a, carpetaTramite));
+            await CompletarInteresesAsync(tramite, (t, r, f, a) => historial.BuscarValorConInteresesAsync(t, r, f, a, carpetaTramite), documento.RutaPdf);
             correctos++;
             continue;
         }
 
         if (esDevolucion)
-        {
-            Log("Tipo devolución detectado. Se buscará exclusivamente 'Resolución de Devolución de Impuestos'.");
-            await using var devolucion = new SriResolucionDevolucionService(loginUrl, perfilCliente, timeout, headless);
-            await devolucion.InicializarAsync();
-            var resultadoDevolucion = await devolucion.BuscarAsync(
-                credencial.Usuario,
-                credencial.Password,
-                tramite.NumeroTramite,
-                carpetaTramite, estado.FechaIngreso);
-
-            if (!resultadoDevolucion.LoginCorrecto)
-            {
-                if (resultadoDevolucion.Mensaje?.Contains("CREDENCIALES_RECHAZADAS", StringComparison.Ordinal) == true)
-                    accesosRechazados.Add(credencial.Usuario);
-                if (resultadoDevolucion.Mensaje?.Contains("CLAVE_SRI_VENCIDA", StringComparison.Ordinal) == true)
-                {
-                    clavesVencidas.Add(credencial.Usuario);
-                    await sql.RegistrarErrorAsync(tramite.Sec, "CLAVE_SRI_VENCIDA", "Se debe actualizar la clave del cliente en el SRI.");
-                    clavesPorActualizar++;
-                    continue;
-                }
-                var mensajeAcceso = resultadoDevolucion.Mensaje ?? "No fue posible autenticar al cliente en el SRI.";
-                await sql.RegistrarErrorAsync(tramite.Sec, ClasificarErrorAcceso(mensajeAcceso), mensajeAcceso);
-                errores++;
-                continue;
-            }
-            if (!resultadoDevolucion.Encontrada || resultadoDevolucion.Documentos.Count == 0)
-            {
-                if (resultadoDevolucion.Mensaje?.Contains("POSIBLE_RECORRIDO_INCORRECTO", StringComparison.Ordinal) == true)
-                {
-                    await sql.RegistrarErrorAsync(tramite.Sec, "POSIBLE_RECORRIDO_INCORRECTO", resultadoDevolucion.Mensaje);
-                    pendientes++;
-                    continue;
-                }
-                await sql.MarcarSinDocumentoAsync(
-                    tramite.Sec,
-                    resultadoDevolucion.Mensaje ?? "No se localizó Resolución de Devolución de Impuestos para el trámite.",
-                    "RESOLUCION_DEVOLUCION");
-                pendientes++;
-                continue;
-            }
-
-            var resolucionDevolucion = resultadoDevolucion.Documentos
-                .OrderByDescending(x => x.FechaNotificacion)
-                .First();
-
-            await sql.GuardarResultadoNormalAsync(
-                tramite,
-                null,
-                null,
-                resolucionDevolucion.NumeroDocumento,
-                RutaWeb(resolucionDevolucion.RutaPdf, webRoot),
-                resolucionDevolucion.FechaNotificacion,
-                resultadoDevolucion.Mensaje ?? "Resolución de Devolución de Impuestos descargada y validada.",
-                ValorAprobadoPdf.Leer(resolucionDevolucion.RutaPdf, tramite.NumeroTramite, tramite.ValorSolicitado));
-            await CompletarInteresesAsync(tramite, (t, r, f, a) => devolucion.BuscarValorConInteresesAsync(t, r, f, a, carpetaTramite));
-            correctos++;
-            continue;
-        }
+            Log("Devolución IVA: se revisarán providencias y resoluciones del trámite, con respaldo en Historial y documentos físicos.");
 
         await using var notificaciones = new SriProvidenciaRobustaService(loginUrl, perfilCliente, timeout, headless);
         await notificaciones.InicializarAsync();
@@ -448,19 +392,20 @@ foreach (var tramite in tramites)
                         f,
                         a ?? tramite.ValorSolicitado,
                         carpetaTramite,
-                        !a.HasValue && tramite.ValorSolicitado.HasValue));
+                        !a.HasValue && tramite.ValorSolicitado.HasValue), pdfContestacion);
                 correctos++;
                 continue;
             }
 
-            Log("El recorrido normal y el Historial no entregaron una contestación. Se probará Consultar Resoluciones de Devolución de impuesto a la renta.");
-            var resultadoRenta = await notificaciones.BuscarResolucionRentaAsync(
+            if (!esDevolucion)
+                Log("El recorrido normal y el Historial no entregaron una contestación. Se probará Consultar Resoluciones de Devolución de impuesto a la renta.");
+            var resultadoRenta = esDevolucion ? null : await notificaciones.BuscarResolucionRentaAsync(
                 tramite.NumeroTramite, carpetaTramite);
-            var resolucionRenta = resultadoRenta.Documentos
+            var resolucionRenta = resultadoRenta?.Documentos
                 .OrderByDescending(x => x.FechaNotificacion)
                 .FirstOrDefault();
 
-            if (resultadoRenta.Encontrada && resolucionRenta is not null)
+            if (resultadoRenta is { Encontrada: true } && resolucionRenta is not null)
             {
                 await sql.GuardarResultadoNormalAsync(
                     tramite,
@@ -473,9 +418,10 @@ foreach (var tramite in tramites)
                     ValorAprobadoPdf.Leer(resolucionRenta.RutaPdf, tramite.NumeroTramite, tramite.ValorSolicitado));
                 await sql.RegistrarErrorAsync(tramite.Sec, "PROVIDENCIA_PENDIENTE",
                     "No se pudo confirmar la providencia del trámite en línea, no existe para este caso.");
+                pendientes.Add(tramite.Sec);
                 await CompletarInteresesAsync(tramite,
                     (t, r, f, a) => notificaciones.BuscarValorConInteresesAsync(
-                        t, r, f, a, carpetaTramite));
+                        t, r, f, a, carpetaTramite), resolucionRenta.RutaPdf);
                 correctos++;
                 continue;
             }
@@ -484,39 +430,45 @@ foreach (var tramite in tramites)
             {
                 resultadoNormal.Mensaje,
                 resultadoHistorial.Mensaje,
-                resultadoRenta.Mensaje
+                resultadoRenta?.Mensaje
             }.Where(x => !string.IsNullOrWhiteSpace(x)));
             if (resultadoNormal.Mensaje?.Contains("POSIBLE_RECORRIDO_INCORRECTO", StringComparison.Ordinal) == true)
             {
                 await sql.RegistrarErrorAsync(tramite.Sec, "POSIBLE_RECORRIDO_INCORRECTO", mensajeSinDocumento);
-                pendientes++;
+                pendientes.Add(tramite.Sec);
                 continue;
             }
-            await sql.MarcarSinDocumentoAsync(
+            await sql.RegistrarErrorAsync(
                 tramite.Sec,
+                "DOCUMENTOS_PENDIENTES",
                 string.IsNullOrWhiteSpace(mensajeSinDocumento)
                     ? "No se localizaron documentos relacionados con el trámite."
-                    : mensajeSinDocumento,
-                "NOTIFICACIONES");
-            pendientes++;
+                    : mensajeSinDocumento);
+            pendientes.Add(tramite.Sec);
             continue;
         }
 
-        var providencia = resultadoNormal.Documentos.Where(x => x.Tipo.Contains("PROVIDENCIA", StringComparison.OrdinalIgnoreCase)).OrderByDescending(x => x.FechaNotificacion).FirstOrDefault();
-        var resolucion = resultadoNormal.Documentos.Where(x => (x.Tipo.Contains("RESOLU", StringComparison.OrdinalIgnoreCase) || x.Tipo.Contains("CONTESTACION", StringComparison.OrdinalIgnoreCase))).OrderByDescending(x => x.FechaNotificacion).FirstOrDefault();
+        var providencia = resultadoNormal.Documentos
+            .Where(x => x.Tipo.Contains("PROVIDENCIA", StringComparison.OrdinalIgnoreCase))
+            .OrderByDescending(x => x.FechaNotificacion).FirstOrDefault();
+        var resolucion = resultadoNormal.Documentos
+            .Where(x => !x.Tipo.Contains("COMPENSACI", StringComparison.OrdinalIgnoreCase)
+                && (x.Tipo.Contains("RESOLU", StringComparison.OrdinalIgnoreCase)
+                    || x.Tipo.Contains("CONTESTACION", StringComparison.OrdinalIgnoreCase)))
+            .OrderByDescending(x => x.FechaNotificacion).FirstOrDefault();
 
         await sql.GuardarResultadoNormalAsync(
             tramite,
-            providencia?.NumeroDocumento ?? resultadoNormal.NumeroProvidencia,
-            RutaWeb(providencia?.RutaPdf ?? resultadoNormal.RutaPdf, webRoot),
+            providencia?.NumeroDocumento,
+            RutaWeb(providencia?.RutaPdf, webRoot),
             resolucion?.NumeroDocumento,
             RutaWeb(resolucion?.RutaPdf, webRoot),
             resolucion?.FechaNotificacion,
             resultadoNormal.Mensaje ?? "Documentos del trámite normal descargados y validados.",
             ValorAprobadoPdf.Leer(resolucion?.RutaPdf, tramite.NumeroTramite, tramite.ValorSolicitado),
             SriProvidenciaPlazo.LeerFechaLimite(
-                providencia?.RutaPdf ?? resultadoNormal.RutaPdf,
-                providencia?.FechaNotificacion ?? resultadoNormal.FechaNotificacion));
+                providencia?.RutaPdf,
+                providencia?.FechaNotificacion));
         await sql.GuardarProvidenciasDetalleAsync(
             tramite.Sec,
             resultadoNormal.Documentos
@@ -527,7 +479,7 @@ foreach (var tramite in tramites)
                     x.FechaNotificacion,
                     SriProvidenciaPlazo.LeerFechaLimite(x.RutaPdf, x.FechaNotificacion))));
         if (resolucion is not null)
-            await CompletarInteresesAsync(tramite, (t, r, f, a) => notificaciones.BuscarValorConInteresesAsync(t, r, f, a, carpetaTramite));
+            await CompletarInteresesAsync(tramite, (t, r, f, a) => notificaciones.BuscarValorConInteresesAsync(t, r, f, a, carpetaTramite), resolucion.RutaPdf);
         correctos++;
     }
     catch (Exception ex)
@@ -543,34 +495,51 @@ foreach (var tramite in tramites)
     }
 }
 
-var resumenFinal = $"Fin Worker CRM. Con documento: {correctos}; no notificados: {noNotificados}; sin documento: {pendientes}; claves por actualizar: {clavesPorActualizar}; errores: {errores}.";
+var resumenFinal = $"Fin Worker CRM. Con documento: {correctos}; no notificados: {noNotificados}; pendientes: {pendientes.Count}; claves por actualizar: {clavesPorActualizar}; errores: {errores}.";
 Log(resumenFinal);
 RegistrarNotificacionFinalizacion(
     tramites.Count,
     correctos,
     noNotificados,
-    pendientes,
+    pendientes.Count,
     clavesPorActualizar,
     errores,
     webRoot);
 Environment.ExitCode = 0;
 
 async Task CompletarInteresesAsync(TramiteCrm tramite,
-    Func<string, string?, DateTime?, decimal?, Task<ResultadoValorConIntereses>> buscar)
+    Func<string, string?, DateTime?, decimal?, Task<ResultadoValorConIntereses>> buscar, string? rutaResolucion)
 {
     try
     {
         var datos = await sql.ObtenerDatosInteresesAsync(tramite.Sec);
-        if (datos is null) return;
-        var resultado = await buscar(tramite.NumeroTramite, datos.Value.Resolucion, datos.Value.Fecha, datos.Value.Aprobado);
+        if (datos is null)
+        {
+            pendientes.Add(tramite.Sec);
+            return;
+        }
+        if (datos.Value.Validada)
+        {
+            Log("La resolución financiera ya está validada; se conservan sus importes.");
+            return;
+        }
+        var resolucion = datos.Value.Fecha.HasValue && !string.IsNullOrWhiteSpace(datos.Value.Resolucion)
+            ? LiquidacionResolucionPdf.Leer(rutaResolucion, tramite.NumeroTramite, datos.Value.Resolucion, datos.Value.Fecha.Value)
+            : null;
+        var resultado = resolucion?.TieneImportesCompletos == true && resolucion.Emision?.FormaPago == "BANCO"
+            ? resolucion
+            : SriValorConIntereses.CompletarConRespaldo(
+                await buscar(tramite.NumeroTramite, datos.Value.Resolucion, datos.Value.Fecha, datos.Value.Aprobado), resolucion);
         if (!string.IsNullOrWhiteSpace(resultado.RutaPdfCompensacion))
             resultado = resultado with { RutaPdfCompensacion = RutaWeb(resultado.RutaPdfCompensacion, webRoot) };
         Log(await sql.GuardarInteresesAsync(tramite.Sec, resultado));
+        if (!resultado.TieneImportesCompletos) pendientes.Add(tramite.Sec);
     }
     catch (Exception ex)
     {
         var mensajeError = ResumirError(ex);
         await sql.RegistrarErrorAsync(tramite.Sec, "INTERESES_PENDIENTE", mensajeError);
+        pendientes.Add(tramite.Sec);
         Log("Consulta de intereses pendiente: " + mensajeError);
     }
 }
@@ -664,7 +633,7 @@ static void RegistrarNotificacionFinalizacion(
     if (string.IsNullOrWhiteSpace(ruta)) return;
 
     var procesados = Math.Max(0, total);
-    var mensaje = errores == 0 && clavesPorActualizar == 0
+    var mensaje = errores == 0 && clavesPorActualizar == 0 && pendientes == 0
         ? $"La revisión de {procesados} trámite(s) finalizó correctamente."
         : $"La revisión de {procesados} trámite(s) finalizó. Correctos: {correctos}; no notificados: {noNotificados}; pendientes: {pendientes}; claves por actualizar: {clavesPorActualizar}; errores: {errores}.";
 

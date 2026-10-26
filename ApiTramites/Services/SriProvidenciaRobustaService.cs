@@ -28,7 +28,7 @@ public sealed class SriProvidenciaRobustaService : IAsyncDisposable
         DateTime? fecha, decimal? aprobado, string? carpetaDestino = null,
         bool referenciaEsValorSolicitado = false) => new SriInteresesService(
             _contexto ?? throw new InvalidOperationException("No existe sesión SRI activa."))
-            .BuscarAsync(tramite, resolucion, fecha, aprobado, carpetaDestino, referenciaEsValorSolicitado);
+            .BuscarAsync(tramite, resolucion, fecha, aprobado, carpetaDestino, referenciaEsValorSolicitado, completarLiquidacion: true);
 
     public Task<ResultadoBusquedaProvidencia> BuscarResolucionCompensacionAsync(
         string numeroTramite, string carpetaDestino, DateTime fechaDesde) =>
@@ -813,12 +813,15 @@ public sealed class SriProvidenciaRobustaService : IAsyncDisposable
             foreach (var p in contexto.Pages.Where(x => !x.IsClosed).Reverse())
             {
                 if (EsPantallaLogin(p)) continue;
-                try
+                foreach (var frame in p.Frames)
                 {
-                    var body = Normalizar(await p.Locator("body").InnerTextAsync());
-                    if (body.Contains("CONSULTA DE DOCUMENTOS") && body.Contains("VISTA PREVIA DEL DOCUMENTO")) return p;
+                    try
+                    {
+                        var body = Normalizar(await frame.Locator("body").InnerTextAsync(new() { Timeout = 1500 }));
+                        if (body.Contains("CONSULTA DE DOCUMENTOS") && body.Contains("VISTA PREVIA DEL DOCUMENTO")) return p;
+                    }
+                    catch (PlaywrightException) { }
                 }
-                catch { }
             }
             if (EsPantallaLogin(original)) return null;
             await Task.Delay(350);
@@ -848,10 +851,17 @@ public sealed class SriProvidenciaRobustaService : IAsyncDisposable
     private static async Task<EstadoLogin> EsperarLoginOPerfilAsync(IPage pagina)
     {
         var limite = DateTime.UtcNow.AddSeconds(12);
+        DateTime? perfilEstableDesde = null;
         while (DateTime.UtcNow < limite)
         {
-            if (await EsPerfilAutenticadoAsync(pagina)) return EstadoLogin.Correcto;
+            await SriCambioClaveService.DetenerSiCredencialesRechazadasAsync(pagina);
             if (await pagina.Locator("input[type='password']:visible").CountAsync() > 0) return EstadoLogin.Indeterminado;
+            if (await EsPerfilAutenticadoAsync(pagina))
+            {
+                perfilEstableDesde ??= DateTime.UtcNow;
+                if (DateTime.UtcNow - perfilEstableDesde.Value >= TimeSpan.FromSeconds(4)) return EstadoLogin.Correcto;
+            }
+            else perfilEstableDesde = null;
             await Task.Delay(300);
         }
         return EstadoLogin.Indeterminado;

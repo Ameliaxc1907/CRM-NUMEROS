@@ -62,10 +62,18 @@ $c5 = $ordenesAspx.Contains('Ingresar a Tr&aacute;mite SRI') -and
       -not $ordenesCs.Contains('EnviarProcesarACobranza')
 Assert-Check $c5 "C-5" "El procesamiento de la orden PROCESAR envia a Tramite SRI y no prematuramente a Cobranza."
 
-# C-6: EnviarProcesarATramite transfiere a ORDENES_ACEPTADAS sin invocar PrepararCartera
+# C-6: PROCESAR avanza localmente a ORDENES_ACEPTADAS sin transferirse otra vez a ANALISIS
+$inicioGestionRegistrada = $gestionServiceCs.IndexOf('private static void GestionarOrdenRegistrada(')
+$finGestionRegistrada = $gestionServiceCs.IndexOf('internal static void EnviarProcesarATramite(', $inicioGestionRegistrada)
+$gestionRegistrada = $gestionServiceCs.Substring($inicioGestionRegistrada, $finGestionRegistrada - $inicioGestionRegistrada)
 $c6 = $gestionServiceCs.Contains('internal static void EnviarProcesarATramite') -and
-      $gestionServiceCs.Contains('"ORDENES_ACEPTADAS", "ANALISIS", "ACEPTADA"')
-Assert-Check $c6 "C-6" "EnviarProcesarATramite ubica la orden en ORDENES_ACEPTADAS bajo ANALISIS sin crear cargos en Cartera."
+      $gestionServiceCs.Contains('GestionarOrdenRegistrada(ventaId, usuario, true);') -and
+      $gestionRegistrada.Contains('ResolverEtapaInicial(') -and $gestionRegistrada.Contains('Autorizar(db, venta, usuario, "ANALISIS")') -and
+      -not $gestionRegistrada.Contains('Transferir(') -and $gestionRegistrada.Contains('if (soloProcesar)') -and
+      $gestionRegistrada.Contains('ExigirCondicionesPago(db, venta, orden);') -and
+      $gestionRegistrada.Contains('PrepararCartera(') -and $gestionRegistrada.Contains('PrepararOportunidad(') -and
+      $gestionRegistrada.Contains('valorRecuperable, valorServicio, observacion, null, usuario);')
+Assert-Check $c6 "C-6" "PROCESAR avanza localmente a Ordenes Aceptadas y conserva condiciones de pago, cartera, oportunidad e importes."
 
 # C-7: Ingreso del numero de tramite SRI no esta bloqueado por Cobranza ni ExigirCondicionesPago
 $c7 = -not ($gestionServiceCs -match 'ExigirEtapa\(orden, "ORDENES_ACEPTADAS"\);\s*ExigirCondicionesPago') -and

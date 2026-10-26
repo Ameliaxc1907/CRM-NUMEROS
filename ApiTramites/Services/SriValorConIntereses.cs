@@ -15,12 +15,45 @@ public sealed record ResultadoValorConIntereses(
     string Mensaje,
     decimal? ValorDeudaCompensada = null,
     decimal? ValorDevolucionCompensada = null,
-    string? RutaPdfCompensacion = null);
+    string? RutaPdfCompensacion = null)
+{
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool TieneImportesCompletos => Emision is not null
+        && ValorDeudaCompensada.HasValue && ValorDevolucionCompensada.HasValue
+        && Emision.Valor >= 0 && ValorDeudaCompensada.Value >= 0 && ValorDevolucionCompensada.Value >= 0
+        && Emision.Valor == ValorDeudaCompensada.Value + ValorDevolucionCompensada.Value;
+}
 
 public static class SriValorConIntereses
 {
     private const int DiasAntesReferencia = 15;
     private const int DiasDespuesReferencia = 180;
+
+    public static ResultadoValorConIntereses CompletarConRespaldo(
+        ResultadoValorConIntereses principal, ResultadoValorConIntereses? respaldo)
+    {
+        if (respaldo?.TieneImportesCompletos != true) return principal;
+        if (principal.Emision is null) return respaldo;
+        var forma = principal.Emision.FormaPago == "NO APLICA"
+            ? respaldo.Emision!.FormaPago : principal.Emision.FormaPago;
+        if (principal.TieneImportesCompletos)
+            return principal.Emision.Valor == respaldo.Emision!.Valor
+                ? principal with { Emision = principal.Emision with { FormaPago = forma } } : principal;
+        if (principal.Emision.Valor != respaldo.Emision!.Valor)
+            return principal with
+            {
+                Mensaje = principal.Mensaje + " El total de la emisión difiere de la liquidación de la resolución; no se mezclaron los importes. Requiere revisión."
+            };
+
+        return principal with
+        {
+            Emision = principal.Emision with { FormaPago = forma },
+            ValorDeudaCompensada = respaldo.ValorDeudaCompensada,
+            ValorDevolucionCompensada = respaldo.ValorDevolucionCompensada,
+            RutaPdfCompensacion = respaldo.RutaPdfCompensacion,
+            Mensaje = principal.Mensaje + " " + respaldo.Mensaje
+        };
+    }
 
     public static string Normalizar(string texto) => Regex.Replace(new string((texto ?? string.Empty).Normalize(NormalizationForm.FormD)
         .Where(c => CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark).ToArray()), @"\s+", " ").Trim().ToUpperInvariant();

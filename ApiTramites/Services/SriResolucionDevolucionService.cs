@@ -28,7 +28,7 @@ public sealed class SriResolucionDevolucionService : IAsyncDisposable
     public Task<ResultadoValorConIntereses> BuscarValorConInteresesAsync(string tramite, string? resolucion,
         DateTime? fecha, decimal? aprobado, string? carpetaDestino = null) => new SriInteresesService(
             _contexto ?? throw new InvalidOperationException("No existe sesión SRI activa."))
-            .BuscarAsync(tramite, resolucion, fecha, aprobado, carpetaDestino);
+            .BuscarAsync(tramite, resolucion, fecha, aprobado, carpetaDestino, completarLiquidacion: true);
 
 
     private sealed record Candidato(
@@ -109,26 +109,29 @@ public sealed class SriResolucionDevolucionService : IAsyncDisposable
                     await acceso.ClickAsync();
                 }
 
-                if (!await EsperarLoginAsync(pagina))
-                    return new(false, false, numeroTramite, Mensaje: "No apareció el formulario de autenticación SRI.");
+                if (!await EsperarLoginOPerfilAsync(pagina))
+                    return new(false, false, numeroTramite, Mensaje: "SRI_NO_DISPONIBLE_TEMPORALMENTE: El SRI no mostró el formulario de acceso ni confirmó una sesión autenticada estable.");
 
-                var usuarioInput = pagina.Locator("input:visible:not([type='password']):not([type='hidden']):not([type='submit']):not([type='button'])").First;
                 var passwordInput = pagina.Locator("input[type='password']:visible").First;
-                if (await usuarioInput.CountAsync() == 0 || await passwordInput.CountAsync() == 0)
-                    return new(false, false, numeroTramite, Mensaje: "No se identificaron usuario/clave en el login SRI.");
+                if (await passwordInput.CountAsync() > 0)
+                {
+                    var usuarioInput = pagina.Locator("input:visible:not([type='password']):not([type='hidden']):not([type='submit']):not([type='button'])").First;
+                    if (await usuarioInput.CountAsync() == 0)
+                        return new(false, false, numeroTramite, Mensaje: "No se identificaron usuario/clave en el login SRI.");
 
-                await usuarioInput.FillAsync(usuario);
-                await passwordInput.FillAsync(clave);
+                    await usuarioInput.FillAsync(usuario);
+                    await passwordInput.FillAsync(clave);
 
-                var ingresar = pagina.Locator("input[type='submit'][value='Ingresar']:visible").First;
-                if (await ingresar.CountAsync() == 0)
-                    ingresar = pagina.GetByRole(AriaRole.Button, new() { Name = "Ingresar", Exact = false }).First;
-                if (await ingresar.CountAsync() == 0)
-                    return new(false, false, numeroTramite, Mensaje: "No se encontró el botón Ingresar.");
+                    var ingresar = pagina.Locator("input[type='submit'][value='Ingresar']:visible").First;
+                    if (await ingresar.CountAsync() == 0)
+                        ingresar = pagina.GetByRole(AriaRole.Button, new() { Name = "Ingresar", Exact = false }).First;
+                    if (await ingresar.CountAsync() == 0)
+                        return new(false, false, numeroTramite, Mensaje: "No se encontró el botón Ingresar.");
 
-                await ingresar.ClickAsync();
-                if (!await EsperarPerfilAsync(pagina))
-                    return new(false, false, numeroTramite, Mensaje: "No se confirmó el perfil autenticado en el SRI.");
+                    await ingresar.ClickAsync();
+                    if (!await EsperarPerfilAsync(pagina))
+                        return new(false, false, numeroTramite, Mensaje: "No se confirmó el perfil autenticado en el SRI.");
+                }
             }
 
             for (var i = 0; i < 3; i++)
@@ -264,14 +267,22 @@ public sealed class SriResolucionDevolucionService : IAsyncDisposable
         return null;
     }
 
-    private static async Task<bool> EsperarLoginAsync(IPage pagina)
+    private static async Task<bool> EsperarLoginOPerfilAsync(IPage pagina)
     {
         var limite = DateTime.UtcNow.AddSeconds(20);
+        DateTime? perfilEstableDesde = null;
         while (DateTime.UtcNow < limite)
         {
             await SriCambioClaveService.DetenerSiCredencialesRechazadasAsync(pagina);
             if (await pagina.Locator("input[type='password']:visible").CountAsync() > 0) return true;
-            if (await EsPerfilAutenticadoAsync(pagina)) return false;
+            // El portal atraviesa /contribuyente/perfil antes de redirigir al login.
+            // Una sesión reutilizada debe permanecer estable antes de omitir el formulario.
+            if (await EsPerfilAutenticadoAsync(pagina))
+            {
+                perfilEstableDesde ??= DateTime.UtcNow;
+                if (DateTime.UtcNow - perfilEstableDesde.Value >= TimeSpan.FromSeconds(4)) return true;
+            }
+            else perfilEstableDesde = null;
             await Task.Delay(300);
         }
         return false;

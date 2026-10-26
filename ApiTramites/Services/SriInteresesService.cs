@@ -25,7 +25,8 @@ public sealed class SriInteresesService
         DateTime? fechaContestacion,
         decimal? valorAprobado,
         string? carpetaDestino = null,
-        bool referenciaEsValorSolicitado = false)
+        bool referenciaEsValorSolicitado = false,
+        bool completarLiquidacion = false)
     {
         _reloj.Restart();
         _filasMovimientosLeidas = 0;
@@ -43,7 +44,8 @@ public sealed class SriInteresesService
             catch (TimeoutException) { }
 
             if (buzon?.Emision is not null)
-                return buzon;
+                return completarLiquidacion
+                    ? await CompletarCompensacionAsync(buzon, tramite, fechaContestacion, carpetaDestino) : buzon;
 
             if (!fechaContestacion.HasValue || !valorAprobado.HasValue || valorAprobado.Value <= 0)
             {
@@ -57,7 +59,9 @@ public sealed class SriInteresesService
             // movimiento, fecha e importe. No detener la búsqueda antes de revisarlo.
             var cuenta = await BuscarCuentaAsync(
                 fechaContestacion.Value, valorAprobado.Value, referenciaEsValorSolicitado);
-            if (cuenta.Emision is not null) return cuenta;
+            if (cuenta.Emision is not null)
+                return completarLiquidacion
+                    ? await CompletarCompensacionAsync(cuenta, tramite, fechaContestacion, carpetaDestino) : cuenta;
             var compensacion = await BuscarCompensacionAsync(tramite, fechaContestacion, carpetaDestino);
             return compensacion is null
                 ? cuenta
@@ -75,6 +79,20 @@ public sealed class SriInteresesService
                     await _pagina.CloseAsync();
             }
             catch (PlaywrightException) { }
+        }
+    }
+
+    private async Task<ResultadoValorConIntereses> CompletarCompensacionAsync(
+        ResultadoValorConIntereses emision, string tramite, DateTime? fecha, string? carpeta)
+    {
+        try
+        {
+            var compensacion = await BuscarCompensacionAsync(tramite, fecha, carpeta);
+            return SriValorConIntereses.CompletarConRespaldo(emision, compensacion);
+        }
+        catch (Exception ex)
+        {
+            return emision with { Mensaje = emision.Mensaje + " Compensación y neto pendientes: " + ex.Message };
         }
     }
 

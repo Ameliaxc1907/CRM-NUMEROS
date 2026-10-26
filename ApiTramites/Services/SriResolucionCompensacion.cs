@@ -25,7 +25,7 @@ public static class SriResolucionCompensacion
 
         var deuda = BuscarImporte(texto, @"TOTAL\s+DEUDA\s+CONTRIBUYENTE\s*:\s*(?:USD\.?|US\$|\$)?\s*([\d.,]+)");
         var devolucion = BuscarImporte(texto, @"TOTAL\s+VALORES\s+POR\s+DEVOLVER\s*(?:USD\.?|US\$|\$)?\s*([\d.,]+)");
-        if (!deuda.HasValue || !devolucion.HasValue || deuda.Value <= 0 || devolucion.Value < 0)
+        if (!deuda.HasValue || !devolucion.HasValue || deuda.Value < 0 || devolucion.Value < 0)
             return null;
 
         return new ResolucionCompensacionSri(deuda.Value, devolucion.Value);
