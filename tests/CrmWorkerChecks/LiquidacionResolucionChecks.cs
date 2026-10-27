@@ -23,8 +23,11 @@ internal static class LiquidacionResolucionChecks
             {
                 "Resolución. TRÁMITE No. " + titular + ". RESUELVE: " + contenido, tramite, numero, fecha
             });
-        ResultadoValorConIntereses? Pdf(string ruta, string titular, string resolucion) =>
-            (ResultadoValorConIntereses?)leer.Invoke(null, new object[] { ruta, titular, resolucion, fecha });
+        ResultadoValorConIntereses? Pdf(string ruta, string titular, string resolucion)
+        {
+            if (!File.Exists(ruta)) throw new FileNotFoundException("Falta el PDF de prueba.", ruta);
+            return (ResultadoValorConIntereses?)leer.Invoke(null, new object[] { ruta, titular, resolucion, fecha });
+        }
         void Importes(ResultadoValorConIntereses? resultado, decimal total, decimal deuda, decimal neto, string nombre)
         {
             Check(resultado?.TieneImportesCompletos == true && resultado.Emision!.Valor == total
@@ -40,10 +43,22 @@ internal static class LiquidacionResolucionChecks
         Check(Pdf("AspxMvc/Documentos/SeguimientoTramites/1170120251098382/GALARZA LOZA OSWALDO EFRAIN/117012025RDEV1002801.pdf", "1170120251098383", numero) is null,
             "Rechaza un PDF de otro trámite");
 
+        var glasfeld = Pdf("AspxMvc/Documentos/SeguimientoTramites/1040120250041751/GLASFELD RODRIGUEZ JORGE HERMANN/104012025RDEV0045132.pdf",
+            "1040120250041751", "104012025RDEV0045132");
+        Importes(glasfeld, 159.09m, 0m, 159.09m, "PDF real Glasfeld: meses en varias líneas no interrumpen la tabla de liquidación");
+        Check(glasfeld!.Emision!.FormaPago == "BANCO", "Glasfeld: reconoce acreditación en cuenta sin inventar fecha efectiva");
+
         var compensacion = Pdf("AspxMvc/Documentos/SeguimientoTramites/1170120260865393/compensacion/DE LA TORRE TERAN MARTHA MARIA GENOVEVA/DZ9-COZRCMC26-00002992.pdf",
             "1170120260865393", "DZ9-COZRCMC26-00002992");
         Importes(compensacion, 1287.65m, 74.58m, 1213.07m, "PDF real de compensación conserva sus tres importes");
         Check(!string.IsNullOrEmpty(compensacion!.RutaPdfCompensacion), "Conserva el respaldo específico de compensación");
+
+        Check(Pdf("AspxMvc/Documentos/SeguimientoTramites/1170120260872254/resolucion-renta/117012026RDEV0786182.pdf",
+            "1170120260872254", "117012026RDEV0786182") is null,
+            "PDF real Molina: capital e intereses por calcular no equivalen a liquidación ni compensación cero");
+        Check(Pdf("AspxMvc/Documentos/SeguimientoTramites/1170120260497826/AZURIANECUADOR S.A.S/117012026RDEV0885176.pdf",
+            "1170120260497826", "117012026RDEV0885176") is null,
+            "PDF real Azurianecuador: ordenar verificar deudas y emitir una nota no confirma compensación cero");
 
         Importes(Texto("Capital aprobado: 100.00 Intereses reconocidos: 5.25 Compensación SRI: 0 Neto devuelto: 105.25 Mediante transferencia bancaria."),
             105.25m, 0, 105.25m, "Intereses explícitos y compensación cero");
@@ -71,6 +86,12 @@ internal static class LiquidacionResolucionChecks
             "No mezcla el total de una emisión diferente con el neto de la resolución");
         Check(SriValorConIntereses.CompletarConRespaldo(emision, null) == emision,
             "Conserva resultados parciales sin convertir datos desconocidos en cero");
+        var sinCompensacion = SriValorConIntereses.CompletarConRespaldo(emision, new(null, "El SRI no mostró una resolución de compensación del trámite."));
+        Check(sinCompensacion.Emision == emision.Emision && !sinCompensacion.TieneImportesCompletos
+            && sinCompensacion.Mensaje.Contains("El SRI no mostró", StringComparison.Ordinal),
+            "Conserva el total y explica por qué compensación y neto siguen pendientes");
+        Check(SriValorConIntereses.CompletarConRespaldo(banco, new(null, "Consulta de respaldo incompleta.")) == banco,
+            "Un respaldo incompleto no invalida una liquidación comprobada");
         Importes(SriValorConIntereses.CompletarConRespaldo(new(null, "Consulta sin resultado."), banco),
             515.23m, 0m, 515.23m, "La resolución completa respalda una consulta sin emisión");
         Check(SriResolucionCompensacion.LeerTexto("Resolución de Compensación Número de trámite: 1170120251098382 TOTAL DEUDA CONTRIBUYENTE: 0 TOTAL VALORES POR DEVOLVER USD515.23", tramite)?.ValorDeuda == 0,

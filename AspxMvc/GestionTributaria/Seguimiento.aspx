@@ -344,7 +344,7 @@ WHERE 1=1 ");
                 txtResValorAprobadoIntereses.Text = dr["valorAprobadoIntereses"] == DBNull.Value ? string.Empty : Convert.ToDecimal(dr["valorAprobadoIntereses"]).ToString("F2", CultureInfo.InvariantCulture);
                 lblResIntereses.Text = dr["valorAprobado"] == DBNull.Value || dr["valorAprobadoIntereses"] == DBNull.Value
                     ? "—" : (Convert.ToDecimal(dr["valorAprobadoIntereses"]) - Convert.ToDecimal(dr["valorAprobado"])).ToString("F2", CultureInfo.InvariantCulture);
-                txtResValorDeudaCompensada.Text = dr["valorDeudaCompensada"] == DBNull.Value ? "0.00" : Convert.ToDecimal(dr["valorDeudaCompensada"]).ToString("F2", CultureInfo.InvariantCulture);
+                txtResValorDeudaCompensada.Text = dr["valorDeudaCompensada"] == DBNull.Value ? string.Empty : Convert.ToDecimal(dr["valorDeudaCompensada"]).ToString("F2", CultureInfo.InvariantCulture);
                 txtResValorDevolucionCompensada.Text = dr["valorDevolucionCompensada"] == DBNull.Value ? string.Empty : Convert.ToDecimal(dr["valorDevolucionCompensada"]).ToString("F2", CultureInfo.InvariantCulture);
 
                 string fpVal = FormaPagoLista(dr["formaPago"]);
@@ -357,6 +357,9 @@ WHERE 1=1 ");
                 litErrorDetalle.Text = dr["ultimoError"] == DBNull.Value || string.IsNullOrWhiteSpace(Convert.ToString(dr["ultimoError"]))
                     ? "<span class='ok-note'>Sin errores pendientes.</span>"
                     : "<span class='error-note'>" + Server.HtmlEncode(Convert.ToString(dr["ultimoError"])) + "</span>";
+                string avisoImportes = AvisoImportes(dr["valorAprobadoIntereses"], dr["valorDeudaCompensada"], dr["valorDevolucionCompensada"], dr["ultimaRevision"], dr["ultimoError"]);
+                if (avisoImportes.Length > 0)
+                    litErrorDetalle.Text = avisoImportes + (TieneValor(dr["ultimoError"]) ? litErrorDetalle.Text : string.Empty);
                 PrepararLink(lnkContestacion, dr["pdfContestacion"], "Abrir PDF de contestación");
                 bool resVal = dr["resolucionValidada"] != DBNull.Value && Convert.ToBoolean(dr["resolucionValidada"]);
                 btnGuardarResolucionDefinitiva.Enabled = !resVal && Convert.ToBoolean(dr["activo"])
@@ -501,8 +504,9 @@ VALUES(@sec,'MANUAL',@mensajeManual);", cn))
 
             decimal capital = ResolucionDefinitivaService.LeerMontoResolucion(txtResValorAprobado.Text);
             decimal totalConIntereses = ResolucionDefinitivaService.LeerMontoResolucion(txtResValorAprobadoIntereses.Text);
-            decimal compensacion = string.IsNullOrWhiteSpace(txtResValorDeudaCompensada.Text)
-                ? 0m : ResolucionDefinitivaService.LeerMontoResolucion(txtResValorDeudaCompensada.Text);
+            if (string.IsNullOrWhiteSpace(txtResValorDeudaCompensada.Text))
+                throw new InvalidOperationException("Verifique e ingrese la compensación SRI. Escriba 0 únicamente si confirmó que no hubo compensación.");
+            decimal compensacion = ResolucionDefinitivaService.LeerMontoResolucion(txtResValorDeudaCompensada.Text);
             decimal netoRemanente = string.IsNullOrWhiteSpace(txtResValorDevolucionCompensada.Text)
                 ? totalConIntereses - compensacion : ResolucionDefinitivaService.LeerMontoResolucion(txtResValorDevolucionCompensada.Text);
 
@@ -1022,6 +1026,18 @@ VALUES(@sec,'OBSERVACION',@mensaje);", cn))
 
     private static string TextoOGuion(object valor) { return valor == DBNull.Value || string.IsNullOrWhiteSpace(Convert.ToString(valor)) ? "—" : Convert.ToString(valor); }
     protected bool TieneValor(object valor) { return valor != DBNull.Value && !string.IsNullOrWhiteSpace(Convert.ToString(valor)); }
+    protected string AvisoImportes(object total, object compensacion, object neto, object revision, object error)
+    {
+        if (!TieneValor(revision)) return string.Empty;
+        var faltantes = new List<string>();
+        if (!TieneValor(total)) faltantes.Add("Valor + intereses");
+        if (!TieneValor(compensacion)) faltantes.Add("Compensación SRI");
+        if (!TieneValor(neto)) faltantes.Add("Neto devuelto");
+        if (faltantes.Count == 0) return string.Empty;
+        return "<div class='importes-aviso' title='" + System.Web.HttpUtility.HtmlEncode(Convert.ToString(error))
+            + "'><strong>Revisión manual</strong><span>No se pudieron obtener: "
+            + System.Web.HttpUtility.HtmlEncode(string.Join(", ", faltantes)) + ". Verifique estos datos manualmente en el SRI y regístrelos en Detalle.</span></div>";
+    }
     protected bool TieneProvidencia(object numero, object pdf) { return !string.IsNullOrWhiteSpace(Convert.ToString(numero == DBNull.Value ? null : numero)) || !string.IsNullOrWhiteSpace(Convert.ToString(pdf == DBNull.Value ? null : pdf)); }
     private static string Fecha(object valor) { return valor == DBNull.Value ? "—" : Convert.ToDateTime(valor).ToString("dd/MM/yyyy"); }
     private static string Moneda(object valor) { return valor == DBNull.Value ? "—" : Convert.ToDecimal(valor).ToString("C2", new CultureInfo("es-EC")); }
@@ -1034,6 +1050,7 @@ VALUES(@sec,'OBSERVACION',@mensaje);", cn))
 <asp:Content ID="SeguimientoHead" ContentPlaceHolderID="head" runat="server">
 <style>
 .st-page{max-width:1500px;margin:0 auto;padding:26px;font-family:'Segoe UI',Arial,sans-serif;color:#18324a}
+.importes-aviso{margin-top:6px;padding:7px 9px;max-width:230px;white-space:normal;background:#fff5dc;color:#805100;border:1px solid #efcf81;border-radius:6px;font-size:11px;line-height:1.4}.importes-aviso strong,.importes-aviso span{display:block}
 .st-header{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:end;margin-bottom:22px}.st-header>div:first-child{min-width:0}.st-kicker{display:block;font-size:10px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:#2870c7}.st-header h1{margin:7px 0 8px;color:#0d3e69;font-size:33px;line-height:1.12;letter-spacing:-.03em}.st-header p{margin:0;color:#60778d;font-size:12.5px;line-height:1.6;max-width:820px}
 .review-panel{align-self:end}.scope-hidden{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important}.review-actions{display:flex;align-items:center;gap:8px}.review-actions .st-btn{min-width:142px;white-space:nowrap}.review-actions .review-start{min-height:40px}
 .st-btn{-webkit-appearance:none;appearance:none;display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 15px;border:1px solid #c8d8e6;border-radius:9px;background:#fff;color:#244d70;font:800 11.5px 'Segoe UI',Arial,sans-serif!important;text-transform:none!important;cursor:pointer;text-decoration:none;box-shadow:0 1px 2px rgba(16,53,87,.03);transition:border-color .16s ease,background .16s ease,color .16s ease,box-shadow .16s ease,transform .16s ease}.st-btn:hover{border-color:#98b8d5;background:#f8fbff;color:#123f68;box-shadow:0 4px 10px rgba(20,72,119,.08);transform:translateY(-1px)}.st-btn:disabled{opacity:.55;cursor:default;transform:none;box-shadow:none}.st-btn-primary{border-color:#1f67bd;background:linear-gradient(180deg,#2d7bd2,#1c62b7);color:#fff;box-shadow:0 6px 14px rgba(31,103,189,.22)}.st-btn-primary:hover{border-color:#19599f;background:linear-gradient(180deg,#286fc2,#1858a5);color:#fff}.st-btn-soft{border-color:#c9dced;background:#f3f8fd;color:#285b88}.st-btn-soft:hover{background:#eaf3fb}.st-btn-row{min-height:32px;padding:0 11px;border-radius:8px;font-size:10.5px!important;white-space:nowrap}.st-btn-select{border-color:#b8d2e8;background:#eef6fd;color:#1b5f9d}.st-btn-detail{border-color:#d4e0eb;background:#fff;color:#345a78}
@@ -1114,7 +1131,7 @@ VALUES(@sec,'OBSERVACION',@mensaje);", cn))
                         <asp:BoundField DataField="valorAprobado" HeaderText="Valor aprobado" DataFormatString="{0:C2}" />
                         <asp:BoundField DataField="valorAprobadoIntereses" HeaderText="Valor + intereses" DataFormatString="{0:C2}" />
                         <asp:BoundField DataField="valorDeudaCompensada" HeaderText="Compensación SRI" DataFormatString="{0:C2}" />
-                        <asp:BoundField DataField="valorDevolucionCompensada" HeaderText="Neto devuelto" DataFormatString="{0:C2}" />
+                        <asp:TemplateField HeaderText="Neto devuelto"><ItemTemplate><%# Moneda(Eval("valorDevolucionCompensada")) %><%# AvisoImportes(Eval("valorAprobadoIntereses"), Eval("valorDeudaCompensada"), Eval("valorDevolucionCompensada"), Eval("ultimaRevision"), Eval("ultimoError")) %></ItemTemplate></asp:TemplateField>
                         <asp:TemplateField HeaderText="Forma de pago"><ItemTemplate><asp:DropDownList ID="ddlFormaPagoFila" runat="server" CssClass="input grid-input grid-select" AutoPostBack="true" SelectedValue='<%# FormaPagoLista(Eval("formaPago")) %>' Enabled='<%# !Convert.ToBoolean(Eval("resolucionValidada")) && Convert.ToBoolean(Eval("activo")) %>' OnSelectedIndexChanged="ddlFormaPagoFila_SelectedIndexChanged"><asp:ListItem Value="NOTA DE CREDITO" Text="Nota de crédito" /><asp:ListItem Value="BANCO" Text="Banco" /><asp:ListItem Value="NO APLICA" Text="No aplica" /></asp:DropDownList></ItemTemplate></asp:TemplateField>
                         <asp:TemplateField HeaderText="Fecha acreditación"><ItemTemplate><%# Fecha(Eval("fechaAcreditacionFinal")) %></ItemTemplate></asp:TemplateField>
                         <asp:TemplateField HeaderText="Observación"><ItemTemplate><span class="obs-preview" title='<%# Server.HtmlEncode(Convert.ToString(Eval("observacion"))) %>'><%# TextoOGuion(Eval("observacion")) %></span><asp:LinkButton ID="btnObservacion" runat="server" Text="Observación" CssClass="st-btn st-btn-row st-btn-soft" CommandName="Observacion" CommandArgument='<%# Eval("sec") %>' /></ItemTemplate></asp:TemplateField>
@@ -1142,7 +1159,7 @@ VALUES(@sec,'OBSERVACION',@mensaje);", cn))
                     <div class="ditem"><span>Tasa de venta</span><strong><asp:Label ID="lblDetalleTasaVenta" runat="server" /></strong></div>
                     <div class="ditem"><span>Venta pronosticada</span><strong><asp:Label ID="lblDetallePronosticada" runat="server" /></strong></div>
                     <div class="ditem"><span>Venta aproximada</span><strong><asp:Label ID="lblDetalleAproximada" runat="server" /></strong></div>
-                    <div class="ditem full"><span>Estado de revisión</span><strong><asp:Literal ID="litErrorDetalle" runat="server" /></strong></div>
+                    <div class="ditem full"><span>Estado de revisión</span><div><asp:Literal ID="litErrorDetalle" runat="server" /></div></div>
                 </div>
                 <div class="doc-links"><asp:Repeater ID="rptProvidencias" runat="server"><ItemTemplate><asp:HyperLink runat="server" CssClass="st-btn" Target="_blank" NavigateUrl='<%# Eval("pdf") %>' Text='<%# "Providencia " + Eval("orden") + ": " + Eval("numero") %>' Visible='<%# TieneValor(Eval("pdf")) %>' /><asp:Label runat="server" CssClass="st-btn" Text='<%# "Providencia " + Eval("orden") + ": " + Eval("numero") %>' Visible='<%# !TieneValor(Eval("pdf")) %>' /></ItemTemplate></asp:Repeater><asp:HyperLink ID="lnkContestacion" runat="server" CssClass="st-btn" Visible="false" /></div>
                 <div class="resolucion-definitiva" style="margin-top:16px;padding:16px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;">
@@ -1153,7 +1170,7 @@ VALUES(@sec,'OBSERVACION',@mensaje);", cn))
                         <div class="field"><label>Capital Aprobado ($)</label><asp:TextBox ID="txtResValorAprobado" runat="server" CssClass="input" /></div>
                         <div class="field"><label>Total con Intereses ($)</label><asp:TextBox ID="txtResValorAprobadoIntereses" runat="server" CssClass="input" /></div>
                         <div class="field"><label>Intereses incluidos en el registro ($)</label><asp:Label ID="lblResIntereses" runat="server" Text="—" /></div>
-                        <div class="field"><label>Deuda Compensada ($)</label><asp:TextBox ID="txtResValorDeudaCompensada" runat="server" CssClass="input" Text="0.00" /></div>
+                        <div class="field"><label>Deuda Compensada ($)</label><asp:TextBox ID="txtResValorDeudaCompensada" runat="server" CssClass="input" placeholder="Verifique el importe en el SRI" /></div>
                         <div class="field"><label>Neto Devuelto SRI ($)</label><asp:TextBox ID="txtResValorDevolucionCompensada" runat="server" CssClass="input" /></div>
                         <div class="field"><label>Forma de Pago</label>
                             <asp:DropDownList ID="ddlResFormaPago" runat="server" CssClass="input" AutoPostBack="true" OnSelectedIndexChanged="ddlResFormaPago_SelectedIndexChanged">

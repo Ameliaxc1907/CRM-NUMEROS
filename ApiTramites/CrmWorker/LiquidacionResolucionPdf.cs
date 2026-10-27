@@ -121,6 +121,7 @@ internal static class LiquidacionResolucionPdf
                 var debajo = Math.Min(cabecera.BoundingBox.Bottom, devolver.BoundingBox.Bottom) - 2;
                 decimal sumaDeuda = 0, sumaNeto = 0;
                 var cantidad = 0;
+                double? ultimaFila = null;
                 foreach (var fila in filas.Where(f => f[0].BoundingBox.Bottom < debajo))
                 {
                     decimal? Celda(double desde, double hasta)
@@ -134,6 +135,13 @@ internal static class LiquidacionResolucionPdf
                     var neto = Celda(centro, derecha);
                     if (!deuda.HasValue || !neto.HasValue)
                     {
+                        // Un mes partido en varias líneas no añade otra fila de importes.
+                        if (ultimaFila.HasValue && fila.All(p => p.BoundingBox.Right < izquierda)
+                            && ultimaFila.Value - fila[0].BoundingBox.Bottom <= Math.Max(12, fila.Max(p => p.BoundingBox.Height) * 2.5))
+                        {
+                            ultimaFila = fila[0].BoundingBox.Bottom;
+                            continue;
+                        }
                         if (cantidad > 0 || debajo - fila[0].BoundingBox.Bottom > 35) break;
                         continue;
                     }
@@ -146,6 +154,7 @@ internal static class LiquidacionResolucionPdf
                     sumaDeuda += deuda.Value;
                     sumaNeto += neto.Value;
                     cantidad++;
+                    ultimaFila = fila[0].BoundingBox.Bottom;
                 }
             }
         }

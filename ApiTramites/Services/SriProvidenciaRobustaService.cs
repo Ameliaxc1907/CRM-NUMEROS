@@ -272,7 +272,9 @@ public sealed class SriProvidenciaRobustaService : IAsyncDisposable
 
             if (tablasDocumentos.Count == 0)
                 return new(true, false, numeroTramite,
-                    Mensaje: "No se detectaron tablas con Número de Documento y Vista Previa.");
+                    Mensaje: EsConsultaSinDocumentos(Normalizar(await frame.EvaluateAsync<string>("() => document.body?.innerText ?? ''")))
+                        ? "El SRI informa que actualmente el cliente no cuenta con documentos firmados electrónicamente en esta consulta."
+                        : "No se detectaron tablas con Número de Documento y Vista Previa.");
 
             var nombreCliente = await ObtenerNombreClienteAsync(frame, tablasDocumentos);
             var nombreCarpetaCliente = SanitizarNombreCarpeta(nombreCliente);
@@ -805,6 +807,9 @@ public sealed class SriProvidenciaRobustaService : IAsyncDisposable
         return false;
     }
 
+    private static bool EsConsultaSinDocumentos(string texto) =>
+        texto.Contains("CONSULTA DE DOCUMENTOS") && texto.Contains("NO CUENTA CON DOCUMENTOS FIRMADOS ELECTRONICAMENTE");
+
     private static async Task<IPage?> EsperarModuloDocumentosAsync(IBrowserContext contexto, IPage original, int timeoutSegundos = 25)
     {
         var limite = DateTime.UtcNow.AddSeconds(timeoutSegundos);
@@ -817,8 +822,9 @@ public sealed class SriProvidenciaRobustaService : IAsyncDisposable
                 {
                     try
                     {
-                        var body = Normalizar(await frame.Locator("body").InnerTextAsync(new() { Timeout = 1500 }));
-                        if (body.Contains("CONSULTA DE DOCUMENTOS") && body.Contains("VISTA PREVIA DEL DOCUMENTO")) return p;
+                        var body = Normalizar(await frame.EvaluateAsync<string>("() => document.body?.innerText ?? ''"));
+                        if ((body.Contains("CONSULTA DE DOCUMENTOS") && body.Contains("VISTA PREVIA DEL DOCUMENTO"))
+                            || EsConsultaSinDocumentos(body)) return p;
                     }
                     catch (PlaywrightException) { }
                 }
@@ -838,8 +844,9 @@ public sealed class SriProvidenciaRobustaService : IAsyncDisposable
             {
                 try
                 {
-                    var body = Normalizar(await frame.Locator("body").InnerTextAsync(new() { Timeout = 1500 }));
-                    if (body.Contains("NUMERO DE DOCUMENTO") && body.Contains("VISTA PREVIA DEL DOCUMENTO") && await frame.Locator("table").CountAsync() > 0) return frame;
+                    var body = Normalizar(await frame.EvaluateAsync<string>("() => document.body?.innerText ?? ''"));
+                    if ((body.Contains("NUMERO DE DOCUMENTO") && body.Contains("VISTA PREVIA DEL DOCUMENTO") && await frame.Locator("table").CountAsync() > 0)
+                        || EsConsultaSinDocumentos(body)) return frame;
                 }
                 catch { }
             }

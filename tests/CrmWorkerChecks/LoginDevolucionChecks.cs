@@ -53,5 +53,17 @@ internal static class LoginDevolucionChecks
                 throw new Exception("Demoró en detener las credenciales rechazadas.");
         }
         Console.WriteLine("Login devolución: conserva el bloqueo inmediato ante credenciales rechazadas.");
+
+        await page.SetContentAsync("<p>Portal en transición</p>");
+        await page.EvaluateAsync("() => document.body.remove()");
+        await SriCambioClaveService.DetenerSiCredencialesRechazadasAsync(page);
+        await page.SetContentAsync("<p>Clave incorrecta</p>");
+        try
+        {
+            await SriCambioClaveService.DetenerSiCredencialesRechazadasAsync(page);
+            throw new Exception("Omitió el rechazo de credenciales después de cargar la página.");
+        }
+        catch (InvalidOperationException ex) when (ex.Message.Contains("CREDENCIALES_RECHAZADAS", StringComparison.Ordinal)) { }
+        Console.WriteLine("Login devolución: tolera un documento sin body durante la carga y mantiene el bloqueo de clave incorrecta.");
     }
 }
