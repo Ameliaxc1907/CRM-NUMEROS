@@ -274,14 +274,14 @@ namespace AspxMvc.GestionTributaria
                 sistemaFacturacion = valor.Substring(separador + SeparadorSistemaFacturacion.Length).Trim();
             }
 
-            ListItem opcion = ddlInstitucion.Items.Cast<ListItem>().FirstOrDefault(a =>
-                a.Value != "" && a.Value != ValorOtraInstitucion &&
-                string.Equals(NormalizarInstitucion(a.Value), nombreInstitucion, StringComparison.OrdinalIgnoreCase));
+            ListItem opcion = BuscarOpcionInstitucion(nombreInstitucion);
 
+            ddlSistemaFacturacion.ClearSelection();
             ddlSistemaFacturacion.SelectedIndex = 0;
             txtOtroSistemaFacturacion.Text = "";
             if (opcion != null || valor == "")
             {
+                ddlInstitucion.ClearSelection();
                 ddlInstitucion.SelectedValue = opcion == null ? "" : opcion.Value;
                 txtNomInst.Text = opcion == null ? "" : opcion.Value;
                 return;
@@ -293,17 +293,130 @@ namespace AspxMvc.GestionTributaria
                 nombreInstitucion = "FACTURADOR";
             }
 
-            ddlInstitucion.SelectedValue = ValorOtraInstitucion;
-            txtNomInst.Text = "FACTURADOR";
-            ListItem sistema = ddlSistemaFacturacion.Items.Cast<ListItem>().FirstOrDefault(a =>
-                string.Equals(a.Value, sistemaFacturacion, StringComparison.OrdinalIgnoreCase));
-            if (sistema != null)
-                ddlSistemaFacturacion.SelectedValue = sistema.Value;
-            else if (sistemaFacturacion != "")
+            if (sistemaFacturacion != "" || string.Equals(nombreInstitucion, "FACTURADOR", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(nombreInstitucion, ValorOtraInstitucion, StringComparison.OrdinalIgnoreCase))
             {
-                ddlSistemaFacturacion.SelectedValue = ValorOtroSistemaFacturacion;
-                txtOtroSistemaFacturacion.Text = sistemaFacturacion;
+                ddlInstitucion.ClearSelection();
+                ddlInstitucion.SelectedValue = ValorOtraInstitucion;
+                txtNomInst.Text = "FACTURADOR";
+                ListItem sistema = ddlSistemaFacturacion.Items.Cast<ListItem>().FirstOrDefault(a =>
+                    string.Equals(a.Value, sistemaFacturacion, StringComparison.OrdinalIgnoreCase));
+                if (sistema != null)
+                    ddlSistemaFacturacion.SelectedValue = sistema.Value;
+                else if (sistemaFacturacion != "")
+                {
+                    ddlSistemaFacturacion.SelectedValue = ValorOtroSistemaFacturacion;
+                    txtOtroSistemaFacturacion.Text = sistemaFacturacion;
+                }
             }
+            else
+            {
+                int indexOtros = ddlInstitucion.Items.IndexOf(ddlInstitucion.Items.FindByValue(ValorOtraInstitucion));
+                ListItem nuevoItem = new ListItem(nombreInstitucion, nombreInstitucion);
+                if (indexOtros >= 0)
+                    ddlInstitucion.Items.Insert(indexOtros, nuevoItem);
+                else
+                    ddlInstitucion.Items.Add(nuevoItem);
+                ddlInstitucion.ClearSelection();
+                ddlInstitucion.SelectedValue = nuevoItem.Value;
+                txtNomInst.Text = nuevoItem.Value;
+            }
+        }
+
+        private ListItem BuscarOpcionInstitucion(string nombreInstitucion)
+        {
+            if (string.IsNullOrWhiteSpace(nombreInstitucion))
+                return null;
+
+            var items = ddlInstitucion.Items.Cast<ListItem>()
+                .Where(a => !string.IsNullOrEmpty(a.Value) && a.Value != ValorOtraInstitucion)
+                .ToList();
+
+            string textoLimpio = LimpiarTextoInstitucion(nombreInstitucion);
+
+            // 1. Coincidencia exacta por Value o Text
+            ListItem opcion = items.FirstOrDefault(a =>
+                string.Equals(LimpiarTextoInstitucion(a.Value), textoLimpio, StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(LimpiarTextoInstitucion(a.Text), textoLimpio, StringComparison.OrdinalIgnoreCase));
+            if (opcion != null)
+                return opcion;
+
+            // 2. Mapeo especifico por siglas, nombres alternativos o palabras clave conocidas
+            if (textoLimpio.Equals("SRI", StringComparison.OrdinalIgnoreCase) ||
+                textoLimpio.Contains("SRI") ||
+                textoLimpio.Contains("RENTAS INTERNAS"))
+            {
+                opcion = items.FirstOrDefault(a => LimpiarTextoInstitucion(a.Value).Contains("SRI"));
+                if (opcion != null) return opcion;
+            }
+
+            if (textoLimpio.Contains("DOMESTICO"))
+            {
+                opcion = items.FirstOrDefault(a => LimpiarTextoInstitucion(a.Value).Contains("DOMESTICO"));
+                if (opcion != null) return opcion;
+            }
+
+            if (textoLimpio.Equals("IESS", StringComparison.OrdinalIgnoreCase) ||
+                textoLimpio.Contains("IESS") ||
+                textoLimpio.Contains("PATRONAL"))
+            {
+                opcion = items.FirstOrDefault(a => LimpiarTextoInstitucion(a.Value).Contains("PATRONAL")) ??
+                         items.FirstOrDefault(a => LimpiarTextoInstitucion(a.Value).Contains("IESS"));
+                if (opcion != null) return opcion;
+            }
+
+            if (textoLimpio.Contains("MUNICIPIO") || textoLimpio.Contains("DMQ"))
+            {
+                opcion = items.FirstOrDefault(a => LimpiarTextoInstitucion(a.Value).Contains("MUNICIPIO") || LimpiarTextoInstitucion(a.Value).Contains("DMQ"));
+                if (opcion != null) return opcion;
+            }
+
+            if (textoLimpio.Contains("SUPERCIAS") || textoLimpio.Contains("SUPERINTENDENCIA") || textoLimpio.Contains("COMPA"))
+            {
+                opcion = items.FirstOrDefault(a => LimpiarTextoInstitucion(a.Value).Contains("SUPERINTENDENCIA") || LimpiarTextoInstitucion(a.Value).Contains("COMPA"));
+                if (opcion != null) return opcion;
+            }
+
+            if (textoLimpio.Contains("SALARIOS") || textoLimpio.Contains("SUT"))
+            {
+                opcion = items.FirstOrDefault(a => LimpiarTextoInstitucion(a.Value).Contains("SALARIOS"));
+                if (opcion != null) return opcion;
+            }
+
+            if (textoLimpio.Contains("TRABAJO") || textoLimpio.Contains("MINISTERIO") ||
+                textoLimpio.Equals("MDT", StringComparison.OrdinalIgnoreCase) || textoLimpio.Equals("MRL", StringComparison.OrdinalIgnoreCase))
+            {
+                opcion = items.FirstOrDefault(a => LimpiarTextoInstitucion(a.Value).Contains("TRABAJO") || LimpiarTextoInstitucion(a.Value).Contains("MINISTERIO"));
+                if (opcion != null) return opcion;
+            }
+
+            // 3. Coincidencia por contencion mutua si el texto es representativo (minimo 4 caracteres)
+            if (textoLimpio.Length >= 4)
+            {
+                opcion = items.FirstOrDefault(a =>
+                {
+                    string valLimpio = LimpiarTextoInstitucion(a.Value);
+                    return valLimpio.Contains(textoLimpio) || textoLimpio.Contains(valLimpio);
+                });
+            }
+
+            return opcion;
+        }
+
+        private static string LimpiarTextoInstitucion(string texto)
+        {
+            if (string.IsNullOrWhiteSpace(texto))
+                return string.Empty;
+
+            string normalizado = HttpUtility.HtmlDecode(texto).Replace("\u00A0", " ").Trim().ToUpperInvariant();
+            normalizado = normalizado.Replace("Á", "A")
+                                     .Replace("É", "E")
+                                     .Replace("Í", "I")
+                                     .Replace("Ó", "O")
+                                     .Replace("Ú", "U")
+                                     .Replace("Ü", "U")
+                                     .Replace("Ñ", "N");
+            return Regex.Replace(normalizado, @"\s+", " ");
         }
 
         string InstitucionSeleccionada()
