@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Data.SqlClient;
@@ -618,6 +618,40 @@ namespace AspxMvc
                             mostrarMensaje("OPERACION RECHAZADA: YA EXISTE UNA ORDEN ACTIVA PARA ESTE CLIENTE, SERVICIO Y EJERCICIO FISCAL.");
                             return;
                         }
+                    }
+                }
+            }
+
+            if (!esCotizacion && (EsModoDevoluciones() || servicios.Any(s => GestionTributaria.OrdenesDevolucionesService.EsServicioDevolucionId(s.IdServicio))))
+            {
+                bool tieneServicioRenta = servicios.Any(s => GestionTributaria.OrdenesDevolucionesService.EsServicioRentaId(s.IdServicio) || GestionTributaria.OrdenesDevolucionesService.EsServicioRentaPorDescripcion(s.Servicio));
+                if (tieneServicioRenta)
+                {
+                    var archivosPendientes = ObtenerArchivosDevolucionPendientes();
+                    int idVentaExistente = v.validaNumInt(lblIdVenta.Text);
+                    DataTable docsExistentes = null;
+                    if (idVentaExistente > 0)
+                    {
+                        try { docsExistentes = GestionTributaria.DevolucionDocumentalService.ObtenerDocumentosPorVenta(idVentaExistente); }
+                        catch { }
+                    }
+
+                    bool tieneF701 = archivosPendientes.Any(a => string.Equals(a.Key, "F701", StringComparison.OrdinalIgnoreCase))
+                        || (docsExistentes != null && docsExistentes.Rows.Cast<DataRow>().Any(r => string.Equals(Convert.ToString(r["TipoDocumento"]), "F701", StringComparison.OrdinalIgnoreCase)));
+
+                    bool tieneCarta = archivosPendientes.Any(a => string.Equals(a.Key, "CARTA_AUTORIZACION", StringComparison.OrdinalIgnoreCase))
+                        || (docsExistentes != null && docsExistentes.Rows.Cast<DataRow>().Any(r => string.Equals(Convert.ToString(r["TipoDocumento"]), "CARTA_AUTORIZACION", StringComparison.OrdinalIgnoreCase)));
+
+                    if (!tieneF701 || !tieneCarta)
+                    {
+                        var faltantes = new List<string>();
+                        if (!tieneF701) faltantes.Add("Formulario 701");
+                        if (!tieneCarta) faltantes.Add("Carta de AutorizaciÃ³n");
+                        string msg = "DEBE ADJUNTAR LOS DOCUMENTOS OBLIGATORIOS (" + string.Join(" Y ", faltantes).ToUpperInvariant() + ") EN EL EXPEDIENTE ANTES DE REGISTRAR LA VENTA";
+                        if (lblMensajeDocDevolucion != null)
+                            lblMensajeDocDevolucion.Text = "<span style=\"color:#b91c1c; font-weight:600;\" role=\"alert\"><i class=\"fa fa-exclamation-triangle\"></i> " + System.Web.HttpUtility.HtmlEncode(msg) + "</span>";
+                        mostrarMensaje(msg);
+                        return;
                     }
                 }
             }

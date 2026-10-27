@@ -1,4 +1,4 @@
-<%@ Page Language="C#" AutoEventWireup="true" CodeBehind="DeclaracionRentaSinMaster.aspx.cs" Inherits="AspxMvc.GestionTributaria.DeclaracionRentaSinMaster" %>
+﻿<%@ Page Language="C#" AutoEventWireup="true" CodeBehind="DeclaracionRentaSinMaster.aspx.cs" Inherits="AspxMvc.GestionTributaria.DeclaracionRentaSinMaster" %>
 
 <!DOCTYPE html>
 
@@ -1748,10 +1748,261 @@
             margin: 0 auto;
             font-family: Calibri, 'Segoe UI', sans-serif;
         }
+
+        /* =========================================================
+           MODAL INSTITUCIONAL - AVISO SALDO A FAVOR EN RENTA
+           ========================================================= */
+        .modal-saldo-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 999998;
+            background: rgba(15, 23, 42, 0.65);
+            backdrop-filter: blur(3px);
+        }
+
+        .modal-saldo-card {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            z-index: 999999;
+            transform: translate(-50%, -50%);
+            width: min(560px, calc(100vw - 32px));
+            max-height: calc(100vh - 32px);
+            overflow: auto;
+            background: #ffffff;
+            border: 1px solid #bfdbfe;
+            border-radius: 16px;
+            box-shadow: 0 24px 70px rgba(15, 23, 42, 0.32);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            box-sizing: border-box;
+        }
+
+        .modal-saldo-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 18px 22px;
+            background: linear-gradient(135deg, #0f172a, #0c4a6e);
+            color: #ffffff;
+            border-bottom: 2px solid #0284c7;
+            border-radius: 15px 15px 0 0;
+        }
+
+        .modal-saldo-title {
+            font-size: 1.15rem;
+            font-weight: 700;
+            margin: 0;
+            color: #ffffff;
+        }
+
+        .modal-saldo-badge {
+            background: #0284c7;
+            color: #ffffff;
+            font-size: 0.72rem;
+            font-weight: 700;
+            padding: 3px 8px;
+            border-radius: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+
+        .modal-saldo-body {
+            padding: 22px 24px;
+            color: #334155;
+            font-size: 0.95rem;
+            line-height: 1.55;
+        }
+
+        .modal-saldo-monto-box {
+            margin: 16px 0;
+            padding: 16px 20px;
+            background: linear-gradient(135deg, #f0f9ff, #e0f2fe);
+            border: 1px solid #bae6fd;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .modal-saldo-monto-label {
+            display: block;
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: #0369a1;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 4px;
+        }
+
+        .modal-saldo-monto-valor {
+            display: block;
+            font-size: 1.75rem;
+            font-weight: 800;
+            color: #0c4a6e;
+        }
+
+        .modal-saldo-info-box {
+            margin: 14px 0 0;
+            padding: 12px 16px;
+            background: #f8fafc;
+            border-left: 4px solid #0284c7;
+            border-radius: 0 8px 8px 0;
+            font-size: 0.86rem;
+            color: #475569;
+        }
+
+        .modal-saldo-footer {
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            gap: 12px;
+            padding: 16px 24px;
+            border-top: 1px solid #e2e8f0;
+            background: #f8fafc;
+            border-radius: 0 0 15px 15px;
+        }
+
+        .btn-saldo-primary {
+            background: #0284c7;
+            color: #ffffff;
+            border: 1px solid #0284c7;
+            padding: 9px 18px;
+            border-radius: 8px;
+            font-size: 0.88rem;
+            font-weight: 700;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: background-color 0.15s, border-color 0.15s;
+        }
+
+        .btn-saldo-primary:hover {
+            background: #0369a1;
+            border-color: #0369a1;
+            color: #ffffff;
+        }
+
+        .btn-saldo-secondary {
+            background: #ffffff;
+            color: #475569;
+            border: 1px solid #cbd5e1;
+            padding: 9px 18px;
+            border-radius: 8px;
+            font-size: 0.88rem;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: background-color 0.15s;
+        }
+
+        .btn-saldo-secondary:hover {
+            background: #f1f5f9;
+            color: #1e293b;
+        }
+
+        .modal-saldo-alert-ok {
+            padding: 12px 16px;
+            background: #ecfdf5;
+            border: 1px solid #86efac;
+            border-radius: 8px;
+            color: #166534;
+            font-size: 0.88rem;
+            font-weight: 600;
+            margin-bottom: 12px;
+            line-height: 1.5;
+        }
+
+        .modal-saldo-alert-info {
+            padding: 12px 16px;
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            border-radius: 8px;
+            color: #1e40af;
+            font-size: 0.88rem;
+            font-weight: 600;
+            margin-bottom: 12px;
+            line-height: 1.5;
+        }
     </style>
 </head>
 <body>
     <form id="form1" runat="server">
+        <asp:Panel ID="pnlAvisoSaldoFavor" runat="server" Visible="false">
+            <div class="modal-saldo-backdrop"></div>
+            <div class="modal-saldo-card">
+                <div class="modal-saldo-header">
+                    <h3 class="modal-saldo-title">
+                        Gesti&oacute;n de Reclamo - Servicio al Cliente
+                    </h3>
+                    <span class="modal-saldo-badge">Declaraci&oacute;n Renta</span>
+                </div>
+                <div class="modal-saldo-body">
+                    <asp:Panel ID="pnlAvisoMensajeNormal" runat="server">
+                        <p style="margin: 0 0 10px; font-weight: 600; color: #1e293b;">
+                            Saldo a favor detectado. Tarea de llamada asignada a Servicio al Cliente:
+                        </p>
+                        <div class="modal-saldo-monto-box">
+                            <span class="modal-saldo-monto-label">Saldo a Favor Estimado (Casilla 869)</span>
+                            <span class="modal-saldo-monto-valor">
+                                <asp:Label ID="lblMontoSaldoFavor" runat="server"></asp:Label>
+                            </span>
+                        </div>
+                        <div class="modal-saldo-meta-box" style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:6px; padding:10px 12px; margin-bottom:12px; font-size:0.875rem; color:#334155; line-height: 1.6;">
+                            <div><strong>Cliente:</strong> <asp:Label ID="lblInfoCliente" runat="server"></asp:Label></div>
+                            <div><strong>Identificaci&oacute;n:</strong> <asp:Label ID="lblInfoRuc" runat="server"></asp:Label></div>
+                            <div><strong>Ejercicio Fiscal:</strong> <asp:Label ID="lblInfoAnio" runat="server"></asp:Label></div>
+                            <div><strong>Responsable Servicio al Cliente:</strong> <asp:Label ID="lblInfoResponsable" runat="server"></asp:Label></div>
+                            <div><strong>Estado Tarea:</strong> <asp:Label ID="lblInfoEstadoTarea" runat="server"></asp:Label></div>
+                        </div>
+
+                        <asp:Panel ID="pnlFormularioDecision" runat="server">
+                            <label style="display:block; margin-bottom:4px; font-weight:600; font-size:0.85rem; color:#1e293b;">
+                                Resultado de la llamada con el cliente:
+                            </label>
+                            <asp:TextBox ID="txtObservacionesLlamada" runat="server" TextMode="MultiLine" Rows="2" placeholder="Observaciones de la llamada (opcional)..." style="width:100%; box-sizing:border-box; margin-bottom:12px; padding:6px 8px; border:1px solid #cbd5e1; border-radius:4px; font-size:0.85rem; resize:vertical;"></asp:TextBox>
+                        </asp:Panel>
+                    </asp:Panel>
+
+                    <asp:Panel ID="pnlAvisoReclamoExistente" runat="server" Visible="false">
+                        <div class="modal-saldo-alert-info">
+                            <asp:Literal ID="litMensajeReclamoExistente" runat="server"></asp:Literal>
+                        </div>
+                        <p style="margin: 8px 0 0; color: #475569; font-size: 0.9rem;">
+                            Ya existe un tr&aacute;mite activo registrado para este cliente y ejercicio fiscal. Puede consultar y dar seguimiento a la orden existente.
+                        </p>
+                    </asp:Panel>
+
+                    <asp:Panel ID="pnlAvisoResultadoExito" runat="server" Visible="false">
+                        <div class="modal-saldo-alert-ok">
+                            <asp:Literal ID="litMensajeExito" runat="server"></asp:Literal>
+                        </div>
+                    </asp:Panel>
+
+                    <asp:Panel ID="pnlAvisoResultadoRechazo" runat="server" Visible="false">
+                        <div class="modal-saldo-alert-warning" style="background:#fffbeb; color:#92400e; border:1px solid #fde68a; border-radius:6px; padding:10px 12px; font-size:0.875rem; margin-bottom:12px;">
+                            <asp:Literal ID="litMensajeRechazo" runat="server"></asp:Literal>
+                        </div>
+                    </asp:Panel>
+
+                    <asp:Panel ID="pnlAvisoResultadoError" runat="server" Visible="false">
+                        <div class="modal-saldo-alert-danger" style="background:#fef2f2; color:#991b1b; border:1px solid #fecaca; border-radius:6px; padding:10px 12px; font-size:0.875rem; margin-bottom:12px;">
+                            <asp:Literal ID="litMensajeError" runat="server"></asp:Literal>
+                        </div>
+                    </asp:Panel>
+                </div>
+                <div class="modal-saldo-footer">
+                    <asp:Button ID="btnClienteAcepta" runat="server" Text="Cliente acepta (Iniciar reclamo)" CssClass="btn-saldo-primary" OnClick="btnClienteAcepta_Click" />
+                    <asp:Button ID="btnClienteRechaza" runat="server" Text="Cliente rechaza" OnClick="btnClienteRechaza_Click" style="background:#ef4444; color:#fff; border:none; padding:8px 14px; border-radius:6px; font-weight:600; cursor:pointer;" />
+                    <asp:Button ID="btnPendienteContacto" runat="server" Text="Pendiente de contacto" OnClick="btnPendienteContacto_Click" style="background:#f59e0b; color:#fff; border:none; padding:8px 14px; border-radius:6px; font-weight:600; cursor:pointer;" />
+                    <asp:HyperLink ID="lnkIrEdicionVenta" runat="server" Visible="false" Target="_top" Text="Ir a la Edici&oacute;n de Venta" CssClass="btn-saldo-primary" style="background:#2563eb; color:#fff; padding:8px 14px; border-radius:6px; text-decoration:none; font-weight:600; display:inline-block;"></asp:HyperLink>
+                    <asp:HyperLink ID="lnkIrOrdenDevolucion" runat="server" Visible="false" Target="_top" Text="Ir a la Orden de Devoluci&oacute;n" CssClass="btn-saldo-secondary" style="background:#475569; color:#fff; padding:8px 14px; border-radius:6px; text-decoration:none; font-weight:600; display:inline-block; margin-left:6px;"></asp:HyperLink>
+                    <asp:Button ID="btnCerrarModal" runat="server" Text="Cerrar aviso" CssClass="btn-saldo-secondary" OnClick="btnCerrarModal_Click" />
+                </div>
+            </div>
+        </asp:Panel>
         <div class="declaracion-tabla-contenedor">
         <table border='0' cellpadding='0' cellspacing='0' class="declaracion-tabla-principal">
 

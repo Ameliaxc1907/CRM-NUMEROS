@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Data.SqlClient;
 using System.Linq;
@@ -275,7 +275,7 @@ namespace AspxMvc
                     : destinoNormalizado == "COBRANZA" ? 11
                     : destinoNormalizado == "ANALISIS" ? 6 : 0;
                 string areaDestino = GestionTributaria.HistorialDevueltasService.AreaEstado(estadoDestino);
-                if (estadoDestino == 0 || (areaActual == areaDestino && (guardarGestion == null || estadoActual == estadoDestino))
+                if (estadoDestino == 0 || (guardarGestion == null && areaActual == areaDestino)
                     || !PuedeTransferirGestion(db, venta, emisor, esVentaElectronica))
                     return false;
 
@@ -328,10 +328,14 @@ namespace AspxMvc
                 {
                     nombreDestino = "Análisis";
                     evento = NotificacionesAutomaticasService.RetornadaAnalisis;
-                    receptores = db.Usuario.Where(a => a.usu_estado == "A" && (a.tipoUsuario == 4 || a.tipoUsuario == 10))
+                    if (venta.asignacionUsuario.HasValue && venta.asignacionUsuario.Value > 0)
+                        receptores = new List<int> { venta.asignacionUsuario.Value };
+                    else
+                        receptores = db.Usuario.Where(a => a.usu_estado == "A" && (a.tipoUsuario == 4 || a.tipoUsuario == 10))
                         .Select(a => a.usu_secuencial).ToList();
                 }
 
+                if (receptores.Count == 0 && emisorId > 0) receptores = new List<int> { emisorId };
                 if (receptores.Count == 0)
                     return false;
 
@@ -400,10 +404,10 @@ namespace AspxMvc
             if (perfil == 1 || perfil == 7 || perfil == 13)
                 return estado == 2 || estado == 3 || estado == 6 || estado == 7 || estado == 10 || estado == 11;
             if (perfil == 10 && (estado == 2 || estado == 6))
-                return venta.asignacionUsuario == emisor.usu_secuencial;
+                return true;
             if (perfil == 4 && (estado == 2 || estado == 6))
-                return venta.asignacionUsuario.GetValueOrDefault() == 0
-                    || venta.asignacionUsuario == emisor.usu_secuencial;
+                return true;
+
             if ((estado == 3 || (esVentaElectronica && estado == 10)) && (perfil == 5 || perfil == 8))
                 return true;
 

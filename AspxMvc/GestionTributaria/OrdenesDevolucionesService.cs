@@ -1,5 +1,6 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Configuration;
 using System.Data;
 using System.Data.SqlClient;
@@ -87,12 +88,15 @@ WHERE C.codCliente=@cliente AND C.estado='A';",
         {
             if (string.IsNullOrWhiteSpace(servicio)) return false;
             string normalizado = Normalizar(servicio).ToUpperInvariant();
-            return normalizado == "RECLAMO DE RENTA NATURALES" || normalizado == "RECLAMO DE RENTA EMPRESAS";
+            return normalizado == "RECLAMO DE RENTA NATURALES"
+                || normalizado == "RECLAMO RENTA NATURALES"
+                || normalizado == "RECLAMO DE RENTA EMPRESAS"
+                || normalizado == "RECLAMO RENTA EMPRESAS";
         }
 
         internal static bool EsServicioRentaId(int servicioId)
         {
-            return servicioId == 68 || servicioId == 69;
+            return servicioId == 68 || servicioId == 69 || servicioId == 97 || servicioId == 98;
         }
 
         internal static void ValidarOrdenNoDuplicada(int clienteId, int servicioId, string anioFiscal)
@@ -176,6 +180,666 @@ ORDER BY O.Id DESC;";
                             anioFiscal));
                     }
                 }
+            }
+        }
+
+        internal static bool ExisteOrdenActivaRenta(int clienteId, string anioFiscal, out int ordenId, out int ventaId, out string estadoAmigable)
+        {
+            ordenId = 0;
+            ventaId = 0;
+            estadoAmigable = string.Empty;
+
+            if (clienteId <= 0 || string.IsNullOrWhiteSpace(anioFiscal))
+                return false;
+
+            const string sql = @"
+SELECT TOP (1)
+    O.Id,
+    O.VentaId,
+    ISNULL(G.Etapa, O.Estado) AS EstadoEfectivo
+FROM dbo.GTORDENESDEVOLUCIONES O WITH (NOLOCK)
+INNER JOIN dbo.GTCLIENTESSERVICIOS CS WITH (NOLOCK) ON CS.sec = O.VentaId
+INNER JOIN dbo.GTSERVICIOS S WITH (NOLOCK) ON S.idServicio = CS.idServicio
+LEFT JOIN dbo.GTOrdenDevolucionGestion G WITH (NOLOCK) ON G.OrdenId = O.Id
+WHERE CS.idCliente = @clienteId
+  AND UPPER(LTRIM(RTRIM(S.descripcion))) IN ('RECLAMO DE RENTA NATURALES', 'RECLAMO DE RENTA EMPRESAS')
+  AND (
+        (NULLIF(LTRIM(RTRIM(CS.anio)), '') IS NOT NULL AND CS.anio = @anioFiscal)
+        OR
+        (NULLIF(LTRIM(RTRIM(CS.anio)), '') IS NULL AND YEAR(O.FechaDesde) = TRY_CAST(@anioFiscal AS INT))
+      )
+  AND ISNULL(CS.estadoEliminado, 'NO') <> 'SI'
+  AND ISNULL(G.Etapa, O.Estado) NOT IN ('FINALIZADO', 'FINALIZADA', 'CLIENTE_RECHAZO', 'CLIENTE_RECHAZA', 'RECHAZADA')
+ORDER BY O.Id DESC;";
+
+            using (SqlConnection conexion = new SqlConnection(CadenaConexion))
+            {
+                conexion.Open();
+                using (SqlCommand cmd = new SqlCommand(sql, conexion))
+                {
+                    cmd.Parameters.Add(new SqlParameter("@clienteId", SqlDbType.Int) { Value = clienteId });
+                    cmd.Parameters.Add(new SqlParameter("@anioFiscal", SqlDbType.VarChar, 10) { Value = anioFiscal.Trim() });
+
+                    using (SqlDataReader reader = cmd.ExecuteReader())
+                    {
+                        if (reader.Read())
+                        {
+                            ordenId = reader.GetInt32(0);
+                            ventaId = reader.GetInt32(1);
+                            string estadoEfectivo = reader.IsDBNull(2) ? "EN CURSO" : reader.GetString(2);
+                            estadoAmigable = ObtenerEstadoAmigable(estadoEfectivo);
+                            return true;
+                        }
+                    }
+                }
+            }
+
+            return false;
+        }
+
+        internal static string ObtenerEstadoAmigable(string estadoEfectivo)
+        {
+            if (string.IsNullOrWhiteSpace(estadoEfectivo)) return "EN CURSO";
+            switch (estadoEfectivo.Trim().ToUpperInvariant())
+            {
+                case "PREANALISIS":
+                case "PROCESAR":
+                case "DOCUMENTACION_PENDIENTE":
+                    return "DOCUMENTACION PENDIENTE";
+                case "ANALISIS":
+                case "EN_ANALISIS":
+                    return "EN ANALISIS";
+                case "ACEPTADA":
+                case "ORDENES_ACEPTADAS":
+                case "EN_SEGUIMIENTO":
+                case "EN_TRAMITE":
+                    return "EN TRAMITE";
+                case "COBRANZA":
+                case "EN_COBRANZA":
+                    return "EN COBRANZA";
+                default:
+                    return estadoEfectivo.Trim();
+            }
+        }
+
+        internal static string GenerarNumeroProcesoUnico(SqlConnection conexion, SqlTransaction transaccion, int anio)
+        {
+            int cont = 0;
+            while (cont < 10)
+            {
+                cont++;
+                object maxProcObj = Escalar(conexion, transaccion,
+                    "SELECT MAX(numproceso) FROM gtnumproceso WITH (UPDLOCK, HOLDLOCK) WHERE anio = @anio",
+                    new SqlParameter("@anio", anio));
+
+                int siguiente = 1;
+                if (maxProcObj != null && maxProcObj != DBNull.Value)
+                {
+                    int maxVal;
+                    if (int.TryParse(Convert.ToString(maxProcObj), out maxVal) && maxVal > 0)
+                        siguiente = maxVal + 1;
+                }
+
+                Ejecutar(conexion, transaccion,
+                    "INSERT INTO gtnumproceso (numproceso, anio) VALUES (@num, @anio)",
+                    new SqlParameter("@num", siguiente),
+                    new SqlParameter("@anio", anio));
+
+                string candidato = anio.ToString(CultureInfo.InvariantCulture) + "-" + siguiente.ToString(CultureInfo.InvariantCulture);
+
+                int repetidos = Convert.ToInt32(Escalar(conexion, transaccion,
+                    "SELECT COUNT(1) FROM GTCLIENTESSERVICIOS WITH (UPDLOCK, HOLDLOCK) WHERE proceso = @proceso AND ISNULL(estadoEliminado, 'NO') <> 'SI'",
+                    new SqlParameter("@proceso", candidato)), CultureInfo.InvariantCulture);
+
+                if (repetidos == 0)
+                    return candidato;
+            }
+
+            return anio.ToString(CultureInfo.InvariantCulture) + "-" + DateTime.Now.Ticks.ToString().Substring(10);
+        }
+
+        internal static int IniciarReclamoDesdeDeclaracion(int idMovimiento, int usuarioId, decimal saldoFavor,
+            out int ordenIdGenerada, out string numeroCotizacionGenerado, out string mensajeResultado)
+        {
+            ordenIdGenerada = 0;
+            numeroCotizacionGenerado = string.Empty;
+            mensajeResultado = string.Empty;
+
+            if (idMovimiento <= 0)
+                throw new InvalidOperationException("Identificador de movimiento invalido.");
+            if (saldoFavor <= 0)
+                throw new InvalidOperationException("El saldo a favor debe ser mayor a cero para iniciar el reclamo.");
+
+            int clienteId;
+            string anioFiscal;
+            int? idServicioDeclaracion;
+            using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+            {
+                var ini = db.GTINICIAL.FirstOrDefault(a => a.sec == idMovimiento);
+                if (ini == null)
+                    throw new InvalidOperationException("No se encontro el registro de declaracion correspondiente.");
+                clienteId = ini.idCli.GetValueOrDefault();
+                anioFiscal = ini.anio.HasValue ? ini.anio.Value.ToString() : string.Empty;
+                idServicioDeclaracion = ini.idServicio;
+            }
+
+            if (clienteId <= 0 || string.IsNullOrWhiteSpace(anioFiscal))
+                throw new InvalidOperationException("La declaracion no contiene informacion valida de cliente o anio fiscal.");
+
+            // Idempotencia: Verificar si ya existe una orden activa
+            int ordenExistenteId;
+            int ventaExistenteId;
+            string estadoExistente;
+            if (ExisteOrdenActivaRenta(clienteId, anioFiscal, out ordenExistenteId, out ventaExistenteId, out estadoExistente))
+            {
+                ordenIdGenerada = ordenExistenteId;
+                mensajeResultado = string.Format(
+                    "Ya existe un tramite de devolucion activo para este cliente y ejercicio fiscal (Orden #{0}, Estado: {1}).",
+                    ordenExistenteId, estadoExistente);
+                return ventaExistenteId;
+            }
+
+            // Resolver si el cliente es Juridica/Sociedad (tipo_cliente == '2') o Persona Natural
+            string targetServicioNombre = "RECLAMO DE RENTA NATURALES";
+            using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+            {
+                var cli = db.CLIENTES.FirstOrDefault(a => a.codCliente == clienteId);
+                if (cli != null && cli.tipo_cliente == "2")
+                {
+                    targetServicioNombre = "RECLAMO DE RENTA EMPRESAS";
+                }
+            }
+
+            // Obtener el ID del servicio de reclamo de renta correspondiente
+            int servicioIdDevolucion = 0;
+            using (SqlConnection conexion = new SqlConnection(CadenaConexion))
+            {
+                conexion.Open();
+                using (SqlCommand cmd = new SqlCommand(
+                    "SELECT TOP 1 idServicio FROM GTSERVICIOS WITH (NOLOCK) WHERE UPPER(LTRIM(RTRIM(descripcion))) = @desc", conexion))
+                {
+                    cmd.Parameters.Add(new SqlParameter("@desc", targetServicioNombre));
+                    object res = cmd.ExecuteScalar();
+                    if (res != null && res != DBNull.Value)
+                        servicioIdDevolucion = Convert.ToInt32(res, CultureInfo.InvariantCulture);
+                }
+            }
+
+            if (servicioIdDevolucion <= 0)
+                throw new InvalidOperationException("No se encontro en el catalogo el servicio autorizado: " + targetServicioNombre);
+
+            int anioNum = int.Parse(anioFiscal);
+            DateTime fechaDesde = new DateTime(anioNum, 1, 1);
+            DateTime fechaHasta = new DateTime(anioNum, 12, 31);
+            DateTime fechaEntrega = CalcularFechaEntrega(targetServicioNombre, DateTime.Today);
+
+            string procesoGenerado;
+            using (SqlConnection conexion = new SqlConnection(CadenaConexion))
+            {
+                conexion.Open();
+                using (SqlTransaction trans = conexion.BeginTransaction(IsolationLevel.Serializable))
+                {
+                    procesoGenerado = GenerarNumeroProcesoUnico(conexion, trans, DateTime.Today.Year);
+                    trans.Commit();
+                }
+            }
+
+            string detalle = targetServicioNombre + " - EJERCICIO " + anioFiscal;
+            string especificaciones = string.Format(
+                "Iniciado desde Declaracion de Renta (Movimiento #{0}, Venta Origen #{1}). Saldo a favor c869: ",
+                idMovimiento, idServicioDeclaracion.GetValueOrDefault(), saldoFavor.ToString("N2", CultureInfo.InvariantCulture));
+
+            int ventaId = CrearOrden(
+                clienteId: clienteId,
+                servicioId: servicioIdDevolucion,
+                proceso: procesoGenerado,
+                numeroCotizacion: null,
+                detalle: detalle,
+                especificaciones: especificaciones,
+                fechaDesde: fechaDesde,
+                fechaHasta: fechaHasta,
+                fechaEntrega: fechaEntrega,
+                estadoOrden: EstadoProcesar,
+                usuarioId: usuarioId,
+                valorReclamo: saldoFavor,
+                tasa: 0m,
+                valor: 0m,
+                iva: 0m,
+                total: 0m,
+                anioFiscal: anioFiscal,
+                valorSaldoFavorEstimado: saldoFavor,
+                ordenOrigenId: null,
+                numeroCotizacionGenerado: out numeroCotizacionGenerado
+            );
+
+            // Obtener el ID de la orden generada
+            using (SqlConnection conexion = new SqlConnection(CadenaConexion))
+            {
+                conexion.Open();
+                using (SqlCommand cmd = new SqlCommand(
+                    "SELECT TOP (1) Id FROM dbo.GTORDENESDEVOLUCIONES WITH (NOLOCK) WHERE VentaId = @ventaId ORDER BY Id DESC", conexion))
+                {
+                    cmd.Parameters.Add(new SqlParameter("@ventaId", SqlDbType.Int) { Value = ventaId });
+                    object ordRes = cmd.ExecuteScalar();
+                    if (ordRes != null && ordRes != DBNull.Value)
+                        ordenIdGenerada = Convert.ToInt32(ordRes, CultureInfo.InvariantCulture);
+                }
+            }
+
+            mensajeResultado = string.Format(
+                "Se inicio exitosamente el reclamo de devolucion (Orden #{0}, Venta #{1}, Cotizacion: {2}). La venta permanece en estado pendiente/borrador para su gestion documental y tramite SRI.",
+                ordenIdGenerada, ventaId, numeroCotizacionGenerado);
+
+            return ventaId;
+        }
+
+        internal static bool ObtenerOCrearAlertaServicioCliente(
+            int idMovimiento,
+            int clienteId,
+            string anioFiscal,
+            decimal saldoFavor,
+            int usuarioEmisor,
+            out int tareaId,
+            out string estadoDecision,
+            out int responsableId,
+            out string responsableNombre,
+            out string mensaje)
+        {
+            tareaId = 0;
+            estadoDecision = "Pendiente";
+            responsableId = 0;
+            responsableNombre = string.Empty;
+            mensaje = string.Empty;
+
+            if (clienteId <= 0 || string.IsNullOrWhiteSpace(anioFiscal) || saldoFavor <= 0)
+                return false;
+
+            anioFiscal = anioFiscal.Trim();
+
+            // 1. Verificar si ya existe una orden activa en GTORDENESDEVOLUCIONES
+            int ordenExistenteId;
+            int ventaExistenteId;
+            string estadoExistente;
+            if (ExisteOrdenActivaRenta(clienteId, anioFiscal, out ordenExistenteId, out ventaExistenteId, out estadoExistente))
+            {
+                estadoDecision = "CON_ORDEN_ACTIVA";
+                mensaje = string.Format(CultureInfo.InvariantCulture,
+                    "Existe una orden de reclamo activa (Orden #{0}, Venta #{1}, Estado: {2}).",
+                    ordenExistenteId, ventaExistenteId, estadoExistente);
+                return true;
+            }
+
+            // 2. Verificar si ya existe la tarea en dbo.Tarea para este cliente y ejercicio fiscal
+            string patronDescripcion = string.Format(CultureInfo.InvariantCulture,
+                "[RENTA_SALDO_FAVOR | Cliente: {0} | Ejercicio: {1}", clienteId, anioFiscal);
+
+            using (SqlConnection conexion = new SqlConnection(CadenaConexion))
+            {
+                conexion.Open();
+
+                using (SqlCommand cmd = new SqlCommand(@"
+SELECT TOP (1)
+    T.tar_secuencial,
+    ISNULL(T.tar_estado, 'Pendiente') AS Estado,
+    ISNULL(T.usu_asignado, 0) AS ResponsableId,
+    ISNULL(U.usu_nombre, '') AS ResponsableNombre,
+    ISNULL(T.tar_descripcion, '') AS Descripcion
+FROM dbo.Tarea T WITH (NOLOCK)
+LEFT JOIN dbo.Usuario U WITH (NOLOCK) ON U.usu_secuencial = T.usu_asignado
+WHERE ISNULL(T.tar_estado, '') NOT IN ('Eliminado')
+  AND T.tar_descripcion LIKE @patron
+ORDER BY T.tar_secuencial DESC;", conexion))
+                {
+                    cmd.Parameters.Add(new SqlParameter("@patron", SqlDbType.VarChar, 200) { Value = "%" + patronDescripcion + "%" });
+
+                    using (SqlDataReader reader = cmd.ExecuteReader())
+                    {
+                        if (reader.Read())
+                        {
+                            tareaId = reader.GetInt32(0);
+                            estadoDecision = reader.GetString(1);
+                            responsableId = reader.GetInt32(2);
+                            responsableNombre = reader.GetString(3);
+                            mensaje = "Tarea de seguimiento existente.";
+                            return true;
+                        }
+                    }
+                }
+
+                // 3. Si no existe, resolver el ejecutivo de Servicio al Cliente para el cliente
+                int ejecutivoId = 0;
+                string ejecutivoNombre = string.Empty;
+                string clienteNombre = string.Empty;
+                string ruc = string.Empty;
+
+                using (SqlCommand cmdCli = new SqlCommand(@"
+SELECT TOP (1)
+    C.nombreRazonSocial,
+    C.numeroIdentificacion,
+    ISNULL(C.idEjecutivoCuenta, 0) AS EjecutivoId,
+    ISNULL(UE.usu_nombre, '') AS EjecutivoNombre,
+    UE.tipoUsuario AS TipoUsuarioEjecutivo,
+    UE.usu_estado AS EstadoEjecutivo
+FROM dbo.CLIENTES C WITH (NOLOCK)
+LEFT JOIN dbo.Usuario UE WITH (NOLOCK) ON UE.usu_secuencial = C.idEjecutivoCuenta
+WHERE C.codCliente = @clienteId;", conexion))
+                {
+                    cmdCli.Parameters.Add(new SqlParameter("@clienteId", SqlDbType.Int) { Value = clienteId });
+                    using (SqlDataReader rCli = cmdCli.ExecuteReader())
+                    {
+                        if (rCli.Read())
+                        {
+                            clienteNombre = rCli.IsDBNull(0) ? "Cliente #" + clienteId : rCli.GetString(0).Trim();
+                            ruc = rCli.IsDBNull(1) ? string.Empty : rCli.GetString(1).Trim();
+                            int idEj = rCli.GetInt32(2);
+                            string nomEj = rCli.GetString(3);
+                            int tipoEj = rCli.IsDBNull(4) ? 0 : Convert.ToInt32(rCli.GetValue(4), CultureInfo.InvariantCulture);
+                            string estEj = rCli.IsDBNull(5) ? "" : rCli.GetString(5).Trim();
+
+                            if (idEj > 0 && estEj == "A" && (tipoEj == 5 || tipoEj == 8))
+                            {
+                                ejecutivoId = idEj;
+                                ejecutivoNombre = nomEj;
+                            }
+                        }
+                    }
+                }
+
+                // Si no tiene ejecutivo de Servicio al Cliente asignado, buscar el primer ejecutivo activo de Servicio al Cliente (tipoUsuario 5 o 8)
+                if (ejecutivoId <= 0)
+                {
+                    using (SqlCommand cmdSc = new SqlCommand(@"
+SELECT TOP (1) usu_secuencial, usu_nombre
+FROM dbo.Usuario WITH (NOLOCK)
+WHERE tipoUsuario IN (5, 8) AND usu_estado = 'A'
+ORDER BY usu_secuencial ASC;", conexion))
+                    {
+                        using (SqlDataReader rSc = cmdSc.ExecuteReader())
+                        {
+                            if (rSc.Read())
+                            {
+                                ejecutivoId = rSc.GetInt32(0);
+                                ejecutivoNombre = rSc.GetString(1);
+                            }
+                        }
+                    }
+                }
+
+                if (ejecutivoId <= 0)
+                {
+                    ejecutivoId = usuarioEmisor > 0 ? usuarioEmisor : 1;
+                    ejecutivoNombre = "Servicio al Cliente";
+                }
+
+                // 4. Crear la tarea en dbo.Tarea
+                string asunto = string.Format(CultureInfo.InvariantCulture,
+                    "Llamada Renta: Saldo a favor c869  - {1}",
+                    saldoFavor.ToString("N2", CultureInfo.InvariantCulture), clienteNombre);
+
+                string descripcion = string.Format(CultureInfo.InvariantCulture,
+                    "[RENTA_SALDO_FAVOR | Cliente: {0} | Ejercicio: {1} | Declaracion: {2}] Cliente: {3} (RUC: {4}). Ejercicio fiscal: {1}. Saldo a favor estimado Casilla 869: . Se requiere llamada de validacion para proceso de devolucion SRI.",
+                    clienteId, anioFiscal, idMovimiento, clienteNombre, ruc, saldoFavor.ToString("N2", CultureInfo.InvariantCulture));
+
+                DateTime ahora = DateTime.Now;
+                DateTime fin = ahora.AddDays(2);
+
+                using (SqlCommand cmdInsert = new SqlCommand(@"
+INSERT INTO dbo.Tarea
+    (tar_asunto, tar_descripcion, tar_inicio, tar_fin, usu_secuencial, usu_asignado, tar_estado, tar_alerta_enviada)
+OUTPUT INSERTED.tar_secuencial
+VALUES
+    (@asunto, @descripcion, @inicio, @fin, @usuarioEmisor, @usuAsignado, 'Pendiente', 0);", conexion))
+                {
+                    cmdInsert.Parameters.Add(new SqlParameter("@asunto", SqlDbType.VarChar, 255) { Value = asunto });
+                    cmdInsert.Parameters.Add(new SqlParameter("@descripcion", SqlDbType.VarChar, -1) { Value = descripcion });
+                    cmdInsert.Parameters.Add(new SqlParameter("@inicio", SqlDbType.DateTime) { Value = ahora });
+                    cmdInsert.Parameters.Add(new SqlParameter("@fin", SqlDbType.DateTime) { Value = fin });
+                    cmdInsert.Parameters.Add(new SqlParameter("@usuarioEmisor", SqlDbType.Int) { Value = usuarioEmisor > 0 ? (object)usuarioEmisor : DBNull.Value });
+                    cmdInsert.Parameters.Add(new SqlParameter("@usuAsignado", SqlDbType.Int) { Value = ejecutivoId });
+
+                    object res = cmdInsert.ExecuteScalar();
+                    if (res != null && res != DBNull.Value)
+                    {
+                        tareaId = Convert.ToInt32(res, CultureInfo.InvariantCulture);
+                    }
+                }
+
+                // 5. Crear notificacion en dbo.Mensajes para el responsable
+                if (ejecutivoId > 0 && tareaId > 0)
+                {
+                    string mensajeAlerta = string.Format(CultureInfo.InvariantCulture,
+                        "Alerta Servicio al Cliente: Saldo a favor detectado en Declaracion de Renta {0} para {1} (). Se asigno la tarea #{3} para llamada comercial.",
+                        anioFiscal, clienteNombre, saldoFavor.ToString("N2", CultureInfo.InvariantCulture), tareaId);
+
+                    using (SqlCommand cmdMsg = new SqlCommand(@"
+INSERT INTO dbo.Mensajes
+    (RemitenteID, DestinatarioID, Mensaje, FechaEnvio, Leido, origen, estado)
+VALUES
+    (@remitente, @destinatario, @mensaje, GETDATE(), 0, 'AUTO_FLUJO', 'ALERTA_SALDO_FAVOR_RENTA');", conexion))
+                    {
+                        cmdMsg.Parameters.Add(new SqlParameter("@remitente", SqlDbType.Int) { Value = usuarioEmisor > 0 ? usuarioEmisor : 1 });
+                        cmdMsg.Parameters.Add(new SqlParameter("@destinatario", SqlDbType.Int) { Value = ejecutivoId });
+                        cmdMsg.Parameters.Add(new SqlParameter("@mensaje", SqlDbType.VarChar, -1) { Value = mensajeAlerta });
+                        cmdMsg.ExecuteNonQuery();
+                    }
+                }
+
+                // 6. Registrar en Cliente360ActividadService
+                try
+                {
+                    Cliente360ActividadService.Registrar(clienteId, usuarioEmisor > 0 ? usuarioEmisor : 1,
+                        "Alerta Saldo a Favor Renta",
+                        string.Format(CultureInfo.InvariantCulture,
+                            "Tarea de llamada #{0} asignada a {1} para el ejercicio fiscal {2}.",
+                            tareaId, ejecutivoNombre, anioFiscal));
+                }
+                catch
+                {
+                    // No bloquear el flujo si la tabla de actividad no esta disponible
+                }
+
+                responsableId = ejecutivoId;
+                responsableNombre = ejecutivoNombre;
+                estadoDecision = "Pendiente";
+                mensaje = "Se genero la tarea de llamada para Servicio al Cliente.";
+                return true;
+            }
+        }
+
+        internal static bool RegistrarDecisionLlamadaServicioCliente(
+            int idMovimiento,
+            int clienteId,
+            string anioFiscal,
+            decimal saldoFavor,
+            int usuarioId,
+            string decision,
+            string observaciones,
+            out int ventaIdGenerada,
+            out int ordenIdGenerada,
+            out string cotizacionGenerada,
+            out string mensajeResultado)
+        {
+            ventaIdGenerada = 0;
+            ordenIdGenerada = 0;
+            cotizacionGenerada = string.Empty;
+            mensajeResultado = string.Empty;
+
+            if (clienteId <= 0 || string.IsNullOrWhiteSpace(anioFiscal) || string.IsNullOrWhiteSpace(decision))
+            {
+                mensajeResultado = "Datos incompletos para registrar la gestion.";
+                return false;
+            }
+
+            anioFiscal = anioFiscal.Trim();
+            decision = decision.Trim().ToUpperInvariant();
+            observaciones = (observaciones ?? string.Empty).Trim();
+
+            // Buscar la tarea activa asociada a este cliente y anio fiscal
+            int tareaId = 0;
+            string patronDescripcion = string.Format(CultureInfo.InvariantCulture,
+                "[RENTA_SALDO_FAVOR | Cliente: {0} | Ejercicio: {1}", clienteId, anioFiscal);
+
+            using (SqlConnection conexion = new SqlConnection(CadenaConexion))
+            {
+                conexion.Open();
+                using (SqlCommand cmd = new SqlCommand(@"
+SELECT TOP (1) tar_secuencial, tar_estado
+FROM dbo.Tarea WITH (NOLOCK)
+WHERE ISNULL(tar_estado, '') NOT IN ('Eliminado')
+  AND tar_descripcion LIKE @patron
+ORDER BY tar_secuencial DESC;", conexion))
+                {
+                    cmd.Parameters.Add(new SqlParameter("@patron", SqlDbType.VarChar, 200) { Value = "%" + patronDescripcion + "%" });
+                    object tidObj = cmd.ExecuteScalar();
+                    if (tidObj != null && tidObj != DBNull.Value)
+                    {
+                        tareaId = Convert.ToInt32(tidObj, CultureInfo.InvariantCulture);
+                    }
+                }
+            }
+
+            string nombreUsuario = "Usuario #" + usuarioId;
+            using (SqlConnection conexion = new SqlConnection(CadenaConexion))
+            {
+                conexion.Open();
+                using (SqlCommand cmdU = new SqlCommand("SELECT TOP 1 usu_nombre FROM dbo.Usuario WITH (NOLOCK) WHERE usu_secuencial = @u;", conexion))
+                {
+                    cmdU.Parameters.Add(new SqlParameter("@u", usuarioId));
+                    object unom = cmdU.ExecuteScalar();
+                    if (unom != null && unom != DBNull.Value) nombreUsuario = unom.ToString().Trim();
+                }
+            }
+
+            if (decision == "RECHAZA")
+            {
+                // Cliente rechaza el reclamo
+                if (tareaId > 0)
+                {
+                    string apendice = string.Format(CultureInfo.InvariantCulture,
+                        " | [GESTION: RECHAZA] Cliente rechazo tramite. Obs: {0} (Registrado por: {1} el {2})",
+                        string.IsNullOrWhiteSpace(observaciones) ? "Sin observaciones" : observaciones,
+                        nombreUsuario,
+                        DateTime.Now.ToString("dd/MM/yyyy HH:mm"));
+
+                    using (SqlConnection conexion = new SqlConnection(CadenaConexion))
+                    {
+                        conexion.Open();
+                        using (SqlCommand cmdUpd = new SqlCommand(@"
+UPDATE dbo.Tarea
+SET tar_estado = 'Rechazada',
+    tar_descripcion = tar_descripcion + @apendice
+WHERE tar_secuencial = @tid;", conexion))
+                        {
+                            cmdUpd.Parameters.Add(new SqlParameter("@apendice", SqlDbType.VarChar, -1) { Value = apendice });
+                            cmdUpd.Parameters.Add(new SqlParameter("@tid", SqlDbType.Int) { Value = tareaId });
+                            cmdUpd.ExecuteNonQuery();
+                        }
+                    }
+                }
+
+                try
+                {
+                    Cliente360ActividadService.Registrar(clienteId, usuarioId,
+                        "Reclamo Renta Rechazado",
+                        string.Format(CultureInfo.InvariantCulture,
+                            "Cliente rechazo iniciar reclamo de devolucion de renta para ejercicio {0}. Obs: {1}",
+                            anioFiscal, observaciones));
+                }
+                catch { }
+
+                mensajeResultado = "Se registro la decision del cliente: No desea iniciar el reclamo de devolucion de renta. No se genero venta ni orden comercial.";
+                return true;
+            }
+            else if (decision == "PENDIENTE_CONTACTO")
+            {
+                // Pendiente de contacto / volver a llamar
+                if (tareaId > 0)
+                {
+                    string apendice = string.Format(CultureInfo.InvariantCulture,
+                        " | [GESTION: PENDIENTE] Contacto pendiente. Obs: {0} (Registrado por: {1} el {2})",
+                        string.IsNullOrWhiteSpace(observaciones) ? "Sin observaciones" : observaciones,
+                        nombreUsuario,
+                        DateTime.Now.ToString("dd/MM/yyyy HH:mm"));
+
+                    using (SqlConnection conexion = new SqlConnection(CadenaConexion))
+                    {
+                        conexion.Open();
+                        using (SqlCommand cmdUpd = new SqlCommand(@"
+UPDATE dbo.Tarea
+SET tar_estado = 'Pendiente',
+    tar_descripcion = tar_descripcion + @apendice
+WHERE tar_secuencial = @tid;", conexion))
+                        {
+                            cmdUpd.Parameters.Add(new SqlParameter("@apendice", SqlDbType.VarChar, -1) { Value = apendice });
+                            cmdUpd.Parameters.Add(new SqlParameter("@tid", SqlDbType.Int) { Value = tareaId });
+                            cmdUpd.ExecuteNonQuery();
+                        }
+                    }
+                }
+
+                try
+                {
+                    Cliente360ActividadService.Registrar(clienteId, usuarioId,
+                        "Contacto Pendiente Reclamo Renta",
+                        string.Format(CultureInfo.InvariantCulture,
+                            "Seguimiento comercial pendiente de contacto para ejercicio {0}. Obs: {1}",
+                            anioFiscal, observaciones));
+                }
+                catch { }
+
+                mensajeResultado = "Se registro el estado pendiente de contacto. La tarea de llamada permanece activa en la bandeja de Servicio al Cliente.";
+                return true;
+            }
+            else if (decision == "ACEPTA")
+            {
+                // Cliente acepta: iniciar el flujo existente y generar la venta y orden de reclamo
+                int ventaId = IniciarReclamoDesdeDeclaracion(
+                    idMovimiento, usuarioId, saldoFavor,
+                    out ordenIdGenerada, out cotizacionGenerada, out mensajeResultado);
+
+                ventaIdGenerada = ventaId;
+
+                if (tareaId > 0)
+                {
+                    string apendice = string.Format(CultureInfo.InvariantCulture,
+                        " | [GESTION: ACEPTA] Cliente acepto iniciar reclamo. Venta #{0}, Orden #{1}, Cotizacion: {2}. Obs: {3} (Registrado por: {4} el {5})",
+                        ventaId, ordenIdGenerada, cotizacionGenerada,
+                        string.IsNullOrWhiteSpace(observaciones) ? "Sin observaciones" : observaciones,
+                        nombreUsuario,
+                        DateTime.Now.ToString("dd/MM/yyyy HH:mm"));
+
+                    using (SqlConnection conexion = new SqlConnection(CadenaConexion))
+                    {
+                        conexion.Open();
+                        using (SqlCommand cmdUpd = new SqlCommand(@"
+UPDATE dbo.Tarea
+SET tar_estado = 'Completada',
+    tar_descripcion = tar_descripcion + @apendice
+WHERE tar_secuencial = @tid;", conexion))
+                        {
+                            cmdUpd.Parameters.Add(new SqlParameter("@apendice", SqlDbType.VarChar, -1) { Value = apendice });
+                            cmdUpd.Parameters.Add(new SqlParameter("@tid", SqlDbType.Int) { Value = tareaId });
+                            cmdUpd.ExecuteNonQuery();
+                        }
+                    }
+                }
+
+                try
+                {
+                    Cliente360ActividadService.Registrar(clienteId, usuarioId,
+                        "Reclamo Renta Aceptado",
+                        string.Format(CultureInfo.InvariantCulture,
+                            "Cliente acepto iniciar tramite de devolucion de renta {0}. Venta #{1} y Orden #{2} generadas en estado pendiente/borrador.",
+                            anioFiscal, ventaId, ordenIdGenerada));
+                }
+                catch { }
+
+                return true;
+            }
+            else
+            {
+                mensajeResultado = "Decision comercial no valida.";
+                return false;
             }
         }
 
@@ -526,8 +1190,8 @@ ORDER BY CASE O.Estado WHEN 'PROCESAR' THEN 1 WHEN 'PREANALISIS' THEN 2 WHEN 'CA
                         if (estado == EstadoProcesar)
                         {
                             int? responsable = orden["asignacionUsuario"] == DBNull.Value ? (int?)null : Convert.ToInt32(orden["asignacionUsuario"]);
-                            if (!responsable.HasValue || responsable.Value <= 0)
-                                throw new InvalidOperationException("Es obligatorio seleccionar a alguien en asignación antes de pasar la orden a PROCESAR.");
+                            // Asignacion opcional
+                                // Asignacion opcional por el momento
                         }
                         ExigirPagoTerceraEdadGrupo2(conexion, transaccion, ventaId);
                     }
@@ -552,8 +1216,8 @@ WHERE O.Id=@orden;", new SqlParameter("@estado", estado), new SqlParameter("@ord
 
         internal static void Asignar(int ordenId, int? analistaId, int usuarioId)
         {
-            if (!analistaId.HasValue || analistaId.Value <= 0)
-                throw new InvalidOperationException("Es obligatorio seleccionar a alguien en asignación.");
+            // Asignacion opcional: permite desasignar o asignar
+            // throw new InvalidOperationException("Es obligatorio seleccionar a alguien en asignacion.");
 
             using (SqlConnection conexion = new SqlConnection(CadenaConexion))
             {
@@ -708,8 +1372,31 @@ WHERE O.Id = @ordenOrigenId;", new SqlParameter("@ordenOrigenId", ordenOrigenId.
                                 estadoAprobado=CASE WHEN estado='COORDINADORC' THEN 'PENDIENTE' ELSE estadoAprobado END
                             WHERE sec=@venta;";
 
+                        if (esRenta)
+                        {
+                            Ejecutar(conexion, transaccion, @"UPDATE GTCLIENTESSERVICIOS
+                                SET anticipo = 0
+                                WHERE sec = @venta AND ISNULL(anticipo, 0) > 0;",
+                                new SqlParameter("@venta", ventaId));
+                        }
+
                         if (estadoOrden == EstadoProcesar)
                             ExigirPagoTerceraEdadGrupo2(conexion, transaccion, ventaId);
+
+                        decimal? vRecuperable = null;
+                        decimal? vPropuesto = null;
+                        if (estadoOrden == EstadoProcesar)
+                        {
+                            decimal saldoEstimado = valorSaldoFavorEstimado.HasValue && valorSaldoFavorEstimado.Value > 0
+                                ? valorSaldoFavorEstimado.Value
+                                : (venta.Rows[0]["valorReclamo"] == DBNull.Value ? 0m : Convert.ToDecimal(venta.Rows[0]["valorReclamo"]));
+                            if (saldoEstimado > 0)
+                                vRecuperable = saldoEstimado;
+
+                            decimal totalCobrar = venta.Rows[0]["total"] == DBNull.Value ? 0m : Convert.ToDecimal(venta.Rows[0]["total"]);
+                            if (totalCobrar > 0)
+                                vPropuesto = totalCobrar;
+                        }
 
                         int yaExiste = Convert.ToInt32(Escalar(conexion, transaccion,
                             "SELECT COUNT(1) FROM GTORDENESDEVOLUCIONES WITH (UPDLOCK, HOLDLOCK) WHERE VentaId = @venta;",
@@ -717,6 +1404,18 @@ WHERE O.Id = @ordenOrigenId;", new SqlParameter("@ordenOrigenId", ordenOrigenId.
 
                         if (yaExiste > 0)
                         {
+                            if (estadoOrden == EstadoProcesar && (vRecuperable.HasValue || vPropuesto.HasValue))
+                            {
+                                Ejecutar(conexion, transaccion, @"UPDATE GTORDENESDEVOLUCIONES
+                                    SET ValorRecuperable = COALESCE(ValorRecuperable, @valorRecuperable),
+                                        ValorServicioPropuesto = COALESCE(ValorServicioPropuesto, @valorServicioPropuesto),
+                                        FechaActualizacion = GETDATE(), ActualizadoPor = @usuario
+                                    WHERE VentaId = @venta;",
+                                    new SqlParameter("@valorRecuperable", vRecuperable.HasValue ? (object)vRecuperable.Value : DBNull.Value),
+                                    new SqlParameter("@valorServicioPropuesto", vPropuesto.HasValue ? (object)vPropuesto.Value : DBNull.Value),
+                                    new SqlParameter("@usuario", usuarioId),
+                                    new SqlParameter("@venta", ventaId));
+                            }
                             if (!pendienteCoordinador && string.Equals(Convert.ToString(venta.Rows[0]["estado"]), "COORDINADORC", StringComparison.OrdinalIgnoreCase))
                                 Ejecutar(conexion, transaccion, activarVentaSql, new SqlParameter("@venta", ventaId));
                             transaccion.Commit();
@@ -734,8 +1433,8 @@ WHERE O.Id = @ordenOrigenId;", new SqlParameter("@ordenOrigenId", ordenOrigenId.
 
                         int ordenId = Convert.ToInt32(Escalar(conexion, transaccion, @"
 INSERT INTO GTORDENESDEVOLUCIONES
-    (VentaId, Estado, FechaDesde, FechaHasta, FechaCreacion, CreadoPor, FechaActualizacion, ActualizadoPor, ValorSaldoFavorEstimado, OrdenOrigenId)
-VALUES (@venta, @estado, @desde, @hasta, GETDATE(), @usuario, GETDATE(), @usuario, @valorSaldoFavorEstimado, @ordenOrigenId);
+    (VentaId, Estado, FechaDesde, FechaHasta, FechaCreacion, CreadoPor, FechaActualizacion, ActualizadoPor, ValorSaldoFavorEstimado, OrdenOrigenId, ValorRecuperable, ValorServicioPropuesto)
+VALUES (@venta, @estado, @desde, @hasta, GETDATE(), @usuario, GETDATE(), @usuario, @valorSaldoFavorEstimado, @ordenOrigenId, @valorRecuperable, @valorServicioPropuesto);
 SELECT CAST(SCOPE_IDENTITY() AS int);",
                             new SqlParameter("@venta", ventaId),
                             new SqlParameter("@estado", estadoOrden),
@@ -743,10 +1442,13 @@ SELECT CAST(SCOPE_IDENTITY() AS int);",
                             new SqlParameter("@hasta", fechaHasta.Date),
                             new SqlParameter("@usuario", usuarioId),
                             new SqlParameter("@valorSaldoFavorEstimado", valorSaldoFavorEstimado.HasValue && valorSaldoFavorEstimado.Value > 0 ? (object)valorSaldoFavorEstimado.Value : DBNull.Value),
-                            new SqlParameter("@ordenOrigenId", ordenOrigenId.HasValue && ordenOrigenId.Value > 0 ? (object)ordenOrigenId.Value : DBNull.Value)), CultureInfo.InvariantCulture);
+                            new SqlParameter("@ordenOrigenId", ordenOrigenId.HasValue && ordenOrigenId.Value > 0 ? (object)ordenOrigenId.Value : DBNull.Value),
+                            new SqlParameter("@valorRecuperable", vRecuperable.HasValue ? (object)vRecuperable.Value : DBNull.Value),
+                            new SqlParameter("@valorServicioPropuesto", vPropuesto.HasValue ? (object)vPropuesto.Value : DBNull.Value)), CultureInfo.InvariantCulture);
 
                         string obsHistorial = "Creacion de orden comercial. Servicio: " + nombreServicio + ". Ejercicio: " + (!string.IsNullOrWhiteSpace(anio) ? anio.Trim() : fechaDesde.Year.ToString(CultureInfo.InvariantCulture))
-                            + (valorSaldoFavorEstimado.HasValue ? ". Saldo Estimado c869: $" + valorSaldoFavorEstimado.Value.ToString("N2", CultureInfo.InvariantCulture) : "")
+                            + (vRecuperable.HasValue ? ". Recuperable: $" + vRecuperable.Value.ToString("N2", CultureInfo.InvariantCulture) : (valorSaldoFavorEstimado.HasValue ? ". Saldo Estimado c869: $" + valorSaldoFavorEstimado.Value.ToString("N2", CultureInfo.InvariantCulture) : ""))
+                            + (vPropuesto.HasValue ? ". Total a cobrar: $" + vPropuesto.Value.ToString("N2", CultureInfo.InvariantCulture) : "")
                             + (ordenOrigenId.HasValue ? ". Reliquidacion de Orden Origen #" + ordenOrigenId.Value : "");
 
                         Ejecutar(conexion, transaccion, @"
@@ -755,10 +1457,11 @@ BEGIN
     INSERT INTO dbo.GTOrdenDevolucionHistorial
         (OrdenId, Etapa, Departamento, Aceptacion, ValorRecuperable, ValorServicioPropuesto, Observaciones, Evidencia, UsuarioId)
     VALUES
-        (@ordenId, @estado, 'COMERCIAL', 'REGISTRADA', @valorSaldoFavorEstimado, NULL, @observaciones, NULL, @usuario);
+        (@ordenId, @estado, 'COMERCIAL', 'REGISTRADA', @recuperableHistorial, @propuestoHistorial, @observaciones, NULL, @usuario);
 END",
                             new SqlParameter("@ordenId", ordenId), new SqlParameter("@estado", estadoOrden),
-                            new SqlParameter("@valorSaldoFavorEstimado", valorSaldoFavorEstimado.HasValue && valorSaldoFavorEstimado.Value > 0 ? (object)valorSaldoFavorEstimado.Value : DBNull.Value),
+                            new SqlParameter("@recuperableHistorial", vRecuperable.HasValue ? (object)vRecuperable.Value : (valorSaldoFavorEstimado.HasValue && valorSaldoFavorEstimado.Value > 0 ? (object)valorSaldoFavorEstimado.Value : DBNull.Value)),
+                            new SqlParameter("@propuestoHistorial", vPropuesto.HasValue ? (object)vPropuesto.Value : DBNull.Value),
                             new SqlParameter("@observaciones", obsHistorial), new SqlParameter("@usuario", usuarioId));
 
                         // Conserva PREANALISIS/PROCESAR mientras Coordinador decide; aÃºn no entra a AnÃ¡lisis.

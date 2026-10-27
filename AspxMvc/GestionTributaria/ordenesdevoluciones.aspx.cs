@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Data;
 using System.Globalization;
 using System.Linq;
@@ -97,6 +97,7 @@ namespace AspxMvc.GestionTributaria
                         int venta;
                         if (int.TryParse(Request.QueryString["venta"], out venta) && venta > 0)
                         {
+                            if (pnlMensaje != null) pnlMensaje.Visible = false;
                             gestionDevoluciones.AbrirGestion(venta);
                         }
                     }
@@ -156,14 +157,14 @@ namespace AspxMvc.GestionTributaria
                 analista.DataTextField = "usu_nombre";
                 analista.DataValueField = "usu_secuencial";
                 analista.DataBind();
-                analista.Items.Insert(0, new ListItem("Seleccione", string.Empty));
+                analista.Items.Insert(0, new ListItem("Sin asignar", string.Empty));
                 string asignado = fila["asignacionUsuario"] == DBNull.Value ? string.Empty : Convert.ToString(fila["asignacionUsuario"]);
                 if (analista.Items.FindByValue(asignado) != null)
                     analista.SelectedValue = asignado;
                 if (string.IsNullOrEmpty(asignado))
                 {
-                    analista.CssClass = "od-select od-select-required";
-                    analista.ToolTip = "Es obligatorio seleccionar a alguien en asignación";
+                    // analista.CssClass = "od-select";
+                    // asignacion opcional
                 }
             }
 
@@ -226,14 +227,14 @@ namespace AspxMvc.GestionTributaria
                 GridViewRow fila = (GridViewRow)lista.NamingContainer;
                 int ordenId = Convert.ToInt32(gvOrdenes.DataKeys[fila.RowIndex].Values["OrdenId"]);
                 int analista;
-                if (!int.TryParse(lista.SelectedValue, out analista) || analista <= 0)
-                {
-                    MostrarMensaje("Es obligatorio seleccionar a alguien en asignación.", false);
-                    CargarOrdenes();
-                    return;
-                }
-                OrdenesDevolucionesService.Asignar(ordenId, analista, UsuarioActual);
-                MostrarMensaje("Asignación actualizada correctamente.", true);
+                int? analistaId = int.TryParse(lista.SelectedValue, out analista) && analista > 0 ? (int?)analista : null;
+                OrdenesDevolucionesService.Asignar(ordenId, analistaId, UsuarioActual);
+
+                CargarOrdenes();
+                return;
+
+
+
             }
             catch (Exception ex)
             {
@@ -254,10 +255,10 @@ namespace AspxMvc.GestionTributaria
                 {
                     DropDownList ddl = fila.FindControl("ddlAnalista") as DropDownList;
                     int analistaId;
-                    if (ddl != null && (!int.TryParse(ddl.SelectedValue, out analistaId) || analistaId <= 0))
+                    if (ddl != null && int.TryParse(ddl.SelectedValue, out analistaId) && analistaId > 0)
                     {
-                        MostrarMensaje("Es obligatorio seleccionar a alguien en asignación antes de gestionar la orden.", false);
-                        return;
+                        int ordenId = Convert.ToInt32(gvOrdenes.DataKeys[fila.RowIndex].Values["OrdenId"]);
+                        OrdenesDevolucionesService.Asignar(ordenId, analistaId, UsuarioActual);
                     }
                 }
                 if (!OrdenesDevolucionesGestionService.EstructuraDisponible())
@@ -289,10 +290,10 @@ namespace AspxMvc.GestionTributaria
                 {
                     DropDownList ddl = fila.FindControl("ddlAnalista") as DropDownList;
                     int analistaId;
-                    if (ddl != null && (!int.TryParse(ddl.SelectedValue, out analistaId) || analistaId <= 0))
+                    if (ddl != null && int.TryParse(ddl.SelectedValue, out analistaId) && analistaId > 0)
                     {
-                        MostrarMensaje("Es obligatorio seleccionar a alguien en asignación antes de ingresar a trámite SRI.", false);
-                        return;
+                        int ordenId = Convert.ToInt32(gvOrdenes.DataKeys[fila.RowIndex].Values["OrdenId"]);
+                        OrdenesDevolucionesService.Asignar(ordenId, analistaId, UsuarioActual);
                     }
                 }
                 if (!OrdenesDevolucionesGestionService.EstructuraDisponible())

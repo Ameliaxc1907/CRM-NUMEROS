@@ -150,6 +150,18 @@ namespace AspxMvc.GestionTributaria
                 txtFechaEntrega.Enabled = true;
                 txtFechaEntrega.DateInput.ReadOnly = false;
                 txtFechaEntrega.DateInput.Attributes.Remove("readonly");
+
+                int idVentaParam = v.validaNumInt(Request.QueryString["idVenta"]);
+                if (idVentaParam > 0 && permiteEditarVenta(idVentaParam))
+                {
+                    lblIdVenta.Text = idVentaParam.ToString();
+                    cargaServicio(idVentaParam);
+                    calculoTotal();
+                }
+            }
+            else
+            {
+                CargarExpedienteDevolucionSiAplica();
             }
         }
 
@@ -928,11 +940,11 @@ namespace AspxMvc.GestionTributaria
                     if (tipo == true || permiteEditarTasa)
                     {
                         txtTasa.Text = c.TasaDevolucion != null ? c.TasaDevolucion.ToString() : "";
-                        bool esDevolucion = OrdenesDevolucionesService.EsServicioDevolucionId(idServicio);
+                        bool esRenta = EsServicioRentaSeleccionadoEdicion();
                         if (pnlDocumentosDevolucion != null)
                         {
-                            pnlDocumentosDevolucion.Visible = esDevolucion;
-                            if (esDevolucion)
+                            pnlDocumentosDevolucion.Visible = esRenta;
+                            if (esRenta)
                                 CargarExpedienteDevolucionEdicion(idVenta);
                         }
                         txtValorReclamo.Text = c.valorReclamo != null ? c.valorReclamo.ToString() : "";
@@ -1075,6 +1087,7 @@ namespace AspxMvc.GestionTributaria
             decimal total = v.validaNum(lblTotal.Text);
             decimal anticipo = AplicarCondicionPagoEdicion(total);
             lblSaldo.Text = decimal.Round(total - anticipo, 2).ToString();
+            CargarExpedienteDevolucionSiAplica();
 
         }
 
@@ -1083,7 +1096,16 @@ namespace AspxMvc.GestionTributaria
             AplicarVisibilidadDatosPagoEdicion();
             decimal anticipo = v.validaNum(txtAnticipo.Text);
             txtAnticipo.Enabled = true;
-            if (ddlCondiciones.SelectedValue == CondicionContado)
+            if (EsServicioRentaSeleccionadoEdicion())
+            {
+                anticipo = 0m;
+                txtAnticipo.Text = "0";
+                txtAnticipo.Enabled = false;
+                pnlAnticipo.Visible = false;
+                lblPagoCoord.Text = "N";
+                lblEstado.Text = "Cobro al finalizar el trámite: se liquida con la resolución del SRI / nota de crédito.";
+            }
+            else if (ddlCondiciones.SelectedValue == CondicionContado)
             {
                 anticipo = total;
                 txtAnticipo.Text = decimal.Round(total, 2).ToString();
@@ -1364,6 +1386,7 @@ namespace AspxMvc.GestionTributaria
             ddlMesFinal.Visible = false;
             lblAnioHasta.Visible = false;
             txtAnioFinal.Visible = false;
+            if (pnlDocumentosDevolucion != null) pnlDocumentosDevolucion.Visible = false;
 
             using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
             {
@@ -1465,6 +1488,12 @@ namespace AspxMvc.GestionTributaria
                         rdgRequisitos.DataBind();
                         if (srvNombre.Contains("ANEXO") && srvNombre.Contains("PATRIMONIAL"))
                             MarcarRequisitosSiPorDefecto();
+                    }
+
+                    if (EsServicioDevolucionSeleccionadoEdicion())
+                    {
+                        if (pnlRequisitos != null) pnlRequisitos.Visible = true;
+                        if (pnlDocumentosDevolucion != null) pnlDocumentosDevolucion.Visible = EsServicioRentaSeleccionadoEdicion();
                     }
                 }
                 catch
@@ -2405,6 +2434,43 @@ namespace AspxMvc.GestionTributaria
             txtNombreC.Entries.Insert(0, new AutoCompleteBoxEntry(db.CLIENTES.Single(a => a.codCliente == idCliente).nombreRazonSocial, idCliente.ToString()));
             txtNombreC_EntryAdded1(null, null);
             txtValorReclamo.Text = item["valor"].Text;
+        }
+
+        private bool EsServicioRentaSeleccionadoEdicion()
+        {
+            if (ddlServicios == null) return false;
+            int idServicio = v.validaNumInt(ddlServicios.SelectedValue);
+            if (GestionTributaria.OrdenesDevolucionesService.EsServicioRentaId(idServicio)) return true;
+            if (ddlServicios.SelectedItem == null) return false;
+            return GestionTributaria.OrdenesDevolucionesService.EsServicioRentaPorDescripcion(ddlServicios.SelectedItem.Text);
+        }
+
+        private bool EsServicioDevolucionSeleccionadoEdicion()
+        {
+            if (ddlServicios == null || ddlServicios.SelectedItem == null) return false;
+            int idServicio = v.validaNumInt(ddlServicios.SelectedValue);
+            return GestionTributaria.OrdenesDevolucionesService.EsServicioDevolucionId(idServicio)
+                || GestionTributaria.OrdenesDevolucionesService.EsServicioRentaPorDescripcion(ddlServicios.SelectedItem.Text);
+        }
+
+        private void CargarExpedienteDevolucionSiAplica()
+        {
+            try
+            {
+                bool esRenta = EsServicioRentaSeleccionadoEdicion();
+                if (pnlDocumentosDevolucion != null) pnlDocumentosDevolucion.Visible = esRenta;
+                if (!esRenta) return;
+
+                if (pnlRequisitos != null) pnlRequisitos.Visible = true;
+                int idVenta = v.validaNumInt(lblIdVenta.Text);
+                if (idVenta > 0)
+                {
+                    CargarExpedienteDevolucionEdicion(idVenta);
+                }
+            }
+            catch
+            {
+            }
         }
 
         private void CargarExpedienteDevolucionEdicion(int ventaId)

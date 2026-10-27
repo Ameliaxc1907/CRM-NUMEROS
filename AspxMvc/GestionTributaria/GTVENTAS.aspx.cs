@@ -95,7 +95,10 @@ namespace AspxMvc
 
         private bool EsServicioRentaSeleccionado()
         {
-            if (ddlServicios == null || ddlServicios.SelectedItem == null) return false;
+            if (ddlServicios == null) return false;
+            int idServicio = v.validaNumInt(ddlServicios.SelectedValue);
+            if (GestionTributaria.OrdenesDevolucionesService.EsServicioRentaId(idServicio)) return true;
+            if (ddlServicios.SelectedItem == null) return false;
             return GestionTributaria.OrdenesDevolucionesService.EsServicioRentaPorDescripcion(ddlServicios.SelectedItem.Text);
         }
 
@@ -311,6 +314,10 @@ namespace AspxMvc
                 }
 
             }
+            else
+            {
+                CargarExpedienteDevolucionSiAplica();
+            }
             InicializarRenovacion();
         }
 
@@ -335,7 +342,7 @@ namespace AspxMvc
             if (esDevoluciones)
             {
                 lblModoVenta.Text = "Modo devoluciones";
-                if (pnlDocumentosDevolucion != null) pnlDocumentosDevolucion.Visible = true;
+                if (pnlDocumentosDevolucion != null) pnlDocumentosDevolucion.Visible = EsServicioRentaSeleccionado();
                 lblTituloVenta.Text = "Venta Devoluciones";
                 Button2.Text = "Guardar incompleta";
                 Button4.Text = "Generar venta";
@@ -2447,7 +2454,7 @@ namespace AspxMvc
             if (idVenta <= 0)
             {
                 if (lblMensajeDocDevolucion != null)
-                    lblMensajeDocDevolucion.Text = "Primero guarde la venta para asociar los documentos.";
+                    lblMensajeDocDevolucion.Text = "Los documentos est\u00e1n listos en la lista inferior y se guardar\u00e1n autom\u00e1ticamente en el expediente al registrar la venta.";
                 return;
             }
 
@@ -2515,6 +2522,27 @@ namespace AspxMvc
                 }
             }
         }
+        private void CargarExpedienteDevolucionSiAplica()
+        {
+            try
+            {
+                bool esRenta = EsServicioRentaSeleccionado();
+                if (pnlDocumentosDevolucion != null) pnlDocumentosDevolucion.Visible = esRenta;
+                if (btnSubirDocumentoDevolucion != null) btnSubirDocumentoDevolucion.Visible = esRenta;
+                if (!esRenta) return;
+
+                if (pnlRequisitos != null) pnlRequisitos.Visible = true;
+                int idVenta = v.validaNumInt(lblIdVenta.Text);
+                if (idVenta > 0)
+                {
+                    CargarExpedienteDevolucion(idVenta);
+                }
+            }
+            catch
+            {
+            }
+        }
+
         private void CargarExpedienteDevolucion(int ventaId)
         {
             try
@@ -2932,9 +2960,13 @@ namespace AspxMvc
                 if (EsServicioDevolucionSeleccionado())
                 {
                     if (pnlRequisitos != null) pnlRequisitos.Visible = true;
-                    if (pnlDocumentosDevolucion != null) pnlDocumentosDevolucion.Visible = true;
-                    if (btnSubirDocumentoDevolucion != null) btnSubirDocumentoDevolucion.Visible = true;
-                    CargarExpedienteDevolucion(idVenta);
+                    bool esRenta = EsServicioRentaSeleccionado();
+                    if (pnlDocumentosDevolucion != null) pnlDocumentosDevolucion.Visible = esRenta;
+                    if (btnSubirDocumentoDevolucion != null) btnSubirDocumentoDevolucion.Visible = esRenta;
+                    if (esRenta)
+                    {
+                        CargarExpedienteDevolucion(idVenta);
+                    }
                 }
                 lblPago.Text = c.sec.ToString();
 
@@ -3144,6 +3176,7 @@ namespace AspxMvc
             lblSaldo.Text = decimal.Round(total - anticipo, 2).ToString();
             ActualizarResumenCliente();
             ActualizarResumenValorOportunidad();
+            CargarExpedienteDevolucionSiAplica();
 
         }
 
@@ -3180,7 +3213,9 @@ namespace AspxMvc
                 txtAnticipo.Text = "0";
                 txtAnticipo.Enabled = false;
                 pnlAnticipo.Visible = false;
-                lblEstado.Text = "Anticipo obligatorio del 100 %: se registrará y aprobará en Cobranza después de aceptar el preanálisis.";
+                lblEstado.Text = EsServicioRentaSeleccionado()
+                    ? "Cobro al finalizar el tr\u00e1mite: se liquida con la resoluci\u00f3n del SRI / nota de cr\u00e9dito."
+                    : "Anticipo obligatorio del 100 %: se registrar\u00e1 y aprobar\u00e1 en Cobranza despu\u00e9s de aceptar el prean\u00e1lisis.";
                 lblPagoCoord.Text = "N";
             }
             else if (condicion == CondicionContado)
@@ -3750,7 +3785,7 @@ namespace AspxMvc
                 if (estado != "Espera")
                 {
                     notificarAnalisisFlujoVenta(c.sec, mensajeFlujoAnalisis);
-                    if (ddlCondiciones.SelectedValue == "1" && !ServicioActualRequiereContrato())
+                    if (ddlCondiciones.SelectedValue == "1" && !ServicioActualRequiereContrato() && !EsModoDevoluciones())
                     {
                         //grabaFlujoEstado(c.sec);
                         int idCobranza = db.Usuario.First(a => a.cobranza == true).usu_secuencial;
@@ -3909,6 +3944,8 @@ namespace AspxMvc
                 divProyeccionAnioFiscal.Attributes["class"] = "form-item mt-3";
             }
             if (divValorSaldoFavorEstimado != null) divValorSaldoFavorEstimado.Visible = false;
+            if (pnlDocumentosDevolucion != null) pnlDocumentosDevolucion.Visible = false;
+            if (btnSubirDocumentoDevolucion != null) btnSubirDocumentoDevolucion.Visible = false;
 
             lblAnioHasta.Visible = false;
             lblMesInicio.Visible = false;
@@ -4283,8 +4320,9 @@ namespace AspxMvc
                         pnlRequisitos.Visible = true;
                         
                         if (GestionTributaria.OrdenesDevolucionesService.EsServicioDevolucionId(idServicio))
+                        {
                             foreach (var requisito in lr) requisito.Descripcion = GestionTributaria.VentaRevisionService.RequisitoDevolucion(requisito.Descripcion);
-                            if (pnlDocumentosDevolucion != null) pnlDocumentosDevolucion.Visible = true;
+                        }
                         rdgRequisitos.DataSource = lr;
                         rdgRequisitos.DataBind();
                         if (srvNombre.Contains("ANEXO") && srvNombre.Contains("PATRIMONIAL"))
@@ -4292,6 +4330,15 @@ namespace AspxMvc
                         else
                             MarcarRequisitosNoAplicaPorDefecto();
                     }
+
+                    if (EsServicioDevolucionSeleccionado())
+                    {
+                        if (pnlRequisitos != null) pnlRequisitos.Visible = true;
+                    }
+
+                    bool esRentaDocs = EsServicioRentaSeleccionado();
+                    if (pnlDocumentosDevolucion != null) pnlDocumentosDevolucion.Visible = esRentaDocs;
+                    if (btnSubirDocumentoDevolucion != null) btnSubirDocumentoDevolucion.Visible = esRentaDocs;
                 }
                 catch
                 {

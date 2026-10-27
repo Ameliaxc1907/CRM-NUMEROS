@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Data;
 using System.IO;
 using System.Linq;
@@ -12,10 +12,10 @@ namespace AspxMvc.GestionTributaria
     {
         public string Bandeja { get; set; }
         public string Area { get; set; }
-        protected Label lblTitulo, lblMensaje, lblMensajeModal, lblCaso, lblImporteVenta, lblImporte, lblMensajeExpediente, lblAceptacionReclamo, lblPagoRegistrado, lblSaldoPendiente;
+        protected Label lblTitulo, lblMensaje, lblMensajeModal, lblMensajeModalBottom, lblCaso, lblImporteVenta, lblImporte, lblMensajeExpediente, lblAceptacionReclamo, lblPagoRegistrado, lblSaldoPendiente;
         protected TextBox txtFiltro, txtImporte, txtObservacion, txtNumero, txtMotivoRechazo;
         protected GridView gvOrdenes, gvHistorial, gvExpediente;
-        protected Panel pnlContenido, pnlModal, pnlImporte, pnlPreanalisis, pnlDecision, pnlTramite, pnlDestino, pnlExpediente, pnlRechazoMotivo, pnlVisorModal, pnlResumenPago;
+        protected Panel pnlContenido, pnlModal, pnlImporte, pnlPreanalisis, pnlDecision, pnlTramite, pnlDestino, pnlExpediente, pnlRechazoMotivo, pnlVisorModal, pnlResumenPago, pnlCargaDocumentoExpediente;
         protected HiddenField hfVenta, hfDocRechazoId;
         protected DropDownList ddlDecision, ddlDestino, ddlTipoDocumento;
         protected FileUpload archivo, fuDocumentoExpediente, fuComprobanteSri;
@@ -85,7 +85,7 @@ namespace AspxMvc.GestionTributaria
 
         protected void Buscar(object sender, EventArgs e) { gvOrdenes.PageIndex = 0; Cargar(); }
         protected void Paginar(object sender, GridViewPageEventArgs e) { gvOrdenes.PageIndex = e.NewPageIndex; Cargar(); }
-        protected void Cerrar(object sender, EventArgs e) { pnlModal.Visible = false; pnlVisorModal.Visible = false; Cargar(); }
+        protected void Cerrar(object sender, EventArgs e) { pnlModal.Visible = false; pnlVisorModal.Visible = false; MostrarMensajeModal("", false); Cargar(); }
         protected void Devolver(object sender, EventArgs e) { Ejecutar(sender, e); }
         protected void btnSeguimiento_Click(object sender, EventArgs e) { Ejecutar(btnSeguimiento, e); }
 
@@ -96,13 +96,13 @@ namespace AspxMvc.GestionTributaria
                 if (!OrdenesDevolucionesGestionService.EstructuraDisponible())
                 {
                     pnlContenido.Visible = false;
-                    Mensaje("Ejecute manualmente " + OrdenesDevolucionesGestionService.Script + " para habilitar estas etapas.");
+                    MostrarMensajePagina("Ejecute manualmente " + OrdenesDevolucionesGestionService.Script + " para habilitar estas etapas.", false);
                     return;
                 }
                 gvOrdenes.DataSource = OrdenesDevolucionesGestionService.Consultar(Bandeja, Area, Usuario, txtFiltro.Text);
                 gvOrdenes.DataBind();
             }
-            catch (Exception ex) { pnlContenido.Visible = false; Mensaje(ex.Message); }
+            catch (Exception ex) { pnlContenido.Visible = false; MostrarMensajePagina(ex.Message, false); }
         }
 
         protected void Gestionar(object sender, GridViewCommandEventArgs e)
@@ -124,7 +124,21 @@ namespace AspxMvc.GestionTributaria
                 lblCaso.Text = Server.HtmlEncode(Convert.ToString(fila["Cliente"]) + " · " + fila["Proceso"] + " · " + fila["Servicio"] + " · " + fila["Periodo"]);
                 if (Bandeja == "ANALISIS") lblCaso.Text += Server.HtmlEncode(" · Responsable: " + Convert.ToString(Session["userName"]) + " · " + DateTime.Now.ToString("dd/MM/yyyy HH:mm"));
                 ConfigurarImportes(fila);
-                txtObservacion.Text = Convert.ToString(fila["Observaciones"]);
+                string obs = Convert.ToString(fila["Observaciones"]);
+                if (!string.IsNullOrEmpty(obs))
+                {
+                    obs = obs.Replace("TrÃ¡mite", "Tr\u00e1mite")
+                             .Replace("Trǭmite", "Tr\u00e1mite")
+                             .Replace("nÃºmero", "n\u00famero")
+                             .Replace("nǧmero", "n\u00famero")
+                             .Replace("preanÃ¡lisis", "prean\u00e1lisis")
+                             .Replace("Ã³rdenes", "\u00f3rdenes")
+                             .Replace("Ã“rdenes", "\u00d3rdenes")
+                             .Replace("AceptaciÃ³n", "Aceptaci\u00f3n")
+                             .Replace("Aceptacin", "Aceptaci\u00f3n")
+                             .Replace("\"rdenes", "\u00d3rdenes");
+                }
+                txtObservacion.Text = obs;
                 txtNumero.Text = "";
                 chkEnLinea.Checked = false;
                 ddlDecision.SelectedValue = fila["Aceptacion"] == DBNull.Value ? "" : Convert.ToString(fila["Aceptacion"]);
@@ -141,10 +155,11 @@ namespace AspxMvc.GestionTributaria
                 if (Convert.ToString(fila["Etapa"]) != "EN_SEGUIMIENTO" && PuedeGestionarExpedienteRenta(Bandeja) && OrdenesDevolucionesService.EsServicioRentaPorDescripcion(Convert.ToString(fila["Servicio"])))
                     CargarExpediente(venta);
 
-                Mensaje("");
+                MostrarMensajeModal("", false);
+                MostrarMensajePagina("", false);
                 pnlModal.Visible = true;
             }
-            catch (Exception ex) { Mensaje(ex.Message); Cargar(); }
+            catch (Exception ex) { MostrarMensajePagina(ex.Message, false); Cargar(); }
         }
 
         private void ConfigurarImportes(DataRow fila)
@@ -155,7 +170,8 @@ namespace AspxMvc.GestionTributaria
                 + (fila["ValorRecuperable"] == DBNull.Value ? "" : " · Recuperable estimado: USD " + Convert.ToDecimal(fila["ValorRecuperable"]).ToString("N2"));
             txtImporte.Text = preanalisis ? (fila["ValorRecuperable"] == DBNull.Value ? "" : Convert.ToDecimal(fila["ValorRecuperable"]).ToString("0.00"))
                 : (fila["ValorServicioPropuesto"] == DBNull.Value ? Convert.ToDecimal(fila["TotalVenta"]).ToString("0.00") : Convert.ToDecimal(fila["ValorServicioPropuesto"]).ToString("0.00"));
-            pnlResumenPago.Visible = !preanalisis;
+            bool esRenta = OrdenesDevolucionesService.EsServicioRentaPorDescripcion(Convert.ToString(fila["Servicio"]));
+            pnlResumenPago.Visible = !preanalisis && !esRenta && Bandeja != "ACEPTADAS";
             lblPagoRegistrado.Text = Convert.ToDecimal(fila["PagoRegistrado"]).ToString("N2");
             lblSaldoPendiente.Text = Convert.ToDecimal(fila["SaldoPendiente"]).ToString("N2");
         }
@@ -176,16 +192,17 @@ namespace AspxMvc.GestionTributaria
             btnGuardar.Visible = Bandeja == "DEVUELTAS";
             btnDevolver.Visible = Bandeja == "ANALISIS";
             btnDevolver.Text = "Enviar preanálisis";
-            btnCobranza.Visible = aceptada;
+            btnCobranza.Visible = false;
             btnAnalisis.Visible = Bandeja == "COBRANZA" || aceptada;
-            bool pagoPrevio = OrdenesDevolucionesGestionService.RequierePagoPrevio(OrdenesDevolucionesService.EsTerceraEdad(Convert.ToString(fila["Servicio"])), Convert.ToInt32(fila["Grupo"]), Convert.ToString(fila["condicionesPago"]));
-            bool creditoHabilitado = OrdenesDevolucionesGestionService.CumpleAnticipoCredito(
+            bool esRentaPago = OrdenesDevolucionesService.EsServicioRentaPorDescripcion(Convert.ToString(fila["Servicio"]));
+            bool pagoPrevio = !esRentaPago && OrdenesDevolucionesGestionService.RequierePagoPrevio(OrdenesDevolucionesService.EsTerceraEdad(Convert.ToString(fila["Servicio"])), Convert.ToInt32(fila["Grupo"]), Convert.ToString(fila["condicionesPago"]));
+            bool creditoHabilitado = esRentaPago || OrdenesDevolucionesGestionService.CumpleAnticipoCredito(
                 OrdenesDevolucionesService.EsTerceraEdad(Convert.ToString(fila["Servicio"])), Convert.ToString(fila["condicionesPago"]),
                 Convert.ToDecimal(fila["TotalVenta"]), Convert.ToDecimal(fila["PagoRegistrado"]));
             bool retornoSinPago = Bandeja == "ACEPTADAS" && Convert.ToString(fila["Etapa"]) == "ORDENES_ACEPTADAS"
                 && (!creditoHabilitado || (OrdenesDevolucionesService.EsTerceraEdad(Convert.ToString(fila["Servicio"]))
                     && Convert.ToInt32(fila["Grupo"]) == 2 && Convert.ToDecimal(fila["PagoRegistrado"]) < Convert.ToDecimal(fila["TotalVenta"])));
-            btnCobranza.Visible = aceptada || retornoSinPago;
+            btnCobranza.Visible = false;
             btnAnalisis.Enabled = creditoHabilitado && (!pagoPrevio || (Bandeja == "COBRANZA"
                 && Convert.ToDecimal(fila["TotalVenta"]) > 0 && Convert.ToDecimal(fila["PagoRegistrado"]) >= Convert.ToDecimal(fila["TotalVenta"])
                 && fila["ValorServicioPropuesto"] != DBNull.Value && Convert.ToDecimal(fila["ValorServicioPropuesto"]) == Convert.ToDecimal(fila["TotalVenta"])));
@@ -195,7 +212,7 @@ namespace AspxMvc.GestionTributaria
             btnSeguimiento.Visible = Bandeja == "ACEPTADAS" && !seguimiento;
             btnSeguimiento.Enabled = true;
             btnSeguimiento.ToolTip = "";
-            lnkCartera.Visible = Bandeja == "COBRANZA" && (pagoPrevio || !creditoHabilitado) && Convert.ToDecimal(fila["PagoRegistrado"]) < Convert.ToDecimal(fila["TotalVenta"]);
+            lnkCartera.Visible = !esRentaPago && Bandeja == "COBRANZA" && (pagoPrevio || !creditoHabilitado) && Convert.ToDecimal(fila["PagoRegistrado"]) < Convert.ToDecimal(fila["TotalVenta"]);
             lnkCartera.NavigateUrl = "~/GestionTributaria/Cobranza/RegistroPago.aspx?idCli=" + Convert.ToInt32(fila["ClienteId"])
                 + "&proceso=" + System.Web.HttpUtility.UrlEncode(Convert.ToString(fila["Proceso"]));
             lnkLiquidacion.Visible = seguimiento && fila["TramiteLiquidacionId"] != DBNull.Value
@@ -210,29 +227,12 @@ namespace AspxMvc.GestionTributaria
             try
             {
                 DataTable documentos = DevolucionDocumentalService.ObtenerDocumentosPorVenta(ventaId);
-                DataRow[] cartas = documentos.Select("TipoDocumento = 'CARTA_AUTORIZACION'");
-                if (cartas.Length == 0)
-                    lblAceptacionReclamo.Text = "Autorización del reclamo: pendiente de carta firmada y validada.";
-                else
-                {
-                    DataRow carta = cartas[0];
-                    string estado = Convert.ToString(carta["EstadoDocumento"]);
-                    if (DevolucionDocumentalService.TieneAceptacionReclamoRegistrada(estado))
-                    {
-                        string fecha = carta["FechaValidacion"] == DBNull.Value ? "" : Convert.ToDateTime(carta["FechaValidacion"]).ToString("dd/MM/yyyy HH:mm");
-                        string usuario = Convert.ToString(carta["UsuarioValidoNombre"]);
-                        lblAceptacionReclamo.Text = "Autorización del reclamo registrada por carta validada"
-                            + (fecha.Length > 0 ? " el " + fecha : "")
-                            + (usuario.Length > 0 ? " por " + Server.HtmlEncode(usuario) : "") + ".";
-                    }
-                    else if (estado == "RECHAZADO")
-                        lblAceptacionReclamo.Text = "Autorización del reclamo pendiente: la carta requiere corrección.";
-                    else
-                        lblAceptacionReclamo.Text = "Autorización del reclamo pendiente: carta cargada, aún no validada.";
-                }
+                lblAceptacionReclamo.Text = "Expediente documental registrado desde la venta.";
                 gvExpediente.DataSource = documentos;
                 gvExpediente.DataBind();
                 lblMensajeExpediente.Text = "";
+                if (pnlCargaDocumentoExpediente != null)
+                    pnlCargaDocumentoExpediente.Visible = (Area != "ANALISIS");
             }
             catch (Exception ex)
             {
@@ -250,7 +250,7 @@ namespace AspxMvc.GestionTributaria
         private void ExigirExpedienteRentaGestionable(int ventaId)
         {
             if (ventaId <= 0 || !PuedeGestionarExpedienteRenta(Bandeja))
-                throw new InvalidOperationException("El expediente documental solo est\u00e1 disponible para Reclamos de Renta en An\u00e1lisis u \u00d3rdenes Aceptadas.");
+                throw new InvalidOperationException("El expediente documental solo est\u00e1 disponible para Reclamos de Renta en An\u00e1lisis, \u00d3rdenes Aceptadas o Devueltas.");
 
             DataTable datos = OrdenesDevolucionesGestionService.Consultar(Bandeja, Area, Usuario, "", ventaId);
             if (datos.Rows.Count != 1 || !OrdenesDevolucionesService.EsServicioRentaPorDescripcion(Convert.ToString(datos.Rows[0]["Servicio"])))
@@ -406,7 +406,11 @@ namespace AspxMvc.GestionTributaria
                         string destino = OrdenesDevolucionesGestionService.Decidir(venta, decision, importe, txtObservacion.Text, evidencia, Usuario, Area);
                         if (decision == "ACEPTADA")
                         {
-                            if (destino == "COBRANZA")
+                            if (destino == "ANALISIS")
+                            {
+                                mensajeExito = "Orden marcada como aceptada. La venta se dirigió a Análisis (Aceptadas / Trámite SRI).";
+                            }
+                            else if (destino == "COBRANZA")
                             {
                                 mensajeExito = "Orden marcada como aceptada. La venta se dirigió al departamento de Cobranza para la gestión del cobro.";
                             }
@@ -420,6 +424,11 @@ namespace AspxMvc.GestionTributaria
                         {
                             string dpto = Area == "COMERCIAL" ? "Comercial" : "Servicio al Cliente";
                             mensajeExito = "Propuesta comercial registrada como rechazada en el departamento de " + dpto + ".";
+                        }
+                        else if (decision == "PENDIENTE" || decision == "PENDIENTE_CONTACTO")
+                        {
+                            string dpto = Area == "COMERCIAL" ? "Comercial" : "Servicio al Cliente";
+                            mensajeExito = "Gestión registrada como Pendiente de contacto. La orden permanece en " + dpto + " para seguimiento.";
                         }
                     }
                     else throw new InvalidOperationException("Acción no disponible en esta etapa.");
@@ -436,20 +445,27 @@ namespace AspxMvc.GestionTributaria
                 }
                 else if (boton == btnSeguimiento)
                 {
-                    byte[] compBytes = (fuComprobanteSri != null && fuComprobanteSri.HasFile) ? fuComprobanteSri.FileBytes : null;
-                    string compNombre = (fuComprobanteSri != null && fuComprobanteSri.HasFile) ? fuComprobanteSri.FileName : null;
-                    OrdenesDevolucionesGestionService.EnviarASeguimientoConComprobante(venta, txtNumero.Text, chkEnLinea.Checked, compBytes, compNombre, Usuario);
+                    string num = (txtNumero.Text ?? "").Trim();
+                    if (string.IsNullOrEmpty(num))
+                        throw new InvalidOperationException("Ingrese el n\u00famero de tr\u00e1mite SRI (entre 3 y 100 caracteres).");
+                    if (fuComprobanteSri == null || !fuComprobanteSri.HasFile)
+                        throw new InvalidOperationException("Debe seleccionar y adjuntar el comprobante de presentaci\u00f3n al SRI en formato PDF (.pdf, m\u00e1x. 5 MB).");
+
+                    byte[] compBytes = fuComprobanteSri.FileBytes;
+                    string compNombre = fuComprobanteSri.FileName;
+                    OrdenesDevolucionesGestionService.EnviarASeguimientoConComprobante(venta, num, chkEnLinea.Checked, compBytes, compNombre, Usuario);
                     mensajeExito = "Trámite registrado correctamente. La venta se dirigió al departamento de Seguimiento de Trámites SRI.";
                 }
                 else throw new InvalidOperationException("Acción no válida.");
                 pnlModal.Visible = false;
-                Mensaje(mensajeExito);
+                pnlVisorModal.Visible = false;
+                MostrarMensajePagina(mensajeExito, true);
                 Cargar();
             }
             catch (Exception ex)
             {
                 if (rutaNueva != null && File.Exists(rutaNueva)) File.Delete(rutaNueva);
-                Mensaje(ex.Message);
+                MostrarMensajeModal(ex.Message, false);
                 pnlModal.Visible = true;
             }
         }
@@ -475,8 +491,55 @@ namespace AspxMvc.GestionTributaria
 
         private void Mensaje(string texto)
         {
+            if (pnlModal != null && pnlModal.Visible)
+                MostrarMensajeModal(texto, false);
+            else
+                MostrarMensajePagina(texto, false);
+        }
+
+        private void MostrarMensajePagina(string texto, bool exito)
+        {
+            if (lblMensajeModal != null) { lblMensajeModal.Text = ""; lblMensajeModal.Visible = false; }
+            if (lblMensajeModalBottom != null) { lblMensajeModalBottom.Text = ""; lblMensajeModalBottom.Visible = false; }
+            if (lblMensaje == null) return;
+            if (string.IsNullOrEmpty(texto))
+            {
+                lblMensaje.Text = "";
+                lblMensaje.Visible = false;
+                return;
+            }
+            lblMensaje.Visible = true;
+            lblMensaje.CssClass = "odg-message " + (exito ? "odg-msg-ok" : "odg-msg-err");
             lblMensaje.Text = System.Web.HttpUtility.HtmlEncode(texto);
-            lblMensajeModal.Text = lblMensaje.Text;
+        }
+
+        private void MostrarMensajeModal(string texto, bool exito)
+        {
+            if (lblMensaje != null)
+            {
+                lblMensaje.Text = "";
+                lblMensaje.Visible = false;
+            }
+            if (string.IsNullOrEmpty(texto))
+            {
+                if (lblMensajeModal != null) { lblMensajeModal.Text = ""; lblMensajeModal.Visible = false; }
+                if (lblMensajeModalBottom != null) { lblMensajeModalBottom.Text = ""; lblMensajeModalBottom.Visible = false; }
+                return;
+            }
+            string css = "odg-message " + (exito ? "odg-msg-ok" : "odg-msg-err");
+            string encoded = System.Web.HttpUtility.HtmlEncode(texto);
+            if (lblMensajeModal != null)
+            {
+                lblMensajeModal.Visible = true;
+                lblMensajeModal.CssClass = css;
+                lblMensajeModal.Text = encoded;
+            }
+            if (lblMensajeModalBottom != null)
+            {
+                lblMensajeModalBottom.Visible = true;
+                lblMensajeModalBottom.CssClass = css;
+                lblMensajeModalBottom.Text = encoded;
+            }
         }
 
         protected string EtapaVisible(object etapa)

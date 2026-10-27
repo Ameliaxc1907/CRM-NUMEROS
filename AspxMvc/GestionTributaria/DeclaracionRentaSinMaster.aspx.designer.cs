@@ -1606,5 +1606,125 @@ namespace AspxMvc.GestionTributaria
         /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.Label c6005;
+
+        /// <summary>
+        /// Control pnlAvisoSaldoFavor.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.Panel pnlAvisoSaldoFavor;
+
+        /// <summary>
+        /// Control pnlAvisoMensajeNormal.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.Panel pnlAvisoMensajeNormal;
+
+        /// <summary>
+        /// Control lblMontoSaldoFavor.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.Label lblMontoSaldoFavor;
+
+        /// <summary>
+        /// Control lblInfoCliente.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.Label lblInfoCliente;
+
+        /// <summary>
+        /// Control lblInfoRuc.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.Label lblInfoRuc;
+
+        /// <summary>
+        /// Control lblInfoAnio.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.Label lblInfoAnio;
+
+        /// <summary>
+        /// Control lblInfoResponsable.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.Label lblInfoResponsable;
+
+        /// <summary>
+        /// Control lblInfoEstadoTarea.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.Label lblInfoEstadoTarea;
+
+        /// <summary>
+        /// Control pnlFormularioDecision.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.Panel pnlFormularioDecision;
+
+        /// <summary>
+        /// Control txtObservacionesLlamada.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.TextBox txtObservacionesLlamada;
+
+        /// <summary>
+        /// Control pnlAvisoReclamoExistente.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.Panel pnlAvisoReclamoExistente;
+
+        /// <summary>
+        /// Control litMensajeReclamoExistente.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.Literal litMensajeReclamoExistente;
+
+        /// <summary>
+        /// Control pnlAvisoResultadoExito.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.Panel pnlAvisoResultadoExito;
+
+        /// <summary>
+        /// Control litMensajeExito.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.Literal litMensajeExito;
+
+        /// <summary>
+        /// Control pnlAvisoResultadoRechazo.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.Panel pnlAvisoResultadoRechazo;
+
+        /// <summary>
+        /// Control litMensajeRechazo.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.Literal litMensajeRechazo;
+
+        /// <summary>
+        /// Control pnlAvisoResultadoError.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.Panel pnlAvisoResultadoError;
+
+        /// <summary>
+        /// Control litMensajeError.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.Literal litMensajeError;
+
+        /// <summary>
+        /// Control btnClienteAcepta.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.Button btnClienteAcepta;
+
+        /// <summary>
+        /// Control btnClienteRechaza.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.Button btnClienteRechaza;
+
+        /// <summary>
+        /// Control btnPendienteContacto.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.Button btnPendienteContacto;
+
+        /// <summary>
+        /// Control lnkIrEdicionVenta.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.HyperLink lnkIrEdicionVenta;
+
+        /// <summary>
+        /// Control lnkIrOrdenDevolucion.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.HyperLink lnkIrOrdenDevolucion;
+
+        /// <summary>
+        /// Control btnCerrarModal.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.Button btnCerrarModal;
     }
 }

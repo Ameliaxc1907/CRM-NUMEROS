@@ -341,7 +341,7 @@ namespace AspxMvc.GestionTributaria
 INSERT INTO dbo.GTExpedienteDevolucionDocumento
 (OrdenId, TipoDocumento, NombreArchivo, RutaArchivo, HashSha256, EstadoDocumento, FechaCarga, UsuarioCarga, EsRequisitoBloqueante, FechaRegistro)
 VALUES
-(@ordenId, @tipoDoc, @nombreArchivo, @rutaArchivo, @hashSha256, 'PENDIENTE_FIRMA', GETDATE(), @usuario, 1, GETDATE());
+(@ordenId, @tipoDoc, @nombreArchivo, @rutaArchivo, @hashSha256, 'FIRMADO', GETDATE(), @usuario, 1, GETDATE());
 SELECT SCOPE_IDENTITY();", cn, tx))
                     {
                         cmd.Parameters.AddWithValue("@ordenId", ordenId);
@@ -660,12 +660,12 @@ WHERE Id=@id;", cn, tx))
                     }
 
                     if (string.Equals(doc.Key, "F701", StringComparison.OrdinalIgnoreCase) &&
-                        string.Equals(doc.Value, "VALIDADO", StringComparison.OrdinalIgnoreCase))
+                        (string.Equals(doc.Value, "VALIDADO", StringComparison.OrdinalIgnoreCase) || string.Equals(doc.Value, "FIRMADO", StringComparison.OrdinalIgnoreCase)))
                     {
                         f701Validado = true;
                     }
                     if (string.Equals(doc.Key, "CARTA_AUTORIZACION", StringComparison.OrdinalIgnoreCase) &&
-                        string.Equals(doc.Value, "VALIDADO", StringComparison.OrdinalIgnoreCase))
+                        (string.Equals(doc.Value, "VALIDADO", StringComparison.OrdinalIgnoreCase) || string.Equals(doc.Value, "FIRMADO", StringComparison.OrdinalIgnoreCase)))
                     {
                         cartaValidada = true;
                     }
@@ -673,10 +673,10 @@ WHERE Id=@id;", cn, tx))
             }
 
             if (!f701Validado)
-                resultado.Faltantes.Add("Formulario 701 (debe estar en estado VALIDADO)");
+                resultado.Faltantes.Add("Formulario 701 (debe estar en estado FIRMADO o VALIDADO)");
 
             if (!cartaValidada)
-                resultado.Faltantes.Add("Carta de Autorización (debe estar en estado VALIDADO)");
+                resultado.Faltantes.Add("Carta de Autorización (debe estar en estado FIRMADO o VALIDADO)");
 
             resultado.EsValido = resultado.Faltantes.Count == 0;
             return resultado;
@@ -694,7 +694,7 @@ WHERE Id=@id;", cn, tx))
 
             using (var cn = new SqlConnection(CadenaConexion))
             using (var cmd = new SqlCommand(@"
-SELECT TipoDocumento, EstadoDocumento, RutaArchivo, HashSha256
+SELECT TipoDocumento, CASE WHEN EstadoDocumento = 'PENDIENTE_FIRMA' THEN 'FIRMADO' ELSE EstadoDocumento END AS EstadoDocumento, RutaArchivo, HashSha256
 FROM dbo.GTExpedienteDevolucionDocumento
 WHERE OrdenId = @ordenId AND EsRequisitoBloqueante = 1 AND TipoDocumento <> 'COMPROBANTE_SRI';", cn))
             {
@@ -708,7 +708,7 @@ WHERE OrdenId = @ordenId AND EsRequisitoBloqueante = 1 AND TipoDocumento <> 'COM
                         string tipo = Convert.ToString(dr["TipoDocumento"]);
                         string estado = Convert.ToString(dr["EstadoDocumento"]);
                         lista.Add(new KeyValuePair<string, string>(tipo, estado));
-                        if (estado == "VALIDADO")
+                        if (estado == "VALIDADO" || estado == "FIRMADO")
                         {
                             try { ExigirRespaldoDocumento(ordenId, tipo, Convert.ToString(dr["RutaArchivo"]), Convert.ToString(dr["HashSha256"])); }
                             catch (InvalidOperationException ex) { erroresArchivo.Add(ex.Message); }
@@ -788,6 +788,21 @@ WHERE O.Id = @ordenId;", cn))
         /// <summary>
         /// Obtiene la lista de documentos registrados para una orden en un DataTable.
         /// </summary>
+        private static void ActualizarPendientesFirmaAFirmado(int ordenId)
+        {
+            try
+            {
+                using (var cn = new SqlConnection(CadenaConexion))
+                using (var upCmd = new SqlCommand("UPDATE dbo.GTExpedienteDevolucionDocumento SET EstadoDocumento = 'FIRMADO' WHERE OrdenId = @ordenId AND EstadoDocumento = 'PENDIENTE_FIRMA';", cn))
+                {
+                    upCmd.Parameters.AddWithValue("@ordenId", ordenId);
+                    cn.Open();
+                    upCmd.ExecuteNonQuery();
+                }
+            }
+            catch { }
+        }
+
         public static DataTable ObtenerDocumentosPorOrden(int ordenId)
         {
             VerificarEstructura();
@@ -801,7 +816,7 @@ SELECT
     d.NombreArchivo,
     d.RutaArchivo,
     d.HashSha256,
-    d.EstadoDocumento,
+    CASE WHEN d.EstadoDocumento = 'PENDIENTE_FIRMA' THEN 'FIRMADO' ELSE d.EstadoDocumento END AS EstadoDocumento,
     d.FechaCarga,
     ISNULL(uCarga.usu_nombre, 'Sistema') AS UsuarioCargaNombre,
     d.FechaValidacion,
@@ -833,6 +848,7 @@ ORDER BY d.Id ASC;", cn))
             if (ordenId <= 0)
                 return new DataTable();
 
+            ActualizarPendientesFirmaAFirmado(ordenId);
             return ObtenerDocumentosPorOrden(ordenId);
         }
 

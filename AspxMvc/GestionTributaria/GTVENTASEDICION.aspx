@@ -1,4 +1,4 @@
-<%@ Page Title="" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="GTVENTASEDICION.aspx.cs" Inherits="AspxMvc.GestionTributaria.GTVENTASEDICION" MaintainScrollPositionOnPostback="true" %>
+﻿<%@ Page Title="" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="GTVENTASEDICION.aspx.cs" Inherits="AspxMvc.GestionTributaria.GTVENTASEDICION" MaintainScrollPositionOnPostback="true" %>
 <%@ Register Src="~/Controls/PeriodicidadServicioInfo.ascx" TagPrefix="crm" TagName="PeriodicidadServicioInfo" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
@@ -720,7 +720,93 @@
             fila.appendChild(campoArchivo);
             fila.appendChild(acciones);
             cont.appendChild(fila);
-        }    </script>
+        }
+
+        (function () {
+            var pendingHolder = null;
+
+            function esServicioRentaActivo() {
+                var ddl = document.querySelector("[id$='ddlServicios']");
+                if (!ddl || ddl.selectedIndex < 0) return false;
+                var txt = (ddl.options[ddl.selectedIndex].text || "").toUpperCase();
+                var val = ddl.value || "";
+                return val === "97" || val === "98" || val === "68" || val === "69"
+                    || txt.indexOf("RECLAMO DE RENTA") >= 0 || txt.indexOf("RECLAMO RENTA") >= 0;
+            }
+
+            function obtenerContenedorCache() {
+                if (!pendingHolder) {
+                    pendingHolder = document.getElementById('divDocDevPendingPreserve');
+                    if (!pendingHolder) {
+                        pendingHolder = document.createElement('div');
+                        pendingHolder.id = 'divDocDevPendingPreserve';
+                        pendingHolder.style.display = 'none';
+                        document.body.appendChild(pendingHolder);
+                    }
+                }
+                return pendingHolder;
+            }
+
+            window.preservarDocumentosDevolucionPendientes = function () {
+                var cache = obtenerContenedorCache();
+                if (!esServicioRentaActivo()) {
+                    if (cache) cache.innerHTML = '';
+                    return;
+                }
+                var cont = document.getElementById('divDocumentosDevolucionPendientes');
+                if (!cont || cont.children.length === 0) return;
+
+                cache.innerHTML = '';
+                var nextIdx = cont.getAttribute('data-next');
+                if (nextIdx) {
+                    cache.setAttribute('data-next', nextIdx);
+                }
+                while (cont.firstChild) {
+                    cache.appendChild(cont.firstChild);
+                }
+            };
+
+            window.restaurarDocumentosDevolucionPendientes = function () {
+                var cache = document.getElementById('divDocDevPendingPreserve');
+                if (!cache || cache.children.length === 0) return;
+                if (!esServicioRentaActivo()) {
+                    cache.innerHTML = '';
+                    return;
+                }
+                var cont = document.getElementById('divDocumentosDevolucionPendientes');
+                if (!cont) return;
+
+                var nextIdx = cache.getAttribute('data-next');
+                if (nextIdx) {
+                    cont.setAttribute('data-next', nextIdx);
+                }
+                while (cache.firstChild) {
+                    cont.appendChild(cache.firstChild);
+                }
+            };
+
+            function inicializarPreservacionDocumentos() {
+                if (window.Sys && Sys.WebForms && Sys.WebForms.PageRequestManager) {
+                    var prm = Sys.WebForms.PageRequestManager.getInstance();
+                    if (!prm._docDevPreserveHooked) {
+                        prm.add_pageLoading(function () {
+                            window.preservarDocumentosDevolucionPendientes();
+                        });
+                        prm.add_pageLoaded(function () {
+                            window.restaurarDocumentosDevolucionPendientes();
+                        });
+                        prm._docDevPreserveHooked = true;
+                    }
+                }
+            }
+
+            if (window.Sys && Sys.Application) {
+                Sys.Application.add_load(inicializarPreservacionDocumentos);
+            } else {
+                document.addEventListener('DOMContentLoaded', inicializarPreservacionDocumentos);
+            }
+        })();
+    </script>
 </asp:Content>
 <asp:Content ID="Content2" ContentPlaceHolderID="MainContent" runat="server">
     <style>

@@ -1,4 +1,4 @@
-<%@ Page Title="" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="GTVENTAS.aspx.cs" Inherits="AspxMvc.GTVENTAS" Culture="es-EC" UICulture="es-EC" ResponseEncoding="utf-8" MaintainScrollPositionOnPostback="true" %>
+﻿<%@ Page Title="" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="GTVENTAS.aspx.cs" Inherits="AspxMvc.GTVENTAS" Culture="es-EC" UICulture="es-EC" ResponseEncoding="utf-8" MaintainScrollPositionOnPostback="true" %>
 <%@ Register Src="~/Controls/PeriodicidadServicioInfo.ascx" TagPrefix="crm" TagName="PeriodicidadServicioInfo" %>
 <%@ Register Src="~/GestionTributaria/VentaElectronicaDatos.ascx" TagPrefix="crm" TagName="VentaElectronicaDatos" %>
 <%@ Register Src="~/Controls/FirmaElectronicaVentaPanel.ascx" TagPrefix="crm" TagName="FirmaElectronicaVentaPanel" %>
@@ -1691,66 +1691,350 @@
         }
     </style>
     <script type="text/javascript">
+        function obtenerIdVentaActual() {
+            var lbl = document.getElementById('<%= lblIdVenta.ClientID %>');
+            if (!lbl) return 0;
+            var txt = (lbl.innerText || lbl.textContent || '').trim();
+            var id = parseInt(txt, 10);
+            return isNaN(id) ? 0 : id;
+        }
+
+        function formatBytes(bytes) {
+            if (!bytes || bytes === 0) return '0 B';
+            var k = 1024, dm = 1;
+            var sizes = ['B', 'KB', 'MB', 'GB'];
+            var i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i];
+        }
+
+        function formatearFechaActual() {
+            var now = new Date();
+            var pad = function (n) { return (n < 10 ? '0' : '') + n; };
+            return pad(now.getDate()) + '/' + pad(now.getMonth() + 1) + '/' + now.getFullYear() + ' ' + pad(now.getHours()) + ':' + pad(now.getMinutes());
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            return text
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        function actualizarVisibilidadTablaPendientes() {
+            var tbody = document.getElementById('tbodyDocumentosDevolucionPendientes');
+            var tbl = document.getElementById('tblDocumentosDevolucionPendientes');
+            var gv = document.getElementById('<%= gvDocumentosDevolucion.ClientID %>');
+            var count = tbody ? tbody.children.length : 0;
+
+            if (tbl) {
+                tbl.style.display = count > 0 ? 'table' : 'none';
+            }
+
+            if (gv) {
+                var emptyCells = gv.querySelectorAll('td');
+                for (var i = 0; i < emptyCells.length; i++) {
+                    var cellText = (emptyCells[i].innerText || emptyCells[i].textContent || '');
+                    if (cellText.indexOf('No se han cargado documentos') >= 0) {
+                        var emptyTr = emptyCells[i].closest('tr');
+                        if (emptyTr) {
+                            emptyTr.style.display = count > 0 ? 'none' : '';
+                        }
+                    }
+                }
+            }
+        }
+
+        function agregarFilaTablaPendiente(idx, tipoTexto, nombreArchivo, tamanoBytes) {
+            var tbody = document.getElementById('tbodyDocumentosDevolucionPendientes');
+            if (!tbody) return;
+
+            var tr = document.createElement('tr');
+            tr.id = 'docDevTablaRow_' + idx;
+            tr.className = 'crm-grid-row';
+            tr.setAttribute('data-idx', idx);
+
+            var tdTipo = document.createElement('td');
+            tdTipo.textContent = tipoTexto;
+
+            var tdDoc = document.createElement('td');
+            tdDoc.innerHTML = '<i class="fa fa-file-pdf-o" style="color:#dc2626; margin-right:6px;" aria-hidden="true"></i>' +
+                '<span style="font-weight:600; color:#1e293b;">' + escapeHtml(nombreArchivo) + '</span> ' +
+                '<span style="color:#64748b; font-size:11px;">(' + formatBytes(tamanoBytes) + ')</span>';
+
+            var tdEstado = document.createElement('td');
+            tdEstado.innerHTML = '<span class="crm-devolucion-docs__pending-state" style="background:#e0f2fe; color:#0369a1; border:1px solid #bae6fd; border-radius:999px; padding:3px 9px; font-size:10px; font-weight:700;"><i class="fa fa-clock-o" aria-hidden="true"></i> Listo para guardar con la venta</span>';
+
+            var tdFecha = document.createElement('td');
+            tdFecha.textContent = formatearFechaActual();
+
+            var tdAccion = document.createElement('td');
+            var btnQuitar = document.createElement('button');
+            btnQuitar.type = 'button';
+            btnQuitar.className = 'crm-devolucion-docs__remove';
+            btnQuitar.textContent = 'Quitar';
+            btnQuitar.onclick = function () {
+                quitarDocumentoDevolucionPendiente(idx);
+            };
+            tdAccion.appendChild(btnQuitar);
+
+            tr.appendChild(tdTipo);
+            tr.appendChild(tdDoc);
+            tr.appendChild(tdEstado);
+            tr.appendChild(tdFecha);
+            tr.appendChild(tdAccion);
+            tbody.appendChild(tr);
+
+            actualizarVisibilidadTablaPendientes();
+
+            var lblMsg = document.getElementById('<%= lblMensajeDocDevolucion.ClientID %>');
+            if (lblMsg) {
+                lblMsg.innerHTML = '<div style="background:#f0fdf4; border:1px solid #86efac; color:#166534; padding:8px 12px; border-radius:6px; font-weight:600; margin-top:6px;"><i class="fa fa-check-circle" style="color:#16a34a; margin-right:6px;"></i> Documento agregado a la lista inferior. Se guardar\u00e1 en el expediente al registrar la venta.</div>';
+            }
+        }
+
+        function quitarDocumentoDevolucionPendiente(idx) {
+            var tr = document.getElementById('docDevTablaRow_' + idx);
+            if (tr && tr.parentNode) tr.parentNode.removeChild(tr);
+
+            var item = document.getElementById('docDevPendingItem_' + idx);
+            if (item && item.parentNode) item.parentNode.removeChild(item);
+
+            actualizarVisibilidadTablaPendientes();
+
+            var tbody = document.getElementById('tbodyDocumentosDevolucionPendientes');
+            var count = tbody ? tbody.children.length : 0;
+            var lblMsg = document.getElementById('<%= lblMensajeDocDevolucion.ClientID %>');
+            if (lblMsg && count === 0) {
+                lblMsg.innerHTML = '';
+            }
+        }
+
         function agregarDocumentoDevolucion() {
             var ddl = document.getElementById('<%= ddlTipoDocumentoDevolucion.ClientID %>');
             var cont = document.getElementById('divDocumentosDevolucionPendientes');
             if (!ddl || !cont) return;
 
+            var tipoVal = ddl.value;
+            var tipoTexto = ddl.options && ddl.selectedIndex >= 0 ? ddl.options[ddl.selectedIndex].text : tipoVal;
+
             var idx = cont.getAttribute('data-next') || '0';
-            cont.setAttribute('data-next', String(Number(idx) + 1));
+            var nextIdx = String(Number(idx) + 1);
+            cont.setAttribute('data-next', nextIdx);
 
-            var fila = document.createElement('div');
-            fila.className = 'crm-devolucion-docs__pending-row';
+            var wrap = document.createElement('div');
+            wrap.id = 'docDevPendingItem_' + idx;
+            wrap.style.display = 'none';
 
-            var campoTipo = document.createElement('div');
-            campoTipo.className = 'crm-devolucion-docs__pending-field';
-            var labelTipo = document.createElement('label');
-            labelTipo.className = 'crm-devolucion-docs__pending-label';
-            labelTipo.textContent = 'Tipo documental';
-            var selectTipo = document.createElement('select');
-            selectTipo.className = 'crm-devolucion-docs__select';
-            selectTipo.name = 'docDevTipo_' + idx;
-            selectTipo.innerHTML = ddl.innerHTML;
-            selectTipo.value = ddl.value;
-            campoTipo.appendChild(labelTipo);
-            campoTipo.appendChild(selectTipo);
+            var fileInput = document.createElement('input');
+            fileInput.type = 'file';
+            fileInput.name = 'docDevArchivo_' + idx;
+            fileInput.id = 'docDevArchivo_' + idx;
+            fileInput.accept = '.pdf,application/pdf';
 
-            var campoArchivo = document.createElement('div');
-            campoArchivo.className = 'crm-devolucion-docs__pending-field';
-            var labelArchivo = document.createElement('label');
-            labelArchivo.className = 'crm-devolucion-docs__pending-label';
-            labelArchivo.textContent = 'Archivo PDF';
-            var inputArchivo = document.createElement('input');
-            inputArchivo.type = 'file';
-            inputArchivo.name = 'docDevArchivo_' + idx;
-            inputArchivo.accept = '.pdf,application/pdf';
-            inputArchivo.className = 'crm-devolucion-docs__pending-file';
-            var estado = document.createElement('span');
-            estado.className = 'crm-devolucion-docs__pending-state';
-            estado.textContent = 'Pendiente';
-            var filaArchivo = document.createElement('div');
-            filaArchivo.className = 'crm-devolucion-docs__pending-file-row';
-            filaArchivo.appendChild(inputArchivo);
-            filaArchivo.appendChild(estado);
-            campoArchivo.appendChild(labelArchivo);
-            campoArchivo.appendChild(filaArchivo);
+            var hiddenTipo = document.createElement('input');
+            hiddenTipo.type = 'hidden';
+            hiddenTipo.name = 'docDevTipo_' + idx;
+            hiddenTipo.id = 'docDevTipo_' + idx;
+            hiddenTipo.value = tipoVal;
 
-            var acciones = document.createElement('div');
-            acciones.className = 'crm-devolucion-docs__pending-actions';
-            var quitar = document.createElement('button');
-            quitar.type = 'button';
-            quitar.className = 'crm-devolucion-docs__remove';
-            quitar.textContent = 'Quitar';
-            quitar.onclick = function () {
-                if (fila.parentNode) fila.parentNode.removeChild(fila);
+            wrap.appendChild(fileInput);
+            wrap.appendChild(hiddenTipo);
+            cont.appendChild(wrap);
+
+            fileInput.onchange = function () {
+                if (!fileInput.files || fileInput.files.length === 0) {
+                    if (wrap.parentNode) wrap.parentNode.removeChild(wrap);
+                    return;
+                }
+                var archivo = fileInput.files[0];
+                if (!archivo.name.toLowerCase().endsWith('.pdf')) {
+                    alert('Solo se permiten archivos en formato PDF.');
+                    if (wrap.parentNode) wrap.parentNode.removeChild(wrap);
+                    return;
+                }
+                agregarFilaTablaPendiente(idx, tipoTexto, archivo.name, archivo.size);
             };
-            acciones.appendChild(quitar);
 
-            fila.appendChild(campoTipo);
-            fila.appendChild(campoArchivo);
-            fila.appendChild(acciones);
-            cont.appendChild(fila);
-        }    </script>
+            fileInput.click();
+        }
+
+        function manejarGuardarDocumentosDevolucion() {
+            var idVenta = obtenerIdVentaActual();
+            var tbody = document.getElementById('tbodyDocumentosDevolucionPendientes');
+            var count = tbody ? tbody.children.length : 0;
+            var lblMsg = document.getElementById('<%= lblMensajeDocDevolucion.ClientID %>');
+
+            if (idVenta > 0) {
+                if (count === 0) {
+                    if (lblMsg) {
+                        lblMsg.innerHTML = '<span style="color:#b91c1c; font-weight:600;"><i class="fa fa-exclamation-triangle"></i> Primero agregue al menos un documento PDF.</span>';
+                    } else {
+                        alert('Primero agregue al menos un documento PDF.');
+                    }
+                    return false;
+                }
+                return true;
+            }
+
+            // Nueva venta (idVenta <= 0):
+            if (count === 0) {
+                if (lblMsg) {
+                    lblMsg.innerHTML = '<span style="color:#b91c1c; font-weight:600;"><i class="fa fa-exclamation-triangle"></i> No hay documentos en la lista. Primero seleccione el tipo y haga clic en Â«+ Agregar documentoÂ».</span>';
+                } else {
+                    alert('No hay documentos en la lista. Primero seleccione el tipo y haga clic en Â«+ Agregar documentoÂ».');
+                }
+                return false;
+            }
+
+            if (lblMsg) {
+                lblMsg.innerHTML = '<div style="background:#f0fdf4; border:1px solid #86efac; color:#166534; padding:8px 12px; border-radius:6px; font-weight:600; margin-top:6px;">' +
+                    '<i class="fa fa-check-circle" style="color:#16a34a; margin-right:6px;"></i>' +
+                    count + (count === 1 ? ' documento listo en la lista inferior.' : ' documentos listos en la lista inferior.') +
+                    ' Se guardar\u00e1n autom\u00e1ticamente en el expediente al registrar la venta.' +
+                    '</div>';
+            }
+            return false;
+        }
+
+        (function () {
+            var pendingHolder = null;
+            var pendingTableRowsHolder = null;
+            var pendingMsgHolder = null;
+
+            function esServicioRentaActivo() {
+                var ddl = document.querySelector("[id$='ddlServicios']");
+                if (!ddl || ddl.selectedIndex < 0) return false;
+                var txt = (ddl.options[ddl.selectedIndex].text || "").toUpperCase();
+                var val = ddl.value || "";
+                return val === "97" || val === "98" || val === "68" || val === "69"
+                    || txt.indexOf("RECLAMO DE RENTA") >= 0 || txt.indexOf("RECLAMO RENTA") >= 0;
+            }
+
+            function obtenerContenedorCache() {
+                if (!pendingHolder) {
+                    pendingHolder = document.getElementById('divDocDevPendingPreserve');
+                    if (!pendingHolder) {
+                        pendingHolder = document.createElement('div');
+                        pendingHolder.id = 'divDocDevPendingPreserve';
+                        pendingHolder.style.display = 'none';
+                        document.body.appendChild(pendingHolder);
+                    }
+                }
+                if (!pendingTableRowsHolder) {
+                    pendingTableRowsHolder = document.getElementById('divDocDevPendingTablePreserve');
+                    if (!pendingTableRowsHolder) {
+                        pendingTableRowsHolder = document.createElement('div');
+                        pendingTableRowsHolder.id = 'divDocDevPendingTablePreserve';
+                        pendingTableRowsHolder.style.display = 'none';
+                        document.body.appendChild(pendingTableRowsHolder);
+                    }
+                }
+                if (!pendingMsgHolder) {
+                    pendingMsgHolder = document.getElementById('divDocDevPendingMsgPreserve');
+                    if (!pendingMsgHolder) {
+                        pendingMsgHolder = document.createElement('div');
+                        pendingMsgHolder.id = 'divDocDevPendingMsgPreserve';
+                        pendingMsgHolder.style.display = 'none';
+                        document.body.appendChild(pendingMsgHolder);
+                    }
+                }
+                return pendingHolder;
+            }
+
+            window.preservarDocumentosDevolucionPendientes = function () {
+                obtenerContenedorCache();
+                if (!esServicioRentaActivo()) {
+                    if (pendingHolder) pendingHolder.innerHTML = '';
+                    if (pendingTableRowsHolder) pendingTableRowsHolder.innerHTML = '';
+                    if (pendingMsgHolder) pendingMsgHolder.innerHTML = '';
+                    return;
+                }
+                var cont = document.getElementById('divDocumentosDevolucionPendientes');
+                if (cont && cont.children.length > 0) {
+                    pendingHolder.innerHTML = '';
+                    var nextIdx = cont.getAttribute('data-next');
+                    if (nextIdx) {
+                        pendingHolder.setAttribute('data-next', nextIdx);
+                    }
+                    while (cont.firstChild) {
+                        pendingHolder.appendChild(cont.firstChild);
+                    }
+                }
+
+                var tbody = document.getElementById('tbodyDocumentosDevolucionPendientes');
+                if (tbody && tbody.children.length > 0) {
+                    pendingTableRowsHolder.innerHTML = '';
+                    while (tbody.firstChild) {
+                        pendingTableRowsHolder.appendChild(tbody.firstChild);
+                    }
+                }
+
+                var lblMsg = document.getElementById('<%= lblMensajeDocDevolucion.ClientID %>');
+                if (lblMsg && lblMsg.innerHTML) {
+                    pendingMsgHolder.innerHTML = lblMsg.innerHTML;
+                }
+            };
+
+            window.restaurarDocumentosDevolucionPendientes = function () {
+                if (!pendingHolder && !document.getElementById('divDocDevPendingPreserve')) return;
+                obtenerContenedorCache();
+                if (!esServicioRentaActivo()) {
+                    if (pendingHolder) pendingHolder.innerHTML = '';
+                    if (pendingTableRowsHolder) pendingTableRowsHolder.innerHTML = '';
+                    if (pendingMsgHolder) pendingMsgHolder.innerHTML = '';
+                    return;
+                }
+                var cont = document.getElementById('divDocumentosDevolucionPendientes');
+                if (cont && pendingHolder && pendingHolder.children.length > 0) {
+                    var nextIdx = pendingHolder.getAttribute('data-next');
+                    if (nextIdx) {
+                        cont.setAttribute('data-next', nextIdx);
+                    }
+                    while (pendingHolder.firstChild) {
+                        cont.appendChild(pendingHolder.firstChild);
+                    }
+                }
+
+                var tbody = document.getElementById('tbodyDocumentosDevolucionPendientes');
+                if (tbody && pendingTableRowsHolder && pendingTableRowsHolder.children.length > 0) {
+                    while (pendingTableRowsHolder.firstChild) {
+                        tbody.appendChild(pendingTableRowsHolder.firstChild);
+                    }
+                }
+
+                var lblMsg = document.getElementById('<%= lblMensajeDocDevolucion.ClientID %>');
+                if (lblMsg && pendingMsgHolder && pendingMsgHolder.innerHTML) {
+                    lblMsg.innerHTML = pendingMsgHolder.innerHTML;
+                }
+
+                actualizarVisibilidadTablaPendientes();
+            };
+
+            function inicializarPreservacionDocumentos() {
+                if (window.Sys && Sys.WebForms && Sys.WebForms.PageRequestManager) {
+                    var prm = Sys.WebForms.PageRequestManager.getInstance();
+                    if (!prm._docDevPreserveHooked) {
+                        prm.add_pageLoading(function () {
+                            window.preservarDocumentosDevolucionPendientes();
+                        });
+                        prm.add_pageLoaded(function () {
+                            window.restaurarDocumentosDevolucionPendientes();
+                        });
+                        prm._docDevPreserveHooked = true;
+                    }
+                }
+            }
+
+            if (window.Sys && Sys.Application) {
+                Sys.Application.add_load(inicializarPreservacionDocumentos);
+            } else {
+                document.addEventListener('DOMContentLoaded', inicializarPreservacionDocumentos);
+            }
+        })();
+    </script>
 </asp:Content>
 <asp:Content ID="Content2" ContentPlaceHolderID="MainContent" runat="server">
     <asp:UpdatePanel ID="UpdatePanel1" runat="server" UpdateMode="Conditional" ChildrenAsTriggers="true">
@@ -2800,14 +3084,27 @@
             </div>
             <button type="button" class="btn-modern crm-devolucion-docs__add" onclick="agregarDocumentoDevolucion();">+ Agregar documento</button>
         </div>
-        <p class="crm-devolucion-docs__hint">Seleccione el tipo y agregue una fila por cada archivo. Los archivos pendientes se guardan con «Guardar documentos» o al registrar la venta.</p>
+        <p class="crm-devolucion-docs__hint">Seleccione el tipo y agregue una fila por cada archivo. Los archivos agregados se guardar&aacute;n autom&aacute;ticamente en el expediente al registrar la venta.</p>
         <div id="divDocumentosDevolucionPendientes" class="crm-devolucion-docs__pending" aria-live="polite"></div>
         <div class="crm-devolucion-docs__actions">
-            <asp:Button ID="btnSubirDocumentoDevolucion" runat="server" Text="Guardar documentos" CssClass="btn-modern crm-devolucion-docs__upload" CausesValidation="false" Visible="false" OnClick="btnSubirDocumentoDevolucion_Click" />
+            <asp:Button ID="btnSubirDocumentoDevolucion" runat="server" Text="Guardar documentos" CssClass="btn-modern crm-devolucion-docs__upload" CausesValidation="false" Visible="false" style="display:none;" OnClick="btnSubirDocumentoDevolucion_Click" OnClientClick="return manejarGuardarDocumentosDevolucion();" />
         </div>
         <asp:Label ID="lblMensajeDocDevolucion" runat="server" CssClass="crm-devolucion-docs__message" /><div class="crm-devolucion-docs__existing">
-                                                <div class="crm-devolucion-docs__existing-title">Documentos ya adjuntados</div>
+                                                <div class="crm-devolucion-docs__existing-title">Documentos ya adjuntados / en expediente</div>
                                                 <div class="crm-devolucion-docs__table-wrap">
+                                                    <table id="tblDocumentosDevolucionPendientes" class="crm-grid crm-devolucion-docs__table" style="display:none; margin-bottom:12px;">
+                                                        <thead>
+                                                            <tr class="crm-grid-header">
+                                                                <th scope="col" style="width:25%;">Tipo</th>
+                                                                <th scope="col" style="width:35%;">Documento</th>
+                                                                <th scope="col" style="width:20%;">Estado</th>
+                                                                <th scope="col" style="width:12%;">Fecha</th>
+                                                                <th scope="col" style="width:8%;"></th>
+                                                            </tr>
+                                                        </thead>
+                                                        <tbody id="tbodyDocumentosDevolucionPendientes">
+                                                        </tbody>
+                                                    </table>
                                                     <asp:GridView ID="gvDocumentosDevolucion" runat="server" AutoGenerateColumns="false" GridLines="None" OnRowCommand="gvDocumentosDevolucion_RowCommand" CssClass="crm-grid crm-devolucion-docs__table" EmptyDataText="No se han cargado documentos en el expediente de esta venta.">
                                                         <Columns>
                                                             <asp:TemplateField HeaderText="Tipo"><ItemTemplate><%# FormatearTipoDocumentoDevolucion(Eval("TipoDocumento")) %></ItemTemplate></asp:TemplateField>
@@ -2933,7 +3230,7 @@
                                         <asp:Label ID="lblIdCliente" runat="server" Visible="False"></asp:Label>
                                         <asp:Label ID="lblIdVendedor" runat="server" Visible="False"></asp:Label>
                                         <asp:Label ID="lblIdPeriodo" runat="server" Visible="False"></asp:Label>
-                                        <asp:Label ID="lblIdVenta" runat="server" Visible="False"></asp:Label>
+                                        <asp:Label ID="lblIdVenta" runat="server" style="display:none;"></asp:Label>
                                     </div>
                                     <div class="form-item sales-field-fecha-venta">
                                         <label class="label-modern">Fecha de venta:</label>
@@ -3821,6 +4118,8 @@
             <asp:PostBackTrigger ControlID="btnPreanalisisDevolucion" />
             <asp:PostBackTrigger ControlID="btnProcesarDevolucion" />
             <asp:PostBackTrigger ControlID="btnSubirDocumentoDevolucion" />
+            <asp:PostBackTrigger ControlID="Button2" />
+            <asp:PostBackTrigger ControlID="Button4" />
         </Triggers>
     </asp:UpdatePanel>
     <asp:Panel ID="pnlRenovacion" runat="server" Visible="false" CssClass="renovacion-confirmacion">
@@ -4250,6 +4549,9 @@
                     }
                 } catch (err) {
                     console.error('Error in renderReclamoRentaLayout:', err);
+                }
+                if (window.restaurarDocumentosDevolucionPendientes) {
+                    window.restaurarDocumentosDevolucionPendientes();
                 }
             };
 
