@@ -14,7 +14,7 @@
         .op-filter{display:grid;grid-template-columns:minmax(260px,1fr) minmax(190px,230px) auto;align-items:end}.op-filter .op-input{max-width:none!important;min-width:0}.op-filter .op-select{width:100%!important;max-width:none!important}.op-filter .op-btn{white-space:nowrap;height:39px}.op-metric-grid{grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:9px}.op-source-card{min-height:80px;padding:10px 12px 21px}.op-source-card strong{font-family:Segoe UI,Arial,sans-serif;font-size:1.14rem;font-weight:800}.op-source-card small{font-family:Segoe UI,Arial,sans-serif;font-size:.64rem;font-weight:700;letter-spacing:0}.op-source-period,.op-source-link{font-family:Segoe UI,Arial,sans-serif;font-size:.58rem;letter-spacing:0}.op-new-table{font-family:Segoe UI,Arial,sans-serif}.op-new-table th{font-size:.62rem}.op-new-table td{font-size:.72rem}@media(max-width:820px){.op-filter{grid-template-columns:1fr 1fr}.op-filter .op-input{grid-column:1/-1}.op-filter .op-btn{justify-self:start}}@media(max-width:520px){.op-filter{grid-template-columns:1fr}.op-filter .op-input{grid-column:auto}.op-metric-grid{grid-template-columns:1fr}.op-source-card{min-height:74px}.op-source-link{display:block}}
     </style>
     <style>
-        .op-stage-detail{margin-top:22px;padding:16px;border:1px solid #dbe7ed;border-left:4px solid #0e6687;border-radius:9px;background:#f8fbfc}.op-stage-detail .op-section-title{margin-bottom:4px}.op-stage-help{display:block;margin-bottom:13px;color:#66788a;font-size:.72rem}.op-stage-detail-cita{border-left-color:#0e7490}.op-stage-detail-Reuni&oacute;n{border-left-color:#2563eb}.op-stage-detail-propuesta{border-left-color:#ea580c}.op-stage-detail-Cotizaci&oacute;n{border-left-color:#7c3aed}.op-stage-detail-ganada{border-left-color:#16a34a}.op-required{color:#be123c}.op-flow-note{width:100%;margin:0;color:#66788a;font-size:.72rem;text-align:right}
+        .op-stage-detail{margin-top:22px;padding:16px;border:1px solid #dbe7ed;border-left:4px solid #0e6687;border-radius:9px;background:#f8fbfc}.op-stage-detail .op-section-title{margin-bottom:4px}.op-stage-help{display:block;margin-bottom:13px;color:#66788a;font-size:.72rem}.op-stage-detail-cita{border-left-color:#0e7490}.op-stage-detail-Reunión{border-left-color:#2563eb}.op-stage-detail-propuesta{border-left-color:#ea580c}.op-stage-detail-Cotización{border-left-color:#7c3aed}.op-stage-detail-ganada{border-left-color:#16a34a}.op-required{color:#be123c}.op-flow-note{width:100%;margin:0;color:#66788a;font-size:.72rem;text-align:right}
     </style>
     <script type="text/javascript">
         (function () {
@@ -39,7 +39,7 @@
 <asp:Content ID="ServicioClienteCRMBody" ContentPlaceHolderID="MainContent" runat="server">
     <div class="op-page">
         <div class="op-header">
-            <div><div class="op-kicker">ATENCI&Oacute;N AL CLIENTE &rsaquo; SEGUIMIENTO</div><h1>CRM</h1><p>Gestione el seguimiento y atenci&oacute;n de los requerimientos de clientes.</p></div>
+            <div><div class="op-kicker">ATENCIóN AL CLIENTE &rsaquo; SEGUIMIENTO</div><h1>CRM</h1><p>Gestione el seguimiento y atención de los requerimientos de clientes.</p></div>
             <asp:Button ID="btnNueva" runat="server" Text="+ Nuevo registro" CssClass="op-btn op-btn-primary" OnClick="btnNueva_Click" CausesValidation="false" />
         </div>
                 <asp:Panel ID="pnlFormulario" runat="server" Visible="false" CssClass="op-form">
@@ -47,7 +47,7 @@
                 <h2 style="margin:0; font-size:1.25rem; color:#0f172a; font-weight:600;"><asp:Literal ID="litTituloFormulario" runat="server" Text="Nuevo caso / seguimiento" /></h2>
                 <div style="display:flex; gap:10px; align-items:center;">
                     <asp:Button ID="btnAvanzar" runat="server" Text="Avanzar etapa" CssClass="op-btn op-btn-light" OnClick="btnAvanzar_Click" CausesValidation="false" Visible="false" />
-                    <asp:Button ID="btnResolverCaso" runat="server" Text="Generar resoluci&oacute;n" CssClass="op-btn op-btn-light" OnClick="btnResolverCaso_Click" CausesValidation="false" Visible="false" />
+                    <asp:Button ID="btnResolverCaso" runat="server" Text="Generar resolución" CssClass="op-btn op-btn-light" OnClick="btnResolverCaso_Click" CausesValidation="false" Visible="false" />
                     <asp:Button ID="btnCerrarCaso" runat="server" Text="Cerrar caso" CssClass="op-btn op-btn-primary" OnClick="btnCerrarCaso_Click" CausesValidation="false" Visible="false" />
                     
                     <asp:Button ID="btnEliminar" runat="server" Text="Eliminar" CssClass="op-btn op-btn-danger" OnClick="btnEliminar_Click" CausesValidation="false" Visible="false" OnClientClick="return confirm('&iquest;Eliminar este caso?');" />
@@ -56,7 +56,7 @@
             </div>
             
             <div class="op-layout">
-                <!-- COLUMNA IZQUIERDA: INFORMACI&Oacute;N &#128241; CONTEXTO -->
+                <!-- COLUMNA IZQUIERDA: INFORMACIóN &#128241; CONTEXTO -->
                 <div class="op-left">
                     <asp:Label ID="lblMensaje" runat="server" Visible="false" CssClass="op-message" />
                     
@@ -78,7 +78,7 @@
                     </details>
                     
                     <details class="crm-details">
-                        <summary class="op-section-title" title="Clic para expandir/contraer">2. Informaci&oacute;n del Negocio</summary>
+                        <summary class="op-section-title" title="Clic para expandir/contraer">2. Información del Negocio</summary>
                         <div class="op-form-grid" style="padding-top:10px;">
                             <div class="op-field"><label>Servicio principal</label><asp:DropDownList ID="ddlServicioPrincipal" runat="server" CssClass="op-select" /></div>
                             <div class="op-field"><label>Adicionales</label><asp:ListBox ID="lstServiciosAdicionales" runat="server" SelectionMode="Multiple" CssClass="op-select op-multi-select" style="height:60px" /></div>
@@ -87,14 +87,14 @@
                                 <div style="flex:1;"><label>Moneda</label><asp:DropDownList ID="ddlMoneda" runat="server" CssClass="op-select"><asp:ListItem Value="USD">USD ($)</asp:ListItem><asp:ListItem Value="EUR">EUR (&euro;)</asp:ListItem></asp:DropDownList></div>
                             </div>
                             <div class="op-field" style="display:flex; gap:10px;">
-                                <div style="flex:1;"><label>Etapa</label><asp:DropDownList ID="ddlEtapa" runat="server" CssClass="op-select"><asp:ListItem Value="NUEVO">Nuevo</asp:ListItem><asp:ListItem Value="EN_ATENCION">En Atenci&oacute;n</asp:ListItem><asp:ListItem Value="REUNION">Reuni&oacute;n / Gesti&oacute;n</asp:ListItem><asp:ListItem Value="RESUELTO">Resuelto / Cerrado</asp:ListItem></asp:DropDownList></div>
+                                <div style="flex:1;"><label>Etapa</label><asp:DropDownList ID="ddlEtapa" runat="server" CssClass="op-select"><asp:ListItem Value="NUEVO">Nuevo</asp:ListItem><asp:ListItem Value="EN_ATENCION">En Atención</asp:ListItem><asp:ListItem Value="REUNION">Reunión / Gestión</asp:ListItem><asp:ListItem Value="RESUELTO">Resuelto / Cerrado</asp:ListItem></asp:DropDownList></div>
                                 <div style="flex:1;"><label>Prob (%)</label><asp:TextBox ID="txtProbabilidad" runat="server" CssClass="op-input" TextMode="Number" /></div>
                             </div>
                             <div class="op-field" style="display:flex; gap:10px;">
                                 <div style="flex:1;"><label>Cierre est.</label><asp:TextBox ID="txtFechaCierre" runat="server" CssClass="op-input" TextMode="Date" /></div>
                                 <div style="flex:1;"><label>Prioridad</label><asp:DropDownList ID="ddlPrioridad" runat="server" CssClass="op-select"><asp:ListItem Value="ALTA">Alta</asp:ListItem><asp:ListItem Value="MEDIA" Selected="True">Media</asp:ListItem><asp:ListItem Value="BAJA">Baja</asp:ListItem></asp:DropDownList></div>
                             </div>
-                            <div class="op-field"><label>Descripci&oacute;n</label><asp:TextBox ID="txtDescripcion" runat="server" CssClass="op-textarea" TextMode="MultiLine" Rows="2" /></div>
+                            <div class="op-field"><label>Descripción</label><asp:TextBox ID="txtDescripcion" runat="server" CssClass="op-textarea" TextMode="MultiLine" Rows="2" /></div>
                         </div>
                     </details>
                         <div style="text-align:right; margin-top:15px; padding: 15px; background: #fff; border: 1px solid #e2e8f0; border-radius: 8px;">
@@ -112,7 +112,7 @@
                         </div>
                     </asp:Panel>
                     <asp:Panel ID="pnlDetalleEnAtencion" runat="server" CssClass="op-stage-detail" Visible="false">
-                        <div class="op-section-title" style="background:#e0f2fe; color:#0369a1;">Etapa Actual: En Atenci&oacute;n</div>
+                        <div class="op-section-title" style="background:#e0f2fe; color:#0369a1;">Etapa Actual: En Atención</div>
                         <div class="op-form-grid" style="padding-top:10px;">
                             <div class="op-field"><label>Fecha</label><asp:TextBox ID="txtReunionFecha" runat="server" CssClass="op-input" TextMode="Date" /></div>
                             <div class="op-field"><label>Hora</label><asp:TextBox ID="txtReunionHora" runat="server" CssClass="op-input" TextMode="Time" /></div>
@@ -121,10 +121,10 @@
                         </div>
                     </asp:Panel>
                     <asp:Panel ID="pnlDetalleReunion" runat="server" CssClass="op-stage-detail" Visible="false">
-                        <div class="op-section-title" style="background:#e0f2fe; color:#0369a1;">Etapa Actual: Reuni&oacute;n / Gesti&oacute;n</div>
+                        <div class="op-section-title" style="background:#e0f2fe; color:#0369a1;">Etapa Actual: Reunión / Gestión</div>
                         <div class="op-form-grid" style="padding-top:10px;">
                             <div class="op-field"><label>Fecha enviada</label><asp:TextBox ID="txtReunionFecha2" runat="server" CssClass="op-input" TextMode="Date" /></div>
-                            <div class="op-field"><label>M&eacute;todo</label><asp:DropDownList ID="ddlPropuestaMetodo" runat="server" CssClass="op-select"><asp:ListItem Value="">Seleccione</asp:ListItem><asp:ListItem>Correo</asp:ListItem><asp:ListItem>WhatsApp</asp:ListItem><asp:ListItem>Reuni&oacute;n</asp:ListItem></asp:DropDownList></div>
+                            <div class="op-field"><label>M&eacute;todo</label><asp:DropDownList ID="ddlPropuestaMetodo" runat="server" CssClass="op-select"><asp:ListItem Value="">Seleccione</asp:ListItem><asp:ListItem>Correo</asp:ListItem><asp:ListItem>WhatsApp</asp:ListItem><asp:ListItem>Reunión</asp:ListItem></asp:DropDownList></div>
                             <div class="op-field"><label>Resp. esperada</label><asp:TextBox ID="txtPropuestaRespuesta" runat="server" CssClass="op-input" TextMode="Date" /></div>
                         </div>
                     </asp:Panel>
@@ -148,14 +148,14 @@
                     </asp:Panel>
                 </div>
 
-                <!-- COLUMNA CENTRAL: HUB DE GESTI&Oacute;N &#128241; TIMELINE -->
+                <!-- COLUMNA CENTRAL: HUB DE GESTIóN &#128241; TIMELINE -->
                 <asp:Panel ID="pnlInteracciones" runat="server" CssClass="op-center" Visible="false">
                     <div style="padding: 10px 15px; border-bottom: 1px solid #e2e8f0; display:flex; gap:15px; align-items:center; background:#f1f5f9;">
                         <span style="font-weight:bold; color:#0f172a; font-size:12px;">Estado General:</span>
                         <asp:DropDownList ID="ddlEstadoTimeline" runat="server" CssClass="op-select" style="max-width:200px; padding: 4px;" AutoPostBack="true" OnSelectedIndexChanged="ddlEstadoTimeline_SelectedIndexChanged">
                             <asp:ListItem Value="NUEVO">Nuevo</asp:ListItem>
-                            <asp:ListItem Value="EN_ATENCION">En Atenci&oacute;n</asp:ListItem>
-                            <asp:ListItem Value="REUNION">Reuni&oacute;n / Gesti&oacute;n</asp:ListItem>
+                            <asp:ListItem Value="EN_ATENCION">En Atención</asp:ListItem>
+                            <asp:ListItem Value="REUNION">Reunión / Gestión</asp:ListItem>
                             <asp:ListItem Value="RESUELTO">Resuelto / Cerrado</asp:ListItem>
                         </asp:DropDownList>
                     </div>
@@ -235,7 +235,7 @@
                         <div class="op-form-grid" style="grid-template-columns: 1fr 1fr !important;">
                             <div class="op-field"><label>Fecha</label><asp:TextBox ID="txtFechaActividad" runat="server" CssClass="op-input" TextMode="Date" /></div>
                             <div class="op-field"><label>Hora</label><asp:TextBox ID="txtHoraActividad" runat="server" CssClass="op-input" TextMode="Time" /></div>
-                            <div class="op-field"><label>Tipo</label><asp:DropDownList ID="ddlTipoActividad" runat="server" CssClass="op-select"><asp:ListItem Value="">Seleccione</asp:ListItem><asp:ListItem>Llamada</asp:ListItem><asp:ListItem>Reuni&oacute;n</asp:ListItem><asp:ListItem>Correo</asp:ListItem><asp:ListItem>Seguimiento</asp:ListItem></asp:DropDownList></div>
+                            <div class="op-field"><label>Tipo</label><asp:DropDownList ID="ddlTipoActividad" runat="server" CssClass="op-select"><asp:ListItem Value="">Seleccione</asp:ListItem><asp:ListItem>Llamada</asp:ListItem><asp:ListItem>Reunión</asp:ListItem><asp:ListItem>Correo</asp:ListItem><asp:ListItem>Seguimiento</asp:ListItem></asp:DropDownList></div>
                             <div class="op-field"><label>Asignar a</label><asp:DropDownList ID="ddlResponsableActividad" runat="server" CssClass="op-select" /></div>
                             <div class="op-field op-field-wide" style="grid-column: span 2 !important;"><label>Nota</label><asp:TextBox ID="txtNotaActividad" runat="server" CssClass="op-input" /></div>
                         </div>
@@ -269,7 +269,7 @@
             <div class="op-metric-grid"><asp:Literal ID="litMetricas" runat="server" /></div>
             <div class="op-new-leads"><asp:Literal ID="litNuevosRegistros" runat="server" /></div>
             <div class="op-board"><asp:Literal ID="litTablero" runat="server" /></div>
-            <div class="op-analytics"><div class="op-analytics-card"><h3>Casos por etapa</h3><asp:Literal ID="litForecast" runat="server" /></div><div class="op-analytics-card"><h3>Origen de seguimientos</h3><asp:Literal ID="litOrigenGrafico" runat="server" /></div><div class="op-analytics-card"><h3>Conversi&oacute;n del progreso</h3><asp:Literal ID="litConversion" runat="server" /></div></div>
+            <div class="op-analytics"><div class="op-analytics-card"><h3>Casos por etapa</h3><asp:Literal ID="litForecast" runat="server" /></div><div class="op-analytics-card"><h3>Origen de seguimientos</h3><asp:Literal ID="litOrigenGrafico" runat="server" /></div><div class="op-analytics-card"><h3>Conversión del progreso</h3><asp:Literal ID="litConversion" runat="server" /></div></div>
         </asp:Panel>
     </div>
     
