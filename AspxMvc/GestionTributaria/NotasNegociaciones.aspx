@@ -394,7 +394,7 @@
                     <label>Estado</label>
                     <asp:DropDownList ID="ddlFiltroEstado" runat="server" CssClass="nn-input">
                         <asp:ListItem Value="TODOS" Text="Todos los registros" />
-                        <asp:ListItem Value="PENDIENTE" Text="Pendientes de liquidación" />
+                        <asp:ListItem Value="EN_NEGOCIACION" Text="En negociación / Pendientes" />
                         <asp:ListItem Value="F" Text="Finalizados (F)" />
                     </asp:DropDownList>
                 </div>
@@ -428,7 +428,6 @@
                             <asp:BoundField DataField="Cliente" HeaderText="Cliente" />
                             <asp:BoundField DataField="Ruc" HeaderText="RUC / C.I." />
                             <asp:BoundField DataField="NroResolucion" HeaderText="Resolución SRI" />
-                            <asp:BoundField DataField="NumeroNotaCredito" HeaderText="Nro. Nota Crédito" />
                             <asp:BoundField DataField="CodigoEndoso" HeaderText="Cód. Endoso" />
                             <asp:BoundField DataField="CapitalAprobado" HeaderText="Capital ($)" DataFormatString="{0:N2}" />
                             <asp:BoundField DataField="TotalConIntereses" HeaderText="Total NC ($)" DataFormatString="{0:N2}" />
@@ -458,7 +457,6 @@
                         <asp:BoundField DataField="Cliente" HeaderText="Cliente" />
                         <asp:BoundField DataField="Ruc" HeaderText="RUC / C.I." />
                         <asp:BoundField DataField="NroResolucion" HeaderText="Resolución SRI" />
-                        <asp:BoundField DataField="NumeroNotaCredito" HeaderText="Nro. Nota Crédito" />
                         <asp:BoundField DataField="CodigoEndoso" HeaderText="Cód. Endoso" />
                         <asp:BoundField DataField="CapitalAprobado" HeaderText="Capital ($)" DataFormatString="{0:N2}" />
                         <asp:BoundField DataField="TotalConIntereses" HeaderText="Total NC ($)" DataFormatString="{0:N2}" />
@@ -540,7 +538,7 @@
                         </asp:DropDownList>
                         <span class="nn-calc-hint nn-empty-hint">&nbsp;</span>
                     </div>
-                    <div class="nn-field">
+                    <div class="nn-field" style="display:none;">
                         <label>Nro. Nota de Crédito</label>
                         <asp:TextBox ID="txtResNotaCredito" runat="server" CssClass="nn-input" MaxLength="100" />
                         <span class="nn-calc-hint nn-empty-hint">&nbsp;</span>
@@ -736,7 +734,6 @@
                                 <asp:BoundField DataField="Cliente" HeaderText="Cliente" />
                                 <asp:BoundField DataField="Ruc" HeaderText="RUC / C.I." />
                                 <asp:BoundField DataField="NroResolucion" HeaderText="Resolución SRI" />
-                                <asp:BoundField DataField="NumeroNotaCredito" HeaderText="Nro. Nota Crédito" />
                                 <asp:BoundField DataField="CodigoEndoso" HeaderText="Cód. Endoso" />
                                 <asp:BoundField DataField="CapitalAprobado" HeaderText="Capital ($)" DataFormatString="{0:N2}" />
                                 <asp:BoundField DataField="TotalConIntereses" HeaderText="Total NC ($)" DataFormatString="{0:N2}" />

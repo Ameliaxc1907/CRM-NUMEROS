@@ -81,6 +81,7 @@ SELECT CASE
         ddlEstado.Items.Add(new ListItem("Notificado", "NOTIFICADO"));
         ddlEstado.Items.Add(new ListItem("Providencia", "PROVIDENCIA"));
         ddlEstado.Items.Add(new ListItem("Contestación", "CONTESTACION"));
+        ddlEstado.Items.Add(new ListItem("En negociación", "EN_NEGOCIACION"));
         ddlEstado.Items.Add(new ListItem("Acreditación", "ACREDITACION"));
         ddlEstado.Items.Add(new ListItem("Finalizado", "FINALIZADO"));
     }
@@ -154,7 +155,7 @@ SELECT g.sec," + (AspxMvc.GestionTributaria.OrdenesDevolucionesGestionService.Es
        g.tramiteNum,g.tramiteEnLinea,g.estadoSri,g.estadoCrm,
        CASE
          WHEN UPPER(LTRIM(RTRIM(ISNULL(g.estadoSri,''))))='CONTESTACION' OR g.estadoCrm='CONTESTACION' OR g.nroContestacion IS NOT NULL OR g.pdfContestacion IS NOT NULL THEN 'CONTESTACION'
-         WHEN UPPER(LTRIM(RTRIM(ISNULL(g.estadoSri,''))))='PROVIDENCIA' OR g.estadoCrm='PROVIDENCIA' OR g.nroProvidencia IS NOT NULL OR g.pdfProvidencia IS NOT NULL THEN 'PROVIDENCIA'
+         WHEN g.estadoCrm='EN_NEGOCIACION' OR UPPER(LTRIM(RTRIM(ISNULL(g.estadoSri,''))))='PROVIDENCIA' OR g.estadoCrm='PROVIDENCIA' OR g.nroProvidencia IS NOT NULL OR g.pdfProvidencia IS NOT NULL OR EXISTS (SELECT 1 FROM dbo.GTSEGUIMIENTOTRAMITESPROVIDENCIA p WHERE p.idSeguimiento=g.sec) THEN 'EN NEGOCIACION'
          WHEN UPPER(LTRIM(RTRIM(ISNULL(g.estadoSri,''))))='NOTIFICADO' OR g.estadoCrm='NOTIFICADO' THEN 'NOTIFICADO'
          ELSE NULL END AS estadoSriVista,
        g.nroProvidencia,g.pdfProvidencia,
@@ -183,8 +184,16 @@ WHERE 1=1 ");
 
         if (!string.IsNullOrWhiteSpace(ddlEstado.SelectedValue))
         {
-            sql.Append(" AND g.estadoCrm=@estado ");
-            parametros.Add(new SqlParameter("@estado", ddlEstado.SelectedValue));
+            if (ddlEstado.SelectedValue == "EN_NEGOCIACION")
+            {
+                sql.Append(" AND (g.estadoCrm = 'EN_NEGOCIACION' OR g.estadoCrm = 'PROVIDENCIA' OR g.nroProvidencia IS NOT NULL OR g.pdfProvidencia IS NOT NULL OR EXISTS (SELECT 1 FROM dbo.GTSEGUIMIENTOTRAMITESPROVIDENCIA p WHERE p.idSeguimiento=g.sec)) ");
+            }
+            else
+            {
+                sql.Append(" AND g.estadoCrm=@estado ");
+                parametros.Add(new SqlParameter("@estado", ddlEstado.SelectedValue));
+            }
+
         }
 
         if (chkSoloActivos.Checked)
@@ -969,7 +978,7 @@ SET nroProvidencia=@numero,
     pdfProvidencia=COALESCE(NULLIF(@pdf,''),pdfProvidencia),
     fechaRespuestaProvidencia=NULL,
     estadoSri=CASE WHEN estadoSri='CONTESTACION' THEN estadoSri ELSE 'PROVIDENCIA' END,
-    estadoCrm=CASE WHEN estadoCrm='CONTESTACION' THEN estadoCrm ELSE 'PROVIDENCIA' END,
+    estadoCrm=CASE WHEN estadoCrm='CONTESTACION' THEN estadoCrm ELSE 'EN_NEGOCIACION' END,
     fechaActualizacion=GETDATE()
 WHERE sec=@sec;
 
@@ -1042,7 +1051,7 @@ VALUES(@sec,'OBSERVACION',@mensaje);", cn))
     private static string Fecha(object valor) { return valor == DBNull.Value ? "—" : Convert.ToDateTime(valor).ToString("dd/MM/yyyy"); }
     private static string Moneda(object valor) { return valor == DBNull.Value ? "—" : Convert.ToDecimal(valor).ToString("C2", new CultureInfo("es-EC")); }
     private static string Porcentaje(object valor) { return valor == DBNull.Value ? "—" : (Convert.ToDecimal(valor) * 100m).ToString("0.##", CultureInfo.InvariantCulture) + "%"; }
-    protected string EstadoCss(object valor) { string e = Normalizar(Convert.ToString(valor)).Replace("_", "-"); return "estado estado-" + (string.IsNullOrWhiteSpace(e) ? "PENDIENTE" : e); }
+    protected string EstadoCss(object valor) { string e = Normalizar(Convert.ToString(valor)).Replace(" ", "-").Replace("_", "-"); return "estado estado-" + (string.IsNullOrWhiteSpace(e) ? "PENDIENTE" : e); }
     protected string Canal(object valor) { return valor != DBNull.Value && Convert.ToBoolean(valor) ? "En línea" : "Normal"; }
 
 </script>
@@ -1058,7 +1067,7 @@ VALUES(@sec,'OBSERVACION',@mensaje);", cn))
 .st-summary{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:11px;margin-bottom:17px}.metric{position:relative;overflow:hidden;min-height:70px;box-sizing:border-box;background:#fff;border:1px solid #dbe6f1;border-radius:13px;padding:13px 15px;box-shadow:0 3px 12px rgba(18,61,103,.04)}.metric:before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:#d8e8f6}.metric:after{content:"";position:absolute;width:42px;height:42px;border-radius:50%;right:-15px;bottom:-17px;background:#edf5fc}.metric>span{display:block;font-size:9.5px!important;text-transform:uppercase;letter-spacing:.06em;color:#72879a!important;font-weight:900}.metric strong{display:block;margin-top:6px;color:#163e67!important;font-size:22px!important;line-height:1!important;font-weight:800!important}.metric strong span{display:inline;margin:0;color:inherit!important;font:inherit!important;letter-spacing:inherit!important;text-transform:none!important}.metric-alert:before{background:#df9a90}.metric-alert strong,.metric-alert strong span{color:#9d493f!important}
 .st-card{background:#fff;border:1px solid #dbe6f1;border-radius:15px;box-shadow:0 5px 18px rgba(18,61,103,.055);overflow:hidden}.filters{display:grid;grid-template-columns:minmax(300px,2fr) minmax(210px,1fr) 185px 176px;gap:12px;align-items:end;padding:17px 18px;border-bottom:1px solid #e5edf5;background:linear-gradient(180deg,#fbfdff,#f7faff)}.field label,.field-label{display:block;margin-bottom:6px;color:#46637d;font-size:9.5px;font-weight:900;letter-spacing:.05em;text-transform:uppercase}.input{width:100%;height:42px;box-sizing:border-box;border:1px solid #c2d3e2;border-radius:9px;background:#fff;padding:0 12px;color:#18324a;font-size:12px;outline:0;transition:border-color .15s ease,box-shadow .15s ease}.input:hover{border-color:#9dbbd6}.input:focus{border-color:#377cc1;box-shadow:0 0 0 3px rgba(55,124,193,.09)}
 .active-toggle{position:relative;display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start;gap:10px;height:42px;box-sizing:border-box;margin:0!important;padding:0 12px;border:1px solid #d1dfeb;border-radius:9px;background:#fff;cursor:pointer;user-select:none;overflow:hidden;transition:border-color .16s ease,background .16s ease}.active-toggle:hover{border-color:#a8c3dc;background:#fbfdff}.active-toggle .toggle-native,.active-toggle input[type=checkbox],.active-toggle input.rfdRealInput[type=checkbox]{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;margin:0!important;opacity:0!important;cursor:pointer!important;z-index:2!important}.RadForm_Silk .active-toggle .rfdCheckboxUnchecked,.RadForm_Silk .active-toggle .rfdCheckboxChecked,.active-toggle label.rfdCheckboxUnchecked,.active-toggle label.rfdCheckboxChecked,.active-toggle span.rfdCheckboxUnchecked,.active-toggle span.rfdCheckboxChecked{display:none!important}.toggle-track{position:relative;display:block;flex:0 0 34px;width:34px;height:19px;border-radius:999px;background:#d5e0e9;box-shadow:inset 0 0 0 1px rgba(72,103,129,.08);transition:background .17s ease}.toggle-track:after{content:"";position:absolute;left:3px;top:3px;width:13px;height:13px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(25,57,87,.24);transition:transform .17s ease}.active-toggle:has(input[type=checkbox]:checked) .toggle-track{background:#2674c8}.active-toggle:has(input[type=checkbox]:checked) .toggle-track:after{transform:translateX(15px)}.toggle-copy{display:flex;align-items:center;line-height:1}.toggle-copy strong{display:block;color:#345673;font-size:11px;font-weight:800;white-space:nowrap}.filter-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px;align-items:center}.filter-actions .st-btn{width:100%;min-width:0;height:42px}
-.table-meta{display:flex;justify-content:space-between;align-items:center;padding:11px 16px;color:#708497;font-size:10.5px;border-bottom:1px solid #edf2f7}.table-meta strong{color:#365b7a}.grid-wrap{overflow-x:auto}.st-grid{width:100%;border-collapse:collapse;min-width:2350px}.st-grid th{padding:10px 9px;background:#eef5fb;color:#3d5e7a;text-align:left;font-size:9.5px;text-transform:uppercase;letter-spacing:.025em;white-space:nowrap;border:0;border-bottom:1px solid #d9e5f0}.st-grid td{padding:10px 9px;border:0;border-bottom:1px solid #edf2f7;font-size:11.5px;vertical-align:middle;color:#29465f}.st-grid tr:hover td{background:#f9fcff}.cliente{font-weight:800;color:#1e4a70}.muted{display:block;color:#8193a4;font-size:9.5px;margin-top:3px}.estado,.canal{display:inline-flex;align-items:center;border-radius:999px;padding:4px 8px;background:#eef3f8;color:#4e657b;font-size:9.5px;font-weight:800;white-space:nowrap}.canal-linea{background:#e9f3ff;color:#225fa7}.estado-NOTIFICADO{background:#fff4d8;color:#8a5b00}.estado-PROVIDENCIA{background:#fff0e6;color:#9a4d1e}.estado-CONTESTACION{background:#f3edff;color:#6840a6}.estado-ACREDITACION,.estado-FINALIZADO{background:#e8f6ee;color:#267047}.grid-input{height:34px;min-width:138px;padding:0 8px;font-size:10.5px}.grid-input:disabled{background:#eef2f6;color:#8795a3;border-color:#d7e0e8;cursor:not-allowed}.grid-select{min-width:142px}.obs-preview{display:block;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#6c8092;font-size:9.5px;margin-bottom:4px}
+.table-meta{display:flex;justify-content:space-between;align-items:center;padding:11px 16px;color:#708497;font-size:10.5px;border-bottom:1px solid #edf2f7}.table-meta strong{color:#365b7a}.grid-wrap{overflow-x:auto}.st-grid{width:100%;border-collapse:collapse;min-width:2350px}.st-grid th{padding:10px 9px;background:#eef5fb;color:#3d5e7a;text-align:left;font-size:9.5px;text-transform:uppercase;letter-spacing:.025em;white-space:nowrap;border:0;border-bottom:1px solid #d9e5f0}.st-grid td{padding:10px 9px;border:0;border-bottom:1px solid #edf2f7;font-size:11.5px;vertical-align:middle;color:#29465f}.st-grid tr:hover td{background:#f9fcff}.cliente{font-weight:800;color:#1e4a70}.muted{display:block;color:#8193a4;font-size:9.5px;margin-top:3px}.estado,.canal{display:inline-flex;align-items:center;border-radius:999px;padding:4px 8px;background:#eef3f8;color:#4e657b;font-size:9.5px;font-weight:800;white-space:nowrap}.canal-linea{background:#e9f3ff;color:#225fa7}.estado-NOTIFICADO{background:#fff4d8;color:#8a5b00}.estado-PROVIDENCIA{background:#fff0e6;color:#9a4d1e}.estado-CONTESTACION{background:#f3edff;color:#6840a6}.estado-EN-NEGOCIACION{background:#dbeafe;color:#1e40af;border:1px solid #bfdbfe}.estado-ACREDITACION,.estado-FINALIZADO{background:#e8f6ee;color:#267047}.grid-input{height:34px;min-width:138px;padding:0 8px;font-size:10.5px}.grid-input:disabled{background:#eef2f6;color:#8795a3;border-color:#d7e0e8;cursor:not-allowed}.grid-select{min-width:142px}.obs-preview{display:block;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#6c8092;font-size:9.5px;margin-bottom:4px}
 .providencia-cell{display:flex;align-items:center;gap:8px;min-width:210px}.providencia-cell>span{min-width:0}.providencia-cell .st-btn{flex:0 0 auto}
 .detail{margin-top:18px;border:1px solid #cfddeb;border-radius:13px;background:#fff;box-shadow:0 8px 24px rgba(20,58,94,.08);overflow:hidden}.detail-head{display:flex;justify-content:space-between;align-items:center;padding:15px 18px;background:#f4f8fc;border-bottom:1px solid #dce7f2}.detail-head h2{margin:0;color:#173f68;font-size:17px}.detail-body{padding:18px}.detail-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}.ditem{padding:10px;border:1px solid #e0e9f2;border-radius:9px;background:#fbfdff}.ditem span{display:block;color:#75899c;font-size:9px;text-transform:uppercase;font-weight:800}.ditem strong{display:block;margin-top:4px;color:#234663;font-size:12px;word-break:break-word}.wide{grid-column:span 2}.full{grid-column:1/-1}.manual{margin-top:16px;padding-top:16px;border-top:1px solid #e5edf5;display:grid;grid-template-columns:220px auto;gap:12px;align-items:end}.doc-links{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.ok-note{color:#2c7049;font-weight:700}.error-note{color:#a13f34;font-weight:700}.bitacora{margin-top:16px}.bitacora h3{font-size:13px;color:#234b70}.log-grid{width:100%;border-collapse:collapse}.log-grid th,.log-grid td{padding:7px;border-bottom:1px solid #edf2f7;font-size:10px;text-align:left}.no-structure{padding:24px;border:1px solid #efc8a4;background:#fff8f1;border-radius:12px;color:#815426}
 .modal-mask{position:fixed;z-index:10050;inset:0;display:flex;align-items:center;justify-content:center;box-sizing:border-box;padding:24px;overflow-y:auto;background:rgba(9,30,52,.68);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
@@ -1162,6 +1171,7 @@ VALUES(@sec,'OBSERVACION',@mensaje);", cn))
                     <div class="ditem full"><span>Estado de revisión</span><div><asp:Literal ID="litErrorDetalle" runat="server" /></div></div>
                 </div>
                 <div class="doc-links"><asp:Repeater ID="rptProvidencias" runat="server"><ItemTemplate><asp:HyperLink runat="server" CssClass="st-btn" Target="_blank" NavigateUrl='<%# Eval("pdf") %>' Text='<%# "Providencia " + Eval("orden") + ": " + Eval("numero") %>' Visible='<%# TieneValor(Eval("pdf")) %>' /><asp:Label runat="server" CssClass="st-btn" Text='<%# "Providencia " + Eval("orden") + ": " + Eval("numero") %>' Visible='<%# !TieneValor(Eval("pdf")) %>' /></ItemTemplate></asp:Repeater><asp:HyperLink ID="lnkContestacion" runat="server" CssClass="st-btn" Visible="false" /></div>
+                <div style="display:none !important;">
                 <div class="resolucion-definitiva" style="margin-top:16px;padding:16px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;">
                     <h3 style="margin-top:0;margin-bottom:12px;font-size:14px;color:#1e40af;font-weight:800;">Resolución Definitiva SRI</h3>
                     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;">
@@ -1192,6 +1202,7 @@ VALUES(@sec,'OBSERVACION',@mensaje);", cn))
                 <div class="manual">
                     <div class="field"><label>Fecha acreditación final</label><asp:TextBox ID="txtFechaAcreditacion" runat="server" CssClass="input" TextMode="Date" /></div>
                     <asp:Button ID="btnGuardarManual" runat="server" Text="Guardar cierre" CssClass="st-btn st-btn-primary" OnClick="btnGuardarManual_Click" />
+                </div>
                 </div>
                 <div class="bitacora"><h3>Últimos movimientos</h3><asp:GridView ID="gvBitacora" runat="server" AutoGenerateColumns="true" CssClass="log-grid" EmptyDataText="Aún no hay movimientos registrados." /></div>
             </div>

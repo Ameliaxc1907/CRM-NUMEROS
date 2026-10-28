@@ -310,8 +310,11 @@ OUTER APPLY (
 ) liq
 WHERE (g.formaPago = 'NOTA DE CREDITO'
        OR g.numeroNotaCredito IS NOT NULL
-       OR g.estadoCrm IN ('CONTESTACION', 'FINALIZADO', 'F')
-       OR g.estadoSri IN ('CONTESTACION', 'FINALIZADO', 'F')
+       OR g.estadoCrm IN ('CONTESTACION', 'FINALIZADO', 'F', 'EN_NEGOCIACION', 'PROVIDENCIA')
+       OR g.estadoSri IN ('CONTESTACION', 'FINALIZADO', 'F', 'PROVIDENCIA')
+       OR g.nroProvidencia IS NOT NULL
+       OR g.pdfProvidencia IS NOT NULL
+       OR EXISTS (SELECT 1 FROM dbo.GTSEGUIMIENTOTRAMITESPROVIDENCIA p WITH (NOLOCK) WHERE p.idSeguimiento = g.sec)
        OR g.fechaAcreditacionFinal IS NOT NULL
        OR g.observacion LIKE '%MetaNegociacion%')" + whereFiltro + @"
 ORDER BY g.sec DESC;";
@@ -360,7 +363,7 @@ ORDER BY g.sec DESC;";
                 bool esCrmFinalizado = estadoCrm == "FINALIZADO" || estadoCrm == "F" || estadoSri == "FINALIZADO" || estadoSri == "F";
                 bool saldoLiquidado = saldo <= 0.01m && (meta.Pago1Realizado > 0 || meta.Pago2Realizado > 0);
 
-                string estado = (tieneCierre || esCrmFinalizado || saldoLiquidado) ? "F" : "PENDIENTE";
+                string estado = (tieneCierre || esCrmFinalizado || saldoLiquidado) ? "F" : "EN NEGOCIACION";
 
                 string endoso = !string.IsNullOrWhiteSpace(meta.CodigoEndoso)
                     ? meta.CodigoEndoso
@@ -379,10 +382,10 @@ ORDER BY g.sec DESC;";
                     if (Convert.ToString(dt.Rows[i]["EstadoCalculado"]) != "F")
                         dt.Rows.RemoveAt(i);
             }
-            else if (estadoFiltro == "PENDIENTE")
+            else if (estadoFiltro == "PENDIENTE" || estadoFiltro == "EN_NEGOCIACION")
             {
                 for (int i = dt.Rows.Count - 1; i >= 0; i--)
-                    if (Convert.ToString(dt.Rows[i]["EstadoCalculado"]) != "PENDIENTE")
+                    if (Convert.ToString(dt.Rows[i]["EstadoCalculado"]) == "F")
                         dt.Rows.RemoveAt(i);
             }
 
