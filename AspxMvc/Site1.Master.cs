@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Configuration;
 using System.Data;
@@ -98,6 +98,7 @@ namespace AspxMvc
                     OcultarCierreDiaCobranza();
                     PrepararMenuLateral(RadMenu1.Items, 0);
                     Clases.SidebarOrden.Aplicar(RadMenu1.Items, Convert.ToInt32(Session["tipouser"]));
+                    AsegurarPosicionNotasNegociaciones();
                     
                     if (ObtenerModuloActual().ToUpperInvariant().Contains("COMERCIAL"))
                     {
@@ -336,6 +337,7 @@ namespace AspxMvc
         {
             Clases.SidebarOrden.PromoverHistorialDevueltas(menu);
             Clases.SidebarOrden.CompletarCliente360(menu);
+            Clases.SidebarOrden.CompletarNotasNegociaciones(menu);
             if (string.Equals(Convert.ToString(Session["tipouser"]), "1", StringComparison.Ordinal))
                 menu = FiltrarMenuPorModulo(menu);
             RadMenu1.DataTextField = "descripcion";
@@ -412,8 +414,8 @@ namespace AspxMvc
                 .Contains(modulo.ToUpperInvariant())
                 ? " OR LOWER(REPLACE(LTRIM(RTRIM(url)),'~/','')) = 'gestiontributaria/historialdevueltas.aspx'"
                 : string.Empty;
-            menu = sql.EjecutarConsulta(
-                "select id,padre,descripcion,url from menu WHERE " + filtroModulo + cliente360 + ventasDevueltas + historialDevueltas,
+            string notasNegociaciones = AspxMvc.Clases.AccesoAdministrador.Actual ? " OR UPPER(LTRIM(RTRIM(descripcion))) = 'NOTAS Y NEGOCIACIONES'" : string.Empty;
+            menu = sql.EjecutarConsulta("select id,padre,descripcion,url from menu WHERE " + filtroModulo + cliente360 + ventasDevueltas + historialDevueltas + notasNegociaciones,
                 null).Tables[0];
             Session[cacheKey] = menu.Copy();
             return menu;
@@ -698,6 +700,8 @@ namespace AspxMvc
             ActualizarUrlItemSiExiste("\u00D3rdenes Devoluciones", "~/GestionTributaria/ordenesdevoluciones.aspx");
             ActualizarUrlItemSiExiste("Seguimiento de Trámites", "~/GestionTributaria/Seguimiento.aspx");
             ActualizarUrlItemSiExiste("Seguimiento de Tramites", "~/GestionTributaria/Seguimiento.aspx");
+            ActualizarUrlItemSiExiste("Notas y Negociaciones", "~/GestionTributaria/NotasNegociaciones.aspx");
+            ActualizarUrlItemSiExiste("NOTAS Y NEGOCIACIONES", "~/GestionTributaria/NotasNegociaciones.aspx");
         }
 
         private void CompletarAccesoOportunidadTramite()
@@ -751,6 +755,43 @@ namespace AspxMvc
             }
             tramitesAnalisis.NavigateUrl = "~/GestionTributaria/TramitesAnalisis.aspx";
             tramitesAnalisis.Text = textoAnalisis;
+        }
+
+                private void AsegurarPosicionNotasNegociaciones()
+        {
+            if (!AspxMvc.Clases.AccesoAdministrador.Actual)
+                return;
+
+            RadMenuItem analisis = BuscarItemPorTexto(RadMenu1.Items, "AN\u00C1LISIS") ?? BuscarItemPorTexto(RadMenu1.Items, "ANALISIS");
+            if (analisis == null) return;
+
+            RadMenuItem notas = BuscarItemPorTexto(RadMenu1.Items, "NOTAS Y NEGOCIACIONES")
+                ?? BuscarItemPorUrl(RadMenu1.Items, "~/GestionTributaria/NotasNegociaciones.aspx");
+            if (notas == null)
+            {
+                notas = new RadMenuItem("NOTAS Y NEGOCIACIONES", "~/GestionTributaria/NotasNegociaciones.aspx");
+            }
+            else
+            {
+                ExtraerItem(RadMenu1.Items, notas);
+            }
+
+            notas.Text = "NOTAS Y NEGOCIACIONES";
+            notas.NavigateUrl = "~/GestionTributaria/NotasNegociaciones.aspx";
+            notas.ToolTip = "Notas y Negociaciones";
+            notas.CssClass = "side-menu-leaf";
+
+            int indiceAnalisis = RadMenu1.Items.IndexOf(analisis);
+            if (indiceAnalisis >= 0)
+            {
+                int nuevoIndice = indiceAnalisis + 1;
+                if (nuevoIndice > RadMenu1.Items.Count) nuevoIndice = RadMenu1.Items.Count;
+                RadMenu1.Items.Insert(nuevoIndice, notas);
+            }
+            else
+            {
+                RadMenu1.Items.Add(notas);
+            }
         }
 
         private void CompletarMenusOrdenesDevoluciones()

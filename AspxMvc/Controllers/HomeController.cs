@@ -62,12 +62,13 @@ namespace AspxMvc.Controllers
             DateTime inicioMesAnterior = inicioMes.AddMonths(-1);
 
             const string dashboardSql = @"
+                SET TRANSACTION ISOLATION LEVEL READ UNCOMMITTED;
                 ;WITH MovimientosIngresos AS
                 (
                     SELECT
                         FechaMovimiento = CAST(P.FechaPago AS DATETIME),
                         Monto = CAST(ISNULL(P.MontoPagado, 0) AS DECIMAL(18, 2))
-                    FROM dbo.CobranzaPago P
+                    FROM dbo.CobranzaPago P WITH (NOLOCK)
                     WHERE ISNULL(P.Estado, 'REGISTRADO') NOT IN ('ANULADO', 'ELIMINADO')
                       AND P.FechaPago >= @InicioMesAnterior
                       AND P.FechaPago < @InicioProximoMes
@@ -77,7 +78,7 @@ namespace AspxMvc.Controllers
                     SELECT
                         FechaMovimiento = CAST(P.fecha AS DATETIME),
                         Monto = CAST(ISNULL(P.valor, 0) AS DECIMAL(18, 2))
-                    FROM dbo.GTPAGOS P
+                    FROM dbo.GTPAGOS P WITH (NOLOCK)
                     WHERE ISNULL(P.estado, '') <> 'ELIMINADO'
                       AND P.fecha >= @InicioMesAnterior
                       AND P.fecha < @InicioProximoMes
@@ -87,7 +88,7 @@ namespace AspxMvc.Controllers
                     SELECT
                         FechaMovimiento = CAST(COALESCE(S.FechaVenta, S.fechaRegistro) AS DATETIME),
                         Monto = CAST(ISNULL(S.anticipo, 0) AS DECIMAL(18, 2))
-                    FROM dbo.GTCLIENTESSERVICIOS S
+                    FROM dbo.GTCLIENTESSERVICIOS S WITH (NOLOCK)
                     WHERE ISNULL(S.anticipo, 0) > 0
                       AND ISNULL(S.estado, '') NOT IN ('COTIZACION', 'ELIMINADO')
                       AND ISNULL(S.estadoEliminado, '') <> 'SI'
@@ -96,7 +97,7 @@ namespace AspxMvc.Controllers
                       AND NOT EXISTS
                       (
                           SELECT 1
-                          FROM dbo.GTPAGOS PA
+                          FROM dbo.GTPAGOS PA WITH (NOLOCK)
                           WHERE PA.idClienteServicio = S.sec
                             AND UPPER(ISNULL(PA.origen, '')) = 'ANTICIPO'
                             AND ISNULL(PA.estado, '') <> 'ELIMINADO'
@@ -125,7 +126,7 @@ namespace AspxMvc.Controllers
                         GastosMesAnterior = COALESCE(SUM(CASE
                             WHEN fechaEmision >= @InicioMesAnterior AND fechaEmision < @InicioMes
                             THEN ISNULL([base], 0) ELSE 0 END), 0)
-                    FROM dbo.GTCOMPRAS
+                    FROM dbo.GTCOMPRAS WITH (NOLOCK)
                     WHERE estado = 1
                       AND fechaEmision >= @InicioMesAnterior
                       AND fechaEmision < @InicioProximoMes
@@ -136,7 +137,7 @@ namespace AspxMvc.Controllers
                         ClientesActivos = COUNT(1),
                         ClientesMesAnterior = COALESCE(SUM(CASE
                             WHEN fechaIngreso < @InicioMes THEN 1 ELSE 0 END), 0)
-                    FROM dbo.CLIENTES
+                    FROM dbo.CLIENTES WITH (NOLOCK)
                     WHERE estado = 'A'
                 ),
                 ServiciosActivos AS
@@ -147,7 +148,7 @@ namespace AspxMvc.Controllers
                         estadoAprobado,
                         asignacionUsuario,
                         fechaAnalisis
-                    FROM dbo.GTCLIENTESSERVICIOS
+                    FROM dbo.GTCLIENTESSERVICIOS WITH (NOLOCK)
                     WHERE ISNULL(estado, '') <> 'ELIMINADO'
                       AND ISNULL(estadoEliminado, '') <> 'SI'
                 ),
@@ -156,7 +157,7 @@ namespace AspxMvc.Controllers
                     SELECT
                         P.idClienteServicio,
                         Pagado = SUM(ISNULL(P.valor, 0))
-                    FROM dbo.GTPAGOS P
+                    FROM dbo.GTPAGOS P WITH (NOLOCK)
                     INNER JOIN ServiciosActivos S ON S.sec = P.idClienteServicio
                     WHERE P.estado = 'true'
                       AND P.idClienteServicio IS NOT NULL
@@ -185,7 +186,7 @@ namespace AspxMvc.Controllers
                         TareasPendientes = COUNT(1),
                         TareasHoy = COALESCE(SUM(CASE
                             WHEN tar_inicio >= @InicioMes THEN 1 ELSE 0 END), 0)
-                    FROM dbo.Tarea
+                    FROM dbo.Tarea WITH (NOLOCK)
                     WHERE usu_asignado = @UsuarioId
                       AND ISNULL(tar_estado, N'') <> N'Finalizado'
                       AND ISNULL(tar_estado, N'') <> N'Completada'
@@ -196,18 +197,18 @@ namespace AspxMvc.Controllers
                         UsuariosActivos = COUNT(1),
                         CobradoresActivos = COALESCE(SUM(CASE
                             WHEN cobranza = 1 THEN 1 ELSE 0 END), 0)
-                    FROM dbo.Usuario
+                    FROM dbo.Usuario WITH (NOLOCK)
                     WHERE usu_estado = 'A'
                 ),
                 MensajesPendientes AS
                 (
                     SELECT Total = COUNT(1)
-                    FROM dbo.Mensajes
+                    FROM dbo.Mensajes WITH (NOLOCK)
                     WHERE DestinatarioID = @UsuarioId
                       AND Leido = 0
                 )
                 SELECT
-                    Usuario = (SELECT TOP (1) usu_nombre FROM dbo.Usuario WHERE usu_secuencial = @UsuarioId),
+                    Usuario = (SELECT TOP (1) usu_nombre FROM dbo.Usuario WITH (NOLOCK) WHERE usu_secuencial = @UsuarioId),
                     I.IngresosMes,
                     I.IngresosMesAnterior,
                     I.IngresosAuditados,
@@ -236,6 +237,7 @@ namespace AspxMvc.Controllers
             using (var conexion = new SqlConnection(ConnString))
             using (var comando = new SqlCommand(dashboardSql, conexion))
             {
+                comando.CommandTimeout = 60;
                 comando.Parameters.Add("@UsuarioId", System.Data.SqlDbType.Int).Value = currentUserId;
                 comando.Parameters.Add("@InicioMes", System.Data.SqlDbType.DateTime).Value = inicioMes;
                 comando.Parameters.Add("@InicioProximoMes", System.Data.SqlDbType.DateTime).Value = inicioProximoMes;
@@ -360,7 +362,7 @@ namespace AspxMvc.Controllers
 
             const string sql = @"
                 SELECT TOP (20) usu_secuencial, usu_nombre
-                FROM dbo.Usuario
+                FROM dbo.Usuario WITH (NOLOCK)
                 WHERE usu_nombre LIKE @searchTerm
                 ORDER BY
                     CASE WHEN usu_nombre LIKE @startsWith THEN 0 ELSE 1 END,
@@ -401,7 +403,7 @@ namespace AspxMvc.Controllers
 
             const string sql = @"
                 SELECT COUNT(1)
-                FROM dbo.Mensajes
+                FROM dbo.Mensajes WITH (NOLOCK)
                 WHERE DestinatarioID = @UsuarioId
                   AND Leido = 0;
 

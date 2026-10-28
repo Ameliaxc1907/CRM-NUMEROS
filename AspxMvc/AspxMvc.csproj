@@ -379,6 +379,7 @@
     <None Include="GestionTributaria\Scripts\CargarParametroIessParcial2026.sql" />
     <Content Include="GestionTributaria\Seguimiento.aspx" />
     <Content Include="GestionTributaria\LiquidacionDevoluciones.aspx" />
+    <Content Include="GestionTributaria\NotasNegociaciones.aspx" />
     <Content Include="GestionTributaria\PrincipalIva.aspx" />
     <Content Include="GestionTributaria\Renovacion.aspx" />
     <Content Include="GestionTributaria\Renovaciones.aspx" />
@@ -2093,6 +2094,14 @@
     </Compile>
     <Compile Include="GestionTributaria\LiquidacionDevoluciones.aspx.designer.cs">
       <DependentUpon>LiquidacionDevoluciones.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="GestionTributaria\NotasNegociacionesService.cs" />
+    <Compile Include="GestionTributaria\NotasNegociaciones.aspx.cs">
+      <DependentUpon>NotasNegociaciones.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\NotasNegociaciones.aspx.designer.cs">
+      <DependentUpon>NotasNegociaciones.aspx</DependentUpon>
     </Compile>
     <Compile Include="GestionTributaria\OrdenesDevolucionesGestionService.cs" />
     <Compile Include="GestionTributaria\OrdenesDevolucionesGestion.ascx.cs">
