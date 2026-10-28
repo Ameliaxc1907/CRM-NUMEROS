@@ -27,6 +27,24 @@ internal static class DocumentosWorkerChecks
         if (modulo != page) throw new Exception("No reconoció los documentos dentro del iframe del portal.");
         Console.WriteLine("Documentos: reconoce el módulo embebido en iframe.");
 
+        await context.RouteAsync("https://sri-documentos-prueba.invalid/sin-body", route => route.FulfillAsync(new()
+        {
+            ContentType = "image/svg+xml",
+            Body = "<svg xmlns='http://www.w3.org/2000/svg'></svg>"
+        }));
+        await page.SetContentAsync("<iframe src='https://sri-documentos-prueba.invalid/sin-body'></iframe><iframe src='https://sri-documentos-prueba.invalid/documentos'></iframe>");
+        await page.FrameLocator("iframe[src$='/documentos']").Locator("table").WaitForAsync();
+        modulo = await (Task<IPage?>)esperarModulo.Invoke(null, new object[] { context, page, 4 })!;
+        if (modulo != page) throw new Exception("Un iframe auxiliar sin body interrumpió la detección del módulo de documentos.");
+        Console.WriteLine("Documentos: omite un iframe sin body y encuentra los documentos del otro marco.");
+
+        await page.SetContentAsync("<h1>Consulta de Documentos</h1><p>Al momento no cuenta con documentos firmados electrónicamente</p>");
+        modulo = await (Task<IPage?>)esperarModulo.Invoke(null, new object[] { context, page, 1 })!;
+        var marcoVacio = await (Task<IFrame?>)type.GetMethod("ResolverFrameDocumentosAsync", flags)!.Invoke(null, new object[] { page })!;
+        if (modulo != page || marcoVacio != page.MainFrame)
+            throw new Exception("Confundió la respuesta del SRI sin documentos electrónicos con un fallo de carga.");
+        Console.WriteLine("Documentos: reconoce la respuesta explícita del SRI sin documentos, sin esperar una tabla inexistente.");
+
         await page.SetContentAsync("""
             <table id="docs"><thead><tr><th>Documento</th><th>Número de Documento</th><th>Fecha Notificación</th><th>Vista Previa del Documento</th><th>Número Trámite</th></tr></thead><tbody>
             <tr><td>Providencia de Devolución de Impuestos</td><td>117012025PDEV0001001</td><td>25/10/2026</td><td>PDF</td><td>1170120251098382</td></tr>

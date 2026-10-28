@@ -360,6 +360,8 @@ VALUES(@sec,@tipo,@mensaje);";
 
     public async Task<string> GuardarInteresesAsync(int sec, ResultadoValorConIntereses resultado)
     {
+        var mensaje = resultado.TieneImportesCompletos ? resultado.Mensaje
+            : "No se pudieron obtener todos los importes de la devolución. Revise manualmente los campos pendientes en el SRI. " + resultado.Mensaje;
         await using var cn = new SqlConnection(_connectionString);
         await using var cmd = new SqlCommand(@"
 UPDATE dbo.GTSEGUIMIENTOTRAMITES
@@ -400,7 +402,7 @@ SELECT @mensaje;", cn);
         devolucion.Scale = 2;
         devolucion.Value = (object?)resultado.ValorDevolucionCompensada ?? DBNull.Value;
         AddNullable(cmd, "@pdfCompensacion", resultado.RutaPdfCompensacion);
-        cmd.Parameters.Add("@mensaje", System.Data.SqlDbType.NVarChar, 1400).Value = resultado.Mensaje.Length > 1400 ? resultado.Mensaje[..1400] : resultado.Mensaje;
+        cmd.Parameters.Add("@mensaje", System.Data.SqlDbType.NVarChar, 1400).Value = mensaje.Length > 1400 ? mensaje[..1400] : mensaje;
         cmd.Parameters.Add("@tipo", System.Data.SqlDbType.NVarChar, 40).Value = !resultado.TieneImportesCompletos
             ? "INTERESES_PENDIENTE" : resultado.Emision!.Fuente.StartsWith("RESOLUCION_", StringComparison.Ordinal) ? "DATOS_RESOLUCION" : "INTERESES";
         await cn.OpenAsync();

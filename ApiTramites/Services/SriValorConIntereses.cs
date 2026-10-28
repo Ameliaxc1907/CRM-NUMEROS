@@ -32,7 +32,10 @@ public static class SriValorConIntereses
     public static ResultadoValorConIntereses CompletarConRespaldo(
         ResultadoValorConIntereses principal, ResultadoValorConIntereses? respaldo)
     {
-        if (respaldo?.TieneImportesCompletos != true) return principal;
+        if (respaldo?.TieneImportesCompletos != true)
+            return respaldo is not null && !principal.TieneImportesCompletos && !string.IsNullOrWhiteSpace(respaldo.Mensaje)
+                ? principal with { Mensaje = principal.Mensaje + " Compensación SRI y neto devuelto pendientes: " + respaldo.Mensaje }
+                : principal;
         if (principal.Emision is null) return respaldo;
         var forma = principal.Emision.FormaPago == "NO APLICA"
             ? respaldo.Emision!.FormaPago : principal.Emision.FormaPago;

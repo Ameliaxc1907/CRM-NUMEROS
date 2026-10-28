@@ -227,8 +227,12 @@ public sealed class SriCambioClaveService : IAsyncDisposable
     {
         if (await EsCambioClaveObligatorioAsync(pagina))
             throw new InvalidOperationException("CLAVE_SRI_VENCIDA: Se debe actualizar la clave del cliente en el SRI.");
-        if (await pagina.Locator("body").CountAsync() == 0) return;
-        var texto = Normalizar(await pagina.Locator("body").InnerTextAsync(new() { Timeout = 1500 }));
+        string texto;
+        try { texto = Normalizar(await pagina.EvaluateAsync<string>("() => document.body?.innerText ?? ''")); }
+        catch (PlaywrightException ex) when (ex.Message.Contains("Execution context was destroyed", StringComparison.Ordinal))
+        {
+            return; // El documento está navegando; el siguiente control revisará la nueva página.
+        }
         if (texto.Contains("CLAVE INVALIDA") || texto.Contains("CLAVE INACTIVA") ||
             texto.Contains("INTENTO FALLIDO") || texto.Contains("CLAVE INCORRECTA") ||
             texto.Contains("CREDENCIALES INVALID") || texto.Contains("USUARIO O CLAVE") ||
