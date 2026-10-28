@@ -411,7 +411,7 @@ ORDER BY COALESCE(fechaNotificacion,fechaCreacion),sec;", cn))
     {
         DataTable dt = new DataTable();
         using (SqlConnection cn = new SqlConnection(CadenaConexion))
-        using (SqlCommand cmd = new SqlCommand(@"SELECT TOP 20 fecha,tipo,estadoAnterior,estadoNuevo,mensaje FROM dbo.GTSEGUIMIENTOTRAMITESLOG WHERE idSeguimiento=@sec ORDER BY fecha DESC,sec DESC", cn))
+        using (SqlCommand cmd = new SqlCommand(@"SELECT TOP 20 fecha,tipo,estadoAnterior,estadoNuevo,mensaje FROM dbo.GTSEGUIMIENTOTRAMITESLOG WHERE idSeguimiento=@sec AND tipo<>'ENDOSO_SRI' ORDER BY fecha DESC,sec DESC", cn))
         using (SqlDataAdapter da = new SqlDataAdapter(cmd))
         {
             cmd.Parameters.AddWithValue("@sec", sec);
@@ -1140,7 +1140,7 @@ VALUES(@sec,'OBSERVACION',@mensaje);", cn))
                         <asp:BoundField DataField="valorAprobado" HeaderText="Valor aprobado" DataFormatString="{0:C2}" />
                         <asp:BoundField DataField="valorAprobadoIntereses" HeaderText="Valor + intereses" DataFormatString="{0:C2}" />
                         <asp:BoundField DataField="valorDeudaCompensada" HeaderText="Compensación SRI" DataFormatString="{0:C2}" />
-                        <asp:TemplateField HeaderText="Neto devuelto"><ItemTemplate><%# Moneda(Eval("valorDevolucionCompensada")) %><%# AvisoImportes(Eval("valorAprobadoIntereses"), Eval("valorDeudaCompensada"), Eval("valorDevolucionCompensada"), Eval("ultimaRevision"), Eval("ultimoError")) %></ItemTemplate></asp:TemplateField>
+                        <asp:TemplateField HeaderText="Neto devuelto"><ItemTemplate><%# Moneda(Eval("valorDevolucionCompensada")) %></ItemTemplate></asp:TemplateField>
                         <asp:TemplateField HeaderText="Forma de pago"><ItemTemplate><asp:DropDownList ID="ddlFormaPagoFila" runat="server" CssClass="input grid-input grid-select" AutoPostBack="true" SelectedValue='<%# FormaPagoLista(Eval("formaPago")) %>' Enabled='<%# !Convert.ToBoolean(Eval("resolucionValidada")) && Convert.ToBoolean(Eval("activo")) %>' OnSelectedIndexChanged="ddlFormaPagoFila_SelectedIndexChanged"><asp:ListItem Value="NOTA DE CREDITO" Text="Nota de crédito" /><asp:ListItem Value="BANCO" Text="Banco" /><asp:ListItem Value="NO APLICA" Text="No aplica" /></asp:DropDownList></ItemTemplate></asp:TemplateField>
                         <asp:TemplateField HeaderText="Fecha acreditación"><ItemTemplate><%# Fecha(Eval("fechaAcreditacionFinal")) %></ItemTemplate></asp:TemplateField>
                         <asp:TemplateField HeaderText="Observación"><ItemTemplate><span class="obs-preview" title='<%# Server.HtmlEncode(Convert.ToString(Eval("observacion"))) %>'><%# TextoOGuion(Eval("observacion")) %></span><asp:LinkButton ID="btnObservacion" runat="server" Text="Observación" CssClass="st-btn st-btn-row st-btn-soft" CommandName="Observacion" CommandArgument='<%# Eval("sec") %>' /></ItemTemplate></asp:TemplateField>

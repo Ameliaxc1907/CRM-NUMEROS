@@ -122,6 +122,8 @@ var loginUrl = configuracion["Sri:LoginUrl"] ?? throw new InvalidOperationExcept
 var timeout = int.TryParse(configuracion["Sri:TimeoutSegundos"], out var t) ? t : 60;
 var headless = !bool.TryParse(configuracion["Sri:Headless"], out var h) || h;
 var limite = int.TryParse(configuracion["Ejecucion:LimiteTramites"], out var l) ? l : 0;
+// Único destinatario admitido: NÚMEROS ASESORÍA LEGAL Y TRIBUTARIA S.A.S.
+const string beneficiarioEndoso = "1793225825001";
 
 var sql = new SeguimientoCrmSqlService(connectionString);
 List<TramiteCrm> tramites;
@@ -264,7 +266,8 @@ foreach (var tramite in tramites)
                         "No se pudo confirmar la providencia del trámite en línea, no existe para este caso.");
                     pendientes.Add(tramite.Sec);
                     await CompletarInteresesAsync(tramite,
-                        (t, r, f, a) => historial.BuscarValorConInteresesAsync(t, r, f, a, carpetaTramite), resolucionRenta.RutaPdf);
+                        (t, r, f, a, completar) => historial.BuscarValorConInteresesAsync(t, r, f, a, carpetaTramite,
+                            beneficiarioEndoso: beneficiarioEndoso, completarLiquidacion: completar), resolucionRenta.RutaPdf);
                     correctos++;
                     continue;
                 }
@@ -316,7 +319,8 @@ foreach (var tramite in tramites)
                     mensajeProvidencia);
                 pendientes.Add(tramite.Sec);
             }
-            await CompletarInteresesAsync(tramite, (t, r, f, a) => historial.BuscarValorConInteresesAsync(t, r, f, a, carpetaTramite), documento.RutaPdf);
+            await CompletarInteresesAsync(tramite, (t, r, f, a, completar) => historial.BuscarValorConInteresesAsync(t, r, f, a, carpetaTramite,
+                beneficiarioEndoso: beneficiarioEndoso, completarLiquidacion: completar), documento.RutaPdf);
             correctos++;
             continue;
         }
@@ -386,13 +390,13 @@ foreach (var tramite in tramites)
                     ValorAprobadoPdf.Leer(pdfContestacion, tramite.NumeroTramite, tramite.ValorSolicitado),
                     SriProvidenciaPlazo.LeerFechaLimite(resultadoFisico.RutaPdf, resultadoFisico.FechaNotificacion));
                 await CompletarInteresesAsync(tramite,
-                    (t, r, f, a) => notificaciones.BuscarValorConInteresesAsync(
+                    (t, r, f, a, completar) => notificaciones.BuscarValorConInteresesAsync(
                         t,
                         r,
                         f,
                         a ?? tramite.ValorSolicitado,
                         carpetaTramite,
-                        !a.HasValue && tramite.ValorSolicitado.HasValue), pdfContestacion);
+                        !a.HasValue && tramite.ValorSolicitado.HasValue, beneficiarioEndoso, completar), pdfContestacion);
                 correctos++;
                 continue;
             }
@@ -420,8 +424,8 @@ foreach (var tramite in tramites)
                     "No se pudo confirmar la providencia del trámite en línea, no existe para este caso.");
                 pendientes.Add(tramite.Sec);
                 await CompletarInteresesAsync(tramite,
-                    (t, r, f, a) => notificaciones.BuscarValorConInteresesAsync(
-                        t, r, f, a, carpetaTramite), resolucionRenta.RutaPdf);
+                    (t, r, f, a, completar) => notificaciones.BuscarValorConInteresesAsync(
+                        t, r, f, a, carpetaTramite, beneficiarioEndoso: beneficiarioEndoso, completarLiquidacion: completar), resolucionRenta.RutaPdf);
                 correctos++;
                 continue;
             }
@@ -479,7 +483,8 @@ foreach (var tramite in tramites)
                     x.FechaNotificacion,
                     SriProvidenciaPlazo.LeerFechaLimite(x.RutaPdf, x.FechaNotificacion))));
         if (resolucion is not null)
-            await CompletarInteresesAsync(tramite, (t, r, f, a) => notificaciones.BuscarValorConInteresesAsync(t, r, f, a, carpetaTramite), resolucion.RutaPdf);
+            await CompletarInteresesAsync(tramite, (t, r, f, a, completar) => notificaciones.BuscarValorConInteresesAsync(t, r, f, a, carpetaTramite,
+                beneficiarioEndoso: beneficiarioEndoso, completarLiquidacion: completar), resolucion.RutaPdf);
         correctos++;
     }
     catch (Exception ex)
@@ -508,7 +513,7 @@ RegistrarNotificacionFinalizacion(
 Environment.ExitCode = 0;
 
 async Task CompletarInteresesAsync(TramiteCrm tramite,
-    Func<string, string?, DateTime?, decimal?, Task<ResultadoValorConIntereses>> buscar, string? rutaResolucion)
+    Func<string, string?, DateTime?, decimal?, bool, Task<ResultadoValorConIntereses>> buscar, string? rutaResolucion)
 {
     try
     {
@@ -518,22 +523,27 @@ async Task CompletarInteresesAsync(TramiteCrm tramite,
             pendientes.Add(tramite.Sec);
             return;
         }
-        if (datos.Value.Validada)
+        if (datos.Value.Validada && datos.Value.FormaPago != "NOTA DE CREDITO")
         {
             Log("La resolución financiera ya está validada; se conservan sus importes.");
             return;
         }
-        var resolucion = datos.Value.Fecha.HasValue && !string.IsNullOrWhiteSpace(datos.Value.Resolucion)
+        var resolucion = !datos.Value.Validada && datos.Value.Fecha.HasValue && !string.IsNullOrWhiteSpace(datos.Value.Resolucion)
             ? LiquidacionResolucionPdf.Leer(rutaResolucion, tramite.NumeroTramite, datos.Value.Resolucion, datos.Value.Fecha.Value)
             : null;
         var resultado = resolucion?.TieneImportesCompletos == true && resolucion.Emision?.FormaPago == "BANCO"
             ? resolucion
             : SriValorConIntereses.CompletarConRespaldo(
-                await buscar(tramite.NumeroTramite, datos.Value.Resolucion, datos.Value.Fecha, datos.Value.Aprobado), resolucion);
+                await buscar(tramite.NumeroTramite, datos.Value.Resolucion, datos.Value.Fecha, datos.Value.Aprobado, !datos.Value.Validada), resolucion);
         if (!string.IsNullOrWhiteSpace(resultado.RutaPdfCompensacion))
             resultado = resultado with { RutaPdfCompensacion = RutaWeb(resultado.RutaPdfCompensacion, webRoot) };
-        Log(await sql.GuardarInteresesAsync(tramite.Sec, resultado));
-        if (!resultado.TieneImportesCompletos) pendientes.Add(tramite.Sec);
+        if (!datos.Value.Validada)
+        {
+            Log(await sql.GuardarInteresesAsync(tramite.Sec, resultado));
+            if (!resultado.TieneImportesCompletos) pendientes.Add(tramite.Sec);
+        }
+        if (resultado.BusquedaEndoso is not null)
+            Log(await sql.GuardarEndosoAsync(tramite, datos.Value.Resolucion, resultado.BusquedaEndoso));
     }
     catch (Exception ex)
     {

@@ -18,6 +18,9 @@ public sealed record ResultadoValorConIntereses(
     string? RutaPdfCompensacion = null)
 {
     [System.Text.Json.Serialization.JsonIgnore]
+    public ResultadoEndosoSri? BusquedaEndoso { get; init; }
+
+    [System.Text.Json.Serialization.JsonIgnore]
     public bool TieneImportesCompletos => Emision is not null
         && ValorDeudaCompensada.HasValue && ValorDevolucionCompensada.HasValue
         && Emision.Valor >= 0 && ValorDeudaCompensada.Value >= 0 && ValorDevolucionCompensada.Value >= 0
@@ -36,7 +39,7 @@ public static class SriValorConIntereses
             return respaldo is not null && !principal.TieneImportesCompletos && !string.IsNullOrWhiteSpace(respaldo.Mensaje)
                 ? principal with { Mensaje = principal.Mensaje + " Compensación SRI y neto devuelto pendientes: " + respaldo.Mensaje }
                 : principal;
-        if (principal.Emision is null) return respaldo;
+        if (principal.Emision is null) return respaldo with { BusquedaEndoso = principal.BusquedaEndoso ?? respaldo.BusquedaEndoso };
         var forma = principal.Emision.FormaPago == "NO APLICA"
             ? respaldo.Emision!.FormaPago : principal.Emision.FormaPago;
         if (principal.TieneImportesCompletos)

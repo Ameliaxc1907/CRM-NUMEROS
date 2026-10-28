@@ -11,6 +11,15 @@ namespace AspxMvc.GestionTributaria
 {
     public static class NotasNegociacionesService
     {
+        private const string ConsultaEndosoWorker = @"
+OUTER APPLY (
+    SELECT TOP 1 estadoNuevo AS CodigoEndoso, detalleTecnico AS Evidencia
+    FROM dbo.GTSEGUIMIENTOTRAMITESLOG
+    WHERE idSeguimiento = g.sec AND tipo = 'ENDOSO_SRI'
+    ORDER BY sec DESC
+) endosoWorker
+";
+
         public static string CadenaConexion
         {
             get
@@ -298,7 +307,9 @@ SELECT TOP 100
     g.activo AS Activo,
     g.resolucionValidada AS ResolucionValidada,
     g.observacion AS Observacion,
-    ISNULL(liq.CodigoEndoso, '') AS CodigoEndosoSistema
+    ISNULL(liq.CodigoEndoso, '') AS CodigoEndosoSistema,
+    endosoWorker.CodigoEndoso AS CodigoEndosoWorker,
+    endosoWorker.Evidencia AS EvidenciaEndosoWorker
 FROM dbo.GTSEGUIMIENTOTRAMITES g WITH (NOLOCK)
 LEFT JOIN dbo.CLIENTES c WITH (NOLOCK) ON c.codCliente = g.idCliente
 LEFT JOIN dbo.AnalisisOportunidadTramite o WITH (NOLOCK) ON o.Id = g.idOportunidad
@@ -307,7 +318,7 @@ OUTER APPLY (
     FROM dbo.GTLiquidacionDevolucion WITH (NOLOCK)
     WHERE TramiteId = g.sec
     ORDER BY Id DESC
-) liq
+) liq" + ConsultaEndosoWorker + @"
 WHERE (g.formaPago = 'NOTA DE CREDITO'
        OR g.numeroNotaCredito IS NOT NULL
        OR g.estadoCrm IN ('CONTESTACION', 'FINALIZADO', 'F', 'EN_NEGOCIACION', 'PROVIDENCIA')
@@ -368,6 +379,9 @@ ORDER BY g.sec DESC;";
                 string endoso = !string.IsNullOrWhiteSpace(meta.CodigoEndoso)
                     ? meta.CodigoEndoso
                     : Convert.ToString(row["CodigoEndosoSistema"]);
+                if (string.IsNullOrWhiteSpace(endoso))
+                    endoso = ValidarEndosoWorker(row["CodigoEndosoWorker"], row["EvidenciaEndosoWorker"],
+                        Convert.ToString(row["TramiteSri"]), Convert.ToString(row["NroResolucion"]), Convert.ToString(row["FormaPago"]));
                 row["CodigoEndoso"] = string.IsNullOrWhiteSpace(endoso) ? "—" : endoso;
                 row["EstadoCalculado"] = estado;
                 row["LiquidacionId"] = meta.LiquidacionId ?? string.Empty;
@@ -423,7 +437,9 @@ SELECT
     g.activo AS Activo,
     g.resolucionValidada AS ResolucionValidada,
     g.observacion AS Observacion,
-    ISNULL(liq.CodigoEndoso, '') AS CodigoEndosoSistema
+    ISNULL(liq.CodigoEndoso, '') AS CodigoEndosoSistema,
+    endosoWorker.CodigoEndoso AS CodigoEndosoWorker,
+    endosoWorker.Evidencia AS EvidenciaEndosoWorker
 FROM dbo.GTSEGUIMIENTOTRAMITES g WITH (NOLOCK)
 LEFT JOIN dbo.CLIENTES c WITH (NOLOCK) ON c.codCliente = g.idCliente
 LEFT JOIN dbo.AnalisisOportunidadTramite o WITH (NOLOCK) ON o.Id = g.idOportunidad
@@ -438,7 +454,7 @@ OUTER APPLY (
     FROM dbo.GTLiquidacionDevolucion WITH (NOLOCK) 
     WHERE TramiteId = g.sec 
     ORDER BY Id DESC
-) liq
+) liq" + ConsultaEndosoWorker + @"
 WHERE g.sec = @sec;";
 
             using (var cn = new SqlConnection(CadenaConexion))
@@ -473,6 +489,9 @@ WHERE g.sec = @sec;";
                         CodigoEndoso = dr["CodigoEndosoSistema"] == DBNull.Value ? string.Empty : Convert.ToString(dr["CodigoEndosoSistema"])
                     };
 
+                    if (string.IsNullOrWhiteSpace(dto.CodigoEndoso))
+                        dto.CodigoEndoso = ValidarEndosoWorker(dr["CodigoEndosoWorker"], dr["EvidenciaEndosoWorker"],
+                            dto.TramiteSri, dto.NumeroResolucion, dto.FormaPago);
                     string obs = dr["Observacion"] == DBNull.Value ? string.Empty : Convert.ToString(dr["Observacion"]);
                     AplicarMetaNegociacion(dto, obs);
                 }
@@ -488,6 +507,41 @@ WHERE g.sec = @sec;";
             CalcularCampos(dto);
 
             return dto;
+        }
+
+        private static string ValidarEndosoWorker(object codigo, object evidencia, string tramite, string resolucion, string formaPago)
+        {
+            string valor = Convert.ToString(codigo).Trim();
+            if (!string.Equals(formaPago, "NOTA DE CREDITO", StringComparison.OrdinalIgnoreCase)
+                || valor.Length == 0 || string.IsNullOrWhiteSpace(Convert.ToString(evidencia))) return string.Empty;
+            EndosoWorkerRegistro registro;
+            try { registro = new JavaScriptSerializer().Deserialize<EndosoWorkerRegistro>(Convert.ToString(evidencia)); }
+            catch (ArgumentException) { return string.Empty; }
+            catch (InvalidOperationException) { return string.Empty; }
+            if (registro == null || registro.Resultado == null || registro.Resultado.Endoso == null
+                || !string.Equals(registro.Tramite, tramite, StringComparison.Ordinal)
+                || !string.Equals(registro.Resolucion ?? string.Empty, resolucion ?? string.Empty, StringComparison.Ordinal)
+                || registro.Resultado.Endoso.Codigo != valor
+                || registro.Resultado.Endoso.Beneficiario != "1793225825001") return string.Empty;
+            return valor;
+        }
+
+        private sealed class EndosoWorkerRegistro
+        {
+            public string Tramite { get; set; }
+            public string Resolucion { get; set; }
+            public EndosoWorkerResultado Resultado { get; set; }
+        }
+
+        private sealed class EndosoWorkerResultado
+        {
+            public EndosoWorkerDetalle Endoso { get; set; }
+        }
+
+        private sealed class EndosoWorkerDetalle
+        {
+            public string Codigo { get; set; }
+            public string Beneficiario { get; set; }
         }
 
         private static void ConsultarLiquidacionComercial(NotaNegociacionDto dto)

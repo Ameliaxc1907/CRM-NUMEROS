@@ -346,16 +346,67 @@ VALUES(@sec,@tipo,@mensaje);";
         await RegistrarActividad360Async(cn, sec, "Revisión SRI sin documento disponible", "Tipo de revisión: " + tipo);
     }
 
-    public async Task<(string? Resolucion, DateTime? Fecha, decimal? Aprobado, bool Validada)?> ObtenerDatosInteresesAsync(int sec)
+    public async Task<(string? Resolucion, DateTime? Fecha, decimal? Aprobado, bool Validada, string? FormaPago)?> ObtenerDatosInteresesAsync(int sec)
     {
         await using var cn = new SqlConnection(_connectionString);
-        await using var cmd = new SqlCommand("SELECT nroContestacion,fechaContestacion,valorAprobado,ISNULL(resolucionValidada,0) FROM dbo.GTSEGUIMIENTOTRAMITES WHERE sec=@sec", cn);
+        await using var cmd = new SqlCommand("SELECT nroContestacion,fechaContestacion,valorAprobado,ISNULL(resolucionValidada,0),formaPago FROM dbo.GTSEGUIMIENTOTRAMITES WHERE sec=@sec", cn);
         cmd.Parameters.AddWithValue("@sec", sec);
         await cn.OpenAsync();
         await using var reader = await cmd.ExecuteReaderAsync();
         if (!await reader.ReadAsync()) return null;
         return (reader.IsDBNull(0) ? null : reader.GetString(0), reader.IsDBNull(1) ? null : reader.GetDateTime(1),
-            reader.IsDBNull(2) ? null : reader.GetDecimal(2), reader.GetBoolean(3));
+            reader.IsDBNull(2) ? null : reader.GetDecimal(2), reader.GetBoolean(3), reader.IsDBNull(4) ? null : reader.GetString(4));
+    }
+
+    public async Task<string> GuardarEndosoAsync(TramiteCrm tramite, string? resolucion, ResultadoEndosoSri resultado)
+    {
+        // La bitácora conserva la evidencia sin crear liquidaciones ni reemplazar datos manuales.
+        const string sql = @"
+SET XACT_ABORT ON;
+BEGIN TRANSACTION;
+IF NOT EXISTS(SELECT 1 FROM dbo.GTSEGUIMIENTOTRAMITES WITH (UPDLOCK,HOLDLOCK)
+    WHERE sec=@sec AND tramiteNum=@tramite AND ISNULL(nroContestacion,'')=ISNULL(@resolucion,'')
+      AND activo=1 AND estadoCrm<>'FINALIZADO')
+    THROW 51043,'El trámite o su resolución cambiaron durante la consulta del endoso. No se guardó la asociación.',1;
+IF @codigo IS NOT NULL AND EXISTS(
+    SELECT 1 FROM dbo.GTSEGUIMIENTOTRAMITESLOG l WITH (UPDLOCK,HOLDLOCK)
+    INNER JOIN dbo.GTSEGUIMIENTOTRAMITES g ON g.sec=l.idSeguimiento
+    WHERE l.tipo='ENDOSO_SRI' AND l.estadoNuevo=@codigo AND l.idSeguimiento<>@sec AND g.idCliente=@cliente)
+BEGIN
+    SET @tipo='ENDOSO_PENDIENTE';
+    SET @mensaje='Endoso pendiente: el código ya fue relacionado con otro trámite del mismo cliente.';
+    SET @codigo=NULL;
+END;
+IF NOT EXISTS(SELECT 1 FROM (
+    SELECT TOP 1 tipo,estadoNuevo,detalleTecnico
+    FROM dbo.GTSEGUIMIENTOTRAMITESLOG
+    WHERE idSeguimiento=@sec AND tipo IN ('ENDOSO_SRI','ENDOSO_PENDIENTE')
+    ORDER BY sec DESC
+) ultimo WHERE tipo=@tipo AND ISNULL(estadoNuevo,'')=ISNULL(@codigo,'') AND detalleTecnico=@detalle)
+    INSERT INTO dbo.GTSEGUIMIENTOTRAMITESLOG(idSeguimiento,tipo,estadoAnterior,estadoNuevo,mensaje,detalleTecnico)
+    VALUES(@sec,@tipo,@emision,@codigo,@mensaje,@detalle);
+COMMIT;
+SELECT @mensaje;";
+        var endoso = resultado.Endoso;
+        await using var cn = new SqlConnection(_connectionString);
+        await using var cmd = new SqlCommand(sql, cn);
+        cmd.Parameters.AddWithValue("@sec", tramite.Sec);
+        cmd.Parameters.AddWithValue("@cliente", tramite.IdCliente);
+        AddNullable(cmd, "@tramite", tramite.NumeroTramite);
+        AddNullable(cmd, "@resolucion", resolucion);
+        AddNullable(cmd, "@emision", endoso?.CodigoEmision);
+        cmd.Parameters.Add("@codigo", System.Data.SqlDbType.NVarChar, 100).Value = (object?)endoso?.Codigo ?? DBNull.Value;
+        cmd.Parameters.Add("@tipo", System.Data.SqlDbType.NVarChar, 40).Value = endoso is null ? "ENDOSO_PENDIENTE" : "ENDOSO_SRI";
+        var mensaje = resultado.Mensaje + (endoso is null ? string.Empty : " Beneficiario: " + endoso.Beneficiario + ".");
+        cmd.Parameters.Add("@mensaje", System.Data.SqlDbType.NVarChar, 1500).Value = mensaje.Length > 1500 ? mensaje[..1500] : mensaje;
+        cmd.Parameters.Add("@detalle", System.Data.SqlDbType.NVarChar, -1).Value = System.Text.Json.JsonSerializer.Serialize(new
+        {
+            Tramite = tramite.NumeroTramite,
+            Resolucion = resolucion,
+            Resultado = resultado
+        });
+        await cn.OpenAsync();
+        return (string)(await cmd.ExecuteScalarAsync())!;
     }
 
     public async Task<string> GuardarInteresesAsync(int sec, ResultadoValorConIntereses resultado)

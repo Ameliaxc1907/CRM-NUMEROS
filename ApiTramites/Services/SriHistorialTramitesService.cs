@@ -28,9 +28,11 @@ public sealed class SriHistorialTramitesService : IAsyncDisposable
 
     public Task<ResultadoValorConIntereses> BuscarValorConInteresesAsync(string tramite, string? resolucion,
         DateTime? fecha, decimal? aprobado, string? carpetaDestino = null,
-        bool referenciaEsValorSolicitado = false) => new SriInteresesService(
+        bool referenciaEsValorSolicitado = false, string? beneficiarioEndoso = null,
+        bool completarLiquidacion = true) => new SriInteresesService(
             _contexto ?? throw new InvalidOperationException("No existe sesión SRI activa."))
-            .BuscarAsync(tramite, resolucion, fecha, aprobado, carpetaDestino, referenciaEsValorSolicitado, completarLiquidacion: true);
+            .BuscarAsync(tramite, resolucion, fecha, aprobado, carpetaDestino, referenciaEsValorSolicitado,
+                completarLiquidacion: completarLiquidacion, beneficiarioEndoso: beneficiarioEndoso);
 
     public Task<ResultadoBusquedaProvidencia> BuscarResolucionRentaAsync(
         string numeroTramite, string carpetaDestino) => new SriResolucionRentaService(

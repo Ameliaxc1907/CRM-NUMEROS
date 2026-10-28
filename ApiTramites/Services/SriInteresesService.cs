@@ -14,8 +14,9 @@ public sealed class SriInteresesService
     private IPage _pagina = null!;
     private int _filasMovimientosLeidas;
 
-    private sealed record Tabla(IFrame Frame, ILocator Elemento, int[] Columnas);
+    private sealed record Tabla(IFrame Frame, ILocator Elemento, int[] Columnas, string[] Cabeceras);
     private sealed record AccesoMovimientos(IFrame Frame, ILocator Accion);
+    private sealed record BloqueMovimientos(List<EmisionSri> Emisiones, List<MovimientoCuentaSri> Movimientos);
 
     public SriInteresesService(IBrowserContext contexto) => _contexto = contexto;
 
@@ -26,7 +27,8 @@ public sealed class SriInteresesService
         decimal? valorAprobado,
         string? carpetaDestino = null,
         bool referenciaEsValorSolicitado = false,
-        bool completarLiquidacion = false)
+        bool completarLiquidacion = false,
+        string? beneficiarioEndoso = null)
     {
         _reloj.Restart();
         _filasMovimientosLeidas = 0;
@@ -44,28 +46,54 @@ public sealed class SriInteresesService
             catch (TimeoutException) { }
 
             if (buzon?.Emision is not null)
-                return completarLiquidacion
-                    ? await CompletarCompensacionAsync(buzon, tramite, fechaContestacion, carpetaDestino) : buzon;
+            {
+                var emisionExacta = buzon.Emision;
+                // Completar primero los importes: la búsqueda opcional del endoso no debe agotar su tiempo.
+                if (completarLiquidacion)
+                    buzon = await CompletarCompensacionAsync(buzon, tramite, fechaContestacion, carpetaDestino);
+                if (beneficiarioEndoso is not null)
+                {
+                    try
+                    {
+                        var historial = await BuscarCuentaAsync(emisionExacta.Fecha, emisionExacta.Valor,
+                            false, emisionExacta, beneficiarioEndoso);
+                        buzon = buzon with { BusquedaEndoso = historial.BusquedaEndoso };
+                    }
+                    catch (Exception ex)
+                    {
+                        // La búsqueda adicional no debe descartar la emisión exacta ya comprobada.
+                        buzon = buzon with { BusquedaEndoso = new(null, "Endoso pendiente: " + ex.Message) };
+                    }
+                }
+                return buzon;
+            }
+
+            // Una resolución ya validada solo necesita el endoso. Sin ancla exacta no hay nada que asignar.
+            if (beneficiarioEndoso is not null && !completarLiquidacion)
+                return new(null, buzon?.Mensaje ?? "No se encontró una emisión exacta en el buzón.")
+                { BusquedaEndoso = EndosoSinEmisionExacta() };
 
             if (!fechaContestacion.HasValue || !valorAprobado.HasValue || valorAprobado.Value <= 0)
             {
                 var sinDatos = new ResultadoValorConIntereses(
                     null,
                     "No se encontró una emisión exacta en el buzón y faltan fecha de contestación o valor aprobado para revisar el estado de cuenta.");
-                return await BuscarCompensacionAsync(tramite, fechaContestacion, carpetaDestino) ?? sinDatos;
+                var respaldo = await BuscarCompensacionAsync(tramite, fechaContestacion, carpetaDestino) ?? sinDatos;
+                return beneficiarioEndoso is not null ? respaldo with { BusquedaEndoso = EndosoSinEmisionExacta() } : respaldo;
             }
 
             // Aunque el buzón resulte ambiguo, el estado de cuenta puede desambiguar por
             // movimiento, fecha e importe. No detener la búsqueda antes de revisarlo.
             var cuenta = await BuscarCuentaAsync(
                 fechaContestacion.Value, valorAprobado.Value, referenciaEsValorSolicitado);
+            if (beneficiarioEndoso is not null) cuenta = cuenta with { BusquedaEndoso = EndosoSinEmisionExacta() };
             if (cuenta.Emision is not null)
                 return completarLiquidacion
                     ? await CompletarCompensacionAsync(cuenta, tramite, fechaContestacion, carpetaDestino) : cuenta;
             var compensacion = await BuscarCompensacionAsync(tramite, fechaContestacion, carpetaDestino);
             return compensacion is null
                 ? cuenta
-                : compensacion with { Mensaje = cuenta.Mensaje + " " + compensacion.Mensaje };
+                : compensacion with { Mensaje = cuenta.Mensaje + " " + compensacion.Mensaje, BusquedaEndoso = cuenta.BusquedaEndoso };
         }
         catch (Exception ex)
         {
@@ -81,6 +109,9 @@ public sealed class SriInteresesService
             catch (PlaywrightException) { }
         }
     }
+
+    private static ResultadoEndosoSri EndosoSinEmisionExacta() =>
+        new(null, "Endoso pendiente: falta una emisión vinculada exactamente al trámite en el buzón; no se asigna por cercanía de fechas o importes.");
 
     private async Task<ResultadoValorConIntereses> CompletarCompensacionAsync(
         ResultadoValorConIntereses emision, string tramite, DateTime? fecha, string? carpeta)
@@ -221,7 +252,7 @@ public sealed class SriInteresesService
                     var cuerpos = contenedor.Locator(".ui-datatable-scrollable-body table:visible,.p-datatable-scrollable-body table:visible");
                     if (await cuerpos.CountAsync() == 1) cuerpo = cuerpos.First;
                 }
-                return new Tabla(frame, cuerpo, indices);
+                return new Tabla(frame, cuerpo, indices, headers);
             }
         }
 
@@ -389,14 +420,8 @@ public sealed class SriInteresesService
                 try
                 {
                     await accion.ClickAsync(new() { Timeout = 3000 });
-                    var modal = tabla.Frame
-                        .Locator("[role='dialog']:visible,.ui-dialog:visible,.p-dialog:visible,.modal:visible")
-                        .First;
-                    await modal.WaitForAsync(new()
-                    {
-                        State = WaitForSelectorState.Visible,
-                        Timeout = 4000
-                    });
+                    var modal = await EsperarAlertaAsync(tabla.Frame,
+                        new Regex(@"C[OÓ]DIGO\s+DE\s+MOVIMIENTO\s*:\s*\d+", RegexOptions.IgnoreCase));
 
                     var texto = await modal.InnerTextAsync();
                     var emision = SriValorConIntereses.LeerAlerta(texto, tramite, resolucion, fecha);
@@ -441,6 +466,15 @@ public sealed class SriInteresesService
         return null;
     }
 
+    private static async Task<ILocator> EsperarAlertaAsync(IFrame frame, Regex contenido)
+    {
+        // El SRI abre primero un diálogo de carga. Esperar los datos, no cualquier modal visible.
+        var modal = frame.Locator("[role='dialog']:visible,.ui-dialog:visible,.p-dialog:visible,.modal:visible")
+            .Filter(new() { HasTextRegex = contenido }).First;
+        await modal.WaitForAsync(new() { State = WaitForSelectorState.Visible, Timeout = 10000 });
+        return modal;
+    }
+
     private static async Task CerrarAlertaAsync(ILocator modal)
     {
         var cerrar = modal.GetByRole(AriaRole.Button, new()
@@ -448,6 +482,9 @@ public sealed class SriInteresesService
             Name = "Cerrar",
             Exact = true
         }).First;
+
+        if (await cerrar.CountAsync() == 0)
+            cerrar = modal.GetByText("Cerrar", new() { Exact = true }).First;
 
         if (await cerrar.CountAsync() == 0)
         {
@@ -468,7 +505,8 @@ public sealed class SriInteresesService
     }
 
     private async Task<ResultadoValorConIntereses> BuscarCuentaAsync(
-        DateTime fecha, decimal aprobado, bool referenciaEsValorSolicitado)
+        DateTime fecha, decimal aprobado, bool referenciaEsValorSolicitado,
+        EmisionSri? emisionEndoso = null, string? beneficiarioEndoso = null)
     {
         // La pantalla de estado de cuenta puede mostrar varios títulos valor para el mismo
         // cliente. Cada uno tiene su propio "Ver movimientos". La implementación anterior
@@ -477,8 +515,16 @@ public sealed class SriInteresesService
 
         var totalBloques = await ContarAccesosMovimientosAsync();
         var emisiones = new List<EmisionSri>();
+        var movimientos = new List<IReadOnlyList<MovimientoCuentaSri>>();
         var bloquesRevisados = 0;
         var bloquesConError = 0;
+        var erroresBloques = new List<string>();
+        void RegistrarBloqueIncompleto(int indice, string motivo)
+        {
+            bloquesConError++;
+            var resumen = motivo.Split('\r', '\n')[0];
+            erroresBloques.Add($"Bloque {indice + 1}: {resumen[..Math.Min(resumen.Length, 250)]}");
+        }
 
         // Algunas cuentas llegan directamente al detalle de movimientos y no muestran tarjetas.
         if (totalBloques == 0)
@@ -488,11 +534,14 @@ public sealed class SriInteresesService
             {
                 return new(
                     null,
-                    "No se encontraron títulos valor con 'Ver movimientos' ni un formulario directo de movimientos en el estado de cuenta.");
+                    "No se encontraron títulos valor con 'Ver movimientos' ni un formulario directo de movimientos en el estado de cuenta.")
+                { BusquedaEndoso = emisionEndoso is null ? null : new(null, "Endoso pendiente: no se pudo consultar el historial de movimientos.") };
             }
 
-            emisiones.AddRange(await LeerBloqueMovimientosAsync(
-                frameDirecto, fecha, aprobado, referenciaEsValorSolicitado));
+            var bloque = await LeerBloqueMovimientosAsync(
+                frameDirecto, fecha, aprobado, referenciaEsValorSolicitado, emisionEndoso);
+            emisiones.AddRange(bloque.Emisiones);
+            movimientos.Add(bloque.Movimientos);
             bloquesRevisados = 1;
         }
         else
@@ -509,7 +558,7 @@ public sealed class SriInteresesService
                 var acceso = await LocalizarAccesoMovimientosAsync(indice);
                 if (acceso is null)
                 {
-                    bloquesConError++;
+                    RegistrarBloqueIncompleto(indice, "No se pudo localizar su acceso a movimientos.");
                     continue;
                 }
 
@@ -528,7 +577,7 @@ public sealed class SriInteresesService
                         var accesoReubicado = await LocalizarAccesoMovimientosAsync(indice);
                         if (accesoReubicado is null)
                         {
-                            bloquesConError++;
+                            RegistrarBloqueIncompleto(indice, "El acceso desapareció al volver a la pantalla de títulos.");
                             continue;
                         }
                         await accesoReubicado.Accion.ClickAsync(new() { Timeout = 4000 });
@@ -537,22 +586,19 @@ public sealed class SriInteresesService
                     var frame = await EsperarFrameMovimientosAsync(12);
                     if (frame is null)
                     {
-                        bloquesConError++;
+                        RegistrarBloqueIncompleto(indice, "El acceso no abrió una tabla de movimientos ni su filtro de fechas.");
                         continue;
                     }
 
                     var encontradas = await LeerBloqueMovimientosAsync(
-                        frame, fecha, aprobado, referenciaEsValorSolicitado);
-                    emisiones.AddRange(encontradas);
+                        frame, fecha, aprobado, referenciaEsValorSolicitado, emisionEndoso);
+                    emisiones.AddRange(encontradas.Emisiones);
+                    movimientos.Add(encontradas.Movimientos);
                     bloquesRevisados++;
                 }
-                catch (PlaywrightException)
+                catch (Exception ex) when (ex is PlaywrightException or InvalidOperationException)
                 {
-                    bloquesConError++;
-                }
-                catch (InvalidOperationException)
-                {
-                    bloquesConError++;
+                    RegistrarBloqueIncompleto(indice, ex.Message);
                 }
             }
         }
@@ -566,23 +612,31 @@ public sealed class SriInteresesService
         var diagnostico =
             $" Bloques/títulos revisados: {bloquesRevisados} de {(totalBloques == 0 ? 1 : totalBloques)}; " +
             $"filas leídas: {_filasMovimientosLeidas}; emisiones candidatas: {movimientosUnicos}" +
-            (bloquesConError > 0 ? $"; bloques no legibles: {bloquesConError}." : ".");
+            (bloquesConError > 0 ? $"; bloques no legibles: {bloquesConError}. " + string.Join("; ", erroresBloques) : ".");
 
         if (bloquesConError > 0)
-            return new(null, "La consulta de movimientos quedó incompleta; no se asignó un importe." + diagnostico);
-        return resultado with { Mensaje = resultado.Mensaje + diagnostico };
+            return new(null, "La consulta de movimientos quedó incompleta; no se asignó un importe." + diagnostico)
+            { BusquedaEndoso = emisionEndoso is null ? null : new(null, "Endoso pendiente: la consulta de movimientos quedó incompleta." + diagnostico) };
+        return resultado with
+        {
+            Mensaje = resultado.Mensaje + diagnostico,
+            BusquedaEndoso = emisionEndoso is null ? null : SriEndoso.Relacionar(emisionEndoso, movimientos, beneficiarioEndoso)
+        };
     }
 
-    private async Task<List<EmisionSri>> LeerBloqueMovimientosAsync(
+    private async Task<BloqueMovimientos> LeerBloqueMovimientosAsync(
         IFrame frame,
         DateTime fecha,
         decimal aprobado,
-        bool referenciaEsValorSolicitado)
+        bool referenciaEsValorSolicitado,
+        EmisionSri? emisionEndoso)
     {
         VerificarTiempo();
 
         var fechaInicio = SriValorConIntereses.FechaInicioConsulta(fecha);
-        var fechaFin = SriValorConIntereses.FechaFinConsulta(fecha, DateTime.Today);
+        // El endoso puede ocurrir mucho después de la emisión. No recortar su historial a 180 días.
+        var fechaFin = emisionEndoso is null
+            ? SriValorConIntereses.FechaFinConsulta(fecha, DateTime.Today) : DateTime.Today;
 
         var tieneFiltroFecha = await frame.GetByText("Fecha inicio", new() { Exact = true }).CountAsync() > 0;
         if (tieneFiltroFecha)
@@ -601,6 +655,8 @@ public sealed class SriInteresesService
 
             if (await buscar.CountAsync() > 0)
                 await ClickCargaAsync(buscar);
+            else if (emisionEndoso is not null)
+                throw new InvalidOperationException("No se pudo aplicar el período completo para comprobar el endoso.");
         }
 
         Tabla? tabla = null;
@@ -623,8 +679,14 @@ public sealed class SriInteresesService
 
         if (tabla is null)
             throw new InvalidOperationException("No se identificaron las columnas de la tabla de movimientos; no se considera una consulta sin emisiones.");
+        if (emisionEndoso is not null)
+            await CambiarPaginaAsync(tabla, ".ui-paginator-first,.p-paginator-first,[aria-label='First Page'],[aria-label='Primera página']");
 
         var emisiones = new List<EmisionSri>();
+        var movimientos = new List<MovimientoCuentaSri>();
+        var inicial = Array.FindIndex(tabla.Cabeceras, h => h.Contains("SALDO INICIAL", StringComparison.Ordinal));
+        var tipo = Array.FindIndex(tabla.Cabeceras, h => h.Contains("TIPO DE MOVIMIENTO", StringComparison.Ordinal));
+        var accion = Array.FindIndex(tabla.Cabeceras, h => h == "ACCION" || h == "ACCIONES");
         var paginas = new HashSet<string>();
 
         for (var pagina = 0; pagina < 50; pagina++)
@@ -637,8 +699,16 @@ public sealed class SriInteresesService
                 throw new InvalidOperationException("La tabla repitió una página; la consulta de emisiones quedó incompleta.");
             _filasMovimientosLeidas += filas.Length;
 
-            foreach (var fila in filas.Where(f => f.Length > tabla.Columnas.Max()))
+            for (var indice = 0; indice < filas.Length; indice++)
             {
+                var fila = filas[indice];
+                if (fila.Length <= tabla.Columnas.Max())
+                {
+                    if (emisionEndoso is not null && !Regex.IsMatch(string.Join(" ", fila),
+                            "sin registros|no (?:se encontraron|existen|hay) (?:registros|movimientos)|no records", RegexOptions.IgnoreCase))
+                        movimientos.Add(new("", null, "", "", null, null, null));
+                    continue;
+                }
                 var nombre = fila[tabla.Columnas[2]];
                 var fechaMovimiento = fila[tabla.Columnas[0]];
                 var codigo = fila[tabla.Columnas[1]];
@@ -654,13 +724,37 @@ public sealed class SriInteresesService
                     aprobado,
                     referenciaEsValorSolicitado);
                 emisiones.AddRange(leidas);
+                if (emisionEndoso is not null)
+                {
+                    string Celda(int columna) => columna >= 0 && columna < fila.Length ? fila[columna] : string.Empty;
+                    var movimiento = new MovimientoCuentaSri(codigo.Trim(), SriEndoso.FechaHora(fechaMovimiento),
+                        nombre, Celda(tipo), SriValorConIntereses.Importe(Celda(inicial)),
+                        SriValorConIntereses.Importe(monto), SriValorConIntereses.Importe(saldo));
+                    if (SriValorConIntereses.Normalizar(nombre) == "ENDOSO" && accion >= 0
+                        && movimiento.Monto == emisionEndoso.Valor && movimiento.SaldoInicial == emisionEndoso.Valor
+                        && movimiento.SaldoFinal == 0 && movimiento.FechaHora?.Date >= emisionEndoso.Fecha.Date)
+                        movimiento = movimiento with { Beneficiario = await LeerBeneficiarioEndosoAsync(tabla, indice, accion) };
+                    movimientos.Add(movimiento);
+                }
             }
 
             if (!await SiguienteAsync(tabla))
-                return emisiones;
+                return new(emisiones, movimientos);
         }
 
         throw new InvalidOperationException("Se alcanzó el límite de páginas del estado de cuenta; consulta incompleta.");
+    }
+
+    private static async Task<string?> LeerBeneficiarioEndosoAsync(Tabla tabla, int fila, int columna)
+    {
+        var celda = tabla.Elemento.Locator(":scope > tbody > tr").Nth(fila).Locator(":scope > td").Nth(columna);
+        var accion = await AccionLecturaAsync(celda);
+        if (accion is null) return null;
+        await accion.ClickAsync(new() { Timeout = 3000 });
+        var modal = await EsperarAlertaAsync(tabla.Frame,
+            new Regex(@"DATOS\s+DEL\s+NUEVO\s+BENEFICIARIO[\s\S]*IDENTIFICACI[OÓ]N\s*:\s*\d{10}", RegexOptions.IgnoreCase));
+        try { return SriEndoso.LeerBeneficiario(await modal.InnerTextAsync()); }
+        finally { await CerrarAlertaAsync(modal); }
     }
 
     private static async Task LlenarFechaAsync(IFrame frame, string etiqueta, DateTime fecha)
@@ -952,12 +1046,15 @@ public sealed class SriInteresesService
         }
     }
 
-    private async Task<bool> SiguienteAsync(Tabla tabla)
+    private Task<bool> SiguienteAsync(Tabla tabla) => CambiarPaginaAsync(tabla,
+        ".ui-paginator-next,.p-paginator-next,[aria-label='Next Page'],[aria-label='Siguiente página'],[title='Siguiente página']");
+
+    private async Task<bool> CambiarPaginaAsync(Tabla tabla, string selector)
     {
         var zona = tabla.Elemento.Locator("xpath=ancestor::*[contains(concat(' ',normalize-space(@class),' '),' ui-datatable ') or contains(concat(' ',normalize-space(@class),' '),' p-datatable ')][1]");
         if (await zona.CountAsync() == 0) zona = tabla.Elemento.Locator("xpath=parent::*");
         var siguiente = zona
-            .Locator(".ui-paginator-next,.p-paginator-next,[aria-label='Next Page'],[aria-label='Siguiente página'],[title='Siguiente página']")
+            .Locator(selector)
             .First;
 
         if (await siguiente.CountAsync() == 0)
