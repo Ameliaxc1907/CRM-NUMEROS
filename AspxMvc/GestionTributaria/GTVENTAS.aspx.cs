@@ -2431,7 +2431,7 @@ namespace AspxMvc
             {
                 int ordenDevId = GestionTributaria.DevolucionDocumentalService.ObtenerOrdenIdPorVenta(ventaId);
                 if (ordenDevId <= 0)
-                    return mensajes;
+                    throw new InvalidOperationException("No se guardaron los documentos porque no se encontró la orden de devolución de la venta " + ventaId + ".");
 
                 int idUser = Session["userId"] != null ? Convert.ToInt32(Session["userId"]) : 0;
                 ProcesarArchivosDevolucion(archivos, ordenDevId, idUser, mensajes);
