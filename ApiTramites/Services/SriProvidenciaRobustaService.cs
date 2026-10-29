@@ -536,12 +536,14 @@ public sealed class SriProvidenciaRobustaService : IAsyncDisposable
         var indiceVista = -1;
         var indiceTramite = -1;
         var indiceFechaNotificacion = -1;
+        var indiceNumeroDocumento = -1;
         for (var h = 0; h < totalEncabezados; h++)
         {
             var texto = Normalizar(await encabezados.Nth(h).InnerTextAsync());
             if (texto.Contains("NUMERO") && texto.Contains("TRAMITE")) indiceTramite = h;
             if (texto.Contains("VISTA PREVIA") && texto.Contains("DOCUMENT")) indiceVista = h;
             if (texto.Contains("FECHA") && texto.Contains("NOTIFICACION")) indiceFechaNotificacion = h;
+            if (texto.Contains("NUMERO") && texto.Contains("DOCUMENTO")) indiceNumeroDocumento = h;
         }
         if (indiceVista < 0 || indiceFechaNotificacion < 0) return resultado;
         var filas = tabla.Locator(":scope > tbody > tr");
@@ -562,7 +564,7 @@ public sealed class SriProvidenciaRobustaService : IAsyncDisposable
             var esDocumentoPermitido = tipoFila is "PROVIDENCIA CONTESTACIONES TRAMITES" or "RESOLUCION CONTESTACIONES TRAMITES" or "RESOLUCION DE DEVOLUCION DE IMPUESTOS" or "RESOLUCION DE RECLAMO" or "PROVIDENCIA DE REQUERIMIENTO DE INFORMACION" or "PROVIDENCIA DE DEVOLUCION DE IMPUESTOS"
                 || tipoFila.Contains("RESOLUCION DE COMPENSACION", StringComparison.Ordinal);
             if (!esDocumentoPermitido) continue;
-            var numero = await ExtraerNumeroDocumentoAsync(fila);
+            var numero = await ExtraerNumeroDocumentoAsync(fila, indiceNumeroDocumento);
             var fecha = ExtraerFecha(await celdas.Nth(indiceFechaNotificacion).InnerTextAsync());
             if (!fecha.HasValue || fecha.Value.Date < fechaIngresoTramite.Date) continue;
             // Las resoluciones de compensación pueden dividir su código en elementos que
@@ -612,14 +614,23 @@ public sealed class SriProvidenciaRobustaService : IAsyncDisposable
         return false;
     }
 
-    private static async Task<string> ExtraerNumeroDocumentoAsync(ILocator fila)
+    private static async Task<string> ExtraerNumeroDocumentoAsync(ILocator fila, int indiceNumeroDocumento)
     {
-        var celdas = fila.Locator("td");
+        var celdas = fila.Locator(":scope > td");
         var total = await celdas.CountAsync();
+        if (indiceNumeroDocumento >= 0)
+        {
+            if (indiceNumeroDocumento >= total) return string.Empty;
+            var valor = Regex.Replace((await celdas.Nth(indiceNumeroDocumento).InnerTextAsync()).Trim(), @"\s+", string.Empty).ToUpperInvariant();
+            return Regex.Match(valor, @"(?:\d{8,}[A-Z]{2,}\d+|[A-Z]{2,}\d+(?:-[A-Z0-9]+)+)").Value;
+        }
+
+        // Sin una columna identificada, sólo reconocer un código numérico SRI completo.
+        // Una dirección como "FLORES 6-59 ENTRE BOLÍVAR" también satisface el patrón genérico con guiones.
         for (var i = 0; i < total; i++)
         {
             var valor = Regex.Replace((await celdas.Nth(i).InnerTextAsync()).Trim(), @"\s+", string.Empty).ToUpperInvariant();
-            var numero = Regex.Match(valor, @"(?:\d{8,}[A-Z]{2,}\d+|[A-Z]{2,}\d+(?:-[A-Z0-9]+)+)").Value;
+            var numero = Regex.Match(valor, @"^\d{8,}[A-Z]{2,}\d+$").Value;
             if (!string.IsNullOrWhiteSpace(numero)) return numero;
         }
         return string.Empty;

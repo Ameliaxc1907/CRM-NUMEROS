@@ -9,6 +9,7 @@ El Worker consulta primero el estado público de los trámites activos de `GTSEG
 - `tramiteEnLinea = 0`: usa `SriProvidenciaRobustaService` para providencias y resoluciones, incluidas las devoluciones de IVA. Si no obtiene documentos electrónicos, consulta el Historial y las notificaciones físicas con la misma sesión.
 - `tramiteEnLinea = 1`: usa `SriHistorialTramitesService` -> Trámites / Historial de mis trámites.
 - Las rutas de respaldo no cambian el canal `tramiteEnLinea`. Cada PDF se valida contra el número del trámite antes de guardarlo.
+- El número de resolución/providencia se lee desde la columna `Número de Documento`. Las direcciones de oficina con nombres y guiones no se utilizan como identificadores; sin un encabezado reconocido solo se admite un código numérico SRI completo.
 - Las credenciales se obtienen por `idCliente` desde `CLIENTEPASSWORD`.
 - Cada trámite se procesa en un `try/catch` independiente; un fallo no detiene el lote.
 - Los PDFs se guardan por defecto en `AspxMvc/Documentos/SeguimientoTramites` y SQL conserva la ruta web.

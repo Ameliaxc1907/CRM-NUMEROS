@@ -74,7 +74,7 @@ namespace AspxMvc.GestionTributaria
             using (var db = new Datos.DB_9AE444_facturacionAvEntities())
             {
                 var acceso = db.Database.SqlQuery<AccesoDocumental>(@"
-SELECT O.Id AS OrdenId,O.VentaId,O.Estado,G.Etapa,G.Departamento,
+SELECT O.Id AS OrdenId,O.VentaId,O.Estado,O.CreadoPor,G.Etapa,G.Departamento,
        V.asignacionUsuario,S.idServicio AS ServicioId,S.descripcion AS Servicio
 FROM dbo.GTORDENESDEVOLUCIONES O
 JOIN dbo.GTCLIENTESSERVICIOS V ON V.sec=O.VentaId
@@ -82,25 +82,33 @@ JOIN dbo.GTSERVICIOS S ON S.idServicio=V.idServicio
 LEFT JOIN dbo.GTOrdenDevolucionGestion G ON G.OrdenId=O.Id
 WHERE O.Id=@orden AND ISNULL(V.estadoEliminado,'NO')<>'SI' AND ISNULL(V.estado,'') NOT IN ('ELIMINADO','COTIZACION')",
                     new SqlParameter("@orden", ordenId)).SingleOrDefault();
-                if (acceso == null || !EstadoOrdenActivoParaDocumentos(acceso.Estado)
-                    || !OrdenesDevolucionesService.EsServicioDevolucionId(acceso.ServicioId))
-                    throw new InvalidOperationException("La orden de devolución no existe, no está activa o no pertenece al flujo de devoluciones.");
-                if (requiereRenta && !OrdenesDevolucionesService.EsServicioRentaPorDescripcion(acceso.Servicio))
-                    throw new InvalidOperationException("El expediente solicitado solo corresponde a un Reclamo de Renta.");
-
-                string area = (acceso.Departamento ?? string.Empty).Trim().ToUpperInvariant();
-                if (string.IsNullOrEmpty(area)) area = "ANALISIS";
-                if (!EtapaPermiteGestionDocumental(area, acceso.Etapa))
-                    throw new InvalidOperationException("La orden no está en una etapa habilitada para gestionar documentos.");
-
                 int perfil = db.Usuario.Where(u => u.usu_secuencial == usuario && u.usu_estado == "A")
                     .Select(u => u.tipoUsuario).FirstOrDefault().GetValueOrDefault();
-                bool asignacionFlujo = area != "ANALISIS" && db.GTFLUJOESTADO.Any(f => f.idServicioFlujo == acceso.VentaId
+                string area = acceso == null ? string.Empty : (acceso.Departamento ?? string.Empty).Trim().ToUpperInvariant();
+                bool asignacionFlujo = !string.IsNullOrEmpty(area) && area != "ANALISIS" && db.GTFLUJOESTADO.Any(f => f.idServicioFlujo == acceso.VentaId
                     && f.idReceptor == usuario && f.origen == "FLUJO" && f.estado == "PENDIENTE" && f.atendido != true);
 
-                if (!PuedeGestionarDocumento(perfil, usuario, area, acceso.asignacionUsuario, asignacionFlujo))
-                    throw new InvalidOperationException("El usuario no está autorizado para gestionar esta orden en su bandeja actual.");
+                ValidarAccesoDocumental(acceso, usuario, perfil, requiereRenta, asignacionFlujo);
             }
+        }
+
+        internal static void ValidarAccesoDocumental(AccesoDocumental acceso, int usuario, int perfil, bool requiereRenta, bool asignacionFlujo)
+        {
+            if (acceso == null || !EstadoOrdenActivoParaDocumentos(acceso.Estado)
+                || !OrdenesDevolucionesService.EsServicioDevolucionId(acceso.ServicioId))
+                throw new InvalidOperationException("La orden de devolución no existe, no está activa o no pertenece al flujo de devoluciones.");
+            if (requiereRenta && !OrdenesDevolucionesService.EsServicioRentaPorDescripcion(acceso.Servicio))
+                throw new InvalidOperationException("El expediente solicitado solo corresponde a un Reclamo de Renta.");
+
+            string area = (acceso.Departamento ?? string.Empty).Trim().ToUpperInvariant();
+            if (!EtapaPermiteGestionDocumental(area, acceso.Etapa))
+                throw new InvalidOperationException("La orden no está en una etapa habilitada para gestionar documentos.");
+
+            // Al registrar la venta aún no existe gestión de bandeja: conserva el vínculo con su creador.
+            bool otraOrdenInicial = string.IsNullOrEmpty(area) && acceso.CreadoPor != usuario
+                && perfil != 1 && perfil != 7 && perfil != 13;
+            if (otraOrdenInicial || !PuedeGestionarDocumento(perfil, usuario, area, acceso.asignacionUsuario, asignacionFlujo))
+                throw new InvalidOperationException("El usuario no está autorizado para gestionar esta orden en su bandeja actual.");
         }
 
         internal static bool EtapaPermiteGestionDocumental(string area, string etapa)
@@ -1089,6 +1097,7 @@ ORDER BY T.sec DESC;", cn))
         {
             public int OrdenId { get; set; }
             public int VentaId { get; set; }
+            public int? CreadoPor { get; set; }
             public string Estado { get; set; }
             public string Etapa { get; set; }
             public string Departamento { get; set; }

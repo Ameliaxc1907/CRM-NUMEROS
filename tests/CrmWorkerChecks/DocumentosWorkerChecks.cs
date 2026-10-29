@@ -60,6 +60,31 @@ internal static class DocumentosWorkerChecks
         if (candidatos.Count != 2) throw new Exception("No conservó providencia y resolución del trámite, excluyendo documentos ajenos.");
         Console.WriteLine("Documentos: incluye providencia y resolución de devolución; excluye otro trámite y oficios.");
 
+        await page.SetContentAsync("""
+            <table id="docs"><thead><tr><th>Documento</th><th>Aplicación</th><th>Oficina</th><th>Número de Documento</th><th>Fecha Notificación</th><th>Vista Previa del Documento</th></tr></thead><tbody>
+            <tr><td>Resolución Contestaciones Tramites</td><td>TRAMITES-WORKFLOW</td><td>ZONA 1\IMBABURA\IBARRA\FLORES 6-59 ENTRE BOLÍVAR Y SUCRE</td><td>110012026RDEV0094833</td><td>15/10/2026 16:07</td><td>PDF</td></tr>
+            <tr><td>Resolución de Compensación</td><td>TRAMITES-WORKFLOW</td><td>FLORES 6-59 ENTRE BOLÍVAR Y SUCRE</td><td>DZ9-COZRCMC26-00002992</td><td>16/10/2026</td><td>PDF</td></tr>
+            </tbody></table>
+            """);
+        candidatosTask = (Task)type.GetMethod("ObtenerCandidatosAsync", flags)!.Invoke(null,
+            new object[] { page.MainFrame, "1100120260042977", "docs", new DateTime(2026, 1, 1), true })!;
+        await candidatosTask;
+        candidatos = (IList)candidatosTask.GetType().GetProperty("Result")!.GetValue(candidatosTask)!;
+        var numeros = candidatos.Cast<object>().Select(c => (string)c.GetType().GetProperty("NumeroDocumento")!.GetValue(c)!).ToArray();
+        if (numeros.Length != 2 || !numeros.Contains("110012026RDEV0094833") || !numeros.Contains("DZ9-COZRCMC26-00002992"))
+            throw new Exception("Confundió la dirección de la oficina con el número de resolución o descartó el código de compensación.");
+        Console.WriteLine("Documentos: caso Narváez, usa la columna Número de Documento y conserva los códigos de compensación.");
+
+        var extraerNumero = type.GetMethod("ExtraerNumeroDocumentoAsync", flags)!;
+        var filaSinNumero = page.Locator("#docs tbody tr").First;
+        if (await (Task<string>)extraerNumero.Invoke(null, new object[] { filaSinNumero, -1 })! != "110012026RDEV0094833")
+            throw new Exception("El respaldo sin encabezado no priorizó el código SRI completo.");
+        await page.SetContentAsync("<table><tbody><tr><td>Resolución</td><td>FLORES 6-59 ENTRE BOLÍVAR Y SUCRE</td><td></td></tr></tbody></table>");
+        if (await (Task<string>)extraerNumero.Invoke(null, new object[] { page.Locator("tr"), -1 })! != string.Empty
+            || await (Task<string>)extraerNumero.Invoke(null, new object[] { page.Locator("tr"), 2 })! != string.Empty)
+            throw new Exception("Una fila sin número de documento tomó una dirección como identificador.");
+        Console.WriteLine("Documentos: sin número de documento no inventa una resolución a partir de la dirección.");
+
         await context.RouteAsync("https://sri-login-robusto.invalid/**", route => route.FulfillAsync(new()
         {
             ContentType = "text/html",

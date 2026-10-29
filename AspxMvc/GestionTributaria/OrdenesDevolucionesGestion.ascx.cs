@@ -244,7 +244,7 @@ namespace AspxMvc.GestionTributaria
 
         private static bool PuedeGestionarExpedienteRenta(string bandeja)
         {
-            return bandeja == "ANALISIS" || bandeja == "ACEPTADAS";
+            return bandeja == "ANALISIS" || bandeja == "DEVUELTAS" || bandeja == "ACEPTADAS";
         }
 
         private void ExigirExpedienteRentaGestionable(int ventaId)
