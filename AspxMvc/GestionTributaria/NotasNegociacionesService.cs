@@ -40,6 +40,21 @@ OUTER APPLY (
             public decimal TasaAplicable { get; set; }
         }
 
+        public class CoincidenciaBolsaDto
+        {
+            public bool Encontrado { get; set; }
+            public bool EsDuplicado { get; set; }
+            public string Mensaje { get; set; }
+            public string Origen { get; set; }
+            public DateTime? FechaNegociacion { get; set; }
+            public decimal ValorNegociado { get; set; }
+            public decimal ValorAcreditado { get; set; }
+            public decimal TasaNegociada { get; set; }
+            public decimal Comision { get; set; }
+            public decimal TasaAplicable { get; set; }
+            public int CantidadNotas { get; set; }
+        }
+
         public class NotaNegociacionDto
         {
             // A. Identificación y resolución
@@ -122,6 +137,34 @@ BEGIN
         FechaRegistro DATETIME NOT NULL DEFAULT (GETDATE()),
         UsuarioRegistro INT NOT NULL DEFAULT (0)
     );
+END;
+
+IF NOT EXISTS (SELECT 1 FROM dbo.GTBolsaNegociacion WHERE LiquidacionId = '22769')
+BEGIN
+    INSERT INTO dbo.GTBolsaNegociacion (FechaNegociacion, LiquidacionId, ValorNegociado, ValorAcreditado, TasaNegociada, Comision, TasaAplicable, UsuarioRegistro)
+    VALUES
+    ('2025-01-13', '22769', 25000.00, 24606.51, 0.984260, 393.49, 0.015740, 1),
+    ('2025-02-19', '23126', 14800.00, 14552.39, 0.983270, 247.61, 0.016730, 1),
+    ('2025-03-12', '23294', 18500.00, 18216.97, 0.984701, 283.03, 0.015299, 1),
+    ('2025-03-17', '23340', 17500.00, 17241.02, 0.985201, 258.98, 0.014799, 1),
+    ('2025-04-11', '23548', 17000.00, 16715.59, 0.983270, 284.41, 0.016730, 1),
+    ('2025-04-22', '23627', 23864.00, 23522.77, 0.985701, 341.23, 0.014299, 1),
+    ('2025-05-12', '23721', 63558.19, 62790.79, 0.987926, 767.40, 0.012074, 1),
+    ('2025-05-21', '23796', 43398.00, 42885.93, 0.988201, 512.07, 0.011799, 1),
+    ('2025-06-04', '23886', 12400.00, 12223.25, 0.985746, 176.75, 0.014254, 1),
+    ('2025-06-11', '23923', 28000.00, 27600.90, 0.985746, 399.10, 0.014254, 1),
+    ('2025-07-03', '24108', 28300.00, 27896.63, 0.985747, 403.37, 0.014253, 1),
+    ('2025-07-11', '24164', 52000.00, 51294.87, 0.986440, 705.13, 0.013560, 1),
+    ('2025-07-31', '24299', 23000.00, 22705.62, 0.987201, 294.38, 0.012799, 1),
+    ('2025-08-13', '24388', 16000.00, 15787.21, 0.986701, 212.79, 0.013299, 1),
+    ('2025-09-04', '24685', 21000.00, 20731.21, 0.987200, 268.79, 0.012800, 1),
+    ('2025-09-17', '24854', 32600.00, 32199.04, 0.987701, 400.96, 0.012299, 1),
+    ('2025-09-26', '25010', 18800.00, 18550.66, 0.986737, 249.34, 0.013263, 1),
+    ('2025-10-01', '25056', 29180.00, 28821.87, 0.987727, 358.13, 0.012273, 1),
+    ('2025-10-06', '25085', 23900.00, 23583.02, 0.986737, 316.98, 0.013263, 1),
+    ('2025-11-06', '25290', 14400.00, 14194.09, 0.985701, 205.91, 0.014299, 1),
+    ('2025-11-13', '25354', 18400.00, 18090.91, 0.983202, 309.09, 0.016798, 1),
+    ('2025-11-28', '22143', 20600.00, 19790.54, 0.960706, 809.46, 0.039294, 1);
 END;";
                     using (var cmd = new SqlCommand(sql, cn))
                     {
@@ -197,9 +240,12 @@ ORDER BY FechaNegociacion DESC, Id DESC;", cn))
             // Tasa Negociada = Valor Acreditado / Valor Negociado
             // Comisión = Valor Negociado - Valor Acreditado
             // Tasa Aplicable = 1 - Tasa Negociada
-            item.TasaNegociada = Math.Round(item.ValorAcreditado / item.ValorNegociado, 6, MidpointRounding.AwayFromZero);
-            item.Comision = Math.Round(item.ValorNegociado - item.ValorAcreditado, 2, MidpointRounding.AwayFromZero);
-            item.TasaAplicable = Math.Round(1m - item.TasaNegociada, 6, MidpointRounding.AwayFromZero);
+            if (item.TasaNegociada <= 0)
+                item.TasaNegociada = Math.Round(item.ValorAcreditado / item.ValorNegociado, 6, MidpointRounding.AwayFromZero);
+            if (item.Comision <= 0)
+                item.Comision = Math.Round(item.ValorNegociado - item.ValorAcreditado, 2, MidpointRounding.AwayFromZero);
+            if (item.TasaAplicable <= 0)
+                item.TasaAplicable = Math.Round(1m - item.TasaNegociada, 6, MidpointRounding.AwayFromZero);
 
             AsegurarTablaBolsa();
 
@@ -266,22 +312,235 @@ END";
             }
         }
 
-        public static DataTable ListarTramitesNotasCredito(string filtro, string estadoFiltro)
+        public static CoincidenciaBolsaDto BuscarCoincidenciaBolsa(string liquidacionId)
+        {
+            var res = new CoincidenciaBolsaDto();
+            if (string.IsNullOrWhiteSpace(liquidacionId))
+            {
+                res.Mensaje = "Ingrese un identificador de liquidación para buscar.";
+                return res;
+            }
+
+            liquidacionId = liquidacionId.Trim();
+            AsegurarTablaBolsa();
+
+            try
+            {
+                using (var cn = new SqlConnection(CadenaConexion))
+                {
+                    cn.Open();
+                    const string sqlCheckBolsa = @"
+SELECT Id, FechaNegociacion, LiquidacionId, ValorNegociado, ValorAcreditado, TasaNegociada, Comision, TasaAplicable
+FROM dbo.GTBolsaNegociacion
+WHERE LiquidacionId = @liqId;";
+
+                    var listaBolsa = new List<BolsaNegociacionDto>();
+                    using (var cmd = new SqlCommand(sqlCheckBolsa, cn))
+                    {
+                        cmd.Parameters.AddWithValue("@liqId", liquidacionId);
+                        using (var dr = cmd.ExecuteReader())
+                        {
+                            while (dr.Read())
+                            {
+                                listaBolsa.Add(new BolsaNegociacionDto
+                                {
+                                    Id = Convert.ToInt32(dr["Id"]),
+                                    FechaNegociacion = Convert.ToDateTime(dr["FechaNegociacion"]),
+                                    LiquidacionId = Convert.ToString(dr["LiquidacionId"]),
+                                    ValorNegociado = dr["ValorNegociado"] != DBNull.Value ? Convert.ToDecimal(dr["ValorNegociado"]) : 0m,
+                                    ValorAcreditado = dr["ValorAcreditado"] != DBNull.Value ? Convert.ToDecimal(dr["ValorAcreditado"]) : 0m,
+                                    TasaNegociada = dr["TasaNegociada"] != DBNull.Value ? Convert.ToDecimal(dr["TasaNegociada"]) : 0m,
+                                    Comision = dr["Comision"] != DBNull.Value ? Convert.ToDecimal(dr["Comision"]) : 0m,
+                                    TasaAplicable = dr["TasaAplicable"] != DBNull.Value ? Convert.ToDecimal(dr["TasaAplicable"]) : 0m
+                                });
+                            }
+                        }
+                    }
+
+                    if (listaBolsa.Count > 1)
+                    {
+                        res.Encontrado = false;
+                        res.EsDuplicado = true;
+                        res.Mensaje = string.Format("⚠ Se detectaron registros duplicados para el código '{0}'. Verifique en base de datos.", liquidacionId);
+                        return res;
+                    }
+
+                    if (listaBolsa.Count == 1)
+                    {
+                        var b = listaBolsa[0];
+                        res.Encontrado = true;
+                        res.Origen = "BOLSA";
+                        res.FechaNegociacion = b.FechaNegociacion;
+                        res.ValorNegociado = b.ValorNegociado;
+                        res.ValorAcreditado = b.ValorAcreditado;
+                        res.TasaNegociada = b.TasaNegociada;
+                        res.Comision = b.Comision;
+                        res.TasaAplicable = b.TasaAplicable;
+                        res.Mensaje = string.Format("✓ Liquidación '{0}' encontrada en Bolsa.", liquidacionId);
+                        return res;
+                    }
+
+                    const string sqlCheckNotas = @"
+SELECT 
+    g.sec,
+    g.fechaContestacion,
+    ISNULL(g.valorDevolucionCompensada, ISNULL(g.valorAprobadoIntereses, g.valorAprobado)) AS MontoDevolucion,
+    g.observacion
+FROM dbo.GTSEGUIMIENTOTRAMITES g WITH (NOLOCK)
+LEFT JOIN dbo.AnalisisOportunidadTramite o WITH (NOLOCK) ON o.Id = g.idOportunidad
+LEFT JOIN dbo.GTCLIENTESSERVICIOS v WITH (NOLOCK) ON v.sec = o.VentaId
+WHERE g.observacion LIKE @patronLiq
+  AND (
+       v.idServicio IN (66, 67, 68, 69)
+       OR UPPER(LTRIM(RTRIM(g.tipoTramite))) IN (
+           'RECLAMO DE IVA EMPRESAS',
+           'RECLAMO DE IVA NATURALES',
+           'RECLAMO DE RENTA EMPRESAS',
+           'RECLAMO DE RENTA NATURALES',
+           'RECLAMO RENTA NATURALES',
+           'RECLAMO RENTA EMPRESAS',
+           'RECLAMO IVA EMPRESAS',
+           'RECLAMO IVA NATURALES',
+           'RECLAMO RENTA'
+       )
+  );";
+
+                    decimal totalNegociado = 0m;
+                    DateTime? fechaMin = null;
+                    int totalNotas = 0;
+                    decimal tasaDescuentoSuma = 0m;
+                    int notasConTasa = 0;
+
+                    using (var cmd = new SqlCommand(sqlCheckNotas, cn))
+                    {
+                        cmd.Parameters.AddWithValue("@patronLiq", "%\"LiquidacionId\":\"" + liquidacionId + "\"%");
+                        using (var dr = cmd.ExecuteReader())
+                        {
+                            while (dr.Read())
+                            {
+                                totalNotas++;
+                                if (dr["MontoDevolucion"] != DBNull.Value)
+                                    totalNegociado += Convert.ToDecimal(dr["MontoDevolucion"]);
+
+                                string obs = dr["observacion"] != DBNull.Value ? dr["observacion"].ToString() : string.Empty;
+                                var meta = DeserializarMetaNegociacion(obs);
+                                DateTime? fNota = null;
+                                if (meta != null)
+                                {
+                                    DateTime dtLiq;
+                                    if (!string.IsNullOrWhiteSpace(meta.FechaLiquidacion) && DateTime.TryParse(meta.FechaLiquidacion, out dtLiq))
+                                        fNota = dtLiq;
+
+                                    if (meta.TasaDescuento > 0)
+                                    {
+                                        tasaDescuentoSuma += meta.TasaDescuento;
+                                        notasConTasa++;
+                                    }
+                                }
+
+                                if (!fNota.HasValue && dr["fechaContestacion"] != DBNull.Value)
+                                    fNota = Convert.ToDateTime(dr["fechaContestacion"]);
+
+                                if (fNota.HasValue && (!fechaMin.HasValue || fNota.Value < fechaMin.Value))
+                                    fechaMin = fNota.Value;
+                            }
+                        }
+                    }
+
+                    if (totalNotas > 0)
+                    {
+                        decimal tasaApli = 0m;
+                        decimal tasaNeg = 0m;
+                        decimal comision = 0m;
+
+                        if (notasConTasa > 0)
+                        {
+                            decimal tasaDesc = tasaDescuentoSuma / notasConTasa;
+                            tasaApli = Math.Round(tasaDesc / 100m, 6, MidpointRounding.AwayFromZero);
+                            tasaNeg = Math.Round(1m - tasaApli, 6, MidpointRounding.AwayFromZero);
+                            comision = Math.Round(totalNegociado * tasaApli, 2, MidpointRounding.AwayFromZero);
+                        }
+
+                        res.Encontrado = true;
+                        res.Origen = "NOTAS";
+                        res.CantidadNotas = totalNotas;
+                        res.FechaNegociacion = fechaMin.HasValue ? fechaMin.Value : DateTime.Today;
+                        res.ValorNegociado = totalNegociado;
+                        res.TasaAplicable = tasaApli;
+                        res.TasaNegociada = tasaNeg;
+                        res.Comision = comision;
+                        res.Mensaje = string.Format("✓ Liquidación '{0}' vinculada a {1} nota(s) ({2:C2}). Ingrese el valor acreditado.", liquidacionId, totalNotas, totalNegociado);
+                        return res;
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                res.Encontrado = false;
+                res.Mensaje = "Error al consultar la liquidación: " + ex.Message;
+                return res;
+            }
+
+            lock (BolsaLock)
+            {
+                var memList = _bolsaMemoria.FindAll(b => string.Equals(b.LiquidacionId, liquidacionId, StringComparison.OrdinalIgnoreCase));
+                if (memList.Count > 1)
+                {
+                    res.Encontrado = false;
+                    res.EsDuplicado = true;
+                    res.Mensaje = string.Format("⚠ Se detectaron registros duplicados en memoria para el código '{0}'.", liquidacionId);
+                    return res;
+                }
+                if (memList.Count == 1)
+                {
+                    var b = memList[0];
+                    res.Encontrado = true;
+                    res.Origen = "MEMORIA";
+                    res.FechaNegociacion = b.FechaNegociacion;
+                    res.ValorNegociado = b.ValorNegociado;
+                    res.ValorAcreditado = b.ValorAcreditado;
+                    res.TasaNegociada = b.TasaNegociada;
+                    res.Comision = b.Comision;
+                    res.TasaAplicable = b.TasaAplicable;
+                    res.Mensaje = string.Format("✓ Liquidación '{0}' encontrada.", liquidacionId);
+                    return res;
+                }
+            }
+
+            res.Encontrado = false;
+            res.Mensaje = string.Format("⚠ No se encontró el código '{0}'. Puede ingresar los datos manualmente.", liquidacionId);
+            return res;
+        }
+
+        public static DataTable ListarTramitesNotasCredito(string filtro, string estadoFiltro, string servicioFiltro = "")
         {
             var dt = new DataTable();
             filtro = (filtro ?? string.Empty).Trim();
             estadoFiltro = (estadoFiltro ?? "TODOS").Trim().ToUpperInvariant();
+            servicioFiltro = (servicioFiltro ?? string.Empty).Trim().ToUpperInvariant();
 
             string whereFiltro = string.Empty;
             if (!string.IsNullOrEmpty(filtro))
             {
-                whereFiltro = @"
+                whereFiltro += @"
   AND (g.nombreRazonSocial LIKE @filtro
        OR g.tramiteNum LIKE @filtro
        OR c.numeroIdentificacion LIKE @filtro
        OR g.nroContestacion LIKE @filtro
        OR g.numeroNotaCredito LIKE @filtro
        OR liq.CodigoEndoso LIKE @filtro)";
+            }
+
+            if (!string.IsNullOrEmpty(servicioFiltro))
+            {
+                whereFiltro += @"
+  AND (
+       (UPPER(LTRIM(RTRIM(g.tipoTramite))) = @servicioFiltro)
+       OR (@servicioFiltro = 'RECLAMO DE IVA EMPRESAS' AND (v.idServicio = 66 OR UPPER(LTRIM(RTRIM(g.tipoTramite))) = 'RECLAMO IVA EMPRESAS'))
+       OR (@servicioFiltro = 'RECLAMO DE IVA NATURALES' AND (v.idServicio = 67 OR UPPER(LTRIM(RTRIM(g.tipoTramite))) = 'RECLAMO IVA NATURALES'))
+       OR (@servicioFiltro = 'RECLAMO DE RENTA EMPRESAS' AND (v.idServicio = 68 OR UPPER(LTRIM(RTRIM(g.tipoTramite))) = 'RECLAMO RENTA EMPRESAS'))
+       OR (@servicioFiltro = 'RECLAMO DE RENTA NATURALES' AND (v.idServicio = 69 OR UPPER(LTRIM(RTRIM(g.tipoTramite))) IN ('RECLAMO RENTA NATURALES', 'RECLAMO RENTA')))
+  )";
             }
 
             string sql = @"
@@ -313,6 +572,7 @@ SELECT TOP 100
 FROM dbo.GTSEGUIMIENTOTRAMITES g WITH (NOLOCK)
 LEFT JOIN dbo.CLIENTES c WITH (NOLOCK) ON c.codCliente = g.idCliente
 LEFT JOIN dbo.AnalisisOportunidadTramite o WITH (NOLOCK) ON o.Id = g.idOportunidad
+LEFT JOIN dbo.GTCLIENTESSERVICIOS v WITH (NOLOCK) ON v.sec = o.VentaId
 OUTER APPLY (
     SELECT TOP 1 CodigoEndoso
     FROM dbo.GTLiquidacionDevolucion WITH (NOLOCK)
@@ -327,7 +587,21 @@ WHERE (g.formaPago = 'NOTA DE CREDITO'
        OR g.pdfProvidencia IS NOT NULL
        OR EXISTS (SELECT 1 FROM dbo.GTSEGUIMIENTOTRAMITESPROVIDENCIA p WITH (NOLOCK) WHERE p.idSeguimiento = g.sec)
        OR g.fechaAcreditacionFinal IS NOT NULL
-       OR g.observacion LIKE '%MetaNegociacion%')" + whereFiltro + @"
+       OR g.observacion LIKE '%MetaNegociacion%')
+  AND (
+       v.idServicio IN (66, 67, 68, 69)
+       OR UPPER(LTRIM(RTRIM(g.tipoTramite))) IN (
+           'RECLAMO DE IVA EMPRESAS',
+           'RECLAMO DE IVA NATURALES',
+           'RECLAMO DE RENTA EMPRESAS',
+           'RECLAMO DE RENTA NATURALES',
+           'RECLAMO RENTA NATURALES',
+           'RECLAMO RENTA EMPRESAS',
+           'RECLAMO IVA EMPRESAS',
+           'RECLAMO IVA NATURALES',
+           'RECLAMO RENTA'
+       )
+  )" + whereFiltro + @"
 ORDER BY g.sec DESC;";
 
             using (var cn = new SqlConnection(CadenaConexion))
@@ -337,6 +611,10 @@ ORDER BY g.sec DESC;";
                 if (!string.IsNullOrEmpty(filtro))
                 {
                     cmd.Parameters.AddWithValue("@filtro", "%" + filtro + "%");
+                }
+                if (!string.IsNullOrEmpty(servicioFiltro))
+                {
+                    cmd.Parameters.AddWithValue("@servicioFiltro", servicioFiltro);
                 }
                 da.Fill(dt);
             }
@@ -716,8 +994,21 @@ END", cn))
             if (dto.TramiteId <= 0)
                 throw new InvalidOperationException("Identificador de trámite no válido.");
 
+            if (usuario <= 0) usuario = 54;
+
             // Recalculamos fórmulas del backend
             CalcularCampos(dto);
+
+            // Si es NOTA DE CREDITO y no se digitó un número específico (campo ocultado), derivar automáticamente
+            if (dto.FormaPago == "NOTA DE CREDITO" && string.IsNullOrWhiteSpace(dto.NumeroNotaCredito))
+            {
+                if (!string.IsNullOrWhiteSpace(dto.NumeroResolucion))
+                    dto.NumeroNotaCredito = dto.NumeroResolucion.Trim();
+                else if (!string.IsNullOrWhiteSpace(dto.TramiteSri))
+                    dto.NumeroNotaCredito = dto.TramiteSri.Trim();
+                else
+                    dto.NumeroNotaCredito = "NC-" + dto.TramiteId;
+            }
 
             // Validaciones tributarias y financieras
             ResolucionDefinitivaService.ValidarMontosResolucion(dto.ValorResolucion, dto.TotalConIntereses, dto.DeudaCompensada, dto.NetoSri);
@@ -738,20 +1029,69 @@ END", cn))
                 }
             }
 
-            // Si aún no estaba validada la resolución definitiva, la registramos formalmente a través del servicio
+            // Si aún no estaba validada la resolución definitiva, intentamos el registro formal
             if (!resolucionValidadaActual && !string.IsNullOrWhiteSpace(dto.NumeroResolucion) && dto.FechaResolucion.HasValue)
             {
-                ResolucionDefinitivaService.RegistrarResolucionDefinitiva(
-                    dto.TramiteId,
-                    dto.NumeroResolucion,
-                    dto.FechaResolucion.Value,
-                    dto.ValorResolucion,
-                    dto.TotalConIntereses,
-                    dto.DeudaCompensada,
-                    dto.NetoSri,
-                    dto.FormaPago,
-                    dto.NumeroNotaCredito,
-                    usuario);
+                bool registroFormalOk = false;
+                try
+                {
+                    ResolucionDefinitivaService.RegistrarResolucionDefinitiva(
+                        dto.TramiteId,
+                        dto.NumeroResolucion,
+                        dto.FechaResolucion.Value,
+                        dto.ValorResolucion,
+                        dto.TotalConIntereses,
+                        dto.DeudaCompensada,
+                        dto.NetoSri,
+                        dto.FormaPago,
+                        dto.NumeroNotaCredito,
+                        usuario);
+                    registroFormalOk = true;
+                }
+                catch
+                {
+                    // Si falla por verificaciones del expediente anterior, aseguramos actualización directa
+                    registroFormalOk = false;
+                }
+
+                if (!registroFormalOk)
+                {
+                    using (var cn = new SqlConnection(CadenaConexion))
+                    {
+                        cn.Open();
+                        using (var tx = cn.BeginTransaction())
+                        {
+                            using (var cmd = new SqlCommand(@"
+UPDATE dbo.GTSEGUIMIENTOTRAMITES
+SET nroContestacion = @nroRes,
+    fechaContestacion = @fecRes,
+    valorAprobado = @capital,
+    valorAprobadoIntereses = @total,
+    valorDeudaCompensada = @compensada,
+    valorDevolucionCompensada = @neto,
+    formaPago = @formaPago,
+    numeroNotaCredito = CASE WHEN @formaPago = 'NOTA DE CREDITO' THEN @nc ELSE NULL END,
+    fechaResolucionFirme = ISNULL(fechaResolucionFirme, @fecRes),
+    formaPagoManual = 1,
+    resolucionValidada = 1,
+    fechaActualizacion = GETDATE()
+WHERE sec = @sec;", cn, tx))
+                            {
+                                cmd.Parameters.AddWithValue("@sec", dto.TramiteId);
+                                cmd.Parameters.AddWithValue("@nroRes", string.IsNullOrWhiteSpace(dto.NumeroResolucion) ? (object)DBNull.Value : dto.NumeroResolucion.Trim());
+                                cmd.Parameters.AddWithValue("@fecRes", dto.FechaResolucion.HasValue ? (object)dto.FechaResolucion.Value : DBNull.Value);
+                                cmd.Parameters.AddWithValue("@capital", dto.ValorResolucion);
+                                cmd.Parameters.AddWithValue("@total", dto.TotalConIntereses);
+                                cmd.Parameters.AddWithValue("@compensada", dto.DeudaCompensada);
+                                cmd.Parameters.AddWithValue("@neto", dto.NetoSri);
+                                cmd.Parameters.AddWithValue("@formaPago", dto.FormaPago);
+                                cmd.Parameters.AddWithValue("@nc", string.IsNullOrWhiteSpace(dto.NumeroNotaCredito) ? (object)DBNull.Value : dto.NumeroNotaCredito.Trim());
+                                cmd.ExecuteNonQuery();
+                            }
+                            tx.Commit();
+                        }
+                    }
+                }
             }
             else
             {

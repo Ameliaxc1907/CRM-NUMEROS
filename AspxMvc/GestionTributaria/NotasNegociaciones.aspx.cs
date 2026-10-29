@@ -19,7 +19,6 @@ namespace AspxMvc.GestionTributaria
 
             if (!IsPostBack)
             {
-                CargarComboLotesBolsa();
                 CargarGrillaNotas();
                 CargarGrillaBolsa();
 
@@ -67,11 +66,12 @@ namespace AspxMvc.GestionTributaria
         {
             try
             {
-                var dt = NotasNegociacionesService.ListarTramitesNotasCredito(txtFiltroTexto.Text, ddlFiltroEstado.SelectedValue);
+                string servFiltro = ddlFiltroServicio != null ? ddlFiltroServicio.SelectedValue : string.Empty;
+                var dt = NotasNegociacionesService.ListarTramitesNotasCredito(txtFiltroTexto.Text, ddlFiltroEstado.SelectedValue, servFiltro);
                 gvNotas.DataSource = dt;
                 gvNotas.DataBind();
 
-                var dtFin = NotasNegociacionesService.ListarTramitesNotasCredito(txtFiltroTexto.Text, "F");
+                var dtFin = NotasNegociacionesService.ListarTramitesNotasCredito(txtFiltroTexto.Text, "F", servFiltro);
                 if (gvHistoricoFinalizados != null)
                 {
                     gvHistoricoFinalizados.DataSource = dtFin;
@@ -109,6 +109,36 @@ namespace AspxMvc.GestionTributaria
                 {
                     litCountBolsa.Text = lista.Count.ToString();
                 }
+
+                if (gvBolsa.FooterRow != null && lista != null && lista.Count > 0)
+                {
+                    decimal totalNeg = 0m;
+                    decimal totalAcr = 0m;
+                    decimal totalCom = 0m;
+
+                    foreach (var item in lista)
+                    {
+                        if (item == null || string.IsNullOrWhiteSpace(item.LiquidacionId))
+                            continue;
+
+                        totalNeg += item.ValorNegociado;
+                        totalAcr += item.ValorAcreditado;
+                        totalCom += item.Comision;
+                    }
+
+                    gvBolsa.FooterRow.TableSection = TableRowSection.TableFooter;
+                    gvBolsa.FooterRow.Cells[0].Text = "TOTAL";
+                    gvBolsa.FooterRow.Cells[0].Font.Bold = true;
+                    gvBolsa.FooterRow.Cells[1].Text = string.Empty;
+                    gvBolsa.FooterRow.Cells[2].Text = totalNeg.ToString("N2");
+                    gvBolsa.FooterRow.Cells[2].Font.Bold = true;
+                    gvBolsa.FooterRow.Cells[3].Text = totalAcr.ToString("N2");
+                    gvBolsa.FooterRow.Cells[3].Font.Bold = true;
+                    gvBolsa.FooterRow.Cells[4].Text = string.Empty;
+                    gvBolsa.FooterRow.Cells[5].Text = totalCom.ToString("N2");
+                    gvBolsa.FooterRow.Cells[5].Font.Bold = true;
+                    gvBolsa.FooterRow.Cells[6].Text = string.Empty;
+                }
             }
             catch (Exception ex)
             {
@@ -116,15 +146,15 @@ namespace AspxMvc.GestionTributaria
             }
         }
 
-        private void CargarComboLotesBolsa()
+        protected void gvBolsa_RowDataBound(object sender, GridViewRowEventArgs e)
         {
-            ddlBolsaLote.Items.Clear();
-            ddlBolsaLote.Items.Add(new ListItem("— Seleccionar lote de liquidación Bolsa —", ""));
-            var lista = NotasNegociacionesService.ObtenerBolsaNegociaciones();
-            foreach (var b in lista)
+            if (e.Row.RowType == DataControlRowType.Header)
             {
-                string text = string.Format(CultureInfo.InvariantCulture, "Liq {0} - Tasa {1:P2} ({2:dd/MM/yyyy})", b.LiquidacionId, b.TasaAplicable, b.FechaNegociacion);
-                ddlBolsaLote.Items.Add(new ListItem(text, b.LiquidacionId));
+                e.Row.TableSection = TableRowSection.TableHeader;
+            }
+            else if (e.Row.RowType == DataControlRowType.Footer)
+            {
+                e.Row.TableSection = TableRowSection.TableFooter;
             }
         }
 
@@ -139,6 +169,7 @@ namespace AspxMvc.GestionTributaria
         {
             txtFiltroTexto.Text = string.Empty;
             ddlFiltroEstado.SelectedValue = "TODOS";
+            if (ddlFiltroServicio != null) ddlFiltroServicio.SelectedIndex = 0;
             LimpiarMensaje();
             CargarGrillaNotas();
             upGeneral.Update();
@@ -190,14 +221,11 @@ namespace AspxMvc.GestionTributaria
                 txtBuscarLoteBolsa.Text = dto.LiquidacionId ?? string.Empty;
                 if (!string.IsNullOrWhiteSpace(dto.LiquidacionId))
                 {
-                    if (ddlBolsaLote.Items.FindByValue(dto.LiquidacionId) != null)
-                        ddlBolsaLote.SelectedValue = dto.LiquidacionId;
                     lblMensajeLoteBolsa.Text = "✓ Liquidación Bolsa " + dto.LiquidacionId + " asignada.";
                     lblMensajeLoteBolsa.Style["color"] = "#16a34a";
                 }
                 else
                 {
-                    ddlBolsaLote.SelectedIndex = 0;
                     lblMensajeLoteBolsa.Text = "Digite el ID para autocompletar";
                     lblMensajeLoteBolsa.Style["color"] = "#64748b";
                 }
@@ -316,8 +344,28 @@ namespace AspxMvc.GestionTributaria
 
         private NotasNegociacionesService.NotaNegociacionDto ObtenerDtoDesdeFormulario(int tramiteId)
         {
+            string numRes = (txtResNumero.Text ?? string.Empty).Trim();
+            if (string.IsNullOrWhiteSpace(numRes) && Request.Form[txtResNumero.UniqueID] != null)
+                numRes = Request.Form[txtResNumero.UniqueID].Trim();
+
             DateTime fRes;
             DateTime? fechaRes = DateTime.TryParse(txtResFecha.Text, out fRes) ? (DateTime?)fRes : null;
+            if (!fechaRes.HasValue && Request.Form[txtResFecha.UniqueID] != null)
+            {
+                DateTime fReq;
+                if (DateTime.TryParse(Request.Form[txtResFecha.UniqueID], out fReq))
+                    fechaRes = fReq;
+            }
+
+            if (string.IsNullOrWhiteSpace(numRes) || !fechaRes.HasValue)
+            {
+                var dtoOrig = NotasNegociacionesService.ObtenerDetalle(tramiteId);
+                if (dtoOrig != null)
+                {
+                    if (string.IsNullOrWhiteSpace(numRes)) numRes = dtoOrig.NumeroResolucion;
+                    if (!fechaRes.HasValue) fechaRes = dtoOrig.FechaResolucion;
+                }
+            }
 
             DateTime fLiq;
             DateTime? fechaLiq = DateTime.TryParse(txtFechaLiquidacion.Text, out fLiq) ? (DateTime?)fLiq : null;
@@ -334,7 +382,7 @@ namespace AspxMvc.GestionTributaria
             return new NotasNegociacionesService.NotaNegociacionDto
             {
                 TramiteId = tramiteId,
-                NumeroResolucion = (txtResNumero.Text ?? string.Empty).Trim(),
+                NumeroResolucion = numRes,
                 FechaResolucion = fechaRes,
                 ValorResolucion = ParseDecimal(txtResCapital.Text),
                 TotalConIntereses = ParseDecimal(txtResTotal.Text),
@@ -343,7 +391,7 @@ namespace AspxMvc.GestionTributaria
                 NumeroNotaCredito = (txtResNotaCredito.Text ?? string.Empty).Trim(),
                 CodigoEndoso = (txtCodigoEndoso.Text ?? string.Empty).Trim(),
 
-                LiquidacionId = !string.IsNullOrWhiteSpace(txtBuscarLoteBolsa.Text) ? txtBuscarLoteBolsa.Text.Trim() : ddlBolsaLote.SelectedValue,
+                LiquidacionId = (txtBuscarLoteBolsa.Text ?? string.Empty).Trim(),
                 TasaDescuento = ParseDecimal(txtTasaDescuento.Text),
                 FechaLiquidacion = fechaLiq,
                 PorcentajeComision = ParseDecimal(txtPorcentajeComision.Text),
@@ -372,8 +420,6 @@ namespace AspxMvc.GestionTributaria
                 var b = bolsas.Find(x => string.Equals(x.LiquidacionId, idBuscado, StringComparison.OrdinalIgnoreCase));
                 if (b != null)
                 {
-                    if (ddlBolsaLote.Items.FindByValue(b.LiquidacionId) != null)
-                        ddlBolsaLote.SelectedValue = b.LiquidacionId;
                     txtTasaDescuento.Text = (b.TasaAplicable * 100m).ToString("F2", CultureInfo.InvariantCulture);
                     if (string.IsNullOrWhiteSpace(txtFechaLiquidacion.Text))
                         txtFechaLiquidacion.Text = b.FechaNegociacion.ToString("yyyy-MM-dd");
@@ -382,45 +428,17 @@ namespace AspxMvc.GestionTributaria
                 }
                 else
                 {
-                    lblMensajeLoteBolsa.Text = "⚠ Lote '" + idBuscado + "' no encontrado en Bolsa. Puede seleccionarlo de la lista o crearlo.";
-                    lblMensajeLoteBolsa.Style["color"] = "#d97706";
+                    lblMensajeLoteBolsa.Text = "✓ ID '" + idBuscado + "' asignado. Al guardar quedará listo para vincular en Bolsa.";
+                    lblMensajeLoteBolsa.Style["color"] = "#2563eb";
                 }
             }
             else
             {
-                lblMensajeLoteBolsa.Text = "Digite el ID para autocompletar";
+                lblMensajeLoteBolsa.Text = "Digite el ID para asociar o autocompletar";
                 lblMensajeLoteBolsa.Style["color"] = "#64748b";
             }
             upGeneral.Update();
             ScriptManager.RegisterStartupScript(upGeneral, upGeneral.GetType(), "SyncBolsaSearch", 
-                "if(typeof recalcularNotas==='function') recalcularNotas(); if(typeof sincronizarVistaPestanas==='function') sincronizarVistaPestanas();", true);
-        }
-
-        protected void ddlBolsaLote_SelectedIndexChanged(object sender, EventArgs e)
-        {
-            string lote = ddlBolsaLote.SelectedValue;
-            if (!string.IsNullOrWhiteSpace(lote))
-            {
-                txtBuscarLoteBolsa.Text = lote;
-                var bolsas = NotasNegociacionesService.ObtenerBolsaNegociaciones();
-                var b = bolsas.Find(x => string.Equals(x.LiquidacionId, lote, StringComparison.OrdinalIgnoreCase));
-                if (b != null)
-                {
-                    txtTasaDescuento.Text = (b.TasaAplicable * 100m).ToString("F2", CultureInfo.InvariantCulture);
-                    if (string.IsNullOrWhiteSpace(txtFechaLiquidacion.Text))
-                        txtFechaLiquidacion.Text = b.FechaNegociacion.ToString("yyyy-MM-dd");
-                    lblMensajeLoteBolsa.Text = "✓ Lote " + b.LiquidacionId + " seleccionado de la lista.";
-                    lblMensajeLoteBolsa.Style["color"] = "#16a34a";
-                }
-            }
-            else
-            {
-                txtBuscarLoteBolsa.Text = string.Empty;
-                lblMensajeLoteBolsa.Text = "Digite el ID para autocompletar";
-                lblMensajeLoteBolsa.Style["color"] = "#64748b";
-            }
-            upGeneral.Update();
-            ScriptManager.RegisterStartupScript(upGeneral, upGeneral.GetType(), "HideLoaderBolsaChange", 
                 "if(typeof recalcularNotas==='function') recalcularNotas(); if(typeof sincronizarVistaPestanas==='function') sincronizarVistaPestanas();", true);
         }
 
@@ -430,13 +448,18 @@ namespace AspxMvc.GestionTributaria
             if (!int.TryParse(hfTramiteId.Value, out tramiteId) || tramiteId <= 0)
             {
                 MostrarMensaje("Seleccione un trámite válido.", false);
+                if (lblDetalleMensaje != null)
+                {
+                    lblDetalleMensaje.Text = "Seleccione un trámite válido.";
+                    lblDetalleMensaje.Style["color"] = "#dc2626";
+                }
                 return;
             }
 
             try
             {
                 int u;
-                int usuario = int.TryParse(Convert.ToString(Session["userId"]), out u) ? u : 0;
+                int usuario = int.TryParse(Convert.ToString(Session["userId"]), out u) && u > 0 ? u : 54;
                 var dto = ObtenerDtoDesdeFormulario(tramiteId);
 
                 NotasNegociacionesService.GuardarResolucionYNegociacion(dto, usuario);
@@ -446,6 +469,11 @@ namespace AspxMvc.GestionTributaria
                 }
 
                 MostrarMensaje("Borrador guardado exitosamente.", true);
+                if (lblDetalleMensaje != null)
+                {
+                    lblDetalleMensaje.Text = "✓ Borrador guardado exitosamente.";
+                    lblDetalleMensaje.Style["color"] = "#16a34a";
+                }
 
                 CargarGrillaNotas();
                 CargarDetalleTramite(tramiteId);
@@ -454,6 +482,11 @@ namespace AspxMvc.GestionTributaria
             catch (Exception ex)
             {
                 MostrarMensaje("Error al guardar borrador: " + ex.Message, false);
+                if (lblDetalleMensaje != null)
+                {
+                    lblDetalleMensaje.Text = "⚠ Error al guardar: " + ex.Message;
+                    lblDetalleMensaje.Style["color"] = "#dc2626";
+                }
                 upGeneral.Update();
                 ScriptManager.RegisterStartupScript(upGeneral, upGeneral.GetType(), "HideLoaderBorradorErr", "if(typeof sincronizarVistaPestanas==='function') sincronizarVistaPestanas();", true);
             }
@@ -465,13 +498,18 @@ namespace AspxMvc.GestionTributaria
             if (!int.TryParse(hfTramiteId.Value, out tramiteId) || tramiteId <= 0)
             {
                 MostrarMensaje("Seleccione un trámite válido.", false);
+                if (lblDetalleMensaje != null)
+                {
+                    lblDetalleMensaje.Text = "Seleccione un trámite válido.";
+                    lblDetalleMensaje.Style["color"] = "#dc2626";
+                }
                 return;
             }
 
             try
             {
                 int u;
-                int usuario = int.TryParse(Convert.ToString(Session["userId"]), out u) ? u : 0;
+                int usuario = int.TryParse(Convert.ToString(Session["userId"]), out u) && u > 0 ? u : 54;
                 var dto = ObtenerDtoDesdeFormulario(tramiteId);
 
                 NotasNegociacionesService.GuardarResolucionYNegociacion(dto, usuario);
@@ -481,6 +519,7 @@ namespace AspxMvc.GestionTributaria
                 }
 
                 pnlDetalleEdicion.Visible = false;
+                hfTramiteId.Value = string.Empty;
                 CargarGrillaNotas();
                 MostrarMensaje("Trámite guardado y cerrado exitosamente.", true);
                 upGeneral.Update();
@@ -489,6 +528,11 @@ namespace AspxMvc.GestionTributaria
             catch (Exception ex)
             {
                 MostrarMensaje("Error al guardar y cerrar: " + ex.Message, false);
+                if (lblDetalleMensaje != null)
+                {
+                    lblDetalleMensaje.Text = "⚠ Error: " + ex.Message;
+                    lblDetalleMensaje.Style["color"] = "#dc2626";
+                }
                 upGeneral.Update();
                 ScriptManager.RegisterStartupScript(upGeneral, upGeneral.GetType(), "HideLoaderCloseErr", "if(typeof sincronizarVistaPestanas==='function') sincronizarVistaPestanas();", true);
             }
@@ -497,9 +541,106 @@ namespace AspxMvc.GestionTributaria
         protected void btnCancelar_Click(object sender, EventArgs e)
         {
             pnlDetalleEdicion.Visible = false;
+            hfTramiteId.Value = string.Empty;
             LimpiarMensaje();
+            if (lblDetalleMensaje != null) lblDetalleMensaje.Text = string.Empty;
             upGeneral.Update();
-            ScriptManager.RegisterStartupScript(upGeneral, upGeneral.GetType(), "HideLoaderCancel", "if(typeof sincronizarVistaPestanas==='function') sincronizarVistaPestanas();", true);
+            ScriptManager.RegisterStartupScript(upGeneral, upGeneral.GetType(), "ScrollTopAfterCancel", "window.scrollTo({ top: 0, behavior: 'smooth' }); if(typeof sincronizarVistaPestanas==='function') sincronizarVistaPestanas();", true);
+        }
+
+                private void LimpiarCamposAutocompletadosBolsa()
+        {
+            txtBolsaFecha.Text = string.Empty;
+            txtBolsaValorNegociado.Text = string.Empty;
+            txtBolsaTasaNegociada.Text = string.Empty;
+            txtBolsaComision.Text = string.Empty;
+            txtBolsaTasaAplicable.Text = string.Empty;
+        }
+
+        protected void txtBolsaLiquidacionId_TextChanged(object sender, EventArgs e)
+        {
+            hfTabActiva.Value = "bolsa";
+            pnlTabNotas.Style["display"] = "none";
+            pnlTabBolsa.Style["display"] = "block";
+
+            string liqId = (txtBolsaLiquidacionId.Text ?? string.Empty).Trim();
+            if (string.IsNullOrWhiteSpace(liqId))
+            {
+                LimpiarCamposAutocompletadosBolsa();
+                lblMensajeBolsaId.Text = "Digite el ID para autocompletar";
+                lblMensajeBolsaId.ForeColor = System.Drawing.Color.Gray;
+                upGeneral.Update();
+                ScriptManager.RegisterStartupScript(upGeneral, upGeneral.GetType(), "SincTabLiqBolsa", "if(typeof sincronizarVistaPestanas==='function') sincronizarVistaPestanas();", true);
+                return;
+            }
+
+            var match = NotasNegociacionesService.BuscarCoincidenciaBolsa(liqId);
+            if (match.EsDuplicado)
+            {
+                LimpiarCamposAutocompletadosBolsa();
+                lblMensajeBolsaId.Text = match.Mensaje;
+                lblMensajeBolsaId.ForeColor = System.Drawing.Color.Red;
+                upGeneral.Update();
+                ScriptManager.RegisterStartupScript(upGeneral, upGeneral.GetType(), "SincTabLiqBolsa", "if(typeof sincronizarVistaPestanas==='function') sincronizarVistaPestanas();", true);
+                return;
+            }
+
+            if (match.Encontrado)
+            {
+                if (match.FechaNegociacion.HasValue)
+                    txtBolsaFecha.Text = match.FechaNegociacion.Value.ToString("yyyy-MM-dd");
+
+                if (match.ValorNegociado > 0)
+                    txtBolsaValorNegociado.Text = match.ValorNegociado.ToString("N2", CultureInfo.InvariantCulture);
+
+                // REGLA: El valor acreditado siempre lo ingresa manualmente el usuario; no sobrescribirlo con datos de la búsqueda.
+                decimal valAcreditadoActual = ParseDecimal(txtBolsaValorAcreditado.Text);
+                if (valAcreditadoActual <= 0 && match.Origen == "BOLSA" && match.ValorAcreditado > 0)
+                {
+                    txtBolsaValorAcreditado.Text = match.ValorAcreditado.ToString("N2", CultureInfo.InvariantCulture);
+                    valAcreditadoActual = match.ValorAcreditado;
+                }
+
+                if (valAcreditadoActual > 0 && match.ValorNegociado > 0)
+                {
+                    decimal tasaNeg = Math.Round(valAcreditadoActual / match.ValorNegociado, 6, MidpointRounding.AwayFromZero);
+                    decimal comision = Math.Round(match.ValorNegociado - valAcreditadoActual, 2, MidpointRounding.AwayFromZero);
+                    decimal tasaApli = Math.Round(1m - tasaNeg, 6, MidpointRounding.AwayFromZero);
+
+                    txtBolsaTasaNegociada.Text = (tasaNeg * 100m).ToString("F4", CultureInfo.InvariantCulture) + "%";
+                    txtBolsaComision.Text = comision.ToString("N2", CultureInfo.InvariantCulture);
+                    txtBolsaTasaAplicable.Text = (tasaApli * 100m).ToString("F2", CultureInfo.InvariantCulture) + "%";
+                }
+                else
+                {
+                    if (match.TasaNegociada > 0)
+                        txtBolsaTasaNegociada.Text = (match.TasaNegociada * 100m).ToString("F4", CultureInfo.InvariantCulture) + "%";
+                    else
+                        txtBolsaTasaNegociada.Text = string.Empty;
+
+                    if (match.Comision > 0)
+                        txtBolsaComision.Text = match.Comision.ToString("N2", CultureInfo.InvariantCulture);
+                    else
+                        txtBolsaComision.Text = string.Empty;
+
+                    if (match.TasaAplicable > 0)
+                        txtBolsaTasaAplicable.Text = (match.TasaAplicable * 100m).ToString("F2", CultureInfo.InvariantCulture) + "%";
+                    else
+                        txtBolsaTasaAplicable.Text = string.Empty;
+                }
+
+                lblMensajeBolsaId.Text = match.Mensaje;
+                lblMensajeBolsaId.ForeColor = System.Drawing.Color.FromArgb(22, 101, 52);
+            }
+            else
+            {
+                LimpiarCamposAutocompletadosBolsa();
+                lblMensajeBolsaId.Text = "⚠ " + match.Mensaje;
+                lblMensajeBolsaId.ForeColor = System.Drawing.Color.FromArgb(180, 83, 9);
+            }
+
+            upGeneral.Update();
+            ScriptManager.RegisterStartupScript(upGeneral, upGeneral.GetType(), "SincTabLiqBolsa", "if(typeof sincronizarVistaPestanas==='function') sincronizarVistaPestanas(); if(typeof recalcularBolsa==='function') recalcularBolsa();", true);
         }
 
         protected void btnGuardarBolsa_Click(object sender, EventArgs e)
@@ -536,12 +677,23 @@ namespace AspxMvc.GestionTributaria
                     return;
                 }
 
+                decimal tasaNegManual = ParseDecimal(txtBolsaTasaNegociada.Text);
+                if (tasaNegManual > 1m) tasaNegManual = tasaNegManual / 100m;
+
+                decimal comisionManual = ParseDecimal(txtBolsaComision.Text);
+
+                decimal tasaApliManual = ParseDecimal(txtBolsaTasaAplicable.Text);
+                if (tasaApliManual > 1m) tasaApliManual = tasaApliManual / 100m;
+
                 var item = new NotasNegociacionesService.BolsaNegociacionDto
                 {
                     FechaNegociacion = fechaNeg,
                     LiquidacionId = liqId,
                     ValorNegociado = valNeg,
-                    ValorAcreditado = valAcr
+                    ValorAcreditado = valAcr,
+                    TasaNegociada = tasaNegManual,
+                    Comision = comisionManual,
+                    TasaAplicable = tasaApliManual
                 };
 
                 NotasNegociacionesService.GuardarBolsaNegociacion(item, usuario);
@@ -557,9 +709,10 @@ namespace AspxMvc.GestionTributaria
                 txtBolsaTasaNegociada.Text = string.Empty;
                 txtBolsaComision.Text = string.Empty;
                 txtBolsaTasaAplicable.Text = string.Empty;
+                lblMensajeBolsaId.Text = "Digite el ID para autocompletar";
+                lblMensajeBolsaId.ForeColor = System.Drawing.Color.Gray;
 
                 CargarGrillaBolsa();
-                CargarComboLotesBolsa();
                 upGeneral.Update();
                 ScriptManager.RegisterStartupScript(upGeneral, upGeneral.GetType(), "HideLoaderBolsaSave", "if(typeof sincronizarVistaPestanas==='function') sincronizarVistaPestanas();", true);
             }

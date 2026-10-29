@@ -12,6 +12,7 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.Panel pnlTabNotas;
         protected global::System.Web.UI.WebControls.TextBox txtFiltroTexto;
         protected global::System.Web.UI.WebControls.DropDownList ddlFiltroEstado;
+        protected global::System.Web.UI.WebControls.DropDownList ddlFiltroServicio;
         protected global::System.Web.UI.WebControls.Button btnBuscar;
         protected global::System.Web.UI.WebControls.Button btnLimpiar;
         protected global::System.Web.UI.WebControls.Literal litCountFinalizados;
@@ -36,7 +37,6 @@ namespace AspxMvc.GestionTributaria
 
         protected global::System.Web.UI.WebControls.TextBox txtBuscarLoteBolsa;
         protected global::System.Web.UI.WebControls.Label lblMensajeLoteBolsa;
-        protected global::System.Web.UI.WebControls.DropDownList ddlBolsaLote;
         protected global::System.Web.UI.WebControls.TextBox txtTasaDescuento;
         protected global::System.Web.UI.WebControls.TextBox txtValorDescuento;
         protected global::System.Web.UI.WebControls.TextBox txtFechaLiquidacion;
@@ -65,6 +65,7 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.Literal litCountFinalizadosForm;
         protected global::System.Web.UI.WebControls.GridView gvHistoricoForm;
 
+        protected global::System.Web.UI.WebControls.Label lblDetalleMensaje;
         protected global::System.Web.UI.WebControls.Button btnGuardarBorrador;
         protected global::System.Web.UI.WebControls.Button btnGuardarYCerrar;
         protected global::System.Web.UI.WebControls.Button btnCancelar;
@@ -74,6 +75,7 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.GridView gvBolsa;
         protected global::System.Web.UI.WebControls.TextBox txtBolsaFecha;
         protected global::System.Web.UI.WebControls.TextBox txtBolsaLiquidacionId;
+        protected global::System.Web.UI.WebControls.Label lblMensajeBolsaId;
         protected global::System.Web.UI.WebControls.TextBox txtBolsaValorNegociado;
         protected global::System.Web.UI.WebControls.TextBox txtBolsaValorAcreditado;
         protected global::System.Web.UI.WebControls.TextBox txtBolsaTasaNegociada;

@@ -161,6 +161,14 @@
         .nn-grid tr:hover td {
             background: #f8fafc;
         }
+        .nn-grid tfoot tr td {
+            background: #f8fafc;
+            font-weight: 700;
+            color: #0f172a;
+            border-top: 2px solid #cbd5e1;
+            border-bottom: 2px solid #cbd5e1;
+            padding: 9px 10px;
+        }
         .nn-btn {
             display: inline-flex;
             align-items: center;
@@ -399,6 +407,16 @@
                     </asp:DropDownList>
                 </div>
                 <div class="nn-field">
+                    <label>Servicio</label>
+                    <asp:DropDownList ID="ddlFiltroServicio" runat="server" CssClass="nn-input">
+                        <asp:ListItem Value="" Text="Todos los servicios autorizados" />
+                        <asp:ListItem Value="RECLAMO DE IVA EMPRESAS" Text="1. Reclamo de IVA Empresas" />
+                        <asp:ListItem Value="RECLAMO DE IVA NATURALES" Text="2. Reclamo de IVA Naturales" />
+                        <asp:ListItem Value="RECLAMO DE RENTA EMPRESAS" Text="3. Reclamo de Renta Empresas" />
+                        <asp:ListItem Value="RECLAMO DE RENTA NATURALES" Text="4. Reclamo de Renta Naturales" />
+                    </asp:DropDownList>
+                </div>
+                <div class="nn-field">
                     <asp:Button ID="btnBuscar" runat="server" Text="Filtrar" CssClass="nn-btn nn-btn-primary nn-btn-search" CausesValidation="false" OnClick="btnBuscar_Click" />
                 </div>
                 <div class="nn-field">
@@ -427,8 +445,10 @@
                             <asp:BoundField DataField="TramiteSri" HeaderText="Trámite SRI" />
                             <asp:BoundField DataField="Cliente" HeaderText="Cliente" />
                             <asp:BoundField DataField="Ruc" HeaderText="RUC / C.I." />
+                            <asp:BoundField DataField="TipoTramite" HeaderText="Servicio" />
                             <asp:BoundField DataField="NroResolucion" HeaderText="Resolución SRI" />
                             <asp:BoundField DataField="CodigoEndoso" HeaderText="Cód. Endoso" />
+                            <asp:BoundField DataField="LiquidacionId" HeaderText="ID Liquidación" />
                             <asp:BoundField DataField="CapitalAprobado" HeaderText="Capital ($)" DataFormatString="{0:N2}" />
                             <asp:BoundField DataField="TotalConIntereses" HeaderText="Total NC ($)" DataFormatString="{0:N2}" />
                             <asp:BoundField DataField="LiquidoATransferir" HeaderText="Líquido ($)" DataFormatString="{0:N2}" />
@@ -456,8 +476,10 @@
                         <asp:BoundField DataField="TramiteSri" HeaderText="Trámite SRI" />
                         <asp:BoundField DataField="Cliente" HeaderText="Cliente" />
                         <asp:BoundField DataField="Ruc" HeaderText="RUC / C.I." />
+                        <asp:BoundField DataField="TipoTramite" HeaderText="Servicio" />
                         <asp:BoundField DataField="NroResolucion" HeaderText="Resolución SRI" />
                         <asp:BoundField DataField="CodigoEndoso" HeaderText="Cód. Endoso" />
+                        <asp:BoundField DataField="LiquidacionId" HeaderText="ID Liquidación" />
                         <asp:BoundField DataField="CapitalAprobado" HeaderText="Capital ($)" DataFormatString="{0:N2}" />
                         <asp:BoundField DataField="TotalConIntereses" HeaderText="Total NC ($)" DataFormatString="{0:N2}" />
                         <asp:BoundField DataField="LiquidoATransferir" HeaderText="Líquido ($)" DataFormatString="{0:N2}" />
@@ -496,18 +518,18 @@
                 <div class="nn-form-grid">
                     <div class="nn-field">
                         <label>Nro. Resolución SRI *</label>
-                        <asp:TextBox ID="txtResNumero" runat="server" CssClass="nn-input" MaxLength="100" />
-                        <span class="nn-calc-hint nn-empty-hint">&nbsp;</span>
+                        <asp:TextBox ID="txtResNumero" runat="server" CssClass="nn-input" MaxLength="100" ReadOnly="true" style="background-color:#f1f5f9; cursor:not-allowed;" />
+                        <span class="nn-calc-hint">Solo lectura</span>
                     </div>
                     <div class="nn-field">
                         <label>Fecha Notificación *</label>
-                        <asp:TextBox ID="txtResFecha" runat="server" CssClass="nn-input" TextMode="Date" />
-                        <span class="nn-calc-hint nn-empty-hint">&nbsp;</span>
+                        <asp:TextBox ID="txtResFecha" runat="server" CssClass="nn-input" TextMode="Date" ReadOnly="true" style="background-color:#f1f5f9; cursor:not-allowed;" />
+                        <span class="nn-calc-hint">Solo lectura</span>
                     </div>
                     <div class="nn-field">
-                        <label>Capital Aprobado ($)</label>
+                        <label>Valor Resolución ($)</label>
                         <asp:TextBox ID="txtResCapital" runat="server" CssClass="nn-input calc-trigger" />
-                        <span class="nn-calc-hint">Valor Resolución</span>
+                        <span class="nn-calc-hint">Capital aprobado</span>
                     </div>
                     <div class="nn-field">
                         <label>Total con Intereses / NC (+) ($)</label>
@@ -548,7 +570,7 @@
                         <asp:TextBox ID="txtCodigoEndoso" runat="server" CssClass="nn-input" MaxLength="100" />
                         <span class="nn-calc-hint">Referencia de endoso NCD</span>
                     </div>
-                    <div class="nn-field">
+                    <div class="nn-field" style="display:none;">
                         <label>Fecha Acreditación Final</label>
                         <asp:TextBox ID="txtFechaAcreditacionFinal" runat="server" CssClass="nn-input" TextMode="Date" />
                         <span class="nn-calc-hint">Al ingresar fecha se finaliza</span>
@@ -571,12 +593,7 @@
                     <div class="nn-field">
                         <label>ID Liquidación Bolsa</label>
                         <asp:TextBox ID="txtBuscarLoteBolsa" runat="server" CssClass="nn-input" placeholder="Ej. 22769" AutoPostBack="true" OnTextChanged="txtBuscarLoteBolsa_TextChanged" />
-                        <asp:Label ID="lblMensajeLoteBolsa" runat="server" CssClass="nn-calc-hint" Text="Digite ID para autocompletar" />
-                    </div>
-                    <div class="nn-field">
-                        <label>Lote Bolsa (Selección Lista)</label>
-                        <asp:DropDownList ID="ddlBolsaLote" runat="server" CssClass="nn-input" AutoPostBack="true" OnSelectedIndexChanged="ddlBolsaLote_SelectedIndexChanged" />
-                        <span class="nn-calc-hint">O seleccione lote de la lista</span>
+                        <asp:Label ID="lblMensajeLoteBolsa" runat="server" CssClass="nn-calc-hint" Text="Digite ID para asociar o autocompletar" />
                     </div>
                     <div class="nn-field">
                         <label>Tasa de Descuento (%)</label>
@@ -733,8 +750,10 @@
                                 <asp:BoundField DataField="TramiteSri" HeaderText="Trámite SRI" />
                                 <asp:BoundField DataField="Cliente" HeaderText="Cliente" />
                                 <asp:BoundField DataField="Ruc" HeaderText="RUC / C.I." />
+                                <asp:BoundField DataField="TipoTramite" HeaderText="Servicio" />
                                 <asp:BoundField DataField="NroResolucion" HeaderText="Resolución SRI" />
                                 <asp:BoundField DataField="CodigoEndoso" HeaderText="Cód. Endoso" />
+                            <asp:BoundField DataField="LiquidacionId" HeaderText="ID Liquidación" />
                                 <asp:BoundField DataField="CapitalAprobado" HeaderText="Capital ($)" DataFormatString="{0:N2}" />
                                 <asp:BoundField DataField="TotalConIntereses" HeaderText="Total NC ($)" DataFormatString="{0:N2}" />
                                 <asp:BoundField DataField="LiquidoATransferir" HeaderText="Líquido ($)" DataFormatString="{0:N2}" />
@@ -756,6 +775,9 @@
                 </div>
             </div>
 
+            <div style="margin-top: 15px; min-height: 20px;">
+                <asp:Label ID="lblDetalleMensaje" runat="server" CssClass="nn-calc-hint" style="display:block; font-size:13px; font-weight:600;" />
+            </div>
             <div class="nn-actions">
                 <asp:Button ID="btnCancelar" runat="server" Text="Cancelar" CssClass="nn-btn nn-btn-outline nn-btn-cancel" CausesValidation="false" OnClick="btnCancelar_Click" />
                 <asp:Button ID="btnGuardarBorrador" runat="server" Text="Guardar Borrador" CssClass="nn-btn nn-btn-secondary nn-btn-draft" CausesValidation="false" OnClick="btnGuardarBorrador_Click" />
@@ -786,7 +808,8 @@
                     </div>
                     <div class="nn-field">
                         <label>ID Liquidación (Lote) *</label>
-                        <asp:TextBox ID="txtBolsaLiquidacionId" runat="server" CssClass="nn-input" placeholder="Ej. 25354" />
+                        <asp:TextBox ID="txtBolsaLiquidacionId" runat="server" CssClass="nn-input" placeholder="Ej. 25354" AutoPostBack="true" OnTextChanged="txtBolsaLiquidacionId_TextChanged" />
+                        <asp:Label ID="lblMensajeBolsaId" runat="server" CssClass="nn-calc-hint" Text="Digite el ID para autocompletar" style="display:block; min-height:16px;" />
                     </div>
                     <div class="nn-field">
                         <label>Valor Negociado ($) *</label>
@@ -798,17 +821,17 @@
                     </div>
                     <div class="nn-field">
                         <label>Tasa Negociada (%)</label>
-                        <asp:TextBox ID="txtBolsaTasaNegociada" runat="server" CssClass="nn-input" ReadOnly="true" />
+                        <asp:TextBox ID="txtBolsaTasaNegociada" runat="server" CssClass="nn-input" />
                         <span class="nn-calc-hint">Valor Acreditado / Valor Negociado</span>
                     </div>
                     <div class="nn-field">
                         <label>Comisión ($)</label>
-                        <asp:TextBox ID="txtBolsaComision" runat="server" CssClass="nn-input" ReadOnly="true" />
+                        <asp:TextBox ID="txtBolsaComision" runat="server" CssClass="nn-input" />
                         <span class="nn-calc-hint">Valor Negociado - Valor Acreditado</span>
                     </div>
                     <div class="nn-field">
                         <label>Tasa Aplicable (%)</label>
-                        <asp:TextBox ID="txtBolsaTasaAplicable" runat="server" CssClass="nn-input" ReadOnly="true" style="font-weight:700; color:#1e40af;" />
+                        <asp:TextBox ID="txtBolsaTasaAplicable" runat="server" CssClass="nn-input" style="font-weight:700; color:#1e40af;" />
                         <span class="nn-calc-hint">1 - Tasa Negociada</span>
                     </div>
                 </div>
@@ -827,7 +850,7 @@
                 </div>
 
                 <div id="pnlHistoricoBolsa" style="display:none; margin-top: 16px; overflow-x: auto;">
-                    <asp:GridView ID="gvBolsa" runat="server" AutoGenerateColumns="false" CssClass="nn-grid" EmptyDataText="No se registran negociaciones previas en bolsa.">
+                    <asp:GridView ID="gvBolsa" runat="server" AutoGenerateColumns="false" CssClass="nn-grid" EmptyDataText="No se registran negociaciones previas en bolsa." ShowFooter="true" OnRowDataBound="gvBolsa_RowDataBound">
                         <Columns>
                             <asp:BoundField DataField="FechaNegociacion" HeaderText="Fecha Negociación" DataFormatString="{0:dd/MM/yyyy}" />
                             <asp:BoundField DataField="LiquidacionId" HeaderText="ID Liquidación" />
@@ -1058,7 +1081,7 @@
         var txtCom = document.getElementById('<%= txtBolsaComision.ClientID %>');
         var txtTApli = document.getElementById('<%= txtBolsaTasaAplicable.ClientID %>');
 
-        if (neg > 0) {
+        if (neg > 0 && acr > 0) {
             var tasaNeg = (acr / neg) * 100;
             var com = neg - acr;
             if (com < 0) com = 0;
@@ -1067,10 +1090,10 @@
             if (txtTNeg) txtTNeg.value = tasaNeg.toFixed(4) + "%";
             if (txtCom) txtCom.value = formatNum(com);
             if (txtTApli) txtTApli.value = tasaApli.toFixed(2) + "%";
-        } else {
-            if (txtTNeg) txtTNeg.value = "0.0000%";
-            if (txtCom) txtCom.value = "0.00";
-            if (txtTApli) txtTApli.value = "0.00%";
+        } else if (neg === 0 && acr === 0) {
+            if (txtTNeg) txtTNeg.value = "";
+            if (txtCom) txtCom.value = "";
+            if (txtTApli) txtTApli.value = "";
         }
     }
 
