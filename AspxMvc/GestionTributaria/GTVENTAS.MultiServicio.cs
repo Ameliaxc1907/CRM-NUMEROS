@@ -36,6 +36,7 @@ namespace AspxMvc
             public int? CantidadFacturasEmitir { get; set; }
             public DateTime? FechaVencimientoServicio { get; set; }
             public bool EsVentaDevoluciones { get; set; }
+            public bool NegociacionConNumeros { get; set; }
             public decimal Precio { get; set; }
             public decimal DescuentoPorcentaje { get; set; }
             public decimal CargoExtra { get; set; }
@@ -336,6 +337,7 @@ namespace AspxMvc
                 CantidadFacturasEmitir = LeerFacturasRevision(),
                 FechaVencimientoServicio = LeerVencimientoRevision(),
                 EsVentaDevoluciones = EsModoDevoluciones() || GestionTributaria.OrdenesDevolucionesService.EsServicioDevolucionId(idServicio),
+                NegociacionConNumeros = GestionTributaria.OrdenesDevolucionesService.EsServicioReclamoId(idServicio) && chkNegociacionConNumeros.Checked,
                 Precio = v.validaNum(txtValorSolicitar.Text),
                 DescuentoPorcentaje = ObtenerDescuentoPorcentaje(),
                 CargoExtra = v.validaNum(txtExtra.Text),
@@ -779,6 +781,13 @@ namespace AspxMvc
                     }
 
                     contexto.SaveChanges();
+
+                    if (!esCotizacion)
+                        foreach (KeyValuePair<VentaServicioPendiente, Datos.GTCLIENTESSERVICIOS> guardado in guardados)
+                            if (GestionTributaria.OrdenesDevolucionesService.EsServicioReclamoId(guardado.Key.IdServicio))
+                                contexto.Database.ExecuteSqlCommand("UPDATE dbo.GTCLIENTESSERVICIOS SET NegociacionConNumeros=@negociacion WHERE sec=@venta",
+                                    new SqlParameter("@negociacion", guardado.Key.NegociacionConNumeros),
+                                    new SqlParameter("@venta", guardado.Value.sec));
 
                     if (!esCotizacion)
                         foreach (KeyValuePair<VentaServicioPendiente, Datos.GTCLIENTESSERVICIOS> guardado in guardados)

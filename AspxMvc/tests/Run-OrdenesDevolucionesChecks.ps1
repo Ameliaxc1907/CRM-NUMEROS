@@ -91,8 +91,17 @@ try {
         Assert-OrdenesRule $rechazado 'No avanza una orden ya gestionada, de otro departamento o con un estado no permitido.'
     }
     foreach ($importe in @('3.30','3,30',' 3,30 ')) { Assert-OrdenesRule ((Invoke-OrdenesRule 'Importe' @($importe,$false)) -eq 3.30) 'Importe con coma o punto.' }
+    foreach ($caso in @(
+        @('7,480.37',[decimal]7480.37), @('7.480,37',[decimal]7480.37),
+        @(' 7,480.37 ',[decimal]7480.37), @('1,000.00',[decimal]1000),
+        @('1.000,00',[decimal]1000), @('1,234,567.89',[decimal]1234567.89),
+        @('1.234.567,89',[decimal]1234567.89), @('9,999,999,999,999,999.99',[decimal]'9999999999999999.99')
+    )) {
+        Assert-OrdenesRule ((Invoke-OrdenesRule 'Importe' @($caso[0],$false)) -eq $caso[1]) ('El importe copiado de Excel conserva miles y centavos exactos: ' + $caso[0])
+    }
     Assert-OrdenesRule ((Invoke-OrdenesRule 'Importe' @('0',$true)) -eq 0) 'Estimación cero válida.'
-    foreach ($importe in @('','-1','NaN','1.234','1,000.00','1e3','1; DROP TABLE','10000000000000000')) {
+    foreach ($importe in @('','-1','NaN','1.234','1e3','1; DROP TABLE','10000000000000000',
+        '7,48.37','7.48,37','7,480.371','7.480,371','1,23,456.78','1.23.456,78','99,999,999,999,999,999.99')) {
         $rechazado = $false
         try { [void](Invoke-OrdenesRule 'Importe' @($importe,$true)) } catch [InvalidOperationException] { $rechazado = $true }
         Assert-OrdenesRule $rechazado 'Rechazar importe inválido.'

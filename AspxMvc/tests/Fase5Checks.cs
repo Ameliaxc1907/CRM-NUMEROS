@@ -91,12 +91,14 @@ internal static class Fase5Checks
             foreach (string culture in new[] { "en-US", "es-EC" })
             {
                 System.Threading.Thread.CurrentThread.CurrentCulture = CultureInfo.GetCultureInfo(culture);
-                foreach (string text in new[] { "1250,50", "1250.50", " 1250,50 " })
+                foreach (string text in new[] { "1250,50", "1250.50", " 1250,50 ", "1,250.50", "1.250,50" })
                     Check(ResolucionDefinitivaService.LeerMontoResolucion(text) == 1250.50m, "Importe " + text + " en " + culture);
             }
         }
         finally { System.Threading.Thread.CurrentThread.CurrentCulture = original; }
-        foreach (string text in new[] { "", "-1", "1.234", "1,000.00", "1e3", "NaN", "10000000000000000" })
+        foreach (string text in new[] { "7,480.37", "7.480,37", "7480.37", "7480,37" })
+            Check(ResolucionDefinitivaService.LeerMontoResolucion(text) == 7480.37m, "Importe de Excel sin cambiar miles ni centavos: " + text);
+        foreach (string text in new[] { "", "-1", "1.234", "7,48.37", "7,480.371", "1e3", "NaN", "10000000000000000" })
         {
             string invalid = text;
             Reject(delegate { ResolucionDefinitivaService.LeerMontoResolucion(invalid); }, "Importe invalido: " + text);

@@ -21,6 +21,7 @@
     <Compile Include="..\Services\SriDocumentoTramite.cs" Link="Services\SriDocumentoTramite.cs" />
     <Compile Include="..\Services\SriValorConIntereses.cs" Link="Services\SriValorConIntereses.cs" />
     <Compile Include="..\Services\SriEndoso.cs" Link="Services\SriEndoso.cs" />
+    <Compile Include="..\Services\SriAcreditacion.cs" Link="Services\SriAcreditacion.cs" />
     <Compile Include="..\Services\SriProvidenciaPlazo.cs" Link="Services\SriProvidenciaPlazo.cs" />
     <Compile Include="..\Services\SriResolucionCompensacion.cs" Link="Services\SriResolucionCompensacion.cs" />
     <Compile Include="..\Services\SriResolucionRentaService.cs" Link="Services\SriResolucionRentaService.cs" />

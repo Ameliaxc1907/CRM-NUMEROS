@@ -33,6 +33,12 @@
         }
     }
 
+    protected void Page_PreRender(object sender, EventArgs e)
+    {
+        lblMensajeDetalle.Text = pnlDetalle.Visible ? lblMensaje.Text : string.Empty;
+        lblMensaje.Visible = !pnlDetalle.Visible;
+    }
+
     private bool ExisteEstructura()
     {
         const string sql = @"
@@ -163,7 +169,7 @@ SELECT g.sec," + (AspxMvc.GestionTributaria.OrdenesDevolucionesGestionService.Es
        g.fechaRespuestaProvidencia,g.valorAprobado,g.valorAprobadoIntereses,g.valorDeudaCompensada,g.valorDevolucionCompensada,g.formaPago,g.fechaEmision,g.observacion,g.fechaAcreditacionFinal,
        g.fechaEstimadaVencimiento,g.mesAprobacion,g.comisionista,g.mesAnioIngreso,
        g.tasa,g.tasaExito,g.tasaVenta,g.ventaPronosticada,g.ventaAproximada,
-       g.ultimaRevision,g.ultimaRevisionExitosa,g.ultimoError,g.intentosFallidos,g.activo,
+       g.ultimaRevision,g.ultimaRevisionExitosa,g.ultimoError,g.intentosFallidos,g.activo,v.NegociacionConNumeros,
        ISNULL(g.resolucionValidada, 0) AS resolucionValidada,
        " + (tieneLiquidacion ? "ISNULL(liq.Estado, '') AS EstadoLiquidacion, liq.TotalHonorarios, ISNULL(liq.NumeroFacturaHonorarios, '') AS NumeroFacturaHonorarios, liq.FechaRegistro AS FechaRegistroLiq, liq.FechaAceptacionCliente AS FechaAceptacionLiq," : "CAST('' AS NVARCHAR(30)) AS EstadoLiquidacion, CAST(NULL AS DECIMAL(18,2)) AS TotalHonorarios, CAST('' AS NVARCHAR(100)) AS NumeroFacturaHonorarios, CAST(NULL AS DATETIME) AS FechaRegistroLiq, CAST(NULL AS DATETIME) AS FechaAceptacionLiq,") + @"
        (SELECT COUNT(1) FROM dbo.GTSEGUIMIENTOTRAMITESPROVIDENCIA p WHERE p.idSeguimiento=g.sec) AS cantidadProvidencias
@@ -184,15 +190,8 @@ WHERE 1=1 ");
 
         if (!string.IsNullOrWhiteSpace(ddlEstado.SelectedValue))
         {
-            if (ddlEstado.SelectedValue == "EN_NEGOCIACION")
-            {
-                sql.Append(" AND (g.estadoCrm = 'EN_NEGOCIACION' OR g.estadoCrm = 'PROVIDENCIA' OR g.nroProvidencia IS NOT NULL OR g.pdfProvidencia IS NOT NULL OR EXISTS (SELECT 1 FROM dbo.GTSEGUIMIENTOTRAMITESPROVIDENCIA p WHERE p.idSeguimiento=g.sec)) ");
-            }
-            else
-            {
-                sql.Append(" AND g.estadoCrm=@estado ");
-                parametros.Add(new SqlParameter("@estado", ddlEstado.SelectedValue));
-            }
+            sql.Append(" AND g.estadoCrm=@estado ");
+            parametros.Add(new SqlParameter("@estado", ddlEstado.SelectedValue));
 
         }
 
@@ -324,7 +323,10 @@ WHERE 1=1 ");
 
     private void CargarDetalle(int sec)
     {
-        const string sql = @"SELECT *,'TRM-' + RIGHT('000000'+CONVERT(VARCHAR(12),sec),6) AS nroProceso FROM dbo.GTSEGUIMIENTOTRAMITES WHERE sec=@sec;";
+        const string sql = @"SELECT g.*,'TRM-' + RIGHT('000000'+CONVERT(VARCHAR(12),g.sec),6) AS nroProceso,v.NegociacionConNumeros
+FROM dbo.GTSEGUIMIENTOTRAMITES g
+LEFT JOIN dbo.AnalisisOportunidadTramite o ON o.Id=g.idOportunidad
+LEFT JOIN dbo.GTCLIENTESSERVICIOS v ON v.sec=o.VentaId WHERE g.sec=@sec;";
         using (SqlConnection cn = new SqlConnection(CadenaConexion))
         using (SqlCommand cmd = new SqlCommand(sql, cn))
         {
@@ -377,7 +379,7 @@ WHERE 1=1 ");
                     ? "La resolución ya está validada. Solicite revisión del expediente para cualquier corrección." : string.Empty;
                 string crmEst = dr["estadoCrm"] != DBNull.Value ? Convert.ToString(dr["estadoCrm"]) : string.Empty;
                 string sriEst = dr["estadoSri"] != DBNull.Value ? Convert.ToString(dr["estadoSri"]) : string.Empty;
-                bool puedeLiq = PuedeLiquidarTramite(resVal, crmEst, sriEst);
+                bool puedeLiq = PuedeLiquidarTramite(resVal, crmEst, sriEst, dr["NegociacionConNumeros"]);
                 lnkIrALiquidacion.Visible = puedeLiq;
                 lnkIrALiquidacion.NavigateUrl = "LiquidacionDevoluciones.aspx?idTramite=" + sec.ToString(CultureInfo.InvariantCulture);
             }
@@ -547,19 +549,26 @@ VALUES(@sec,'MANUAL',@mensajeManual);", cn))
         }
     }
 
-    protected bool PuedeLiquidarTramite(object resValidadaObj, object crmObj, object sriObj)
+    private static bool EsReclamoSinNegociacion(object negociacion)
     {
+        return negociacion != null && negociacion != DBNull.Value && !Convert.ToBoolean(negociacion);
+    }
+
+    protected bool PuedeLiquidarTramite(object resValidadaObj, object crmObj, object sriObj, object negociacionObj)
+    {
+        if (EsReclamoSinNegociacion(negociacionObj)) return false;
         if (resValidadaObj == null || resValidadaObj == DBNull.Value) return false;
         bool validada = Convert.ToBoolean(resValidadaObj);
         if (!validada) return false;
         string crm = Convert.ToString(crmObj);
         string sri = Convert.ToString(sriObj);
+        if (crm == "FINALIZADO" || crm == "EN_NEGOCIACION") return false;
         return string.Equals(crm, "CONTESTACION", StringComparison.OrdinalIgnoreCase) ||
                string.Equals(sri, "CONTESTACION", StringComparison.OrdinalIgnoreCase);
     }
 
     protected bool PuedeFinalizarOrden(object esOrdenObj, object crmObj, object sriObj, object estLiqObj,
-        object totalHonObj, object nroFacturaObj, object fRegObj, object fAcepObj, object activoObj)
+        object totalHonObj, object nroFacturaObj, object fRegObj, object fAcepObj, object activoObj, object negociacionObj)
     {
         if (esOrdenObj == null || esOrdenObj == DBNull.Value || !Convert.ToBoolean(esOrdenObj))
             return false;
@@ -574,6 +583,8 @@ VALUES(@sec,'MANUAL',@mensajeManual);", cn))
                               string.Equals(sri, "CONTESTACION", StringComparison.OrdinalIgnoreCase);
         if (!enContestacion)
             return false;
+
+        if (EsReclamoSinNegociacion(negociacionObj)) return true;
 
         string estadoLiq = Convert.ToString(estLiqObj);
         bool liqValida = string.Equals(estadoLiq, "ACEPTADA", StringComparison.OrdinalIgnoreCase) ||
@@ -590,8 +601,10 @@ VALUES(@sec,'MANUAL',@mensajeManual);", cn))
     }
 
     protected string ToolTipFinalizarOrden(object esOrdenObj, object crmObj, object sriObj, object estLiqObj,
-        object totalHonObj, object nroFacturaObj, object fRegObj, object fAcepObj)
+        object totalHonObj, object nroFacturaObj, object fRegObj, object fAcepObj, object negociacionObj)
     {
+        if (EsReclamoSinNegociacion(negociacionObj))
+            return "Contestación recibida. Revísela y confirme manualmente la finalización de la orden.";
         string estadoLiq = Convert.ToString(estLiqObj);
         if (!string.Equals(estadoLiq, "ACEPTADA", StringComparison.OrdinalIgnoreCase) &&
             !string.Equals(estadoLiq, "PAGADA", StringComparison.OrdinalIgnoreCase))
@@ -1043,9 +1056,9 @@ VALUES(@sec,'OBSERVACION',@mensaje);", cn))
         if (!TieneValor(compensacion)) faltantes.Add("Compensación SRI");
         if (!TieneValor(neto)) faltantes.Add("Neto devuelto");
         if (faltantes.Count == 0) return string.Empty;
-        return "<div class='importes-aviso' title='" + System.Web.HttpUtility.HtmlEncode(Convert.ToString(error))
-            + "'><strong>Revisión manual</strong><span>No se pudieron obtener: "
-            + System.Web.HttpUtility.HtmlEncode(string.Join(", ", faltantes)) + ". Verifique estos datos manualmente en el SRI y regístrelos en Detalle.</span></div>";
+        return "<span class='error-note' title='" + System.Web.HttpUtility.HtmlEncode(Convert.ToString(error))
+            + "'>No se pudieron obtener: "
+            + System.Web.HttpUtility.HtmlEncode(string.Join(", ", faltantes)) + ". Verifique estos datos manualmente en el SRI y regístrelos en Detalle.</span>";
     }
     protected bool TieneProvidencia(object numero, object pdf) { return !string.IsNullOrWhiteSpace(Convert.ToString(numero == DBNull.Value ? null : numero)) || !string.IsNullOrWhiteSpace(Convert.ToString(pdf == DBNull.Value ? null : pdf)); }
     private static string Fecha(object valor) { return valor == DBNull.Value ? "—" : Convert.ToDateTime(valor).ToString("dd/MM/yyyy"); }
@@ -1059,11 +1072,10 @@ VALUES(@sec,'OBSERVACION',@mensaje);", cn))
 <asp:Content ID="SeguimientoHead" ContentPlaceHolderID="head" runat="server">
 <style>
 .st-page{max-width:1500px;margin:0 auto;padding:26px;font-family:'Segoe UI',Arial,sans-serif;color:#18324a}
-.importes-aviso{margin-top:6px;padding:7px 9px;max-width:230px;white-space:normal;background:#fff5dc;color:#805100;border:1px solid #efcf81;border-radius:6px;font-size:11px;line-height:1.4}.importes-aviso strong,.importes-aviso span{display:block}
 .st-header{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:end;margin-bottom:22px}.st-header>div:first-child{min-width:0}.st-kicker{display:block;font-size:10px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:#2870c7}.st-header h1{margin:7px 0 8px;color:#0d3e69;font-size:33px;line-height:1.12;letter-spacing:-.03em}.st-header p{margin:0;color:#60778d;font-size:12.5px;line-height:1.6;max-width:820px}
 .review-panel{align-self:end}.scope-hidden{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important}.review-actions{display:flex;align-items:center;gap:8px}.review-actions .st-btn{min-width:142px;white-space:nowrap}.review-actions .review-start{min-height:40px}
 .st-btn{-webkit-appearance:none;appearance:none;display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 15px;border:1px solid #c8d8e6;border-radius:9px;background:#fff;color:#244d70;font:800 11.5px 'Segoe UI',Arial,sans-serif!important;text-transform:none!important;cursor:pointer;text-decoration:none;box-shadow:0 1px 2px rgba(16,53,87,.03);transition:border-color .16s ease,background .16s ease,color .16s ease,box-shadow .16s ease,transform .16s ease}.st-btn:hover{border-color:#98b8d5;background:#f8fbff;color:#123f68;box-shadow:0 4px 10px rgba(20,72,119,.08);transform:translateY(-1px)}.st-btn:disabled{opacity:.55;cursor:default;transform:none;box-shadow:none}.st-btn-primary{border-color:#1f67bd;background:linear-gradient(180deg,#2d7bd2,#1c62b7);color:#fff;box-shadow:0 6px 14px rgba(31,103,189,.22)}.st-btn-primary:hover{border-color:#19599f;background:linear-gradient(180deg,#286fc2,#1858a5);color:#fff}.st-btn-soft{border-color:#c9dced;background:#f3f8fd;color:#285b88}.st-btn-soft:hover{background:#eaf3fb}.st-btn-row{min-height:32px;padding:0 11px;border-radius:8px;font-size:10.5px!important;white-space:nowrap}.st-btn-select{border-color:#b8d2e8;background:#eef6fd;color:#1b5f9d}.st-btn-detail{border-color:#d4e0eb;background:#fff;color:#345a78}
-.st-message{display:block;margin:0 0 16px;padding:11px 14px;border:1px solid #d8e5f1;background:#f8fbff;border-radius:10px;color:#3d607f;font-size:11.5px;line-height:1.45}.st-message:empty{display:none}
+.st-feedback{display:block;margin:6px 0;color:#75899c;font-size:11.5px;line-height:1.45;overflow-wrap:anywhere}.st-feedback:empty{display:none}
 .st-summary{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:11px;margin-bottom:17px}.metric{position:relative;overflow:hidden;min-height:70px;box-sizing:border-box;background:#fff;border:1px solid #dbe6f1;border-radius:13px;padding:13px 15px;box-shadow:0 3px 12px rgba(18,61,103,.04)}.metric:before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:#d8e8f6}.metric:after{content:"";position:absolute;width:42px;height:42px;border-radius:50%;right:-15px;bottom:-17px;background:#edf5fc}.metric>span{display:block;font-size:9.5px!important;text-transform:uppercase;letter-spacing:.06em;color:#72879a!important;font-weight:900}.metric strong{display:block;margin-top:6px;color:#163e67!important;font-size:22px!important;line-height:1!important;font-weight:800!important}.metric strong span{display:inline;margin:0;color:inherit!important;font:inherit!important;letter-spacing:inherit!important;text-transform:none!important}.metric-alert:before{background:#df9a90}.metric-alert strong,.metric-alert strong span{color:#9d493f!important}
 .st-card{background:#fff;border:1px solid #dbe6f1;border-radius:15px;box-shadow:0 5px 18px rgba(18,61,103,.055);overflow:hidden}.filters{display:grid;grid-template-columns:minmax(300px,2fr) minmax(210px,1fr) 185px 176px;gap:12px;align-items:end;padding:17px 18px;border-bottom:1px solid #e5edf5;background:linear-gradient(180deg,#fbfdff,#f7faff)}.field label,.field-label{display:block;margin-bottom:6px;color:#46637d;font-size:9.5px;font-weight:900;letter-spacing:.05em;text-transform:uppercase}.input{width:100%;height:42px;box-sizing:border-box;border:1px solid #c2d3e2;border-radius:9px;background:#fff;padding:0 12px;color:#18324a;font-size:12px;outline:0;transition:border-color .15s ease,box-shadow .15s ease}.input:hover{border-color:#9dbbd6}.input:focus{border-color:#377cc1;box-shadow:0 0 0 3px rgba(55,124,193,.09)}
 .active-toggle{position:relative;display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start;gap:10px;height:42px;box-sizing:border-box;margin:0!important;padding:0 12px;border:1px solid #d1dfeb;border-radius:9px;background:#fff;cursor:pointer;user-select:none;overflow:hidden;transition:border-color .16s ease,background .16s ease}.active-toggle:hover{border-color:#a8c3dc;background:#fbfdff}.active-toggle .toggle-native,.active-toggle input[type=checkbox],.active-toggle input.rfdRealInput[type=checkbox]{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;margin:0!important;opacity:0!important;cursor:pointer!important;z-index:2!important}.RadForm_Silk .active-toggle .rfdCheckboxUnchecked,.RadForm_Silk .active-toggle .rfdCheckboxChecked,.active-toggle label.rfdCheckboxUnchecked,.active-toggle label.rfdCheckboxChecked,.active-toggle span.rfdCheckboxUnchecked,.active-toggle span.rfdCheckboxChecked{display:none!important}.toggle-track{position:relative;display:block;flex:0 0 34px;width:34px;height:19px;border-radius:999px;background:#d5e0e9;box-shadow:inset 0 0 0 1px rgba(72,103,129,.08);transition:background .17s ease}.toggle-track:after{content:"";position:absolute;left:3px;top:3px;width:13px;height:13px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(25,57,87,.24);transition:transform .17s ease}.active-toggle:has(input[type=checkbox]:checked) .toggle-track{background:#2674c8}.active-toggle:has(input[type=checkbox]:checked) .toggle-track:after{transform:translateX(15px)}.toggle-copy{display:flex;align-items:center;line-height:1}.toggle-copy strong{display:block;color:#345673;font-size:11px;font-weight:800;white-space:nowrap}.filter-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px;align-items:center}.filter-actions .st-btn{width:100%;min-width:0;height:42px}
@@ -1099,11 +1111,11 @@ VALUES(@sec,'OBSERVACION',@mensaje);", cn))
         </div>
     </div>
 
-    <asp:Label ID="lblMensaje" runat="server" CssClass="st-message" />
+    <asp:Label ID="lblMensaje" runat="server" CssClass="st-feedback" />
     <asp:Panel ID="pnlSinEstructura" runat="server" Visible="false" CssClass="no-structure">La base necesita la migración actualizada de Seguimiento de Trámites.</asp:Panel>
 
     <asp:Panel ID="pnlContenido" runat="server">
-        <asp:Label ID="lblAvisoLiquidacion" runat="server" Visible="false" CssClass="st-message" Text="La estructura de liquidaciones no está actualizada. Los datos de liquidación y la finalización de órdenes no están disponibles. Revise las migraciones db/20261023_006_liquidacion_iva_honorarios.sql y db/20261026_001_liquidacion_factura_externa.sql." />
+        <asp:Label ID="lblAvisoLiquidacion" runat="server" Visible="false" CssClass="st-feedback" Text="La estructura de liquidaciones no está actualizada. Los datos de liquidación y la finalización de órdenes no están disponibles. Revise las migraciones db/20261023_006_liquidacion_iva_honorarios.sql y db/20261026_001_liquidacion_factura_externa.sql." />
         <div class="st-summary">
             <div class="metric"><span>Total</span><strong><asp:Label ID="lblTotal" runat="server" Text="0" /></strong></div>
             <div class="metric"><span>Activos</span><strong><asp:Label ID="lblActivos" runat="server" Text="0" /></strong></div>
@@ -1145,7 +1157,7 @@ VALUES(@sec,'OBSERVACION',@mensaje);", cn))
                         <asp:TemplateField HeaderText="Fecha acreditación"><ItemTemplate><%# Fecha(Eval("fechaAcreditacionFinal")) %></ItemTemplate></asp:TemplateField>
                         <asp:TemplateField HeaderText="Observación"><ItemTemplate><span class="obs-preview" title='<%# Server.HtmlEncode(Convert.ToString(Eval("observacion"))) %>'><%# TextoOGuion(Eval("observacion")) %></span><asp:LinkButton ID="btnObservacion" runat="server" Text="Observación" CssClass="st-btn st-btn-row st-btn-soft" CommandName="Observacion" CommandArgument='<%# Eval("sec") %>' /></ItemTemplate></asp:TemplateField>
                         <asp:TemplateField HeaderText=""><ItemTemplate><asp:LinkButton ID="btnDetalle" runat="server" Text="Detalle" CssClass="st-btn st-btn-row st-btn-detail" CommandName="VerDetalle" CommandArgument='<%# Eval("sec") %>' /></ItemTemplate></asp:TemplateField>
-                        <asp:TemplateField HeaderText="Orden de devolución"><ItemTemplate><asp:LinkButton ID="btnFinalizarOrden" runat="server" Text="Finalizar orden" CssClass="st-btn st-btn-row st-btn-soft" CommandName="FinalizarOrden" CommandArgument='<%# Eval("sec") %>' Visible='<%# PuedeFinalizarOrden(Eval("EsOrdenDevolucion"), Eval("estadoCrm"), Eval("estadoSri"), Eval("EstadoLiquidacion"), Eval("TotalHonorarios"), Eval("NumeroFacturaHonorarios"), Eval("FechaRegistroLiq"), Eval("FechaAceptacionLiq"), Eval("activo")) %>' ToolTip='<%# ToolTipFinalizarOrden(Eval("EsOrdenDevolucion"), Eval("estadoCrm"), Eval("estadoSri"), Eval("EstadoLiquidacion"), Eval("TotalHonorarios"), Eval("NumeroFacturaHonorarios"), Eval("FechaRegistroLiq"), Eval("FechaAceptacionLiq")) %>' OnClientClick="return confirm('¿Finalizar esta orden después de la contestación del SRI?');" /><asp:HyperLink ID="lnkLiquidarFila" runat="server" Text="Liquidar" CssClass="st-btn st-btn-row st-btn-primary" NavigateUrl='<%# "LiquidacionDevoluciones.aspx?idTramite=" + Eval("sec") %>' Visible='<%# PuedeLiquidarTramite(Eval("resolucionValidada"), Eval("estadoCrm"), Eval("estadoSri")) %>' style="margin-left:4px;" /><div style="font-size:11px;color:#555;margin-top:2px;"><%# EstadoFacturaLiquidacion(Eval("EstadoLiquidacion"), Eval("TotalHonorarios"), Eval("NumeroFacturaHonorarios"), Eval("FechaRegistroLiq"), Eval("FechaAceptacionLiq")) %></div></ItemTemplate></asp:TemplateField>
+                        <asp:TemplateField HeaderText="Orden de devolución"><ItemTemplate><asp:LinkButton ID="btnFinalizarOrden" runat="server" Text="Finalizar orden" CssClass="st-btn st-btn-row st-btn-primary" CommandName="FinalizarOrden" CommandArgument='<%# Eval("sec") %>' Visible='<%# PuedeFinalizarOrden(Eval("EsOrdenDevolucion"), Eval("estadoCrm"), Eval("estadoSri"), Eval("EstadoLiquidacion"), Eval("TotalHonorarios"), Eval("NumeroFacturaHonorarios"), Eval("FechaRegistroLiq"), Eval("FechaAceptacionLiq"), Eval("activo"), Eval("NegociacionConNumeros")) %>' ToolTip='<%# ToolTipFinalizarOrden(Eval("EsOrdenDevolucion"), Eval("estadoCrm"), Eval("estadoSri"), Eval("EstadoLiquidacion"), Eval("TotalHonorarios"), Eval("NumeroFacturaHonorarios"), Eval("FechaRegistroLiq"), Eval("FechaAceptacionLiq"), Eval("NegociacionConNumeros")) %>' OnClientClick="return confirm('¿Finalizar esta orden después de la contestación del SRI?');" /><asp:HyperLink ID="lnkLiquidarFila" runat="server" Text="Liquidar" CssClass="st-btn st-btn-row st-btn-primary" NavigateUrl='<%# "LiquidacionDevoluciones.aspx?idTramite=" + Eval("sec") %>' Visible='<%# PuedeLiquidarTramite(Eval("resolucionValidada"), Eval("estadoCrm"), Eval("estadoSri"), Eval("NegociacionConNumeros")) %>' style="margin-left:4px;" /><div style="font-size:11px;color:#555;margin-top:2px;"><%# EstadoFacturaLiquidacion(Eval("EstadoLiquidacion"), Eval("TotalHonorarios"), Eval("NumeroFacturaHonorarios"), Eval("FechaRegistroLiq"), Eval("FechaAceptacionLiq")) %></div></ItemTemplate></asp:TemplateField>
                     </Columns>
                     <PagerStyle HorizontalAlign="Center" />
                 </asp:GridView>
@@ -1168,7 +1180,7 @@ VALUES(@sec,'OBSERVACION',@mensaje);", cn))
                     <div class="ditem"><span>Tasa de venta</span><strong><asp:Label ID="lblDetalleTasaVenta" runat="server" /></strong></div>
                     <div class="ditem"><span>Venta pronosticada</span><strong><asp:Label ID="lblDetallePronosticada" runat="server" /></strong></div>
                     <div class="ditem"><span>Venta aproximada</span><strong><asp:Label ID="lblDetalleAproximada" runat="server" /></strong></div>
-                    <div class="ditem full"><span>Estado de revisión</span><div><asp:Literal ID="litErrorDetalle" runat="server" /></div></div>
+                    <div class="ditem full"><span>Estado de revisión</span><div><asp:Literal ID="litErrorDetalle" runat="server" /><asp:Label ID="lblMensajeDetalle" runat="server" CssClass="st-feedback" /></div></div>
                 </div>
                 <div class="doc-links"><asp:Repeater ID="rptProvidencias" runat="server"><ItemTemplate><asp:HyperLink runat="server" CssClass="st-btn" Target="_blank" NavigateUrl='<%# Eval("pdf") %>' Text='<%# "Providencia " + Eval("orden") + ": " + Eval("numero") %>' Visible='<%# TieneValor(Eval("pdf")) %>' /><asp:Label runat="server" CssClass="st-btn" Text='<%# "Providencia " + Eval("orden") + ": " + Eval("numero") %>' Visible='<%# !TieneValor(Eval("pdf")) %>' /></ItemTemplate></asp:Repeater><asp:HyperLink ID="lnkContestacion" runat="server" CssClass="st-btn" Visible="false" /></div>
                 <div style="display:none !important;">

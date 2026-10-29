@@ -321,6 +321,13 @@ namespace AspxMvc
             InicializarRenovacion();
         }
 
+        private void ConfigurarNegociacionConNumeros()
+        {
+            pnlNegociacionConNumeros.Visible = !EsModoCotizacion()
+                && GestionTributaria.OrdenesDevolucionesService.EsServicioReclamoId(v.validaNumInt(ddlServicios.SelectedValue));
+            if (!pnlNegociacionConNumeros.Visible) chkNegociacionConNumeros.Checked = false;
+        }
+
         bool EsModoCotizacion()
         {
             string modo = (Request.QueryString["modo"] ?? "VENTA").ToUpperInvariant();
@@ -4805,6 +4812,7 @@ namespace AspxMvc
         }
         void limpiar()
         {
+            chkNegociacionConNumeros.Checked = false;
             if (datosElectronicos != null) datosElectronicos.Limpiar();
             lblIdOrden.Text = "";
             lblVendedor.Text = "";

@@ -4,6 +4,7 @@ using System.Data;
 using System.Data.SqlClient;
 using System.Globalization;
 using System.Linq;
+using System.Text.RegularExpressions;
 
 namespace AspxMvc.GestionTributaria
 {
@@ -149,7 +150,16 @@ WHERE O.Id=@orden AND ISNULL(V.estadoEliminado,'NO')<>'SI' AND ISNULL(V.estado,'
         internal static decimal Importe(string texto, bool permiteCero)
         {
             decimal valor;
-            string normalizado = (texto ?? "").Trim().Replace(',', '.');
+            string normalizado = (texto ?? "").Trim();
+            if (normalizado.Contains(",") && normalizado.Contains("."))
+            {
+                // Solo elimina miles cuando la agrupacion es completa y el separador decimal es inequivoco.
+                if (Regex.IsMatch(normalizado, @"\A[0-9]{1,3}(?:,[0-9]{3})+\.[0-9]{1,2}\z"))
+                    normalizado = normalizado.Replace(",", "");
+                else if (Regex.IsMatch(normalizado, @"\A[0-9]{1,3}(?:\.[0-9]{3})+,[0-9]{1,2}\z"))
+                    normalizado = normalizado.Replace(".", "");
+            }
+            normalizado = normalizado.Replace(',', '.');
             if (!decimal.TryParse(normalizado, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out valor)
                 || valor < 0 || (!permiteCero && valor == 0) || valor > 9999999999999999.99m || decimal.Round(valor, 2) != valor)
                 throw new InvalidOperationException("Ingrese un importe válido con hasta dos decimales.");
@@ -762,12 +772,14 @@ ORDER BY Id DESC;", cn))
         }
 
         /// <summary>
-        /// Wrapper seguro con validación previa de resolución y liquidación comercial (Fase 8).
+        /// Cierre manual autorizado; la ruta sin negociacion termina con la contestacion revisada.
         /// </summary>
         public static void FinalizarConValidacion(int seguimiento, int usuario)
         {
-            ValidarRequisitosFinalizacion(seguimiento);
+            if (seguimiento <= 0 || usuario <= 0)
+                throw new InvalidOperationException("Trámite o usuario no válido para finalizar la orden.");
             FinalizarInterno(seguimiento, usuario);
+            Clases.CobranzaDataAccess.InvalidarSincronizacionOrdenes();
         }
 
         private static void FinalizarInterno(int seguimiento, int usuario)
@@ -784,6 +796,17 @@ ORDER BY Id DESC;", cn))
                 var datos = db.Database.SqlQuery<Contestacion>(@"SELECT estadoCrm,estadoSri FROM dbo.GTSEGUIMIENTOTRAMITES WITH(UPDLOCK,HOLDLOCK) WHERE sec=@id AND activo=1", new SqlParameter("@id", seguimiento)).SingleOrDefault();
                 if (datos == null || (datos.estadoCrm != "CONTESTACION" && datos.estadoSri != "CONTESTACION"))
                     throw new InvalidOperationException("Solo puede finalizar manualmente una orden en CONTESTACIÓN.");
+                bool? negociacion = db.Database.SqlQuery<bool?>(@"SELECT NegociacionConNumeros FROM dbo.GTCLIENTESSERVICIOS
+                    WHERE sec=@venta AND idServicio IN (66,67,68,69)", new SqlParameter("@venta", ventaId)).SingleOrDefault();
+                if (negociacion == false)
+                {
+                    db.Database.ExecuteSqlCommand(@"EXEC dbo.GTResolverRutaReclamo
+                        @SeguimientoId=@id,@UsuarioId=@usuario,@FinalizarSinNegociacion=1;",
+                        new SqlParameter("@id", seguimiento), new SqlParameter("@usuario", usuario));
+                    tx.Commit();
+                    return;
+                }
+                ValidarRequisitosFinalizacion(seguimiento);
                 int liquidacionId = db.Database.SqlQuery<int>("SELECT TOP 1 Id FROM dbo.GTLiquidacionDevolucion WHERE TramiteId=@id ORDER BY Id DESC",
                     new SqlParameter("@id", seguimiento)).FirstOrDefault();
                 var filaLiq = DevolucionLiquidacionService.ExigirAceptacionValida((SqlConnection)db.Database.Connection,
@@ -815,7 +838,6 @@ ORDER BY Id DESC;", cn))
                 Guardar(db, venta, orden, "FINALIZADA", "ANALISIS", "ACEPTADA", null, null, "Finalización manual después de CONTESTACIÓN.", null, usuario);
                 tx.Commit();
             }
-            Clases.CobranzaDataAccess.InvalidarSincronizacionOrdenes();
         }
 
         /// <summary>

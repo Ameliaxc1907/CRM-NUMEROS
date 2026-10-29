@@ -29,6 +29,18 @@ internal sealed class SeguimientoCrmSqlService
         _connectionString = builder.ConnectionString;
     }
 
+    public async Task AplicarRutaReclamoAsync(int seguimientoId)
+    {
+        await using var cn = new SqlConnection(_connectionString);
+        await using var cmd = new SqlCommand("dbo.GTResolverRutaReclamo", cn)
+        {
+            CommandType = System.Data.CommandType.StoredProcedure
+        };
+        cmd.Parameters.Add("@SeguimientoId", System.Data.SqlDbType.Int).Value = seguimientoId;
+        await cn.OpenAsync();
+        await cmd.ExecuteNonQueryAsync();
+    }
+
     public async Task<List<TramiteCrm>> ObtenerActivosAsync(
         int limite,
         string? numeroTramite = null,
@@ -90,7 +102,7 @@ UPDATE dbo.GTSEGUIMIENTOTRAMITES
 SET ultimoError=NULL,
     intentosFallidos=0,
     fechaActualizacion=GETDATE()
-WHERE sec=@sec;
+WHERE sec=@sec AND activo=1 AND estadoCrm<>'FINALIZADO';
 INSERT INTO dbo.GTSEGUIMIENTOTRAMITESLOG(idSeguimiento,tipo,mensaje)
 VALUES(@sec,'REVISION_INICIO','Se inició una nueva revisión directa desde Seguimiento de Trámites.');";
 
@@ -206,7 +218,7 @@ SET nroProvidencia=COALESCE(@nroProvidencia,nroProvidencia),
       WHEN COALESCE(@nroProvidencia,nroProvidencia) IS NOT NULL OR COALESCE(@pdfProvidencia,pdfProvidencia) IS NOT NULL THEN 'PROVIDENCIA'
       ELSE estadoSri END,
     ultimaRevision=GETDATE(),ultimaRevisionExitosa=GETDATE(),ultimoError=NULL,intentosFallidos=0,fechaActualizacion=GETDATE()
-WHERE sec=@sec;
+WHERE sec=@sec AND activo=1 AND estadoCrm<>'FINALIZADO';
 INSERT INTO dbo.GTSEGUIMIENTOTRAMITESLOG(idSeguimiento,tipo,mensaje)
 VALUES(@sec,'DOCUMENTOS',@mensaje);";
         await EjecutarResultadoAsync(sql, tramite.Sec, nroProvidencia, pdfProvidencia, nroContestacion, pdfContestacion, fechaContestacion, mensaje, valorAprobado, fechaLimite);
@@ -308,7 +320,7 @@ SET nroContestacion=COALESCE(@nroContestacion,nroContestacion),
     estadoCrm=CASE WHEN COALESCE(@nroContestacion,nroContestacion) IS NOT NULL OR COALESCE(@pdfContestacion,pdfContestacion) IS NOT NULL THEN 'CONTESTACION' ELSE estadoCrm END,
     estadoSri=CASE WHEN COALESCE(@nroContestacion,nroContestacion) IS NOT NULL OR COALESCE(@pdfContestacion,pdfContestacion) IS NOT NULL THEN 'CONTESTACION' ELSE estadoSri END,
     ultimaRevision=GETDATE(),ultimaRevisionExitosa=GETDATE(),ultimoError=NULL,intentosFallidos=0,fechaActualizacion=GETDATE()
-WHERE sec=@sec;
+WHERE sec=@sec AND activo=1 AND estadoCrm<>'FINALIZADO';
 INSERT INTO dbo.GTSEGUIMIENTOTRAMITESLOG(idSeguimiento,tipo,mensaje)
 VALUES(@sec,'DOCUMENTOS_LINEA',@mensaje);";
 
@@ -460,6 +472,48 @@ SELECT @mensaje;", cn);
         string estado = (string)(await cmd.ExecuteScalarAsync())!;
         await RegistrarActividad360Async(cn, sec, "Cálculo de intereses SRI actualizado", "Resultado: " + estado);
         return estado;
+    }
+
+    public async Task<string> GuardarAcreditacionSriAsync(TramiteCrm tramite, string resolucion,
+        ResultadoAcreditacionSri resultado)
+    {
+        var acreditacion = resultado.Acreditacion;
+        if (acreditacion is not null && (acreditacion.Tramite != tramite.NumeroTramite
+            || !string.Equals(acreditacion.Resolucion, resolucion, StringComparison.OrdinalIgnoreCase)))
+            throw new InvalidOperationException("La acreditación no corresponde al trámite y resolución consultados.");
+        var evidencia = System.Text.Json.JsonSerializer.Serialize(new
+        {
+            Tramite = tramite.NumeroTramite, Resolucion = resolucion, Resultado = resultado
+        });
+        const string sql = @"
+SET XACT_ABORT ON;
+BEGIN TRANSACTION;
+IF NOT EXISTS(SELECT 1 FROM dbo.GTSEGUIMIENTOTRAMITES WITH(UPDLOCK,HOLDLOCK)
+    WHERE sec=@sec AND idCliente=@cliente AND tramiteNum=@tramite AND nroContestacion=@resolucion
+      AND formaPago='BANCO' AND activo=1 AND estadoCrm<>'FINALIZADO')
+BEGIN
+    ROLLBACK;
+    THROW 51043,'La referencia de acreditacion no corresponde a un tramite bancario activo con esa resolucion.',1;
+END;
+IF NOT EXISTS(SELECT 1 FROM (
+    SELECT TOP 1 tipo,mensaje,detalleTecnico FROM dbo.GTSEGUIMIENTOTRAMITESLOG
+    WHERE idSeguimiento=@sec AND tipo IN ('ACREDITACION_SRI','ACREDITACION_PENDIENTE') ORDER BY sec DESC
+) ultimo WHERE tipo=@tipo AND mensaje=@mensaje AND ISNULL(detalleTecnico,'')=@detalle)
+    INSERT dbo.GTSEGUIMIENTOTRAMITESLOG(idSeguimiento,tipo,mensaje,detalleTecnico)
+    VALUES(@sec,@tipo,@mensaje,@detalle);
+COMMIT;
+SELECT @mensaje;";
+        await using var cn = new SqlConnection(_connectionString);
+        await using var cmd = new SqlCommand(sql, cn);
+        cmd.Parameters.AddWithValue("@sec", tramite.Sec);
+        cmd.Parameters.AddWithValue("@cliente", tramite.IdCliente);
+        cmd.Parameters.AddWithValue("@tramite", tramite.NumeroTramite);
+        cmd.Parameters.AddWithValue("@resolucion", resolucion);
+        cmd.Parameters.AddWithValue("@tipo", acreditacion is null ? "ACREDITACION_PENDIENTE" : "ACREDITACION_SRI");
+        cmd.Parameters.AddWithValue("@mensaje", resultado.Mensaje);
+        cmd.Parameters.AddWithValue("@detalle", evidencia);
+        await cn.OpenAsync();
+        return Convert.ToString(await cmd.ExecuteScalarAsync()) ?? resultado.Mensaje;
     }
 
     public async Task RegistrarErrorAsync(int sec, string tipo, string mensaje)

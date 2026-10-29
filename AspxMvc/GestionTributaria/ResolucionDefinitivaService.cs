@@ -165,7 +165,8 @@ WHERE g.sec=@id;", cn, tx))
                         || Convert.ToString(dr["estadoCrm"]) == "FINALIZADO"
                         || (Convert.ToString(dr["estadoCrm"]) != "CONTESTACION" && Convert.ToString(dr["estadoSri"]) != "CONTESTACION")
                         || Convert.ToString(dr["EstadoOrden"]) == "CANCELAR" || Convert.ToString(dr["EstadoOrden"]) == "FINALIZADO"
-                        || Convert.ToString(dr["Etapa"]) != "EN_SEGUIMIENTO" || Convert.ToString(dr["Departamento"]) != "ANALISIS"
+                        || (Convert.ToString(dr["Etapa"]) != "EN_SEGUIMIENTO" && Convert.ToString(dr["Etapa"]) != "EN_NEGOCIACION")
+                        || Convert.ToString(dr["Departamento"]) != "ANALISIS"
                         || Convert.ToString(dr["VentaEliminada"]) == "SI"
                         || Convert.ToString(dr["EstadoVenta"]) == "ELIMINADO" || Convert.ToString(dr["EstadoVenta"]) == "COTIZACION")
                         throw new InvalidOperationException("El trámite o la orden no están habilitados para liquidar.");
@@ -394,7 +395,7 @@ WHERE sec = @sec AND activo = 1 AND ISNULL(estadoCrm, '') <> 'FINALIZADO'
       LEFT JOIN dbo.GTOrdenDevolucionGestion gestion ON gestion.OrdenId = orden.Id
       WHERE oportunidad.Id = GTSEGUIMIENTOTRAMITES.idOportunidad
         AND (orden.Estado IN ('CANCELAR', 'FINALIZADO')
-             OR (gestion.OrdenId IS NOT NULL AND gestion.Etapa <> 'EN_SEGUIMIENTO'))
+             OR (gestion.OrdenId IS NOT NULL AND gestion.Etapa NOT IN ('EN_SEGUIMIENTO','EN_NEGOCIACION')))
   );
 
 IF @@ROWCOUNT <> 1
@@ -428,6 +429,12 @@ VALUES (@sec, 'RESOLUCION_MANUAL', @mensajeLog);", cn, tx))
                         cmd.ExecuteNonQuery();
                     }
 
+                    using (var ruta = new SqlCommand("EXEC dbo.GTResolverRutaReclamo @SeguimientoId=@sec,@UsuarioId=@usuario;", cn, tx))
+                    {
+                        ruta.Parameters.AddWithValue("@sec", sec);
+                        ruta.Parameters.AddWithValue("@usuario", usuario);
+                        ruta.ExecuteNonQuery();
+                    }
                     // Dispose revierte la transacción si falla el UPDATE o la bitácora.
                     tx.Commit();
                 }

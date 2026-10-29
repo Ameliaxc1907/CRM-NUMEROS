@@ -53,6 +53,7 @@ namespace AspxMvc
             ActualizarDetallePeriodoRevision();
             PrepararPeriodicidadComercial();
             PrepararDatosElectronicos();
+            ConfigurarNegociacionConNumeros();
             base.OnPreRender(e);
         }
 

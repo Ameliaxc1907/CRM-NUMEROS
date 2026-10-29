@@ -46,6 +46,49 @@
         }
     </script>
     <style>
+        html body .app-content .main-card-service.sales-service-card .negociacion-numeros {
+            grid-column: 1 / -1 !important;
+            width: 100% !important;
+            min-width: 0 !important;
+            box-sizing: border-box !important;
+            margin: 10px 0 16px !important;
+            padding: 0 !important;
+            border: 2px solid #2563eb !important;
+            border-left-width: 6px !important;
+            border-radius: 12px !important;
+            background: #eaf2ff !important;
+            box-shadow: 0 4px 12px rgba(37,99,235,.12) !important;
+        }
+        html body .app-content .main-card-service.sales-service-card .negociacion-numeros label {
+            display: flex !important;
+            align-items: center !important;
+            gap: 14px !important;
+            margin: 0 !important;
+            padding: 18px 20px !important;
+            color: #123f7a !important;
+            font: 800 17px/1.4 'Segoe UI',Arial,sans-serif !important;
+            text-transform: none !important;
+            cursor: pointer;
+        }
+        html body .app-content .main-card-service.sales-service-card .negociacion-numeros input[type="checkbox"] {
+            position: static !important;
+            display: inline-block !important;
+            opacity: 1 !important;
+            width: 24px !important;
+            height: 24px !important;
+            margin: 0 !important;
+            flex-shrink: 0;
+            appearance: auto !important;
+            accent-color: #2563eb;
+            cursor: pointer;
+        }
+        html body .app-content .main-card-service.sales-service-card .negociacion-numeros:has(input:checked) {
+            background: #dbeafe !important;
+        }
+        html body .app-content .main-card-service.sales-service-card .negociacion-numeros:focus-within {
+            outline: 2px solid #2563eb;
+            outline-offset: 3px;
+        }
         .app-content .main-card-service.sales-service-card .sales-service-config > .fe-venta-container,
         .app-content .main-card-service.sales-service-card .sales-service-config > [id$="pnlFirmaConfig"],
         .app-content .main-card-service.sales-service-card .sales-service-layout > .fe-venta-container,
@@ -3002,6 +3045,12 @@
                                 </asp:Panel>
 
                                 <crm:VentaElectronicaDatos ID="datosElectronicos" runat="server" Visible="false" />
+                                <asp:Panel ID="pnlNegociacionConNumeros" runat="server" Visible="false" CssClass="rfdIgnore negociacion-numeros">
+                                    <label>
+                                        <input id="chkNegociacionConNumeros" type="checkbox" runat="server" class="rfdIgnore" />
+                                        Negociaci&oacute;n con N&uacute;meros
+                                    </label>
+                                </asp:Panel>
                                 <asp:Panel ID="pnlRequisitos" runat="server" Visible="False" CssClass="requirements-panel contabilidad-requirements-panel service-requirements-panel crm-section" Style="margin-bottom: 20px;">
                                     <div class="req-title crm-section-header">REQUISITOS</div>
                                     <div class="req-content crm-section-body crm-scroll-region">
@@ -5283,6 +5332,11 @@
             };
 
             window.renderPosicionInformacionServicio = function () {
+                var documentos = document.querySelector("[id$='pnlDocumentosDevolucion']");
+                var negociacion = document.querySelector("[id$='pnlNegociacionConNumeros']");
+                if (documentos && negociacion) {
+                    documentos.parentNode.insertBefore(negociacion, documentos.nextSibling);
+                }
                 var servicio = document.querySelector("[id$='ddlServicios']");
                 var informacion = document.querySelector("[id$='pnlContabilidadVentasPanel']");
                 if (!servicio || !informacion || !informacion.querySelector('.periodicidad-comercial')) return;

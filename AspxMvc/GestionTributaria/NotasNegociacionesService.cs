@@ -11,6 +11,27 @@ namespace AspxMvc.GestionTributaria
 {
     public static class NotasNegociacionesService
     {
+        // NULL identifica ventas anteriores a la eleccion de ruta; conserva su acceso existente.
+        private const string FiltroRutaNegociacionSql = @"(v.NegociacionConNumeros IS NULL
+ OR (v.NegociacionConNumeros=1 AND v.idServicio IN (66,67,68,69)
+     AND (NULLIF(LTRIM(RTRIM(g.nroContestacion)),'') IS NOT NULL
+       OR NULLIF(LTRIM(RTRIM(g.pdfContestacion)),'') IS NOT NULL OR g.resolucionValidada=1)))";
+
+        private static void ExigirRutaNegociacion(int tramiteId)
+        {
+            using (var cn = new SqlConnection(CadenaConexion))
+            using (var cmd = new SqlCommand(@"SELECT COUNT(*) FROM dbo.GTSEGUIMIENTOTRAMITES g
+LEFT JOIN dbo.AnalisisOportunidadTramite o ON o.Id=g.idOportunidad
+LEFT JOIN dbo.GTCLIENTESSERVICIOS v ON v.sec=o.VentaId
+WHERE g.sec=@sec AND " + FiltroRutaNegociacionSql, cn))
+            {
+                cmd.Parameters.AddWithValue("@sec", tramiteId);
+                cn.Open();
+                if (Convert.ToInt32(cmd.ExecuteScalar()) != 1)
+                    throw new InvalidOperationException("Este reclamo no tiene negociacion con Numeros habilitada o aun no tiene contestacion del SRI.");
+            }
+        }
+
         private const string ConsultaEndosoWorker = @"
 OUTER APPLY (
     SELECT TOP 1 estadoNuevo AS CodigoEndoso, detalleTecnico AS Evidencia
@@ -579,7 +600,7 @@ OUTER APPLY (
     WHERE TramiteId = g.sec
     ORDER BY Id DESC
 ) liq" + ConsultaEndosoWorker + @"
-WHERE (g.formaPago = 'NOTA DE CREDITO'
+WHERE " + FiltroRutaNegociacionSql + @" AND (g.formaPago = 'NOTA DE CREDITO'
        OR g.numeroNotaCredito IS NOT NULL
        OR g.estadoCrm IN ('CONTESTACION', 'FINALIZADO', 'F', 'EN_NEGOCIACION', 'PROVIDENCIA')
        OR g.estadoSri IN ('CONTESTACION', 'FINALIZADO', 'F', 'PROVIDENCIA')
@@ -733,7 +754,8 @@ OUTER APPLY (
     WHERE TramiteId = g.sec 
     ORDER BY Id DESC
 ) liq" + ConsultaEndosoWorker + @"
-WHERE g.sec = @sec;";
+LEFT JOIN dbo.GTCLIENTESSERVICIOS v WITH (NOLOCK) ON v.sec=o.VentaId
+WHERE g.sec = @sec AND " + FiltroRutaNegociacionSql + ";";
 
             using (var cn = new SqlConnection(CadenaConexion))
             using (var cmd = new SqlCommand(sql, cn))
@@ -994,6 +1016,8 @@ END", cn))
             if (dto.TramiteId <= 0)
                 throw new InvalidOperationException("Identificador de trámite no válido.");
 
+            ExigirRutaNegociacion(dto.TramiteId);
+
             if (usuario <= 0) usuario = 54;
 
             // Recalculamos fórmulas del backend
@@ -1199,6 +1223,8 @@ VALUES (@sec, 'NEGOCIACION_ADMIN', @logMensaje);", cn, tx))
 
             if (tramiteId <= 0) throw new InvalidOperationException("Trámite no válido.");
 
+            ExigirRutaNegociacion(tramiteId);
+
             using (var cn = new SqlConnection(CadenaConexion))
             {
                 cn.Open();
@@ -1219,6 +1245,15 @@ VALUES (@sec, 'CIERRE_ADMIN', @mensaje);", cn, tx))
                         cmd.Parameters.AddWithValue("@fecha", fechaAcreditacion.HasValue ? (object)fechaAcreditacion.Value : DBNull.Value);
                         cmd.Parameters.AddWithValue("@mensaje", "Cierre administrativo registrado por usuario " + usuario + (fechaAcreditacion.HasValue ? " con acreditación " + fechaAcreditacion.Value.ToString("yyyy-MM-dd") : " sin fecha de acreditación."));
                         cmd.ExecuteNonQuery();
+                    }
+                    if (fechaAcreditacion.HasValue)
+                    {
+                        using (var ruta = new SqlCommand("EXEC dbo.GTResolverRutaReclamo @SeguimientoId=@sec,@UsuarioId=@usuario,@CerrarNegociacion=1;", cn, tx))
+                        {
+                            ruta.Parameters.AddWithValue("@sec", tramiteId);
+                            ruta.Parameters.AddWithValue("@usuario", usuario);
+                            ruta.ExecuteNonQuery();
+                        }
                     }
                     tx.Commit();
                 }
