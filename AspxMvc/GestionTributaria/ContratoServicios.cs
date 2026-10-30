@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Globalization;
@@ -15,6 +15,8 @@ namespace AspxMvc
             "DECLARACION IVA",
             "RECLAMO DE RENTA NATURALES",
             "RECLAMO DE RENTA EMPRESAS",
+            "DEVOLUCION DE RETENCION EN LA FUENTE DE IVA EMPRESAS",
+            "DEVOLUCION DE RETENCION EN LA FUENTE DE IVA NATURALES",
             "RECLAMO DE IVA NATURALES",
             "RECLAMO DE IVA EMPRESAS",
             "RECLAMO RENTA NATURALES",

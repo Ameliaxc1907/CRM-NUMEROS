@@ -380,6 +380,7 @@
     <Content Include="GestionTributaria\Seguimiento.aspx" />
     <Content Include="GestionTributaria\LiquidacionDevoluciones.aspx" />
     <Content Include="GestionTributaria\NotasNegociaciones.aspx" />
+    <Content Include="GestionTributaria\Liquidaciones.aspx" />
     <Content Include="GestionTributaria\PrincipalIva.aspx" />
     <Content Include="GestionTributaria\Renovacion.aspx" />
     <Content Include="GestionTributaria\Renovaciones.aspx" />
@@ -2102,6 +2103,13 @@
     </Compile>
     <Compile Include="GestionTributaria\NotasNegociaciones.aspx.designer.cs">
       <DependentUpon>NotasNegociaciones.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="GestionTributaria\Liquidaciones.aspx.cs">
+      <DependentUpon>Liquidaciones.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\Liquidaciones.aspx.designer.cs">
+      <DependentUpon>Liquidaciones.aspx</DependentUpon>
     </Compile>
     <Compile Include="GestionTributaria\OrdenesDevolucionesGestionService.cs" />
     <Compile Include="GestionTributaria\OrdenesDevolucionesGestion.ascx.cs">

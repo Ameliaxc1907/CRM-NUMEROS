@@ -1,4 +1,4 @@
-// Ejecutar contra una base LocalDB desechable con el esquema de pruebas.
+﻿// Ejecutar contra una base LocalDB desechable con el esquema de pruebas.
 // No utiliza la configuración ni los datos del sistema publicado.
 using System;
 using System.Data;
@@ -219,8 +219,8 @@ internal static class RevisionVentasChecks
                 Check(Convert.ToInt32(Value("SELECT estadoProceso FROM GTCLIENTESSERVICIOS WHERE sec=" + i)) == 6, "Venta disponible en Análisis con condición " + i);
             }
             Sql(@"INSERT Usuario(usu_secuencial,usu_nombre,usu_estado,tipoUsuario) VALUES(20001,'Coordinador Prueba','A',2);
-                INSERT GTSERVICIOS(idServicio,descripcion) VALUES(61,'DEVOLUCION IVA TERCERA EDAD'),(66,'RECLAMO DE IVA EMPRESAS'),
-                    (67,'RECLAMO DE IVA NATURALES'),(68,'RECLAMO DE RENTA EMPRESAS'),(69,'RECLAMO DE RENTA NATURALES');
+                INSERT GTSERVICIOS(idServicio,descripcion) VALUES(61,'DEVOLUCION IVA TERCERA EDAD'),(66,'DEVOLUCION DE RETENCION EN LA FUENTE DE IVA EMPRESAS'),
+                    (67,'DEVOLUCION DE RETENCION EN LA FUENTE DE IVA NATURALES'),(68,'RECLAMO DE RENTA EMPRESAS'),(69,'RECLAMO DE RENTA NATURALES');
                 CREATE TABLE GTCLIENTEGRUPOTERCERAEDAD(ClienteId INT PRIMARY KEY,Grupo INT NOT NULL);
                 INSERT GTCLIENTEGRUPOTERCERAEDAD(ClienteId,Grupo) VALUES(1,1);");
             foreach (int servicio in new[] {60,61,66,67,68,69})

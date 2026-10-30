@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Configuration;
 using System.Data;
@@ -385,7 +385,7 @@ namespace AspxMvc.Clases
                     AND UPPER(LTRIM(RTRIM(ISNULL(servicio.descripcion, '')))) COLLATE Latin1_General_100_CI_AI IN
                     (
                         'DECLARACION IVA', 'RECLAMO DE RENTA NATURALES', 'RECLAMO DE RENTA EMPRESAS',
-                        'RECLAMO DE IVA NATURALES', 'RECLAMO DE IVA EMPRESAS', 'RECLAMO RENTA NATURALES',
+                        'DEVOLUCION DE RETENCION EN LA FUENTE DE IVA EMPRESAS', 'DEVOLUCION DE RETENCION EN LA FUENTE DE IVA NATURALES', 'RECLAMO DE IVA NATURALES', 'RECLAMO DE IVA EMPRESAS', 'RECLAMO RENTA NATURALES',
                         'RECLAMO RENTA EMPRESAS', 'RECLAMO IVA NATURALES', 'RECLAMO IVA EMPRESAS', 'CONTABILIDAD',
                         'ASESORIA TRIBUTARIA', 'DEMANDA', 'ASESORIA LEGAL', 'CONSULTA LEGAL',
                         'TRAMITE LEGAL', 'CONTRATOS'

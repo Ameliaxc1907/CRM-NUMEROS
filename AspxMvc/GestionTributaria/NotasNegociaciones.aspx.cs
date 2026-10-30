@@ -71,25 +71,15 @@ namespace AspxMvc.GestionTributaria
                 gvNotas.DataSource = dt;
                 gvNotas.DataBind();
 
-                var dtFin = NotasNegociacionesService.ListarTramitesNotasCredito(txtFiltroTexto.Text, "F", servFiltro);
+                var dtLiq = NotasNegociacionesService.ListarTramitesNotasCredito(txtFiltroTexto.Text, "EN_LIQUIDACIONES", servFiltro);
                 if (gvHistoricoFinalizados != null)
                 {
-                    gvHistoricoFinalizados.DataSource = dtFin;
+                    gvHistoricoFinalizados.DataSource = dtLiq;
                     gvHistoricoFinalizados.DataBind();
                 }
                 if (litCountFinalizados != null)
                 {
-                    litCountFinalizados.Text = dtFin.Rows.Count.ToString();
-                }
-
-                if (gvHistoricoForm != null)
-                {
-                    gvHistoricoForm.DataSource = dtFin;
-                    gvHistoricoForm.DataBind();
-                }
-                if (litCountFinalizadosForm != null)
-                {
-                    litCountFinalizadosForm.Text = dtFin.Rows.Count.ToString();
+                    litCountFinalizados.Text = dtLiq.Rows.Count.ToString();
                 }
             }
             catch (Exception ex)
@@ -233,53 +223,10 @@ namespace AspxMvc.GestionTributaria
                 txtTasaDescuento.Text = dto.TasaDescuento.ToString("F2", CultureInfo.InvariantCulture);
                 txtValorDescuento.Text = dto.ValorDescuento.ToString("F2", CultureInfo.InvariantCulture);
                 txtFechaLiquidacion.Text = dto.FechaLiquidacion.HasValue ? dto.FechaLiquidacion.Value.ToString("yyyy-MM-dd") : string.Empty;
-                txtDiasHastaNeg.Text = dto.DiasHastaNegociacion.ToString(CultureInfo.InvariantCulture);
-                txtDiasDesdeNeg.Text = dto.DiasNegociacionHastaHoy.ToString(CultureInfo.InvariantCulture);
                 txtSubtotalALiquidar.Text = dto.SubtotalALiquidar.ToString("F2", CultureInfo.InvariantCulture);
                 txtPorcentajeComision.Text = dto.PorcentajeComision.ToString("F2", CultureInfo.InvariantCulture);
                 txtValorComision.Text = dto.ValorComision.ToString("F2", CultureInfo.InvariantCulture);
                 txtSubtotal.Text = dto.Subtotal.ToString("F2", CultureInfo.InvariantCulture);
-                txtSaldoSistema.Text = dto.SaldoSegunSistema.ToString("F2", CultureInfo.InvariantCulture);
-                txtValorPendienteNumeros.Text = dto.ValorPendienteNumeros.ToString("F2", CultureInfo.InvariantCulture);
-                txtLiquidoTransferir.Text = dto.LiquidoATransferir.ToString("F2", CultureInfo.InvariantCulture);
-
-                // Bloque 3: Datos de pago al cliente
-                txtBanco.Text = dto.Banco;
-                if (!string.IsNullOrWhiteSpace(dto.TipoCuenta) && ddlTipoCuenta.Items.FindByValue(dto.TipoCuenta) != null)
-                    ddlTipoCuenta.SelectedValue = dto.TipoCuenta;
-                txtNumeroCuenta.Text = dto.NumeroCuenta;
-                txtCorreo.Text = dto.Correo;
-                txtPago1.Text = dto.Pago1Realizado.ToString("F2", CultureInfo.InvariantCulture);
-                txtFechaPago1.Text = dto.FechaPago1.HasValue ? dto.FechaPago1.Value.ToString("yyyy-MM-dd") : string.Empty;
-                txtPago2.Text = dto.Pago2Realizado.ToString("F2", CultureInfo.InvariantCulture);
-                txtFechaPago2.Text = dto.FechaPago2.HasValue ? dto.FechaPago2.Value.ToString("yyyy-MM-dd") : string.Empty;
-                txtSaldo.Text = dto.Saldo.ToString("F2", CultureInfo.InvariantCulture);
-                txtIndicadorPendiente.Text = dto.IndicadorPendiente.ToString("F2", CultureInfo.InvariantCulture);
-                txtObservaciones.Text = dto.Observaciones;
-
-                // Bloque 4: Cierre
-                txtFechaAcreditacionFinal.Text = dto.FechaAcreditacionFinal.HasValue ? dto.FechaAcreditacionFinal.Value.ToString("yyyy-MM-dd") : string.Empty;
-
-                // Histórico de trámites guardados y finalizados
-                try
-                {
-                    var dtFin = NotasNegociacionesService.ListarTramitesNotasCredito(string.Empty, "F");
-                    if (gvHistoricoForm != null)
-                    {
-                        gvHistoricoForm.DataSource = dtFin;
-                        gvHistoricoForm.DataBind();
-                    }
-                    if (litCountFinalizadosForm != null)
-                        litCountFinalizadosForm.Text = dtFin.Rows.Count.ToString();
-                }
-                catch
-                {
-                    if (litCountFinalizadosForm != null)
-                        litCountFinalizadosForm.Text = "0";
-                }
-
-                lnkIrALiquidacionComercial.Visible = dto.ResolucionValidada;
-                lnkIrALiquidacionComercial.NavigateUrl = "LiquidacionDevoluciones.aspx?idTramite=" + dto.TramiteId.ToString(CultureInfo.InvariantCulture);
 
                 pnlDetalleEdicion.Visible = true;
                 upGeneral.Update();
@@ -357,27 +304,15 @@ namespace AspxMvc.GestionTributaria
                     fechaRes = fReq;
             }
 
-            if (string.IsNullOrWhiteSpace(numRes) || !fechaRes.HasValue)
+            var dtoOrig = NotasNegociacionesService.ObtenerDetalle(tramiteId);
+            if (dtoOrig != null)
             {
-                var dtoOrig = NotasNegociacionesService.ObtenerDetalle(tramiteId);
-                if (dtoOrig != null)
-                {
-                    if (string.IsNullOrWhiteSpace(numRes)) numRes = dtoOrig.NumeroResolucion;
-                    if (!fechaRes.HasValue) fechaRes = dtoOrig.FechaResolucion;
-                }
+                if (string.IsNullOrWhiteSpace(numRes)) numRes = dtoOrig.NumeroResolucion;
+                if (!fechaRes.HasValue) fechaRes = dtoOrig.FechaResolucion;
             }
 
             DateTime fLiq;
             DateTime? fechaLiq = DateTime.TryParse(txtFechaLiquidacion.Text, out fLiq) ? (DateTime?)fLiq : null;
-
-            DateTime fp1;
-            DateTime? fechaP1 = DateTime.TryParse(txtFechaPago1.Text, out fp1) ? (DateTime?)fp1 : null;
-
-            DateTime fp2;
-            DateTime? fechaP2 = DateTime.TryParse(txtFechaPago2.Text, out fp2) ? (DateTime?)fp2 : null;
-
-            DateTime fa;
-            DateTime? fechaAcred = DateTime.TryParse(txtFechaAcreditacionFinal.Text, out fa) ? (DateTime?)fa : null;
 
             return new NotasNegociacionesService.NotaNegociacionDto
             {
@@ -395,19 +330,20 @@ namespace AspxMvc.GestionTributaria
                 TasaDescuento = ParseDecimal(txtTasaDescuento.Text),
                 FechaLiquidacion = fechaLiq,
                 PorcentajeComision = ParseDecimal(txtPorcentajeComision.Text),
-                SaldoSegunSistema = ParseDecimal(txtSaldoSistema.Text),
-                ValorPendienteNumeros = ParseDecimal(txtValorPendienteNumeros.Text),
 
-                Banco = (txtBanco.Text ?? string.Empty).Trim(),
-                TipoCuenta = ddlTipoCuenta.SelectedValue,
-                NumeroCuenta = (txtNumeroCuenta.Text ?? string.Empty).Trim(),
-                Correo = (txtCorreo.Text ?? string.Empty).Trim(),
-                Pago1Realizado = ParseDecimal(txtPago1.Text),
-                FechaPago1 = fechaP1,
-                Pago2Realizado = ParseDecimal(txtPago2.Text),
-                FechaPago2 = fechaP2,
-                Observaciones = (txtObservaciones.Text ?? string.Empty).Trim(),
-                FechaAcreditacionFinal = fechaAcred
+                // Preservamos los valores existentes de liquidación y pagos
+                SaldoSegunSistema = dtoOrig != null ? dtoOrig.SaldoSegunSistema : 0m,
+                ValorPendienteNumeros = dtoOrig != null ? dtoOrig.ValorPendienteNumeros : 0m,
+                Banco = dtoOrig != null ? dtoOrig.Banco : string.Empty,
+                TipoCuenta = dtoOrig != null ? dtoOrig.TipoCuenta : string.Empty,
+                NumeroCuenta = dtoOrig != null ? dtoOrig.NumeroCuenta : string.Empty,
+                Correo = dtoOrig != null ? dtoOrig.Correo : string.Empty,
+                Pago1Realizado = dtoOrig != null ? dtoOrig.Pago1Realizado : 0m,
+                FechaPago1 = dtoOrig != null ? dtoOrig.FechaPago1 : null,
+                Pago2Realizado = dtoOrig != null ? dtoOrig.Pago2Realizado : 0m,
+                FechaPago2 = dtoOrig != null ? dtoOrig.FechaPago2 : null,
+                Observaciones = dtoOrig != null ? dtoOrig.Observaciones : string.Empty,
+                FechaAcreditacionFinal = dtoOrig != null ? dtoOrig.FechaAcreditacionFinal : null
             };
         }
 
@@ -463,10 +399,6 @@ namespace AspxMvc.GestionTributaria
                 var dto = ObtenerDtoDesdeFormulario(tramiteId);
 
                 NotasNegociacionesService.GuardarResolucionYNegociacion(dto, usuario);
-                if (dto.FechaAcreditacionFinal.HasValue)
-                {
-                    NotasNegociacionesService.GuardarCierre(tramiteId, dto.FechaAcreditacionFinal, usuario);
-                }
 
                 MostrarMensaje("Borrador guardado exitosamente.", true);
                 if (lblDetalleMensaje != null)
@@ -513,15 +445,11 @@ namespace AspxMvc.GestionTributaria
                 var dto = ObtenerDtoDesdeFormulario(tramiteId);
 
                 NotasNegociacionesService.GuardarResolucionYNegociacion(dto, usuario);
-                if (dto.FechaAcreditacionFinal.HasValue)
-                {
-                    NotasNegociacionesService.GuardarCierre(tramiteId, dto.FechaAcreditacionFinal, usuario);
-                }
 
                 pnlDetalleEdicion.Visible = false;
                 hfTramiteId.Value = string.Empty;
                 CargarGrillaNotas();
-                MostrarMensaje("Trámite guardado y cerrado exitosamente.", true);
+                MostrarMensaje("Trámite y negociación guardados exitosamente. Ahora disponible en Liquidaciones.", true);
                 upGeneral.Update();
                 ScriptManager.RegisterStartupScript(upGeneral, upGeneral.GetType(), "ScrollTopAfterClose", "window.scrollTo({ top: 0, behavior: 'smooth' }); if(typeof sincronizarVistaPestanas==='function') sincronizarVistaPestanas();", true);
             }

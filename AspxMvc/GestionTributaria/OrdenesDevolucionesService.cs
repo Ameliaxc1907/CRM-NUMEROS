@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Configuration;
@@ -54,6 +54,8 @@ FROM GTSERVICIOS WITH (NOLOCK)
 WHERE UPPER(LTRIM(RTRIM(descripcion))) IN (
     'DEVOLUCION IVA DISCAPACITADOS',
     'DEVOLUCION IVA TERCERA EDAD',
+    'DEVOLUCION DE RETENCION EN LA FUENTE DE IVA EMPRESAS',
+    'DEVOLUCION DE RETENCION EN LA FUENTE DE IVA NATURALES',
     'RECLAMO DE IVA EMPRESAS',
     'RECLAMO DE IVA NATURALES',
     'RECLAMO DE RENTA EMPRESAS',
@@ -80,7 +82,7 @@ WHERE C.codCliente=@cliente AND C.estado='A';",
             string nombre = Normalizar(servicio);
             int dias = nombre == "DEVOLUCION IVA DISCAPACITADOS" || nombre == "DEVOLUCION IVA TERCERA EDAD"
                 ? 2
-                : nombre == "RECLAMO DE IVA EMPRESAS" || nombre == "RECLAMO DE RENTA EMPRESAS" ? 10 : 5;
+                : nombre == "DEVOLUCION DE RETENCION EN LA FUENTE DE IVA EMPRESAS" || nombre == "RECLAMO DE IVA EMPRESAS" || nombre == "RECLAMO DE RENTA EMPRESAS" ? 10 : 5;
             return SumarDiasHabiles(fechaVenta.Date, dias);
         }
 
@@ -895,6 +897,7 @@ SELECT TOP (1) idServicio,descripcion
 FROM GTSERVICIOS WITH (NOLOCK)
 WHERE idServicio=@servicio AND UPPER(LTRIM(RTRIM(descripcion))) IN (
     'DEVOLUCION IVA DISCAPACITADOS','DEVOLUCION IVA TERCERA EDAD',
+    'DEVOLUCION DE RETENCION EN LA FUENTE DE IVA EMPRESAS','DEVOLUCION DE RETENCION EN LA FUENTE DE IVA NATURALES',
     'RECLAMO DE IVA EMPRESAS','RECLAMO DE IVA NATURALES',
     'RECLAMO DE RENTA EMPRESAS','RECLAMO DE RENTA NATURALES');",
                             new SqlParameter("@servicio", servicioId));

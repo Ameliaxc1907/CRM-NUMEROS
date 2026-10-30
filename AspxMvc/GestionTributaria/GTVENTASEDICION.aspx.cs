@@ -1,4 +1,4 @@
-using AspxMvc.Clases;
+﻿using AspxMvc.Clases;
 using System;
 using System.Collections.Generic;
 using System.Data;
@@ -26,6 +26,8 @@ namespace AspxMvc.GestionTributaria
         {
             "DEVOLUCION IVA DISCAPACITADOS",
             "DEVOLUCION IVA TERCERA EDAD",
+            "DEVOLUCION DE RETENCION EN LA FUENTE DE IVA EMPRESAS",
+            "DEVOLUCION DE RETENCION EN LA FUENTE DE IVA NATURALES",
             "RECLAMO DE IVA EMPRESAS",
             "RECLAMO DE IVA NATURALES",
             "RECLAMO DE RENTA EMPRESAS",

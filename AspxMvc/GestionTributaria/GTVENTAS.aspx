@@ -4343,7 +4343,7 @@
             window.renderReclamoIvaLayout = function () {
                 var ddlServ = document.querySelector("[id$='ddlServicios']");
                 var srv = ddlServ && ddlServ.selectedIndex >= 0 ? ddlServ.options[ddlServ.selectedIndex].text.trim().toUpperCase() : '';
-                if (srv !== 'RECLAMO DE IVA NATURALES') return;
+                if (srv !== 'RECLAMO DE IVA NATURALES' && srv !== 'DEVOLUCION DE RETENCION EN LA FUENTE DE IVA NATURALES') return;
 
                 var layout = document.querySelector('.sales-service-layout');
                 var detailsContainer = document.querySelector("[id$='asesoria-inputs-container']");
@@ -4941,7 +4941,7 @@
             window.renderDevolucionLayout = function () {
                 var ddlServ = document.querySelector("[id$='ddlServicios']");
                 var srv = ddlServ && ddlServ.selectedIndex >= 0 ? ddlServ.options[ddlServ.selectedIndex].text.trim().toUpperCase() : '';
-                if (srv === 'RECLAMO DE IVA NATURALES' || srv === 'RECLAMO DE RENTA NATURALES' || srv === 'RECLAMO RENTA NATURALES' || srv === 'RECLAMO DE RENTA EMPRESAS' || srv === 'RECLAMO RENTA EMPRESAS') return;
+                if (srv === 'RECLAMO DE IVA NATURALES' || srv === 'DEVOLUCION DE RETENCION EN LA FUENTE DE IVA NATURALES' || srv === 'DEVOLUCION DE RETENCION EN LA FUENTE DE IVA EMPRESAS' || srv === 'RECLAMO DE IVA EMPRESAS' || srv === 'RECLAMO DE RENTA NATURALES' || srv === 'RECLAMO RENTA NATURALES' || srv === 'RECLAMO DE RENTA EMPRESAS' || srv === 'RECLAMO RENTA EMPRESAS') return;
 
                 var pnlInfo = document.querySelector("[id$='pnlDevolucionInfo']");
                 var pnlAnio = document.querySelector("[id$='divProyeccionAnioFiscal']");
@@ -5149,7 +5149,7 @@
             window.renderReclamoIvaEmpresasLayout = function () {
                 var ddlServ = document.querySelector("[id$='ddlServicios']");
                 var srv = ddlServ && ddlServ.selectedIndex >= 0 ? ddlServ.options[ddlServ.selectedIndex].text.trim().toUpperCase() : '';
-                var esReclamoEmpresarial = srv.indexOf('RECLAMO') >= 0 &&
+                var esReclamoEmpresarial = (srv.indexOf('RECLAMO') >= 0 || srv.indexOf('DEVOLUCION') >= 0 || srv.indexOf('DEVOLUCIÃ“N') >= 0) &&
                     (srv.indexOf('IVA') >= 0 || srv.indexOf('RENTA') >= 0) &&
                     (srv.indexOf('EMPRESA') >= 0 || srv.indexOf('SOCIEDAD') >= 0);
                 if (!esReclamoEmpresarial) return;

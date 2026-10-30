@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Configuration;
 using System.Data;
@@ -99,6 +99,7 @@ namespace AspxMvc
                     PrepararMenuLateral(RadMenu1.Items, 0);
                     Clases.SidebarOrden.Aplicar(RadMenu1.Items, Convert.ToInt32(Session["tipouser"]));
                     AsegurarPosicionNotasNegociaciones();
+                    AsegurarPosicionLiquidacionesCobranza();
                     
                     if (ObtenerModuloActual().ToUpperInvariant().Contains("COMERCIAL"))
                     {
@@ -338,6 +339,7 @@ namespace AspxMvc
             Clases.SidebarOrden.PromoverHistorialDevueltas(menu);
             Clases.SidebarOrden.CompletarCliente360(menu);
             Clases.SidebarOrden.CompletarNotasNegociaciones(menu);
+            Clases.SidebarOrden.CompletarLiquidaciones(menu, ObtenerModuloActual());
             if (string.Equals(Convert.ToString(Session["tipouser"]), "1", StringComparison.Ordinal))
                 menu = FiltrarMenuPorModulo(menu);
             RadMenu1.DataTextField = "descripcion";
@@ -414,7 +416,14 @@ namespace AspxMvc
                 .Contains(modulo.ToUpperInvariant())
                 ? " OR LOWER(REPLACE(LTRIM(RTRIM(url)),'~/','')) = 'gestiontributaria/historialdevueltas.aspx'"
                 : string.Empty;
-            string notasNegociaciones = AspxMvc.Clases.AccesoAdministrador.Actual ? " OR UPPER(LTRIM(RTRIM(descripcion))) = 'NOTAS Y NEGOCIACIONES'" : string.Empty;
+            string notasNegociaciones = string.Empty;
+            if (AspxMvc.Clases.AccesoAdministrador.Actual)
+            {
+                if (modulo.ToUpperInvariant().Contains("ANALISIS"))
+                    notasNegociaciones = " OR UPPER(LTRIM(RTRIM(descripcion))) IN ('NOTAS Y NEGOCIACIONES', 'NEGOCIACIONES')";
+                else if (modulo.ToUpperInvariant().Contains("COBRANZA"))
+                    notasNegociaciones = " OR UPPER(LTRIM(RTRIM(descripcion))) = 'LIQUIDACIONES'";
+            }
             menu = sql.EjecutarConsulta("select id,padre,descripcion,url from menu WHERE " + filtroModulo + cliente360 + ventasDevueltas + historialDevueltas + notasNegociaciones,
                 null).Tables[0];
             Session[cacheKey] = menu.Copy();
@@ -508,7 +517,10 @@ namespace AspxMvc
             if (!string.Equals(Convert.ToString(Session["tipouser"]), "14", StringComparison.Ordinal))
             {
                 if (moduloCobranza != null)
+                {
                     CompletarGestionesCobranza(moduloCobranza);
+                    AgregarItemSiNoExiste(moduloCobranza.Items, "LIQUIDACIONES", "~/GestionTributaria/Liquidaciones.aspx");
+                }
                 return;
             }
 
@@ -532,6 +544,7 @@ namespace AspxMvc
             AgregarItemSiNoExiste(moduloCobranza.Items, "Estado de cuenta", "~/GestionTributaria/Cobranza/EstadoCuenta.aspx");
             AgregarItemSiNoExiste(moduloCobranza.Items, "KPIs de cobranza", "~/GestionTributaria/Cobranza/KpisCobranza.aspx");
             AgregarItemSiNoExiste(moduloCobranza.Items, "Bitacora de cobranza", "~/GestionTributaria/Cobranza/BitacoraCobranza.aspx");
+            AgregarItemSiNoExiste(moduloCobranza.Items, "LIQUIDACIONES", "~/GestionTributaria/Liquidaciones.aspx");
             EliminarItemPorUrl(moduloCobranza.Items, "~/GestionTributaria/Cobranza/CierreDia.aspx");
             EliminarItemPorTexto(moduloCobranza.Items, "Cierre del dia");
             EliminarItemPorTexto(moduloCobranza.Items, "Cierre del día");
@@ -702,6 +715,10 @@ namespace AspxMvc
             ActualizarUrlItemSiExiste("Seguimiento de Tramites", "~/GestionTributaria/Seguimiento.aspx");
             ActualizarUrlItemSiExiste("Notas y Negociaciones", "~/GestionTributaria/NotasNegociaciones.aspx");
             ActualizarUrlItemSiExiste("NOTAS Y NEGOCIACIONES", "~/GestionTributaria/NotasNegociaciones.aspx");
+            ActualizarUrlItemSiExiste("Negociaciones", "~/GestionTributaria/NotasNegociaciones.aspx");
+            ActualizarUrlItemSiExiste("NEGOCIACIONES", "~/GestionTributaria/NotasNegociaciones.aspx");
+            ActualizarUrlItemSiExiste("Liquidaciones", "~/GestionTributaria/Liquidaciones.aspx");
+            ActualizarUrlItemSiExiste("LIQUIDACIONES", "~/GestionTributaria/Liquidaciones.aspx");
         }
 
         private void CompletarAccesoOportunidadTramite()
@@ -765,20 +782,23 @@ namespace AspxMvc
             RadMenuItem analisis = BuscarItemPorTexto(RadMenu1.Items, "AN\u00C1LISIS") ?? BuscarItemPorTexto(RadMenu1.Items, "ANALISIS");
             if (analisis == null) return;
 
-            RadMenuItem notas = BuscarItemPorTexto(RadMenu1.Items, "NOTAS Y NEGOCIACIONES")
+            RadMenuItem notas = BuscarItemPorTexto(RadMenu1.Items, "NEGOCIACIONES")
+                ?? BuscarItemPorTexto(RadMenu1.Items, "Negociaciones")
+                ?? BuscarItemPorTexto(RadMenu1.Items, "NOTAS Y NEGOCIACIONES")
+                ?? BuscarItemPorTexto(RadMenu1.Items, "Notas y Negociaciones")
                 ?? BuscarItemPorUrl(RadMenu1.Items, "~/GestionTributaria/NotasNegociaciones.aspx");
             if (notas == null)
             {
-                notas = new RadMenuItem("NOTAS Y NEGOCIACIONES", "~/GestionTributaria/NotasNegociaciones.aspx");
+                notas = new RadMenuItem("Negociaciones", "~/GestionTributaria/NotasNegociaciones.aspx");
             }
             else
             {
                 ExtraerItem(RadMenu1.Items, notas);
             }
 
-            notas.Text = "NOTAS Y NEGOCIACIONES";
+            notas.Text = "Negociaciones";
             notas.NavigateUrl = "~/GestionTributaria/NotasNegociaciones.aspx";
-            notas.ToolTip = "Notas y Negociaciones";
+            notas.ToolTip = "Negociaciones";
             notas.CssClass = "side-menu-leaf";
 
             int indiceAnalisis = RadMenu1.Items.IndexOf(analisis);
@@ -792,6 +812,50 @@ namespace AspxMvc
             {
                 RadMenu1.Items.Add(notas);
             }
+        }
+
+        private void AsegurarPosicionLiquidacionesCobranza()
+        {
+            var sesion = HttpContext.Current == null ? null : HttpContext.Current.Session;
+            if (sesion == null) return;
+            if (!AspxMvc.Clases.AccesoAdministrador.Actual && !AspxMvc.Clases.CobranzaAuthorization.PuedeGestionar(sesion))
+                return;
+
+            string modulo = ObtenerModuloActual().ToUpperInvariant();
+            if (!modulo.Contains("COBRANZA"))
+                return;
+
+            string targetUrl = ResolveUrl("~/GestionTributaria/Liquidaciones.aspx");
+
+            RadMenuItem liq = BuscarItemPorTexto(RadMenu1.Items, "LIQUIDACIONES")
+                ?? BuscarItemPorUrl(RadMenu1.Items, "~/GestionTributaria/Liquidaciones.aspx")
+                ?? BuscarItemPorUrl(RadMenu1.Items, targetUrl);
+
+            RadMenuItem moduloCobranza = BuscarItemPorTexto(RadMenu1.Items, "Modulo Cobranza")
+                ?? BuscarItemPorTexto(RadMenu1.Items, "Modulo de Cobranza")
+                ?? BuscarItemPorTexto(RadMenu1.Items, "MODULO COBRANZA")
+                ?? BuscarItemPorTexto(RadMenu1.Items, "COBRANZA");
+
+            if (liq == null)
+            {
+                liq = new RadMenuItem("LIQUIDACIONES", targetUrl);
+                if (moduloCobranza != null)
+                    moduloCobranza.Items.Add(liq);
+                else
+                    RadMenu1.Items.Add(liq);
+            }
+            else
+            {
+                liq.Text = "LIQUIDACIONES";
+                liq.NavigateUrl = targetUrl;
+                if (moduloCobranza != null && liq.Owner == RadMenu1.Items)
+                {
+                    RadMenu1.Items.Remove(liq);
+                    moduloCobranza.Items.Add(liq);
+                }
+            }
+            liq.ToolTip = "Liquidaciones y Transferencias";
+            liq.CssClass = "side-menu-leaf";
         }
 
         private void CompletarMenusOrdenesDevoluciones()

@@ -1,14 +1,24 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Configuration;
 using System.Data;
 using System.Data.SqlClient;
 using System.Globalization;
+using System.Linq;
 using System.Web.Script.Serialization;
 using AspxMvc.Clases;
 
 namespace AspxMvc.GestionTributaria
 {
+    [Serializable]
+    public class DeudaCarteraItem
+    {
+        public int IdDocumentoCartera { get; set; }
+        public string Servicio { get; set; }
+        public string NumeroDocumento { get; set; }
+        public decimal Monto { get; set; }
+    }
+
     public static class NotasNegociacionesService
     {
         private const string ConsultaEndosoWorker = @"
@@ -24,7 +34,11 @@ OUTER APPLY (
         {
             get
             {
-                return ConfigurationManager.ConnectionStrings["DB_9AE444_facturacionAvConnectionString"].ConnectionString;
+                var cs = ConfigurationManager.ConnectionStrings["DB_9AE444_facturacionAvConnectionString"]
+                    ?? ConfigurationManager.ConnectionStrings["TFacturacionConnectionString1"];
+                if (cs != null && !string.IsNullOrWhiteSpace(cs.ConnectionString))
+                    return cs.ConnectionString;
+                return ConfigurationManager.ConnectionStrings[0].ConnectionString;
             }
         }
 
@@ -94,12 +108,14 @@ OUTER APPLY (
             public decimal SaldoSegunSistema { get; set; } // Cartera pendiente
             public decimal ValorPendienteNumeros { get; set; }
             public decimal LiquidoATransferir { get; set; }
+            public List<DeudaCarteraItem> DeudasCartera { get; set; } = new List<DeudaCarteraItem>();
 
             // D. Datos de pago
             public string Banco { get; set; }
             public string TipoCuenta { get; set; }
             public string NumeroCuenta { get; set; }
             public string Correo { get; set; }
+            public string Telefono { get; set; }
             public decimal Pago1Realizado { get; set; }
             public DateTime? FechaPago1 { get; set; }
             public decimal Pago2Realizado { get; set; }
@@ -393,6 +409,8 @@ WHERE g.observacion LIKE @patronLiq
   AND (
        v.idServicio IN (66, 67, 68, 69)
        OR UPPER(LTRIM(RTRIM(g.tipoTramite))) IN (
+           'DEVOLUCION DE RETENCION EN LA FUENTE DE IVA EMPRESAS',
+           'DEVOLUCION DE RETENCION EN LA FUENTE DE IVA NATURALES',
            'RECLAMO DE IVA EMPRESAS',
            'RECLAMO DE IVA NATURALES',
            'RECLAMO DE RENTA EMPRESAS',
@@ -536,8 +554,8 @@ WHERE g.observacion LIKE @patronLiq
                 whereFiltro += @"
   AND (
        (UPPER(LTRIM(RTRIM(g.tipoTramite))) = @servicioFiltro)
-       OR (@servicioFiltro = 'RECLAMO DE IVA EMPRESAS' AND (v.idServicio = 66 OR UPPER(LTRIM(RTRIM(g.tipoTramite))) = 'RECLAMO IVA EMPRESAS'))
-       OR (@servicioFiltro = 'RECLAMO DE IVA NATURALES' AND (v.idServicio = 67 OR UPPER(LTRIM(RTRIM(g.tipoTramite))) = 'RECLAMO IVA NATURALES'))
+       OR ((@servicioFiltro = 'RECLAMO DE IVA EMPRESAS' OR @servicioFiltro = 'DEVOLUCION DE RETENCION EN LA FUENTE DE IVA EMPRESAS') AND (v.idServicio = 66 OR UPPER(LTRIM(RTRIM(g.tipoTramite))) IN ('DEVOLUCION DE RETENCION EN LA FUENTE DE IVA EMPRESAS', 'RECLAMO DE IVA EMPRESAS', 'RECLAMO IVA EMPRESAS')))
+       OR ((@servicioFiltro = 'RECLAMO DE IVA NATURALES' OR @servicioFiltro = 'DEVOLUCION DE RETENCION EN LA FUENTE DE IVA NATURALES') AND (v.idServicio = 67 OR UPPER(LTRIM(RTRIM(g.tipoTramite))) IN ('DEVOLUCION DE RETENCION EN LA FUENTE DE IVA NATURALES', 'RECLAMO DE IVA NATURALES', 'RECLAMO IVA NATURALES')))
        OR (@servicioFiltro = 'RECLAMO DE RENTA EMPRESAS' AND (v.idServicio = 68 OR UPPER(LTRIM(RTRIM(g.tipoTramite))) = 'RECLAMO RENTA EMPRESAS'))
        OR (@servicioFiltro = 'RECLAMO DE RENTA NATURALES' AND (v.idServicio = 69 OR UPPER(LTRIM(RTRIM(g.tipoTramite))) IN ('RECLAMO RENTA NATURALES', 'RECLAMO RENTA')))
   )";
@@ -591,6 +609,8 @@ WHERE (g.formaPago = 'NOTA DE CREDITO'
   AND (
        v.idServicio IN (66, 67, 68, 69)
        OR UPPER(LTRIM(RTRIM(g.tipoTramite))) IN (
+           'DEVOLUCION DE RETENCION EN LA FUENTE DE IVA EMPRESAS',
+           'DEVOLUCION DE RETENCION EN LA FUENTE DE IVA NATURALES',
            'RECLAMO DE IVA EMPRESAS',
            'RECLAMO DE IVA NATURALES',
            'RECLAMO DE RENTA EMPRESAS',
@@ -624,6 +644,7 @@ ORDER BY g.sec DESC;";
             dt.Columns.Add("CodigoEndoso", typeof(string));
             dt.Columns.Add("LiquidacionId", typeof(string));
             dt.Columns.Add("TasaDescuento", typeof(decimal));
+            dt.Columns.Add("Subtotal", typeof(decimal));
             dt.Columns.Add("LiquidoATransferir", typeof(decimal));
             dt.Columns.Add("Saldo", typeof(decimal));
 
@@ -648,11 +669,8 @@ ORDER BY g.sec DESC;";
 
                 string estadoCrm = Convert.ToString(row["EstadoCrm"]).Trim().ToUpperInvariant();
                 string estadoSri = Convert.ToString(row["EstadoSri"]).Trim().ToUpperInvariant();
-                bool tieneCierre = row["FechaAcreditacionFinal"] != DBNull.Value;
-                bool esCrmFinalizado = estadoCrm == "FINALIZADO" || estadoCrm == "F" || estadoSri == "FINALIZADO" || estadoSri == "F";
-                bool saldoLiquidado = saldo <= 0.01m && (meta.Pago1Realizado > 0 || meta.Pago2Realizado > 0);
-
-                string estado = (tieneCierre || esCrmFinalizado || saldoLiquidado) ? "F" : "EN NEGOCIACION";
+                bool tieneNegociacion = !string.IsNullOrWhiteSpace(meta.LiquidacionId) || meta.TasaDescuento > 0;
+                string estado = tieneNegociacion ? "EN LIQUIDACIONES" : "EN NEGOCIACION";
 
                 string endoso = !string.IsNullOrWhiteSpace(meta.CodigoEndoso)
                     ? meta.CodigoEndoso
@@ -664,24 +682,327 @@ ORDER BY g.sec DESC;";
                 row["EstadoCalculado"] = estado;
                 row["LiquidacionId"] = meta.LiquidacionId ?? string.Empty;
                 row["TasaDescuento"] = tasaDesc;
+                row["Subtotal"] = subtotal;
                 row["LiquidoATransferir"] = liquido;
                 row["Saldo"] = saldo;
             }
 
-            if (estadoFiltro == "F")
+            if (estadoFiltro == "EN_NEGOCIACION")
             {
                 for (int i = dt.Rows.Count - 1; i >= 0; i--)
-                    if (Convert.ToString(dt.Rows[i]["EstadoCalculado"]) != "F")
+                    if (Convert.ToString(dt.Rows[i]["EstadoCalculado"]) != "EN NEGOCIACION")
                         dt.Rows.RemoveAt(i);
             }
-            else if (estadoFiltro == "PENDIENTE" || estadoFiltro == "EN_NEGOCIACION")
+            else if (estadoFiltro == "EN_LIQUIDACIONES" || estadoFiltro == "EN_LIQUIDACION")
             {
                 for (int i = dt.Rows.Count - 1; i >= 0; i--)
-                    if (Convert.ToString(dt.Rows[i]["EstadoCalculado"]) == "F")
+                    if (!Convert.ToString(dt.Rows[i]["EstadoCalculado"]).Contains("LIQUIDACION"))
                         dt.Rows.RemoveAt(i);
             }
 
             return dt;
+        }
+
+        public static DataTable ListarTramitesLiquidaciones(string filtro, string estadoFiltro, string servicioFiltro)
+        {
+            DataTable dt = new DataTable();
+            filtro = (filtro ?? string.Empty).Trim();
+            estadoFiltro = (estadoFiltro ?? "TODOS").Trim().ToUpperInvariant();
+            servicioFiltro = (servicioFiltro ?? string.Empty).Trim().ToUpperInvariant();
+
+            string whereFiltro = string.Empty;
+            if (!string.IsNullOrEmpty(filtro))
+            {
+                whereFiltro += @"
+  AND (g.nombreRazonSocial LIKE @filtro
+       OR g.tramiteNum LIKE @filtro
+       OR c.numeroIdentificacion LIKE @filtro
+       OR g.nroContestacion LIKE @filtro
+       OR g.numeroNotaCredito LIKE @filtro
+       OR liq.CodigoEndoso LIKE @filtro
+       OR g.observacion LIKE @filtro)";
+            }
+
+            if (!string.IsNullOrEmpty(servicioFiltro))
+            {
+                whereFiltro += @"
+  AND (
+       (UPPER(LTRIM(RTRIM(g.tipoTramite))) = @servicioFiltro)
+       OR ((@servicioFiltro = 'RECLAMO DE IVA EMPRESAS' OR @servicioFiltro = 'DEVOLUCION DE RETENCION EN LA FUENTE DE IVA EMPRESAS') AND (v.idServicio = 66 OR UPPER(LTRIM(RTRIM(g.tipoTramite))) IN ('DEVOLUCION DE RETENCION EN LA FUENTE DE IVA EMPRESAS', 'RECLAMO DE IVA EMPRESAS', 'RECLAMO IVA EMPRESAS')))
+       OR ((@servicioFiltro = 'RECLAMO DE IVA NATURALES' OR @servicioFiltro = 'DEVOLUCION DE RETENCION EN LA FUENTE DE IVA NATURALES') AND (v.idServicio = 67 OR UPPER(LTRIM(RTRIM(g.tipoTramite))) IN ('DEVOLUCION DE RETENCION EN LA FUENTE DE IVA NATURALES', 'RECLAMO DE IVA NATURALES', 'RECLAMO IVA NATURALES')))
+       OR (@servicioFiltro = 'RECLAMO DE RENTA EMPRESAS' AND (v.idServicio = 68 OR UPPER(LTRIM(RTRIM(g.tipoTramite))) = 'RECLAMO RENTA EMPRESAS'))
+       OR (@servicioFiltro = 'RECLAMO DE RENTA NATURALES' AND (v.idServicio = 69 OR UPPER(LTRIM(RTRIM(g.tipoTramite))) IN ('RECLAMO RENTA NATURALES', 'RECLAMO RENTA')))
+  )";
+            }
+
+            string sql = @"
+SELECT
+    g.sec AS TramiteId,
+    'TRM-' + RIGHT('000000' + CONVERT(VARCHAR(12), g.sec), 6) AS CodigoProceso,
+    g.tramiteNum AS TramiteSri,
+    g.idCliente AS ClienteId,
+    CONVERT(VARCHAR(20), ISNULL(c.codCliente, g.idCliente)) AS CodigoCliente,
+    g.nombreRazonSocial AS Cliente,
+    c.numeroIdentificacion AS Ruc,
+    ISNULL(NULLIF(c.celular, ''), ISNULL(c.telefonoConvencional, '')) AS TelefonoCliente,
+    c.correo AS CorreoCliente,
+    COALESCE(NULLIF(v.institucion, ''), 'SRI') AS Institucion,
+    CASE WHEN g.fechaIngreso IS NOT NULL THEN CONVERT(VARCHAR(10), g.fechaIngreso, 103) ELSE '' END AS FechaIngreso,
+    COALESCE(
+        NULLIF(g.detalle, ''),
+        CASE 
+            WHEN o.AnioDesde > 0 THEN 
+                CASE 
+                    WHEN o.AnioDesde = o.AnioHasta THEN CONVERT(VARCHAR(4), o.AnioDesde)
+                    ELSE RIGHT('0' + CONVERT(VARCHAR(2), ISNULL(o.MesDesde, 1)), 2) + '/' + CONVERT(VARCHAR(4), o.AnioDesde) + ' a ' + RIGHT('0' + CONVERT(VARCHAR(2), ISNULL(o.MesHasta, 12)), 2) + '/' + CONVERT(VARCHAR(4), o.AnioHasta)
+                END
+            WHEN v.anio IS NOT NULL AND v.anio <> '' THEN
+                CASE
+                    WHEN v.anio = v.anioHasta OR v.anioHasta IS NULL OR v.anioHasta = '' THEN v.anio
+                    ELSE v.anio + ' - ' + v.anioHasta
+                END
+            ELSE ''
+        END
+    ) AS Periodo,
+    ISNULL(g.nroContestacion, '') AS Contestacion,
+    ISNULL(g.valorAprobado, 0.00) AS ValorAprobado,
+    ISNULL(g.valorAprobadoIntereses, 0.00) AS ValorAprobadoIntereses,
+    ISNULL(g.formaPago, 'NOTA DE CREDITO') AS FormaPago,
+    CASE WHEN g.fechaAcreditacionFinal IS NOT NULL THEN CONVERT(VARCHAR(10), g.fechaAcreditacionFinal, 103) ELSE '' END AS FechaAcreditacion,
+    g.tipoTramite AS TipoTramite,
+    g.observacion AS Observacion
+FROM dbo.GTSEGUIMIENTOTRAMITES g WITH (NOLOCK)
+LEFT JOIN dbo.CLIENTES c WITH (NOLOCK) ON c.codCliente = g.idCliente
+LEFT JOIN dbo.AnalisisOportunidadTramite o WITH (NOLOCK) ON o.Id = g.idOportunidad
+LEFT JOIN dbo.GTCLIENTESSERVICIOS v WITH (NOLOCK) ON v.sec = o.VentaId
+OUTER APPLY (
+    SELECT TOP 1 CodigoEndoso
+    FROM dbo.GTLiquidacionDevolucion WITH (NOLOCK)
+    WHERE TramiteId = g.sec
+    ORDER BY Id DESC
+) liq
+WHERE (
+       v.idServicio IN (66, 67, 68, 69)
+       OR UPPER(LTRIM(RTRIM(g.tipoTramite))) IN (
+           'DEVOLUCION DE RETENCION EN LA FUENTE DE IVA EMPRESAS',
+           'DEVOLUCION DE RETENCION EN LA FUENTE DE IVA NATURALES',
+           'RECLAMO DE IVA EMPRESAS',
+           'RECLAMO DE IVA NATURALES',
+           'RECLAMO DE RENTA EMPRESAS',
+           'RECLAMO DE RENTA NATURALES',
+           'RECLAMO RENTA NATURALES',
+           'RECLAMO RENTA EMPRESAS',
+           'RECLAMO IVA EMPRESAS',
+           'RECLAMO IVA NATURALES',
+           'RECLAMO RENTA'
+       )
+  )" + whereFiltro + @"
+ORDER BY g.sec DESC;";
+
+            using (var cn = new SqlConnection(CadenaConexion))
+            using (var cmd = new SqlCommand(sql, cn))
+            using (var da = new SqlDataAdapter(cmd))
+            {
+                if (!string.IsNullOrEmpty(filtro)) cmd.Parameters.AddWithValue("@filtro", "%" + filtro + "%");
+                if (!string.IsNullOrEmpty(servicioFiltro)) cmd.Parameters.AddWithValue("@servicioFiltro", servicioFiltro);
+                da.Fill(dt);
+            }
+
+            dt.Columns.Add("LiquidacionId", typeof(string));
+            dt.Columns.Add("TasaDescuento", typeof(decimal));
+            dt.Columns.Add("ValorDescuento", typeof(decimal));
+            dt.Columns.Add("Subtotal", typeof(decimal));
+            dt.Columns.Add("SaldoSegunSistema", typeof(decimal));
+            dt.Columns.Add("ValorPendienteNumeros", typeof(decimal));
+            dt.Columns.Add("LiquidoATransferir", typeof(decimal));
+            dt.Columns.Add("Banco", typeof(string));
+            dt.Columns.Add("TipoCuenta", typeof(string));
+            dt.Columns.Add("NumeroCuenta", typeof(string));
+            dt.Columns.Add("Correo", typeof(string));
+            dt.Columns.Add("Pago1Realizado", typeof(decimal));
+            dt.Columns.Add("FechaPago1", typeof(string));
+            dt.Columns.Add("Pago2Realizado", typeof(decimal));
+            dt.Columns.Add("FechaPago2", typeof(string));
+            dt.Columns.Add("TotalPagado", typeof(decimal));
+            dt.Columns.Add("Saldo", typeof(decimal));
+            dt.Columns.Add("IndicadorPendiente", typeof(decimal));
+            dt.Columns.Add("EstadoCalculado", typeof(string));
+
+            for (int i = dt.Rows.Count - 1; i >= 0; i--)
+            {
+                DataRow row = dt.Rows[i];
+                string obs = row["Observacion"] == DBNull.Value ? string.Empty : Convert.ToString(row["Observacion"]);
+                var meta = DeserializarMetaNegociacion(obs);
+
+                bool tieneNegociacion = !string.IsNullOrWhiteSpace(meta.LiquidacionId) || meta.TasaDescuento > 0;
+                if (!tieneNegociacion)
+                {
+                    dt.Rows.RemoveAt(i);
+                    continue;
+                }
+
+                decimal capital = Convert.ToDecimal(row["ValorAprobado"]);
+                decimal total = Convert.ToDecimal(row["ValorAprobadoIntereses"]);
+                if (total <= 0 && capital > 0) total = capital;
+
+                decimal valDesc = Math.Round(total * (meta.TasaDescuento / 100m), 2, MidpointRounding.AwayFromZero);
+                decimal subtotalLiq = total - valDesc;
+                decimal valCom = Math.Round(total * (meta.PorcentajeComision / 100m), 2, MidpointRounding.AwayFromZero);
+                decimal subtotal = subtotalLiq - valCom;
+
+                decimal valPendiente = meta.ValorPendienteNumeros;
+                if (valPendiente <= 0 && meta.DetalleDeudas != null && meta.DetalleDeudas.Count > 0)
+                {
+                    valPendiente = meta.DetalleDeudas.Sum(d => d.Monto);
+                }
+                else if (valPendiente <= 0)
+                {
+                    int cliId = row["ClienteId"] == DBNull.Value ? 0 : Convert.ToInt32(row["ClienteId"]);
+                    valPendiente = ObtenerSaldoCarteraCliente(cliId);
+                }
+
+                decimal liquido = subtotal - valPendiente;
+                if (liquido < 0) liquido = 0;
+                decimal totalPagado = meta.Pago1Realizado + meta.Pago2Realizado;
+                decimal saldo = liquido - totalPagado;
+
+                bool tieneCierre = !string.IsNullOrEmpty(Convert.ToString(row["FechaAcreditacion"]));
+                bool finalizado = (saldo <= 0.01m && totalPagado > 0) || tieneCierre;
+                string estado = finalizado ? "F" : "PENDIENTE";
+
+                if (estadoFiltro == "PENDIENTES" && finalizado)
+                {
+                    dt.Rows.RemoveAt(i);
+                    continue;
+                }
+                if (estadoFiltro == "FINALIZADOS" && !finalizado)
+                {
+                    dt.Rows.RemoveAt(i);
+                    continue;
+                }
+
+                row["LiquidacionId"] = meta.LiquidacionId ?? string.Empty;
+                row["TasaDescuento"] = meta.TasaDescuento;
+                row["ValorDescuento"] = valDesc;
+                row["Subtotal"] = subtotal;
+                row["ValorPendienteNumeros"] = valPendiente;
+                row["LiquidoATransferir"] = liquido;
+                row["Banco"] = meta.Banco ?? string.Empty;
+                row["TipoCuenta"] = meta.TipoCuenta ?? string.Empty;
+                row["NumeroCuenta"] = meta.NumeroCuenta ?? string.Empty;
+                row["Correo"] = !string.IsNullOrWhiteSpace(meta.Correo) ? meta.Correo : Convert.ToString(row["CorreoCliente"]);
+                row["Pago1Realizado"] = meta.Pago1Realizado;
+                row["FechaPago1"] = meta.FechaPago1 ?? string.Empty;
+                row["Pago2Realizado"] = meta.Pago2Realizado;
+                row["FechaPago2"] = meta.FechaPago2 ?? string.Empty;
+                row["TotalPagado"] = totalPagado;
+                row["Saldo"] = saldo;
+                row["EstadoCalculado"] = estado;
+            }
+
+            return dt;
+        }
+
+        public static void GuardarLiquidacionYPagos(NotaNegociacionDto dto, int usuario)
+        {
+            if (!AccesoAdministrador.Actual)
+                throw new UnauthorizedAccessException("Acceso exclusivo para el administrador.");
+
+            if (dto == null) throw new ArgumentNullException("dto");
+            if (dto.TramiteId <= 0)
+                throw new InvalidOperationException("Identificador de trámite no válido.");
+
+            if (usuario <= 0) usuario = 54;
+
+            string obsActual = string.Empty;
+            using (var cn = new SqlConnection(CadenaConexion))
+            {
+                cn.Open();
+                using (var cmd = new SqlCommand("SELECT observacion FROM dbo.GTSEGUIMIENTOTRAMITES WHERE sec = @sec", cn))
+                {
+                    cmd.Parameters.AddWithValue("@sec", dto.TramiteId);
+                    object val = cmd.ExecuteScalar();
+                    if (val == null || val == DBNull.Value)
+                        throw new InvalidOperationException("El trámite no existe.");
+                    obsActual = Convert.ToString(val);
+                }
+            }
+
+            var meta = DeserializarMetaNegociacion(obsActual);
+
+            meta.ValorPendienteNumeros = dto.ValorPendienteNumeros;
+            meta.DetalleDeudas = dto.DeudasCartera;
+            meta.Banco = (dto.Banco ?? string.Empty).Trim();
+            meta.TipoCuenta = (dto.TipoCuenta ?? string.Empty).Trim();
+            meta.NumeroCuenta = (dto.NumeroCuenta ?? string.Empty).Trim();
+            meta.Correo = (dto.Correo ?? string.Empty).Trim();
+            meta.Telefono = (dto.Telefono ?? string.Empty).Trim();
+            meta.Pago1Realizado = dto.Pago1Realizado;
+            meta.FechaPago1 = dto.FechaPago1.HasValue ? dto.FechaPago1.Value.ToString("yyyy-MM-dd") : null;
+            meta.Pago2Realizado = dto.Pago2Realizado;
+            meta.FechaPago2 = dto.FechaPago2.HasValue ? dto.FechaPago2.Value.ToString("yyyy-MM-dd") : null;
+            meta.Observaciones = (dto.Observaciones ?? string.Empty).Trim();
+
+            var js = new JavaScriptSerializer();
+            string metaJson = js.Serialize(meta);
+
+            decimal subtotal = dto.Subtotal;
+            decimal liquido = subtotal - meta.ValorPendienteNumeros;
+            decimal saldo = liquido - meta.Pago1Realizado - meta.Pago2Realizado;
+
+            using (var cn = new SqlConnection(CadenaConexion))
+            {
+                cn.Open();
+                using (var tx = cn.BeginTransaction())
+                {
+                    using (var cmd = new SqlCommand(@"
+UPDATE dbo.GTSEGUIMIENTOTRAMITES
+SET observacion = @meta,
+    nombreRazonSocial = CASE WHEN @nombre <> '' THEN @nombre ELSE nombreRazonSocial END,
+    fechaAcreditacionFinal = @fechaAcred,
+    estadoCrm = CASE WHEN @fechaAcred IS NOT NULL THEN 'FINALIZADO' ELSE estadoCrm END,
+    activo = CASE WHEN @fechaAcred IS NOT NULL THEN 0 ELSE activo END,
+    fechaActualizacion = GETDATE()
+WHERE sec = @sec;
+
+IF @clienteId > 0
+BEGIN
+    UPDATE dbo.CLIENTES
+    SET nombreRazonSocial = CASE WHEN @nombre <> '' THEN @nombre ELSE nombreRazonSocial END,
+        numeroIdentificacion = CASE WHEN @ruc <> '' THEN @ruc ELSE numeroIdentificacion END,
+        correo = CASE WHEN @correo <> '' THEN @correo ELSE correo END,
+        celular = CASE WHEN @celular <> '' THEN @celular ELSE celular END
+    WHERE codCliente = @clienteId;
+END
+
+INSERT INTO dbo.GTSEGUIMIENTOTRAMITESLOG (idSeguimiento, tipo, mensaje)
+VALUES (@sec, 'LIQUIDACION_ADMIN', @logMensaje);", cn, tx))
+                    {
+                        cmd.Parameters.AddWithValue("@sec", dto.TramiteId);
+                        cmd.Parameters.AddWithValue("@meta", metaJson);
+                        cmd.Parameters.AddWithValue("@nombre", (dto.Cliente ?? string.Empty).Trim());
+                        cmd.Parameters.AddWithValue("@ruc", (dto.Identificacion ?? string.Empty).Trim());
+                        cmd.Parameters.AddWithValue("@correo", (dto.Correo ?? string.Empty).Trim());
+                        cmd.Parameters.AddWithValue("@celular", (dto.Telefono ?? string.Empty).Trim());
+                        cmd.Parameters.AddWithValue("@clienteId", dto.ClienteId);
+                        cmd.Parameters.AddWithValue("@fechaAcred", dto.FechaAcreditacionFinal.HasValue ? (object)dto.FechaAcreditacionFinal.Value : DBNull.Value);
+
+                        string logMsg = string.Format(
+                            "Liquidación y pagos actualizados por Administrador {0}. Banco: {1}, Cta: {2}, Liq. a Transferir: {3:C2}, P1: {4:C2}, P2: {5:C2}, Saldo: {6:C2}, Cierre: {7}",
+                            usuario,
+                            meta.Banco,
+                            meta.NumeroCuenta,
+                            liquido,
+                            meta.Pago1Realizado,
+                            meta.Pago2Realizado,
+                            saldo,
+                            dto.FechaAcreditacionFinal.HasValue ? dto.FechaAcreditacionFinal.Value.ToString("yyyy-MM-dd") : "Pendiente");
+                        cmd.Parameters.AddWithValue("@logMensaje", logMsg.Length > 1400 ? logMsg.Substring(0, 1400) : logMsg);
+                        cmd.ExecuteNonQuery();
+                    }
+                    tx.Commit();
+                }
+            }
         }
 
         public static NotaNegociacionDto ObtenerDetalle(int tramiteId)
@@ -697,6 +1018,7 @@ SELECT
     g.idCliente,
     g.nombreRazonSocial AS Cliente,
     c.numeroIdentificacion AS Ruc,
+    ISNULL(NULLIF(c.celular, ''), ISNULL(c.telefonoConvencional, '')) AS TelefonoCliente,
     c.correo AS CorreoCliente,
     g.tipoTramite AS TipoTramite,
     o.VentaId,
@@ -764,6 +1086,7 @@ WHERE g.sec = @sec;";
                         FechaAcreditacionFinal = dr["FechaAcreditacionFinal"] == DBNull.Value ? (DateTime?)null : Convert.ToDateTime(dr["FechaAcreditacionFinal"]),
                         ResolucionValidada = dr["ResolucionValidada"] != DBNull.Value && Convert.ToBoolean(dr["ResolucionValidada"]),
                         Correo = dr["CorreoCliente"] == DBNull.Value ? string.Empty : Convert.ToString(dr["CorreoCliente"]),
+                        Telefono = dr["TelefonoCliente"] == DBNull.Value ? string.Empty : Convert.ToString(dr["TelefonoCliente"]),
                         CodigoEndoso = dr["CodigoEndosoSistema"] == DBNull.Value ? string.Empty : Convert.ToString(dr["CodigoEndosoSistema"])
                     };
 
@@ -772,6 +1095,19 @@ WHERE g.sec = @sec;";
                             dto.TramiteSri, dto.NumeroResolucion, dto.FormaPago);
                     string obs = dr["Observacion"] == DBNull.Value ? string.Empty : Convert.ToString(dr["Observacion"]);
                     AplicarMetaNegociacion(dto, obs);
+
+                    if (dto.DeudasCartera == null || dto.DeudasCartera.Count == 0)
+                    {
+                        var deudasAuto = ObtenerDeudasCarteraCliente(dto.ClienteId);
+                        if (deudasAuto != null && deudasAuto.Count > 0)
+                        {
+                            dto.DeudasCartera = deudasAuto;
+                            if (dto.ValorPendienteNumeros <= 0)
+                            {
+                                dto.ValorPendienteNumeros = deudasAuto.Sum(d => d.Monto);
+                            }
+                        }
+                    }
                 }
             }
 
@@ -783,6 +1119,12 @@ WHERE g.sec = @sec;";
 
             // Recalculamos todas las fórmulas del Excel
             CalcularCampos(dto);
+
+            if (dto.Subtotal <= 0)
+            {
+                dto.Subtotal = dto.TotalConIntereses > 0 ? dto.TotalConIntereses : dto.ValorResolucion;
+            }
+            dto.LiquidoATransferir = Math.Max(0m, Math.Round(dto.Subtotal - dto.ValorPendienteNumeros, 2, MidpointRounding.AwayFromZero));
 
             return dto;
         }
@@ -852,23 +1194,27 @@ WHERE TramiteId = @sec ORDER BY Id DESC", cn))
             }
         }
 
-        private static decimal ObtenerSaldoCarteraCliente(int clienteId)
+        public static decimal ObtenerSaldoCarteraCliente(int clienteId)
         {
             if (clienteId <= 0) return 0m;
             try
             {
                 using (var cn = new SqlConnection(CadenaConexion))
                 using (var cmd = new SqlCommand(@"
+DECLARE @totalCobranza DECIMAL(18,2) = 0.00;
 IF OBJECT_ID('dbo.CobranzaDocumento', 'U') IS NOT NULL
 BEGIN
-    SELECT ISNULL(SUM(SaldoPendiente), 0.00)
+    SELECT @totalCobranza = ISNULL(SUM(SaldoPendiente), 0.00)
     FROM dbo.CobranzaDocumento WITH (NOLOCK)
     WHERE IdCliente = @cli AND Activo = 1 AND SaldoPendiente > 0;
 END
+
+IF @totalCobranza > 0
+    SELECT @totalCobranza;
 ELSE
-BEGIN
-    SELECT 0.00;
-END", cn))
+    SELECT ISNULL(SUM(CAST(ISNULL(total, 0) - ISNULL(anticipo, 0) AS DECIMAL(18, 2))), 0.00)
+    FROM dbo.GTCLIENTESSERVICIOS WITH (NOLOCK)
+    WHERE idCliente = @cli AND ISNULL(estado, '') <> 'ELIMINADO' AND (ISNULL(total, 0) - ISNULL(anticipo, 0)) > 0;", cn))
                 {
                     cmd.Parameters.AddWithValue("@cli", clienteId);
                     cn.Open();
@@ -884,6 +1230,107 @@ END", cn))
             {
                 return 0m;
             }
+        }
+
+        public static List<DeudaCarteraItem> ObtenerDeudasCarteraCliente(int clienteId)
+        {
+            var list = new List<DeudaCarteraItem>();
+            if (clienteId <= 0) return list;
+
+            try
+            {
+                using (var cn = new SqlConnection(CadenaConexion))
+                {
+                    cn.Open();
+
+                    const string sqlCobranza = @"
+IF OBJECT_ID('dbo.CobranzaDocumento', 'U') IS NOT NULL
+BEGIN
+    SELECT 
+        d.IdDocumentoCartera,
+        ISNULL(NULLIF(LTRIM(RTRIM(s.descripcion)), ''), ISNULL(NULLIF(LTRIM(RTRIM(d.NumeroDocumento)), ''), 'Servicio sin registrar')) AS Servicio,
+        ISNULL(d.NumeroDocumento, '') AS NumeroDocumento,
+        ISNULL(d.SaldoPendiente, 0.00) AS SaldoPendiente
+    FROM dbo.CobranzaDocumento d WITH (NOLOCK)
+    LEFT JOIN dbo.GTCLIENTESSERVICIOS cs WITH (NOLOCK) ON cs.sec = d.IdOrigen AND d.OrigenDocumento = 'GTCLIENTESSERVICIOS'
+    LEFT JOIN dbo.GTSERVICIOS s WITH (NOLOCK) ON s.idServicio = cs.idServicio
+    WHERE d.Activo = 1
+      AND d.IdCliente = @cli
+      AND d.SaldoPendiente > 0
+      AND ISNULL(d.EstadoCobranza, '') <> 'COBRADO_TOTAL';
+END";
+                    using (var cmd = new SqlCommand(sqlCobranza, cn))
+                    {
+                        cmd.Parameters.AddWithValue("@cli", clienteId);
+                        using (var dr = cmd.ExecuteReader())
+                        {
+                            while (dr.Read())
+                            {
+                                list.Add(new DeudaCarteraItem
+                                {
+                                    IdDocumentoCartera = dr["IdDocumentoCartera"] == DBNull.Value ? 0 : Convert.ToInt32(dr["IdDocumentoCartera"]),
+                                    Servicio = Convert.ToString(dr["Servicio"]),
+                                    NumeroDocumento = Convert.ToString(dr["NumeroDocumento"]),
+                                    Monto = dr["SaldoPendiente"] == DBNull.Value ? 0m : Convert.ToDecimal(dr["SaldoPendiente"])
+                                });
+                            }
+                        }
+                    }
+
+                    const string sqlVentas = @"
+SELECT 
+    cs.sec AS IdOrigen,
+    ISNULL(NULLIF(LTRIM(RTRIM(s.descripcion)), ''), 'Servicio sin registrar') AS Servicio,
+    COALESCE(NULLIF(LTRIM(RTRIM(cs.proceso)), ''), CONCAT('VENTA-', cs.sec)) AS NumeroDocumento,
+    CAST(ISNULL(cs.total, 0) - ISNULL(cs.anticipo, 0) AS DECIMAL(18, 2)) AS SaldoPendiente
+FROM dbo.GTCLIENTESSERVICIOS cs WITH (NOLOCK)
+LEFT JOIN dbo.GTSERVICIOS s WITH (NOLOCK) ON s.idServicio = cs.idServicio
+WHERE cs.idCliente = @cli
+  AND ISNULL(cs.estado, '') <> 'ELIMINADO'
+  AND (ISNULL(cs.total, 0) - ISNULL(cs.anticipo, 0)) > 0;";
+
+                    using (var cmd = new SqlCommand(sqlVentas, cn))
+                    {
+                        cmd.Parameters.AddWithValue("@cli", clienteId);
+                        using (var dr = cmd.ExecuteReader())
+                        {
+                            while (dr.Read())
+                            {
+                                string numDoc = Convert.ToString(dr["NumeroDocumento"]);
+                                if (!list.Exists(x => x.NumeroDocumento == numDoc))
+                                {
+                                    list.Add(new DeudaCarteraItem
+                                    {
+                                        IdDocumentoCartera = 0,
+                                        Servicio = Convert.ToString(dr["Servicio"]),
+                                        NumeroDocumento = numDoc,
+                                        Monto = dr["SaldoPendiente"] == DBNull.Value ? 0m : Convert.ToDecimal(dr["SaldoPendiente"])
+                                    });
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            catch { }
+
+            return list;
+        }
+
+        public static DataTable ListarServiciosCatalogo()
+        {
+            var dt = new DataTable();
+            try
+            {
+                using (var cn = new SqlConnection(CadenaConexion))
+                using (var cmd = new SqlCommand("SELECT idServicio, descripcion FROM dbo.GTSERVICIOS WHERE ISNULL(descripcion, '') <> '' ORDER BY descripcion", cn))
+                using (var da = new SqlDataAdapter(cmd))
+                {
+                    da.Fill(dt);
+                }
+            }
+            catch { }
+            return dt;
         }
 
         public static void CalcularCampos(NotaNegociacionDto dto)
@@ -1279,11 +1726,13 @@ END", cn))
             public string FechaLiquidacion { get; set; }
             public decimal PorcentajeComision { get; set; }
             public decimal ValorPendienteNumeros { get; set; }
+            public List<DeudaCarteraItem> DetalleDeudas { get; set; }
             public string CodigoEndoso { get; set; }
             public string Banco { get; set; }
             public string TipoCuenta { get; set; }
             public string NumeroCuenta { get; set; }
             public string Correo { get; set; }
+            public string Telefono { get; set; }
             public decimal Pago1Realizado { get; set; }
             public string FechaPago1 { get; set; }
             public decimal Pago2Realizado { get; set; }
@@ -1300,11 +1749,13 @@ END", cn))
                 FechaLiquidacion = dto.FechaLiquidacion.HasValue ? dto.FechaLiquidacion.Value.ToString("yyyy-MM-dd") : null,
                 PorcentajeComision = dto.PorcentajeComision,
                 ValorPendienteNumeros = dto.ValorPendienteNumeros,
+                DetalleDeudas = dto.DeudasCartera,
                 CodigoEndoso = dto.CodigoEndoso,
                 Banco = dto.Banco,
                 TipoCuenta = dto.TipoCuenta,
                 NumeroCuenta = dto.NumeroCuenta,
                 Correo = dto.Correo,
+                Telefono = dto.Telefono,
                 Pago1Realizado = dto.Pago1Realizado,
                 FechaPago1 = dto.FechaPago1.HasValue ? dto.FechaPago1.Value.ToString("yyyy-MM-dd") : null,
                 Pago2Realizado = dto.Pago2Realizado,
@@ -1339,11 +1790,13 @@ END", cn))
                 dto.FechaLiquidacion = fLiq;
             if (meta.PorcentajeComision > 0) dto.PorcentajeComision = meta.PorcentajeComision;
             if (meta.ValorPendienteNumeros > 0) dto.ValorPendienteNumeros = meta.ValorPendienteNumeros;
+            if (meta.DetalleDeudas != null) dto.DeudasCartera = meta.DetalleDeudas;
             if (!string.IsNullOrWhiteSpace(meta.CodigoEndoso)) dto.CodigoEndoso = meta.CodigoEndoso;
             if (!string.IsNullOrWhiteSpace(meta.Banco)) dto.Banco = meta.Banco;
             if (!string.IsNullOrWhiteSpace(meta.TipoCuenta)) dto.TipoCuenta = meta.TipoCuenta;
             if (!string.IsNullOrWhiteSpace(meta.NumeroCuenta)) dto.NumeroCuenta = meta.NumeroCuenta;
             if (!string.IsNullOrWhiteSpace(meta.Correo)) dto.Correo = meta.Correo;
+            if (!string.IsNullOrWhiteSpace(meta.Telefono)) dto.Telefono = meta.Telefono;
             if (meta.Pago1Realizado > 0) dto.Pago1Realizado = meta.Pago1Realizado;
             DateTime fp1;
             if (!string.IsNullOrWhiteSpace(meta.FechaPago1) && DateTime.TryParse(meta.FechaPago1, out fp1))

@@ -225,6 +225,10 @@
             background: #fef3c7;
             color: #b45309;
         }
+        .nn-badge-liq {
+            background: #dbeafe;
+            color: #1e40af;
+        }
         .nn-alert {
             padding: 12px 16px;
             border-radius: 8px;
@@ -402,16 +406,16 @@
                     <label>Estado</label>
                     <asp:DropDownList ID="ddlFiltroEstado" runat="server" CssClass="nn-input">
                         <asp:ListItem Value="TODOS" Text="Todos los registros" />
-                        <asp:ListItem Value="EN_NEGOCIACION" Text="En negociación / Pendientes" />
-                        <asp:ListItem Value="F" Text="Finalizados (F)" />
+                        <asp:ListItem Value="EN_NEGOCIACION" Text="En negociación" />
+                        <asp:ListItem Value="EN_LIQUIDACIONES" Text="En liquidaciones" />
                     </asp:DropDownList>
                 </div>
                 <div class="nn-field">
                     <label>Servicio</label>
                     <asp:DropDownList ID="ddlFiltroServicio" runat="server" CssClass="nn-input">
                         <asp:ListItem Value="" Text="Todos los servicios autorizados" />
-                        <asp:ListItem Value="RECLAMO DE IVA EMPRESAS" Text="1. Reclamo de IVA Empresas" />
-                        <asp:ListItem Value="RECLAMO DE IVA NATURALES" Text="2. Reclamo de IVA Naturales" />
+                        <asp:ListItem Value="DEVOLUCION DE RETENCION EN LA FUENTE DE IVA EMPRESAS" Text="1. Devolución de Retención en la Fuente de IVA Empresas" />
+                        <asp:ListItem Value="DEVOLUCION DE RETENCION EN LA FUENTE DE IVA NATURALES" Text="2. Devolución de Retención en la Fuente de IVA Naturales" />
                         <asp:ListItem Value="RECLAMO DE RENTA EMPRESAS" Text="3. Reclamo de Renta Empresas" />
                         <asp:ListItem Value="RECLAMO DE RENTA NATURALES" Text="4. Reclamo de Renta Naturales" />
                     </asp:DropDownList>
@@ -424,22 +428,22 @@
                 </div>
                 <div class="nn-field" style="margin-left: auto;">
                     <button type="button" id="btnToggleHistoricoFinalizados" class="nn-btn nn-btn-secondary" onclick="toggleHistoricoFinalizados();" style="display:inline-flex; align-items:center; gap:8px;">
-                        <i class="bi bi-clock-history"></i> Ver Histórico de Finalizados (<span id="lblCountFinalizadosSpan"><asp:Literal ID="litCountFinalizados" runat="server">0</asp:Literal></span>)
+                        <i class="bi bi-clock-history"></i> Ver Histórico de Liquidaciones (<span id="lblCountFinalizadosSpan"><asp:Literal ID="litCountFinalizados" runat="server">0</asp:Literal></span>)
                     </button>
                 </div>
             </div>
 
-            <!-- HISTÓRICO DE TRÁMITES FINALIZADOS (DESPLEGABLE / OCULTO POR DEFECTO) -->
-            <div id="pnlHistoricoFinalizados" style="display:none; margin-bottom: 20px; border: 1.5px solid #86efac; border-radius: 10px; background: #f0fdf4; padding: 14px; box-shadow: 0 2px 6px rgba(22,101,52,0.06);">
+            <!-- HISTÓRICO DE TRÁMITES EN LIQUIDACIONES (DESPLEGABLE / OCULTO POR DEFECTO) -->
+            <div id="pnlHistoricoFinalizados" style="display:none; margin-bottom: 20px; border: 1.5px solid #93c5fd; border-radius: 10px; background: #eff6ff; padding: 14px; box-shadow: 0 2px 6px rgba(30,64,175,0.06);">
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
                     <div style="display:flex; align-items:center; gap:8px;">
-                        <i class="bi bi-clock-history" style="font-size:16px; color:#166534;"></i>
-                        <strong style="color:#166534; font-size:14px;">Histórico de Trámites Guardados y Finalizados (F)</strong>
+                        <i class="bi bi-clock-history" style="font-size:16px; color:#1e40af;"></i>
+                        <strong style="color:#1e40af; font-size:14px;">Histórico de Trámites en Liquidaciones</strong>
                     </div>
-                    <span style="font-size:11px; color:#15803d;">Mostrando únicamente trámites con liquidación completa y finalizada</span>
+                    <span style="font-size:11px; color:#1d4ed8;">Mostrando trámites enviados al módulo de Liquidaciones</span>
                 </div>
-                <div style="overflow-x: auto; background: #ffffff; border-radius: 8px; border: 1px solid #dcfce7;">
-                    <asp:GridView ID="gvHistoricoFinalizados" runat="server" AutoGenerateColumns="false" CssClass="nn-grid" EmptyDataText="No se registran trámites finalizados en el sistema." OnRowCommand="gvNotas_RowCommand">
+                <div style="overflow-x: auto; background: #ffffff; border-radius: 8px; border: 1px solid #bfdbfe;">
+                    <asp:GridView ID="gvHistoricoFinalizados" runat="server" AutoGenerateColumns="false" CssClass="nn-grid" EmptyDataText="No se registran trámites en liquidaciones aún." OnRowCommand="gvNotas_RowCommand">
                         <Columns>
                             <asp:BoundField DataField="CodigoProceso" HeaderText="Proceso" />
                             <asp:BoundField DataField="TramiteSri" HeaderText="Trámite SRI" />
@@ -451,11 +455,10 @@
                             <asp:BoundField DataField="LiquidacionId" HeaderText="ID Liquidación" />
                             <asp:BoundField DataField="CapitalAprobado" HeaderText="Capital ($)" DataFormatString="{0:N2}" />
                             <asp:BoundField DataField="TotalConIntereses" HeaderText="Total NC ($)" DataFormatString="{0:N2}" />
-                            <asp:BoundField DataField="LiquidoATransferir" HeaderText="Líquido ($)" DataFormatString="{0:N2}" />
-                            <asp:BoundField DataField="Saldo" HeaderText="Saldo ($)" DataFormatString="{0:N2}" />
+                            <asp:BoundField DataField="Subtotal" HeaderText="Subtotal ($)" DataFormatString="{0:N2}" />
                             <asp:TemplateField HeaderText="Estado">
                                 <ItemTemplate>
-                                    <span class="nn-badge nn-badge-ok">FINALIZADO</span>
+                                    <span class="nn-badge nn-badge-liq">EN LIQUIDACIONES</span>
                                 </ItemTemplate>
                             </asp:TemplateField>
                             <asp:TemplateField HeaderText="Acción">
@@ -482,11 +485,10 @@
                         <asp:BoundField DataField="LiquidacionId" HeaderText="ID Liquidación" />
                         <asp:BoundField DataField="CapitalAprobado" HeaderText="Capital ($)" DataFormatString="{0:N2}" />
                         <asp:BoundField DataField="TotalConIntereses" HeaderText="Total NC ($)" DataFormatString="{0:N2}" />
-                        <asp:BoundField DataField="LiquidoATransferir" HeaderText="Líquido ($)" DataFormatString="{0:N2}" />
-                        <asp:BoundField DataField="Saldo" HeaderText="Saldo ($)" DataFormatString="{0:N2}" />
+                        <asp:BoundField DataField="Subtotal" HeaderText="Subtotal ($)" DataFormatString="{0:N2}" />
                         <asp:TemplateField HeaderText="Estado">
                             <ItemTemplate>
-                                <span class='<%# Eval("EstadoCalculado").ToString() == "F" ? "nn-badge nn-badge-ok" : "nn-badge nn-badge-pending" %>'>
+                                <span class='<%# Eval("EstadoCalculado").ToString() == "F" ? "nn-badge nn-badge-ok" : Eval("EstadoCalculado").ToString().Contains("LIQUIDACION") ? "nn-badge nn-badge-liq" : "nn-badge nn-badge-pending" %>'>
                                     <%# Eval("EstadoCalculado") %>
                                 </span>
                             </ItemTemplate>
@@ -570,16 +572,6 @@
                         <asp:TextBox ID="txtCodigoEndoso" runat="server" CssClass="nn-input" MaxLength="100" />
                         <span class="nn-calc-hint">Referencia de endoso NCD</span>
                     </div>
-                    <div class="nn-field" style="display:none;">
-                        <label>Fecha Acreditación Final</label>
-                        <asp:TextBox ID="txtFechaAcreditacionFinal" runat="server" CssClass="nn-input" TextMode="Date" />
-                        <span class="nn-calc-hint">Al ingresar fecha se finaliza</span>
-                    </div>
-                    <div class="nn-field" style="justify-content: flex-end;">
-                        <label class="nn-empty-hint">&nbsp;</label>
-                        <asp:HyperLink ID="lnkIrALiquidacionComercial" runat="server" Text="Ir a Liquidación Comercial ↗" CssClass="nn-btn nn-btn-secondary" Visible="false" Target="_blank" style="height:38px; line-height:22px; box-sizing:border-box;" />
-                        <span class="nn-calc-hint nn-empty-hint">&nbsp;</span>
-                    </div>
                 </div>
             </div>
 
@@ -630,150 +622,10 @@
                         <asp:TextBox ID="txtSubtotal" runat="server" CssClass="nn-input" ReadOnly="true" />
                         <span class="nn-calc-hint">Subtotal Liq. - Comisión</span>
                     </div>
-                    <div class="nn-field">
-                        <label>Saldo según Sistema ($)</label>
-                        <asp:TextBox ID="txtSaldoSistema" runat="server" CssClass="nn-input calc-trigger" ReadOnly="true" />
-                        <span class="nn-calc-hint">Cartera consultada en CRM</span>
-                    </div>
-                    <div class="nn-field">
-                        <label>Valor Pendiente Números ($)</label>
-                        <asp:TextBox ID="txtValorPendienteNumeros" runat="server" CssClass="nn-input calc-trigger" Text="0.00" />
-                        <span class="nn-calc-hint nn-empty-hint">&nbsp;</span>
-                    </div>
-                    <div class="nn-field">
-                        <label>Días Transcurridos hasta Neg.</label>
-                        <asp:TextBox ID="txtDiasHastaNeg" runat="server" CssClass="nn-input" ReadOnly="true" />
-                        <span class="nn-calc-hint">Fecha Liq. - Fecha Notif.</span>
-                    </div>
-                    <div class="nn-field">
-                        <label>Días Neg. hasta Hoy</label>
-                        <asp:TextBox ID="txtDiasDesdeNeg" runat="server" CssClass="nn-input" ReadOnly="true" />
-                        <span class="nn-calc-hint">Hoy - Fecha Liq. (0 si F)</span>
-                    </div>
                 </div>
             </div>
 
-            <!-- BLOQUE 3: DATOS DE PAGO Y LIQUIDACIÓN AL CLIENTE -->
-            <div class="nn-section-box">
-                <div class="nn-section-head">
-                    <span>3. Liquidación de Valores y Pagos al Cliente (Hoja Notas)</span>
-                </div>
-                <div class="nn-form-grid">
-                    <div class="nn-field">
-                        <label>Banco</label>
-                        <asp:TextBox ID="txtBanco" runat="server" CssClass="nn-input" placeholder="Ej. PICHINCHA, PRODUBANCO" />
-                        <span class="nn-calc-hint nn-empty-hint">&nbsp;</span>
-                    </div>
-                    <div class="nn-field">
-                        <label>Tipo Cuenta</label>
-                        <asp:DropDownList ID="ddlTipoCuenta" runat="server" CssClass="nn-input">
-                            <asp:ListItem Value="ah" Text="Ahorros (ah)" />
-                            <asp:ListItem Value="cte" Text="Corriente (cte)" />
-                        </asp:DropDownList>
-                        <span class="nn-calc-hint nn-empty-hint">&nbsp;</span>
-                    </div>
-                    <div class="nn-field">
-                        <label>Número de Cuenta</label>
-                        <asp:TextBox ID="txtNumeroCuenta" runat="server" CssClass="nn-input" />
-                        <span class="nn-calc-hint nn-empty-hint">&nbsp;</span>
-                    </div>
-                    <div class="nn-field">
-                        <label>Correo Electrónico</label>
-                        <asp:TextBox ID="txtCorreo" runat="server" CssClass="nn-input" TextMode="Email" />
-                        <span class="nn-calc-hint nn-empty-hint">&nbsp;</span>
-                    </div>
-                    <div class="nn-field">
-                        <label>Pago 1 Realizado ($)</label>
-                        <asp:TextBox ID="txtPago1" runat="server" CssClass="nn-input calc-trigger" Text="0.00" />
-                        <span class="nn-calc-hint nn-empty-hint">&nbsp;</span>
-                    </div>
-                    <div class="nn-field">
-                        <label>Fecha Pago 1</label>
-                        <asp:TextBox ID="txtFechaPago1" runat="server" CssClass="nn-input" TextMode="Date" />
-                        <span class="nn-calc-hint nn-empty-hint">&nbsp;</span>
-                    </div>
-                    <div class="nn-field">
-                        <label>Pago 2 Realizado ($)</label>
-                        <asp:TextBox ID="txtPago2" runat="server" CssClass="nn-input calc-trigger" Text="0.00" />
-                        <span class="nn-calc-hint nn-empty-hint">&nbsp;</span>
-                    </div>
-                    <div class="nn-field">
-                        <label>Fecha Pago 2</label>
-                        <asp:TextBox ID="txtFechaPago2" runat="server" CssClass="nn-input" TextMode="Date" />
-                        <span class="nn-calc-hint nn-empty-hint">&nbsp;</span>
-                    </div>
-                    <div class="nn-field">
-                        <label>Líquido a Transferir ($)</label>
-                        <asp:TextBox ID="txtLiquidoTransferir" runat="server" CssClass="nn-input" ReadOnly="true" style="font-weight:700; color:#1e40af;" />
-                        <span class="nn-calc-hint">Subtotal - Valor Pendiente</span>
-                    </div>
-                    <div class="nn-field">
-                        <label>Saldo Pendiente ($)</label>
-                        <asp:TextBox ID="txtSaldo" runat="server" CssClass="nn-input" ReadOnly="true" style="font-weight:700;" />
-                        <span class="nn-calc-hint">Líquido - Pago 1 - Pago 2</span>
-                    </div>
-                    <div class="nn-field">
-                        <label>Indicador Pendiente ($)</label>
-                        <asp:TextBox ID="txtIndicadorPendiente" runat="server" CssClass="nn-input" ReadOnly="true" />
-                        <span class="nn-calc-hint">Fórmula condicional de Excel</span>
-                    </div>
-                    <div class="nn-field">
-                        <label class="nn-empty-hint">&nbsp;</label>
-                        <div style="height:38px; display:flex; align-items:center; padding:0 10px; color:#1e3a8a; font-size:12px; font-weight:700; background:#eff6ff; border-radius:8px; border:1px solid #bfdbfe;">
-                            <i class="bi bi-bar-chart-line" style="margin-right:6px;"></i> Resumen Liquidación
-                        </div>
-                        <span class="nn-calc-hint nn-empty-hint">&nbsp;</span>
-                    </div>
-                    <div class="nn-field" style="grid-column: 1 / -1;">
-                        <label>Observaciones</label>
-                        <asp:TextBox ID="txtObservaciones" runat="server" CssClass="nn-input" TextMode="MultiLine" Rows="2" />
-                    </div>
-                </div>
-            </div>
 
-            <!-- HISTÓRICO DE TRÁMITES FINALIZADOS (OCULTO POR DEFECTO) -->
-            <div style="margin-top: 18px; padding-top: 14px; border-top: 1px solid #e2e8f0;">
-                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-                    <button type="button" id="btnToggleHistoricoForm" class="nn-btn nn-btn-secondary" onclick="toggleHistoricoForm();" style="display:inline-flex; align-items:center; gap:8px;">
-                        <i class="bi bi-clock-history"></i> Ver Histórico de Finalizados (<span id="lblCountFinalizadosFormSpan"><asp:Literal ID="litCountFinalizadosForm" runat="server">0</asp:Literal></span>)
-                    </button>
-                    <span style="font-size:11px; color:#64748b;">Consulte los trámites y notas guardadas previamente</span>
-                </div>
-                <div id="pnlHistoricoForm" style="display:none; margin-top: 12px; overflow-x:auto; background:#f0fdf4; border:1.5px solid #86efac; border-radius:10px; padding:12px; box-shadow:0 2px 6px rgba(22,101,52,0.06);">
-                    <div style="font-size:13px; font-weight:700; color:#166534; margin-bottom:8px; display:flex; align-items:center; gap:6px;">
-                        <i class="bi bi-check-circle-fill" style="color:#15803d;"></i> Histórico de Trámites Guardados y Finalizados (F)
-                    </div>
-                    <div style="overflow-x: auto; background: #ffffff; border-radius: 8px; border: 1px solid #dcfce7;">
-                        <asp:GridView ID="gvHistoricoForm" runat="server" AutoGenerateColumns="false" CssClass="nn-grid" EmptyDataText="No se registran trámites finalizados aún." OnRowCommand="gvNotas_RowCommand">
-                            <Columns>
-                                <asp:BoundField DataField="CodigoProceso" HeaderText="Proceso" />
-                                <asp:BoundField DataField="TramiteSri" HeaderText="Trámite SRI" />
-                                <asp:BoundField DataField="Cliente" HeaderText="Cliente" />
-                                <asp:BoundField DataField="Ruc" HeaderText="RUC / C.I." />
-                                <asp:BoundField DataField="TipoTramite" HeaderText="Servicio" />
-                                <asp:BoundField DataField="NroResolucion" HeaderText="Resolución SRI" />
-                                <asp:BoundField DataField="CodigoEndoso" HeaderText="Cód. Endoso" />
-                            <asp:BoundField DataField="LiquidacionId" HeaderText="ID Liquidación" />
-                                <asp:BoundField DataField="CapitalAprobado" HeaderText="Capital ($)" DataFormatString="{0:N2}" />
-                                <asp:BoundField DataField="TotalConIntereses" HeaderText="Total NC ($)" DataFormatString="{0:N2}" />
-                                <asp:BoundField DataField="LiquidoATransferir" HeaderText="Líquido ($)" DataFormatString="{0:N2}" />
-                                <asp:BoundField DataField="Saldo" HeaderText="Saldo ($)" DataFormatString="{0:N2}" />
-                                <asp:TemplateField HeaderText="Estado">
-                                    <ItemTemplate>
-                                        <span class="nn-badge nn-badge-ok">FINALIZADO</span>
-                                    </ItemTemplate>
-                                </asp:TemplateField>
-                                <asp:TemplateField HeaderText="Acción">
-                                    <ItemTemplate>
-                                        <asp:Button ID="btnSelFinalizadoForm" runat="server" Text="Gestionar" CssClass="nn-btn nn-btn-sm nn-btn-primary nn-btn-manage"
-                                            CommandName="SeleccionarTramite" CommandArgument='<%# Eval("TramiteId") %>' CausesValidation="false" />
-                                    </ItemTemplate>
-                                </asp:TemplateField>
-                            </Columns>
-                        </asp:GridView>
-                    </div>
-                </div>
-            </div>
 
             <div style="margin-top: 15px; min-height: 20px;">
                 <asp:Label ID="lblDetalleMensaje" runat="server" CssClass="nn-calc-hint" style="display:block; font-size:13px; font-weight:600;" />
@@ -781,7 +633,7 @@
             <div class="nn-actions">
                 <asp:Button ID="btnCancelar" runat="server" Text="Cancelar" CssClass="nn-btn nn-btn-outline nn-btn-cancel" CausesValidation="false" OnClick="btnCancelar_Click" />
                 <asp:Button ID="btnGuardarBorrador" runat="server" Text="Guardar Borrador" CssClass="nn-btn nn-btn-secondary nn-btn-draft" CausesValidation="false" OnClick="btnGuardarBorrador_Click" />
-                <asp:Button ID="btnGuardarYCerrar" runat="server" Text="Guardar y Cerrar" CssClass="nn-btn nn-btn-primary nn-btn-save" CausesValidation="false" OnClick="btnGuardarYCerrar_Click" />
+                <asp:Button ID="btnGuardarYCerrar" runat="server" Text="Enviar a Liquidaciones" CssClass="nn-btn nn-btn-primary nn-btn-save" CausesValidation="false" OnClick="btnGuardarYCerrar_Click" />
             </div>
         </asp:Panel>
     </asp:Panel>
@@ -944,25 +796,8 @@
         if (btn) {
             var cntEl = document.getElementById('lblCountFinalizadosSpan');
             var num = cntEl ? cntEl.innerText : '0';
-            btn.innerHTML = estaOculto ? '<i class="bi bi-x-circle"></i> Ocultar Histórico de Finalizados' : ('<i class="bi bi-clock-history"></i> Ver Histórico de Finalizados (' + num + ')');
+            btn.innerHTML = estaOculto ? '<i class="bi bi-x-circle"></i> Ocultar Histórico de Liquidaciones' : ('<i class="bi bi-clock-history"></i> Ver Histórico de Liquidaciones (' + num + ')');
         }
-    }
-
-    function toggleHistoricoForm() {
-        var pnl = document.getElementById('pnlHistoricoForm');
-        var btn = document.getElementById('btnToggleHistoricoForm');
-        if (!pnl) return;
-        var estaOculto = (pnl.style.display === 'none' || pnl.style.display === '');
-        pnl.style.display = estaOculto ? 'block' : 'none';
-        if (btn) {
-            var cntEl = document.getElementById('lblCountFinalizadosFormSpan');
-            var num = cntEl ? cntEl.innerText : '0';
-            btn.innerHTML = estaOculto ? '<i class="bi bi-x-circle"></i> Ocultar Histórico de Finalizados' : ('<i class="bi bi-clock-history"></i> Ver Histórico de Finalizados (' + num + ')');
-        }
-    }
-
-    function toggleHistoricoTramite() {
-        toggleHistoricoForm();
     }
 
     function parseNum(val) {
@@ -1042,31 +877,6 @@
         var subtotal = subLiq - valCom;
         var txtSub = document.getElementById('<%= txtSubtotal.ClientID %>');
         if (txtSub) txtSub.value = formatNum(subtotal);
-
-        var valPendEl = document.getElementById('<%= txtValorPendienteNumeros.ClientID %>');
-        var valPend = parseNum(valPendEl ? valPendEl.value : 0);
-        var liquido = subtotal - valPend;
-        var txtLiq = document.getElementById('<%= txtLiquidoTransferir.ClientID %>');
-        if (txtLiq) txtLiq.value = formatNum(liquido);
-
-        var p1El = document.getElementById('<%= txtPago1.ClientID %>');
-        var p2El = document.getElementById('<%= txtPago2.ClientID %>');
-        var p1 = parseNum(p1El ? p1El.value : 0);
-        var p2 = parseNum(p2El ? p2El.value : 0);
-        var saldo = liquido - p1 - p2;
-        var txtSaldo = document.getElementById('<%= txtSaldo.ClientID %>');
-        if (txtSaldo) txtSaldo.value = formatNum(saldo);
-
-        var saldoSisEl = document.getElementById('<%= txtSaldoSistema.ClientID %>');
-        var saldoSis = parseNum(saldoSisEl ? saldoSisEl.value : 0);
-        var txtInd = document.getElementById('<%= txtIndicadorPendiente.ClientID %>');
-        if (txtInd) {
-            if (saldo > 0.01 && saldo > saldoSis) {
-                txtInd.value = formatNum(saldo - saldoSis);
-            } else {
-                txtInd.value = "0.00";
-            }
-        }
     }
 
     function recalcularBolsa() {

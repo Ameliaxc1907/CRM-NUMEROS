@@ -1,4 +1,4 @@
-using AspxMvc.Clases;
+﻿using AspxMvc.Clases;
 using System;
 using System.Collections.Generic;
 using System.Data;
@@ -74,6 +74,8 @@ namespace AspxMvc
         {
             "DEVOLUCION IVA DISCAPACITADOS",
             "DEVOLUCION IVA TERCERA EDAD",
+            "DEVOLUCION DE RETENCION EN LA FUENTE DE IVA EMPRESAS",
+            "DEVOLUCION DE RETENCION EN LA FUENTE DE IVA NATURALES",
             "RECLAMO DE IVA EMPRESAS",
             "RECLAMO DE IVA NATURALES",
             "RECLAMO DE RENTA EMPRESAS",
@@ -4070,7 +4072,7 @@ namespace AspxMvc
                 
                 if (srvNombre == "DEVOLUCION IVA DISCAPACITADOS" || srvNombre == "DEVOLUCION DE IVA DISCAPACITADOS" || srvNombre == "DEVOLUCIÓN DE IVA DISCAPACITADOS" ||
                     srvNombre == "DEVOLUCION IVA TERCERA EDAD" || srvNombre == "DEVOLUCION DE IVA TERCERA EDAD" || srvNombre == "DEVOLUCIÓN DE IVA TERCERA EDAD" ||
-                    srvNombre == "RECLAMO DE IVA NATURALES")
+                    srvNombre == "RECLAMO DE IVA NATURALES" || srvNombre == "DEVOLUCION DE RETENCION EN LA FUENTE DE IVA NATURALES")
                 {
                     bool esDevolucionEspecial = srvNombre.Contains("DISCAPACITADOS") || srvNombre.Contains("TERCERA EDAD");
                     if (divDevolucionFechaInicio != null) divDevolucionFechaInicio.Visible = false;
@@ -4118,7 +4120,7 @@ namespace AspxMvc
                         {
                             txtDetalle.Text = "Elaboración y presentación del reclamo de devolución de IVA para personas de la tercera edad, de acuerdo con la normativa vigente.";
                         }
-                        else if (srvNombre == "RECLAMO DE IVA NATURALES")
+                        else if (srvNombre == "RECLAMO DE IVA NATURALES" || srvNombre == "DEVOLUCION DE RETENCION EN LA FUENTE DE IVA NATURALES")
                         {
                             txtDetalle.Text = "Elaboración y presentación del reclamo de devolución de IVA para personas naturales, incluyendo el análisis de las declaraciones del periodo, la base de retenciones y la documentación de soporte requerida, conforme a la normativa tributaria vigente.";
                         }
@@ -4268,7 +4270,7 @@ namespace AspxMvc
                 }
                 try
                 {
-                    if (srvNombre == "RECLAMO DE IVA NATURALES")
+                    if (srvNombre == "RECLAMO DE IVA NATURALES" || srvNombre == "DEVOLUCION DE RETENCION EN LA FUENTE DE IVA NATURALES")
                     {
                         lr.Clear();
                         lr.Add(new requisitoLista() { Id = 1, Descripcion = "Declaraciones de IVA" });
@@ -4522,10 +4524,10 @@ namespace AspxMvc
                 nombre == "REPORTE INGRESOS Y EGRESOS")
                 diasHabiles = 2; // hasta 48 horas hábiles
             else if (nombre == "ANEXO PATRIMONIAL" || nombre == "ANEXO RELACION DEPENDENCIA" ||
-                     nombre == "OTRAS DEVOLUCIONES" || nombre == "RECLAMO DE IVA NATURALES" ||
+                     nombre == "OTRAS DEVOLUCIONES" || nombre == "RECLAMO DE IVA NATURALES" || nombre == "DEVOLUCION DE RETENCION EN LA FUENTE DE IVA NATURALES" ||
                      nombre == "RECLAMO DE RENTA NATURALES")
                 diasHabiles = 5; // hasta 5 días hábiles
-            else if (nombre == "DECLARACION DE HERENCIAS" || nombre == "RECLAMO DE IVA EMPRESAS" ||
+            else if (nombre == "DECLARACION DE HERENCIAS" || nombre == "RECLAMO DE IVA EMPRESAS" || nombre == "DEVOLUCION DE RETENCION EN LA FUENTE DE IVA EMPRESAS" ||
                      nombre == "RECLAMO DE RENTA EMPRESAS")
                 diasHabiles = 10; // hasta 10 días hábiles
             else if (nombre == "DECLARACION RENTA")

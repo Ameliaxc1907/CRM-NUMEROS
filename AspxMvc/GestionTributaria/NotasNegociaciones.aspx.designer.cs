@@ -32,38 +32,16 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.DropDownList ddlResFormaPago;
         protected global::System.Web.UI.WebControls.TextBox txtResNotaCredito;
         protected global::System.Web.UI.WebControls.TextBox txtCodigoEndoso;
-        protected global::System.Web.UI.WebControls.TextBox txtFechaAcreditacionFinal;
-        protected global::System.Web.UI.WebControls.HyperLink lnkIrALiquidacionComercial;
 
         protected global::System.Web.UI.WebControls.TextBox txtBuscarLoteBolsa;
         protected global::System.Web.UI.WebControls.Label lblMensajeLoteBolsa;
         protected global::System.Web.UI.WebControls.TextBox txtTasaDescuento;
         protected global::System.Web.UI.WebControls.TextBox txtValorDescuento;
         protected global::System.Web.UI.WebControls.TextBox txtFechaLiquidacion;
-        protected global::System.Web.UI.WebControls.TextBox txtDiasHastaNeg;
-        protected global::System.Web.UI.WebControls.TextBox txtDiasDesdeNeg;
         protected global::System.Web.UI.WebControls.TextBox txtSubtotalALiquidar;
         protected global::System.Web.UI.WebControls.TextBox txtPorcentajeComision;
         protected global::System.Web.UI.WebControls.TextBox txtValorComision;
         protected global::System.Web.UI.WebControls.TextBox txtSubtotal;
-        protected global::System.Web.UI.WebControls.TextBox txtSaldoSistema;
-        protected global::System.Web.UI.WebControls.TextBox txtValorPendienteNumeros;
-        protected global::System.Web.UI.WebControls.TextBox txtLiquidoTransferir;
-
-        protected global::System.Web.UI.WebControls.TextBox txtBanco;
-        protected global::System.Web.UI.WebControls.DropDownList ddlTipoCuenta;
-        protected global::System.Web.UI.WebControls.TextBox txtNumeroCuenta;
-        protected global::System.Web.UI.WebControls.TextBox txtCorreo;
-        protected global::System.Web.UI.WebControls.TextBox txtPago1;
-        protected global::System.Web.UI.WebControls.TextBox txtFechaPago1;
-        protected global::System.Web.UI.WebControls.TextBox txtPago2;
-        protected global::System.Web.UI.WebControls.TextBox txtFechaPago2;
-        protected global::System.Web.UI.WebControls.TextBox txtSaldo;
-        protected global::System.Web.UI.WebControls.TextBox txtIndicadorPendiente;
-        protected global::System.Web.UI.WebControls.TextBox txtObservaciones;
-
-        protected global::System.Web.UI.WebControls.Literal litCountFinalizadosForm;
-        protected global::System.Web.UI.WebControls.GridView gvHistoricoForm;
 
         protected global::System.Web.UI.WebControls.Label lblDetalleMensaje;
         protected global::System.Web.UI.WebControls.Button btnGuardarBorrador;

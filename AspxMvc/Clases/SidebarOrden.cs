@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Configuration;
 using System.Data;
@@ -74,11 +74,13 @@ namespace AspxMvc.Clases
                     "gestiontributaria/tramitesanalisis.aspx",
                     "gestiontributaria/seguimiento.aspx",
                     "gestiontributaria/ordenesdevoluciones.aspx",
-                    "gestiontributaria/xperticia360.aspx"
+                    "gestiontributaria/xperticia360.aspx",
+                    "gestiontributaria/liquidaciones.aspx"
                 };
                 if (AccesoAdministrador.Actual)
                 {
                     rutasPermitidas.Add("gestiontributaria/notasnegociaciones.aspx");
+                    rutasPermitidas.Add("gestiontributaria/liquidaciones.aspx");
                 }
             }
             else if (modulo == "COMERCIAL")
@@ -100,7 +102,8 @@ namespace AspxMvc.Clases
                     "gestiontributaria/crmprospectos.aspx",
                     "gestiontributaria/oportunidades.aspx",
                     "gestiontributaria/oportunidades.aspx?vista=crear",
-                    "gestiontributaria/xperticia360.aspx"
+                    "gestiontributaria/xperticia360.aspx",
+                    "gestiontributaria/liquidaciones.aspx"
                 };
             }
             else if (modulo == "EXPERTICIA")
@@ -116,7 +119,8 @@ namespace AspxMvc.Clases
                     "gestiontributaria/renovaciones.aspx?vista=consultar",
                     "gestiontributaria/renovaciones.aspx?vista=gestionar",
                     "gestiontributaria/historialdevueltas.aspx",
-                    "gestiontributaria/xperticia360.aspx"
+                    "gestiontributaria/xperticia360.aspx",
+                    "gestiontributaria/liquidaciones.aspx"
                 };
             }
             else if (modulo == "COBRANZA")
@@ -135,7 +139,8 @@ namespace AspxMvc.Clases
                     "gestiontributaria/cobranza/asignacionpagos.aspx",
                     "gestiontributaria/cobranza/reportescobranza.aspx",
                     "gestiontributaria/cobranza/resumenpagos.aspx",
-                    "gestiontributaria/xperticia360.aspx"
+                    "gestiontributaria/xperticia360.aspx",
+                    "gestiontributaria/liquidaciones.aspx"
                 };
             }
 
@@ -280,7 +285,70 @@ namespace AspxMvc.Clases
             string descripcion = Convert.ToString(fila["descripcion"]).Trim();
             string url = Convert.ToString(fila["url"]).Trim();
             return descripcion.Equals("NOTAS Y NEGOCIACIONES", StringComparison.OrdinalIgnoreCase)
+                || descripcion.Equals("NEGOCIACIONES", StringComparison.OrdinalIgnoreCase)
                 || url.IndexOf("notasnegociaciones", StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+
+        public static bool EsLiquidaciones(DataRow fila)
+        {
+            string descripcion = Convert.ToString(fila["descripcion"]).Trim();
+            string url = Convert.ToString(fila["url"]).Trim();
+            return descripcion.Equals("LIQUIDACIONES", StringComparison.OrdinalIgnoreCase)
+                || url.IndexOf("liquidaciones.aspx", StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+
+        public static void CompletarLiquidaciones(DataTable menu, string modulo = null)
+        {
+            modulo = (modulo ?? string.Empty).Trim().ToUpperInvariant();
+            if (!string.IsNullOrEmpty(modulo) && !modulo.Contains("COBRANZA"))
+            {
+                for (int i = menu.Rows.Count - 1; i >= 0; i--)
+                {
+                    if (EsLiquidaciones(menu.Rows[i]))
+                        menu.Rows.RemoveAt(i);
+                }
+                return;
+            }
+
+            var sesion = System.Web.HttpContext.Current == null ? null : System.Web.HttpContext.Current.Session;
+            bool autorizado = AccesoAdministrador.Actual || (sesion != null && CobranzaAuthorization.PuedeGestionar(sesion));
+            if (!autorizado)
+            {
+                for (int i = menu.Rows.Count - 1; i >= 0; i--)
+                {
+                    if (EsLiquidaciones(menu.Rows[i]))
+                        menu.Rows.RemoveAt(i);
+                }
+                return;
+            }
+
+            DataRow fila = menu.AsEnumerable().FirstOrDefault(EsLiquidaciones);
+            if (fila == null)
+            {
+                using (var conexion = Conexion())
+                using (var comando = new SqlCommand(@"SELECT TOP (1) id, padre, descripcion, url FROM dbo.MENU
+                    WHERE UPPER(LTRIM(RTRIM(descripcion))) = 'LIQUIDACIONES'
+                       OR LOWER(REPLACE(LTRIM(RTRIM(url)),'~/','')) = 'gestiontributaria/liquidaciones.aspx'
+                    ORDER BY id", conexion))
+                using (var adaptador = new SqlDataAdapter(comando))
+                {
+                    var tabla = new DataTable();
+                    adaptador.Fill(tabla);
+                    if (tabla.Rows.Count > 0)
+                    {
+                        fila = menu.NewRow();
+                        foreach (DataColumn columna in tabla.Columns)
+                            fila[columna.ColumnName] = tabla.Rows[0][columna.ColumnName];
+                        menu.Rows.Add(fila);
+                    }
+                }
+            }
+
+            if (fila != null)
+            {
+                fila["descripcion"] = "LIQUIDACIONES";
+                fila["url"] = "~/GestionTributaria/Liquidaciones.aspx";
+            }
         }
 
         public static void CompletarNotasNegociaciones(DataTable menu)
@@ -300,7 +368,7 @@ namespace AspxMvc.Clases
             {
                 using (var conexion = Conexion())
                 using (var comando = new SqlCommand(@"SELECT TOP (1) id, padre, descripcion, url FROM dbo.MENU
-                    WHERE UPPER(LTRIM(RTRIM(descripcion))) = 'NOTAS Y NEGOCIACIONES'
+                    WHERE UPPER(LTRIM(RTRIM(descripcion))) IN ('NOTAS Y NEGOCIACIONES', 'NEGOCIACIONES')
                        OR LOWER(REPLACE(LTRIM(RTRIM(url)),'~/','')) = 'gestiontributaria/notasnegociaciones.aspx'
                     ORDER BY id", conexion))
                 using (var adaptador = new SqlDataAdapter(comando))
@@ -320,7 +388,7 @@ namespace AspxMvc.Clases
             if (fila != null)
             {
                 fila["padre"] = DBNull.Value;
-                fila["descripcion"] = "NOTAS Y NEGOCIACIONES";
+                fila["descripcion"] = "Negociaciones";
                 fila["url"] = "~/GestionTributaria/NotasNegociaciones.aspx";
             }
         }
