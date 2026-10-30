@@ -716,6 +716,7 @@
     <Content Include="Scripts\bootstrap.min.js" />
     <Content Include="Scripts\app-loader.js" />
     <Content Include="Scripts\worker-finalizacion.js" />
+    <Content Include="Scripts\seguimiento-worker.js" />
     <Content Include="Scripts\sidebar-navigation.js" />
     <Content Include="Scripts\jquery-3.4.1.js" />
     <Content Include="Scripts\jquery-3.4.1.min.js" />

@@ -148,6 +148,7 @@ namespace AspxMvc.GestionTributaria
                 txtCelular.Text = dto.Telefono;
 
                 // Valores de liquidación
+                txtFechaAcreditacionReferencia.Text = dto.FechaAcreditacionFinal.HasValue ? dto.FechaAcreditacionFinal.Value.ToString("yyyy-MM-dd") : string.Empty;
                 txtSubtotalRef.Text = dto.Subtotal.ToString("N2", CultureInfo.InvariantCulture);
                 txtValorPendienteNumeros.Text = dto.ValorPendienteNumeros.ToString("N2", CultureInfo.InvariantCulture);
                 txtLiquidoTransferir.Text = dto.LiquidoATransferir.ToString("N2", CultureInfo.InvariantCulture);
@@ -392,12 +393,12 @@ namespace AspxMvc.GestionTributaria
                 dto.DeudasCartera = ObtenerListaDeudas();
                 dto.LiquidoATransferir = Math.Max(0m, dto.Subtotal - dto.ValorPendienteNumeros);
 
-                if (esCierre)
+                if (esCierre && !dto.FechaAcreditacionFinal.HasValue)
                 {
                     dto.FechaAcreditacionFinal = DateTime.Today;
                 }
 
-                NotasNegociacionesService.GuardarLiquidacionYPagos(dto, usuario);
+                NotasNegociacionesService.GuardarLiquidacionYPagos(dto, usuario, esCierre);
 
                 if (esCierre)
                 {

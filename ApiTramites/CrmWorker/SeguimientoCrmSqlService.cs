@@ -358,16 +358,16 @@ VALUES(@sec,@tipo,@mensaje);";
         await RegistrarActividad360Async(cn, sec, "Revisión SRI sin documento disponible", "Tipo de revisión: " + tipo);
     }
 
-    public async Task<(string? Resolucion, DateTime? Fecha, decimal? Aprobado, bool Validada, string? FormaPago)?> ObtenerDatosInteresesAsync(int sec)
+    public async Task<(string? Resolucion, DateTime? Fecha, decimal? Aprobado, bool Validada, string? FormaPago, bool FormaPagoManual)?> ObtenerDatosInteresesAsync(int sec)
     {
         await using var cn = new SqlConnection(_connectionString);
-        await using var cmd = new SqlCommand("SELECT nroContestacion,fechaContestacion,valorAprobado,ISNULL(resolucionValidada,0),formaPago FROM dbo.GTSEGUIMIENTOTRAMITES WHERE sec=@sec", cn);
+        await using var cmd = new SqlCommand("SELECT nroContestacion,fechaContestacion,valorAprobado,ISNULL(resolucionValidada,0),formaPago,ISNULL(formaPagoManual,0) FROM dbo.GTSEGUIMIENTOTRAMITES WHERE sec=@sec", cn);
         cmd.Parameters.AddWithValue("@sec", sec);
         await cn.OpenAsync();
         await using var reader = await cmd.ExecuteReaderAsync();
         if (!await reader.ReadAsync()) return null;
         return (reader.IsDBNull(0) ? null : reader.GetString(0), reader.IsDBNull(1) ? null : reader.GetDateTime(1),
-            reader.IsDBNull(2) ? null : reader.GetDecimal(2), reader.GetBoolean(3), reader.IsDBNull(4) ? null : reader.GetString(4));
+            reader.IsDBNull(2) ? null : reader.GetDecimal(2), reader.GetBoolean(3), reader.IsDBNull(4) ? null : reader.GetString(4), reader.GetBoolean(5));
     }
 
     public async Task<string> GuardarEndosoAsync(TramiteCrm tramite, string? resolucion, ResultadoEndosoSri resultado)
@@ -474,8 +474,19 @@ SELECT @mensaje;", cn);
         return estado;
     }
 
-    public async Task<string> GuardarAcreditacionSriAsync(TramiteCrm tramite, string resolucion,
-        ResultadoAcreditacionSri resultado)
+    public Task<string> GuardarAcreditacionSriAsync(TramiteCrm tramite, string resolucion,
+        ResultadoAcreditacionSri resultado) => GuardarAcreditacionAsync(tramite, resolucion, resultado,
+            "BANCO", "HISTORIAL_ACREDITACION", null);
+
+    public Task<string> GuardarAcreditacionEmisionAsync(TramiteCrm tramite, string resolucion, EmisionSri? emision)
+    {
+        var resultado = SriAcreditacion.DesdeEmision(tramite.NumeroTramite, resolucion, emision, DateTime.UtcNow.AddHours(-5).Date);
+        return GuardarAcreditacionAsync(tramite, resolucion, resultado, "NOTA DE CREDITO", "EMISION_NOTA_CREDITO",
+            resultado.Acreditacion is null ? null : emision!.Codigo);
+    }
+
+    private async Task<string> GuardarAcreditacionAsync(TramiteCrm tramite, string resolucion,
+        ResultadoAcreditacionSri resultado, string formaPago, string fuente, string? codigoEmision)
     {
         var acreditacion = resultado.Acreditacion;
         if (acreditacion is not null && (acreditacion.Tramite != tramite.NumeroTramite
@@ -483,18 +494,25 @@ SELECT @mensaje;", cn);
             throw new InvalidOperationException("La acreditación no corresponde al trámite y resolución consultados.");
         var evidencia = System.Text.Json.JsonSerializer.Serialize(new
         {
-            Tramite = tramite.NumeroTramite, Resolucion = resolucion, Resultado = resultado
+            Tramite = tramite.NumeroTramite, Resolucion = resolucion, Fuente = fuente,
+            CodigoEmision = codigoEmision, Resultado = resultado
         });
         const string sql = @"
 SET XACT_ABORT ON;
 BEGIN TRANSACTION;
 IF NOT EXISTS(SELECT 1 FROM dbo.GTSEGUIMIENTOTRAMITES WITH(UPDLOCK,HOLDLOCK)
     WHERE sec=@sec AND idCliente=@cliente AND tramiteNum=@tramite AND nroContestacion=@resolucion
-      AND formaPago='BANCO' AND activo=1 AND estadoCrm<>'FINALIZADO')
+      AND formaPago=@formaPago AND activo=1 AND estadoCrm<>'FINALIZADO')
 BEGIN
     ROLLBACK;
-    THROW 51043,'La referencia de acreditacion no corresponde a un tramite bancario activo con esa resolucion.',1;
+    THROW 51043,'La acreditacion no corresponde a un tramite activo con esa resolucion y forma de pago.',1;
 END;
+UPDATE dbo.GTSEGUIMIENTOTRAMITES
+SET fechaAcreditacionFinal=@fecha,fechaActualizacion=GETDATE()
+WHERE sec=@sec AND fechaAcreditacionFinal IS NULL AND @fecha IS NOT NULL;
+IF @@ROWCOUNT>0
+    INSERT dbo.GTSEGUIMIENTOTRAMITESLOG(idSeguimiento,tipo,mensaje,detalleTecnico)
+    VALUES(@sec,'ACREDITACION_AUTOMATICA',@mensaje,@detalle);
 IF NOT EXISTS(SELECT 1 FROM (
     SELECT TOP 1 tipo,mensaje,detalleTecnico FROM dbo.GTSEGUIMIENTOTRAMITESLOG
     WHERE idSeguimiento=@sec AND tipo IN ('ACREDITACION_SRI','ACREDITACION_PENDIENTE') ORDER BY sec DESC
@@ -509,6 +527,8 @@ SELECT @mensaje;";
         cmd.Parameters.AddWithValue("@cliente", tramite.IdCliente);
         cmd.Parameters.AddWithValue("@tramite", tramite.NumeroTramite);
         cmd.Parameters.AddWithValue("@resolucion", resolucion);
+        cmd.Parameters.AddWithValue("@formaPago", formaPago);
+        cmd.Parameters.Add("@fecha", System.Data.SqlDbType.Date).Value = (object?)acreditacion?.Fecha.Date ?? DBNull.Value;
         cmd.Parameters.AddWithValue("@tipo", acreditacion is null ? "ACREDITACION_PENDIENTE" : "ACREDITACION_SRI");
         cmd.Parameters.AddWithValue("@mensaje", resultado.Mensaje);
         cmd.Parameters.AddWithValue("@detalle", evidencia);

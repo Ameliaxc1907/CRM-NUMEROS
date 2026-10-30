@@ -79,6 +79,14 @@ SELECT CASE
         CargarGrid();
     }
 
+    protected void btnActualizarWorker_Click(object sender, EventArgs e)
+    {
+        lblMensaje.Text = string.Empty;
+        CargarPantalla();
+        int sec;
+        if (pnlDetalle.Visible && int.TryParse(hfSec.Value, out sec)) CargarDetalle(sec);
+    }
+
     private void CargarEstados()
     {
         ddlEstado.Items.Clear();
@@ -99,7 +107,7 @@ SELECT COUNT(1) total,
        SUM(CASE WHEN activo=1 AND estadoCrm<>'FINALIZADO' THEN 1 ELSE 0 END) activos,
        SUM(CASE WHEN UPPER(LTRIM(RTRIM(ISNULL(estadoSri,''))))='NOTIFICADO' THEN 1 ELSE 0 END) notificados,
        SUM(CASE WHEN nroProvidencia IS NOT NULL OR pdfProvidencia IS NOT NULL THEN 1 ELSE 0 END) providencias,
-       SUM(CASE WHEN estadoCrm='FINALIZADO' OR fechaAcreditacionFinal IS NOT NULL THEN 1 ELSE 0 END) finalizados,
+       SUM(CASE WHEN estadoCrm='FINALIZADO' THEN 1 ELSE 0 END) finalizados,
        SUM(CASE WHEN ultimoError IS NOT NULL AND LTRIM(RTRIM(ultimoError))<>'' THEN 1 ELSE 0 END) conError
 FROM dbo.GTSEGUIMIENTOTRAMITES;";
 
@@ -209,6 +217,7 @@ WHERE 1=1 ");
             da.Fill(dt);
         }
 
+        gvTramites.PageIndex = Math.Min(gvTramites.PageIndex, Math.Max(0, (dt.Rows.Count - 1) / gvTramites.PageSize));
         gvTramites.DataSource = dt;
         gvTramites.DataBind();
         lblResultados.Text = dt.Rows.Count.ToString(CultureInfo.InvariantCulture) + " trámite(s) mostrado(s)";
@@ -1094,7 +1103,10 @@ VALUES(@sec,'OBSERVACION',@mensaje);", cn))
 </asp:Content>
 
 <asp:Content ID="SeguimientoBody" ContentPlaceHolderID="MainContent" runat="server">
-<div class="st-page">
+<asp:UpdatePanel ID="upSeguimiento" runat="server" UpdateMode="Conditional" ChildrenAsTriggers="false">
+<ContentTemplate>
+<div class="st-page" data-worker-seguimiento="1">
+    <asp:Button ID="btnActualizarWorker" runat="server" data-worker-actualizar="1" style="display:none" UseSubmitBehavior="false" CausesValidation="false" OnClick="btnActualizarWorker_Click" />
     <div class="st-header">
         <div>
             <span class="st-kicker">Análisis · Gestión de trámites</span>
@@ -1254,4 +1266,8 @@ VALUES(@sec,'OBSERVACION',@mensaje);", cn))
         </asp:Panel>
     </asp:Panel>
 </div>
+</ContentTemplate>
+<Triggers><asp:AsyncPostBackTrigger ControlID="btnActualizarWorker" EventName="Click" /></Triggers>
+</asp:UpdatePanel>
+<script src="<%= ResolveUrl("~/Scripts/seguimiento-worker.js?v=20261030a") %>" defer></script>
 </asp:Content>

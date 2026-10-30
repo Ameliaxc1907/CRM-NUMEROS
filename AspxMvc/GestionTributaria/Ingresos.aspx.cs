@@ -1330,11 +1330,11 @@ namespace AspxMvc.GestionTributaria
                             foreach (var item in lista)
                             {
                                 string xmlLink = (string)(item.xmlLink ?? item.XmlLink);
-                                if (!string.IsNullOrEmpty(xmlLink) && File.Exists(xmlLink))
-                                {
+                                //if (!string.IsNullOrEmpty(xmlLink) && File.Exists(xmlLink))
+                                //{
                                     if (comprobante == 6)
                                         cargaArchivosRet(xmlLink);
-                                }
+                                //}
                             }
                         }
                     }
@@ -3600,7 +3600,7 @@ protected void rdgFactura_PageIndexChanged(object sender, GridPageChangedEventAr
                     }
                     else
                     {
-                        lblErroresRet.Text += "Xml no corresponde a retenci�n.<br>";
+                        lblErroresRet.Text += "Xml no corresponde a retención.<br>";
                         return;
                     }
                 }
@@ -3662,8 +3662,20 @@ protected void rdgFactura_PageIndexChanged(object sender, GridPageChangedEventAr
                 XmlNode nodeSec = xdoc.SelectSingleNode("//secuencial");
                 txtNumCompr.Text = nodeSec.InnerText;
                 XmlNode txtSFNC = xdoc.SelectSingleNode("//numDocSustento");
+                if (txtSFNC != null)
                 txtSerieFacRet.Text = txtSFNC.InnerText.Substring(0, 3) + txtSFNC.InnerText.Substring(3, 3);
-                txtFacturaAsociadaRet.Text = txtSFNC.InnerText.Substring(6, 9);
+                else
+                    txtSerieFacRet.Text = "999999";
+                try
+                {
+                    txtFacturaAsociadaRet.Text = txtSFNC.InnerText.Substring(6, 9);
+                }
+                catch 
+                {
+                    txtFacturaAsociadaRet.Text = "999999999";
+                }
+                
+
                 using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
                 {
                     try
@@ -3703,7 +3715,7 @@ protected void rdgFactura_PageIndexChanged(object sender, GridPageChangedEventAr
                 {
                     foreach (XmlNode n in nodeInfoDetalles.ChildNodes)
                     {
-                        if (n.Name == "#text") continue; // Ignorar nodos de texto vac�os si los hay
+                        if (n.Name == "#text") continue; // Ignorar nodos de texto vacios si los hay
                         
                         var det = new ret();
                         det.codigo = n["codigo"] != null ? n["codigo"].InnerText : "";

@@ -9,6 +9,7 @@
     var closeTimer = 0;
     var checking = false;
     var lastSeenId = '';
+    var lastPublishedId = '';
     var toast;
     var message;
 
@@ -64,14 +65,22 @@
             if (request.status < 200 || request.status >= 300) return;
             try {
                 var data = JSON.parse(request.responseText);
-                if (!data.ok || !data.id || wasSeen(data.id)) return;
+                if (!data.ok || !data.id) return;
                 var finishedAt = Date.parse(data.fechaUtc || '');
                 if (isNaN(finishedAt) || (new Date().getTime() - finishedAt) > 1800000) {
                     markAsSeen(data.id);
                     return;
                 }
-                showToast(data.mensaje);
-                markAsSeen(data.id);
+                // Cada página recibe el resultado aunque otra pestaña haya mostrado el aviso.
+                if (lastPublishedId !== data.id) {
+                    lastPublishedId = data.id;
+                    window.crmWorkerLastCompletion = data;
+                    window.dispatchEvent(new CustomEvent('crm:worker-finalizado', { detail: data }));
+                }
+                if (!wasSeen(data.id)) {
+                    showToast(data.mensaje);
+                    markAsSeen(data.id);
+                }
             } catch (ignore) { }
         };
         request.onerror = function () { checking = false; };

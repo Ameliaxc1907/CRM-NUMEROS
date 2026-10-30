@@ -593,9 +593,9 @@
                         <span class="nn-calc-hint">Tasa aplicable de la negociación</span>
                     </div>
                     <div class="nn-field">
-                        <label>Fecha de Liquidación</label>
-                        <asp:TextBox ID="txtFechaLiquidacion" runat="server" CssClass="nn-input calc-trigger" TextMode="Date" />
-                        <span class="nn-calc-hint nn-empty-hint">&nbsp;</span>
+                        <label>Fecha de acreditación</label>
+                        <asp:TextBox ID="txtFechaLiquidacion" runat="server" CssClass="nn-input" TextMode="Date" ReadOnly="true" />
+                        <span class="nn-calc-hint">Registrada en Seguimiento de Trámites</span>
                     </div>
                     <div class="nn-field">
                         <label>Valor Descuento ($)</label>

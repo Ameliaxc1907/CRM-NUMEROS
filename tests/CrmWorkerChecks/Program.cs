@@ -2,9 +2,21 @@ using ApiTramites.Services;
 using Microsoft.Playwright;
 using System.Reflection;
 
+if (args.Contains("--solo-actualizacion-worker"))
+{
+    await ActualizacionWorkerChecks.RunAsync();
+    return;
+}
+
 if (args.Contains("--solo-acreditaciones"))
 {
     await AcreditacionChecks.RunAsync();
+    return;
+}
+
+if (args.Contains("--solo-acreditaciones-sql"))
+{
+    await AcreditacionSqlChecks.RunAsync();
     return;
 }
 
