@@ -37,6 +37,15 @@ public sealed class SriProvidenciaRobustaService : IAsyncDisposable
         BuscarProvidenciaAsync(string.Empty, string.Empty, numeroTramite, carpetaDestino, fechaDesde,
             "RESOLUCION DE COMPENSACION");
 
+    public async Task<ResultadoAcreditacionSri> BuscarAcreditacionBancariaAsync(string tramite,
+        string resolucion, DateTime? fechaNotificacion, string usuario, string clave)
+    {
+        await using var historial = new SriHistorialTramitesService(
+            _contexto ?? throw new InvalidOperationException("No existe sesión SRI activa."),
+            _perfilChrome, _timeoutMs / 1000);
+        return await historial.BuscarAcreditacionBancariaAsync(tramite, resolucion, fechaNotificacion, usuario, clave);
+    }
+
     public async Task<ResultadoHistorialTramite> BuscarHistorialAsync(
         string usuario, string clave, string numeroTramite, string carpetaDestino)
     {

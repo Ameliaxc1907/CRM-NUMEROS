@@ -101,6 +101,11 @@ WHERE C.codCliente=@cliente AND C.estado='A';",
             return servicioId == 68 || servicioId == 69 || servicioId == 97 || servicioId == 98;
         }
 
+        internal static bool EsServicioReclamoId(int servicioId)
+        {
+            return servicioId == 66 || servicioId == 67 || servicioId == 68 || servicioId == 69;
+        }
+
         internal static void ValidarOrdenNoDuplicada(int clienteId, int servicioId, string anioFiscal)
         {
             using (SqlConnection conexion = new SqlConnection(CadenaConexion))

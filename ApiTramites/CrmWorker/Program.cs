@@ -267,7 +267,8 @@ foreach (var tramite in tramites)
                     pendientes.Add(tramite.Sec);
                     await CompletarInteresesAsync(tramite,
                         (t, r, f, a, completar) => historial.BuscarValorConInteresesAsync(t, r, f, a, carpetaTramite,
-                            beneficiarioEndoso: beneficiarioEndoso, completarLiquidacion: completar), resolucionRenta.RutaPdf);
+                            beneficiarioEndoso: beneficiarioEndoso, completarLiquidacion: completar), resolucionRenta.RutaPdf,
+                        (t, r, f) => historial.BuscarAcreditacionBancariaAsync(t, r, f, credencial.Usuario, credencial.Password));
                     correctos++;
                     continue;
                 }
@@ -320,7 +321,8 @@ foreach (var tramite in tramites)
                 pendientes.Add(tramite.Sec);
             }
             await CompletarInteresesAsync(tramite, (t, r, f, a, completar) => historial.BuscarValorConInteresesAsync(t, r, f, a, carpetaTramite,
-                beneficiarioEndoso: beneficiarioEndoso, completarLiquidacion: completar), documento.RutaPdf);
+                beneficiarioEndoso: beneficiarioEndoso, completarLiquidacion: completar), documento.RutaPdf,
+                (t, r, f) => historial.BuscarAcreditacionBancariaAsync(t, r, f, credencial.Usuario, credencial.Password));
             correctos++;
             continue;
         }
@@ -396,7 +398,8 @@ foreach (var tramite in tramites)
                         f,
                         a ?? tramite.ValorSolicitado,
                         carpetaTramite,
-                        !a.HasValue && tramite.ValorSolicitado.HasValue, beneficiarioEndoso, completar), pdfContestacion);
+                        !a.HasValue && tramite.ValorSolicitado.HasValue, beneficiarioEndoso, completar), pdfContestacion,
+                    (t, r, f) => notificaciones.BuscarAcreditacionBancariaAsync(t, r, f, credencial.Usuario, credencial.Password));
                 correctos++;
                 continue;
             }
@@ -425,7 +428,8 @@ foreach (var tramite in tramites)
                 pendientes.Add(tramite.Sec);
                 await CompletarInteresesAsync(tramite,
                     (t, r, f, a, completar) => notificaciones.BuscarValorConInteresesAsync(
-                        t, r, f, a, carpetaTramite, beneficiarioEndoso: beneficiarioEndoso, completarLiquidacion: completar), resolucionRenta.RutaPdf);
+                        t, r, f, a, carpetaTramite, beneficiarioEndoso: beneficiarioEndoso, completarLiquidacion: completar), resolucionRenta.RutaPdf,
+                    (t, r, f) => notificaciones.BuscarAcreditacionBancariaAsync(t, r, f, credencial.Usuario, credencial.Password));
                 correctos++;
                 continue;
             }
@@ -484,7 +488,8 @@ foreach (var tramite in tramites)
                     SriProvidenciaPlazo.LeerFechaLimite(x.RutaPdf, x.FechaNotificacion))));
         if (resolucion is not null)
             await CompletarInteresesAsync(tramite, (t, r, f, a, completar) => notificaciones.BuscarValorConInteresesAsync(t, r, f, a, carpetaTramite,
-                beneficiarioEndoso: beneficiarioEndoso, completarLiquidacion: completar), resolucion.RutaPdf);
+                beneficiarioEndoso: beneficiarioEndoso, completarLiquidacion: completar), resolucion.RutaPdf,
+                (t, r, f) => notificaciones.BuscarAcreditacionBancariaAsync(t, r, f, credencial.Usuario, credencial.Password));
         correctos++;
     }
     catch (Exception ex)
@@ -496,6 +501,17 @@ foreach (var tramite in tramites)
     }
     finally
     {
+        try
+        {
+            // Despues de guardar importes/endoso; tambien atiende resoluciones obtenidas antes de un fallo posterior.
+            await sql.AplicarRutaReclamoAsync(tramite.Sec);
+        }
+        catch (Exception ex)
+        {
+            errores++;
+            pendientes.Add(tramite.Sec);
+            Log("No se pudo aplicar la ruta del reclamo: " + ResumirError(ex));
+        }
         Log($"TRM-{tramite.Sec:000000}: {relojTramite.Elapsed.TotalSeconds:F1} segundos.");
     }
 }
@@ -513,7 +529,8 @@ RegistrarNotificacionFinalizacion(
 Environment.ExitCode = 0;
 
 async Task CompletarInteresesAsync(TramiteCrm tramite,
-    Func<string, string?, DateTime?, decimal?, bool, Task<ResultadoValorConIntereses>> buscar, string? rutaResolucion)
+    Func<string, string?, DateTime?, decimal?, bool, Task<ResultadoValorConIntereses>> buscar, string? rutaResolucion,
+    Func<string, string, DateTime?, Task<ResultadoAcreditacionSri>> buscarAcreditacion)
 {
     try
     {
@@ -526,6 +543,8 @@ async Task CompletarInteresesAsync(TramiteCrm tramite,
         if (datos.Value.Validada && datos.Value.FormaPago != "NOTA DE CREDITO")
         {
             Log("La resolución financiera ya está validada; se conservan sus importes.");
+            if (datos.Value.FormaPago == "BANCO")
+                await CompletarAcreditacionBancariaAsync(tramite, datos.Value.Resolucion, datos.Value.Fecha, buscarAcreditacion);
             return;
         }
         var resolucion = !datos.Value.Validada && datos.Value.Fecha.HasValue && !string.IsNullOrWhiteSpace(datos.Value.Resolucion)
@@ -544,6 +563,8 @@ async Task CompletarInteresesAsync(TramiteCrm tramite,
         }
         if (resultado.BusquedaEndoso is not null)
             Log(await sql.GuardarEndosoAsync(tramite, datos.Value.Resolucion, resultado.BusquedaEndoso));
+        if (datos.Value.FormaPago == "BANCO" || resultado.Emision?.FormaPago == "BANCO")
+            await CompletarAcreditacionBancariaAsync(tramite, datos.Value.Resolucion, datos.Value.Fecha, buscarAcreditacion);
     }
     catch (Exception ex)
     {
@@ -552,6 +573,23 @@ async Task CompletarInteresesAsync(TramiteCrm tramite,
         pendientes.Add(tramite.Sec);
         Log("Consulta de intereses pendiente: " + mensajeError);
     }
+}
+
+async Task CompletarAcreditacionBancariaAsync(TramiteCrm tramite, string? resolucion, DateTime? fecha,
+    Func<string, string, DateTime?, Task<ResultadoAcreditacionSri>> buscar)
+{
+    if (string.IsNullOrWhiteSpace(resolucion)) return;
+    ResultadoAcreditacionSri resultado;
+    try
+    {
+        resultado = await buscar(tramite.NumeroTramite, resolucion, fecha);
+    }
+    catch (Exception ex)
+    {
+        resultado = new(null, "Acreditación SRI pendiente: " + ResumirError(ex));
+    }
+    Log(await sql.GuardarAcreditacionSriAsync(tramite, resolucion, resultado));
+    if (resultado.Acreditacion is null) pendientes.Add(tramite.Sec);
 }
 
 static string ResumirError(Exception ex)

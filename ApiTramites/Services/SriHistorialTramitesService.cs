@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
+using System.Xml.Linq;
 using ApiTramites.Models;
 using Microsoft.Playwright;
 using UglyToad.PdfPig;
@@ -50,6 +51,57 @@ public sealed class SriHistorialTramitesService : IAsyncDisposable
     }
 
     private enum EstadoLogin { Correcto, Rechazado, Indeterminado }
+
+    public async Task<ResultadoAcreditacionSri> BuscarAcreditacionBancariaAsync(string tramite,
+        string resolucion, DateTime? fechaNotificacion, string usuario, string clave)
+    {
+        var contexto = _contexto ?? throw new InvalidOperationException("No existe sesión SRI activa.");
+        var pagina = contexto.Pages.FirstOrDefault(p => !p.IsClosed) ?? await contexto.NewPageAsync();
+        var historial = await AbrirHistorialAsync(contexto, pagina, usuario, clave);
+        if (historial is null)
+            return new(null, "Acreditación SRI pendiente: no se pudo abrir Historial de mis trámites.");
+        var filas = (await ObtenerFilasDelTramiteAsync(historial, tramite))
+            .Where(f => string.Equals(f.NumeroContestacion, resolucion.Trim(), StringComparison.OrdinalIgnoreCase))
+            .ToArray();
+        if (filas.Length != 1)
+            return new(null, "Acreditación SRI pendiente: no existe una fila única del trámite con la resolución esperada.");
+        var boton = filas[0].Fila.Locator("button[title='Visualizar Acreditación']");
+        if (await boton.CountAsync() != 1)
+            return new(null, "Acreditación SRI pendiente: el trámite no ofrece un detalle único de acreditación.");
+        var id = await boton.GetAttributeAsync("id");
+        if (string.IsNullOrWhiteSpace(id))
+            return new(null, "Acreditación SRI pendiente: no se pudo identificar la acción del detalle.");
+        var respuesta = await historial.RunAndWaitForResponseAsync(() => boton.ClickAsync(), r =>
+            r.Request.Method == "POST" && Uri.UnescapeDataString(r.Request.PostData ?? string.Empty)
+                .Split('&').Contains("javax.faces.source=" + id, StringComparer.Ordinal), new() { Timeout = 15_000 });
+        if (!respuesta.Ok)
+            return new(null, "Acreditación SRI pendiente: el SRI no completó la consulta del detalle.");
+        var respuestaXml = XDocument.Parse(await respuesta.TextAsync());
+        var actualizaciones = respuestaXml.Descendants("update")
+            .Where(x => ((string?)x.Attribute("id"))?.EndsWith(":sadDetalle", StringComparison.Ordinal) == true).ToArray();
+        if (respuestaXml.Descendants("error").Any() || actualizaciones.Length != 1)
+            return new(null, "Acreditación SRI pendiente: la respuesta no contiene un detalle único actualizado.");
+        var detalle = System.Net.WebUtility.HtmlDecode(Regex.Replace(actualizaciones[0].Value, "<[^>]+>", " "));
+        foreach (var frame in historial.Frames)
+        {
+            if (await frame.Locator("[id$=':sadDetalle']").CountAsync() == 0) continue;
+            var modal = frame.Locator("[role='dialog']:visible").Filter(new()
+            {
+                HasTextRegex = new Regex(@"ESTADO\s+ACREDITACI[OÓ]N[\s\S]*FECHA\s+ACREDITACI[OÓ]N[\s\S]*MONTO\s+ACREDITACI[OÓ]N", RegexOptions.IgnoreCase)
+            });
+            await modal.WaitForAsync(new() { State = WaitForSelectorState.Visible, Timeout = 10_000 });
+            try
+            {
+                return SriAcreditacion.Leer(tramite, resolucion, detalle,
+                    fechaNotificacion, DateTime.UtcNow.AddHours(-5).Date);
+            }
+            finally
+            {
+                await modal.Locator(".ui-dialog-titlebar-close").ClickAsync(new() { Timeout = 2500 });
+            }
+        }
+        return new(null, "Acreditación SRI pendiente: no se encontró un detalle completo de acreditación.");
+    }
 
     private sealed record FilaTramiteHistorial(
         ILocator Fila,

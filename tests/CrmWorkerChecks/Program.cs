@@ -2,6 +2,12 @@ using ApiTramites.Services;
 using Microsoft.Playwright;
 using System.Reflection;
 
+if (args.Contains("--solo-acreditaciones"))
+{
+    await AcreditacionChecks.RunAsync();
+    return;
+}
+
 if (args.Contains("--solo-endosos"))
 {
     await EndosoChecks.RunAsync();

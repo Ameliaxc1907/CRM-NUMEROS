@@ -697,6 +697,8 @@
     <Content Include="PaginasUsuarios\OrdenSidebar.aspx" />
     <Content Include="GestionTributaria\HistorialDevueltas.aspx" />
     <Content Include="db\20261005_002_historial_devueltas.sql" />
+    <Content Include="db\20261029_001_negociacion_con_numeros.sql" />
+    <Content Include="db\20261029_002_cierre_manual_reclamos.sql" />
     <Content Include="db\20261007_001_cambio_password_obligatorio.sql" />
     <Content Include="App_Data\CambioPasswordObligatorio.config" />
     <Content Include="Content\cambio-password.css" />
