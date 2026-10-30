@@ -782,14 +782,17 @@ namespace AspxMvc
             RadMenuItem analisis = BuscarItemPorTexto(RadMenu1.Items, "AN\u00C1LISIS") ?? BuscarItemPorTexto(RadMenu1.Items, "ANALISIS");
             if (analisis == null) return;
 
+            string targetUrl = ResolveUrl("~/GestionTributaria/NotasNegociaciones.aspx");
+
             RadMenuItem notas = BuscarItemPorTexto(RadMenu1.Items, "NEGOCIACIONES")
                 ?? BuscarItemPorTexto(RadMenu1.Items, "Negociaciones")
                 ?? BuscarItemPorTexto(RadMenu1.Items, "NOTAS Y NEGOCIACIONES")
                 ?? BuscarItemPorTexto(RadMenu1.Items, "Notas y Negociaciones")
-                ?? BuscarItemPorUrl(RadMenu1.Items, "~/GestionTributaria/NotasNegociaciones.aspx");
+                ?? BuscarItemPorUrl(RadMenu1.Items, "~/GestionTributaria/NotasNegociaciones.aspx")
+                ?? BuscarItemPorUrl(RadMenu1.Items, targetUrl);
             if (notas == null)
             {
-                notas = new RadMenuItem("Negociaciones", "~/GestionTributaria/NotasNegociaciones.aspx");
+                notas = new RadMenuItem("Negociaciones", targetUrl);
             }
             else
             {
@@ -797,7 +800,7 @@ namespace AspxMvc
             }
 
             notas.Text = "Negociaciones";
-            notas.NavigateUrl = "~/GestionTributaria/NotasNegociaciones.aspx";
+            notas.NavigateUrl = targetUrl;
             notas.ToolTip = "Negociaciones";
             notas.CssClass = "side-menu-leaf";
 
@@ -1117,6 +1120,10 @@ namespace AspxMvc
                     {
                         item.NavigateUrl = "~/" + item.NavigateUrl;
                     }
+                    if (!string.IsNullOrEmpty(item.NavigateUrl) && item.NavigateUrl.StartsWith("~"))
+                    {
+                        item.NavigateUrl = ResolveUrl(item.NavigateUrl);
+                    }
                 }
 
                 if (level > 0)
@@ -1130,7 +1137,7 @@ namespace AspxMvc
         {
             RadMenuItem item = BuscarItemPorTexto(RadMenu1.Items, texto);
             if (item != null)
-                item.NavigateUrl = url;
+                item.NavigateUrl = !string.IsNullOrEmpty(url) && url.StartsWith("~") ? ResolveUrl(url) : url;
         }
 
         private void AgregarItemSiNoExiste(RadMenuItemCollection items, string texto, string url)
