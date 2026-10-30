@@ -561,9 +561,15 @@ async Task CompletarInteresesAsync(TramiteCrm tramite,
             Log(await sql.GuardarInteresesAsync(tramite.Sec, resultado));
             if (!resultado.TieneImportesCompletos) pendientes.Add(tramite.Sec);
         }
+        var formaPago = datos.Value.FormaPago;
+        if (!datos.Value.Validada && !datos.Value.FormaPagoManual
+            && resultado.Emision?.FormaPago is "BANCO" or "NOTA DE CREDITO")
+            formaPago = resultado.Emision.FormaPago;
+        if (formaPago == "NOTA DE CREDITO" && !string.IsNullOrWhiteSpace(datos.Value.Resolucion))
+            Log(await sql.GuardarAcreditacionEmisionAsync(tramite, datos.Value.Resolucion, resultado.Emision));
         if (resultado.BusquedaEndoso is not null)
             Log(await sql.GuardarEndosoAsync(tramite, datos.Value.Resolucion, resultado.BusquedaEndoso));
-        if (datos.Value.FormaPago == "BANCO" || resultado.Emision?.FormaPago == "BANCO")
+        if (formaPago == "BANCO")
             await CompletarAcreditacionBancariaAsync(tramite, datos.Value.Resolucion, datos.Value.Fecha, buscarAcreditacion);
     }
     catch (Exception ex)

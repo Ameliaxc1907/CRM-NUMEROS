@@ -405,7 +405,7 @@
                     <asp:BoundField DataField="FormaPago" HeaderText="Forma de Pago"
                         HeaderStyle-Width="100px" HeaderStyle-HorizontalAlign="Center"
                         ItemStyle-HorizontalAlign="Center" />
-                    <asp:BoundField DataField="FechaAcreditacion" HeaderText="Fecha Acred."
+                    <asp:BoundField DataField="FechaAcreditacion" HeaderText="Fecha Acreditación"
                         HeaderStyle-Width="95px" HeaderStyle-HorizontalAlign="Center"
                         ItemStyle-HorizontalAlign="Center" />
                     <asp:BoundField DataField="LiquidoATransferir" HeaderText="Líquido ($)"
@@ -581,6 +581,11 @@
                     <label>Subtotal Negociado ($):</label>
                     <asp:TextBox ID="txtSubtotalRef" runat="server" CssClass="nn-input" ReadOnly="true" style="background:#f1f5f9; cursor:not-allowed;" />
                     <span class="nn-calc-hint">Base de la negociación</span>
+                </div>
+                <div class="nn-field">
+                    <label>Fecha de acreditación:</label>
+                    <asp:TextBox ID="txtFechaAcreditacionReferencia" runat="server" CssClass="nn-input" TextMode="Date" ReadOnly="true" />
+                    <span class="nn-calc-hint">Registrada en Seguimiento de Trámites</span>
                 </div>
                 <div class="nn-field">
                     <label style="color:#b45309; font-weight:800;">VALOR PENDIENTE NÚMEROS ($):</label>

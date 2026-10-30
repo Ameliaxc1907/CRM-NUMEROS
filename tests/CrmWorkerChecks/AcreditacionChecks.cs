@@ -17,7 +17,7 @@ internal static class AcreditacionChecks
         Check(real?.Fecha == new DateTime(2026, 2, 26) && real.Monto == 515.23m, "Galarza: fecha y monto oficiales comprobados");
         var glasfeld = SriAcreditacion.Leer("1040120250041751", "104012025RDEV0045132",
             detalle.Replace("26/02/2026", "18/03/2026").Replace("515.23", "159.09"), referencia, hoy);
-        Check(glasfeld.Acreditacion?.Fecha == new DateTime(2026, 3, 18), "Glasfeld: conserva la fecha SRI sin confundirla con el 20/03 de Excel");
+        Check(glasfeld.Acreditacion?.Fecha == new DateTime(2026, 3, 18), "Glasfeld: obtiene la fecha bancaria confirmada del SRI");
         foreach (var estado in new[] { "Pendiente", "Reversada", "No acreditada", "Acreditada parcialmente", "Enviada" })
             Check(Leer(detalle.Replace("\tAcreditada", "\t" + estado)).Acreditacion is null, "No confirma estado " + estado);
         foreach (var fecha in new[] { "31/02/2026", "30/10/2026", "18/11/2025", "", "26/02/2026 00:00" })
@@ -25,8 +25,20 @@ internal static class AcreditacionChecks
         foreach (var monto in new[] { "$0.00", "-$515.23", "no disponible" })
             Check(Leer(detalle.Replace("$515.23", monto)).Acreditacion is null, "Rechaza monto " + monto);
         Check(Leer(detalle + "\nFecha Acreditación\t27/02/2026").Acreditacion is null, "Rechaza detalle con dos fechas");
-        Check(Leer("Fecha de emisión 26/02/2026\nEndoso 27/02/2026").Acreditacion is null, "Emisión y endoso no equivalen a acreditación");
+        Check(Leer("Fecha de emisión 26/02/2026\nEndoso 27/02/2026").Acreditacion is null, "Banco: exige el detalle de acreditación de la lupa");
         Check(SriAcreditacion.Leer(tramite, "", detalle, referencia, hoy).Acreditacion is null, "Exige resolución identificada");
+
+        var emision = new EmisionSri("47133508", new DateTime(2026, 10, 4), 433.49m, "BUZON", "NOTA DE CREDITO");
+        var nota = SriAcreditacion.DesdeEmision(tramite, resolucion, emision, hoy);
+        Check(nota.Acreditacion?.Fecha == new DateTime(2026, 10, 4), "Nota de crédito: acredita en la emisión, aunque el endoso sea el 19/10");
+        foreach (var fuente in new[] { "RESOLUCION_DEVOLUCION", "RESOLUCION_COMPENSACION", "ESTADO_CUENTA_SALDO", "ESTADO_CUENTA_MONTO", "ENDOSO" })
+            Check(SriAcreditacion.DesdeEmision(tramite, resolucion, emision with { Fuente = fuente }, hoy).Acreditacion is null,
+                "No usa resolución, endoso o una emisión aproximada: " + fuente);
+        foreach (var invalida in new[] { emision with { FormaPago = "BANCO" }, emision with { Fecha = hoy.AddDays(1) },
+            emision with { Codigo = "" }, emision with { Valor = 0 } })
+            Check(SriAcreditacion.DesdeEmision(tramite, resolucion, invalida, hoy).Acreditacion is null, "Rechaza emisión sin datos confirmados: " + invalida);
+        Check(SriAcreditacion.DesdeEmision(tramite, resolucion, null, hoy).Acreditacion is null, "La ausencia de emisión deja la fecha pendiente");
+        Check(SriAcreditacion.DesdeEmision(tramite, "", emision, hoy).Acreditacion is null, "La emisión requiere una resolución identificada");
 
         using var playwright = await Playwright.CreateAsync();
         await using var browser = await playwright.Chromium.LaunchAsync(new() { Channel = "chrome", Headless = true });

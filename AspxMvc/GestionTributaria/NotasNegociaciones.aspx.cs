@@ -222,7 +222,7 @@ namespace AspxMvc.GestionTributaria
 
                 txtTasaDescuento.Text = dto.TasaDescuento.ToString("F2", CultureInfo.InvariantCulture);
                 txtValorDescuento.Text = dto.ValorDescuento.ToString("F2", CultureInfo.InvariantCulture);
-                txtFechaLiquidacion.Text = dto.FechaLiquidacion.HasValue ? dto.FechaLiquidacion.Value.ToString("yyyy-MM-dd") : string.Empty;
+                txtFechaLiquidacion.Text = dto.FechaAcreditacionFinal.HasValue ? dto.FechaAcreditacionFinal.Value.ToString("yyyy-MM-dd") : string.Empty;
                 txtSubtotalALiquidar.Text = dto.SubtotalALiquidar.ToString("F2", CultureInfo.InvariantCulture);
                 txtPorcentajeComision.Text = dto.PorcentajeComision.ToString("F2", CultureInfo.InvariantCulture);
                 txtValorComision.Text = dto.ValorComision.ToString("F2", CultureInfo.InvariantCulture);
@@ -311,9 +311,6 @@ namespace AspxMvc.GestionTributaria
                 if (!fechaRes.HasValue) fechaRes = dtoOrig.FechaResolucion;
             }
 
-            DateTime fLiq;
-            DateTime? fechaLiq = DateTime.TryParse(txtFechaLiquidacion.Text, out fLiq) ? (DateTime?)fLiq : null;
-
             return new NotasNegociacionesService.NotaNegociacionDto
             {
                 TramiteId = tramiteId,
@@ -328,7 +325,8 @@ namespace AspxMvc.GestionTributaria
 
                 LiquidacionId = (txtBuscarLoteBolsa.Text ?? string.Empty).Trim(),
                 TasaDescuento = ParseDecimal(txtTasaDescuento.Text),
-                FechaLiquidacion = fechaLiq,
+                // La fecha de Bolsa se conserva para los cálculos; la acreditación procede de Seguimiento.
+                FechaLiquidacion = dtoOrig != null ? dtoOrig.FechaLiquidacion : null,
                 PorcentajeComision = ParseDecimal(txtPorcentajeComision.Text),
 
                 // Preservamos los valores existentes de liquidación y pagos
@@ -343,7 +341,8 @@ namespace AspxMvc.GestionTributaria
                 Pago2Realizado = dtoOrig != null ? dtoOrig.Pago2Realizado : 0m,
                 FechaPago2 = dtoOrig != null ? dtoOrig.FechaPago2 : null,
                 Observaciones = dtoOrig != null ? dtoOrig.Observaciones : string.Empty,
-                FechaAcreditacionFinal = dtoOrig != null ? dtoOrig.FechaAcreditacionFinal : null
+                FechaAcreditacionFinal = dtoOrig != null ? dtoOrig.FechaAcreditacionFinal : null,
+                EstadoCrm = dtoOrig != null ? dtoOrig.EstadoCrm : null
             };
         }
 
@@ -357,8 +356,6 @@ namespace AspxMvc.GestionTributaria
                 if (b != null)
                 {
                     txtTasaDescuento.Text = (b.TasaAplicable * 100m).ToString("F2", CultureInfo.InvariantCulture);
-                    if (string.IsNullOrWhiteSpace(txtFechaLiquidacion.Text))
-                        txtFechaLiquidacion.Text = b.FechaNegociacion.ToString("yyyy-MM-dd");
                     lblMensajeLoteBolsa.Text = "✓ Liquidación Bolsa " + b.LiquidacionId + " vinculada (Tasa: " + (b.TasaAplicable * 100m).ToString("F2") + "%).";
                     lblMensajeLoteBolsa.Style["color"] = "#16a34a";
                 }

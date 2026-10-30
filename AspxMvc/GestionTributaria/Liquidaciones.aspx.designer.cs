@@ -157,6 +157,15 @@ namespace AspxMvc.GestionTributaria {
         protected global::System.Web.UI.WebControls.HiddenField hfIndiceDeudaEditar;
 
         /// <summary>
+        /// txtFechaAcreditacionReferencia control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.TextBox txtFechaAcreditacionReferencia;
+
+        /// <summary>
         /// txtBanco control.
         /// </summary>
         /// <remarks>

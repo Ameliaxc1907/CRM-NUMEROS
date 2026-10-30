@@ -111,6 +111,7 @@ OUTER APPLY (
             public string NumeroNotaCredito { get; set; }
             public string CodigoEndoso { get; set; }
             public string Estado { get; set; } // "F" o "PENDIENTE"
+            public string EstadoCrm { get; set; }
             public bool ResolucionValidada { get; set; }
 
             // B. Negociación
@@ -789,6 +790,7 @@ SELECT
     ISNULL(g.valorAprobado, 0.00) AS ValorAprobado,
     ISNULL(g.valorAprobadoIntereses, 0.00) AS ValorAprobadoIntereses,
     ISNULL(g.formaPago, 'NOTA DE CREDITO') AS FormaPago,
+    g.estadoCrm AS EstadoCrm,
     CASE WHEN g.fechaAcreditacionFinal IS NOT NULL THEN CONVERT(VARCHAR(10), g.fechaAcreditacionFinal, 103) ELSE '' END AS FechaAcreditacion,
     g.tipoTramite AS TipoTramite,
     g.observacion AS Observacion
@@ -887,8 +889,7 @@ ORDER BY g.sec DESC;";
                 decimal totalPagado = meta.Pago1Realizado + meta.Pago2Realizado;
                 decimal saldo = liquido - totalPagado;
 
-                bool tieneCierre = !string.IsNullOrEmpty(Convert.ToString(row["FechaAcreditacion"]));
-                bool finalizado = (saldo <= 0.01m && totalPagado > 0) || tieneCierre;
+                bool finalizado = EsNegociacionFinalizada(Convert.ToString(row["EstadoCrm"]), saldo, totalPagado);
                 string estado = finalizado ? "F" : "PENDIENTE";
 
                 if (estadoFiltro == "PENDIENTES" && finalizado)
@@ -926,12 +927,20 @@ ORDER BY g.sec DESC;";
 
         public static void GuardarLiquidacionYPagos(NotaNegociacionDto dto, int usuario)
         {
+            GuardarLiquidacionYPagos(dto, usuario, false);
+        }
+
+        public static void GuardarLiquidacionYPagos(NotaNegociacionDto dto, int usuario, bool cerrar)
+        {
             if (!AccesoAdministrador.Actual)
                 throw new UnauthorizedAccessException("Acceso exclusivo para el administrador.");
 
             if (dto == null) throw new ArgumentNullException("dto");
             if (dto.TramiteId <= 0)
                 throw new InvalidOperationException("Identificador de trámite no válido.");
+
+            if (cerrar && !dto.FechaAcreditacionFinal.HasValue)
+                throw new InvalidOperationException("Registre la fecha de acreditación antes de cerrar la liquidación.");
 
             if (usuario <= 0) usuario = 54;
 
@@ -981,8 +990,8 @@ UPDATE dbo.GTSEGUIMIENTOTRAMITES
 SET observacion = @meta,
     nombreRazonSocial = CASE WHEN @nombre <> '' THEN @nombre ELSE nombreRazonSocial END,
     fechaAcreditacionFinal = @fechaAcred,
-    estadoCrm = CASE WHEN @fechaAcred IS NOT NULL THEN 'FINALIZADO' ELSE estadoCrm END,
-    activo = CASE WHEN @fechaAcred IS NOT NULL THEN 0 ELSE activo END,
+    estadoCrm = CASE WHEN @cerrar=1 THEN 'FINALIZADO' ELSE estadoCrm END,
+    activo = CASE WHEN @cerrar=1 THEN 0 ELSE activo END,
     fechaActualizacion = GETDATE()
 WHERE sec = @sec;
 
@@ -1007,9 +1016,10 @@ VALUES (@sec, 'LIQUIDACION_ADMIN', @logMensaje);", cn, tx))
                         cmd.Parameters.AddWithValue("@celular", (dto.Telefono ?? string.Empty).Trim());
                         cmd.Parameters.AddWithValue("@clienteId", dto.ClienteId);
                         cmd.Parameters.AddWithValue("@fechaAcred", dto.FechaAcreditacionFinal.HasValue ? (object)dto.FechaAcreditacionFinal.Value : DBNull.Value);
+                        cmd.Parameters.Add("@cerrar", SqlDbType.Bit).Value = cerrar;
 
                         string logMsg = string.Format(
-                            "Liquidación y pagos actualizados por Administrador {0}. Banco: {1}, Cta: {2}, Liq. a Transferir: {3:C2}, P1: {4:C2}, P2: {5:C2}, Saldo: {6:C2}, Cierre: {7}",
+                            "Liquidación y pagos actualizados por Administrador {0}. Banco: {1}, Cta: {2}, Liq. a Transferir: {3:C2}, P1: {4:C2}, P2: {5:C2}, Saldo: {6:C2}, Fecha acreditación: {7}, Cierre manual: {8}",
                             usuario,
                             meta.Banco,
                             meta.NumeroCuenta,
@@ -1017,7 +1027,8 @@ VALUES (@sec, 'LIQUIDACION_ADMIN', @logMensaje);", cn, tx))
                             meta.Pago1Realizado,
                             meta.Pago2Realizado,
                             saldo,
-                            dto.FechaAcreditacionFinal.HasValue ? dto.FechaAcreditacionFinal.Value.ToString("yyyy-MM-dd") : "Pendiente");
+                            dto.FechaAcreditacionFinal.HasValue ? dto.FechaAcreditacionFinal.Value.ToString("yyyy-MM-dd") : "Pendiente",
+                            cerrar ? "Sí" : "No");
                         cmd.Parameters.AddWithValue("@logMensaje", logMsg.Length > 1400 ? logMsg.Substring(0, 1400) : logMsg);
                         cmd.ExecuteNonQuery();
                     }
@@ -1106,6 +1117,7 @@ WHERE g.sec = @sec AND " + FiltroRutaNegociacionSql + ";";
                         FormaPago = dr["FormaPago"] == DBNull.Value ? "NOTA DE CREDITO" : Convert.ToString(dr["FormaPago"]),
                         NumeroNotaCredito = dr["NumeroNotaCredito"] == DBNull.Value ? string.Empty : Convert.ToString(dr["NumeroNotaCredito"]),
                         FechaAcreditacionFinal = dr["FechaAcreditacionFinal"] == DBNull.Value ? (DateTime?)null : Convert.ToDateTime(dr["FechaAcreditacionFinal"]),
+                        EstadoCrm = Convert.ToString(dr["EstadoCrm"]),
                         ResolucionValidada = dr["ResolucionValidada"] != DBNull.Value && Convert.ToBoolean(dr["ResolucionValidada"]),
                         Correo = dr["CorreoCliente"] == DBNull.Value ? string.Empty : Convert.ToString(dr["CorreoCliente"]),
                         Telefono = dr["TelefonoCliente"] == DBNull.Value ? string.Empty : Convert.ToString(dr["TelefonoCliente"]),
@@ -1411,8 +1423,7 @@ WHERE cs.idCliente = @cli
             // Saldo = Líquido a transferir - Pago 1 realizado - Pago 2 realizado
             dto.Saldo = Math.Round(dto.LiquidoATransferir - dto.Pago1Realizado - dto.Pago2Realizado, 2, MidpointRounding.AwayFromZero);
 
-            // Estado: =IF(Saldo < 0.01, "F", "PENDIENTE")
-            bool esFinalizado = dto.Saldo <= 0.01m && (dto.Pago1Realizado > 0 || dto.Pago2Realizado > 0 || dto.FechaAcreditacionFinal.HasValue);
+            bool esFinalizado = EsNegociacionFinalizada(dto.EstadoCrm, dto.Saldo, dto.Pago1Realizado + dto.Pago2Realizado);
             dto.Estado = esFinalizado ? "F" : "PENDIENTE";
 
             // Días transcurridos desde negociación hasta hoy:
@@ -1661,6 +1672,13 @@ VALUES (@sec, 'NEGOCIACION_ADMIN', @logMensaje);", cn, tx))
                     tx.Commit();
                 }
             }
+        }
+
+        private static bool EsNegociacionFinalizada(string estadoCrm, decimal saldo, decimal pagado)
+        {
+            return string.Equals(estadoCrm, "FINALIZADO", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(estadoCrm, "F", StringComparison.OrdinalIgnoreCase)
+                || (saldo <= 0.01m && pagado > 0);
         }
 
         public static void GuardarCierre(int tramiteId, DateTime? fechaAcreditacion, int usuario)
