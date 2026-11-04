@@ -1,4 +1,4 @@
-<%@ Page Title="Servicio al Cliente" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="InicioServicioCliente.aspx.cs" Inherits="AspxMvc.GestionTributaria.InicioServicioCliente" %>
+﻿<%@ Page Title="Servicio al Cliente" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="InicioServicioCliente.aspx.cs" Inherits="AspxMvc.GestionTributaria.InicioServicioCliente" %>
 
 <asp:Content ID="ContentHead" ContentPlaceHolderID="head" runat="server">
     <style>
@@ -306,10 +306,88 @@
             outline: 2px solid #0284c7;
         }
 
+                /* ALERTA SALDO A FAVOR EMERGENTE */
+        #scPage .sc-alert-saldo-favor {
+            margin-bottom: 14px;
+            padding: 12px 18px;
+            border: 1px solid #7dd3fc;
+            border-left: 5px solid #0284c7;
+            border-radius: 8px;
+            color: #0369a1;
+            background: #f0f9ff;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            box-shadow: 0 4px 14px rgba(2, 132, 199, 0.08);
+        }
+        #scPage .sc-alert-content {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        #scPage .sc-alert-icon {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            background: #e0f2fe;
+            color: #0284c7;
+            flex-shrink: 0;
+        }
+        #scPage .sc-alert-text {
+            font-size: 0.88rem;
+            line-height: 1.4;
+            color: #0c4a6e;
+        }
+        #scPage .sc-alert-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-shrink: 0;
+        }
+        #scPage .sc-alert-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: #0284c7;
+            color: #fff;
+            padding: 6px 14px;
+            border-radius: 6px;
+            font-size: 0.80rem;
+            font-weight: 600;
+            text-decoration: none;
+            transition: background 0.15s;
+        }
+        #scPage .sc-alert-btn:hover {
+            background: #0369a1;
+            color: #fff;
+        }
+        #scPage .sc-alert-close {
+            background: transparent;
+            border: none;
+            font-size: 1.3rem;
+            color: #64748b;
+            cursor: pointer;
+            line-height: 1;
+            padding: 2px 6px;
+            text-decoration: none;
+        }
+        #scPage .sc-alert-close:hover {
+            color: #0f172a;
+        }
+        #scPage .h-kpi-icon.icon-emerald { background: #dcfce7; color: #16a34a; }
+        #scPage .h-kpi-card--saldo-favor:hover {
+            border-color: #38bdf8;
+            box-shadow: 0 4px 14px rgba(2, 132, 199, 0.12);
+        }
+
         /* 1. TOP TIER: 5 KPI METRIC CARDS (FILA SUPERIOR DE INDICADORES) */
         #scPage .h-kpi-grid {
             display: grid;
-            grid-template-columns: repeat(5, minmax(0, 1fr));
+            grid-template-columns: repeat(6, minmax(0, 1fr));
             gap: 12px;
             margin-bottom: 14px;
         }
@@ -888,6 +966,28 @@
             <asp:Label ID="lblError" runat="server"></asp:Label>
         </asp:Panel>
 
+        <!-- NOTIFICACION EMERGENTE: SERVICIOS CON SALDO A FAVOR -->
+        <asp:Panel ID="pnlAlertaSaldoFavor" runat="server" CssClass="sc-alert-saldo-favor" Visible="false" role="alert">
+            <div class="sc-alert-content">
+                <div class="sc-alert-icon">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                        <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+                    </svg>
+                </div>
+                <div class="sc-alert-text">
+                    <strong>Notificaci&oacute;n de Servicio al Cliente:</strong>
+                    <asp:Label ID="lblMensajeAlertaSaldoFavor" runat="server"></asp:Label>
+                </div>
+            </div>
+            <div class="sc-alert-actions">
+                <a href="<%= ResolveUrl("~/GestionTributaria/ServiciosSaldoFavor.aspx") %>" class="sc-alert-btn">
+                    Ver bandeja &rarr;
+                </a>
+                <asp:LinkButton ID="btnCerrarAlertaSaldoFavor" runat="server" CssClass="sc-alert-close" OnClick="btnCerrarAlertaSaldoFavor_Click" ToolTip="Descartar aviso">&times;</asp:LinkButton>
+            </div>
+        </asp:Panel>
+
         <!-- BÚSQUEDA Y FILTROS AVANZADOS -->
         <section class="sc-search-panel">
             <div class="sc-search-row" data-filtros-auto="1">
@@ -999,6 +1099,19 @@
                 </div>
                 <div class="h-kpi-value"><asp:Label ID="lblMensajes" runat="server" Text="0"></asp:Label></div>
                 <a href="#conversaciones-section" class="h-kpi-link">Ver detalle &rarr;</a>
+            </div>
+
+            
+            <!-- 6. Servicios con saldo a favor -->
+            <div class="h-kpi-card h-kpi-card--saldo-favor" onclick="window.location='<%= ResolveUrl("~/GestionTributaria/ServiciosSaldoFavor.aspx") %>';" style="cursor:pointer;">
+                <div class="h-kpi-top">
+                    <span class="h-kpi-icon icon-emerald">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"></path><path d="M12 18V6"></path></svg>
+                    </span>
+                    <span class="h-kpi-title">Servicios con saldo a favor</span>
+                </div>
+                <div class="h-kpi-value"><asp:Label ID="lblServiciosSaldoFavor" runat="server" Text="0"></asp:Label></div>
+                <a href="<%= ResolveUrl("~/GestionTributaria/ServiciosSaldoFavor.aspx") %>" class="h-kpi-link">Ver detalle &rarr;</a>
             </div>
 
             <asp:Label ID="lblPeriodicos" runat="server" Text="0" Visible="false"></asp:Label>

@@ -799,12 +799,39 @@
             :is(#crmReturnModal,#crmRenovacionesModal) .crm-return-modal-footer { padding:16px 20px; grid-template-columns:1fr; }
             :is(#crmReturnModal,#crmRenovacionesModal) .crm-return-btn-manage { order:-1; }
         }
+        body.crm-popup-mode .app-sidebar,
+        body.crm-popup-mode .app-topbar,
+        body.crm-popup-mode #crm-return-alert-host,
+        body.crm-popup-mode .app-header {
+            display: none !important;
+        }
+        body.crm-popup-mode {
+            padding: 0 !important;
+            margin: 0 !important;
+            background: #f8fafc !important;
+            overflow-x: hidden !important;
+        }
+        body.crm-popup-mode .app-shell,
+        body.crm-popup-mode .app-workspace {
+            display: block !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            min-height: 0 !important;
+            width: 100% !important;
+        }
+        body.crm-popup-mode .app-content {
+            width: 100% !important;
+            max-width: none !important;
+            margin: 0 !important;
+            padding: 8px 16px 24px 16px !important;
+            box-sizing: border-box !important;
+        }
     </style>
     <telerik:RadCodeBlock ID="renovacionesScriptBlock" runat="server">
         <script src="<%= ResolveUrl("~/Scripts/renovaciones.js?v=20261020-norecordar") %>"></script>
     </telerik:RadCodeBlock>
 </head>
-<body class="app-body sidebar-v2 module-<%= GetModuleDisplayName().Trim().ToLowerInvariant().Replace(" ", "-") %> page-<%= System.IO.Path.GetFileNameWithoutExtension(Request.AppRelativeCurrentExecutionFilePath).ToLowerInvariant() %><%= Request.QueryString["embedded"] == "1" ? " embedded-shell" : string.Empty %>">
+<body class="app-body sidebar-v2 module-<%= GetModuleDisplayName().Trim().ToLowerInvariant().Replace(" ", "-") %> page-<%= System.IO.Path.GetFileNameWithoutExtension(Request.AppRelativeCurrentExecutionFilePath).ToLowerInvariant() %><%= (Request.QueryString["embedded"] == "1" || Request.QueryString["popup"] == "1") ? " embedded-shell" : string.Empty %><%= Request.QueryString["popup"] == "1" ? " crm-popup-mode" : string.Empty %>">
     <form runat="server">
         <telerik:RadScriptManager ID="RadScriptManager1" runat="server" EnableScriptGlobalization="true" EnableScriptLocalization="true">
             <Scripts>

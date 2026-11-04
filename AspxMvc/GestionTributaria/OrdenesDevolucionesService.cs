@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Configuration;
@@ -42,10 +42,10 @@ IF NOT EXISTS (SELECT 1 FROM GTCLIENTEGRUPOTERCERAEDAD WITH (UPDLOCK, HOLDLOCK) 
             get
             {
                 var conn = ConfigurationManager.ConnectionStrings["DB_9AE444_facturacionAvConnectionString"];
-                return conn != null ? conn.ConnectionString : string.Empty;
+                if (conn != null && !string.IsNullOrWhiteSpace(conn.ConnectionString)) return conn.ConnectionString;
+                return "Server=localhost;Database=db_aab800_numerosacesores;Trusted_Connection=True;";
             }
         }
-
         internal static DataTable ObtenerServiciosPermitidos()
         {
             const string consulta = @"
@@ -136,7 +136,7 @@ WHERE CS.idCliente = @clienteId
         (NULLIF(LTRIM(RTRIM(CS.anio)), '') IS NULL AND YEAR(O.FechaDesde) = TRY_CAST(@anioFiscal AS INT))
       )
   AND ISNULL(CS.estadoEliminado, 'NO') <> 'SI'
-  AND ISNULL(G.Etapa, O.Estado) NOT IN ('FINALIZADO', 'FINALIZADA', 'CLIENTE_RECHAZO', 'CLIENTE_RECHAZA', 'RECHAZADA')
+  AND ISNULL(G.Etapa, O.Estado) NOT IN ('FINALIZADO', 'FINALIZADA', 'CLIENTE_RECHAZO', 'CLIENTE_RECHAZA', 'RECHAZADA', 'CANCELAR', 'CANCELADO', 'CANCELADA')
 ORDER BY O.Id DESC;";
 
             using (SqlCommand cmd = new SqlCommand(sql, conexion, transaccion))
@@ -216,7 +216,7 @@ WHERE CS.idCliente = @clienteId
         (NULLIF(LTRIM(RTRIM(CS.anio)), '') IS NULL AND YEAR(O.FechaDesde) = TRY_CAST(@anioFiscal AS INT))
       )
   AND ISNULL(CS.estadoEliminado, 'NO') <> 'SI'
-  AND ISNULL(G.Etapa, O.Estado) NOT IN ('FINALIZADO', 'FINALIZADA', 'CLIENTE_RECHAZO', 'CLIENTE_RECHAZA', 'RECHAZADA')
+  AND ISNULL(G.Etapa, O.Estado) NOT IN ('FINALIZADO', 'FINALIZADA', 'CLIENTE_RECHAZO', 'CLIENTE_RECHAZA', 'RECHAZADA', 'CANCELAR', 'CANCELADO', 'CANCELADA')
 ORDER BY O.Id DESC;";
 
             using (SqlConnection conexion = new SqlConnection(CadenaConexion))
@@ -494,10 +494,10 @@ SELECT TOP (1)
 FROM dbo.Tarea T WITH (NOLOCK)
 LEFT JOIN dbo.Usuario U WITH (NOLOCK) ON U.usu_secuencial = T.usu_asignado
 WHERE ISNULL(T.tar_estado, '') NOT IN ('Eliminado')
-  AND T.tar_descripcion LIKE @patron
+  AND CHARINDEX(@patron, T.tar_descripcion) > 0
 ORDER BY T.tar_secuencial DESC;", conexion))
                 {
-                    cmd.Parameters.Add(new SqlParameter("@patron", SqlDbType.VarChar, 200) { Value = "%" + patronDescripcion + "%" });
+                    cmd.Parameters.Add(new SqlParameter("@patron", SqlDbType.VarChar, 200) { Value = patronDescripcion });
 
                     using (SqlDataReader reader = cmd.ExecuteReader())
                     {
@@ -572,19 +572,38 @@ ORDER BY usu_secuencial ASC;", conexion))
                     }
                 }
 
+                int emisorValido = 0;
+                if (usuarioEmisor > 0)
+                {
+                    using (SqlCommand cmdVal = new SqlCommand("SELECT TOP 1 usu_secuencial FROM dbo.Usuario WITH (NOLOCK) WHERE usu_secuencial = @u AND usu_estado = 'A'", conexion))
+                    {
+                        cmdVal.Parameters.Add(new SqlParameter("@u", usuarioEmisor));
+                        object resU = cmdVal.ExecuteScalar();
+                        if (resU != null && resU != DBNull.Value) emisorValido = Convert.ToInt32(resU, CultureInfo.InvariantCulture);
+                    }
+                }
+                if (emisorValido <= 0)
+                {
+                    using (SqlCommand cmdDef = new SqlCommand("SELECT TOP 1 usu_secuencial FROM dbo.Usuario WITH (NOLOCK) WHERE usu_estado = 'A' ORDER BY CASE WHEN tipoUsuario IN (5, 8) THEN 1 WHEN usu_secuencial = 54 THEN 2 ELSE 3 END, usu_secuencial ASC", conexion))
+                    {
+                        object resDef = cmdDef.ExecuteScalar();
+                        if (resDef != null && resDef != DBNull.Value) emisorValido = Convert.ToInt32(resDef, CultureInfo.InvariantCulture);
+                    }
+                }
+
                 if (ejecutivoId <= 0)
                 {
-                    ejecutivoId = usuarioEmisor > 0 ? usuarioEmisor : 1;
+                    ejecutivoId = emisorValido;
                     ejecutivoNombre = "Servicio al Cliente";
                 }
 
                 // 4. Crear la tarea en dbo.Tarea
                 string asunto = string.Format(CultureInfo.InvariantCulture,
-                    "Llamada Renta: Saldo a favor c869  - {1}",
+                    "Llamada Renta: Saldo a favor c869 ${0} - {1}",
                     saldoFavor.ToString("N2", CultureInfo.InvariantCulture), clienteNombre);
 
                 string descripcion = string.Format(CultureInfo.InvariantCulture,
-                    "[RENTA_SALDO_FAVOR | Cliente: {0} | Ejercicio: {1} | Declaracion: {2}] Cliente: {3} (RUC: {4}). Ejercicio fiscal: {1}. Saldo a favor estimado Casilla 869: . Se requiere llamada de validacion para proceso de devolucion SRI.",
+                    "[RENTA_SALDO_FAVOR | Cliente: {0} | Ejercicio: {1} | Declaracion: {2}] Cliente: {3} (RUC: {4}). Ejercicio fiscal: {1}. Saldo a favor estimado Casilla 869: ${5}. Se requiere llamada de validacion para proceso de devolucion SRI.",
                     clienteId, anioFiscal, idMovimiento, clienteNombre, ruc, saldoFavor.ToString("N2", CultureInfo.InvariantCulture));
 
                 DateTime ahora = DateTime.Now;
@@ -601,7 +620,7 @@ VALUES
                     cmdInsert.Parameters.Add(new SqlParameter("@descripcion", SqlDbType.VarChar, -1) { Value = descripcion });
                     cmdInsert.Parameters.Add(new SqlParameter("@inicio", SqlDbType.DateTime) { Value = ahora });
                     cmdInsert.Parameters.Add(new SqlParameter("@fin", SqlDbType.DateTime) { Value = fin });
-                    cmdInsert.Parameters.Add(new SqlParameter("@usuarioEmisor", SqlDbType.Int) { Value = usuarioEmisor > 0 ? (object)usuarioEmisor : DBNull.Value });
+                    cmdInsert.Parameters.Add(new SqlParameter("@usuarioEmisor", SqlDbType.Int) { Value = emisorValido });
                     cmdInsert.Parameters.Add(new SqlParameter("@usuAsignado", SqlDbType.Int) { Value = ejecutivoId });
 
                     object res = cmdInsert.ExecuteScalar();
@@ -693,10 +712,10 @@ VALUES
 SELECT TOP (1) tar_secuencial, tar_estado
 FROM dbo.Tarea WITH (NOLOCK)
 WHERE ISNULL(tar_estado, '') NOT IN ('Eliminado')
-  AND tar_descripcion LIKE @patron
+  AND CHARINDEX(@patron, tar_descripcion) > 0
 ORDER BY tar_secuencial DESC;", conexion))
                 {
-                    cmd.Parameters.Add(new SqlParameter("@patron", SqlDbType.VarChar, 200) { Value = "%" + patronDescripcion + "%" });
+                    cmd.Parameters.Add(new SqlParameter("@patron", SqlDbType.VarChar, 200) { Value = patronDescripcion });
                     object tidObj = cmd.ExecuteScalar();
                     if (tidObj != null && tidObj != DBNull.Value)
                     {

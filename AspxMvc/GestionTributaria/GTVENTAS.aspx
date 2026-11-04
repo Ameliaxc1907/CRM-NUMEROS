@@ -1,4 +1,4 @@
-﻿<%@ Page Title="" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="GTVENTAS.aspx.cs" Inherits="AspxMvc.GTVENTAS" Culture="es-EC" UICulture="es-EC" ResponseEncoding="utf-8" MaintainScrollPositionOnPostback="true" %>
+<%@ Page Title="" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="GTVENTAS.aspx.cs" Inherits="AspxMvc.GTVENTAS" Culture="es-EC" UICulture="es-EC" ResponseEncoding="utf-8" MaintainScrollPositionOnPostback="true" %>
 <%@ Register Src="~/Controls/PeriodicidadServicioInfo.ascx" TagPrefix="crm" TagName="PeriodicidadServicioInfo" %>
 <%@ Register Src="~/GestionTributaria/VentaElectronicaDatos.ascx" TagPrefix="crm" TagName="VentaElectronicaDatos" %>
 <%@ Register Src="~/Controls/FirmaElectronicaVentaPanel.ascx" TagPrefix="crm" TagName="FirmaElectronicaVentaPanel" %>
@@ -14,6 +14,19 @@
             body.app-body.sidebar-v2.page-gtventas .app-workspace { display:block!important; margin:0!important; padding:0!important; min-height:0!important; }
             body.app-body.sidebar-v2.page-gtventas .app-content { width:100%!important; max-width:none!important; margin:0!important; padding:16px!important; box-sizing:border-box; }
         </style>
+    </asp:PlaceHolder>
+    <% if (Request.QueryString["popup"] == "1" || Request.QueryString["modo"] == "DEVOLUCIONES" && Request.QueryString["popup"] != null) { %>
+        <style>
+            .app-sidebar,
+            .app-topbar,
+            #crm-return-alert-host,
+            .crm-section--assignment { display:none!important; }
+            body.app-body { padding:0!important; margin:0!important; background:#f8fafc!important; }
+            .app-shell,
+            .app-workspace { display:block!important; margin:0!important; padding:0!important; min-height:0!important; width:100%!important; }
+            .app-content { width:100%!important; max-width:none!important; margin:0!important; padding:8px 16px 24px 16px!important; box-sizing:border-box!important; }
+        </style>
+    <% } %>
         <script>
             function crmCerrarEditorRenovacion() {
                 var editor = window.radWindow || (window.frameElement && window.frameElement.radWindow);
@@ -2163,7 +2176,7 @@
                     <span>Servicios con periodicidad</span>
                 </div>--%>
 
-                    <section class="crm-section crm-section--assignment" aria-labelledby="crmVentaAsignacionTitulo" style='<%= EsSolicitudRenovacion || (string.Equals(Convert.ToString(Session["modulo"]), "COMERCIAL", StringComparison.OrdinalIgnoreCase) && !(Request.QueryString["modo"] ?? "").ToUpperInvariant().Contains("COT")) ? "display:none;" : "" %>'>
+                    <section class="crm-section crm-section--assignment" aria-labelledby="crmVentaAsignacionTitulo" style='<%= EsSolicitudRenovacion || (Request.QueryString["popup"] == "1") || ((Request.QueryString["modo"] ?? "").ToUpperInvariant().Contains("DEVOLUCION")) || (string.Equals(Convert.ToString(Session["modulo"]), "COMERCIAL", StringComparison.OrdinalIgnoreCase) && !(Request.QueryString["modo"] ?? "").ToUpperInvariant().Contains("COT")) ? "display:none;" : "" %>'>
                         <div id="salesAssignmentHeader" class="section-header-modern crm-section-header sales-section-heading">
                             <div>
                                 <h3 id="crmVentaAsignacionTitulo">ASIGNACI&Oacute;N COMERCIAL (INFORMATIVO)</h3>

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Configuration;
 using System.Data;
@@ -212,6 +212,7 @@ namespace AspxMvc.GestionTributaria
             lblResultados.Text = casos.Rows.Count == 1 ? "1 caso" : casos.Rows.Count + " casos";
 
             CargarIndicadores(casos, idUsuario, esGlobal);
+            CargarIndicadorSaldoFavor(idUsuario, esGlobal);
             DataTable tareasPendientes = CargarTareasPendientes(idUsuario, tipoUsuario);
             CargarPendientesCliente(tareasPendientes);
             CargarTareas(idUsuario);
@@ -468,6 +469,45 @@ namespace AspxMvc.GestionTributaria
             {
                 cmd.Parameters.Add("@FechaHasta", SqlDbType.DateTime).Value = fecha.Date.AddDays(1);
             }
+        }
+
+                private void CargarIndicadorSaldoFavor(int idUsuario, bool esGlobal)
+        {
+            try
+            {
+                int totalCasos = SaldoFavorRentaService.ObtenerContadorPendientes(idUsuario, esGlobal);
+                lblServiciosSaldoFavor.Text = totalCasos.ToString("N0") + (totalCasos == 1 ? " caso" : " casos");
+
+                int nuevos = SaldoFavorRentaService.ObtenerNuevosCasosSinAlerta(idUsuario, esGlobal);
+                if (nuevos > 0 && Session["AlertaSaldoFavorCerrada"] == null)
+                {
+                    pnlAlertaSaldoFavor.Visible = true;
+                    lblMensajeAlertaSaldoFavor.Text = string.Format(
+                        "Se han detectado <strong>{0}</strong> cliente(s) nuevo(s) con Declaración de Renta finalizada y saldo a favor pendiente de gestión.",
+                        nuevos);
+                }
+                else
+                {
+                    pnlAlertaSaldoFavor.Visible = false;
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceWarning("CargarIndicadorSaldoFavor error: " + ex.Message);
+                lblServiciosSaldoFavor.Text = "0 casos";
+                pnlAlertaSaldoFavor.Visible = false;
+            }
+        }
+
+        protected void btnCerrarAlertaSaldoFavor_Click(object sender, EventArgs e)
+        {
+            int idUsuario = ObtenerEnteroSesion("userId");
+            int tipoUsuario = ObtenerEnteroSesion("tipouser");
+            bool esGlobal = EsPerfilGlobal(tipoUsuario);
+
+            SaldoFavorRentaService.MarcarAlertasComoEnviadas(idUsuario, esGlobal);
+            Session["AlertaSaldoFavorCerrada"] = true;
+            pnlAlertaSaldoFavor.Visible = false;
         }
 
         private void CargarIndicadores(DataTable casos, int idUsuario, bool esGlobal)

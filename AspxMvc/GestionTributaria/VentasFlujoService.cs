@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Data.SqlClient;
 using System.Linq;
@@ -514,6 +514,14 @@ namespace AspxMvc
             catch (Exception ex)
             {
                 System.Diagnostics.Trace.TraceWarning("ActualizarEstadoPago: " + ex.Message);
+            }
+            try
+            {
+                GestionTributaria.SaldoFavorRentaService.SincronizarDeclaracionesFinalizadas();
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceWarning("SincronizarSaldoFavor FinalizarVenta: " + ex.Message);
             }
             return true;
         }

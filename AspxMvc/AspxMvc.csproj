@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="12.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <Import Project="..\packages\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.2.0.1\build\net46\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.props" Condition="Exists('..\packages\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.2.0.1\build\net46\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.props')" />
   <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
@@ -357,6 +357,8 @@
     <Content Include="GestionTributaria\OrdenesDevueltas.aspx" />
     <Content Include="GestionTributaria\OrdenesDevolucionesGestion.ascx" />
     <Content Include="db\20261008_001_flujo_ordenes_devoluciones.sql" />
+    <Content Include="db\20261030_001_servicios_saldo_favor_renta.sql" />
+    <Content Include="GestionTributaria\ServiciosSaldoFavor.aspx" />
     <Content Include="GestionTributaria\InicioServicioCliente.aspx" />
     <Content Include="GestionTributaria\InicioSinMaster.aspx" />
     <Content Include="GestionTributaria\InicioVendedor.aspx" />
@@ -1992,6 +1994,14 @@
       <DependentUpon>ordenesdevoluciones.aspx</DependentUpon>
     </Compile>
     <Compile Include="GestionTributaria\OrdenesDevolucionesService.cs" />
+    <Compile Include="GestionTributaria\SaldoFavorRentaService.cs" />
+    <Compile Include="GestionTributaria\ServiciosSaldoFavor.aspx.cs">
+      <DependentUpon>ServiciosSaldoFavor.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\ServiciosSaldoFavor.aspx.designer.cs">
+      <DependentUpon>ServiciosSaldoFavor.aspx</DependentUpon>
+    </Compile>
     <Compile Include="GestionTributaria\InicioServicioCliente.aspx.cs">
       <DependentUpon>InicioServicioCliente.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
