@@ -1,4 +1,4 @@
-﻿<%@ Page Language="C#" AutoEventWireup="true" CodeBehind="Renta2SinMaster.aspx.cs" Inherits="AspxMvc.GestionTributaria.Renta2SinMaster" %>
+﻿﻿<%@ Page Language="C#" AutoEventWireup="true" CodeBehind="Renta2SinMaster.aspx.cs" Inherits="AspxMvc.GestionTributaria.Renta2SinMaster" %>
 
 <!DOCTYPE html>
 
@@ -529,7 +529,7 @@
     </style>
     <style>
         /* =========================================================
-           ESTILOS MODERNOS PARA 'AGREGAR INFORMACIÃ“N ADICIONAL'
+           ESTILOS MODERNOS PARA 'AGREGAR INFORMACI&Oacute;N ADICIONAL'
            ========================================================= */
         .card-agregar-container {
             background: #ffffff;
@@ -779,6 +779,13 @@
                     <telerik:RadAjaxPanel ID="RadAjaxPanel1" runat="server" LoadingPanelID="RadAjaxLoadingPanel1">
 
                         <div class="main-container-modern">
+                            <asp:Panel ID="pnlSinIngresos" runat="server" Visible="false">
+                                <div class="crm-info-card-inline" style="background: #f8fafc; border: 1px solid #cbd5e1; border-left: 4px solid #125b7c; border-radius: 6px; padding: 12px 18px; margin: 10px 0 18px 0; display: flex; align-items: center; gap: 10px; box-shadow: 0 2px 6px rgba(18,91,124,0.06);">
+                                    <span style="color: #125b7c; font-weight: bold; font-size: 18px;">&#9432;</span>
+                                    <span style="color: #1e293b; font-size: 0.92rem; font-weight: 500;">No existe informaci&oacute;n de ingresos para este cliente. Puede ingresarlos manualmente.</span>
+                                </div>
+                            </asp:Panel>
+                            <asp:Panel ID="pnlConIngresos" runat="server">
                             <div class="ingresos-top-months-card" style="margin-bottom: 20px; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px 18px; box-shadow: 0 4px 12px rgba(0,0,0,0.03);">
                                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; border-bottom: 1px solid #f1f5f9; padding-bottom: 8px;">
                                     <span style="font-size: 0.82rem; font-weight: 700; color: #143a52; text-transform: uppercase; letter-spacing: 0.05em;">
@@ -942,7 +949,7 @@
 
                             <div class="card-agregar-container">
                                 <div class="card-agregar-header">
-                                    <h3>AGREGAR INFORMACIÃ“N ADICIONAL</h3>
+                                    <h3>AGREGAR INFORMACI&Oacute;N ADICIONAL</h3>
                                 </div>
                                 <div class="card-agregar-toolbar">
                                     <div class="toolbar-item">
@@ -959,7 +966,7 @@
                                         <asp:Label ID="lblIdMovimiento" runat="server" Text="0" Visible="False"></asp:Label>
                                     </div>
                                     <div class="toolbar-item radio-group">
-                                        <asp:RadioButton ID="rdbDetalladaIng" runat="server" AutoPostBack="True" GroupName="100" OnCheckedChanged="InfMensual_CheckedChanged" Text="InformaciÃ³n detallada" />
+                                        <asp:RadioButton ID="rdbDetalladaIng" runat="server" AutoPostBack="True" GroupName="100" OnCheckedChanged="InfMensual_CheckedChanged" Text="Informaci&oacute;n detallada" />
                                         <asp:RadioButton ID="rdbSoloValoresIng" runat="server" AutoPostBack="True" GroupName="100" OnCheckedChanged="SoloValores_CheckedChanged" Text="Solo Valores" />
                                     </div>
                                 </div>
@@ -969,16 +976,16 @@
                                         <table class="tbl-agregar-form">
                                             <thead>
                                                 <tr>
-                                                    <th>Tipo de FacturaciÃ³n</th>
+                                                    <th>Tipo de Facturaci&oacute;n</th>
                                                     <th><asp:Label ID="lblSerieF" runat="server" Text="Serie"></asp:Label></th>
                                                     <th><asp:Label ID="lblNFac" runat="server" Text="No. Fac"></asp:Label></th>
-                                                    <th>RazÃ³n Social</th>
+                                                    <th>Raz&oacute;n Social</th>
                                                     <th>Concepto</th>
                                                     <th><asp:Label ID="lblCasillaF" runat="server" Text="Casilla"></asp:Label></th>
                                                     <th><asp:Label ID="lblTarAplF" runat="server" Text="Tarifa Aplicable"></asp:Label></th>
                                                     <th>Base</th>
                                                     <th>Valor IVA</th>
-                                                    <th class="th-accion">AcciÃ³n</th>
+                                                    <th class="th-accion">Acci&oacute;n</th>
                                                 </tr>
                                             </thead>
                                             <tbody>
@@ -1019,7 +1026,7 @@
                                                         <asp:TextBox ID="txtIva" runat="server" CssClass="input-modern-form" style="width: 80px; text-align: right;"></asp:TextBox>
                                                     </td>
                                                     <td class="td-accion">
-                                                        <telerik:RadButton ID="RadButton1" runat="server" ConfirmSettings-ConfirmText="EstÃ¡ seguro de registrar facturas faltantes?" OnClick="RadButton1_Click" Text="Verificar Facturas Faltantes" Visible="False">
+                                                        <telerik:RadButton ID="RadButton1" runat="server" ConfirmSettings-ConfirmText="&iquest;Est&aacute; seguro de registrar facturas faltantes?" OnClick="RadButton1_Click" Text="Verificar Facturas Faltantes" Visible="False">
                                                         </telerik:RadButton>
                                                         <asp:ImageButton ID="ImageButton1" runat="server" ImageUrl="~/imagenes/GRABAR.png" OnClick="btnGrabarFac_Click" CssClass="btn-grabar-img" ToolTip="Grabar factura" />
                                                         <asp:ImageButton ID="ImageButton3" runat="server" ImageUrl="~/imagenes/subir.png" OnClick="ImageButton3_Click" Visible="False" Width="35px" />
@@ -1075,12 +1082,12 @@
                                         <table class="tbl-agregar-form" style="max-width: 900px;">
                                             <thead>
                                                 <tr>
-                                                    <th>Tipo de FacturaciÃ³n</th>
+                                                    <th>Tipo de Facturaci&oacute;n</th>
                                                     <th>Base</th>
                                                     <th>Concepto</th>
                                                     <th>Tarifa IVA</th>
                                                     <th>Valor IVA</th>
-                                                    <th class="th-accion">AcciÃ³n</th>
+                                                    <th class="th-accion">Acci&oacute;n</th>
                                                 </tr>
                                             </thead>
                                             <tbody>
@@ -1125,6 +1132,7 @@
                                         <asp:SqlDataSource ID="SqlCasilla" runat="server" ConnectionString="<%$ ConnectionStrings:DB_9AE444_facturacionAvConnectionString %>" SelectCommand="SELECT [idCasilla] FROM [GTCASILLAS] where ventas = 'true' ORDER BY idCasilla"></asp:SqlDataSource>
 
                             </div>
+                            </asp:Panel>
 
                             <telerik:RadWindow RenderMode="Lightweight" ID="rdwFactura" runat="server"
                                 Width="1000px" Height="500px" Modal="true">

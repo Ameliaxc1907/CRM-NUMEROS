@@ -147,6 +147,24 @@ namespace AspxMvc.GestionTributaria
         /// Campo generado automáticamente.
         /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
         /// </remarks>
+                /// <summary>
+        /// Control pnlSinIngresos.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automÃ¡ticamente.
+        /// Para modificarlo, mueva la declaraciÃ³n del campo del archivo del diseÃ±ador al archivo de cÃ³digo subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Panel pnlSinIngresos;
+
+        /// <summary>
+        /// Control pnlConIngresos.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automÃ¡ticamente.
+        /// Para modificarlo, mueva la declaraciÃ³n del campo del archivo del diseÃ±ador al archivo de cÃ³digo subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Panel pnlConIngresos;
+
         protected global::Telerik.Web.UI.RadGrid rdgMeses;
 
         /// <summary>

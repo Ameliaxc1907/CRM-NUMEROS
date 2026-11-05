@@ -1,4 +1,4 @@
-using AspxMvc.Clases;
+﻿using AspxMvc.Clases;
 using System;
 using System.Collections.Generic;
 using System.Data;
@@ -108,6 +108,7 @@ namespace AspxMvc.GestionTributaria
             {
                 int anio = v.validaNumInt(txtAnioInicio.Text);
                 int idCli = v.validaNumInt(lblIdCli.Text);
+                bool tieneDatosIva = false;
 
                 for (int i = 0; i < chkListaDecIva.Items.Count; i++)
                 {
@@ -117,11 +118,33 @@ namespace AspxMvc.GestionTributaria
                     if (v.validaNum(dt.Rows[0][0].ToString()) > 0)
                     {
                         chkListaDecIva.Items[i].Selected = true;
+                        tieneDatosIva = true;
+                    }
+                    else
+                    {
+                        chkListaDecIva.Items[i].Selected = false;
                     }
                 }
 
+                // Si no hubo meses con ingresos en gtingresos, verificar en la fuente GTDECLARACIONIVA existente
+                if (!tieneDatosIva && anio > 0 && idCli > 0)
+                {
+                    tieneDatosIva = db.GTDECLARACIONIVA.Any(a => a.idCliente == idCli && a.anio == anio);
+                }
+
+                if (tieneDatosIva)
+                {
+                    chkListaDecIva.Visible = true;
+                    if (pnlIvaMensaje != null) pnlIvaMensaje.Visible = false;
+                }
+                else
+                {
+                    chkListaDecIva.Visible = false;
+                    if (pnlIvaMensaje != null) pnlIvaMensaje.Visible = true;
+                }
             }
         }
+
 
         protected void ImageButton1_Click(object sender, ImageClickEventArgs e)
         {
@@ -162,6 +185,19 @@ namespace AspxMvc.GestionTributaria
                 lblNombre.Text = c.nombreRazonSocial;
                 lblNombreHeader.Text = c.nombreRazonSocial;
                 txt790.Text = c.prDiscapacidad.ToString();
+                if (lblActividadEconomica != null)
+                {
+                    if (!string.IsNullOrWhiteSpace(c.actividadContribuyente))
+                    {
+                        lblActividadEconomica.Text = Server.HtmlEncode(c.actividadContribuyente.Trim()).Replace("\r\n", "<br/>").Replace("\n", "<br/>");
+                        lblActividadEconomica.CssClass = "actividad-economica-texto";
+                    }
+                    else
+                    {
+                        lblActividadEconomica.Text = "El cliente no tiene actividad econ\u00f3mica registrada.";
+                        lblActividadEconomica.CssClass = "actividad-economica-vacia";
+                    }
+                }
                 //try
                 //{
                 //    ddlDiscapacidad.SelectedValue = c.discapacidad;
@@ -395,6 +431,7 @@ namespace AspxMvc.GestionTributaria
 
                 }
                 rdgActividad.DataBind();
+                rdgActividad.Visible = (rdgActividad.Items.Count > 0);
                 verificaSiEsBananero();
 
             }
@@ -655,11 +692,12 @@ namespace AspxMvc.GestionTributaria
         {
             if (ddlTipo.SelectedValue == "MANEJO MENSUAL")
             {
-                chkListaDecIva.Visible = true;
+                cargaDecIva();
             }
             else
             {
                 chkListaDecIva.Visible = false;
+                if (pnlIvaMensaje != null) pnlIvaMensaje.Visible = false;
             }
         }
 

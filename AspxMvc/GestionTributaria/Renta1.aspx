@@ -27,6 +27,20 @@
             }
         }
     </script>
+    <script>
+        function toggleActividadEconomica() {
+            var pnl = document.getElementById("pnlActividadEconomica");
+            var btn = document.getElementById("btnToggleActividad");
+            if (!pnl || !btn) return;
+            if (pnl.style.display === "none" || pnl.style.display === "") {
+                pnl.style.display = "block";
+                btn.innerText = "Ocultar actividad econ\u00f3mica";
+            } else {
+                pnl.style.display = "none";
+                btn.innerText = "Mostrar actividad econ\u00f3mica";
+            }
+        }
+    </script>
     <style>
         .header-minimalist {
             background-color: #ffffff;
@@ -603,6 +617,102 @@
         .RadMultiPage, .rmpView {
             overflow: hidden !important;
         }
+
+        /* =========================================================
+           ESTILOS ACTIVIDAD ECONOMICA EN INICIO
+           ========================================================= */
+        .card-actividad-economica {
+            background: #ffffff;
+            border: 1px solid #d5e0ea;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(18, 91, 124, 0.06);
+            margin: 6px 0 16px 0;
+            overflow: hidden;
+        }
+
+        .card-actividad-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 18px;
+            background: #ffffff;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .card-actividad-title-wrap {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .badge-actividad {
+            background: #eaf3f8;
+            color: #125b7c;
+            border-radius: 6px;
+            padding: 4px 10px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .card-actividad-title {
+            color: #1e293b;
+            font-size: 0.85rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+        }
+
+        .btn-actividad-toggle {
+            background-color: #125b7c;
+            color: #ffffff;
+            border: 1px solid #0e4863;
+            border-radius: 6px;
+            padding: 7px 18px;
+            font-size: 0.82rem;
+            font-weight: 700;
+            cursor: pointer;
+            letter-spacing: 0.03em;
+            transition: all 0.2s ease;
+            box-shadow: 0 2px 5px rgba(18, 91, 124, 0.18);
+        }
+
+        .btn-actividad-toggle:hover {
+            background-color: #0e4863;
+            box-shadow: 0 4px 10px rgba(18, 91, 124, 0.28);
+            transform: translateY(-1px);
+        }
+
+        .card-actividad-body {
+            padding: 14px 18px 16px;
+            background: #f8fafc;
+            border-top: 1px solid #e2e8f0;
+        }
+
+        .actividad-content-box {
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            border-left: 4px solid #125b7c;
+            border-radius: 6px;
+            padding: 12px 16px;
+            font-size: 0.9rem;
+            line-height: 1.5;
+            color: #1e293b;
+            word-break: break-word;
+        }
+
+        .actividad-economica-texto {
+            color: #0f172a;
+            font-weight: 600;
+        }
+
+        .actividad-economica-vacia {
+            color: #64748b;
+            font-style: italic;
+            font-weight: 500;
+        }
     </style>
 </asp:Content>
 <asp:Content ID="Content2" ContentPlaceHolderID="MainContent" runat="server">
@@ -680,6 +790,25 @@
                                 </div>
                             </div>
 
+                            <!-- BLOQUE ACTIVIDAD ECONOMICA (SOLO EN INICIO) -->
+                            <div class="card-actividad-economica">
+                                <div class="card-actividad-header">
+                                    <div class="card-actividad-title-wrap">
+                                        <span class="badge-actividad">Perfil del Contribuyente</span>
+                                        <span class="card-actividad-title">Actividad Econ&oacute;mica Registrada</span>
+                                    </div>
+                                    <button type="button" id="btnToggleActividad" class="btn-actividad-toggle" onclick="toggleActividadEconomica();">
+                                        Mostrar actividad econ&oacute;mica
+                                    </button>
+                                </div>
+                                <div id="pnlActividadEconomica" class="card-actividad-body" style="display: none;">
+                                    <label class="label-modern" style="margin-bottom: 6px; color: #475569;">Actividad Econ&oacute;mica Registrada en el Perfil del Cliente:</label>
+                                    <div class="actividad-content-box">
+                                        <asp:Label ID="lblActividadEconomica" runat="server"></asp:Label>
+                                    </div>
+                                </div>
+                            </div>
+
                             <div class="main-card-service">
                                 <div class="section-header-modern">
                                     <h3>REQUERIMIENTO PREVIO</h3>
@@ -701,6 +830,12 @@
                                             <asp:ListItem Value="11">Noviembre</asp:ListItem>
                                             <asp:ListItem Value="12">Diciembre</asp:ListItem>
                                         </asp:CheckBoxList>
+                                        <asp:Panel ID="pnlIvaMensaje" runat="server" Visible="false">
+                                            <div class="crm-info-card-inline" style="background: #f8fafc; border: 1px solid #cbd5e1; border-left: 4px solid #125b7c; border-radius: 6px; padding: 12px 18px; margin: 8px auto; width: 80%; display: flex; align-items: center; gap: 10px;">
+                                                <span style="color: #125b7c; font-weight: bold; font-size: 18px;">&#9432;</span>
+                                                <span style="color: #1e293b; font-size: 0.92rem; font-weight: 500;">No existe informaci&oacute;n de IVA para este cliente y per&iacute;odo. Puede ingresar la informaci&oacute;n manualmente.</span>
+                                            </div>
+                                        </asp:Panel>
                                     </div>
 
                                     <div class="section-divider"><span>Configuración General</span></div>
@@ -751,7 +886,7 @@
 
                                     <div class="grids-layout">
                                         <telerik:RadGrid ID="rdgActividad" runat="server" ShowHeader="false" OnItemCommand="rdgActividad_ItemCommand" CssClass="modern-radgrid" Width="100%">
-                                            <MasterTableView AutoGenerateColumns="False" DataKeyNames="sec">
+                                            <MasterTableView AutoGenerateColumns="False" DataKeyNames="sec" NoMasterRecordsText="">
                                                 <Columns>
                                                     <telerik:GridBoundColumn DataField="sec" Display="false" UniqueName="sec"></telerik:GridBoundColumn>
                                                     <telerik:GridBoundColumn DataField="descripcion" HeaderText="Actividad" UniqueName="descripcion"></telerik:GridBoundColumn>
@@ -914,7 +1049,7 @@
                                             </div>
                                             <div style="margin-top: 10px;">
                                                 <telerik:RadGrid ID="rdgAniosAnteriores" runat="server" OnItemCommand="rdgAniosAnteriores_ItemCommand" ShowHeader="false" CssClass="modern-radgrid">
-                                                    <MasterTableView AutoGenerateColumns="False" DataKeyNames="sec">
+                                                    <MasterTableView AutoGenerateColumns="False" DataKeyNames="sec" NoMasterRecordsText="">
                                                         <Columns>
                                                             <telerik:GridBoundColumn DataField="sec" Display="false" UniqueName="sec"></telerik:GridBoundColumn>
                                                             <telerik:GridBoundColumn DataField="valor" HeaderText="Valor" UniqueName="valor"></telerik:GridBoundColumn>

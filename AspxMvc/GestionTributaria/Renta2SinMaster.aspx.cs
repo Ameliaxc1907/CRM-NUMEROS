@@ -109,7 +109,41 @@ namespace AspxMvc.GestionTributaria
                 txtFecActDep.SelectedDate = Convert.ToDateTime(lblAnio.Text + "/12" + "/31");
                 cargaAf();
                 cargaInfoDep();
+                verificarIngresosCliente();
                 
+            }
+        }
+
+                void verificarIngresosCliente()
+        {
+            try
+            {
+                int anio = v.validaNumInt(lblAnio.Text);
+                int idCli = v.validaNumInt(lblIdCli.Text);
+                sqlMetodos sql = new sqlMetodos();
+                string q = "select count(*) from gtingresos where idCliente = " + idCli + " and estado = 'true'";
+                if (anio > 0)
+                {
+                    q += " and year(fechaEmision) = " + anio;
+                }
+                DataTable dt = sql.EjecutarConsulta(q, null).Tables[0];
+                int count = 0;
+                if (dt.Rows.Count > 0)
+                {
+                    count = v.validaNumInt(dt.Rows[0][0].ToString());
+                }
+
+                if (pnlSinIngresos != null)
+                {
+                    pnlSinIngresos.Visible = (count == 0);
+                }
+                if (pnlConIngresos != null)
+                {
+                    pnlConIngresos.Visible = true;
+                }
+            }
+            catch
+            {
             }
         }
 
@@ -4260,6 +4294,7 @@ namespace AspxMvc.GestionTributaria
         protected void ddlTipoActivo_SelectedIndexChanged(object sender, EventArgs e)
         {
             cargaInfoDep();
+                verificarIngresosCliente();
         }
         void cargaInfoDep()
         {

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Data.SqlClient;
@@ -359,7 +359,7 @@ namespace AspxMvc.GestionTributaria
 + " WHERE FE.idServicioFlujo = GTCLIENTESSERVICIOS.sec AND FE.origen = 'FLUJO'"
 + " AND FE.estado = 'PENDIENTE' AND ISNULL(FE.atendido,0) = 0 ORDER BY FE.sec DESC) SolicitudActual"
  + " WHERE UPPER(LTRIM(RTRIM(ISNULL(GTCLIENTESSERVICIOS.estado,'')))) = 'PROCESADO'"
-  + " AND NOT EXISTS (SELECT 1 FROM GTORDENESDEVOLUCIONES OD WHERE OD.VentaId=GTCLIENTESSERVICIOS.sec)"
+  + " AND (NOT EXISTS (SELECT 1 FROM GTORDENESDEVOLUCIONES OD WHERE OD.VentaId=GTCLIENTESSERVICIOS.sec) OR GTCLIENTESSERVICIOS.idServicio IN (66, 67))"
   + " " + cond
   + " ORDER BY GTCLIENTESSERVICIOS.sec DESC";
 
@@ -1231,6 +1231,10 @@ namespace AspxMvc.GestionTributaria
                     else if (idServParam == 85 || idServParam == 86 || idServParam == 87)
                     {
                         Response.Redirect("../GestionTributaria/NominaAnalisis.aspx?idCli=" + idCli + "&idServicio=" + cod);
+                    }
+                    else if (idServParam == 66 || idServParam == 67 || descServicio.IndexOf("RETENCION EN LA FUENTE DE IVA", StringComparison.OrdinalIgnoreCase) >= 0)
+                    {
+                        Response.Redirect("../GestionTributaria/AnalisisArrastre.aspx?ventaId=" + cod + "&idCli=" + idCli);
                     }
                     else
                     {

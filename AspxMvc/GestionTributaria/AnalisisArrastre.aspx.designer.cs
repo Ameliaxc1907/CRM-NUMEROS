@@ -1,0 +1,202 @@
+//------------------------------------------------------------------------------
+// <generado automáticamente>
+//     Este código fue generado por una herramienta.
+//
+//     Los cambios en este archivo podrían causar un comportamiento incorrecto y se perderán si
+//     se vuelve a generar el código. 
+// </generado automáticamente>
+//------------------------------------------------------------------------------
+
+namespace AspxMvc.GestionTributaria
+{
+    public partial class AnalisisArrastre
+    {
+        protected global::System.Web.UI.WebControls.Panel pnlExito;
+        protected global::System.Web.UI.WebControls.Label lblExito;
+        protected global::System.Web.UI.WebControls.HyperLink lnkIrAnalisis;
+
+        protected global::System.Web.UI.WebControls.Panel pnlError;
+        protected global::System.Web.UI.WebControls.Label lblError;
+        protected global::System.Web.UI.WebControls.HyperLink lnkVolverError;
+
+        protected global::System.Web.UI.WebControls.Panel pnlContenido;
+
+        // Pestañas (Tabs de las 8 Hojas del Excel)
+        protected global::System.Web.UI.WebControls.LinkButton lnkTabIngreso;
+        protected global::System.Web.UI.WebControls.LinkButton lnkTabDiferencias;
+        protected global::System.Web.UI.WebControls.LinkButton lnkTabAnalisisAut;
+        protected global::System.Web.UI.WebControls.LinkButton lnkTabLevantamiento;
+        protected global::System.Web.UI.WebControls.LinkButton lnkTabResumen;
+        protected global::System.Web.UI.WebControls.LinkButton lnkTabTablas;
+        protected global::System.Web.UI.WebControls.LinkButton lnkTabCalculoReal;
+        protected global::System.Web.UI.WebControls.LinkButton lnkTabDecRecalculada;
+
+        // Pestañas Legadas (Compatibilidad)
+        protected global::System.Web.UI.WebControls.LinkButton lnkTabTramite;
+        protected global::System.Web.UI.WebControls.LinkButton lnkTabDocumentos;
+        protected global::System.Web.UI.WebControls.LinkButton lnkTabMayores;
+        protected global::System.Web.UI.WebControls.LinkButton lnkTabCadena;
+
+        // Paneles de las 8 Hojas del Excel
+        protected global::System.Web.UI.WebControls.Panel pnlTabIngreso;
+        protected global::System.Web.UI.WebControls.Panel pnlTabDiferencias;
+        protected global::System.Web.UI.WebControls.Panel pnlTabAnalisisAut;
+        protected global::System.Web.UI.WebControls.Panel pnlTabLevantamiento;
+        protected global::System.Web.UI.WebControls.Panel pnlTabResumen;
+        protected global::System.Web.UI.WebControls.Panel pnlTabTablas;
+        protected global::System.Web.UI.WebControls.Panel pnlTabCalculoReal;
+        protected global::System.Web.UI.WebControls.Panel pnlTabDecRecalculada;
+
+        // Paneles Legados (Compatibilidad)
+        protected global::System.Web.UI.WebControls.Panel pnlTabTramite;
+        protected global::System.Web.UI.WebControls.Panel pnlTabDocumentos;
+        protected global::System.Web.UI.WebControls.Panel pnlTabMayores;
+        protected global::System.Web.UI.WebControls.Panel pnlTabCadena;
+
+        // Controles de Hoja 1: INGRESO
+        protected global::System.Web.UI.WebControls.Repeater rptIngresoDeclaraciones;
+        protected global::System.Web.UI.WebControls.Panel pnlSinDeclaraciones104;
+        protected global::System.Web.UI.WebControls.Label lblPeriodoRangoGuia;
+        protected global::System.Web.UI.HtmlControls.HtmlGenericControl tblIngresoDeclaraciones;
+
+        // Controles de Hoja 2: DIFERENCIAS
+        protected global::System.Web.UI.WebControls.Repeater rptDiferencias;
+        protected global::System.Web.UI.WebControls.Panel pnlSinDiferencias;
+        protected global::System.Web.UI.HtmlControls.HtmlGenericControl tblDiferencias;
+
+        // Controles de Hoja 3: ANÁLISIS AUT.
+        protected global::System.Web.UI.WebControls.Repeater rptAnalisisAut;
+        protected global::System.Web.UI.WebControls.Panel pnlSinAnalisisAut;
+        protected global::System.Web.UI.HtmlControls.HtmlGenericControl tblAnalisisAut;
+
+        // Controles de Hoja 7: CÁLCULO REAL
+        protected global::System.Web.UI.WebControls.Repeater rptCalculoReal;
+        protected global::System.Web.UI.WebControls.Panel pnlSinCalculoReal;
+        protected global::System.Web.UI.HtmlControls.HtmlGenericControl tblCalculoReal;
+
+        // Controles de Hoja 8: DEC. RECALCULADA
+        protected global::System.Web.UI.WebControls.DropDownList ddlPeriodoDecRecalculada;
+        protected global::System.Web.UI.WebControls.Repeater rptDecRecalculada;
+        protected global::System.Web.UI.WebControls.Panel pnlSinDecRecalculada;
+        protected global::System.Web.UI.HtmlControls.HtmlGenericControl tblDecRecalculada;
+
+        // Pasos de Guía Metodológica
+        protected global::System.Web.UI.WebControls.Label lblStatusPasoIngreso;
+        protected global::System.Web.UI.WebControls.Label lblStatusPasoLevantamiento;
+        protected global::System.Web.UI.WebControls.Label lblStatusPasoCotejo;
+        protected global::System.Web.UI.WebControls.Label lblStatusPasoCadena;
+        protected global::System.Web.UI.WebControls.Label lblStatusPasoResumen;
+
+        // Pestaña 1: Trámite
+        protected global::System.Web.UI.WebControls.Label lblClienteNombre;
+        protected global::System.Web.UI.WebControls.Label lblClienteIdentificacion;
+        protected global::System.Web.UI.WebControls.Label lblClienteTipo;
+        protected global::System.Web.UI.WebControls.Label lblObligacionContable;
+
+        protected global::System.Web.UI.WebControls.Label lblEtapaSriEstado;
+        protected global::System.Web.UI.WebControls.Label lblEtapaMayoresEstado;
+        protected global::System.Web.UI.WebControls.Label lblEtapaConcilEstado;
+        protected global::System.Web.UI.WebControls.Label lblEtapaResumenEstado;
+
+        protected global::System.Web.UI.WebControls.Label lblVentaId;
+        protected global::System.Web.UI.WebControls.Label lblProceso;
+        protected global::System.Web.UI.WebControls.Label lblCotizacion;
+        protected global::System.Web.UI.WebControls.Label lblServicio;
+        protected global::System.Web.UI.WebControls.Label lblPeriodoDesde;
+        protected global::System.Web.UI.WebControls.Label lblPeriodoHasta;
+        protected global::System.Web.UI.WebControls.Label lblFechaVenta;
+
+        protected global::System.Web.UI.WebControls.Label lblValorReclamo;
+        protected global::System.Web.UI.WebControls.Label lblPrecio;
+        protected global::System.Web.UI.WebControls.Label lblTasa;
+        protected global::System.Web.UI.WebControls.Label lblIva;
+        protected global::System.Web.UI.WebControls.Label lblTotal;
+        protected global::System.Web.UI.WebControls.Label lblAnticipo;
+        protected global::System.Web.UI.WebControls.Label lblCondicionPago;
+
+        protected global::System.Web.UI.WebControls.Label lblOrdenId;
+        protected global::System.Web.UI.WebControls.Label lblOrdenEstado;
+        protected global::System.Web.UI.WebControls.Label lblOrdenFecha;
+
+        // Pestaña 2: Comprobantes SRI y Declaraciones Formulario 104
+        protected global::System.Web.UI.WebControls.FileUpload fuFormulario104;
+        protected global::System.Web.UI.WebControls.Button btnCargarForm104;
+        protected global::System.Web.UI.WebControls.Label lblMensajeForm104;
+        protected global::System.Web.UI.WebControls.Repeater rptPeriodos104Resumen;
+
+        protected global::System.Web.UI.WebControls.FileUpload fuExcelSri;
+        protected global::System.Web.UI.WebControls.Button btnCargarExcelSri;
+        protected global::System.Web.UI.WebControls.Label lblMensajeExcelSri;
+
+        protected global::System.Web.UI.WebControls.FileUpload fuXmlRetenciones;
+        protected global::System.Web.UI.WebControls.Button btnCargarXml;
+        protected global::System.Web.UI.WebControls.Label lblMensajeCargaXml;
+
+        protected global::System.Web.UI.WebControls.Panel pnlSinComprobantes;
+        protected global::System.Web.UI.WebControls.Repeater rptComprobantes;
+
+        protected global::System.Web.UI.WebControls.TextBox txtManRuc;
+        protected global::System.Web.UI.WebControls.TextBox txtManRazon;
+        protected global::System.Web.UI.WebControls.TextBox txtManRetencion;
+        protected global::System.Web.UI.WebControls.TextBox txtManAutorizacion;
+        protected global::System.Web.UI.WebControls.TextBox txtManFecha;
+        protected global::System.Web.UI.WebControls.TextBox txtManBase;
+        protected global::System.Web.UI.WebControls.DropDownList ddlManPorc;
+        protected global::System.Web.UI.WebControls.TextBox txtManValor;
+        protected global::System.Web.UI.WebControls.Button btnAgregarManual;
+
+        // Pestaña 3: Mayores Contables (5 Mayores)
+        protected global::System.Web.UI.WebControls.Repeater rptResumen5Mayores;
+
+        protected global::System.Web.UI.WebControls.FileUpload fuMayorContable;
+        protected global::System.Web.UI.WebControls.DropDownList ddlTipoMayor;
+        protected global::System.Web.UI.WebControls.TextBox txtCodigoCuentaMapeo;
+        protected global::System.Web.UI.WebControls.TextBox txtNombreCuentaMapeo;
+        protected global::System.Web.UI.WebControls.Button btnCargarMayor;
+        protected global::System.Web.UI.WebControls.Label lblMensajeMayor;
+
+        protected global::System.Web.UI.WebControls.Panel pnlSinMayores;
+        protected global::System.Web.UI.WebControls.Repeater rptMayoresCargados;
+
+        // Pestaña 4: Cadena y Conciliación
+        protected global::System.Web.UI.WebControls.CheckBox chkObligadoContabilidad;
+        protected global::System.Web.UI.WebControls.Button btnRecalcularCadena;
+        protected global::System.Web.UI.WebControls.Repeater rptCadenaPeriodos;
+
+        protected global::System.Web.UI.WebControls.Panel pnlSinCadena;
+        protected global::System.Web.UI.WebControls.Label lblSinCadenaMensaje;
+        protected global::System.Web.UI.WebControls.Panel pnlPeriodosFueraRango;
+        protected global::System.Web.UI.WebControls.Label lblPeriodosFueraRango;
+        protected global::System.Web.UI.WebControls.Button btnDepurarPeriodosAjenos;
+        protected global::System.Web.UI.WebControls.Panel pnlCadenaConDatos;
+
+        protected global::System.Web.UI.WebControls.Repeater rptConciliacionDetalle;
+        protected global::System.Web.UI.WebControls.DropDownList ddlPeriodoValidar;
+        protected global::System.Web.UI.WebControls.TextBox txtJustificacionAsesor;
+        protected global::System.Web.UI.WebControls.Button btnValidarPeriodo;
+        protected global::System.Web.UI.WebControls.Label lblMensajeValidacion;
+
+        // Pestaña 5: Resumen y Liquidación
+        protected global::System.Web.UI.WebControls.Label lblKpiRecuperable;
+        protected global::System.Web.UI.WebControls.Label lblKpiElegible;
+        protected global::System.Web.UI.WebControls.Label lblKpiMaduracion;
+        protected global::System.Web.UI.WebControls.Label lblKpiPresuncion;
+
+        protected global::System.Web.UI.WebControls.Label lblSaldoDeclaradoFin;
+        protected global::System.Web.UI.WebControls.Label lblSaldoAuditadoFin;
+        protected global::System.Web.UI.WebControls.Label lblAjustePrudencialFin;
+
+        protected global::System.Web.UI.WebControls.Label lblResumenImpuestoResultante;
+        protected global::System.Web.UI.WebControls.Label lblResumenSaldoInicial;
+        protected global::System.Web.UI.WebControls.Label lblResumenRetencionesValidas;
+        protected global::System.Web.UI.WebControls.Label lblResumenTotalSolicitar;
+        protected global::System.Web.UI.WebControls.Label lblResumenRemanenteProximo;
+
+        protected global::System.Web.UI.WebControls.Label lblAdvertenciaFinal;
+        protected global::System.Web.UI.WebControls.Button btnDescargarEstructura;
+
+        // Acciones globales
+        protected global::System.Web.UI.WebControls.Button btnContinuarFlujo;
+        protected global::System.Web.UI.WebControls.HyperLink lnkVolver;
+    }
+}
