@@ -559,17 +559,126 @@
 
                 <div class="aa-toolbar">
                     <div class="aa-toolbar-group">
-                        <label style="font-weight:700; font-size:0.80rem; color:#475569;">Cargar Declaración 104 (XML oficial o Excel Cadena de IVA):</label>
+                        <label style="font-weight:700; font-size:0.80rem; color:#475569;">Cargar Declaración 104 (PDF Oficial SRI, XML o Excel Cadena de IVA):</label>
                         <asp:FileUpload ID="fuFormulario104" runat="server" CssClass="aa-input" style="padding-top:4px;" />
-                        <asp:Button ID="btnCargarForm104" runat="server" Text="Incorporar al Análisis" CssClass="aa-btn aa-btn-primary" OnClick="btnCargarForm104_Click" ToolTip="Lee las casillas del archivo seleccionado y las persiste en el expediente para alimentar las 8 hojas del análisis." />
+                        <asp:Button ID="btnCargarForm104" runat="server" Text="Incorporar al Análisis" CssClass="aa-btn aa-btn-primary" OnClick="btnCargarForm104_Click" ToolTip="Analiza la declaración (PDF oficial, XML o Excel), valida el contribuyente y muestra la vista previa para su incorporación." />
                     </div>
                     <div>
                         <asp:Label ID="lblMensajeForm104" runat="server" style="font-size:0.82rem; font-weight:600;" />
                     </div>
                 </div>
                 <div style="font-size:0.75rem; color:#64748b; margin:-8px 0 14px 4px;">
-                    <i class="fa fa-info-circle" style="color:#0284c7;"></i> Suba el archivo XML oficial descargado del SRI o el libro Excel (plantilla <em>Cadena de IVA Contabilidad</em>) para poblar y persistir automáticamente la matriz mensual de casillas del período solicitado.
+                    <i class="fa fa-info-circle" style="color:#0284c7;"></i> Suba el archivo PDF oficial descargado del SRI (Formulario 104), XML oficial o libro Excel (plantilla <em>Cadena de IVA Contabilidad</em>) para poblar y persistir automáticamente la matriz mensual de casillas del período solicitado.
                 </div>
+
+                <!-- PANEL VISTA PREVIA Y VALIDACIÓN DE DECLARACIÓN FORMULARIO 104 -->
+                <asp:Panel ID="pnlVistaPreviaDeclaracion" runat="server" Visible="false" style="background:#ffffff; border:1px solid #bfdbfe; border-radius:8px; padding:16px 20px; margin-bottom:18px; box-shadow:0 4px 6px -1px rgba(0,0,0,0.05);">
+                    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #e2e8f0; padding-bottom:10px; margin-bottom:12px;">
+                        <div>
+                            <h3 style="font-size:1.05rem; font-weight:700; color:#0369a1; margin:0;">
+                                <i class="fa fa-file-pdf-o" style="color:#ef4444; margin-right:6px;"></i>
+                                <asp:Label ID="lblPrevTitulo" runat="server" Text="Vista Previa y Validación de Declaración Formulario 104" />
+                            </h3>
+                            <span style="font-size:0.75rem; color:#64748b;">Verifique la información leída del documento oficial antes de confirmar su incorporación a la matriz tributaria.</span>
+                        </div>
+                        <div>
+                            <asp:Label ID="lblPrevBadgeEstado" runat="server" CssClass="aa-badge aa-badge-info" />
+                        </div>
+                    </div>
+
+                    <!-- Cuadro de Alertas de Validación (Bloqueo por RUC o Período) -->
+                    <asp:Panel ID="pnlAlertaValidacion" runat="server" Visible="false" style="margin-bottom:14px; padding:12px 16px; border-radius:6px;">
+                        <asp:Label ID="lblMensajeValidacionPrev" runat="server" style="font-size:0.85rem; font-weight:600;" />
+                    </asp:Panel>
+
+                    <!-- Ficha Resumen de Identificación -->
+                    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:12px; background:#f8fafc; padding:12px 16px; border-radius:6px; margin-bottom:14px; border:1px solid #e2e8f0;">
+                        <div>
+                            <span style="font-size:0.70rem; color:#64748b; font-weight:700; text-transform:uppercase; display:block;">RUC / Identificación</span>
+                            <asp:Label ID="lblPrevRuc" runat="server" style="font-size:0.88rem; font-weight:700; color:#1e293b;" />
+                        </div>
+                        <div>
+                            <span style="font-size:0.70rem; color:#64748b; font-weight:700; text-transform:uppercase; display:block;">Razón Social Contribuyente</span>
+                            <asp:Label ID="lblPrevRazon" runat="server" style="font-size:0.88rem; font-weight:700; color:#1e293b;" />
+                        </div>
+                        <div>
+                            <span style="font-size:0.70rem; color:#64748b; font-weight:700; text-transform:uppercase; display:block;">Período Fiscal Extraído</span>
+                            <asp:Label ID="lblPrevPeriodo" runat="server" style="font-size:0.88rem; font-weight:700; color:#0369a1;" />
+                        </div>
+                        <div>
+                            <span style="font-size:0.70rem; color:#64748b; font-weight:700; text-transform:uppercase; display:block;">Tipo / Estado Declaración</span>
+                            <asp:Label ID="lblPrevTipoEstado" runat="server" style="font-size:0.88rem; font-weight:700; color:#1e293b;" />
+                        </div>
+                        <div>
+                            <span style="font-size:0.70rem; color:#64748b; font-weight:700; text-transform:uppercase; display:block;">N° Serial / Formulario</span>
+                            <asp:Label ID="lblPrevSerial" runat="server" style="font-size:0.88rem; font-weight:700; color:#1e293b;" />
+                        </div>
+                        <div>
+                            <span style="font-size:0.70rem; color:#64748b; font-weight:700; text-transform:uppercase; display:block;">Fecha Recaudación / Páginas</span>
+                            <asp:Label ID="lblPrevFechaPaginas" runat="server" style="font-size:0.88rem; font-weight:700; color:#1e293b;" />
+                        </div>
+                    </div>
+
+                    <!-- Matriz de Casillas Extraídas -->
+                    <div style="margin-bottom:14px;">
+                        <h4 style="font-size:0.82rem; font-weight:700; color:#334155; margin:0 0 6px 0;">Valores Tributarios Extraídos (Casillas Oficiales):</h4>
+                        <div class="aa-table-wrap" style="max-height:220px; overflow-y:auto;">
+                            <table class="aa-excel-table" style="font-size:0.76rem;">
+                                <thead>
+                                    <tr>
+                                        <th>411 Vtas Grav</th>
+                                        <th>419 Tot Vtas</th>
+                                        <th>482 Imp Gen</th>
+                                        <th>499 Tot Liq</th>
+                                        <th>510 Adq Grav</th>
+                                        <th>519 Tot Adq</th>
+                                        <th>563 Factor</th>
+                                        <th>564 Crédito</th>
+                                        <th>601 Imp Caus</th>
+                                        <th>602 Créd Mes</th>
+                                        <th>605 Ant Adq</th>
+                                        <th>606 Ant Ret</th>
+                                        <th>609 Ret Mes</th>
+                                        <th>613 IVA Dev</th>
+                                        <th>615 Prox Adq</th>
+                                        <th>617 Prox Ret</th>
+                                        <th>620 Pagar</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td><asp:Label ID="lblCas411" runat="server" /></td>
+                                        <td><asp:Label ID="lblCas419" runat="server" /></td>
+                                        <td><asp:Label ID="lblCas482" runat="server" /></td>
+                                        <td style="font-weight:700; background:#eff6ff;"><asp:Label ID="lblCas499" runat="server" /></td>
+                                        <td><asp:Label ID="lblCas510" runat="server" /></td>
+                                        <td><asp:Label ID="lblCas519" runat="server" /></td>
+                                        <td><asp:Label ID="lblCas563" runat="server" /></td>
+                                        <td style="font-weight:700; background:#fef3c7;"><asp:Label ID="lblCas564" runat="server" /></td>
+                                        <td style="font-weight:700; background:#f0fdf4;"><asp:Label ID="lblCas601" runat="server" /></td>
+                                        <td><asp:Label ID="lblCas602" runat="server" /></td>
+                                        <td><asp:Label ID="lblCas605" runat="server" /></td>
+                                        <td><asp:Label ID="lblCas606" runat="server" /></td>
+                                        <td style="font-weight:700; color:#0369a1;"><asp:Label ID="lblCas609" runat="server" /></td>
+                                        <td><asp:Label ID="lblCas613" runat="server" /></td>
+                                        <td><asp:Label ID="lblCas615" runat="server" /></td>
+                                        <td style="font-weight:700; color:#15803d; background:#dcfce7;"><asp:Label ID="lblCas617" runat="server" /></td>
+                                        <td><asp:Label ID="lblCas620" runat="server" /></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div style="font-size:0.75rem; color:#475569; margin-top:6px;">
+                            <asp:Label ID="lblComprobacionFormula" runat="server" />
+                        </div>
+                    </div>
+
+                    <!-- Botones de Acción de la Vista Previa -->
+                    <div style="display:flex; justify-content:flex-end; gap:8px;">
+                        <asp:Button ID="btnCancelarVistaPrevia" runat="server" Text="Descartar / Cancelar" CssClass="aa-btn aa-btn-secondary" OnClick="btnCancelarVistaPrevia_Click" />
+                        <asp:Button ID="btnConfirmarIncorporar" runat="server" Text="Confirmar e Incorporar a la Matriz" CssClass="aa-btn aa-btn-primary" OnClick="btnConfirmarIncorporar_Click" />
+                    </div>
+                </asp:Panel>
 
                 <asp:Panel ID="pnlSinDeclaraciones104" runat="server" Visible="false">
                     <div style="padding:40px 24px; text-align:center; background:#f8fafc; border:1px dashed #cbd5e1; border-radius:8px; margin-top:10px;">
@@ -836,11 +945,17 @@
                             <asp:FileUpload ID="fuXmlRetenciones" runat="server" AllowMultiple="true" CssClass="aa-input" style="padding-top:4px;" />
                             <asp:Button ID="btnCargarXml" runat="server" Text="Cargar XMLs" CssClass="aa-btn aa-btn-secondary" OnClick="btnCargarXml_Click" />
                         </div>
+                        <div class="aa-toolbar-group">
+                            <label style="font-weight:700; font-size:0.78rem;">Comprobantes PDF (RIDE / Físicos):</label>
+                            <asp:FileUpload ID="fuPdfRetenciones" runat="server" AllowMultiple="true" CssClass="aa-input" style="padding-top:4px;" />
+                            <asp:Button ID="btnCargarPdf" runat="server" Text="Cargar PDFs" CssClass="aa-btn aa-btn-secondary" OnClick="btnCargarPdf_Click" ToolTip="Procesa comprobantes PDF digitales RIDE o físicos escaneados" />
+                        </div>
                     </div>
 
                     <div>
                         <asp:Label ID="lblMensajeExcelSri" runat="server" style="font-size:0.82rem; font-weight:600; display:block; margin-bottom:4px;" />
-                        <asp:Label ID="lblMensajeCargaXml" runat="server" style="font-size:0.82rem; font-weight:600; display:block; margin-bottom:6px;" />
+                        <asp:Label ID="lblMensajeCargaXml" runat="server" style="font-size:0.82rem; font-weight:600; display:block; margin-bottom:4px;" />
+                        <asp:Label ID="lblMensajeCargaPdf" runat="server" style="font-size:0.82rem; font-weight:600; display:block; margin-bottom:6px;" />
                     </div>
 
                     <!-- Ingreso Manual de Comprobante Físico -->

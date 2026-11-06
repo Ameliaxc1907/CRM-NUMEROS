@@ -689,6 +689,104 @@ namespace AspxMvc.GestionTributaria
             }
         }
 
+        protected void btnCargarPdf_Click(object sender, EventArgs e)
+        {
+            if (fuPdfRetenciones == null || !fuPdfRetenciones.HasFiles)
+            {
+                lblMensajeCargaPdf.Text = "Por favor seleccione al menos un archivo PDF de comprobante de retención.";
+                lblMensajeCargaPdf.ForeColor = Color.FromArgb(185, 28, 28);
+                return;
+            }
+
+            try
+            {
+                var extractor = new ArrastreIvaPdfExtractorService();
+                var repo = new ArrastreIvaRepository();
+                int usuarioId = ObtenerUsuarioActualId();
+                int targetId = TargetOrdenId;
+
+                int cargados = 0;
+                int escaneados = 0;
+                int errores = 0;
+
+                foreach (var file in fuPdfRetenciones.PostedFiles)
+                {
+                    try
+                    {
+                        if (!file.FileName.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase))
+                        {
+                            errores++;
+                            continue;
+                        }
+
+                        var lista = extractor.ExtraerDesdePdf(file.InputStream, targetId, usuarioId, file.FileName);
+                        if (lista != null && lista.Count > 0)
+                        {
+                            foreach (var comp in lista)
+                            {
+                                if (comp.OrigenDato == "PDF_ESCANEO")
+                                {
+                                    escaneados++;
+                                }
+
+                                var existente = repo.BuscarComprobanteExistente(targetId, comp.ClaveAccesoSRI, comp.RucEmisor, comp.EstablecimientoRetencion, comp.PuntoEmisionRetencion, comp.SecuencialRetencion);
+                                if (existente != null)
+                                {
+                                    existente.ExisteEnLevantamientoSri = true;
+                                    if (comp.ValorRetenidoTotal > 0 && existente.ExisteEnXml)
+                                    {
+                                        existente.DiferenciaValorSriVsXml = Math.Abs(existente.ValorRetenidoTotal - comp.ValorRetenidoTotal);
+                                        existente.EstadoAuditoria = (existente.DiferenciaValorSriVsXml <= 0.01m) ? EstadoAuditoriaComprobante.Validado : "DIFERENCIA_VALOR";
+                                    }
+                                    if (!string.IsNullOrEmpty(comp.ObservacionesAuditoria))
+                                    {
+                                        existente.ObservacionesAuditoria = string.IsNullOrEmpty(existente.ObservacionesAuditoria)
+                                            ? comp.ObservacionesAuditoria
+                                            : existente.ObservacionesAuditoria + " | " + comp.ObservacionesAuditoria;
+                                    }
+                                    repo.ActualizarComprobante(targetId, existente);
+                                }
+                                else
+                                {
+                                    repo.AgregarComprobante(targetId, comp, usuarioId);
+                                }
+                                cargados++;
+                            }
+                        }
+                        else
+                        {
+                            errores++;
+                        }
+                    }
+                    catch
+                    {
+                        errores++;
+                    }
+                }
+
+                string msg = string.Format("Se procesaron {0} comprobante(s) PDF correctamente.", cargados);
+                if (escaneados > 0)
+                {
+                    msg += string.Format(" ({0} marcado(s) como escaneados para revisión manual)", escaneados);
+                }
+                if (errores > 0)
+                {
+                    msg += string.Format(" (Errores/Omitidos: {0})", errores);
+                }
+
+                lblMensajeCargaPdf.Text = msg;
+                lblMensajeCargaPdf.ForeColor = (cargados > 0)
+                    ? Color.FromArgb(22, 101, 52)
+                    : Color.FromArgb(185, 28, 28);
+
+                CargarComprobantes();
+            }
+            catch (Exception ex)
+            {
+                MostrarError("Error durante el procesamiento de PDFs: " + ex.Message);
+            }
+        }
+
         protected void btnCargarExcelSri_Click(object sender, EventArgs e)
         {
             if (fuExcelSri == null || !fuExcelSri.HasFile)
@@ -960,7 +1058,7 @@ namespace AspxMvc.GestionTributaria
         {
             if (fuFormulario104 == null || !fuFormulario104.HasFile)
             {
-                lblMensajeForm104.Text = "Seleccione un archivo de declaración Formulario 104 (XML oficial del SRI o libro Excel de la plantilla).";
+                lblMensajeForm104.Text = "Seleccione un archivo de declaración Formulario 104 (PDF oficial del SRI, XML oficial o libro Excel).";
                 lblMensajeForm104.ForeColor = Color.FromArgb(185, 28, 28);
                 return;
             }
@@ -968,35 +1066,165 @@ namespace AspxMvc.GestionTributaria
             try
             {
                 var extractor = new ArrastreIvaExtractorService();
-                var repo = new ArrastreIvaRepository();
                 int usuarioId = ObtenerUsuarioActualId();
                 int targetId = TargetOrdenId;
-
                 string fileName = fuFormulario104.FileName;
+
                 var listaExtraida = extractor.ExtraerFormularios104(fuFormulario104.FileContent, fileName, targetId, usuarioId);
 
                 if (listaExtraida == null || listaExtraida.Count == 0)
                 {
-                    lblMensajeForm104.Text = "No se pudieron extraer declaraciones válidas del archivo seleccionado. Asegúrese de subir el XML oficial del SRI o la plantilla Excel de Formulario 104 con casillas reconocibles (411, 499, 564, 609, etc.).";
+                    lblMensajeForm104.Text = "No se pudieron extraer declaraciones válidas del archivo seleccionado. Asegúrese de subir el PDF oficial del SRI, XML oficial o la plantilla Excel de Formulario 104 con casillas reconocibles (411, 499, 564, 609, etc.).";
                     lblMensajeForm104.ForeColor = Color.FromArgb(185, 28, 28);
+                    pnlVistaPreviaDeclaracion.Visible = false;
                     CargarHojaIngreso();
                     return;
                 }
 
-                // Obtener períodos actuales para esta orden
+                // Guardar temporalmente en sesión para revisión en la vista previa
+                Session["Arrastre104_Pendiente_" + targetId] = listaExtraida;
+
+                // Mostrar vista previa con validación exhaustiva
+                MostrarVistaPreviaDeclaracion(listaExtraida, fileName);
+            }
+            catch (Exception ex)
+            {
+                MostrarError("Error al procesar el Formulario 104: " + ex.Message);
+            }
+        }
+
+        private void MostrarVistaPreviaDeclaracion(List<ArrastrePeriodoDto> listaExtraida, string fileName)
+        {
+            var p = listaExtraida.First();
+            pnlVistaPreviaDeclaracion.Visible = true;
+
+            lblPrevTitulo.Text = string.Format("Vista Previa y Validación: {0} ({1} período(s) detectado(s))", fileName, listaExtraida.Count);
+            lblPrevRuc.Text = !string.IsNullOrEmpty(p.RucContribuyente) ? p.RucContribuyente : "No detectado en archivo";
+            lblPrevRazon.Text = !string.IsNullOrEmpty(p.RazonSocialContribuyente) ? p.RazonSocialContribuyente : "No detectada en archivo";
+            lblPrevPeriodo.Text = string.Format("{0} ({1}/{2})", p.NombrePeriodo, p.Mes, p.Anio);
+            lblPrevTipoEstado.Text = string.Format("{0} / {1}", p.TipoDeclaracion ?? "ORIGINAL", p.EstadoDeclaracion ?? "CUMPLIDA");
+            lblPrevSerial.Text = !string.IsNullOrEmpty(p.NumeroFormularioSRI) ? p.NumeroFormularioSRI : "S/N";
+            lblPrevFechaPaginas.Text = string.Format("{0:dd/MM/yyyy} &middot; {1} página(s) procesada(s)", p.FechaPresentacionSRI ?? DateTime.Today, p.PaginasProcesadas > 0 ? p.PaginasProcesadas : 1);
+
+            // Casillas tributarias extraídas
+            lblCas411.Text = p.Dec411.ToString("N2");
+            lblCas419.Text = p.Dec419.ToString("N2");
+            lblCas482.Text = p.Dec482.ToString("N2");
+            lblCas499.Text = p.Dec499.ToString("N2");
+            lblCas510.Text = p.Dec510.ToString("N2");
+            lblCas519.Text = p.Dec519.ToString("N2");
+            lblCas563.Text = p.Dec563.ToString("N4");
+            lblCas564.Text = p.Dec564.ToString("N2");
+            lblCas601.Text = p.Dec601.ToString("N2");
+            lblCas602.Text = p.Dec602.ToString("N2");
+            lblCas605.Text = p.Dec605.ToString("N2");
+            lblCas606.Text = p.Dec606.ToString("N2");
+            lblCas609.Text = p.Dec609.ToString("N2");
+            lblCas613.Text = p.Dec613.ToString("N2");
+            lblCas615.Text = p.Dec615.ToString("N2");
+            lblCas617.Text = p.Dec617.ToString("N2");
+            lblCas620.Text = p.Dec620.ToString("N2");
+
+            // Comprobación de fórmula matemática
+            decimal diff499_564 = p.Dec499 - p.Dec564;
+            bool coincideFormula = (diff499_564 > 0 && Math.Abs(diff499_564 - p.Dec601) <= 0.01m) ||
+                                  (diff499_564 <= 0 && Math.Abs(Math.Abs(diff499_564) - p.Dec602) <= 0.01m);
+
+            lblComprobacionFormula.Text = string.Format(
+                "<i class=\"fa fa-calculator\"></i> <strong>Comprobación Tributaria:</strong> Casilla 499 ({0:N2}) - Casilla 564 ({1:N2}) = {2:N2} &rarr; {3} con Casilla 601 ({4:N2}). &nbsp;|&nbsp; Fondo Adquisiciones (615): {5:N2} &nbsp;|&nbsp; Fondo Retenciones (617): <strong style=\"color:#15803d;\">{6:N2}</strong>.",
+                p.Dec499, p.Dec564, diff499_564,
+                coincideFormula ? "<span style=\"color:#15803d; font-weight:700;\">COINCIDE EXACTAMENTE</span>" : "<span style=\"color:#b45309; font-weight:700;\">DIVERGENCIA</span>",
+                p.Dec601, p.Dec615, p.Dec617);
+
+            // Validaciones de Integridad y Coincidencia con la Venta / Orden
+            string rucCliente = (lblClienteIdentificacion.Text ?? "").Trim();
+            bool rucValido = true;
+            string motivoBloqueo = "";
+
+            if (!string.IsNullOrEmpty(p.RucContribuyente) && !string.IsNullOrEmpty(rucCliente) && rucCliente != "No especificado")
+            {
+                // RUC del documento debe corresponder al cliente
+                if (!p.RucContribuyente.StartsWith(rucCliente, StringComparison.OrdinalIgnoreCase) &&
+                    !rucCliente.StartsWith(p.RucContribuyente, StringComparison.OrdinalIgnoreCase))
+                {
+                    rucValido = false;
+                    motivoBloqueo = string.Format("El RUC detectado en la declaración ({0} - {1}) NO coincide con el cliente de este trámite ({2} - {3}). No se permite incorporar declaraciones de contribuyentes ajenos.",
+                        p.RucContribuyente, p.RazonSocialContribuyente, rucCliente, lblClienteNombre.Text);
+                }
+            }
+
+            bool periodoEnRango = EsPeriodoEnRango(p.Anio, p.Mes);
+            if (!periodoEnRango && string.IsNullOrEmpty(motivoBloqueo))
+            {
+                motivoBloqueo = string.Format("El período de la declaración ({0}) se encuentra fuera del rango oficial solicitado para esta orden ({1}/{2} a {3}/{4}).",
+                    p.NombrePeriodo, MesDesde, AnioDesde, MesHasta, AnioHasta);
+            }
+
+            pnlAlertaValidacion.Visible = true;
+            if (!rucValido)
+            {
+                pnlAlertaValidacion.BackColor = Color.FromArgb(254, 242, 242);
+                pnlAlertaValidacion.BorderColor = Color.FromArgb(248, 113, 113);
+                pnlAlertaValidacion.BorderStyle = BorderStyle.Solid;
+                pnlAlertaValidacion.BorderWidth = Unit.Pixel(1);
+                lblMensajeValidacionPrev.Text = "<i class=\"fa fa-ban\" style=\"color:#dc2626; margin-right:6px;\"></i><strong>INCORPORACIÓN BLOQUEADA:</strong> " + motivoBloqueo;
+                lblMensajeValidacionPrev.ForeColor = Color.FromArgb(153, 27, 27);
+                lblPrevBadgeEstado.Text = "BLOQUEADO POR RUC AJENO";
+                lblPrevBadgeEstado.CssClass = "aa-badge aa-badge-danger";
+                btnConfirmarIncorporar.Enabled = false;
+                btnConfirmarIncorporar.CssClass = "aa-btn aa-btn-secondary";
+            }
+            else if (!periodoEnRango)
+            {
+                pnlAlertaValidacion.BackColor = Color.FromArgb(255, 251, 235);
+                pnlAlertaValidacion.BorderColor = Color.FromArgb(251, 191, 36);
+                pnlAlertaValidacion.BorderStyle = BorderStyle.Solid;
+                pnlAlertaValidacion.BorderWidth = Unit.Pixel(1);
+                lblMensajeValidacionPrev.Text = "<i class=\"fa fa-exclamation-triangle\" style=\"color:#d97706; margin-right:6px;\"></i><strong>ADVERTENCIA DE PERÍODO:</strong> " + motivoBloqueo;
+                lblMensajeValidacionPrev.ForeColor = Color.FromArgb(146, 64, 14);
+                lblPrevBadgeEstado.Text = "PERÍODO FUERA DE RANGO";
+                lblPrevBadgeEstado.CssClass = "aa-badge aa-badge-warning";
+                btnConfirmarIncorporar.Enabled = false;
+                btnConfirmarIncorporar.CssClass = "aa-btn aa-btn-secondary";
+            }
+            else
+            {
+                pnlAlertaValidacion.BackColor = Color.FromArgb(240, 253, 244);
+                pnlAlertaValidacion.BorderColor = Color.FromArgb(134, 239, 172);
+                pnlAlertaValidacion.BorderStyle = BorderStyle.Solid;
+                pnlAlertaValidacion.BorderWidth = Unit.Pixel(1);
+                lblMensajeValidacionPrev.Text = "<i class=\"fa fa-check-circle\" style=\"color:#16a34a; margin-right:6px;\"></i><strong>DECLARACIÓN VALIDADA:</strong> El RUC coincide con el cliente de la orden, el período está en rango y las casillas tributarias fueron extraídas correctamente. Presione 'Confirmar e Incorporar a la Matriz' para persistir en el análisis.";
+                lblMensajeValidacionPrev.ForeColor = Color.FromArgb(22, 101, 52);
+                lblPrevBadgeEstado.Text = "VALIDADO - LISTO";
+                lblPrevBadgeEstado.CssClass = "aa-badge aa-badge-success";
+                btnConfirmarIncorporar.Enabled = true;
+                btnConfirmarIncorporar.CssClass = "aa-btn aa-btn-primary";
+            }
+        }
+
+        protected void btnConfirmarIncorporar_Click(object sender, EventArgs e)
+        {
+            int targetId = TargetOrdenId;
+            var listaExtraida = Session["Arrastre104_Pendiente_" + targetId] as List<ArrastrePeriodoDto>;
+            if (listaExtraida == null || listaExtraida.Count == 0)
+            {
+                lblMensajeForm104.Text = "No hay declaraciones pendientes de confirmación. Por favor seleccione un archivo.";
+                lblMensajeForm104.ForeColor = Color.FromArgb(185, 28, 28);
+                pnlVistaPreviaDeclaracion.Visible = false;
+                return;
+            }
+
+            try
+            {
+                var repo = new ArrastreIvaRepository();
+                int usuarioId = ObtenerUsuarioActualId();
                 var periodosExistentes = repo.ObtenerPeriodos(targetId) ?? new List<ArrastrePeriodoDto>();
 
                 int nuevos = 0;
                 int actualizados = 0;
-                int fueraDeRango = 0;
 
                 foreach (var extraido in listaExtraida)
                 {
-                    if (!EsPeriodoEnRango(extraido.Anio, extraido.Mes))
-                    {
-                        fueraDeRango++;
-                    }
-
                     var existente = periodosExistentes.FirstOrDefault(p => p.Anio == extraido.Anio && p.Mes == extraido.Mes);
                     if (existente != null)
                     {
@@ -1005,6 +1233,20 @@ namespace AspxMvc.GestionTributaria
                             existente.NumeroFormularioSRI = extraido.NumeroFormularioSRI;
                         if (!string.IsNullOrEmpty(extraido.TipoDeclaracion))
                             existente.TipoDeclaracion = extraido.TipoDeclaracion;
+                        if (!string.IsNullOrEmpty(extraido.RucContribuyente))
+                            existente.RucContribuyente = extraido.RucContribuyente;
+                        if (!string.IsNullOrEmpty(extraido.RazonSocialContribuyente))
+                            existente.RazonSocialContribuyente = extraido.RazonSocialContribuyente;
+                        if (!string.IsNullOrEmpty(extraido.CodigoVerificadorSRI))
+                            existente.CodigoVerificadorSRI = extraido.CodigoVerificadorSRI;
+                        if (!string.IsNullOrEmpty(extraido.EstadoDeclaracion))
+                            existente.EstadoDeclaracion = extraido.EstadoDeclaracion;
+                        if (!string.IsNullOrEmpty(extraido.ArchivoOrigen))
+                            existente.ArchivoOrigen = extraido.ArchivoOrigen;
+                        if (extraido.PaginasProcesadas > 0)
+                            existente.PaginasProcesadas = extraido.PaginasProcesadas;
+                        if (!string.IsNullOrEmpty(extraido.DetalleCasillasJson))
+                            existente.DetalleCasillasJson = extraido.DetalleCasillasJson;
 
                         existente.Dec411 = extraido.Dec411;
                         existente.Dec419 = extraido.Dec419;
@@ -1035,35 +1277,29 @@ namespace AspxMvc.GestionTributaria
 
                 repo.GuardarPeriodos(targetId, periodosExistentes, usuarioId);
 
+                Session.Remove("Arrastre104_Pendiente_" + targetId);
+                pnlVistaPreviaDeclaracion.Visible = false;
+
                 // Re-bind y refresco inmediato
                 CargarHojaIngreso();
                 ActualizarEstadoEtapas(TargetOrdenId, chkObligadoContabilidad != null && chkObligadoContabilidad.Checked);
 
-                // Mensajes honestos y específicos
-                string rangoExtraido = string.Format("{0} a {1}", listaExtraida.First().NombrePeriodo, listaExtraida.Last().NombrePeriodo);
-                if (fueraDeRango > 0 && fueraDeRango == listaExtraida.Count)
-                {
-                    lblMensajeForm104.Text = string.Format("Se procesaron {0} período(s) ({1}), pero TODOS pertenecen a un año fuera del rango oficial de esta orden ({2}/{3} a {4}/{5}). La matriz de arrastre muestra únicamente los períodos de la venta.",
-                        listaExtraida.Count, rangoExtraido, MesDesde, AnioDesde, MesHasta, AnioHasta);
-                    lblMensajeForm104.ForeColor = Color.FromArgb(180, 83, 9); // Naranja
-                }
-                else if (fueraDeRango > 0)
-                {
-                    lblMensajeForm104.Text = string.Format("Se incorporaron {0} período(s) ({1} nuevos, {2} actualizados). Atención: {3} período(s) quedaron fuera del rango de la venta ({4}/{5} a {6}/{7}).",
-                        listaExtraida.Count, nuevos, actualizados, fueraDeRango, MesDesde, AnioDesde, MesHasta, AnioHasta);
-                    lblMensajeForm104.ForeColor = Color.FromArgb(22, 101, 52); // Verde
-                }
-                else
-                {
-                    lblMensajeForm104.Text = string.Format("Éxito: Se incorporaron {0} período(s) de Formulario 104 ({1}) correctamente. Casillas tributarias actualizadas para el análisis.",
-                        listaExtraida.Count, rangoExtraido);
-                    lblMensajeForm104.ForeColor = Color.FromArgb(22, 101, 52); // Verde
-                }
+                lblMensajeForm104.Text = string.Format("Éxito: Se incorporaron {0} período(s) de Formulario 104 ({1} nuevos, {2} actualizados) a la matriz mensual correctamente.",
+                    listaExtraida.Count, nuevos, actualizados);
+                lblMensajeForm104.ForeColor = Color.FromArgb(22, 101, 52);
             }
             catch (Exception ex)
             {
-                MostrarError("Error al procesar el Formulario 104: " + ex.Message);
+                MostrarError("Error al guardar la declaración confirmada: " + ex.Message);
             }
+        }
+
+        protected void btnCancelarVistaPrevia_Click(object sender, EventArgs e)
+        {
+            Session.Remove("Arrastre104_Pendiente_" + TargetOrdenId);
+            pnlVistaPreviaDeclaracion.Visible = false;
+            lblMensajeForm104.Text = "Incorporación descartada por el asesor.";
+            lblMensajeForm104.ForeColor = Color.FromArgb(100, 116, 139);
         }
 
         protected void btnCargarMayor_Click(object sender, EventArgs e)

@@ -376,6 +376,11 @@ namespace AspxMvc.GestionTributaria
             {
                 periodos = ExtraerFormularios104DesdeExcel(stream, ordenId, usuarioId, fileName);
             }
+            else if (ext == ".pdf")
+            {
+                var pdfService = new ArrastreIvaPdfExtractorService();
+                periodos = pdfService.ExtraerFormularios104DesdePdf(stream, ordenId, usuarioId, fileName);
+            }
 
             return periodos;
         }
@@ -737,6 +742,8 @@ namespace AspxMvc.GestionTributaria
         /// 3. IVA_COMPRAS (Crédito Adquisiciones - Conciliación Interna)
         /// 4. CREDITO_ADQUISICIONES (Saldo Adquisiciones Casilla 615 - Conciliación Interna)
         /// 5. CREDITO_RETENCIONES (Saldo Retenciones Casilla 617 - Requisito Formal SRI)
+        /// Aplica una jerarquía estricta de 4 capas: Código > Nombre de Cuenta > Archivo > Glosa.
+        /// Garantiza que menciones de comprobantes de retención en glosas de compras no desvíen la cuenta de Compras.
         /// No realiza defaulting ciego: si no coincide retorna null.
         /// </summary>
         public static string DetectarRubroContable(string codCuenta, string nomCuenta, string nombreArchivo, string muestraDetalle)
@@ -754,42 +761,80 @@ namespace AspxMvc.GestionTributaria
             string arch = normalizar(nombreArchivo);
             string det = normalizar(muestraDetalle);
 
-            string combinado = cod + " " + nom + " " + arch + " " + det;
-
-            // 1. Crédito Tributario Retenciones (Casilla 617 / 606 - Requisito Formal SRI)
-            if ((combinado.Contains("CREDITO") || combinado.Contains("CR ") || combinado.Contains("SALDO") || cod.StartsWith("1.1.03.04") || combinado.Contains("617") || combinado.Contains("606"))
-                && (combinado.Contains("RETENC") || combinado.Contains("RF IVA") || combinado.Contains("RF_IVA")))
+            // =========================================================================
+            // CAPA 1: CÓDIGO CONTABLE (Certeza técnica por Plan de Cuentas)
+            // =========================================================================
+            if (!string.IsNullOrEmpty(cod))
             {
-                if (nom.Contains("CREDITO") || arch.Contains("CREDITO_RETENCION") || arch.Contains("CREDITO RETENCION") || cod.StartsWith("1.1.03.04"))
+                if (cod.StartsWith("1.1.03.04") || cod.StartsWith("1.01.03.04"))
                     return TipoMayorContable.CreditoRetenciones;
+                if (cod.StartsWith("1.1.03.03") || cod.StartsWith("1.01.03.03"))
+                    return TipoMayorContable.CreditoAdquisiciones;
+                if (cod.StartsWith("1.1.03.02") || cod.StartsWith("1.01.03.02") || cod.StartsWith("1.1.04") || cod.StartsWith("1.01.04"))
+                    return TipoMayorContable.IvaCompras;
+                if (cod.StartsWith("2.1.01.01") || cod.StartsWith("2.01.01.01") || cod.StartsWith("2.1.07") || cod.StartsWith("2.01.07"))
+                    return TipoMayorContable.IvaVentas;
+                if (cod.StartsWith("2.1.01.05") || cod.StartsWith("2.01.01.05") || cod.StartsWith("1.1.02") || cod.StartsWith("1.01.02"))
+                    return TipoMayorContable.RetencionesIva;
             }
 
-            // 2. Crédito Tributario Adquisiciones (Casilla 615 / 605 - Conciliación Interna)
-            if (combinado.Contains("ADQUISIC") || cod.StartsWith("1.1.03.03") || combinado.Contains("615") || combinado.Contains("605")
-                || (nom.Contains("CREDITO") && nom.Contains("ADQUISIC"))
-                || (arch.Contains("CREDITO") && arch.Contains("ADQUISIC")))
+            // =========================================================================
+            // CAPA 2: NOMBRE DE CUENTA CONTABLE (Jerarquía superior sobre glosas)
+            // =========================================================================
+            if (!string.IsNullOrEmpty(nom))
             {
-                return TipoMayorContable.CreditoAdquisiciones;
+                // 2.1. Crédito Tributario por Retenciones
+                if (nom.Contains("CREDITO") && (nom.Contains("RETENC") || nom.Contains("RF IVA")))
+                    return TipoMayorContable.CreditoRetenciones;
+
+                // 2.2. Crédito Tributario por Adquisiciones
+                if (nom.Contains("CREDITO") && (nom.Contains("ADQUISIC") || (nom.Contains("COMPRA") && nom.Contains("SALDO"))))
+                    return TipoMayorContable.CreditoAdquisiciones;
+
+                // 2.3. IVA Compras (Crédito fiscal adquisiciones) - Inmune a palabras en glosas de movimiento
+                if (nom.Contains("COMPRA") || nom.Contains("IVA COMPRA") || nom.Contains("IVA PAGADO") || nom.Contains("IVA CREDITO") || nom.Contains("IVA EN COMPRA"))
+                    return TipoMayorContable.IvaCompras;
+
+                // 2.4. IVA Ventas (Débito fiscal)
+                if (nom.Contains("VENTA") || nom.Contains("IVA VENTA") || nom.Contains("DEBITO") || nom.Contains("IVA COBRADO") || nom.Contains("IVA EN VENTA"))
+                    return TipoMayorContable.IvaVentas;
+
+                // 2.5. Retenciones en la fuente de IVA efectuadas (Activo)
+                if (nom.Contains("RETENC") || nom.Contains("RF IVA") || nom.Contains("RET IVA"))
+                    return TipoMayorContable.RetencionesIva;
             }
 
-            // 3. Retenciones en la Fuente de IVA (Activo - Casilla 609 - Requisito Formal SRI)
-            if ((combinado.Contains("RETENC") || combinado.Contains("RF IVA") || combinado.Contains("RF_IVA") || cod.StartsWith("1.1.02") || cod.StartsWith("2.1.01.05") || combinado.Contains("609"))
-                && !nom.Contains("CREDITO") && !arch.Contains("CREDITO") && !cod.StartsWith("1.1.03.04"))
+            // =========================================================================
+            // CAPA 3: NOMBRE DEL ARCHIVO (Cuando la cuenta no viene descrita en el Excel)
+            // =========================================================================
+            if (!string.IsNullOrEmpty(arch))
             {
-                return TipoMayorContable.RetencionesIva;
+                if (arch.Contains("CREDITO") && (arch.Contains("RETENC") || arch.Contains("RF")))
+                    return TipoMayorContable.CreditoRetenciones;
+
+                if (arch.Contains("ADQUISIC") || (arch.Contains("CREDITO") && arch.Contains("COMPRA")))
+                    return TipoMayorContable.CreditoAdquisiciones;
+
+                if (arch.Contains("COMPRA") || arch.Contains("IVA_COMPRA") || arch.Contains("IVA COMPRA"))
+                    return TipoMayorContable.IvaCompras;
+
+                if (arch.Contains("VENTA") || arch.Contains("IVA_VENTA") || arch.Contains("DEBITO"))
+                    return TipoMayorContable.IvaVentas;
+
+                if (arch.Contains("RETENC") || arch.Contains("RF_IVA") || arch.Contains("RF IVA"))
+                    return TipoMayorContable.RetencionesIva;
             }
 
-            // 4. IVA Compras (Crédito Adquisiciones - Casilla 564 - Conciliación Interna)
-            if ((combinado.Contains("COMPRA") || combinado.Contains("IVA COMPRA") || combinado.Contains("IVA PAGADO") || combinado.Contains("IVA CREDITO") || cod.StartsWith("1.1.03.02") || cod.StartsWith("1.1.04"))
-                && !combinado.Contains("ADQUISIC"))
+            // =========================================================================
+            // CAPA 4: ANÁLISIS CONTEXTUAL DE GLOSA / DETALLE (Solo desempate de emergencia)
+            // =========================================================================
+            if (!string.IsNullOrEmpty(det))
             {
-                return TipoMayorContable.IvaCompras;
-            }
+                if ((det.Contains("FACTURA CLIENTE") || det.Contains("VENTA") || det.Contains("DEBITO FISCAL")) && !det.Contains("PROVEEDOR") && !det.Contains("COMPRA"))
+                    return TipoMayorContable.IvaVentas;
 
-            // 5. IVA Ventas (Débito Fiscal - Casilla 499 - Conciliación Interna)
-            if (combinado.Contains("VENTA") || combinado.Contains("IVA VENTA") || combinado.Contains("DEBITO") || combinado.Contains("IVA COBRADO") || cod.StartsWith("2.1.01.01") || cod.StartsWith("2.1.07") || combinado.Contains("499"))
-            {
-                return TipoMayorContable.IvaVentas;
+                if (det.Contains("RETENCION IVA RECIBIDA") || det.Contains("COMPROBANTE RETENCION RECIBIDO"))
+                    return TipoMayorContable.RetencionesIva;
             }
 
             return null;

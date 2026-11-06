@@ -1865,6 +1865,7 @@
     <Compile Include="GestionTributaria\ArrastreIvaCalculatorService.cs" />
     <Compile Include="GestionTributaria\ArrastreIvaConciliacionService.cs" />
     <Compile Include="GestionTributaria\ArrastreIvaExtractorService.cs" />
+    <Compile Include="GestionTributaria\ArrastreIvaPdfExtractorService.cs" />
     <Compile Include="GestionTributaria\ArrastreIvaRepository.cs" />
     <Compile Include="GestionTributaria\Xperticia360.aspx.cs">
       <DependentUpon>Xperticia360.aspx</DependentUpon>

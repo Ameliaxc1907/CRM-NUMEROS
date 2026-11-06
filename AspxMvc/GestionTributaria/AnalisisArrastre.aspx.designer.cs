@@ -118,11 +118,43 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.Label lblOrdenEstado;
         protected global::System.Web.UI.WebControls.Label lblOrdenFecha;
 
-        // Pestaña 2: Comprobantes SRI y Declaraciones Formulario 104
+        // Pestaña 1: Declaraciones Formulario 104 y Vista Previa
         protected global::System.Web.UI.WebControls.FileUpload fuFormulario104;
         protected global::System.Web.UI.WebControls.Button btnCargarForm104;
         protected global::System.Web.UI.WebControls.Label lblMensajeForm104;
         protected global::System.Web.UI.WebControls.Repeater rptPeriodos104Resumen;
+
+        protected global::System.Web.UI.WebControls.Panel pnlVistaPreviaDeclaracion;
+        protected global::System.Web.UI.WebControls.Label lblPrevTitulo;
+        protected global::System.Web.UI.WebControls.Label lblPrevBadgeEstado;
+        protected global::System.Web.UI.WebControls.Panel pnlAlertaValidacion;
+        protected global::System.Web.UI.WebControls.Label lblMensajeValidacionPrev;
+        protected global::System.Web.UI.WebControls.Label lblPrevRuc;
+        protected global::System.Web.UI.WebControls.Label lblPrevRazon;
+        protected global::System.Web.UI.WebControls.Label lblPrevPeriodo;
+        protected global::System.Web.UI.WebControls.Label lblPrevTipoEstado;
+        protected global::System.Web.UI.WebControls.Label lblPrevSerial;
+        protected global::System.Web.UI.WebControls.Label lblPrevFechaPaginas;
+        protected global::System.Web.UI.WebControls.Label lblCas411;
+        protected global::System.Web.UI.WebControls.Label lblCas419;
+        protected global::System.Web.UI.WebControls.Label lblCas482;
+        protected global::System.Web.UI.WebControls.Label lblCas499;
+        protected global::System.Web.UI.WebControls.Label lblCas510;
+        protected global::System.Web.UI.WebControls.Label lblCas519;
+        protected global::System.Web.UI.WebControls.Label lblCas563;
+        protected global::System.Web.UI.WebControls.Label lblCas564;
+        protected global::System.Web.UI.WebControls.Label lblCas601;
+        protected global::System.Web.UI.WebControls.Label lblCas602;
+        protected global::System.Web.UI.WebControls.Label lblCas605;
+        protected global::System.Web.UI.WebControls.Label lblCas606;
+        protected global::System.Web.UI.WebControls.Label lblCas609;
+        protected global::System.Web.UI.WebControls.Label lblCas613;
+        protected global::System.Web.UI.WebControls.Label lblCas615;
+        protected global::System.Web.UI.WebControls.Label lblCas617;
+        protected global::System.Web.UI.WebControls.Label lblCas620;
+        protected global::System.Web.UI.WebControls.Label lblComprobacionFormula;
+        protected global::System.Web.UI.WebControls.Button btnCancelarVistaPrevia;
+        protected global::System.Web.UI.WebControls.Button btnConfirmarIncorporar;
 
         protected global::System.Web.UI.WebControls.FileUpload fuExcelSri;
         protected global::System.Web.UI.WebControls.Button btnCargarExcelSri;
@@ -131,6 +163,10 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.FileUpload fuXmlRetenciones;
         protected global::System.Web.UI.WebControls.Button btnCargarXml;
         protected global::System.Web.UI.WebControls.Label lblMensajeCargaXml;
+
+        protected global::System.Web.UI.WebControls.FileUpload fuPdfRetenciones;
+        protected global::System.Web.UI.WebControls.Button btnCargarPdf;
+        protected global::System.Web.UI.WebControls.Label lblMensajeCargaPdf;
 
         protected global::System.Web.UI.WebControls.Panel pnlSinComprobantes;
         protected global::System.Web.UI.WebControls.Repeater rptComprobantes;

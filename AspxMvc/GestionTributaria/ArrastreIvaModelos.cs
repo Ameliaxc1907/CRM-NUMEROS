@@ -19,6 +19,7 @@ namespace AspxMvc.GestionTributaria
     {
         public const string Registrado = "REGISTRADO";
         public const string Validado = "VALIDADO";
+        public const string Pendiente = "PENDIENTE_REVISION";
         public const string Compensado = "COMPENSADO";
         public const string ReservadoCrm = "RESERVADO_CRM";
         public const string SolicitadoSri = "SOLICITUD_SRI";
@@ -86,6 +87,15 @@ namespace AspxMvc.GestionTributaria
         public string ObservacionesAuditoria { get; set; }
         public int UsuarioModifica { get; set; }
         public DateTime FechaModificacion { get; set; }
+
+        // Metadatos de la Declaración oficial (PDF / XML)
+        public string RucContribuyente { get; set; }
+        public string RazonSocialContribuyente { get; set; }
+        public string CodigoVerificadorSRI { get; set; }
+        public string EstadoDeclaracion { get; set; }
+        public string ArchivoOrigen { get; set; }
+        public int PaginasProcesadas { get; set; }
+        public string DetalleCasillasJson { get; set; }
 
         public ArrastrePeriodoDto()
         {
@@ -201,6 +211,7 @@ namespace AspxMvc.GestionTributaria
         public string OrigenDato { get; set; } // "XML", "SRI_EXCEL", "FISICO_MANUAL", "MAYOR"
         public decimal DiferenciaValorSriVsXml { get; set; }
         public string ObservacionConciliacion { get; set; }
+        public string ObservacionesAuditoria { get; set; }
 
         public ArrastreComprobanteDto()
         {
