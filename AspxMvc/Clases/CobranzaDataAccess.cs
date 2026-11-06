@@ -696,16 +696,16 @@ WHERE d.OrigenDocumento='GTCLIENTESSERVICIOS' AND d.IdOrigen=@VentaId;", cn, tx)
                 CrearParametros(new SqlParameter("@FiltroCliente", "%" + (filtroCliente ?? string.Empty).Trim() + "%")));
         }
 
+        private const string ConsultaNombreClienteCobranza =
+            "SELECT TOP 1 nombreRazonSocial FROM CLIENTES WHERE codCliente = @IdCliente AND estado = 'A'";
+
         public string ObtenerNombreClienteCobranza(int idCliente)
         {
             if (idCliente <= 0)
                 return string.Empty;
 
-            DataTable table = EjecutarTabla(
-                "SELECT TOP 1 nombreRazonSocial AS Cliente FROM CLIENTES WHERE codCliente = @IdCliente AND estado = 'A'",
-                CrearParametros(new SqlParameter("@IdCliente", idCliente)));
-
-            return table.Rows.Count > 0 ? Convert.ToString(table.Rows[0]["Cliente"]) : string.Empty;
+            return Convert.ToString(EjecutarEscalar(ConsultaNombreClienteCobranza,
+                CrearParametros(new SqlParameter("@IdCliente", idCliente))));
         }
 
         public int ObtenerIdClienteCobranza(string nombreCliente)
@@ -815,6 +815,26 @@ WHERE d.OrigenDocumento='GTCLIENTESSERVICIOS' AND d.IdOrigen=@VentaId;", cn, tx)
             return ObtenerDocumentosPendientesPago(idCliente, soloPlazoComercial, true);
         }
 
+        private string FiltroPlazoCobroComercial(bool conCartera)
+        {
+            string solicitudes = string.Empty;
+            if (conCartera && ExisteObjeto("dbo.ComercialSolicitudCobranza", "U"))
+            {
+                string ordenGestionada = ExisteObjeto("dbo.GTOrdenDevolucionGestion", "U")
+                    ? GestionTributaria.OrdenesDevolucionesGestionService.OrdenGestionadaSql.Replace("s.sec", "clienteServicio.sec")
+                    : "1 = 0";
+                solicitudes = @" OR EXISTS (SELECT 1 FROM dbo.ComercialSolicitudCobranza solicitud
+                    WHERE solicitud.VentaId = clienteServicio.sec AND (solicitud.Estado = 'DEVUELTA_COMERCIAL'
+                    OR (solicitud.Estado IN ('PENDIENTE_COMERCIAL', 'ENVIADA_COBRANZA') AND " + ordenGestionada + ")))";
+            }
+            return @" AND clienteServicio.estadoProceso = 1
+                      AND clienteServicio.FechaFinalizacionAnalisis IS NOT NULL
+                      AND ISNULL(clienteServicio.estadoEliminado, 'NO') <> 'SI'
+                      AND UPPER(LTRIM(RTRIM(ISNULL(clienteServicio.estado, '')))) NOT IN ('ELIMINADO', 'COTIZACION')
+                      AND (GETDATE() < COALESCE(clienteServicio.FechaLimiteCobroComercial,
+                                               DATEADD(DAY, 10, clienteServicio.FechaFinalizacionAnalisis))" + solicitudes + ")";
+        }
+
         internal DataTable ObtenerDocumentosPendientesPago(int idCliente, bool soloPlazoComercial, bool sincronizar)
         {
             if (EsquemaCobranzaDisponible())
@@ -847,19 +867,7 @@ WHERE d.OrigenDocumento='GTCLIENTESSERVICIOS' AND d.IdOrigen=@VentaId;", cn, tx)
                             ) pendiente
                         ) reserva"
                     : string.Empty;
-                string condicionSolicitudComercial = ExisteObjeto("dbo.ComercialSolicitudCobranza", "U")
-                    ? @" OR EXISTS (SELECT 1 FROM dbo.ComercialSolicitudCobranza solicitud
-                                   WHERE solicitud.VentaId = clienteServicio.sec
-                                     AND solicitud.Estado IN ('PENDIENTE_COMERCIAL','ENVIADA_COBRANZA','DEVUELTA_COMERCIAL'))"
-                    : string.Empty;
-                string filtroPlazoComercial = soloPlazoComercial
-                    ? @" AND ISNULL(clienteServicio.estadoProceso, 0) = 1
-                        AND clienteServicio.FechaFinalizacionAnalisis IS NOT NULL
-                        AND (CAST(GETDATE() AS date) <= CAST(COALESCE(
-                                clienteServicio.FechaLimiteCobroComercial,
-                                DATEADD(DAY, 10, clienteServicio.FechaFinalizacionAnalisis)) AS date)"
-                            + condicionSolicitudComercial + @")"
-                    : string.Empty;
+                string filtroPlazoComercial = soloPlazoComercial ? FiltroPlazoCobroComercial(true) : string.Empty;
                 string filtroRetencion = ExisteObjeto("dbo.GTLiquidacionDevolucion", "U")
                     ? " AND NOT (documento.OrigenDocumento='GTCLIENTESSERVICIOS' AND "
                         + GestionTributaria.DevolucionLiquidacionService.VentaConRetencionSql("documento.IdOrigen") + ")" : "";
@@ -882,13 +890,7 @@ WHERE d.OrigenDocumento='GTCLIENTESSERVICIOS' AND d.IdOrigen=@VentaId;", cn, tx)
                         new SqlParameter("@SoloPlazoComercial", soloPlazoComercial ? 1 : 0)));
             }
 
-            string filtroFallbackComercial = soloPlazoComercial
-                ? @" AND ISNULL(clienteServicio.estadoProceso, 0) = 1
-                    AND clienteServicio.FechaFinalizacionAnalisis IS NOT NULL
-                    AND CAST(GETDATE() AS date) <= CAST(COALESCE(
-                            clienteServicio.FechaLimiteCobroComercial,
-                            DATEADD(DAY, 10, clienteServicio.FechaFinalizacionAnalisis)) AS date)"
-                : string.Empty;
+            string filtroFallbackComercial = soloPlazoComercial ? FiltroPlazoCobroComercial(false) : string.Empty;
             return EjecutarTabla(
                 @"SELECT
                     clienteServicio.sec AS IdDocumentoCartera,
@@ -1134,11 +1136,6 @@ WHERE d.OrigenDocumento='GTCLIENTESSERVICIOS' AND d.IdOrigen=@VentaId;", cn, tx)
                 return null;
 
             SincronizarDocumentos(true);
-            string condicionSolicitudComercial = ExisteObjeto("dbo.ComercialSolicitudCobranza", "U")
-                ? @" OR EXISTS (SELECT 1 FROM dbo.ComercialSolicitudCobranza solicitud
-                               WHERE solicitud.VentaId = clienteServicio.sec
-                                 AND solicitud.Estado IN ('PENDIENTE_COMERCIAL','ENVIADA_COBRANZA','DEVUELTA_COMERCIAL'))"
-                : string.Empty;
             DataTable tabla = EjecutarTabla(
                 @"SELECT TOP 1
                         cliente.nombreRazonSocial AS Cliente,
@@ -1160,13 +1157,7 @@ WHERE d.OrigenDocumento='GTCLIENTESSERVICIOS' AND d.IdOrigen=@VentaId;", cn, tx)
                   INNER JOIN dbo.CLIENTES cliente ON cliente.codCliente = documento.IdCliente
                   LEFT JOIN dbo.GTSERVICIOS servicio ON servicio.idServicio = clienteServicio.idServicio
                   WHERE documento.IdDocumentoCartera = @IdDocumentoCartera
-                    AND documento.SaldoPendiente > 0
-                    AND ISNULL(clienteServicio.estadoProceso, 0) = 1
-                    AND clienteServicio.FechaFinalizacionAnalisis IS NOT NULL
-                    AND (CAST(GETDATE() AS DATE) <= CAST(COALESCE(
-                            clienteServicio.FechaLimiteCobroComercial,
-                            DATEADD(DAY, 10, clienteServicio.FechaFinalizacionAnalisis)) AS DATE)"
-                        + condicionSolicitudComercial + @")",
+                    AND documento.SaldoPendiente > 0" + FiltroPlazoCobroComercial(true),
                 CrearParametros(new SqlParameter("@IdDocumentoCartera", idDocumentoCartera)));
             return tabla.Rows.Count > 0 ? tabla.Rows[0] : null;
         }
@@ -2636,15 +2627,18 @@ WHERE d.OrigenDocumento='GTCLIENTESSERVICIOS' AND d.IdOrigen=@VentaId;", cn, tx)
         }
 
         private decimal ObtenerSaldoDisponibleParaRegistro(SqlConnection connection, SqlTransaction transaction,
-            int idDocumentoCartera, int idCliente, int idValidacionExcluir)
+            int idDocumentoCartera, int idCliente, int idValidacionExcluir, string filtroPlazoComercial = "")
         {
-            const string sql = @"
+            string ventaComercial = string.IsNullOrEmpty(filtroPlazoComercial) ? string.Empty : @"
+                INNER JOIN dbo.GTCLIENTESSERVICIOS clienteServicio ON clienteServicio.sec = documento.IdOrigen
+                    AND documento.OrigenDocumento = 'GTCLIENTESSERVICIOS'";
+            string sql = @"
                 SELECT CAST(
                     CASE
                         WHEN documento.SaldoPendiente - ISNULL(reserva.MontoReservado, 0) < 0 THEN 0
                         ELSE documento.SaldoPendiente - ISNULL(reserva.MontoReservado, 0)
                     END AS DECIMAL(18,2)) AS SaldoDisponible
-                FROM dbo.CobranzaDocumento documento WITH (UPDLOCK, HOLDLOCK)
+                FROM dbo.CobranzaDocumento documento WITH (UPDLOCK, HOLDLOCK)" + ventaComercial + @"
                 OUTER APPLY
                 (
                     SELECT SUM(pendiente.MontoPagado) AS MontoReservado
@@ -2668,7 +2662,7 @@ WHERE d.OrigenDocumento='GTCLIENTESSERVICIOS' AND d.IdOrigen=@VentaId;", cn, tx)
                     ) pendiente
                 ) reserva
                 WHERE documento.IdDocumentoCartera = @IdDocumentoCartera
-                  AND documento.IdCliente = @IdCliente;";
+                  AND documento.IdCliente = @IdCliente" + filtroPlazoComercial + ";";
 
             using (SqlCommand command = new SqlCommand(sql, connection, transaction))
             {
@@ -2677,12 +2671,19 @@ WHERE d.OrigenDocumento='GTCLIENTESSERVICIOS' AND d.IdOrigen=@VentaId;", cn, tx)
                 command.Parameters.Add(new SqlParameter("@IdValidacionExcluir", idValidacionExcluir));
                 object resultado = command.ExecuteScalar();
                 if (resultado == null || resultado == DBNull.Value)
-                    throw new InvalidOperationException("No se encontro el documento seleccionado para registrar el pago.");
+                    throw new InvalidOperationException(string.IsNullOrEmpty(filtroPlazoComercial)
+                        ? "No se encontro el documento seleccionado para registrar el pago."
+                        : "El documento ya no está habilitado para cobro desde Comercial. Actualice Cliente 360.");
                 return Convert.ToDecimal(resultado);
             }
         }
 
         public void RegistrarPagoStandBy(CobranzaPagoInput input)
+        {
+            RegistrarPagoStandBy(input, false);
+        }
+
+        internal void RegistrarPagoStandBy(CobranzaPagoInput input, bool soloPlazoComercial)
         {
             ValidarEsquema();
             if (input == null)
@@ -2694,6 +2695,7 @@ WHERE d.OrigenDocumento='GTCLIENTESSERVICIOS' AND d.IdOrigen=@VentaId;", cn, tx)
             if (string.IsNullOrWhiteSpace(input.MetodoPago))
                 throw new InvalidOperationException("Seleccione un metodo de pago.");
 
+            string filtroPlazoComercial = soloPlazoComercial ? FiltroPlazoCobroComercial(true) : string.Empty;
             using (SqlConnection connection = new SqlConnection(_connectionString))
             {
                 connection.Open();
@@ -2702,7 +2704,7 @@ WHERE d.OrigenDocumento='GTCLIENTESSERVICIOS' AND d.IdOrigen=@VentaId;", cn, tx)
                     try
                     {
                         decimal saldoDisponible = ObtenerSaldoDisponibleParaRegistro(
-                            connection, transaction, input.IdDocumentoCartera, input.IdCliente, 0);
+                            connection, transaction, input.IdDocumentoCartera, input.IdCliente, 0, filtroPlazoComercial);
                         if (saldoDisponible <= 0)
                             throw new InvalidOperationException("El documento seleccionado ya tiene cubierto todo su saldo con pagos registrados o en Stand By.");
                         if (input.MontoPagado > saldoDisponible)
@@ -2739,6 +2741,11 @@ WHERE d.OrigenDocumento='GTCLIENTESSERVICIOS' AND d.IdOrigen=@VentaId;", cn, tx)
 
         public void RegistrarPagoGlobalStandBy(CobranzaPagoInput pagoGlobalBase, List<CobranzaPagoInput> distribuciones)
         {
+            RegistrarPagoGlobalStandBy(pagoGlobalBase, distribuciones, false);
+        }
+
+        internal void RegistrarPagoGlobalStandBy(CobranzaPagoInput pagoGlobalBase, List<CobranzaPagoInput> distribuciones, bool soloPlazoComercial)
+        {
             ValidarEsquema();
             if (pagoGlobalBase == null)
                 throw new ArgumentNullException("pagoGlobalBase");
@@ -2753,6 +2760,7 @@ WHERE d.OrigenDocumento='GTCLIENTESSERVICIOS' AND d.IdOrigen=@VentaId;", cn, tx)
             if (totalDistribuido > pagoGlobalBase.MontoPagado)
                 throw new InvalidOperationException("El total distribuido no puede superar el monto del pago global.");
 
+            string filtroPlazoComercial = soloPlazoComercial ? FiltroPlazoCobroComercial(true) : string.Empty;
             using (SqlConnection connection = new SqlConnection(_connectionString))
             {
                 connection.Open();
@@ -2789,7 +2797,7 @@ WHERE d.OrigenDocumento='GTCLIENTESSERVICIOS' AND d.IdOrigen=@VentaId;", cn, tx)
                                     throw new InvalidOperationException("Todas las distribuciones deben tener un cliente y documento validos.");
 
                                 decimal saldoDisponible = ObtenerSaldoDisponibleParaRegistro(
-                                    connection, transaction, dist.IdDocumentoCartera, dist.IdCliente, 0);
+                                    connection, transaction, dist.IdDocumentoCartera, dist.IdCliente, 0, filtroPlazoComercial);
                                 if (dist.MontoPagado > saldoDisponible)
                                     throw new InvalidOperationException("La distribucion no puede superar el saldo disponible de " + saldoDisponible.ToString("N2") + ".");
 
@@ -2947,7 +2955,7 @@ WHERE d.OrigenDocumento='GTCLIENTESSERVICIOS' AND d.IdOrigen=@VentaId;", cn, tx)
                          ISNULL(NULLIF(LTRIM(RTRIM(ur.usu_nombre)), ''), 'DESCONOCIDO') AS RegistradoPor,
                          ISNULL(NULLIF(LTRIM(RTRIM(uv.usu_nombre)), ''), 'DESCONOCIDO') AS AprobadoPor,
                          COUNT(p.IdPago) AS PagosAplicados,
-                         ISNULL(SUM(CASE WHEN p.Estado <> 'ANULADO' THEN p.MontoPagado ELSE 0 END), 0) AS TotalAplicado,
+                         ISNULL(SUM(p.MontoPagado), 0) AS TotalAplicado,
                          ISNULL((SELECT SUM(g.valor) FROM dbo.GTPAGOS g
                                  WHERE g.IdValidacionOrigen = v.IdValidacion AND ISNULL(g.estado, '') <> 'ANULADO'), 0) AS CreditoNoDistribuido
                   FROM dbo.CobranzaPagoValidacion v
@@ -2955,6 +2963,7 @@ WHERE d.OrigenDocumento='GTCLIENTESSERVICIOS' AND d.IdOrigen=@VentaId;", cn, tx)
                   LEFT JOIN dbo.Usuario ur ON ur.usu_secuencial = v.UsuarioRegistro
                   LEFT JOIN dbo.Usuario uv ON uv.usu_secuencial = v.UsuarioValidador
                   LEFT JOIN dbo.CobranzaPago p ON p.IdValidacionOrigen = v.IdValidacion
+                      AND ISNULL(p.Estado, 'REGISTRADO') NOT IN ('ANULADO', 'ELIMINADO')
                   WHERE v.Estado = 'ASIGNADO'
                   GROUP BY v.IdValidacion, v.FechaValidacion, v.FechaPago, v.EsGlobal,
                            c.nombreRazonSocial, v.MontoPagado, v.MetodoPago, v.Referencia,
@@ -2979,9 +2988,16 @@ WHERE d.OrigenDocumento='GTCLIENTESSERVICIOS' AND d.IdOrigen=@VentaId;", cn, tx)
                 {
                     try
                     {
+                        string estado = Convert.ToString(EjecutarEscalar(connection, transaction,
+                            "SELECT Estado FROM dbo.CobranzaPagoValidacion WITH (UPDLOCK) WHERE IdValidacion = @IdValidacion",
+                            CrearParametros(new SqlParameter("@IdValidacion", idValidacion))));
+                        if (estado != "ASIGNADO")
+                            throw new InvalidOperationException("La aprobacion ya no esta disponible para anular.");
+
                         using (SqlCommand cmdDocs = new SqlCommand(
                             @"SELECT DISTINCT IdDocumentoCartera FROM dbo.CobranzaPago
-                              WHERE IdValidacionOrigen = @IdValidacion AND Estado <> 'ANULADO'", connection, transaction))
+                              WHERE IdValidacionOrigen = @IdValidacion
+                                AND ISNULL(Estado, 'REGISTRADO') NOT IN ('ANULADO', 'ELIMINADO')", connection, transaction))
                         {
                             cmdDocs.Parameters.AddWithValue("@IdValidacion", idValidacion);
                             using (SqlDataReader reader = cmdDocs.ExecuteReader())
@@ -3002,7 +3018,8 @@ WHERE d.OrigenDocumento='GTCLIENTESSERVICIOS' AND d.IdOrigen=@VentaId;", cn, tx)
                         using (SqlCommand cmdPagos = new SqlCommand(
                             @"UPDATE dbo.CobranzaPago SET Estado = 'ANULADO',
                                   Observacion = CONCAT(ISNULL(Observacion, ''), ' | ANULADO DESDE RESUMEN: ', @Motivo)
-                              WHERE IdValidacionOrigen = @IdValidacion AND Estado <> 'ANULADO'", connection, transaction))
+                              WHERE IdValidacionOrigen = @IdValidacion
+                                AND ISNULL(Estado, 'REGISTRADO') NOT IN ('ANULADO', 'ELIMINADO')", connection, transaction))
                         {
                             cmdPagos.Parameters.AddWithValue("@IdValidacion", idValidacion);
                             cmdPagos.Parameters.AddWithValue("@Motivo", motivo.Trim());
@@ -3057,105 +3074,138 @@ WHERE d.OrigenDocumento='GTCLIENTESSERVICIOS' AND d.IdOrigen=@VentaId;", cn, tx)
         public void AprobarPagoStandBy(int idValidacion, int idUsuarioValidador)
         {
             ValidarEsquema();
-            
-            using (SqlConnection connection = new SqlConnection(_connectionString))
+            if (!EsquemaPagosCobranzaDisponible())
+                throw new InvalidOperationException(ObtenerMensajeEsquemaPagos());
+
+            SincronizarDocumentos(true);
+
+            var ventasAfectadas = new HashSet<int>();
+            using (var connection = new SqlConnection(_connectionString))
             {
                 connection.Open();
-                
-                DataRow validacionRow = null;
-                using (SqlCommand cmd = new SqlCommand("SELECT * FROM dbo.CobranzaPagoValidacion WHERE IdValidacion = @IdValidacion", connection))
+                using (var transaction = connection.BeginTransaction())
                 {
-                    cmd.Parameters.AddWithValue("@IdValidacion", idValidacion);
-                    using (var da = new SqlDataAdapter(cmd))
+                    bool esGlobal;
+                    var pago = LeerPagoStandBy(connection, transaction, idValidacion, out esGlobal);
+                    if (esGlobal)
                     {
-                        var dt = new DataTable();
-                        da.Fill(dt);
-                        if (dt.Rows.Count > 0) validacionRow = dt.Rows[0];
+                        var distribuciones = LeerDistribucionesStandBy(connection, transaction, idValidacion);
+                        RegistrarPagoGlobal(connection, transaction, pago, distribuciones, ventasAfectadas);
                     }
+                    else if (!PagoIndividualYaAplicado(connection, transaction, pago))
+                    {
+                        int ventaOrigen;
+                        RegistrarPago(connection, transaction, pago, out ventaOrigen);
+                        if (ventaOrigen > 0)
+                            ventasAfectadas.Add(ventaOrigen);
+                    }
+
+                    EjecutarNonQuery(connection, transaction,
+                        "UPDATE dbo.CobranzaPagoValidacion SET Estado = 'ASIGNADO', UsuarioValidador = @User, FechaValidacion = GETDATE() WHERE IdValidacion = @IdValidacion",
+                        CrearParametros(new SqlParameter("@User", idUsuarioValidador), new SqlParameter("@IdValidacion", idValidacion)));
+                    global::AspxMvc.Cliente360ActividadService.RegistrarCobranza(connection, transaction,
+                        "CobranzaPagoValidacion", idValidacion, idUsuarioValidador, "APROBAR");
+                    GestionTributaria.DevolucionLiquidacionService.ConfirmarOperacionFinanciera(transaction);
                 }
-                
-                if (validacionRow == null) throw new InvalidOperationException("No se encontró el registro de validación.");
-                if (Convert.ToString(validacionRow["Estado"]) != "STAND_BY") throw new InvalidOperationException("El pago ya no está en Stand By.");
+            }
 
-                bool esGlobal = Convert.ToBoolean(validacionRow["EsGlobal"]);
-                
-                CobranzaPagoInput baseInput = new CobranzaPagoInput
-                {
-                    IdValidacionOrigen = idValidacion,
-                    IdCliente = Convert.ToInt32(validacionRow["IdCliente"]),
-                    IdDocumentoCartera = validacionRow["IdDocumentoCartera"] != DBNull.Value ? Convert.ToInt32(validacionRow["IdDocumentoCartera"]) : 0,
-                    FechaPago = Convert.ToDateTime(validacionRow["FechaPago"]),
-                    MontoPagado = Convert.ToDecimal(validacionRow["MontoPagado"]),
-                    MetodoPago = Convert.ToString(validacionRow["MetodoPago"]),
-                    Referencia = Convert.ToString(validacionRow["Referencia"]),
-                    Observacion = Convert.ToString(validacionRow["Observacion"]),
-                    UsuarioRegistro = Convert.ToInt32(validacionRow["UsuarioRegistro"]),
-                    NombreArchivo = Convert.ToString(validacionRow["NombreArchivo"]),
-                    RutaArchivo = Convert.ToString(validacionRow["RutaArchivo"]),
-                    TipoArchivo = Convert.ToString(validacionRow["TipoArchivo"]),
-                    TamanoBytes = Convert.ToInt64(validacionRow["TamanoBytes"])
-                };
+            ActualizarVentasDePagos(ventasAfectadas);
+        }
 
-                if (!esGlobal)
+        private static CobranzaPagoInput LeerPagoStandBy(SqlConnection connection, SqlTransaction transaction, int idValidacion, out bool esGlobal)
+        {
+            using (var cmd = new SqlCommand(@"
+SELECT Estado, EsGlobal, IdCliente, IdDocumentoCartera, FechaPago, MontoPagado, MetodoPago, Referencia,
+       Observacion, UsuarioRegistro, NombreArchivo, RutaArchivo, TipoArchivo, TamanoBytes
+FROM dbo.CobranzaPagoValidacion WITH (UPDLOCK) WHERE IdValidacion = @IdValidacion;", connection, transaction))
+            {
+                cmd.Parameters.AddWithValue("@IdValidacion", idValidacion);
+                using (var reader = cmd.ExecuteReader())
                 {
-                    bool yaRegistradoEnCobranza = false;
-                    if (baseInput.IdDocumentoCartera > 0)
+                    if (!reader.Read())
+                        throw new InvalidOperationException("No se encontró el registro de validación.");
+                    if (Convert.ToString(reader["Estado"]) != "STAND_BY")
+                        throw new InvalidOperationException("El pago ya no está en Stand By.");
+
+                    esGlobal = Convert.ToBoolean(reader["EsGlobal"]);
+                    return new CobranzaPagoInput
                     {
-                        using (SqlCommand cmdCheck = new SqlCommand(
-                            @"SELECT TOP 1 IdPago FROM dbo.CobranzaPago 
-                              WHERE IdDocumentoCartera = @IdDoc 
-                                AND IdCliente = @IdCli 
-                                AND MontoPagado = @Monto 
-                                AND CAST(FechaPago AS DATE) = CAST(@Fecha AS DATE)
-                                AND ISNULL(Estado, 'REGISTRADO') NOT IN ('ANULADO', 'ELIMINADO')", connection))
-                        {
-                            cmdCheck.Parameters.AddWithValue("@IdDoc", baseInput.IdDocumentoCartera);
-                            cmdCheck.Parameters.AddWithValue("@IdCli", baseInput.IdCliente);
-                            cmdCheck.Parameters.AddWithValue("@Monto", baseInput.MontoPagado);
-                            cmdCheck.Parameters.AddWithValue("@Fecha", baseInput.FechaPago);
-                            object res = cmdCheck.ExecuteScalar();
-                            if (res != null && res != DBNull.Value)
-                                yaRegistradoEnCobranza = true;
-                        }
-                    }
-
-                    if (!yaRegistradoEnCobranza)
-                    {
-                        RegistrarPago(baseInput);
-                    }
-                }
-                else
-                {
-                    List<CobranzaPagoInput> distribuciones = new List<CobranzaPagoInput>();
-                    using (SqlCommand cmdDet = new SqlCommand("SELECT * FROM dbo.CobranzaPagoValidacionDetalle WHERE IdValidacion = @IdValidacion", connection))
-                    {
-                        cmdDet.Parameters.AddWithValue("@IdValidacion", idValidacion);
-                        using (var da = new SqlDataAdapter(cmdDet))
-                        {
-                            var dt = new DataTable();
-                            da.Fill(dt);
-                            foreach (DataRow row in dt.Rows)
-                            {
-                                distribuciones.Add(new CobranzaPagoInput
-                                {
-                                    IdCliente = Convert.ToInt32(row["IdClienteDestino"]),
-                                    IdDocumentoCartera = Convert.ToInt32(row["IdDocumentoCartera"]),
-                                    MontoPagado = Convert.ToDecimal(row["MontoPagado"])
-                                });
-                            }
-                        }
-                    }
-                    RegistrarPagoGlobal(baseInput, distribuciones);
-                }
-
-                using (SqlCommand cmdUpdate = new SqlCommand("UPDATE dbo.CobranzaPagoValidacion SET Estado = 'ASIGNADO', UsuarioValidador = @User, FechaValidacion = GETDATE() WHERE IdValidacion = @IdValidacion", connection))
-                {
-                    cmdUpdate.Parameters.AddWithValue("@IdValidacion", idValidacion);
-                    cmdUpdate.Parameters.AddWithValue("@User", idUsuarioValidador);
-                    cmdUpdate.ExecuteNonQuery(); global::AspxMvc.Cliente360ActividadService.RegistrarCobranza(connection, null, "CobranzaPagoValidacion", idValidacion, idUsuarioValidador, "APROBAR");
+                        IdValidacionOrigen = idValidacion,
+                        IdCliente = Convert.ToInt32(reader["IdCliente"]),
+                        IdDocumentoCartera = reader["IdDocumentoCartera"] != DBNull.Value ? Convert.ToInt32(reader["IdDocumentoCartera"]) : 0,
+                        FechaPago = Convert.ToDateTime(reader["FechaPago"]),
+                        MontoPagado = Convert.ToDecimal(reader["MontoPagado"]),
+                        MetodoPago = Convert.ToString(reader["MetodoPago"]),
+                        Referencia = Convert.ToString(reader["Referencia"]),
+                        Observacion = Convert.ToString(reader["Observacion"]),
+                        UsuarioRegistro = Convert.ToInt32(reader["UsuarioRegistro"]),
+                        NombreArchivo = Convert.ToString(reader["NombreArchivo"]),
+                        RutaArchivo = Convert.ToString(reader["RutaArchivo"]),
+                        TipoArchivo = Convert.ToString(reader["TipoArchivo"]),
+                        TamanoBytes = Convert.ToInt64(reader["TamanoBytes"])
+                    };
                 }
             }
         }
+
+        private static List<CobranzaPagoInput> LeerDistribucionesStandBy(SqlConnection connection, SqlTransaction transaction, int idValidacion)
+        {
+            if (EjecutarEscalarEntero(connection, transaction, @"
+SELECT CASE WHEN EXISTS (
+    SELECT 1 FROM dbo.CobranzaPago
+    WHERE IdValidacionOrigen = @Id AND ISNULL(Estado, 'REGISTRADO') NOT IN ('ANULADO', 'ELIMINADO')
+) OR EXISTS (
+    SELECT 1 FROM dbo.GTPAGOS WHERE IdValidacionOrigen = @Id AND ISNULL(estado, '') <> 'ANULADO'
+) THEN 1 ELSE 0 END;", CrearParametros(new SqlParameter("@Id", idValidacion))) != 0)
+                throw new InvalidOperationException("El pago global ya tiene movimientos vinculados. Concilie esta aprobación antes de volver a aplicarla.");
+
+            var distribuciones = new List<CobranzaPagoInput>();
+            using (var cmd = new SqlCommand(@"
+SELECT IdClienteDestino, IdDocumentoCartera, MontoPagado
+FROM dbo.CobranzaPagoValidacionDetalle WHERE IdValidacion = @IdValidacion
+ORDER BY IdDocumentoCartera, IdDetalle;", connection, transaction))
+            {
+                cmd.Parameters.AddWithValue("@IdValidacion", idValidacion);
+                using (var reader = cmd.ExecuteReader())
+                {
+                    while (reader.Read())
+                    {
+                        distribuciones.Add(new CobranzaPagoInput
+                        {
+                            IdCliente = Convert.ToInt32(reader[0]),
+                            IdDocumentoCartera = Convert.ToInt32(reader[1]),
+                            MontoPagado = Convert.ToDecimal(reader[2])
+                        });
+                    }
+                }
+            }
+            return distribuciones;
+        }
+
+        private static bool PagoIndividualYaAplicado(SqlConnection connection, SqlTransaction transaction, CobranzaPagoInput pago)
+        {
+            using (var cmd = new SqlCommand(@"
+SELECT IdDocumentoCartera, IdCliente, MontoPagado, FechaPago
+FROM dbo.CobranzaPago WHERE IdValidacionOrigen = @IdValidacion
+AND ISNULL(Estado, 'REGISTRADO') NOT IN ('ANULADO', 'ELIMINADO');", connection, transaction))
+            {
+                cmd.Parameters.AddWithValue("@IdValidacion", pago.IdValidacionOrigen);
+                using (var reader = cmd.ExecuteReader())
+                {
+                    if (!reader.Read())
+                        return false;
+
+                    bool coincide = Convert.ToInt32(reader[0]) == pago.IdDocumentoCartera
+                        && Convert.ToInt32(reader[1]) == pago.IdCliente && Convert.ToDecimal(reader[2]) == pago.MontoPagado
+                        && Convert.ToDateTime(reader[3]).Date == pago.FechaPago.Date;
+                    if (!coincide || reader.Read())
+                        throw new InvalidOperationException("Los movimientos vinculados no coinciden con esta aprobación. Revise el pago en cartera antes de continuar.");
+
+                    return true;
+                }
+            }
+        }
+
         public void RegistrarPagoGlobal(CobranzaPagoInput pagoGlobalBase, List<CobranzaPagoInput> distribuciones)
         {
             ValidarEsquema();
@@ -3165,13 +3215,37 @@ WHERE d.OrigenDocumento='GTCLIENTESSERVICIOS' AND d.IdOrigen=@VentaId;", cn, tx)
             if (pagoGlobalBase == null)
                 throw new ArgumentNullException("pagoGlobalBase");
 
-            decimal totalDistribuido = 0;
+            if (distribuciones != null && distribuciones.Any(item => item.MontoPagado > 0))
+                SincronizarDocumentos(true);
+
+            var ventasAfectadas = new HashSet<int>();
+            using (var connection = new SqlConnection(_connectionString))
+            {
+                connection.Open();
+                using (var transaction = connection.BeginTransaction())
+                {
+                    RegistrarPagoGlobal(connection, transaction, pagoGlobalBase, distribuciones, ventasAfectadas);
+                    GestionTributaria.DevolucionLiquidacionService.ConfirmarOperacionFinanciera(transaction);
+                }
+            }
+
+            ActualizarVentasDePagos(ventasAfectadas);
+        }
+
+        private void RegistrarPagoGlobal(SqlConnection connection, SqlTransaction transaction, CobranzaPagoInput pagoGlobalBase,
+            List<CobranzaPagoInput> distribuciones, HashSet<int> ventasAfectadas)
+        {
+            decimal totalDistribuido = distribuciones == null ? 0m : distribuciones.Where(item => item.MontoPagado > 0).Sum(item => item.MontoPagado);
+            if (totalDistribuido > pagoGlobalBase.MontoPagado)
+                throw new InvalidOperationException("El total distribuido no puede superar el monto del pago global.");
+
             if (distribuciones != null)
             {
                 foreach (var dist in distribuciones)
                 {
-                    if (dist.MontoPagado <= 0) continue;
-                    
+                    if (dist.MontoPagado <= 0)
+                        continue;
+
                     dist.FechaPago = pagoGlobalBase.FechaPago;
                     dist.MetodoPago = pagoGlobalBase.MetodoPago;
                     dist.Referencia = pagoGlobalBase.Referencia;
@@ -3182,35 +3256,30 @@ WHERE d.OrigenDocumento='GTCLIENTESSERVICIOS' AND d.IdOrigen=@VentaId;", cn, tx)
                     dist.TipoArchivo = pagoGlobalBase.TipoArchivo;
                     dist.TamanoBytes = pagoGlobalBase.TamanoBytes;
                     dist.IdValidacionOrigen = pagoGlobalBase.IdValidacionOrigen;
-                    
-                    RegistrarPago(dist);
-                    totalDistribuido += dist.MontoPagado;
+
+                    int ventaOrigen;
+                    RegistrarPago(connection, transaction, dist, out ventaOrigen);
+                    if (ventaOrigen > 0)
+                        ventasAfectadas.Add(ventaOrigen);
                 }
             }
 
             decimal saldoSobrante = pagoGlobalBase.MontoPagado - totalDistribuido;
             if (saldoSobrante > 0)
             {
-                string nombreCliente = ObtenerNombreClienteCobranza(pagoGlobalBase.IdCliente);
-                using (SqlConnection connection = new SqlConnection(_connectionString))
-                {
-                    connection.Open();
-                    string sql = @"INSERT INTO dbo.GTPAGOS (fecha, nombre, origen, numComprobante, idUser, estado, tipo, valor, IdValidacionOrigen)
-                                   VALUES (@fecha, @nombre, @origen, @numComprobante, @idUser, @estado, @tipo, @valor, @IdValidacionOrigen)";
-                    using (SqlCommand cmd = new SqlCommand(sql, connection))
-                    {
-                        cmd.Parameters.AddWithValue("@fecha", pagoGlobalBase.FechaPago);
-                        cmd.Parameters.AddWithValue("@nombre", string.IsNullOrWhiteSpace(nombreCliente) ? "DESCONOCIDO" : nombreCliente);
-                        cmd.Parameters.AddWithValue("@origen", "COBRANZA_GLOBAL");
-                        cmd.Parameters.AddWithValue("@numComprobante", string.IsNullOrWhiteSpace(pagoGlobalBase.Referencia) ? (object)DBNull.Value : pagoGlobalBase.Referencia);
-                        cmd.Parameters.AddWithValue("@idUser", pagoGlobalBase.UsuarioRegistro);
-                        cmd.Parameters.AddWithValue("@estado", "CREADO");
-                        cmd.Parameters.AddWithValue("@tipo", string.IsNullOrWhiteSpace(pagoGlobalBase.MetodoPago) ? (object)DBNull.Value : pagoGlobalBase.MetodoPago);
-                        cmd.Parameters.AddWithValue("@valor", saldoSobrante);
-                        cmd.Parameters.AddWithValue("@IdValidacionOrigen", pagoGlobalBase.IdValidacionOrigen > 0 ? (object)pagoGlobalBase.IdValidacionOrigen : DBNull.Value);
-                        cmd.ExecuteNonQuery();
-                    }
-                }
+                string nombreCliente = Convert.ToString(EjecutarEscalar(connection, transaction, ConsultaNombreClienteCobranza,
+                    CrearParametros(new SqlParameter("@IdCliente", pagoGlobalBase.IdCliente))));
+                EjecutarNonQuery(connection, transaction, @"
+INSERT INTO dbo.GTPAGOS (fecha, nombre, origen, numComprobante, idUser, estado, tipo, valor, IdValidacionOrigen)
+VALUES (@fecha, @nombre, 'COBRANZA_GLOBAL', @numComprobante, @idUser, 'CREADO', @tipo, @valor, @IdValidacionOrigen);",
+                    CrearParametros(
+                        new SqlParameter("@fecha", pagoGlobalBase.FechaPago),
+                        new SqlParameter("@nombre", string.IsNullOrWhiteSpace(nombreCliente) ? "DESCONOCIDO" : nombreCliente),
+                        new SqlParameter("@numComprobante", string.IsNullOrWhiteSpace(pagoGlobalBase.Referencia) ? (object)DBNull.Value : pagoGlobalBase.Referencia),
+                        new SqlParameter("@idUser", pagoGlobalBase.UsuarioRegistro),
+                        new SqlParameter("@tipo", string.IsNullOrWhiteSpace(pagoGlobalBase.MetodoPago) ? (object)DBNull.Value : pagoGlobalBase.MetodoPago),
+                        new SqlParameter("@valor", saldoSobrante),
+                        new SqlParameter("@IdValidacionOrigen", pagoGlobalBase.IdValidacionOrigen > 0 ? (object)pagoGlobalBase.IdValidacionOrigen : DBNull.Value)));
             }
         }
 
@@ -3245,18 +3314,21 @@ WHERE d.OrigenDocumento='GTCLIENTESSERVICIOS' AND d.IdOrigen=@VentaId;", cn, tx)
                 }
             }
 
-            try { HttpRuntime.Cache.Remove(SyncCacheKey); } catch { }
+            ActualizarVentasDePagos(idVentaOrigen > 0 ? new[] { idVentaOrigen } : Enumerable.Empty<int>());
+            return idPago;
+        }
 
-            if (idVentaOrigen > 0)
+        private static void ActualizarVentasDePagos(IEnumerable<int> ventasAfectadas)
+        {
+            try { HttpRuntime.Cache.Remove(SyncCacheKey); } catch { }
+            foreach (int ventaId in ventasAfectadas)
             {
                 try
                 {
-                    AspxMvc.VentasFlujoService.ActualizarEstadoPago(idVentaOrigen);
+                    AspxMvc.VentasFlujoService.ActualizarEstadoPago(ventaId);
                 }
                 catch { }
             }
-
-            return idPago;
         }
 
         private static void ValidarEntradaPago(CobranzaPagoInput input)

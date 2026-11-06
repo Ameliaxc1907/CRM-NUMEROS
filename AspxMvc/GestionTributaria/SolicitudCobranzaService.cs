@@ -32,66 +32,112 @@ namespace AspxMvc
             using (SqlConnection conexion = new SqlConnection(Cadena))
             {
                 conexion.Open();
+                bool esquemaOrdenes = Convert.ToInt32(Escalar(conexion, null, @"
+                    SELECT CASE WHEN OBJECT_ID('dbo.GTORDENESDEVOLUCIONES','U') IS NOT NULL
+                                 AND OBJECT_ID('dbo.GTOrdenDevolucionGestion','U') IS NOT NULL THEN 1 ELSE 0 END")) == 1;
+                string ordenGestionada = esquemaOrdenes ? GestionTributaria.OrdenesDevolucionesGestionService.OrdenGestionadaSql : "1 = 0";
+                const string saldoSql = @"ISNULL(s.total,0)-ISNULL(s.anticipo,0)
+                    -ISNULL((SELECT SUM(p.pago) FROM GTPAGOSERVICIOS p
+                             WHERE p.idServicio=s.sec AND ISNULL(p.estado,'')<>'ELIMINADO'),0)
+                    -ISNULL((SELECT SUM(p.MontoPagado) FROM dbo.CobranzaDocumento d
+                             INNER JOIN dbo.CobranzaPago p ON p.IdDocumentoCartera=d.IdDocumentoCartera
+                             WHERE d.OrigenDocumento='GTCLIENTESSERVICIOS' AND d.IdOrigen=s.sec
+                               AND ISNULL(p.Estado,'REGISTRADO') NOT IN ('ANULADO','ELIMINADO')),0)";
+                const string ventaFinalizada = @"s.estadoProceso=1 AND s.FechaFinalizacionAnalisis IS NOT NULL
+                    AND ISNULL(s.EstadoPago,'PENDIENTE')<>'PAGADA'
+                    AND ISNULL(s.estadoEliminado,'NO')<>'SI'
+                    AND UPPER(LTRIM(RTRIM(ISNULL(s.estado,'')))) NOT IN ('ELIMINADO','COTIZACION')";
+                const string limiteSql = "COALESCE(s.FechaLimiteCobroComercial, DATEADD(DAY, 10, s.FechaFinalizacionAnalisis))";
                 DataTable ventas = Consultar(conexion, null, @"
-                    SELECT s.sec AS VentaId,s.idCliente,s.idUser,s.idVendedor1,s.proceso,
-                           s.FechaLimiteCobroComercial,c.nombreRazonSocial,sv.descripcion AS Servicio,
-                           CASE WHEN ISNULL(s.total,0)-ISNULL(s.anticipo,0)
-                              -ISNULL((SELECT SUM(p.pago) FROM GTPAGOSERVICIOS p WHERE p.idServicio=s.sec AND ISNULL(p.estado,'')<>'ELIMINADO'),0) < 0 THEN 0
-                            ELSE ISNULL(s.total,0)-ISNULL(s.anticipo,0)
-                              -ISNULL((SELECT SUM(p.pago) FROM GTPAGOSERVICIOS p WHERE p.idServicio=s.sec AND ISNULL(p.estado,'')<>'ELIMINADO'),0) END AS Saldo
+                    SELECT s.sec AS VentaId,s.idCliente,s.idUser,s.idVendedor1,s.proceso,c.nombreRazonSocial,
+                           sv.descripcion AS Servicio," + saldoSql + @" AS Saldo,
+                           CASE WHEN GETDATE() >= " + limiteSql + @" THEN 1 ELSE 0 END AS Vencida,
+                           CASE WHEN " + ordenGestionada + @" THEN 1 ELSE 0 END AS OrdenGestionada
                     FROM GTCLIENTESSERVICIOS s
                     INNER JOIN CLIENTES c ON c.codCliente=s.idCliente
                     LEFT JOIN GTSERVICIOS sv ON sv.idServicio=s.idServicio
-                    WHERE s.estadoProceso=1 AND s.FechaLimiteCobroComercial IS NOT NULL
-                      AND ISNULL(s.EstadoPago,'PENDIENTE')<>'PAGADA'
-                      AND ISNULL(s.estado,'')<>'ELIMINADO'
-                      AND UPPER(LTRIM(RTRIM(ISNULL(s.estado,''))))<>'COTIZACION'");
+                    WHERE " + ventaFinalizada + @"
+                      AND GETDATE() >= DATEADD(DAY, -2, " + limiteSql + @")
+                      AND NOT EXISTS (SELECT 1 FROM ComercialSolicitudCobranza q WHERE q.VentaId=s.sec
+                        AND (q.Estado IN ('ENVIADA_COBRANZA','DEVUELTA_COMERCIAL','ACEPTADA')
+                          OR (q.Estado='PENDIENTE_COMERCIAL' AND " + ordenGestionada + ")))");
 
                 foreach (DataRow venta in ventas.Rows)
                 {
                     decimal saldo = Convert.ToDecimal(venta["Saldo"]);
                     if (saldo <= 0) continue;
-                    int ventaId = Convert.ToInt32(venta["VentaId"]);
-                    DateTime limite = Convert.ToDateTime(venta["FechaLimiteCobroComercial"]);
-                    List<int> comerciales = ObtenerComerciales(conexion, null, venta);
-                    string contexto = Contexto(venta, saldo);
 
-                    if (DateTime.Now >= limite.AddDays(-2) && DateTime.Now < limite)
+                    int ventaId = Convert.ToInt32(venta["VentaId"]);
+                    if (Convert.ToInt32(venta["Vencida"]) == 0)
                     {
-                        foreach (int receptor in comerciales)
+                        foreach (int receptor in ObtenerComerciales(conexion, null, venta))
                             InsertarMensaje(conexion, null, ventaId, receptor, "COBRO_COMERCIAL_DIA_8",
-                                "La venta está por vencer en Comercial. Quedan 2 días para cobrar. " + contexto);
+                                "La venta está por vencer en Comercial. Quedan 2 días para cobrar. " + Contexto(venta, saldo));
+                        continue;
                     }
 
-                    if (DateTime.Now < limite) continue;
-                    SqlTransaction transaccion = conexion.BeginTransaction(IsolationLevel.Serializable);
-                    try
+                    bool enviarAutomaticamente = Convert.ToInt32(venta["OrdenGestionada"]) == 0;
+                    using (SqlTransaction transaccion = conexion.BeginTransaction(IsolationLevel.Serializable))
                     {
-                        int solicitudId = Convert.ToInt32(Escalar(conexion, transaccion, @"
-                            SELECT ISNULL((SELECT TOP 1 IdSolicitud FROM ComercialSolicitudCobranza WITH (UPDLOCK,HOLDLOCK)
-                              WHERE VentaId=@venta AND Estado IN ('PENDIENTE_COMERCIAL','ENVIADA_COBRANZA','DEVUELTA_COMERCIAL','ACEPTADA')
-                              ORDER BY IdSolicitud DESC),0)", new SqlParameter("@venta", ventaId)));
-                        if (solicitudId == 0)
+                        saldo = Convert.ToDecimal(Escalar(conexion, transaccion, @"
+                            SELECT " + saldoSql + @" FROM GTCLIENTESSERVICIOS s WHERE s.sec=@venta AND "
+                            + ventaFinalizada + " AND GETDATE() >= " + limiteSql,
+                            new SqlParameter("@venta", ventaId)));
+                        if (saldo <= 0) continue;
+
+                        DataTable solicitudes = Consultar(conexion, transaccion, @"
+                            SELECT TOP 1 IdSolicitud,Estado FROM ComercialSolicitudCobranza WITH (UPDLOCK,HOLDLOCK)
+                            WHERE VentaId=@venta AND Estado IN ('PENDIENTE_COMERCIAL','ENVIADA_COBRANZA','DEVUELTA_COMERCIAL','ACEPTADA')
+                            ORDER BY IdSolicitud DESC", new SqlParameter("@venta", ventaId));
+                        DataRow solicitud = solicitudes.Rows.Count == 0 ? null : solicitudes.Rows[0];
+                        if (solicitud != null && (!enviarAutomaticamente || Convert.ToString(solicitud["Estado"]) != PendienteComercial))
+                            continue;
+
+                        string destino = enviarAutomaticamente ? EnviadaCobranza : PendienteComercial;
+                        string comentario = enviarAutomaticamente
+                            ? "Envío automático a Cobranza al vencer el plazo comercial."
+                            : "Solicitud generada automáticamente al cumplirse el plazo comercial.";
+                        int solicitudId;
+                        if (solicitud == null)
                         {
                             solicitudId = Convert.ToInt32(Escalar(conexion, transaccion, @"
-                                INSERT INTO ComercialSolicitudCobranza (VentaId,Estado,SaldoAlGenerar,GeneradaAutomaticamente)
-                                OUTPUT INSERTED.IdSolicitud VALUES (@venta,'PENDIENTE_COMERCIAL',@saldo,1)",
-                                new SqlParameter("@venta", ventaId), new SqlParameter("@saldo", saldo)));
-                            Ejecutar(conexion, transaccion, @"
-                                INSERT INTO ComercialSolicitudCobranzaHistorial (SolicitudId,EstadoDestino,Comentario)
-                                VALUES (@id,'PENDIENTE_COMERCIAL','Solicitud generada automáticamente al cumplirse el plazo comercial.')",
-                                new SqlParameter("@id", solicitudId));
-                            foreach (int receptor in comerciales)
-                                InsertarMensaje(conexion, transaccion, ventaId, receptor, "SOLICITUD_COBRANZA_GENERADA",
-                                    "Se generó la solicitud automática para enviar la venta a Cobranza. Agregue un comentario y envíela. " + contexto);
-                            Cliente360ActividadService.RegistrarVenta(conexion, transaccion, ventaId, 0, "Solicitud de cobranza generada automáticamente");
+                                INSERT INTO ComercialSolicitudCobranza
+                                    (VentaId,Estado,SaldoAlGenerar,GeneradaAutomaticamente,FechaEnvio,ComentarioComercial)
+                                OUTPUT INSERTED.IdSolicitud VALUES (@venta,@estado,@saldo,1,
+                                    CASE WHEN @enviar=1 THEN GETDATE() END, CASE WHEN @enviar=1 THEN @comentario END)",
+                                new SqlParameter("@venta", ventaId), new SqlParameter("@estado", destino), new SqlParameter("@saldo", saldo),
+                                new SqlParameter("@enviar", enviarAutomaticamente), new SqlParameter("@comentario", comentario)));
                         }
+                        else
+                        {
+                            solicitudId = Convert.ToInt32(solicitud["IdSolicitud"]);
+                            Ejecutar(conexion, transaccion, @"
+                                UPDATE ComercialSolicitudCobranza SET Estado=@estado,SaldoAlGenerar=@saldo,FechaEnvio=GETDATE(),
+                                    ComentarioComercial=@comentario,FechaActualizacion=GETDATE() WHERE IdSolicitud=@id",
+                                new SqlParameter("@id", solicitudId), new SqlParameter("@estado", destino),
+                                new SqlParameter("@saldo", saldo), new SqlParameter("@comentario", comentario));
+                        }
+                        Ejecutar(conexion, transaccion, @"
+                            INSERT INTO ComercialSolicitudCobranzaHistorial (SolicitudId,EstadoOrigen,EstadoDestino,Comentario)
+                            VALUES (@id,@origen,@estado,@comentario)", new SqlParameter("@id", solicitudId),
+                            new SqlParameter("@origen", solicitud == null ? (object)DBNull.Value : PendienteComercial),
+                            new SqlParameter("@estado", destino), new SqlParameter("@comentario", comentario));
+
+                        if (enviarAutomaticamente)
+                        {
+                            foreach (int receptor in ObtenerUsuariosPorTipo(conexion, transaccion, 14))
+                                InsertarMensaje(conexion, transaccion, ventaId, receptor, "SOLICITUD_COBRANZA_ENVIADA",
+                                    comentario + " " + Contexto(venta, saldo));
+                        }
+                        else
+                        {
+                            foreach (int receptor in ObtenerComerciales(conexion, transaccion, venta))
+                                InsertarMensaje(conexion, transaccion, ventaId, receptor, "SOLICITUD_COBRANZA_GENERADA",
+                                    "Se generó la solicitud automática para enviar la venta a Cobranza. Agregue un comentario y envíela. " + Contexto(venta, saldo));
+                        }
+
+                        Cliente360ActividadService.RegistrarVenta(conexion, transaccion, ventaId, 0, comentario);
                         transaccion.Commit();
-                    }
-                    catch
-                    {
-                        transaccion.Rollback();
-                        throw;
                     }
                 }
             }

@@ -482,18 +482,21 @@ namespace AspxMvc
                 if (venta.estadoProceso == 3)
                     return GestionarServicioCliente(idVenta, emisorId, "1");
 
-                venta.estadoProceso = 1;
-                venta.asignacionUsuario = null;
-                db.SaveChanges();
-
-                try
+                using (var transaccion = db.Database.BeginTransaction())
                 {
+                    venta.estadoProceso = 1;
+                    venta.asignacionUsuario = null;
+                    db.SaveChanges();
                     db.Database.ExecuteSqlCommand(@"
                         UPDATE GTCLIENTESSERVICIOS
                            SET FechaFinalizacionAnalisis = COALESCE(FechaFinalizacionAnalisis, GETDATE()),
                                FechaLimiteCobroComercial = COALESCE(FechaLimiteCobroComercial, DATEADD(DAY, 10, GETDATE()))
                          WHERE sec = @id", new SqlParameter("@id", idVenta));
+                    transaccion.Commit();
+                }
 
+                try
+                {
                     List<int> comerciales = ObtenerReceptoresComerciales(db, venta);
                     CrearNotificaciones(db, idVenta, emisorId, comerciales,
                         "Servicio finalizado por Análisis. Comercial dispone de 10 días para cobrar el saldo pendiente.", "FLUJO",

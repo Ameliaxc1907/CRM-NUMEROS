@@ -956,7 +956,7 @@ namespace AspxMvc
                 END",
                 new SqlParameter("@id", oportunidadId), new SqlParameter("@usuario", usuarioId));
         }
-        string NormalizarTextoCotizacion(string texto)
+        static string NormalizarTextoCotizacion(string texto)
         {
             if (string.IsNullOrWhiteSpace(texto))
                 return "";
@@ -3336,11 +3336,12 @@ namespace AspxMvc
                 ddlCondiciones.SelectedValue = CondicionContado;
             string condicion = ddlCondiciones.SelectedValue;
             decimal anticipo = v.validaNum(txtAnticipo.Text);
+            bool contadoAlFinalizar = EsContadoAlFinalizarSeleccionado();
 
-            bool requiereComprobante = !EsModoCotizacion() &&
+            bool requiereComprobante = !contadoAlFinalizar && !EsModoCotizacion() &&
                 (condicion == CondicionContado || condicion == CondicionCredito);
             bool requiereInstitucion = EsServicioConInstitucionSeleccionado();
-            bool comprobanteObligatorio = RequiereComprobanteVenta(EsModoDevoluciones(), EsModoCotizacion(), condicion);
+            bool comprobanteObligatorio = !contadoAlFinalizar && RequiereComprobanteVenta(EsModoDevoluciones(), EsModoCotizacion(), condicion);
             pnlBancoPago.Controls.OfType<Label>().First().Text = comprobanteObligatorio ? "Banco *" : "Banco (opcional)";
             pnlNumeroComprobante.Controls.OfType<Label>().First().Text = comprobanteObligatorio ? "No. de Comprobante *" : "No. de Comprobante (opcional)";
             pnlDatosComprobante.Visible = requiereComprobante || requiereInstitucion;
@@ -3363,10 +3364,12 @@ namespace AspxMvc
             }
             else if (condicion == CondicionContado)
             {
-                anticipo = total;
+                anticipo = contadoAlFinalizar ? 0m : total;
                 txtAnticipo.Text = decimal.Round(anticipo, 2).ToString();
                 pnlAnticipo.Visible = false;
-                lblEstado.Text = total > 0m ? "Pago de contado: se registra el valor total y el saldo queda en cero." : "";
+                lblEstado.Text = contadoAlFinalizar
+                    ? "Pago de contado al finalizar en Análisis. Comercial gestiona el saldo desde Cliente 360."
+                    : total > 0m ? "Pago de contado: se registra el valor total y el saldo queda en cero." : "";
                 lblPagoCoord.Text = "N";
             }
             else if (condicion == CondicionSinAnticipo)
@@ -3388,6 +3391,14 @@ namespace AspxMvc
             }
 
             return anticipo;
+        }
+
+        private bool EsContadoAlFinalizarSeleccionado()
+        {
+            int servicioId = v.validaNumInt(ddlServicios.SelectedValue);
+            return EsContadoAlFinalizar(ddlCondiciones.SelectedValue,
+                EsModoDevoluciones() || GestionTributaria.OrdenesDevolucionesService.EsServicioDevolucionId(servicioId),
+                ddlServicios.SelectedItem == null ? string.Empty : ddlServicios.SelectedItem.Text);
         }
         protected void RadGrid1_ItemCommand(object sender, GridCommandEventArgs e)
         {
@@ -3614,7 +3625,8 @@ namespace AspxMvc
             if (idVentaActual == 0 && !EsModoCotizacion() && !preanalisisDevolucion &&
                 (ddlCondiciones.SelectedValue == CondicionContado || ddlCondiciones.SelectedValue == CondicionCredito))
             {
-                bool obligatorio = RequiereComprobanteVenta(EsModoDevoluciones(), EsModoCotizacion(), ddlCondiciones.SelectedValue);
+                bool obligatorio = !EsContadoAlFinalizarSeleccionado() &&
+                    RequiereComprobanteVenta(EsModoDevoluciones(), EsModoCotizacion(), ddlCondiciones.SelectedValue);
                 txtBancoPago.Text = (txtBancoPago.Text ?? "").Trim();
                 txtNumeroComprobante.Text = (txtNumeroComprobante.Text ?? "").Trim();
                 string bancoPago = ObtenerBancoPago();
@@ -5060,8 +5072,6 @@ namespace AspxMvc
             decimal total = v.validaNum(lblTotal.Text);
             if (ddlCondiciones.SelectedValue == CondicionCredito)
                 txtAnticipo.Text = decimal.Round(total * PorcentajeMinimoAnticipoCredito, 2).ToString();
-            else if (ddlCondiciones.SelectedValue == CondicionContado)
-                txtAnticipo.Text = decimal.Round(total, 2).ToString();
             else if (ddlCondiciones.SelectedValue == CondicionSinAnticipo)
                 txtAnticipo.Text = "0";
             calculoTotal();

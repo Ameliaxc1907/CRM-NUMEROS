@@ -171,11 +171,16 @@ namespace AspxMvc
             return (int)Context.Items[clave] == 2;
         }
 
-        private bool EsServicioPagoInmediato(string nombre)
+        private static bool EsServicioPagoInmediato(string nombre)
         {
             string normalizado = NormalizarTextoCotizacion(nombre);
             return normalizado.Contains("FACTURACION ELECTRONICA") || normalizado.Contains("PAQUETE DE FACTURACION") ||
                    normalizado.Contains("FIRMA ELECTRONICA");
+        }
+
+        internal static bool EsContadoAlFinalizar(string condicion, bool devolucion, string servicio)
+        {
+            return condicion == CondicionContado && !devolucion && !EsServicioPagoInmediato(servicio);
         }
 
         private bool EsAnexoPatrimonial(string nombre)
@@ -304,7 +309,9 @@ namespace AspxMvc
             PrepararDetalleProveedorFacturacionElectronica();
 
             string condicion = EsServicioPagoInmediato(servicio.descripcion) ? CondicionContado : ddlCondiciones.SelectedValue;
-            if (validarFormulario && !preanalisisDevolucion && RequiereComprobanteVenta(EsModoDevoluciones(), EsModoCotizacion(), condicion) &&
+            bool devolucion = EsModoDevoluciones() || GestionTributaria.OrdenesDevolucionesService.EsServicioDevolucionId(idServicio);
+            bool contadoAlFinalizar = EsContadoAlFinalizar(condicion, devolucion, servicio.descripcion);
+            if (validarFormulario && !preanalisisDevolucion && !contadoAlFinalizar && RequiereComprobanteVenta(devolucion, EsModoCotizacion(), condicion) &&
                 (string.IsNullOrWhiteSpace(ObtenerBancoPago()) || string.IsNullOrWhiteSpace(txtNumeroComprobante.Text)))
             {
                 mostrarMensaje("INGRESE EL BANCO Y EL NÚMERO DE COMPROBANTE PARA LA VENTA");
@@ -316,7 +323,7 @@ namespace AspxMvc
                 mostrarMensaje("SELECCIONE LA INSTITUCIÓN DEL TRÁMITE");
                 return false;
             }
-            decimal anticipo = v.validaNum(txtAnticipo.Text);
+            decimal anticipo = contadoAlFinalizar ? 0m : v.validaNum(txtAnticipo.Text);
             decimal total = v.validaNum(lblTotal.Text);
             var periodo = new Datos.GTCLIENTESSERVICIOS { idServicio = idServicio };
             AplicarPeriodoVenta(periodo);
@@ -336,7 +343,7 @@ namespace AspxMvc
                 Cantidad = ObtenerCantidadVenta(),
                 CantidadFacturasEmitir = LeerFacturasRevision(),
                 FechaVencimientoServicio = LeerVencimientoRevision(),
-                EsVentaDevoluciones = EsModoDevoluciones() || GestionTributaria.OrdenesDevolucionesService.EsServicioDevolucionId(idServicio),
+                EsVentaDevoluciones = devolucion,
                 NegociacionConNumeros = GestionTributaria.OrdenesDevolucionesService.EsServicioReclamoId(idServicio) && chkNegociacionConNumeros.Checked,
                 Precio = v.validaNum(txtValorSolicitar.Text),
                 DescuentoPorcentaje = ObtenerDescuentoPorcentaje(),
@@ -347,8 +354,8 @@ namespace AspxMvc
                 Anticipo = anticipo,
                 Saldo = decimal.Round(total - anticipo, 2),
                 CondicionPago = condicion,
-                BancoPago = !EsModoCotizacion() && (condicion == CondicionContado || condicion == CondicionCredito) ? ObtenerBancoPago() : null,
-                NumeroComprobante = !EsModoCotizacion() && (condicion == CondicionContado || condicion == CondicionCredito) ? txtNumeroComprobante.Text.Trim() : null,
+                BancoPago = !contadoAlFinalizar && !EsModoCotizacion() && (condicion == CondicionContado || condicion == CondicionCredito) ? ObtenerBancoPago() : null,
+                NumeroComprobante = !contadoAlFinalizar && !EsModoCotizacion() && (condicion == CondicionContado || condicion == CondicionCredito) ? txtNumeroComprobante.Text.Trim() : null,
                 Institucion = EsServicioConInstitucion(servicio.descripcion) ? ddlInstitucionTramite.SelectedValue : null,
                 Detalle = ObtenerDetallePeriodoRevision(),
                 Especificaciones = txtEspecificaciones.Text,
@@ -561,6 +568,14 @@ namespace AspxMvc
                 return;
             }
 
+            foreach (var servicio in servicios.Where(item => EsContadoAlFinalizar(item.CondicionPago, item.EsVentaDevoluciones, item.Servicio)))
+            {
+                servicio.Anticipo = 0m;
+                servicio.Saldo = servicio.Total;
+                servicio.BancoPago = null;
+                servicio.NumeroComprobante = null;
+            }
+
             if (!esCotizacion && servicios.Any(item => item.EsVentaDevoluciones
                 && !GestionTributaria.OrdenesDevolucionesGestionService.CumpleAnticipoCredito(
                     GestionTributaria.OrdenesDevolucionesService.EsTerceraEdad(item.Servicio), item.CondicionPago, item.Total, item.Anticipo)))
@@ -660,6 +675,7 @@ namespace AspxMvc
 
             if (!esCotizacion && estadoOrdenDevolucion != GestionTributaria.OrdenesDevolucionesService.EstadoPreanalisis
                 && servicios.Any(item =>
+                !EsContadoAlFinalizar(item.CondicionPago, item.EsVentaDevoluciones, item.Servicio) &&
                 RequiereComprobanteVenta(item.EsVentaDevoluciones, esCotizacion, item.CondicionPago) &&
                 (string.IsNullOrWhiteSpace(item.BancoPago) || string.IsNullOrWhiteSpace(item.NumeroComprobante))))
             {

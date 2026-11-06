@@ -56,8 +56,8 @@ namespace AspxMvc.GestionTributaria
 
         private void AplicarVisibilidadDatosPagoEdicion()
         {
-            bool requiereComprobante = ddlCondiciones.SelectedValue == CondicionContado ||
-                ddlCondiciones.SelectedValue == CondicionCredito;
+            bool requiereComprobante = !EsContadoAlFinalizarEdicion() &&
+                (ddlCondiciones.SelectedValue == CondicionContado || ddlCondiciones.SelectedValue == CondicionCredito);
             bool requiereInstitucion = EsServicioConInstitucionSeleccionado();
             pnlDatosPagoEdicion.Visible = requiereComprobante || requiereInstitucion;
             pnlBancoPagoEdicion.Visible = pnlNumeroComprobanteEdicion.Visible = requiereComprobante;
@@ -87,12 +87,23 @@ namespace AspxMvc.GestionTributaria
 
         private void GuardarDatosPagoEdicion(Datos.GTCLIENTESSERVICIOS venta)
         {
-            bool requiereComprobante = ddlCondiciones.SelectedValue == CondicionContado ||
-                ddlCondiciones.SelectedValue == CondicionCredito;
-            venta.acuerdoPago = requiereComprobante
-                ? "Banco: " + (txtBancoPagoEdicion.Text ?? string.Empty).Trim() +
-                  " | No. de Comprobante: " + (txtNumeroComprobanteEdicion.Text ?? string.Empty).Trim()
-                : null;
+            venta.condicionesPago = ddlCondiciones.SelectedValue;
+            if (EsContadoAlFinalizarEdicion())
+            {
+                if (venta.sec <= 0 || EsCotizacion(venta))
+                {
+                    venta.anticipo = 0m;
+                    venta.acuerdoPago = null;
+                }
+            }
+            else
+            {
+                venta.anticipo = v.validaNum(txtAnticipo.Text);
+                venta.acuerdoPago = venta.condicionesPago == CondicionContado || venta.condicionesPago == CondicionCredito
+                    ? "Banco: " + (txtBancoPagoEdicion.Text ?? string.Empty).Trim() +
+                      " | No. de Comprobante: " + (txtNumeroComprobanteEdicion.Text ?? string.Empty).Trim()
+                    : null;
+            }
             venta.institucion = EsServicioConInstitucionSeleccionado()
                 ? ddlInstitucionTramiteEdicion.SelectedValue
                 : null;
@@ -757,6 +768,7 @@ namespace AspxMvc.GestionTributaria
                 Datos.GTCLIENTESSERVICIOS c = new Datos.GTCLIENTESSERVICIOS();
                 c = db.GTCLIENTESSERVICIOS.Single(a => a.sec == idVenta);
                 ViewState["EsOperacionCotizacion"] = EsCotizacion(c);
+                ViewState["AnticipoRegistrado"] = EsCotizacion(c) ? 0m : c.anticipo.GetValueOrDefault();
                 txtFechaVenta.SelectedDate = c.FechaVenta;
                 txtCotizacion.Text = c.NumCotizacion;
                 lblNumProceso.Text = c.proceso;
@@ -1109,11 +1121,14 @@ namespace AspxMvc.GestionTributaria
             }
             else if (ddlCondiciones.SelectedValue == CondicionContado)
             {
-                anticipo = total;
-                txtAnticipo.Text = decimal.Round(total, 2).ToString();
+                bool contadoAlFinalizar = EsContadoAlFinalizarEdicion();
+                anticipo = contadoAlFinalizar ? (decimal?)ViewState["AnticipoRegistrado"] ?? 0m : total;
+                txtAnticipo.Text = decimal.Round(anticipo, 2).ToString();
                 pnlAnticipo.Visible = false;
                 lblPagoCoord.Text = "N";
-                lblEstado.Text = total > 0m ? "Pago de contado: se registra el valor total y el saldo queda en cero." : "";
+                lblEstado.Text = contadoAlFinalizar
+                    ? "Pago de contado al finalizar en Análisis. Comercial gestiona el saldo desde Cliente 360."
+                    : total > 0m ? "Pago de contado: se registra el valor total y el saldo queda en cero." : "";
             }
             else if (ddlCondiciones.SelectedValue == CondicionSinAnticipo)
             {
@@ -1133,6 +1148,13 @@ namespace AspxMvc.GestionTributaria
                     : "Crédito 50/50: el anticipo no puede ser menor al 50% del total.";
             }
             return anticipo;
+        }
+
+        private bool EsContadoAlFinalizarEdicion()
+        {
+            return GTVENTAS.EsContadoAlFinalizar(ddlCondiciones.SelectedValue,
+                GestionTributaria.OrdenesDevolucionesService.EsServicioDevolucionId(v.validaNumInt(ddlServicios.SelectedValue)),
+                ddlServicios.SelectedItem == null ? string.Empty : ddlServicios.SelectedItem.Text);
         }
         protected void RadGrid1_ItemCommand(object sender, GridCommandEventArgs e)
         {
@@ -1205,8 +1227,6 @@ namespace AspxMvc.GestionTributaria
                 c.total = v.validaNum(lblTotal.Text);
 
                 c.iva = v.validaNum(lblValorIva.Text);
-                c.anticipo = v.validaNum(txtAnticipo.Text);
-                c.condicionesPago = v.validaNum(ddlCondiciones.SelectedValue).ToString();
                 GuardarDatosPagoEdicion(c);
 
                 c.Especificaciones = txtEspecificaciones.Text;
@@ -1670,8 +1690,6 @@ namespace AspxMvc.GestionTributaria
                 c.total = v.validaNum(lblTotal.Text);
 
                 c.iva = v.validaNum(lblValorIva.Text);
-                c.anticipo = v.validaNum(txtAnticipo.Text);
-                c.condicionesPago = v.validaNum(ddlCondiciones.SelectedValue).ToString();
                 GuardarDatosPagoEdicion(c);
 
                 c.Especificaciones = txtEspecificaciones.Text;
@@ -1825,8 +1843,6 @@ namespace AspxMvc.GestionTributaria
             decimal total = v.validaNum(lblTotal.Text);
             if (ddlCondiciones.SelectedValue == CondicionCredito)
                 txtAnticipo.Text = decimal.Round(total * PorcentajeMinimoAnticipoCredito, 2).ToString();
-            else if (ddlCondiciones.SelectedValue == CondicionContado)
-                txtAnticipo.Text = decimal.Round(total, 2).ToString();
             else if (ddlCondiciones.SelectedValue == CondicionSinAnticipo)
                 txtAnticipo.Text = "0";
             calculoTotal();
@@ -2042,8 +2058,6 @@ namespace AspxMvc.GestionTributaria
 
                 c.total = v.validaNum(lblTotal.Text);
                 c.iva = v.validaNum(lblValorIva.Text);
-                c.anticipo = v.validaNum(txtAnticipo.Text);
-                c.condicionesPago = v.validaNum(ddlCondiciones.SelectedValue).ToString();
                 GuardarDatosPagoEdicion(c);
 
                 c.Especificaciones = txtEspecificaciones.Text;
