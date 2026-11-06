@@ -1260,6 +1260,11 @@ namespace AspxMvc
             return 0m;
         }
 
+        private static bool EsDevolucionRetencionIva(Datos.GTSERVICIOS servicio)
+        {
+            return servicio != null && (servicio.idServicio == 66 || servicio.idServicio == 67);
+        }
+
         ReglaCotizacion ObtenerReglaCotizacion(Datos.GTSERVICIOS servicio)
         {
             string nombre = NormalizarTextoCotizacion(servicio.descripcion);
@@ -1269,7 +1274,9 @@ namespace AspxMvc
                 {
                     Tipo = TipoReglaPorcentaje,
                     Tasa = EsDevolucionIvaConTasaEspecial(servicio) ? 10m : NormalizarTasaCotizacion(v.validaNum(servicio.Tasa.ToString())),
-                    Mensaje = "Ingrese el valor a solicitar y la tasa aplicable al trámite."
+                    Mensaje = EsDevolucionRetencionIva(servicio)
+                        ? "Ingrese el valor a solicitar para calcular la tasa automáticamente."
+                        : "Ingrese el valor a solicitar y la tasa aplicable al trámite."
                 };
             }
             if (EsDevolucionIvaConTasaEspecial(servicio))
@@ -4032,17 +4039,20 @@ namespace AspxMvc
         void calculaTasa(bool actualizarTasaDesdeMonto)
         {
             Datos.GTSERVICIOS servicio = ServicioSeleccionadoCotizacion();
+            bool esRetencionIva = EsDevolucionRetencionIva(servicio);
             if (EsDevolucionIvaConTasaEspecial(servicio)
                 && !GestionTributaria.RepositorioTramitesService.EsServicioDeTramite(servicio == null ? string.Empty : servicio.descripcion))
             {
                 txtTasa.Text = SolicitudTasa9Preparada ? "9" : "10";
             }
             else if (servicio != null && actualizarTasaDesdeMonto
-                && !GestionTributaria.RepositorioTramitesService.EsServicioDeTramite(servicio.descripcion))
+                && (esRetencionIva || !GestionTributaria.RepositorioTramitesService.EsServicioDeTramite(servicio.descripcion)))
             {
                 decimal tasa = TasaPorMontoCotizacion(servicio, v.validaNum(txtValorReclamo.Text));
                 if (tasa > 0m)
                     txtTasa.Text = FormatoCotizacion(tasa);
+                else if (esRetencionIva)
+                    txtTasa.Text = string.Empty;
             }
 
             txtValorSolicitar.Text = FormatoCotizacion(v.validaNum(txtValorReclamo.Text) * v.validaNum(txtTasa.Text) / 100m);
