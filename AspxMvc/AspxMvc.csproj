@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="12.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <Import Project="..\packages\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.2.0.1\build\net46\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.props" Condition="Exists('..\packages\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.2.0.1\build\net46\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.props')" />
   <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
@@ -51,6 +51,7 @@
       <SubType>ASPXCodeBehind</SubType>
     </Compile>
     <Content Include="GestionTributaria\DatosAccesoEfact.ascx" />
+    <Content Include="Legal\DashboardLegal.aspx" />
     <Content Include="Scripts\clientes-navegacion.js" />
     <Compile Include="GestionTributaria\VentaElectronicaDatosService.cs" />
     <Compile Include="GestionTributaria\VentaElectronicaDatos.ascx.cs">
@@ -779,6 +780,13 @@
     <Compile Include="App_Start\RouteConfig.cs" />
     <Compile Include="Clases\Administracion.cs" />
     <Compile Include="Clases\CambioPasswordService.cs" />
+    <Compile Include="Legal\DashboardLegal.aspx.cs">
+      <DependentUpon>DashboardLegal.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Legal\DashboardLegal.aspx.designer.cs">
+      <DependentUpon>DashboardLegal.aspx</DependentUpon>
+    </Compile>
     <Compile Include="PaginasUsuarios\CambiarPassword.aspx.cs">
       <DependentUpon>CambiarPassword.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
