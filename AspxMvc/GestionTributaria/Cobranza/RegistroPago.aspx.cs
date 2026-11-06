@@ -143,7 +143,7 @@ namespace AspxMvc.GestionTributaria.Cobranza
                     fuComprobante.SaveAs(rutaFisica);
                 }
 
-                _dataAccess.RegistrarPagoStandBy(input);
+                _dataAccess.RegistrarPagoStandBy(input, EsCobroComercial());
 
                 txtMonto.Text = string.Empty;
                 txtReferencia.Text = string.Empty;
@@ -878,7 +878,7 @@ protected void btnAgregarDistribucionGlobal_Click(object sender, EventArgs e)
                     });
                 }
 
-                _dataAccess.RegistrarPagoGlobalStandBy(pagoGlobalBase, listaDists);
+                _dataAccess.RegistrarPagoGlobalStandBy(pagoGlobalBase, listaDists, EsCobroComercial());
 
                 // Reiniciar formulario global
                 txtMontoGlobal.Text = string.Empty;

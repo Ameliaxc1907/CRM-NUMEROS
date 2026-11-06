@@ -956,7 +956,7 @@ namespace AspxMvc
                 END",
                 new SqlParameter("@id", oportunidadId), new SqlParameter("@usuario", usuarioId));
         }
-        string NormalizarTextoCotizacion(string texto)
+        static string NormalizarTextoCotizacion(string texto)
         {
             if (string.IsNullOrWhiteSpace(texto))
                 return "";
@@ -1260,6 +1260,11 @@ namespace AspxMvc
             return 0m;
         }
 
+        private static bool EsDevolucionRetencionIva(Datos.GTSERVICIOS servicio)
+        {
+            return servicio != null && (servicio.idServicio == 66 || servicio.idServicio == 67);
+        }
+
         ReglaCotizacion ObtenerReglaCotizacion(Datos.GTSERVICIOS servicio)
         {
             string nombre = NormalizarTextoCotizacion(servicio.descripcion);
@@ -1269,7 +1274,9 @@ namespace AspxMvc
                 {
                     Tipo = TipoReglaPorcentaje,
                     Tasa = EsDevolucionIvaConTasaEspecial(servicio) ? 10m : NormalizarTasaCotizacion(v.validaNum(servicio.Tasa.ToString())),
-                    Mensaje = "Ingrese el valor a solicitar y la tasa aplicable al trámite."
+                    Mensaje = EsDevolucionRetencionIva(servicio)
+                        ? "Ingrese el valor a solicitar para calcular la tasa automáticamente."
+                        : "Ingrese el valor a solicitar y la tasa aplicable al trámite."
                 };
             }
             if (EsDevolucionIvaConTasaEspecial(servicio))
@@ -3336,11 +3343,12 @@ namespace AspxMvc
                 ddlCondiciones.SelectedValue = CondicionContado;
             string condicion = ddlCondiciones.SelectedValue;
             decimal anticipo = v.validaNum(txtAnticipo.Text);
+            bool contadoAlFinalizar = EsContadoAlFinalizarSeleccionado();
 
-            bool requiereComprobante = !EsModoCotizacion() &&
+            bool requiereComprobante = !contadoAlFinalizar && !EsModoCotizacion() &&
                 (condicion == CondicionContado || condicion == CondicionCredito);
             bool requiereInstitucion = EsServicioConInstitucionSeleccionado();
-            bool comprobanteObligatorio = RequiereComprobanteVenta(EsModoDevoluciones(), EsModoCotizacion(), condicion);
+            bool comprobanteObligatorio = !contadoAlFinalizar && RequiereComprobanteVenta(EsModoDevoluciones(), EsModoCotizacion(), condicion);
             pnlBancoPago.Controls.OfType<Label>().First().Text = comprobanteObligatorio ? "Banco *" : "Banco (opcional)";
             pnlNumeroComprobante.Controls.OfType<Label>().First().Text = comprobanteObligatorio ? "No. de Comprobante *" : "No. de Comprobante (opcional)";
             pnlDatosComprobante.Visible = requiereComprobante || requiereInstitucion;
@@ -3363,10 +3371,12 @@ namespace AspxMvc
             }
             else if (condicion == CondicionContado)
             {
-                anticipo = total;
+                anticipo = contadoAlFinalizar ? 0m : total;
                 txtAnticipo.Text = decimal.Round(anticipo, 2).ToString();
                 pnlAnticipo.Visible = false;
-                lblEstado.Text = total > 0m ? "Pago de contado: se registra el valor total y el saldo queda en cero." : "";
+                lblEstado.Text = contadoAlFinalizar
+                    ? "Pago de contado al finalizar en Análisis. Comercial gestiona el saldo desde Cliente 360."
+                    : total > 0m ? "Pago de contado: se registra el valor total y el saldo queda en cero." : "";
                 lblPagoCoord.Text = "N";
             }
             else if (condicion == CondicionSinAnticipo)
@@ -3388,6 +3398,14 @@ namespace AspxMvc
             }
 
             return anticipo;
+        }
+
+        private bool EsContadoAlFinalizarSeleccionado()
+        {
+            int servicioId = v.validaNumInt(ddlServicios.SelectedValue);
+            return EsContadoAlFinalizar(ddlCondiciones.SelectedValue,
+                EsModoDevoluciones() || GestionTributaria.OrdenesDevolucionesService.EsServicioDevolucionId(servicioId),
+                ddlServicios.SelectedItem == null ? string.Empty : ddlServicios.SelectedItem.Text);
         }
         protected void RadGrid1_ItemCommand(object sender, GridCommandEventArgs e)
         {
@@ -3614,7 +3632,8 @@ namespace AspxMvc
             if (idVentaActual == 0 && !EsModoCotizacion() && !preanalisisDevolucion &&
                 (ddlCondiciones.SelectedValue == CondicionContado || ddlCondiciones.SelectedValue == CondicionCredito))
             {
-                bool obligatorio = RequiereComprobanteVenta(EsModoDevoluciones(), EsModoCotizacion(), ddlCondiciones.SelectedValue);
+                bool obligatorio = !EsContadoAlFinalizarSeleccionado() &&
+                    RequiereComprobanteVenta(EsModoDevoluciones(), EsModoCotizacion(), ddlCondiciones.SelectedValue);
                 txtBancoPago.Text = (txtBancoPago.Text ?? "").Trim();
                 txtNumeroComprobante.Text = (txtNumeroComprobante.Text ?? "").Trim();
                 string bancoPago = ObtenerBancoPago();
@@ -4020,17 +4039,20 @@ namespace AspxMvc
         void calculaTasa(bool actualizarTasaDesdeMonto)
         {
             Datos.GTSERVICIOS servicio = ServicioSeleccionadoCotizacion();
+            bool esRetencionIva = EsDevolucionRetencionIva(servicio);
             if (EsDevolucionIvaConTasaEspecial(servicio)
                 && !GestionTributaria.RepositorioTramitesService.EsServicioDeTramite(servicio == null ? string.Empty : servicio.descripcion))
             {
                 txtTasa.Text = SolicitudTasa9Preparada ? "9" : "10";
             }
             else if (servicio != null && actualizarTasaDesdeMonto
-                && !GestionTributaria.RepositorioTramitesService.EsServicioDeTramite(servicio.descripcion))
+                && (esRetencionIva || !GestionTributaria.RepositorioTramitesService.EsServicioDeTramite(servicio.descripcion)))
             {
                 decimal tasa = TasaPorMontoCotizacion(servicio, v.validaNum(txtValorReclamo.Text));
                 if (tasa > 0m)
                     txtTasa.Text = FormatoCotizacion(tasa);
+                else if (esRetencionIva)
+                    txtTasa.Text = string.Empty;
             }
 
             txtValorSolicitar.Text = FormatoCotizacion(v.validaNum(txtValorReclamo.Text) * v.validaNum(txtTasa.Text) / 100m);
@@ -5060,8 +5082,6 @@ namespace AspxMvc
             decimal total = v.validaNum(lblTotal.Text);
             if (ddlCondiciones.SelectedValue == CondicionCredito)
                 txtAnticipo.Text = decimal.Round(total * PorcentajeMinimoAnticipoCredito, 2).ToString();
-            else if (ddlCondiciones.SelectedValue == CondicionContado)
-                txtAnticipo.Text = decimal.Round(total, 2).ToString();
             else if (ddlCondiciones.SelectedValue == CondicionSinAnticipo)
                 txtAnticipo.Text = "0";
             calculoTotal();

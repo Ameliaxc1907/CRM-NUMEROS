@@ -59,6 +59,14 @@ namespace AspxMvc.GestionTributaria.Cobranza
         private void CargarSolicitudesCobranza()
         {
             pnlSolicitudesCobranza.Visible = SolicitudCobranzaService.EsquemaDisponible();
+            if (pnlSolicitudesCobranza.Visible && PuedeResponderSolicitudCobranza())
+            {
+                try { SolicitudCobranzaService.ProcesarVencimientos(); }
+                catch (System.Data.SqlClient.SqlException ex)
+                {
+                    System.Diagnostics.Trace.TraceWarning("Cobranza: no se pudieron procesar los vencimientos. Error SQL {0}.", ex.Number);
+                }
+            }
             gvSolicitudesCobranza.DataSource = pnlSolicitudesCobranza.Visible
                 ? SolicitudCobranzaService.ObtenerBandejaCobranza()
                 : null;
