@@ -828,6 +828,15 @@
         }
     </style>
     <telerik:RadCodeBlock ID="renovacionesScriptBlock" runat="server">
+        <script type="text/javascript">
+            if (window.self === window.top && window.location.pathname.toLowerCase().indexOf('/legal/') >= 0) {
+                var p = window.location.pathname.toLowerCase();
+                if (p.indexOf('/legal/default') < 0 && p !== '/legal/' && p !== '/legal') {
+                    var legalTarget = window.location.pathname + window.location.search;
+                    window.location.replace('<%= ResolveUrl("~/Legal/") %>?url=' + encodeURIComponent(legalTarget));
+                }
+            }
+        </script>
         <script src="<%= ResolveUrl("~/Scripts/renovaciones.js?v=20261020-norecordar") %>"></script>
     </telerik:RadCodeBlock>
 </head>
@@ -1115,7 +1124,7 @@
     </script>
     <script type="text/javascript">window.crmWorkerCompletionEndpoint = '<%= ResolveUrl("~/GestionTributaria/WorkerFinalizacion.ashx") %>';</script>
     <script src="<%= ResolveUrl("~/Scripts/worker-finalizacion.js?v=20261030a") %>"></script>
-    <script src="<%= ResolveUrl("~/Scripts/sidebar-navigation.js?v=20261014-consulta-gestion") %>" defer></script>
+    <script src="<%= ResolveUrl("~/Scripts/sidebar-navigation.js?v=20261109-legal") %>" defer></script>
     <script src="<%= ResolveUrl("~/Scripts/commercial-reference-ui.js?v=20260716d") %>" defer></script>
     <script src="<%= ResolveUrl("~/Scripts/app-loader.js?v=20261006b") %>" defer></script>
     <div id="crmHistorialModal" hidden role="dialog" aria-modal="true" aria-labelledby="crmHistorialTitulo">

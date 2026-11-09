@@ -1,14 +1,21 @@
 @{
     Layout = null;
+    var moduloQuery = Convert.ToString(Request.QueryString["modulo"] ?? string.Empty).Trim().ToUpperInvariant();
+    if (!string.IsNullOrEmpty(moduloQuery)) { Session["modulo"] = moduloQuery; }
     var moduloActual = Convert.ToString(Session["modulo"] ?? string.Empty).Trim().ToUpperInvariant();
     var puedeVerAsistenciaAdmin = moduloActual == "ADMINISRTADOR" || moduloActual == "ADMINISTRATIVO";
     var homeUrl = Convert.ToString(Session["tipouser"]) == "1" ? Url.Action("Index", "Home") : Url.Action("Index", "Comercial");
     var miEspacioPendientes = Convert.ToInt32(ViewBag.MiEspacioPendientes ?? 0);
-    var iframeUrl = moduloActual == "ADMINISTRATIVO"
+    var customTargetUrl = Convert.ToString(Request.QueryString["url"] ?? string.Empty).Trim();
+    var iframeUrl = !string.IsNullOrEmpty(customTargetUrl) && (customTargetUrl.StartsWith("/") || customTargetUrl.StartsWith("~/"))
+        ? Url.Content(customTargetUrl + (customTargetUrl.Contains("?") ? "&embedded=1" : "?embedded=1"))
+        : moduloActual == "ADMINISTRATIVO"
         ? Url.Content("~/rrhh/AsistenciaAdmin?embedded=1")
         : moduloActual == "EXPERTICIA"
             ? Url.Content("~/GestionTributaria/InicioServicioCliente?embedded=1")
-            : Url.Content("~/Principal?embedded=1");
+            : moduloActual == "LEGAL"
+                ? Url.Content("~/Legal/DashboardLegal?embedded=1")
+                : Url.Content("~/Principal?embedded=1");
 }
 <!DOCTYPE html>
 <html lang="es">

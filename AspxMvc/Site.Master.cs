@@ -114,21 +114,54 @@ namespace AspxMvc
         {
             if (ObtenerModuloActual().Equals("ADMINISTRATIVO", StringComparison.OrdinalIgnoreCase))
                 Clases.SidebarAdministrativo.RegistrarMenus();
+            if (ObtenerModuloActual().Equals("LEGAL", StringComparison.OrdinalIgnoreCase))
+            {
+                EnlazarMenu(ObtenerMenuLegal());
+                return;
+            }
             EnlazarMenu(ObtenerMenuUsuario());
         }
         private void cargaMenuTodos()
         {
             if (ObtenerModuloActual().Equals("ADMINISTRATIVO", StringComparison.OrdinalIgnoreCase))
                 Clases.SidebarAdministrativo.RegistrarMenus();
+            if (ObtenerModuloActual().Equals("LEGAL", StringComparison.OrdinalIgnoreCase))
+            {
+                EnlazarMenu(ObtenerMenuLegal());
+                return;
+            }
             EnlazarMenu(ObtenerMenuAdministrador());
+        }
+
+        private DataTable ObtenerMenuLegal()
+        {
+            DataTable dt = new DataTable();
+            dt.Columns.Add("id", typeof(int));
+            dt.Columns.Add("padre", typeof(int));
+            dt.Columns.Add("descripcion", typeof(string));
+            dt.Columns.Add("url", typeof(string));
+
+            dt.Rows.Add(1, DBNull.Value, "Inicio", "~/Legal/DashboardLegal.aspx");
+            dt.Rows.Add(2, DBNull.Value, "Asuntos", "~/Legal/Asuntos.aspx");
+            dt.Rows.Add(3, DBNull.Value, "Clientes", "~/Legal/Clientes.aspx");
+            dt.Rows.Add(4, DBNull.Value, "Contratos", "~/Legal/Contratos.aspx");
+            dt.Rows.Add(5, DBNull.Value, "Tareas", "~/Legal/Tareas.aspx");
+            dt.Rows.Add(6, DBNull.Value, "Calendario", "~/Legal/Calendario.aspx");
+            dt.Rows.Add(7, DBNull.Value, "Pa\u00EDses", "~/Legal/Paises.aspx");
+            dt.Rows.Add(8, DBNull.Value, "Reportes", "~/Legal/Reportes.aspx");
+            dt.Rows.Add(9, DBNull.Value, "Configuraci\u00F3n", "~/Legal/Configuracion.aspx");
+            return dt;
         }
 
         private void EnlazarMenu(DataTable menu)
         {
-            Clases.SidebarOrden.PromoverHistorialDevueltas(menu);
-            Clases.SidebarOrden.CompletarCliente360(menu);
-            if (string.Equals(Convert.ToString(Session["tipouser"]), "1", StringComparison.Ordinal))
-                menu = FiltrarMenuPorModulo(menu);
+            if (!ObtenerModuloActual().Equals("LEGAL", StringComparison.OrdinalIgnoreCase))
+            {
+                Clases.SidebarOrden.PromoverHistorialDevueltas(menu);
+                Clases.SidebarOrden.CompletarCliente360(menu);
+                if (string.Equals(Convert.ToString(Session["tipouser"]), "1", StringComparison.Ordinal))
+                    menu = FiltrarMenuPorModulo(menu);
+            }
             RadMenu1.DataTextField = "descripcion";
             RadMenu1.DataValueField = "id";
             RadMenu1.DataFieldID = "id";
