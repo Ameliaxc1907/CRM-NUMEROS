@@ -1,4 +1,4 @@
-<%@ Page Title="Ventas sin anticipo" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="InicioCoordinador.aspx.cs" Inherits="AspxMvc.GestionTributaria.InicioCoordinador" %>
+<%@ Page Title="Pendientes" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="InicioCoordinador.aspx.cs" Inherits="AspxMvc.GestionTributaria.InicioCoordinador" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
     <style>
@@ -327,6 +327,33 @@
             font-size: 10.5px !important;
         }
 
+        .coord-tabs, .coord-search {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+
+        .coord-tab {
+            padding: 8px 12px;
+            border: 1px solid #cfe2ef;
+            border-radius: 7px;
+            background: #fff;
+            color: #0c3550;
+            font-weight: 700;
+        }
+
+        .coord-tab.is-active {
+            background: #087aa5;
+            color: #fff;
+        }
+
+        .coord-search { padding: 0 14px; }
+        .coord-search .coord-reason { width: min(100%, 300px); min-height: 34px; }
+        .coord-grid.coord-cobros .rgMasterTable { min-width: 730px !important; }
+        .coord-error { display: block; margin: 10px 14px; color: #981b27; }
+
         @media (max-width: 900px) {
             .coord-header {
                 align-items: flex-start;
@@ -348,6 +375,58 @@
     <telerik:RadAjaxLoadingPanel ID="RadAjaxLoadingPanel1" runat="server" Skin="Default"></telerik:RadAjaxLoadingPanel>
     <telerik:RadAjaxPanel ID="RadAjaxPanel1" runat="server" Width="100%" LoadingPanelID="RadAjaxLoadingPanel1">
         <main class="coord-repository">
+            <nav class="coord-tabs" aria-label="Pendientes de Comercial">
+                <asp:HyperLink ID="lnkCobros" runat="server" CssClass="coord-tab" NavigateUrl="~/GestionTributaria/InicioCoordinador.aspx">Cobros pendientes</asp:HyperLink>
+                <asp:HyperLink ID="lnkVentasSinAnticipo" runat="server" CssClass="coord-tab" Visible="false" NavigateUrl="~/GestionTributaria/InicioCoordinador.aspx?vista=sin-anticipo">Ventas sin anticipo</asp:HyperLink>
+            </nav>
+
+            <asp:Panel ID="pnlCobros" runat="server" DefaultButton="btnBuscarCobros">
+                <section class="coord-header">
+                    <div class="coord-header-copy">
+                        <span class="coord-kicker">Comercial</span>
+                        <h1>Cobros pendientes</h1>
+                        <p>Servicios de Ventas finalizados en Análisis con saldo en el plazo comercial de 10 días.</p>
+                    </div>
+                    <asp:HyperLink ID="lnkAsignacionPagos" runat="server" CssClass="coord-btn coord-btn-approve" Visible="false" NavigateUrl="~/GestionTributaria/Cobranza/AsignacionPagos.aspx">Asignación de pagos</asp:HyperLink>
+                </section>
+
+                <section class="coord-card">
+                    <div class="coord-card-header"><h2>Servicios por cobrar</h2></div>
+                    <div class="coord-search">
+                        <asp:Label runat="server" AssociatedControlID="txtBuscarCobros" Text="Buscar" />
+                        <asp:TextBox ID="txtBuscarCobros" runat="server" CssClass="coord-reason" MaxLength="100" placeholder="Cliente, proceso o servicio" />
+                        <asp:Button ID="btnBuscarCobros" runat="server" CssClass="coord-btn coord-btn-approve" Text="Buscar" OnClick="btnBuscarCobros_Click" />
+                    </div>
+                    <asp:Label ID="lblErrorCobros" runat="server" CssClass="coord-error" role="alert" Visible="false" />
+                    <div class="coord-grid-wrap">
+                        <telerik:RadGrid ID="RadGridCobros" runat="server" CssClass="coord-grid coord-cobros" RenderMode="Lightweight" GridLines="None"
+                            AllowPaging="true" AllowCustomPaging="true" PageSize="25" OnNeedDataSource="RadGridCobros_NeedDataSource">
+                            <MasterTableView AutoGenerateColumns="false">
+                                <PagerStyle Mode="NextPrevAndNumeric" />
+                                <NoRecordsTemplate><div class="coord-empty">No hay cobros para mostrar.</div></NoRecordsTemplate>
+                                <Columns>
+                                    <telerik:GridBoundColumn DataField="NumeroDocumento" HeaderText="Nº Proceso" HtmlEncode="true" />
+                                    <telerik:GridBoundColumn DataField="Cliente" HeaderText="Cliente" HtmlEncode="true" />
+                                    <telerik:GridBoundColumn DataField="Servicio" HeaderText="Servicio" HtmlEncode="true" />
+                                    <telerik:GridBoundColumn DataField="FechaLimite" HeaderText="Fecha límite" DataFormatString="{0:dd/MM/yyyy HH:mm}" />
+                                    <telerik:GridBoundColumn DataField="SaldoPendiente" HeaderText="Disponible ($)" DataFormatString="{0:N2}" />
+                                    <telerik:GridBoundColumn DataField="MontoEnValidacion" HeaderText="En validación ($)" DataFormatString="{0:N2}" />
+                                    <telerik:GridTemplateColumn HeaderText="Gestión">
+                                        <ItemTemplate>
+                                            <asp:HyperLink runat="server" CssClass="coord-btn coord-btn-approve"
+                                                Visible='<%# Convert.ToDecimal(Eval("SaldoPendiente")) > 0m %>'
+                                                NavigateUrl='<%# string.Format("~/GestionTributaria/Cobranza/RegistroPago.aspx?origen=pendientes&idCli={0}&idDoc={1}", Eval("IdCliente"), Eval("IdDocumentoCartera")) %>'>Registrar cobro</asp:HyperLink>
+                                            <asp:Label runat="server" Text="En validación" Visible='<%# Convert.ToDecimal(Eval("SaldoPendiente")) <= 0m %>' />
+                                        </ItemTemplate>
+                                    </telerik:GridTemplateColumn>
+                                </Columns>
+                            </MasterTableView>
+                        </telerik:RadGrid>
+                    </div>
+                </section>
+            </asp:Panel>
+
+            <asp:Panel ID="pnlVentasSinAnticipo" runat="server" Visible="false">
             <section class="coord-header">
                 <div class="coord-header-copy">
                     <span class="coord-kicker">Coordinación Comercial</span>
@@ -360,10 +439,7 @@
                 </div>
             </section>
 
-            <div class="coord-info">
-                <span class="coord-info-icon" aria-hidden="true">i</span>
-                <span>En esta bandeja no se muestran novedades, mensajes generales ni otros tipos de venta. Cuando una venta es aprobada o rechazada deja de aparecer aquí.</span>
-            </div>
+            
 
             <section class="coord-card">
                 <div class="coord-card-header">
@@ -461,6 +537,7 @@
                     </telerik:RadGrid>
                 </div>
             </section>
+            </asp:Panel>
         </main>
     </telerik:RadAjaxPanel>
 </asp:Content>

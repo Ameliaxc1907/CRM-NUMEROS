@@ -130,15 +130,25 @@ namespace AspxMvc.GestionTributaria.Cobranza
             if (e.CommandName != "Cumplida" && e.CommandName != "Incumplida" && e.CommandName != "Reprogramar")
                 return;
 
-            int index = Convert.ToInt32(e.CommandArgument);
-            DataTable data = _dataAccess.ObtenerPromesas(ResolverClienteSeleccionado(), 0, string.Empty);
-            if (index < 0 || index >= data.Rows.Count)
+            int index;
+            if (!int.TryParse(Convert.ToString(e.CommandArgument), out index) || index < 0 || index >= gvPromesas.DataKeys.Count)
                 return;
 
-            int idPromesa = LeerEntero(data.Rows[index]["IdPromesa"]);
+            int idPromesa = LeerEntero(gvPromesas.DataKeys[index].Value);
+            if (idPromesa <= 0)
+                return;
+
+            DataTable data = _dataAccess.ObtenerPromesas(ResolverClienteSeleccionado(), 0, string.Empty, idPromesa);
+            if (data.Rows.Count == 0)
+            {
+                CargarPromesas();
+                MostrarMensaje("La promesa seleccionada ya no está disponible.");
+                return;
+            }
+
             if (e.CommandName == "Reprogramar")
             {
-                DataRow promesa = data.Rows[index];
+                DataRow promesa = data.Rows[0];
                 hfPromesaAnteriorId.Value = idPromesa.ToString();
                 if (promesa["IdDocumentoCartera"] != DBNull.Value && ddlDocumento.Items.FindByValue(Convert.ToString(promesa["IdDocumentoCartera"])) != null)
                     ddlDocumento.SelectedValue = Convert.ToString(promesa["IdDocumentoCartera"]);

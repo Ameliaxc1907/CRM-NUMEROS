@@ -129,12 +129,14 @@ namespace AspxMvc.GestionTributaria.Cobranza
             if (e.CommandName != "VerCuotas")
                 return;
 
-            int index = Convert.ToInt32(e.CommandArgument);
-            DataTable data = _dataAccess.ObtenerAcuerdos(ResolverClienteSeleccionado(), 0, string.Empty);
-            if (index < 0 || index >= data.Rows.Count)
+            int index;
+            if (!int.TryParse(Convert.ToString(e.CommandArgument), out index) || index < 0 || index >= gvAcuerdos.DataKeys.Count)
                 return;
 
-            int idAcuerdo = LeerEntero(data.Rows[index]["IdAcuerdo"]);
+            int idAcuerdo = LeerEntero(gvAcuerdos.DataKeys[index].Value);
+            if (idAcuerdo <= 0)
+                return;
+
             lblCuotasTitulo.Text = "Cuotas del acuerdo #" + idAcuerdo;
             gvCuotas.DataSource = _dataAccess.ObtenerCuotasAcuerdo(idAcuerdo);
             gvCuotas.DataBind();

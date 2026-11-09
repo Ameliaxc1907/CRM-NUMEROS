@@ -1,0 +1,112 @@
+@model AspxMvc.Models.HistorialIngresosViewModel
+@using System.Data
+@using System.Globalization
+@{
+    ViewBag.Title = "Historial de ingresos";
+    var mes = Model.Mes.ToString("yyyy-MM", CultureInfo.InvariantCulture);
+    var mesActual = Model.MesActual.ToString("yyyy-MM", CultureInfo.InvariantCulture);
+    var periodo = Model.Mes.ToString("MMMM yyyy", CultureInfo.GetCultureInfo("es-EC"));
+    var primeraFila = (Model.Pagina - 1) * AspxMvc.Models.HistorialIngresosViewModel.FilasPorPagina + 1;
+}
+
+<style>
+    .ingresos-historial { max-width: 1640px; margin: 0 auto; padding: clamp(12px, 3vw, 36px); color: #122f4a; }
+    .ingresos-panel { border: 1px solid #d8e4f0; border-radius: 16px; background: #fff; overflow: hidden; }
+    .ingresos-toolbar { display: flex; align-items: end; flex-wrap: wrap; gap: 12px; }
+    .ingresos-resumen { padding: 10px 14px; background: #edf5ff; border-radius: 10px; }
+    .ingresos-tabla { min-width: 1220px; margin: 0; }
+    .ingresos-tabla th { color: #38536e; background: #f3f7fc; font-size: .85rem; }
+    .ingresos-tabla td { font-size: .92rem; vertical-align: middle; }
+</style>
+
+<section class="ingresos-historial" aria-labelledby="titulo-ingresos">
+    <a class="link-primary" href="@Url.Action("Index", "Home")">← Volver al inicio</a>
+    <header class="my-3">
+        <h1 id="titulo-ingresos" class="h3 fw-bold mb-1">Historial de ingresos</h1>
+        <p class="text-secondary mb-0">Movimientos incluidos en el total del mes seleccionado, según su fecha de pago.</p>
+        <p class="text-secondary small mb-0">Para un cobro distribuido, el total del servicio suma el valor de los servicios vinculados.</p>
+    </header>
+
+    <div class="ingresos-panel">
+        <div class="d-flex align-items-end justify-content-between flex-wrap gap-3 p-3 border-bottom">
+            <form method="get" action="@Url.Action("IngresosMes", "Home")" class="ingresos-toolbar">
+                <div>
+                    <label class="form-label mb-1" for="mes-ingresos">Mes</label>
+                    <input class="form-control" type="month" id="mes-ingresos" name="mes" value="@mes" max="@mesActual" required />
+                </div>
+                <button class="btn btn-outline-primary" type="submit">Consultar</button>
+                <a class="btn btn-primary" href="@Url.Action("ExportarIngresosMes", "Home", new { mes })">Exportar mes a Excel</a>
+            </form>
+            <div class="ingresos-resumen">
+                <div class="text-secondary small">Total de @periodo</div>
+                <strong class="fs-5">@Model.Total.ToString("C2")</strong>
+                <span class="text-secondary small ms-2">@Model.Cantidad.ToString("N0") movimientos</span>
+            </div>
+        </div>
+
+        @if (Model.Cantidad == 0)
+        {
+            <p class="text-center text-secondary m-0 p-4">Este mes no registra movimientos de ingreso.</p>
+        }
+        else
+        {
+            <div class="table-responsive" tabindex="0" aria-label="Movimientos de ingresos">
+                <table class="table table-hover ingresos-tabla">
+                    <thead>
+                        <tr>
+                            <th scope="col">Fecha de pago</th>
+                            <th scope="col">Fecha de registro</th>
+                            <th scope="col">N.º movimiento</th>
+                            <th scope="col">Origen</th>
+                            <th scope="col">Cliente</th>
+                            <th scope="col">Proceso</th>
+                            <th scope="col">Servicio</th>
+                            <th scope="col">Responsable del registro</th>
+                            <th scope="col">Método</th>
+                            <th scope="col">Referencia</th>
+                            <th scope="col" class="text-end">Total del servicio</th>
+                            <th scope="col" class="text-end">Monto cobrado</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (DataRow fila in Model.Movimientos.Rows)
+                        {
+                            <tr>
+                                <td class="text-nowrap">@Convert.ToDateTime(fila["FechaPago"]).ToString("dd/MM/yyyy")</td>
+                                <td class="text-nowrap">@(fila.IsNull("FechaRegistro") ? "—" : Convert.ToDateTime(fila["FechaRegistro"]).ToString("dd/MM/yyyy HH:mm"))</td>
+                                <td>@fila["IdMovimiento"]</td>
+                                <td>@fila["Origen"]</td>
+                                <td>@fila["Cliente"]</td>
+                                <td>@fila["Proceso"]</td>
+                                <td>@fila["Servicio"]</td>
+                                <td>@fila["Responsable"]</td>
+                                <td>@fila["Metodo"]</td>
+                                <td>@fila["Referencia"]</td>
+                                <td class="text-end text-nowrap">@(fila.IsNull("TotalServicio") ? "—" : Convert.ToDecimal(fila["TotalServicio"]).ToString("C2"))</td>
+                                <td class="text-end text-nowrap fw-semibold">@Convert.ToDecimal(fila["Monto"]).ToString("C2")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <footer class="d-flex align-items-center justify-content-between flex-wrap gap-2 p-3 border-top">
+                <span class="text-secondary small">@(primeraFila)&ndash;@(primeraFila + Model.Movimientos.Rows.Count - 1) de @Model.Cantidad</span>
+                @if (Model.Paginas > 1)
+                {
+                    <nav class="d-flex align-items-center gap-2" aria-label="Paginación de ingresos">
+                        @if (Model.Pagina > 1)
+                        {
+                            <a class="btn btn-sm btn-outline-primary" href="@Url.Action("IngresosMes", "Home", new { mes, pagina = Model.Pagina - 1 })">Anterior</a>
+                        }
+                        <span class="small text-nowrap">Página @Model.Pagina de @Model.Paginas</span>
+                        @if (Model.Pagina < Model.Paginas)
+                        {
+                            <a class="btn btn-sm btn-outline-primary" href="@Url.Action("IngresosMes", "Home", new { mes, pagina = Model.Pagina + 1 })">Siguiente</a>
+                        }
+                    </nav>
+                }
+            </footer>
+        }
+    </div>
+</section>

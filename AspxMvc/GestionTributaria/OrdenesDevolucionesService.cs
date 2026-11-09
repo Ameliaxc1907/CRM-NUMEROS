@@ -1281,10 +1281,11 @@ END;",
             }
         }
 
+        internal static readonly int[] ServiciosDevolucionIds = { 60, 61, 66, 67, 68, 69 };
+
         internal static bool EsServicioDevolucionId(int servicioId)
         {
-            return servicioId == 60 || servicioId == 61 || servicioId == 66 ||
-                   servicioId == 67 || servicioId == 68 || servicioId == 69;
+            return ServiciosDevolucionIds.Contains(servicioId);
         }
 
         internal static bool CrearOrdenDesdeVentaRegistrada(int ventaId, int usuarioId)

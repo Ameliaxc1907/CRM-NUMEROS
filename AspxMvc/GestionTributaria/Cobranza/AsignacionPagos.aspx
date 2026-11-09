@@ -107,7 +107,7 @@
                     </div>
 
                     <div class="cob-full" id="divDocumento" runat="server">
-                        <label class="cob-label">Venta / número de proceso</label>
+                        <asp:Label runat="server" CssClass="cob-label" AssociatedControlID="txtDocumento" Text="Servicio / número de proceso" />
                         <asp:TextBox ID="txtDocumento" runat="server" CssClass="cob-input cob-input-readonly" ReadOnly="true"></asp:TextBox>
                     </div>
 
@@ -150,11 +150,13 @@
 
                     <!-- Distribución global si aplica -->
                     <div class="cob-full" id="pnlDistribuciones" runat="server" visible="false">
-                        <label class="cob-label">Distribución de fondos aplicada</label>
+                        <label class="cob-label">Servicios y procesos del pago global</label>
                         <asp:GridView ID="gvDistribuciones" runat="server" AutoGenerateColumns="False" CssClass="cob-grid">
                             <Columns>
                                 <asp:BoundField DataField="ClienteDestino" HeaderText="Cliente destino" />
-                                <asp:BoundField DataField="NumeroDocumento" HeaderText="Servicio / proceso" />
+                                <asp:TemplateField HeaderText="Servicio / proceso">
+                                    <ItemTemplate><%#: DescribirDestinoPago(false, Eval("NumeroProceso"), Eval("Servicio"), Eval("DocumentoExterno")) %></ItemTemplate>
+                                </asp:TemplateField>
                                 <asp:BoundField DataField="MontoPagado" HeaderText="Valor aplicado" DataFormatString="{0:C}" />
                             </Columns>
                         </asp:GridView>
@@ -185,9 +187,12 @@
                         <div style="padding: 24px; text-align: center; color: #64748b;">No hay pagos registrados en esta categoría.</div>
                     </EmptyDataTemplate>
                     <Columns>
-                        <asp:BoundField DataField="IdValidacion" HeaderText="ID" />
+                        <asp:BoundField DataField="IdValidacion" HeaderText="Nº de pago" />
                         <asp:BoundField DataField="FechaRegistro" HeaderText="F. Registro" DataFormatString="{0:dd/MM/yyyy HH:mm}" />
                         <asp:BoundField DataField="Cliente" HeaderText="Cliente" />
+                        <asp:TemplateField HeaderText="Servicio / proceso">
+                            <ItemTemplate><%#: DescribirDestinoPago(Eval("EsGlobal"), Eval("NumeroProceso"), Eval("Servicio"), Eval("DocumentoExterno")) %></ItemTemplate>
+                        </asp:TemplateField>
                         <asp:TemplateField HeaderText="Tipo">
                             <ItemTemplate>
                                 <span class='<%# Convert.ToBoolean(Eval("EsGlobal")) ? "badge badge-info" : "badge badge-warning" %>'>

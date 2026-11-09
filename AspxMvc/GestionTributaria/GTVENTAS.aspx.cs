@@ -82,7 +82,6 @@ namespace AspxMvc
             "RECLAMO DE RENTA NATURALES"
         };
 
-        internal static readonly int[] ServiciosExcluidosVentaNueva = new int[] { 60, 61, 66, 67, 68, 69 };
 
         private bool EsServicioConInstitucion(string servicio)
         {
@@ -4793,15 +4792,16 @@ namespace AspxMvc
                 int idServicioActual = v.validaNumInt(lblIdServicio.Text);
 
                 var query = db.GTSERVICIOS.AsQueryable();
+                int[] serviciosDevolucion = GestionTributaria.OrdenesDevolucionesService.ServiciosDevolucionIds;
 
                 if (esDevoluciones)
                 {
-                    query = query.Where(a => ServiciosExcluidosVentaNueva.Contains(a.idServicio));
+                    query = query.Where(a => serviciosDevolucion.Contains(a.idServicio));
                 }
                 else
                 {
                     query = query.Where(a => (a.linea == idServicioLinea || (idServicioLinea == "LEGALES" && a.linea == "LEGAL"))
-                        && (idVentaActual > 0 || a.idServicio == idServicioActual || !ServiciosExcluidosVentaNueva.Contains(a.idServicio)));
+                        && (idVentaActual > 0 || a.idServicio == idServicioActual || !serviciosDevolucion.Contains(a.idServicio)));
                 }
 
                 var servicios = query

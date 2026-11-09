@@ -8,6 +8,8 @@ namespace AspxMvc.Clases
     public static class CobranzaAuthorization
     {
         private const int TipoUsuarioAdministrador = 1;
+        private const int TipoUsuarioCoordinadorComercial = 2;
+        private const int TipoUsuarioComercial = 3;
         private const int TipoUsuarioCobranza = 14;
         private const string ConnectionName = "DB_9AE444_facturacionAvConnectionString";
 
@@ -15,6 +17,17 @@ namespace AspxMvc.Clases
         {
             int tipoUsuario = LeerEntero(session, "tipouser");
             return tipoUsuario == TipoUsuarioAdministrador || tipoUsuario == TipoUsuarioCobranza;
+        }
+
+        internal static bool PuedeCobrarEnComercial(HttpSessionState session)
+        {
+            if (session == null || session["userName"] == null || LeerEntero(session, "userId") <= 0)
+                return false;
+
+            int perfil = LeerEntero(session, "tipouser");
+            return perfil == TipoUsuarioAdministrador
+                || ((perfil == TipoUsuarioCoordinadorComercial || perfil == TipoUsuarioComercial)
+                    && string.Equals(Convert.ToString(session["modulo"]), "COMERCIAL", StringComparison.OrdinalIgnoreCase));
         }
 
         public static bool PuedeVer(HttpSessionState session, string url)

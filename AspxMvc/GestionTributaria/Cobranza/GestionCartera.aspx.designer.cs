@@ -12,6 +12,8 @@ namespace AspxMvc.GestionTributaria.Cobranza
         protected global::System.Web.UI.WebControls.Label lblMessage;
         protected global::System.Web.UI.WebControls.Panel pnlSolicitudesCobranza;
         protected global::System.Web.UI.WebControls.GridView gvSolicitudesCobranza;
+        protected global::System.Web.UI.WebControls.HiddenField hfVistaCartera;
+        protected global::System.Web.UI.WebControls.Label lblTotalSolicitudes;
         protected global::System.Web.UI.WebControls.HiddenField hfFiltroKpi;
         protected global::System.Web.UI.WebControls.LinkButton btnKpiTotal;
         protected global::System.Web.UI.WebControls.Label lblKpiTotal;

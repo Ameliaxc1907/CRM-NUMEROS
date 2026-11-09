@@ -848,6 +848,7 @@
     <Compile Include="Clases\valida.cs" />
     <Compile Include="Clases\validaAccesos.cs" />
     <Compile Include="Clases\AccesoAdministrador.cs" />
+    <Compile Include="Clases\IngresosDashboardDataAccess.cs" />
     <Compile Include="Compras\ComprasAdministracion.aspx.cs">
       <DependentUpon>ComprasAdministracion.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
@@ -871,6 +872,7 @@
     <Compile Include="Controllers\ConfigurarEspacioController.cs" />
     <Compile Include="Controllers\MiEspacioController.cs" />
     <Compile Include="Models\ConfigurarEspacioViewModel.cs" />
+    <Compile Include="Models\HistorialIngresosViewModel.cs" />
     <Compile Include="Models\MiEspacioViewModel.cs" />
     <Compile Include="Datasets\DsAbonos.Designer.cs" />
     <Compile Include="Datasets\DsAbonos1.Designer.cs">
@@ -2990,6 +2992,7 @@
     <Content Include="Scripts\jquery-3.4.1.slim.min.map" />
     <Content Include="Scripts\jquery-3.4.1.min.map" />
     <Content Include="Views\Home\Index.cshtml" />
+    <Content Include="Views\Home\IngresosMes.cshtml" />
     <Content Include="Views\ConfigurarEspacio\Index.cshtml" />
     <Content Include="Views\MiEspacio\Index.cshtml" />
     <Content Include="Views\Mensajes\Index.cshtml" />

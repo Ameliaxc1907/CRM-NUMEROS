@@ -1,5 +1,6 @@
 using System;
 using System.Data;
+using System.Data.SqlClient;
 using System.Web.UI;
 using System.Web.UI.WebControls;
 using Telerik.Web.UI;
@@ -9,6 +10,7 @@ namespace AspxMvc.GestionTributaria
     public partial class InicioCoordinador : System.Web.UI.Page
     {
         private readonly Clases.valida v = new Clases.valida();
+        private readonly Clases.CobranzaDataAccess cobranza = new Clases.CobranzaDataAccess();
 
         protected void Page_Load(object sender, EventArgs e)
         {
@@ -18,29 +20,81 @@ namespace AspxMvc.GestionTributaria
                 return;
             }
 
-            Page.Title = "Ventas sin anticipo";
-
-            // No redirigir fuera de la página cuando el usuario no puede resolver.
-            // La redirección anterior terminaba cargando /Comercial y daba la impresión
-            // de que la página se duplicaba. La propia bandeja controla qué datos mostrar.
-            int usuarioId = ObtenerUsuarioId();
-            int tipoUsuario = ObtenerTipoUsuario();
-            if (!VentasFlujoService.PuedeResolverExcepcionSinAnticipo(usuarioId, tipoUsuario))
+            if (!Clases.CobranzaAuthorization.PuedeCobrarEnComercial(Session))
             {
-                lblPendientes.Text = "0";
+                Response.Redirect("~/Principal.aspx");
+                return;
             }
+
+            bool puedeRevisarVentas = VentasFlujoService.PuedeResolverExcepcionSinAnticipo(ObtenerUsuarioId(), ObtenerTipoUsuario());
+            bool verVentas = puedeRevisarVentas && Request.QueryString["vista"] == "sin-anticipo";
+            pnlVentasSinAnticipo.Visible = verVentas;
+            pnlCobros.Visible = !verVentas;
+            lnkVentasSinAnticipo.Visible = puedeRevisarVentas;
+            lnkAsignacionPagos.Visible = Clases.CobranzaAuthorization.PuedeGestionar(Session);
+            HyperLink tabActivo = verVentas ? lnkVentasSinAnticipo : lnkCobros;
+            tabActivo.CssClass = "coord-tab is-active";
+            tabActivo.Attributes["aria-current"] = "page";
+        }
+
+        protected void RadGridCobros_NeedDataSource(object sender, GridNeedDataSourceEventArgs e)
+        {
+            if (!pnlCobros.Visible)
+            {
+                RadGridCobros.DataSource = new DataTable();
+                return;
+            }
+
+            try
+            {
+                int cantidad = RadGridCobros.PageSize;
+                string busqueda = txtBuscarCobros.Text.Trim();
+                DataTable cobros = cobranza.ObtenerCobrosPendientesComercial(busqueda,
+                    RadGridCobros.CurrentPageIndex * cantidad, cantidad, !IsPostBack);
+                if (cobros.Rows.Count == 0 && RadGridCobros.CurrentPageIndex > 0)
+                {
+                    RadGridCobros.CurrentPageIndex = 0;
+                    cobros = cobranza.ObtenerCobrosPendientesComercial(busqueda, 0, cantidad, false);
+                }
+                RadGridCobros.VirtualItemCount = cobros.Rows.Count == 0 ? 0 : Convert.ToInt32(cobros.Rows[0]["TotalRegistros"]);
+                RadGridCobros.DataSource = cobros;
+                lblErrorCobros.Visible = false;
+            }
+            catch (SqlException ex)
+            {
+                System.Diagnostics.Trace.TraceError("Bandeja de cobros de Comercial: {0}", ex);
+                MostrarErrorCobros("No se pudo consultar la bandeja de cobros. Vuelva a intentarlo.");
+            }
+            catch (InvalidOperationException ex)
+            {
+                MostrarErrorCobros(ex.Message);
+            }
+        }
+
+        private void MostrarErrorCobros(string mensaje)
+        {
+            RadGridCobros.VirtualItemCount = 0;
+            RadGridCobros.DataSource = new DataTable();
+            lblErrorCobros.Text = Server.HtmlEncode(mensaje);
+            lblErrorCobros.Visible = true;
+        }
+
+        protected void btnBuscarCobros_Click(object sender, EventArgs e)
+        {
+            RadGridCobros.CurrentPageIndex = 0;
+            RadGridCobros.Rebind();
         }
 
         protected void RadGridVentas_NeedDataSource(object sender, GridNeedDataSourceEventArgs e)
         {
-            DataTable pendientes = ConsultarVentasSinAnticipoPendientes();
+            DataTable pendientes = pnlVentasSinAnticipo.Visible ? ConsultarVentasSinAnticipoPendientes() : CrearTablaVacia();
             RadGridVentas.DataSource = pendientes;
             lblPendientes.Text = pendientes.Rows.Count.ToString();
         }
 
         protected void RadGridVentas_ItemCommand(object sender, GridCommandEventArgs e)
         {
-            if (e.CommandName != "AprobarVenta" && e.CommandName != "RechazarVenta")
+            if (!pnlVentasSinAnticipo.Visible || (e.CommandName != "AprobarVenta" && e.CommandName != "RechazarVenta"))
                 return;
 
             GridDataItem item = e.Item as GridDataItem;
@@ -83,11 +137,6 @@ namespace AspxMvc.GestionTributaria
 
         private DataTable ConsultarVentasSinAnticipoPendientes()
         {
-            int usuarioId = ObtenerUsuarioId();
-            int tipoUsuario = ObtenerTipoUsuario();
-            if (!VentasFlujoService.PuedeResolverExcepcionSinAnticipo(usuarioId, tipoUsuario))
-                return CrearTablaVacia();
-
             string consulta = @"
                 SELECT
                     S.sec AS COD,
