@@ -29,6 +29,24 @@ namespace AspxMvc.GestionTributaria
         public const string Anulado = "ANULADO";
     }
 
+    public static class EstadoConciliacionComprobante
+    {
+        public const string Conciliado = "CONCILIADO";
+        public const string NoIncluidoListado = "NO_INCLUIDO_LISTADO";
+        public const string SinRespaldo = "SIN_RESPALDO";
+        public const string DiferenciaValor = "DIFERENCIA_VALOR";
+        public const string PosibleDuplicado = "POSIBLE_DUPLICADO";
+        public const string PeriodoPorVerificar = "PERIODO_POR_VERIFICAR";
+        public const string PendienteRevision = "PENDIENTE_REVISION";
+    }
+
+    public static class EstadoAprobacionComprobante
+    {
+        public const string Pendiente = "PENDIENTE";
+        public const string Aprobado = "APROBADO";
+        public const string Rechazado = "RECHAZADO";
+    }
+
     [Serializable]
     public class ArrastrePeriodoDto
     {
@@ -491,6 +509,26 @@ namespace AspxMvc.GestionTributaria
         public bool AlertaCaducidad5Anios { get; set; }
         public bool EsMadurado6Meses { get; set; }
 
+        // Reglas Tributarias Especiales y Caducidad (Etapa 5)
+        public string EstadoCaducidad { get; set; } // "VIGENTE", "CADUCADO", "POR_VERIFICAR"
+        public string EstadoElegibilidad { get; set; } // "ELEGIBLE", "EN_MADURACION", "CADUCADO", "PENDIENTE_APROBACION", "NO_ELEGIBLE", "PENDIENTE_VERIFICACION"
+        public DateTime? FechaLimiteLegal { get; set; }
+        public DateTime FechaCalculoAntiguedad { get; set; }
+        public string MotivoExclusionElegibilidad { get; set; }
+        public string FundamentoReglaLegal { get; set; }
+        public bool EsElegibleDevolucion
+        {
+            get
+            {
+                return EsAprobado && 
+                       !AlertaCaducidad5Anios && 
+                       !string.Equals(EstadoCaducidad, "CADUCADO", StringComparison.OrdinalIgnoreCase) &&
+                       PeriodoFiscalAnio > 0 && 
+                       PeriodoFiscalMes > 0 &&
+                       ValorRetenidoTotal > 0;
+            }
+        }
+
         public string HashSha256Documento { get; set; }
         public int UsuarioCarga { get; set; }
         public DateTime FechaCarga { get; set; }
@@ -548,13 +586,190 @@ namespace AspxMvc.GestionTributaria
         public string ObservacionConciliacion { get; set; }
         public string ObservacionesAuditoria { get; set; }
 
+        // Estados Separados: Conciliación Técnica vs Aprobación Asesor
+        public string EstadoConciliacion { get; set; }
+
+        public string EstadoAprobacion
+        {
+            get
+            {
+                if (string.Equals(EstadoAuditoria, EstadoAprobacionComprobante.Aprobado, StringComparison.OrdinalIgnoreCase))
+                    return EstadoAprobacionComprobante.Aprobado;
+                if (string.Equals(EstadoAuditoria, EstadoAprobacionComprobante.Rechazado, StringComparison.OrdinalIgnoreCase))
+                    return EstadoAprobacionComprobante.Rechazado;
+                return EstadoAprobacionComprobante.Pendiente;
+            }
+            set
+            {
+                if (!string.IsNullOrWhiteSpace(value))
+                    EstadoAuditoria = value.Trim().ToUpperInvariant();
+            }
+        }
+
+        public bool EsAprobado
+        {
+            get { return string.Equals(EstadoAuditoria, EstadoAprobacionComprobante.Aprobado, StringComparison.OrdinalIgnoreCase); }
+        }
+
+        public int? UsuarioAprobacionId { get; set; }
+        public DateTime? FechaAprobacion { get; set; }
+        public string JustificacionAprobacion { get; set; }
+
         public ArrastreComprobanteDto()
         {
             EsElectronico = true;
-            EstadoAuditoria = EstadoAuditoriaComprobante.Registrado;
+            EstadoAuditoria = EstadoAprobacionComprobante.Pendiente;
+            EstadoConciliacion = EstadoConciliacionComprobante.PendienteRevision;
             FechaCarga = DateTime.Now;
             ExisteEnXml = true;
             OrigenDato = "XML";
+        }
+    }
+
+    [Serializable]
+    public class ResultadoAprobacionMasivaDto
+    {
+        public int TotalSeleccionados { get; set; }
+        public int Aprobados { get; set; }
+        public int OmitidosPorDiferencia { get; set; }
+        public int OmitidosPorDuplicado { get; set; }
+        public int OmitidosOtros { get; set; }
+        public List<string> Mensajes { get; set; }
+
+        public ResultadoAprobacionMasivaDto()
+        {
+            Mensajes = new List<string>();
+        }
+    }
+
+    [Serializable]
+    public class DetalleArchivoLoteDto
+    {
+        public string NombreArchivo { get; set; }
+        public bool Exitoso { get; set; }
+        public int ComprobantesExtraidos { get; set; }
+        public int ComprobantesPersistidos { get; set; }
+        public int Duplicados { get; set; }
+        public int Incompletos { get; set; }
+        public string Mensaje { get; set; }
+        public string ClaveAcceso { get; set; }
+        public string VersionEsquema { get; set; }
+        public decimal TotalRetenidoIva { get; set; }
+    }
+
+    [Serializable]
+    public class ResultadoLoteProcesamientoXmlDto
+    {
+        public int TotalArchivosRecibidos { get; set; }
+        public int ArchivosProcesadosCorrectamente { get; set; }
+        public int ComprobantesExtraidos { get; set; }
+        public int ComprobantesPersistidos { get; set; }
+        public int ArchivosInvalidos { get; set; }
+        public int ComprobantesIncompletos { get; set; }
+        public int DuplicadosDetectados { get; set; }
+        public int ErroresProcesamiento { get; set; }
+        public int RegistrosRequierenRevision { get; set; }
+        public List<DetalleArchivoLoteDto> Detalles { get; set; }
+
+        public ResultadoLoteProcesamientoXmlDto()
+        {
+            Detalles = new List<DetalleArchivoLoteDto>();
+        }
+    }
+
+    [Serializable]
+    public class ArrastreConciliacionTripartitaPeriodoDto
+    {
+        public int Anio { get; set; }
+        public int Mes { get; set; }
+        public string NombrePeriodo { get; set; }
+        public decimal ValorCasilla609 { get; set; }
+        public bool Formulario104Cargado { get; set; }
+        public decimal TotalRetencionesXml { get; set; }
+        public int CantidadComprobantesXml { get; set; }
+        public decimal TotalAprobadoFisico { get; set; }
+        public decimal TotalRetencionesSri { get; set; }
+        public int CantidadComprobantesSri { get; set; }
+        public decimal DiferenciaXmlVs104 { get; set; }
+        public decimal DiferenciaSriVs104 { get; set; }
+        public decimal DiferenciaXmlVsSri { get; set; }
+        public int TotalComprobantesConciliados { get; set; }
+        public int TotalComprobantesConDiferencia { get; set; }
+        public int TotalComprobantesSinRespaldo { get; set; }
+        public int TotalComprobantesNoIncluidosListado { get; set; }
+        public int TotalComprobantesPosibleDuplicado { get; set; }
+        public int TotalComprobantesPendientes { get; set; }
+        public string EstadoConciliacionPeriodo { get; set; }
+        public string Observaciones { get; set; }
+    }
+
+    [Serializable]
+    public class ArrastreCotejoComprobanteDto
+    {
+        public int? ComprobanteId { get; set; }
+        public string ClaveAcceso { get; set; }
+        public string RucEmisor { get; set; }
+        public string RazonSocialEmisor { get; set; }
+        public string NumeroComprobante { get; set; }
+        public DateTime FechaEmision { get; set; }
+        public int PeriodoFiscalAnio { get; set; }
+        public int PeriodoFiscalMes { get; set; }
+        public string PeriodoFiscalFormateado { get { return string.Format("{0:D2}/{1}", PeriodoFiscalMes, PeriodoFiscalAnio); } }
+        public decimal ValorXml { get; set; }
+        public decimal ValorSri { get; set; }
+        public decimal DiferenciaValor { get; set; }
+        public bool ExisteEnXml { get; set; }
+        public bool ExisteEnSri { get; set; }
+        public string EstadoConciliacion { get; set; }
+        public string EstadoAprobacion { get; set; }
+        public string Observaciones { get; set; }
+        public bool EsJustificado { get; set; }
+        public string Justificacion { get; set; }
+    }
+
+    [Serializable]
+    public class ResultadoImportacionListadoSriDto
+    {
+        public bool EsExitoso { get; set; }
+        public string Mensaje { get; set; }
+        public int TotalLeidos { get; set; }
+        public int ComprobantesNuevosPersistidos { get; set; }
+        public int ComprobantesCoincidentesActualizados { get; set; }
+        public int DuplicadosDetectados { get; set; }
+        public int RegistrosInvalidos { get; set; }
+        public decimal TotalMontoRetenido { get; set; }
+        public List<string> ColumnasDetectadas { get; set; }
+        public List<string> Errores { get; set; }
+
+        public ResultadoImportacionListadoSriDto()
+        {
+            ColumnasDetectadas = new List<string>();
+            Errores = new List<string>();
+        }
+    }
+
+    [Serializable]
+    public class ResultadoConciliacionMultiFuenteDto
+    {
+        public int OrdenId { get; set; }
+        public List<ArrastreConciliacionTripartitaPeriodoDto> Periodos { get; set; }
+        public List<ArrastreCotejoComprobanteDto> Cotejos { get; set; }
+        public int TotalXml { get; set; }
+        public int TotalSri { get; set; }
+        public int TotalConciliados { get; set; }
+        public int TotalConDiferencias { get; set; }
+        public int TotalSinRespaldo { get; set; }
+        public int TotalNoIncluidosListado { get; set; }
+        public int TotalPosiblesDuplicados { get; set; }
+        public int TotalPendientesRevision { get; set; }
+        public decimal MontoTotalXml { get; set; }
+        public decimal MontoTotalSri { get; set; }
+        public decimal MontoTotalDeclarado104 { get; set; }
+
+        public ResultadoConciliacionMultiFuenteDto()
+        {
+            Periodos = new List<ArrastreConciliacionTripartitaPeriodoDto>();
+            Cotejos = new List<ArrastreCotejoComprobanteDto>();
         }
     }
 
@@ -609,6 +824,9 @@ namespace AspxMvc.GestionTributaria
         public int TotalComprobantes { get; set; }
         public int ComprobantesValidos { get; set; }
         public int ComprobantesAlertaCaducidad { get; set; }
+        public decimal TotalMontoCaducado { get; set; }
+        public int TotalComprobantesElegibles { get; set; }
+        public int TotalComprobantesEnMaduracion { get; set; }
     }
 
     public static class TipoMayorContable
@@ -849,6 +1067,115 @@ namespace AspxMvc.GestionTributaria
             CuentasDetectadas = new List<ArrastreMayorCuentaDetectadaDto>();
             ColumnasMapeadas = new List<string>();
             NivelConfianzaExtraccion = 100m;
+        }
+    }
+
+    [Serializable]
+    public class ArrastreConsolidacionDto
+    {
+        public int VentaId { get; set; }
+        public int OrdenId { get; set; }
+        public int ServicioId { get; set; }
+        public string DescripcionServicio { get; set; }
+        public string RucContribuyente { get; set; }
+        public string RazonSocialContribuyente { get; set; }
+        public string TipoPersona { get; set; } // "Persona Natural", "Persona Jurídica (Empresa)"
+        public bool ObligadoContabilidad { get; set; }
+
+        public int CantidadPeriodos { get; set; }
+        public string PeriodoDesde { get; set; }
+        public string PeriodoHasta { get; set; }
+
+        public decimal TotalVentasDeclaradas { get; set; }
+        public decimal TotalComprasDeclaradas { get; set; }
+        public decimal TotalCasilla609 { get; set; }
+        public decimal TotalRetencionesXml { get; set; }
+        public decimal TotalRetencionesSriListado { get; set; }
+        public decimal TotalRetencionesAprobadas { get; set; }
+        public decimal TotalRetencionesPendientes { get; set; }
+        public decimal TotalRetencionesRechazadas { get; set; }
+        public decimal TotalRetencionesCaducadas { get; set; }
+        public decimal TotalRetencionesElegibles { get; set; }
+
+        public decimal SaldoInicialAdquisiciones { get; set; }
+        public decimal SaldoInicialRetenciones { get; set; }
+        public decimal SaldoFinalAdquisiciones615 { get; set; }
+        public decimal SaldoFinalRetenciones617 { get; set; }
+        public decimal SaldoFinalAuditado { get; set; }
+        public decimal CreditoElegibleArt69 { get; set; }
+
+        public int CantidadComprobantesTotal { get; set; }
+        public int CantidadComprobantesAprobados { get; set; }
+        public int CantidadComprobantesPendientes { get; set; }
+        public int CantidadComprobantesRechazados { get; set; }
+        public int CantidadComprobantesCaducados { get; set; }
+        public int CantidadComprobantesElegibles { get; set; }
+        public int CantidadComprobantesEnMaduracion { get; set; }
+
+        public int CantidadPeriodosConciliados { get; set; }
+        public int CantidadPeriodosConDiferencia { get; set; }
+
+        public string EstadoValidacionCierre { get; set; } // "LISTO_PARA_GENERAR", "REQUIERE_REVISION", "BLOQUEADO"
+        public List<string> AdvertenciasValidacion { get; set; }
+        public List<string> BloqueosValidacion { get; set; }
+
+        public bool EsCerrado { get; set; }
+        public DateTime? FechaCierre { get; set; }
+        public string UsuarioCierre { get; set; }
+        public string ObservacionesCierre { get; set; }
+        public string HashControlExpediente { get; set; }
+
+        public List<ArrastreDocumentoExpedienteDto> DocumentosExpediente { get; set; }
+
+        public ArrastreConsolidacionDto()
+        {
+            AdvertenciasValidacion = new List<string>();
+            BloqueosValidacion = new List<string>();
+            DocumentosExpediente = new List<ArrastreDocumentoExpedienteDto>();
+            EstadoValidacionCierre = "BLOQUEADO";
+        }
+    }
+
+    [Serializable]
+    public class ArrastreCierreExpedienteDto
+    {
+        public int OrdenId { get; set; }
+        public int VentaId { get; set; }
+        public bool EsCerrado { get; set; }
+        public DateTime? FechaCierre { get; set; }
+        public int UsuarioCierreId { get; set; }
+        public string UsuarioCierreNombre { get; set; }
+        public string ObservacionesCierre { get; set; }
+        public string HashControlConsolidado { get; set; }
+        public string EstadoValidacion { get; set; }
+        public List<string> Advertencias { get; set; }
+        public List<string> Bloqueos { get; set; }
+
+        public ArrastreCierreExpedienteDto()
+        {
+            Advertencias = new List<string>();
+            Bloqueos = new List<string>();
+            EsCerrado = false;
+        }
+    }
+
+    [Serializable]
+    public class ArrastreDocumentoExpedienteDto
+    {
+        public int Id { get; set; }
+        public string TipoDocumento { get; set; } // "XML_RETENCIONES", "LISTADO_SRI", "FORMULARIO_104", "MAYOR_CONTABLE", "REPORTE_CONSOLIDADO", "LISTADO_OFICIAL_RETENCIONES", "BORRADOR_SOLICITUD"
+        public string Descripcion { get; set; }
+        public string NombreArchivo { get; set; }
+        public DateTime FechaAsociacion { get; set; }
+        public string Estado { get; set; } // "DISPONIBLE", "PENDIENTE", "GENERADO"
+        public string Formato { get; set; } // "XML", "XLSX", "CSV", "PDF"
+        public int CantidadRegistros { get; set; }
+        public decimal MontoTotalAsociado { get; set; }
+
+        public ArrastreDocumentoExpedienteDto()
+        {
+            FechaAsociacion = DateTime.Now;
+            Estado = "DISPONIBLE";
         }
     }
 }

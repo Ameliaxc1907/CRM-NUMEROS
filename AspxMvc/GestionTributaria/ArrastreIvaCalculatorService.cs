@@ -74,16 +74,10 @@ namespace AspxMvc.GestionTributaria
             var periodosOrdenados = periodos.OrderBy(p => p.Anio).ThenBy(p => p.Mes).ToList();
             var comprobantesValidos = comprobantes != null ? comprobantes.ToList() : new List<ArrastreComprobanteDto>();
 
-            // Validar alertas de comprobantes (5 años y maduración 6 meses)
+            // Validar elegibilidad tributaria y caducidad según Art. 69 LRTI
             foreach (var comp in comprobantesValidos)
             {
-                // Regla de los 5 años: contada desde la fecha de pago efectiva
-                DateTime fechaLimite5Anios = comp.FechaPagoEfectiva.AddYears(5);
-                comp.AlertaCaducidad5Anios = (fechaCorteReclamo > fechaLimite5Anios);
-
-                // Regla de los 6 meses individuales: han pasado al menos 6 meses desde el período de origen
-                int mesesDiferencia = DiferenciaEnMeses(comp.PeriodoFiscalAnio, comp.PeriodoFiscalMes, fechaCorteReclamo.Year, fechaCorteReclamo.Month);
-                comp.EsMadurado6Meses = (mesesDiferencia >= 6);
+                EvaluarElegibilidadYCaducidad(comp, fechaCorteReclamo);
             }
 
             decimal saldoAdqActual = saldoInicialAdquisiciones;
@@ -131,9 +125,13 @@ namespace AspxMvc.GestionTributaria
                 else
                     p.BaseCreditoAjustado = p.Dec564;
 
-                // Sumar retenciones físicas del período
+                // Sumar única y exclusivamente retenciones expresamente APROBADAS y NO CADUCADAS del período
                 var retPeriodo = comprobantesValidos
-                    .Where(c => c.PeriodoFiscalAnio == p.Anio && c.PeriodoFiscalMes == p.Mes && !c.AlertaCaducidad5Anios && c.EstadoAuditoria != EstadoAuditoriaComprobante.Anulado)
+                    .Where(c => c.PeriodoFiscalAnio == p.Anio && 
+                                c.PeriodoFiscalMes == p.Mes && 
+                                c.EsAprobado &&
+                                !c.AlertaCaducidad5Anios && 
+                                !string.Equals(c.EstadoCaducidad, "CADUCADO", StringComparison.OrdinalIgnoreCase))
                     .ToList();
                 p.FisicoRetenciones = retPeriodo.Sum(c => c.ValorRetenidoTotal);
 
@@ -190,26 +188,32 @@ namespace AspxMvc.GestionTributaria
                 CantidadPeriodosConSaldoAFavor = periodosConSaldoAFavor,
                 CumplePresuncionSeisMeses = (periodosConSaldoAFavor >= 6),
                 TotalComprobantes = comprobantesValidos.Count,
-                ComprobantesValidos = comprobantesValidos.Count(c => !c.AlertaCaducidad5Anios && c.EstadoAuditoria != EstadoAuditoriaComprobante.Anulado),
-                ComprobantesAlertaCaducidad = comprobantesValidos.Count(c => c.AlertaCaducidad5Anios)
+                ComprobantesValidos = comprobantesValidos.Count(c => c.EsAprobado && !c.AlertaCaducidad5Anios && !string.Equals(c.EstadoCaducidad, "CADUCADO", StringComparison.OrdinalIgnoreCase)),
+                ComprobantesAlertaCaducidad = comprobantesValidos.Count(c => c.AlertaCaducidad5Anios || string.Equals(c.EstadoCaducidad, "CADUCADO", StringComparison.OrdinalIgnoreCase)),
+                TotalMontoCaducado = comprobantesValidos.Where(c => c.AlertaCaducidad5Anios || string.Equals(c.EstadoCaducidad, "CADUCADO", StringComparison.OrdinalIgnoreCase)).Sum(c => c.ValorRetenidoTotal),
+                TotalComprobantesElegibles = comprobantesValidos.Count(c => string.Equals(c.EstadoElegibilidad, "ELEGIBLE", StringComparison.OrdinalIgnoreCase)),
+                TotalComprobantesEnMaduracion = comprobantesValidos.Count(c => string.Equals(c.EstadoElegibilidad, "EN_MADURACION", StringComparison.OrdinalIgnoreCase))
             };
 
-            // Crédito documental disponible: suma de lo no consumido en comprobantes
+            // Crédito documental disponible: suma de lo no consumido en comprobantes aprobados y vigentes
             resumen.CreditoTotalDisponibleDocumental = comprobantesValidos
-                .Where(c => c.EstadoAuditoria != EstadoAuditoriaComprobante.Anulado && !c.AlertaCaducidad5Anios)
+                .Where(c => c.EsAprobado && !c.AlertaCaducidad5Anios && !string.Equals(c.EstadoCaducidad, "CADUCADO", StringComparison.OrdinalIgnoreCase))
                 .Sum(c => c.ValorDisponible);
 
-            // Crédito elegible: comprobantes con maduración >= 6 meses sin compensar
+            // Crédito elegible: comprobantes aprobados con maduración >= 6 meses sin compensar
             resumen.CreditoElegibleArt69 = comprobantesValidos
-                .Where(c => c.EsMadurado6Meses && !c.AlertaCaducidad5Anios && c.EstadoAuditoria != EstadoAuditoriaComprobante.Anulado)
+                .Where(c => string.Equals(c.EstadoElegibilidad, "ELEGIBLE", StringComparison.OrdinalIgnoreCase))
                 .Sum(c => c.ValorDisponible);
 
-            resumen.CreditoEnProcesoMaduracion = resumen.CreditoTotalDisponibleDocumental - resumen.CreditoElegibleArt69;
+            resumen.CreditoEnProcesoMaduracion = comprobantesValidos
+                .Where(c => string.Equals(c.EstadoElegibilidad, "EN_MADURACION", StringComparison.OrdinalIgnoreCase))
+                .Sum(c => c.ValorDisponible);
+
             resumen.CreditoReservadoOrden = comprobantesValidos.Sum(c => c.ValorReservado);
             resumen.CreditoSolicitadoFormal = comprobantesValidos.Sum(c => c.ValorSolicitado);
             resumen.CreditoDevueltoEfectivo = comprobantesValidos.Sum(c => c.ValorDevuelto);
             resumen.CreditoGlosadoDefinitivo = comprobantesValidos.Sum(c => c.ValorRechazado);
-            resumen.CreditoPendienteFuturo = resumen.CreditoTotalDisponibleDocumental - resumen.CreditoReservadoOrden - resumen.CreditoSolicitadoFormal;
+            resumen.CreditoPendienteFuturo = Math.Max(0, resumen.CreditoTotalDisponibleDocumental - resumen.CreditoReservadoOrden - resumen.CreditoSolicitadoFormal);
 
             resultado.Resumen = resumen;
             return resultado;
@@ -218,6 +222,7 @@ namespace AspxMvc.GestionTributaria
         /// <summary>
         /// Aplica el consumo de retenciones mediante el método FIFO (First-In, First-Out).
         /// Asigna débitos de impuesto a las retenciones más antiguas primero.
+        /// Respeta estrictamente la soberanía del EstadoAuditoria del asesor.
         /// </summary>
         public void AplicarCompensacionFifo(List<ArrastreComprobanteDto> comprobantes, decimal debitoTotalACensurar)
         {
@@ -225,7 +230,7 @@ namespace AspxMvc.GestionTributaria
                 return;
 
             var ordenados = comprobantes
-                .Where(c => c.EstadoAuditoria != EstadoAuditoriaComprobante.Anulado)
+                .Where(c => !string.Equals(c.EstadoAuditoria, EstadoAprobacionComprobante.Rechazado, StringComparison.OrdinalIgnoreCase) && !c.AlertaCaducidad5Anios)
                 .OrderBy(c => c.PeriodoFiscalAnio)
                 .ThenBy(c => c.PeriodoFiscalMes)
                 .ThenBy(c => c.FechaEmisionRetencion)
@@ -252,11 +257,94 @@ namespace AspxMvc.GestionTributaria
                     comp.ValorCompensado += debitoPendiente;
                     debitoPendiente = 0;
                 }
+                // IMPORTANTE: NO sobrescribir EstadoAuditoria (permanece soberano del asesor)
+            }
+        }
 
-                if (comp.ValorDisponible == 0)
-                    comp.EstadoAuditoria = EstadoAuditoriaComprobante.Compensado;
-                else
-                    comp.EstadoAuditoria = EstadoAuditoriaComprobante.Validado;
+        /// <summary>
+        /// Evalúa la elegibilidad tributaria y caducidad de un comprobante de retención conforme al Art. 69 LRTI.
+        /// No modifica la decisión soberana del asesor (EstadoAuditoria) ni la clasificación técnica (EstadoConciliacion).
+        /// </summary>
+        public static void EvaluarElegibilidadYCaducidad(ArrastreComprobanteDto comp, DateTime fechaCorteReclamo)
+        {
+            if (comp == null) return;
+
+            if (fechaCorteReclamo == DateTime.MinValue)
+                fechaCorteReclamo = DateTime.Today;
+
+            // 1. Determinar fecha base para cómputo de antigüedad (pago efectivo o emisión)
+            DateTime fechaBase = comp.FechaPagoEfectiva > DateTime.MinValue ? comp.FechaPagoEfectiva : comp.FechaEmisionRetencion;
+            if (fechaBase == DateTime.MinValue)
+            {
+                comp.EstadoCaducidad = "POR_VERIFICAR";
+                comp.EstadoElegibilidad = "PENDIENTE_VERIFICACION";
+                comp.MotivoExclusionElegibilidad = "Fecha de emisión y fecha de pago no especificadas";
+                comp.FundamentoReglaLegal = "Art. 69 LRTI / RCVRDC Art. 50";
+                comp.AlertaCaducidad5Anios = false;
+                return;
+            }
+
+            comp.FechaCalculoAntiguedad = fechaBase;
+            DateTime fechaLimite = fechaBase.AddYears(5);
+            comp.FechaLimiteLegal = fechaLimite;
+
+            // 2. Evaluación de Caducidad legal (5 años Art. 69 LRTI)
+            if (fechaCorteReclamo > fechaLimite)
+            {
+                comp.AlertaCaducidad5Anios = true;
+                comp.EstadoCaducidad = "CADUCADO";
+                comp.EstadoElegibilidad = "CADUCADO";
+                comp.MotivoExclusionElegibilidad = string.Format("Excedió el plazo de 5 años previsto en el Art. 69 LRTI (Venció: {0:dd/MM/yyyy})", fechaLimite);
+                comp.FundamentoReglaLegal = "Art. 69 LRTI (Segundo inciso)";
+                return;
+            }
+            else
+            {
+                comp.AlertaCaducidad5Anios = false;
+                comp.EstadoCaducidad = "VIGENTE";
+            }
+
+            // 3. Evaluación de Período Fiscal
+            if (comp.PeriodoFiscalAnio <= 0 || comp.PeriodoFiscalMes <= 0)
+            {
+                comp.EstadoElegibilidad = "PENDIENTE_VERIFICACION";
+                comp.MotivoExclusionElegibilidad = "Período fiscal anual o mensual no asignado";
+                comp.FundamentoReglaLegal = "RCVRDC Art. 50";
+                return;
+            }
+
+            // 4. Evaluación de Aprobación Soberana del Asesor
+            if (string.Equals(comp.EstadoAuditoria, EstadoAprobacionComprobante.Rechazado, StringComparison.OrdinalIgnoreCase))
+            {
+                comp.EstadoElegibilidad = "NO_ELEGIBLE";
+                comp.MotivoExclusionElegibilidad = "Comprobante rechazado por el asesor tributario";
+                comp.FundamentoReglaLegal = "Criterio de Auditoría de la Orden";
+                return;
+            }
+
+            if (!comp.EsAprobado)
+            {
+                comp.EstadoElegibilidad = "PENDIENTE_APROBACION";
+                comp.MotivoExclusionElegibilidad = "Pendiente de aprobación formal del asesor";
+                comp.FundamentoReglaLegal = "Regla de Seguridad de la Fila 15 (Hoja 3)";
+                return;
+            }
+
+            // 5. Evaluación de Maduración (Presunción Art. 69 LRTI)
+            int mesesDiferencia = DiferenciaEnMeses(comp.PeriodoFiscalAnio, comp.PeriodoFiscalMes, fechaCorteReclamo.Year, fechaCorteReclamo.Month);
+            comp.EsMadurado6Meses = (mesesDiferencia >= 6);
+
+            if (comp.EsMadurado6Meses)
+            {
+                comp.EstadoElegibilidad = "ELEGIBLE";
+                comp.MotivoExclusionElegibilidad = string.Empty;
+                comp.FundamentoReglaLegal = "Art. 69 LRTI (Aprobado y madurado >= 6 meses)";
+            }
+            else
+            {
+                comp.EstadoElegibilidad = "EN_MADURACION";
+                comp.MotivoExclusionElegibilidad = string.Format("Crédito tributario en proceso de maduración ({0} de 6 meses transcurridos)", Math.Max(0, mesesDiferencia));
+                comp.FundamentoReglaLegal = "Art. 69 LRTI (Criterio prudencial de maduración continua)";
             }
         }
 

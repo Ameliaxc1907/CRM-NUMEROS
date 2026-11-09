@@ -8,15 +8,9 @@ namespace AspxMvc.GestionTributaria
 {
     public class ArrastreIvaRepository
     {
-        // Almacén seguro en memoria para simulación y fallback cuando las tablas SQL aún no han sido desplegadas
+        // Almacén seguro en memoria para simulación y fallback de períodos y conciliaciones no relacionales
         private static readonly ConcurrentDictionary<int, List<ArrastrePeriodoDto>> CachePeriodosPorOrden =
             new ConcurrentDictionary<int, List<ArrastrePeriodoDto>>();
-
-        private static readonly ConcurrentDictionary<int, List<ArrastreComprobanteDto>> CacheComprobantesPorOrden =
-            new ConcurrentDictionary<int, List<ArrastreComprobanteDto>>();
-
-        private static readonly ConcurrentDictionary<int, List<ArrastreMovimientoDto>> CacheMovimientosPorOrden =
-            new ConcurrentDictionary<int, List<ArrastreMovimientoDto>>();
 
         private static readonly ConcurrentDictionary<int, List<ArrastreCuentaMayorDto>> CacheMayoresPorOrden =
             new ConcurrentDictionary<int, List<ArrastreCuentaMayorDto>>();
@@ -40,6 +34,11 @@ namespace AspxMvc.GestionTributaria
             {
                 return false;
             }
+        }
+
+        public static bool EsServicioAutorizado(int servicioId)
+        {
+            return servicioId == 66 || servicioId == 67;
         }
 
         public List<ArrastrePeriodoDto> ObtenerPeriodos(int ordenId)
@@ -255,8 +254,151 @@ namespace AspxMvc.GestionTributaria
             return eliminados;
         }
 
+        #region Resolución de Órdenes y Comprobantes en SQL Server
+
+        public static int ResolverOrdenId(int ordenId, int ventaId)
+        {
+            try
+            {
+                using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+                {
+                    // 1. Si llega OrdenId > 0, verificar existencia real en GTORDENESDEVOLUCIONES
+                    if (ordenId > 0)
+                    {
+                        var existe = db.Database.SqlQuery<int>(@"
+                            SELECT COUNT(1) FROM dbo.GTORDENESDEVOLUCIONES WITH (NOLOCK) 
+                            WHERE Id = @ordenId",
+                            new SqlParameter("@ordenId", ordenId)).FirstOrDefault();
+                        if (existe > 0) return ordenId;
+                    }
+
+                    // 2. Si solo llega VentaId > 0, consultar la orden correspondiente mediante la relación real
+                    if (ventaId > 0)
+                    {
+                        var ordenes = db.Database.SqlQuery<int>(@"
+                            SELECT Id FROM dbo.GTORDENESDEVOLUCIONES WITH (NOLOCK) 
+                            WHERE VentaId = @ventaId 
+                            ORDER BY Id DESC",
+                            new SqlParameter("@ventaId", ventaId)).ToList();
+
+                        if (ordenes.Count == 1)
+                        {
+                            return ordenes[0];
+                        }
+                        else if (ordenes.Count > 1)
+                        {
+                            var ordenServicio = db.Database.SqlQuery<int>(@"
+                                SELECT TOP (1) o.Id 
+                                FROM dbo.GTORDENESDEVOLUCIONES o WITH (NOLOCK)
+                                JOIN dbo.GTCLIENTESSERVICIOS v WITH (NOLOCK) ON v.sec = o.VentaId
+                                WHERE o.VentaId = @ventaId AND v.idServicio IN (66, 67)
+                                ORDER BY o.Id DESC",
+                                new SqlParameter("@ventaId", ventaId)).FirstOrDefault();
+
+                            if (ordenServicio > 0) return ordenServicio;
+                            return ordenes[0];
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceError("Error al resolver OrdenId: {0}", ex.Message);
+            }
+
+            // 3. NUNCA utilizar directamente VentaId como OrdenId
+            return 0;
+        }
+
+        public static string NormalizarSerie(string valor, int longitud)
+        {
+            if (string.IsNullOrWhiteSpace(valor)) return new string('0', longitud);
+            valor = valor.Trim();
+            if (valor.Length > longitud) return valor.Substring(valor.Length - longitud);
+            return valor.PadLeft(longitud, '0');
+        }
+
+        public ArrastreComprobanteDto BuscarComprobantePorClaveAcceso(string claveAcceso)
+        {
+            if (string.IsNullOrWhiteSpace(claveAcceso)) return null;
+            claveAcceso = claveAcceso.Trim();
+            if (claveAcceso.Length != 49) return null;
+
+            if (TablasDisponiblesEnBd())
+            {
+                try
+                {
+                    using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+                    {
+                        return db.Database.SqlQuery<ArrastreComprobanteDto>(@"
+                            SELECT TOP (1) * 
+                            FROM dbo.GTArrastreIvaComprobante WITH (NOLOCK)
+                            WHERE ClaveAccesoSRI = @clave 
+                              AND EstadoAuditoria NOT IN ('ANULADO', 'DESCARTADO')",
+                            new SqlParameter("@clave", claveAcceso)).FirstOrDefault();
+                    }
+                }
+                catch (Exception ex)
+                {
+                    System.Diagnostics.Trace.TraceWarning("Fallo búsqueda por ClaveAccesoSRI: {0}", ex.Message);
+                }
+            }
+            return null;
+        }
+
+        public ArrastreComprobanteDto BuscarComprobanteExistente(int ordenId, string claveAcceso, string ruc, string estab, string pto, string sec)
+        {
+            if (!string.IsNullOrWhiteSpace(claveAcceso) && claveAcceso.Trim().Length == 49)
+            {
+                var porClave = BuscarComprobantePorClaveAcceso(claveAcceso.Trim());
+                if (porClave != null) return porClave;
+            }
+
+            if (ordenId > 0 && !string.IsNullOrWhiteSpace(ruc) && !string.IsNullOrWhiteSpace(sec))
+            {
+                if (TablasDisponiblesEnBd())
+                {
+                    try
+                    {
+                        using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+                        {
+                            string secNorm = NormalizarSerie(sec, 9);
+                            string estabNorm = !string.IsNullOrWhiteSpace(estab) ? NormalizarSerie(estab, 3) : "";
+                            string ptoNorm = !string.IsNullOrWhiteSpace(pto) ? NormalizarSerie(pto, 3) : "";
+
+                            return db.Database.SqlQuery<ArrastreComprobanteDto>(@"
+                                SELECT TOP (1) * 
+                                FROM dbo.GTArrastreIvaComprobante WITH (NOLOCK)
+                                WHERE OrdenId = @ordenId
+                                  AND RucEmisor = @ruc
+                                  AND (SecuencialRetencion = @sec OR SecuencialRetencion = @secNorm)
+                                  AND (@estab = '' OR EstablecimientoRetencion = @estab OR EstablecimientoRetencion = @estabNorm)
+                                  AND (@pto = '' OR PuntoEmisionRetencion = @pto OR PuntoEmisionRetencion = @ptoNorm)
+                                  AND EstadoAuditoria NOT IN ('ANULADO', 'DESCARTADO')",
+                                new SqlParameter("@ordenId", ordenId),
+                                new SqlParameter("@ruc", ruc.Trim()),
+                                new SqlParameter("@sec", sec.Trim()),
+                                new SqlParameter("@secNorm", secNorm),
+                                new SqlParameter("@estab", estab != null ? estab.Trim() : ""),
+                                new SqlParameter("@estabNorm", estabNorm),
+                                new SqlParameter("@pto", pto != null ? pto.Trim() : ""),
+                                new SqlParameter("@ptoNorm", ptoNorm)).FirstOrDefault();
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        System.Diagnostics.Trace.TraceWarning("Fallo búsqueda física de comprobante: {0}", ex.Message);
+                    }
+                }
+            }
+
+            return null;
+        }
+
         public List<ArrastreComprobanteDto> ObtenerComprobantes(int ordenId)
         {
+            if (ordenId <= 0) return new List<ArrastreComprobanteDto>();
+
             if (TablasDisponiblesEnBd())
             {
                 try
@@ -264,100 +406,718 @@ namespace AspxMvc.GestionTributaria
                     using (var db = new Datos.DB_9AE444_facturacionAvEntities())
                     {
                         var lista = db.Database.SqlQuery<ArrastreComprobanteDto>(@"
-                            SELECT * FROM dbo.GTArrastreIvaComprobante WITH (NOLOCK)
-                            WHERE OrdenId = @ordenId AND EstadoAuditoria != 'ANULADO'
-                            ORDER BY FechaEmisionRetencion",
+                            SELECT 
+                                c.*,
+                                COALESCE(m.EstadoNuevo, 'PENDIENTE_REVISION') AS EstadoConciliacion,
+                                COALESCE(m.Observaciones, 'Pendiente de cotejo') AS ObservacionConciliacion
+                            FROM dbo.GTArrastreIvaComprobante c WITH (NOLOCK)
+                            LEFT JOIN (
+                                SELECT ComprobanteId, EstadoNuevo, Observaciones,
+                                       ROW_NUMBER() OVER (PARTITION BY ComprobanteId ORDER BY FechaMovimiento DESC, Id DESC) as rn
+                                FROM dbo.GTArrastreIvaMovimientoComprobante WITH (NOLOCK)
+                                WHERE OrdenId = @ordenId AND TipoMovimiento = 'CONCILIACION'
+                            ) m ON m.ComprobanteId = c.Id AND m.rn = 1
+                            WHERE c.OrdenId = @ordenId AND c.EstadoAuditoria NOT IN ('ANULADO', 'DESCARTADO')
+                            ORDER BY c.FechaEmisionRetencion",
                             new SqlParameter("@ordenId", ordenId)).ToList();
-                        if (lista.Count > 0)
-                            return lista;
+                        return lista;
                     }
                 }
                 catch (Exception ex)
                 {
-                    System.Diagnostics.Trace.TraceWarning("Fallo lectura BD GTArrastreIvaComprobante: {0}", ex.Message);
+                    System.Diagnostics.Trace.TraceError("Fallo lectura BD GTArrastreIvaComprobante: {0}", ex.Message);
+                    throw new ApplicationException("Error al consultar comprobantes de retención desde SQL Server: " + ex.Message, ex);
                 }
             }
-
-            List<ArrastreComprobanteDto> cached;
-            if (CacheComprobantesPorOrden.TryGetValue(ordenId, out cached))
-                return cached;
 
             return new List<ArrastreComprobanteDto>();
         }
 
-        public void AgregarComprobante(int ordenId, ArrastreComprobanteDto comp, int usuarioId)
+        public ArrastreComprobanteDto ObtenerComprobantePorId(int ordenId, int comprobanteId)
         {
-            if (comp == null) return;
+            if (ordenId <= 0 || comprobanteId <= 0) return null;
 
-            var lista = CacheComprobantesPorOrden.GetOrAdd(ordenId, k => new List<ArrastreComprobanteDto>());
-            comp.Id = lista.Count + 1;
-            lista.Add(comp);
-
-            // Registrar movimiento inicial de ingreso
-            var mov = new ArrastreMovimientoDto
+            if (TablasDisponiblesEnBd())
             {
-                Id = lista.Count,
-                ComprobanteId = comp.Id,
-                OrdenId = ordenId,
-                FechaMovimiento = DateTime.Now,
-                UsuarioId = usuarioId,
-                TipoMovimiento = TipoMovimientoArrastre.IngresoOriginal,
-                MontoMovimiento = comp.ValorRetenidoTotal,
-                SaldoDisponibleResultante = comp.ValorDisponible,
-                EstadoAnterior = "NUEVO",
-                EstadoNuevo = comp.EstadoAuditoria,
-                TipoDocumentoSustento = comp.EsElectronico ? "XML_ELECTRONICO" : "FISICO",
-                NumeroDocumentoSustento = comp.NumeroComprobanteRetencionFormateado,
-                Observaciones = "Carga inicial de retención"
-            };
+                try
+                {
+                    using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+                    {
+                        return db.Database.SqlQuery<ArrastreComprobanteDto>(@"
+                            SELECT 
+                                c.*,
+                                COALESCE(m.EstadoNuevo, 'PENDIENTE_REVISION') AS EstadoConciliacion,
+                                COALESCE(m.Observaciones, 'Pendiente de cotejo') AS ObservacionConciliacion
+                            FROM dbo.GTArrastreIvaComprobante c WITH (NOLOCK)
+                            LEFT JOIN (
+                                SELECT ComprobanteId, EstadoNuevo, Observaciones,
+                                       ROW_NUMBER() OVER (PARTITION BY ComprobanteId ORDER BY FechaMovimiento DESC, Id DESC) as rn
+                                FROM dbo.GTArrastreIvaMovimientoComprobante WITH (NOLOCK)
+                                WHERE OrdenId = @ordenId AND TipoMovimiento = 'CONCILIACION'
+                            ) m ON m.ComprobanteId = c.Id AND m.rn = 1
+                            WHERE c.Id = @id AND c.OrdenId = @ordenId",
+                            new SqlParameter("@id", comprobanteId),
+                            new SqlParameter("@ordenId", ordenId)).FirstOrDefault();
+                    }
+                }
+                catch (Exception ex)
+                {
+                    System.Diagnostics.Trace.TraceWarning("Fallo lectura individual de comprobante #{0}: {1}", comprobanteId, ex.Message);
+                }
+            }
+            return null;
+        }
 
-            var movs = CacheMovimientosPorOrden.GetOrAdd(ordenId, k => new List<ArrastreMovimientoDto>());
-            movs.Add(mov);
+        public bool AprobarComprobante(int ordenId, int comprobanteId, int usuarioId, string justificacion = null)
+        {
+            if (ordenId <= 0 || comprobanteId <= 0)
+                throw new ArgumentException("Parámetros ordenId y comprobanteId deben ser mayores a cero.");
+
+            var comp = ObtenerComprobantePorId(ordenId, comprobanteId);
+            if (comp == null)
+                throw new InvalidOperationException(string.Format("El comprobante #{0} no existe en la orden #{1}.", comprobanteId, ordenId));
+
+            // Validar si ya está aprobado para evitar duplicidad innecesaria de movimientos
+            if (string.Equals(comp.EstadoAuditoria, EstadoAprobacionComprobante.Aprobado, StringComparison.OrdinalIgnoreCase))
+                return true;
+
+            // Validar que no sea un posible duplicado sin resolución
+            if (string.Equals(comp.EstadoConciliacion, EstadoConciliacionComprobante.PosibleDuplicado, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException(string.Format("No se puede aprobar el comprobante #{0}: está marcado como POSIBLE_DUPLICADO. Debe resolver la duplicidad antes de aprobar.", comprobanteId));
+
+            // Validar discrepancia de valor no justificada
+            if (string.Equals(comp.EstadoConciliacion, EstadoConciliacionComprobante.DiferenciaValor, StringComparison.OrdinalIgnoreCase) && string.IsNullOrWhiteSpace(justificacion))
+                throw new InvalidOperationException(string.Format("No se puede aprobar el comprobante #{0}: existe una diferencia de valor con el SRI sin justificación técnica.", comprobanteId));
+
+            // Validar datos obligatorios
+            if (comp.ValorRetenidoTotal <= 0)
+                throw new InvalidOperationException(string.Format("No se puede aprobar el comprobante #{0}: el valor retenido debe ser mayor a cero.", comprobanteId));
+
+            if (string.IsNullOrWhiteSpace(comp.RucEmisor))
+                throw new InvalidOperationException(string.Format("No se puede aprobar el comprobante #{0}: no cuenta con RUC de emisor válido.", comprobanteId));
+
+            int usrId = usuarioId > 0 ? usuarioId : 54;
+            string estadoAnterior = comp.EstadoAuditoria;
+            string observacionMov = !string.IsNullOrWhiteSpace(justificacion) ? justificacion.Trim() : "Aprobación técnica de comprobante para devolución de IVA";
+
+            if (TablasDisponiblesEnBd())
+            {
+                using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+                {
+                    int filas = db.Database.ExecuteSqlCommand(@"
+                        UPDATE dbo.GTArrastreIvaComprobante
+                        SET EstadoAuditoria = 'APROBADO'
+                        WHERE Id = @id AND OrdenId = @ordenId",
+                        new SqlParameter("@id", comprobanteId),
+                        new SqlParameter("@ordenId", ordenId));
+
+                    if (filas > 0)
+                    {
+                        // Registrar movimiento de trazabilidad en SQL
+                        db.Database.ExecuteSqlCommand(@"
+                            INSERT INTO dbo.GTArrastreIvaMovimientoComprobante (
+                                ComprobanteId, OrdenId, FechaMovimiento, UsuarioId, TipoMovimiento,
+                                MontoMovimiento, SaldoDisponibleResultante, EstadoAnterior, EstadoNuevo,
+                                TipoDocumentoSustento, NumeroDocumentoSustento, ExpedienteDocumentoId, Observaciones
+                            ) VALUES (
+                                @ComprobanteId, @OrdenId, GETDATE(), @UsuarioId, 'APROBACION',
+                                @MontoMovimiento, @SaldoDisponibleResultante, @EstadoAnterior, 'APROBADO',
+                                @TipoDocumentoSustento, @NumeroDocumentoSustento, @ExpedienteDocumentoId, @Observaciones
+                            )",
+                            new SqlParameter("@ComprobanteId", comprobanteId),
+                            new SqlParameter("@OrdenId", ordenId),
+                            new SqlParameter("@UsuarioId", usrId),
+                            new SqlParameter("@MontoMovimiento", comp.ValorRetenidoTotal),
+                            new SqlParameter("@SaldoDisponibleResultante", comp.ValorDisponible),
+                            new SqlParameter("@EstadoAnterior", estadoAnterior ?? "PENDIENTE"),
+                            new SqlParameter("@TipoDocumentoSustento", comp.EsElectronico ? "XML_ELECTRONICO" : "FISICO"),
+                            new SqlParameter("@NumeroDocumentoSustento", comp.NumeroComprobanteRetencionFormateado),
+                            new SqlParameter("@ExpedienteDocumentoId", (object)comp.ExpedienteDocumentoId ?? DBNull.Value),
+                            new SqlParameter("@Observaciones", observacionMov));
+
+                        return true;
+                    }
+                }
+            }
+
+            return false;
+        }
+
+        public bool RechazarComprobante(int ordenId, int comprobanteId, int usuarioId, string justificacion)
+        {
+            if (ordenId <= 0 || comprobanteId <= 0)
+                throw new ArgumentException("Parámetros ordenId y comprobanteId deben ser mayores a cero.");
+
+            if (string.IsNullOrWhiteSpace(justificacion))
+                throw new InvalidOperationException("Para rechazar un comprobante es obligatorio registrar la justificación o motivo del rechazo.");
+
+            var comp = ObtenerComprobantePorId(ordenId, comprobanteId);
+            if (comp == null)
+                throw new InvalidOperationException(string.Format("El comprobante #{0} no existe en la orden #{1}.", comprobanteId, ordenId));
+
+            // Si ya está rechazado, retornar sin movimiento redundante
+            if (string.Equals(comp.EstadoAuditoria, EstadoAprobacionComprobante.Rechazado, StringComparison.OrdinalIgnoreCase))
+                return true;
+
+            int usrId = usuarioId > 0 ? usuarioId : 54;
+            string estadoAnterior = comp.EstadoAuditoria;
+
+            if (TablasDisponiblesEnBd())
+            {
+                using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+                {
+                    int filas = db.Database.ExecuteSqlCommand(@"
+                        UPDATE dbo.GTArrastreIvaComprobante
+                        SET EstadoAuditoria = 'RECHAZADO'
+                        WHERE Id = @id AND OrdenId = @ordenId",
+                        new SqlParameter("@id", comprobanteId),
+                        new SqlParameter("@ordenId", ordenId));
+
+                    if (filas > 0)
+                    {
+                        db.Database.ExecuteSqlCommand(@"
+                            INSERT INTO dbo.GTArrastreIvaMovimientoComprobante (
+                                ComprobanteId, OrdenId, FechaMovimiento, UsuarioId, TipoMovimiento,
+                                MontoMovimiento, SaldoDisponibleResultante, EstadoAnterior, EstadoNuevo,
+                                TipoDocumentoSustento, NumeroDocumentoSustento, ExpedienteDocumentoId, Observaciones
+                            ) VALUES (
+                                @ComprobanteId, @OrdenId, GETDATE(), @UsuarioId, 'RECHAZO',
+                                0, @SaldoDisponibleResultante, @EstadoAnterior, 'RECHAZADO',
+                                @TipoDocumentoSustento, @NumeroDocumentoSustento, @ExpedienteDocumentoId, @Observaciones
+                            )",
+                            new SqlParameter("@ComprobanteId", comprobanteId),
+                            new SqlParameter("@OrdenId", ordenId),
+                            new SqlParameter("@UsuarioId", usrId),
+                            new SqlParameter("@SaldoDisponibleResultante", comp.ValorDisponible),
+                            new SqlParameter("@EstadoAnterior", estadoAnterior ?? "PENDIENTE"),
+                            new SqlParameter("@TipoDocumentoSustento", comp.EsElectronico ? "XML_ELECTRONICO" : "FISICO"),
+                            new SqlParameter("@NumeroDocumentoSustento", comp.NumeroComprobanteRetencionFormateado),
+                            new SqlParameter("@ExpedienteDocumentoId", (object)comp.ExpedienteDocumentoId ?? DBNull.Value),
+                            new SqlParameter("@Observaciones", justificacion.Trim()));
+
+                        return true;
+                    }
+                }
+            }
+
+            return false;
+        }
+
+        public ResultadoAprobacionMasivaDto AprobarComprobantesMasivo(int ordenId, List<int> comprobantesIds, int usuarioId, string justificacion = null)
+        {
+            var res = new ResultadoAprobacionMasivaDto();
+            if (comprobantesIds == null || comprobantesIds.Count == 0 || ordenId <= 0)
+                return res;
+
+            res.TotalSeleccionados = comprobantesIds.Count;
+
+            foreach (var id in comprobantesIds)
+            {
+                try
+                {
+                    var comp = ObtenerComprobantePorId(ordenId, id);
+                    if (comp == null)
+                    {
+                        res.OmitidosOtros++;
+                        res.Mensajes.Add(string.Format("Comprobante #{0}: No encontrado en la orden.", id));
+                        continue;
+                    }
+
+                    if (string.Equals(comp.EstadoConciliacion, EstadoConciliacionComprobante.PosibleDuplicado, StringComparison.OrdinalIgnoreCase))
+                    {
+                        res.OmitidosPorDuplicado++;
+                        res.Mensajes.Add(string.Format("Comprobante #{0}: Omitido por ser posible duplicado.", id));
+                        continue;
+                    }
+
+                    if (string.Equals(comp.EstadoConciliacion, EstadoConciliacionComprobante.DiferenciaValor, StringComparison.OrdinalIgnoreCase) && string.IsNullOrWhiteSpace(justificacion))
+                    {
+                        res.OmitidosPorDiferencia++;
+                        res.Mensajes.Add(string.Format("Comprobante #{0}: Omitido por diferencia de valor sin justificación.", id));
+                        continue;
+                    }
+
+                    if (comp.ValorRetenidoTotal <= 0 || string.IsNullOrWhiteSpace(comp.RucEmisor))
+                    {
+                        res.OmitidosOtros++;
+                        res.Mensajes.Add(string.Format("Comprobante #{0}: Omitido por datos obligatorios faltantes o valor cero.", id));
+                        continue;
+                    }
+
+                    bool ok = AprobarComprobante(ordenId, id, usuarioId, justificacion);
+                    if (ok)
+                        res.Aprobados++;
+                    else
+                        res.OmitidosOtros++;
+                }
+                catch (Exception ex)
+                {
+                    res.OmitidosOtros++;
+                    res.Mensajes.Add(string.Format("Comprobante #{0}: Error: {1}", id, ex.Message));
+                }
+            }
+
+            return res;
+        }
+
+        public void RegistrarConciliacionComprobante(int ordenId, int comprobanteId, string estadoConciliacion, string detalle, int usuarioId)
+        {
+            if (ordenId <= 0 || comprobanteId <= 0 || string.IsNullOrWhiteSpace(estadoConciliacion)) return;
+
+            int usrId = usuarioId > 0 ? usuarioId : 54;
+            if (TablasDisponiblesEnBd())
+            {
+                try
+                {
+                    using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+                    {
+                        db.Database.ExecuteSqlCommand(@"
+                            INSERT INTO dbo.GTArrastreIvaMovimientoComprobante (
+                                ComprobanteId, OrdenId, FechaMovimiento, UsuarioId, TipoMovimiento,
+                                MontoMovimiento, SaldoDisponibleResultante, EstadoAnterior, EstadoNuevo,
+                                TipoDocumentoSustento, NumeroDocumentoSustento, ExpedienteDocumentoId, Observaciones
+                            ) VALUES (
+                                @ComprobanteId, @OrdenId, GETDATE(), @UsuarioId, 'CONCILIACION',
+                                0, 0, 'COTEJO', @EstadoNuevo,
+                                'COTEJO_SRI', '', NULL, @Observaciones
+                            )",
+                            new SqlParameter("@ComprobanteId", comprobanteId),
+                            new SqlParameter("@OrdenId", ordenId),
+                            new SqlParameter("@UsuarioId", usrId),
+                            new SqlParameter("@EstadoNuevo", estadoConciliacion.Trim().ToUpperInvariant()),
+                            new SqlParameter("@Observaciones", !string.IsNullOrWhiteSpace(detalle) ? detalle.Trim() : "Cotejo de conciliación de retención"));
+                    }
+                }
+                catch (Exception ex)
+                {
+                    System.Diagnostics.Trace.TraceWarning("Fallo al registrar movimiento de conciliación: {0}", ex.Message);
+                }
+            }
+        }
+
+        public bool JustificarDiferenciaConciliacion(int ordenId, int comprobanteId, int usuarioId, string justificacion)
+        {
+            if (ordenId <= 0 || comprobanteId <= 0)
+                throw new ArgumentException("Parámetros ordenId y comprobanteId deben ser mayores a cero.");
+
+            if (string.IsNullOrWhiteSpace(justificacion))
+                throw new InvalidOperationException("Debe ingresar la justificación técnica de la diferencia para registrarla.");
+
+            int usrId = usuarioId > 0 ? usuarioId : 54;
+            RegistrarConciliacionComprobante(ordenId, comprobanteId, EstadoConciliacionComprobante.Conciliado, "Diferencia justificada técnicamente: " + justificacion.Trim(), usrId);
+            return true;
+        }
+
+        public bool ConfirmarCoincidenciaManual(int ordenId, int comprobanteId, int usuarioId, string detalle)
+        {
+            if (ordenId <= 0 || comprobanteId <= 0)
+                throw new ArgumentException("Parámetros ordenId y comprobanteId deben ser mayores a cero.");
+
+            int usrId = usuarioId > 0 ? usuarioId : 54;
+            string obs = !string.IsNullOrWhiteSpace(detalle) ? detalle.Trim() : "Coincidencia confirmada manualmente por el asesor.";
+            RegistrarConciliacionComprobante(ordenId, comprobanteId, EstadoConciliacionComprobante.Conciliado, obs, usrId);
+            return true;
+        }
+
+        public bool MarcarParaRevision(int ordenId, int comprobanteId, int usuarioId, string motivo)
+        {
+            if (ordenId <= 0 || comprobanteId <= 0)
+                throw new ArgumentException("Parámetros ordenId y comprobanteId deben ser mayores a cero.");
+
+            int usrId = usuarioId > 0 ? usuarioId : 54;
+            string obs = !string.IsNullOrWhiteSpace(motivo) ? motivo.Trim() : "Marcado para revisión manual por discrepancia.";
+            RegistrarConciliacionComprobante(ordenId, comprobanteId, EstadoConciliacionComprobante.PendienteRevision, obs, usrId);
+            return true;
+        }
+
+        public ResultadoImportacionListadoSriDto ImportarListadoSri(int ordenId, List<ArrastreComprobanteDto> comprobantesSri, int usuarioId)
+        {
+            var res = new ResultadoImportacionListadoSriDto();
+            if (comprobantesSri == null || comprobantesSri.Count == 0 || ordenId <= 0)
+            {
+                res.Mensaje = "No hay registros para importar.";
+                return res;
+            }
+
+            res.TotalLeidos = comprobantesSri.Count;
+            int usrId = usuarioId > 0 ? usuarioId : 54;
+            var clavesProcesadas = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+            foreach (var cSri in comprobantesSri)
+            {
+                try
+                {
+                    res.TotalMontoRetenido += cSri.ValorRetenidoTotal;
+
+                    // 1. Control de duplicados intra-lote
+                    string claveLote = !string.IsNullOrEmpty(cSri.ClaveAccesoSRI)
+                        ? cSri.ClaveAccesoSRI
+                        : string.Format("{0}-{1}-{2}-{3}", cSri.RucEmisor, cSri.EstablecimientoRetencion, cSri.PuntoEmisionRetencion, cSri.SecuencialRetencion);
+
+                    if (clavesProcesadas.Contains(claveLote))
+                    {
+                        res.DuplicadosDetectados++;
+                        continue;
+                    }
+                    clavesProcesadas.Add(claveLote);
+
+                    // 2. Buscar si ya existe en la orden (XML o importación previa)
+                    var existente = BuscarComprobanteExistente(ordenId, cSri.ClaveAccesoSRI, cSri.RucEmisor, cSri.EstablecimientoRetencion, cSri.PuntoEmisionRetencion, cSri.SecuencialRetencion);
+                    if (existente != null)
+                    {
+                        existente.ExisteEnLevantamientoSri = true;
+                        existente.DiferenciaValorSriVsXml = Math.Abs(existente.ValorRetenidoTotal - cSri.ValorRetenidoTotal);
+
+                        string nuevoEstadoConcil;
+                        string detalleObs;
+
+                        if (existente.DiferenciaValorSriVsXml <= 0.01m)
+                        {
+                            nuevoEstadoConcil = EstadoConciliacionComprobante.Conciliado;
+                            detalleObs = "Coincide plenamente en XML y listado SRI.";
+                        }
+                        else
+                        {
+                            nuevoEstadoConcil = EstadoConciliacionComprobante.DiferenciaValor;
+                            detalleObs = string.Format("Diferencia de valor entre XML (${0:F2}) y listado SRI (${1:F2}). Dif: ${2:F2}", existente.ValorRetenidoTotal, cSri.ValorRetenidoTotal, existente.DiferenciaValorSriVsXml);
+                        }
+
+                        RegistrarConciliacionComprobante(ordenId, existente.Id, nuevoEstadoConcil, detalleObs, usrId);
+                        ActualizarComprobante(ordenId, existente);
+                        res.ComprobantesCoincidentesActualizados++;
+                    }
+                    else
+                    {
+                        // Nuevo registro desde listado SRI sin XML previo
+                        cSri.ExisteEnLevantamientoSri = true;
+                        cSri.ExisteEnXml = false;
+                        cSri.OrigenDato = "SRI_EXCEL";
+                        cSri.EstadoAuditoria = EstadoAprobacionComprobante.Pendiente; // CP15: STRICTLY PENDIENTE
+                        cSri.EstadoConciliacion = EstadoConciliacionComprobante.SinRespaldo;
+
+                        int nuevoId = AgregarComprobante(ordenId, cSri, usrId);
+                        if (nuevoId > 0)
+                        {
+                            RegistrarConciliacionComprobante(ordenId, nuevoId, EstadoConciliacionComprobante.SinRespaldo, "Presente en listado SRI sin archivo XML de sustento.", usrId);
+                            res.ComprobantesNuevosPersistidos++;
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    res.RegistrosInvalidos++;
+                    res.Errores.Add(string.Format("Registro RUC {0} Sec {1}: {2}", cSri.RucEmisor, cSri.SecuencialRetencion, ex.Message));
+                }
+            }
+
+            res.EsExitoso = (res.ComprobantesCoincidentesActualizados > 0 || res.ComprobantesNuevosPersistidos > 0);
+            res.Mensaje = string.Format("Listado SRI procesado: {0} registros leídos ({1} conciliados con existentes, {2} nuevos incorporados sin respaldo XML, {3} duplicados omitidos).",
+                res.TotalLeidos, res.ComprobantesCoincidentesActualizados, res.ComprobantesNuevosPersistidos, res.DuplicadosDetectados);
+
+            return res;
+        }
+
+        public int AgregarComprobante(int ordenId, ArrastreComprobanteDto comp, int usuarioId)
+        {
+            if (comp == null)
+                throw new ArgumentNullException("comp", "El comprobante no puede ser nulo.");
+
+            if (ordenId <= 0)
+                throw new ArgumentException("El OrdenId debe ser mayor a cero y corresponder a una orden válida en GTORDENESDEVOLUCIONES.", "ordenId");
+
+            // Validar que la orden existe realmente en GTORDENESDEVOLUCIONES para evitar error de FK
+            int ordenValida = ResolverOrdenId(ordenId, 0);
+            if (ordenValida <= 0)
+                throw new InvalidOperationException(string.Format("La orden #{0} no existe en la tabla GTORDENESDEVOLUCIONES. No es posible asociar el comprobante.", ordenId));
+
+            // Validar campos obligatorios de negocio
+            if (string.IsNullOrWhiteSpace(comp.RucEmisor))
+                throw new InvalidOperationException("El RUC del emisor es obligatorio.");
+            string ruc = comp.RucEmisor.Trim();
+
+            string razon = !string.IsNullOrWhiteSpace(comp.RazonSocialEmisor) ? comp.RazonSocialEmisor.Trim() : "EMISOR NO ESPECIFICADO";
+            if (razon.Length > 200) razon = razon.Substring(0, 200);
+
+            // Normalizar series
+            string estabRet = NormalizarSerie(comp.EstablecimientoRetencion, 3);
+            string ptoRet = NormalizarSerie(comp.PuntoEmisionRetencion, 3);
+            string secRet = NormalizarSerie(comp.SecuencialRetencion, 9);
+
+            string estabFac = NormalizarSerie(comp.EstablecimientoFactura, 3);
+            string ptoFac = NormalizarSerie(comp.PuntoEmisionFactura, 3);
+            string secFac = NormalizarSerie(comp.SecuencialFactura, 9);
+
+            string tipoCompRetenido = !string.IsNullOrWhiteSpace(comp.TipoComprobanteRetenido) ? comp.TipoComprobanteRetenido.Trim() : "01";
+            if (tipoCompRetenido.Length > 2) tipoCompRetenido = tipoCompRetenido.Substring(0, 2);
+
+            DateTime fechaRet = comp.FechaEmisionRetencion > DateTime.MinValue ? comp.FechaEmisionRetencion : DateTime.Today;
+            DateTime fechaFac = comp.FechaEmisionFactura > DateTime.MinValue ? comp.FechaEmisionFactura : fechaRet;
+            DateTime fechaPago = comp.FechaPagoEfectiva > DateTime.MinValue ? comp.FechaPagoEfectiva : fechaRet;
+
+            int anio = comp.PeriodoFiscalAnio > 0 ? comp.PeriodoFiscalAnio : fechaRet.Year;
+            int mes = comp.PeriodoFiscalMes > 0 ? comp.PeriodoFiscalMes : fechaRet.Month;
+
+            decimal porc = comp.PorcentajeRetencion;
+            if (porc < 0) porc = 0;
+            if (porc > 100) porc = 100;
+
+            decimal baseImp = comp.BaseImponible >= 0 ? comp.BaseImponible : 0;
+            decimal valRet = comp.ValorRetenidoTotal >= 0 ? comp.ValorRetenidoTotal : 0;
+            if (valRet == 0 && baseImp > 0 && porc > 0)
+                valRet = Math.Round(baseImp * (porc / 100m), 2);
+
+            decimal compen = comp.ValorCompensado >= 0 ? comp.ValorCompensado : 0;
+            decimal reserv = comp.ValorReservado >= 0 ? comp.ValorReservado : 0;
+            decimal solic = comp.ValorSolicitado >= 0 ? comp.ValorSolicitado : 0;
+            decimal devuel = comp.ValorDevuelto >= 0 ? comp.ValorDevuelto : 0;
+            decimal rechaz = comp.ValorRechazado >= 0 ? comp.ValorRechazado : 0;
+
+            // Restricción de saldo: la suma de saldos no puede superar el valor retenido total
+            if (compen + reserv + solic + devuel + rechaz > valRet)
+            {
+                compen = 0; reserv = 0; solic = 0; devuel = 0; rechaz = 0;
+            }
+
+            string estadoAudit = !string.IsNullOrWhiteSpace(comp.EstadoAuditoria) ? comp.EstadoAuditoria.Trim() : "REGISTRADO";
+            if (estadoAudit.Length > 30) estadoAudit = estadoAudit.Substring(0, 30);
+
+            string claveAcceso = !string.IsNullOrWhiteSpace(comp.ClaveAccesoSRI) ? comp.ClaveAccesoSRI.Trim() : null;
+            if (claveAcceso != null && claveAcceso.Length != 49) claveAcceso = null;
+
+            string autFisica = !string.IsNullOrWhiteSpace(comp.NumeroAutorizacionFisica) ? comp.NumeroAutorizacionFisica.Trim() : null;
+            if (autFisica != null && autFisica.Length > 37) autFisica = autFisica.Substring(0, 37);
+
+            bool esElectronico = comp.EsElectronico;
+            if (!string.IsNullOrEmpty(claveAcceso)) esElectronico = true;
+
+            int usrId = usuarioId > 0 ? usuarioId : (comp.UsuarioCarga > 0 ? comp.UsuarioCarga : 54);
+
+            // Control previo de duplicidad por clave de acceso
+            if (!string.IsNullOrEmpty(claveAcceso))
+            {
+                var existente = BuscarComprobantePorClaveAcceso(claveAcceso);
+                if (existente != null)
+                {
+                    if (existente.OrdenId == ordenId)
+                    {
+                        comp.Id = existente.Id;
+                        throw new InvalidOperationException(string.Format("El comprobante con clave de acceso {0} ya se encuentra registrado en este trámite (ID #{1}).", claveAcceso, existente.Id));
+                    }
+                    else
+                    {
+                        throw new InvalidOperationException(string.Format("El comprobante con clave de acceso {0} ya está registrado en otro trámite (Orden #{1}). No se permite duplicar comprobantes entre trámites.", claveAcceso, existente.OrdenId));
+                    }
+                }
+            }
+
+            if (!TablasDisponiblesEnBd())
+                throw new InvalidOperationException("Las tablas de persistencia tributaria no están disponibles en la base de datos.");
+
+            try
+            {
+                using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+                {
+                    const string sqlInsertComp = @"
+                        INSERT INTO dbo.GTArrastreIvaComprobante (
+                            OrdenId, ExpedienteDocumentoId, RucEmisor, RazonSocialEmisor,
+                            TipoComprobanteRetenido, EstablecimientoFactura, PuntoEmisionFactura, SecuencialFactura, FechaEmisionFactura,
+                            EsElectronico, ClaveAccesoSRI, NumeroAutorizacionFisica,
+                            EstablecimientoRetencion, PuntoEmisionRetencion, SecuencialRetencion,
+                            FechaEmisionRetencion, FechaPagoEfectiva,
+                            BaseImponible, PorcentajeRetencion, ValorRetenidoTotal,
+                            ValorCompensado, ValorReservado, ValorSolicitado, ValorDevuelto, ValorRechazado,
+                            PeriodoFiscalAnio, PeriodoFiscalMes,
+                            EstadoAuditoria, AlertaCaducidad5Anios, HashSha256Documento,
+                            UsuarioCarga, FechaCarga
+                        ) VALUES (
+                            @OrdenId, @ExpedienteDocumentoId, @RucEmisor, @RazonSocialEmisor,
+                            @TipoComprobanteRetenido, @EstablecimientoFactura, @PuntoEmisionFactura, @SecuencialFactura, @FechaEmisionFactura,
+                            @EsElectronico, @ClaveAccesoSRI, @NumeroAutorizacionFisica,
+                            @EstablecimientoRetencion, @PuntoEmisionRetencion, @SecuencialRetencion,
+                            @FechaEmisionRetencion, @FechaPagoEfectiva,
+                            @BaseImponible, @PorcentajeRetencion, @ValorRetenidoTotal,
+                            @ValorCompensado, @ValorReservado, @ValorSolicitado, @ValorDevuelto, @ValorRechazado,
+                            @PeriodoFiscalAnio, @PeriodoFiscalMes,
+                            @EstadoAuditoria, @AlertaCaducidad5Anios, @HashSha256Documento,
+                            @UsuarioCarga, GETDATE()
+                        );
+                        SELECT CAST(SCOPE_IDENTITY() AS INT);";
+
+                    var parametros = new[]
+                    {
+                        new SqlParameter("@OrdenId", ordenId),
+                        new SqlParameter("@ExpedienteDocumentoId", (object)comp.ExpedienteDocumentoId ?? DBNull.Value),
+                        new SqlParameter("@RucEmisor", ruc),
+                        new SqlParameter("@RazonSocialEmisor", razon),
+                        new SqlParameter("@TipoComprobanteRetenido", tipoCompRetenido),
+                        new SqlParameter("@EstablecimientoFactura", estabFac),
+                        new SqlParameter("@PuntoEmisionFactura", ptoFac),
+                        new SqlParameter("@SecuencialFactura", secFac),
+                        new SqlParameter("@FechaEmisionFactura", fechaFac),
+                        new SqlParameter("@EsElectronico", esElectronico),
+                        new SqlParameter("@ClaveAccesoSRI", (object)claveAcceso ?? DBNull.Value),
+                        new SqlParameter("@NumeroAutorizacionFisica", (object)autFisica ?? DBNull.Value),
+                        new SqlParameter("@EstablecimientoRetencion", estabRet),
+                        new SqlParameter("@PuntoEmisionRetencion", ptoRet),
+                        new SqlParameter("@SecuencialRetencion", secRet),
+                        new SqlParameter("@FechaEmisionRetencion", fechaRet),
+                        new SqlParameter("@FechaPagoEfectiva", fechaPago),
+                        new SqlParameter("@BaseImponible", baseImp),
+                        new SqlParameter("@PorcentajeRetencion", porc),
+                        new SqlParameter("@ValorRetenidoTotal", valRet),
+                        new SqlParameter("@ValorCompensado", compen),
+                        new SqlParameter("@ValorReservado", reserv),
+                        new SqlParameter("@ValorSolicitado", solic),
+                        new SqlParameter("@ValorDevuelto", devuel),
+                        new SqlParameter("@ValorRechazado", rechaz),
+                        new SqlParameter("@PeriodoFiscalAnio", anio),
+                        new SqlParameter("@PeriodoFiscalMes", mes),
+                        new SqlParameter("@EstadoAuditoria", estadoAudit),
+                        new SqlParameter("@AlertaCaducidad5Anios", comp.AlertaCaducidad5Anios),
+                        new SqlParameter("@HashSha256Documento", (object)comp.HashSha256Documento ?? DBNull.Value),
+                        new SqlParameter("@UsuarioCarga", usrId)
+                    };
+
+                    int nuevoId = db.Database.SqlQuery<int>(sqlInsertComp, parametros).FirstOrDefault();
+                    if (nuevoId <= 0)
+                        throw new InvalidOperationException("No se pudo obtener el identificador generado para el comprobante en SQL Server.");
+
+                    comp.Id = nuevoId;
+                    comp.OrdenId = ordenId;
+                    comp.EstablecimientoRetencion = estabRet;
+                    comp.PuntoEmisionRetencion = ptoRet;
+                    comp.SecuencialRetencion = secRet;
+                    comp.PeriodoFiscalAnio = anio;
+                    comp.PeriodoFiscalMes = mes;
+                    comp.UsuarioCarga = usrId;
+
+                    // Registrar movimiento inicial de ingreso en SQL
+                    try
+                    {
+                        const string sqlInsertMov = @"
+                            INSERT INTO dbo.GTArrastreIvaMovimientoComprobante (
+                                ComprobanteId, OrdenId, FechaMovimiento, UsuarioId, TipoMovimiento,
+                                MontoMovimiento, SaldoDisponibleResultante, EstadoAnterior, EstadoNuevo,
+                                TipoDocumentoSustento, NumeroDocumentoSustento, ExpedienteDocumentoId, Observaciones
+                            ) VALUES (
+                                @ComprobanteId, @OrdenId, GETDATE(), @UsuarioId, @TipoMovimiento,
+                                @MontoMovimiento, @SaldoDisponibleResultante, @EstadoAnterior, @EstadoNuevo,
+                                @TipoDocumentoSustento, @NumeroDocumentoSustento, @ExpedienteDocumentoId, @Observaciones
+                            );";
+
+                        db.Database.ExecuteSqlCommand(sqlInsertMov,
+                            new SqlParameter("@ComprobanteId", nuevoId),
+                            new SqlParameter("@OrdenId", ordenId),
+                            new SqlParameter("@UsuarioId", usrId),
+                            new SqlParameter("@TipoMovimiento", "INGRESO_ORIGINAL"),
+                            new SqlParameter("@MontoMovimiento", valRet),
+                            new SqlParameter("@SaldoDisponibleResultante", valRet),
+                            new SqlParameter("@EstadoAnterior", "NUEVO"),
+                            new SqlParameter("@EstadoNuevo", estadoAudit),
+                            new SqlParameter("@TipoDocumentoSustento", esElectronico ? "XML_ELECTRONICO" : "FISICO"),
+                            new SqlParameter("@NumeroDocumentoSustento", string.Format("{0}-{1}-{2}", estabRet, ptoRet, secRet)),
+                            new SqlParameter("@ExpedienteDocumentoId", (object)comp.ExpedienteDocumentoId ?? DBNull.Value),
+                            new SqlParameter("@Observaciones", "Carga inicial de retención persistida en SQL Server"));
+                    }
+                    catch (Exception exMov)
+                    {
+                        System.Diagnostics.Trace.TraceWarning("No se pudo registrar movimiento inicial para comprobante #{0}: {1}", nuevoId, exMov.Message);
+                    }
+
+                    return nuevoId;
+                }
+            }
+            catch (SqlException sqlEx)
+            {
+                if (sqlEx.Number == 2601 || sqlEx.Number == 2627)
+                {
+                    if (sqlEx.Message.Contains("UQ_GTArrastreIvaComprobante_ElectronicoGlobal"))
+                    {
+                        throw new InvalidOperationException("No se puede registrar el comprobante: la Clave de Acceso SRI ya existe registrada en la base de datos.");
+                    }
+                    if (sqlEx.Message.Contains("UQ_GTArrastreIvaComprobante_FisicoGlobal"))
+                    {
+                        throw new InvalidOperationException("No se puede registrar el comprobante físico: ya existe registrado con el mismo RUC, numeración y autorización física.");
+                    }
+                    throw new InvalidOperationException("Violación de clave única en la base de datos: el comprobante ya se encuentra registrado.");
+                }
+                if (sqlEx.Number == 547)
+                {
+                    throw new InvalidOperationException("Error de clave foránea al registrar el comprobante. Verifique que la Orden #" + ordenId + " sea válida.");
+                }
+                throw;
+            }
+        }
+
+        public bool ActualizarComprobante(int ordenId, ArrastreComprobanteDto comp)
+        {
+            if (comp == null || comp.Id <= 0 || ordenId <= 0) return false;
+
+            if (TablasDisponiblesEnBd())
+            {
+                try
+                {
+                    using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+                    {
+                        const string sqlUpdate = @"
+                            UPDATE dbo.GTArrastreIvaComprobante
+                            SET EstadoAuditoria = COALESCE(@EstadoAuditoria, EstadoAuditoria),
+                                ValorCompensado = @ValorCompensado,
+                                ValorReservado = @ValorReservado,
+                                ValorSolicitado = @ValorSolicitado,
+                                ValorDevuelto = @ValorDevuelto,
+                                ValorRechazado = @ValorRechazado
+                            WHERE Id = @Id AND OrdenId = @OrdenId";
+
+                        int filas = db.Database.ExecuteSqlCommand(sqlUpdate,
+                            new SqlParameter("@EstadoAuditoria", !string.IsNullOrWhiteSpace(comp.EstadoAuditoria) ? comp.EstadoAuditoria.Trim() : (object)DBNull.Value),
+                            new SqlParameter("@ValorCompensado", comp.ValorCompensado >= 0 ? comp.ValorCompensado : 0m),
+                            new SqlParameter("@ValorReservado", comp.ValorReservado >= 0 ? comp.ValorReservado : 0m),
+                            new SqlParameter("@ValorSolicitado", comp.ValorSolicitado >= 0 ? comp.ValorSolicitado : 0m),
+                            new SqlParameter("@ValorDevuelto", comp.ValorDevuelto >= 0 ? comp.ValorDevuelto : 0m),
+                            new SqlParameter("@ValorRechazado", comp.ValorRechazado >= 0 ? comp.ValorRechazado : 0m),
+                            new SqlParameter("@Id", comp.Id),
+                            new SqlParameter("@OrdenId", ordenId));
+
+                        return filas > 0;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    System.Diagnostics.Trace.TraceError("Error en ActualizarComprobante SQL: {0}", ex.Message);
+                    throw new ApplicationException("Error al actualizar comprobante en SQL Server: " + ex.Message, ex);
+                }
+            }
+            return false;
         }
 
         public List<ArrastreMovimientoDto> ObtenerMovimientos(int ordenId)
         {
-            List<ArrastreMovimientoDto> cached;
-            if (CacheMovimientosPorOrden.TryGetValue(ordenId, out cached))
-                return cached;
+            if (ordenId <= 0) return new List<ArrastreMovimientoDto>();
+
+            if (TablasDisponiblesEnBd())
+            {
+                try
+                {
+                    using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+                    {
+                        return db.Database.SqlQuery<ArrastreMovimientoDto>(@"
+                            SELECT * FROM dbo.GTArrastreIvaMovimientoComprobante WITH (NOLOCK)
+                            WHERE OrdenId = @ordenId
+                            ORDER BY FechaMovimiento DESC",
+                            new SqlParameter("@ordenId", ordenId)).ToList();
+                    }
+                }
+                catch (Exception ex)
+                {
+                    System.Diagnostics.Trace.TraceWarning("Fallo lectura BD GTArrastreIvaMovimientoComprobante: {0}", ex.Message);
+                }
+            }
 
             return new List<ArrastreMovimientoDto>();
         }
 
-        public ArrastreComprobanteDto BuscarComprobanteExistente(int ordenId, string claveAcceso, string ruc, string estab, string pto, string sec)
-        {
-            var comps = ObtenerComprobantes(ordenId);
-            if (comps == null || comps.Count == 0) return null;
-
-            if (!string.IsNullOrEmpty(claveAcceso) && claveAcceso.Length == 49)
-            {
-                var encontrado = comps.FirstOrDefault(c => string.Equals(c.ClaveAccesoSRI, claveAcceso, StringComparison.OrdinalIgnoreCase));
-                if (encontrado != null) return encontrado;
-            }
-
-            if (!string.IsNullOrEmpty(ruc) && !string.IsNullOrEmpty(sec))
-            {
-                return comps.FirstOrDefault(c => string.Equals(c.RucEmisor, ruc, StringComparison.OrdinalIgnoreCase) &&
-                    string.Equals(c.SecuencialRetencion, sec, StringComparison.OrdinalIgnoreCase) &&
-                    (string.IsNullOrEmpty(estab) || string.Equals(c.EstablecimientoRetencion, estab, StringComparison.OrdinalIgnoreCase)));
-            }
-
-            return null;
-        }
-
-        public void ActualizarComprobante(int ordenId, ArrastreComprobanteDto comp)
-        {
-            var lista = ObtenerComprobantes(ordenId);
-            var existente = lista.FirstOrDefault(c => c.Id == comp.Id);
-            if (existente != null)
-            {
-                existente.ExisteEnLevantamientoSri = comp.ExisteEnLevantamientoSri;
-                existente.ExisteEnXml = comp.ExisteEnXml;
-                existente.DiferenciaValorSriVsXml = comp.DiferenciaValorSriVsXml;
-                existente.ObservacionConciliacion = comp.ObservacionConciliacion;
-                existente.EstadoAuditoria = comp.EstadoAuditoria;
-            }
-        }
+        #endregion
 
         public List<ArrastreCuentaMayorDto> ObtenerMayores(int ordenId)
         {
@@ -525,6 +1285,288 @@ namespace AspxMvc.GestionTributaria
                 item.EstadoGlobalPeriodo = EstadoConciliacionEnum.Conciliado;
                 item.TieneDiferenciasSinResolver = false;
             }
+        }
+
+        private static readonly ConcurrentDictionary<int, ArrastreCierreExpedienteDto> CacheCierrePorOrden =
+            new ConcurrentDictionary<int, ArrastreCierreExpedienteDto>();
+
+        public ArrastreCierreExpedienteDto ObtenerCierreExpediente(int ordenId, int ventaId)
+        {
+            int key = ordenId > 0 ? ordenId : ventaId;
+            ArrastreCierreExpedienteDto cierre;
+            if (CacheCierrePorOrden.TryGetValue(key, out cierre))
+                return cierre;
+
+            if (TablasDisponiblesEnBd() && ordenId > 0)
+            {
+                try
+                {
+                    using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+                    {
+                        var estado = db.Database.SqlQuery<string>(
+                            "SELECT TOP (1) Estado FROM dbo.GTORDENESDEVOLUCIONES WITH (NOLOCK) WHERE Id = @ordenId",
+                            new SqlParameter("@ordenId", ordenId)).FirstOrDefault();
+
+                        if (string.Equals(estado, "CERRADO", StringComparison.OrdinalIgnoreCase) ||
+                            string.Equals(estado, "CERRADO_ANALISIS", StringComparison.OrdinalIgnoreCase))
+                        {
+                            cierre = new ArrastreCierreExpedienteDto
+                            {
+                                OrdenId = ordenId,
+                                VentaId = ventaId,
+                                EsCerrado = true,
+                                EstadoValidacion = "CERRADO"
+                            };
+                            return cierre;
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    System.Diagnostics.Trace.TraceWarning("Fallo consulta cierre en GTORDENESDEVOLUCIONES: {0}", ex.Message);
+                }
+            }
+
+            return new ArrastreCierreExpedienteDto { OrdenId = ordenId, VentaId = ventaId, EsCerrado = false };
+        }
+
+        public bool CerrarExpediente(int ordenId, int ventaId, int usuarioId, string observaciones, string hashControl, string estadoValidacion, List<string> advertencias, List<string> bloqueos)
+        {
+            int key = ordenId > 0 ? ordenId : ventaId;
+            var cierre = new ArrastreCierreExpedienteDto
+            {
+                OrdenId = ordenId,
+                VentaId = ventaId,
+                EsCerrado = true,
+                FechaCierre = DateTime.Now,
+                UsuarioCierreId = usuarioId,
+                ObservacionesCierre = observaciones,
+                HashControlConsolidado = hashControl,
+                EstadoValidacion = estadoValidacion ?? "LISTO_PARA_GENERAR",
+                Advertencias = advertencias != null ? new List<string>(advertencias) : new List<string>(),
+                Bloqueos = bloqueos != null ? new List<string>(bloqueos) : new List<string>()
+            };
+
+            CacheCierrePorOrden[key] = cierre;
+
+            if (TablasDisponiblesEnBd())
+            {
+                try
+                {
+                    using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+                    {
+                        if (ordenId > 0)
+                        {
+                            db.Database.ExecuteSqlCommand(@"
+                                UPDATE dbo.GTORDENESDEVOLUCIONES
+                                SET Estado = 'CERRADO_ANALISIS',
+                                    FechaActualizacion = GETDATE(),
+                                    ActualizadoPor = @usr
+                                WHERE Id = @ordenId",
+                                new SqlParameter("@usr", usuarioId),
+                                new SqlParameter("@ordenId", ordenId));
+                        }
+
+                        var primerCompId = db.Database.SqlQuery<int?>(
+                            "SELECT TOP (1) Id FROM dbo.GTArrastreIvaComprobante WHERE OrdenId = @ordenId",
+                            new SqlParameter("@ordenId", ordenId)).FirstOrDefault();
+
+                        if (primerCompId.HasValue && primerCompId.Value > 0)
+                        {
+                            db.Database.ExecuteSqlCommand(@"
+                                INSERT INTO dbo.GTArrastreIvaMovimientoComprobante (
+                                    ComprobanteId, OrdenId, FechaMovimiento, UsuarioId, TipoMovimiento,
+                                    MontoMovimiento, SaldoDisponibleResultante, EstadoAnterior, EstadoNuevo,
+                                    TipoDocumentoSustento, NumeroDocumentoSustento, ExpedienteDocumentoId, Observaciones
+                                ) VALUES (
+                                    @ComprobanteId, @OrdenId, GETDATE(), @UsuarioId, 'CIERRE_EXPEDIENTE',
+                                    0, 0, 'ACTIVO', 'CERRADO',
+                                    'CIERRE_ANALISIS', @Hash, NULL, @Obs
+                                )",
+                                new SqlParameter("@ComprobanteId", primerCompId.Value),
+                                new SqlParameter("@OrdenId", ordenId),
+                                new SqlParameter("@UsuarioId", usuarioId),
+                                new SqlParameter("@Hash", (object)hashControl ?? "N/A"),
+                                new SqlParameter("@Obs", (object)observaciones ?? "Cierre formal del análisis de arrastre IVA."));
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    System.Diagnostics.Trace.TraceWarning("Fallo persistencia cierre en BD: {0}", ex.Message);
+                }
+            }
+
+            return true;
+        }
+
+        public bool ReabrirExpediente(int ordenId, int ventaId, int usuarioId, string motivo)
+        {
+            int key = ordenId > 0 ? ordenId : ventaId;
+            var cierre = ObtenerCierreExpediente(ordenId, ventaId);
+            cierre.EsCerrado = false;
+            cierre.FechaCierre = null;
+            cierre.ObservacionesCierre = "Reabierto: " + (motivo ?? "Reapertura solicitada por asesor");
+            CacheCierrePorOrden[key] = cierre;
+
+            if (TablasDisponiblesEnBd())
+            {
+                try
+                {
+                    using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+                    {
+                        if (ordenId > 0)
+                        {
+                            db.Database.ExecuteSqlCommand(@"
+                                UPDATE dbo.GTORDENESDEVOLUCIONES
+                                SET Estado = 'EN_PROCESO',
+                                    FechaActualizacion = GETDATE(),
+                                    ActualizadoPor = @usr
+                                WHERE Id = @ordenId",
+                                new SqlParameter("@usr", usuarioId),
+                                new SqlParameter("@ordenId", ordenId));
+                        }
+
+                        var primerCompId = db.Database.SqlQuery<int?>(
+                            "SELECT TOP (1) Id FROM dbo.GTArrastreIvaComprobante WHERE OrdenId = @ordenId",
+                            new SqlParameter("@ordenId", ordenId)).FirstOrDefault();
+
+                        if (primerCompId.HasValue && primerCompId.Value > 0)
+                        {
+                            db.Database.ExecuteSqlCommand(@"
+                                INSERT INTO dbo.GTArrastreIvaMovimientoComprobante (
+                                    ComprobanteId, OrdenId, FechaMovimiento, UsuarioId, TipoMovimiento,
+                                    MontoMovimiento, SaldoDisponibleResultante, EstadoAnterior, EstadoNuevo,
+                                    TipoDocumentoSustento, NumeroDocumentoSustento, ExpedienteDocumentoId, Observaciones
+                                ) VALUES (
+                                    @ComprobanteId, @OrdenId, GETDATE(), @UsuarioId, 'REAPERTURA_EXPEDIENTE',
+                                    0, 0, 'CERRADO', 'EN_PROCESO',
+                                    'REAPERTURA_ANALISIS', '', NULL, @Obs
+                                )",
+                                new SqlParameter("@ComprobanteId", primerCompId.Value),
+                                new SqlParameter("@OrdenId", ordenId),
+                                new SqlParameter("@UsuarioId", usuarioId),
+                                new SqlParameter("@Obs", (object)motivo ?? "Reapertura del expediente de arrastre IVA."));
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    System.Diagnostics.Trace.TraceWarning("Fallo persistencia reapertura en BD: {0}", ex.Message);
+                }
+            }
+
+            return true;
+        }
+
+        public List<ArrastreDocumentoExpedienteDto> ObtenerDocumentosExpediente(int ordenId, int ventaId)
+        {
+            var docs = new List<ArrastreDocumentoExpedienteDto>();
+            int targetId = ordenId > 0 ? ordenId : ventaId;
+
+            var comps = ObtenerComprobantes(targetId);
+            int xmlCount = comps.Count(c => c.EsElectronico);
+            int sriCount = comps.Count(c => string.Equals(c.OrigenDato, "SRI_LISTADO", StringComparison.OrdinalIgnoreCase));
+
+            if (xmlCount > 0)
+            {
+                docs.Add(new ArrastreDocumentoExpedienteDto
+                {
+                    Id = 1,
+                    TipoDocumento = "XML_RETENCIONES",
+                    Descripcion = "Comprobantes electrónicos de retención en formato XML",
+                    NombreArchivo = string.Format("Retenciones_XML_Orden_{0}.zip", targetId),
+                    Formato = "XML",
+                    CantidadRegistros = xmlCount,
+                    MontoTotalAsociado = comps.Where(c => c.EsElectronico).Sum(c => c.ValorRetenidoTotal),
+                    Estado = "DISPONIBLE"
+                });
+            }
+
+            if (sriCount > 0)
+            {
+                docs.Add(new ArrastreDocumentoExpedienteDto
+                {
+                    Id = 2,
+                    TipoDocumento = "LISTADO_SRI",
+                    Descripcion = "Listado institucional de retenciones descargado del SRI",
+                    NombreArchivo = string.Format("Listado_SRI_Orden_{0}.xlsx", targetId),
+                    Formato = "XLSX",
+                    CantidadRegistros = sriCount,
+                    MontoTotalAsociado = comps.Where(c => string.Equals(c.OrigenDato, "SRI_LISTADO", StringComparison.OrdinalIgnoreCase)).Sum(c => c.ValorRetenidoTotal),
+                    Estado = "DISPONIBLE"
+                });
+            }
+
+            var periodos = ObtenerPeriodos(targetId);
+            if (periodos != null && periodos.Count > 0)
+            {
+                docs.Add(new ArrastreDocumentoExpedienteDto
+                {
+                    Id = 3,
+                    TipoDocumento = "FORMULARIO_104",
+                    Descripcion = "Declaraciones mensuales Formulario 104 del período analizado",
+                    NombreArchivo = string.Format("Declaraciones_104_Orden_{0}.csv", targetId),
+                    Formato = "CSV",
+                    CantidadRegistros = periodos.Count,
+                    MontoTotalAsociado = periodos.Sum(p => p.Dec609),
+                    Estado = "DISPONIBLE"
+                });
+            }
+
+            var mayores = ObtenerMayores(targetId);
+            if (mayores != null && mayores.Count > 0)
+            {
+                docs.Add(new ArrastreDocumentoExpedienteDto
+                {
+                    Id = 4,
+                    TipoDocumento = "MAYOR_CONTABLE",
+                    Descripcion = "Libros mayores contables de las 5 cuentas del IVA",
+                    NombreArchivo = string.Format("Mayores_Contables_Orden_{0}.xlsx", targetId),
+                    Formato = "XLSX",
+                    CantidadRegistros = mayores.Count,
+                    MontoTotalAsociado = mayores.Sum(m => m.SaldoFinal),
+                    Estado = "DISPONIBLE"
+                });
+            }
+
+            docs.Add(new ArrastreDocumentoExpedienteDto
+            {
+                Id = 5,
+                TipoDocumento = "LISTADO_OFICIAL_RETENCIONES",
+                Descripcion = "Listado oficial de retenciones generado para soporte de solicitud",
+                NombreArchivo = string.Format("Listado_Oficial_Retenciones_Orden_{0}.xlsx", targetId),
+                Formato = "XLSX",
+                CantidadRegistros = comps.Count(c => c.EsAprobado && !c.AlertaCaducidad5Anios),
+                MontoTotalAsociado = comps.Where(c => c.EsAprobado && !c.AlertaCaducidad5Anios).Sum(c => c.ValorRetenidoTotal),
+                Estado = comps.Any(c => c.EsAprobado && !c.AlertaCaducidad5Anios) ? "LISTO_PARA_GENERAR" : "PENDIENTE"
+            });
+
+            docs.Add(new ArrastreDocumentoExpedienteDto
+            {
+                Id = 6,
+                TipoDocumento = "REPORTE_CONSOLIDADO",
+                Descripcion = "Reporte integral de Análisis de Arrastre IVA (8 Hojas Metodológicas)",
+                NombreArchivo = string.Format("Analisis_Arrastre_Consolidado_Orden_{0}.xlsx", targetId),
+                Formato = "XLSX",
+                CantidadRegistros = periodos != null ? periodos.Count : 0,
+                MontoTotalAsociado = periodos != null ? periodos.Sum(p => p.Dec609) : 0,
+                Estado = "LISTO_PARA_GENERAR"
+            });
+
+            docs.Add(new ArrastreDocumentoExpedienteDto
+            {
+                Id = 7,
+                TipoDocumento = "BORRADOR_SOLICITUD",
+                Descripcion = "Carátula y borrador técnico de solicitud de devolución de retenciones",
+                NombreArchivo = string.Format("Borrador_Solicitud_Devolucion_Orden_{0}.xlsx", targetId),
+                Formato = "XLSX",
+                CantidadRegistros = comps.Count(c => string.Equals(c.EstadoElegibilidad, "ELEGIBLE", StringComparison.OrdinalIgnoreCase)),
+                MontoTotalAsociado = comps.Where(c => string.Equals(c.EstadoElegibilidad, "ELEGIBLE", StringComparison.OrdinalIgnoreCase)).Sum(c => c.ValorDisponible),
+                Estado = comps.Any(c => string.Equals(c.EstadoElegibilidad, "ELEGIBLE", StringComparison.OrdinalIgnoreCase)) ? "LISTO_PARA_GENERAR" : "PENDIENTE"
+            });
+
+            return docs;
         }
     }
 }

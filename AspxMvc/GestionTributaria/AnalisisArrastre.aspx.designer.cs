@@ -180,6 +180,9 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.FileUpload fuExcelSri;
         protected global::System.Web.UI.WebControls.Button btnCargarExcelSri;
         protected global::System.Web.UI.WebControls.Label lblMensajeExcelSri;
+        protected global::System.Web.UI.WebControls.Button btnConciliarMultiFuente;
+        protected global::System.Web.UI.WebControls.Literal litResumenTripartitoKpi;
+        protected global::System.Web.UI.WebControls.Repeater rptResumenTripartitoPeriodos;
 
         protected global::System.Web.UI.WebControls.FileUpload fuXmlRetenciones;
         protected global::System.Web.UI.WebControls.Button btnCargarXml;
@@ -275,5 +278,37 @@ namespace AspxMvc.GestionTributaria
         // Acciones globales
         protected global::System.Web.UI.WebControls.Button btnContinuarFlujo;
         protected global::System.Web.UI.WebControls.HyperLink lnkVolver;
+
+        // Hoja 9: Entregables y Cierre
+        protected global::System.Web.UI.WebControls.LinkButton lnkTabEntregables;
+        protected global::System.Web.UI.WebControls.Panel pnlTabEntregables;
+        protected global::System.Web.UI.WebControls.Label lblBadgeEstadoValidacion;
+        protected global::System.Web.UI.WebControls.Label lblBadgeEstadoExpediente;
+        protected global::System.Web.UI.WebControls.Panel pnlBloqueosCierre;
+        protected global::System.Web.UI.WebControls.Repeater rptBloqueos;
+        protected global::System.Web.UI.WebControls.Panel pnlAdvertenciasCierre;
+        protected global::System.Web.UI.WebControls.Repeater rptAdvertencias;
+        protected global::System.Web.UI.WebControls.Label lblPeriodosAnalizados;
+        protected global::System.Web.UI.WebControls.Label lblRangoPeriodos;
+        protected global::System.Web.UI.WebControls.Label lblRetencionesAprobadasTotal;
+        protected global::System.Web.UI.WebControls.Label lblComprobantesAprobadosConteo;
+        protected global::System.Web.UI.WebControls.Label lblSaldoFinalFondo615;
+        protected global::System.Web.UI.WebControls.Label lblSaldoFinalFondo617;
+        protected global::System.Web.UI.WebControls.Label lblCreditoElegibleDevolucion;
+        protected global::System.Web.UI.WebControls.Button btnDescargarReporteConsolidadoExcel;
+        protected global::System.Web.UI.WebControls.Button btnDescargarListadoRetencionesExcel;
+        protected global::System.Web.UI.WebControls.Button btnDescargarListadoRetencionesCsv;
+        protected global::System.Web.UI.WebControls.Button btnDescargarBorradorSolicitudExcel;
+        protected global::System.Web.UI.WebControls.Repeater rptDocumentosExpediente;
+        protected global::System.Web.UI.WebControls.Panel pnlExpedienteAbierto;
+        protected global::System.Web.UI.WebControls.TextBox txtObservacionesCierre;
+        protected global::System.Web.UI.WebControls.Button btnCerrarExpediente;
+        protected global::System.Web.UI.WebControls.Panel pnlExpedienteCerrado;
+        protected global::System.Web.UI.WebControls.Label lblFechaCierreExp;
+        protected global::System.Web.UI.WebControls.Label lblUsuarioCierreExp;
+        protected global::System.Web.UI.WebControls.Label lblObservacionesCierreExp;
+        protected global::System.Web.UI.WebControls.Label lblHashControlCierreExp;
+        protected global::System.Web.UI.WebControls.TextBox txtObservacionesReapertura;
+        protected global::System.Web.UI.WebControls.Button btnReabrirExpediente;
     }
 }

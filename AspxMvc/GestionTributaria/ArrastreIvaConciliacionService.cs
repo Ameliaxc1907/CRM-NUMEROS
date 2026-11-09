@@ -313,24 +313,261 @@ namespace AspxMvc.GestionTributaria
                 {
                     if (Math.Abs(c.DiferenciaValorSriVsXml) <= ToleranciaCentavo)
                     {
-                        c.EstadoAuditoria = "CONCILIADO";
+                        c.EstadoConciliacion = EstadoConciliacionComprobante.Conciliado;
                         c.ObservacionConciliacion = "Coincide plenamente en XML y Levantamiento SRI.";
                     }
                     else
                     {
-                        c.EstadoAuditoria = "DIFERENCIA_VALOR";
+                        c.EstadoConciliacion = EstadoConciliacionComprobante.DiferenciaValor;
                         c.ObservacionConciliacion = string.Format("Diferencia de valor entre XML y SRI: ${0:F2}", c.DiferenciaValorSriVsXml);
                     }
                 }
-                else if (c.ExisteEnXml)
+                else if (c.ExisteEnXml && !c.ExisteEnLevantamientoSri)
                 {
-                    c.ObservacionConciliacion = "Presente en archivo XML del agente.";
+                    c.EstadoConciliacion = EstadoConciliacionComprobante.NoIncluidoListado;
+                    c.ObservacionConciliacion = "Presente en archivo XML del agente, no figura en listado digital del SRI.";
                 }
-                else if (c.ExisteEnLevantamientoSri)
+                else if (!c.ExisteEnXml && c.ExisteEnLevantamientoSri)
                 {
-                    c.ObservacionConciliacion = "Presente en archivo de levantamiento digital del SRI.";
+                    c.EstadoConciliacion = EstadoConciliacionComprobante.SinRespaldo;
+                    c.ObservacionConciliacion = "Presente en listado digital del SRI sin comprobante XML o físico de sustento.";
+                }
+                else
+                {
+                    if (string.IsNullOrEmpty(c.EstadoConciliacion))
+                        c.EstadoConciliacion = EstadoConciliacionComprobante.PendienteRevision;
                 }
             }
+        }
+
+        /// <summary>
+        /// Ejecuta el cotejo y conciliación tripartita exhaustiva: XML vs. Listado SRI vs. Formulario 104 (Casilla 609).
+        /// Identifica coincidencias, diferencias de valor, omisiones, posibles duplicados y registra trazabilidad.
+        /// </summary>
+        public ResultadoConciliacionMultiFuenteDto ConciliarMultiFuente(
+            int ordenId,
+            List<ArrastrePeriodoDto> periodos,
+            List<ArrastreComprobanteDto> comprobantes,
+            int usuarioId)
+        {
+            var resultado = new ResultadoConciliacionMultiFuenteDto();
+            resultado.OrdenId = ordenId;
+
+            var comps = comprobantes ?? new List<ArrastreComprobanteDto>();
+            var periods = periodos ?? new List<ArrastrePeriodoDto>();
+            var repo = new ArrastreIvaRepository();
+            int usrId = usuarioId > 0 ? usuarioId : 54;
+
+            // 1. Detección de posibles duplicados dentro de la orden
+            var clavesAccesoVistas = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var duplicadosClave = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+            var seriesVistas = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var duplicadosSerie = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+            foreach (var c in comps)
+            {
+                if (!string.IsNullOrEmpty(c.ClaveAccesoSRI))
+                {
+                    if (clavesAccesoVistas.Contains(c.ClaveAccesoSRI))
+                        duplicadosClave.Add(c.ClaveAccesoSRI);
+                    else
+                        clavesAccesoVistas.Add(c.ClaveAccesoSRI);
+                }
+
+                string serieComp = string.Format("{0}|{1}-{2}-{3}", c.RucEmisor, c.EstablecimientoRetencion, c.PuntoEmisionRetencion, c.SecuencialRetencion);
+                if (seriesVistas.Contains(serieComp))
+                    duplicadosSerie.Add(serieComp);
+                else
+                    seriesVistas.Add(serieComp);
+            }
+
+            // 2. Cotejo individual Comprobante por Comprobante
+            foreach (var c in comps)
+            {
+                string serieComp = string.Format("{0}|{1}-{2}-{3}", c.RucEmisor, c.EstablecimientoRetencion, c.PuntoEmisionRetencion, c.SecuencialRetencion);
+                bool esDuplicado = (!string.IsNullOrEmpty(c.ClaveAccesoSRI) && duplicadosClave.Contains(c.ClaveAccesoSRI)) ||
+                                   duplicadosSerie.Contains(serieComp);
+
+                if (esDuplicado)
+                {
+                    c.EstadoConciliacion = EstadoConciliacionComprobante.PosibleDuplicado;
+                    c.ObservacionConciliacion = "Posible duplicado detectado en la orden (misma clave de acceso o serie/secuencial).";
+                }
+                else if (c.ExisteEnXml && c.ExisteEnLevantamientoSri)
+                {
+                    if (string.Equals(c.EstadoConciliacion, EstadoConciliacionComprobante.PeriodoPorVerificar, StringComparison.OrdinalIgnoreCase))
+                    {
+                        // Se mantiene período por verificar si no concuerda
+                        c.ObservacionConciliacion = "Período fiscal requiere verificación del asesor (difiere del mes de emisión).";
+                    }
+                    else if (Math.Abs(c.DiferenciaValorSriVsXml) <= ToleranciaCentavo)
+                    {
+                        c.EstadoConciliacion = EstadoConciliacionComprobante.Conciliado;
+                        c.ObservacionConciliacion = "Coincide plenamente en archivo XML y Listado SRI.";
+                    }
+                    else
+                    {
+                        c.EstadoConciliacion = EstadoConciliacionComprobante.DiferenciaValor;
+                        c.ObservacionConciliacion = string.Format("Diferencia de valor entre XML y SRI: ${0:F2}", c.DiferenciaValorSriVsXml);
+                    }
+                }
+                else if (c.ExisteEnXml && !c.ExisteEnLevantamientoSri)
+                {
+                    c.EstadoConciliacion = EstadoConciliacionComprobante.NoIncluidoListado;
+                    c.ObservacionConciliacion = "Comprobante XML persistido, no figura en listado digital del SRI.";
+                }
+                else if (!c.ExisteEnXml && c.ExisteEnLevantamientoSri)
+                {
+                    c.EstadoConciliacion = EstadoConciliacionComprobante.SinRespaldo;
+                    c.ObservacionConciliacion = "Presente en listado SRI sin archivo XML de sustento.";
+                }
+                else
+                {
+                    if (string.IsNullOrEmpty(c.EstadoConciliacion))
+                    {
+                        c.EstadoConciliacion = EstadoConciliacionComprobante.PendienteRevision;
+                        c.ObservacionConciliacion = "Pendiente de cotejo técnico documental.";
+                    }
+                }
+
+                // Registrar persistencia del movimiento de conciliación técnica si la orden es persistente
+                if (ordenId > 0 && c.Id > 0)
+                {
+                    repo.RegistrarConciliacionComprobante(ordenId, c.Id, c.EstadoConciliacion, c.ObservacionConciliacion, usrId);
+                }
+
+                // Construir DTO de fila de cotejo
+                decimal valXml = c.ExisteEnXml ? c.ValorRetenidoTotal : 0m;
+                decimal valSri = c.ExisteEnLevantamientoSri 
+                    ? (c.ExisteEnXml ? (c.ValorRetenidoTotal + (c.DiferenciaValorSriVsXml > 0 ? c.DiferenciaValorSriVsXml : 0m)) : c.ValorRetenidoTotal) 
+                    : 0m;
+
+                var cotejoDto = new ArrastreCotejoComprobanteDto
+                {
+                    ComprobanteId = c.Id,
+                    ClaveAcceso = c.ClaveAccesoSRI,
+                    RucEmisor = c.RucEmisor,
+                    RazonSocialEmisor = c.RazonSocialEmisor,
+                    NumeroComprobante = c.NumeroComprobanteRetencionFormateado,
+                    FechaEmision = c.FechaEmisionRetencion,
+                    PeriodoFiscalAnio = c.PeriodoFiscalAnio,
+                    PeriodoFiscalMes = c.PeriodoFiscalMes,
+                    ValorXml = valXml,
+                    ValorSri = valSri,
+                    DiferenciaValor = Math.Abs(valXml - valSri),
+                    ExisteEnXml = c.ExisteEnXml,
+                    ExisteEnSri = c.ExisteEnLevantamientoSri,
+                    EstadoConciliacion = c.EstadoConciliacion,
+                    EstadoAprobacion = c.EstadoAuditoria, // CP15: EstadoAuditoria permanece intacto
+                    Observaciones = c.ObservacionConciliacion
+                };
+
+                resultado.Cotejos.Add(cotejoDto);
+            }
+
+            // 3. Conciliación Tripartita Mensual con Formulario 104 (Casilla 609)
+            var periodosKeys = new HashSet<string>();
+            foreach (var p in periods)
+            {
+                periodosKeys.Add(string.Format("{0}-{1}", p.Anio, p.Mes));
+            }
+            foreach (var c in comps)
+            {
+                if (c.PeriodoFiscalAnio > 0 && c.PeriodoFiscalMes > 0)
+                    periodosKeys.Add(string.Format("{0}-{1}", c.PeriodoFiscalAnio, c.PeriodoFiscalMes));
+            }
+
+            var periodosKeysOrdenadas = periodosKeys.Select(k => {
+                var parts = k.Split('-');
+                return new { Anio = int.Parse(parts[0]), Mes = int.Parse(parts[1]) };
+            }).OrderBy(x => x.Anio).ThenBy(x => x.Mes).ToList();
+
+            foreach (var pk in periodosKeysOrdenadas)
+            {
+                int anio = pk.Anio;
+                int mes = pk.Mes;
+
+                var p = periods.FirstOrDefault(x => x.Anio == anio && x.Mes == mes);
+                decimal val609 = p != null ? p.Dec609 : 0m;
+                bool form104Cargado = p != null && (p.Dec609 > 0 || p.Dec499 > 0 || p.Dec564 > 0 || !string.IsNullOrEmpty(p.NumeroFormularioSRI));
+
+                var mesComps = comps.Where(c => c.PeriodoFiscalAnio == anio && c.PeriodoFiscalMes == mes).ToList();
+                var xmlComps = mesComps.Where(c => c.ExisteEnXml).ToList();
+                var sriComps = mesComps.Where(c => c.ExisteEnLevantamientoSri).ToList();
+
+                decimal totXml = xmlComps.Sum(c => c.ValorRetenidoTotal);
+                decimal totSri = sriComps.Sum(c => c.ValorRetenidoTotal);
+
+                decimal difXml104 = Math.Round(totXml - val609, 2);
+                decimal difSri104 = Math.Round(totSri - val609, 2);
+                decimal difXmlSri = Math.Round(totXml - totSri, 2);
+
+                string estadoPeriodo;
+                string obsPeriodo;
+
+                if (!form104Cargado)
+                {
+                    estadoPeriodo = "PENDIENTE_FORM104";
+                    obsPeriodo = "Declaración Formulario 104 no cargada en el sistema para este período.";
+                }
+                else if (Math.Abs(difXml104) <= ToleranciaCentavo && Math.Abs(difSri104) <= ToleranciaCentavo && Math.Abs(difXmlSri) <= ToleranciaCentavo)
+                {
+                    estadoPeriodo = "CONCILIADO";
+                    obsPeriodo = "Conciliación exacta en Casilla 609, XML y Listado SRI.";
+                }
+                else
+                {
+                    estadoPeriodo = "CON_DIFERENCIAS";
+                    obsPeriodo = string.Format("Diferencias: XML vs 104: ${0:F2} | SRI vs 104: ${1:F2} | XML vs SRI: ${2:F2}", difXml104, difSri104, difXmlSri);
+                }
+
+                string nombreMes = new CultureInfo("es-EC").DateTimeFormat.GetMonthName(mes);
+                string nombrePer = string.Format("{0} {1}", char.ToUpper(nombreMes[0]) + nombreMes.Substring(1), anio);
+
+                var perDto = new ArrastreConciliacionTripartitaPeriodoDto
+                {
+                    Anio = anio,
+                    Mes = mes,
+                    NombrePeriodo = nombrePer,
+                    ValorCasilla609 = val609,
+                    Formulario104Cargado = form104Cargado,
+                    TotalRetencionesXml = totXml,
+                    CantidadComprobantesXml = xmlComps.Count,
+                    TotalAprobadoFisico = mesComps.Where(c => c.EsAprobado).Sum(c => c.ValorRetenidoTotal),
+                    TotalRetencionesSri = totSri,
+                    CantidadComprobantesSri = sriComps.Count,
+                    DiferenciaXmlVs104 = difXml104,
+                    DiferenciaSriVs104 = difSri104,
+                    DiferenciaXmlVsSri = difXmlSri,
+                    TotalComprobantesConciliados = mesComps.Count(c => c.EstadoConciliacion == EstadoConciliacionComprobante.Conciliado),
+                    TotalComprobantesConDiferencia = mesComps.Count(c => c.EstadoConciliacion == EstadoConciliacionComprobante.DiferenciaValor),
+                    TotalComprobantesSinRespaldo = mesComps.Count(c => c.EstadoConciliacion == EstadoConciliacionComprobante.SinRespaldo),
+                    TotalComprobantesNoIncluidosListado = mesComps.Count(c => c.EstadoConciliacion == EstadoConciliacionComprobante.NoIncluidoListado),
+                    TotalComprobantesPosibleDuplicado = mesComps.Count(c => c.EstadoConciliacion == EstadoConciliacionComprobante.PosibleDuplicado),
+                    TotalComprobantesPendientes = mesComps.Count(c => c.EstadoConciliacion == EstadoConciliacionComprobante.PendienteRevision || c.EstadoConciliacion == EstadoConciliacionComprobante.PeriodoPorVerificar),
+                    EstadoConciliacionPeriodo = estadoPeriodo,
+                    Observaciones = obsPeriodo
+                };
+
+                resultado.Periodos.Add(perDto);
+            }
+
+            // 4. Totales y métricas globales
+            resultado.TotalXml = comps.Count(c => c.ExisteEnXml);
+            resultado.TotalSri = comps.Count(c => c.ExisteEnLevantamientoSri);
+            resultado.TotalConciliados = comps.Count(c => c.EstadoConciliacion == EstadoConciliacionComprobante.Conciliado);
+            resultado.TotalConDiferencias = comps.Count(c => c.EstadoConciliacion == EstadoConciliacionComprobante.DiferenciaValor);
+            resultado.TotalSinRespaldo = comps.Count(c => c.EstadoConciliacion == EstadoConciliacionComprobante.SinRespaldo);
+            resultado.TotalNoIncluidosListado = comps.Count(c => c.EstadoConciliacion == EstadoConciliacionComprobante.NoIncluidoListado);
+            resultado.TotalPosiblesDuplicados = comps.Count(c => c.EstadoConciliacion == EstadoConciliacionComprobante.PosibleDuplicado);
+            resultado.TotalPendientesRevision = comps.Count(c => c.EstadoConciliacion == EstadoConciliacionComprobante.PendienteRevision || c.EstadoConciliacion == EstadoConciliacionComprobante.PeriodoPorVerificar);
+
+            resultado.MontoTotalXml = comps.Where(c => c.ExisteEnXml).Sum(c => c.ValorRetenidoTotal);
+            resultado.MontoTotalSri = comps.Where(c => c.ExisteEnLevantamientoSri).Sum(c => c.ValorRetenidoTotal);
+            resultado.MontoTotalDeclarado104 = resultado.Periodos.Sum(p => p.ValorCasilla609);
+
+            return resultado;
         }
     }
 }

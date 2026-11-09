@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.IO.Compression;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
@@ -15,14 +16,51 @@ namespace AspxMvc.GestionTributaria
     {
         private static readonly CultureInfo UsCulture = new CultureInfo("en-US");
 
+        private class ItemRetencionIva
+        {
+            public string CodigoRetencion { get; set; }
+            public decimal BaseImponible { get; set; }
+            public decimal PorcentajeRetener { get; set; }
+            public decimal ValorRetenido { get; set; }
+            public string CodDocSustento { get; set; }
+            public string NumDocSustento { get; set; }
+            public DateTime FechaEmisionDocSustento { get; set; }
+        }
+
         /// <summary>
-        /// Extrae comprobantes de retención desde un archivo XML nativo del SRI (comprobanteRetencion).
+        /// Extrae comprobantes de retención desde un archivo XML nativo del SRI (comprobanteRetencion v1.0.0 o v2.0.0).
+        /// Mantiene compatibilidad total con la firma histórica.
         /// </summary>
         public List<ArrastreComprobanteDto> ExtraerDesdeXml(string xmlContent, int ordenId, int? expedienteDocumentoId, int usuarioId)
         {
+            string msg, ver;
+            bool inc;
+            return ExtraerDesdeXmlInterno(xmlContent, ordenId, expedienteDocumentoId, usuarioId, out msg, out ver, out inc);
+        }
+
+        /// <summary>
+        /// Extracción detallada con reporte de versión, mensajes y detección de datos obligatorios incompletos.
+        /// Soporta esquemas v1.0.0 y v2.0.0, namespaces y consolidación de conceptos IVA.
+        /// </summary>
+        public List<ArrastreComprobanteDto> ExtraerDesdeXmlInterno(
+            string xmlContent,
+            int ordenId,
+            int? expedienteDocumentoId,
+            int usuarioId,
+            out string mensajeExtraccion,
+            out string versionEsquema,
+            out bool esIncompleto)
+        {
+            mensajeExtraccion = null;
+            versionEsquema = "1.0.0";
+            esIncompleto = false;
+
             var comprobantes = new List<ArrastreComprobanteDto>();
             if (string.IsNullOrWhiteSpace(xmlContent))
+            {
+                mensajeExtraccion = "Contenido XML vacío.";
                 return comprobantes;
+            }
 
             try
             {
@@ -39,91 +77,238 @@ namespace AspxMvc.GestionTributaria
 
                 // Parsear XML
                 XDocument doc = XDocument.Parse(xmlContent);
-
-                // Si el XML está firmado o envuelto en <autorizacion>, extraer el nodo <comprobante>
                 XElement root = doc.Root;
-                XElement comprobanteNodo = root;
-
-                if (root.Name.LocalName == "autorizacion")
+                if (root == null)
                 {
-                    var compElem = root.Element("comprobante");
+                    mensajeExtraccion = "Documento XML sin elemento raíz.";
+                    return comprobantes;
+                }
+
+                var nodosRetencion = new List<XElement>();
+
+                if (string.Equals(root.Name.LocalName, "autorizacion", StringComparison.OrdinalIgnoreCase))
+                {
+                    var compElem = ObtenerElemento(root, "comprobante");
                     if (compElem != null && !string.IsNullOrWhiteSpace(compElem.Value))
                     {
-                        comprobanteNodo = XDocument.Parse(compElem.Value).Root;
+                        string innerXml = compElem.Value.Trim();
+                        if (innerXml.StartsWith("&lt;"))
+                            innerXml = System.Web.HttpUtility.HtmlDecode(innerXml);
+
+                        XDocument innerDoc = XDocument.Parse(innerXml);
+                        if (innerDoc.Root != null)
+                            nodosRetencion.Add(innerDoc.Root);
                     }
                 }
-
-                if (comprobanteNodo == null)
-                    return comprobantes;
-
-                var infoTributaria = comprobanteNodo.Element("infoTributaria");
-                var infoCompRetencion = comprobanteNodo.Element("infoCompRetencion");
-                var impuestos = comprobanteNodo.Descendants("impuesto");
-
-                if (infoTributaria == null || infoCompRetencion == null)
-                    return comprobantes;
-
-                string rucEmisor = ObtenerValorNodo(infoTributaria, "ruc");
-                string razonSocialEmisor = ObtenerValorNodo(infoTributaria, "razonSocial");
-                string claveAcceso = ObtenerValorNodo(infoTributaria, "claveAcceso");
-                string estab = ObtenerValorNodo(infoTributaria, "estab");
-                string ptoEmi = ObtenerValorNodo(infoTributaria, "ptoEmi");
-                string secuencial = ObtenerValorNodo(infoTributaria, "secuencial");
-
-                DateTime fechaEmisionRetencion = DateTime.MinValue;
-                string fechaStr = ObtenerValorNodo(infoCompRetencion, "fechaEmision");
-                DateTime dt;
-                if (!string.IsNullOrEmpty(fechaStr))
+                else if (string.Equals(root.Name.LocalName, "comprobanteRetencion", StringComparison.OrdinalIgnoreCase))
                 {
-                    if (DateTime.TryParseExact(fechaStr, new[] { "dd/MM/yyyy", "d/M/yyyy", "yyyy-MM-dd" }, CultureInfo.InvariantCulture, DateTimeStyles.None, out dt))
-                        fechaEmisionRetencion = dt;
-                    else if (DateTime.TryParse(fechaStr, out dt))
-                        fechaEmisionRetencion = dt;
+                    nodosRetencion.Add(root);
                 }
-
-                string periodoFiscalStr = ObtenerValorNodo(infoCompRetencion, "periodoFiscal");
-                int fiscalMes = fechaEmisionRetencion != DateTime.MinValue ? fechaEmisionRetencion.Month : 1;
-                int fiscalAnio = fechaEmisionRetencion != DateTime.MinValue ? fechaEmisionRetencion.Year : DateTime.Today.Year;
-
-                if (!string.IsNullOrEmpty(periodoFiscalStr) && periodoFiscalStr.Contains("/"))
+                else
                 {
-                    string[] parts = periodoFiscalStr.Split('/');
-                    int m, a;
-                    if (parts.Length == 2 && int.TryParse(parts[0], out m) && int.TryParse(parts[1], out a))
+                    var compsDesc = ObtenerDescendientes(root, "comprobanteRetencion").ToList();
+                    if (compsDesc.Count > 0)
                     {
-                        fiscalMes = m;
-                        fiscalAnio = a;
+                        nodosRetencion.AddRange(compsDesc);
+                    }
+                    else
+                    {
+                        var infoTrib = ObtenerElemento(root, "infoTributaria");
+                        string codDoc = infoTrib != null ? ObtenerValorNodo(infoTrib, "codDoc") : null;
+                        if (!string.IsNullOrEmpty(codDoc) && codDoc != "07")
+                        {
+                            mensajeExtraccion = string.Format("El documento corresponde a tipo '{0}', no a comprobante de retención (07).", codDoc);
+                            return comprobantes;
+                        }
                     }
                 }
 
-                foreach (var imp in impuestos)
+                if (nodosRetencion.Count == 0)
                 {
-                    // Código de impuesto 2 corresponde a IVA en retenciones del SRI (1 es Renta, 2 es IVA, 6 es ISD)
-                    string codigo = ObtenerValorNodo(imp, "codigo");
-                    if (codigo != "2")
+                    mensajeExtraccion = "No se localizó ningún nodo de comprobanteRetencion en el XML.";
+                    return comprobantes;
+                }
+
+                foreach (var comprobanteNodo in nodosRetencion)
+                {
+                    var infoTributaria = ObtenerElemento(comprobanteNodo, "infoTributaria");
+                    var infoCompRetencion = ObtenerElemento(comprobanteNodo, "infoCompRetencion");
+
+                    if (infoTributaria == null || infoCompRetencion == null)
+                    {
+                        esIncompleto = true;
+                        mensajeExtraccion = "XML no contiene infoTributaria o infoCompRetencion.";
                         continue;
-
-                    decimal baseImponible = ParseDecimal(ObtenerValorNodo(imp, "baseImponible"));
-                    decimal porcentajeRet = ParseDecimal(ObtenerValorNodo(imp, "porcentajeRetener"));
-                    decimal valorRetenido = ParseDecimal(ObtenerValorNodo(imp, "valorRetenido"));
-
-                    string codDocSustento = ObtenerValorNodo(imp, "codDocSustento");
-                    string numDocSustento = ObtenerValorNodo(imp, "numDocSustento");
-                    DateTime fechaEmisionDocSustento = fechaEmisionRetencion;
-
-                    string fechaSustentoStr = ObtenerValorNodo(imp, "fechaEmisionDocSustento");
-                    DateTime dtSustento;
-                    if (!string.IsNullOrEmpty(fechaSustentoStr) && DateTime.TryParseExact(fechaSustentoStr, new[] { "dd/MM/yyyy", "yyyy-MM-dd" }, CultureInfo.InvariantCulture, DateTimeStyles.None, out dtSustento))
-                    {
-                        fechaEmisionDocSustento = dtSustento;
                     }
+
+                    string codDoc = ObtenerValorNodo(infoTributaria, "codDoc");
+                    if (!string.IsNullOrEmpty(codDoc) && codDoc != "07")
+                    {
+                        mensajeExtraccion = string.Format("El tipo de documento es {0}, no 07 (Retención).", codDoc);
+                        continue;
+                    }
+
+                    var versionAttr = comprobanteNodo.Attribute("version");
+                    if (versionAttr != null && !string.IsNullOrWhiteSpace(versionAttr.Value))
+                    {
+                        versionEsquema = versionAttr.Value.Trim();
+                    }
+
+                    string rucEmisor = ObtenerValorNodo(infoTributaria, "ruc");
+                    string razonSocialEmisor = ObtenerValorNodo(infoTributaria, "razonSocial");
+                    string claveAcceso = ObtenerValorNodo(infoTributaria, "claveAcceso");
+                    string estab = ObtenerValorNodo(infoTributaria, "estab");
+                    string ptoEmi = ObtenerValorNodo(infoTributaria, "ptoEmi");
+                    string secuencial = ObtenerValorNodo(infoTributaria, "secuencial");
+
+                    DateTime fechaEmisionRetencion = DateTime.MinValue;
+                    string fechaStr = ObtenerValorNodo(infoCompRetencion, "fechaEmision");
+                    DateTime dt;
+                    if (!string.IsNullOrEmpty(fechaStr))
+                    {
+                        if (DateTime.TryParseExact(fechaStr, new[] { "dd/MM/yyyy", "d/M/yyyy", "yyyy-MM-dd" }, CultureInfo.InvariantCulture, DateTimeStyles.None, out dt))
+                            fechaEmisionRetencion = dt;
+                        else if (DateTime.TryParse(fechaStr, out dt))
+                            fechaEmisionRetencion = dt;
+                    }
+
+                    string periodoFiscalStr = ObtenerValorNodo(infoCompRetencion, "periodoFiscal");
+                    int fiscalMes = 0;
+                    int fiscalAnio = 0;
+                    bool periodoPorVerificar = false;
+
+                    if (!string.IsNullOrEmpty(periodoFiscalStr) && periodoFiscalStr.Contains("/"))
+                    {
+                        string[] parts = periodoFiscalStr.Split('/');
+                        int m, a;
+                        if (parts.Length == 2 && int.TryParse(parts[0], out m) && int.TryParse(parts[1], out a) && m >= 1 && m <= 12 && a >= 2000 && a <= 2100)
+                        {
+                            fiscalMes = m;
+                            fiscalAnio = a;
+                        }
+                    }
+
+                    if (fiscalMes == 0 || fiscalAnio == 0)
+                    {
+                        // CP11: No inventar período fiscal; marcar para verificación del asesor
+                        periodoPorVerificar = true;
+                        if (fechaEmisionRetencion > DateTime.MinValue)
+                        {
+                            fiscalAnio = fechaEmisionRetencion.Year;
+                            fiscalMes = fechaEmisionRetencion.Month;
+                        }
+                        else
+                        {
+                            fiscalAnio = DateTime.Today.Year;
+                            fiscalMes = DateTime.Today.Month;
+                        }
+                    }
+
+                    var listaItemsIva = new List<ItemRetencionIva>();
+
+                    // 1. Esquema v1.0.0 (<impuestos><impuesto>...)
+                    var nodoImpuestos = ObtenerElemento(comprobanteNodo, "impuestos");
+                    if (nodoImpuestos != null)
+                    {
+                        var impuestos = nodoImpuestos.Elements().Where(e => string.Equals(e.Name.LocalName, "impuesto", StringComparison.OrdinalIgnoreCase));
+                        foreach (var imp in impuestos)
+                        {
+                            string codImp = ObtenerValorNodo(imp, "codigo");
+                            if (codImp != "2") continue; // Exclusivamente IVA (código 2). Se ignoran otros como Renta (1) o ISD (6).
+
+                            var item = new ItemRetencionIva
+                            {
+                                CodigoRetencion = ObtenerValorNodo(imp, "codigoRetencion"),
+                                BaseImponible = ParseDecimal(ObtenerValorNodo(imp, "baseImponible")),
+                                PorcentajeRetener = ParseDecimal(ObtenerValorNodo(imp, "porcentajeRetener")),
+                                ValorRetenido = ParseDecimal(ObtenerValorNodo(imp, "valorRetenido")),
+                                CodDocSustento = ObtenerValorNodo(imp, "codDocSustento"),
+                                NumDocSustento = ObtenerValorNodo(imp, "numDocSustento")
+                            };
+
+                            string fSusStr = ObtenerValorNodo(imp, "fechaEmisionDocSustento");
+                            DateTime dtSust;
+                            if (!string.IsNullOrEmpty(fSusStr) && DateTime.TryParseExact(fSusStr, new[] { "dd/MM/yyyy", "d/M/yyyy", "yyyy-MM-dd" }, CultureInfo.InvariantCulture, DateTimeStyles.None, out dtSust))
+                                item.FechaEmisionDocSustento = dtSust;
+                            else
+                                item.FechaEmisionDocSustento = fechaEmisionRetencion;
+
+                            listaItemsIva.Add(item);
+                        }
+                    }
+
+                    // 2. Esquema v2.0.0 (<docsSustento><docSustento><retenciones><retencion>...)
+                    var nodoDocsSustento = ObtenerElemento(comprobanteNodo, "docsSustento");
+                    if (nodoDocsSustento != null)
+                    {
+                        var docs = nodoDocsSustento.Elements().Where(e => string.Equals(e.Name.LocalName, "docSustento", StringComparison.OrdinalIgnoreCase));
+                        foreach (var docSus in docs)
+                        {
+                            string codDocSus = ObtenerValorNodo(docSus, "codDocSustento");
+                            string numDocSus = ObtenerValorNodo(docSus, "numDocSustento");
+                            DateTime fEmisionSus = fechaEmisionRetencion;
+                            string fSusStr = ObtenerValorNodo(docSus, "fechaEmisionDocSustento");
+                            DateTime dtSust;
+                            if (!string.IsNullOrEmpty(fSusStr) && DateTime.TryParseExact(fSusStr, new[] { "dd/MM/yyyy", "d/M/yyyy", "yyyy-MM-dd" }, CultureInfo.InvariantCulture, DateTimeStyles.None, out dtSust))
+                                fEmisionSus = dtSust;
+
+                            var nodoRetenciones = ObtenerElemento(docSus, "retenciones");
+                            if (nodoRetenciones != null)
+                            {
+                                var retenciones = nodoRetenciones.Elements().Where(e => string.Equals(e.Name.LocalName, "retencion", StringComparison.OrdinalIgnoreCase));
+                                foreach (var ret in retenciones)
+                                {
+                                    string codImp = ObtenerValorNodo(ret, "codigo");
+                                    if (codImp != "2") continue; // Exclusivamente IVA
+
+                                    var item = new ItemRetencionIva
+                                    {
+                                        CodigoRetencion = ObtenerValorNodo(ret, "codigoRetencion"),
+                                        BaseImponible = ParseDecimal(ObtenerValorNodo(ret, "baseImponible")),
+                                        PorcentajeRetener = ParseDecimal(ObtenerValorNodo(ret, "porcentajeRetener")),
+                                        ValorRetenido = ParseDecimal(ObtenerValorNodo(ret, "valorRetenido")),
+                                        CodDocSustento = codDocSus,
+                                        NumDocSustento = numDocSus,
+                                        FechaEmisionDocSustento = fEmisionSus
+                                    };
+                                    listaItemsIva.Add(item);
+                                }
+                            }
+                        }
+                    }
+
+                    if (listaItemsIva.Count == 0)
+                    {
+                        mensajeExtraccion = "El comprobante no contiene retenciones de IVA (código de impuesto 2). Se omitieron otros conceptos.";
+                        continue;
+                    }
+
+                    // Consolidación por unidad de comprobante (Tarea C)
+                    decimal baseTotal = listaItemsIva.Sum(i => i.BaseImponible);
+                    decimal retencionTotal = listaItemsIva.Sum(i => i.ValorRetenido);
+
+                    decimal porcentajeRet = 0m;
+                    var distinctPorcentajes = listaItemsIva.Select(i => i.PorcentajeRetener).Distinct().ToList();
+                    if (distinctPorcentajes.Count == 1)
+                    {
+                        porcentajeRet = distinctPorcentajes[0];
+                    }
+                    else if (baseTotal > 0)
+                    {
+                        porcentajeRet = Math.Round((retencionTotal / baseTotal) * 100m, 2);
+                    }
+
+                    var sustentoPrincipal = listaItemsIva.FirstOrDefault(i => !string.IsNullOrEmpty(i.NumDocSustento)) ?? listaItemsIva[0];
+                    string codDocSustento = !string.IsNullOrEmpty(sustentoPrincipal.CodDocSustento) ? sustentoPrincipal.CodDocSustento : "01";
+                    string numDocSustento = sustentoPrincipal.NumDocSustento ?? "";
+                    DateTime fechaEmisionDocSustento = sustentoPrincipal.FechaEmisionDocSustento > DateTime.MinValue ? sustentoPrincipal.FechaEmisionDocSustento : fechaEmisionRetencion;
 
                     string estabFac = "001";
                     string ptoFac = "001";
                     string secFac = "000000001";
-                    if (!string.IsNullOrEmpty(numDocSustento) && numDocSustento.Length >= 15)
+                    if (!string.IsNullOrEmpty(numDocSustento))
                     {
-                        string cleanDoc = numDocSustento.Replace("-", "");
+                        string cleanDoc = numDocSustento.Replace("-", "").Trim();
                         if (cleanDoc.Length >= 15)
                         {
                             estabFac = cleanDoc.Substring(0, 3);
@@ -132,54 +317,438 @@ namespace AspxMvc.GestionTributaria
                         }
                     }
 
+                    // Validación estricta de campos obligatorios (CP09 - Datos incompletos)
+                    if (string.IsNullOrWhiteSpace(rucEmisor) || rucEmisor.Trim().Length < 10)
+                    {
+                        esIncompleto = true;
+                        mensajeExtraccion = "RUC del emisor inválido o ausente.";
+                        continue;
+                    }
+                    if (string.IsNullOrWhiteSpace(claveAcceso) || claveAcceso.Trim().Length != 49)
+                    {
+                        esIncompleto = true;
+                        mensajeExtraccion = "Clave de acceso inválida (debe tener exactamente 49 dígitos).";
+                        continue;
+                    }
+                    if (string.IsNullOrWhiteSpace(secuencial))
+                    {
+                        esIncompleto = true;
+                        mensajeExtraccion = "Secuencial de retención ausente.";
+                        continue;
+                    }
+                    if (fechaEmisionRetencion == DateTime.MinValue)
+                    {
+                        esIncompleto = true;
+                        mensajeExtraccion = "Fecha de emisión de retención inválida.";
+                        continue;
+                    }
+                    if (retencionTotal <= 0)
+                    {
+                        esIncompleto = true;
+                        mensajeExtraccion = "Valor retenido de IVA es cero o no válido.";
+                        continue;
+                    }
+
                     var dto = new ArrastreComprobanteDto
                     {
                         OrdenId = ordenId,
                         ExpedienteDocumentoId = expedienteDocumentoId,
-                        RucEmisor = rucEmisor,
-                        RazonSocialEmisor = razonSocialEmisor,
-                        TipoComprobanteRetenido = !string.IsNullOrEmpty(codDocSustento) ? codDocSustento : "01",
+                        RucEmisor = rucEmisor.Trim(),
+                        RazonSocialEmisor = !string.IsNullOrEmpty(razonSocialEmisor) ? razonSocialEmisor.Trim() : "EMISOR NO ESPECIFICADO",
+                        TipoComprobanteRetenido = codDocSustento,
                         EstablecimientoFactura = estabFac,
                         PuntoEmisionFactura = ptoFac,
                         SecuencialFactura = secFac,
                         FechaEmisionFactura = fechaEmisionDocSustento,
 
                         EsElectronico = true,
-                        ClaveAccesoSRI = claveAcceso,
+                        ClaveAccesoSRI = claveAcceso.Trim(),
                         EstablecimientoRetencion = !string.IsNullOrEmpty(estab) ? estab.PadLeft(3, '0') : "001",
                         PuntoEmisionRetencion = !string.IsNullOrEmpty(ptoEmi) ? ptoEmi.PadLeft(3, '0') : "001",
                         SecuencialRetencion = !string.IsNullOrEmpty(secuencial) ? secuencial.PadLeft(9, '0') : "000000001",
                         FechaEmisionRetencion = fechaEmisionRetencion,
                         FechaPagoEfectiva = fechaEmisionRetencion,
 
-                        BaseImponible = baseImponible,
+                        BaseImponible = baseTotal,
                         PorcentajeRetencion = porcentajeRet,
-                        ValorRetenidoTotal = valorRetenido,
+                        ValorRetenidoTotal = retencionTotal,
 
                         PeriodoFiscalAnio = fiscalAnio,
                         PeriodoFiscalMes = fiscalMes,
-                        EstadoAuditoria = EstadoAuditoriaComprobante.Registrado,
+                        EstadoAuditoria = EstadoAprobacionComprobante.Pendiente, // SIEMPRE PENDIENTE INICIALMENTE
+                        EstadoConciliacion = periodoPorVerificar
+                            ? EstadoConciliacionComprobante.PeriodoPorVerificar
+                            : EstadoConciliacionComprobante.PendienteRevision,
+                        ObservacionConciliacion = periodoPorVerificar
+                            ? "Período fiscal no determinado con certeza en XML. Requiere verificación del asesor."
+                            : "Extracción XML inicial pendiente de cotejo contra fuentes",
                         HashSha256Documento = sha256,
                         UsuarioCarga = usuarioId,
                         FechaCarga = DateTime.Now
                     };
 
+                    if (listaItemsIva.Count > 1)
+                    {
+                        dto.ObservacionesAuditoria = string.Format("Retención consolidada de {0} conceptos IVA (v{1}).", listaItemsIva.Count, versionEsquema);
+                    }
+
                     comprobantes.Add(dto);
                 }
             }
+            catch (System.Xml.XmlException xmlEx)
+            {
+                mensajeExtraccion = "XML malformado: " + xmlEx.Message;
+                throw;
+            }
             catch (Exception ex)
             {
+                mensajeExtraccion = "Error al procesar XML: " + ex.Message;
                 System.Diagnostics.Trace.TraceError("Error al extraer comprobante desde XML: {0}", ex);
             }
 
             return comprobantes;
         }
 
+        /// <summary>
+        /// Procesa un lote masivo de archivos XML y ZIP con control estricto de seguridad, deduplicación y persistencia relacional.
+        /// </summary>
+        public ResultadoLoteProcesamientoXmlDto ProcesarLoteArchivos(
+            IEnumerable<Tuple<string, Stream>> archivos,
+            int ordenId,
+            int usuarioId)
+        {
+            var resultado = new ResultadoLoteProcesamientoXmlDto();
+            if (archivos == null || ordenId <= 0) return resultado;
+
+            var repo = new ArrastreIvaRepository();
+            var clavesEnLote = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+            foreach (var item in archivos)
+            {
+                string nombreArchivo = item.Item1;
+                Stream stream = item.Item2;
+                resultado.TotalArchivosRecibidos++;
+
+                if (string.IsNullOrWhiteSpace(nombreArchivo) || stream == null)
+                {
+                    resultado.ArchivosInvalidos++;
+                    resultado.Detalles.Add(new DetalleArchivoLoteDto
+                    {
+                        NombreArchivo = nombreArchivo ?? "Desconocido",
+                        Exitoso = false,
+                        Mensaje = "Archivo nulo o stream vacío."
+                    });
+                    continue;
+                }
+
+                string ext = Path.GetExtension(nombreArchivo).ToLowerInvariant();
+
+                if (ext == ".zip")
+                {
+                    ProcesarEntradaZip(stream, nombreArchivo, ordenId, usuarioId, repo, clavesEnLote, resultado);
+                }
+                else if (ext == ".xml")
+                {
+                    ProcesarEntradaXml(stream, nombreArchivo, ordenId, usuarioId, repo, clavesEnLote, resultado);
+                }
+                else
+                {
+                    resultado.ArchivosInvalidos++;
+                    resultado.Detalles.Add(new DetalleArchivoLoteDto
+                    {
+                        NombreArchivo = nombreArchivo,
+                        Exitoso = false,
+                        Mensaje = "Extensión no permitida. Solo se admiten archivos .xml y .zip."
+                    });
+                }
+            }
+
+            return resultado;
+        }
+
+        private void ProcesarEntradaZip(
+            Stream zipStream,
+            string nombreZip,
+            int ordenId,
+            int usuarioId,
+            ArrastreIvaRepository repo,
+            HashSet<string> clavesEnLote,
+            ResultadoLoteProcesamientoXmlDto resultado)
+        {
+            try
+            {
+                using (var archive = new ZipArchive(zipStream, ZipArchiveMode.Read, leaveOpen: true))
+                {
+                    const int MAX_ARCHIVOS_POR_ZIP = 500;
+                    const long MAX_TAMANIO_DESCOMPRIMIDO = 100 * 1024 * 1024; // 100 MB
+
+                    if (archive.Entries.Count > MAX_ARCHIVOS_POR_ZIP)
+                    {
+                        resultado.ArchivosInvalidos++;
+                        resultado.ErroresProcesamiento++;
+                        resultado.Detalles.Add(new DetalleArchivoLoteDto
+                        {
+                            NombreArchivo = nombreZip,
+                            Exitoso = false,
+                            Mensaje = string.Format("El archivo ZIP contiene demasiadas entradas ({0}). Máximo permitido: {1}.", archive.Entries.Count, MAX_ARCHIVOS_POR_ZIP)
+                        });
+                        return;
+                    }
+
+                    long totalBytes = 0;
+                    int xmlsEnZip = 0;
+
+                    foreach (var entry in archive.Entries)
+                    {
+                        if (entry.FullName.EndsWith("/") || entry.FullName.EndsWith("\\"))
+                            continue;
+
+                        totalBytes += entry.Length;
+                        if (totalBytes > MAX_TAMANIO_DESCOMPRIMIDO)
+                        {
+                            resultado.ErroresProcesamiento++;
+                            resultado.Detalles.Add(new DetalleArchivoLoteDto
+                            {
+                                NombreArchivo = nombreZip + " - " + entry.Name,
+                                Exitoso = false,
+                                Mensaje = "Se excedió el tamaño máximo descompromido permitido (100 MB)."
+                            });
+                            break;
+                        }
+
+                        if (!entry.Name.EndsWith(".xml", StringComparison.OrdinalIgnoreCase))
+                            continue;
+
+                        xmlsEnZip++;
+                        // Seguridad Zip Slip: se lee en memoria directamente con entry.Open()
+                        using (var entryStream = entry.Open())
+                        {
+                            string entryFileName = Path.GetFileName(entry.Name);
+                            string idArchivo = string.Format("{0}/{1}", nombreZip, entryFileName);
+                            ProcesarEntradaXml(entryStream, idArchivo, ordenId, usuarioId, repo, clavesEnLote, resultado);
+                        }
+                    }
+
+                    if (xmlsEnZip > 0)
+                    {
+                        resultado.ArchivosProcesadosCorrectamente++;
+                    }
+                    else
+                    {
+                        resultado.ArchivosInvalidos++;
+                        resultado.Detalles.Add(new DetalleArchivoLoteDto
+                        {
+                            NombreArchivo = nombreZip,
+                            Exitoso = false,
+                            Mensaje = "El archivo ZIP no contiene comprobantes con extensión .xml."
+                        });
+                    }
+                }
+            }
+            catch (InvalidDataException exZip)
+            {
+                resultado.ArchivosInvalidos++;
+                resultado.ErroresProcesamiento++;
+                resultado.Detalles.Add(new DetalleArchivoLoteDto
+                {
+                    NombreArchivo = nombreZip,
+                    Exitoso = false,
+                    Mensaje = "Archivo ZIP corrupto o formato no válido: " + exZip.Message
+                });
+            }
+            catch (Exception ex)
+            {
+                resultado.ErroresProcesamiento++;
+                resultado.Detalles.Add(new DetalleArchivoLoteDto
+                {
+                    NombreArchivo = nombreZip,
+                    Exitoso = false,
+                    Mensaje = "Error al descomprimir archivo ZIP: " + ex.Message
+                });
+            }
+        }
+
+        private void ProcesarEntradaXml(
+            Stream xmlStream,
+            string nombreArchivo,
+            int ordenId,
+            int usuarioId,
+            ArrastreIvaRepository repo,
+            HashSet<string> clavesEnLote,
+            ResultadoLoteProcesamientoXmlDto resultado)
+        {
+            string xmlContent;
+            try
+            {
+                using (var reader = new StreamReader(xmlStream, Encoding.UTF8, true, 4096, leaveOpen: true))
+                {
+                    xmlContent = reader.ReadToEnd();
+                }
+            }
+            catch (Exception exRead)
+            {
+                resultado.ArchivosInvalidos++;
+                resultado.ErroresProcesamiento++;
+                resultado.Detalles.Add(new DetalleArchivoLoteDto
+                {
+                    NombreArchivo = nombreArchivo,
+                    Exitoso = false,
+                    Mensaje = "Error de lectura de archivo: " + exRead.Message
+                });
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(xmlContent))
+            {
+                resultado.ArchivosInvalidos++;
+                resultado.Detalles.Add(new DetalleArchivoLoteDto
+                {
+                    NombreArchivo = nombreArchivo,
+                    Exitoso = false,
+                    Mensaje = "El archivo XML está vacío."
+                });
+                return;
+            }
+
+            var detalle = new DetalleArchivoLoteDto
+            {
+                NombreArchivo = nombreArchivo
+            };
+
+            try
+            {
+                string mensajeExtraccion;
+                string versionEsquema;
+                bool esIncompleto;
+                var comprobantes = ExtraerDesdeXmlInterno(xmlContent, ordenId, null, usuarioId, out mensajeExtraccion, out versionEsquema, out esIncompleto);
+
+                detalle.VersionEsquema = versionEsquema;
+
+                if (esIncompleto)
+                {
+                    resultado.ComprobantesIncompletos++;
+                    resultado.RegistrosRequierenRevision++;
+                    detalle.Exitoso = false;
+                    detalle.Incompletos = 1;
+                    detalle.Mensaje = "Comprobante con datos obligatorios incompletos: " + mensajeExtraccion;
+                    resultado.Detalles.Add(detalle);
+                    return;
+                }
+
+                if (comprobantes == null || comprobantes.Count == 0)
+                {
+                    resultado.ArchivosInvalidos++;
+                    detalle.Exitoso = false;
+                    detalle.Mensaje = !string.IsNullOrEmpty(mensajeExtraccion)
+                        ? mensajeExtraccion
+                        : "No se identificaron comprobantes de retención IVA válidos.";
+                    resultado.Detalles.Add(detalle);
+                    return;
+                }
+
+                detalle.ComprobantesExtraidos = comprobantes.Count;
+                resultado.ComprobantesExtraidos += comprobantes.Count;
+
+                foreach (var comp in comprobantes)
+                {
+                    detalle.ClaveAcceso = comp.ClaveAccesoSRI;
+                    detalle.TotalRetenidoIva = comp.ValorRetenidoTotal;
+
+                    // 1. Control de duplicados en el lote actual
+                    if (!string.IsNullOrEmpty(comp.ClaveAccesoSRI) && clavesEnLote.Contains(comp.ClaveAccesoSRI))
+                    {
+                        resultado.DuplicadosDetectados++;
+                        detalle.Duplicados++;
+                        detalle.Mensaje = string.Format("Comprobante duplicado en el mismo lote (Clave: {0}). Se omitió segundo registro.", comp.ClaveAccesoSRI);
+                        continue;
+                    }
+
+                    // 2. Control de duplicados contra SQL Server
+                    if (!string.IsNullOrEmpty(comp.ClaveAccesoSRI))
+                    {
+                        var existente = repo.BuscarComprobantePorClaveAcceso(comp.ClaveAccesoSRI);
+                        if (existente != null)
+                        {
+                            resultado.DuplicadosDetectados++;
+                            detalle.Duplicados++;
+                            if (existente.OrdenId == ordenId)
+                            {
+                                detalle.Mensaje = string.Format("El comprobante ya se encuentra registrado en este trámite (ID #{0}).", existente.Id);
+                            }
+                            else
+                            {
+                                detalle.Mensaje = string.Format("El comprobante ya está registrado en otro trámite (Orden #{0}). No se permite duplicar.", existente.OrdenId);
+                            }
+                            continue;
+                        }
+                    }
+
+                    // 3. Persistencia en SQL Server
+                    try
+                    {
+                        comp.EstadoAuditoria = EstadoAprobacionComprobante.Pendiente;
+                        if (string.IsNullOrEmpty(comp.EstadoConciliacion))
+                            comp.EstadoConciliacion = EstadoConciliacionComprobante.PendienteRevision;
+
+                        int nuevoId = repo.AgregarComprobante(ordenId, comp, usuarioId);
+                        if (nuevoId > 0)
+                        {
+                            resultado.ComprobantesPersistidos++;
+                            detalle.ComprobantesPersistidos++;
+                            if (!string.IsNullOrEmpty(comp.ClaveAccesoSRI))
+                                clavesEnLote.Add(comp.ClaveAccesoSRI);
+
+                            detalle.Exitoso = true;
+                            detalle.Mensaje = string.Format("Persistido en SQL Server (ID #{0}, Estado: {1}).", nuevoId, comp.EstadoAuditoria);
+                        }
+                    }
+                    catch (Exception exPersist)
+                    {
+                        resultado.ErroresProcesamiento++;
+                        detalle.Exitoso = false;
+                        detalle.Mensaje = "Error al persistir en SQL Server: " + exPersist.Message;
+                    }
+                }
+
+                if (detalle.ComprobantesPersistidos > 0)
+                    resultado.ArchivosProcesadosCorrectamente++;
+
+                resultado.Detalles.Add(detalle);
+            }
+            catch (System.Xml.XmlException xmlEx)
+            {
+                resultado.ArchivosInvalidos++;
+                resultado.ErroresProcesamiento++;
+                detalle.Exitoso = false;
+                detalle.Mensaje = "XML malformado: " + xmlEx.Message;
+                resultado.Detalles.Add(detalle);
+            }
+            catch (Exception ex)
+            {
+                resultado.ErroresProcesamiento++;
+                detalle.Exitoso = false;
+                detalle.Mensaje = "Error procesando XML: " + ex.Message;
+                resultado.Detalles.Add(detalle);
+            }
+        }
+
         private static string ObtenerValorNodo(XElement contenedor, string nombreNodo)
         {
             if (contenedor == null) return string.Empty;
-            var el = contenedor.Element(nombreNodo);
+            var el = contenedor.Elements().FirstOrDefault(e => string.Equals(e.Name.LocalName, nombreNodo, StringComparison.OrdinalIgnoreCase));
             return el != null ? el.Value.Trim() : string.Empty;
+        }
+
+        private static XElement ObtenerElemento(XElement contenedor, string nombreNodo)
+        {
+            if (contenedor == null) return null;
+            return contenedor.Elements().FirstOrDefault(e => string.Equals(e.Name.LocalName, nombreNodo, StringComparison.OrdinalIgnoreCase));
+        }
+
+        private static IEnumerable<XElement> ObtenerDescendientes(XElement contenedor, string nombreNodo)
+        {
+            if (contenedor == null) return Enumerable.Empty<XElement>();
+            return contenedor.Descendants().Where(e => string.Equals(e.Name.LocalName, nombreNodo, StringComparison.OrdinalIgnoreCase));
         }
 
         private static decimal ParseDecimal(string texto)
@@ -228,6 +797,28 @@ namespace AspxMvc.GestionTributaria
             var comprobantes = new List<ArrastreComprobanteDto>();
             if (stream == null || stream.Length == 0) return comprobantes;
 
+            string ext = Path.GetExtension(nombreArchivo ?? "").ToLowerInvariant();
+
+            // 1. Si es archivo de texto delimitado (CSV / TXT / TSV)
+            if (ext == ".csv" || ext == ".txt" || ext == ".tsv")
+            {
+                byte[] buffer;
+                if (stream is MemoryStream ms)
+                {
+                    buffer = ms.ToArray();
+                }
+                else
+                {
+                    using (var mem = new MemoryStream())
+                    {
+                        stream.CopyTo(mem);
+                        buffer = mem.ToArray();
+                    }
+                }
+                return ExtraerListadoSriDesdeCsv(buffer, ordenId, usuarioId, nombreArchivo);
+            }
+
+            // 2. Archivo Excel (.xlsx, .xlsm, .xls)
             try
             {
                 using (var pkg = new ExcelPackage(stream))
@@ -244,9 +835,9 @@ namespace AspxMvc.GestionTributaria
                     int totalRows = ws.Dimension.Rows;
                     int totalCols = ws.Dimension.Columns;
 
-                    // 1. Identificar fila de encabezados
+                    // Identificar fila de encabezados
                     int headerRow = 0;
-                    int colRuc = 0, colRazon = 0, colFecha = 0, colComp = 0, colSec = 0, colAut = 0, colBase = 0, colPorc = 0, colValor = 0;
+                    int colRuc = 0, colRazon = 0, colFecha = 0, colComp = 0, colSec = 0, colAut = 0, colBase = 0, colPorc = 0, colValor = 0, colTipo = 0;
 
                     for (int r = 1; r <= Math.Min(totalRows, 25); r++)
                     {
@@ -254,14 +845,19 @@ namespace AspxMvc.GestionTributaria
                         {
                             string val = (ws.Cells[r, c].Text ?? "").Trim().ToUpperInvariant();
                             if (val.Contains("RUC") || val.Contains("IDENTIFICACI")) colRuc = c;
-                            else if (val.Contains("RAZON") || val.Contains("RAZÓN") || val.Contains("EMISOR") || val.Contains("NOMBRE")) colRazon = c;
+                            else if (val.Contains("RAZON") || val.Contains("RAZÓN") || val.Contains("EMISOR") || val.Contains("NOMBRE") || val.Contains("PROVEEDOR")) colRazon = c;
                             else if (val.Contains("FECHA")) colFecha = c;
-                            else if (val.Contains("SERIE") || val.Contains("COMPROBANTE")) colComp = c;
-                            else if (val.Contains("SECUENCIAL") || val.Contains("NUMERO") || val.Contains("NÚMERO")) colSec = c;
+                            else if (val.Contains("TIPO")) colTipo = c;
+                            else if (val.Contains("SERIE") || val.Contains("ESTAB")) colComp = c;
+                            else if (val.Contains("SECUENCIAL") || val.Contains("NUMERO") || val.Contains("NÚMERO") || val == "COMPROBANTE" || val.Contains("NRO"))
+                            {
+                                if (colComp <= 0) colComp = c;
+                                else if (colSec <= 0) colSec = c;
+                            }
                             else if (val.Contains("AUTORIZA") || val.Contains("CLAVE")) colAut = c;
                             else if (val.Contains("BASE")) colBase = c;
                             else if (val.Contains("%") || val.Contains("PORCENT")) colPorc = c;
-                            else if (val.Contains("VALOR") || val.Contains("RETENIDO") || val.Contains("MONTO")) colValor = c;
+                            else if (val.Contains("VALOR") || val.Contains("RETENIDO") || val.Contains("MONTO") || val.Contains("VAL. RET")) colValor = c;
                         }
 
                         if (colRuc > 0 && colValor > 0)
@@ -271,17 +867,23 @@ namespace AspxMvc.GestionTributaria
                         }
                     }
 
-                    // Si no se encontró encabezado explícito, usar columnas típicas de reporte SRI
-                    if (headerRow == 0)
+                    // Regla CP12: Si no se identifican columnas obligatorias, no asumir ni inventar columnas
+                    if (headerRow == 0 || colRuc == 0 || colValor == 0)
                     {
-                        headerRow = 1;
-                        colRuc = 1; colRazon = 2; colComp = 3; colSec = 4; colAut = 5; colFecha = 6; colBase = 7; colPorc = 8; colValor = 9;
+                        throw new InvalidOperationException("No se pudieron identificar las columnas obligatorias en el archivo de listado SRI (se requiere RUC y Valor Retenido). Formato no reconocido.");
                     }
 
                     for (int r = headerRow + 1; r <= totalRows; r++)
                     {
                         string ruc = (colRuc > 0 ? ws.Cells[r, colRuc].Text : "").Trim();
                         if (string.IsNullOrEmpty(ruc) || ruc.Length < 10) continue;
+
+                        if (colTipo > 0)
+                        {
+                            string tipoDoc = (ws.Cells[r, colTipo].Text ?? "").ToUpperInvariant();
+                            if (!string.IsNullOrEmpty(tipoDoc) && (tipoDoc.Contains("FACTURA") || tipoDoc.Contains("NOTA DE CR") || tipoDoc.Contains("LIQUIDACION") || tipoDoc.Contains("GUIA")))
+                                continue;
+                        }
 
                         string razon = (colRazon > 0 ? ws.Cells[r, colRazon].Text : "").Trim();
                         string fechaText = (colFecha > 0 ? ws.Cells[r, colFecha].Text : "").Trim();
@@ -291,6 +893,8 @@ namespace AspxMvc.GestionTributaria
                         decimal baseImp = (colBase > 0 ? ParseDecimal(ws.Cells[r, colBase].Text) : 0);
                         decimal porc = (colPorc > 0 ? ParseDecimal(ws.Cells[r, colPorc].Text) : 0);
                         decimal valRet = (colValor > 0 ? ParseDecimal(ws.Cells[r, colValor].Text) : 0);
+
+                        if (valRet <= 0 && baseImp <= 0) continue;
 
                         DateTime fecha = DateTime.Today;
                         if (DateTime.TryParse(fechaText, out DateTime dtParsed))
@@ -339,7 +943,9 @@ namespace AspxMvc.GestionTributaria
                             ExisteEnLevantamientoSri = true,
                             ExisteEnXml = false,
                             OrigenDato = "SRI_EXCEL",
-                            EstadoAuditoria = EstadoAuditoriaComprobante.Validado,
+                            EstadoAuditoria = EstadoAprobacionComprobante.Pendiente, // CP15: PENDIENTE DE APROBACIÓN
+                            EstadoConciliacion = EstadoConciliacionComprobante.SinRespaldo,
+                            ObservacionConciliacion = "Importado desde listado digital SRI sin XML de sustento inicial",
                             UsuarioCarga = usuarioId,
                             FechaCarga = DateTime.Now
                         };
@@ -348,9 +954,165 @@ namespace AspxMvc.GestionTributaria
                     }
                 }
             }
+            catch (InvalidOperationException)
+            {
+                throw;
+            }
             catch (Exception ex)
             {
-                System.Diagnostics.Trace.TraceError("Error al extraer comprobantes desde Excel SRI: {0}", ex);
+                // Fallback a texto delimitado por si el archivo tenía extensión .xls pero era CSV
+                try
+                {
+                    stream.Position = 0;
+                    using (var mem = new MemoryStream())
+                    {
+                        stream.CopyTo(mem);
+                        return ExtraerListadoSriDesdeCsv(mem.ToArray(), ordenId, usuarioId, nombreArchivo);
+                    }
+                }
+                catch
+                {
+                    System.Diagnostics.Trace.TraceError("Error al extraer comprobantes desde Excel SRI: {0}", ex);
+                    throw;
+                }
+            }
+
+            return comprobantes;
+        }
+
+        private List<ArrastreComprobanteDto> ExtraerListadoSriDesdeCsv(byte[] buffer, int ordenId, int usuarioId, string nombreArchivo)
+        {
+            var comprobantes = new List<ArrastreComprobanteDto>();
+            string texto = Encoding.UTF8.GetString(buffer);
+            if (string.IsNullOrWhiteSpace(texto)) return comprobantes;
+
+            string[] lineas = texto.Split(new[] { "\r\n", "\r", "\n" }, StringSplitOptions.RemoveEmptyEntries);
+            if (lineas.Length < 2) return comprobantes;
+
+            // Detectar delimitador: tab, semicolon, comma
+            char delimitador = ';';
+            string primeraLinea = lineas[0];
+            int tabs = primeraLinea.Count(c => c == '\t');
+            int semis = primeraLinea.Count(c => c == ';');
+            int commas = primeraLinea.Count(c => c == ',');
+            if (tabs > semis && tabs > commas) delimitador = '\t';
+            else if (commas > semis && commas > tabs) delimitador = ',';
+
+            int headerRow = -1;
+            int colRuc = -1, colRazon = -1, colFecha = -1, colComp = -1, colSec = -1, colAut = -1, colBase = -1, colPorc = -1, colValor = -1, colTipo = -1;
+
+            for (int r = 0; r < Math.Min(lineas.Length, 25); r++)
+            {
+                string[] celdas = ParsearLineaCsv(lineas[r], delimitador);
+                for (int c = 0; c < celdas.Length; c++)
+                {
+                    string val = (celdas[c] ?? "").Trim().ToUpperInvariant();
+                    if (val.Contains("RUC") || val.Contains("IDENTIFICACI")) colRuc = c;
+                    else if (val.Contains("RAZON") || val.Contains("RAZÓN") || val.Contains("EMISOR") || val.Contains("NOMBRE") || val.Contains("PROVEEDOR")) colRazon = c;
+                    else if (val.Contains("FECHA")) colFecha = c;
+                    else if (val.Contains("TIPO")) colTipo = c;
+                    else if (val.Contains("SERIE") || val.Contains("ESTAB")) colComp = c;
+                    else if (val.Contains("SECUENCIAL") || val.Contains("NUMERO") || val.Contains("NÚMERO") || val == "COMPROBANTE" || val.Contains("NRO"))
+                    {
+                        if (colComp < 0) colComp = c;
+                        else if (colSec < 0) colSec = c;
+                    }
+                    else if (val.Contains("AUTORIZA") || val.Contains("CLAVE")) colAut = c;
+                    else if (val.Contains("BASE")) colBase = c;
+                    else if (val.Contains("%") || val.Contains("PORCENT")) colPorc = c;
+                    else if (val.Contains("VALOR") || val.Contains("RETENIDO") || val.Contains("MONTO") || val.Contains("VAL. RET")) colValor = c;
+                }
+
+                if (colRuc >= 0 && colValor >= 0)
+                {
+                    headerRow = r;
+                    break;
+                }
+            }
+
+            if (headerRow < 0 || colRuc < 0 || colValor < 0)
+            {
+                throw new InvalidOperationException("No se pudieron identificar las columnas obligatorias en el archivo de listado SRI (se requiere RUC y Valor Retenido). Formato no reconocido.");
+            }
+
+            for (int r = headerRow + 1; r < lineas.Length; r++)
+            {
+                string[] celdas = ParsearLineaCsv(lineas[r], delimitador);
+                if (celdas.Length <= Math.Max(colRuc, colValor)) continue;
+
+                string ruc = celdas[colRuc].Trim();
+                if (string.IsNullOrEmpty(ruc) || ruc.Length < 10) continue;
+
+                if (colTipo >= 0 && colTipo < celdas.Length)
+                {
+                    string tipoDoc = celdas[colTipo].ToUpperInvariant();
+                    if (!string.IsNullOrEmpty(tipoDoc) && (tipoDoc.Contains("FACTURA") || tipoDoc.Contains("NOTA DE CR") || tipoDoc.Contains("LIQUIDACION") || tipoDoc.Contains("GUIA")))
+                        continue;
+                }
+
+                string razon = (colRazon >= 0 && colRazon < celdas.Length) ? celdas[colRazon].Trim() : "";
+                string fechaText = (colFecha >= 0 && colFecha < celdas.Length) ? celdas[colFecha].Trim() : "";
+                string compNum = (colComp >= 0 && colComp < celdas.Length) ? celdas[colComp].Trim() : "";
+                string secNum = (colSec >= 0 && colSec < celdas.Length) ? celdas[colSec].Trim() : "";
+                string autText = (colAut >= 0 && colAut < celdas.Length) ? celdas[colAut].Trim() : "";
+                decimal baseImp = (colBase >= 0 && colBase < celdas.Length) ? ParseDecimal(celdas[colBase]) : 0m;
+                decimal porc = (colPorc >= 0 && colPorc < celdas.Length) ? ParseDecimal(celdas[colPorc]) : 0m;
+                decimal valRet = ParseDecimal(celdas[colValor]);
+
+                if (valRet <= 0 && baseImp <= 0) continue;
+
+                DateTime fecha = DateTime.Today;
+                DateTime dtParsed;
+                if (DateTime.TryParseExact(fechaText, new[] { "dd/MM/yyyy", "d/M/yyyy", "yyyy-MM-dd" }, CultureInfo.InvariantCulture, DateTimeStyles.None, out dtParsed))
+                    fecha = dtParsed;
+                else if (DateTime.TryParse(fechaText, out dtParsed))
+                    fecha = dtParsed;
+
+                string estab = "001", pto = "001", secuencial = "000000001";
+                if (!string.IsNullOrEmpty(compNum) && compNum.Contains("-"))
+                {
+                    var parts = compNum.Split('-');
+                    if (parts.Length >= 2) estab = parts[0].PadLeft(3, '0');
+                    if (parts.Length >= 2) pto = parts[1].PadLeft(3, '0');
+                    if (parts.Length >= 3) secuencial = parts[2].PadLeft(9, '0');
+                }
+                else if (!string.IsNullOrEmpty(secNum))
+                {
+                    secuencial = secNum.PadLeft(9, '0');
+                }
+
+                var dto = new ArrastreComprobanteDto
+                {
+                    OrdenId = ordenId,
+                    RucEmisor = ruc,
+                    RazonSocialEmisor = !string.IsNullOrEmpty(razon) ? razon : "Agente SRI",
+                    TipoComprobanteRetenido = "01",
+                    EstablecimientoRetencion = estab,
+                    PuntoEmisionRetencion = pto,
+                    SecuencialRetencion = secuencial,
+                    FechaEmisionRetencion = fecha,
+                    FechaPagoEfectiva = fecha,
+                    PeriodoFiscalAnio = fecha.Year,
+                    PeriodoFiscalMes = fecha.Month,
+                    NumeroAutorizacionSRI = autText,
+                    ClaveAccesoSRI = autText.Length == 49 ? autText : null,
+                    NumeroAutorizacionFisica = autText.Length != 49 ? autText : null,
+                    EsElectronico = autText.Length == 49,
+                    TipoEmision = autText.Length == 49 ? "E" : "F",
+                    BaseImponible = baseImp,
+                    PorcentajeRetencion = porc > 0 ? porc : (baseImp > 0 && valRet > 0 ? Math.Round((valRet / baseImp) * 100m, 2) : 0),
+                    ValorRetenidoTotal = valRet,
+                    ExisteEnLevantamientoSri = true,
+                    ExisteEnXml = false,
+                    OrigenDato = "SRI_EXCEL",
+                    EstadoAuditoria = EstadoAprobacionComprobante.Pendiente, // CP15: PENDIENTE
+                    EstadoConciliacion = EstadoConciliacionComprobante.SinRespaldo,
+                    ObservacionConciliacion = "Importado desde listado digital SRI sin XML de sustento inicial",
+                    UsuarioCarga = usuarioId,
+                    FechaCarga = DateTime.Now
+                };
+
+                comprobantes.Add(dto);
             }
 
             return comprobantes;

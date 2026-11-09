@@ -82,7 +82,20 @@ namespace AspxMvc.GestionTributaria
 
         private int TargetOrdenId
         {
-            get { return OrdenId > 0 ? OrdenId : VentaId; }
+            get
+            {
+                if (OrdenId > 0) return OrdenId;
+                if (VentaId > 0)
+                {
+                    int resolved = ArrastreIvaRepository.ResolverOrdenId(OrdenId, VentaId);
+                    if (resolved > 0)
+                    {
+                        OrdenId = resolved;
+                        return resolved;
+                    }
+                }
+                return 0;
+            }
         }
 
         protected void Page_Load(object sender, EventArgs e)
@@ -121,15 +134,35 @@ namespace AspxMvc.GestionTributaria
             if (!IsPostBack)
             {
                 int idParam;
-                if ((!int.TryParse(Request.QueryString["ventaId"], out idParam) || idParam <= 0) &&
-                    (!int.TryParse(Request.QueryString["idServicio"], out idParam) || idParam <= 0))
+                if (int.TryParse(Request.QueryString["ordenId"], out idParam) && idParam > 0)
                 {
-                    MostrarError("Identificador de venta no proporcionado o no válido.", true);
-                    return;
+                    using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+                    {
+                        var ordenRow = db.Database.SqlQuery<OrdenDevolucionDatos>(
+                            "SELECT TOP (1) Id, VentaId, Estado, FechaCreacion, ValorSaldoFavorEstimado, ValorRecuperable, ValorServicioPropuesto FROM dbo.GTORDENESDEVOLUCIONES WITH (NOLOCK) WHERE Id = @id",
+                            new SqlParameter("@id", idParam)).FirstOrDefault();
+
+                        if (ordenRow != null)
+                        {
+                            OrdenId = ordenRow.Id;
+                            VentaId = ordenRow.VentaId;
+                        }
+                    }
                 }
 
-                VentaId = idParam;
-                CargarDatosTramite(idParam);
+                if (VentaId <= 0)
+                {
+                    if ((!int.TryParse(Request.QueryString["ventaId"], out idParam) || idParam <= 0) &&
+                        (!int.TryParse(Request.QueryString["idServicio"], out idParam) || idParam <= 0))
+                    {
+                        MostrarError("Identificador de venta u orden no proporcionado o no válido.", true);
+                        return;
+                    }
+
+                    VentaId = idParam;
+                }
+
+                CargarDatosTramite(VentaId);
                 ActivarPestana("INGRESO");
             }
         }
@@ -187,6 +220,8 @@ namespace AspxMvc.GestionTributaria
                 tab = "CALCULO_REAL";
             else if (string.Equals(tab, "DEC_RECALCULADA", StringComparison.OrdinalIgnoreCase) || string.Equals(tab, "8", StringComparison.OrdinalIgnoreCase))
                 tab = "DEC_RECALCULADA";
+            else if (string.Equals(tab, "ENTREGABLES", StringComparison.OrdinalIgnoreCase) || string.Equals(tab, "9", StringComparison.OrdinalIgnoreCase) || string.Equals(tab, "CIERRE", StringComparison.OrdinalIgnoreCase))
+                tab = "ENTREGABLES";
             else
                 tab = "INGRESO";
 
@@ -200,6 +235,7 @@ namespace AspxMvc.GestionTributaria
             if (lnkTabTablas != null) lnkTabTablas.CssClass = "aa-tab-btn" + (tab == "TABLAS" ? " active" : "");
             if (lnkTabCalculoReal != null) lnkTabCalculoReal.CssClass = "aa-tab-btn" + (tab == "CALCULO_REAL" ? " active" : "");
             if (lnkTabDecRecalculada != null) lnkTabDecRecalculada.CssClass = "aa-tab-btn" + (tab == "DEC_RECALCULADA" ? " active" : "");
+            if (lnkTabEntregables != null) lnkTabEntregables.CssClass = "aa-tab-btn" + (tab == "ENTREGABLES" ? " active" : "");
 
             if (pnlTabIngreso != null) pnlTabIngreso.Visible = (tab == "INGRESO");
             if (pnlTabDiferencias != null) pnlTabDiferencias.Visible = (tab == "DIFERENCIAS");
@@ -209,6 +245,7 @@ namespace AspxMvc.GestionTributaria
             if (pnlTabTablas != null) pnlTabTablas.Visible = (tab == "TABLAS");
             if (pnlTabCalculoReal != null) pnlTabCalculoReal.Visible = (tab == "CALCULO_REAL");
             if (pnlTabDecRecalculada != null) pnlTabDecRecalculada.Visible = (tab == "DEC_RECALCULADA");
+            if (pnlTabEntregables != null) pnlTabEntregables.Visible = (tab == "ENTREGABLES");
 
             if (pnlTabTramite != null) pnlTabTramite.Visible = false;
             if (pnlTabDocumentos != null) pnlTabDocumentos.Visible = false;
@@ -240,6 +277,9 @@ namespace AspxMvc.GestionTributaria
                     break;
                 case "DEC_RECALCULADA":
                     CargarHojaDecRecalculada();
+                    break;
+                case "ENTREGABLES":
+                    CargarHojaEntregables();
                     break;
             }
 
@@ -608,6 +648,13 @@ namespace AspxMvc.GestionTributaria
                 var repo = new ArrastreIvaRepository();
                 int targetId = TargetOrdenId;
 
+                if (targetId <= 0)
+                {
+                    if (pnlSinComprobantes != null) pnlSinComprobantes.Visible = true;
+                    if (rptComprobantes != null) rptComprobantes.Visible = false;
+                    return;
+                }
+
                 // 1. Cargar períodos oficiales Formulario 104
                 var periodos = repo.ObtenerPeriodos(targetId);
                 if (rptPeriodos104Resumen != null)
@@ -620,6 +667,11 @@ namespace AspxMvc.GestionTributaria
                 var comps = repo.ObtenerComprobantes(targetId);
                 if (comps != null && comps.Count > 0)
                 {
+                    foreach (var c in comps)
+                    {
+                        ArrastreIvaCalculatorService.EvaluarElegibilidadYCaducidad(c, DateTime.Today);
+                    }
+
                     if (pnlSinComprobantes != null) pnlSinComprobantes.Visible = false;
                     if (rptComprobantes != null)
                     {
@@ -636,6 +688,71 @@ namespace AspxMvc.GestionTributaria
                         rptComprobantes.Visible = false;
                     }
                 }
+
+                // 3. Resumen y conciliación tripartita (XML vs SRI vs Formulario 104)
+                var conciliacionService = new ArrastreIvaConciliacionService();
+                var resumen = conciliacionService.ConciliarMultiFuente(targetId, periodos, comps, 0);
+
+                if (litResumenTripartitoKpi != null)
+                {
+                    litResumenTripartitoKpi.Text = string.Format(@"
+                        <div style=""display:grid; grid-template-columns:repeat(auto-fit, minmax(130px, 1fr)); gap:10px; margin-bottom:12px;"">
+                            <div style=""background:#f8fafc; border:1px solid #cbd5e1; border-radius:6px; padding:8px; text-align:center;"">
+                                <div style=""font-size:0.68rem; font-weight:700; color:#64748b; text-transform:uppercase;"">Total XML</div>
+                                <div style=""font-size:1.0rem; font-weight:800; color:#0f172a;"">${0:N2}</div>
+                                <div style=""font-size:0.68rem; color:#475569;"">{1} comprobantes</div>
+                            </div>
+                            <div style=""background:#f8fafc; border:1px solid #cbd5e1; border-radius:6px; padding:8px; text-align:center;"">
+                                <div style=""font-size:0.68rem; font-weight:700; color:#64748b; text-transform:uppercase;"">Listado SRI</div>
+                                <div style=""font-size:1.0rem; font-weight:800; color:#0f172a;"">${2:N2}</div>
+                                <div style=""font-size:0.68rem; color:#475569;"">{3} registros</div>
+                            </div>
+                            <div style=""background:#f8fafc; border:1px solid #cbd5e1; border-radius:6px; padding:8px; text-align:center;"">
+                                <div style=""font-size:0.68rem; font-weight:700; color:#64748b; text-transform:uppercase;"">Form 104 (C609)</div>
+                                <div style=""font-size:1.0rem; font-weight:800; color:#0369a1;"">${4:N2}</div>
+                                <div style=""font-size:0.68rem; color:#475569;"">Declarado en SRI</div>
+                            </div>
+                            <div style=""background:#f0fdf4; border:1px solid #86efac; border-radius:6px; padding:8px; text-align:center;"">
+                                <div style=""font-size:0.68rem; font-weight:700; color:#15803d; text-transform:uppercase;"">Conciliados</div>
+                                <div style=""font-size:1.0rem; font-weight:800; color:#15803d;"">{5}</div>
+                                <div style=""font-size:0.68rem; color:#166534;"">XML = SRI</div>
+                            </div>
+                            <div style=""background:{6}; border:1px solid {7}; border-radius:6px; padding:8px; text-align:center;"">
+                                <div style=""font-size:0.68rem; font-weight:700; color:{8}; text-transform:uppercase;"">Diferencias</div>
+                                <div style=""font-size:1.0rem; font-weight:800; color:{8};"">{9}</div>
+                                <div style=""font-size:0.68rem; color:{8};"">Diferencia valor</div>
+                            </div>
+                            <div style=""background:#fffbeb; border:1px solid #fde68a; border-radius:6px; padding:8px; text-align:center;"">
+                                <div style=""font-size:0.68rem; font-weight:700; color:#b45309; text-transform:uppercase;"">Sin Respaldo</div>
+                                <div style=""font-size:1.0rem; font-weight:800; color:#b45309;"">{10}</div>
+                                <div style=""font-size:0.68rem; color:#92400e;"">Solo en SRI</div>
+                            </div>
+                            <div style=""background:#eff6ff; border:1px solid #bfdbfe; border-radius:6px; padding:8px; text-align:center;"">
+                                <div style=""font-size:0.68rem; font-weight:700; color:#1d4ed8; text-transform:uppercase;"">Aprobados Fila 15</div>
+                                <div style=""font-size:1.0rem; font-weight:800; color:#1d4ed8;"">${11:N2}</div>
+                                <div style=""font-size:0.68rem; color:#1e40af;"">{12} aprobados</div>
+                            </div>
+                        </div>",
+                        resumen.MontoTotalXml,
+                        comps != null ? comps.Count(c => c.ExisteEnXml) : 0,
+                        resumen.MontoTotalSri,
+                        comps != null ? comps.Count(c => c.ExisteEnLevantamientoSri) : 0,
+                        resumen.MontoTotalDeclarado104,
+                        resumen.TotalConciliados,
+                        resumen.TotalConDiferencias > 0 ? "#fef2f2" : "#f8fafc",
+                        resumen.TotalConDiferencias > 0 ? "#fca5a5" : "#cbd5e1",
+                        resumen.TotalConDiferencias > 0 ? "#b91c1c" : "#64748b",
+                        resumen.TotalConDiferencias,
+                        resumen.TotalSinRespaldo,
+                        comps != null ? comps.Where(c => c.EsAprobado).Sum(c => c.ValorRetenidoTotal) : 0m,
+                        comps != null ? comps.Count(c => c.EsAprobado) : 0);
+                }
+
+                if (rptResumenTripartitoPeriodos != null)
+                {
+                    rptResumenTripartitoPeriodos.DataSource = resumen.Periodos;
+                    rptResumenTripartitoPeriodos.DataBind();
+                }
             }
             catch (Exception ex)
             {
@@ -647,7 +764,7 @@ namespace AspxMvc.GestionTributaria
         {
             if (fuXmlRetenciones == null || !fuXmlRetenciones.HasFiles)
             {
-                lblMensajeCargaXml.Text = "Por favor seleccione al menos un archivo XML de retención del SRI.";
+                lblMensajeCargaXml.Text = "Por favor seleccione al menos un archivo XML o ZIP de retención del SRI.";
                 lblMensajeCargaXml.ForeColor = Color.FromArgb(185, 28, 28);
                 return;
             }
@@ -655,72 +772,42 @@ namespace AspxMvc.GestionTributaria
             try
             {
                 var extractor = new ArrastreIvaExtractorService();
-                var repo = new ArrastreIvaRepository();
                 int usuarioId = ObtenerUsuarioActualId();
                 int targetId = TargetOrdenId;
 
-                int cargados = 0;
-                int errores = 0;
-
-                foreach (var file in fuXmlRetenciones.PostedFiles)
+                if (targetId <= 0)
                 {
-                    try
-                    {
-                        if (!file.FileName.EndsWith(".xml", StringComparison.OrdinalIgnoreCase))
-                        {
-                            errores++;
-                            continue;
-                        }
-
-                        using (var reader = new StreamReader(file.InputStream, Encoding.UTF8))
-                        {
-                            string xmlText = reader.ReadToEnd();
-                            var lista = extractor.ExtraerDesdeXml(xmlText, targetId, null, usuarioId);
-                            if (lista != null && lista.Count > 0)
-                            {
-                                foreach (var comp in lista)
-                                {
-                                    // Comprobar si ya existía para evitar duplicados y enriquecer trazabilidad
-                                    var existente = repo.BuscarComprobanteExistente(targetId, comp.ClaveAccesoSRI, comp.RucEmisor, comp.EstablecimientoRetencion, comp.PuntoEmisionRetencion, comp.SecuencialRetencion);
-                                    if (existente != null)
-                                    {
-                                        existente.ExisteEnXml = true;
-                                        if (existente.ExisteEnLevantamientoSri)
-                                        {
-                                            existente.DiferenciaValorSriVsXml = Math.Abs(existente.ValorRetenidoTotal - comp.ValorRetenidoTotal);
-                                            existente.EstadoAuditoria = (existente.DiferenciaValorSriVsXml <= 0.01m) ? "CONCILIADO" : "DIFERENCIA_VALOR";
-                                        }
-                                        repo.ActualizarComprobante(targetId, existente);
-                                    }
-                                    else
-                                    {
-                                        repo.AgregarComprobante(targetId, comp, usuarioId);
-                                    }
-                                    cargados++;
-                                }
-                            }
-                            else
-                            {
-                                errores++;
-                            }
-                        }
-                    }
-                    catch
-                    {
-                        errores++;
-                    }
+                    MostrarError("El trámite actual (Venta #" + VentaId + ") no cuenta con una Orden de Devolución asociada en GTORDENESDEVOLUCIONES. Se requiere una Orden para registrar comprobantes.");
+                    return;
                 }
 
-                lblMensajeCargaXml.Text = string.Format("Se procesaron {0} comprobante(s) XML correctamente. (Errores/Omitidos: {1})", cargados, errores);
-                lblMensajeCargaXml.ForeColor = (cargados > 0) 
-                    ? Color.FromArgb(22, 101, 52) 
-                    : Color.FromArgb(185, 28, 28);
+                var archivos = new List<Tuple<string, Stream>>();
+                foreach (var file in fuXmlRetenciones.PostedFiles)
+                {
+                    archivos.Add(new Tuple<string, Stream>(file.FileName, file.InputStream));
+                }
+
+                var resultado = extractor.ProcesarLoteArchivos(archivos, targetId, usuarioId);
+
+                lblMensajeCargaXml.Text = string.Format(
+                    "Lote procesado: {0} archivo(s) recibido(s), {1} comprobante(s) extraído(s), {2} persistido(s) en SQL Server (Pendientes de Aprobación). " +
+                    "Duplicados: {3}, Incompletos: {4}, Errores: {5}.",
+                    resultado.TotalArchivosRecibidos,
+                    resultado.ComprobantesExtraidos,
+                    resultado.ComprobantesPersistidos,
+                    resultado.DuplicadosDetectados,
+                    resultado.ComprobantesIncompletos,
+                    resultado.ErroresProcesamiento);
+
+                lblMensajeCargaXml.ForeColor = (resultado.ComprobantesPersistidos > 0)
+                    ? Color.FromArgb(22, 101, 52)
+                    : (resultado.DuplicadosDetectados > 0 ? Color.FromArgb(180, 83, 9) : Color.FromArgb(185, 28, 28));
 
                 CargarComprobantes();
             }
             catch (Exception ex)
             {
-                MostrarError("Error durante el procesamiento masivo de XMLs: " + ex.Message);
+                MostrarError("Error durante el procesamiento masivo de comprobantes XML/ZIP: " + ex.Message);
             }
         }
 
@@ -739,6 +826,11 @@ namespace AspxMvc.GestionTributaria
                 var repo = new ArrastreIvaRepository();
                 int usuarioId = ObtenerUsuarioActualId();
                 int targetId = TargetOrdenId;
+                if (targetId <= 0)
+                {
+                    MostrarError("El trámite actual (Venta #" + VentaId + ") no cuenta con una Orden de Devolución asociada en GTORDENESDEVOLUCIONES. Se requiere una Orden para registrar comprobantes.");
+                    return;
+                }
 
                 int cargados = 0;
                 int escaneados = 0;
@@ -837,6 +929,11 @@ namespace AspxMvc.GestionTributaria
                 var repo = new ArrastreIvaRepository();
                 int usuarioId = ObtenerUsuarioActualId();
                 int targetId = TargetOrdenId;
+                if (targetId <= 0)
+                {
+                    MostrarError("El trámite actual (Venta #" + VentaId + ") no cuenta con una Orden de Devolución asociada en GTORDENESDEVOLUCIONES. Se requiere una Orden para registrar comprobantes.");
+                    return;
+                }
 
                 var comprobantesSri = extractor.ExtraerDesdeExcelSri(fuExcelSri.FileContent, targetId, usuarioId, fuExcelSri.FileName);
 
@@ -847,49 +944,61 @@ namespace AspxMvc.GestionTributaria
                     return;
                 }
 
-                int conciliadosConXml = 0;
-                int nuevosAgregados = 0;
+                var resultadoImport = repo.ImportarListadoSri(targetId, comprobantesSri, usuarioId);
 
-                foreach (var cSri in comprobantesSri)
+                // Ejecutar conciliación multi-fuente técnica
+                var conciliacionService = new ArrastreIvaConciliacionService();
+                var periodos = repo.ObtenerPeriodos(targetId);
+                var comps = repo.ObtenerComprobantes(targetId);
+                var resultadoConcil = conciliacionService.ConciliarMultiFuente(targetId, periodos, comps, usuarioId);
+
+                lblMensajeExcelSri.Text = string.Format(
+                    "Importación SRI completada: {0} registros procesados ({1} nuevos incorporados sin XML, {2} coincidentes con XML actualizados, {3} duplicados omitidos). " +
+                    "Cotejo tripartito: {4} conciliados plenamente, {5} con diferencias de valor, {6} sin respaldo.",
+                    resultadoImport.TotalLeidos,
+                    resultadoImport.ComprobantesNuevosPersistidos,
+                    resultadoImport.ComprobantesCoincidentesActualizados,
+                    resultadoImport.DuplicadosDetectados,
+                    resultadoConcil.TotalConciliados,
+                    resultadoConcil.TotalConDiferencias,
+                    resultadoConcil.TotalSinRespaldo);
+                lblMensajeExcelSri.ForeColor = Color.FromArgb(22, 101, 52);
+
+                CargarComprobantes();
+                ActualizarEstadoEtapas(targetId, chkObligadoContabilidad != null && chkObligadoContabilidad.Checked);
+            }
+            catch (Exception ex)
+            {
+                MostrarError("Error al importar el levantamiento digital del SRI: " + ex.Message);
+            }
+        }
+
+        protected void btnConciliarMultiFuente_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                int targetId = TargetOrdenId;
+                if (targetId <= 0)
                 {
-                    var existente = repo.BuscarComprobanteExistente(targetId, cSri.ClaveAccesoSRI, cSri.RucEmisor, cSri.EstablecimientoRetencion, cSri.PuntoEmisionRetencion, cSri.SecuencialRetencion);
-                    if (existente != null)
-                    {
-                        existente.ExisteEnLevantamientoSri = true;
-                        existente.DiferenciaValorSriVsXml = Math.Abs(existente.ValorRetenidoTotal - cSri.ValorRetenidoTotal);
-                        if (existente.DiferenciaValorSriVsXml <= 0.01m)
-                        {
-                            existente.EstadoAuditoria = "CONCILIADO";
-                            existente.ObservacionConciliacion = "Validado: Coincide exactamente en XML y Levantamiento SRI.";
-                        }
-                        else
-                        {
-                            existente.EstadoAuditoria = "DIFERENCIA_VALOR";
-                            existente.ObservacionConciliacion = string.Format("Diferencia de valor entre XML (${0:F2}) y SRI (${1:F2})", existente.ValorRetenidoTotal, cSri.ValorRetenidoTotal);
-                        }
-                        repo.ActualizarComprobante(targetId, existente);
-                        conciliadosConXml++;
-                    }
-                    else
-                    {
-                        cSri.ExisteEnLevantamientoSri = true;
-                        cSri.ExisteEnXml = false;
-                        cSri.OrigenDato = "SRI_EXCEL";
-                        cSri.ObservacionConciliacion = "Incorporado desde listado digital del SRI.";
-                        repo.AgregarComprobante(targetId, cSri, usuarioId);
-                        nuevosAgregados++;
-                    }
+                    MostrarError("Se requiere una orden válida para ejecutar el cotejo multi-fuente.");
+                    return;
                 }
 
-                lblMensajeExcelSri.Text = string.Format("Importación SRI completada: {0} registros procesados ({1} conciliados con XMLs/físicos existentes, {2} nuevos incorporados sin duplicados).", 
-                    comprobantesSri.Count, conciliadosConXml, nuevosAgregados);
-                lblMensajeExcelSri.ForeColor = Color.FromArgb(22, 101, 52);
+                int usuarioId = ObtenerUsuarioActualId();
+                var repo = new ArrastreIvaRepository();
+                var conciliacionService = new ArrastreIvaConciliacionService();
+                var periodos = repo.ObtenerPeriodos(targetId);
+                var comps = repo.ObtenerComprobantes(targetId);
+
+                var res = conciliacionService.ConciliarMultiFuente(targetId, periodos, comps, usuarioId);
+                MostrarExito(string.Format("Cotejo tripartito completado: {0} conciliados plenamente, {1} con diferencias de valor, {2} sin respaldo XML, {3} no incluidos en listado SRI.",
+                    res.TotalConciliados, res.TotalConDiferencias, res.TotalSinRespaldo, res.TotalNoIncluidosListado));
 
                 CargarComprobantes();
             }
             catch (Exception ex)
             {
-                MostrarError("Error al importar el levantamiento digital del SRI: " + ex.Message);
+                MostrarError("Error al ejecutar cotejo tripartito: " + ex.Message);
             }
         }
 
@@ -934,6 +1043,11 @@ namespace AspxMvc.GestionTributaria
                 }
 
                 int targetId = TargetOrdenId;
+                if (targetId <= 0)
+                {
+                    MostrarError("El trámite actual (Venta #" + VentaId + ") no cuenta con una Orden de Devolución asociada en GTORDENESDEVOLUCIONES. Se requiere una Orden para registrar comprobantes.");
+                    return;
+                }
                 int usuarioId = ObtenerUsuarioActualId();
 
                 var comp = new ArrastreComprobanteDto
@@ -953,7 +1067,8 @@ namespace AspxMvc.GestionTributaria
                     ValorRetenidoTotal = valRet,
                     EsElectronico = false,
                     TipoEmision = "F",
-                    EstadoAuditoria = "VALIDO",
+                    EstadoAuditoria = EstadoAprobacionComprobante.Pendiente,
+                    EstadoConciliacion = EstadoConciliacionComprobante.PendienteRevision,
                     SecuencialRetencion = ret,
                     OrigenDato = "FISICO_MANUAL",
                     ExisteEnXml = false,
@@ -988,6 +1103,158 @@ namespace AspxMvc.GestionTributaria
             catch (Exception ex)
             {
                 MostrarError("Error al registrar comprobante manual: " + ex.Message);
+            }
+        }
+
+        protected void rptComprobantes_ItemCommand(object source, RepeaterCommandEventArgs e)
+        {
+            int comprobanteId;
+            if (!int.TryParse(Convert.ToString(e.CommandArgument), out comprobanteId) || comprobanteId <= 0) return;
+
+            int targetId = TargetOrdenId;
+            if (targetId <= 0)
+            {
+                MostrarError("Se requiere una orden válida para gestionar la aprobación de comprobantes.");
+                return;
+            }
+
+            int usuarioId = ObtenerUsuarioActualId();
+            var repo = new ArrastreIvaRepository();
+
+            if (string.Equals(e.CommandName, "Aprobar", StringComparison.OrdinalIgnoreCase))
+            {
+                try
+                {
+                    bool ok = repo.AprobarComprobante(targetId, comprobanteId, usuarioId);
+                    if (ok)
+                    {
+                        MostrarExito(string.Format("Comprobante #{0} aprobado exitosamente para la devolución.", comprobanteId));
+                        CargarComprobantes();
+                        ActualizarEstadoEtapas(targetId, chkObligadoContabilidad != null && chkObligadoContabilidad.Checked);
+                    }
+                    else
+                    {
+                        MostrarError(string.Format("No se pudo aprobar el comprobante #{0}.", comprobanteId));
+                    }
+                }
+                catch (Exception ex)
+                {
+                    MostrarError("Error al aprobar comprobante: " + ex.Message);
+                }
+            }
+            else if (string.Equals(e.CommandName, "Rechazar", StringComparison.OrdinalIgnoreCase))
+            {
+                try
+                {
+                    bool ok = repo.RechazarComprobante(targetId, comprobanteId, usuarioId, "Rechazado por el asesor en revisión de soporte físico/digital");
+                    if (ok)
+                    {
+                        MostrarExito(string.Format("Comprobante #{0} rechazado. Ha sido excluido del valor a devolver.", comprobanteId));
+                        CargarComprobantes();
+                        ActualizarEstadoEtapas(targetId, chkObligadoContabilidad != null && chkObligadoContabilidad.Checked);
+                    }
+                    else
+                    {
+                        MostrarError(string.Format("No se pudo rechazar el comprobante #{0}.", comprobanteId));
+                    }
+                }
+                catch (Exception ex)
+                {
+                    MostrarError("Error al rechazar comprobante: " + ex.Message);
+                }
+            }
+        }
+
+        protected void btnAprobarTodosConciliados_Click(object sender, EventArgs e)
+        {
+            int targetId = TargetOrdenId;
+            if (targetId <= 0)
+            {
+                MostrarError("Se requiere una orden válida para realizar la aprobación masiva de comprobantes.");
+                return;
+            }
+
+            int usuarioId = ObtenerUsuarioActualId();
+            var repo = new ArrastreIvaRepository();
+            var comps = repo.ObtenerComprobantes(targetId);
+
+            foreach (var c in comps)
+            {
+                ArrastreIvaCalculatorService.EvaluarElegibilidadYCaducidad(c, DateTime.Today);
+            }
+
+            var elegibles = comps.Where(c => !c.EsAprobado && 
+                                             !c.AlertaCaducidad5Anios &&
+                                             !string.Equals(c.EstadoCaducidad, "CADUCADO", StringComparison.OrdinalIgnoreCase) &&
+                                             !string.Equals(c.EstadoConciliacion, EstadoConciliacionComprobante.DiferenciaValor, StringComparison.OrdinalIgnoreCase) && 
+                                             !string.Equals(c.EstadoConciliacion, EstadoConciliacionComprobante.PosibleDuplicado, StringComparison.OrdinalIgnoreCase) &&
+                                             c.ValorRetenidoTotal > 0 &&
+                                             !string.IsNullOrWhiteSpace(c.RucEmisor))
+                                .Select(c => c.Id)
+                                .ToList();
+
+            if (elegibles.Count == 0)
+            {
+                MostrarError("No se encontraron comprobantes pendientes elegibles para aprobación automática. Verifique discrepancias, caducidad o duplicados.");
+                return;
+            }
+
+            var res = repo.AprobarComprobantesMasivo(targetId, elegibles, usuarioId, "Aprobación masiva de comprobantes validados");
+            MostrarExito(string.Format("Aprobación masiva completada: {0} comprobante(s) aprobados para la devolución. (Omitidos: {1})", res.Aprobados, res.OmitidosPorDiferencia + res.OmitidosPorDuplicado + res.OmitidosOtros));
+            CargarComprobantes();
+            ActualizarEstadoEtapas(targetId, chkObligadoContabilidad != null && chkObligadoContabilidad.Checked);
+        }
+
+        public static string ObtenerClaseBadgeConciliacion(object estadoObj)
+        {
+            string estado = Convert.ToString(estadoObj) ?? "";
+            switch (estado.ToUpperInvariant())
+            {
+                case "CONCILIADO": return "aa-badge aa-badge-success";
+                case "DIFERENCIA_VALOR": return "aa-badge aa-badge-error";
+                case "POSIBLE_DUPLICADO": return "aa-badge aa-badge-error";
+                case "NO_INCLUIDO_LISTADO": return "aa-badge aa-badge-warn";
+                case "SIN_RESPALDO": return "aa-badge aa-badge-warn";
+                case "PERIODO_POR_VERIFICAR": return "aa-badge aa-badge-info";
+                default: return "aa-badge aa-badge-muted";
+            }
+        }
+
+        public static string ObtenerClaseBadgeCaducidad(object estadoObj)
+        {
+            string estado = Convert.ToString(estadoObj) ?? "";
+            switch (estado.ToUpperInvariant())
+            {
+                case "VIGENTE": return "aa-badge aa-badge-success";
+                case "CADUCADO": return "aa-badge aa-badge-error";
+                case "POR_VERIFICAR": return "aa-badge aa-badge-warn";
+                default: return "aa-badge aa-badge-muted";
+            }
+        }
+
+        public static string ObtenerClaseBadgeElegibilidad(object estadoObj)
+        {
+            string estado = Convert.ToString(estadoObj) ?? "";
+            switch (estado.ToUpperInvariant())
+            {
+                case "ELEGIBLE": return "aa-badge aa-badge-success";
+                case "EN_MADURACION": return "aa-badge aa-badge-warn";
+                case "CADUCADO": return "aa-badge aa-badge-error";
+                case "NO_ELEGIBLE": return "aa-badge aa-badge-error";
+                case "PENDIENTE_VERIFICACION": return "aa-badge aa-badge-info";
+                case "PENDIENTE_APROBACION": return "aa-badge aa-badge-muted";
+                default: return "aa-badge aa-badge-muted";
+            }
+        }
+
+        public static string ObtenerClaseBadgeAprobacion(object estadoObj)
+        {
+            string estado = Convert.ToString(estadoObj) ?? "";
+            switch (estado.ToUpperInvariant())
+            {
+                case "APROBADO": return "aa-badge aa-badge-success";
+                case "RECHAZADO": return "aa-badge aa-badge-error";
+                default: return "aa-badge aa-badge-warn";
             }
         }
 
@@ -1775,6 +2042,11 @@ namespace AspxMvc.GestionTributaria
             try
             {
                 int targetId = TargetOrdenId;
+                if (targetId <= 0)
+                {
+                    MostrarError("El trámite actual (Venta #" + VentaId + ") no cuenta con una Orden de Devolución asociada en GTORDENESDEVOLUCIONES. Se requiere una Orden para registrar comprobantes.");
+                    return;
+                }
                 int usuarioId = ObtenerUsuarioActualId();
                 string key = "Mayor_Preview_" + targetId;
                 var preview = Session[key] as ArrastreMayorPreviewResultadoDto;
@@ -2553,6 +2825,11 @@ namespace AspxMvc.GestionTributaria
             try
             {
                 int targetId = TargetOrdenId;
+                if (targetId <= 0)
+                {
+                    MostrarError("El trámite actual (Venta #" + VentaId + ") no cuenta con una Orden de Devolución asociada en GTORDENESDEVOLUCIONES. Se requiere una Orden para registrar comprobantes.");
+                    return;
+                }
                 int usuarioId = ObtenerUsuarioActualId();
                 var repo = new ArrastreIvaRepository();
                 var periodosExistentes = repo.ObtenerPeriodos(targetId) ?? new List<ArrastrePeriodoDto>();
@@ -2623,6 +2900,11 @@ namespace AspxMvc.GestionTributaria
             try
             {
                 int targetId = TargetOrdenId;
+                if (targetId <= 0)
+                {
+                    MostrarError("El trámite actual (Venta #" + VentaId + ") no cuenta con una Orden de Devolución asociada en GTORDENESDEVOLUCIONES. Se requiere una Orden para registrar comprobantes.");
+                    return;
+                }
                 int usuarioId = ObtenerUsuarioActualId();
                 var repo = new ArrastreIvaRepository();
                 var periodosExistentes = repo.ObtenerPeriodos(targetId);
@@ -4066,6 +4348,275 @@ namespace AspxMvc.GestionTributaria
             {
                 System.Diagnostics.Trace.TraceError("Error en AnalisisArrastre.btnContinuarFlujo_Click: {0}", ex);
                 MostrarError("No se pudo avanzar al siguiente paso del flujo: " + ex.Message, false);
+            }
+        }
+
+        #endregion
+
+        #region Hoja 9: Entregables y Cierre
+
+        private void CargarHojaEntregables()
+        {
+            try
+            {
+                int targetId = TargetOrdenId > 0 ? TargetOrdenId : VentaId;
+                bool aplicarSociedad = chkObligadoContabilidad != null && chkObligadoContabilidad.Checked;
+
+                var con = ArrastreIvaConsolidacionService.ConsolidarAnalisis(TargetOrdenId, VentaId, aplicarSociedad);
+                if (con == null)
+                {
+                    MostrarError("No se pudo obtener la consolidación del expediente.");
+                    return;
+                }
+
+                // KPIs
+                if (lblPeriodosAnalizados != null) lblPeriodosAnalizados.Text = con.CantidadPeriodos.ToString();
+                if (lblRangoPeriodos != null) lblRangoPeriodos.Text = !string.IsNullOrEmpty(con.PeriodoDesde) ? string.Format("{0} a {1}", con.PeriodoDesde, con.PeriodoHasta) : "-";
+                if (lblRetencionesAprobadasTotal != null) lblRetencionesAprobadasTotal.Text = string.Format(System.Globalization.CultureInfo.InvariantCulture, "${0:N2}", con.TotalRetencionesAprobadas);
+                if (lblComprobantesAprobadosConteo != null) lblComprobantesAprobadosConteo.Text = string.Format("{0} comprobantes aprobados", con.CantidadComprobantesAprobados);
+                if (lblSaldoFinalFondo615 != null) lblSaldoFinalFondo615.Text = string.Format(System.Globalization.CultureInfo.InvariantCulture, "${0:N2}", con.SaldoFinalAdquisiciones615);
+                if (lblSaldoFinalFondo617 != null) lblSaldoFinalFondo617.Text = string.Format(System.Globalization.CultureInfo.InvariantCulture, "${0:N2}", con.SaldoFinalRetenciones617);
+                if (lblCreditoElegibleDevolucion != null) lblCreditoElegibleDevolucion.Text = string.Format(System.Globalization.CultureInfo.InvariantCulture, "${0:N2}", con.CreditoElegibleArt69);
+
+                // Badges
+                if (lblBadgeEstadoValidacion != null)
+                {
+                    lblBadgeEstadoValidacion.Text = con.EstadoValidacionCierre;
+                    if (con.EstadoValidacionCierre == "LISTO_PARA_GENERAR")
+                        lblBadgeEstadoValidacion.CssClass = "aa-badge aa-badge-success";
+                    else if (con.EstadoValidacionCierre == "REQUIERE_REVISION")
+                        lblBadgeEstadoValidacion.CssClass = "aa-badge aa-badge-warn";
+                    else
+                        lblBadgeEstadoValidacion.CssClass = "aa-badge aa-badge-danger";
+                }
+
+                if (lblBadgeEstadoExpediente != null)
+                {
+                    lblBadgeEstadoExpediente.Text = con.EsCerrado ? "CERRADO" : "EN PROCESO";
+                    lblBadgeEstadoExpediente.CssClass = con.EsCerrado ? "aa-badge aa-badge-state" : "aa-badge aa-badge-info";
+                }
+
+                // Bloqueos y Advertencias
+                if (pnlBloqueosCierre != null)
+                {
+                    bool hayBloqueos = con.BloqueosValidacion != null && con.BloqueosValidacion.Count > 0;
+                    pnlBloqueosCierre.Visible = hayBloqueos;
+                    if (rptBloqueos != null && hayBloqueos)
+                    {
+                        rptBloqueos.DataSource = con.BloqueosValidacion;
+                        rptBloqueos.DataBind();
+                    }
+                }
+
+                if (pnlAdvertenciasCierre != null)
+                {
+                    bool hayWarn = con.AdvertenciasValidacion != null && con.AdvertenciasValidacion.Count > 0;
+                    pnlAdvertenciasCierre.Visible = hayWarn;
+                    if (rptAdvertencias != null && hayWarn)
+                    {
+                        rptAdvertencias.DataSource = con.AdvertenciasValidacion;
+                        rptAdvertencias.DataBind();
+                    }
+                }
+
+                // Documentos del Expediente
+                if (rptDocumentosExpediente != null)
+                {
+                    rptDocumentosExpediente.DataSource = con.DocumentosExpediente;
+                    rptDocumentosExpediente.DataBind();
+                }
+
+                // Cierre y Estado
+                if (con.EsCerrado)
+                {
+                    if (pnlExpedienteAbierto != null) pnlExpedienteAbierto.Visible = false;
+                    if (pnlExpedienteCerrado != null)
+                    {
+                        pnlExpedienteCerrado.Visible = true;
+                        if (lblFechaCierreExp != null) lblFechaCierreExp.Text = con.FechaCierre.HasValue ? con.FechaCierre.Value.ToString("dd/MM/yyyy HH:mm:ss") : "-";
+                        if (lblUsuarioCierreExp != null) lblUsuarioCierreExp.Text = con.UsuarioCierre ?? "Asesor";
+                        if (lblObservacionesCierreExp != null) lblObservacionesCierreExp.Text = !string.IsNullOrEmpty(con.ObservacionesCierre) ? con.ObservacionesCierre : "Sin observaciones registradas.";
+                        if (lblHashControlCierreExp != null) lblHashControlCierreExp.Text = con.HashControlExpediente ?? "N/A";
+                    }
+                }
+                else
+                {
+                    if (pnlExpedienteAbierto != null)
+                    {
+                        pnlExpedienteAbierto.Visible = true;
+                        if (btnCerrarExpediente != null)
+                        {
+                            btnCerrarExpediente.Enabled = con.EstadoValidacionCierre != "BLOQUEADO";
+                            if (con.EstadoValidacionCierre == "BLOQUEADO")
+                            {
+                                btnCerrarExpediente.ToolTip = "No se puede cerrar el expediente mientras existan bloqueos de validación.";
+                                btnCerrarExpediente.CssClass = "aa-btn aa-btn-secondary";
+                            }
+                            else
+                            {
+                                btnCerrarExpediente.ToolTip = "Cierra formalmente el expediente y registra el hash de control.";
+                                btnCerrarExpediente.CssClass = "aa-btn aa-btn-primary";
+                            }
+                        }
+                    }
+                    if (pnlExpedienteCerrado != null) pnlExpedienteCerrado.Visible = false;
+                }
+            }
+            catch (Exception ex)
+            {
+                MostrarError("Error al cargar la pestaña de Entregables: " + ex.Message);
+            }
+        }
+
+        private void EnviarArchivoDescarga(byte[] bytes, string nombreArchivo, string contentType)
+        {
+            if (bytes == null || bytes.Length == 0)
+            {
+                MostrarError("El archivo generado está vacío o no contiene información válida.");
+                return;
+            }
+
+            Response.Clear();
+            Response.Buffer = true;
+            Response.AddHeader("content-disposition", "attachment;filename=" + nombreArchivo);
+            Response.ContentType = contentType;
+            Response.BinaryWrite(bytes);
+            Response.Flush();
+            if (Context != null && Context.ApplicationInstance != null)
+            {
+                Context.ApplicationInstance.CompleteRequest();
+            }
+        }
+
+        protected void btnDescargarReporteConsolidadoExcel_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                int targetId = TargetOrdenId > 0 ? TargetOrdenId : VentaId;
+                bool aplicarSociedad = chkObligadoContabilidad != null && chkObligadoContabilidad.Checked;
+                byte[] bytes = ArrastreIvaExportService.GenerarReporteConsolidadoExcel(targetId, VentaId, aplicarSociedad);
+                string filename = string.Format("Reporte_Consolidado_Arrastre_IVA_Orden_{0}.xlsx", targetId);
+                EnviarArchivoDescarga(bytes, filename, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+            }
+            catch (Exception ex)
+            {
+                MostrarError("Error al generar el reporte consolidado: " + ex.Message);
+            }
+        }
+
+        protected void btnDescargarListadoRetencionesExcel_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                int targetId = TargetOrdenId > 0 ? TargetOrdenId : VentaId;
+                byte[] bytes = ArrastreIvaExportService.GenerarListadoOficialRetencionesExcel(targetId, VentaId);
+                string filename = string.Format("Listado_Oficial_Retenciones_SRI_Orden_{0}.xlsx", targetId);
+                EnviarArchivoDescarga(bytes, filename, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+            }
+            catch (Exception ex)
+            {
+                MostrarError("Error al generar el listado oficial en Excel: " + ex.Message);
+            }
+        }
+
+        protected void btnDescargarListadoRetencionesCsv_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                int targetId = TargetOrdenId > 0 ? TargetOrdenId : VentaId;
+                byte[] bytes = ArrastreIvaExportService.GenerarListadoOficialRetencionesCsv(targetId, VentaId);
+                string filename = string.Format("Listado_Oficial_Retenciones_SRI_Orden_{0}.csv", targetId);
+                EnviarArchivoDescarga(bytes, filename, "text/csv; charset=utf-8");
+            }
+            catch (Exception ex)
+            {
+                MostrarError("Error al generar el listado oficial en CSV: " + ex.Message);
+            }
+        }
+
+        protected void btnDescargarBorradorSolicitudExcel_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                int targetId = TargetOrdenId > 0 ? TargetOrdenId : VentaId;
+                bool aplicarSociedad = chkObligadoContabilidad != null && chkObligadoContabilidad.Checked;
+                byte[] bytes = ArrastreIvaExportService.GenerarBorradorSolicitudExcel(targetId, VentaId, aplicarSociedad);
+                string filename = string.Format("Borrador_Solicitud_Devolucion_SRI_Orden_{0}.xlsx", targetId);
+                EnviarArchivoDescarga(bytes, filename, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+            }
+            catch (Exception ex)
+            {
+                MostrarError("Error al generar el borrador de solicitud: " + ex.Message);
+            }
+        }
+
+        protected void btnCerrarExpediente_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                int targetId = TargetOrdenId > 0 ? TargetOrdenId : VentaId;
+                bool aplicarSociedad = chkObligadoContabilidad != null && chkObligadoContabilidad.Checked;
+
+                var con = ArrastreIvaConsolidacionService.ConsolidarAnalisis(targetId, VentaId, aplicarSociedad);
+                if (con.EstadoValidacionCierre == "BLOQUEADO")
+                {
+                    MostrarError("No se puede cerrar el expediente. Existen bloqueos no resueltos.");
+                    CargarHojaEntregables();
+                    return;
+                }
+
+                int usuarioId = ObtenerUsuarioActualId();
+                string obs = txtObservacionesCierre != null ? txtObservacionesCierre.Text.Trim() : "";
+
+                var repo = new ArrastreIvaRepository();
+                bool exito = repo.CerrarExpediente(targetId, VentaId, usuarioId, obs, con.HashControlExpediente, con.EstadoValidacionCierre, con.AdvertenciasValidacion, con.BloqueosValidacion);
+                if (exito)
+                {
+                    MostrarExito("Expediente de análisis cerrado exitosamente. El análisis queda sellado para auditoría.");
+                }
+                else
+                {
+                    MostrarError("No se pudo completar el cierre del expediente en base de datos.");
+                }
+
+                CargarHojaEntregables();
+            }
+            catch (Exception ex)
+            {
+                MostrarError("Error al cerrar el expediente: " + ex.Message);
+            }
+        }
+
+        protected void btnReabrirExpediente_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                int targetId = TargetOrdenId > 0 ? TargetOrdenId : VentaId;
+                int usuarioId = ObtenerUsuarioActualId();
+                string motivo = txtObservacionesReapertura != null ? txtObservacionesReapertura.Text.Trim() : "";
+
+                if (string.IsNullOrEmpty(motivo))
+                {
+                    MostrarError("Debe especificar un motivo formal para reabrir el expediente.");
+                    return;
+                }
+
+                var repo = new ArrastreIvaRepository();
+                bool exito = repo.ReabrirExpediente(targetId, VentaId, usuarioId, motivo);
+                if (exito)
+                {
+                    MostrarExito("Expediente reabierto exitosamente para corrección y nueva validación.");
+                }
+                else
+                {
+                    MostrarError("No se pudo reabrir el expediente.");
+                }
+
+                CargarHojaEntregables();
+            }
+            catch (Exception ex)
+            {
+                MostrarError("Error al reabrir el expediente: " + ex.Message);
             }
         }
 
