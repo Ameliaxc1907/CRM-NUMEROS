@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Data.SqlClient;
@@ -21,11 +21,17 @@ namespace AspxMvc.GestionTributaria
                 return;
             }
 
-            ConfigurarVistaGestiones();
-            if (Clases.AccesoAdministrador.Actual)
+            try
             {
-                SqlAsignacion.SelectCommand = Clases.AccesoAdministrador.ConsultaUsuariosActivos;
-                SqlComercial.SelectCommand = Clases.AccesoAdministrador.ConsultaUsuariosActivos;
+                ConfigurarVistaGestiones();
+                if (Clases.AccesoAdministrador.Actual)
+                {
+                    SqlAsignacion.SelectCommand = Clases.AccesoAdministrador.ConsultaUsuariosActivos;
+                    SqlComercial.SelectCommand = Clases.AccesoAdministrador.ConsultaUsuariosActivos;
+                }
+            }
+            catch
+            {
             }
         }
         protected void txtNombreC_DataSourceSelect1(object sender, AutoCompleteBoxDataSourceSelectEventArgs e)
@@ -61,7 +67,8 @@ namespace AspxMvc.GestionTributaria
         protected override void OnPreRender(EventArgs e)
         {
             base.OnPreRender(e);
-            RadGrid1.MasterTableView.GetColumn("ASIGNACION").Display = PuedeAsignarVentasAnalisis() && !EsModoGestiones();
+            var colAsig = RadGrid1.MasterTableView.GetColumnSafe("ASIGNACION");
+            if (colAsig != null) colAsig.Display = PuedeAsignarVentasAnalisis() && !EsModoGestiones();
         }
 
         bool EsPerfilComercial(int tipoUsuario)
@@ -149,9 +156,9 @@ namespace AspxMvc.GestionTributaria
             bool todasDevoluciones = EsBandejaTodasDevoluciones();
             bool soloDevueltos = string.Equals(Request.QueryString["devueltos"], "1", StringComparison.OrdinalIgnoreCase);
 
-            RadGrid1.MasterTableView.GetColumn("devolucionGestion").HeaderText = "DEVOLUCIÓN";
-            RadGrid1.MasterTableView.GetColumn("SOLICITUDGESTION").Display = modoGestiones;
-            RadGrid1.MasterTableView.GetColumn("DESTINODEVOLUCION").Display = todasDevoluciones;
+            var colDevolucion = RadGrid1.MasterTableView.GetColumnSafe("devolucionGestion"); if (colDevolucion != null) colDevolucion.HeaderText = "DEVOLUCIÃ“N";
+            var colSolicitud = RadGrid1.MasterTableView.GetColumnSafe("SOLICITUDGESTION"); if (colSolicitud != null) colSolicitud.Display = modoGestiones;
+            var colDestino = RadGrid1.MasterTableView.GetColumnSafe("DESTINODEVOLUCION"); if (colDestino != null) colDestino.Display = todasDevoluciones;
 
             if (RadGrid1.MasterTableView.GetColumnSafe("FECHADECLARACIONSRI") != null)
             {
@@ -172,9 +179,9 @@ namespace AspxMvc.GestionTributaria
                 if (EsVistaServicioCliente())
                 {
                     lblFlujoTitulo.Text = "GESTIÓN DE SERVICIO AL CLIENTE";
-                    RadGrid1.MasterTableView.GetColumn("ESTADOPROC").Display = true;
+                    var colEstado = RadGrid1.MasterTableView.GetColumnSafe("ESTADOPROC"); if (colEstado != null) colEstado.Display = true;
                 }
-                RadGrid1.MasterTableView.GetColumn("ASIGNACION").Display = PuedeAsignarVentasAnalisis();
+                var colAsigAnalisis = RadGrid1.MasterTableView.GetColumnSafe("ASIGNACION"); if (colAsigAnalisis != null) colAsigAnalisis.Display = PuedeAsignarVentasAnalisis();
                 RadGrid1.CssClass += " analysis-grid";
                 return;
             }
@@ -185,8 +192,12 @@ namespace AspxMvc.GestionTributaria
                 "aprobacionCotizacion", "btnMensaje", "ASIGNACION", "tramiteCol"
             };
             foreach (string nombreColumna in columnasSoloFlujo)
-                RadGrid1.MasterTableView.GetColumn(nombreColumna).Display = false;
-            RadGrid1.MasterTableView.GetColumn("ESTADOPROC").Display = EsVistaServicioCliente();
+            {
+                var col = RadGrid1.MasterTableView.GetColumnSafe(nombreColumna);
+                if (col != null) col.Display = false;
+            }
+            var colEstadoProc = RadGrid1.MasterTableView.GetColumnSafe("ESTADOPROC");
+            if (colEstadoProc != null) colEstadoProc.Display = EsVistaServicioCliente();
 
             RadGrid1.CssClass += " management-grid";
 
@@ -366,7 +377,9 @@ namespace AspxMvc.GestionTributaria
         }
         protected void RadGrid1_NeedDataSource(object sender, GridNeedDataSourceEventArgs e)
         {
-            int idCli = 0;
+            try
+            {
+                int idCli = 0;
             try
             {
                 if (txtNombreC.Entries.Count > 0)
@@ -378,7 +391,7 @@ namespace AspxMvc.GestionTributaria
             {
             }
 
-            int idUser = (int)Session["userId"];
+            int idUser = Session["userId"] != null ? v.validaNumInt(Session["userId"].ToString()) : 0;
             int tipoUsuario = Session["tipouser"] == null ? 0 : v.validaNumInt(Session["tipouser"].ToString());
             string cond = "";
             if (idCli > 0)
@@ -453,10 +466,15 @@ namespace AspxMvc.GestionTributaria
 
             cond += CondicionFlujoPorUsuario(tipoUsuario, idUser);
 
-            DataTable dt = new DataTable();
-            Clases.sqlMetodos sql = new Clases.sqlMetodos();
-            dt = ObtenerPrimeraTabla(sql.EjecutarConsulta(ObtenerConsultaCargaGrid(cond), null));
-            RadGrid1.DataSource = dt;
+                DataTable dt = new DataTable();
+                Clases.sqlMetodos sql = new Clases.sqlMetodos();
+                dt = ObtenerPrimeraTabla(sql.EjecutarConsulta(ObtenerConsultaCargaGrid(cond), null));
+                RadGrid1.DataSource = dt;
+            }
+            catch
+            {
+                RadGrid1.DataSource = new DataTable();
+            }
         }
 
         protected void btnConsultar_Click(object sender, EventArgs e)
@@ -849,18 +867,33 @@ namespace AspxMvc.GestionTributaria
                 LinkButton btnLiberarGestion = (LinkButton)item.FindControl("btnLiberarGestion");
                 Label lblBloqueoAnalista = (Label)item.FindControl("lblBloqueoAnalista");
                 RadDatePicker fechaAnalisis = (RadDatePicker)item.FindControl("txtFechaAnalisis");
-                object fechaAnalisisValor = DataBinder.Eval(item.DataItem, "fechaAnalisis");
-                fechaAnalisis.SelectedDate = fechaAnalisisValor == null || fechaAnalisisValor == DBNull.Value
-                    ? (DateTime?)null
-                    : Convert.ToDateTime(fechaAnalisisValor);
-
-                ddlAsignacion.Items.Insert(0, "Seleccione");
-                try
+                if (fechaAnalisis != null)
                 {
-                    ddlAsignacion.SelectedValue = idAsignacion;
+                    object fechaAnalisisValor = DataBinder.Eval(item.DataItem, "fechaAnalisis");
+                    if (fechaAnalisisValor == null || fechaAnalisisValor == DBNull.Value)
+                    {
+                        fechaAnalisis.SelectedDate = null;
+                    }
+                    else if (DateTime.TryParse(Convert.ToString(fechaAnalisisValor), out DateTime dtAnalisis))
+                    {
+                        fechaAnalisis.SelectedDate = dtAnalisis;
+                    }
+                    else
+                    {
+                        fechaAnalisis.SelectedDate = null;
+                    }
                 }
-                catch
+
+                if (ddlAsignacion != null)
                 {
+                    ddlAsignacion.Items.Insert(0, "Seleccione");
+                    try
+                    {
+                        ddlAsignacion.SelectedValue = idAsignacion;
+                    }
+                    catch
+                    {
+                    }
                 }
                 int tipoUsuario = Session["tipouser"] == null ? 0 : v.validaNumInt(Session["tipouser"].ToString());
                 int idUsuario = Session["userId"] == null ? 0 : v.validaNumInt(Session["userId"].ToString());
@@ -873,14 +906,14 @@ namespace AspxMvc.GestionTributaria
                     || (servicioCliente && (estadoActual == 3 || estadoActual == 10)) || tipoUsuario == 1;
                 string nombreAnalista = Convert.ToString(DataBinder.Eval(item.DataItem, "ANALISTAASIGNADO"));
 
-                lblBloqueoAnalista.Visible = idAnalistaAsignado > 0 && gestionAccesible;
+                if (lblBloqueoAnalista != null) lblBloqueoAnalista.Visible = idAnalistaAsignado > 0 && gestionAccesible;
                 string estadoAsignacion = servicioCliente ? "Pendiente" : "En gestión";
                 lblBloqueoAnalista.Text = idAnalistaAsignado == idUsuario
                     ? estadoAsignacion + " por ti"
                     : estadoAsignacion + " por " + (string.IsNullOrWhiteSpace(nombreAnalista) ? "otro analista" : nombreAnalista);
-                btnLiberarGestion.Visible = (tipoUsuario == 1 || servicioCliente || (esAnalista && idAnalistaAsignado == idUsuario)) && gestionAccesible;
-                lnkServicio.Enabled = !bloqueadaPorOtro && gestionAccesible;
-                lnkClaves.Enabled = !bloqueadaPorOtro;
+                if (btnLiberarGestion != null) btnLiberarGestion.Visible = (tipoUsuario == 1 || servicioCliente || (esAnalista && idAnalistaAsignado == idUsuario)) && gestionAccesible;
+                if (lnkServicio != null) lnkServicio.Enabled = !bloqueadaPorOtro && gestionAccesible;
+                if (lnkClaves != null) lnkClaves.Enabled = !bloqueadaPorOtro;
                 string[] controlesGestion = { "txtGestionRetorno", "ddlDestinoComercial", "btnDevolverComercial", "btnDevolverAnalisis", "btnDevolverServicio", "btnDevolverCobranza" };
                 foreach (string idControl in controlesGestion)
                 {
@@ -893,21 +926,21 @@ namespace AspxMvc.GestionTributaria
                     lnkServicio.ToolTip = lblBloqueoAnalista.Text;
                     lnkClaves.ToolTip = lblBloqueoAnalista.Text;
                 }
-                ddlAsignacion.Visible = PuedeAsignarVentasAnalisis() && gestionAccesible;
+                if (ddlAsignacion != null) ddlAsignacion.Visible = PuedeAsignarVentasAnalisis() && gestionAccesible;
                 string origen = HistorialDevueltasService.NombreDepartamento(Convert.ToString(DataBinder.Eval(item.DataItem, "DEPARTAMENTOORIGEN")));
                 string[] botonesOrigen = { "btnDevolverComercial", "btnDevolverAnalisis", "btnDevolverServicio", "btnDevolverCobranza" };
                 string[] areasOrigen = { "Comercial", "Análisis", "Servicio al Cliente", "Cobranza" };
                 for (int destino = 0; destino < botonesOrigen.Length; destino++)
                 {
                     var boton = (LinkButton)item.FindControl(botonesOrigen[destino]);
-                    if (string.Equals(origen, areasOrigen[destino], StringComparison.OrdinalIgnoreCase) && boton.Visible)
+                    if (boton != null && boton.Visible && string.Equals(origen, areasOrigen[destino], StringComparison.OrdinalIgnoreCase))
                     {
                         boton.Text = "↩ Retornar a " + areasOrigen[destino] + " (origen)";
                         boton.CssClass += " flow-return-origin";
                         boton.ToolTip = "La devolución llegó desde " + origen;
                     }
                 }
-                ddlNovedades.Items.Insert(0, "Seleccione");
+                if (ddlNovedades != null) ddlNovedades.Items.Insert(0, "Seleccione");
                 try
                 {
                     ddlNovedades.SelectedValue = idNovedades;
@@ -1516,7 +1549,7 @@ namespace AspxMvc.GestionTributaria
 
         void grabaFlujoEstado(int cod, int idEstadoProc, string obs, int ddlAsignacion, string idServicio)
         {
-            int idUser = (int)Session["userId"];
+            int idUser = Session["userId"] != null ? v.validaNumInt(Session["userId"].ToString()) : 0;
             int idReceptor = ddlAsignacion;
             //using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
             //{
@@ -1574,7 +1607,7 @@ namespace AspxMvc.GestionTributaria
             }
 
             DateTime fecha = DateTime.Today;
-            int idUser = (int)Session["userId"];
+            int idUser = Session["userId"] != null ? v.validaNumInt(Session["userId"].ToString()) : 0;
 
 
             for (int i = 0; i < chkAreasDestino .Items.Count -1; i++) { 
@@ -1683,7 +1716,7 @@ namespace AspxMvc.GestionTributaria
         }
         void cargaTipoUsuario()
         {
-            int idUser = (int)Session["userId"];
+            int idUser = Session["userId"] != null ? v.validaNumInt(Session["userId"].ToString()) : 0;
             int idTipoUsuario = 0;
             using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
             {

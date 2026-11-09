@@ -78,6 +78,9 @@ namespace AspxMvc.GestionTributaria
 
             CachePeriodosPorOrden[ordenId] = new List<ArrastrePeriodoDto>(periodos);
 
+            if (usuarioId <= 0)
+                usuarioId = 54; // Fallback admin para Foreign Key de Usuario
+
             if (TablasDisponiblesEnBd())
             {
                 try
@@ -87,40 +90,57 @@ namespace AspxMvc.GestionTributaria
                         foreach (var p in periodos)
                         {
                             db.Database.ExecuteSqlCommand(@"
+                                SET QUOTED_IDENTIFIER ON;
+                                SET ANSI_NULLS ON;
+
                                 IF EXISTS (SELECT 1 FROM dbo.GTArrastreIvaPeriodo WHERE OrdenId = @ordenId AND Anio = @anio AND Mes = @mes AND EsVersionVigente = 1)
                                 BEGIN
                                     UPDATE dbo.GTArrastreIvaPeriodo
-                                    SET Dec499 = @dec499, Dec564 = @dec564, Dec601 = @dec601, Dec602 = @dec602,
-                                        Dec605 = @dec605, Dec606 = @dec606, Dec609 = @dec609, Dec613 = @dec613,
-                                        Dec615 = @dec615, Dec617 = @dec617, Dec620 = @dec620,
+                                    SET TipoDeclaracion = ISNULL(@tipoDec, 'ORIGINAL'),
+                                        NumeroFormularioSRI = @numForm,
+                                        Dec411 = @dec411, Dec419 = @dec419, Dec482 = @dec482, Dec499 = @dec499,
+                                        Dec510 = @dec510, Dec519 = @dec519, Dec563 = @dec563, Dec564 = @dec564,
+                                        Dec601 = @dec601, Dec602 = @dec602, Dec605 = @dec605, Dec606 = @dec606,
+                                        Dec609 = @dec609, Dec613 = @dec613, Dec615 = @dec615, Dec617 = @dec617, Dec620 = @dec620,
                                         BaseDebitoAjustado = @baseDeb, BaseCreditoAjustado = @baseCred,
                                         ImpuestoCausadoAjustado = @impCaus, CreditoMesAjustado = @credMes,
                                         SaldoProxAdquisicionesAjustado = @saldoAdq, SaldoProxRetencionesAjustado = @saldoRet,
                                         SubtotalPagarAjustado = @subPagar,
+                                        ObservacionesAuditoria = @obs,
                                         UsuarioModifica = @usr, FechaModificacion = GETDATE()
                                     WHERE OrdenId = @ordenId AND Anio = @anio AND Mes = @mes AND EsVersionVigente = 1
                                 END
                                 ELSE
                                 BEGIN
                                     INSERT INTO dbo.GTArrastreIvaPeriodo (
-                                        OrdenId, Anio, Mes, NumeroPeriodoSecuencia, Dec499, Dec564, Dec601, Dec602,
-                                        Dec605, Dec606, Dec609, Dec613, Dec615, Dec617, Dec620,
+                                        OrdenId, Anio, Mes, NumeroPeriodoSecuencia, TipoDeclaracion, NumeroFormularioSRI,
+                                        Dec411, Dec419, Dec482, Dec499, Dec510, Dec519, Dec563, Dec564,
+                                        Dec601, Dec602, Dec605, Dec606, Dec609, Dec613, Dec615, Dec617, Dec620,
                                         BaseDebitoAjustado, BaseCreditoAjustado, ImpuestoCausadoAjustado, CreditoMesAjustado,
                                         SaldoProxAdquisicionesAjustado, SaldoProxRetencionesAjustado, SubtotalPagarAjustado,
-                                        UsuarioModifica
+                                        ObservacionesAuditoria, UsuarioModifica
                                     ) VALUES (
-                                        @ordenId, @anio, @mes, @sec, @dec499, @dec564, @dec601, @dec602,
-                                        @dec605, @dec606, @dec609, @dec613, @dec615, @dec617, @dec620,
+                                        @ordenId, @anio, @mes, @sec, ISNULL(@tipoDec, 'ORIGINAL'), @numForm,
+                                        @dec411, @dec419, @dec482, @dec499, @dec510, @dec519, @dec563, @dec564,
+                                        @dec601, @dec602, @dec605, @dec606, @dec609, @dec613, @dec615, @dec617, @dec620,
                                         @baseDeb, @baseCred, @impCaus, @credMes,
                                         @saldoAdq, @saldoRet, @subPagar,
-                                        @usr
+                                        @obs, @usr
                                     )
                                 END",
                                 new SqlParameter("@ordenId", ordenId),
                                 new SqlParameter("@anio", p.Anio),
                                 new SqlParameter("@mes", p.Mes),
                                 new SqlParameter("@sec", p.NumeroPeriodoSecuencia),
+                                new SqlParameter("@tipoDec", (object)p.TipoDeclaracion ?? "ORIGINAL"),
+                                new SqlParameter("@numForm", (object)p.NumeroFormularioSRI ?? DBNull.Value),
+                                new SqlParameter("@dec411", p.Dec411),
+                                new SqlParameter("@dec419", p.Dec419),
+                                new SqlParameter("@dec482", p.Dec482),
                                 new SqlParameter("@dec499", p.Dec499),
+                                new SqlParameter("@dec510", p.Dec510),
+                                new SqlParameter("@dec519", p.Dec519),
+                                new SqlParameter("@dec563", p.Dec563 > 0 ? p.Dec563 : 1.0000m),
                                 new SqlParameter("@dec564", p.Dec564),
                                 new SqlParameter("@dec601", p.Dec601),
                                 new SqlParameter("@dec602", p.Dec602),
@@ -138,15 +158,56 @@ namespace AspxMvc.GestionTributaria
                                 new SqlParameter("@saldoAdq", p.SaldoProxAdquisicionesAjustado),
                                 new SqlParameter("@saldoRet", p.SaldoProxRetencionesAjustado),
                                 new SqlParameter("@subPagar", p.SubtotalPagarAjustado),
+                                new SqlParameter("@obs", (object)p.ObservacionesAuditoria ?? DBNull.Value),
                                 new SqlParameter("@usr", usuarioId));
                         }
                     }
                 }
                 catch (Exception ex)
                 {
-                    System.Diagnostics.Trace.TraceWarning("Fallo escritura BD GTArrastreIvaPeriodo: {0}", ex.Message);
+                    System.Diagnostics.Trace.TraceError("Fallo escritura BD GTArrastreIvaPeriodo: {0}", ex);
+                    throw new InvalidOperationException("No se pudo guardar la información del Formulario 104 en la base de datos: " + ex.Message, ex);
                 }
             }
+        }
+
+        public bool RetirarPeriodo(int ordenId, int anio, int mes)
+        {
+            bool retirado = false;
+            if (TablasDisponiblesEnBd())
+            {
+                try
+                {
+                    using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+                    {
+                        int rows = db.Database.ExecuteSqlCommand(@"
+                            SET QUOTED_IDENTIFIER ON;
+                            SET ANSI_NULLS ON;
+                            DELETE FROM dbo.GTArrastreIvaPeriodo 
+                            WHERE OrdenId = @ordenId AND Anio = @anio AND Mes = @mes",
+                            new SqlParameter("@ordenId", ordenId),
+                            new SqlParameter("@anio", anio),
+                            new SqlParameter("@mes", mes));
+                        retirado = rows > 0;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    System.Diagnostics.Trace.TraceWarning("Error retirando periodo {0}/{1}: {2}", mes, anio, ex.Message);
+                }
+            }
+
+            if (CachePeriodosPorOrden.ContainsKey(ordenId))
+            {
+                int antes = CachePeriodosPorOrden[ordenId].Count;
+                CachePeriodosPorOrden[ordenId] = CachePeriodosPorOrden[ordenId]
+                    .Where(p => !(p.Anio == anio && p.Mes == mes))
+                    .ToList();
+                if (!retirado && CachePeriodosPorOrden[ordenId].Count < antes)
+                    retirado = true;
+            }
+
+            return retirado;
         }
 
         public int EliminarPeriodosFueraDeRango(int ordenId, int anioDesde, int mesDesde, int anioHasta, int mesHasta)
@@ -159,6 +220,9 @@ namespace AspxMvc.GestionTributaria
                     using (var db = new Datos.DB_9AE444_facturacionAvEntities())
                     {
                         eliminados = db.Database.ExecuteSqlCommand(@"
+                            SET QUOTED_IDENTIFIER ON;
+                            SET ANSI_NULLS ON;
+
                             DELETE FROM dbo.GTArrastreIvaPeriodo 
                             WHERE OrdenId = @ordenId AND (
                                 Anio < @anioDesde OR (Anio = @anioDesde AND Mes < @mesDesde) OR

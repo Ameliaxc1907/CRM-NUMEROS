@@ -54,17 +54,38 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.Panel pnlTabCadena;
 
         // Controles de Hoja 1: INGRESO
-        protected global::System.Web.UI.WebControls.Repeater rptIngresoDeclaraciones;
+        protected global::System.Web.UI.WebControls.Literal litMatrizIngresoHorizontal;
         protected global::System.Web.UI.WebControls.Panel pnlSinDeclaraciones104;
         protected global::System.Web.UI.WebControls.Label lblPeriodoRangoGuia;
         protected global::System.Web.UI.HtmlControls.HtmlGenericControl tblIngresoDeclaraciones;
+        protected global::System.Web.UI.WebControls.Panel pnlMensajeMatrizIngreso;
+        protected global::System.Web.UI.WebControls.Literal litIconoMensajeMatriz;
+        protected global::System.Web.UI.WebControls.Label lblMensajeMatrizIngreso;
+        protected global::System.Web.UI.WebControls.Button btnGuardarModificacionesMatriz;
+        protected global::System.Web.UI.WebControls.Button btnRestaurarDeclaracionSri;
+        protected global::System.Web.UI.WebControls.Button btnRetirarDeclaracion;
+        protected global::System.Web.UI.WebControls.HiddenField hfCambiosManualesIngreso;
+        protected global::System.Web.UI.WebControls.HiddenField hfDeclaracionPendienteJson;
+        protected global::System.Web.UI.WebControls.Panel pnlModalRetirarDeclaracion;
+        protected global::System.Web.UI.WebControls.LinkButton lnkCerrarModalRetirar;
+        protected global::System.Web.UI.WebControls.DropDownList ddlPeriodoRetirar;
+        protected global::System.Web.UI.WebControls.Button btnCancelarRetiro;
+        protected global::System.Web.UI.WebControls.Button btnConfirmarRetiro;
 
         // Controles de Hoja 2: DIFERENCIAS
+        protected global::System.Web.UI.WebControls.Literal litMatrizDiferenciasHorizontal;
         protected global::System.Web.UI.WebControls.Repeater rptDiferencias;
         protected global::System.Web.UI.WebControls.Panel pnlSinDiferencias;
         protected global::System.Web.UI.HtmlControls.HtmlGenericControl tblDiferencias;
 
         // Controles de Hoja 3: ANÁLISIS AUT.
+        protected global::System.Web.UI.WebControls.Literal litAyudaContextualAnalisisAut;
+        protected global::System.Web.UI.WebControls.Literal litMatrizAnalisisAutHorizontal;
+        protected global::System.Web.UI.WebControls.Literal litAntecedenteSaldoInicialSoporte;
+        protected global::System.Web.UI.WebControls.DropDownList ddlIngresoCreditoInicialManual;
+        protected global::System.Web.UI.WebControls.TextBox txtValorCreditoInicialConsiderar;
+        protected global::System.Web.UI.WebControls.Button btnGuardarConsideraciones;
+        protected global::System.Web.UI.WebControls.Literal litResumenRetencionesHorizontal;
         protected global::System.Web.UI.WebControls.Repeater rptAnalisisAut;
         protected global::System.Web.UI.WebControls.Panel pnlSinAnalisisAut;
         protected global::System.Web.UI.HtmlControls.HtmlGenericControl tblAnalisisAut;
@@ -190,6 +211,26 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.TextBox txtNombreCuentaMapeo;
         protected global::System.Web.UI.WebControls.Button btnCargarMayor;
         protected global::System.Web.UI.WebControls.Label lblMensajeMayor;
+
+        protected global::System.Web.UI.WebControls.Panel pnlPreviewMayor;
+        protected global::System.Web.UI.WebControls.Label lblPreviewArchivoInfo;
+        protected global::System.Web.UI.WebControls.Literal litPreviewKpiResumen;
+        protected global::System.Web.UI.WebControls.Literal litGuiaCertezaYRango;
+        protected global::System.Web.UI.WebControls.Literal litConfirmacionImpacto;
+        protected global::System.Web.UI.WebControls.DropDownList ddlColFecha;
+        protected global::System.Web.UI.WebControls.DropDownList ddlColDetalle;
+        protected global::System.Web.UI.WebControls.DropDownList ddlColDebe;
+        protected global::System.Web.UI.WebControls.DropDownList ddlColHaber;
+        protected global::System.Web.UI.WebControls.DropDownList ddlColSaldo;
+        protected global::System.Web.UI.WebControls.DropDownList ddlColCodigo;
+        protected global::System.Web.UI.WebControls.DropDownList ddlColNombre;
+        protected global::System.Web.UI.WebControls.Button btnRehomologarColumnas;
+        protected global::System.Web.UI.WebControls.Literal litTablaCuentasPreview;
+        protected global::System.Web.UI.WebControls.Literal litAyudaContextualLevantamiento;
+        protected global::System.Web.UI.WebControls.Button btnConfirmarIncorporarMayor;
+        protected global::System.Web.UI.WebControls.Button btnDescartarPreviewMayor;
+        protected global::System.Web.UI.WebControls.Panel pnlHistorialMayoresFueraRango;
+        protected global::System.Web.UI.WebControls.Literal litMayoresFueraRango;
 
         protected global::System.Web.UI.WebControls.Panel pnlSinMayores;
         protected global::System.Web.UI.WebControls.Repeater rptMayoresCargados;

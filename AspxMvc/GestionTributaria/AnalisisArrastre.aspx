@@ -389,6 +389,156 @@
             background: #f1f5f9;
             color: #64748b;
         }
+
+        /* ========================================================================= */
+        /* ESTILOS NATIVOS MATRIZ DE INGRESO (HOJA 1 - RÉPLICA FIEL EXCEL)           */
+        /* ========================================================================= */
+        .aa-matriz-table {
+            border-collapse: collapse;
+            width: 100%;
+            background: #ffffff;
+            font-size: 0.80rem;
+        }
+        .aa-matriz-table th, .aa-matriz-table td {
+            border: 1px solid #cbd5e1;
+            padding: 5px 8px;
+            vertical-align: middle;
+        }
+        /* Columna de concepto fija a la izquierda (sticky) */
+        .aa-col-sticky {
+            position: sticky;
+            left: 0;
+            background: #ffffff;
+            z-index: 10;
+            min-width: 380px;
+            max-width: 420px;
+            box-shadow: 2px 0 5px rgba(0,0,0,0.06);
+            white-space: normal;
+            word-break: break-word;
+        }
+        .aa-matriz-table thead th.aa-col-sticky {
+            z-index: 20;
+            background: #0e6687;
+            color: #ffffff;
+        }
+        /* Fila de totales tipo Excel (Ámbar / Dorado) */
+        .aa-row-total {
+            background: #fef3c7 !important;
+            font-weight: 700 !important;
+        }
+        .aa-row-total td {
+            background: #fef3c7 !important;
+            border-top: 2px solid #f59e0b !important;
+            border-bottom: 2px solid #f59e0b !important;
+            font-weight: 700 !important;
+        }
+        .aa-row-total td.aa-col-sticky {
+            background: #fef3c7 !important;
+        }
+        /* Fila de saldo de retenciones 617 (Verde esmeralda destacado) */
+        .aa-row-ret617 {
+            background: #dcfce7 !important;
+            font-weight: 800 !important;
+        }
+        .aa-row-ret617 td {
+            background: #dcfce7 !important;
+            color: #14532d !important;
+            border-top: 2px solid #16a34a !important;
+            border-bottom: 2px solid #16a34a !important;
+            font-weight: 800 !important;
+        }
+        .aa-row-ret617 td.aa-col-sticky {
+            background: #dcfce7 !important;
+        }
+        /* Celdas editables */
+        .aa-cell-input {
+            width: 100%;
+            border: 1px solid transparent;
+            background: transparent;
+            text-align: right;
+            font-family: Consolas, monospace;
+            font-size: 0.80rem;
+            font-weight: 600;
+            color: #0f172a;
+            padding: 3px 5px;
+            border-radius: 4px;
+            transition: all 0.15s ease;
+        }
+        .aa-cell-input:hover {
+            border-color: #94a3b8;
+            background: #ffffff;
+        }
+        .aa-cell-input:focus {
+            border-color: #0284c7;
+            background: #ffffff;
+            outline: none;
+            box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.2);
+        }
+        .aa-cell-modificada {
+            background: #fef08a !important;
+            border: 1px dashed #ca8a04 !important;
+            font-weight: 700 !important;
+        }
+        /* Celdas calculadas (readonly) */
+        .aa-cell-calc {
+            font-family: Consolas, monospace;
+            font-size: 0.80rem;
+            text-align: right;
+        }
+        /* Columna DIF */
+        .aa-dif-cell {
+            font-family: Consolas, monospace;
+            font-size: 0.78rem;
+            text-align: right;
+            background: #f8fafc;
+        }
+        .aa-dif-cell.aa-dif-alert {
+            background: #fef2f2 !important;
+            color: #dc2626 !important;
+            font-weight: 700;
+        }
+        .aa-dif-cell.aa-dif-ok {
+            background: #f0fdf4 !important;
+            color: #15803d !important;
+        }
+
+        /* ========================================================================= */
+        /* ESTILOS HOJA 3: ANÁLISIS AUT. (RÉPLICA FIEL EXCEL)                        */
+        /* ========================================================================= */
+        .aa-aut-header-mes {
+            background: #0070c0 !important;
+            color: #ffffff !important;
+            text-align: center;
+            font-size: 0.82rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            border: 1px solid #005a9c !important;
+        }
+        .aa-aut-subcol {
+            background: #f8fafc;
+            color: #334155;
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-align: center;
+            border: 1px solid #cbd5e1;
+        }
+        .aa-aut-cadena-col {
+            background: #e0f2fe !important;
+            color: #0369a1 !important;
+            font-weight: 800 !important;
+        }
+        .aa-row-ret-devolver td {
+            background-color: #0070c0 !important;
+            color: #ffffff !important;
+            font-weight: 800 !important;
+            border-top: 2px solid #004c82 !important;
+            border-bottom: 2px solid #004c82 !important;
+        }
+        .aa-row-ret-devolver td.aa-col-sticky {
+            background-color: #005a9c !important;
+            color: #ffffff !important;
+        }
     </style>
 </asp:Content>
 
@@ -561,122 +711,89 @@
                     <div class="aa-toolbar-group">
                         <label style="font-weight:700; font-size:0.80rem; color:#475569;">Cargar Declaración 104 (PDF Oficial SRI, XML o Excel Cadena de IVA):</label>
                         <asp:FileUpload ID="fuFormulario104" runat="server" CssClass="aa-input" style="padding-top:4px;" />
-                        <asp:Button ID="btnCargarForm104" runat="server" Text="Incorporar al Análisis" CssClass="aa-btn aa-btn-primary" OnClick="btnCargarForm104_Click" ToolTip="Analiza la declaración (PDF oficial, XML o Excel), valida el contribuyente y muestra la vista previa para su incorporación." />
+                        <asp:Button ID="btnCargarForm104" runat="server" Text="Analizar y Validar Declaración 104" CssClass="aa-btn aa-btn-primary" OnClick="btnCargarForm104_Click" ToolTip="Analiza la declaración (PDF oficial SRI, XML o Excel), valida el contribuyente y muestra la vista previa para su posterior incorporación a la matriz." />
                     </div>
                     <div>
                         <asp:Label ID="lblMensajeForm104" runat="server" style="font-size:0.82rem; font-weight:600;" />
                     </div>
                 </div>
                 <div style="font-size:0.75rem; color:#64748b; margin:-8px 0 14px 4px;">
-                    <i class="fa fa-info-circle" style="color:#0284c7;"></i> Suba el archivo PDF oficial descargado del SRI (Formulario 104), XML oficial o libro Excel (plantilla <em>Cadena de IVA Contabilidad</em>) para poblar y persistir automáticamente la matriz mensual de casillas del período solicitado.
+                    <i class="fa fa-info-circle" style="color:#0284c7;"></i> Suba el archivo PDF oficial descargado del SRI (Formulario 104), XML oficial o libro Excel (plantilla <em>Cadena de IVA Contabilidad</em>). El sistema validará los datos y habilitará la confirmación para incorporar a la matriz.
                 </div>
 
-                <!-- PANEL VISTA PREVIA Y VALIDACIÓN DE DECLARACIÓN FORMULARIO 104 -->
-                <asp:Panel ID="pnlVistaPreviaDeclaracion" runat="server" Visible="false" style="background:#ffffff; border:1px solid #bfdbfe; border-radius:8px; padding:16px 20px; margin-bottom:18px; box-shadow:0 4px 6px -1px rgba(0,0,0,0.05);">
-                    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #e2e8f0; padding-bottom:10px; margin-bottom:12px;">
-                        <div>
-                            <h3 style="font-size:1.05rem; font-weight:700; color:#0369a1; margin:0;">
-                                <i class="fa fa-file-pdf-o" style="color:#ef4444; margin-right:6px;"></i>
-                                <asp:Label ID="lblPrevTitulo" runat="server" Text="Vista Previa y Validación de Declaración Formulario 104" />
+                <!-- PANEL VISTA PREVIA Y VALIDACIÓN DE DECLARACIÓN FORMULARIO 104 (COMPACTO, SUPERIOR A LA MATRIZ) -->
+                <asp:Panel ID="pnlVistaPreviaDeclaracion" runat="server" Visible="false" style="background:#ffffff; border:1px solid #bfdbfe; border-radius:8px; padding:12px 18px; margin-bottom:14px; box-shadow:0 2px 4px rgba(0,0,0,0.04);">
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; border-bottom:1px solid #e2e8f0; padding-bottom:8px; margin-bottom:10px;">
+                        <div style="display:flex; align-items:center; gap:8px;">
+                            <i class="fa fa-file-pdf-o" style="color:#ef4444; font-size:1.2rem;"></i>
+                            <h3 style="font-size:0.95rem; font-weight:700; color:#0369a1; margin:0;">
+                                <asp:Label ID="lblPrevTitulo" runat="server" Text="Declaración Formulario 104 Analizada" />
                             </h3>
-                            <span style="font-size:0.75rem; color:#64748b;">Verifique la información leída del documento oficial antes de confirmar su incorporación a la matriz tributaria.</span>
-                        </div>
-                        <div>
                             <asp:Label ID="lblPrevBadgeEstado" runat="server" CssClass="aa-badge aa-badge-info" />
+                        </div>
+                        <div style="display:flex; gap:8px;">
+                            <asp:Button ID="btnCancelarVistaPrevia" runat="server" Text="Descartar / Cancelar" CssClass="aa-btn aa-btn-secondary" OnClick="btnCancelarVistaPrevia_Click" />
+                            <asp:Button ID="btnConfirmarIncorporar" runat="server" Text="Confirmar e Incorporar a la Matriz" CssClass="aa-btn aa-btn-primary" OnClick="btnConfirmarIncorporar_Click" OnClientClick="if (!confirmarIncorporacion(this)) return false;" />
                         </div>
                     </div>
 
                     <!-- Cuadro de Alertas de Validación (Bloqueo por RUC o Período) -->
-                    <asp:Panel ID="pnlAlertaValidacion" runat="server" Visible="false" style="margin-bottom:14px; padding:12px 16px; border-radius:6px;">
-                        <asp:Label ID="lblMensajeValidacionPrev" runat="server" style="font-size:0.85rem; font-weight:600;" />
+                    <asp:Panel ID="pnlAlertaValidacion" runat="server" Visible="false" style="margin-bottom:10px; padding:8px 12px; border-radius:6px;">
+                        <asp:Label ID="lblMensajeValidacionPrev" runat="server" style="font-size:0.82rem; font-weight:600;" />
                     </asp:Panel>
 
-                    <!-- Ficha Resumen de Identificación -->
-                    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:12px; background:#f8fafc; padding:12px 16px; border-radius:6px; margin-bottom:14px; border:1px solid #e2e8f0;">
+                    <!-- Ficha Resumen de Identificación Compacta -->
+                    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:8px; background:#f8fafc; padding:10px 14px; border-radius:6px; margin-bottom:8px; border:1px solid #e2e8f0;">
                         <div>
-                            <span style="font-size:0.70rem; color:#64748b; font-weight:700; text-transform:uppercase; display:block;">RUC / Identificación</span>
-                            <asp:Label ID="lblPrevRuc" runat="server" style="font-size:0.88rem; font-weight:700; color:#1e293b;" />
+                            <span style="font-size:0.68rem; color:#64748b; font-weight:700; text-transform:uppercase; display:block;">RUC / Identificación</span>
+                            <asp:Label ID="lblPrevRuc" runat="server" style="font-size:0.82rem; font-weight:700; color:#1e293b;" />
                         </div>
                         <div>
-                            <span style="font-size:0.70rem; color:#64748b; font-weight:700; text-transform:uppercase; display:block;">Razón Social Contribuyente</span>
-                            <asp:Label ID="lblPrevRazon" runat="server" style="font-size:0.88rem; font-weight:700; color:#1e293b;" />
+                            <span style="font-size:0.68rem; color:#64748b; font-weight:700; text-transform:uppercase; display:block;">Razón Social Contribuyente</span>
+                            <asp:Label ID="lblPrevRazon" runat="server" style="font-size:0.82rem; font-weight:700; color:#1e293b;" />
                         </div>
                         <div>
-                            <span style="font-size:0.70rem; color:#64748b; font-weight:700; text-transform:uppercase; display:block;">Período Fiscal Extraído</span>
-                            <asp:Label ID="lblPrevPeriodo" runat="server" style="font-size:0.88rem; font-weight:700; color:#0369a1;" />
+                            <span style="font-size:0.68rem; color:#64748b; font-weight:700; text-transform:uppercase; display:block;">Período Fiscal Extraído</span>
+                            <asp:Label ID="lblPrevPeriodo" runat="server" style="font-size:0.82rem; font-weight:700; color:#0369a1;" />
                         </div>
                         <div>
-                            <span style="font-size:0.70rem; color:#64748b; font-weight:700; text-transform:uppercase; display:block;">Tipo / Estado Declaración</span>
-                            <asp:Label ID="lblPrevTipoEstado" runat="server" style="font-size:0.88rem; font-weight:700; color:#1e293b;" />
+                            <span style="font-size:0.68rem; color:#64748b; font-weight:700; text-transform:uppercase; display:block;">Tipo / Estado Declaración</span>
+                            <asp:Label ID="lblPrevTipoEstado" runat="server" style="font-size:0.82rem; font-weight:700; color:#1e293b;" />
                         </div>
                         <div>
-                            <span style="font-size:0.70rem; color:#64748b; font-weight:700; text-transform:uppercase; display:block;">N° Serial / Formulario</span>
-                            <asp:Label ID="lblPrevSerial" runat="server" style="font-size:0.88rem; font-weight:700; color:#1e293b;" />
+                            <span style="font-size:0.68rem; color:#64748b; font-weight:700; text-transform:uppercase; display:block;">N° Serial / Formulario</span>
+                            <asp:Label ID="lblPrevSerial" runat="server" style="font-size:0.82rem; font-weight:700; color:#1e293b;" />
                         </div>
                         <div>
-                            <span style="font-size:0.70rem; color:#64748b; font-weight:700; text-transform:uppercase; display:block;">Fecha Recaudación / Páginas</span>
-                            <asp:Label ID="lblPrevFechaPaginas" runat="server" style="font-size:0.88rem; font-weight:700; color:#1e293b;" />
+                            <span style="font-size:0.68rem; color:#64748b; font-weight:700; text-transform:uppercase; display:block;">Fecha Recaudación / Páginas</span>
+                            <asp:Label ID="lblPrevFechaPaginas" runat="server" style="font-size:0.82rem; font-weight:700; color:#1e293b;" />
                         </div>
                     </div>
 
-                    <!-- Matriz de Casillas Extraídas -->
-                    <div style="margin-bottom:14px;">
-                        <h4 style="font-size:0.82rem; font-weight:700; color:#334155; margin:0 0 6px 0;">Valores Tributarios Extraídos (Casillas Oficiales):</h4>
-                        <div class="aa-table-wrap" style="max-height:220px; overflow-y:auto;">
-                            <table class="aa-excel-table" style="font-size:0.76rem;">
-                                <thead>
-                                    <tr>
-                                        <th>411 Vtas Grav</th>
-                                        <th>419 Tot Vtas</th>
-                                        <th>482 Imp Gen</th>
-                                        <th>499 Tot Liq</th>
-                                        <th>510 Adq Grav</th>
-                                        <th>519 Tot Adq</th>
-                                        <th>563 Factor</th>
-                                        <th>564 Crédito</th>
-                                        <th>601 Imp Caus</th>
-                                        <th>602 Créd Mes</th>
-                                        <th>605 Ant Adq</th>
-                                        <th>606 Ant Ret</th>
-                                        <th>609 Ret Mes</th>
-                                        <th>613 IVA Dev</th>
-                                        <th>615 Prox Adq</th>
-                                        <th>617 Prox Ret</th>
-                                        <th>620 Pagar</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    <tr>
-                                        <td><asp:Label ID="lblCas411" runat="server" /></td>
-                                        <td><asp:Label ID="lblCas419" runat="server" /></td>
-                                        <td><asp:Label ID="lblCas482" runat="server" /></td>
-                                        <td style="font-weight:700; background:#eff6ff;"><asp:Label ID="lblCas499" runat="server" /></td>
-                                        <td><asp:Label ID="lblCas510" runat="server" /></td>
-                                        <td><asp:Label ID="lblCas519" runat="server" /></td>
-                                        <td><asp:Label ID="lblCas563" runat="server" /></td>
-                                        <td style="font-weight:700; background:#fef3c7;"><asp:Label ID="lblCas564" runat="server" /></td>
-                                        <td style="font-weight:700; background:#f0fdf4;"><asp:Label ID="lblCas601" runat="server" /></td>
-                                        <td><asp:Label ID="lblCas602" runat="server" /></td>
-                                        <td><asp:Label ID="lblCas605" runat="server" /></td>
-                                        <td><asp:Label ID="lblCas606" runat="server" /></td>
-                                        <td style="font-weight:700; color:#0369a1;"><asp:Label ID="lblCas609" runat="server" /></td>
-                                        <td><asp:Label ID="lblCas613" runat="server" /></td>
-                                        <td><asp:Label ID="lblCas615" runat="server" /></td>
-                                        <td style="font-weight:700; color:#15803d; background:#dcfce7;"><asp:Label ID="lblCas617" runat="server" /></td>
-                                        <td><asp:Label ID="lblCas620" runat="server" /></td>
-                                    </tr>
-                                </tbody>
-                            </table>
-                        </div>
-                        <div style="font-size:0.75rem; color:#475569; margin-top:6px;">
-                            <asp:Label ID="lblComprobacionFormula" runat="server" />
-                        </div>
+                    <div style="font-size:0.75rem; color:#475569; margin-top:4px;">
+                        <asp:Label ID="lblComprobacionFormula" runat="server" />
                     </div>
 
-                    <!-- Botones de Acción de la Vista Previa -->
-                    <div style="display:flex; justify-content:flex-end; gap:8px;">
-                        <asp:Button ID="btnCancelarVistaPrevia" runat="server" Text="Descartar / Cancelar" CssClass="aa-btn aa-btn-secondary" OnClick="btnCancelarVistaPrevia_Click" />
-                        <asp:Button ID="btnConfirmarIncorporar" runat="server" Text="Confirmar e Incorporar a la Matriz" CssClass="aa-btn aa-btn-primary" OnClick="btnConfirmarIncorporar_Click" />
+                    <!-- Controles preservados para binding seguro de code-behind -->
+                    <div style="display:none;">
+                        <asp:Label ID="lblCas411" runat="server" />
+                        <asp:Label ID="lblCas419" runat="server" />
+                        <asp:Label ID="lblCas482" runat="server" />
+                        <asp:Label ID="lblCas499" runat="server" />
+                        <asp:Label ID="lblCas510" runat="server" />
+                        <asp:Label ID="lblCas519" runat="server" />
+                        <asp:Label ID="lblCas563" runat="server" />
+                        <asp:Label ID="lblCas564" runat="server" />
+                        <asp:Label ID="lblCas601" runat="server" />
+                        <asp:Label ID="lblCas602" runat="server" />
+                        <asp:Label ID="lblCas605" runat="server" />
+                        <asp:Label ID="lblCas606" runat="server" />
+                        <asp:Label ID="lblCas609" runat="server" />
+                        <asp:Label ID="lblCas613" runat="server" />
+                        <asp:Label ID="lblCas615" runat="server" />
+                        <asp:Label ID="lblCas617" runat="server" />
+                        <asp:Label ID="lblCas620" runat="server" />
+                        <asp:HiddenField ID="hfDeclaracionPendienteJson" runat="server" />
                     </div>
                 </asp:Panel>
 
@@ -689,72 +806,58 @@
                             Para poblar la matriz tributaria e iniciar el análisis de arrastre:
                         </p>
                         <div style="display:inline-block; text-align:left; font-size:0.85rem; color:#475569; background:#ffffff; padding:16px 24px; border-radius:8px; border:1px solid #e2e8f0; box-shadow:0 1px 3px rgba(0,0,0,0.05);">
-                            <div style="margin-bottom:8px;"><i class="fa fa-check-circle" style="color:#0284c7; margin-right:6px;"></i><strong>Paso 1:</strong> Seleccione arriba el archivo XML oficial emitido por el SRI o el archivo Excel de la matriz 104 (plantilla <em>Cadena de IVA Contabilidad</em>).</div>
-                            <div style="margin-bottom:8px;"><i class="fa fa-check-circle" style="color:#0284c7; margin-right:6px;"></i><strong>Paso 2:</strong> Haga clic en <strong>Incorporar al Análisis</strong> para leer y persistir automáticamente las casillas declaradas mes a mes.</div>
-                            <div><i class="fa fa-check-circle" style="color:#0284c7; margin-right:6px;"></i><strong>Paso 3:</strong> La matriz se poblará automáticamente y habilitará el cotejo en <em>Diferencias</em>, <em>Análisis Aut.</em> y <em>Tablas</em>.</div>
+                            <div style="margin-bottom:8px;"><i class="fa fa-check-circle" style="color:#0284c7; margin-right:6px;"></i><strong>Paso 1:</strong> Seleccione arriba el archivo (PDF oficial del SRI, XML o Excel <em>Cadena de IVA Contabilidad</em>).</div>
+                            <div style="margin-bottom:8px;"><i class="fa fa-check-circle" style="color:#0284c7; margin-right:6px;"></i><strong>Paso 2:</strong> Haga clic en <strong>Analizar y Validar Declaración 104</strong> y confirme en la vista previa para persistir en la matriz mensual.</div>
+                            <div><i class="fa fa-check-circle" style="color:#0284c7; margin-right:6px;"></i><strong>Paso 3:</strong> La matriz se poblará automáticamente y habilitará el cotejo en <em>Diferencias</em>, <em>Análisis Aut.</em> y demás hojas.</div>
                         </div>
                     </div>
                 </asp:Panel>
 
-                <div id="tblIngresoDeclaraciones" runat="server" class="aa-table-wrap">
-                    <table class="aa-excel-table">
-                        <thead>
-                            <tr>
-                                <th colspan="3" class="grp">Período Declarado</th>
-                                <th colspan="4" class="grp" style="background:#e0f2fe;">Ventas y Débito Fiscal</th>
-                                <th colspan="4" class="grp" style="background:#fef3c7;">Adquisiciones y Crédito</th>
-                                <th colspan="8" class="grp" style="background:#dcfce7;">Liquidación del Impuesto y Saldos</th>
-                            </tr>
-                            <tr>
-                                <th>Período</th>
-                                <th>N° Formulario</th>
-                                <th>Tipo</th>
-                                <th>411 Vtas Grav</th>
-                                <th>419 Tot Vtas</th>
-                                <th>482 Imp Gen</th>
-                                <th>499 Tot Liq</th>
-                                <th>510 Adq Grav</th>
-                                <th>519 Tot Adq</th>
-                                <th>563 Factor</th>
-                                <th>564 Crédito</th>
-                                <th>601 Imp Caus</th>
-                                <th>602 Créd Mes</th>
-                                <th>605 Ant Adq</th>
-                                <th>606 Ant Ret</th>
-                                <th>609 Ret Mes</th>
-                                <th>613 IVA Dev</th>
-                                <th>615 Prox Adq</th>
-                                <th>617 Prox Ret</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <asp:Repeater ID="rptIngresoDeclaraciones" runat="server">
-                                <ItemTemplate>
-                                    <tr>
-                                        <td style="font-weight:700;"><%# Eval("NombrePeriodo") %></td>
-                                        <td class="center"><%# string.IsNullOrEmpty(Convert.ToString(Eval("NumeroFormularioSRI"))) ? "Declarado" : Eval("NumeroFormularioSRI") %></td>
-                                        <td class="center"><span class="aa-badge aa-badge-info"><%# Eval("TipoDeclaracion") %></span></td>
-                                        <td class="num"><%# string.Format("{0:N2}", Eval("Dec411")) %></td>
-                                        <td class="num"><%# string.Format("{0:N2}", Eval("Dec419")) %></td>
-                                        <td class="num"><%# string.Format("{0:N2}", Eval("Dec482")) %></td>
-                                        <td class="num" style="font-weight:700; color:#0369a1;"><%# string.Format("{0:N2}", Eval("Dec499")) %></td>
-                                        <td class="num"><%# string.Format("{0:N2}", Eval("Dec510")) %></td>
-                                        <td class="num"><%# string.Format("{0:N2}", Eval("Dec519")) %></td>
-                                        <td class="num"><%# string.Format("{0:N4}", Eval("Dec563")) %></td>
-                                        <td class="num" style="font-weight:700; color:#92400e;"><%# string.Format("{0:N2}", Eval("Dec564")) %></td>
-                                        <td class="num"><%# string.Format("{0:N2}", Eval("Dec601")) %></td>
-                                        <td class="num"><%# string.Format("{0:N2}", Eval("Dec602")) %></td>
-                                        <td class="num"><%# string.Format("{0:N2}", Eval("Dec605")) %></td>
-                                        <td class="num"><%# string.Format("{0:N2}", Eval("Dec606")) %></td>
-                                        <td class="num" style="font-weight:700; color:#166534;"><%# string.Format("{0:N2}", Eval("Dec609")) %></td>
-                                        <td class="num"><%# string.Format("{0:N2}", Eval("Dec613")) %></td>
-                                        <td class="num" style="font-weight:700;"><%# string.Format("{0:N2}", Eval("Dec615")) %></td>
-                                        <td class="num" style="font-weight:800; color:#0c4a6e; background:#f0fdf4;"><%# string.Format("{0:N2}", Eval("Dec617")) %></td>
-                                    </tr>
-                                </ItemTemplate>
-                            </asp:Repeater>
-                        </tbody>
-                    </table>
+                <div id="tblIngresoDeclaraciones" runat="server" class="aa-table-wrap" style="overflow-x:visible; margin-top:12px;">
+                    <!-- ALERTA / RETROALIMENTACIÓN DE ACCIONES DE MATRIZ DE INGRESO -->
+                    <asp:Panel ID="pnlMensajeMatrizIngreso" runat="server" Visible="false" style="margin-bottom:12px; padding:10px 16px; border-radius:8px; font-size:0.83rem; font-weight:600; display:flex; align-items:center; gap:8px;">
+                        <asp:Literal ID="litIconoMensajeMatriz" runat="server" />
+                        <asp:Label ID="lblMensajeMatrizIngreso" runat="server" />
+                    </asp:Panel>
+
+                    <!-- BARRA DE HERRAMIENTAS Y PERSISTENCIA DE MATRIZ DE INGRESO -->
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:10px 14px; margin-bottom:12px;">
+                        <div style="display:flex; align-items:center; gap:8px;">
+                            <span style="font-weight:700; color:#0e6687; font-size:0.85rem;"><i class="fa fa-pencil-square-o"></i> Edición Manual y Cotejo</span>
+                            <span style="font-size:0.75rem; color:#64748b;">(Haga clic en las casillas editables para ajustar valores; los totales y la columna DIF se recalculan automáticamente)</span>
+                        </div>
+                        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                            <asp:HiddenField ID="hfCambiosManualesIngreso" runat="server" />
+                            <asp:Button ID="btnRestaurarDeclaracionSri" runat="server" Text="Restaurar Valores SRI" CssClass="aa-btn aa-btn-secondary" OnClick="btnRestaurarDeclaracionSri_Click" OnClientClick="return confirmarRestauracionSri();" ToolTip="Restaura todas las casillas de la matriz a sus valores originales importados del SRI sin eliminar la declaración." style="font-size:0.75rem; padding:6px 12px;" />
+                            <asp:Button ID="btnRetirarDeclaracion" runat="server" Text="Retirar Declaración" CssClass="aa-btn aa-btn-secondary" OnClick="btnRetirarDeclaracion_Click" ToolTip="Permite retirar y desasociar una declaración de la matriz mensual volviendo al estado 'Sin declaración'." style="font-size:0.75rem; padding:6px 12px; color:#b91c1c; border-color:#fca5a5;" />
+                            <asp:Button ID="btnGuardarModificacionesMatriz" runat="server" Text="Guardar Modificaciones de Matriz" CssClass="aa-btn aa-btn-success" OnClick="btnGuardarModificacionesMatriz_Click" OnClientClick="return prepararGuardadoMatriz(this);" ToolTip="Persiste exclusivamente las casillas modificadas manualmente y actualiza la cadena de arrastre para todas las hojas del análisis." style="font-size:0.78rem; font-weight:700; padding:6px 14px; background:#16a34a; border-color:#15803d; color:#ffffff;" />
+                        </div>
+                    </div>
+
+                    <!-- MODAL DE CONFIRMACIÓN PARA RETIRAR DECLARACIÓN -->
+                    <asp:Panel ID="pnlModalRetirarDeclaracion" runat="server" Visible="false" style="position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(15,23,42,0.6); z-index:99999; display:flex; align-items:center; justify-content:center; backdrop-filter:blur(2px);">
+                        <div style="background:#ffffff; border-radius:10px; max-width:520px; width:92%; padding:24px; box-shadow:0 20px 25px -5px rgba(0,0,0,0.25); border:1px solid #cbd5e1;">
+                            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; border-bottom:1px solid #f1f5f9; padding-bottom:10px;">
+                                <h4 style="margin:0; font-size:1.05rem; font-weight:800; color:#b91c1c;"><i class="fa fa-exclamation-triangle" style="margin-right:8px;"></i>Retirar Declaración de la Matriz</h4>
+                                <asp:LinkButton ID="lnkCerrarModalRetirar" runat="server" OnClick="btnCancelarRetiro_Click" style="font-size:1.3rem; color:#94a3b8; text-decoration:none; line-height:1;">&times;</asp:LinkButton>
+                            </div>
+                            <p style="font-size:0.85rem; color:#475569; line-height:1.5; margin-bottom:16px;">
+                                Esta acción desasociará el período seleccionado de la matriz mensual del trámite y devolverá ese mes al estado <em>«Sin declaración»</em>. Se recalcularán las dependencias tributarias sin ese período.
+                            </p>
+                            <div style="margin-bottom:18px;">
+                                <label style="display:block; font-size:0.80rem; font-weight:700; color:#334155; margin-bottom:6px;">Seleccione el Período a Desasociar:</label>
+                                <asp:DropDownList ID="ddlPeriodoRetirar" runat="server" CssClass="form-control" style="width:100%; font-size:0.85rem; padding:8px 10px; border-radius:6px; border:1px solid #cbd5e1;" />
+                            </div>
+                            <div style="display:flex; justify-content:flex-end; gap:10px;">
+                                <asp:Button ID="btnCancelarRetiro" runat="server" Text="Cancelar" CssClass="aa-btn aa-btn-secondary" OnClick="btnCancelarRetiro_Click" style="font-size:0.8rem; padding:7px 16px;" />
+                                <asp:Button ID="btnConfirmarRetiro" runat="server" Text="Confirmar y Retirar" CssClass="aa-btn aa-btn-danger" OnClick="btnConfirmarRetiro_Click" style="font-size:0.8rem; font-weight:700; padding:7px 16px; background:#dc2626; border-color:#b91c1c; color:#ffffff;" />
+                            </div>
+                        </div>
+                    </asp:Panel>
+
+                    <div class="aa-matriz-scroll" style="overflow-x:auto; max-width:100%; border:1px solid #cbd5e1; border-radius:8px; box-shadow:0 2px 4px rgba(0,0,0,0.04);">
+                        <asp:Literal ID="litMatrizIngresoHorizontal" runat="server" />
+                    </div>
                 </div>
             </asp:Panel>
 
@@ -762,9 +865,20 @@
             <!-- HOJA 2: DIFERENCIAS (Comparativo Declarado vs. Recalculado Auditado)                        -->
             <!-- ========================================================================================= -->
             <asp:Panel ID="pnlTabDiferencias" runat="server" Visible="false" CssClass="aa-sheet-body">
-                <div class="aa-sheet-header">
-                    <h2 class="aa-sheet-title"><i class="fa fa-exchange"></i> Hoja 2: DIFERENCIAS &middot; Comparativo Declarado vs. Recalculado</h2>
-                    <p class="aa-sheet-desc">Identificación de variaciones por casilla y período. Los valores originales declarados se mantienen intactos sin sobreescritura.</p>
+                <div class="aa-sheet-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+                    <div>
+                        <h2 class="aa-sheet-title"><i class="fa fa-exchange"></i> Hoja 2: DIFERENCIAS &middot; Resumen de Diferencias</h2>
+                        <p class="aa-sheet-desc">Cotejo fiel del Formulario 104 vs. Declaración Verificada Recalculada según la estructura oficial de la hoja <em>Diferencias</em> del Excel.</p>
+                    </div>
+                    <div style="display:flex; align-items:center; gap:12px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:6px; padding:6px 14px;">
+                        <span style="font-size:0.75rem; font-weight:700; color:#475569; text-transform:uppercase;">Visualización:</span>
+                        <label style="font-size:0.80rem; font-weight:600; color:#0e6687; cursor:pointer; margin:0; display:flex; align-items:center; gap:4px;">
+                            <input type="radio" name="rdModoDiferencias" value="comp" checked="checked" onchange="cambiarModoVisualizacionDiferencias('comp');" /> Cotejo Completo (Dec &middot; Rec &middot; Dif)
+                        </label>
+                        <label style="font-size:0.80rem; font-weight:600; color:#475569; cursor:pointer; margin:0; display:flex; align-items:center; gap:4px;">
+                            <input type="radio" name="rdModoDiferencias" value="resumen" onchange="cambiarModoVisualizacionDiferencias('resumen');" /> Fiel Excel (Solo DIF)
+                        </label>
+                    </div>
                 </div>
 
                 <asp:Panel ID="pnlSinDiferencias" runat="server" Visible="false">
@@ -777,60 +891,10 @@
                     </div>
                 </asp:Panel>
 
-                <div id="tblDiferencias" runat="server" class="aa-table-wrap">
-                    <table class="aa-excel-table">
-                        <thead>
-                            <tr>
-                                <th rowspan="2">Período</th>
-                                <th colspan="3" class="grp">Casilla 499 &middot; Débito Fiscal</th>
-                                <th colspan="3" class="grp">Casilla 564 &middot; Crédito Compras</th>
-                                <th colspan="3" class="grp">Casilla 609 &middot; Retenciones</th>
-                                <th colspan="3" class="grp">Casilla 615 &middot; Saldo Adquisiciones</th>
-                                <th colspan="3" class="grp">Casilla 617 &middot; Saldo Retenciones</th>
-                                <th colspan="3" class="grp">Casilla 620 &middot; Subtotal a Pagar</th>
-                            </tr>
-                            <tr>
-                                <th>Dec</th><th>Rec</th><th>Dif</th>
-                                <th>Dec</th><th>Rec</th><th>Dif</th>
-                                <th>Dec</th><th>Rec</th><th>Dif</th>
-                                <th>Dec</th><th>Rec</th><th>Dif</th>
-                                <th>Dec</th><th>Rec</th><th>Dif</th>
-                                <th>Dec</th><th>Rec</th><th>Dif</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <asp:Repeater ID="rptDiferencias" runat="server">
-                                <ItemTemplate>
-                                    <tr>
-                                        <td style="font-weight:700;"><%# Eval("NombrePeriodo") %></td>
-                                        <td class="num"><%# string.Format("{0:N2}", Eval("Dec499")) %></td>
-                                        <td class="num"><%# string.Format("{0:N2}", Eval("Rec499")) %></td>
-                                        <td class="num"><span class='<%# Convert.ToDecimal(Eval("Dif499")) == 0 ? "diff-zero" : "diff-warn" %>'><%# string.Format("{0:N2}", Eval("Dif499")) %></span></td>
-
-                                        <td class="num"><%# string.Format("{0:N2}", Eval("Dec564")) %></td>
-                                        <td class="num"><%# string.Format("{0:N2}", Eval("Rec564")) %></td>
-                                        <td class="num"><span class='<%# Convert.ToDecimal(Eval("Dif564")) == 0 ? "diff-zero" : "diff-warn" %>'><%# string.Format("{0:N2}", Eval("Dif564")) %></span></td>
-
-                                        <td class="num"><%# string.Format("{0:N2}", Eval("Dec609")) %></td>
-                                        <td class="num"><%# string.Format("{0:N2}", Eval("Rec609")) %></td>
-                                        <td class="num"><span class='<%# Convert.ToDecimal(Eval("Dif609")) == 0 ? "diff-zero" : "diff-warn" %>'><%# string.Format("{0:N2}", Eval("Dif609")) %></span></td>
-
-                                        <td class="num"><%# string.Format("{0:N2}", Eval("Dec615")) %></td>
-                                        <td class="num"><%# string.Format("{0:N2}", Eval("Rec615")) %></td>
-                                        <td class="num"><span class='<%# Convert.ToDecimal(Eval("Dif615")) == 0 ? "diff-zero" : "diff-warn" %>'><%# string.Format("{0:N2}", Eval("Dif615")) %></span></td>
-
-                                        <td class="num"><%# string.Format("{0:N2}", Eval("Dec617")) %></td>
-                                        <td class="num" style="font-weight:700;"><%# string.Format("{0:N2}", Eval("Rec617")) %></td>
-                                        <td class="num"><span class='<%# Convert.ToDecimal(Eval("Dif617")) == 0 ? "diff-zero" : "diff-warn" %>'><%# string.Format("{0:N2}", Eval("Dif617")) %></span></td>
-
-                                        <td class="num"><%# string.Format("{0:N2}", Eval("Dec620")) %></td>
-                                        <td class="num"><%# string.Format("{0:N2}", Eval("Rec620")) %></td>
-                                        <td class="num"><span class='<%# Convert.ToDecimal(Eval("Dif620")) == 0 ? "diff-zero" : "diff-danger" %>'><%# string.Format("{0:N2}", Eval("Dif620")) %></span></td>
-                                    </tr>
-                                </ItemTemplate>
-                            </asp:Repeater>
-                        </tbody>
-                    </table>
+                <div id="tblDiferencias" runat="server" class="aa-table-wrap" style="overflow-x:visible; margin-top:12px;">
+                    <div class="aa-matriz-scroll" style="overflow-x:auto; max-width:100%; border:1px solid #cbd5e1; border-radius:8px; box-shadow:0 2px 4px rgba(0,0,0,0.04);">
+                        <asp:Literal ID="litMatrizDiferenciasHorizontal" runat="server" />
+                    </div>
                 </div>
             </asp:Panel>
 
@@ -853,69 +917,64 @@
                     </div>
                 </asp:Panel>
 
-                <div id="tblAnalisisAut" runat="server" class="aa-table-wrap">
-                    <table class="aa-excel-table">
-                        <thead>
-                            <tr>
-                                <th rowspan="2">Período</th>
-                                <th colspan="4" class="grp" style="background:#e0f2fe;">Débito Ventas &middot; MAX(Dec, Mayor)</th>
-                                <th colspan="4" class="grp" style="background:#fef3c7;">Crédito Compras &middot; MIN(Dec, Mayor)</th>
-                                <th colspan="5" class="grp" style="background:#dcfce7;">Retenciones &middot; MIN(Dec, Mayor, Físico)</th>
-                                <th rowspan="2">Estado Período</th>
-                            </tr>
-                            <tr>
-                                <th>Dec (499)</th><th>Mayor</th><th>Auditado</th><th>Criterio</th>
-                                <th>Dec (564)</th><th>Mayor</th><th>Auditado</th><th>Criterio</th>
-                                <th>Dec (609)</th><th>Mayor</th><th>Físico</th><th>Auditado</th><th>Criterio</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <asp:Repeater ID="rptAnalisisAut" runat="server">
-                                <ItemTemplate>
-                                    <tr>
-                                        <td style="font-weight:700;"><%# Eval("NombrePeriodo") %></td>
-                                        <td class="num"><%# string.Format("{0:N2}", Eval("VentaDeclarada")) %></td>
-                                        <td class="num"><%# Eval("VentaMayor") == null ? "<span class='aa-badge aa-badge-warn'>PENDIENTE</span>" : string.Format("{0:N2}", Eval("VentaMayor")) %></td>
-                                        <td class="num" style="font-weight:700; color:#0369a1;"><%# string.Format("{0:N2}", Eval("VentaAuditada")) %></td>
-                                        <td class="center" style="font-size:0.74rem; color:#64748b;"><%# Eval("VentaCriterio") %></td>
+                <div id="tblAnalisisAut" runat="server">
+                    <!-- Ayuda Contextual Hoja 3 -->
+                    <asp:Literal ID="litAyudaContextualAnalisisAut" runat="server" />
 
-                                        <td class="num"><%# string.Format("{0:N2}", Eval("CompraDeclarada")) %></td>
-                                        <td class="num"><%# Eval("CompraMayor") == null ? "<span class='aa-badge aa-badge-warn'>PENDIENTE</span>" : string.Format("{0:N2}", Eval("CompraMayor")) %></td>
-                                        <td class="num" style="font-weight:700; color:#92400e;"><%# string.Format("{0:N2}", Eval("CompraAuditada")) %></td>
-                                        <td class="center" style="font-size:0.74rem; color:#64748b;"><%# Eval("CompraCriterio") %></td>
-
-                                        <td class="num"><%# string.Format("{0:N2}", Eval("RetDeclarada")) %></td>
-                                        <td class="num"><%# Eval("RetMayor") == null ? "<span class='aa-badge aa-badge-warn'>PENDIENTE</span>" : string.Format("{0:N2}", Eval("RetMayor")) %></td>
-                                        <td class="num"><%# string.Format("{0:N2}", Eval("RetFisico")) %></td>
-                                        <td class="num" style="font-weight:700; color:#166534;"><%# string.Format("{0:N2}", Eval("RetAuditada")) %></td>
-                                        <td class="center" style="font-size:0.74rem; color:#64748b;"><%# Eval("RetCriterio") %></td>
-
-                                        <td class="center">
-                                            <span class='<%# Convert.ToString(Eval("EstadoPeriodo")) == "CONCILIADO" ? "aa-badge aa-badge-success" : "aa-badge aa-badge-warn" %>'>
-                                                <%# Eval("EstadoPeriodo") %>
-                                            </span>
-                                        </td>
-                                    </tr>
-                                </ItemTemplate>
-                            </asp:Repeater>
-                        </tbody>
-                    </table>
-                </div>
-
-                <!-- Tarjeta de Validación Técnica del Asesor -->
-                <div class="aa-toolbar" style="margin-top:10px;">
-                    <div class="aa-toolbar-group">
-                        <label style="font-weight:700; font-size:0.80rem;">Validar Período con Justificación Técnica:</label>
-                        <asp:DropDownList ID="ddlPeriodoValidar" runat="server" CssClass="aa-input" />
-                        <asp:TextBox ID="txtJustificacionAsesor" runat="server" CssClass="aa-input" placeholder="Criterio técnico / justificativo..." style="width:280px;" />
-                        <asp:Button ID="btnValidarPeriodo" runat="server" Text="Registrar Validación" CssClass="aa-btn aa-btn-secondary" OnClick="btnValidarPeriodo_Click" />
+                    <!-- Matriz Horizontal Hoja 3 (Réplica Fiel Excel Analisis aut) -->
+                    <div class="aa-table-wrap" style="margin-bottom: 24px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); border-radius: 6px; overflow: hidden; border: 1px solid #cbd5e1;">
+                        <asp:Literal ID="litMatrizAnalisisAutHorizontal" runat="server" />
                     </div>
-                    <div>
-                        <asp:Label ID="lblMensajeValidacion" runat="server" style="font-size:0.82rem; font-weight:600;" />
+
+                    <!-- Bloque de Consideraciones (Filas 20 a 24 del Excel) -->
+                    <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:16px 20px; margin-bottom:24px; max-width:850px;">
+                        <h4 style="font-size:0.95rem; font-weight:700; color:#0f172a; margin:0 0 12px 0; display:flex; align-items:center; gap:8px;">
+                            <i class="fa fa-sliders" style="color:#0284c7;"></i> Consideraciones:
+                        </h4>
+
+                        <!-- Soporte de Antecedente Contable para Saldo Inicial -->
+                        <asp:Literal ID="litAntecedenteSaldoInicialSoporte" runat="server" />
+
+                        <div style="display:flex; flex-wrap:wrap; gap:20px; align-items:flex-end;">
+                            <div style="min-width:260px;">
+                                <label style="display:block; font-size:0.80rem; font-weight:600; color:#475569; margin-bottom:4px;">
+                                    Ingreso de crédito tributario inicial (manual):
+                                </label>
+                                <asp:DropDownList ID="ddlIngresoCreditoInicialManual" runat="server" CssClass="aa-input" style="width:140px; font-weight:700;">
+                                    <asp:ListItem Value="NO" Text="NO" />
+                                    <asp:ListItem Value="SI" Text="SI" />
+                                </asp:DropDownList>
+                            </div>
+                            <div style="min-width:220px;">
+                                <label style="display:block; font-size:0.80rem; font-weight:600; color:#475569; margin-bottom:4px;">
+                                    Valor a considerar ($):
+                                </label>
+                                <asp:TextBox ID="txtValorCreditoInicialConsiderar" runat="server" CssClass="aa-input" style="width:160px; text-align:right; font-family:Consolas, monospace; font-weight:700;" placeholder="0.00" />
+                            </div>
+                            <div>
+                                <asp:Button ID="btnGuardarConsideraciones" runat="server" Text="Actualizar Consideraciones" CssClass="aa-btn aa-btn-primary" OnClick="btnGuardarConsideraciones_Click" />
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Resumen de Retenciones que le han sido efectuadas compensadas y no compensadas (Filas 28 a 39 del Excel) -->
+                    <div style="margin-bottom:24px;">
+                        <h3 style="font-size:0.95rem; font-weight:700; color:#0e6687; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:10px;">
+                            <i class="fa fa-list-alt"></i> Resumen de Retenciones que le han sido efectuadas compensadas y no compensadas con el IVA ventas
+                        </h3>
+                        <div class="aa-table-wrap" style="max-width:900px; box-shadow: 0 2px 6px rgba(0,0,0,0.05); border-radius: 6px; overflow: hidden; border: 1px solid #cbd5e1;">
+                            <asp:Literal ID="litResumenRetencionesHorizontal" runat="server" />
+                        </div>
                     </div>
                 </div>
 
+                <!-- Controles legacy y soporte en segundo plano -->
                 <div style="display:none;">
+                    <asp:DropDownList ID="ddlPeriodoValidar" runat="server" />
+                    <asp:TextBox ID="txtJustificacionAsesor" runat="server" />
+                    <asp:Button ID="btnValidarPeriodo" runat="server" OnClick="btnValidarPeriodo_Click" />
+                    <asp:Label ID="lblMensajeValidacion" runat="server" />
+                    <asp:Repeater ID="rptAnalisisAut" runat="server" />
                     <asp:Repeater ID="rptConciliacionDetalle" runat="server" />
                 </div>
             </asp:Panel>
@@ -928,6 +987,9 @@
                     <h2 class="aa-sheet-title"><i class="fa fa-folder-open"></i> Hoja 4: LEVANTAMIENTO &middot; Centralización Documental</h2>
                     <p class="aa-sheet-desc">Carga, revisión y auditoría de comprobantes electrónicos/físicos del SRI y los 5 mayores contables.</p>
                 </div>
+
+                <!-- Ayuda Contextual Hoja 4 -->
+                <asp:Literal ID="litAyudaContextualLevantamiento" runat="server" />
 
                 <!-- SECCIÓN 4.1: COMPROBANTES DE RETENCIÓN SRI -->
                 <div style="margin-bottom:20px;">
@@ -1053,13 +1115,86 @@
                             </asp:DropDownList>
                             <asp:TextBox ID="txtCodigoCuentaMapeo" runat="server" CssClass="aa-input" placeholder="Código Cuenta (ej. 1.01.05)" style="width:140px;" />
                             <asp:TextBox ID="txtNombreCuentaMapeo" runat="server" CssClass="aa-input" placeholder="Nombre Cuenta (ej. Retenciones IVA)" style="width:160px;" />
-                            <asp:FileUpload ID="fuMayorContable" runat="server" CssClass="aa-input" style="padding-top:4px;" />
+                            <asp:FileUpload ID="fuMayorContable" runat="server" CssClass="aa-input" accept=".xlsx,.xls,.xlsm,.csv,.txt,.tsv,.pdf" style="padding-top:4px;" />
                             <asp:Button ID="btnCargarMayor" runat="server" Text="Cargar Mayor" CssClass="aa-btn aa-btn-primary" OnClick="btnCargarMayor_Click" />
                         </div>
+                        <span style="font-size:0.75rem; color:#64748b; margin-top:3px; display:block;">Formatos soportados: Excel (.xlsx, .xls binario/HTML, .xlsm con macros), Texto (.csv, .tsv, .txt), PDF Digital</span>
                     </div>
                     <div>
                         <asp:Label ID="lblMensajeMayor" runat="server" style="font-size:0.82rem; font-weight:600; display:block; margin-bottom:6px;" />
                     </div>
+
+                    <!-- Panel de Vista Previa y Homologación de Mayores Contables -->
+                    <asp:Panel ID="pnlPreviewMayor" runat="server" Visible="false" style="background:#f8fafc; border:1px solid #93c5fd; border-radius:8px; padding:16px 20px; margin-bottom:18px; box-shadow:0 4px 12px rgba(2,132,199,0.08);">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; border-bottom:1px solid #e2e8f0; padding-bottom:8px;">
+                            <div>
+                                <h4 style="font-size:0.95rem; font-weight:700; color:#0369a1; margin:0 0 4px 0;">
+                                    <i class="fa fa-search"></i> Vista Previa y Homologación de Mayor Contable
+                                </h4>
+                                <asp:Label ID="lblPreviewArchivoInfo" runat="server" style="font-size:0.80rem; color:#475569;" />
+                            </div>
+                            <div style="display:flex; gap:8px;">
+                                <asp:Button ID="btnConfirmarIncorporarMayor" runat="server" Text="Confirmar e Incorporar a la Cadena" CssClass="aa-btn aa-btn-success" OnClick="btnConfirmarIncorporarMayor_Click" />
+                                <asp:Button ID="btnDescartarPreviewMayor" runat="server" Text="Descartar" CssClass="aa-btn aa-btn-secondary" OnClick="btnDescartarPreviewMayor_Click" />
+                            </div>
+                        </div>
+
+                        <!-- Resumen KPI de Vista Previa -->
+                        <asp:Literal ID="litPreviewKpiResumen" runat="server" />
+
+                        <!-- Guía Visual de Certeza y Rango -->
+                        <asp:Literal ID="litGuiaCertezaYRango" runat="server" />
+
+                        <!-- Impacto de Confirmación -->
+                        <asp:Literal ID="litConfirmacionImpacto" runat="server" />
+
+                        <!-- Mapeo Manual de Columnas Opcional -->
+                        <div style="background:#f1f5f9; border:1px solid #cbd5e1; border-radius:6px; padding:10px 14px; margin-bottom:14px;">
+                            <div style="display:flex; justify-content:space-between; align-items:center; cursor:pointer;" onclick="var d=document.getElementById('divMapeoManualCols'); if(d){ d.style.display=(d.style.display==='none'?'flex':'none'); }">
+                                <span style="font-size:0.80rem; font-weight:700; color:#334155;">
+                                    <i class="fa fa-sliders"></i> Ajuste Manual de Columnas (Opcional si la estructura del archivo difiere de la autodetección)
+                                </span>
+                                <span style="font-size:0.75rem; color:#0284c7; font-weight:600;"><i class="fa fa-chevron-down"></i> Modificar Mapeo</span>
+                            </div>
+                            <div id="divMapeoManualCols" style="display:none; margin-top:10px; flex-wrap:wrap; gap:10px; align-items:flex-end;">
+                                <div>
+                                    <label style="font-size:0.72rem; color:#475569; display:block; font-weight:600;">Col. Fecha:</label>
+                                    <asp:DropDownList ID="ddlColFecha" runat="server" CssClass="aa-input" style="width:115px; font-size:0.75rem;" />
+                                </div>
+                                <div>
+                                    <label style="font-size:0.72rem; color:#475569; display:block; font-weight:600;">Col. Detalle:</label>
+                                    <asp:DropDownList ID="ddlColDetalle" runat="server" CssClass="aa-input" style="width:115px; font-size:0.75rem;" />
+                                </div>
+                                <div>
+                                    <label style="font-size:0.72rem; color:#475569; display:block; font-weight:600;">Col. Debe:</label>
+                                    <asp:DropDownList ID="ddlColDebe" runat="server" CssClass="aa-input" style="width:115px; font-size:0.75rem;" />
+                                </div>
+                                <div>
+                                    <label style="font-size:0.72rem; color:#475569; display:block; font-weight:600;">Col. Haber:</label>
+                                    <asp:DropDownList ID="ddlColHaber" runat="server" CssClass="aa-input" style="width:115px; font-size:0.75rem;" />
+                                </div>
+                                <div>
+                                    <label style="font-size:0.72rem; color:#475569; display:block; font-weight:600;">Col. Saldo:</label>
+                                    <asp:DropDownList ID="ddlColSaldo" runat="server" CssClass="aa-input" style="width:115px; font-size:0.75rem;" />
+                                </div>
+                                <div>
+                                    <label style="font-size:0.72rem; color:#475569; display:block; font-weight:600;">Col. Código Cta:</label>
+                                    <asp:DropDownList ID="ddlColCodigo" runat="server" CssClass="aa-input" style="width:115px; font-size:0.75rem;" />
+                                </div>
+                                <div>
+                                    <label style="font-size:0.72rem; color:#475569; display:block; font-weight:600;">Col. Nombre Cta:</label>
+                                    <asp:DropDownList ID="ddlColNombre" runat="server" CssClass="aa-input" style="width:115px; font-size:0.75rem;" />
+                                </div>
+                                <div>
+                                    <asp:Button ID="btnRehomologarColumnas" runat="server" Text="Re-procesar con Columnas" CssClass="aa-btn aa-btn-secondary" style="font-size:0.75rem; padding:6px 14px;" OnClick="btnRehomologarColumnas_Click" />
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="aa-table-wrap" style="margin-bottom:10px;">
+                            <asp:Literal ID="litTablaCuentasPreview" runat="server" />
+                        </div>
+                    </asp:Panel>
 
                     <div class="aa-table-wrap">
                         <table class="aa-excel-table">
@@ -1099,6 +1234,18 @@
                             </tbody>
                         </table>
                     </div>
+
+                    <asp:Panel ID="pnlHistorialMayoresFueraRango" runat="server" Visible="false" style="margin-top:16px; background:#fffbeb; border:1px solid #fef08a; border-radius:8px; padding:12px 16px;">
+                        <h4 style="font-size:0.88rem; font-weight:700; color:#92400e; margin:0 0 6px 0;">
+                            <i class="fa fa-history"></i> Movimientos Contables Históricos Fuera del Rango de la Orden (Antecedentes)
+                        </h4>
+                        <p style="font-size:0.78rem; color:#78350f; margin-bottom:8px;">
+                            Estos períodos se conservan como soporte documental e histórico sin mezclarse con la liquidación ni alterar la cadena activa del trámite.
+                        </p>
+                        <div class="aa-table-wrap">
+                            <asp:Literal ID="litMayoresFueraRango" runat="server" />
+                        </div>
+                    </asp:Panel>
 
                     <div style="display:none;">
                         <asp:Panel ID="pnlSinMayores" runat="server" />
@@ -1406,4 +1553,256 @@
 
         </asp:Panel>
     </div>
+
+    <script type="text/javascript">
+        var _cambiosMatriz = {};
+
+        function parseMonto(txt) {
+            if (txt === null || txt === undefined) return 0;
+            var s = txt.toString().replace(/[\$\s]/g, "").trim();
+            if (!s) return 0;
+            var hasDot = s.indexOf('.') !== -1;
+            var hasComma = s.indexOf(',') !== -1;
+            if (hasDot && hasComma) {
+                if (s.lastIndexOf(',') > s.lastIndexOf('.')) {
+                    s = s.replace(/\./g, "").replace(',', '.');
+                } else {
+                    s = s.replace(/,/g, "");
+                }
+            } else if (hasComma) {
+                s = s.replace(',', '.');
+            }
+            var val = parseFloat(s);
+            return isNaN(val) ? 0 : val;
+        }
+
+        function registrarCambioMatriz(input) {
+            if (!input) return;
+            var periodo = input.getAttribute("data-periodo");
+            var casilla = input.getAttribute("data-casilla");
+            var val = parseMonto(input.value);
+            var origStr = input.getAttribute("data-orig-val");
+            var valOrig = origStr !== null ? parseMonto(origStr) : null;
+
+            if (!_cambiosMatriz[periodo]) _cambiosMatriz[periodo] = {};
+
+            if (valOrig !== null && Math.abs(val - valOrig) < 0.0001) {
+                delete _cambiosMatriz[periodo][casilla];
+                if (Object.keys(_cambiosMatriz[periodo]).length === 0) {
+                    delete _cambiosMatriz[periodo];
+                }
+                input.classList.remove("aa-cell-modificada");
+                input.removeAttribute("title");
+            } else {
+                _cambiosMatriz[periodo][casilla] = val;
+                input.classList.add("aa-cell-modificada");
+                input.setAttribute("title", "Modificado manualmente: " + val.toFixed(2) + " (Original SRI: " + (valOrig !== null ? valOrig.toFixed(2) : "-") + ")");
+            }
+
+            // Actualizar campo oculto para el servidor
+            var hf = document.getElementById('<%= hfCambiosManualesIngreso.ClientID %>');
+            if (hf) {
+                hf.value = JSON.stringify(_cambiosMatriz);
+            }
+
+            // Recalcular en vivo totales dependientes de ese mes
+            recalcularTotalesMesEnCliente(periodo);
+
+            var lblMsg = document.getElementById('<%= lblMensajeMatrizIngreso.ClientID %>');
+            var pnlMsg = document.getElementById('<%= pnlMensajeMatrizIngreso.ClientID %>');
+            if (lblMsg) {
+                if (Object.keys(_cambiosMatriz).length > 0) {
+                    lblMsg.innerHTML = 'Hay modificaciones pendientes de guardar. Presione <strong>"Guardar Modificaciones de Matriz"</strong> para persistir.';
+                    if (pnlMsg) {
+                        pnlMsg.style.display = 'flex';
+                        pnlMsg.style.background = '#fffbeb';
+                        pnlMsg.style.border = '1px solid #fde68a';
+                        pnlMsg.style.color = '#92400e';
+                    }
+                }
+            }
+        }
+
+        function prepararGuardadoMatriz(btn) {
+            // Cosechar todos los inputs editables para garantizar que no queden valores sin capturar
+            var inputs = document.querySelectorAll('input.aa-cell-input');
+            for (var i = 0; i < inputs.length; i++) {
+                var inp = inputs[i];
+                var periodo = inp.getAttribute("data-periodo");
+                var casilla = inp.getAttribute("data-casilla");
+                if (!periodo || !casilla) continue;
+                var val = parseMonto(inp.value);
+                var origStr = inp.getAttribute("data-orig-val");
+                var valOrig = origStr !== null ? parseMonto(origStr) : null;
+                if (valOrig !== null && Math.abs(val - valOrig) >= 0.0001) {
+                    if (!_cambiosMatriz[periodo]) _cambiosMatriz[periodo] = {};
+                    _cambiosMatriz[periodo][casilla] = val;
+                }
+            }
+
+            var hf = document.getElementById('<%= hfCambiosManualesIngreso.ClientID %>');
+            if (hf) {
+                hf.value = JSON.stringify(_cambiosMatriz);
+            }
+
+            if (btn && btn.getAttribute('data-saving') !== '1') {
+                btn.setAttribute('data-saving', '1');
+            }
+            return true;
+        }
+
+        function confirmarRestauracionSri() {
+            return confirm('¿Está seguro de restaurar todas las casillas a los valores oficiales del Formulario 104 declarados ante el SRI? Se restablecerán las casillas modificadas manualmente.');
+        }
+
+        function obtenerValInput(periodo, casilla) {
+            var el = document.querySelector('input[data-periodo="' + periodo + '"][data-casilla="' + casilla + '"]');
+            if (!el) {
+                var lbl = document.getElementById('lbl_' + casilla + '_' + periodo);
+                if (lbl) {
+                    return parseMonto(lbl.innerText);
+                }
+                return 0;
+            }
+            return parseMonto(el.value);
+        }
+
+        function setValEtiqueta(periodo, casilla, valor, decimales) {
+            var dec = (typeof decimales !== 'undefined') ? decimales : 2;
+            var lbl = document.getElementById('lbl_' + casilla + '_' + periodo);
+            if (lbl) {
+                lbl.innerText = valor.toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+            }
+        }
+
+        function recalcularTotalesMesEnCliente(periodo) {
+            // 1. Totales Ventas
+            var v411 = obtenerValInput(periodo, '411');
+            var v412 = obtenerValInput(periodo, '412');
+            var v413 = obtenerValInput(periodo, '413');
+            var v415 = obtenerValInput(periodo, '415');
+            var v417 = obtenerValInput(periodo, '417');
+            var v418 = obtenerValInput(periodo, '418');
+            var totVentas419 = v411 + v412 + v413 + v415 + v417 + v418;
+            setValEtiqueta(periodo, '419', totVentas419);
+
+            var v421 = obtenerValInput(periodo, '421');
+            var v422 = obtenerValInput(periodo, '422');
+            var totImpVentas429 = v421 + v422;
+            setValEtiqueta(periodo, '429', totImpVentas429);
+
+            // 2. Liquidación
+            var v482 = totImpVentas429 > 0 ? totImpVentas429 : obtenerValInput(periodo, '482');
+            setValEtiqueta(periodo, '482', v482);
+            setValEtiqueta(periodo, '484', v482);
+
+            var v483 = obtenerValInput(periodo, '483');
+            var totLiq499 = v483 + v482;
+            setValEtiqueta(periodo, '499', totLiq499);
+
+            // 3. Adquisiciones
+            var v510 = obtenerValInput(periodo, '510');
+            var v511 = obtenerValInput(periodo, '511');
+            var v533 = obtenerValInput(periodo, '533');
+            var v512 = obtenerValInput(periodo, '512');
+            var v513 = obtenerValInput(periodo, '513');
+            var v514 = obtenerValInput(periodo, '514');
+            var v515 = obtenerValInput(periodo, '515');
+            var v516 = obtenerValInput(periodo, '516');
+            var v517 = obtenerValInput(periodo, '517');
+            var v518 = obtenerValInput(periodo, '518');
+            var totCompras519 = v510 + v511 + v533 + v512 + v513 + v514 + v515 + v516 + v517 + v518;
+            setValEtiqueta(periodo, '519', totCompras519);
+
+            var v520 = obtenerValInput(periodo, '520');
+            var v521 = obtenerValInput(periodo, '521');
+            var v534 = obtenerValInput(periodo, '534');
+            var v522 = obtenerValInput(periodo, '522');
+            var v523 = obtenerValInput(periodo, '523');
+            var v524 = obtenerValInput(periodo, '524');
+            var v525 = obtenerValInput(periodo, '525');
+            var v526 = obtenerValInput(periodo, '526');
+            var v527 = obtenerValInput(periodo, '527');
+            var totImpCompras529 = v520 + v521 + v534 + v522 + v523 + v524 + v525 + v526 - v527;
+            setValEtiqueta(periodo, '529', totImpCompras529);
+
+            // 4. Factor y Crédito
+            var factor563 = 1.0;
+            if (totVentas419 > 0) {
+                factor563 = (v411 + v412 + v415 + v417 + v418) / totVentas419;
+            }
+            setValEtiqueta(periodo, '563', factor563, 4);
+
+            var credito564 = Math.round(totImpCompras529 * factor563 * 100) / 100;
+            setValEtiqueta(periodo, '564', credito564);
+
+            // 5. Resumen Impositivo
+            var impCausado601 = 0;
+            var credMes602 = 0;
+            if (totLiq499 > credito564) {
+                impCausado601 = totLiq499 - credito564;
+            } else {
+                credMes602 = credito564 - totLiq499;
+            }
+            setValEtiqueta(periodo, '601', impCausado601);
+            setValEtiqueta(periodo, '602', credMes602);
+        }
+
+        function confirmarIncorporacion(btn) {
+            if (!btn) return true;
+            if (btn.getAttribute('data-submitting') === '1') return false;
+            btn.setAttribute('data-submitting', '1');
+            btn.value = 'Incorporando a la Matriz...';
+            btn.style.opacity = '0.7';
+            btn.style.pointerEvents = 'none';
+            return true;
+        }
+
+        function cambiarModoVisualizacionDiferencias(modo) {
+            var tabla = document.getElementById('tblMatrizDiferenciasHorizontal');
+            if (!tabla) return;
+            var esResumen = (modo === 'resumen');
+            var colsDec = tabla.querySelectorAll('.aa-dif-col-dec');
+            var colsRec = tabla.querySelectorAll('.aa-dif-col-rec');
+            var thsMes = tabla.querySelectorAll('.aa-dif-th-mes');
+            var tdsSub = tabla.querySelectorAll('.aa-dif-td-sub');
+
+            for (var i = 0; i < colsDec.length; i++) {
+                colsDec[i].style.display = esResumen ? 'none' : '';
+            }
+            for (var i = 0; i < colsRec.length; i++) {
+                colsRec[i].style.display = esResumen ? 'none' : '';
+            }
+            for (var i = 0; i < thsMes.length; i++) {
+                thsMes[i].colSpan = esResumen ? 1 : 3;
+            }
+            for (var i = 0; i < tdsSub.length; i++) {
+                var baseCols = parseInt(tdsSub[i].getAttribute('data-meses') || '1', 10);
+                tdsSub[i].colSpan = esResumen ? baseCols : (baseCols * 3);
+            }
+        }
+
+        (function initKeepAlive() {
+            var keepAliveInterval = 3 * 60 * 1000;
+            function pingSession() {
+                var url = window.location.pathname + '?accion=keepalive&_t=' + new Date().getTime();
+                fetch(url, { method: 'GET', credentials: 'same-origin' })
+                    .then(function (res) { return res.json(); })
+                    .then(function (data) {
+                        if (!data || !data.ok) {
+                            var aviso = document.getElementById('aaSessionWarning');
+                            if (!aviso) {
+                                aviso = document.createElement('div');
+                                aviso.id = 'aaSessionWarning';
+                                aviso.style.cssText = 'position:fixed;bottom:16px;right:16px;background:#fff1f2;border:1px solid #fecdd3;color:#9f1239;padding:12px 18px;border-radius:8px;font-size:12px;font-weight:700;box-shadow:0 10px 15px -3px rgba(0,0,0,0.1);z-index:99999;';
+                                aviso.innerHTML = '⚠️ Atención: Su sesión ha expirado en segundo plano. Los datos validados en pantalla se conservan, pero confirme o guarde su trabajo para sincronizar con el servidor.';
+                                document.body.appendChild(aviso);
+                            }
+                        }
+                    })
+                    .catch(function (err) { });
+            }
+            setInterval(pingSession, keepAliveInterval);
+        })();
+    </script>
 </asp:Content>

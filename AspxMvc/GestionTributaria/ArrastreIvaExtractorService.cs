@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using OfficeOpenXml;
 
@@ -746,7 +747,9 @@ namespace AspxMvc.GestionTributaria
         /// Garantiza que menciones de comprobantes de retención en glosas de compras no desvíen la cuenta de Compras.
         /// No realiza defaulting ciego: si no coincide retorna null.
         /// </summary>
-        public static string DetectarRubroContable(string codCuenta, string nomCuenta, string nombreArchivo, string muestraDetalle)
+        public static string DetectarRubroContableDetallado(
+            string codCuenta, string nomCuenta, string nombreArchivo, string muestraDetalle,
+            out string nivelCerteza, out string justificacion)
         {
             string normalizar(string s)
             {
@@ -762,82 +765,177 @@ namespace AspxMvc.GestionTributaria
             string det = normalizar(muestraDetalle);
 
             // =========================================================================
-            // CAPA 1: CÓDIGO CONTABLE (Certeza técnica por Plan de Cuentas)
-            // =========================================================================
-            if (!string.IsNullOrEmpty(cod))
-            {
-                if (cod.StartsWith("1.1.03.04") || cod.StartsWith("1.01.03.04"))
-                    return TipoMayorContable.CreditoRetenciones;
-                if (cod.StartsWith("1.1.03.03") || cod.StartsWith("1.01.03.03"))
-                    return TipoMayorContable.CreditoAdquisiciones;
-                if (cod.StartsWith("1.1.03.02") || cod.StartsWith("1.01.03.02") || cod.StartsWith("1.1.04") || cod.StartsWith("1.01.04"))
-                    return TipoMayorContable.IvaCompras;
-                if (cod.StartsWith("2.1.01.01") || cod.StartsWith("2.01.01.01") || cod.StartsWith("2.1.07") || cod.StartsWith("2.01.07"))
-                    return TipoMayorContable.IvaVentas;
-                if (cod.StartsWith("2.1.01.05") || cod.StartsWith("2.01.01.05") || cod.StartsWith("1.1.02") || cod.StartsWith("1.01.02"))
-                    return TipoMayorContable.RetencionesIva;
-            }
-
-            // =========================================================================
-            // CAPA 2: NOMBRE DE CUENTA CONTABLE (Jerarquía superior sobre glosas)
+            // CAPA 1: NOMBRE DE CUENTA CONTABLE (Prioridad máxima por especificidad descriptiva)
             // =========================================================================
             if (!string.IsNullOrEmpty(nom))
             {
-                // 2.1. Crédito Tributario por Retenciones
-                if (nom.Contains("CREDITO") && (nom.Contains("RETENC") || nom.Contains("RF IVA")))
+                // Crédito Tributario por Retenciones (Saldo Acumulado - Fila 16)
+                if (nom.Contains("CREDITO") && (nom.Contains("RETENC") || nom.Contains("RF IVA") || nom.Contains("ACUMULADO")))
+                {
+                    nivelCerteza = "INEQUIVOCA";
+                    justificacion = "Nombre de cuenta indica Crédito Tributario por Retenciones (Saldo Fila 16).";
                     return TipoMayorContable.CreditoRetenciones;
+                }
 
-                // 2.2. Crédito Tributario por Adquisiciones
-                if (nom.Contains("CREDITO") && (nom.Contains("ADQUISIC") || (nom.Contains("COMPRA") && nom.Contains("SALDO"))))
-                    return TipoMayorContable.CreditoAdquisiciones;
-
-                // 2.3. IVA Compras (Crédito fiscal adquisiciones) - Inmune a palabras en glosas de movimiento
-                if (nom.Contains("COMPRA") || nom.Contains("IVA COMPRA") || nom.Contains("IVA PAGADO") || nom.Contains("IVA CREDITO") || nom.Contains("IVA EN COMPRA"))
-                    return TipoMayorContable.IvaCompras;
-
-                // 2.4. IVA Ventas (Débito fiscal)
-                if (nom.Contains("VENTA") || nom.Contains("IVA VENTA") || nom.Contains("DEBITO") || nom.Contains("IVA COBRADO") || nom.Contains("IVA EN VENTA"))
-                    return TipoMayorContable.IvaVentas;
-
-                // 2.5. Retenciones en la fuente de IVA efectuadas (Activo)
-                if (nom.Contains("RETENC") || nom.Contains("RF IVA") || nom.Contains("RET IVA"))
+                // Retenciones de IVA efectuadas (del período - Fila 15)
+                if (nom.Contains("RETENCIONES EN LA FUENTE") || nom.Contains("RETENCION IVA EFECTUADA") || nom.Contains("RETENCIONES IVA RECIBIDAS") || nom.Contains("RETENCIONES IVA A FAVOR") || nom.Contains("RETENCIONES IVA DEL PERIODO") || nom.Contains("RETENCION EN LA FUENTE") || nom.Contains("RETENCIONES EN LA FUENTE IVA"))
+                {
+                    nivelCerteza = "INEQUIVOCA";
+                    justificacion = "Nombre de cuenta indica Retenciones de IVA recibidas en el período (Fila 15).";
                     return TipoMayorContable.RetencionesIva;
+                }
+
+                // Crédito Tributario por Adquisiciones (Saldo Acumulado - Fila 16)
+                if (nom.Contains("CREDITO") && (nom.Contains("ADQUISIC") || (nom.Contains("COMPRA") && nom.Contains("SALDO"))))
+                {
+                    nivelCerteza = "INEQUIVOCA";
+                    justificacion = "Nombre de cuenta indica Crédito Tributario por Adquisiciones (Saldo Fila 16).";
+                    return TipoMayorContable.CreditoAdquisiciones;
+                }
+
+                // IVA Compras mensual (Fila 11)
+                if (nom.Contains("IVA COMPRA") || nom.Contains("IVA PAGADO") || nom.Contains("IVA EN COMPRA") || (nom.Contains("IVA") && nom.Contains("CREDITO FISCAL") && !nom.Contains("RETENC")))
+                {
+                    nivelCerteza = "INEQUIVOCA";
+                    justificacion = "Nombre de cuenta indica IVA Compras del período (Fila 11).";
+                    return TipoMayorContable.IvaCompras;
+                }
+
+                // IVA Ventas mensual (Fila 10)
+                if (nom.Contains("IVA VENTA") || nom.Contains("IVA COBRADO") || nom.Contains("DEBITO FISCAL") || nom.Contains("IVA EN VENTA") || nom.Contains("IVA GENERADO"))
+                {
+                    nivelCerteza = "INEQUIVOCA";
+                    justificacion = "Nombre de cuenta indica IVA Ventas del período (Fila 10).";
+                    return TipoMayorContable.IvaVentas;
+                }
+
+                // Coincidencias probables
+                if (nom.Contains("RETENC") || nom.Contains("RF IVA") || nom.Contains("RET IVA"))
+                {
+                    nivelCerteza = "PROBABLE";
+                    justificacion = "Nombre contiene término de retención; asignado tentativamente a Retenciones del período (Fila 15).";
+                    return TipoMayorContable.RetencionesIva;
+                }
+
+                if (nom.Contains("COMPRA") || nom.Contains("ADQUISIC"))
+                {
+                    nivelCerteza = "PROBABLE";
+                    justificacion = "Nombre contiene término de compras; asignado tentativamente a IVA Compras (Fila 11).";
+                    return TipoMayorContable.IvaCompras;
+                }
+
+                if (nom.Contains("VENTA"))
+                {
+                    nivelCerteza = "PROBABLE";
+                    justificacion = "Nombre contiene término de ventas; asignado tentativamente a IVA Ventas (Fila 10).";
+                    return TipoMayorContable.IvaVentas;
+                }
             }
 
             // =========================================================================
-            // CAPA 3: NOMBRE DEL ARCHIVO (Cuando la cuenta no viene descrita en el Excel)
+            // CAPA 2: CÓDIGO CONTABLE (Certeza técnica por Plan de Cuentas)
+            // =========================================================================
+            if (!string.IsNullOrEmpty(cod))
+            {
+                if (cod.StartsWith("1.1.03.04") || cod.StartsWith("1.01.03.04") || cod.StartsWith("1.1.3.4") || cod.StartsWith("1.1.04.05") || cod.StartsWith("1.01.04.05"))
+                {
+                    nivelCerteza = "INEQUIVOCA";
+                    justificacion = "Código de cuenta corresponde a Crédito Tributario por Retenciones (Fila 16 Saldo).";
+                    return TipoMayorContable.CreditoRetenciones;
+                }
+                if (cod.StartsWith("1.1.03.03") || cod.StartsWith("1.01.03.03") || cod.StartsWith("1.1.3.3") || cod.StartsWith("1.1.04.04") || cod.StartsWith("1.01.04.04"))
+                {
+                    nivelCerteza = "INEQUIVOCA";
+                    justificacion = "Código de cuenta corresponde a Crédito Tributario por Adquisiciones (Fila 16 Saldo).";
+                    return TipoMayorContable.CreditoAdquisiciones;
+                }
+                if (cod.StartsWith("2.1.01.05") || cod.StartsWith("2.01.01.05") || cod.StartsWith("1.1.02.05") || cod.StartsWith("1.01.02.05") || cod.StartsWith("1.1.04.02") || cod.StartsWith("1.01.04.02"))
+                {
+                    nivelCerteza = "INEQUIVOCA";
+                    justificacion = "Código de cuenta corresponde a Retenciones en la Fuente de IVA del período (Fila 15).";
+                    return TipoMayorContable.RetencionesIva;
+                }
+                if (cod.StartsWith("1.1.03.02") || cod.StartsWith("1.01.03.02") || cod.StartsWith("1.1.04.01") || cod.StartsWith("1.01.04.01") || cod.StartsWith("1.1.04") || cod.StartsWith("1.01.04") || cod.StartsWith("1.1.4"))
+                {
+                    nivelCerteza = "INEQUIVOCA";
+                    justificacion = "Código de cuenta corresponde a IVA Compras del período (Fila 11).";
+                    return TipoMayorContable.IvaCompras;
+                }
+                if (cod.StartsWith("2.1.01.01") || cod.StartsWith("2.01.01.01") || cod.StartsWith("2.1.07") || cod.StartsWith("2.01.07") || cod.StartsWith("2.1.7"))
+                {
+                    nivelCerteza = "INEQUIVOCA";
+                    justificacion = "Código de cuenta corresponde a IVA Ventas del período (Fila 10).";
+                    return TipoMayorContable.IvaVentas;
+                }
+            }
+
+            // =========================================================================
+            // CAPA 3: NOMBRE DEL ARCHIVO (Certeza AMBIGUA: requiere confirmación)
             // =========================================================================
             if (!string.IsNullOrEmpty(arch))
             {
                 if (arch.Contains("CREDITO") && (arch.Contains("RETENC") || arch.Contains("RF")))
+                {
+                    nivelCerteza = "AMBIGUA";
+                    justificacion = "Detectado únicamente por el nombre del archivo. Requiere confirmación.";
                     return TipoMayorContable.CreditoRetenciones;
-
-                if (arch.Contains("ADQUISIC") || (arch.Contains("CREDITO") && arch.Contains("COMPRA")))
+                }
+                if (arch.Contains("CREDITO") && arch.Contains("ADQ"))
+                {
+                    nivelCerteza = "AMBIGUA";
+                    justificacion = "Detectado únicamente por el nombre del archivo. Requiere confirmación.";
                     return TipoMayorContable.CreditoAdquisiciones;
-
-                if (arch.Contains("COMPRA") || arch.Contains("IVA_COMPRA") || arch.Contains("IVA COMPRA"))
-                    return TipoMayorContable.IvaCompras;
-
-                if (arch.Contains("VENTA") || arch.Contains("IVA_VENTA") || arch.Contains("DEBITO"))
-                    return TipoMayorContable.IvaVentas;
-
+                }
                 if (arch.Contains("RETENC") || arch.Contains("RF_IVA") || arch.Contains("RF IVA"))
+                {
+                    nivelCerteza = "AMBIGUA";
+                    justificacion = "Detectado únicamente por el nombre del archivo. Requiere confirmación.";
                     return TipoMayorContable.RetencionesIva;
+                }
+                if (arch.Contains("VENTA") || arch.Contains("DEBITO"))
+                {
+                    nivelCerteza = "AMBIGUA";
+                    justificacion = "Detectado únicamente por el nombre del archivo. Requiere confirmación.";
+                    return TipoMayorContable.IvaVentas;
+                }
+                if (arch.Contains("COMPRA"))
+                {
+                    nivelCerteza = "AMBIGUA";
+                    justificacion = "Detectado únicamente por el nombre del archivo. Requiere confirmación.";
+                    return TipoMayorContable.IvaCompras;
+                }
             }
 
             // =========================================================================
-            // CAPA 4: ANÁLISIS CONTEXTUAL DE GLOSA / DETALLE (Solo desempate de emergencia)
+            // CAPA 4: ANÁLISIS DE GLOSA O DETALLE
             // =========================================================================
             if (!string.IsNullOrEmpty(det))
             {
-                if ((det.Contains("FACTURA CLIENTE") || det.Contains("VENTA") || det.Contains("DEBITO FISCAL")) && !det.Contains("PROVEEDOR") && !det.Contains("COMPRA"))
+                if ((det.Contains("FACTURA CLIENTE") || det.Contains("VENTA") || det.Contains("DEBITO FISCAL")) && !det.Contains("COMPRA"))
+                {
+                    nivelCerteza = "AMBIGUA";
+                    justificacion = "Glosas sugieren operaciones de venta. Requiere confirmación.";
                     return TipoMayorContable.IvaVentas;
+                }
 
                 if (det.Contains("RETENCION IVA RECIBIDA") || det.Contains("COMPROBANTE RETENCION RECIBIDO"))
+                {
+                    nivelCerteza = "AMBIGUA";
+                    justificacion = "Glosas sugieren retenciones recibidas. Requiere confirmación.";
                     return TipoMayorContable.RetencionesIva;
+                }
             }
 
+            nivelCerteza = "AMBIGUA";
+            justificacion = "No se encontraron patrones concluyentes. El asesor debe seleccionar el rubro manualmente.";
             return null;
+        }
+
+        public static string DetectarRubroContable(string codCuenta, string nomCuenta, string nombreArchivo, string muestraDetalle)
+        {
+            string certeza;
+            string just;
+            return DetectarRubroContableDetallado(codCuenta, nomCuenta, nombreArchivo, muestraDetalle, out certeza, out just);
         }
 
         public static string ObtenerNombreRubro(string tipoMayor)
@@ -846,24 +944,1470 @@ namespace AspxMvc.GestionTributaria
             switch (tipoMayor.Trim().ToUpperInvariant())
             {
                 case TipoMayorContable.RetencionesIva:
-                    return "1. Retenciones en la Fuente de IVA (Activo)";
+                    return "1. Retenciones en la Fuente de IVA (Activo - Fila 15)";
                 case TipoMayorContable.IvaVentas:
-                    return "2. IVA Ventas (Débito Fiscal)";
+                    return "2. IVA Ventas (Débito Fiscal - Fila 10)";
                 case TipoMayorContable.IvaCompras:
-                    return "3. IVA Compras (Crédito Adquisiciones)";
+                    return "3. IVA Compras (Crédito Adquisiciones - Fila 11)";
                 case TipoMayorContable.CreditoAdquisiciones:
-                    return "4. Crédito Tributario Adquisiciones";
+                    return "4. Crédito Tributario Adquisiciones (Saldo Fila 16)";
                 case TipoMayorContable.CreditoRetenciones:
-                    return "5. Crédito Tributario Retenciones";
+                    return "5. Crédito Tributario Retenciones (Saldo Fila 16)";
                 default:
                     return tipoMayor;
             }
         }
 
         /// <summary>
-        /// Extrae y procesa un Mayor Contable desde Excel, agrupando saldos y movimientos por período mensual.
-        /// No impone nombres rígidos de cuentas: aplica mapeo heurístico y permite forzar el tipo de mayor y cuenta.
-        /// Valida compatibilidad de rubro y evita defaulting ciego.
+        /// Parsea fechas de manera flexible soportando objetos DateTime nativos, números de serie OADate de Excel
+        /// y cadenas en formatos ecuatorianos, ISO e internacionales.
+        /// </summary>
+        public static bool TryParseFechaContable(object rawValue, string textValue, out DateTime fecha)
+        {
+            fecha = DateTime.MinValue;
+            if (rawValue is DateTime dt)
+            {
+                fecha = dt;
+                return true;
+            }
+
+            if (rawValue is double dbl && dbl > 30000 && dbl < 75000)
+            {
+                try { fecha = DateTime.FromOADate(dbl); return true; } catch { }
+            }
+            if (rawValue is int intVal && intVal > 30000 && intVal < 75000)
+            {
+                try { fecha = DateTime.FromOADate(intVal); return true; } catch { }
+            }
+
+            string s = (textValue ?? "").Trim();
+            if (string.IsNullOrEmpty(s)) return false;
+
+            double sNum;
+            if (double.TryParse(s, NumberStyles.Any, CultureInfo.InvariantCulture, out sNum) && sNum > 30000 && sNum < 75000)
+            {
+                try { fecha = DateTime.FromOADate(sNum); return true; } catch { }
+            }
+
+            string[] formatos = {
+                "dd/MM/yyyy", "d/M/yyyy", "dd-MM-yyyy", "d-M-yyyy",
+                "yyyy-MM-dd", "yyyy/MM/dd", "yyyy.MM.dd", "dd.MM.yyyy",
+                "dd/MM/yy", "d/M/yy", "yyyyMMdd", "MM/dd/yyyy", "M/d/yyyy"
+            };
+
+            if (DateTime.TryParseExact(s, formatos, CultureInfo.InvariantCulture, DateTimeStyles.None, out fecha))
+                return true;
+
+            if (DateTime.TryParse(s, new CultureInfo("es-EC"), DateTimeStyles.None, out fecha))
+                return true;
+
+            if (DateTime.TryParse(s, CultureInfo.InvariantCulture, DateTimeStyles.None, out fecha))
+                return true;
+
+            return false;
+        }
+
+        /// <summary>
+        /// Genera la vista previa y homologación completa de un archivo de mayor contable (XLSX, CSV, PDF).
+        /// Identifica cuentas múltiples, columnas de movimiento, períodos y calcula totales con nivel de certeza.
+        /// </summary>
+        /// <summary>
+        /// Genera una vista previa estructurada y homologación de cuentas del mayor contable cargado.
+        /// Soporte multiformato universal: XLSX, XLSM (seguro sin macros), XLS binario (BIFF8), XLS tabla HTML, 
+        /// XLS XML Spreadsheet 2003, CSV/TXT/TSV, y PDF Digital con detección de documentos escaneados.
+        /// </summary>
+        public ArrastreMayorPreviewResultadoDto GenerarVistaPreviaMayor(
+            Stream stream, 
+            string nombreArchivo, 
+            int ordenId, 
+            int usuarioId, 
+            string tipoMayorManual, 
+            string codManual, 
+            string nomManual,
+            Func<int, int, bool> esPeriodoEnRango,
+            int? overrideColFecha = null,
+            int? overrideColDetalle = null,
+            int? overrideColDebe = null,
+            int? overrideColHaber = null,
+            int? overrideColSaldo = null,
+            int? overrideColCodigo = null,
+            int? overrideColNombre = null)
+        {
+            var resultado = new ArrastreMayorPreviewResultadoDto
+            {
+                NombreArchivo = nombreArchivo ?? "Mayor_Contable"
+            };
+
+            if (stream == null || stream.Length == 0)
+            {
+                resultado.EsExitoso = false;
+                resultado.MensajeValidacion = "El archivo recibido está vacío o no contiene datos legibles.";
+                return resultado;
+            }
+
+            byte[] buffer;
+            using (var ms = new MemoryStream())
+            {
+                stream.CopyTo(ms);
+                buffer = ms.ToArray();
+            }
+
+            string ext = Path.GetExtension(nombreArchivo ?? "").ToLowerInvariant();
+
+            // 1. Archivos PDF
+            if (ext == ".pdf")
+            {
+                ProcesarMayorPdf(buffer, nombreArchivo, ordenId, usuarioId, tipoMayorManual, codManual, nomManual, esPeriodoEnRango, resultado,
+                    overrideColFecha, overrideColDetalle, overrideColDebe, overrideColHaber, overrideColSaldo, overrideColCodigo, overrideColNombre);
+                return resultado;
+            }
+
+            // 2. Archivos CSV / Texto delimitado (.csv, .txt, .tsv)
+            if (ext == ".csv" || ext == ".txt" || ext == ".tsv")
+            {
+                resultado.FormatoDetectado = "CSV";
+                resultado.TipoDocumentoDetalle = "Archivo de texto delimitado (" + ext.ToUpperInvariant() + ")";
+                resultado.NivelConfianzaExtraccion = 100m;
+                ProcesarMayorCsv(buffer, nombreArchivo, ordenId, usuarioId, tipoMayorManual, codManual, nomManual, esPeriodoEnRango, resultado,
+                    overrideColFecha, overrideColDetalle, overrideColDebe, overrideColHaber, overrideColSaldo, overrideColCodigo, overrideColNombre);
+                return resultado;
+            }
+
+            // 3. Archivos Excel con macros (.xlsm)
+            if (ext == ".xlsm")
+            {
+                resultado.FormatoDetectado = "XLSM";
+                resultado.TipoDocumentoDetalle = "Excel con macros (.xlsm) - Lectura segura de celdas sin ejecución de código";
+                resultado.NivelConfianzaExtraccion = 100m;
+                using (var msExcel = new MemoryStream(buffer))
+                {
+                    ProcesarMayorExcel(msExcel, nombreArchivo, ordenId, usuarioId, tipoMayorManual, codManual, nomManual, esPeriodoEnRango, resultado,
+                        overrideColFecha, overrideColDetalle, overrideColDebe, overrideColHaber, overrideColSaldo, overrideColCodigo, overrideColNombre);
+                }
+                return resultado;
+            }
+
+            // 4. Verificación de firma binaria y formatos especiales en .xls o sin extensión
+            // A. Archivo binario antiguo XLS (Excel 97-2003 BIFF8 nativo)
+            if (buffer.Length >= 8 && buffer[0] == 0xD0 && buffer[1] == 0xCF && buffer[2] == 0x11 && buffer[3] == 0xE0)
+            {
+                resultado.FormatoDetectado = "XLS_LEGACY";
+                resultado.TipoDocumentoDetalle = "Excel 97-2003 Binario (.xls BIFF8 nativo)";
+                resultado.NivelConfianzaExtraccion = 100m;
+                ProcesarMayorBiff8(buffer, nombreArchivo, ordenId, usuarioId, tipoMayorManual, codManual, nomManual, esPeriodoEnRango, resultado,
+                    overrideColFecha, overrideColDetalle, overrideColDebe, overrideColHaber, overrideColSaldo, overrideColCodigo, overrideColNombre);
+                return resultado;
+            }
+
+            // B. OpenXML empaquetado (PK\x03\x04) con extensión .xls
+            if (buffer.Length >= 4 && buffer[0] == 0x50 && buffer[1] == 0x4B && buffer[2] == 0x03 && buffer[3] == 0x04)
+            {
+                resultado.FormatoDetectado = "XLSX";
+                resultado.TipoDocumentoDetalle = "Libro OpenXML estándar (.xlsx)";
+                resultado.NivelConfianzaExtraccion = 100m;
+                using (var msExcel = new MemoryStream(buffer))
+                {
+                    ProcesarMayorExcel(msExcel, nombreArchivo, ordenId, usuarioId, tipoMayorManual, codManual, nomManual, esPeriodoEnRango, resultado,
+                        overrideColFecha, overrideColDetalle, overrideColDebe, overrideColHaber, overrideColSaldo, overrideColCodigo, overrideColNombre);
+                }
+                return resultado;
+            }
+
+            // C. Inspección de contenido de texto preliminar (XML Spreadsheet o HTML Table)
+            string textoInicio = "";
+            try
+            {
+                int lenMuestra = Math.Min(buffer.Length, 2048);
+                textoInicio = Encoding.UTF8.GetString(buffer, 0, lenMuestra);
+            }
+            catch { }
+
+            // 1) XML Spreadsheet 2003 (debe evaluarse ANTES de <table porque contiene etiquetas <Table>)
+            if (textoInicio.IndexOf("urn:schemas-microsoft-com:office:spreadsheet", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                (textoInicio.IndexOf("<?xml", StringComparison.OrdinalIgnoreCase) >= 0 && textoInicio.IndexOf("<Workbook", StringComparison.OrdinalIgnoreCase) >= 0))
+            {
+                resultado.FormatoDetectado = "XLS_XML2003";
+                resultado.TipoDocumentoDetalle = "XML Spreadsheet 2003 (.xls)";
+                resultado.NivelConfianzaExtraccion = 100m;
+                ProcesarMayorXmlSpreadsheet(buffer, nombreArchivo, ordenId, usuarioId, tipoMayorManual, codManual, nomManual, esPeriodoEnRango, resultado,
+                    overrideColFecha, overrideColDetalle, overrideColDebe, overrideColHaber, overrideColSaldo, overrideColCodigo, overrideColNombre);
+                return resultado;
+            }
+
+            // 2) Tabla HTML
+            if (textoInicio.IndexOf("<table", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                textoInicio.IndexOf("<html", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                textoInicio.IndexOf("<!DOCTYPE html", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                resultado.FormatoDetectado = "XLS_HTML";
+                resultado.TipoDocumentoDetalle = "Tabla HTML exportada con extensión .xls";
+                resultado.NivelConfianzaExtraccion = 98m;
+                ProcesarMayorHtmlTable(buffer, nombreArchivo, ordenId, usuarioId, tipoMayorManual, codManual, nomManual, esPeriodoEnRango, resultado,
+                    overrideColFecha, overrideColDetalle, overrideColDebe, overrideColHaber, overrideColSaldo, overrideColCodigo, overrideColNombre);
+                return resultado;
+            }
+
+            // 5. Intento estándar con ExcelPackage (.xlsx)
+            resultado.FormatoDetectado = "XLSX";
+            resultado.TipoDocumentoDetalle = "Libro de cálculo Excel (.xlsx)";
+            resultado.NivelConfianzaExtraccion = 100m;
+            try
+            {
+                using (var msExcel = new MemoryStream(buffer))
+                {
+                    ProcesarMayorExcel(msExcel, nombreArchivo, ordenId, usuarioId, tipoMayorManual, codManual, nomManual, esPeriodoEnRango, resultado,
+                        overrideColFecha, overrideColDetalle, overrideColDebe, overrideColHaber, overrideColSaldo, overrideColCodigo, overrideColNombre);
+                }
+            }
+            catch (Exception ex)
+            {
+                // Fallback a texto delimitado
+                try
+                {
+                    resultado.FormatoDetectado = "CSV";
+                    resultado.TipoDocumentoDetalle = "Texto delimitado (Fallback)";
+                    ProcesarMayorCsv(buffer, nombreArchivo, ordenId, usuarioId, tipoMayorManual, codManual, nomManual, esPeriodoEnRango, resultado,
+                        overrideColFecha, overrideColDetalle, overrideColDebe, overrideColHaber, overrideColSaldo, overrideColCodigo, overrideColNombre);
+                }
+                catch
+                {
+                    resultado.EsExitoso = false;
+                    resultado.MensajeValidacion = "Error al leer el archivo contable: " + ex.Message;
+                }
+            }
+
+            return resultado;
+        }
+
+        private void ProcesarMayorExcel(
+            Stream stream, string nombreArchivo, int ordenId, int usuarioId, 
+            string tipoMayorManual, string codManual, string nomManual, 
+            Func<int, int, bool> esPeriodoEnRango, ArrastreMayorPreviewResultadoDto resultado,
+            int? overrideColFecha, int? overrideColDetalle, int? overrideColDebe, int? overrideColHaber,
+            int? overrideColSaldo, int? overrideColCodigo, int? overrideColNombre)
+        {
+            using (var pkg = new ExcelPackage(stream))
+            {
+                if (pkg.Workbook.Worksheets.Count == 0)
+                {
+                    resultado.EsExitoso = false;
+                    resultado.MensajeValidacion = "El libro de Excel no contiene hojas de cálculo.";
+                    return;
+                }
+
+                int cuentaIndex = 0;
+                foreach (var ws in pkg.Workbook.Worksheets)
+                {
+                    if (ws == null || ws.Dimension == null) continue;
+
+                    int totalRows = ws.Dimension.Rows;
+                    int totalCols = ws.Dimension.Columns;
+                    if (totalRows < 2 || totalCols < 2) continue;
+
+                    resultado.HojasDetectadas.Add(ws.Name);
+
+                    var matriz = new List<string[]>();
+                    for (int r = 1; r <= totalRows; r++)
+                    {
+                        var fila = new string[totalCols];
+                        for (int c = 1; c <= totalCols; c++)
+                        {
+                            fila[c - 1] = ws.Cells[r, c].Text ?? "";
+                        }
+                        matriz.Add(fila);
+                    }
+
+                    ProcesarMayorDesdeMatriz(matriz, ws.Name, nombreArchivo, ordenId, usuarioId, tipoMayorManual,
+                        codManual, nomManual, esPeriodoEnRango, resultado, ref cuentaIndex,
+                        overrideColFecha, overrideColDetalle, overrideColDebe, overrideColHaber, overrideColSaldo,
+                        overrideColCodigo, overrideColNombre);
+                }
+
+                resultado.EsExitoso = (resultado.CuentasDetectadas.Count > 0);
+                if (!resultado.EsExitoso && string.IsNullOrEmpty(resultado.MensajeValidacion))
+                {
+                    resultado.MensajeValidacion = "No se pudieron identificar movimientos contables con fecha y valores de débito/crédito en el archivo Excel.";
+                }
+            }
+        }
+
+        private void ProcesarMayorCsv(
+            byte[] buffer, string nombreArchivo, int ordenId, int usuarioId, 
+            string tipoMayorManual, string codManual, string nomManual, 
+            Func<int, int, bool> esPeriodoEnRango, ArrastreMayorPreviewResultadoDto resultado,
+            int? overrideColFecha, int? overrideColDetalle, int? overrideColDebe, int? overrideColHaber,
+            int? overrideColSaldo, int? overrideColCodigo, int? overrideColNombre)
+        {
+            var lineas = new List<string>();
+            string codificacion = "UTF-8";
+            int offset = 0;
+
+            // Detección y salto de BOM UTF-8 (0xEF, 0xBB, 0xBF)
+            if (buffer != null && buffer.Length >= 3 && buffer[0] == 0xEF && buffer[1] == 0xBB && buffer[2] == 0xBF)
+            {
+                offset = 3;
+                codificacion = "UTF-8 con BOM";
+            }
+
+            using (var ms = new MemoryStream(buffer, offset, buffer.Length - offset))
+            using (var reader = new StreamReader(ms, Encoding.UTF8, true))
+            {
+                string l;
+                while ((l = reader.ReadLine()) != null)
+                {
+                    if (!string.IsNullOrWhiteSpace(l))
+                    {
+                        if (lineas.Count == 0 && l.Length > 0 && l[0] == '\uFEFF')
+                            l = l.Substring(1);
+                        lineas.Add(l.TrimEnd());
+                    }
+                }
+            }
+
+            if (lineas.Count < 2)
+            {
+                // Reintentar con Windows-1252 / ISO-8859-1 si con UTF-8 no hubo líneas
+                codificacion = "Windows-1252 / ISO-8859-1";
+                using (var ms = new MemoryStream(buffer))
+                using (var reader = new StreamReader(ms, Encoding.GetEncoding("iso-8859-1")))
+                {
+                    string l;
+                    while ((l = reader.ReadLine()) != null)
+                    {
+                        if (!string.IsNullOrWhiteSpace(l)) lineas.Add(l.TrimEnd());
+                    }
+                }
+            }
+
+            if (lineas.Count < 2)
+            {
+                resultado.EsExitoso = false;
+                resultado.MensajeValidacion = "El archivo CSV está vacío o contiene menos de dos líneas.";
+                return;
+            }
+
+            char delim = DetectarDelimitadorCsv(lineas);
+            resultado.TipoDocumentoDetalle = string.Format("Archivo delimitado [{0}, Separador '{1}']", codificacion, delim);
+
+            var matriz = new List<string[]>();
+            foreach (var linea in lineas)
+            {
+                matriz.Add(ParsearLineaCsv(linea, delim));
+            }
+
+            resultado.HojasDetectadas.Add("CSV (" + delim + ")");
+            int cuentaIndex = 0;
+            ProcesarMayorDesdeMatriz(matriz, "CSV", nombreArchivo, ordenId, usuarioId, tipoMayorManual,
+                codManual, nomManual, esPeriodoEnRango, resultado, ref cuentaIndex,
+                overrideColFecha, overrideColDetalle, overrideColDebe, overrideColHaber, overrideColSaldo,
+                overrideColCodigo, overrideColNombre);
+
+            resultado.EsExitoso = (resultado.CuentasDetectadas.Count > 0);
+            if (!resultado.EsExitoso && string.IsNullOrEmpty(resultado.MensajeValidacion))
+            {
+                resultado.MensajeValidacion = string.Format(
+                    "No se pudieron identificar movimientos contables válidos en el archivo CSV ({0} líneas leídas, delimitador '{1}', {2} filas procesadas).{3}",
+                    lineas.Count, delim, matriz.Count,
+                    !string.IsNullOrEmpty(resultado.MotivoRechazoFilas) ? " Motivo: " + resultado.MotivoRechazoFilas : " Verifique los encabezados o el formato de fecha.");
+            }
+        }
+
+        private static char DetectarDelimitadorCsv(List<string> lineas)
+        {
+            if (lineas == null || lineas.Count == 0) return ';';
+            char[] candidatos = { ';', '\t', '|', ',' };
+            int filasVerificar = Math.Min(lineas.Count, 6);
+
+            char mejorDelim = ';';
+            int maxColsConsistentes = 0;
+
+            foreach (char c in candidatos)
+            {
+                int colsFila0 = ParsearLineaCsv(lineas[0], c).Length;
+                if (colsFila0 <= 1) continue;
+
+                bool consistente = true;
+                for (int i = 1; i < filasVerificar; i++)
+                {
+                    int cols = ParsearLineaCsv(lineas[i], c).Length;
+                    if (cols != colsFila0)
+                    {
+                        consistente = false;
+                        break;
+                    }
+                }
+
+                if (consistente && colsFila0 > maxColsConsistentes)
+                {
+                    maxColsConsistentes = colsFila0;
+                    mejorDelim = c;
+                }
+            }
+
+            if (maxColsConsistentes > 1) return mejorDelim;
+
+            int cntPuntoComa = lineas[0].Count(c => c == ';');
+            int cntTab = lineas[0].Count(c => c == '\t');
+            int cntPipe = lineas[0].Count(c => c == '|');
+            int cntComa = lineas[0].Count(c => c == ',');
+
+            if (cntTab > cntPuntoComa && cntTab > cntComa) return '\t';
+            if (cntPipe > cntPuntoComa && cntPipe > cntComa) return '|';
+            if (cntPuntoComa >= cntComa) return ';';
+            return ',';
+        }
+
+        private void ProcesarMayorBiff8(
+            byte[] buffer, string nombreArchivo, int ordenId, int usuarioId, 
+            string tipoMayorManual, string codManual, string nomManual, 
+            Func<int, int, bool> esPeriodoEnRango, ArrastreMayorPreviewResultadoDto resultado,
+            int? overrideColFecha, int? overrideColDetalle, int? overrideColDebe, int? overrideColHaber,
+            int? overrideColSaldo, int? overrideColCodigo, int? overrideColNombre)
+        {
+            try
+            {
+                List<string> nombresHojas;
+                var celdasPorHoja = ParsearBiff8Completo(buffer, out nombresHojas);
+
+                if (celdasPorHoja.Count == 0)
+                {
+                    resultado.EsExitoso = false;
+                    resultado.MensajeValidacion = "No se pudieron extraer datos del libro binario antiguo .xls (Excel 97-2003).";
+                    return;
+                }
+
+                int cuentaIndex = 0;
+                foreach (var kvp in celdasPorHoja)
+                {
+                    string sheetName = kvp.Key;
+                    var matriz = kvp.Value;
+                    if (matriz == null || matriz.Count < 2) continue;
+
+                    resultado.HojasDetectadas.Add(sheetName);
+                    ProcesarMayorDesdeMatriz(matriz, sheetName, nombreArchivo, ordenId, usuarioId, tipoMayorManual,
+                        codManual, nomManual, esPeriodoEnRango, resultado, ref cuentaIndex,
+                        overrideColFecha, overrideColDetalle, overrideColDebe, overrideColHaber, overrideColSaldo,
+                        overrideColCodigo, overrideColNombre);
+                }
+
+                resultado.EsExitoso = (resultado.CuentasDetectadas.Count > 0);
+                if (!resultado.EsExitoso && string.IsNullOrEmpty(resultado.MensajeValidacion))
+                {
+                    resultado.MensajeValidacion = "No se encontraron movimientos contables en las hojas del archivo binario .xls.";
+                }
+            }
+            catch (Exception ex)
+            {
+                resultado.EsExitoso = false;
+                resultado.MensajeValidacion = "Error al procesar el archivo binario Excel 97-2003 (.xls): " + ex.Message;
+            }
+        }
+
+        private void ProcesarMayorHtmlTable(
+            byte[] buffer, string nombreArchivo, int ordenId, int usuarioId, 
+            string tipoMayorManual, string codManual, string nomManual, 
+            Func<int, int, bool> esPeriodoEnRango, ArrastreMayorPreviewResultadoDto resultado,
+            int? overrideColFecha, int? overrideColDetalle, int? overrideColDebe, int? overrideColHaber,
+            int? overrideColSaldo, int? overrideColCodigo, int? overrideColNombre)
+        {
+            try
+            {
+                string html = Encoding.UTF8.GetString(buffer);
+                if (html.IndexOf("<table", StringComparison.OrdinalIgnoreCase) < 0)
+                {
+                    html = Encoding.GetEncoding("iso-8859-1").GetString(buffer);
+                }
+
+                var matriz = ParsearHtmlTabla(html);
+                if (matriz == null || matriz.Count < 2)
+                {
+                    resultado.EsExitoso = false;
+                    resultado.MensajeValidacion = "El archivo HTML .xls no contiene tablas estructuradas con filas y columnas.";
+                    return;
+                }
+
+                resultado.HojasDetectadas.Add("Tabla HTML");
+                int cuentaIndex = 0;
+                ProcesarMayorDesdeMatriz(matriz, "Tabla HTML", nombreArchivo, ordenId, usuarioId, tipoMayorManual,
+                    codManual, nomManual, esPeriodoEnRango, resultado, ref cuentaIndex,
+                    overrideColFecha, overrideColDetalle, overrideColDebe, overrideColHaber, overrideColSaldo,
+                    overrideColCodigo, overrideColNombre);
+
+                resultado.EsExitoso = (resultado.CuentasDetectadas.Count > 0);
+                if (!resultado.EsExitoso && string.IsNullOrEmpty(resultado.MensajeValidacion))
+                {
+                    resultado.MensajeValidacion = "No se pudieron extraer cuentas y movimientos de la tabla HTML contable.";
+                }
+            }
+            catch (Exception ex)
+            {
+                resultado.EsExitoso = false;
+                resultado.MensajeValidacion = "Error al leer tabla HTML .xls: " + ex.Message;
+            }
+        }
+
+        private void ProcesarMayorXmlSpreadsheet(
+            byte[] buffer, string nombreArchivo, int ordenId, int usuarioId, 
+            string tipoMayorManual, string codManual, string nomManual, 
+            Func<int, int, bool> esPeriodoEnRango, ArrastreMayorPreviewResultadoDto resultado,
+            int? overrideColFecha, int? overrideColDetalle, int? overrideColDebe, int? overrideColHaber,
+            int? overrideColSaldo, int? overrideColCodigo, int? overrideColNombre)
+        {
+            try
+            {
+                string xml = Encoding.UTF8.GetString(buffer);
+                var hojas = ParsearXmlSpreadsheet(xml);
+                if (hojas == null || hojas.Count == 0)
+                {
+                    resultado.EsExitoso = false;
+                    resultado.MensajeValidacion = "No se encontraron hojas de cálculo en el archivo XML Spreadsheet 2003.";
+                    return;
+                }
+
+                int cuentaIndex = 0;
+                foreach (var kvp in hojas)
+                {
+                    string sheetName = kvp.Key;
+                    var matriz = kvp.Value;
+                    if (matriz == null || matriz.Count < 2) continue;
+
+                    resultado.HojasDetectadas.Add(sheetName);
+                    ProcesarMayorDesdeMatriz(matriz, sheetName, nombreArchivo, ordenId, usuarioId, tipoMayorManual,
+                        codManual, nomManual, esPeriodoEnRango, resultado, ref cuentaIndex,
+                        overrideColFecha, overrideColDetalle, overrideColDebe, overrideColHaber, overrideColSaldo,
+                        overrideColCodigo, overrideColNombre);
+                }
+
+                resultado.EsExitoso = (resultado.CuentasDetectadas.Count > 0);
+                if (!resultado.EsExitoso && string.IsNullOrEmpty(resultado.MensajeValidacion))
+                {
+                    resultado.MensajeValidacion = "No se identificaron movimientos contables en el XML Spreadsheet 2003.";
+                }
+            }
+            catch (Exception ex)
+            {
+                resultado.EsExitoso = false;
+                resultado.MensajeValidacion = "Error al leer archivo XML Spreadsheet 2003: " + ex.Message;
+            }
+        }
+
+        private void ProcesarMayorPdf(
+            byte[] buffer, string nombreArchivo, int ordenId, int usuarioId, 
+            string tipoMayorManual, string codManual, string nomManual, 
+            Func<int, int, bool> esPeriodoEnRango, ArrastreMayorPreviewResultadoDto resultado,
+            int? overrideColFecha, int? overrideColDetalle, int? overrideColDebe, int? overrideColHaber,
+            int? overrideColSaldo, int? overrideColCodigo, int? overrideColNombre)
+        {
+            try
+            {
+                // Extraer texto plano mediante descompresión nativa de streams
+                string textoCompleto = ArrastreIvaPdfExtractorService.ExtraerTextoDePdf(buffer);
+
+                // Determinar si es texto vectorial o imagen escaneada
+                bool esEscaneado = string.IsNullOrWhiteSpace(textoCompleto) || textoCompleto.Trim().Length < 35;
+
+                if (esEscaneado)
+                {
+                    resultado.FormatoDetectado = "PDF_ESCANEADO";
+                    resultado.TipoDocumentoDetalle = "Documento PDF Escaneado (Imagen rasterizada sin capa de texto)";
+                    resultado.NivelConfianzaExtraccion = 0m;
+                    resultado.EsPdfEscaneado = true;
+                    resultado.EsExitoso = false;
+                    resultado.MensajeValidacion = string.Format(
+                        "El archivo '{0}' es un documento PDF escaneado (imagen rasterizada) sin capa vectorial de texto seleccionable. " +
+                        "El sistema opera bajo .NET Framework 4.7.2 administrado sin librerías nativas de OCR no autorizadas (como Tesseract o Ghostscript). " +
+                        "Para garantizar una conciliación con 100% de exactitud en los centavos, suba el archivo contable original emitido por el sistema en Excel (.xlsx, .xls, .xlsm), CSV o un PDF con texto digital seleccionable.",
+                        nombreArchivo);
+                    return;
+                }
+
+                resultado.FormatoDetectado = "PDF_DIGITAL";
+                resultado.TipoDocumentoDetalle = "Documento PDF Digital con capa vectorial de texto";
+                resultado.NivelConfianzaExtraccion = 90m;
+
+                var matriz = ParsearTextoPdfMayor(textoCompleto);
+                if (matriz == null || matriz.Count < 2)
+                {
+                    resultado.EsExitoso = false;
+                    resultado.MensajeValidacion = "El PDF digital contiene texto pero no se reconocieron líneas tabulares de movimientos contables (fechas y débitos/créditos).";
+                    return;
+                }
+
+                resultado.HojasDetectadas.Add("PDF Digital");
+                int cuentaIndex = 0;
+                ProcesarMayorDesdeMatriz(matriz, "PDF Digital", nombreArchivo, ordenId, usuarioId, tipoMayorManual,
+                    codManual, nomManual, esPeriodoEnRango, resultado, ref cuentaIndex,
+                    overrideColFecha, overrideColDetalle, overrideColDebe, overrideColHaber, overrideColSaldo,
+                    overrideColCodigo, overrideColNombre);
+
+                resultado.EsExitoso = (resultado.CuentasDetectadas.Count > 0);
+                if (!resultado.EsExitoso && string.IsNullOrEmpty(resultado.MensajeValidacion))
+                {
+                    resultado.MensajeValidacion = "No se pudieron clasificar los movimientos contables del PDF digital.";
+                }
+            }
+            catch (Exception ex)
+            {
+                resultado.EsExitoso = false;
+                resultado.MensajeValidacion = "Error al procesar el archivo PDF: " + ex.Message;
+            }
+        }
+
+        /// <summary>
+        /// Núcleo unificado de detección, homologación y procesamiento contable a partir de una matriz 2D de texto.
+        /// Aplica separación estricta entre Retenciones efectuadas en el período (Fila 15) y Saldo Acumulado (Fila 16).
+        /// </summary>
+        private void ProcesarMayorDesdeMatriz(
+            List<string[]> matriz,
+            string nombreHoja,
+            string nombreArchivo,
+            int ordenId,
+            int usuarioId,
+            string tipoMayorManual,
+            string codManual,
+            string nomManual,
+            Func<int, int, bool> esPeriodoEnRango,
+            ArrastreMayorPreviewResultadoDto resultado,
+            ref int cuentaIndex,
+            int? overrideColFecha,
+            int? overrideColDetalle,
+            int? overrideColDebe,
+            int? overrideColHaber,
+            int? overrideColSaldo,
+            int? overrideColCodigo,
+            int? overrideColNombre)
+        {
+            if (matriz == null || matriz.Count < 2) return;
+
+            int totalRows = matriz.Count;
+            int totalCols = matriz.Max(f => f != null ? f.Length : 0);
+            if (totalCols < 2) return;
+
+            int headerRow = 0;
+            int colFecha = -1, colCodigoCuenta = -1, colNombreCuenta = -1;
+            int colDetalle = -1, colDebe = -1, colHaber = -1, colSaldo = -1;
+            int colRubroSugerido = -1;
+
+            if (overrideColFecha.HasValue && overrideColFecha.Value >= 0)
+            {
+                colFecha = overrideColFecha.Value;
+                colDetalle = overrideColDetalle ?? -1;
+                colDebe = overrideColDebe ?? -1;
+                colHaber = overrideColHaber ?? -1;
+                colSaldo = overrideColSaldo ?? -1;
+                colCodigoCuenta = overrideColCodigo ?? -1;
+                colNombreCuenta = overrideColNombre ?? -1;
+                headerRow = -1; // Permite leer desde fila 0 si contiene datos contables
+            }
+            else
+            {
+                for (int r = 0; r < Math.Min(totalRows, 30); r++)
+                {
+                    var fila = matriz[r];
+                    if (fila == null) continue;
+
+                    for (int c = 0; c < fila.Length; c++)
+                    {
+                        string rawHeader = (fila[c] ?? "").Trim().ToUpperInvariant();
+                        string hNorm = rawHeader
+                            .Replace("Á", "A").Replace("É", "E").Replace("Í", "I").Replace("Ó", "O").Replace("Ú", "U")
+                            .Replace(".", "");
+
+                        // Fecha: acepta FECHA, FEC, F MOVIMIENTO, MOVIMIENTO, F OPERACION, F EMIS, etc.
+                        if (hNorm.Contains("FECHA") || hNorm.Contains("FEC") || hNorm.Contains("F MOVIMIENTO") || 
+                            hNorm.Contains("F MOV") || hNorm.Contains("MOVIMIENTO") || hNorm.Contains("F OPERACION") || 
+                            hNorm.Contains("F EMIS") || hNorm.Contains("F AS"))
+                        {
+                            colFecha = c;
+                        }
+                        // Código de cuenta: COD AUXILIAR, CODIGO, COD_CUENTA, COD CUENTA, AUXILIAR, etc.
+                        else if (hNorm.Contains("COD AUXILIAR") || hNorm.Contains("CODAUXILIAR") || hNorm.Contains("CODIGO") || 
+                                 hNorm.Contains("COD_CUENTA") || hNorm.Contains("CODIGO CUENTA") || hNorm.Contains("COD CUENTA") || 
+                                 (hNorm.StartsWith("COD") && hNorm.Contains("CTA")))
+                        {
+                            colCodigoCuenta = c;
+                        }
+                        // Denominación / Nombre cuenta
+                        else if (hNorm.Contains("DENOMINACION") || hNorm.Contains("NOMBRE CUENTA") || hNorm.Contains("NOMBRE_CUENTA") || 
+                                 hNorm.Contains("DESCRIPCION CUENTA") || hNorm.Contains("CUENTA CONTABLE") || 
+                                 (hNorm.Contains("NOMBRE") && hNorm.Contains("CTA")))
+                        {
+                            colNombreCuenta = c;
+                        }
+                        // Rubro sugerido / Grupo
+                        else if (hNorm.Contains("GRUPO") || hNorm.Contains("RUBRO"))
+                        {
+                            colRubroSugerido = c;
+                        }
+                        // Detalle / Glosa / Concepto
+                        else if (hNorm.Contains("GLOSA") || hNorm.Contains("CONCEPTO") || hNorm.Contains("DETALLE") || 
+                                 (hNorm.Contains("DESCRIPCION") && !hNorm.Contains("CUENTA")))
+                        {
+                            colDetalle = c;
+                        }
+                        // Débito / Cargo
+                        else if (hNorm.Contains("DEBE") || hNorm.Contains("DEBIT") || hNorm.Contains("CARGO"))
+                        {
+                            colDebe = c;
+                        }
+                        // Crédito / Abono (sin confundir con 'CREDITO TRIBUTARIO' o 'FISCAL')
+                        else if ((hNorm.Contains("HABER") || hNorm.Contains("CREDIT") || hNorm.Contains("ABONO")) && 
+                                 !hNorm.Contains("TRIBUTARIO") && !hNorm.Contains("FISCAL"))
+                        {
+                            colHaber = c;
+                        }
+                        // Saldo
+                        else if (hNorm.Contains("SALDO"))
+                        {
+                            colSaldo = c;
+                        }
+                    }
+
+                    if (colFecha >= 0 && (colDebe >= 0 || colHaber >= 0))
+                    {
+                        headerRow = r;
+                        break;
+                    }
+                }
+
+                if (colFecha < 0)
+                {
+                    headerRow = 0;
+                    colFecha = 0; colDetalle = 1; colDebe = 2; colHaber = 3; colSaldo = 4;
+                }
+            }
+
+            resultado.ColumnasMapeadas.Add(string.Format("Hoja '{0}' [Fila {1}]: Fecha=Col {2}, Debe=Col {3}, Haber=Col {4}, Saldo=Col {5}{6}",
+                nombreHoja, headerRow + 1, colFecha + 1, colDebe + 1, colHaber + 1, colSaldo + 1,
+                colCodigoCuenta >= 0 ? string.Format(", Cod=Col {0}, Nom=Col {1}", colCodigoCuenta + 1, colNombreCuenta + 1) : ""));
+
+            string codDetectadoHoja = (codManual ?? "").Trim();
+            string nomDetectadoHoja = (nomManual ?? "").Trim();
+
+            if (string.IsNullOrEmpty(codDetectadoHoja) || string.IsNullOrEmpty(nomDetectadoHoja))
+            {
+                for (int r = 0; r < headerRow; r++)
+                {
+                    var fila = matriz[r];
+                    if (fila == null) continue;
+
+                    for (int c = 0; c < fila.Length; c++)
+                    {
+                        string text = (fila[c] ?? "").Trim();
+                        if (string.IsNullOrEmpty(text)) continue;
+
+                        string textUpper = text.ToUpperInvariant();
+                        if (string.IsNullOrEmpty(codDetectadoHoja) && (textUpper.StartsWith("CUENTA:") || textUpper.StartsWith("CODIGO:") || textUpper.StartsWith("CÓDIGO:")))
+                        {
+                            string val = text.Substring(text.IndexOf(':') + 1).Trim();
+                            if (!string.IsNullOrEmpty(val)) codDetectadoHoja = val;
+                            else if (c + 1 < fila.Length) codDetectadoHoja = (fila[c + 1] ?? "").Trim();
+                        }
+                        else if (string.IsNullOrEmpty(nomDetectadoHoja) && (textUpper.StartsWith("NOMBRE:") || textUpper.StartsWith("DESCRIPCION:") || textUpper.StartsWith("DESCRIPCIÓN:")))
+                        {
+                            string val = text.Substring(text.IndexOf(':') + 1).Trim();
+                            if (!string.IsNullOrEmpty(val)) nomDetectadoHoja = val;
+                            else if (c + 1 < fila.Length) nomDetectadoHoja = (fila[c + 1] ?? "").Trim();
+                        }
+                    }
+                }
+            }
+
+            if (string.IsNullOrEmpty(nomDetectadoHoja) && !string.Equals(nombreHoja, "Hoja1", StringComparison.OrdinalIgnoreCase) && !string.Equals(nombreHoja, "Sheet1", StringComparison.OrdinalIgnoreCase) && !string.Equals(nombreHoja, "CSV", StringComparison.OrdinalIgnoreCase))
+            {
+                nomDetectadoHoja = nombreHoja;
+            }
+
+            var movimientosPorCuenta = new Dictionary<string, List<Tuple<DateTime, decimal, decimal, decimal, string>>>();
+            var rubrosSugeridosPorCuenta = new Dictionary<string, string>();
+            string cuentaActualClave = string.Format("{0}|{1}", string.IsNullOrEmpty(codDetectadoHoja) ? "S/C" : codDetectadoHoja, string.IsNullOrEmpty(nomDetectadoHoja) ? nombreHoja : nomDetectadoHoja);
+
+            for (int r = headerRow + 1; r < totalRows; r++)
+            {
+                var fila = matriz[r];
+                if (fila == null || fila.Length == 0) continue;
+
+                string celda1 = (fila.Length > 0 ? fila[0] : "").Trim();
+                string celda2 = (fila.Length > 1 ? fila[1] : "").Trim();
+                string rowTextUpper = (celda1 + " " + celda2).ToUpperInvariant();
+
+                if (rowTextUpper.StartsWith("CUENTA:") || rowTextUpper.StartsWith("CODIGO:") || rowTextUpper.StartsWith("CÓDIGO:") || rowTextUpper.StartsWith("PLAN:"))
+                {
+                    string nuevoCod = "";
+                    string nuevoNom = "";
+                    var matchCod = Regex.Match(rowTextUpper, @"(?:CUENTA|CODIGO|CÓDIGO|PLAN)[\s:]*([0-9\.\-_]{3,30})");
+                    if (matchCod.Success) nuevoCod = matchCod.Groups[1].Value.Trim();
+                    int idxSep = rowTextUpper.IndexOf('-');
+                    if (idxSep > 0 && idxSep < rowTextUpper.Length - 1)
+                        nuevoNom = rowTextUpper.Substring(idxSep + 1).Trim();
+                    else
+                        nuevoNom = celda2;
+
+                    if (!string.IsNullOrEmpty(nuevoCod) || !string.IsNullOrEmpty(nuevoNom))
+                    {
+                        cuentaActualClave = string.Format("{0}|{1}", string.IsNullOrEmpty(nuevoCod) ? "S/C" : nuevoCod, string.IsNullOrEmpty(nuevoNom) ? "Cuenta " + (movimientosPorCuenta.Count + 1) : nuevoNom);
+                    }
+                    continue;
+                }
+
+                if (colCodigoCuenta >= 0 && colCodigoCuenta < fila.Length)
+                {
+                    string codFila = (fila[colCodigoCuenta] ?? "").Trim();
+                    string nomFila = (colNombreCuenta >= 0 && colNombreCuenta < fila.Length) ? (fila[colNombreCuenta] ?? "").Trim() : nomDetectadoHoja;
+                    if (!string.IsNullOrEmpty(codFila) && !codFila.Equals("TOTAL", StringComparison.OrdinalIgnoreCase))
+                    {
+                        cuentaActualClave = string.Format("{0}|{1}", codFila, string.IsNullOrEmpty(nomFila) ? nomDetectadoHoja : nomFila);
+                    }
+                }
+
+                if (colRubroSugerido >= 0 && colRubroSugerido < fila.Length)
+                {
+                    string rubroFila = (fila[colRubroSugerido] ?? "").Trim();
+                    if (!string.IsNullOrEmpty(rubroFila) && !rubrosSugeridosPorCuenta.ContainsKey(cuentaActualClave))
+                    {
+                        rubrosSugeridosPorCuenta[cuentaActualClave] = rubroFila;
+                    }
+                }
+
+                if (colFecha < 0 || colFecha >= fila.Length) continue;
+
+                string textFecha = fila[colFecha];
+                DateTime fecha;
+                if (!TryParseFechaContable(null, textFecha, out fecha))
+                {
+                    resultado.TotalFilasRechazadas++;
+                    if (string.IsNullOrEmpty(resultado.MotivoRechazoFilas) && !string.IsNullOrWhiteSpace(textFecha))
+                    {
+                        resultado.MotivoRechazoFilas = string.Format("Fila {0}: fecha inválida '{1}' en columna {2}", r + 1, textFecha, colFecha + 1);
+                    }
+                    continue;
+                }
+
+                resultado.TotalFilasLeidas++;
+
+                string detalleFila = (colDetalle >= 0 && colDetalle < fila.Length ? fila[colDetalle] : "").Trim();
+                string detalleUpper = detalleFila.ToUpperInvariant();
+                if (detalleUpper.StartsWith("TOTAL ") || detalleUpper.Equals("TOTAL") || detalleUpper.StartsWith("VAN ") || detalleUpper.StartsWith("VIENEN "))
+                {
+                    continue;
+                }
+
+                decimal debe = (colDebe >= 0 && colDebe < fila.Length) ? ParseDecimal(fila[colDebe]) : 0m;
+                decimal haber = (colHaber >= 0 && colHaber < fila.Length) ? ParseDecimal(fila[colHaber]) : 0m;
+                decimal saldo = (colSaldo >= 0 && colSaldo < fila.Length) ? ParseDecimal(fila[colSaldo]) : 0m;
+
+                if (!movimientosPorCuenta.ContainsKey(cuentaActualClave))
+                {
+                    movimientosPorCuenta[cuentaActualClave] = new List<Tuple<DateTime, decimal, decimal, decimal, string>>();
+                }
+                movimientosPorCuenta[cuentaActualClave].Add(Tuple.Create(fecha, debe, haber, saldo, detalleFila));
+            }
+
+            foreach (var kvpCuenta in movimientosPorCuenta)
+            {
+                var movs = kvpCuenta.Value;
+                if (movs.Count == 0) continue;
+
+                cuentaIndex++;
+                string[] partesCuenta = kvpCuenta.Key.Split('|');
+                string cCod = partesCuenta.Length > 0 ? partesCuenta[0] : "S/C";
+                string cNom = partesCuenta.Length > 1 ? partesCuenta[1] : nombreHoja;
+
+                string muestraDetalle = string.Join(" ", movs.Take(10).Select(m => m.Item5));
+                if (rubrosSugeridosPorCuenta.TryGetValue(kvpCuenta.Key, out string rubroColSugerido) && !string.IsNullOrEmpty(rubroColSugerido))
+                {
+                    muestraDetalle += " " + rubroColSugerido;
+                }
+
+                string nivelCerteza;
+                string justificacion;
+                string rubroSugerido = DetectarRubroContableDetallado(cCod, cNom, nombreArchivo, muestraDetalle, out nivelCerteza, out justificacion);
+
+                if (nivelCerteza != "INEQUIVOCA" && rubrosSugeridosPorCuenta.TryGetValue(kvpCuenta.Key, out string rubroCol) && !string.IsNullOrWhiteSpace(rubroCol))
+                {
+                    string rcsUpper = rubroCol.ToUpperInvariant().Trim();
+                    if (rcsUpper.Contains("RETENCIONES_IVA") || (rcsUpper.Contains("RETENCION") && !rcsUpper.Contains("CREDITO")))
+                    {
+                        rubroSugerido = TipoMayorContable.RetencionesIva;
+                        nivelCerteza = "INEQUIVOCA";
+                        justificacion = "Homologado inequívocamente por columna de grupo: " + rubroCol;
+                    }
+                    else if (rcsUpper.Contains("IVA_VENTAS") || rcsUpper.Contains("VENTA"))
+                    {
+                        rubroSugerido = TipoMayorContable.IvaVentas;
+                        nivelCerteza = "INEQUIVOCA";
+                        justificacion = "Homologado inequívocamente por columna de grupo: " + rubroCol;
+                    }
+                    else if (rcsUpper.Contains("IVA_COMPRAS") || rcsUpper.Contains("COMPRA"))
+                    {
+                        rubroSugerido = TipoMayorContable.IvaCompras;
+                        nivelCerteza = "INEQUIVOCA";
+                        justificacion = "Homologado inequívocamente por columna de grupo: " + rubroCol;
+                    }
+                    else if (rcsUpper.Contains("CREDITO_ADQUISICIONES") || rcsUpper.Contains("ADQUISIC"))
+                    {
+                        rubroSugerido = TipoMayorContable.CreditoAdquisiciones;
+                        nivelCerteza = "INEQUIVOCA";
+                        justificacion = "Homologado inequívocamente por columna de grupo: " + rubroCol;
+                    }
+                    else if (rcsUpper.Contains("CREDITO_RETENCIONES") || (rcsUpper.Contains("CREDITO") && rcsUpper.Contains("RETENC")))
+                    {
+                        rubroSugerido = TipoMayorContable.CreditoRetenciones;
+                        nivelCerteza = "INEQUIVOCA";
+                        justificacion = "Homologado inequívocamente por columna de grupo: " + rubroCol;
+                    }
+                }
+
+                string rubroFinal = rubroSugerido;
+                if (!string.IsNullOrEmpty(tipoMayorManual) && tipoMayorManual != "AUTO")
+                {
+                    rubroFinal = tipoMayorManual;
+                    nivelCerteza = "CONFIRMADA_USUARIO";
+                    justificacion = "Rubro confirmado directamente por el asesor (" + ObtenerNombreRubro(rubroFinal) + ").";
+                }
+
+                var ctaDto = new ArrastreMayorCuentaDetectadaDto
+                {
+                    Indice = cuentaIndex,
+                    HojaOrigen = nombreHoja,
+                    CodigoCuenta = cCod,
+                    NombreCuenta = cNom,
+                    RubroSugerido = rubroSugerido,
+                    RubroConfirmado = rubroFinal,
+                    NivelCerteza = nivelCerteza,
+                    JustificacionCerteza = justificacion,
+                    CantidadMovimientos = movs.Count,
+                    TotalDebitos = movs.Sum(m => m.Item2),
+                    TotalCreditos = movs.Sum(m => m.Item3),
+                    SaldoFinal = movs.Last().Item4 != 0 ? movs.Last().Item4 : Math.Abs(movs.Sum(m => m.Item2) - movs.Sum(m => m.Item3)),
+                    ConfirmadaPorAsesor = (nivelCerteza == "INEQUIVOCA" || nivelCerteza == "CONFIRMADA_USUARIO")
+                };
+
+                var movsPorPeriodo = movs
+                    .GroupBy(m => string.Format("{0}_{1}", m.Item1.Year, m.Item1.Month))
+                    .OrderBy(g => g.Key);
+
+                var periodosDesc = new List<string>();
+
+                foreach (var g in movsPorPeriodo)
+                {
+                    string[] pParts = g.Key.Split('_');
+                    int anio = int.Parse(pParts[0]);
+                    int mes = int.Parse(pParts[1]);
+
+                    decimal mesDeb = g.Sum(m => m.Item2);
+                    decimal mesCred = g.Sum(m => m.Item3);
+                    decimal saldoIni = g.First().Item4 - g.First().Item2 + g.First().Item3;
+                    decimal saldoFin = g.Last().Item4 != 0 ? g.Last().Item4 : (saldoIni + mesDeb - mesCred);
+
+                    ctaDto.MovimientosMensuales.Add(new ArrastreCuentaMayorDto
+                    {
+                        OrdenId = ordenId,
+                        Anio = anio,
+                        Mes = mes,
+                        TipoMayor = rubroFinal ?? TipoMayorContable.RetencionesIva,
+                        CodigoCuenta = cCod,
+                        NombreCuenta = cNom,
+                        SaldoInicial = saldoIni,
+                        Debitos = mesDeb,
+                        Creditos = mesCred,
+                        SaldoFinal = saldoFin,
+                        ArchivoOrigen = nombreArchivo,
+                        UsuarioCarga = usuarioId,
+                        FechaCarga = DateTime.Now
+                    });
+
+                    periodosDesc.Add(string.Format("{0}/{1}", mes.ToString("D2"), anio));
+                }
+
+                ctaDto.CantidadPeriodos = ctaDto.MovimientosMensuales.Count;
+                ctaDto.PeriodosResumen = periodosDesc.Count > 0 
+                    ? (periodosDesc.Count == 1 ? periodosDesc[0] : string.Format("{0} a {1} ({2} meses)", periodosDesc.First(), periodosDesc.Last(), periodosDesc.Count))
+                    : "Sin períodos";
+
+                ctaDto.EstaEnRangoOrden = esPeriodoEnRango != null 
+                    && ctaDto.MovimientosMensuales.Any(m => esPeriodoEnRango(m.Anio, m.Mes));
+
+                foreach (var sample in movs.Take(3))
+                {
+                    ctaDto.MuestraFilas.Add(string.Format("{0:dd/MM/yyyy} | Debe: {1:N2} | Haber: {2:N2} | Saldo: {3:N2} | {4}",
+                        sample.Item1, sample.Item2, sample.Item3, sample.Item4, sample.Item5));
+                }
+
+                resultado.CuentasDetectadas.Add(ctaDto);
+            }
+        }
+
+        #region Utilitarios de Lectura Multiformato (BIFF8, HTML Table, XML Spreadsheet, PDF Text)
+
+        private static string[] ParsearLineaCsv(string linea, char delimitador)
+        {
+            var celdas = new List<string>();
+            bool dentroComillas = false;
+            var actual = new StringBuilder();
+
+            for (int i = 0; i < linea.Length; i++)
+            {
+                char c = linea[i];
+                if (c == '"')
+                {
+                    if (dentroComillas && i + 1 < linea.Length && linea[i + 1] == '"')
+                    {
+                        actual.Append('"');
+                        i++;
+                    }
+                    else
+                    {
+                        dentroComillas = !dentroComillas;
+                    }
+                }
+                else if (c == delimitador && !dentroComillas)
+                {
+                    celdas.Add(actual.ToString().Trim());
+                    actual.Clear();
+                }
+                else
+                {
+                    actual.Append(c);
+                }
+            }
+            celdas.Add(actual.ToString().Trim());
+            return celdas.ToArray();
+        }
+
+        private static List<string[]> ParsearHtmlTabla(string html)
+        {
+            var filas = new List<string[]>();
+            if (string.IsNullOrWhiteSpace(html)) return filas;
+
+            var trMatches = Regex.Matches(html, @"<tr[^>]*>(.*?)</tr>", RegexOptions.Singleline | RegexOptions.IgnoreCase);
+            foreach (Match tr in trMatches)
+            {
+                var tdMatches = Regex.Matches(tr.Groups[1].Value, @"<(?:td|th)[^>]*>(.*?)</(?:td|th)>", RegexOptions.Singleline | RegexOptions.IgnoreCase);
+                var celdas = new List<string>();
+                foreach (Match td in tdMatches)
+                {
+                    string raw = td.Groups[1].Value;
+                    string limpio = Regex.Replace(raw, @"<[^>]+>", " ");
+                    limpio = System.Net.WebUtility.HtmlDecode(limpio).Trim();
+                    limpio = Regex.Replace(limpio, @"\s+", " ");
+                    celdas.Add(limpio);
+                }
+                if (celdas.Count > 0) filas.Add(celdas.ToArray());
+            }
+            return filas;
+        }
+
+        private static Dictionary<string, List<string[]>> ParsearXmlSpreadsheet(string xml)
+        {
+            var resultado = new Dictionary<string, List<string[]>>();
+            if (string.IsNullOrWhiteSpace(xml)) return resultado;
+
+            try
+            {
+                var doc = XDocument.Parse(xml);
+                XNamespace ss = "urn:schemas-microsoft-com:office:spreadsheet";
+
+                var worksheets = doc.Descendants(ss + "Worksheet").ToList();
+                foreach (var ws in worksheets)
+                {
+                    var nameAttr = ws.Attribute(ss + "Name");
+                    string wsName = nameAttr != null ? nameAttr.Value : "Hoja1";
+
+                    var filas = new List<string[]>();
+                    var table = ws.Element(ss + "Table");
+                    if (table == null) continue;
+
+                    foreach (var rowElem in table.Elements(ss + "Row"))
+                    {
+                        var celdas = new List<string>();
+                        foreach (var cellElem in rowElem.Elements(ss + "Cell"))
+                        {
+                            var idxAttr = cellElem.Attribute(ss + "Index");
+                            int explicitIdx;
+                            if (idxAttr != null && int.TryParse(idxAttr.Value, out explicitIdx))
+                            {
+                                while (celdas.Count < explicitIdx - 1) celdas.Add("");
+                            }
+
+                            var dataElem = cellElem.Element(ss + "Data");
+                            string val = dataElem != null ? dataElem.Value : "";
+                            celdas.Add((val ?? "").Trim());
+                        }
+                        if (celdas.Count > 0) filas.Add(celdas.ToArray());
+                    }
+
+                    resultado[wsName] = filas;
+                }
+            }
+            catch { }
+
+            return resultado;
+        }
+
+        private static List<string[]> ParsearTextoPdfMayor(string textoPdf)
+        {
+            var filas = new List<string[]>();
+            if (string.IsNullOrWhiteSpace(textoPdf)) return filas;
+
+            // Normalizar espacios y saltos para permitir lectura continua
+            string texto = Regex.Replace(textoPdf, @"\s+", " ");
+
+            // Regex de detección de cuentas contables
+            var regexCuenta = new Regex(@"(?:CUENTA|CODIGO|CÓDIGO|CTA)[\s:]*([0-9\.\-_]{3,30})(?:\s*[-:]*\s*([^0-9\.,]+?))?(?=\s+\d{2}[/-]\d{2}[/-]\d{4}|\s*CUENTA:|$)", RegexOptions.IgnoreCase);
+            
+            // Regex de detección de filas contables (Fecha + Detalle + Débitos/Créditos/Saldo)
+            var regexMov = new Regex(@"(\d{2}[/-]\d{2}[/-]\d{4})\s+(.+?)\s+([-\(]?[0-9\.,]+[\)]?)(?:\s+([-\(]?[0-9\.,]+[\)]?))?(?:\s+([-\(]?[0-9\.,]+[\)]?))?(?=\s+\d{2}[/-]\d{2}[/-]\d{4}|\s*CUENTA:|\s*TOTAL|$)", RegexOptions.IgnoreCase);
+
+            string codCuentaActual = "";
+            string nomCuentaActual = "";
+
+            int pos = 0;
+            while (pos < texto.Length)
+            {
+                var matchCta = regexCuenta.Match(texto, pos);
+                var matchMov = regexMov.Match(texto, pos);
+
+                if (!matchCta.Success && !matchMov.Success) break;
+
+                if (matchCta.Success && (!matchMov.Success || matchCta.Index <= matchMov.Index))
+                {
+                    codCuentaActual = matchCta.Groups[1].Value.Trim();
+                    nomCuentaActual = matchCta.Groups[2].Success ? matchCta.Groups[2].Value.Trim() : "";
+                    filas.Add(new[] { "CUENTA: " + codCuentaActual + " - " + nomCuentaActual });
+                    pos = matchCta.Index + matchCta.Length;
+                }
+                else if (matchMov.Success)
+                {
+                    string f = matchMov.Groups[1].Value;
+                    string det = matchMov.Groups[2].Value.Trim();
+                    string m1 = matchMov.Groups[3].Value.Trim();
+                    string m2 = matchMov.Groups[4].Success ? matchMov.Groups[4].Value.Trim() : "";
+                    string m3 = matchMov.Groups[5].Success ? matchMov.Groups[5].Value.Trim() : "";
+
+                    string debe = "0", haber = "0", saldo = "0";
+                    if (!string.IsNullOrEmpty(m3))
+                    {
+                        debe = m1; haber = m2; saldo = m3;
+                    }
+                    else if (!string.IsNullOrEmpty(m2))
+                    {
+                        debe = m1; haber = m2;
+                    }
+                    else
+                    {
+                        debe = m1;
+                    }
+
+                    filas.Add(new[] { f, det, debe, haber, saldo, codCuentaActual, nomCuentaActual });
+                    pos = matchMov.Index + matchMov.Length;
+                }
+            }
+
+            return filas;
+        }
+
+        private static Dictionary<string, List<string[]>> ParsearBiff8Completo(byte[] fileBytes, out List<string> nombresHojas)
+        {
+            nombresHojas = new List<string>();
+            var resultado = new Dictionary<string, List<string[]>>();
+
+            if (fileBytes == null || fileBytes.Length < 512) return resultado;
+
+            byte[] wbBytes = ExtraerStreamOle2(fileBytes, "Workbook") ?? ExtraerStreamOle2(fileBytes, "Book");
+            if (wbBytes == null || wbBytes.Length == 0) return resultado;
+
+            var sst = new List<string>();
+            var hojas = new List<Tuple<string, uint>>();
+
+            int offset = 0;
+            while (offset + 4 <= wbBytes.Length)
+            {
+                ushort recType = BitConverter.ToUInt16(wbBytes, offset);
+                ushort recLen = BitConverter.ToUInt16(wbBytes, offset + 2);
+                offset += 4;
+                if (offset + recLen > wbBytes.Length) break;
+
+                if (recType == 0x00FC) // SST
+                {
+                    ParsearSst(wbBytes, offset, recLen, sst);
+                }
+                else if (recType == 0x0085 && recLen >= 8) // BOUNDSHEET
+                {
+                    uint bofOffset = BitConverter.ToUInt32(wbBytes, offset);
+                    byte nameLen = wbBytes[offset + 6];
+                    byte flags = wbBytes[offset + 7];
+                    string sheetName = (flags & 1) == 0
+                        ? Encoding.Default.GetString(wbBytes, offset + 8, nameLen)
+                        : Encoding.Unicode.GetString(wbBytes, offset + 8, nameLen * 2);
+                    hojas.Add(Tuple.Create(sheetName, bofOffset));
+                    nombresHojas.Add(sheetName);
+                }
+
+                offset += recLen;
+            }
+
+            foreach (var h in hojas)
+            {
+                var celdas = new Dictionary<int, Dictionary<int, string>>();
+                int cur = (int)h.Item2;
+                bool enHoja = false;
+
+                while (cur + 4 <= wbBytes.Length)
+                {
+                    ushort rType = BitConverter.ToUInt16(wbBytes, cur);
+                    ushort rLen = BitConverter.ToUInt16(wbBytes, cur + 2);
+                    cur += 4;
+                    if (cur + rLen > wbBytes.Length) break;
+
+                    if (rType == 0x0809) // BOF
+                    {
+                        enHoja = true;
+                    }
+                    else if (rType == 0x000A) // EOF
+                    {
+                        if (enHoja) break;
+                    }
+                    else if (enHoja)
+                    {
+                        if (rType == 0x00FD && rLen >= 10) // LABELSST
+                        {
+                            ushort row = BitConverter.ToUInt16(wbBytes, cur);
+                            ushort col = BitConverter.ToUInt16(wbBytes, cur + 2);
+                            uint sstIdx = BitConverter.ToUInt32(wbBytes, cur + 6);
+                            string txt = (sstIdx < sst.Count) ? sst[(int)sstIdx] : "";
+                            SetCeldaBiff8(celdas, row, col, txt);
+                        }
+                        else if (rType == 0x0204 && rLen >= 8) // LABEL
+                        {
+                            ushort row = BitConverter.ToUInt16(wbBytes, cur);
+                            ushort col = BitConverter.ToUInt16(wbBytes, cur + 2);
+                            ushort strLen = BitConverter.ToUInt16(wbBytes, cur + 6);
+                            byte flag = (rLen > 8) ? wbBytes[cur + 8] : (byte)0;
+                            string txt = (flag & 1) == 0
+                                ? Encoding.Default.GetString(wbBytes, cur + 9, Math.Min((int)strLen, rLen - 9))
+                                : Encoding.Unicode.GetString(wbBytes, cur + 9, Math.Min((int)strLen * 2, rLen - 9));
+                            SetCeldaBiff8(celdas, row, col, txt);
+                        }
+                        else if (rType == 0x0203 && rLen >= 14) // NUMBER
+                        {
+                            ushort row = BitConverter.ToUInt16(wbBytes, cur);
+                            ushort col = BitConverter.ToUInt16(wbBytes, cur + 2);
+                            double val = BitConverter.ToDouble(wbBytes, cur + 6);
+                            SetCeldaBiff8(celdas, row, col, FormatearValorNumericoBiff8(val));
+                        }
+                        else if (rType == 0x027E && rLen >= 10) // RK
+                        {
+                            ushort row = BitConverter.ToUInt16(wbBytes, cur);
+                            ushort col = BitConverter.ToUInt16(wbBytes, cur + 2);
+                            uint rk = BitConverter.ToUInt32(wbBytes, cur + 6);
+                            double val = DecodeRkBiff8(rk);
+                            SetCeldaBiff8(celdas, row, col, FormatearValorNumericoBiff8(val));
+                        }
+                        else if (rType == 0x00BD && rLen >= 6) // MULRK
+                        {
+                            ushort row = BitConverter.ToUInt16(wbBytes, cur);
+                            ushort firstCol = BitConverter.ToUInt16(wbBytes, cur + 2);
+                            int numRk = (rLen - 6) / 6;
+                            for (int i = 0; i < numRk; i++)
+                            {
+                                uint rk = BitConverter.ToUInt32(wbBytes, cur + 6 + (i * 6));
+                                double val = DecodeRkBiff8(rk);
+                                SetCeldaBiff8(celdas, row, firstCol + i, FormatearValorNumericoBiff8(val));
+                            }
+                        }
+                    }
+
+                    cur += rLen;
+                }
+
+                var matrizHoja = new List<string[]>();
+                if (celdas.Count > 0)
+                {
+                    int maxRow = celdas.Keys.Max();
+                    int maxCol = celdas.Values.Max(r => r.Keys.Count > 0 ? r.Keys.Max() : 0);
+
+                    for (int r = 0; r <= maxRow; r++)
+                    {
+                        var fila = new string[maxCol + 1];
+                        if (celdas.ContainsKey(r))
+                        {
+                            foreach (var kvp in celdas[r]) fila[kvp.Key] = kvp.Value ?? "";
+                        }
+                        for (int c = 0; c <= maxCol; c++) if (fila[c] == null) fila[c] = "";
+                        matrizHoja.Add(fila);
+                    }
+                }
+
+                resultado[h.Item1] = matrizHoja;
+            }
+
+            return resultado;
+        }
+
+        private static void SetCeldaBiff8(Dictionary<int, Dictionary<int, string>> celdas, int row, int col, string val)
+        {
+            if (!celdas.ContainsKey(row)) celdas[row] = new Dictionary<int, string>();
+            celdas[row][col] = val ?? "";
+        }
+
+        private static string FormatearValorNumericoBiff8(double val)
+        {
+            if (val >= 36526 && val <= 50000 && Math.Abs(val - Math.Floor(val)) < 0.0001)
+            {
+                try
+                {
+                    DateTime dt = DateTime.FromOADate(val);
+                    return dt.ToString("dd/MM/yyyy");
+                }
+                catch { }
+            }
+            return val.ToString(CultureInfo.InvariantCulture);
+        }
+
+        private static double DecodeRkBiff8(uint rk)
+        {
+            bool isInt = (rk & 0x02) != 0;
+            bool div100 = (rk & 0x01) != 0;
+            double val;
+            if (isInt)
+            {
+                int intVal = (int)(rk >> 2);
+                if ((rk & 0x80000000) != 0) intVal |= unchecked((int)0xC0000000);
+                val = intVal;
+            }
+            else
+            {
+                long rawBits = ((long)(rk & 0xFFFFFFFC)) << 32;
+                val = BitConverter.Int64BitsToDouble(rawBits);
+            }
+            if (div100) val /= 100.0;
+            return val;
+        }
+
+        private static void ParsearSst(byte[] bytes, int offset, int len, List<string> sst)
+        {
+            if (len < 8) return;
+            int totalStr = BitConverter.ToInt32(bytes, offset);
+            int uniqueStr = BitConverter.ToInt32(bytes, offset + 4);
+            int cur = offset + 8;
+            int end = offset + len;
+
+            for (int i = 0; i < uniqueStr && cur < end; i++)
+            {
+                if (cur + 3 > end) break;
+                ushort charCount = BitConverter.ToUInt16(bytes, cur);
+                byte flags = bytes[cur + 2];
+                cur += 3;
+
+                bool isUnicode = (flags & 0x01) != 0;
+                bool hasRichText = (flags & 0x08) != 0;
+                bool hasExt = (flags & 0x04) != 0;
+
+                ushort rtRuns = 0;
+                if (hasRichText)
+                {
+                    if (cur + 2 > end) break;
+                    rtRuns = BitConverter.ToUInt16(bytes, cur);
+                    cur += 2;
+                }
+
+                int extLen = 0;
+                if (hasExt)
+                {
+                    if (cur + 4 > end) break;
+                    extLen = BitConverter.ToInt32(bytes, cur);
+                    cur += 4;
+                }
+
+                int byteLen = charCount * (isUnicode ? 2 : 1);
+                if (cur + byteLen > end) byteLen = Math.Max(0, end - cur);
+
+                string str = isUnicode
+                    ? Encoding.Unicode.GetString(bytes, cur, byteLen)
+                    : Encoding.Default.GetString(bytes, cur, byteLen);
+
+                sst.Add(str);
+                cur += byteLen + (rtRuns * 4) + extLen;
+            }
+        }
+
+        private static byte[] ExtraerStreamOle2(byte[] bytes, string targetName)
+        {
+            if (bytes == null || bytes.Length < 512) return null;
+            ushort sectorShift = BitConverter.ToUInt16(bytes, 30);
+            int sectorSize = 1 << sectorShift;
+            int numFatSectors = BitConverter.ToInt32(bytes, 44);
+            int firstDirSector = BitConverter.ToInt32(bytes, 48);
+
+            var fatSectors = new List<int>();
+            for (int i = 0; i < Math.Min(109, numFatSectors); i++)
+            {
+                int sec = BitConverter.ToInt32(bytes, 76 + (i * 4));
+                if (sec >= 0) fatSectors.Add(sec);
+            }
+
+            int intsPerSector = sectorSize / 4;
+            var fat = new List<int>();
+            foreach (var sec in fatSectors)
+            {
+                int secOffset = 512 + (sec * sectorSize);
+                if (secOffset + sectorSize > bytes.Length) break;
+                for (int j = 0; j < intsPerSector; j++)
+                {
+                    fat.Add(BitConverter.ToInt32(bytes, secOffset + (j * 4)));
+                }
+            }
+
+            var dirBytes = new List<byte>();
+            int curDirSec = firstDirSector;
+            while (curDirSec >= 0 && curDirSec < fat.Count && curDirSec != -2)
+            {
+                int secOffset = 512 + (curDirSec * sectorSize);
+                if (secOffset + sectorSize > bytes.Length) break;
+                byte[] chunk = new byte[sectorSize];
+                Array.Copy(bytes, secOffset, chunk, 0, sectorSize);
+                dirBytes.AddRange(chunk);
+                curDirSec = fat[curDirSec];
+            }
+
+            int numEntries = dirBytes.Count / 128;
+            for (int e = 0; e < numEntries; e++)
+            {
+                int eOffset = e * 128;
+                ushort nameLen = BitConverter.ToUInt16(dirBytes.ToArray(), eOffset + 64);
+                if (nameLen < 2) continue;
+
+                string entryName = Encoding.Unicode.GetString(dirBytes.ToArray(), eOffset, Math.Min(64, nameLen - 2)).TrimEnd('\0');
+                if (string.Equals(entryName, targetName, StringComparison.OrdinalIgnoreCase))
+                {
+                    int startSec = BitConverter.ToInt32(dirBytes.ToArray(), eOffset + 116);
+                    long streamLen = BitConverter.ToInt64(dirBytes.ToArray(), eOffset + 120);
+
+                    var streamBytes = new List<byte>();
+                    int curStreamSec = startSec;
+                    while (curStreamSec >= 0 && curStreamSec < fat.Count && curStreamSec != -2 && streamBytes.Count < streamLen)
+                    {
+                        int secOffset = 512 + (curStreamSec * sectorSize);
+                        if (secOffset + sectorSize > bytes.Length) break;
+                        byte[] chunk = new byte[sectorSize];
+                        Array.Copy(bytes, secOffset, chunk, 0, sectorSize);
+                        streamBytes.AddRange(chunk);
+                        curStreamSec = fat[curStreamSec];
+                    }
+
+                    if (streamBytes.Count > streamLen) streamBytes.RemoveRange((int)streamLen, (int)(streamBytes.Count - streamLen));
+                    return streamBytes.ToArray();
+                }
+            }
+
+            return null;
+        }
+
+        #endregion
+
+        /// <summary>
+        /// Método de compatibilidad que extrae y consolida todos los mayores de todas las cuentas detectadas en el archivo.
         /// </summary>
         public List<ArrastreCuentaMayorDto> ExtraerMayorContableDesdeExcel(
             Stream stream, 
@@ -874,228 +2418,18 @@ namespace AspxMvc.GestionTributaria
             int usuarioId, 
             string nombreArchivo)
         {
+            var preview = GenerarVistaPreviaMayor(stream, nombreArchivo, ordenId, usuarioId, tipoMayorManual, codigoCuentaManual, nombreCuentaManual, null);
             var lista = new List<ArrastreCuentaMayorDto>();
-            if (stream == null || stream.Length == 0) return lista;
 
-            try
+            if (preview != null && preview.CuentasDetectadas != null)
             {
-                using (var pkg = new ExcelPackage(stream))
+                foreach (var cta in preview.CuentasDetectadas)
                 {
-                    if (pkg.Workbook.Worksheets.Count == 0) return lista;
-                    var ws = pkg.Workbook.Worksheets[1];
-                    if (ws == null || ws.Dimension == null) return lista;
-
-                    int totalRows = ws.Dimension.Rows;
-                    int totalCols = ws.Dimension.Columns;
-
-                    // 1. Identificar columnas del movimiento contable
-                    int headerRow = 0;
-                    int colFecha = 0, colPeriodo = 0, colCodigoCuenta = 0, colNombreCuenta = 0;
-                    int colDetalle = 0, colDebe = 0, colHaber = 0, colSaldo = 0;
-
-                    for (int r = 1; r <= Math.Min(totalRows, 25); r++)
+                    if (cta.MovimientosMensuales != null)
                     {
-                        for (int c = 1; c <= totalCols; c++)
-                        {
-                            string h = (ws.Cells[r, c].Text ?? "").Trim().ToUpperInvariant();
-                            if (h.Contains("FECHA")) colFecha = c;
-                            else if (h.Contains("PERIODO") || h.Contains("PERÍODO")) colPeriodo = c;
-                            else if (h.Contains("CODIGOCUENTA") || h.Contains("COD_CUENTA") || h.Contains("CODIGO_CUENTA") || h.Contains("CODIGO CUENTA") || (h.StartsWith("COD") && h.Contains("CTA"))) colCodigoCuenta = c;
-                            else if (h.Contains("NOMBRECUENTA") || h.Contains("NOMBRE_CUENTA") || h.Contains("NOMBRE CUENTA") || (h.Contains("NOMBRE") && h.Contains("CTA")) || h.Contains("DESCRIPCION_CUENTA")) colNombreCuenta = c;
-                            else if (h.Contains("DETALLE") || h.Contains("CONCEPTO") || h.Contains("GLOSA")) colDetalle = c;
-                            else if (h.Contains("DEBE") || h.Contains("DEBITO") || h.Contains("DÉBITO")) colDebe = c;
-                            else if (h.Contains("HABER") || h.Contains("CREDITO") || h.Contains("CRÉDITO")) colHaber = c;
-                            else if (h.Contains("SALDO")) colSaldo = c;
-                        }
-
-                        if (colFecha > 0 && (colDebe > 0 || colHaber > 0))
-                        {
-                            headerRow = r;
-                            break;
-                        }
-                    }
-
-                    if (headerRow == 0)
-                    {
-                        headerRow = 1;
-                        colFecha = 1; colDetalle = 2; colDebe = 3; colHaber = 4; colSaldo = 5;
-                    }
-
-                    // 2. Extraer código y nombre de cuenta reales (sin nombres inventados como 'Mayor Contable 07_...')
-                    string codCuentaDetectado = (codigoCuentaManual ?? "").Trim();
-                    string nomCuentaDetectado = (nombreCuentaManual ?? "").Trim();
-
-                    // Prioridad A: Columnas explícitas de cuenta en la fila de datos
-                    if (string.IsNullOrEmpty(codCuentaDetectado) && colCodigoCuenta > 0)
-                    {
-                        for (int r = headerRow + 1; r <= Math.Min(totalRows, headerRow + 10); r++)
-                        {
-                            string val = (ws.Cells[r, colCodigoCuenta].Text ?? "").Trim();
-                            if (!string.IsNullOrEmpty(val))
-                            {
-                                codCuentaDetectado = val;
-                                break;
-                            }
-                        }
-                    }
-
-                    if (string.IsNullOrEmpty(nomCuentaDetectado) && colNombreCuenta > 0)
-                    {
-                        for (int r = headerRow + 1; r <= Math.Min(totalRows, headerRow + 10); r++)
-                        {
-                            string val = (ws.Cells[r, colNombreCuenta].Text ?? "").Trim();
-                            if (!string.IsNullOrEmpty(val))
-                            {
-                                nomCuentaDetectado = val;
-                                break;
-                            }
-                        }
-                    }
-
-                    // Prioridad B: Buscar en encabezados previos a la tabla (formato Mayor de Libro tradicional)
-                    if (string.IsNullOrEmpty(codCuentaDetectado) || string.IsNullOrEmpty(nomCuentaDetectado))
-                    {
-                        for (int r = 1; r < headerRow; r++)
-                        {
-                            for (int c = 1; c <= totalCols; c++)
-                            {
-                                string text = (ws.Cells[r, c].Text ?? "").Trim();
-                                if (string.IsNullOrEmpty(text)) continue;
-
-                                string textUpper = text.ToUpperInvariant();
-                                if (string.IsNullOrEmpty(codCuentaDetectado) && (textUpper.StartsWith("CUENTA:") || textUpper.StartsWith("CODIGO:") || textUpper.StartsWith("CÓDIGO:")))
-                                {
-                                    string val = text.Substring(text.IndexOf(':') + 1).Trim();
-                                    if (!string.IsNullOrEmpty(val)) codCuentaDetectado = val;
-                                    else if (c < totalCols) codCuentaDetectado = (ws.Cells[r, c + 1].Text ?? "").Trim();
-                                }
-                                else if (string.IsNullOrEmpty(nomCuentaDetectado) && (textUpper.StartsWith("NOMBRE:") || textUpper.StartsWith("DESCRIPCION:")))
-                                {
-                                    string val = text.Substring(text.IndexOf(':') + 1).Trim();
-                                    if (!string.IsNullOrEmpty(val)) nomCuentaDetectado = val;
-                                    else if (c < totalCols) nomCuentaDetectado = (ws.Cells[r, c + 1].Text ?? "").Trim();
-                                }
-                            }
-                        }
-                    }
-
-                    // 3. Obtener muestra de detalle para análisis contextual
-                    string muestraDetalle = "";
-                    if (colDetalle > 0)
-                    {
-                        for (int r = headerRow + 1; r <= Math.Min(totalRows, headerRow + 5); r++)
-                        {
-                            muestraDetalle += " " + (ws.Cells[r, colDetalle].Text ?? "").Trim();
-                        }
-                    }
-
-                    // 4. Clasificación y Validación del Rubro Contable
-                    string detectedRubro = DetectarRubroContable(codCuentaDetectado, nomCuentaDetectado, nombreArchivo, muestraDetalle);
-
-                    string tipoFinal;
-                    if (!string.IsNullOrEmpty(tipoMayorManual) && tipoMayorManual != "AUTO")
-                    {
-                        // Si el usuario seleccionó un rubro explícito, validar compatibilidad
-                        if (detectedRubro != null && !string.Equals(detectedRubro, tipoMayorManual, StringComparison.OrdinalIgnoreCase))
-                        {
-                            string descSeleccionado = ObtenerNombreRubro(tipoMayorManual);
-                            string descDetectado = ObtenerNombreRubro(detectedRubro);
-                            throw new InvalidOperationException(string.Format(
-                                "Incompatibilidad de rubro contable: Ha seleccionado '{0}', pero el contenido del archivo '{1}' corresponde a '{2}' (Cuenta: {3} - {4}). Por favor seleccione el rubro correcto o elija 'Detección Automática'.",
-                                descSeleccionado, nombreArchivo, descDetectado, 
-                                string.IsNullOrEmpty(codCuentaDetectado) ? "S/C" : codCuentaDetectado,
-                                string.IsNullOrEmpty(nomCuentaDetectado) ? "Sin nombre" : nomCuentaDetectado));
-                        }
-                        tipoFinal = tipoMayorManual;
-                    }
-                    else
-                    {
-                        // Detección automática solicitada
-                        if (detectedRubro == null)
-                        {
-                            throw new InvalidOperationException(string.Format(
-                                "No se pudo determinar automáticamente el rubro contable del archivo '{0}'. Por favor seleccione manualmente el rubro correspondiente en el menú desplegable.",
-                                nombreArchivo));
-                        }
-                        tipoFinal = detectedRubro;
-                    }
-
-                    // Nombres definitivos sin inventar nombres ficticios basados en el archivo
-                    if (string.IsNullOrEmpty(nomCuentaDetectado))
-                    {
-                        nomCuentaDetectado = ObtenerNombreRubro(tipoFinal);
-                    }
-                    if (string.IsNullOrEmpty(codCuentaDetectado))
-                    {
-                        codCuentaDetectado = "S/C";
-                    }
-
-                    // 5. Agrupar por mes y año
-                    var movimientosPorPeriodo = new Dictionary<string, List<Tuple<DateTime, decimal, decimal, decimal>>>();
-
-                    for (int r = headerRow + 1; r <= totalRows; r++)
-                    {
-                        string fechaText = (colFecha > 0 ? ws.Cells[r, colFecha].Text : "").Trim();
-                        if (string.IsNullOrEmpty(fechaText)) continue;
-
-                        DateTime f;
-                        if (!DateTime.TryParse(fechaText, out f))
-                        {
-                            if (!DateTime.TryParseExact(fechaText, new[] { "dd/MM/yyyy", "d/M/yyyy", "yyyy-MM-dd" }, CultureInfo.InvariantCulture, DateTimeStyles.None, out f))
-                                continue;
-                        }
-
-                        decimal debe = (colDebe > 0 ? ParseDecimal(ws.Cells[r, colDebe].Text) : 0);
-                        decimal haber = (colHaber > 0 ? ParseDecimal(ws.Cells[r, colHaber].Text) : 0);
-                        decimal saldo = (colSaldo > 0 ? ParseDecimal(ws.Cells[r, colSaldo].Text) : 0);
-
-                        string key = string.Format("{0}_{1}", f.Year, f.Month);
-                        if (!movimientosPorPeriodo.ContainsKey(key))
-                        {
-                            movimientosPorPeriodo[key] = new List<Tuple<DateTime, decimal, decimal, decimal>>();
-                        }
-                        movimientosPorPeriodo[key].Add(Tuple.Create(f, debe, haber, saldo));
-                    }
-
-                    foreach (var kvp in movimientosPorPeriodo)
-                    {
-                        string[] parts = kvp.Key.Split('_');
-                        int anio = int.Parse(parts[0]);
-                        int mes = int.Parse(parts[1]);
-                        var movs = kvp.Value;
-
-                        decimal totalDebe = movs.Sum(m => m.Item2);
-                        decimal totalHaber = movs.Sum(m => m.Item3);
-                        decimal saldoInicial = movs.First().Item4 - movs.First().Item2 + movs.First().Item3;
-                        decimal saldoFinal = movs.Last().Item4;
-
-                        lista.Add(new ArrastreCuentaMayorDto
-                        {
-                            OrdenId = ordenId,
-                            Anio = anio,
-                            Mes = mes,
-                            TipoMayor = tipoFinal,
-                            CodigoCuenta = codCuentaDetectado,
-                            NombreCuenta = nomCuentaDetectado,
-                            SaldoInicial = saldoInicial,
-                            Debitos = totalDebe,
-                            Creditos = totalHaber,
-                            SaldoFinal = saldoFinal,
-                            ArchivoOrigen = nombreArchivo,
-                            UsuarioCarga = usuarioId,
-                            FechaCarga = DateTime.Now
-                        });
+                        lista.AddRange(cta.MovimientosMensuales);
                     }
                 }
-            }
-            catch (InvalidOperationException)
-            {
-                throw;
-            }
-            catch (Exception ex)
-            {
-                System.Diagnostics.Trace.TraceError("Error al extraer mayor contable desde Excel: {0}", ex);
-                throw new ApplicationException("Error al procesar el archivo del mayor contable: " + ex.Message, ex);
             }
 
             return lista;

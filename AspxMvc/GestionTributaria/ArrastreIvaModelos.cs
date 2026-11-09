@@ -45,6 +45,7 @@ namespace AspxMvc.GestionTributaria
         public string NumeroFormularioSRI { get; set; }
         public string NumeroFormularioSustituye { get; set; }
         public DateTime? FechaPresentacionSRI { get; set; }
+        public bool EsPendienteConfirmacion { get; set; }
 
         // Formulario 104 Declarado
         public decimal Dec411 { get; set; }
@@ -69,6 +70,7 @@ namespace AspxMvc.GestionTributaria
         public decimal? MayorDebitoVentas { get; set; }
         public decimal? MayorCreditoCompras { get; set; }
         public decimal? MayorRetenciones { get; set; }
+        public decimal? MayorSaldoFinal { get; set; }
         public decimal FisicoRetenciones { get; set; }
 
         // Recalculado Auditado (Criterio Prudencial de Asesoría)
@@ -96,6 +98,339 @@ namespace AspxMvc.GestionTributaria
         public string ArchivoOrigen { get; set; }
         public int PaginasProcesadas { get; set; }
         public string DetalleCasillasJson { get; set; }
+
+        [NonSerialized]
+        private Dictionary<string, decimal> _mapaCasillas;
+
+        public decimal ObtenerCasilla(string codigo)
+        {
+            if (string.IsNullOrEmpty(codigo)) return 0m;
+            codigo = codigo.Trim();
+
+            // 1. Valores mapeados a propiedades directas de DTO
+            switch (codigo)
+            {
+                case "411": return Dec411;
+                case "419": return Dec419;
+                case "482": return Dec482;
+                case "499": return Dec499;
+                case "510": return Dec510;
+                case "519": return Dec519;
+                case "563": return Dec563 > 0 ? Dec563 : 1.0000m;
+                case "564": return Dec564;
+                case "601": return Dec601;
+                case "602": return Dec602;
+                case "605": return Dec605;
+                case "606": return Dec606;
+                case "609": return Dec609;
+                case "613": return Dec613;
+                case "615": return Dec615;
+                case "617": return Dec617;
+                case "620": return Dec620;
+            }
+
+            // 2. Extraer del mapa de casillas completo (JSON o manuales)
+            if (_mapaCasillas == null)
+            {
+                CargarMapaCasillas();
+            }
+
+            decimal val;
+            if (_mapaCasillas.TryGetValue(codigo, out val))
+                return val;
+
+            // 3. Fallbacks coherentes con el Formulario 104
+            switch (codigo)
+            {
+                case "421": return Dec482 > 0 ? Dec482 : (Dec411 > 0 ? Math.Round(Dec411 * 0.15m, 2) : 0m);
+                case "429": return Dec482 > 0 ? Dec482 : (Dec419 > 0 ? Math.Round(Dec419 * 0.15m, 2) : 0m);
+                case "480": return Dec411 > 0 ? Dec411 : 0m;
+                case "484": return Dec482 > 0 ? Dec482 : Dec499;
+                case "520": return Dec564 > 0 ? Dec564 : (Dec510 > 0 ? Math.Round(Dec510 * 0.15m, 2) : 0m);
+                case "529": return Dec564 > 0 ? Dec564 : (Dec519 > 0 ? Math.Round(Dec519 * 0.15m, 2) : 0m);
+                default: return 0m;
+            }
+        }
+
+        public void EstablecerCasilla(string codigo, decimal valor, bool esManual = false)
+        {
+            if (string.IsNullOrEmpty(codigo)) return;
+            codigo = codigo.Trim();
+
+            if (_mapaCasillas == null)
+                CargarMapaCasillas();
+
+            _mapaCasillas[codigo] = valor;
+
+            switch (codigo)
+            {
+                case "411": Dec411 = valor; break;
+                case "419": Dec419 = valor; break;
+                case "482": Dec482 = valor; break;
+                case "499": Dec499 = valor; break;
+                case "510": Dec510 = valor; break;
+                case "519": Dec519 = valor; break;
+                case "563": Dec563 = valor; break;
+                case "564": Dec564 = valor; break;
+                case "601": Dec601 = valor; break;
+                case "602": Dec602 = valor; break;
+                case "605": Dec605 = valor; break;
+                case "606": Dec606 = valor; break;
+                case "609": Dec609 = valor; break;
+                case "613": Dec613 = valor; break;
+                case "615": Dec615 = valor; break;
+                case "617": Dec617 = valor; break;
+                case "620": Dec620 = valor; break;
+            }
+
+            if (esManual)
+            {
+                RegistrarModificacionManual(codigo, valor);
+            }
+        }
+
+        public bool EsCasillaModificada(string codigo)
+        {
+            if (string.IsNullOrEmpty(ObservacionesAuditoria) || !ObservacionesAuditoria.StartsWith("MANUAL:"))
+                return false;
+            try
+            {
+                string json = ObservacionesAuditoria.Substring(7);
+                var dict = Newtonsoft.Json.JsonConvert.DeserializeObject<Dictionary<string, decimal>>(json);
+                return dict != null && dict.ContainsKey(codigo);
+            }
+            catch { return false; }
+        }
+
+        public void RegistrarModificacionManual(string codigo, decimal valor)
+        {
+            try
+            {
+                Dictionary<string, decimal> dict = null;
+                if (!string.IsNullOrEmpty(ObservacionesAuditoria) && ObservacionesAuditoria.StartsWith("MANUAL:"))
+                {
+                    string json = ObservacionesAuditoria.Substring(7);
+                    dict = Newtonsoft.Json.JsonConvert.DeserializeObject<Dictionary<string, decimal>>(json);
+                }
+                if (dict == null) dict = new Dictionary<string, decimal>();
+                dict[codigo] = valor;
+                ObservacionesAuditoria = "MANUAL:" + Newtonsoft.Json.JsonConvert.SerializeObject(dict);
+            }
+            catch { }
+        }
+
+        public bool TieneModificacionesManuales()
+        {
+            if (string.IsNullOrEmpty(ObservacionesAuditoria) || !ObservacionesAuditoria.StartsWith("MANUAL:"))
+                return false;
+            try
+            {
+                string json = ObservacionesAuditoria.Substring(7);
+                var dict = Newtonsoft.Json.JsonConvert.DeserializeObject<Dictionary<string, decimal>>(json);
+                return dict != null && dict.Count > 0;
+            }
+            catch { return false; }
+        }
+
+        public int CantidadCasillasModificadas()
+        {
+            if (string.IsNullOrEmpty(ObservacionesAuditoria) || !ObservacionesAuditoria.StartsWith("MANUAL:"))
+                return 0;
+            try
+            {
+                string json = ObservacionesAuditoria.Substring(7);
+                var dict = Newtonsoft.Json.JsonConvert.DeserializeObject<Dictionary<string, decimal>>(json);
+                return dict != null ? dict.Count : 0;
+            }
+            catch { return 0; }
+        }
+
+        public decimal ObtenerCasillaOriginalSri(string codigo)
+        {
+            if (string.IsNullOrEmpty(codigo)) return 0m;
+            codigo = codigo.Trim();
+            if (!string.IsNullOrEmpty(DetalleCasillasJson))
+            {
+                try
+                {
+                    var parsed = Newtonsoft.Json.JsonConvert.DeserializeObject<Dictionary<string, decimal>>(DetalleCasillasJson);
+                    if (parsed != null && parsed.TryGetValue(codigo, out decimal val))
+                        return val;
+                }
+                catch { }
+            }
+            return ObtenerCasilla(codigo);
+        }
+
+        public void LimpiarModificacionesManuales()
+        {
+            if (!string.IsNullOrEmpty(ObservacionesAuditoria) && ObservacionesAuditoria.StartsWith("MANUAL:"))
+            {
+                ObservacionesAuditoria = null;
+            }
+            _mapaCasillas = null;
+            CargarMapaCasillas();
+            RecalcularTotalesPeriodo();
+        }
+
+        private void CargarMapaCasillas()
+        {
+            _mapaCasillas = new Dictionary<string, decimal>();
+
+            if (!string.IsNullOrEmpty(DetalleCasillasJson))
+            {
+                try
+                {
+                    var parsed = Newtonsoft.Json.JsonConvert.DeserializeObject<Dictionary<string, decimal>>(DetalleCasillasJson);
+                    if (parsed != null)
+                    {
+                        foreach (var kvp in parsed)
+                        {
+                            _mapaCasillas[kvp.Key] = kvp.Value;
+                            switch (kvp.Key)
+                            {
+                                case "411": Dec411 = kvp.Value; break;
+                                case "419": Dec419 = kvp.Value; break;
+                                case "482": Dec482 = kvp.Value; break;
+                                case "499": Dec499 = kvp.Value; break;
+                                case "510": Dec510 = kvp.Value; break;
+                                case "519": Dec519 = kvp.Value; break;
+                                case "563": Dec563 = kvp.Value; break;
+                                case "564": Dec564 = kvp.Value; break;
+                                case "601": Dec601 = kvp.Value; break;
+                                case "602": Dec602 = kvp.Value; break;
+                                case "605": Dec605 = kvp.Value; break;
+                                case "606": Dec606 = kvp.Value; break;
+                                case "609": Dec609 = kvp.Value; break;
+                                case "613": Dec613 = kvp.Value; break;
+                                case "615": Dec615 = kvp.Value; break;
+                                case "617": Dec617 = kvp.Value; break;
+                                case "620": Dec620 = kvp.Value; break;
+                            }
+                        }
+                    }
+                }
+                catch { }
+            }
+
+            if (!string.IsNullOrEmpty(ObservacionesAuditoria) && ObservacionesAuditoria.StartsWith("MANUAL:"))
+            {
+                try
+                {
+                    string json = ObservacionesAuditoria.Substring(7);
+                    var dict = Newtonsoft.Json.JsonConvert.DeserializeObject<Dictionary<string, decimal>>(json);
+                    if (dict != null)
+                    {
+                        foreach (var kvp in dict)
+                        {
+                            _mapaCasillas[kvp.Key] = kvp.Value;
+                            switch (kvp.Key)
+                            {
+                                case "411": Dec411 = kvp.Value; break;
+                                case "419": Dec419 = kvp.Value; break;
+                                case "482": Dec482 = kvp.Value; break;
+                                case "499": Dec499 = kvp.Value; break;
+                                case "510": Dec510 = kvp.Value; break;
+                                case "519": Dec519 = kvp.Value; break;
+                                case "563": Dec563 = kvp.Value; break;
+                                case "564": Dec564 = kvp.Value; break;
+                                case "601": Dec601 = kvp.Value; break;
+                                case "602": Dec602 = kvp.Value; break;
+                                case "605": Dec605 = kvp.Value; break;
+                                case "606": Dec606 = kvp.Value; break;
+                                case "609": Dec609 = kvp.Value; break;
+                                case "613": Dec613 = kvp.Value; break;
+                                case "615": Dec615 = kvp.Value; break;
+                                case "617": Dec617 = kvp.Value; break;
+                                case "620": Dec620 = kvp.Value; break;
+                            }
+                        }
+                    }
+                }
+                catch { }
+            }
+        }
+
+        public void RecalcularTotalesPeriodo()
+        {
+            // Totales Ventas
+            decimal v411 = ObtenerCasilla("411");
+            decimal v412 = ObtenerCasilla("412");
+            decimal v413 = ObtenerCasilla("413");
+            decimal v415 = ObtenerCasilla("415");
+            decimal v417 = ObtenerCasilla("417");
+            decimal v418 = ObtenerCasilla("418");
+            Dec419 = v411 + v412 + v413 + v415 + v417 + v418;
+            EstablecerCasilla("419", Dec419);
+
+            decimal v421 = ObtenerCasilla("421");
+            decimal v422 = ObtenerCasilla("422");
+            decimal v429 = v421 + v422;
+            EstablecerCasilla("429", v429);
+
+            // Liquidación
+            Dec482 = v429 > 0 ? v429 : ObtenerCasilla("482");
+            EstablecerCasilla("482", Dec482);
+            decimal v483 = ObtenerCasilla("483");
+            decimal v484 = Dec482;
+            EstablecerCasilla("484", v484);
+            Dec499 = v483 + v484;
+            EstablecerCasilla("499", Dec499);
+
+            // Adquisiciones
+            decimal v510 = ObtenerCasilla("510");
+            decimal v511 = ObtenerCasilla("511");
+            decimal v533 = ObtenerCasilla("533");
+            decimal v512 = ObtenerCasilla("512");
+            decimal v513 = ObtenerCasilla("513");
+            decimal v514 = ObtenerCasilla("514");
+            decimal v515 = ObtenerCasilla("515");
+            decimal v516 = ObtenerCasilla("516");
+            decimal v517 = ObtenerCasilla("517");
+            decimal v518 = ObtenerCasilla("518");
+            Dec519 = v510 + v511 + v533 + v512 + v513 + v514 + v515 + v516 + v517 + v518;
+            EstablecerCasilla("519", Dec519);
+
+            decimal v520 = ObtenerCasilla("520");
+            decimal v521 = ObtenerCasilla("521");
+            decimal v534 = ObtenerCasilla("534");
+            decimal v522 = ObtenerCasilla("522");
+            decimal v523 = ObtenerCasilla("523");
+            decimal v524 = ObtenerCasilla("524");
+            decimal v525 = ObtenerCasilla("525");
+            decimal v526 = ObtenerCasilla("526");
+            decimal v527 = ObtenerCasilla("527");
+            decimal v529 = v520 + v521 + v534 + v522 + v523 + v524 + v525 + v526 - v527;
+            EstablecerCasilla("529", v529);
+
+            // Proporcionalidad
+            if (Dec419 > 0)
+            {
+                Dec563 = Math.Round((v411 + v412 + v415 + v417 + v418) / Dec419, 4);
+            }
+            else
+            {
+                Dec563 = 1.0000m;
+            }
+            EstablecerCasilla("563", Dec563);
+
+            Dec564 = Math.Round(v529 * Dec563, 2);
+            EstablecerCasilla("564", Dec564);
+
+            // Resumen Impositivo
+            if (Dec499 > Dec564)
+            {
+                Dec601 = Dec499 - Dec564;
+                Dec602 = 0m;
+            }
+            else
+            {
+                Dec601 = 0m;
+                Dec602 = Dec564 - Dec499;
+            }
+            EstablecerCasilla("601", Dec601);
+            EstablecerCasilla("602", Dec602);
+        }
 
         public ArrastrePeriodoDto()
         {
@@ -460,5 +795,60 @@ namespace AspxMvc.GestionTributaria
         public decimal Diferencia { get { return ValorRecalculado - ValorOriginal; } }
         public string FormulaAplicada { get; set; }
         public string FuenteOrigen { get; set; }
+    }
+
+    [Serializable]
+    public class ArrastreMayorCuentaDetectadaDto
+    {
+        public int Indice { get; set; }
+        public string HojaOrigen { get; set; }
+        public string CodigoCuenta { get; set; }
+        public string NombreCuenta { get; set; }
+        public string RubroSugerido { get; set; }
+        public string RubroConfirmado { get; set; }
+        public string NivelCerteza { get; set; } // "INEQUIVOCA", "PROBABLE", "AMBIGUA"
+        public string JustificacionCerteza { get; set; }
+        public int CantidadMovimientos { get; set; }
+        public int CantidadPeriodos { get; set; }
+        public string PeriodosResumen { get; set; }
+        public decimal TotalDebitos { get; set; }
+        public decimal TotalCreditos { get; set; }
+        public decimal SaldoFinal { get; set; }
+        public bool EstaEnRangoOrden { get; set; }
+        public bool ConfirmadaPorAsesor { get; set; }
+        public List<ArrastreCuentaMayorDto> MovimientosMensuales { get; set; }
+        public List<string> MuestraFilas { get; set; }
+
+        public ArrastreMayorCuentaDetectadaDto()
+        {
+            MovimientosMensuales = new List<ArrastreCuentaMayorDto>();
+            MuestraFilas = new List<string>();
+        }
+    }
+
+    [Serializable]
+    public class ArrastreMayorPreviewResultadoDto
+    {
+        public string NombreArchivo { get; set; }
+        public string FormatoDetectado { get; set; } // "XLSX", "XLSM", "XLS_LEGACY", "CSV", "PDF_DIGITAL", "PDF_ESCANEADO", "DESCONOCIDO"
+        public string TipoDocumentoDetalle { get; set; }
+        public decimal NivelConfianzaExtraccion { get; set; }
+        public bool EsPdfEscaneado { get; set; }
+        public string MensajeValidacion { get; set; }
+        public bool EsExitoso { get; set; }
+        public List<string> HojasDetectadas { get; set; }
+        public List<ArrastreMayorCuentaDetectadaDto> CuentasDetectadas { get; set; }
+        public List<string> ColumnasMapeadas { get; set; }
+        public int TotalFilasLeidas { get; set; }
+        public int TotalFilasRechazadas { get; set; }
+        public string MotivoRechazoFilas { get; set; }
+
+        public ArrastreMayorPreviewResultadoDto()
+        {
+            HojasDetectadas = new List<string>();
+            CuentasDetectadas = new List<ArrastreMayorCuentaDetectadaDto>();
+            ColumnasMapeadas = new List<string>();
+            NivelConfianzaExtraccion = 100m;
+        }
     }
 }

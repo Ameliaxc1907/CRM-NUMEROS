@@ -20,17 +20,31 @@ namespace AspxMvc.GestionTributaria
             {
                 foreach (var p in periodos)
                 {
-                    var mRet = mayores.FirstOrDefault(m => m.Anio == p.Anio && m.Mes == p.Mes && m.TipoMayor == TipoMayorContable.RetencionesIva);
-                    if (mRet != null)
-                        p.MayorRetenciones = mRet.Debitos > 0 ? mRet.Debitos : mRet.SaldoFinal;
-
+                    // 1. Fila 10: IVA Ventas (Débito Fiscal) -> MAX(Dec, Mayor)
                     var mVta = mayores.FirstOrDefault(m => m.Anio == p.Anio && m.Mes == p.Mes && m.TipoMayor == TipoMayorContable.IvaVentas);
                     if (mVta != null)
-                        p.MayorDebitoVentas = mVta.Creditos > 0 ? mVta.Creditos : mVta.SaldoFinal;
+                        p.MayorDebitoVentas = mVta.Creditos > 0 ? mVta.Creditos : (mVta.Debitos > 0 ? mVta.Debitos : mVta.SaldoFinal);
 
+                    // 2. Fila 11: IVA Compras (Crédito Adquisiciones) -> MIN(Dec, Mayor)
                     var mCom = mayores.FirstOrDefault(m => m.Anio == p.Anio && m.Mes == p.Mes && m.TipoMayor == TipoMayorContable.IvaCompras);
                     if (mCom != null)
-                        p.MayorCreditoCompras = mCom.Debitos > 0 ? mCom.Debitos : mCom.SaldoFinal;
+                        p.MayorCreditoCompras = mCom.Debitos > 0 ? mCom.Debitos : (mCom.Creditos > 0 ? mCom.Creditos : mCom.SaldoFinal);
+
+                    // 3. Fila 15: Retenciones en la fuente de IVA efectuadas en este período
+                    // PRECISIÓN 1: EXCLUSIVAMENTE cuenta RETENCIONES_IVA (del período), NO CREDITO_RETENCIONES (acumulado)
+                    var mRet = mayores.FirstOrDefault(m => m.Anio == p.Anio && m.Mes == p.Mes && m.TipoMayor == TipoMayorContable.RetencionesIva);
+                    if (mRet != null)
+                        p.MayorRetenciones = mRet.Debitos > 0 ? mRet.Debitos : (mRet.Creditos > 0 ? mRet.Creditos : mRet.SaldoFinal);
+
+                    // 4. Fila 16: Saldo crédito tributario para el próximo mes (Cuentas acumuladas de crédito tributario)
+                    // PRECISIÓN 1: CREDITO_RETENCIONES y CREDITO_ADQUISICIONES van al saldo correspondiente de la fila 16
+                    var mCredRet = mayores.FirstOrDefault(m => m.Anio == p.Anio && m.Mes == p.Mes && m.TipoMayor == TipoMayorContable.CreditoRetenciones);
+                    var mCredAdq = mayores.FirstOrDefault(m => m.Anio == p.Anio && m.Mes == p.Mes && m.TipoMayor == TipoMayorContable.CreditoAdquisiciones);
+                    if (mCredRet != null || mCredAdq != null)
+                    {
+                        decimal saldoAcumulado = (mCredRet != null ? mCredRet.SaldoFinal : 0m) + (mCredAdq != null ? mCredAdq.SaldoFinal : 0m);
+                        p.MayorSaldoFinal = saldoAcumulado;
+                    }
                 }
             }
 

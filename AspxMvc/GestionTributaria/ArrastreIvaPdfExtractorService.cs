@@ -333,7 +333,7 @@ namespace AspxMvc.GestionTributaria
 
         #region Motor de Descompresión y Parseo PDF Nativo
 
-        private static string ExtraerTextoDePdf(byte[] bytes)
+        public static string ExtraerTextoDePdf(byte[] bytes)
         {
             var sb = new StringBuilder();
             string raw = Encoding.GetEncoding("iso-8859-1").GetString(bytes);

@@ -64,6 +64,11 @@ namespace AspxMvc
 
         protected void Page_Load(object sender, EventArgs e)
         {
+            if (Request.QueryString["accion"] == "keepalive")
+            {
+                return;
+            }
+
             AsegurarTituloPagina();
 
             if (Session["userName"] == null)
@@ -705,6 +710,8 @@ namespace AspxMvc
             if (!mod.Contains("ANALISIS") && !mod.Contains("ADMINIS") && !mod.Contains("GERENCIA"))
                 return;
 
+            ActualizarUrlItemSiExiste("FLUJO", "~/GestionTributaria/PrincipalFlujo.aspx");
+            ActualizarUrlItemSiExiste("Flujo", "~/GestionTributaria/PrincipalFlujo.aspx");
             ActualizarUrlItemSiExiste("Seguimiento Trámites", "~/GestionTributaria/Seguimiento.aspx");
             ActualizarUrlItemSiExiste("Seguimiento Tramites", "~/GestionTributaria/Seguimiento.aspx");
             ActualizarUrlItemSiExiste("ORDENES DEVOLUCIONES", "~/GestionTributaria/ordenesdevoluciones.aspx");
@@ -1124,6 +1131,13 @@ namespace AspxMvc
                     {
                         item.NavigateUrl = ResolveUrl(item.NavigateUrl);
                     }
+                    if (Request.QueryString["embedded"] == "1" && !string.IsNullOrEmpty(item.NavigateUrl)
+                        && !item.NavigateUrl.StartsWith("javascript:", StringComparison.OrdinalIgnoreCase)
+                        && !item.NavigateUrl.StartsWith("#")
+                        && !item.NavigateUrl.Contains("embedded="))
+                    {
+                        item.NavigateUrl += (item.NavigateUrl.Contains("?") ? "&" : "?") + "embedded=1";
+                    }
                 }
 
                 if (level > 0)
@@ -1137,7 +1151,17 @@ namespace AspxMvc
         {
             RadMenuItem item = BuscarItemPorTexto(RadMenu1.Items, texto);
             if (item != null)
-                item.NavigateUrl = !string.IsNullOrEmpty(url) && url.StartsWith("~") ? ResolveUrl(url) : url;
+            {
+                string targetUrl = !string.IsNullOrEmpty(url) && url.StartsWith("~") ? ResolveUrl(url) : url;
+                if (Request.QueryString["embedded"] == "1" && !string.IsNullOrEmpty(targetUrl)
+                    && !targetUrl.StartsWith("javascript:", StringComparison.OrdinalIgnoreCase)
+                    && !targetUrl.StartsWith("#")
+                    && !targetUrl.Contains("embedded="))
+                {
+                    targetUrl += (targetUrl.Contains("?") ? "&" : "?") + "embedded=1";
+                }
+                item.NavigateUrl = targetUrl;
+            }
         }
 
         private void AgregarItemSiNoExiste(RadMenuItemCollection items, string texto, string url)
