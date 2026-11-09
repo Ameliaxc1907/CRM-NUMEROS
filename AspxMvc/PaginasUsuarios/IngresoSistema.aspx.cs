@@ -70,6 +70,33 @@ namespace AspxMvc.PaginasUsuarios
                 Datos.PARAMETROSGLOBALES online = db.PARAMETROSGLOBALES.Single();
                 Session["online"] = online.online;
 
+                string tipoUserStr = Convert.ToString(Session["tipouser"] ?? "0");
+                if (tipoUserStr != "1" && tipoUserStr != "17")
+                {
+                    try
+                    {
+                        Clases.sqlMetodos sqlPerm = new Clases.sqlMetodos();
+                        string qMod = @"SELECT TOP 1 M.tipo 
+                                        FROM dbo.MENUACCESO A 
+                                        INNER JOIN dbo.MENU M ON M.id = A.mac_idmenu 
+                                        WHERE A.mac_idUser = " + userId + @" 
+                                        GROUP BY M.tipo 
+                                        ORDER BY COUNT(*) DESC";
+                        var dsMod = sqlPerm.EjecutarConsulta(qMod, null);
+                        if (dsMod != null && dsMod.Tables.Count > 0 && dsMod.Tables[0].Rows.Count > 0)
+                        {
+                            string modAcceso = Convert.ToString(dsMod.Tables[0].Rows[0]["tipo"]).Trim().ToUpperInvariant();
+                            if (!string.IsNullOrEmpty(modAcceso))
+                            {
+                                Session["modulo"] = modAcceso;
+                                Response.Redirect("../Comercial/Index");
+                                return;
+                            }
+                        }
+                    }
+                    catch { }
+                }
+
                 if (Session["tipouser"].ToString() == "10" || Session["tipouser"].ToString() == "4")
                 {
                     Session["modulo"] = "ANALISIS";
