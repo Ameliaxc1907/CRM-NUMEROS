@@ -24,6 +24,8 @@ namespace AspxMvc
             string ruta = Convert.ToString(Request.AppRelativeCurrentExecutionFilePath ?? string.Empty).ToUpperInvariant();
             if (ruta.StartsWith("~/RRHH/", StringComparison.Ordinal))
                 return "ADMINISTRATIVO";
+            if (ruta.StartsWith("~/LEGAL/", StringComparison.Ordinal))
+                return "LEGAL";
             if (ruta == "~/PRINCIPALCONFIGURACION.ASPX")
                 return "CONFIG";
 
