@@ -412,6 +412,33 @@
             }
         </style>
 
+    <script type="text/javascript">
+        function onTreeViewCheck(evt) {
+            evt = evt || window.event;
+            var target = evt.target || evt.srcElement;
+            if (target && target.tagName && target.tagName.toUpperCase() === "INPUT" && target.type === "checkbox") {
+                var isChecked = target.checked;
+                var parentTable = target.closest ? target.closest("table") : null;
+                if (!parentTable) {
+                    var p = target.parentNode;
+                    while (p && p.tagName && p.tagName.toUpperCase() !== "TABLE") { p = p.parentNode; }
+                    parentTable = p;
+                }
+                if (parentTable && parentTable.nextSibling) {
+                    var sib = parentTable.nextSibling;
+                    while (sib && sib.nodeType !== 1) { sib = sib.nextSibling; }
+                    if (sib && sib.tagName && sib.tagName.toUpperCase() === "DIV") {
+                        var childBoxes = sib.getElementsByTagName("input");
+                        for (var i = 0; i < childBoxes.length; i++) {
+                            if (childBoxes[i].type === "checkbox") {
+                                childBoxes[i].checked = isChecked;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    </script>
 </asp:Content>
 <asp:Content ID="Content2" ContentPlaceHolderID="MainContent" runat="server">
 
@@ -473,7 +500,7 @@
             <div style="padding: 20px;">
                 <div class="requirements-panel">
                     <div class="req-title">Acceso a Módulos</div>
-                    <asp:TreeView ID="TreeView1" runat="server" Height="100%" ShowCheckBoxes="All" 
+                    <asp:TreeView ID="TreeView1" runat="server" Height="100%" ShowCheckBoxes="All" onclick="onTreeViewCheck(event)" 
                         Width="100%" OnSelectedNodeChanged="TreeView1_SelectedNodeChanged" 
                         NodeIndent="15" ShowExpandCollapse="False">
                         <ParentNodeStyle Font-Bold="True" ForeColor="#4B6D80" />
@@ -498,4 +525,31 @@
 
 
     </telerik:RadAjaxPanel>
+    <script type="text/javascript">
+        function onTreeViewCheck(evt) {
+            evt = evt || window.event;
+            var target = evt.target || evt.srcElement;
+            if (target && target.tagName && target.tagName.toUpperCase() === "INPUT" && target.type === "checkbox") {
+                var isChecked = target.checked;
+                var parentTable = target.closest ? target.closest("table") : null;
+                if (!parentTable) {
+                    var p = target.parentNode;
+                    while (p && p.tagName && p.tagName.toUpperCase() !== "TABLE") { p = p.parentNode; }
+                    parentTable = p;
+                }
+                if (parentTable && parentTable.nextSibling) {
+                    var sib = parentTable.nextSibling;
+                    while (sib && sib.nodeType !== 1) { sib = sib.nextSibling; }
+                    if (sib && sib.tagName && sib.tagName.toUpperCase() === "DIV") {
+                        var childBoxes = sib.getElementsByTagName("input");
+                        for (var i = 0; i < childBoxes.length; i++) {
+                            if (childBoxes[i].type === "checkbox") {
+                                childBoxes[i].checked = isChecked;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    </script>
 </asp:Content>

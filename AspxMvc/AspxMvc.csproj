@@ -52,6 +52,7 @@
     </Compile>
     <Content Include="GestionTributaria\DatosAccesoEfact.ascx" />
     <Content Include="Legal\DashboardLegal.aspx" />
+    <Content Include="Legal\Default.aspx" />
     <Content Include="Scripts\clientes-navegacion.js" />
     <Compile Include="GestionTributaria\VentaElectronicaDatosService.cs" />
     <Compile Include="GestionTributaria\VentaElectronicaDatos.ascx.cs">
@@ -754,6 +755,17 @@
     <Content Include="ViewSwitcher.ascx" />
     <Content Include="Web.config" />
     <Content Include="db\20260803_linea_legal.sql" />
+    <Content Include="Legal\Default.aspx" />
+    <Content Include="Legal\DashboardLegal.aspx" />
+    <Content Include="Legal\Asuntos.aspx" />
+    <Content Include="Legal\FichaAsunto.aspx" />
+    <Content Include="Legal\Clientes.aspx" />
+    <Content Include="Legal\Contratos.aspx" />
+    <Content Include="Legal\Tareas.aspx" />
+    <Content Include="Legal\Calendario.aspx" />
+    <Content Include="Legal\Paises.aspx" />
+    <Content Include="Legal\Reportes.aspx" />
+    <Content Include="Legal\Configuracion.aspx" />
     <Content Include="Bundle.config" />
     <Content Include="Site.Mobile.Master" />
     <Content Include="Views\web.config" />

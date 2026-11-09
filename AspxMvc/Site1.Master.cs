@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Configuration;
 using System.Data;
@@ -332,23 +332,96 @@ namespace AspxMvc
         {
             if (ObtenerModuloActual().Equals("ADMINISTRATIVO", StringComparison.OrdinalIgnoreCase))
                 Clases.SidebarAdministrativo.RegistrarMenus();
+            if (ObtenerModuloActual().Equals("LEGAL", StringComparison.OrdinalIgnoreCase))
+            {
+                EnlazarMenu(ObtenerMenuLegal());
+                return;
+            }
             EnlazarMenu(ObtenerMenuUsuario());
         }
         private void cargaMenuTodos()
         {
             if (ObtenerModuloActual().Equals("ADMINISTRATIVO", StringComparison.OrdinalIgnoreCase))
                 Clases.SidebarAdministrativo.RegistrarMenus();
+            if (ObtenerModuloActual().Equals("LEGAL", StringComparison.OrdinalIgnoreCase))
+            {
+                EnlazarMenu(ObtenerMenuLegal());
+                return;
+            }
             EnlazarMenu(ObtenerMenuAdministrador());
+        }
+
+        private DataTable ObtenerMenuLegal()
+        {
+            DataTable dt = new DataTable();
+            dt.Columns.Add("id", typeof(int));
+            dt.Columns.Add("padre", typeof(int));
+            dt.Columns.Add("descripcion", typeof(string));
+            dt.Columns.Add("url", typeof(string));
+
+            string tipoUser = Convert.ToString(Session["tipouser"] ?? "0");
+            Clases.sqlMetodos sql = new Clases.sqlMetodos();
+
+            if (tipoUser == "1" || tipoUser == "17")
+            {
+                DataTable dtAdmin = sql.EjecutarConsulta("SELECT id, NULL as padre, descripcion, url FROM dbo.MENU WHERE tipo = 'LEGAL' AND padre IS NOT NULL ORDER BY id", null)?.Tables[0];
+                if (dtAdmin != null && dtAdmin.Rows.Count > 0)
+                {
+                    foreach (DataRow r in dtAdmin.Rows)
+                    {
+                        string u = Convert.ToString(r["url"]);
+                        dt.Rows.Add(Convert.ToInt32(r["id"]), DBNull.Value, Convert.ToString(r["descripcion"]), u.StartsWith("~/") ? u : ("~/" + u));
+                    }
+                    return dt;
+                }
+            }
+
+            DataTable menuUsuario = ObtenerMenuUsuario();
+            if (menuUsuario != null && menuUsuario.Rows.Count > 0)
+            {
+                foreach (DataRow row in menuUsuario.Rows)
+                {
+                    int id = Convert.ToInt32(row["id"]);
+                    string padre = Convert.ToString(row["padre"]);
+                    string u = Convert.ToString(row["url"]);
+                    if (id != 106 && (padre == "106" || u.IndexOf("Legal/", StringComparison.OrdinalIgnoreCase) >= 0))
+                    {
+                        dt.Rows.Add(id, DBNull.Value, Convert.ToString(row["descripcion"]), u.StartsWith("~/") ? u : ("~/" + u));
+                    }
+                }
+            }
+
+            if (dt.Rows.Count > 0)
+                return dt;
+
+            if (tipoUser == "15")
+            {
+                DataTable dtDef = sql.EjecutarConsulta("SELECT id, NULL as padre, descripcion, url FROM dbo.MENU WHERE tipo = 'LEGAL' AND padre IS NOT NULL ORDER BY id", null)?.Tables[0];
+                if (dtDef != null && dtDef.Rows.Count > 0)
+                {
+                    foreach (DataRow r in dtDef.Rows)
+                    {
+                        string u = Convert.ToString(r["url"]);
+                        dt.Rows.Add(Convert.ToInt32(r["id"]), DBNull.Value, Convert.ToString(r["descripcion"]), u.StartsWith("~/") ? u : ("~/" + u));
+                    }
+                    return dt;
+                }
+            }
+
+            return dt;
         }
 
         private void EnlazarMenu(DataTable menu)
         {
-            Clases.SidebarOrden.PromoverHistorialDevueltas(menu);
-            Clases.SidebarOrden.CompletarCliente360(menu);
-            Clases.SidebarOrden.CompletarNotasNegociaciones(menu);
-            Clases.SidebarOrden.CompletarLiquidaciones(menu, ObtenerModuloActual());
-            if (string.Equals(Convert.ToString(Session["tipouser"]), "1", StringComparison.Ordinal))
-                menu = FiltrarMenuPorModulo(menu);
+            if (!ObtenerModuloActual().Equals("LEGAL", StringComparison.OrdinalIgnoreCase))
+            {
+                Clases.SidebarOrden.PromoverHistorialDevueltas(menu);
+                Clases.SidebarOrden.CompletarCliente360(menu);
+                Clases.SidebarOrden.CompletarNotasNegociaciones(menu);
+                Clases.SidebarOrden.CompletarLiquidaciones(menu, ObtenerModuloActual());
+                if (string.Equals(Convert.ToString(Session["tipouser"]), "1", StringComparison.Ordinal))
+                    menu = FiltrarMenuPorModulo(menu);
+            }
             RadMenu1.DataTextField = "descripcion";
             RadMenu1.DataValueField = "id";
             RadMenu1.DataFieldID = "id";
