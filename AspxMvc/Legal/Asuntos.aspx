@@ -9,7 +9,7 @@
 
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
     <style>
-        /* ===== CONTENEDOR Y PREVENCIÓN DE TELÈRIK DECORATOR ===== */
+       
         .asuntos-container, .asuntos-container * {
             box-sizing: border-box;
         }
@@ -22,7 +22,7 @@
             color: #1e293b;
         }
 
-        /* Forzar anulación de anchos 100% de Telerik RadFormDecorator */
+       
         .asuntos-container .rfdSelect,
         .asuntos-container .rfdSelect_Silk,
         .asuntos-container span.rfdSelect,
@@ -99,7 +99,7 @@
             background: #f9fafb;
         }
 
-        /* ===== TOOLBAR DE FILTROS (2 FILAS COMPACTAS COMO EN CAPTURA) ===== */
+        /* ===== TOOLBAR DE FILTROS  ===== */
         .asuntos-toolbar {
             display: flex;
             flex-direction: column;
@@ -197,7 +197,7 @@
             pointer-events: none;
         }
 
-        /* ===== TARJETA DE LA TABLA (IDÉNTICA A CAPTURA) ===== */
+        /* ===== TARJETA DE LA TABLA  ===== */
         .asuntos-card {
             background: #ffffff;
             border: 1px solid #e5e7eb;
@@ -333,7 +333,7 @@
         </div>
     </div>
 
-    <!-- ================= FILTROS COMPACTOS EN 2 FILAS (COPIA FIEL DE LA CAPTURA) ================= -->
+    <!-- ================= FILTROS COMPACTOS EN 2 FILAS ================= -->
     <div class="asuntos-toolbar">
 
         <!-- FILA 1: Ámbito (Todos, Local, Internacional) + País + Cliente -->
@@ -397,7 +397,7 @@
 
     </div>
 
-    <!-- ================= TARJETA DE TABLA PRINCIPAL (EXACTA A CAPTURA) ================= -->
+    <!-- ================= TARJETA DE TABLA PRINCIPAL  ================= -->
     <div class="asuntos-card">
         <table class="asuntos-table" id="tablaAsuntos">
             <thead>

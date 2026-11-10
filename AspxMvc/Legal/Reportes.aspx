@@ -106,8 +106,6 @@
         <div class="x-placeholder-card">
             <span class="x-placeholder-icon">📊</span>
             <div class="x-placeholder-title">Reportes Gerenciales y de Clientes</div>
-            <div class="x-placeholder-desc">Resumen '¿En qué va mi caso?' sin notas internas, carga operativa por abogada y cumplimiento de obligaciones.</div>
-            <span class="x-placeholder-badge">Sección inicializada · Lista para desarrollo de lógica</span>
         </div>
     </div>
 </asp:Content>

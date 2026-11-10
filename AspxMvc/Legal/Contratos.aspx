@@ -91,7 +91,7 @@
             text-decoration: none;
         }
 
-        /* ===== TARJETA PRINCIPAL DEL CONTRATO (IDÉNTICA A CAPTURA) ===== */
+        /* ===== TARJETA PRINCIPAL DEL CONTRATO ) ===== */
         .ctr-card-main {
             background: #ffffff;
             border: 1px solid #e5e7eb;
@@ -162,7 +162,7 @@
             color: #111827;
         }
 
-        /* ===== STEPPER DE 9 PASOS (PUNTO 2.4 - EXACTO A CAPTURA) ===== */
+        /* ===== STEPPER DE 9 PASOS  ===== */
         .ctr-stepper-wrap {
             margin: 10px 0 28px 0;
             padding: 10px 0 16px 0;
@@ -198,7 +198,6 @@
             z-index: 1;
         }
 
-        /* Barra activa sobre el nodo 5 (idéntica a captura) */
         .step-indicator-bar {
             width: 32px;
             height: 3px;
@@ -579,8 +578,6 @@
             </button>
         </div>
     </div>
-
-    <!-- ================= TARJETA PRINCIPAL (ESTRUCTURA IDÉNTICA A CAPTURA) ================= -->
     <div class="ctr-card-main">
 
         <!-- CABECERA DE CONTRATO Y ALERTA DE SITUACIÓN ACTUAL -->
@@ -604,7 +601,7 @@
             </div>
         </div>
 
-        <!-- STEPPER DE 9 MOMENTOS (PUNTO 2.4 - COPIA FIEL DE LA CAPTURA) -->
+       
         <div class="ctr-stepper-wrap">
             <div class="ctr-stepper-track" id="stepperContainer">
 
@@ -850,7 +847,7 @@
     </div>
 </div>
 
-<!-- ================= JAVASCRIPT DINÁMICO ================= -->
+
 <script>
     var DATA_CONTRATOS = {
         "CTR-001": {
@@ -1142,7 +1139,7 @@
         alert("Opciones para " + ver + ":\n- Ver documento\n- Comparar con última versión\n- Descargar copia inalterable\n- Crear nueva rama basada en esta");
     }
 
-    // Inicialización al cargar la página
+   
     (function () {
         renderizarContrato("CTR-001");
     })();
