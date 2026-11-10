@@ -1,4 +1,4 @@
-<%@ Page Title="Análisis de Arrastre de IVA" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="AnalisisArrastre.aspx.cs" Inherits="AspxMvc.GestionTributaria.AnalisisArrastre" MaintainScrollPositionOnPostback="true" %>
+﻿<%@ Page Title="Análisis de Arrastre de IVA" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="AnalisisArrastre.aspx.cs" Inherits="AspxMvc.GestionTributaria.AnalisisArrastre" MaintainScrollPositionOnPostback="true" ResponseEncoding="utf-8" %>
 
 <asp:Content ID="HeadContent" ContentPlaceHolderID="head" runat="server">
     <style>
@@ -1555,13 +1555,13 @@
             </asp:Panel>
 
             <!-- ========================================================================================= -->
-            <!-- HOJA 9: ENTREGABLES Y CIERRE DE EXPEDIENTE (ConsolidaciÃ³n, Archivos Oficiales y Cierre)     -->
+            <!-- HOJA 9: ENTREGABLES Y CIERRE DE EXPEDIENTE (Consolidación, Archivos Oficiales y Cierre)     -->
             <!-- ========================================================================================= -->
             <asp:Panel ID="pnlTabEntregables" runat="server" Visible="false" CssClass="aa-sheet-body">
                 <div class="aa-sheet-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
                     <div>
                         <h2 class="aa-sheet-title"><i class="fa fa-briefcase"></i> Hoja 9: ENTREGABLES Y CIERRE DE EXPEDIENTE</h2>
-                        <p class="aa-sheet-desc">ConsolidaciÃ³n metodolÃ³gica del anÃ¡lisis, generaciÃ³n de entregables oficiales para el SRI y cierre auditable del expediente.</p>
+                        <p class="aa-sheet-desc">Consolidación metodológica del análisis, generación de entregables oficiales para el SRI y cierre auditable del expediente.</p>
                     </div>
                     <div>
                         <asp:Label ID="lblBadgeEstadoValidacion" runat="server" CssClass="aa-badge" />
@@ -1582,7 +1582,7 @@
                 </asp:Panel>
 
                 <asp:Panel ID="pnlAdvertenciasCierre" runat="server" Visible="false" CssClass="aa-alert aa-alert-warn" style="display:block; margin-bottom:14px;">
-                    <strong><i class="fa fa-exclamation-triangle"></i> Observaciones / Advertencias del AnÃ¡lisis:</strong>
+                    <strong><i class="fa fa-exclamation-triangle"></i> Observaciones / Advertencias del Análisis:</strong>
                     <ul style="margin:6px 0 0 20px; padding:0; font-size:0.84rem;">
                         <asp:Repeater ID="rptAdvertencias" runat="server">
                             <ItemTemplate>
@@ -1595,7 +1595,7 @@
                 <!-- RESUMEN EJECUTIVO CONSOLIDADO -->
                 <div class="aa-kpi-summary-grid">
                     <div class="aa-kpi-box">
-                        <div class="aa-kpi-box-lbl">PerÃ­odos Analizados</div>
+                        <div class="aa-kpi-box-lbl">Períodos Analizados</div>
                         <div class="aa-kpi-box-val"><asp:Label ID="lblPeriodosAnalizados" runat="server" Text="0" /></div>
                         <div style="font-size:0.72rem; color:#64748b; margin-top:2px;"><asp:Label ID="lblRangoPeriodos" runat="server" Text="-" /></div>
                     </div>
@@ -1615,16 +1615,16 @@
                         <div style="font-size:0.72rem; color:#64748b; margin-top:2px;">Total Retenciones no Compensadas</div>
                     </div>
                     <div class="aa-kpi-box highlight">
-                        <div class="aa-kpi-box-lbl">CrÃ©dito Elegible DevoluciÃ³n (Art. 69)</div>
+                        <div class="aa-kpi-box-lbl">Crédito Elegible Devolución (Art. 69)</div>
                         <div class="aa-kpi-box-val" style="color:#15803d; font-size:1.3rem;"><asp:Label ID="lblCreditoElegibleDevolucion" runat="server" Text=".00" /></div>
-                        <div style="font-size:0.72rem; color:#166534; margin-top:2px;">Monto MÃ¡ximo Cuantificado</div>
+                        <div style="font-size:0.72rem; color:#166534; margin-top:2px;">Monto Máximo Cuantificado</div>
                     </div>
                 </div>
 
-                <!-- SECCIÃ“N DE DESCARGA DE ENTREGABLES OFICIALES -->
+                <!-- SECCIÓN DE DESCARGA DE ENTREGABLES OFICIALES -->
                 <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:8px; padding:18px; margin-bottom:18px;">
                     <h3 style="font-size:0.95rem; font-weight:700; color:#1e293b; margin:0 0 12px 0;">
-                        <i class="fa fa-download" style="color:#0284c7; margin-right:6px;"></i> GeneraciÃ³n y Descarga de Entregables Oficiales
+                        <i class="fa fa-download" style="color:#0284c7; margin-right:6px;"></i> Generación y Descarga de Entregables Oficiales
                     </h3>
                     <p style="font-size:0.8rem; color:#64748b; margin-bottom:16px;">
                         Los archivos generados se basan exclusivamente en las 8 hojas del modelo de arrastre y en comprobantes expresamente aprobados por el asesor.
@@ -1638,7 +1638,7 @@
                                     <i class="fa fa-file-excel-o" style="color:#16a34a; margin-right:4px;"></i> Reporte Consolidado Integral (8 Hojas)
                                 </div>
                                 <div style="font-size:0.78rem; color:#475569; margin-bottom:12px;">
-                                    Libro Excel con Hoja 0 (Expediente) y las 8 hojas del modelo: Ingreso, Diferencias, AnÃ¡lisis aut, Levantamiento, Resumen, Tablas, CÃ¡lculo real y Dec. Recalculada.
+                                    Libro Excel con Hoja 0 (Expediente) y las 8 hojas del modelo: Ingreso, Diferencias, Análisis aut, Levantamiento, Resumen, Tablas, Cálculo real y Dec. Recalculada.
                                 </div>
                             </div>
                             <asp:Button ID="btnDescargarReporteConsolidadoExcel" runat="server" Text="Descargar Excel (.xlsx)" CssClass="aa-btn aa-btn-primary" OnClick="btnDescargarReporteConsolidadoExcel_Click" />
@@ -1651,7 +1651,7 @@
                                     <i class="fa fa-table" style="color:#0284c7; margin-right:4px;"></i> Listado Oficial Retenciones SRI (Excel)
                                 </div>
                                 <div style="font-size:0.78rem; color:#475569; margin-bottom:12px;">
-                                    Medio magnÃ©tico en formato oficial del SRI con comprobantes aprobados no caducados y hoja de control de comprobantes excluidos.
+                                    Medio magnético en formato oficial del SRI con comprobantes aprobados no caducados y hoja de control de comprobantes excluidos.
                                 </div>
                             </div>
                             <asp:Button ID="btnDescargarListadoRetencionesExcel" runat="server" Text="Descargar Excel (.xlsx)" CssClass="aa-btn aa-btn-secondary" OnClick="btnDescargarListadoRetencionesExcel_Click" />
@@ -1664,7 +1664,7 @@
                                     <i class="fa fa-file-text-o" style="color:#475569; margin-right:4px;"></i> Listado Retenciones Delimitado (CSV)
                                 </div>
                                 <div style="font-size:0.78rem; color:#475569; margin-bottom:12px;">
-                                    Archivo CSV delimitado por punto y coma (;) en codificaciÃ³n UTF-8 con BOM, listo para carga directa en el aplicativo DIMM / SRI.
+                                    Archivo CSV delimitado por punto y coma (;) en codificación UTF-8 con BOM, listo para carga directa en el aplicativo DIMM / SRI.
                                 </div>
                             </div>
                             <asp:Button ID="btnDescargarListadoRetencionesCsv" runat="server" Text="Descargar CSV (.csv)" CssClass="aa-btn aa-btn-secondary" OnClick="btnDescargarListadoRetencionesCsv_Click" />
@@ -1674,10 +1674,10 @@
                         <div style="border:1px solid #cbd5e1; border-radius:6px; padding:14px; background:#f8fafc; display:flex; flex-direction:column; justify-content:space-between;">
                             <div>
                                 <div style="font-weight:700; font-size:0.88rem; color:#0f172a; margin-bottom:4px;">
-                                    <i class="fa fa-pencil-square-o" style="color:#d97706; margin-right:4px;"></i> Borrador Solicitud DevoluciÃ³n
+                                    <i class="fa fa-pencil-square-o" style="color:#d97706; margin-right:4px;"></i> Borrador Solicitud Devolución
                                 </div>
                                 <div style="font-size:0.78rem; color:#475569; margin-bottom:12px;">
-                                    Documento tÃ©cnico interno para revisiÃ³n del asesor con cuadros de contraste y casillas de liquidaciÃ³n previa al trÃ¡mite.
+                                    Documento técnico interno para revisión del asesor con cuadros de contraste y casillas de liquidación previa al trámite.
                                 </div>
                             </div>
                             <asp:Button ID="btnDescargarBorradorSolicitudExcel" runat="server" Text="Descargar Borrador (.xlsx)" CssClass="aa-btn aa-btn-secondary" OnClick="btnDescargarBorradorSolicitudExcel_Click" />
@@ -1695,7 +1695,7 @@
                             <thead>
                                 <tr>
                                     <th>Tipo de Documento</th>
-                                    <th>DescripciÃ³n</th>
+                                    <th>Descripción</th>
                                     <th>Archivo</th>
                                     <th>Formato</th>
                                     <th class="num">Registros</th>
@@ -1729,26 +1729,26 @@
                 <!-- CIERRE / REAPERTURA AUDITABLE DEL EXPEDIENTE -->
                 <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:8px; padding:18px;">
                     <h3 style="font-size:0.95rem; font-weight:700; color:#1e293b; margin:0 0 12px 0;">
-                        <i class="fa fa-lock" style="color:#64748b; margin-right:6px;"></i> Cierre y AuditorÃ­a del Expediente
+                        <i class="fa fa-lock" style="color:#64748b; margin-right:6px;"></i> Cierre y Auditoría del Expediente
                     </h3>
 
-                    <!-- Si estÃ¡ abierto -->
+                    <!-- Si está abierto -->
                     <asp:Panel ID="pnlExpedienteAbierto" runat="server">
                         <p style="font-size:0.8rem; color:#475569; margin-bottom:12px;">
-                            El cierre congela el anÃ¡lisis de arrastre, registra trazabilidad con hash de control SHA-256 y marca la orden como cerrada para entrega final.
+                            El cierre congela el análisis de arrastre, registra trazabilidad con hash de control SHA-256 y marca la orden como cerrada para entrega final.
                         </p>
                         <div style="display:flex; flex-direction:column; gap:10px; max-width:650px;">
                             <div>
                                 <label style="font-size:0.75rem; font-weight:700; color:#475569; text-transform:uppercase;">Observaciones de Cierre (Opcional):</label>
-                                <asp:TextBox ID="txtObservacionesCierre" runat="server" CssClass="aa-input" style="width:100%; height:60px;" TextMode="MultiLine" placeholder="Ej: AnÃ¡lisis validado con cliente, listo para ingreso formal ante el SRI..." />
+                                <asp:TextBox ID="txtObservacionesCierre" runat="server" CssClass="aa-input" style="width:100%; height:60px;" TextMode="MultiLine" placeholder="Ej: Análisis validado con cliente, listo para ingreso formal ante el SRI..." />
                             </div>
                             <div>
-                                <asp:Button ID="btnCerrarExpediente" runat="server" Text="Cerrar Expediente de AnÃ¡lisis" CssClass="aa-btn aa-btn-primary" OnClick="btnCerrarExpediente_Click" OnClientClick="return confirm('Â¿EstÃ¡ seguro de cerrar el expediente de anÃ¡lisis de arrastre? Se registrarÃ¡ la trazabilidad completa en la orden.');" />
+                                <asp:Button ID="btnCerrarExpediente" runat="server" Text="Cerrar Expediente de Análisis" CssClass="aa-btn aa-btn-primary" OnClick="btnCerrarExpediente_Click" OnClientClick="return confirm('¿Está seguro de cerrar el expediente de análisis de arrastre? Se registrará la trazabilidad completa en la orden.');" />
                             </div>
                         </div>
                     </asp:Panel>
 
-                    <!-- Si estÃ¡ cerrado -->
+                    <!-- Si está cerrado -->
                     <asp:Panel ID="pnlExpedienteCerrado" runat="server" Visible="false">
                         <div class="aa-alert aa-alert-info" style="display:block; margin-bottom:14px;">
                             <div style="font-weight:700; margin-bottom:6px;"><i class="fa fa-check-circle" style="color:#16a34a;"></i> Este expediente se encuentra CERRADO.</div>
@@ -1764,7 +1764,7 @@
                             <label style="font-size:0.75rem; font-weight:700; color:#475569; text-transform:uppercase;">Motivo de Reapertura (Requerido):</label>
                             <asp:TextBox ID="txtObservacionesReapertura" runat="server" CssClass="aa-input" style="width:100%; height:60px;" TextMode="MultiLine" placeholder="Especifique el motivo para reabrir el expediente..." />
                             <div style="margin-top:10px;">
-                                <asp:Button ID="btnReabrirExpediente" runat="server" Text="Reabrir Expediente de AnÃ¡lisis" CssClass="aa-btn aa-btn-secondary" OnClick="btnReabrirExpediente_Click" OnClientClick="return confirm('Â¿EstÃ¡ seguro de reabrir el expediente? Se registrarÃ¡ la reapertura en el historial de auditorÃ­a.');" />
+                                <asp:Button ID="btnReabrirExpediente" runat="server" Text="Reabrir Expediente de Análisis" CssClass="aa-btn aa-btn-secondary" OnClick="btnReabrirExpediente_Click" OnClientClick="return confirm('¿Está seguro de reabrir el expediente? Se registrará la reapertura en el historial de auditoría.');" />
                             </div>
                         </div>
                     </asp:Panel>
