@@ -23,7 +23,7 @@
             display: inline-flex !important;
         }
 
-        /* ===== TOPBAR HEADER DE LA FICHA (Pantalla 3) ===== */
+        /* ===== TOPBAR HEADER DE LA FICHA  ===== */
         .ficha-header {
             display: flex;
             justify-content: space-between;
@@ -31,6 +31,7 @@
             margin-bottom: 16px;
             flex-wrap: wrap;
             gap: 12px;
+            
         }
         .ficha-title-wrap {
             display: flex;
@@ -318,7 +319,7 @@
             margin-left: 4px;
         }
 
-        /* ===== BITÁCORA CRONOLÓGICA (2.2) ===== */
+        /* ===== BITÁCORA CRONOLÓGICA  ===== */
         .bitacora-timeline {
             position: relative;
             padding-left: 28px;
@@ -554,6 +555,70 @@
 
         @media (max-width: 1024px) {
             .ficha-main-grid { grid-template-columns: 1fr; }
+        }
+
+        /* ===== ESTILOS EXCLUSIVOS DE IMPRESION (PDF / PAPEL) ===== */
+        @media print {
+            @page {
+                size: A4 portrait;
+                margin: 12mm 15mm;
+            }
+            html, body {
+                background: #ffffff !important;
+                color: #0f172a !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                overflow: visible !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            .app-sidebar,
+            .app-header,
+            .home-topbar,
+            .ficha-header,
+            .ficha-tabs-nav,
+            .tab-content,
+            .legal-modal-header,
+            .legal-modal-footer,
+            .legal-modal-close,
+            .client-notice-badge,
+            #crm-return-alert-host,
+            .btn-client-summary,
+            .btn-secondary-action,
+            .legal-container > *:not(#modalResumenCliente) {
+                display: none !important;
+            }
+            .legal-modal-overlay {
+                position: static !important;
+                background: transparent !important;
+                backdrop-filter: none !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                display: block !important;
+                inset: auto !important;
+            }
+            .legal-modal-card {
+                position: static !important;
+                box-shadow: none !important;
+                border: none !important;
+                max-width: 100% !important;
+                max-height: none !important;
+                overflow: visible !important;
+                padding: 0 !important;
+                margin: 0 !important;
+            }
+            .legal-modal-body {
+                padding: 0 !important;
+            }
+            .client-report-sheet {
+                border: 1px solid #cbd5e1 !important;
+                box-shadow: none !important;
+                padding: 24px !important;
+                margin: 0 auto !important;
+                width: 100% !important;
+                max-width: 760px !important;
+                page-break-inside: avoid !important;
+            }
         }
     </style>
 </asp:Content>
@@ -867,7 +932,7 @@
                     </div>
                     <div style="text-align:right;">
                         <div style="font-size:0.75rem; color:#64748b;">Fecha de emisión</div>
-                        <div style="font-weight:700; color:#0f172a;">09 Noviembre 2026</div>
+                        <div style="font-weight:700; color:#0f172a;" id="rptFechaEmision">09 Noviembre 2026</div>
                     </div>
                 </div>
 
@@ -905,7 +970,7 @@
         </div>
         <div class="legal-modal-footer">
             <button type="button" class="btn-secondary-action" onclick="copiarResumenCliente()">📋 Copiar para correo</button>
-            <button type="button" class="btn-client-summary" onclick="window.print()">🖨️ Imprimir / Guardar PDF</button>
+            <button type="button" class="btn-client-summary" onclick="imprimirResumenClientePDF()">&#128438;&#65039; Imprimir / Guardar PDF</button>
             <button type="button" class="btn-secondary-action" onclick="cerrarModalResumenCliente()">Cerrar</button>
         </div>
     </div>
@@ -1347,7 +1412,7 @@
 
         // Subtítulo
         document.getElementById('lblSubtituloAsunto').innerHTML =
-            '<span>' + asunto.bandera + ' <strong>' + asunto.ambito + ' · ' + asunto.pais + '</strong></span>' +
+            '<span>' + (window.getLegalFlagHtml ? window.getLegalFlagHtml(asunto.pais) : '') + ' <strong>' + asunto.ambito + ' · ' + asunto.pais + '</strong></span>' +
             '<span>•</span>' +
             '<span>Entidad / Judicatura: <strong>' + asunto.entidad + '</strong></span>' +
             '<span>•</span>' +
@@ -1362,7 +1427,7 @@
         document.getElementById('valContraparte').textContent = asunto.contraparte;
         document.getElementById('valEntidad').textContent = asunto.entidad;
         document.getElementById('valProceso').textContent = asunto.proceso;
-        document.getElementById('valAmbitoPais').textContent = asunto.bandera + " " + asunto.pais + " (" + asunto.ambito + ")";
+        document.getElementById('valAmbitoPais').innerHTML = (window.getLegalFlagHtml ? window.getLegalFlagHtml(asunto.pais) : '') + ' ' + asunto.pais + ' (' + asunto.ambito + ')';
         document.getElementById('valTipo').textContent = asunto.tipo;
         document.getElementById('valMateria').textContent = asunto.materia;
         document.getElementById('valResponsable').textContent = asunto.responsable;
@@ -1553,6 +1618,122 @@
         }
 
         document.getElementById('modalResumenCliente').classList.add('is-active');
+    }
+
+    function imprimirResumenClientePDF() {
+        var id = new URLSearchParams(window.location.search).get('id') || 'A-001';
+        var a = ASUNTOS_DB[id] || ASUNTOS_DB["A-001"];
+        var hoy = new Date();
+        var meses = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+        var fechaStr = hoy.getDate() + " de " + meses[hoy.getMonth()] + " de " + hoy.getFullYear();
+
+        var actuacionesHtml = '';
+        for (var i = 0; i < a.bitacora.length; i++) {
+            var b = a.bitacora[i];
+            if (!b.visible) continue;
+            actuacionesHtml +=
+                '<div style="margin-bottom:8px; padding:9px 12px; border-left:3.5px solid #1d4ed8; background:#f8fafc; border-radius:0 6px 6px 0; page-break-inside:avoid;">' +
+                '  <div style="display:flex; justify-content:space-between; font-size:11px; color:#475569; font-weight:700; margin-bottom:3px;">' +
+                '    <span style="color:#1d4ed8; text-transform:uppercase; letter-spacing:0.04em;">' + b.badgeText + ' &middot; ' + b.autor + '</span>' +
+                '    <span>' + b.fecha + '</span>' +
+                '  </div>' +
+                '  <div style="font-size:12.5px; color:#0f172a; line-height:1.45;">' + b.desc + '</div>' +
+                '</div>';
+        }
+        if (!actuacionesHtml) {
+            actuacionesHtml = '<p style="color:#64748b; font-size:12px; font-style:italic;">No hay actuaciones registradas recientemente.</p>';
+        }
+
+        var printDocHtml = '<!DOCTYPE html>' +
+            '<html><head><meta charset="utf-8" />' +
+            '<title>Estado del Asunto ' + a.id + ' - ' + a.cliente + '</title>' +
+            '<style>' +
+            '  @page { size: A4 portrait; margin: 15mm 18mm; }' +
+            '  * { box-sizing: border-box; }' +
+            '  body { font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Arial, sans-serif; color: #0f172a; margin: 0; padding: 0; background: #ffffff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }' +
+            '  .container { width: 100%; max-width: 720px; margin: 0 auto; background: #ffffff; }' +
+            '  .topbar-table { width: 100%; border-bottom: 2px solid #0f172a; padding-bottom: 12px; margin-bottom: 16px; }' +
+            '  .brand-eyebrow { font-size: 11px; font-weight: 800; color: #1d4ed8; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 3px; }' +
+            '  .title { font-size: 20px; font-weight: 800; color: #0f172a; margin: 0 0 3px 0; }' +
+            '  .subtitle { font-size: 12.5px; color: #475569; margin: 0; font-weight: 500; }' +
+            '  .date-label { font-size: 11px; color: #64748b; text-transform: uppercase; letter-spacing: 0.04em; }' +
+            '  .date-val { font-size: 13px; font-weight: 700; color: #0f172a; margin-top: 2px; }' +
+            '  .section-title { font-size: 11.5px; font-weight: 800; color: #0f172a; text-transform: uppercase; letter-spacing: 0.06em; border-bottom: 1px solid #cbd5e1; padding-bottom: 4px; margin: 14px 0 8px 0; }' +
+            '  .table-data { width: 100%; border-collapse: collapse; margin-bottom: 14px; }' +
+            '  .table-data td { padding: 6px 8px; font-size: 12px; vertical-align: top; border-bottom: 1px solid #f1f5f9; }' +
+            '  .label-cell { width: 22%; color: #64748b; font-weight: 600; }' +
+            '  .value-cell { width: 28%; color: #0f172a; font-weight: 700; }' +
+            '  .badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 800; background: #dbeafe; color: #1d4ed8; }' +
+            '  .footer { margin-top: 22px; padding-top: 10px; border-top: 1px solid #e2e8f0; font-size: 10.5px; color: #64748b; text-align: center; }' +
+            '</style>' +
+            '</head><body>' +
+            '<div class="container">' +
+            '  <table class="topbar-table" cellpadding="0" cellspacing="0">' +
+            '    <tr>' +
+            '      <td style="vertical-align:bottom;">' +
+            '        <div class="brand-eyebrow">N&uacute;meros One &middot; &Aacute;rea Legal</div>' +
+            '        <h1 class="title">Estado del Asunto ' + a.id + '</h1>' +
+            '        <p class="subtitle">' + a.titulo + ' &middot; Operaci&oacute;n ' + a.pais + '</p>' +
+            '      </td>' +
+            '      <td style="text-align:right; vertical-align:bottom; width:220px;">' +
+            '        <div class="date-label">Fecha de emisi&oacute;n</div>' +
+            '        <div class="date-val">' + fechaStr + '</div>' +
+            '      </td>' +
+            '    </tr>' +
+            '  </table>' +
+            '  <div class="section-title">Datos del Asunto</div>' +
+            '  <table class="table-data" cellpadding="0" cellspacing="0">' +
+            '    <tr>' +
+            '      <td class="label-cell">Cliente:</td><td class="value-cell">' + a.cliente + '</td>' +
+            '      <td class="label-cell">Contraparte:</td><td class="value-cell">' + a.contraparte + '</td>' +
+            '    </tr>' +
+            '    <tr>' +
+            '      <td class="label-cell">Pa&iacute;s / &Aacute;mbito:</td><td class="value-cell">' + a.pais + ' (' + a.ambito + ')</td>' +
+            '      <td class="label-cell">Abogada a cargo:</td><td class="value-cell">' + a.responsable + '</td>' +
+            '    </tr>' +
+            '    <tr>' +
+            '      <td class="label-cell">Entidad / Sede:</td><td class="value-cell">' + a.entidad + '</td>' +
+            '      <td class="label-cell">N&deg; Tr&aacute;mite / Proceso:</td><td class="value-cell">' + a.proceso + '</td>' +
+            '    </tr>' +
+            '    <tr>' +
+            '      <td class="label-cell">Materia:</td><td class="value-cell">' + a.materia + '</td>' +
+            '      <td class="label-cell">Tipo de asunto:</td><td class="value-cell">' + a.tipo + '</td>' +
+            '    </tr>' +
+            '    <tr>' +
+            '      <td class="label-cell">Estado actual:</td><td class="value-cell"><span class="badge">' + a.estado + '</span></td>' +
+            '      <td class="label-cell">Pr&oacute;ximo hito / Vence:</td><td class="value-cell">' + a.limite + '</td>' +
+            '    </tr>' +
+            '  </table>' +
+            '  <div class="section-title">Resumen de Actuaciones Recientes (P&uacute;blicas)</div>' +
+            '  <div style="margin-top:6px;">' + actuacionesHtml + '</div>' +
+            '  <div class="footer">Documento informativo generado para uso exclusivo del cliente &middot; N&uacute;meros One Legal</div>' +
+            '</div>' +
+            '</body></html>';
+
+        var printFrame = document.getElementById('printClientReportFrame');
+        if (!printFrame) {
+            printFrame = document.createElement('iframe');
+            printFrame.id = 'printClientReportFrame';
+            printFrame.style.position = 'fixed';
+            printFrame.style.right = '0';
+            printFrame.style.bottom = '0';
+            printFrame.style.width = '0';
+            printFrame.style.height = '0';
+            printFrame.style.border = '0';
+            printFrame.style.visibility = 'hidden';
+            document.body.appendChild(printFrame);
+        }
+
+        var fDoc = printFrame.contentWindow || printFrame.contentDocument;
+        if (fDoc.document) fDoc = fDoc.document;
+        fDoc.open();
+        fDoc.write(printDocHtml);
+        fDoc.close();
+
+        setTimeout(function () {
+            printFrame.contentWindow.focus();
+            printFrame.contentWindow.print();
+        }, 300);
     }
 
     function cerrarModalResumenCliente() {

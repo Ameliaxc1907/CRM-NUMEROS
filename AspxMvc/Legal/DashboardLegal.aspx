@@ -25,7 +25,7 @@
             display: inline-flex !important;
         }
 
-        /* ===== TOPBAR (Idéntico a la captura) ===== */
+        /* ===== TOPBAR  */
         .legal-topbar {
             display: flex;
             justify-content: space-between;
@@ -161,12 +161,12 @@
         .kpi-card .kpi-sub.success { color: #16a34a; }
         .kpi-card .kpi-sub.danger { color: #dc2626; }
 
-        /* ===== GRILLA PRINCIPAL (Izquierda: Pendientes | Derecha: País + Carga) ===== */
+        /* ===== GRILLA PRINCIPAL  */
         .legal-main-grid {
             display: grid;
             grid-template-columns: 1.55fr 1fr;
             gap: 18px;
-            align-items: start;
+            align-items: stretch;
         }
         .legal-right-stack {
             display: flex;
@@ -180,7 +180,7 @@
             border-radius: 12px;
             border: 1px solid #e2e8f0;
             box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
-            overflow: hidden;
+            overflow: hidden; display: flex; flex-direction: column;
         }
         .panel-card-header {
             padding: 16px 20px 12px;
@@ -205,10 +205,10 @@
             font-weight: 600;
         }
         .btn-ver-todos:hover { background: #dbeafe; text-decoration: none; }
-        .panel-card-body { padding: 4px 20px 18px; }
+        .panel-card-body { padding: 4px 20px 18px; flex: 1; display: flex; flex-direction: column; }
 
         /* ===== TABLA PENDIENTES DE ESTA SEMANA ===== */
-        .pending-table { width: 100%; border-collapse: collapse; }
+        .pending-table { width: 100%; border-collapse: collapse; height: 100%; }
         .pending-table tbody tr { cursor: pointer; transition: background 0.15s; }
         .pending-table tbody tr:hover td { background: #f8fafc; }
         .pending-table th {
@@ -220,7 +220,7 @@
             border-bottom: 1px solid #e2e8f0;
         }
         .pending-table td {
-            padding: 12px 8px 12px 0;
+            padding: 16px 8px 16px 0;
             font-size: 0.83rem;
             color: #1e293b;
             border-bottom: 1px solid #f1f5f9;
@@ -270,8 +270,8 @@
         }
         .chart-donut-wrap {
             position: relative;
-            width: 145px;
-            height: 145px;
+            width: 130px;
+            height: 130px;
             flex-shrink: 0;
         }
         .chart-donut-center {
@@ -300,7 +300,7 @@
             display: flex;
             align-items: center;
             gap: 12px;
-            padding: 7px 0;
+            padding: 5px 0;
         }
         .workload-avatar {
             width: 28px; height: 28px;
@@ -319,7 +319,7 @@
         .workload-bar { height: 100%; border-radius: 999px; background: #3b82f6; }
         .workload-num { font-size: 0.82rem; font-weight: 700; color: #0f172a; min-width: 18px; text-align: right; }
 
-        @media (max-width: 1024px) {
+        @media (max-width: 768px) {
             .kpi-row { grid-template-columns: repeat(2, 1fr); }
             .legal-main-grid { grid-template-columns: 1fr; }
         }
@@ -358,7 +358,7 @@
         </div>
     </div>
 
-    <!-- 4 KPI CARDS (Idéntico a captura 1) -->
+    <!-- 4 KPI CARDS  -->
     <div class="kpi-row">
         <div class="kpi-card">
             <div class="kpi-label">Asuntos activos</div>
@@ -382,7 +382,7 @@
         </div>
     </div>
 
-    <!-- FILA PRINCIPAL (Izquierda: Pendientes de esta semana | Derecha: Asuntos por país + Carga por abogada) -->
+    <!-- FILA PRINCIPAL  -->
     <div class="legal-main-grid">
 
         <!-- PENDIENTES DE ESTA SEMANA -->
@@ -448,7 +448,6 @@
             </div>
         </div>
 
-        <!-- COLUMNA DERECHA APILADA -->
         <div class="legal-right-stack">
 
             <!-- ASUNTOS POR PAÍS -->
@@ -542,6 +541,7 @@
                 cutout: '70%',
                 plugins: { legend: { display: false } },
                 animation: { animateRotate: true }
+               
             }
         });
 

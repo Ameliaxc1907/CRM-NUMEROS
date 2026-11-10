@@ -838,6 +838,7 @@
             }
         </script>
         <script src="<%= ResolveUrl("~/Scripts/renovaciones.js?v=20261020-norecordar") %>"></script>
+        <script src="<%= ResolveUrl("~/Scripts/legal-flags.js?v=20261110-v3") %>"></script>
     </telerik:RadCodeBlock>
 </head>
 <body class="app-body sidebar-v2 module-<%= GetModuleDisplayName().Trim().ToLowerInvariant().Replace(" ", "-") %> page-<%= System.IO.Path.GetFileNameWithoutExtension(Request.AppRelativeCurrentExecutionFilePath).ToLowerInvariant() %><%= (Request.QueryString["embedded"] == "1" || Request.QueryString["popup"] == "1") ? " embedded-shell" : string.Empty %><%= Request.QueryString["popup"] == "1" ? " crm-popup-mode" : string.Empty %>">
