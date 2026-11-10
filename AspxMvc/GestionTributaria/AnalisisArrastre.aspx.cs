@@ -2617,7 +2617,7 @@ namespace AspxMvc.GestionTributaria
                 Tuple.Create("SUB", new FilaMatrizIngresoDef { Concepto = "(-) Saldo crédito tributario del mes anterior", EsSubtitulo = true }),
                 Tuple.Create("ROW", new FilaMatrizIngresoDef { Concepto = "Por adquisiciones e importaciones", CasillaImpuesto = "605", EsImpuestoEditable = true, TieneDif = true, RecalculadoSelector = p => p.Dec605 }),
                 Tuple.Create("ROW", new FilaMatrizIngresoDef { Concepto = "Por retenciones en la fuente de IVA que le han sido efectuadas", CasillaImpuesto = "606", EsImpuestoEditable = true, TieneDif = true, RecalculadoSelector = p => p.Dec606 }),
-                Tuple.Create("ROW", new FilaMatrizIngresoDef { Concepto = "(-) Retenciones en la fuente de IVA que le han sido efectuadas en este período", CasillaImpuesto = "609", EsImpuestoEditable = true, TieneDif = true, RecalculadoSelector = p => p.FisicoRetenciones > 0 ? Math.Min(p.Dec609, p.FisicoRetenciones) : p.Dec609 }),
+                Tuple.Create("ROW", new FilaMatrizIngresoDef { Concepto = "(-) Retenciones en la fuente de IVA que le han sido efectuadas en este período", CasillaImpuesto = "609", EsImpuestoEditable = true, TieneDif = true, RecalculadoSelector = p => p.TieneLevantamientoFisico ? Math.Min(p.Dec609, p.FisicoRetenciones) : p.Dec609 }),
                 Tuple.Create("ROW", new FilaMatrizIngresoDef { Concepto = "(+) Ajuste por IVA devuelto e IVA rechazado, ajuste de IVA por procesos de control y otros", CasillaImpuesto = "613", EsImpuestoEditable = true, TieneDif = true, RecalculadoSelector = p => p.Dec613 }),
                 Tuple.Create("SUB", new FilaMatrizIngresoDef { Concepto = "Saldo crédito tributario para el próximo mes", EsSubtitulo = true }),
                 Tuple.Create("ROW", new FilaMatrizIngresoDef { Concepto = "Por adquisiciones e importaciones", CasillaImpuesto = "615", EsImpuestoEditable = false, TieneDif = true, RecalculadoSelector = p => p.SaldoProxAdquisicionesAjustado }),
@@ -3150,7 +3150,7 @@ namespace AspxMvc.GestionTributaria
                 Tuple.Create("SUB", new FilaMatrizDiferenciasDef { Concepto = "(-) Saldo crédito tributario del mes anterior", EsSubtitulo = true }),
                 Tuple.Create("ROW", new FilaMatrizDiferenciasDef { Concepto = "Por adquisiciones e importaciones", Casilla = "605", DeclaradoSelector = p => p.ObtenerCasilla("605"), RecalculadoSelector = p => p.Dec605 }),
                 Tuple.Create("ROW", new FilaMatrizDiferenciasDef { Concepto = "Por retenciones en la fuente de IVA que le han sido efectuada", Casilla = "606", DeclaradoSelector = p => p.ObtenerCasilla("606"), RecalculadoSelector = p => p.Dec606 }),
-                Tuple.Create("ROW", new FilaMatrizDiferenciasDef { Concepto = "(-) Retenciones en la fuente de IVA que le han sido efectuadas en este período", Casilla = "609", DeclaradoSelector = p => p.ObtenerCasilla("609"), RecalculadoSelector = p => p.FisicoRetenciones > 0 ? Math.Min(p.Dec609, p.FisicoRetenciones) : p.Dec609 }),
+                Tuple.Create("ROW", new FilaMatrizDiferenciasDef { Concepto = "(-) Retenciones en la fuente de IVA que le han sido efectuadas en este período", Casilla = "609", DeclaradoSelector = p => p.ObtenerCasilla("609"), RecalculadoSelector = p => p.TieneLevantamientoFisico ? Math.Min(p.Dec609, p.FisicoRetenciones) : p.Dec609 }),
                 Tuple.Create("ROW", new FilaMatrizDiferenciasDef { Concepto = "(+) Ajuste por IVA devuelto e IVA rechazado, ajuste de IVA por procesos de control y otros (por concepto retenciones en la fuente de IVA), imputables al crédito tributario", Casilla = "613", DeclaradoSelector = p => p.ObtenerCasilla("613"), RecalculadoSelector = p => p.Dec613 }),
                 Tuple.Create("SUB", new FilaMatrizDiferenciasDef { Concepto = "Saldo crédito tributario para el próximo mes", EsSubtitulo = true }),
                 Tuple.Create("ROW", new FilaMatrizDiferenciasDef { Concepto = "Por adquisiciones e importaciones", Casilla = "615", DeclaradoSelector = p => p.ObtenerCasilla("615"), RecalculadoSelector = p => p.SaldoProxAdquisicionesAjustado }),
@@ -3613,12 +3613,14 @@ namespace AspxMvc.GestionTributaria
                 {
                     col.R15_MayorMotivoVacio = ObtenerMotivoMayorVacio(TipoMayorContable.RetencionesIva, p.Anio, p.Mes, todosMayores, hayPreviewMayor);
                 }
-                col.R15_Fisico = p.FisicoRetenciones > 0 ? p.FisicoRetenciones : (decimal?)null;
+                col.R15_Fisico = p.TieneLevantamientoFisico ? (decimal?)p.FisicoRetenciones : (p.FisicoRetenciones > 0 ? p.FisicoRetenciones : (decimal?)null);
 
                 decimal retCad = p.Dec609;
                 if (obligado && p.MayorRetenciones.HasValue)
                     retCad = Math.Min(retCad, p.MayorRetenciones.Value);
-                if (p.FisicoRetenciones > 0)
+                if (p.TieneLevantamientoFisico)
+                    retCad = Math.Min(retCad, p.FisicoRetenciones);
+                else if (p.FisicoRetenciones > 0)
                     retCad = Math.Min(retCad, p.FisicoRetenciones);
                 col.R15_Cad = retCad;
 
@@ -3951,7 +3953,7 @@ namespace AspxMvc.GestionTributaria
                 var lista = new List<ArrastreCalculoRealDto>();
                 foreach (var p in res.Periodos)
                 {
-                    decimal retValida = p.FisicoRetenciones > 0 ? p.FisicoRetenciones : p.Dec609;
+                    decimal retValida = p.TieneLevantamientoFisico ? Math.Min(p.Dec609, p.FisicoRetenciones) : p.Dec609;
                     decimal deficitAdq = Math.Max(0, p.Dec601 - p.Dec602 - p.Dec605);
                     saldoAcumuladoReal = Math.Max(0, saldoAcumuladoReal - deficitAdq + retValida - p.Dec613);
 
@@ -4043,7 +4045,7 @@ namespace AspxMvc.GestionTributaria
                 new ArrastreDecRecalculadaFilaDto { Casilla = "602", Descripcion = "Crédito tributario aplicable mes (compras > ventas)", ValorOriginal = p.Dec602, ValorRecalculado = p.CreditoMesAjustado, FormulaAplicada = "MAX(0, Casilla 564 - Casilla 499)", FuenteOrigen = "Cálculo Auditado" },
                 new ArrastreDecRecalculadaFilaDto { Casilla = "605", Descripcion = "Saldo crédito anterior por adquisiciones", ValorOriginal = p.Dec605, ValorRecalculado = p.Dec605, FormulaAplicada = "Arrastre cronológico mes anterior", FuenteOrigen = "Cadena Continua" },
                 new ArrastreDecRecalculadaFilaDto { Casilla = "606", Descripcion = "Saldo crédito anterior por retenciones", ValorOriginal = p.Dec606, ValorRecalculado = p.Dec606, FormulaAplicada = "Arrastre cronológico mes anterior", FuenteOrigen = "Cadena Continua" },
-                new ArrastreDecRecalculadaFilaDto { Casilla = "609", Descripcion = "Retenciones en la fuente recibidas en el mes", ValorOriginal = p.Dec609, ValorRecalculado = p.FisicoRetenciones > 0 ? p.FisicoRetenciones : p.Dec609, FormulaAplicada = "MIN(Declarado, Mayor, Físico)", FuenteOrigen = p.FisicoRetenciones > 0 ? "Comprobantes SRI" : "Formulario 104" },
+                new ArrastreDecRecalculadaFilaDto { Casilla = "609", Descripcion = "Retenciones en la fuente recibidas en el mes", ValorOriginal = p.Dec609, ValorRecalculado = p.TieneLevantamientoFisico ? Math.Min(p.Dec609, p.FisicoRetenciones) : p.Dec609, FormulaAplicada = "MIN(Declarado, Mayor, Físico)", FuenteOrigen = (p.TieneLevantamientoFisico || p.FisicoRetenciones > 0) ? "Comprobantes SRI" : "Formulario 104" },
                 new ArrastreDecRecalculadaFilaDto { Casilla = "613", Descripcion = "(+) Ajuste por IVA devuelto e IVA rechazado", ValorOriginal = p.Dec613, ValorRecalculado = p.Dec613, FormulaAplicada = "Dato directo", FuenteOrigen = "Formulario 104" },
                 new ArrastreDecRecalculadaFilaDto { Casilla = "615", Descripcion = "Saldo crédito próximo mes adquisiciones", ValorOriginal = p.Dec615, ValorRecalculado = p.SaldoProxAdquisicionesAjustado, FormulaAplicada = "MAX(0, Casilla 605 - 601 + 602)", FuenteOrigen = "Cálculo Auditado" },
                 new ArrastreDecRecalculadaFilaDto { Casilla = "617", Descripcion = "Saldo crédito próximo mes retenciones", ValorOriginal = p.Dec617, ValorRecalculado = p.SaldoProxRetencionesAjustado, FormulaAplicada = "MAX(0, Casilla 606 - Déficit + 609 - 613)", FuenteOrigen = "Cálculo Auditado" },

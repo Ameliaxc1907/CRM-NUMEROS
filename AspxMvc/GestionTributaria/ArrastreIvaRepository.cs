@@ -86,7 +86,11 @@ namespace AspxMvc.GestionTributaria
                 {
                     using (var db = new Datos.DB_9AE444_facturacionAvEntities())
                     {
-                        foreach (var p in periodos)
+                        using (var tx = db.Database.BeginTransaction())
+                        {
+                            try
+                            {
+                                foreach (var p in periodos)
                         {
                             db.Database.ExecuteSqlCommand(@"
                                 SET QUOTED_IDENTIFIER ON;
@@ -159,6 +163,15 @@ namespace AspxMvc.GestionTributaria
                                 new SqlParameter("@subPagar", p.SubtotalPagarAjustado),
                                 new SqlParameter("@obs", (object)p.ObservacionesAuditoria ?? DBNull.Value),
                                 new SqlParameter("@usr", usuarioId));
+                        }
+                                tx.Commit();
+                            }
+                            catch (Exception exTx)
+                            {
+                                tx.Rollback();
+                                System.Diagnostics.Trace.TraceError("Rollback ejecutado en GuardarPeriodos: {0}", exTx);
+                                throw;
+                            }
                         }
                     }
                 }
@@ -1049,6 +1062,222 @@ namespace AspxMvc.GestionTributaria
             }
         }
 
+        public List<int> AgregarComprobantesMasivo(int ordenId, List<ArrastreComprobanteDto> comprobantes, int usuarioId)
+        {
+            var idsGenerados = new List<int>();
+            if (comprobantes == null || comprobantes.Count == 0)
+                return idsGenerados;
+
+            if (ordenId <= 0)
+                throw new ArgumentException("El OrdenId debe ser mayor a cero y corresponder a una orden válida en GTORDENESDEVOLUCIONES.", "ordenId");
+
+            int ordenValida = ResolverOrdenId(ordenId, 0);
+            if (ordenValida <= 0)
+                throw new InvalidOperationException(string.Format("La orden #{0} no existe en la tabla GTORDENESDEVOLUCIONES. No es posible asociar el lote de comprobantes.", ordenId));
+
+            if (!TablasDisponiblesEnBd())
+                throw new InvalidOperationException("Las tablas de persistencia tributaria no están disponibles en la base de datos.");
+
+            using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+            {
+                using (var tx = db.Database.BeginTransaction())
+                {
+                    try
+                    {
+                        const string sqlInsertComp = @"
+                            INSERT INTO dbo.GTArrastreIvaComprobante (
+                                OrdenId, ExpedienteDocumentoId, RucEmisor, RazonSocialEmisor,
+                                TipoComprobanteRetenido, EstablecimientoFactura, PuntoEmisionFactura, SecuencialFactura, FechaEmisionFactura,
+                                EsElectronico, ClaveAccesoSRI, NumeroAutorizacionFisica,
+                                EstablecimientoRetencion, PuntoEmisionRetencion, SecuencialRetencion,
+                                FechaEmisionRetencion, FechaPagoEfectiva,
+                                BaseImponible, PorcentajeRetencion, ValorRetenidoTotal,
+                                ValorCompensado, ValorReservado, ValorSolicitado, ValorDevuelto, ValorRechazado,
+                                PeriodoFiscalAnio, PeriodoFiscalMes,
+                                EstadoAuditoria, AlertaCaducidad5Anios, HashSha256Documento,
+                                UsuarioCarga, FechaCarga
+                            ) VALUES (
+                                @OrdenId, @ExpedienteDocumentoId, @RucEmisor, @RazonSocialEmisor,
+                                @TipoComprobanteRetenido, @EstablecimientoFactura, @PuntoEmisionFactura, @SecuencialFactura, @FechaEmisionFactura,
+                                @EsElectronico, @ClaveAccesoSRI, @NumeroAutorizacionFisica,
+                                @EstablecimientoRetencion, @PuntoEmisionRetencion, @SecuencialRetencion,
+                                @FechaEmisionRetencion, @FechaPagoEfectiva,
+                                @BaseImponible, @PorcentajeRetencion, @ValorRetenidoTotal,
+                                @ValorCompensado, @ValorReservado, @ValorSolicitado, @ValorDevuelto, @ValorRechazado,
+                                @PeriodoFiscalAnio, @PeriodoFiscalMes,
+                                @EstadoAuditoria, @AlertaCaducidad5Anios, @HashSha256Documento,
+                                @UsuarioCarga, GETDATE()
+                            );
+                            SELECT CAST(SCOPE_IDENTITY() AS INT);";
+
+                        const string sqlInsertMov = @"
+                            INSERT INTO dbo.GTArrastreIvaMovimientoComprobante (
+                                ComprobanteId, OrdenId, FechaMovimiento, UsuarioId, TipoMovimiento,
+                                MontoMovimiento, SaldoDisponibleResultante, EstadoAnterior, EstadoNuevo,
+                                TipoDocumentoSustento, NumeroDocumentoSustento, ExpedienteDocumentoId, Observaciones
+                            ) VALUES (
+                                @ComprobanteId, @OrdenId, GETDATE(), @UsuarioId, @TipoMovimiento,
+                                @MontoMovimiento, @SaldoDisponibleResultante, @EstadoAnterior, @EstadoNuevo,
+                                @TipoDocumentoSustento, @NumeroDocumentoSustento, @ExpedienteDocumentoId, @Observaciones
+                            );";
+
+                        var clavesEnLote = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+                        foreach (var comp in comprobantes)
+                        {
+                            if (comp == null)
+                                throw new ArgumentNullException("comp", "El comprobante en el lote no puede ser nulo.");
+
+                            if (string.IsNullOrWhiteSpace(comp.RucEmisor))
+                                throw new InvalidOperationException("El RUC del emisor es obligatorio en todos los comprobantes del lote.");
+
+                            string ruc = comp.RucEmisor.Trim();
+                            string razon = !string.IsNullOrWhiteSpace(comp.RazonSocialEmisor) ? comp.RazonSocialEmisor.Trim() : "EMISOR NO ESPECIFICADO";
+                            if (razon.Length > 200) razon = razon.Substring(0, 200);
+
+                            string estabRet = NormalizarSerie(comp.EstablecimientoRetencion, 3);
+                            string ptoRet = NormalizarSerie(comp.PuntoEmisionRetencion, 3);
+                            string secRet = NormalizarSerie(comp.SecuencialRetencion, 9);
+
+                            string estabFac = NormalizarSerie(comp.EstablecimientoFactura, 3);
+                            string ptoFac = NormalizarSerie(comp.PuntoEmisionFactura, 3);
+                            string secFac = NormalizarSerie(comp.SecuencialFactura, 9);
+
+                            string tipoCompRetenido = !string.IsNullOrWhiteSpace(comp.TipoComprobanteRetenido) ? comp.TipoComprobanteRetenido.Trim() : "01";
+                            if (tipoCompRetenido.Length > 2) tipoCompRetenido = tipoCompRetenido.Substring(0, 2);
+
+                            DateTime fechaRet = comp.FechaEmisionRetencion > DateTime.MinValue ? comp.FechaEmisionRetencion : DateTime.Today;
+                            DateTime fechaFac = comp.FechaEmisionFactura > DateTime.MinValue ? comp.FechaEmisionFactura : fechaRet;
+                            DateTime fechaPago = comp.FechaPagoEfectiva > DateTime.MinValue ? comp.FechaPagoEfectiva : fechaRet;
+
+                            int anio = comp.PeriodoFiscalAnio > 0 ? comp.PeriodoFiscalAnio : fechaRet.Year;
+                            int mes = comp.PeriodoFiscalMes > 0 ? comp.PeriodoFiscalMes : fechaRet.Month;
+
+                            decimal porc = comp.PorcentajeRetencion;
+                            if (porc < 0) porc = 0;
+                            if (porc > 100) porc = 100;
+
+                            decimal baseImp = comp.BaseImponible >= 0 ? comp.BaseImponible : 0;
+                            decimal valRet = comp.ValorRetenidoTotal >= 0 ? comp.ValorRetenidoTotal : 0;
+                            if (valRet == 0 && baseImp > 0 && porc > 0)
+                                valRet = Math.Round(baseImp * (porc / 100m), 2);
+
+                            decimal compen = comp.ValorCompensado >= 0 ? comp.ValorCompensado : 0;
+                            decimal reserv = comp.ValorReservado >= 0 ? comp.ValorReservado : 0;
+                            decimal solic = comp.ValorSolicitado >= 0 ? comp.ValorSolicitado : 0;
+                            decimal devuel = comp.ValorDevuelto >= 0 ? comp.ValorDevuelto : 0;
+                            decimal rechaz = comp.ValorRechazado >= 0 ? comp.ValorRechazado : 0;
+
+                            if (compen + reserv + solic + devuel + rechaz > valRet)
+                            {
+                                compen = 0; reserv = 0; solic = 0; devuel = 0; rechaz = 0;
+                            }
+
+                            string estadoAudit = !string.IsNullOrWhiteSpace(comp.EstadoAuditoria) ? comp.EstadoAuditoria.Trim() : "REGISTRADO";
+                            if (estadoAudit.Length > 30) estadoAudit = estadoAudit.Substring(0, 30);
+
+                            string claveAcceso = !string.IsNullOrWhiteSpace(comp.ClaveAccesoSRI) ? comp.ClaveAccesoSRI.Trim() : null;
+                            if (claveAcceso != null && claveAcceso.Length != 49) claveAcceso = null;
+
+                            string autFisica = !string.IsNullOrWhiteSpace(comp.NumeroAutorizacionFisica) ? comp.NumeroAutorizacionFisica.Trim() : null;
+                            if (autFisica != null && autFisica.Length > 37) autFisica = autFisica.Substring(0, 37);
+
+                            bool esElectronico = comp.EsElectronico;
+                            if (!string.IsNullOrEmpty(claveAcceso)) esElectronico = true;
+
+                            int usrId = usuarioId > 0 ? usuarioId : (comp.UsuarioCarga > 0 ? comp.UsuarioCarga : 54);
+
+                            if (!string.IsNullOrEmpty(claveAcceso))
+                            {
+                                if (clavesEnLote.Contains(claveAcceso))
+                                    throw new InvalidOperationException(string.Format("El lote contiene comprobantes duplicados con la clave de acceso {0}.", claveAcceso));
+                                clavesEnLote.Add(claveAcceso);
+
+                                int countExistente = db.Database.SqlQuery<int>(
+                                    "SELECT COUNT(1) FROM dbo.GTArrastreIvaComprobante WITH (UPDLOCK) WHERE ClaveAccesoSRI = @c",
+                                    new SqlParameter("@c", claveAcceso)).FirstOrDefault();
+                                if (countExistente > 0)
+                                    throw new InvalidOperationException(string.Format("La clave de acceso {0} ya existe registrada en la base de datos.", claveAcceso));
+                            }
+
+                            var parametros = new[]
+                            {
+                                new SqlParameter("@OrdenId", ordenId),
+                                new SqlParameter("@ExpedienteDocumentoId", (object)comp.ExpedienteDocumentoId ?? DBNull.Value),
+                                new SqlParameter("@RucEmisor", ruc),
+                                new SqlParameter("@RazonSocialEmisor", razon),
+                                new SqlParameter("@TipoComprobanteRetenido", tipoCompRetenido),
+                                new SqlParameter("@EstablecimientoFactura", estabFac),
+                                new SqlParameter("@PuntoEmisionFactura", ptoFac),
+                                new SqlParameter("@SecuencialFactura", secFac),
+                                new SqlParameter("@FechaEmisionFactura", fechaFac),
+                                new SqlParameter("@EsElectronico", esElectronico),
+                                new SqlParameter("@ClaveAccesoSRI", (object)claveAcceso ?? DBNull.Value),
+                                new SqlParameter("@NumeroAutorizacionFisica", (object)autFisica ?? DBNull.Value),
+                                new SqlParameter("@EstablecimientoRetencion", estabRet),
+                                new SqlParameter("@PuntoEmisionRetencion", ptoRet),
+                                new SqlParameter("@SecuencialRetencion", secRet),
+                                new SqlParameter("@FechaEmisionRetencion", fechaRet),
+                                new SqlParameter("@FechaPagoEfectiva", fechaPago),
+                                new SqlParameter("@BaseImponible", baseImp),
+                                new SqlParameter("@PorcentajeRetencion", porc),
+                                new SqlParameter("@ValorRetenidoTotal", valRet),
+                                new SqlParameter("@ValorCompensado", compen),
+                                new SqlParameter("@ValorReservado", reserv),
+                                new SqlParameter("@ValorSolicitado", solic),
+                                new SqlParameter("@ValorDevuelto", devuel),
+                                new SqlParameter("@ValorRechazado", rechaz),
+                                new SqlParameter("@PeriodoFiscalAnio", anio),
+                                new SqlParameter("@PeriodoFiscalMes", mes),
+                                new SqlParameter("@EstadoAuditoria", estadoAudit),
+                                new SqlParameter("@AlertaCaducidad5Anios", comp.AlertaCaducidad5Anios),
+                                new SqlParameter("@HashSha256Documento", (object)comp.HashSha256Documento ?? DBNull.Value),
+                                new SqlParameter("@UsuarioCarga", usrId)
+                            };
+
+                            int nuevoId = db.Database.SqlQuery<int>(sqlInsertComp, parametros).FirstOrDefault();
+                            if (nuevoId <= 0)
+                                throw new InvalidOperationException("No se pudo obtener el identificador generado para el comprobante en lote.");
+
+                            comp.Id = nuevoId;
+                            comp.OrdenId = ordenId;
+                            comp.EstablecimientoRetencion = estabRet;
+                            comp.PuntoEmisionRetencion = ptoRet;
+                            comp.SecuencialRetencion = secRet;
+                            comp.PeriodoFiscalAnio = anio;
+                            comp.PeriodoFiscalMes = mes;
+                            comp.UsuarioCarga = usrId;
+
+                            db.Database.ExecuteSqlCommand(sqlInsertMov,
+                                new SqlParameter("@ComprobanteId", nuevoId),
+                                new SqlParameter("@OrdenId", ordenId),
+                                new SqlParameter("@UsuarioId", usrId),
+                                new SqlParameter("@TipoMovimiento", "INGRESO_ORIGINAL"),
+                                new SqlParameter("@MontoMovimiento", valRet),
+                                new SqlParameter("@SaldoDisponibleResultante", valRet),
+                                new SqlParameter("@EstadoAnterior", "NUEVO"),
+                                new SqlParameter("@EstadoNuevo", estadoAudit),
+                                new SqlParameter("@TipoDocumentoSustento", esElectronico ? "XML_ELECTRONICO" : "FISICO"),
+                                new SqlParameter("@NumeroDocumentoSustento", string.Format("{0}-{1}-{2}", estabRet, ptoRet, secRet)),
+                                new SqlParameter("@ExpedienteDocumentoId", (object)comp.ExpedienteDocumentoId ?? DBNull.Value),
+                                new SqlParameter("@Observaciones", "Carga masiva transaccional en SQL Server"));
+
+                            idsGenerados.Add(nuevoId);
+                        }
+
+                        tx.Commit();
+                        return idsGenerados;
+                    }
+                    catch (Exception exTx)
+                    {
+                        tx.Rollback();
+                        System.Diagnostics.Trace.TraceError("Rollback ejecutado en AgregarComprobantesMasivo: {0}", exTx);
+                        throw new ApplicationException("Error en persistencia masiva transaccional de comprobantes: " + exTx.Message, exTx);
+                    }
+                }
+            }
+        }
+
         public bool ActualizarComprobante(int ordenId, ArrastreComprobanteDto comp)
         {
             if (comp == null || comp.Id <= 0 || ordenId <= 0) return false;
@@ -1238,10 +1467,72 @@ namespace AspxMvc.GestionTributaria
 
         public void GuardarMayores(int ordenId, List<ArrastreCuentaMayorDto> mayores, int usuarioId)
         {
-            if (mayores == null) return;
-            foreach (var m in mayores)
+            if (mayores == null || mayores.Count == 0 || ordenId <= 0) return;
+
+            if (TablasDisponiblesEnBd())
             {
-                AgregarMayor(ordenId, m, usuarioId);
+                using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+                {
+                    using (var tx = db.Database.BeginTransaction())
+                    {
+                        try
+                        {
+                            const string sqlUpsert = @"
+                                IF EXISTS (SELECT 1 FROM dbo.GTArrastreIvaMayor WITH (UPDLOCK, HOLDLOCK) 
+                                           WHERE OrdenId = @ordenId AND Anio = @anio AND Mes = @mes AND TipoMayor = @tipo AND CodigoCuenta = @cod)
+                                BEGIN
+                                    UPDATE dbo.GTArrastreIvaMayor
+                                    SET NombreCuenta = @nom,
+                                        SaldoInicial = @saldoIni,
+                                        Debitos = @deb,
+                                        Creditos = @cred,
+                                        SaldoFinal = @saldoFin,
+                                        ArchivoOrigen = @archivo,
+                                        FechaCarga = GETDATE(),
+                                        UsuarioCarga = @usr
+                                    WHERE OrdenId = @ordenId AND Anio = @anio AND Mes = @mes AND TipoMayor = @tipo AND CodigoCuenta = @cod
+                                END
+                                ELSE
+                                BEGIN
+                                    INSERT INTO dbo.GTArrastreIvaMayor (
+                                        OrdenId, Anio, Mes, TipoMayor, CodigoCuenta, NombreCuenta,
+                                        SaldoInicial, Debitos, Creditos, SaldoFinal, ArchivoOrigen,
+                                        FechaCarga, UsuarioCarga
+                                    ) VALUES (
+                                        @ordenId, @anio, @mes, @tipo, @cod, @nom,
+                                        @saldoIni, @deb, @cred, @saldoFin, @archivo,
+                                        GETDATE(), @usr
+                                    )
+                                END";
+
+                            foreach (var mayor in mayores)
+                            {
+                                if (mayor == null) continue;
+                                db.Database.ExecuteSqlCommand(sqlUpsert,
+                                    new SqlParameter("@ordenId", ordenId),
+                                    new SqlParameter("@anio", mayor.Anio),
+                                    new SqlParameter("@mes", mayor.Mes),
+                                    new SqlParameter("@tipo", mayor.TipoMayor ?? ""),
+                                    new SqlParameter("@cod", mayor.CodigoCuenta ?? ""),
+                                    new SqlParameter("@nom", mayor.NombreCuenta ?? ""),
+                                    new SqlParameter("@saldoIni", mayor.SaldoInicial),
+                                    new SqlParameter("@deb", mayor.Debitos),
+                                    new SqlParameter("@cred", mayor.Creditos),
+                                    new SqlParameter("@saldoFin", mayor.SaldoFinal),
+                                    new SqlParameter("@archivo", (object)mayor.ArchivoOrigen ?? DBNull.Value),
+                                    new SqlParameter("@usr", usuarioId));
+                            }
+
+                            tx.Commit();
+                        }
+                        catch (Exception exTx)
+                        {
+                            tx.Rollback();
+                            System.Diagnostics.Trace.TraceError("Rollback ejecutado en GuardarMayores: {0}", exTx);
+                            throw new ApplicationException("Error al guardar mayores contables masivamente: " + exTx.Message, exTx);
+                        }
+                    }
+                }
             }
         }
 

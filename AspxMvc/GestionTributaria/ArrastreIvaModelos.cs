@@ -90,6 +90,8 @@ namespace AspxMvc.GestionTributaria
         public decimal? MayorRetenciones { get; set; }
         public decimal? MayorSaldoFinal { get; set; }
         public decimal FisicoRetenciones { get; set; }
+        public bool TieneLevantamientoFisico { get; set; }
+        public decimal RetencionAuditada { get; set; }
 
         // Recalculado Auditado (Criterio Prudencial de Asesoría)
         public decimal BaseDebitoAjustado { get; set; }

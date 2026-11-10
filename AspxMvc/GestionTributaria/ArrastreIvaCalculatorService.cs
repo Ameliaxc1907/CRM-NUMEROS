@@ -126,22 +126,32 @@ namespace AspxMvc.GestionTributaria
                     p.BaseCreditoAjustado = p.Dec564;
 
                 // Sumar única y exclusivamente retenciones expresamente APROBADAS y NO CADUCADAS del período
-                var retPeriodo = comprobantesValidos
-                    .Where(c => c.PeriodoFiscalAnio == p.Anio && 
-                                c.PeriodoFiscalMes == p.Mes && 
-                                c.EsAprobado &&
+                var compsPeriodo = comprobantesValidos
+                    .Where(c => c.PeriodoFiscalAnio == p.Anio && c.PeriodoFiscalMes == p.Mes)
+                    .ToList();
+
+                p.TieneLevantamientoFisico = compsPeriodo.Count > 0;
+
+                var retPeriodo = compsPeriodo
+                    .Where(c => c.EsAprobado && 
                                 !c.AlertaCaducidad5Anios && 
                                 !string.Equals(c.EstadoCaducidad, "CADUCADO", StringComparison.OrdinalIgnoreCase))
                     .ToList();
                 p.FisicoRetenciones = retPeriodo.Sum(c => c.ValorRetenidoTotal);
 
                 // Retenciones auditadas del período:
+                // Si tiene levantamiento documental: el valor físico es estrictamente p.FisicoRetenciones (únicamente aprobados y vigentes).
+                // Si NO tiene levantamiento documental: conserva el criterio prudencial de fallback al declarado en Formulario 104 (Dec609).
+                decimal valorFisico = p.TieneLevantamientoFisico ? p.FisicoRetenciones : p.Dec609;
+
                 // Si obligado: MIN(Declarado, Mayor, Físico). Si no obligado: MIN(Declarado, Físico)
                 decimal retAuditada;
                 if (obligadoContabilidad && p.MayorRetenciones.HasValue)
-                    retAuditada = Math.Min(p.Dec609, Math.Min(p.MayorRetenciones.Value, p.FisicoRetenciones > 0 ? p.FisicoRetenciones : p.Dec609));
+                    retAuditada = Math.Min(p.Dec609, Math.Min(p.MayorRetenciones.Value, valorFisico));
                 else
-                    retAuditada = Math.Min(p.Dec609, p.FisicoRetenciones > 0 ? p.FisicoRetenciones : p.Dec609);
+                    retAuditada = Math.Min(p.Dec609, valorFisico);
+
+                p.RetencionAuditada = retAuditada;
 
                 // Cálculo auditado de impuesto causado y crédito mes
                 p.ImpuestoCausadoAjustado = Math.Max(0, p.BaseDebitoAjustado - p.BaseCreditoAjustado);
