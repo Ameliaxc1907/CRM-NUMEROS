@@ -1180,4 +1180,151 @@ namespace AspxMvc.GestionTributaria
             Estado = "DISPONIBLE";
         }
     }
+
+    [Serializable]
+    public class ArrastreSolicitudParametrosDto
+    {
+        public string Ciudad { get; set; }
+        public string Parroquia { get; set; }
+        public string Barrio { get; set; }
+        public string Sector { get; set; }
+        public string CallePrincipal { get; set; }
+        public string Interseccion { get; set; }
+        public string CasaNumero { get; set; }
+        public string Edificio { get; set; }
+        public string ReferenciaUbicacion { get; set; }
+        public string Telefono { get; set; }
+        public string Celular { get; set; }
+        public string Email { get; set; }
+        public string ExplicacionNoCompensacion { get; set; }
+        public string FormaReintegro { get; set; } // "NOTA_CREDITO", "ACREDITACION_CUENTA"
+        public string InstitucionFinanciera { get; set; }
+        public string NumeroCuenta { get; set; }
+        public string TipoCuenta { get; set; } // "CORRIENTE", "AHORROS"
+        public string TitularCuenta { get; set; }
+        public string IdentificacionTitular { get; set; }
+        public string AsesorAclaracionesNombre { get; set; }
+        public string AsesorAclaracionesTelefono { get; set; }
+        public string AsesorAclaracionesCelular { get; set; }
+        public string AsesorAclaracionesEmail { get; set; }
+
+        public string RucSujetoPasivo { get; set; }
+        public string RazonSocial { get; set; }
+        public string RucContador { get; set; }
+        public string NombreContador { get; set; }
+        public string CedulaRepresentante { get; set; }
+        public string NombreRepresentante { get; set; }
+        public string Direccion { get; set; }
+        public DateTime? FechaPresentacion { get; set; }
+        public decimal MontoSolicitado { get; set; }
+        public string MontoSolicitadoLetras { get; set; }
+        public string PeriodoDesdeMes { get; set; }
+        public string PeriodoDesdeAnio { get; set; }
+        public string PeriodoHastaMes { get; set; }
+        public string PeriodoHastaAnio { get; set; }
+
+        public string BancoNombre
+        {
+            get { return InstitucionFinanciera; }
+            set { InstitucionFinanciera = value; }
+        }
+
+        public string BancoTipoCuenta
+        {
+            get { return TipoCuenta; }
+            set { TipoCuenta = value; }
+        }
+
+        public string BancoNumeroCuenta
+        {
+            get { return NumeroCuenta; }
+            set { NumeroCuenta = value; }
+        }
+
+        public ArrastreSolicitudParametrosDto()
+        {
+            Ciudad = "Guayaquil";
+            FormaReintegro = "ACREDITACION_CUENTA";
+            TipoCuenta = "CORRIENTE";
+            FechaPresentacion = DateTime.Today;
+            ExplicacionNoCompensacion = "Debido a la estructura de costos y compras gravadas con tarifa positiva, sumado a la retención recurrente de IVA por agentes de retención en proporción superior al impuesto causado, el saldo acumulado no podrá ser compensado dentro de los seis meses inmediatos siguientes, configurando la presunción legal del Art. 69 de la Ley de Régimen Tributario Interno.";
+        }
+    }
+
+    [Serializable]
+    public class ArrastreCartaCdParametrosDto
+    {
+        public string Ciudad { get; set; }
+        public string MarcaMedio { get; set; }
+        public string TipoMedio { get; set; }
+        public string SerieMedio { get; set; }
+        public string DescripcionTramite { get; set; }
+        public string RucSujetoPasivo { get; set; }
+        public string RazonSocial { get; set; }
+        public string CedulaRepresentante { get; set; }
+        public string NombreRepresentante { get; set; }
+        public string RucContador { get; set; }
+        public string NombreContador { get; set; }
+        public DateTime? Fecha { get; set; }
+
+        public string MarcaCd
+        {
+            get { return MarcaMedio; }
+            set { MarcaMedio = value; }
+        }
+
+        public string TipoCd
+        {
+            get { return TipoMedio; }
+            set { TipoMedio = value; }
+        }
+
+        public string SerieCd
+        {
+            get { return SerieMedio; }
+            set { SerieMedio = value; }
+        }
+
+        public ArrastreCartaCdParametrosDto()
+        {
+            Ciudad = "Guayaquil";
+            MarcaMedio = "Maxell";
+            TipoMedio = "CD-R";
+            SerieMedio = "";
+            Fecha = DateTime.Today;
+        }
+    }
+
+    [Serializable]
+    public class ArrastreArchivoInventarioDto
+    {
+        public int Id { get; set; }
+        public string TipoDocumento { get; set; }
+        public string Descripcion { get; set; }
+        public string NombreArchivo { get; set; }
+        public string Formato { get; set; }
+        public string RutaFisica { get; set; }
+        public long TamanoBytes { get; set; }
+        public string HashMd5 { get; set; }
+        public bool ExisteEnDisco { get; set; }
+        public bool IncluirEnCd { get; set; }
+        public DateTime? FechaModificacion { get; set; }
+
+        public string TamanoFormateado
+        {
+            get
+            {
+                if (TamanoBytes <= 0) return "0 KB";
+                if (TamanoBytes < 1024) return TamanoBytes + " B";
+                if (TamanoBytes < 1048576) return (TamanoBytes / 1024.0).ToString("F1") + " KB";
+                return (TamanoBytes / 1048576.0).ToString("F2") + " MB";
+            }
+        }
+
+        public ArrastreArchivoInventarioDto()
+        {
+            IncluirEnCd = true;
+            HashMd5 = string.Empty;
+        }
+    }
 }

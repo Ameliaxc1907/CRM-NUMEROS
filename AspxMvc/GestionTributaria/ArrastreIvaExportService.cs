@@ -3,8 +3,12 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.Globalization;
 using System.IO;
+using System.IO.Compression;
 using System.Linq;
+using System.Security.Cryptography;
 using System.Text;
+using System.Text.RegularExpressions;
+using System.Xml.Linq;
 using OfficeOpenXml;
 using OfficeOpenXml.Style;
 
@@ -1048,6 +1052,832 @@ namespace AspxMvc.GestionTributaria
             var comprobantes = repo.ObtenerComprobantes(targetId) ?? new List<ArrastreComprobanteDto>();
             var export = new ArrastreIvaExportService();
             return export.GenerarBorradorSolicitudExcel(con, comprobantes);
+        }
+
+        #endregion
+
+        #region 5. Integración Solicitud SRI, Carta CD, ZIP y Mayores
+
+        public static string ObtenerRutaPlantilla(string nombrePlantilla)
+        {
+            string relativa = "~/baseFormato/" + nombrePlantilla;
+            string fisica = System.Web.Hosting.HostingEnvironment.IsHosted ? System.Web.Hosting.HostingEnvironment.MapPath(relativa) : null;
+            if (string.IsNullOrEmpty(fisica) || !File.Exists(fisica) || fisica.IndexOf("System32", StringComparison.OrdinalIgnoreCase) >= 0 || fisica.IndexOf("WindowsPowerShell", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                string devRoot = @"c:\Users\ameli\source\repos\CRM\AspxMvc";
+                string baseDir = Directory.Exists(devRoot) ? devRoot : AppDomain.CurrentDomain.BaseDirectory;
+                fisica = Path.Combine(baseDir, "baseFormato", nombrePlantilla);
+            }
+            return fisica;
+        }
+
+        public static string CalcularMd5(byte[] bytes)
+        {
+            if (bytes == null || bytes.Length == 0) return string.Empty;
+            using (var md5 = MD5.Create())
+            {
+                byte[] hash = md5.ComputeHash(bytes);
+                var sb = new StringBuilder(hash.Length * 2);
+                for (int i = 0; i < hash.Length; i++)
+                {
+                    sb.Append(hash[i].ToString("x2"));
+                }
+                return sb.ToString();
+            }
+        }
+
+        public static string ConvertirNumeroALetras(decimal numero)
+        {
+            if (numero < 0) numero = Math.Abs(numero);
+            long entero = (long)Math.Truncate(numero);
+            int centavos = (int)Math.Round((numero - entero) * 100);
+            string letras = NumeroEnteroALetras(entero);
+            if (string.IsNullOrEmpty(letras)) letras = "CERO";
+            return string.Format("{0} DÓLARES CON {1:00}/100", letras, centavos);
+        }
+
+        private static string NumeroEnteroALetras(long valor)
+        {
+            if (valor == 0) return "CERO";
+            if (valor == 1) return "UN";
+
+            if (valor >= 1000000000)
+            {
+                long milesMillones = valor / 1000000000;
+                long resto = valor % 1000000000;
+                return (milesMillones == 1 ? "MIL MILLONES" : NumeroEnteroALetras(milesMillones) + " MIL MILLONES") + (resto > 0 ? " " + NumeroEnteroALetras(resto) : "");
+            }
+            if (valor >= 1000000)
+            {
+                long millones = valor / 1000000;
+                long resto = valor % 1000000;
+                return (millones == 1 ? "UN MILLÓN" : NumeroEnteroALetras(millones) + " MILLONES") + (resto > 0 ? " " + NumeroEnteroALetras(resto) : "");
+            }
+            if (valor >= 1000)
+            {
+                long miles = valor / 1000;
+                long resto = valor % 1000;
+                return (miles == 1 ? "MIL" : NumeroEnteroALetras(miles) + " MIL") + (resto > 0 ? " " + NumeroEnteroALetras(resto) : "");
+            }
+            if (valor >= 100)
+            {
+                long centenas = valor / 100;
+                long resto = valor % 100;
+                string cStr = "";
+                switch (centenas)
+                {
+                    case 1: cStr = resto == 0 ? "CIEN" : "CIENTO"; break;
+                    case 2: cStr = "DOSCIENTOS"; break;
+                    case 3: cStr = "TRESCIENTOS"; break;
+                    case 4: cStr = "CUATROCIENTOS"; break;
+                    case 5: cStr = "QUINIENTOS"; break;
+                    case 6: cStr = "SEISCIENTOS"; break;
+                    case 7: cStr = "SETECIENTOS"; break;
+                    case 8: cStr = "OCHOCIENTOS"; break;
+                    case 9: cStr = "NOVECIENTOS"; break;
+                }
+                return cStr + (resto > 0 ? " " + NumeroEnteroALetras(resto) : "");
+            }
+            if (valor >= 20)
+            {
+                long decenas = valor / 10;
+                long resto = valor % 10;
+                string dStr = "";
+                switch (decenas)
+                {
+                    case 2: dStr = resto == 0 ? "VEINTE" : "VEINTI" + UnidadesALetras(resto); return dStr;
+                    case 3: dStr = "TREINTA"; break;
+                    case 4: dStr = "CUARENTA"; break;
+                    case 5: dStr = "CINCUENTA"; break;
+                    case 6: dStr = "SESENTA"; break;
+                    case 7: dStr = "SETENTA"; break;
+                    case 8: dStr = "OCHENTA"; break;
+                    case 9: dStr = "NOVENTA"; break;
+                }
+                return dStr + (resto > 0 ? " Y " + UnidadesALetras(resto) : "");
+            }
+
+            switch (valor)
+            {
+                case 10: return "DIEZ";
+                case 11: return "ONCE";
+                case 12: return "DOCE";
+                case 13: return "TRECE";
+                case 14: return "CATORCE";
+                case 15: return "QUINCE";
+                case 16: return "DIECISÉIS";
+                case 17: return "DIECISIETE";
+                case 18: return "DIECIOCHO";
+                case 19: return "DIECINUEVE";
+                default: return UnidadesALetras(valor);
+            }
+        }
+
+        private static string UnidadesALetras(long u)
+        {
+            switch (u)
+            {
+                case 1: return "UN";
+                case 2: return "DOS";
+                case 3: return "TRES";
+                case 4: return "CUATRO";
+                case 5: return "CINCO";
+                case 6: return "SEIS";
+                case 7: return "SIETE";
+                case 8: return "OCHO";
+                case 9: return "NUEVE";
+                default: return "";
+            }
+        }
+
+        private static void ProcesarCamposMergeXml(XDocument xdoc, XNamespace w, Dictionary<string, string> fieldValues)
+        {
+            if (xdoc == null || fieldValues == null) return;
+
+            // 1. Campos simples: <w:fldSimple w:instr="MERGEFIELD NOMBRE">
+            var fldSimples = xdoc.Descendants(w + "fldSimple").ToList();
+            foreach (var fld in fldSimples)
+            {
+                string instr = (string)fld.Attribute(w + "instr") ?? string.Empty;
+                var match = Regex.Match(instr, @"MERGEFIELD\s+([^\s\\]+)", RegexOptions.IgnoreCase);
+                if (match.Success)
+                {
+                    string fieldName = match.Groups[1].Value.Trim();
+                    string replacement;
+                    if (fieldValues.TryGetValue(fieldName, out replacement))
+                    {
+                        var rPr = fld.Descendants(w + "rPr").FirstOrDefault();
+                        var newRun = new XElement(w + "r");
+                        if (rPr != null) newRun.Add(new XElement(rPr));
+                        var t = new XElement(w + "t", replacement ?? string.Empty);
+                        t.SetAttributeValue(XNamespace.Xml + "space", "preserve");
+                        newRun.Add(t);
+                        fld.ReplaceWith(newRun);
+                    }
+                }
+            }
+
+            // 2. Campos complejos: <w:fldChar begin> ... <w:instrText> MERGEFIELD ... </w:instrText> ... <w:fldChar separate> ... <w:t> ... <w:fldChar end>
+            var instrElements = xdoc.Descendants(w + "instrText").ToList();
+            foreach (var instr in instrElements)
+            {
+                string text = instr.Value ?? string.Empty;
+                var match = Regex.Match(text, @"MERGEFIELD\s+([^\s\\]+)", RegexOptions.IgnoreCase);
+                if (match.Success)
+                {
+                    string fieldName = match.Groups[1].Value.Trim();
+                    string replacement;
+                    if (fieldValues.TryGetValue(fieldName, out replacement))
+                    {
+                        var parentRun = instr.Parent;
+                        var parentP = parentRun != null ? parentRun.Parent : null;
+                        if (parentP != null)
+                        {
+                            var runs = parentP.Elements(w + "r").ToList();
+                            int idxInstr = runs.IndexOf(parentRun);
+                            if (idxInstr >= 0)
+                            {
+                                int idxBegin = -1;
+                                for (int i = idxInstr - 1; i >= 0; i--)
+                                {
+                                    if (runs[i].Elements(w + "fldChar").Any(fc => (string)fc.Attribute(w + "fldCharType") == "begin"))
+                                    {
+                                        idxBegin = i;
+                                        break;
+                                    }
+                                }
+
+                                int idxSeparate = -1;
+                                int idxEnd = -1;
+                                for (int i = idxInstr + 1; i < runs.Count; i++)
+                                {
+                                    if (idxSeparate == -1 && runs[i].Elements(w + "fldChar").Any(fc => (string)fc.Attribute(w + "fldCharType") == "separate"))
+                                    {
+                                        idxSeparate = i;
+                                    }
+                                    if (runs[i].Elements(w + "fldChar").Any(fc => (string)fc.Attribute(w + "fldCharType") == "end"))
+                                    {
+                                        idxEnd = i;
+                                        break;
+                                    }
+                                }
+
+                                if (idxBegin >= 0 && idxEnd > idxBegin)
+                                {
+                                    XElement rPr = null;
+                                    if (idxSeparate >= 0 && idxSeparate < idxEnd)
+                                    {
+                                        for (int i = idxSeparate + 1; i < idxEnd; i++)
+                                        {
+                                            rPr = runs[i].Element(w + "rPr");
+                                            if (rPr != null) break;
+                                        }
+                                    }
+                                    if (rPr == null && idxInstr >= 0)
+                                    {
+                                        rPr = runs[idxInstr].Element(w + "rPr");
+                                    }
+
+                                    var staticRun = new XElement(w + "r");
+                                    if (rPr != null) staticRun.Add(new XElement(rPr));
+                                    var t = new XElement(w + "t", replacement ?? string.Empty);
+                                    t.SetAttributeValue(XNamespace.Xml + "space", "preserve");
+                                    staticRun.Add(t);
+
+                                    runs[idxBegin].ReplaceWith(staticRun);
+                                    for (int i = idxBegin + 1; i <= idxEnd; i++)
+                                    {
+                                        runs[i].Remove();
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        private static void AsignarTextoCelda(XElement cell, XNamespace w, string text)
+        {
+            var p = cell.Element(w + "p");
+            if (p == null)
+            {
+                p = new XElement(w + "p");
+                cell.Add(p);
+            }
+
+            var pPr = p.Element(w + "pPr");
+            var rPr = p.Descendants(w + "rPr").FirstOrDefault();
+
+            p.RemoveNodes();
+            if (pPr != null)
+            {
+                p.Add(new XElement(pPr));
+            }
+
+            var r = new XElement(w + "r");
+            if (rPr != null)
+            {
+                r.Add(new XElement(rPr));
+            }
+            var t = new XElement(w + "t", text ?? string.Empty);
+            t.SetAttributeValue(XNamespace.Xml + "space", "preserve");
+            r.Add(t);
+            p.Add(r);
+        }
+
+        public static byte[] GenerarCartaCdDocx(ArrastreConsolidacionDto consolidado, Datos.CLIENTES cliente, ArrastreCartaCdParametrosDto param, List<ArrastreArchivoInventarioDto> archivos, string templatePath = null)
+        {
+            if (string.IsNullOrEmpty(templatePath))
+            {
+                templatePath = ObtenerRutaPlantilla("Plantilla_Carta_CD_SRI.docx");
+            }
+            if (!File.Exists(templatePath))
+            {
+                throw new FileNotFoundException("No se encontró la plantilla oficial de Carta CD en: " + templatePath);
+            }
+
+            byte[] templateBytes = File.ReadAllBytes(templatePath);
+            param = param ?? new ArrastreCartaCdParametrosDto();
+            archivos = archivos ?? new List<ArrastreArchivoInventarioDto>();
+            var seleccionados = archivos.Where(a => a.IncluirEnCd).ToList();
+
+            string representante = !string.IsNullOrEmpty(param.NombreRepresentante) ? param.NombreRepresentante : (cliente != null ? (!string.IsNullOrEmpty(cliente.representante) ? cliente.representante : cliente.nombreRazonSocial) : "REPRESENTANTE LEGAL");
+            string cedulaRep = !string.IsNullOrEmpty(param.CedulaRepresentante) ? param.CedulaRepresentante : (cliente != null ? (!string.IsNullOrEmpty(cliente.identificacionRep) ? cliente.identificacionRep : cliente.numeroIdentificacion) : "");
+            string razonSocial = !string.IsNullOrEmpty(param.RazonSocial) ? param.RazonSocial : (cliente != null ? cliente.nombreRazonSocial : (consolidado != null ? consolidado.RazonSocialContribuyente : ""));
+            string ruc = !string.IsNullOrEmpty(param.RucSujetoPasivo) ? param.RucSujetoPasivo : (cliente != null ? cliente.numeroIdentificacion : (consolidado != null ? consolidado.RucContribuyente : ""));
+            string ciudad = !string.IsNullOrEmpty(param.Ciudad) ? param.Ciudad : "Quito";
+
+            var fieldValues = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                { "NOMBRE", representante },
+                { "CEDULA", cedulaRep },
+                { "EMPRESA", razonSocial },
+                { "RUC", ruc },
+                { "CANTIDAD", seleccionados.Count.ToString() }
+            };
+
+            using (var ms = new MemoryStream())
+            {
+                ms.Write(templateBytes, 0, templateBytes.Length);
+                using (var zip = new ZipArchive(ms, ZipArchiveMode.Update, true))
+                {
+                    var entry = zip.GetEntry("word/document.xml");
+                    if (entry != null)
+                    {
+                        XDocument xdoc;
+                        using (var reader = new StreamReader(entry.Open(), Encoding.UTF8))
+                        {
+                            xdoc = XDocument.Load(reader);
+                        }
+
+                        XNamespace w = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+
+                        // 1. Reemplazar campos MERGEFIELD
+                        ProcesarCamposMergeXml(xdoc, w, fieldValues);
+
+                        // 2. Reemplazar textos específicos en runs
+                        string fechaLarga = DateTime.Now.ToString("dd 'de' MMMM 'de' yyyy", EcCulture);
+                        string tramiteTexto = !string.IsNullOrEmpty(param.DescripcionTramite) ? param.DescripcionTramite :
+                            string.Format("Devolución de retenciones en la fuente de IVA no compensadas — Períodos {0} a {1}",
+                                consolidado != null ? consolidado.PeriodoDesde : "", consolidado != null ? consolidado.PeriodoHasta : "");
+
+                        foreach (var p in xdoc.Descendants(w + "p"))
+                        {
+                            string pVal = p.Value;
+                            if (pVal.IndexOf("Lugar y fecha", StringComparison.OrdinalIgnoreCase) >= 0)
+                            {
+                                foreach (var r in p.Elements(w + "r"))
+                                {
+                                    var t = r.Element(w + "t");
+                                    if (t != null)
+                                    {
+                                        if (t.Value.Trim() == "Quito") t.Value = ciudad;
+                                        else if (t.Value.IndexOf("_____") >= 0) t.Value = fechaLarga;
+                                    }
+                                }
+                            }
+                            else if (pVal.IndexOf("Marca medio", StringComparison.OrdinalIgnoreCase) >= 0)
+                            {
+                                foreach (var r in p.Elements(w + "r"))
+                                {
+                                    var t = r.Element(w + "t");
+                                    if (t != null && t.Value.IndexOf("VERBATIM", StringComparison.OrdinalIgnoreCase) >= 0)
+                                    {
+                                        t.Value = !string.IsNullOrEmpty(param.MarcaMedio) ? param.MarcaMedio : "VERBATIM";
+                                    }
+                                }
+                            }
+                            else if (pVal.IndexOf("Tipo medio", StringComparison.OrdinalIgnoreCase) >= 0)
+                            {
+                                foreach (var r in p.Elements(w + "r"))
+                                {
+                                    var t = r.Element(w + "t");
+                                    if (t != null && t.Value.Trim() == "CD")
+                                    {
+                                        t.Value = !string.IsNullOrEmpty(param.TipoMedio) ? param.TipoMedio : "CD-R";
+                                    }
+                                }
+                            }
+                            else if (pVal.IndexOf("serie medio magnético", StringComparison.OrdinalIgnoreCase) >= 0)
+                            {
+                                foreach (var r in p.Elements(w + "r"))
+                                {
+                                    var t = r.Element(w + "t");
+                                    if (t != null && t.Value.IndexOf("_____") >= 0)
+                                    {
+                                        t.Value = !string.IsNullOrEmpty(param.SerieMedio) ? (" " + param.SerieMedio) : " S/N";
+                                    }
+                                }
+                            }
+                            else if (pVal.IndexOf("trámite o anexo de", StringComparison.OrdinalIgnoreCase) >= 0)
+                            {
+                                foreach (var r in p.Elements(w + "r"))
+                                {
+                                    var t = r.Element(w + "t");
+                                    if (t != null && t.Value.IndexOf("_____") >= 0)
+                                    {
+                                        t.Value = " " + tramiteTexto;
+                                    }
+                                }
+                            }
+                        }
+
+                        // 3. Poblar tabla de documentos
+                        var tbl = xdoc.Descendants(w + "tbl").FirstOrDefault(t => t.Value.IndexOf("MD5", StringComparison.OrdinalIgnoreCase) >= 0);
+                        if (tbl != null)
+                        {
+                            var rows = tbl.Elements(w + "tr").ToList();
+                            if (rows.Count >= 3)
+                            {
+                                var templateRow = new XElement(rows[2]);
+                                for (int i = 2; i < rows.Count; i++)
+                                {
+                                    rows[i].Remove();
+                                }
+
+                                foreach (var arch in seleccionados)
+                                {
+                                    var newRow = new XElement(templateRow);
+                                    var cells = newRow.Elements(w + "tc").ToList();
+                                    if (cells.Count >= 2)
+                                    {
+                                        AsignarTextoCelda(cells[0], w, arch.NombreArchivo);
+                                        AsignarTextoCelda(cells[1], w, arch.HashMd5);
+                                    }
+                                    tbl.Add(newRow);
+                                }
+                            }
+                        }
+
+                        entry.Delete();
+                        var newEntry = zip.CreateEntry("word/document.xml", System.IO.Compression.CompressionLevel.Optimal);
+                        using (var writer = new StreamWriter(newEntry.Open(), Encoding.UTF8))
+                        {
+                            xdoc.Save(writer);
+                        }
+                    }
+                }
+                return ms.ToArray();
+            }
+        }
+
+        public static byte[] GenerarSolicitudDevolucionDocx(ArrastreConsolidacionDto consolidado, Datos.CLIENTES cliente, ArrastreSolicitudParametrosDto param, string templatePath = null)
+        {
+            if (string.IsNullOrEmpty(templatePath))
+            {
+                templatePath = ObtenerRutaPlantilla("Plantilla_Solicitud_Devolucion_SRI_Sociedades_y_Obligados.docx");
+            }
+            if (!File.Exists(templatePath))
+            {
+                throw new FileNotFoundException("No se encontró la plantilla oficial de Solicitud de Devolución en: " + templatePath);
+            }
+
+            byte[] templateBytes = File.ReadAllBytes(templatePath);
+            param = param ?? new ArrastreSolicitudParametrosDto();
+
+            string representante = !string.IsNullOrEmpty(param.NombreRepresentante) ? param.NombreRepresentante : (cliente != null ? (!string.IsNullOrEmpty(cliente.representante) ? cliente.representante : cliente.nombreRazonSocial) : "REPRESENTANTE LEGAL");
+            string cedulaRep = !string.IsNullOrEmpty(param.CedulaRepresentante) ? param.CedulaRepresentante : (cliente != null ? (!string.IsNullOrEmpty(cliente.identificacionRep) ? cliente.identificacionRep : cliente.numeroIdentificacion) : "");
+            string razonSocial = !string.IsNullOrEmpty(param.RazonSocial) ? param.RazonSocial : (cliente != null ? cliente.nombreRazonSocial : (consolidado != null ? consolidado.RazonSocialContribuyente : ""));
+            string ruc = !string.IsNullOrEmpty(param.RucSujetoPasivo) ? param.RucSujetoPasivo : (cliente != null ? cliente.numeroIdentificacion : (consolidado != null ? consolidado.RucContribuyente : ""));
+            decimal monto = param.MontoSolicitado > 0 ? param.MontoSolicitado : (consolidado != null ? consolidado.CreditoElegibleArt69 : 0m);
+            string montoLetras = !string.IsNullOrEmpty(param.MontoSolicitadoLetras) ? param.MontoSolicitadoLetras : ConvertirNumeroALetras(monto);
+            string montoNumeros = monto.ToString("N2", EcCulture);
+
+            string desdeMes = "Enero";
+            string desdeAnio = DateTime.Now.Year.ToString();
+            string hastaMes = "Diciembre";
+            string hastaAnio = DateTime.Now.Year.ToString();
+
+            if (consolidado != null)
+            {
+                if (!string.IsNullOrEmpty(consolidado.PeriodoDesde))
+                {
+                    var partes = consolidado.PeriodoDesde.Split('/');
+                    if (partes.Length == 2)
+                    {
+                        int m, a;
+                        if (int.TryParse(partes[0], out m)) desdeMes = EcCulture.DateTimeFormat.GetMonthName(m);
+                        if (int.TryParse(partes[1], out a)) desdeAnio = a.ToString();
+                    }
+                }
+                if (!string.IsNullOrEmpty(consolidado.PeriodoHasta))
+                {
+                    var partes = consolidado.PeriodoHasta.Split('/');
+                    if (partes.Length == 2)
+                    {
+                        int m, a;
+                        if (int.TryParse(partes[0], out m)) hastaMes = EcCulture.DateTimeFormat.GetMonthName(m);
+                        if (int.TryParse(partes[1], out a)) hastaAnio = a.ToString();
+                    }
+                }
+            }
+
+            if (!string.IsNullOrEmpty(param.PeriodoDesdeMes)) desdeMes = param.PeriodoDesdeMes;
+            if (!string.IsNullOrEmpty(param.PeriodoDesdeAnio)) desdeAnio = param.PeriodoDesdeAnio;
+            if (!string.IsNullOrEmpty(param.PeriodoHastaMes)) hastaMes = param.PeriodoHastaMes;
+            if (!string.IsNullOrEmpty(param.PeriodoHastaAnio)) hastaAnio = param.PeriodoHastaAnio;
+
+            desdeMes = CultureInfo.CurrentCulture.TextInfo.ToTitleCase(desdeMes);
+            hastaMes = CultureInfo.CurrentCulture.TextInfo.ToTitleCase(hastaMes);
+
+            string ciudad = !string.IsNullOrEmpty(param.Ciudad) ? param.Ciudad : "Quito";
+            string parroquia = !string.IsNullOrEmpty(param.Parroquia) ? param.Parroquia : "";
+            string sector = !string.IsNullOrEmpty(param.Sector) ? param.Sector : "";
+            string callePrincipal = !string.IsNullOrEmpty(param.CallePrincipal) ? param.CallePrincipal : (cliente != null ? cliente.direccion : "");
+            string interseccion = !string.IsNullOrEmpty(param.Interseccion) ? param.Interseccion : "";
+            string casaNo = !string.IsNullOrEmpty(param.CasaNumero) ? param.CasaNumero : "S/N";
+            string edificio = !string.IsNullOrEmpty(param.Edificio) ? param.Edificio : "";
+            string referencia = !string.IsNullOrEmpty(param.ReferenciaUbicacion) ? param.ReferenciaUbicacion : (cliente != null ? cliente.referencia : "");
+            string telefono = !string.IsNullOrEmpty(param.Telefono) ? param.Telefono : (cliente != null ? cliente.telefonoConvencional : "");
+            string celular = !string.IsNullOrEmpty(param.Celular) ? param.Celular : (cliente != null ? cliente.celular : "");
+            string email = !string.IsNullOrEmpty(param.Email) ? param.Email : (cliente != null ? cliente.correo : "");
+
+            var fieldValues = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                { "NOMBRE", representante },
+                { "CEDULA", cedulaRep },
+                { "EMPRESA", razonSocial },
+                { "RUC", ruc },
+                { "CIUDAD", ciudad },
+                { "VALOR_LETRAS", montoLetras },
+                { "VALOR_NUMEROS", montoNumeros },
+                { "DESDE_MES", desdeMes },
+                { "AÑO", desdeAnio },
+                { "HASTA_MES", hastaMes },
+                { "AÑO1", hastaAnio },
+                { "NOTA_DE_CREDITO", param.FormaReintegro == "NOTA_CREDITO" ? "X" : " " },
+                { "CORREO", email },
+                { "PARROQUIA", parroquia },
+                { "SECTOR", sector },
+                { "CALLE_PRINCIPAL", callePrincipal },
+                { "INTERSECCIÓN", interseccion },
+                { "CASA_Nº", casaNo },
+                { "EDIFICIO", edificio },
+                { "REFERENCIA_DE_UBICACIÓN", referencia },
+                { "TELÉFONO", telefono },
+                { "CELULAR", celular },
+                { "EMAIL", email }
+            };
+
+            using (var ms = new MemoryStream())
+            {
+                ms.Write(templateBytes, 0, templateBytes.Length);
+                using (var zip = new ZipArchive(ms, ZipArchiveMode.Update, true))
+                {
+                    var entry = zip.GetEntry("word/document.xml");
+                    if (entry != null)
+                    {
+                        XDocument xdoc;
+                        using (var reader = new StreamReader(entry.Open(), Encoding.UTF8))
+                        {
+                            xdoc = XDocument.Load(reader);
+                        }
+
+                        XNamespace w = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+
+                        // Reemplazar campos MERGEFIELD
+                        ProcesarCamposMergeXml(xdoc, w, fieldValues);
+
+                        // Reemplazar explicación de presunción si está personalizada
+                        if (!string.IsNullOrEmpty(param.ExplicacionNoCompensacion))
+                        {
+                            foreach (var p in xdoc.Descendants(w + "p"))
+                            {
+                                if (p.Value.IndexOf("Realizar una explicación de la presunción", StringComparison.OrdinalIgnoreCase) >= 0)
+                                {
+                                    var runs = p.Elements(w + "r").ToList();
+                                    if (runs.Count > 0)
+                                    {
+                                        var t = runs[0].Element(w + "t");
+                                        if (t != null) t.Value = param.ExplicacionNoCompensacion;
+                                        for (int i = 1; i < runs.Count; i++)
+                                        {
+                                            var ot = runs[i].Element(w + "t");
+                                            if (ot != null) ot.Value = string.Empty;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        // Datos de acreditación en cuenta si aplica
+                        if (param.FormaReintegro == "ACREDITACION_CUENTA")
+                        {
+                            foreach (var p in xdoc.Descendants(w + "p"))
+                            {
+                                if (p.Value.IndexOf("Acreditación en cuenta", StringComparison.OrdinalIgnoreCase) >= 0)
+                                {
+                                    foreach (var r in p.Elements(w + "r"))
+                                    {
+                                        var t = r.Element(w + "t");
+                                        if (t != null && t.Value.IndexOf("(___)") >= 0)
+                                        {
+                                            t.Value = t.Value.Replace("(___)", "( X )");
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        // Aclaraciones asesor
+                        if (!string.IsNullOrEmpty(param.AsesorAclaracionesNombre))
+                        {
+                            foreach (var p in xdoc.Descendants(w + "p"))
+                            {
+                                if (p.Value.IndexOf("pedir aclaraciones", StringComparison.OrdinalIgnoreCase) >= 0)
+                                {
+                                    var nextP = p.ElementsAfterSelf(w + "p").FirstOrDefault();
+                                    if (nextP != null && nextP.Value.IndexOf("NOMBRE Y APELLIDO", StringComparison.OrdinalIgnoreCase) >= 0)
+                                    {
+                                        var t = nextP.Descendants(w + "t").FirstOrDefault();
+                                        if (t != null)
+                                        {
+                                            t.Value = string.Format("Asesor: {0} | Tel: {1} | Cel: {2} | Email: {3}",
+                                                param.AsesorAclaracionesNombre,
+                                                param.AsesorAclaracionesTelefono ?? "",
+                                                param.AsesorAclaracionesCelular ?? "",
+                                                param.AsesorAclaracionesEmail ?? "");
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        entry.Delete();
+                        var newEntry = zip.CreateEntry("word/document.xml", System.IO.Compression.CompressionLevel.Optimal);
+                        using (var writer = new StreamWriter(newEntry.Open(), Encoding.UTF8))
+                        {
+                            xdoc.Save(writer);
+                        }
+                    }
+                }
+                return ms.ToArray();
+            }
+        }
+
+        public static byte[] GenerarPaqueteCdZip(int ordenId, List<ArrastreArchivoInventarioDto> archivos)
+        {
+            if (archivos == null || archivos.Count == 0) return null;
+            using (var ms = new MemoryStream())
+            {
+                using (var zip = new ZipArchive(ms, ZipArchiveMode.Create, true))
+                {
+                    var nombresUsados = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                    foreach (var arch in archivos.Where(a => a.IncluirEnCd))
+                    {
+                        byte[] contenido = null;
+                        if (!string.IsNullOrEmpty(arch.RutaFisica) && File.Exists(arch.RutaFisica))
+                        {
+                            contenido = File.ReadAllBytes(arch.RutaFisica);
+                        }
+                        else
+                        {
+                            contenido = ArrastreIvaRepository.ObtenerEntregableFisico(ordenId, arch.NombreArchivo);
+                        }
+
+                        if (contenido != null && contenido.Length > 0)
+                        {
+                            string entryName = Path.GetFileName(arch.NombreArchivo);
+                            if (nombresUsados.Contains(entryName))
+                            {
+                                entryName = Path.GetFileNameWithoutExtension(entryName) + "_" + Guid.NewGuid().ToString("N").Substring(0, 4) + Path.GetExtension(entryName);
+                            }
+                            nombresUsados.Add(entryName);
+
+                            var entry = zip.CreateEntry(entryName, System.IO.Compression.CompressionLevel.Optimal);
+                            using (var es = entry.Open())
+                            {
+                                es.Write(contenido, 0, contenido.Length);
+                            }
+                        }
+                    }
+                }
+                return ms.ToArray();
+            }
+        }
+
+        public static void AsegurarEntregablesPersistidos(int ordenId, int ventaId, bool aplicarSociedad = true)
+        {
+            int targetId = ordenId > 0 ? ordenId : ventaId;
+            if (targetId <= 0) return;
+
+            string fRep = string.Format("Reporte_Consolidado_Arrastre_IVA_Orden_{0}.xlsx", targetId);
+            if (ArrastreIvaRepository.ObtenerEntregableFisico(targetId, fRep) == null)
+            {
+                byte[] b = GenerarReporteConsolidadoExcel(targetId, ventaId, aplicarSociedad);
+                ArrastreIvaRepository.GuardarEntregableFisico(targetId, fRep, b);
+            }
+
+            string fRetXls = string.Format("Listado_Oficial_Retenciones_SRI_Orden_{0}.xlsx", targetId);
+            if (ArrastreIvaRepository.ObtenerEntregableFisico(targetId, fRetXls) == null)
+            {
+                byte[] b = GenerarListadoOficialRetencionesExcel(targetId, ventaId);
+                ArrastreIvaRepository.GuardarEntregableFisico(targetId, fRetXls, b);
+            }
+
+            string fRetCsv = string.Format("Listado_Oficial_Retenciones_SRI_Orden_{0}.csv", targetId);
+            if (ArrastreIvaRepository.ObtenerEntregableFisico(targetId, fRetCsv) == null)
+            {
+                byte[] b = GenerarListadoOficialRetencionesCsv(targetId, ventaId);
+                ArrastreIvaRepository.GuardarEntregableFisico(targetId, fRetCsv, b);
+            }
+
+            string f104 = string.Format("Declaraciones_104_Orden_{0}.csv", targetId);
+            if (ArrastreIvaRepository.ObtenerEntregableFisico(targetId, f104) == null)
+            {
+                byte[] b = GenerarDeclaraciones104Csv(targetId, ventaId);
+                ArrastreIvaRepository.GuardarEntregableFisico(targetId, f104, b);
+            }
+
+            string fMayores = string.Format("Mayores_Contables_IVA_Orden_{0}.xlsx", targetId);
+            if (ArrastreIvaRepository.ObtenerEntregableFisico(targetId, fMayores) == null)
+            {
+                byte[] b = GenerarMayoresContablesExcel(targetId, ventaId);
+                ArrastreIvaRepository.GuardarEntregableFisico(targetId, fMayores, b);
+            }
+        }
+
+        public static byte[] GenerarSolicitudDevolucionDocx(int ordenId, int ventaId, ArrastreSolicitudParametrosDto param, string templatePath = null, bool aplicarSociedad = true)
+        {
+            var con = ArrastreIvaConsolidacionService.ConsolidarAnalisis(ordenId, ventaId, aplicarSociedad);
+            return GenerarSolicitudDevolucionDocx(con, null, param, templatePath);
+        }
+
+        public static byte[] GenerarCartaCdDocx(int ordenId, int ventaId, ArrastreCartaCdParametrosDto param, string templatePath = null, bool aplicarSociedad = true)
+        {
+            AsegurarEntregablesPersistidos(ordenId, ventaId, aplicarSociedad);
+            var con = ArrastreIvaConsolidacionService.ConsolidarAnalisis(ordenId, ventaId, aplicarSociedad);
+            var archivos = ArrastreIvaRepository.ObtenerInventarioArchivosCd(ordenId, ventaId, aplicarSociedad);
+            return GenerarCartaCdDocx(con, null, param, archivos, templatePath);
+        }
+
+        public static byte[] GenerarPaqueteCdZip(int ordenId, int ventaId, bool aplicarSociedad = true)
+        {
+            AsegurarEntregablesPersistidos(ordenId, ventaId, aplicarSociedad);
+            var archivos = ArrastreIvaRepository.ObtenerInventarioArchivosCd(ordenId, ventaId, aplicarSociedad);
+            return GenerarPaqueteCdZip(ordenId, archivos);
+        }
+
+        public static byte[] GenerarMayoresContablesExcel(int ordenId, int ventaId)
+        {
+            var repo = new ArrastreIvaRepository();
+            int targetId = ordenId > 0 ? ordenId : ventaId;
+            var mayores = repo.ObtenerMayores(targetId);
+
+            using (var package = new ExcelPackage())
+            {
+                var ws = package.Workbook.Worksheets.Add("Mayores_Contables_IVA");
+                ws.View.ShowGridLines = true;
+
+                ws.Cells["A1:F1"].Merge = true;
+                ws.Cells["A1"].Value = "LIBROS MAYORES CONTABLES DE CUENTAS DE IVA — ORDEN #" + targetId;
+                ws.Cells["A1"].Style.Font.Bold = true;
+                ws.Cells["A1"].Style.Font.Size = 12;
+                ws.Cells["A1"].Style.Font.Color.SetColor(Color.White);
+                ws.Cells["A1"].Style.Fill.PatternType = ExcelFillStyle.Solid;
+                ws.Cells["A1"].Style.Fill.BackgroundColor.SetColor(Color.FromArgb(15, 118, 110));
+                ws.Cells["A1"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Center;
+
+                int row = 3;
+                string[] headers = { "Código Cuenta", "Nombre de la Cuenta", "Saldo Inicial", "Total Débitos", "Total Créditos", "Saldo Final" };
+                for (int i = 0; i < headers.Length; i++)
+                {
+                    ws.Cells[row, i + 1].Value = headers[i];
+                    ws.Cells[row, i + 1].Style.Font.Bold = true;
+                    ws.Cells[row, i + 1].Style.Fill.PatternType = ExcelFillStyle.Solid;
+                    ws.Cells[row, i + 1].Style.Fill.BackgroundColor.SetColor(Color.FromArgb(241, 245, 249));
+                    ws.Cells[row, i + 1].Style.Font.Color.SetColor(Color.FromArgb(15, 23, 42));
+                    ws.Cells[row, i + 1].Style.Border.BorderAround(ExcelBorderStyle.Thin, Color.FromArgb(203, 213, 225));
+                }
+
+                row++;
+                if (mayores != null && mayores.Count > 0)
+                {
+                    foreach (var m in mayores)
+                    {
+                        ws.Cells[row, 1].Value = m.CodigoCuenta;
+                        ws.Cells[row, 2].Value = m.NombreCuenta;
+                        ws.Cells[row, 3].Value = m.SaldoInicial;
+                        ws.Cells[row, 4].Value = m.Debitos;
+                        ws.Cells[row, 5].Value = m.Creditos;
+                        ws.Cells[row, 6].Value = m.SaldoFinal;
+                        for (int c = 3; c <= 6; c++)
+                        {
+                            ws.Cells[row, c].Style.Numberformat.Format = "$#,##0.00";
+                        }
+                        for (int c = 1; c <= 6; c++)
+                        {
+                            ws.Cells[row, c].Style.Border.BorderAround(ExcelBorderStyle.Thin, Color.FromArgb(226, 232, 240));
+                        }
+                        row++;
+                    }
+                }
+                else
+                {
+                    ws.Cells[row, 1].Value = "No se registran movimientos en mayores contables para esta orden.";
+                    ws.Cells[string.Format("A{0}:F{0}", row)].Merge = true;
+                    ws.Cells[row, 1].Style.Font.Italic = true;
+                    ws.Cells[row, 1].Style.Font.Color.SetColor(Color.FromArgb(100, 116, 139));
+                }
+
+                ws.Cells[ws.Dimension.Address].AutoFitColumns();
+                return package.GetAsByteArray();
+            }
+        }
+
+        public static byte[] GenerarDeclaraciones104Csv(int ordenId, int ventaId)
+        {
+            var repo = new ArrastreIvaRepository();
+            int targetId = ordenId > 0 ? ordenId : ventaId;
+            var periodos = repo.ObtenerPeriodos(targetId);
+
+            var sb = new StringBuilder();
+            sb.AppendLine("ANIO;MES;FORMULARIO_SRI;FECHA_PRESENTACION;TIPO_DECLARACION;DEC411;DEC419;DEC482;DEC499;DEC510;DEC519;DEC563;DEC564;DEC601;DEC602;DEC605;DEC606;DEC609;DEC615;DEC617");
+            if (periodos != null)
+            {
+                foreach (var p in periodos.OrderBy(x => x.Anio).ThenBy(x => x.Mes))
+                {
+                    sb.AppendFormat(CultureInfo.InvariantCulture,
+                        "{0};{1};{2};{3};{4};{5:F2};{6:F2};{7:F2};{8:F2};{9:F2};{10:F2};{11:F4};{12:F2};{13:F2};{14:F2};{15:F2};{16:F2};{17:F2};{18:F2};{19:F2}",
+                        p.Anio,
+                        p.Mes,
+                        p.NumeroFormularioSRI ?? "",
+                        p.FechaPresentacionSRI.HasValue ? p.FechaPresentacionSRI.Value.ToString("yyyy-MM-dd") : "",
+                        p.TipoDeclaracion ?? "ORIGINAL",
+                        p.Dec411, p.Dec419, p.Dec482, p.Dec499, p.Dec510, p.Dec519,
+                        p.Dec563, p.Dec564, p.Dec601, p.Dec602, p.Dec605, p.Dec606,
+                        p.Dec609, p.Dec615, p.Dec617);
+                    sb.AppendLine();
+                }
+            }
+
+            byte[] utf8Bytes = Encoding.UTF8.GetBytes(sb.ToString());
+            byte[] bom = Encoding.UTF8.GetPreamble();
+            byte[] result = new byte[bom.Length + utf8Bytes.Length];
+            Buffer.BlockCopy(bom, 0, result, 0, bom.Length);
+            Buffer.BlockCopy(utf8Bytes, 0, result, bom.Length, utf8Bytes.Length);
+            return result;
         }
 
         #endregion

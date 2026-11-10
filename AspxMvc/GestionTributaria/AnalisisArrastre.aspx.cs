@@ -4463,6 +4463,64 @@ namespace AspxMvc.GestionTributaria
                     }
                     if (pnlExpedienteCerrado != null) pnlExpedienteCerrado.Visible = false;
                 }
+
+                // Carga inicial de campos de la Solicitud Oficial
+                if (txtSolRucSujeto != null && string.IsNullOrEmpty(txtSolRucSujeto.Text))
+                {
+                    txtSolRucSujeto.Text = lblClienteIdentificacion != null ? lblClienteIdentificacion.Text.Trim() : "";
+                }
+                if (txtSolRazonSocial != null && string.IsNullOrEmpty(txtSolRazonSocial.Text))
+                {
+                    txtSolRazonSocial.Text = lblClienteNombre != null ? lblClienteNombre.Text.Trim() : "";
+                }
+                if (txtSolMontoSolicitado != null && (string.IsNullOrEmpty(txtSolMontoSolicitado.Text) || txtSolMontoSolicitado.Text == "0.00" || txtSolMontoSolicitado.Text == "0"))
+                {
+                    txtSolMontoSolicitado.Text = con.CreditoElegibleArt69.ToString("F2", System.Globalization.CultureInfo.InvariantCulture);
+                }
+                if (lblSolMontoLetras != null)
+                {
+                    decimal mSol = con.CreditoElegibleArt69;
+                    decimal parsedM;
+                    if (txtSolMontoSolicitado != null && decimal.TryParse(txtSolMontoSolicitado.Text, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out parsedM))
+                    {
+                        mSol = parsedM;
+                    }
+                    lblSolMontoLetras.Text = ArrastreIvaExportService.ConvertirNumeroALetras(mSol);
+                }
+                if (txtSolFechaPresentacion != null && string.IsNullOrEmpty(txtSolFechaPresentacion.Text))
+                {
+                    txtSolFechaPresentacion.Text = DateTime.Today.ToString("dd/MM/yyyy");
+                }
+
+                // Control tributario para Persona Natural No Obligada (Servicio 67)
+                int servId = ServicioId;
+                bool esPnNoObligada = (servId == 67 && !aplicarSociedad);
+                if (pnlAlertaPnNoObligada != null)
+                {
+                    pnlAlertaPnNoObligada.Visible = esPnNoObligada;
+                }
+                if (btnDescargarSolicitudOficialDocx != null)
+                {
+                    btnDescargarSolicitudOficialDocx.Enabled = !esPnNoObligada;
+                    if (esPnNoObligada)
+                    {
+                        btnDescargarSolicitudOficialDocx.ToolTip = "Plantilla específica pendiente de provisión oficial para Persona Natural No Obligada.";
+                        btnDescargarSolicitudOficialDocx.CssClass = "aa-btn aa-btn-secondary";
+                    }
+                    else
+                    {
+                        btnDescargarSolicitudOficialDocx.ToolTip = "Generar y descargar solicitud oficial en formato Word (.docx)";
+                        btnDescargarSolicitudOficialDocx.CssClass = "aa-btn aa-btn-primary";
+                    }
+                }
+
+                // Inventario Digital de Archivos para CD con Hashes MD5
+                var inventarioCd = ArrastreIvaRepository.ObtenerInventarioArchivosCd(targetId, VentaId, aplicarSociedad);
+                if (rptInventarioArchivosCd != null)
+                {
+                    rptInventarioArchivosCd.DataSource = inventarioCd;
+                    rptInventarioArchivosCd.DataBind();
+                }
             }
             catch (Exception ex)
             {
@@ -4498,6 +4556,7 @@ namespace AspxMvc.GestionTributaria
                 bool aplicarSociedad = chkObligadoContabilidad != null && chkObligadoContabilidad.Checked;
                 byte[] bytes = ArrastreIvaExportService.GenerarReporteConsolidadoExcel(targetId, VentaId, aplicarSociedad);
                 string filename = string.Format("Reporte_Consolidado_Arrastre_IVA_Orden_{0}.xlsx", targetId);
+                ArrastreIvaRepository.GuardarEntregableFisico(targetId, filename, bytes);
                 EnviarArchivoDescarga(bytes, filename, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
             }
             catch (Exception ex)
@@ -4513,6 +4572,7 @@ namespace AspxMvc.GestionTributaria
                 int targetId = TargetOrdenId > 0 ? TargetOrdenId : VentaId;
                 byte[] bytes = ArrastreIvaExportService.GenerarListadoOficialRetencionesExcel(targetId, VentaId);
                 string filename = string.Format("Listado_Oficial_Retenciones_SRI_Orden_{0}.xlsx", targetId);
+                ArrastreIvaRepository.GuardarEntregableFisico(targetId, filename, bytes);
                 EnviarArchivoDescarga(bytes, filename, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
             }
             catch (Exception ex)
@@ -4528,6 +4588,7 @@ namespace AspxMvc.GestionTributaria
                 int targetId = TargetOrdenId > 0 ? TargetOrdenId : VentaId;
                 byte[] bytes = ArrastreIvaExportService.GenerarListadoOficialRetencionesCsv(targetId, VentaId);
                 string filename = string.Format("Listado_Oficial_Retenciones_SRI_Orden_{0}.csv", targetId);
+                ArrastreIvaRepository.GuardarEntregableFisico(targetId, filename, bytes);
                 EnviarArchivoDescarga(bytes, filename, "text/csv; charset=utf-8");
             }
             catch (Exception ex)
@@ -4544,11 +4605,296 @@ namespace AspxMvc.GestionTributaria
                 bool aplicarSociedad = chkObligadoContabilidad != null && chkObligadoContabilidad.Checked;
                 byte[] bytes = ArrastreIvaExportService.GenerarBorradorSolicitudExcel(targetId, VentaId, aplicarSociedad);
                 string filename = string.Format("Borrador_Solicitud_Devolucion_SRI_Orden_{0}.xlsx", targetId);
+                ArrastreIvaRepository.GuardarEntregableFisico(targetId, filename, bytes);
                 EnviarArchivoDescarga(bytes, filename, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
             }
             catch (Exception ex)
             {
                 MostrarError("Error al generar el borrador de solicitud: " + ex.Message);
+            }
+        }
+
+        protected void btnDescargarSolicitudOficialDocx_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                int targetId = TargetOrdenId > 0 ? TargetOrdenId : VentaId;
+                bool aplicarSociedad = chkObligadoContabilidad != null && chkObligadoContabilidad.Checked;
+                if (ServicioId == 67 && !aplicarSociedad)
+                {
+                    MostrarError("La plantilla oficial para Personas Naturales No Obligadas se encuentra pendiente de provisión oficial.");
+                    return;
+                }
+
+                var con = ArrastreIvaConsolidacionService.ConsolidarAnalisis(targetId, VentaId, aplicarSociedad);
+                decimal montoSolicitado = con != null ? con.CreditoElegibleArt69 : 0m;
+                decimal parsedM;
+                if (txtSolMontoSolicitado != null && decimal.TryParse(txtSolMontoSolicitado.Text.Trim(), System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out parsedM))
+                {
+                    montoSolicitado = parsedM;
+                }
+
+                DateTime? fechaPres = null;
+                DateTime parsedF;
+                if (txtSolFechaPresentacion != null && DateTime.TryParseExact(txtSolFechaPresentacion.Text.Trim(), "dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out parsedF))
+                {
+                    fechaPres = parsedF;
+                }
+                else if (txtSolFechaPresentacion != null && DateTime.TryParse(txtSolFechaPresentacion.Text.Trim(), out parsedF))
+                {
+                    fechaPres = parsedF;
+                }
+
+                var param = new ArrastreSolicitudParametrosDto
+                {
+                    RucSujetoPasivo = txtSolRucSujeto != null ? txtSolRucSujeto.Text.Trim() : "",
+                    RazonSocial = txtSolRazonSocial != null ? txtSolRazonSocial.Text.Trim() : "",
+                    RucContador = txtSolRucContador != null ? txtSolRucContador.Text.Trim() : "",
+                    NombreContador = txtSolNombreContador != null ? txtSolNombreContador.Text.Trim() : "",
+                    CedulaRepresentante = txtSolCedulaRepresentante != null ? txtSolCedulaRepresentante.Text.Trim() : "",
+                    NombreRepresentante = txtSolNombreRepresentante != null ? txtSolNombreRepresentante.Text.Trim() : "",
+                    Email = txtSolEmail != null ? txtSolEmail.Text.Trim() : "",
+                    Telefono = txtSolTelefono != null ? txtSolTelefono.Text.Trim() : "",
+                    Direccion = txtSolDireccion != null ? txtSolDireccion.Text.Trim() : "",
+                    Ciudad = txtSolCiudad != null ? txtSolCiudad.Text.Trim() : "Guayaquil",
+                    FechaPresentacion = fechaPres ?? DateTime.Today,
+                    BancoNombre = txtSolBanco != null ? txtSolBanco.Text.Trim() : "",
+                    BancoTipoCuenta = ddlSolTipoCuenta != null ? ddlSolTipoCuenta.SelectedValue : "CORRIENTE",
+                    BancoNumeroCuenta = txtSolNumeroCuenta != null ? txtSolNumeroCuenta.Text.Trim() : "",
+                    MontoSolicitado = montoSolicitado,
+                    MontoSolicitadoLetras = ArrastreIvaExportService.ConvertirNumeroALetras(montoSolicitado),
+                    ExplicacionNoCompensacion = txtSolExplicacion != null ? txtSolExplicacion.Text.Trim() : ""
+                };
+
+                string tplPath = Server.MapPath("~/baseFormato/Plantilla_Solicitud_Devolucion_SRI_Sociedades_y_Obligados.docx");
+                if (!System.IO.File.Exists(tplPath))
+                {
+                    tplPath = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "baseFormato", "Plantilla_Solicitud_Devolucion_SRI_Sociedades_y_Obligados.docx");
+                }
+
+                byte[] bytes = ArrastreIvaExportService.GenerarSolicitudDevolucionDocx(targetId, VentaId, param, tplPath, aplicarSociedad);
+
+                string filename = string.Format("Solicitud_Devolucion_SRI_Orden_{0}.docx", targetId);
+                ArrastreIvaRepository.GuardarEntregableFisico(targetId, filename, bytes);
+
+                EnviarArchivoDescarga(bytes, filename, "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+            }
+            catch (Exception ex)
+            {
+                MostrarError("Error al generar la Solicitud Oficial SRI: " + ex.Message);
+            }
+        }
+
+        protected void btnGenerarPersistirArchivos_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                int targetId = TargetOrdenId > 0 ? TargetOrdenId : VentaId;
+                bool aplicarSociedad = chkObligadoContabilidad != null && chkObligadoContabilidad.Checked;
+
+                // 1. Reporte Consolidado Excel (8 Hojas)
+                byte[] bRep = ArrastreIvaExportService.GenerarReporteConsolidadoExcel(targetId, VentaId, aplicarSociedad);
+                ArrastreIvaRepository.GuardarEntregableFisico(targetId, string.Format("Reporte_Consolidado_Arrastre_IVA_Orden_{0}.xlsx", targetId), bRep);
+
+                // 2. Listado Oficial Retenciones SRI Excel
+                byte[] bRetXls = ArrastreIvaExportService.GenerarListadoOficialRetencionesExcel(targetId, VentaId);
+                ArrastreIvaRepository.GuardarEntregableFisico(targetId, string.Format("Listado_Oficial_Retenciones_SRI_Orden_{0}.xlsx", targetId), bRetXls);
+
+                // 3. Listado Retenciones Delimitado CSV
+                byte[] bRetCsv = ArrastreIvaExportService.GenerarListadoOficialRetencionesCsv(targetId, VentaId);
+                ArrastreIvaRepository.GuardarEntregableFisico(targetId, string.Format("Listado_Oficial_Retenciones_SRI_Orden_{0}.csv", targetId), bRetCsv);
+
+                // 4. Declaraciones Formulario 104 CSV
+                byte[] b104 = ArrastreIvaExportService.GenerarDeclaraciones104Csv(targetId, VentaId);
+                ArrastreIvaRepository.GuardarEntregableFisico(targetId, string.Format("Declaraciones_104_Orden_{0}.csv", targetId), b104);
+
+                // 5. Mayores Contables Excel
+                byte[] bMayores = ArrastreIvaExportService.GenerarMayoresContablesExcel(targetId, VentaId);
+                ArrastreIvaRepository.GuardarEntregableFisico(targetId, string.Format("Mayores_Contables_IVA_Orden_{0}.xlsx", targetId), bMayores);
+
+                // 6. Solicitud Oficial SRI (solo si no es Persona Natural No Obligada)
+                if (!(ServicioId == 67 && !aplicarSociedad))
+                {
+                    try
+                    {
+                        var con = ArrastreIvaConsolidacionService.ConsolidarAnalisis(targetId, VentaId, aplicarSociedad);
+                        decimal montoSolicitado = con != null ? con.CreditoElegibleArt69 : 0m;
+                        decimal parsedM;
+                        if (txtSolMontoSolicitado != null && decimal.TryParse(txtSolMontoSolicitado.Text.Trim(), System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out parsedM))
+                        {
+                            montoSolicitado = parsedM;
+                        }
+
+                        DateTime? fechaPres = null;
+                        DateTime parsedF;
+                        if (txtSolFechaPresentacion != null && DateTime.TryParseExact(txtSolFechaPresentacion.Text.Trim(), "dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out parsedF))
+                        {
+                            fechaPres = parsedF;
+                        }
+                        else if (txtSolFechaPresentacion != null && DateTime.TryParse(txtSolFechaPresentacion.Text.Trim(), out parsedF))
+                        {
+                            fechaPres = parsedF;
+                        }
+
+                        var param = new ArrastreSolicitudParametrosDto
+                        {
+                            RucSujetoPasivo = txtSolRucSujeto != null ? txtSolRucSujeto.Text.Trim() : "",
+                            RazonSocial = txtSolRazonSocial != null ? txtSolRazonSocial.Text.Trim() : "",
+                            RucContador = txtSolRucContador != null ? txtSolRucContador.Text.Trim() : "",
+                            NombreContador = txtSolNombreContador != null ? txtSolNombreContador.Text.Trim() : "",
+                            CedulaRepresentante = txtSolCedulaRepresentante != null ? txtSolCedulaRepresentante.Text.Trim() : "",
+                            NombreRepresentante = txtSolNombreRepresentante != null ? txtSolNombreRepresentante.Text.Trim() : "",
+                            Email = txtSolEmail != null ? txtSolEmail.Text.Trim() : "",
+                            Telefono = txtSolTelefono != null ? txtSolTelefono.Text.Trim() : "",
+                            Direccion = txtSolDireccion != null ? txtSolDireccion.Text.Trim() : "",
+                            Ciudad = txtSolCiudad != null ? txtSolCiudad.Text.Trim() : "Guayaquil",
+                            FechaPresentacion = fechaPres ?? DateTime.Today,
+                            BancoNombre = txtSolBanco != null ? txtSolBanco.Text.Trim() : "",
+                            BancoTipoCuenta = ddlSolTipoCuenta != null ? ddlSolTipoCuenta.SelectedValue : "CORRIENTE",
+                            BancoNumeroCuenta = txtSolNumeroCuenta != null ? txtSolNumeroCuenta.Text.Trim() : "",
+                            MontoSolicitado = montoSolicitado,
+                            MontoSolicitadoLetras = ArrastreIvaExportService.ConvertirNumeroALetras(montoSolicitado),
+                            ExplicacionNoCompensacion = txtSolExplicacion != null ? txtSolExplicacion.Text.Trim() : ""
+                        };
+
+                        string tplPath = Server.MapPath("~/baseFormato/Plantilla_Solicitud_Devolucion_SRI_Sociedades_y_Obligados.docx");
+                        if (!System.IO.File.Exists(tplPath))
+                        {
+                            tplPath = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "baseFormato", "Plantilla_Solicitud_Devolucion_SRI_Sociedades_y_Obligados.docx");
+                        }
+
+                        byte[] bSol = ArrastreIvaExportService.GenerarSolicitudDevolucionDocx(targetId, VentaId, param, tplPath, aplicarSociedad);
+                        ArrastreIvaRepository.GuardarEntregableFisico(targetId, string.Format("Solicitud_Devolucion_SRI_Orden_{0}.docx", targetId), bSol);
+                    }
+                    catch (Exception exSol)
+                    {
+                        System.Diagnostics.Trace.TraceWarning("No se pudo generar automáticamente la solicitud docx en lote: {0}", exSol.Message);
+                    }
+                }
+
+                MostrarExito("Todos los archivos probatorios han sido generados y persistidos en el servidor con sus códigos MD5 calculados.");
+                CargarHojaEntregables();
+            }
+            catch (Exception ex)
+            {
+                MostrarError("Error al generar y persistir los archivos probatorios: " + ex.Message);
+            }
+        }
+
+        protected void btnDescargarDeclaraciones104Csv_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                int targetId = TargetOrdenId > 0 ? TargetOrdenId : VentaId;
+                byte[] bytes = ArrastreIvaExportService.GenerarDeclaraciones104Csv(targetId, VentaId);
+                string filename = string.Format("Declaraciones_104_Orden_{0}.csv", targetId);
+                ArrastreIvaRepository.GuardarEntregableFisico(targetId, filename, bytes);
+                EnviarArchivoDescarga(bytes, filename, "text/csv; charset=utf-8");
+            }
+            catch (Exception ex)
+            {
+                MostrarError("Error al descargar Declaraciones Formulario 104 en CSV: " + ex.Message);
+            }
+        }
+
+        protected void btnDescargarMayoresContablesExcel_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                int targetId = TargetOrdenId > 0 ? TargetOrdenId : VentaId;
+                byte[] bytes = ArrastreIvaExportService.GenerarMayoresContablesExcel(targetId, VentaId);
+                string filename = string.Format("Mayores_Contables_IVA_Orden_{0}.xlsx", targetId);
+                ArrastreIvaRepository.GuardarEntregableFisico(targetId, filename, bytes);
+                EnviarArchivoDescarga(bytes, filename, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+            }
+            catch (Exception ex)
+            {
+                MostrarError("Error al descargar Mayores Contables en Excel: " + ex.Message);
+            }
+        }
+
+        protected void btnRecalcularMd5_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                CargarHojaEntregables();
+                MostrarExito("Hashes MD5 recalculados correctamente a partir de los bytes reales de los archivos en disco.");
+            }
+            catch (Exception ex)
+            {
+                MostrarError("Error al recalcular hashes MD5: " + ex.Message);
+            }
+        }
+
+        protected void btnDescargarCartaCdDocx_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                int targetId = TargetOrdenId > 0 ? TargetOrdenId : VentaId;
+                bool aplicarSociedad = chkObligadoContabilidad != null && chkObligadoContabilidad.Checked;
+
+                DateTime? fechaPres = null;
+                DateTime parsedF;
+                if (txtSolFechaPresentacion != null && DateTime.TryParseExact(txtSolFechaPresentacion.Text.Trim(), "dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out parsedF))
+                {
+                    fechaPres = parsedF;
+                }
+                else if (txtSolFechaPresentacion != null && DateTime.TryParse(txtSolFechaPresentacion.Text.Trim(), out parsedF))
+                {
+                    fechaPres = parsedF;
+                }
+
+                var param = new ArrastreCartaCdParametrosDto
+                {
+                    RucSujetoPasivo = txtSolRucSujeto != null ? txtSolRucSujeto.Text.Trim() : "",
+                    RazonSocial = txtSolRazonSocial != null ? txtSolRazonSocial.Text.Trim() : "",
+                    CedulaRepresentante = txtSolCedulaRepresentante != null ? txtSolCedulaRepresentante.Text.Trim() : "",
+                    NombreRepresentante = txtSolNombreRepresentante != null ? txtSolNombreRepresentante.Text.Trim() : "",
+                    RucContador = txtSolRucContador != null ? txtSolRucContador.Text.Trim() : "",
+                    NombreContador = txtSolNombreContador != null ? txtSolNombreContador.Text.Trim() : "",
+                    Ciudad = txtSolCiudad != null ? txtSolCiudad.Text.Trim() : "Guayaquil",
+                    Fecha = fechaPres ?? DateTime.Today,
+                    MarcaCd = txtCdMarca != null ? txtCdMarca.Text.Trim() : "Maxell",
+                    TipoCd = txtCdTipo != null ? txtCdTipo.Text.Trim() : "CD-R",
+                    SerieCd = txtCdSerie != null ? txtCdSerie.Text.Trim() : ""
+                };
+
+                string tplPath = Server.MapPath("~/baseFormato/Plantilla_Carta_CD_SRI.docx");
+                if (!System.IO.File.Exists(tplPath))
+                {
+                    tplPath = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "baseFormato", "Plantilla_Carta_CD_SRI.docx");
+                }
+
+                byte[] bytes = ArrastreIvaExportService.GenerarCartaCdDocx(targetId, VentaId, param, tplPath, aplicarSociedad);
+
+                string filename = string.Format("Carta_Responsabilidad_CD_Orden_{0}.docx", targetId);
+                ArrastreIvaRepository.GuardarEntregableFisico(targetId, filename, bytes);
+
+                EnviarArchivoDescarga(bytes, filename, "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+            }
+            catch (Exception ex)
+            {
+                MostrarError("Error al generar la Carta CD: " + ex.Message);
+            }
+        }
+
+        protected void btnDescargarPaqueteZip_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                int targetId = TargetOrdenId > 0 ? TargetOrdenId : VentaId;
+                bool aplicarSociedad = chkObligadoContabilidad != null && chkObligadoContabilidad.Checked;
+
+                byte[] bytes = ArrastreIvaExportService.GenerarPaqueteCdZip(targetId, VentaId, aplicarSociedad);
+
+                string filename = string.Format("Archivos_CD_Devolucion_IVA_Orden_{0}.zip", targetId);
+                ArrastreIvaRepository.GuardarEntregableFisico(targetId, filename, bytes);
+
+                EnviarArchivoDescarga(bytes, filename, "application/zip");
+            }
+            catch (Exception ex)
+            {
+                MostrarError("Error al generar el paquete ZIP para CD: " + ex.Message);
             }
         }
 

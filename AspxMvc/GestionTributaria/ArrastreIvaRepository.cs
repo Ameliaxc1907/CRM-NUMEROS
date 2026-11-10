@@ -2,7 +2,9 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Data.SqlClient;
+using System.IO;
 using System.Linq;
+using System.Web.Hosting;
 
 namespace AspxMvc.GestionTributaria
 {
@@ -1859,5 +1861,102 @@ namespace AspxMvc.GestionTributaria
 
             return docs;
         }
+
+        #region Persistencia Física de Entregables (OrdenesDevoluciones/{ordenId}/ENTREGABLES_ARRASTRE/)
+
+        public static string ObtenerCarpetaEntregables(int ordenId)
+        {
+            string carpetaRelativa = string.Format("~/Documentos/OrdenesDevoluciones/{0}/ENTREGABLES_ARRASTRE/", ordenId);
+            string fisica = HostingEnvironment.IsHosted ? HostingEnvironment.MapPath(carpetaRelativa) : null;
+            if (string.IsNullOrEmpty(fisica) || fisica.IndexOf("System32", StringComparison.OrdinalIgnoreCase) >= 0 || fisica.IndexOf("WindowsPowerShell", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                string devRoot = @"c:\Users\ameli\source\repos\CRM\AspxMvc";
+                string baseDir = Directory.Exists(devRoot) ? devRoot : AppDomain.CurrentDomain.BaseDirectory;
+                fisica = Path.Combine(baseDir, "Documentos", "OrdenesDevoluciones", ordenId.ToString(), "ENTREGABLES_ARRASTRE");
+            }
+            if (!Directory.Exists(fisica))
+            {
+                Directory.CreateDirectory(fisica);
+            }
+            return fisica;
+        }
+
+        public static void GuardarEntregableFisico(int ordenId, string nombreArchivo, byte[] contenido)
+        {
+            if (ordenId <= 0 || string.IsNullOrEmpty(nombreArchivo) || contenido == null || contenido.Length == 0) return;
+            string carpeta = ObtenerCarpetaEntregables(ordenId);
+            string ruta = Path.Combine(carpeta, nombreArchivo);
+            File.WriteAllBytes(ruta, contenido);
+        }
+
+        public static byte[] ObtenerEntregableFisico(int ordenId, string nombreArchivo)
+        {
+            if (ordenId <= 0 || string.IsNullOrEmpty(nombreArchivo)) return null;
+            string carpeta = ObtenerCarpetaEntregables(ordenId);
+            string ruta = Path.Combine(carpeta, nombreArchivo);
+            if (File.Exists(ruta))
+            {
+                return File.ReadAllBytes(ruta);
+            }
+            return null;
+        }
+
+        public static List<ArrastreArchivoInventarioDto> ObtenerInventarioArchivosCd(int ordenId, int ventaId, bool aplicarSociedad)
+        {
+            int targetId = ordenId > 0 ? ordenId : ventaId;
+            var lista = new List<ArrastreArchivoInventarioDto>();
+            string carpeta = ObtenerCarpetaEntregables(targetId);
+
+            var definiciones = new[]
+            {
+                new { Id = 1, Tipo = "LISTADO_OFICIAL_SRI", Descripcion = "Listado Oficial de Retenciones SRI (Excel)", Nombre = string.Format("Listado_Oficial_Retenciones_SRI_Orden_{0}.xlsx", targetId), Formato = "XLSX" },
+                new { Id = 2, Tipo = "LISTADO_DELIMITADO_CSV", Descripcion = "Listado Retenciones Delimitado (CSV UTF-8 BOM)", Nombre = string.Format("Listado_Oficial_Retenciones_SRI_Orden_{0}.csv", targetId), Formato = "CSV" },
+                new { Id = 3, Tipo = "REPORTE_CONSOLIDADO", Descripcion = "Reporte Consolidado Integral (8 Hojas Metodológicas)", Nombre = string.Format("Reporte_Consolidado_Arrastre_IVA_Orden_{0}.xlsx", targetId), Formato = "XLSX" },
+                new { Id = 4, Tipo = "MAYORES_CONTABLES", Descripcion = "Libros Mayores Contables de Cuentas de IVA", Nombre = string.Format("Mayores_Contables_IVA_Orden_{0}.xlsx", targetId), Formato = "XLSX" },
+                new { Id = 5, Tipo = "DECLARACIONES_104", Descripcion = "Declaraciones Mensuales Formulario 104 del Período", Nombre = string.Format("Declaraciones_104_Orden_{0}.csv", targetId), Formato = "CSV" },
+                new { Id = 6, Tipo = "SOLICITUD_DEVOLUCION", Descripcion = "Solicitud Oficial de Devolución de Retenciones (Art. 69)", Nombre = string.Format("Solicitud_Devolucion_SRI_Orden_{0}.docx", targetId), Formato = "DOCX" }
+            };
+
+            foreach (var d in definiciones)
+            {
+                string ruta = Path.Combine(carpeta, d.Nombre);
+                bool existe = File.Exists(ruta);
+                long tamano = 0;
+                string md5 = string.Empty;
+                DateTime? mod = null;
+
+                if (existe)
+                {
+                    try
+                    {
+                        var fi = new FileInfo(ruta);
+                        tamano = fi.Length;
+                        mod = fi.LastWriteTime;
+                        byte[] bytes = File.ReadAllBytes(ruta);
+                        md5 = ArrastreIvaExportService.CalcularMd5(bytes);
+                    }
+                    catch { }
+                }
+
+                lista.Add(new ArrastreArchivoInventarioDto
+                {
+                    Id = d.Id,
+                    TipoDocumento = d.Tipo,
+                    Descripcion = d.Descripcion,
+                    NombreArchivo = d.Nombre,
+                    Formato = d.Formato,
+                    RutaFisica = ruta,
+                    TamanoBytes = tamano,
+                    HashMd5 = md5,
+                    ExisteEnDisco = existe,
+                    IncluirEnCd = true,
+                    FechaModificacion = mod
+                });
+            }
+
+            return lista;
+        }
+
+        #endregion
     }
 }

@@ -310,5 +310,34 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.Label lblHashControlCierreExp;
         protected global::System.Web.UI.WebControls.TextBox txtObservacionesReapertura;
         protected global::System.Web.UI.WebControls.Button btnReabrirExpediente;
+        protected global::System.Web.UI.WebControls.Panel pnlAlertaPnNoObligada;
+        protected global::System.Web.UI.WebControls.TextBox txtSolRucSujeto;
+        protected global::System.Web.UI.WebControls.TextBox txtSolRazonSocial;
+        protected global::System.Web.UI.WebControls.TextBox txtSolCedulaRepresentante;
+        protected global::System.Web.UI.WebControls.TextBox txtSolNombreRepresentante;
+        protected global::System.Web.UI.WebControls.TextBox txtSolRucContador;
+        protected global::System.Web.UI.WebControls.TextBox txtSolNombreContador;
+        protected global::System.Web.UI.WebControls.TextBox txtSolEmail;
+        protected global::System.Web.UI.WebControls.TextBox txtSolTelefono;
+        protected global::System.Web.UI.WebControls.TextBox txtSolDireccion;
+        protected global::System.Web.UI.WebControls.TextBox txtSolCiudad;
+        protected global::System.Web.UI.WebControls.TextBox txtSolFechaPresentacion;
+        protected global::System.Web.UI.WebControls.TextBox txtSolBanco;
+        protected global::System.Web.UI.WebControls.DropDownList ddlSolTipoCuenta;
+        protected global::System.Web.UI.WebControls.TextBox txtSolNumeroCuenta;
+        protected global::System.Web.UI.WebControls.TextBox txtSolMontoSolicitado;
+        protected global::System.Web.UI.WebControls.Label lblSolMontoLetras;
+        protected global::System.Web.UI.WebControls.TextBox txtSolExplicacion;
+        protected global::System.Web.UI.WebControls.Button btnDescargarSolicitudOficialDocx;
+        protected global::System.Web.UI.WebControls.Button btnGenerarPersistirArchivos;
+        protected global::System.Web.UI.WebControls.Button btnDescargarDeclaraciones104Csv;
+        protected global::System.Web.UI.WebControls.Button btnDescargarMayoresContablesExcel;
+        protected global::System.Web.UI.WebControls.Button btnRecalcularMd5;
+        protected global::System.Web.UI.WebControls.TextBox txtCdMarca;
+        protected global::System.Web.UI.WebControls.TextBox txtCdTipo;
+        protected global::System.Web.UI.WebControls.TextBox txtCdSerie;
+        protected global::System.Web.UI.WebControls.Repeater rptInventarioArchivosCd;
+        protected global::System.Web.UI.WebControls.Button btnDescargarCartaCdDocx;
+        protected global::System.Web.UI.WebControls.Button btnDescargarPaqueteZip;
     }
 }
