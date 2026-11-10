@@ -40,6 +40,15 @@ namespace AspxMvc.GestionTributaria
             set { ViewState["EsIvaNaturales"] = value; }
         }
 
+        protected bool? ObligacionContableVenta
+        {
+            get
+            {
+                if (!EsIvaNaturales) return true;
+                return ViewState["ObligacionContableVenta"] as bool?;
+            }
+        }
+
         private bool AplicaCriterioContable
         {
             get
@@ -365,12 +374,18 @@ namespace AspxMvc.GestionTributaria
                         ? "Persona Jurídica (Empresa)"
                         : "Persona Natural";
 
-                    bool obligadoReal = esIvaEmpresas || ArrastreIvaRepository.ClienteObligadoContabilidad(cliente);
-                    if (EsIvaNaturales)
+                    bool? obligacionContable = null;
+                    if (esIvaEmpresas)
                     {
-                        obligadoReal = ArrastreIvaRepository.ObtenerObligacionContable(db, ventaId) ?? obligadoReal;
-                        ViewState["ObligacionContableVenta"] = obligadoReal;
+                        obligacionContable = true;
                     }
+                    else if (EsIvaNaturales)
+                    {
+                        obligacionContable = ArrastreIvaRepository.ObtenerObligacionContable(db, ventaId);
+                        ViewState["ObligacionContableVenta"] = obligacionContable;
+                    }
+
+                    bool obligadoReal = obligacionContable == true;
                     chkObligadoContabilidad.Visible = !EsIvaNaturales;
                     chkObligadoContabilidad.Checked = obligadoReal;
                     ActualizarIndicadorObligacionContable(obligadoReal);
@@ -4503,25 +4518,96 @@ namespace AspxMvc.GestionTributaria
                     txtSolFechaPresentacion.Text = DateTime.Today.ToString("dd/MM/yyyy");
                 }
 
-                // Control tributario para Persona Natural No Obligada (Servicio 67)
-                int servId = ServicioId;
-                bool esPnNoObligada = (servId == 67 && !aplicarSociedad);
-                if (pnlAlertaPnNoObligada != null)
+                // Control tributario y selección automática de plantilla según condición de la venta
+                bool? condContable = ObligacionContableVenta;
+                if (ServicioId == 66)
                 {
-                    pnlAlertaPnNoObligada.Visible = esPnNoObligada;
-                }
-                if (btnDescargarSolicitudOficialDocx != null)
-                {
-                    btnDescargarSolicitudOficialDocx.Enabled = !esPnNoObligada;
-                    if (esPnNoObligada)
+                    if (lblSolCondicionContable != null)
                     {
-                        btnDescargarSolicitudOficialDocx.ToolTip = "Plantilla específica pendiente de provisión oficial para Persona Natural No Obligada.";
-                        btnDescargarSolicitudOficialDocx.CssClass = "aa-btn aa-btn-secondary";
+                        lblSolCondicionContable.Text = "Obligado a llevar contabilidad (Empresa / Sociedad)";
+                        lblSolCondicionContable.CssClass = "aa-badge aa-badge-info";
+                    }
+                    if (lblSolFormatoSeleccionado != null)
+                    {
+                        lblSolFormatoSeleccionado.Text = "Sociedades y Obligados (Oficial SRI)";
+                        lblSolFormatoSeleccionado.CssClass = "aa-badge aa-badge-success";
+                    }
+                    if (pnlAlertaPnCondicionNoDeterminada != null) pnlAlertaPnCondicionNoDeterminada.Visible = false;
+                    if (pnlInfoPnNoObligada != null) pnlInfoPnNoObligada.Visible = false;
+                    if (btnDescargarSolicitudOficialDocx != null)
+                    {
+                        btnDescargarSolicitudOficialDocx.Enabled = true;
+                        btnDescargarSolicitudOficialDocx.ToolTip = "Generar y descargar solicitud oficial en formato Word (.docx)";
+                        btnDescargarSolicitudOficialDocx.CssClass = "aa-btn aa-btn-primary";
+                    }
+                }
+                else if (ServicioId == 67)
+                {
+                    if (litVentaIdAlerta != null) litVentaIdAlerta.Text = VentaId.ToString();
+
+                    if (condContable == true)
+                    {
+                        if (lblSolCondicionContable != null)
+                        {
+                            lblSolCondicionContable.Text = "Obligado a llevar contabilidad (Registrado en Venta)";
+                            lblSolCondicionContable.CssClass = "aa-badge aa-badge-info";
+                        }
+                        if (lblSolFormatoSeleccionado != null)
+                        {
+                            lblSolFormatoSeleccionado.Text = "Personas Naturales Obligadas (Oficial SRI)";
+                            lblSolFormatoSeleccionado.CssClass = "aa-badge aa-badge-success";
+                        }
+                        if (pnlAlertaPnCondicionNoDeterminada != null) pnlAlertaPnCondicionNoDeterminada.Visible = false;
+                        if (pnlInfoPnNoObligada != null) pnlInfoPnNoObligada.Visible = false;
+                        if (btnDescargarSolicitudOficialDocx != null)
+                        {
+                            btnDescargarSolicitudOficialDocx.Enabled = true;
+                            btnDescargarSolicitudOficialDocx.ToolTip = "Generar y descargar solicitud oficial en formato Word (.docx)";
+                            btnDescargarSolicitudOficialDocx.CssClass = "aa-btn aa-btn-primary";
+                        }
+                    }
+                    else if (condContable == false)
+                    {
+                        if (lblSolCondicionContable != null)
+                        {
+                            lblSolCondicionContable.Text = "No obligado a llevar contabilidad (Registrado en Venta)";
+                            lblSolCondicionContable.CssClass = "aa-badge aa-badge-warn";
+                        }
+                        if (lblSolFormatoSeleccionado != null)
+                        {
+                            lblSolFormatoSeleccionado.Text = "Personas Naturales No Obligadas (Oficial SRI)";
+                            lblSolFormatoSeleccionado.CssClass = "aa-badge aa-badge-success";
+                        }
+                        if (pnlAlertaPnCondicionNoDeterminada != null) pnlAlertaPnCondicionNoDeterminada.Visible = false;
+                        if (pnlInfoPnNoObligada != null) pnlInfoPnNoObligada.Visible = true;
+                        if (btnDescargarSolicitudOficialDocx != null)
+                        {
+                            btnDescargarSolicitudOficialDocx.Enabled = true;
+                            btnDescargarSolicitudOficialDocx.ToolTip = "Generar y descargar solicitud oficial para Personas Naturales No Obligadas (.docx)";
+                            btnDescargarSolicitudOficialDocx.CssClass = "aa-btn aa-btn-primary";
+                        }
                     }
                     else
                     {
-                        btnDescargarSolicitudOficialDocx.ToolTip = "Generar y descargar solicitud oficial en formato Word (.docx)";
-                        btnDescargarSolicitudOficialDocx.CssClass = "aa-btn aa-btn-primary";
+                        // null => condición no registrada o no determinable: BLOQUEAR generación
+                        if (lblSolCondicionContable != null)
+                        {
+                            lblSolCondicionContable.Text = "No determinada en la venta";
+                            lblSolCondicionContable.CssClass = "aa-badge aa-badge-danger";
+                        }
+                        if (lblSolFormatoSeleccionado != null)
+                        {
+                            lblSolFormatoSeleccionado.Text = "Bloqueado (Verificar venta original)";
+                            lblSolFormatoSeleccionado.CssClass = "aa-badge aa-badge-danger";
+                        }
+                        if (pnlAlertaPnCondicionNoDeterminada != null) pnlAlertaPnCondicionNoDeterminada.Visible = true;
+                        if (pnlInfoPnNoObligada != null) pnlInfoPnNoObligada.Visible = false;
+                        if (btnDescargarSolicitudOficialDocx != null)
+                        {
+                            btnDescargarSolicitudOficialDocx.Enabled = false;
+                            btnDescargarSolicitudOficialDocx.ToolTip = "No se puede generar la solicitud: la condición contable no está registrada en la venta original.";
+                            btnDescargarSolicitudOficialDocx.CssClass = "aa-btn aa-btn-secondary";
+                        }
                     }
                 }
 
@@ -4630,13 +4716,21 @@ namespace AspxMvc.GestionTributaria
             try
             {
                 int targetId = TargetOrdenId > 0 ? TargetOrdenId : VentaId;
-                bool aplicarSociedad = chkObligadoContabilidad != null && chkObligadoContabilidad.Checked;
-                if (ServicioId == 67 && !aplicarSociedad)
+                bool? obligacion = ObligacionContableVenta;
+                if (ServicioId == 67 && !obligacion.HasValue)
                 {
-                    MostrarError("La plantilla oficial para Personas Naturales No Obligadas se encuentra pendiente de provisión oficial.");
+                    MostrarError("No se puede generar la solicitud: la condición contable (Obligado / No obligado a llevar contabilidad) no está registrada en la venta original (#" + VentaId + "). Verifique la condición contable en Ventas Devoluciones.");
                     return;
                 }
 
+                string tplPath = ArrastreIvaExportService.ObtenerRutaPlantillaSolicitud(ServicioId, obligacion);
+                if (string.IsNullOrEmpty(tplPath) || !System.IO.File.Exists(tplPath))
+                {
+                    MostrarError("No se encontró la plantilla oficial de solicitud requerida para el trámite.");
+                    return;
+                }
+
+                bool aplicarSociedad = (ServicioId == 66) || (obligacion == true);
                 var con = ArrastreIvaConsolidacionService.ConsolidarAnalisis(targetId, VentaId, aplicarSociedad);
                 decimal montoSolicitado = con != null ? con.CreditoElegibleArt69 : 0m;
                 decimal parsedM;
@@ -4676,12 +4770,6 @@ namespace AspxMvc.GestionTributaria
                     MontoSolicitadoLetras = ArrastreIvaExportService.ConvertirNumeroALetras(montoSolicitado),
                     ExplicacionNoCompensacion = txtSolExplicacion != null ? txtSolExplicacion.Text.Trim() : ""
                 };
-
-                string tplPath = Server.MapPath("~/baseFormato/Plantilla_Solicitud_Devolucion_SRI_Sociedades_y_Obligados.docx");
-                if (!System.IO.File.Exists(tplPath))
-                {
-                    tplPath = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "baseFormato", "Plantilla_Solicitud_Devolucion_SRI_Sociedades_y_Obligados.docx");
-                }
 
                 byte[] bytes = ArrastreIvaExportService.GenerarSolicitudDevolucionDocx(targetId, VentaId, param, tplPath, aplicarSociedad);
 
@@ -4723,59 +4811,59 @@ namespace AspxMvc.GestionTributaria
                 byte[] bMayores = ArrastreIvaExportService.GenerarMayoresContablesExcel(targetId, VentaId);
                 ArrastreIvaRepository.GuardarEntregableFisico(targetId, string.Format("Mayores_Contables_IVA_Orden_{0}.xlsx", targetId), bMayores);
 
-                // 6. Solicitud Oficial SRI (solo si no es Persona Natural No Obligada)
-                if (!(ServicioId == 67 && !aplicarSociedad))
+                // 6. Solicitud Oficial SRI (solo si condición contable es válida y determinable)
+                bool? obligacionPersist = ObligacionContableVenta;
+                if (ServicioId == 66 || (ServicioId == 67 && obligacionPersist.HasValue))
                 {
                     try
                     {
-                        var con = ArrastreIvaConsolidacionService.ConsolidarAnalisis(targetId, VentaId, aplicarSociedad);
-                        decimal montoSolicitado = con != null ? con.CreditoElegibleArt69 : 0m;
-                        decimal parsedM;
-                        if (txtSolMontoSolicitado != null && decimal.TryParse(txtSolMontoSolicitado.Text.Trim(), System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out parsedM))
+                        string tplPath = ArrastreIvaExportService.ObtenerRutaPlantillaSolicitud(ServicioId, obligacionPersist);
+                        if (!string.IsNullOrEmpty(tplPath) && System.IO.File.Exists(tplPath))
                         {
-                            montoSolicitado = parsedM;
-                        }
+                            bool aplicarSociedadSol = (ServicioId == 66) || (obligacionPersist == true);
+                            var con = ArrastreIvaConsolidacionService.ConsolidarAnalisis(targetId, VentaId, aplicarSociedadSol);
+                            decimal montoSolicitado = con != null ? con.CreditoElegibleArt69 : 0m;
+                            decimal parsedM;
+                            if (txtSolMontoSolicitado != null && decimal.TryParse(txtSolMontoSolicitado.Text.Trim(), System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out parsedM))
+                            {
+                                montoSolicitado = parsedM;
+                            }
 
-                        DateTime? fechaPres = null;
-                        DateTime parsedF;
-                        if (txtSolFechaPresentacion != null && DateTime.TryParseExact(txtSolFechaPresentacion.Text.Trim(), "dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out parsedF))
-                        {
-                            fechaPres = parsedF;
-                        }
-                        else if (txtSolFechaPresentacion != null && DateTime.TryParse(txtSolFechaPresentacion.Text.Trim(), out parsedF))
-                        {
-                            fechaPres = parsedF;
-                        }
+                            DateTime? fechaPres = null;
+                            DateTime parsedF;
+                            if (txtSolFechaPresentacion != null && DateTime.TryParseExact(txtSolFechaPresentacion.Text.Trim(), "dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out parsedF))
+                            {
+                                fechaPres = parsedF;
+                            }
+                            else if (txtSolFechaPresentacion != null && DateTime.TryParse(txtSolFechaPresentacion.Text.Trim(), out parsedF))
+                            {
+                                fechaPres = parsedF;
+                            }
 
-                        var param = new ArrastreSolicitudParametrosDto
-                        {
-                            RucSujetoPasivo = txtSolRucSujeto != null ? txtSolRucSujeto.Text.Trim() : "",
-                            RazonSocial = txtSolRazonSocial != null ? txtSolRazonSocial.Text.Trim() : "",
-                            RucContador = txtSolRucContador != null ? txtSolRucContador.Text.Trim() : "",
-                            NombreContador = txtSolNombreContador != null ? txtSolNombreContador.Text.Trim() : "",
-                            CedulaRepresentante = txtSolCedulaRepresentante != null ? txtSolCedulaRepresentante.Text.Trim() : "",
-                            NombreRepresentante = txtSolNombreRepresentante != null ? txtSolNombreRepresentante.Text.Trim() : "",
-                            Email = txtSolEmail != null ? txtSolEmail.Text.Trim() : "",
-                            Telefono = txtSolTelefono != null ? txtSolTelefono.Text.Trim() : "",
-                            Direccion = txtSolDireccion != null ? txtSolDireccion.Text.Trim() : "",
-                            Ciudad = txtSolCiudad != null ? txtSolCiudad.Text.Trim() : "Guayaquil",
-                            FechaPresentacion = fechaPres ?? DateTime.Today,
-                            BancoNombre = txtSolBanco != null ? txtSolBanco.Text.Trim() : "",
-                            BancoTipoCuenta = ddlSolTipoCuenta != null ? ddlSolTipoCuenta.SelectedValue : "CORRIENTE",
-                            BancoNumeroCuenta = txtSolNumeroCuenta != null ? txtSolNumeroCuenta.Text.Trim() : "",
-                            MontoSolicitado = montoSolicitado,
-                            MontoSolicitadoLetras = ArrastreIvaExportService.ConvertirNumeroALetras(montoSolicitado),
-                            ExplicacionNoCompensacion = txtSolExplicacion != null ? txtSolExplicacion.Text.Trim() : ""
-                        };
+                            var param = new ArrastreSolicitudParametrosDto
+                            {
+                                RucSujetoPasivo = txtSolRucSujeto != null ? txtSolRucSujeto.Text.Trim() : "",
+                                RazonSocial = txtSolRazonSocial != null ? txtSolRazonSocial.Text.Trim() : "",
+                                RucContador = txtSolRucContador != null ? txtSolRucContador.Text.Trim() : "",
+                                NombreContador = txtSolNombreContador != null ? txtSolNombreContador.Text.Trim() : "",
+                                CedulaRepresentante = txtSolCedulaRepresentante != null ? txtSolCedulaRepresentante.Text.Trim() : "",
+                                NombreRepresentante = txtSolNombreRepresentante != null ? txtSolNombreRepresentante.Text.Trim() : "",
+                                Email = txtSolEmail != null ? txtSolEmail.Text.Trim() : "",
+                                Telefono = txtSolTelefono != null ? txtSolTelefono.Text.Trim() : "",
+                                Direccion = txtSolDireccion != null ? txtSolDireccion.Text.Trim() : "",
+                                Ciudad = txtSolCiudad != null ? txtSolCiudad.Text.Trim() : "Guayaquil",
+                                FechaPresentacion = fechaPres ?? DateTime.Today,
+                                BancoNombre = txtSolBanco != null ? txtSolBanco.Text.Trim() : "",
+                                BancoTipoCuenta = ddlSolTipoCuenta != null ? ddlSolTipoCuenta.SelectedValue : "CORRIENTE",
+                                BancoNumeroCuenta = txtSolNumeroCuenta != null ? txtSolNumeroCuenta.Text.Trim() : "",
+                                MontoSolicitado = montoSolicitado,
+                                MontoSolicitadoLetras = ArrastreIvaExportService.ConvertirNumeroALetras(montoSolicitado),
+                                ExplicacionNoCompensacion = txtSolExplicacion != null ? txtSolExplicacion.Text.Trim() : ""
+                            };
 
-                        string tplPath = Server.MapPath("~/baseFormato/Plantilla_Solicitud_Devolucion_SRI_Sociedades_y_Obligados.docx");
-                        if (!System.IO.File.Exists(tplPath))
-                        {
-                            tplPath = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "baseFormato", "Plantilla_Solicitud_Devolucion_SRI_Sociedades_y_Obligados.docx");
+                            byte[] bSol = ArrastreIvaExportService.GenerarSolicitudDevolucionDocx(targetId, VentaId, param, tplPath, aplicarSociedadSol);
+                            ArrastreIvaRepository.GuardarEntregableFisico(targetId, string.Format("Solicitud_Devolucion_SRI_Orden_{0}.docx", targetId), bSol);
                         }
-
-                        byte[] bSol = ArrastreIvaExportService.GenerarSolicitudDevolucionDocx(targetId, VentaId, param, tplPath, aplicarSociedad);
-                        ArrastreIvaRepository.GuardarEntregableFisico(targetId, string.Format("Solicitud_Devolucion_SRI_Orden_{0}.docx", targetId), bSol);
                     }
                     catch (Exception exSol)
                     {

@@ -310,7 +310,11 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.Label lblHashControlCierreExp;
         protected global::System.Web.UI.WebControls.TextBox txtObservacionesReapertura;
         protected global::System.Web.UI.WebControls.Button btnReabrirExpediente;
-        protected global::System.Web.UI.WebControls.Panel pnlAlertaPnNoObligada;
+        protected global::System.Web.UI.WebControls.Label lblSolCondicionContable;
+        protected global::System.Web.UI.WebControls.Label lblSolFormatoSeleccionado;
+        protected global::System.Web.UI.WebControls.Panel pnlAlertaPnCondicionNoDeterminada;
+        protected global::System.Web.UI.WebControls.Literal litVentaIdAlerta;
+        protected global::System.Web.UI.WebControls.Panel pnlInfoPnNoObligada;
         protected global::System.Web.UI.WebControls.TextBox txtSolRucSujeto;
         protected global::System.Web.UI.WebControls.TextBox txtSolRazonSocial;
         protected global::System.Web.UI.WebControls.TextBox txtSolCedulaRepresentante;

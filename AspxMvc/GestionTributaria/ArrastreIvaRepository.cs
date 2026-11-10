@@ -31,14 +31,67 @@ namespace AspxMvc.GestionTributaria
                 || obligacion.Equals("OBLIGADO", StringComparison.OrdinalIgnoreCase);
         }
 
-        internal static bool? ObtenerObligacionContable(Datos.DB_9AE444_facturacionAvEntities db, int ventaId)
+        public static bool? ObtenerObligacionContable(int ventaId)
         {
-            return db.Database.SqlQuery<bool?>(@"
+            if (ventaId <= 0) return null;
+            using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+            {
+                return ObtenerObligacionContable(db, ventaId);
+            }
+        }
+
+        public static int ObtenerVentaIdDeOrden(int ordenId)
+        {
+            if (ordenId <= 0) return 0;
+            using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+            {
+                try
+                {
+                    return db.Database.SqlQuery<int>(@"
+SELECT TOP (1) VentaId FROM dbo.GTORDENESDEVOLUCIONES WITH (NOLOCK)
+WHERE Id = @ordenId", new SqlParameter("@ordenId", ordenId)).FirstOrDefault();
+                }
+                catch
+                {
+                    return 0;
+                }
+            }
+        }
+
+        public static int ObtenerServicioIdDeVenta(int ventaId)
+        {
+            if (ventaId <= 0) return 0;
+            using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+            {
+                try
+                {
+                    return db.Database.SqlQuery<int>(@"
+SELECT TOP (1) idServicio FROM dbo.GTCLIENTESSERVICIOS WITH (NOLOCK)
+WHERE sec = @ventaId", new SqlParameter("@ventaId", ventaId)).FirstOrDefault();
+                }
+                catch
+                {
+                    return 0;
+                }
+            }
+        }
+
+        public static bool? ObtenerObligacionContable(Datos.DB_9AE444_facturacionAvEntities db, int ventaId)
+        {
+            if (db == null || ventaId <= 0) return null;
+            try
+            {
+                return db.Database.SqlQuery<bool?>(@"
 IF COL_LENGTH(N'dbo.GTCLIENTESSERVICIOS', N'ObligadoContabilidadIva') IS NOT NULL
     EXEC sys.sp_executesql N'SELECT ObligadoContabilidadIva FROM dbo.GTCLIENTESSERVICIOS WHERE sec = @venta;',
         N'@venta int', @venta = @id;
 ELSE
     SELECT CAST(NULL AS bit);", new SqlParameter("@id", ventaId)).SingleOrDefault();
+            }
+            catch
+            {
+                return null;
+            }
         }
 
         internal static void GuardarObligacionContable(Datos.DB_9AE444_facturacionAvEntities db, int ventaId, int servicioId, bool obligado)

@@ -1636,13 +1636,35 @@
                         </div>
                     </div>
 
-                    <!-- Advertencia para Persona Natural No Obligada a Llevar Contabilidad -->
-                    <asp:Panel ID="pnlAlertaPnNoObligada" runat="server" Visible="false" CssClass="aa-alert aa-alert-warn" style="display:block; margin-bottom:14px; background:#fffbeb; border:1px solid #fef3c7; color:#92400e; border-radius:8px; padding:12px 16px;">
+                    <!-- Consulta de Condición Contable y Formato SRI Seleccionado -->
+                    <div style="background:#f1f5f9; border:1px solid #cbd5e1; border-radius:6px; padding:10px 14px; margin-bottom:12px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                        <div>
+                            <span style="font-size:0.75rem; font-weight:700; color:#475569; text-transform:uppercase; margin-right:6px;">Condici&oacute;n Contable en Venta:</span>
+                            <asp:Label ID="lblSolCondicionContable" runat="server" CssClass="aa-badge aa-badge-info" style="font-size:0.8rem; font-weight:700;" Text="Consultando..." />
+                        </div>
+                        <div>
+                            <span style="font-size:0.75rem; font-weight:700; color:#475569; text-transform:uppercase; margin-right:6px;">Plantilla Oficial SRI:</span>
+                            <asp:Label ID="lblSolFormatoSeleccionado" runat="server" CssClass="aa-badge" style="font-size:0.8rem; font-weight:600;" Text="Autom&aacute;tica" />
+                        </div>
+                    </div>
+
+                    <!-- Alerta de Condición No Determinada (Bloqueo de generación) -->
+                    <asp:Panel ID="pnlAlertaPnCondicionNoDeterminada" runat="server" Visible="false" CssClass="aa-alert aa-alert-danger" style="display:block; margin-bottom:14px; background:#fef2f2; border:1px solid #fecaca; color:#991b1b; border-radius:8px; padding:12px 16px;">
                         <div style="font-weight:700; margin-bottom:4px;">
-                            <i class="fa fa-exclamation-triangle"></i> Plantilla Espec&iacute;fica Pendiente (Persona Natural No Obligada a Llevar Contabilidad)
+                            <i class="fa fa-exclamation-circle"></i> Condici&oacute;n Contable No Determinada en la Venta Original
                         </div>
                         <div style="font-size:0.82rem; line-height:1.4;">
-                            El formulario oficial del SRI para <strong>Personas Naturales No Obligadas a Llevar Contabilidad</strong> difiere del formato de Sociedades y Personas Obligadas. La plantilla espec&iacute;fica se encuentra pendiente de provisi&oacute;n oficial. Por control de cumplimiento tributario, la descarga autom&aacute;tica de este formulario ha sido deshabilitada temporalmente para evitar la presentaci&oacute;n de un formato inv&aacute;lido.
+                            No se ha podido recuperar la condici&oacute;n contable (Obligado / No obligado a llevar contabilidad) de la venta original (#<asp:Literal ID="litVentaIdAlerta" runat="server" />). Por seguridad y consistencia tributaria, la generaci&oacute;n de la solicitud SRI se encuentra bloqueada. Verifique la venta en el m&oacute;dulo de Ventas Devoluciones.
+                        </div>
+                    </asp:Panel>
+
+                    <!-- Información de Formato PN No Obligada -->
+                    <asp:Panel ID="pnlInfoPnNoObligada" runat="server" Visible="false" CssClass="aa-alert aa-alert-info" style="display:block; margin-bottom:14px; background:#f0fdf4; border:1px solid #bbf7d0; color:#166534; border-radius:8px; padding:12px 16px;">
+                        <div style="font-weight:700; margin-bottom:4px;">
+                            <i class="fa fa-info-circle"></i> Formato Oficial SRI: Personas Naturales No Obligadas a Llevar Contabilidad
+                        </div>
+                        <div style="font-size:0.82rem; line-height:1.4;">
+                            Conforme a la venta original, el contribuyente no est&aacute; obligado a llevar contabilidad. Se generar&aacute; autom&aacute;ticamente la solicitud oficial del SRI seg&uacute;n Tr&aacute;mite Clase 26 / Tipo 32 / Subtipo 1.
                         </div>
                     </asp:Panel>
 

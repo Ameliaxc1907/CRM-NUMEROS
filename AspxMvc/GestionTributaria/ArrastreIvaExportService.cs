@@ -1599,6 +1599,171 @@ namespace AspxMvc.GestionTributaria
                         // Reemplazar campos MERGEFIELD
                         ProcesarCamposMergeXml(xdoc, w, fieldValues);
 
+                        // Soporte para formato oficial de Persona Natural No Obligada (párrafos estáticos)
+                        foreach (var p in xdoc.Descendants(w + "p"))
+                        {
+                            string pVal = p.Value;
+                            if (pVal.IndexOf("Yo,", StringComparison.OrdinalIgnoreCase) >= 0 && pVal.IndexOf("cédula", StringComparison.OrdinalIgnoreCase) >= 0)
+                            {
+                                foreach (var r in p.Elements(w + "r"))
+                                {
+                                    var t = r.Element(w + "t");
+                                    if (t != null)
+                                    {
+                                        if (t.Value.IndexOf("Yo, ___________________________________", StringComparison.OrdinalIgnoreCase) >= 0)
+                                            t.Value = "Yo, ___" + representante + "______";
+                                        else if (t.Value.IndexOf("(apellidos y nombres completos", StringComparison.OrdinalIgnoreCase) >= 0 || t.Value.Trim() == ")")
+                                            t.Value = string.Empty;
+                                        else if (t.Value.IndexOf("_________________________", StringComparison.OrdinalIgnoreCase) >= 0)
+                                            t.Value = " ___" + cedulaRep + "______";
+                                        else if (t.Value.IndexOf("__________________", StringComparison.OrdinalIgnoreCase) >= 0)
+                                            t.Value = "__" + ciudad + "_____";
+                                    }
+                                }
+                            }
+                            else if (pVal.IndexOf("El valor que estoy solicitando en esta petición", StringComparison.OrdinalIgnoreCase) >= 0)
+                            {
+                                foreach (var r in p.Elements(w + "r"))
+                                {
+                                    var t = r.Element(w + "t");
+                                    if (t != null)
+                                    {
+                                        if (t.Value.IndexOf("____________________________________ dólares americanos ($__________", StringComparison.OrdinalIgnoreCase) >= 0)
+                                            t.Value = " _" + montoLetras + "___ dólares americanos ($_" + montoNumeros + "__";
+                                        else if (t.Value.IndexOf("desde el mes......……año..............", StringComparison.OrdinalIgnoreCase) >= 0)
+                                            t.Value = ", correspondientes a las retenciones que me han sido realizadas desde el mes.." + desdeMes + "…año..." + desdeAnio + ".....";
+                                        else if (t.Value.IndexOf("hasta el mes ……………..año...............", StringComparison.OrdinalIgnoreCase) >= 0)
+                                            t.Value = "hasta el mes …" + hastaMes + "……..año....." + hastaAnio + "...,";
+                                    }
+                                }
+                            }
+                            else if (pVal.IndexOf("Nota de Crédito Desmaterializada", StringComparison.OrdinalIgnoreCase) >= 0)
+                            {
+                                foreach (var r in p.Elements(w + "r"))
+                                {
+                                    var t = r.Element(w + "t");
+                                    if (t != null)
+                                    {
+                                        if (param.FormaReintegro == "NOTA_CREDITO" && t.Value.IndexOf("Nota de Crédito Desmaterializada (___)", StringComparison.OrdinalIgnoreCase) >= 0)
+                                            t.Value = t.Value.Replace("(___)", "(_X_)");
+                                        else if (param.FormaReintegro == "ACREDITACION_CUENTA" && t.Value.IndexOf("Acreditación en cuenta (___)", StringComparison.OrdinalIgnoreCase) >= 0)
+                                            t.Value = t.Value.Replace("(___)", "(_X_)");
+                                    }
+                                }
+                            }
+                            else if (pVal.IndexOf("dirección de correo electrónico:", StringComparison.OrdinalIgnoreCase) >= 0)
+                            {
+                                foreach (var r in p.Elements(w + "r"))
+                                {
+                                    var t = r.Element(w + "t");
+                                    if (t != null && t.Value.IndexOf("_____________________________________________________", StringComparison.OrdinalIgnoreCase) >= 0)
+                                    {
+                                        t.Value = t.Value.Replace("_____________________________________________________", "___" + email + "__________");
+                                    }
+                                }
+                            }
+                        }
+
+                        // Llenado de tablas comunes (Acreditación, Domicilio, Aclaraciones, Firma)
+                        foreach (var tbl in xdoc.Descendants(w + "tbl"))
+                        {
+                            string tVal = tbl.Value;
+                            if (tVal.IndexOf("INFORMACIÓN PARA ACREDITACIÓN EN CUENTA", StringComparison.OrdinalIgnoreCase) >= 0)
+                            {
+                                var rows = tbl.Elements(w + "tr").ToList();
+                                if (rows.Count >= 5 && param.FormaReintegro == "ACREDITACION_CUENTA")
+                                {
+                                    var r0 = rows[0].Elements(w + "tc").ToList();
+                                    if (r0.Count >= 3 && !string.IsNullOrEmpty(param.InstitucionFinanciera)) AsignarTextoCelda(r0[2], w, param.InstitucionFinanciera);
+                                    var r1 = rows[1].Elements(w + "tc").ToList();
+                                    if (r1.Count >= 3 && !string.IsNullOrEmpty(param.NumeroCuenta)) AsignarTextoCelda(r1[2], w, param.NumeroCuenta);
+                                    var r2 = rows[2].Elements(w + "tc").ToList();
+                                    if (r2.Count >= 3)
+                                    {
+                                        string titular = !string.IsNullOrEmpty(param.TitularCuenta) ? param.TitularCuenta : (!string.IsNullOrEmpty(param.NombreRepresentante) ? param.NombreRepresentante : razonSocial);
+                                        if (!string.IsNullOrEmpty(titular)) AsignarTextoCelda(r2[2], w, titular);
+                                    }
+                                    var r3 = rows[3].Elements(w + "tc").ToList();
+                                    if (r3.Count >= 3)
+                                    {
+                                        string idTitular = !string.IsNullOrEmpty(param.IdentificacionTitular) ? param.IdentificacionTitular : (!string.IsNullOrEmpty(param.CedulaRepresentante) ? param.CedulaRepresentante : ruc);
+                                        if (!string.IsNullOrEmpty(idTitular)) AsignarTextoCelda(r3[2], w, idTitular);
+                                    }
+                                    var r4 = rows[4].Elements(w + "tc").ToList();
+                                    if (r4.Count >= 6)
+                                    {
+                                        bool esAhorro = string.Equals(param.TipoCuenta, "AHORRO", StringComparison.OrdinalIgnoreCase) || string.Equals(param.TipoCuenta, "AHORROS", StringComparison.OrdinalIgnoreCase);
+                                        if (esAhorro) AsignarTextoCelda(r4[3], w, "X");
+                                        else AsignarTextoCelda(r4[5], w, "X");
+                                    }
+                                }
+                            }
+                            else if (tVal.IndexOf("DIRECCIÓN DOMICILIARIA O TRIBUTARIA", StringComparison.OrdinalIgnoreCase) >= 0)
+                            {
+                                var rows = tbl.Elements(w + "tr").ToList();
+                                if (rows.Count >= 5)
+                                {
+                                    var r0 = rows[0].Elements(w + "tc").ToList();
+                                    if (r0.Count >= 7)
+                                    {
+                                        if (!string.IsNullOrEmpty(ciudad)) AsignarTextoCelda(r0[2], w, ciudad);
+                                        if (!string.IsNullOrEmpty(parroquia)) AsignarTextoCelda(r0[4], w, parroquia);
+                                        if (!string.IsNullOrEmpty(param.Barrio)) AsignarTextoCelda(r0[6], w, param.Barrio);
+                                    }
+                                    var r1 = rows[1].Elements(w + "tc").ToList();
+                                    if (r1.Count >= 7)
+                                    {
+                                        if (!string.IsNullOrEmpty(sector)) AsignarTextoCelda(r1[2], w, sector);
+                                        if (!string.IsNullOrEmpty(callePrincipal)) AsignarTextoCelda(r1[4], w, callePrincipal);
+                                        if (!string.IsNullOrEmpty(interseccion)) AsignarTextoCelda(r1[6], w, interseccion);
+                                    }
+                                    var r2 = rows[2].Elements(w + "tc").ToList();
+                                    if (r2.Count >= 7)
+                                    {
+                                        if (!string.IsNullOrEmpty(casaNo)) AsignarTextoCelda(r2[2], w, casaNo);
+                                        if (!string.IsNullOrEmpty(edificio)) AsignarTextoCelda(r2[6], w, edificio);
+                                    }
+                                    var r3 = rows[3].Elements(w + "tc").ToList();
+                                    if (r3.Count >= 3)
+                                    {
+                                        if (!string.IsNullOrEmpty(referencia)) AsignarTextoCelda(r3[2], w, referencia);
+                                    }
+                                    var r4 = rows[4].Elements(w + "tc").ToList();
+                                    if (r4.Count >= 7)
+                                    {
+                                        if (!string.IsNullOrEmpty(telefono)) AsignarTextoCelda(r4[2], w, telefono);
+                                        if (!string.IsNullOrEmpty(celular)) AsignarTextoCelda(r4[4], w, celular);
+                                        if (!string.IsNullOrEmpty(email)) AsignarTextoCelda(r4[6], w, email);
+                                    }
+                                }
+                            }
+                            else if (tVal.IndexOf("NOMBRE Y APELLIDO", StringComparison.OrdinalIgnoreCase) >= 0 && tVal.IndexOf("aclaraciones", StringComparison.OrdinalIgnoreCase) < 0)
+                            {
+                                var rows = tbl.Elements(w + "tr").ToList();
+                                if (rows.Count >= 2 && !string.IsNullOrEmpty(param.AsesorAclaracionesNombre))
+                                {
+                                    var r0 = rows[0].Elements(w + "tc").ToList();
+                                    if (r0.Count >= 2) AsignarTextoCelda(r0[1], w, param.AsesorAclaracionesNombre);
+                                    var r1 = rows[1].Elements(w + "tc").ToList();
+                                    if (r1.Count >= 6)
+                                    {
+                                        if (!string.IsNullOrEmpty(param.AsesorAclaracionesTelefono)) AsignarTextoCelda(r1[1], w, param.AsesorAclaracionesTelefono);
+                                        if (!string.IsNullOrEmpty(param.AsesorAclaracionesCelular)) AsignarTextoCelda(r1[3], w, param.AsesorAclaracionesCelular);
+                                        if (!string.IsNullOrEmpty(param.AsesorAclaracionesEmail)) AsignarTextoCelda(r1[5], w, param.AsesorAclaracionesEmail);
+                                    }
+                                }
+                            }
+                            else if (tVal.IndexOf("Firma de responsabilidad", StringComparison.OrdinalIgnoreCase) >= 0)
+                            {
+                                var rows = tbl.Elements(w + "tr").ToList();
+                                if (rows.Count >= 5 && !string.IsNullOrEmpty(cedulaRep))
+                                {
+                                    var r4 = rows[4].Elements(w + "tc").ToList();
+                                    if (r4.Count >= 2) AsignarTextoCelda(r4[1], w, cedulaRep);
+                                }
+                            }
+                        }
+
                         // Reemplazar explicación de presunción si está personalizada
                         if (!string.IsNullOrEmpty(param.ExplicacionNoCompensacion))
                         {
@@ -1758,9 +1923,42 @@ namespace AspxMvc.GestionTributaria
             }
         }
 
+        public static string ObtenerRutaPlantillaSolicitud(int servicioId, bool? obligadoContabilidad)
+        {
+            if (servicioId == 66)
+            {
+                return ObtenerRutaPlantilla("Plantilla_Solicitud_Devolucion_SRI_Sociedades_y_Obligados.docx");
+            }
+            if (servicioId == 67)
+            {
+                if (obligadoContabilidad == true)
+                {
+                    return ObtenerRutaPlantilla("Plantilla_Solicitud_Devolucion_SRI_Sociedades_y_Obligados.docx");
+                }
+                if (obligadoContabilidad == false)
+                {
+                    return ObtenerRutaPlantilla("Plantilla_Solicitud_Devolucion_SRI_PN_No_Obligados.docx");
+                }
+                return null;
+            }
+            return null;
+        }
+
         public static byte[] GenerarSolicitudDevolucionDocx(int ordenId, int ventaId, ArrastreSolicitudParametrosDto param, string templatePath = null, bool aplicarSociedad = true)
         {
             var con = ArrastreIvaConsolidacionService.ConsolidarAnalisis(ordenId, ventaId, aplicarSociedad);
+            if (string.IsNullOrEmpty(templatePath))
+            {
+                int targetVenta = ventaId > 0 ? ventaId : ArrastreIvaRepository.ObtenerVentaIdDeOrden(ordenId);
+                int servicioId = 66;
+                if (targetVenta > 0)
+                {
+                    int srv = ArrastreIvaRepository.ObtenerServicioIdDeVenta(targetVenta);
+                    if (srv > 0) servicioId = srv;
+                }
+                bool? obligacion = ArrastreIvaRepository.ObtenerObligacionContable(targetVenta);
+                templatePath = ObtenerRutaPlantillaSolicitud(servicioId, obligacion);
+            }
             return GenerarSolicitudDevolucionDocx(con, null, param, templatePath);
         }
 

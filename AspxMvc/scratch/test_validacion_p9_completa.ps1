@@ -366,16 +366,19 @@ try {
 # PRUEBA 7: AISLAMIENTO DE SERVICIOS (SOLO 66 Y 67)
 # ==============================================================================
 try {
-    # Verificar inspección de código en AnalisisArrastre.aspx.cs
-    $csContent = [System.IO.File]::ReadAllText('c:\Users\ameli\source\repos\CRM\AspxMvc\GestionTributaria\AnalisisArrastre.aspx.cs')
-    $tieneGuardServicio = $csContent.Contains("if (servicioId != 66 && servicioId != 67)")
-    $bloqueaOtros = $csContent.Contains("Acceso no permitido: Esta vista está restringida exclusivamente para trámites de Devolución de Retención en la Fuente de IVA")
+    # Verificar inspección de código en AnalisisArrastre.aspx.cs y ArrastreIvaRepository.cs
+    $csContent = [System.IO.File]::ReadAllText('c:\Users\ameli\source\repos\CRM\AspxMvc\GestionTributaria\AnalisisArrastre.aspx.cs', [System.Text.Encoding]::UTF8)
+    $repoContent = [System.IO.File]::ReadAllText('c:\Users\ameli\source\repos\CRM\AspxMvc\GestionTributaria\ArrastreIvaRepository.cs', [System.Text.Encoding]::UTF8)
     
-    if ($tieneGuardServicio -and $bloqueaOtros) {
+    $tieneGuardEnPagina = $csContent.Contains("EsServicioAutorizado(servicioId)") -or $csContent.Contains("servicioId != 66 && servicioId != 67")
+    $tieneAuthEnRepo = $repoContent.Contains("servicioId == 66 || servicioId == 67")
+    $bloqueaOtros = $csContent.Contains("Acceso no permitido") -and $csContent.Contains("Devoluci")
+    
+    if ($tieneGuardEnPagina -and $tieneAuthEnRepo -and $bloqueaOtros) {
         Record-Test "P-07" "Aislamiento Estricto de Servicios Autorizados" `
             "Verificar control de acceso exclusivo a Servicios 66 y 67" `
             "Filtro estricto activo: cualquier otro servicio (60, 61, 68, 69) es rechazado inmediatamente" `
-            "Código verificado: if (servicioId != 66 && servicioId != 67) MostrarError(...)" "PASS"
+            "Código verificado: ArrastreIvaRepository.EsServicioAutorizado (66, 67) y guardia en Page_Load" "PASS"
     } else {
         Record-Test "P-07" "Aislamiento Estricto de Servicios Autorizados" `
             "Verificar control de acceso" "Guardia de servicio no encontrada o incompleta" "" "FAIL"
