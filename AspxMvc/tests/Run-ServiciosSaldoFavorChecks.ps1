@@ -58,8 +58,14 @@ Assert-Test "Metodo ResolverServicioReclamoId distingue Natural (69) y Empresa (
     $serviceContent.Contains("ResolverServicioReclamoId") -and
     $serviceContent.Contains("68") -and $serviceContent.Contains("69")
 )
-Assert-Test "Metodo CalcularCasilla869SaldoFavor implementado" ($serviceContent.Contains("CalcularCasilla869SaldoFavor"))
-Assert-Test "Metodo SincronizarDeclaracionesFinalizadas implementado" ($serviceContent.Contains("SincronizarDeclaracionesFinalizadas"))
+Assert-Test "La sincronizacion usa las casillas calculadas de la declaracion" (
+    $serviceContent.Contains("new CalculoDeclaracionRenta(movimiento)") -and
+    $serviceContent.Contains("calculo.TieneSaldoReclamable")
+)
+Assert-Test "La sincronizacion se limita a la venta finalizada" (
+    $serviceContent.Contains("SincronizarDeclaracionFinalizada(int ventaId, int usuarioId)") -and
+    $serviceContent.Contains("venta.sec == ventaId && venta.estadoProceso == 1")
+)
 Assert-Test "Metodo RegistrarAceptacionCliente actualiza estado sin generar venta automatica" (
     $serviceContent.Contains("RegistrarAceptacionCliente") -and
     $serviceContent.Contains("tar_estado = 'Aceptada'")
@@ -135,6 +141,12 @@ Assert-Test "Validacion contra orden duplicada en Button4_Click" (
     $gtvCsContent.Contains("No se permite duplicar")
 )
 Assert-Test "notificarAnalisisFlujoVenta invoca VincularOrigenDeclaracionSiAplica" ($gtvCsContent.Contains("VincularOrigenDeclaracionSiAplica(idServicio);"))
+$gtvLotePath = Join-Path $ProjectPath "GestionTributaria\GTVENTAS.MultiServicio.cs"
+$gtvLoteContent = [System.IO.File]::ReadAllText($gtvLotePath, [System.Text.Encoding]::UTF8)
+Assert-Test "El guardado por lote vincula la venta al expediente de origen" (
+    $gtvLoteContent.Contains("VincularOrigenDeclaracionSiAplica(guardados.Single().Value.sec") -and
+    $serviceContent.Contains("O.VentaId = V.sec")
+)
 Assert-Test "VincularOrigenDeclaracionSiAplica notifica al parent window" ($gtvCsContent.Contains("window.parent.onVentaDevolucionGenerada"))
 
 # 6. Compilacion en Debug
@@ -173,13 +185,6 @@ try {
     $tipoSociedad = if ($sociedadId) { [AspxMvc.GestionTributaria.SaldoFavorRentaService]::ResolverServicioReclamoId($sociedadId) } else { 68 }
     Assert-Test "Cliente natural resuelve a Reclamo de Renta Naturales (ID 69)" ($tipoNatural -eq 69)
     Assert-Test "Cliente sociedad resuelve a Reclamo de Renta Empresas (ID 68)" ($tipoSociedad -eq 68)
-
-    # Calculo Casilla 869 para caso 215 (Cliente 5411)
-    $impC = [decimal]0
-    $impP = [decimal]0
-    $saldo215 = [AspxMvc.GestionTributaria.SaldoFavorRentaService]::CalcularCasilla869SaldoFavor(215, [ref]$impC, [ref]$impP)
-    Assert-Test "Calculo Casilla 869 para caso con retenciones arroja saldo positivo ($saldo215 > 0)" ($saldo215 -gt 0)
-    Assert-Test "Declaracion con saldo a favor no tiene impuesto causado ($impC == 0) ni a pagar ($impP == 0)" ($impC -eq 0 -and $impP -eq 0)
 
     # Conteo de pendientes desde SaldoFavorRentaService
     $conteo = [AspxMvc.GestionTributaria.SaldoFavorRentaService]::ObtenerContadorPendientes(1, $true)

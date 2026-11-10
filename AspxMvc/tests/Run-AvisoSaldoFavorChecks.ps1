@@ -73,7 +73,12 @@ $csPath = Join-Path $ProjectPath "GestionTributaria\DeclaracionRentaSinMaster.as
 $csContent = [System.IO.File]::ReadAllText($csPath, [System.Text.Encoding]::GetEncoding(1252))
 
 Assert-Test "Page_Load invoca VerificarAvisoSaldoFavor solo en no PostBack" ($csContent.Contains('if (!IsPostBack)') -and $csContent.Contains('VerificarAvisoSaldoFavor();'))
-Assert-Test "Validacion estricta de saldo a favor (c869 > 0, c868 == 0, c902 == 0)" ($csContent.Contains('saldoFavor > 0 && impuestoCausado == 0 && impuestoPagar == 0'))
+$calculoPath = Join-Path $ProjectPath "GestionTributaria\CalculoDeclaracionRenta.cs"
+$calculoContent = [System.IO.File]::ReadAllText($calculoPath, [System.Text.Encoding]::GetEncoding(1252))
+Assert-Test "Validacion estricta de saldo a favor (c869 > 0, c868 == 0, c902 == 0)" (
+    $csContent.Contains('CalculoDeclaracionRenta.EsSaldoReclamable(saldoFavor, impuestoCausado, impuestoPagar)') -and
+    $calculoContent.Contains('saldoFavor > 0m && impuestoLiquidado == 0m && impuestoPagar == 0m')
+)
 Assert-Test "VerificarAvisoSaldoFavor invoca ObtenerOCrearAlertaServicioCliente" ($csContent.Contains('OrdenesDevolucionesService.ObtenerOCrearAlertaServicioCliente'))
 Assert-Test "Manejo de estado Rechazada muestra aviso y bloquea generacion de venta" ($csContent.Contains('estadoDecision == "Rechazada"') -and $csContent.Contains('btnClienteAcepta.Visible = false;'))
 Assert-Test "Manejo de estado CON_ORDEN_ACTIVA redirige a orden existente" ($csContent.Contains('estadoDecision == "CON_ORDEN_ACTIVA"'))

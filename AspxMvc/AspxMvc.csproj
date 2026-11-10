@@ -2032,6 +2032,7 @@
       <DependentUpon>ordenesdevoluciones.aspx</DependentUpon>
     </Compile>
     <Compile Include="GestionTributaria\OrdenesDevolucionesService.cs" />
+    <Compile Include="GestionTributaria\CalculoDeclaracionRenta.cs" />
     <Compile Include="GestionTributaria\SaldoFavorRentaService.cs" />
     <Compile Include="GestionTributaria\ServiciosSaldoFavor.aspx.cs">
       <DependentUpon>ServiciosSaldoFavor.aspx</DependentUpon>

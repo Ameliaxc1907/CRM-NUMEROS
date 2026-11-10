@@ -405,11 +405,10 @@
     </style>
 
     <script type="text/javascript">
-        function abrirModalVenta(idCli, origenId, anio, saldoFavor) {
+        function abrirModalVenta(idCli, origenId, anio) {
             var url = '<%= ResolveUrl("~/GestionTributaria/GTVENTAS.aspx") %>?modo=DEVOLUCIONES&idCli=' + idCli +
                 '&origenDeclaracionId=' + origenId +
                 '&anio=' + encodeURIComponent(anio) +
-                '&saldoFavor=' + encodeURIComponent(saldoFavor) +
                 '&popup=1&embedded=1';
 
             var iframe = document.getElementById('iframeVentaDevolucion');
@@ -562,7 +561,7 @@
                                 <!-- CASO EN ESTADO ACEPTADO (HABILITAR GENERAR VENTA) -->
                                 <asp:Panel ID="pnlAccionesAceptado" runat="server" Visible='<%# (bool)Eval("PuedeGenerarVenta") %>'>
                                     <button type="button" class="sf-btn sf-btn--primary"
-                                        onclick='abrirModalVenta(<%# Eval("ClienteId") %>, <%# Eval("VentaDeclaracionId") %>, "<%# Eval("AnioFiscal") %>", <%# Convert.ToDecimal(Eval("SaldoFavor")).ToString(System.Globalization.CultureInfo.InvariantCulture) %>);'>
+                                        onclick='abrirModalVenta(<%# Eval("ClienteId") %>, <%# Eval("VentaDeclaracionId") %>, "<%# Eval("AnioFiscal") %>");'>
                                         Generar venta &rarr;
                                     </button>
                                 </asp:Panel>

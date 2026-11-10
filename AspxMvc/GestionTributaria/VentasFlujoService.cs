@@ -520,7 +520,7 @@ namespace AspxMvc
             }
             try
             {
-                GestionTributaria.SaldoFavorRentaService.SincronizarDeclaracionesFinalizadas();
+                GestionTributaria.SaldoFavorRentaService.SincronizarDeclaracionFinalizada(idVenta, emisorId);
             }
             catch (Exception ex)
             {

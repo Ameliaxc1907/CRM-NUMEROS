@@ -59,7 +59,7 @@ namespace AspxMvc.GestionTributaria.Cobranza
         private void CargarDocumentos()
         {
             ddlDocumento.DataSource = _dataAccess.ObtenerDocumentosSelector(ResolverClienteSeleccionado());
-            ddlDocumento.DataTextField = "NumeroDocumento";
+            ddlDocumento.DataTextField = "Descripcion";
             ddlDocumento.DataValueField = "IdDocumentoCartera";
             ddlDocumento.DataBind();
             ddlDocumento.Items.Insert(0, new ListItem("Sin documento especifico", "0"));
