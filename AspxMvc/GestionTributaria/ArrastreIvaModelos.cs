@@ -845,6 +845,7 @@ namespace AspxMvc.GestionTributaria
         public const string Conciliado = "CONCILIADO";
         public const string ConDiferencias = "CON_DIFERENCIAS";
         public const string Pendiente = "PENDIENTE";
+        public const string Opcional = "OPCIONAL";
     }
 
     [Serializable]

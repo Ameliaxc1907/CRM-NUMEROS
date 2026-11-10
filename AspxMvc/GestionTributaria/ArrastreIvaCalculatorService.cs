@@ -50,7 +50,7 @@ namespace AspxMvc.GestionTributaria
 
             var res = ProcesarCadena(periodos, comprobantes, saldoInicialAdquisiciones, saldoInicialRetenciones, obligadoContabilidad, fechaCorteReclamo);
             var concilService = new ArrastreIvaConciliacionService();
-            res.Conciliaciones = concilService.ConciliarCadena(res.Periodos, res.Comprobantes, mayores, conciliacionesExistentes);
+            res.Conciliaciones = concilService.ConciliarCadena(res.Periodos, res.Comprobantes, mayores, conciliacionesExistentes, obligadoContabilidad);
             return res;
         }
 

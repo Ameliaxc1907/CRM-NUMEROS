@@ -17,7 +17,8 @@ namespace AspxMvc.GestionTributaria
             List<ArrastrePeriodoDto> periodos,
             List<ArrastreComprobanteDto> comprobantes,
             List<ArrastreCuentaMayorDto> mayores,
-            List<ArrastreConciliacionPeriodoDto> conciliacionesExistentes)
+            List<ArrastreConciliacionPeriodoDto> conciliacionesExistentes,
+            bool obligadoContabilidad = true)
         {
             var resultado = new List<ArrastreConciliacionPeriodoDto>();
             if (periodos == null || periodos.Count == 0) return resultado;
@@ -276,7 +277,21 @@ namespace AspxMvc.GestionTributaria
                 // -------------------------------------------------------------
                 // ESTADO GLOBAL DEL PERÍODO
                 // -------------------------------------------------------------
-                bool todosConciliados = r1Ok && r2Ok && r3Ok && r4Ok && r5Ok;
+                bool retencionesCuadran = Math.Abs(r1.DiferenciaDeclaradoVsLevantado) <= ToleranciaCentavo;
+                if (!obligadoContabilidad)
+                {
+                    foreach (var rubro in periodoConcil.Rubros.Where(r => !r.MayorCargado))
+                    {
+                        rubro.OrigenFuente = "Mayor opcional";
+                        rubro.EstadoConciliacion = EstadoConciliacionEnum.Opcional;
+                    }
+                    if (!mayorRetCargado && !retencionesCuadran)
+                        r1.EstadoConciliacion = EstadoConciliacionEnum.ConDiferencias;
+                }
+
+                bool todosConciliados = obligadoContabilidad
+                    ? r1Ok && r2Ok && r3Ok && r4Ok && r5Ok
+                    : retencionesCuadran;
                 periodoConcil.TieneDiferenciasSinResolver = !todosConciliados;
 
                 if (todosConciliados)

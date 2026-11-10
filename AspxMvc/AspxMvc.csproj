@@ -361,6 +361,7 @@
     <Content Include="GestionTributaria\OrdenesDevolucionesGestion.ascx" />
     <Content Include="db\20261008_001_flujo_ordenes_devoluciones.sql" />
     <Content Include="db\20261030_001_servicios_saldo_favor_renta.sql" />
+    <Content Include="db\20261110_001_obligacion_contable_iva_naturales.sql" />
     <Content Include="GestionTributaria\ServiciosSaldoFavor.aspx" />
     <Content Include="GestionTributaria\InicioServicioCliente.aspx" />
     <Content Include="GestionTributaria\InicioSinMaster.aspx" />

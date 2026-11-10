@@ -1,0 +1,4 @@
+IF COL_LENGTH(N'dbo.GTCLIENTESSERVICIOS', N'ObligadoContabilidadIva') IS NULL
+BEGIN
+    ALTER TABLE dbo.GTCLIENTESSERVICIOS ADD ObligadoContabilidadIva bit NULL;
+END;

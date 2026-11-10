@@ -36,6 +36,7 @@ namespace AspxMvc
             public int? CantidadFacturasEmitir { get; set; }
             public DateTime? FechaVencimientoServicio { get; set; }
             public bool EsVentaDevoluciones { get; set; }
+            public bool? ObligadoContabilidadIva { get; set; }
             public bool NegociacionConNumeros { get; set; }
             public decimal Precio { get; set; }
             public decimal DescuentoPorcentaje { get; set; }
@@ -260,6 +261,13 @@ namespace AspxMvc
                 return false;
             }
 
+            bool registraObligacionContable = EsVentaIvaNaturalesSeleccionada();
+            if (registraObligacionContable && (chkObligadoContabilidadIva == null || pnlObligacionContableIva?.Visible != true))
+            {
+                mostrarMensaje("Vuelva a abrir Venta Devoluciones para cargar la opción de obligación contable.");
+                return false;
+            }
+
             string datosElectronicosPendientes = null;
             try
             {
@@ -344,6 +352,7 @@ namespace AspxMvc
                 CantidadFacturasEmitir = LeerFacturasRevision(),
                 FechaVencimientoServicio = LeerVencimientoRevision(),
                 EsVentaDevoluciones = devolucion,
+                ObligadoContabilidadIva = registraObligacionContable ? (bool?)chkObligadoContabilidadIva.Checked : null,
                 NegociacionConNumeros = GestionTributaria.OrdenesDevolucionesService.EsServicioReclamoId(idServicio) && chkNegociacionConNumeros.Checked,
                 Precio = v.validaNum(txtValorSolicitar.Text),
                 DescuentoPorcentaje = ObtenerDescuentoPorcentaje(),
@@ -827,6 +836,10 @@ namespace AspxMvc
                     }
 
                     contexto.SaveChanges();
+
+                    foreach (var guardado in guardados.Where(g => g.Key.ObligadoContabilidadIva.HasValue))
+                        GestionTributaria.ArrastreIvaRepository.GuardarObligacionContable(
+                            contexto, guardado.Value.sec, guardado.Key.IdServicio, guardado.Key.ObligadoContabilidadIva.Value);
 
                     if (!esCotizacion)
                         foreach (KeyValuePair<VentaServicioPendiente, Datos.GTCLIENTESSERVICIOS> guardado in guardados)

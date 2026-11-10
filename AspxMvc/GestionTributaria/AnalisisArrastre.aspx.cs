@@ -34,6 +34,21 @@ namespace AspxMvc.GestionTributaria
             set { ViewState["ServicioId"] = value; }
         }
 
+        private bool EsIvaNaturales
+        {
+            get { return Equals(ViewState["EsIvaNaturales"], true); }
+            set { ViewState["EsIvaNaturales"] = value; }
+        }
+
+        private bool AplicaCriterioContable
+        {
+            get
+            {
+                return EsIvaNaturales ? Equals(ViewState["ObligacionContableVenta"], true)
+                    : chkObligadoContabilidad != null && chkObligadoContabilidad.Checked;
+            }
+        }
+
         protected string PestanaActiva
         {
             get { return ViewState["PestanaActiva"] != null ? (string)ViewState["PestanaActiva"] : "TRAMITE"; }
@@ -165,6 +180,10 @@ namespace AspxMvc.GestionTributaria
                 CargarDatosTramite(VentaId);
                 ActivarPestana("INGRESO");
             }
+            else if (EsIvaNaturales && ViewState["ObligacionContableVenta"] == null)
+            {
+                CargarDatosTramite(VentaId);
+            }
         }
 
         private int ObtenerUsuarioActualId()
@@ -283,7 +302,7 @@ namespace AspxMvc.GestionTributaria
                     break;
             }
 
-            ActualizarEstadoEtapas(TargetOrdenId, chkObligadoContabilidad != null && chkObligadoContabilidad.Checked);
+            ActualizarEstadoEtapas(TargetOrdenId, AplicaCriterioContable);
         }
 
         #endregion
@@ -307,14 +326,15 @@ namespace AspxMvc.GestionTributaria
 
                     int servicioId = venta.idServicio.GetValueOrDefault();
                     ServicioId = servicioId;
-                    if (servicioId != 66 && servicioId != 67)
+                    var servicio = db.GTSERVICIOS.FirstOrDefault(s => s.idServicio == servicioId);
+                    EsIvaNaturales = ArrastreIvaRepository.EsServicioIvaNaturales(servicioId, servicio?.descripcion);
+                    if (!EsIvaNaturales && !ArrastreIvaRepository.EsServicioAutorizado(servicioId))
                     {
                         MostrarError("Acceso no permitido: Esta vista está restringida exclusivamente para trámites de Devolución de Retención en la Fuente de IVA (Naturales y Empresas).", true);
                         return;
                     }
 
                     var cliente = db.CLIENTES.FirstOrDefault(c => c.codCliente == venta.idCliente);
-                    var servicio = db.GTSERVICIOS.FirstOrDefault(s => s.idServicio == servicioId);
 
                     OrdenDevolucionDatos orden = null;
                     if (OrdenesDevolucionesGestionService.EstructuraDisponible())
@@ -340,38 +360,20 @@ namespace AspxMvc.GestionTributaria
 
                     lblClienteNombre.Text = cliente != null ? cliente.nombreRazonSocial : "No especificado";
                     lblClienteIdentificacion.Text = cliente != null ? cliente.numeroIdentificacion : "No especificado";
-                    lblClienteTipo.Text = (cliente != null && cliente.personaNatural == "NO") || servicioId == 66
+                    bool esIvaEmpresas = servicioId == 66 && !EsIvaNaturales;
+                    lblClienteTipo.Text = (cliente != null && cliente.personaNatural == "NO") || esIvaEmpresas
                         ? "Persona Jurídica (Empresa)"
                         : "Persona Natural";
 
-                    // Determinación de Obligación Contable desde el registro real del cliente
-                    bool obligadoReal = false;
-                    if (servicioId == 66)
+                    bool obligadoReal = esIvaEmpresas || ArrastreIvaRepository.ClienteObligadoContabilidad(cliente);
+                    if (EsIvaNaturales)
                     {
-                        obligadoReal = true; // Toda sociedad / persona jurídica está obligada a llevar contabilidad por ley
+                        obligadoReal = ArrastreIvaRepository.ObtenerObligacionContable(db, ventaId) ?? obligadoReal;
+                        ViewState["ObligacionContableVenta"] = obligadoReal;
                     }
-                    else if (cliente != null)
-                    {
-                        if (!string.IsNullOrEmpty(cliente.oblgConta) && (cliente.oblgConta.StartsWith("S", StringComparison.OrdinalIgnoreCase) || cliente.oblgConta.Equals("OBLIGADO", StringComparison.OrdinalIgnoreCase)))
-                        {
-                            obligadoReal = true;
-                        }
-                        else if (cliente.Contabilidad == 1)
-                        {
-                            obligadoReal = true;
-                        }
-                    }
-
-                    if (lblObligacionContable != null)
-                    {
-                        lblObligacionContable.Text = obligadoReal ? "Obligado a llevar contabilidad" : "No obligado a llevar contabilidad";
-                        lblObligacionContable.CssClass = obligadoReal ? "aa-badge aa-badge-info" : "aa-badge aa-badge-warn";
-                    }
-
-                    if (chkObligadoContabilidad != null)
-                    {
-                        chkObligadoContabilidad.Checked = obligadoReal;
-                    }
+                    chkObligadoContabilidad.Visible = !EsIvaNaturales;
+                    chkObligadoContabilidad.Checked = obligadoReal;
+                    ActualizarIndicadorObligacionContable(obligadoReal);
 
                     lblVentaId.Text = venta.sec.ToString(CultureInfo.InvariantCulture);
                     lblProceso.Text = !string.IsNullOrEmpty(venta.proceso) ? venta.proceso : "S/N";
@@ -965,7 +967,7 @@ namespace AspxMvc.GestionTributaria
                 lblMensajeExcelSri.ForeColor = Color.FromArgb(22, 101, 52);
 
                 CargarComprobantes();
-                ActualizarEstadoEtapas(targetId, chkObligadoContabilidad != null && chkObligadoContabilidad.Checked);
+                ActualizarEstadoEtapas(targetId, AplicaCriterioContable);
             }
             catch (Exception ex)
             {
@@ -1130,7 +1132,7 @@ namespace AspxMvc.GestionTributaria
                     {
                         MostrarExito(string.Format("Comprobante #{0} aprobado exitosamente para la devolución.", comprobanteId));
                         CargarComprobantes();
-                        ActualizarEstadoEtapas(targetId, chkObligadoContabilidad != null && chkObligadoContabilidad.Checked);
+                        ActualizarEstadoEtapas(targetId, AplicaCriterioContable);
                     }
                     else
                     {
@@ -1151,7 +1153,7 @@ namespace AspxMvc.GestionTributaria
                     {
                         MostrarExito(string.Format("Comprobante #{0} rechazado. Ha sido excluido del valor a devolver.", comprobanteId));
                         CargarComprobantes();
-                        ActualizarEstadoEtapas(targetId, chkObligadoContabilidad != null && chkObligadoContabilidad.Checked);
+                        ActualizarEstadoEtapas(targetId, AplicaCriterioContable);
                     }
                     else
                     {
@@ -1202,7 +1204,7 @@ namespace AspxMvc.GestionTributaria
             var res = repo.AprobarComprobantesMasivo(targetId, elegibles, usuarioId, "Aprobación masiva de comprobantes validados");
             MostrarExito(string.Format("Aprobación masiva completada: {0} comprobante(s) aprobados para la devolución. (Omitidos: {1})", res.Aprobados, res.OmitidosPorDiferencia + res.OmitidosPorDuplicado + res.OmitidosOtros));
             CargarComprobantes();
-            ActualizarEstadoEtapas(targetId, chkObligadoContabilidad != null && chkObligadoContabilidad.Checked);
+            ActualizarEstadoEtapas(targetId, AplicaCriterioContable);
         }
 
         public static string ObtenerClaseBadgeConciliacion(object estadoObj)
@@ -1270,7 +1272,7 @@ namespace AspxMvc.GestionTributaria
                 var mayores = repo.ObtenerMayores(TargetOrdenId) ?? new List<ArrastreCuentaMayorDto>();
 
                 // Determinación de obligatoriedad según registro real del cliente
-                bool obligadoConta = (chkObligadoContabilidad != null && chkObligadoContabilidad.Checked) || ServicioId == 66;
+                bool obligadoConta = AplicaCriterioContable || (ServicioId == 66 && !EsIvaNaturales);
 
                 // 1. Cuadro Resumen de los 5 Mayores Contables
                 string[] rubros = {
@@ -1667,7 +1669,7 @@ namespace AspxMvc.GestionTributaria
 
                 // Re-bind y refresco inmediato
                 CargarHojaIngreso();
-                ActualizarEstadoEtapas(TargetOrdenId, chkObligadoContabilidad != null && chkObligadoContabilidad.Checked);
+                ActualizarEstadoEtapas(TargetOrdenId, AplicaCriterioContable);
 
                 lblMensajeForm104.Text = string.Format("Éxito: Se incorporaron {0} período(s) de Formulario 104 ({1} nuevos, {2} actualizados) a la matriz mensual correctamente.",
                     listaExtraida.Count, nuevos, actualizados);
@@ -2139,7 +2141,7 @@ namespace AspxMvc.GestionTributaria
 
                 CargarMayores();
                 CargarCadenaYConciliacion();
-                ActualizarEstadoEtapas(targetId, chkObligadoContabilidad != null && chkObligadoContabilidad.Checked);
+                ActualizarEstadoEtapas(targetId, AplicaCriterioContable);
             }
             catch (Exception ex)
             {
@@ -2235,7 +2237,7 @@ namespace AspxMvc.GestionTributaria
                 var comprobantes = repo.ObtenerComprobantes(targetId);
                 var mayores = repo.ObtenerMayores(targetId);
                 var concilExistentes = repo.ObtenerConciliaciones(targetId);
-                bool obligado = chkObligadoContabilidad != null && chkObligadoContabilidad.Checked;
+                bool obligado = AplicaCriterioContable;
 
                 decimal saldoInicialAdq = (periodosValidos.Count > 0) ? periodosValidos[0].Dec605 : 0.00m;
                 decimal saldoInicialRet = (periodosValidos.Count > 0) ? periodosValidos[0].Dec606 : 0.00m;
@@ -2313,7 +2315,7 @@ namespace AspxMvc.GestionTributaria
             var comps = repo.ObtenerComprobantes(targetId);
             var mayores = repo.ObtenerMayores(targetId);
             var concils = repo.ObtenerConciliaciones(targetId);
-            bool obligado = chkObligadoContabilidad != null && chkObligadoContabilidad.Checked;
+            bool obligado = AplicaCriterioContable;
 
             decimal saldoInicialAdq = enRango.Count > 0 ? enRango[0].Dec605 : 0.00m;
             decimal saldoInicialRet = enRango.Count > 0 ? enRango[0].Dec606 : 0.00m;
@@ -2876,7 +2878,7 @@ namespace AspxMvc.GestionTributaria
                         if (hfCambiosManualesIngreso != null) hfCambiosManualesIngreso.Value = string.Empty;
 
                         CargarHojaIngreso();
-                        ActualizarEstadoEtapas(targetId, chkObligadoContabilidad != null && chkObligadoContabilidad.Checked);
+                        ActualizarEstadoEtapas(targetId, AplicaCriterioContable);
                         MostrarMensajeMatriz(string.Format("✓ Modificaciones guardadas correctamente: se ajustaron {0} casilla(s) en {1} período(s). Totales y dependencias recalculados con éxito.", casillasModificadas, periodosModificados), "exito");
                     }
                     else
@@ -2929,7 +2931,7 @@ namespace AspxMvc.GestionTributaria
                 if (hfCambiosManualesIngreso != null) hfCambiosManualesIngreso.Value = string.Empty;
 
                 CargarHojaIngreso();
-                ActualizarEstadoEtapas(targetId, chkObligadoContabilidad != null && chkObligadoContabilidad.Checked);
+                ActualizarEstadoEtapas(targetId, AplicaCriterioContable);
 
                 if (totalCasillasRestauradas > 0)
                 {
@@ -3020,7 +3022,7 @@ namespace AspxMvc.GestionTributaria
                     if (hfCambiosManualesIngreso != null) hfCambiosManualesIngreso.Value = string.Empty;
 
                     CargarHojaIngreso();
-                    ActualizarEstadoEtapas(targetId, chkObligadoContabilidad != null && chkObligadoContabilidad.Checked);
+                    ActualizarEstadoEtapas(targetId, AplicaCriterioContable);
 
                     string mesNom = new CultureInfo("es-EC").DateTimeFormat.GetMonthName(mes);
                     MostrarMensajeMatriz(string.Format("✓ Se retiró correctamente la declaración del período {0} {1} de la matriz mensual. El período ha regresado al estado 'Sin declaración'.", char.ToUpper(mesNom[0]) + mesNom.Substring(1), anio), "exito");
@@ -3375,7 +3377,7 @@ namespace AspxMvc.GestionTributaria
                     }
                 }
 
-                bool obligado = chkObligadoContabilidad != null && chkObligadoContabilidad.Checked;
+                bool obligado = AplicaCriterioContable;
                 var columnas = ConstruirColumnasAnalisisAut(res.Periodos, mayores, obligado);
 
                 if (litMatrizAnalisisAutHorizontal != null)
@@ -3965,7 +3967,9 @@ namespace AspxMvc.GestionTributaria
                         SaldoDeclarado617 = p.Dec617,
                         SaldoAuditado617 = p.SaldoProxRetencionesAjustado,
                         SaldoReal617 = saldoAcumuladoReal,
-                        Aplicabilidad = "100% Elegible (PN No Obligada)"
+                        Aplicabilidad = AplicaCriterioContable
+                            ? "Escenario tributario de referencia"
+                            : "100% Elegible (PN No Obligada)"
                     });
                 }
 
@@ -4059,9 +4063,16 @@ namespace AspxMvc.GestionTributaria
             }
         }
 
+        private void ActualizarIndicadorObligacionContable(bool obligado)
+        {
+            lblObligacionContable.Text = obligado ? "Obligado a llevar contabilidad" : "No obligado a llevar contabilidad";
+            lblObligacionContable.CssClass = obligado ? "aa-badge aa-badge-info" : "aa-badge aa-badge-warn";
+        }
+
         protected void chkObligadoContabilidad_CheckedChanged(object sender, EventArgs e)
         {
-            ActivarPestana(PestanaActiva);
+            if (!EsIvaNaturales)
+                ActivarPestana(PestanaActiva);
         }
 
         protected void btnDepurarPeriodosAjenos_Click(object sender, EventArgs e)
@@ -4073,7 +4084,7 @@ namespace AspxMvc.GestionTributaria
                 int eliminados = repo.EliminarPeriodosFueraDeRango(targetId, AnioDesde, MesDesde, AnioHasta, MesHasta);
                 MostrarExito(string.Format("Se eliminaron {0} período(s) ajenos fuera del rango de la venta ({1}/{2} a {3}/{4}).", 
                     eliminados, MesDesde, AnioDesde, MesHasta, AnioHasta));
-                ActualizarEstadoEtapas(targetId, chkObligadoContabilidad != null && chkObligadoContabilidad.Checked);
+                ActualizarEstadoEtapas(targetId, AplicaCriterioContable);
                 CargarCadenaYConciliacion();
             }
             catch (Exception ex)
@@ -4186,7 +4197,7 @@ namespace AspxMvc.GestionTributaria
                 var comprobantes = repo.ObtenerComprobantes(targetId);
                 var mayores = repo.ObtenerMayores(targetId);
                 var concilExistentes = repo.ObtenerConciliaciones(targetId);
-                bool obligado = chkObligadoContabilidad != null && chkObligadoContabilidad.Checked;
+                bool obligado = AplicaCriterioContable;
 
                 decimal saldoInicialAdq = periodosValidos[0].Dec605;
                 decimal saldoInicialRet = periodosValidos[0].Dec606;
@@ -4303,11 +4314,11 @@ namespace AspxMvc.GestionTributaria
 
             try
             {
-                var repo = new ArrastreIvaRepository();
-                var concils = repo.ObtenerConciliaciones(TargetOrdenId);
+                var concils = EsIvaNaturales ? ObtenerResultadoCalculo().Conciliaciones
+                    : new ArrastreIvaRepository().ObtenerConciliaciones(TargetOrdenId);
                 if (concils != null && concils.Any(c => c.TieneDiferenciasSinResolver))
                 {
-                    MostrarError("No se puede avanzar en el flujo: existen períodos con diferencias entre lo declarado y el mayor contable que requieren justificación técnica por el asesor en la Pestaña 4.");
+                    MostrarError("No se puede avanzar en el flujo: existen períodos con diferencias de conciliación pendientes de justificación técnica.");
                     return;
                 }
 
@@ -4362,7 +4373,7 @@ namespace AspxMvc.GestionTributaria
             try
             {
                 int targetId = TargetOrdenId > 0 ? TargetOrdenId : VentaId;
-                bool aplicarSociedad = chkObligadoContabilidad != null && chkObligadoContabilidad.Checked;
+                bool aplicarSociedad = AplicaCriterioContable;
 
                 var con = ArrastreIvaConsolidacionService.ConsolidarAnalisis(TargetOrdenId, VentaId, aplicarSociedad);
                 if (con == null)
@@ -4553,7 +4564,7 @@ namespace AspxMvc.GestionTributaria
             try
             {
                 int targetId = TargetOrdenId > 0 ? TargetOrdenId : VentaId;
-                bool aplicarSociedad = chkObligadoContabilidad != null && chkObligadoContabilidad.Checked;
+                bool aplicarSociedad = AplicaCriterioContable;
                 byte[] bytes = ArrastreIvaExportService.GenerarReporteConsolidadoExcel(targetId, VentaId, aplicarSociedad);
                 string filename = string.Format("Reporte_Consolidado_Arrastre_IVA_Orden_{0}.xlsx", targetId);
                 ArrastreIvaRepository.GuardarEntregableFisico(targetId, filename, bytes);
@@ -4602,7 +4613,7 @@ namespace AspxMvc.GestionTributaria
             try
             {
                 int targetId = TargetOrdenId > 0 ? TargetOrdenId : VentaId;
-                bool aplicarSociedad = chkObligadoContabilidad != null && chkObligadoContabilidad.Checked;
+                bool aplicarSociedad = AplicaCriterioContable;
                 byte[] bytes = ArrastreIvaExportService.GenerarBorradorSolicitudExcel(targetId, VentaId, aplicarSociedad);
                 string filename = string.Format("Borrador_Solicitud_Devolucion_SRI_Orden_{0}.xlsx", targetId);
                 ArrastreIvaRepository.GuardarEntregableFisico(targetId, filename, bytes);
@@ -4903,7 +4914,7 @@ namespace AspxMvc.GestionTributaria
             try
             {
                 int targetId = TargetOrdenId > 0 ? TargetOrdenId : VentaId;
-                bool aplicarSociedad = chkObligadoContabilidad != null && chkObligadoContabilidad.Checked;
+                bool aplicarSociedad = AplicaCriterioContable;
 
                 var con = ArrastreIvaConsolidacionService.ConsolidarAnalisis(targetId, VentaId, aplicarSociedad);
                 if (con.EstadoValidacionCierre == "BLOQUEADO")

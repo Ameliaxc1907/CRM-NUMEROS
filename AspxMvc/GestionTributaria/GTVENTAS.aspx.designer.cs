@@ -1437,6 +1437,10 @@ namespace AspxMvc
         protected global::System.Web.UI.WebControls.Panel pnlNegociacionConNumeros;
         protected global::System.Web.UI.HtmlControls.HtmlInputCheckBox chkNegociacionConNumeros;
 
+        protected global::System.Web.UI.WebControls.Panel pnlObligacionContableIva;
+
+        protected global::System.Web.UI.HtmlControls.HtmlInputCheckBox chkObligadoContabilidadIva;
+
         /// <summary>
         /// Control ddlTipoDocumentoDevolucion.
         /// </summary>

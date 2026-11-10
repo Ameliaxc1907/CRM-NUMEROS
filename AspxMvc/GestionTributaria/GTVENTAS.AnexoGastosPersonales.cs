@@ -54,6 +54,7 @@ namespace AspxMvc
             PrepararPeriodicidadComercial();
             PrepararDatosElectronicos();
             ConfigurarNegociacionConNumeros();
+            ConfigurarObligacionContableIva();
             base.OnPreRender(e);
         }
 

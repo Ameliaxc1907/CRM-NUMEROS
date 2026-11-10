@@ -10,6 +10,57 @@ namespace AspxMvc.GestionTributaria
 {
     public class ArrastreIvaRepository
     {
+        internal const int ServicioIvaNaturales = 67;
+
+        internal static bool EsServicioIvaNaturales(int servicioId, string descripcion)
+        {
+            string nombre = OrdenesDevolucionesService.Normalizar(descripcion);
+            if (nombre == "DEVOLUCION DE RETENCION EN LA FUENTE DE IVA EMPRESAS" || nombre == "RECLAMO DE IVA EMPRESAS")
+                return false;
+
+            return servicioId > 0 && (servicioId == ServicioIvaNaturales
+                || nombre == "DEVOLUCION DE RETENCION EN LA FUENTE DE IVA NATURALES"
+                || nombre == "RECLAMO DE IVA NATURALES");
+        }
+
+        internal static bool ClienteObligadoContabilidad(Datos.CLIENTES cliente)
+        {
+            if (cliente == null) return false;
+            string obligacion = (cliente.oblgConta ?? string.Empty).Trim();
+            return cliente.Contabilidad == 1 || obligacion.StartsWith("S", StringComparison.OrdinalIgnoreCase)
+                || obligacion.Equals("OBLIGADO", StringComparison.OrdinalIgnoreCase);
+        }
+
+        internal static bool? ObtenerObligacionContable(Datos.DB_9AE444_facturacionAvEntities db, int ventaId)
+        {
+            return db.Database.SqlQuery<bool?>(@"
+IF COL_LENGTH(N'dbo.GTCLIENTESSERVICIOS', N'ObligadoContabilidadIva') IS NOT NULL
+    EXEC sys.sp_executesql N'SELECT ObligadoContabilidadIva FROM dbo.GTCLIENTESSERVICIOS WHERE sec = @venta;',
+        N'@venta int', @venta = @id;
+ELSE
+    SELECT CAST(NULL AS bit);", new SqlParameter("@id", ventaId)).SingleOrDefault();
+        }
+
+        internal static void GuardarObligacionContable(Datos.DB_9AE444_facturacionAvEntities db, int ventaId, int servicioId, bool obligado)
+        {
+            try
+            {
+                int filas = db.Database.ExecuteSqlCommand(@"
+UPDATE dbo.GTCLIENTESSERVICIOS
+SET ObligadoContabilidadIva = @obligado
+WHERE sec = @venta AND idServicio = @servicio
+    AND ISNULL(estadoEliminado, 'NO') <> 'SI' AND ISNULL(estado, '') NOT IN ('COTIZACION', 'ELIMINADO');",
+                    new SqlParameter("@obligado", obligado), new SqlParameter("@venta", ventaId),
+                    new SqlParameter("@servicio", servicioId));
+                if (filas == 0)
+                    throw new InvalidOperationException("La venta de devolución de IVA Naturales no está disponible para guardar la obligación contable.");
+            }
+            catch (SqlException ex) when (ex.Number == 207)
+            {
+                throw new InvalidOperationException("Aplique el script 20261110_001_obligacion_contable_iva_naturales.sql para guardar la obligación contable.", ex);
+            }
+        }
+
         // Almacén seguro en memoria para simulación y fallback de períodos y conciliaciones no relacionales
         private static readonly ConcurrentDictionary<int, List<ArrastrePeriodoDto>> CachePeriodosPorOrden =
             new ConcurrentDictionary<int, List<ArrastrePeriodoDto>>();

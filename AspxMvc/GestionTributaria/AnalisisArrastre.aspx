@@ -1367,7 +1367,7 @@
 
                 <div class="aa-toolbar">
                     <div class="aa-toolbar-group">
-                        <asp:CheckBox ID="chkObligadoContabilidad" runat="server" Text=" Aplicar Criterio Contable de Sociedades / PN Obligadas" AutoPostBack="true" OnCheckedChanged="chkObligadoContabilidad_CheckedChanged" />
+                        <asp:CheckBox ID="chkObligadoContabilidad" runat="server" Text=" Aplicar Criterio Contable de Sociedades" Visible="false" AutoPostBack="true" OnCheckedChanged="chkObligadoContabilidad_CheckedChanged" />
                     </div>
                     <div>
                         <asp:Button ID="btnRecalcularCadena" runat="server" Text="Recalcular Cadena" CssClass="aa-btn aa-btn-primary" OnClick="btnRecalcularCadena_Click" />
@@ -1441,7 +1441,7 @@
                 <div class="aa-alert aa-alert-info">
                     <div>
                         <i class="fa fa-info-circle" style="margin-right:6px;"></i>
-                        <strong>Criterio Legal para Personas Naturales:</strong> Para personas naturales no obligadas a llevar contabilidad (como este caso de prueba), 
+                        <strong>Criterio Legal para Personas Naturales:</strong> Para personas naturales no obligadas a llevar contabilidad,
                         la Resolución NAC-DGERCGC18-00000070 reformada por NAC-DGERCGC24-00000016 <strong>no exige mayores contables</strong> como requisito de devolución. 
                         Este escenario cuantifica el 100% del crédito generado ante el SRI sin castigo contable.
                     </div>

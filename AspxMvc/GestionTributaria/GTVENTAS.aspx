@@ -102,6 +102,42 @@
             outline: 2px solid #2563eb;
             outline-offset: 3px;
         }
+        .app-content .sales-service-card .sales-service-config > .obligacion-contable-iva {
+            grid-column: 7 / -1;
+            align-self: start;
+            justify-self: start;
+            border: 1px solid #d6e3f2;
+            border-radius: 8px;
+            background: #f8fbff;
+        }
+        .app-content .sales-service-card .obligacion-contable-iva label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin: 0;
+            padding: 8px 12px;
+            color: #123f7a;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .app-content .sales-service-card .obligacion-contable-iva input[type="checkbox"] {
+            width: 16px;
+            height: 16px;
+            margin: 0;
+            flex-shrink: 0;
+            accent-color: #2563eb;
+        }
+        @media (min-width: 901px) {
+            .app-content .sales-service-card .sales-service-config:has(> .obligacion-contable-iva) > .service-period-panel {
+                grid-column: 1 / span 6 !important;
+            }
+        }
+        @media (max-width: 900px) {
+            .app-content .sales-service-card .sales-service-config > .obligacion-contable-iva {
+                grid-column: 1 / -1;
+            }
+        }
         .app-content .main-card-service.sales-service-card .sales-service-config > .fe-venta-container,
         .app-content .main-card-service.sales-service-card .sales-service-config > [id$="pnlFirmaConfig"],
         .app-content .main-card-service.sales-service-card .sales-service-layout > .fe-venta-container,
@@ -3057,6 +3093,13 @@
                                     </asp:Panel>
                                 </asp:Panel>
 
+                                <asp:Panel ID="pnlObligacionContableIva" runat="server" Visible="false" CssClass="rfdIgnore obligacion-contable-iva">
+                                    <label>
+                                        <input id="chkObligadoContabilidadIva" type="checkbox" runat="server" class="rfdIgnore" />
+                                        Obligado a llevar contabilidad
+                                    </label>
+                                </asp:Panel>
+
                                 <crm:VentaElectronicaDatos ID="datosElectronicos" runat="server" Visible="false" />
                                 <asp:Panel ID="pnlNegociacionConNumeros" runat="server" Visible="false" CssClass="rfdIgnore negociacion-numeros">
                                     <label>
@@ -4412,6 +4455,7 @@
                 var priceCard = document.querySelector('.price-summary-card');
                 var reqPanel = document.querySelector("[id$='pnlRequisitos']");
                 var pnlPeriodos = document.querySelector("[id$='pnlPeriodosContenedor']");
+                var obligacionContable = document.querySelector("[id$='pnlObligacionContableIva']");
                 var configCol = document.querySelector('.sales-service-config');
                 var detailsCol = document.querySelector('.sales-service-details');
 
@@ -4419,6 +4463,7 @@
                     configCol.style.setProperty('grid-column', '1 / -1', 'important');
                     if (pnlPeriodos) {
                         configCol.appendChild(pnlPeriodos);
+                        if (obligacionContable) configCol.appendChild(obligacionContable);
                         pnlPeriodos.style.display = 'block';
                         pnlPeriodos.style.width = '100%';
                     }

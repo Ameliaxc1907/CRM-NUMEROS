@@ -330,6 +330,37 @@ namespace AspxMvc
             if (!pnlNegociacionConNumeros.Visible) chkNegociacionConNumeros.Checked = false;
         }
 
+        private bool EsVentaIvaNaturalesSeleccionada()
+        {
+            return !EsModoCotizacion() && GestionTributaria.ArrastreIvaRepository.EsServicioIvaNaturales(
+                v.validaNumInt(ddlServicios.SelectedValue), ddlServicios.SelectedItem?.Text);
+        }
+
+        private void ConfigurarObligacionContableIva()
+        {
+            if (pnlObligacionContableIva == null || chkObligadoContabilidadIva == null)
+                return;
+
+            int clienteId = txtNombreC.Entries.Count > 0 ? v.validaNumInt(txtNombreC.Entries[0].Value) : 0;
+            bool estabaVisible = pnlObligacionContableIva.Visible;
+            pnlObligacionContableIva.Visible = clienteId > 0 && v.validaNumInt(lblIdVenta.Text) <= 0
+                && EsVentaIvaNaturalesSeleccionada();
+            if (pnlObligacionContableIva.Visible && !estabaVisible)
+            {
+                using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+                {
+                    var cliente = db.CLIENTES.FirstOrDefault(c => c.codCliente == clienteId);
+                    chkObligadoContabilidadIva.Checked = GestionTributaria.ArrastreIvaRepository.ClienteObligadoContabilidad(cliente);
+                }
+            }
+        }
+
+        private void OcultarObligacionContableIva()
+        {
+            if (pnlObligacionContableIva != null)
+                pnlObligacionContableIva.Visible = false;
+        }
+
         bool EsModoCotizacion()
         {
             string modo = (Request.QueryString["modo"] ?? "VENTA").ToUpperInvariant();
@@ -1480,6 +1511,7 @@ namespace AspxMvc
 
         void LimpiarCamposServicioActual(bool limpiarServicioSeleccionado)
         {
+            OcultarObligacionContableIva();
             lblIdServicio.Text = "0";
             lblIdPeriodo.Text = "0";
             lblMensaje.Text = "";
@@ -2942,6 +2974,7 @@ namespace AspxMvc
 
         void cargaServicio(int idVenta)
         {
+            OcultarObligacionContableIva();
             using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
             {
                 Datos.GTCLIENTESSERVICIOS c = db.GTCLIENTESSERVICIOS.FirstOrDefault(a => a.sec == idVenta);
@@ -4972,6 +5005,7 @@ namespace AspxMvc
         }
         void limpiar()
         {
+            OcultarObligacionContableIva();
             chkNegociacionConNumeros.Checked = false;
             if (datosElectronicos != null) datosElectronicos.Limpiar();
             lblIdOrden.Text = "";
