@@ -1,12 +1,14 @@
 ﻿using System.Web.Mvc;
 using System.Collections.Generic;
 using System.Configuration;
+using System.Globalization;
 using System.Data.SqlClient;
 using AspxMvc.Models;
 using System.Linq;
 using System;
 using AspxMvc.Datos;
 using AspxMvc.Clases;
+using OfficeOpenXml;
 
 namespace AspxMvc.Controllers
 {
@@ -62,58 +64,21 @@ namespace AspxMvc.Controllers
             DateTime inicioMesAnterior = inicioMes.AddMonths(-1);
 
             const string dashboardSql = @"
-                SET TRANSACTION ISOLATION LEVEL READ UNCOMMITTED;
                 ;WITH MovimientosIngresos AS
                 (
-                    SELECT
-                        FechaMovimiento = CAST(P.FechaPago AS DATETIME),
-                        Monto = CAST(ISNULL(P.MontoPagado, 0) AS DECIMAL(18, 2))
-                    FROM dbo.CobranzaPago P WITH (NOLOCK)
-                    WHERE ISNULL(P.Estado, 'REGISTRADO') NOT IN ('ANULADO', 'ELIMINADO')
-                      AND P.FechaPago >= @InicioMesAnterior
-                      AND P.FechaPago < @InicioProximoMes
-
-                    UNION ALL
-
-                    SELECT
-                        FechaMovimiento = CAST(P.fecha AS DATETIME),
-                        Monto = CAST(ISNULL(P.valor, 0) AS DECIMAL(18, 2))
-                    FROM dbo.GTPAGOS P WITH (NOLOCK)
-                    WHERE ISNULL(P.estado, '') <> 'ELIMINADO'
-                      AND P.fecha >= @InicioMesAnterior
-                      AND P.fecha < @InicioProximoMes
-
-                    UNION ALL
-
-                    SELECT
-                        FechaMovimiento = CAST(COALESCE(S.FechaVenta, S.fechaRegistro) AS DATETIME),
-                        Monto = CAST(ISNULL(S.anticipo, 0) AS DECIMAL(18, 2))
-                    FROM dbo.GTCLIENTESSERVICIOS S WITH (NOLOCK)
-                    WHERE ISNULL(S.anticipo, 0) > 0
-                      AND ISNULL(S.estado, '') NOT IN ('COTIZACION', 'ELIMINADO')
-                      AND ISNULL(S.estadoEliminado, '') <> 'SI'
-                      AND COALESCE(S.FechaVenta, S.fechaRegistro) >= @InicioMesAnterior
-                      AND COALESCE(S.FechaVenta, S.fechaRegistro) < @InicioProximoMes
-                      AND NOT EXISTS
-                      (
-                          SELECT 1
-                          FROM dbo.GTPAGOS PA WITH (NOLOCK)
-                          WHERE PA.idClienteServicio = S.sec
-                            AND UPPER(ISNULL(PA.origen, '')) = 'ANTICIPO'
-                            AND ISNULL(PA.estado, '') <> 'ELIMINADO'
-                      )
+                    " + IngresosDashboardDataAccess.MovimientosSql + @"
                 ),
                 Ingresos AS
                 (
                     SELECT
                         IngresosMes = COALESCE(SUM(CASE
-                            WHEN FechaMovimiento >= @InicioMes AND FechaMovimiento < @InicioProximoMes
+                            WHEN FechaMovimiento >= @InicioMes AND FechaMovimiento < @Hasta
                             THEN Monto ELSE 0 END), 0),
                         IngresosMesAnterior = COALESCE(SUM(CASE
-                            WHEN FechaMovimiento >= @InicioMesAnterior AND FechaMovimiento < @InicioMes
+                            WHEN FechaMovimiento >= @Desde AND FechaMovimiento < @InicioMes
                             THEN Monto ELSE 0 END), 0),
                         IngresosAuditados = COALESCE(SUM(CASE
-                            WHEN FechaMovimiento >= @InicioMes AND FechaMovimiento < @InicioProximoMes
+                            WHEN FechaMovimiento >= @InicioMes AND FechaMovimiento < @Hasta
                             THEN 1 ELSE 0 END), 0)
                     FROM MovimientosIngresos
                 ),
@@ -121,15 +86,15 @@ namespace AspxMvc.Controllers
                 (
                     SELECT
                         GastosMes = COALESCE(SUM(CASE
-                            WHEN fechaEmision >= @InicioMes AND fechaEmision < @InicioProximoMes
+                            WHEN fechaEmision >= @InicioMes AND fechaEmision < @Hasta
                             THEN ISNULL([base], 0) ELSE 0 END), 0),
                         GastosMesAnterior = COALESCE(SUM(CASE
-                            WHEN fechaEmision >= @InicioMesAnterior AND fechaEmision < @InicioMes
+                            WHEN fechaEmision >= @Desde AND fechaEmision < @InicioMes
                             THEN ISNULL([base], 0) ELSE 0 END), 0)
                     FROM dbo.GTCOMPRAS WITH (NOLOCK)
                     WHERE estado = 1
-                      AND fechaEmision >= @InicioMesAnterior
-                      AND fechaEmision < @InicioProximoMes
+                      AND fechaEmision >= @Desde
+                      AND fechaEmision < @Hasta
                 ),
                 Clientes AS
                 (
@@ -240,8 +205,8 @@ namespace AspxMvc.Controllers
                 comando.CommandTimeout = 60;
                 comando.Parameters.Add("@UsuarioId", System.Data.SqlDbType.Int).Value = currentUserId;
                 comando.Parameters.Add("@InicioMes", System.Data.SqlDbType.DateTime).Value = inicioMes;
-                comando.Parameters.Add("@InicioProximoMes", System.Data.SqlDbType.DateTime).Value = inicioProximoMes;
-                comando.Parameters.Add("@InicioMesAnterior", System.Data.SqlDbType.DateTime).Value = inicioMesAnterior;
+                comando.Parameters.Add("@Hasta", System.Data.SqlDbType.DateTime).Value = inicioProximoMes;
+                comando.Parameters.Add("@Desde", System.Data.SqlDbType.DateTime).Value = inicioMesAnterior;
 
                 conexion.Open();
                 using (var reader = comando.ExecuteReader(System.Data.CommandBehavior.SingleRow))
@@ -298,6 +263,66 @@ namespace AspxMvc.Controllers
             ViewBag.FechaDashboard = hoy.ToString("dd 'de' MMMM 'de' yyyy", new System.Globalization.CultureInfo("es-ES"));
             return View();
         }
+
+        [HttpGet]
+        public ActionResult IngresosMes(string mes, int pagina = 1)
+        {
+            if (!AccesoAdministrador.Actual) return new HttpStatusCodeResult(403);
+            Response.Cache.SetNoStore();
+
+            DateTime hoy = Asistencia_DataAccess.ObtenerHoyEcuador();
+            DateTime mesActual = new DateTime(hoy.Year, hoy.Month, 1);
+            var historial = IngresosDashboardDataAccess.Consultar(ConnString, SeleccionarMesIngresos(mes, mesActual), pagina, false);
+            historial.MesActual = mesActual;
+            return View(historial);
+        }
+
+        [HttpGet]
+        public ActionResult ExportarIngresosMes(string mes)
+        {
+            if (!AccesoAdministrador.Actual) return new HttpStatusCodeResult(403);
+            Response.Cache.SetNoStore();
+
+            DateTime hoy = Asistencia_DataAccess.ObtenerHoyEcuador();
+            DateTime periodo = SeleccionarMesIngresos(mes, new DateTime(hoy.Year, hoy.Month, 1));
+            var historial = IngresosDashboardDataAccess.Consultar(ConnString, periodo, 1, true);
+            using (var paquete = new ExcelPackage())
+            {
+                var hoja = paquete.Workbook.Worksheets.Add("Ingresos");
+                const string formatoMonto = "\"$\"#,##0.00";
+                hoja.Cells["A1"].Value = "Mes";
+                hoja.Cells["B1"].Value = periodo.ToString("yyyy-MM", CultureInfo.InvariantCulture);
+                hoja.Cells["A2"].Value = "Total de ingresos";
+                hoja.Cells["B2"].Value = historial.Total;
+                hoja.Cells["B2"].Style.Numberformat.Format = formatoMonto;
+                string[] encabezados = { "Fecha de pago", "Fecha de registro", "N.º movimiento", "Origen", "Cliente", "Proceso",
+                    "Servicio", "Responsable del registro", "Método", "Referencia", "Total del servicio", "Monto cobrado" };
+                for (int i = 0; i < encabezados.Length; i++)
+                    hoja.Cells[4, i + 1].Value = encabezados[i];
+                hoja.Cells[4, 1, 4, encabezados.Length].Style.Font.Bold = true;
+                if (historial.Cantidad > 0)
+                {
+                    hoja.Cells[5, 1].LoadFromDataTable(historial.Movimientos, false);
+                    int ultimaFila = 4 + historial.Cantidad;
+                    hoja.Cells[5, 1, ultimaFila, 1].Style.Numberformat.Format = "dd/mm/yyyy";
+                    hoja.Cells[5, 2, ultimaFila, 2].Style.Numberformat.Format = "dd/mm/yyyy hh:mm";
+                    hoja.Cells[5, encabezados.Length - 1, ultimaFila, encabezados.Length].Style.Numberformat.Format = formatoMonto;
+                    hoja.Cells[4, 1, ultimaFila, encabezados.Length].AutoFilter = true;
+                }
+                hoja.View.FreezePanes(5, 1);
+                hoja.Cells[hoja.Dimension.Address].AutoFitColumns(12, 42);
+                return File(paquete.GetAsByteArray(), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    "ingresos-" + periodo.ToString("yyyy-MM", CultureInfo.InvariantCulture) + ".xlsx");
+            }
+        }
+
+        private static DateTime SeleccionarMesIngresos(string mes, DateTime mesActual)
+        {
+            DateTime periodo;
+            return DateTime.TryParseExact(mes, "yyyy-MM", CultureInfo.InvariantCulture, DateTimeStyles.None, out periodo)
+                && periodo.Year >= 1753 && periodo <= mesActual ? periodo : mesActual;
+        }
+
         [HttpPost]
         public ActionResult GuardarModuloSesion(string modulo)
         {

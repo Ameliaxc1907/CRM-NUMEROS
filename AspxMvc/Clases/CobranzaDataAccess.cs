@@ -815,10 +815,12 @@ WHERE d.OrigenDocumento='GTCLIENTESSERVICIOS' AND d.IdOrigen=@VentaId;", cn, tx)
             return ObtenerDocumentosPendientesPago(idCliente, soloPlazoComercial, true);
         }
 
-        private string FiltroPlazoCobroComercial(bool conCartera)
+        private const string FechaLimiteComercialSql = "COALESCE(clienteServicio.FechaLimiteCobroComercial, DATEADD(DAY, 10, clienteServicio.FechaFinalizacionAnalisis))";
+
+        private string FiltroPlazoCobroComercial(bool conCartera, bool soloVentasRegulares = false)
         {
             string solicitudes = string.Empty;
-            if (conCartera && ExisteObjeto("dbo.ComercialSolicitudCobranza", "U"))
+            if (!soloVentasRegulares && conCartera && ExisteObjeto("dbo.ComercialSolicitudCobranza", "U"))
             {
                 string ordenGestionada = ExisteObjeto("dbo.GTOrdenDevolucionGestion", "U")
                     ? GestionTributaria.OrdenesDevolucionesGestionService.OrdenGestionadaSql.Replace("s.sec", "clienteServicio.sec")
@@ -831,11 +833,28 @@ WHERE d.OrigenDocumento='GTCLIENTESSERVICIOS' AND d.IdOrigen=@VentaId;", cn, tx)
                       AND clienteServicio.FechaFinalizacionAnalisis IS NOT NULL
                       AND ISNULL(clienteServicio.estadoEliminado, 'NO') <> 'SI'
                       AND UPPER(LTRIM(RTRIM(ISNULL(clienteServicio.estado, '')))) NOT IN ('ELIMINADO', 'COTIZACION')
-                      AND (GETDATE() < COALESCE(clienteServicio.FechaLimiteCobroComercial,
-                                               DATEADD(DAY, 10, clienteServicio.FechaFinalizacionAnalisis))" + solicitudes + ")";
+                      AND (GETDATE() < " + FechaLimiteComercialSql + solicitudes + ")"
+                   + (soloVentasRegulares ? FiltroVentasRegulares() : string.Empty);
         }
 
-        internal DataTable ObtenerDocumentosPendientesPago(int idCliente, bool soloPlazoComercial, bool sincronizar)
+        private string FiltroVentasRegulares()
+        {
+            string filtro = " AND clienteServicio.idServicio NOT IN ("
+                + string.Join(",", GestionTributaria.OrdenesDevolucionesService.ServiciosDevolucionIds) + ")";
+            if (EjecutarEscalarEntero("SELECT CASE WHEN COL_LENGTH('dbo.GTCLIENTESSERVICIOS','EsVentaDevoluciones') IS NULL THEN 0 ELSE 1 END", null) == 1)
+                filtro += " AND ISNULL(clienteServicio.EsVentaDevoluciones, 0) = 0";
+            if (ExisteObjeto("dbo.GTORDENESDEVOLUCIONES", "U"))
+                filtro += " AND NOT EXISTS (SELECT 1 FROM dbo.GTORDENESDEVOLUCIONES orden WHERE orden.VentaId = clienteServicio.sec)";
+            return filtro;
+        }
+
+        internal DataTable ObtenerCobrosPendientesComercial(string busqueda, int inicio, int cantidad, bool sincronizar)
+        {
+            return ObtenerDocumentosPendientesPago(0, true, sincronizar, true, busqueda, inicio, cantidad);
+        }
+
+        internal DataTable ObtenerDocumentosPendientesPago(int idCliente, bool soloPlazoComercial, bool sincronizar,
+            bool soloVentasRegulares = false, string busqueda = "", int inicio = 0, int cantidad = 0)
         {
             if (EsquemaCobranzaDisponible())
             {
@@ -867,29 +886,42 @@ WHERE d.OrigenDocumento='GTCLIENTESSERVICIOS' AND d.IdOrigen=@VentaId;", cn, tx)
                             ) pendiente
                         ) reserva"
                     : string.Empty;
-                string filtroPlazoComercial = soloPlazoComercial ? FiltroPlazoCobroComercial(true) : string.Empty;
+                string filtroPlazoComercial = soloPlazoComercial ? FiltroPlazoCobroComercial(true, soloVentasRegulares) : string.Empty;
                 string filtroRetencion = ExisteObjeto("dbo.GTLiquidacionDevolucion", "U")
                     ? " AND NOT (documento.OrigenDocumento='GTCLIENTESSERVICIOS' AND "
                         + GestionTributaria.DevolucionLiquidacionService.VentaConRetencionSql("documento.IdOrigen") + ")" : "";
+                bool bandeja = cantidad > 0;
+                string datosBandeja = bandeja ? @", documento.IdCliente, cliente.nombreRazonSocial AS Cliente,
+                             " + FechaLimiteComercialSql + @" AS FechaLimite,
+                             CAST(documento.SaldoPendiente - (" + saldoDisponible + @") AS DECIMAL(18,2)) AS MontoEnValidacion,
+                             COUNT(*) OVER () AS TotalRegistros" : string.Empty;
+                string clienteBandeja = bandeja ? "INNER JOIN dbo.CLIENTES cliente ON cliente.codCliente = documento.IdCliente " : string.Empty;
+                string filtroBusqueda = bandeja ? @" AND (@Busqueda = N'' OR CHARINDEX(@Busqueda, cliente.nombreRazonSocial) > 0
+                             OR CHARINDEX(@Busqueda, documento.NumeroDocumento) > 0 OR CHARINDEX(@Busqueda, servicio.descripcion) > 0)" : string.Empty;
+                string orden = bandeja ? " ORDER BY FechaLimite, documento.IdDocumentoCartera OFFSET @Inicio ROWS FETCH NEXT @Cantidad ROWS ONLY"
+                    : " ORDER BY documento.FechaVencimiento, documento.NumeroDocumento";
                 return EjecutarTabla(
                     @"SELECT documento.IdDocumentoCartera, documento.NumeroDocumento, documento.FechaVencimiento, documento.MontoOriginal,
                              CAST(" + saldoDisponible + @" AS DECIMAL(18,2)) AS SaldoPendiente, documento.EstadoCobranza,
-                             ISNULL(NULLIF(LTRIM(RTRIM(servicio.descripcion)), ''), 'Servicio sin registrar') AS Servicio
+                             ISNULL(NULLIF(LTRIM(RTRIM(servicio.descripcion)), ''), 'Servicio sin registrar') AS Servicio" + datosBandeja + @"
                       FROM dbo.CobranzaDocumento documento
                       LEFT JOIN dbo.GTCLIENTESSERVICIOS clienteServicio ON clienteServicio.sec = documento.IdOrigen
                           AND documento.OrigenDocumento = 'GTCLIENTESSERVICIOS'
                       LEFT JOIN dbo.GTSERVICIOS servicio ON servicio.idServicio = clienteServicio.idServicio
-                      " + aplicarReservas + @"
+                      " + clienteBandeja + aplicarReservas + @"
                       WHERE (documento.Activo = 1 OR @SoloPlazoComercial = 1)
-                        AND " + saldoDisponible + @" > 0
+                        AND " + (bandeja ? "documento.SaldoPendiente" : saldoDisponible) + @" > 0
                         AND (@IdCliente = 0 OR documento.IdCliente = @IdCliente)
-                      " + filtroPlazoComercial + filtroRetencion + @"
-                      ORDER BY documento.FechaVencimiento, documento.NumeroDocumento",
+                      " + filtroPlazoComercial + filtroRetencion + filtroBusqueda + orden,
                     CrearParametros(
                         new SqlParameter("@IdCliente", idCliente),
-                        new SqlParameter("@SoloPlazoComercial", soloPlazoComercial ? 1 : 0)));
+                        new SqlParameter("@SoloPlazoComercial", soloPlazoComercial ? 1 : 0),
+                        new SqlParameter("@Busqueda", SqlDbType.NVarChar, 100) { Value = busqueda },
+                        new SqlParameter("@Inicio", inicio), new SqlParameter("@Cantidad", cantidad)));
             }
 
+            if (cantidad > 0) throw new InvalidOperationException(ObtenerMensajeEsquema());
+            if (soloVentasRegulares) return new DataTable();
             string filtroFallbackComercial = soloPlazoComercial ? FiltroPlazoCobroComercial(false) : string.Empty;
             return EjecutarTabla(
                 @"SELECT
@@ -1132,6 +1164,11 @@ WHERE d.OrigenDocumento='GTCLIENTESSERVICIOS' AND d.IdOrigen=@VentaId;", cn, tx)
 
         public DataRow ObtenerDetalleDocumentoCobroComercial(int idDocumentoCartera)
         {
+            return ObtenerDetalleDocumentoCobroComercial(idDocumentoCartera, false);
+        }
+
+        internal DataRow ObtenerDetalleDocumentoCobroComercial(int idDocumentoCartera, bool soloVentasRegulares)
+        {
             if (!EsquemaCobranzaDisponible() || idDocumentoCartera <= 0)
                 return null;
 
@@ -1157,7 +1194,7 @@ WHERE d.OrigenDocumento='GTCLIENTESSERVICIOS' AND d.IdOrigen=@VentaId;", cn, tx)
                   INNER JOIN dbo.CLIENTES cliente ON cliente.codCliente = documento.IdCliente
                   LEFT JOIN dbo.GTSERVICIOS servicio ON servicio.idServicio = clienteServicio.idServicio
                   WHERE documento.IdDocumentoCartera = @IdDocumentoCartera
-                    AND documento.SaldoPendiente > 0" + FiltroPlazoCobroComercial(true),
+                    AND documento.SaldoPendiente > 0" + FiltroPlazoCobroComercial(true, soloVentasRegulares),
                 CrearParametros(new SqlParameter("@IdDocumentoCartera", idDocumentoCartera)));
             return tabla.Rows.Count > 0 ? tabla.Rows[0] : null;
         }
@@ -1209,6 +1246,11 @@ WHERE d.OrigenDocumento='GTCLIENTESSERVICIOS' AND d.IdOrigen=@VentaId;", cn, tx)
 
         public DataTable ObtenerPromesas(int idCliente, int idDocumentoCartera, string estado)
         {
+            return ObtenerPromesas(idCliente, idDocumentoCartera, estado, 0);
+        }
+
+        internal DataTable ObtenerPromesas(int idCliente, int idDocumentoCartera, string estado, int idPromesa)
+        {
             if (!EsquemaCobranzaDisponible())
                 return CrearTablaPromesasVacia();
 
@@ -1234,11 +1276,13 @@ WHERE d.OrigenDocumento='GTCLIENTESSERVICIOS' AND d.IdOrigen=@VentaId;", cn, tx)
                     AND (@IdCliente = 0 OR p.IdCliente = @IdCliente)
                     AND (@IdDocumentoCartera = 0 OR p.IdDocumentoCartera = @IdDocumentoCartera)
                     AND (@Estado = '' OR p.Estado = @Estado)
+                    AND (@IdPromesa = 0 OR p.IdPromesa = @IdPromesa)
                   ORDER BY p.FechaPromesa DESC, p.IdPromesa DESC",
                 CrearParametros(
                     new SqlParameter("@IdCliente", idCliente),
                     new SqlParameter("@IdDocumentoCartera", idDocumentoCartera),
-                    new SqlParameter("@Estado", estado ?? string.Empty)));
+                    new SqlParameter("@Estado", estado ?? string.Empty),
+                    new SqlParameter("@IdPromesa", idPromesa)));
         }
 
         public DataTable ObtenerAcuerdos(int idCliente, int idDocumentoCartera, string estado)
@@ -2673,7 +2717,7 @@ WHERE d.OrigenDocumento='GTCLIENTESSERVICIOS' AND d.IdOrigen=@VentaId;", cn, tx)
                 if (resultado == null || resultado == DBNull.Value)
                     throw new InvalidOperationException(string.IsNullOrEmpty(filtroPlazoComercial)
                         ? "No se encontro el documento seleccionado para registrar el pago."
-                        : "El documento ya no está habilitado para cobro desde Comercial. Actualice Cliente 360.");
+                        : "El documento ya no está habilitado para cobro desde Comercial. Actualice la bandeja de cobros.");
                 return Convert.ToDecimal(resultado);
             }
         }
@@ -2683,7 +2727,7 @@ WHERE d.OrigenDocumento='GTCLIENTESSERVICIOS' AND d.IdOrigen=@VentaId;", cn, tx)
             RegistrarPagoStandBy(input, false);
         }
 
-        internal void RegistrarPagoStandBy(CobranzaPagoInput input, bool soloPlazoComercial)
+        internal void RegistrarPagoStandBy(CobranzaPagoInput input, bool soloPlazoComercial, bool soloVentasRegulares = false)
         {
             ValidarEsquema();
             if (input == null)
@@ -2695,7 +2739,7 @@ WHERE d.OrigenDocumento='GTCLIENTESSERVICIOS' AND d.IdOrigen=@VentaId;", cn, tx)
             if (string.IsNullOrWhiteSpace(input.MetodoPago))
                 throw new InvalidOperationException("Seleccione un metodo de pago.");
 
-            string filtroPlazoComercial = soloPlazoComercial ? FiltroPlazoCobroComercial(true) : string.Empty;
+            string filtroPlazoComercial = soloPlazoComercial ? FiltroPlazoCobroComercial(true, soloVentasRegulares) : string.Empty;
             using (SqlConnection connection = new SqlConnection(_connectionString))
             {
                 connection.Open();
@@ -2744,7 +2788,8 @@ WHERE d.OrigenDocumento='GTCLIENTESSERVICIOS' AND d.IdOrigen=@VentaId;", cn, tx)
             RegistrarPagoGlobalStandBy(pagoGlobalBase, distribuciones, false);
         }
 
-        internal void RegistrarPagoGlobalStandBy(CobranzaPagoInput pagoGlobalBase, List<CobranzaPagoInput> distribuciones, bool soloPlazoComercial)
+        internal void RegistrarPagoGlobalStandBy(CobranzaPagoInput pagoGlobalBase, List<CobranzaPagoInput> distribuciones,
+            bool soloPlazoComercial, bool soloVentasRegulares = false)
         {
             ValidarEsquema();
             if (pagoGlobalBase == null)
@@ -2760,7 +2805,7 @@ WHERE d.OrigenDocumento='GTCLIENTESSERVICIOS' AND d.IdOrigen=@VentaId;", cn, tx)
             if (totalDistribuido > pagoGlobalBase.MontoPagado)
                 throw new InvalidOperationException("El total distribuido no puede superar el monto del pago global.");
 
-            string filtroPlazoComercial = soloPlazoComercial ? FiltroPlazoCobroComercial(true) : string.Empty;
+            string filtroPlazoComercial = soloPlazoComercial ? FiltroPlazoCobroComercial(true, soloVentasRegulares) : string.Empty;
             using (SqlConnection connection = new SqlConnection(_connectionString))
             {
                 connection.Open();
@@ -2826,9 +2871,32 @@ WHERE d.OrigenDocumento='GTCLIENTESSERVICIOS' AND d.IdOrigen=@VentaId;", cn, tx)
 
         public DataTable ObtenerPagosStandBy(string estado)
         {
+            return ObtenerPagosStandBy(estado, 0);
+        }
+
+        private const string DatosVentaPagoSql = @"NULLIF(LTRIM(RTRIM(venta.proceso)), '') AS NumeroProceso,
+                    NULLIF(LTRIM(RTRIM(servicio.descripcion)), '') AS Servicio,
+                    CASE WHEN doc.OrigenDocumento <> 'GTCLIENTESSERVICIOS'
+                         THEN NULLIF(LTRIM(RTRIM(doc.NumeroDocumento)), '') END AS DocumentoExterno";
+
+        private const string VinculoVentaPagoSql = @"
+                LEFT JOIN dbo.GTCLIENTESSERVICIOS venta ON doc.OrigenDocumento = 'GTCLIENTESSERVICIOS' AND venta.sec = doc.IdOrigen
+                LEFT JOIN dbo.GTSERVICIOS servicio ON servicio.idServicio = venta.idServicio";
+
+        internal DataTable ObtenerPagosStandBy(string estado, int idValidacion)
+        {
+            string filtroPago = idValidacion > 0 ? " AND v.IdValidacion = @IdValidacion" : string.Empty;
             return EjecutarTabla(
-                "SELECT v.IdValidacion, v.EsGlobal, v.IdCliente, v.IdDocumentoCartera, v.FechaPago, v.MontoPagado, v.MetodoPago, v.Referencia, v.Observacion, v.NombreArchivo, v.RutaArchivo, v.FechaRegistro, v.FechaValidacion, v.Estado, ISNULL(NULLIF(LTRIM(RTRIM(c.nombreRazonSocial)), ''), 'DESCONOCIDO') AS Cliente, ISNULL(NULLIF(LTRIM(RTRIM(u.usu_nombre)), ''), 'DESCONOCIDO') AS UsuarioRegistroNombre FROM dbo.CobranzaPagoValidacion v LEFT JOIN dbo.CLIENTES c ON c.codCliente = v.IdCliente LEFT JOIN dbo.Usuario u ON u.usu_secuencial = v.UsuarioRegistro WHERE v.Estado = @Estado ORDER BY v.FechaRegistro DESC",
-                CrearParametros(new SqlParameter("@Estado", estado)));
+                @"SELECT v.IdValidacion, v.EsGlobal, v.IdCliente, v.IdDocumentoCartera, v.FechaPago, v.MontoPagado,
+                    v.MetodoPago, v.Referencia, v.Observacion, v.NombreArchivo, v.RutaArchivo, v.FechaRegistro, v.FechaValidacion, v.Estado,
+                    ISNULL(NULLIF(LTRIM(RTRIM(c.nombreRazonSocial)), ''), 'DESCONOCIDO') AS Cliente,
+                    ISNULL(NULLIF(LTRIM(RTRIM(u.usu_nombre)), ''), 'DESCONOCIDO') AS UsuarioRegistroNombre, " + DatosVentaPagoSql + @"
+                FROM dbo.CobranzaPagoValidacion v
+                LEFT JOIN dbo.CLIENTES c ON c.codCliente = v.IdCliente
+                LEFT JOIN dbo.Usuario u ON u.usu_secuencial = v.UsuarioRegistro
+                LEFT JOIN dbo.CobranzaDocumento doc ON doc.IdDocumentoCartera = v.IdDocumentoCartera"
+                + VinculoVentaPagoSql + " WHERE v.Estado = @Estado" + filtroPago + " ORDER BY v.FechaRegistro DESC",
+                CrearParametros(new SqlParameter("@Estado", estado), new SqlParameter("@IdValidacion", idValidacion)));
         }
 
         public DataTable ObtenerPagosStandByPorUsuario(string estado, int usuarioId)
@@ -3067,7 +3135,13 @@ WHERE d.OrigenDocumento='GTCLIENTESSERVICIOS' AND d.IdOrigen=@VentaId;", cn, tx)
         public DataTable ObtenerDetallesValidacion(int idValidacion)
         {
             return EjecutarTabla(
-                "SELECT d.IdDetalle, d.IdClienteDestino, d.IdDocumentoCartera, d.MontoPagado, ISNULL(NULLIF(LTRIM(RTRIM(c.nombreRazonSocial)), ''), 'DESCONOCIDO') AS ClienteDestino, ISNULL(doc.NumeroDocumento, 'N/A') AS NumeroDocumento FROM dbo.CobranzaPagoValidacionDetalle d LEFT JOIN dbo.CLIENTES c ON c.codCliente = d.IdClienteDestino LEFT JOIN dbo.CobranzaDocumento doc ON doc.IdDocumentoCartera = d.IdDocumentoCartera WHERE d.IdValidacion = @IdValidacion",
+                @"SELECT d.IdDetalle, d.IdClienteDestino, d.IdDocumentoCartera, d.MontoPagado,
+                    ISNULL(NULLIF(LTRIM(RTRIM(c.nombreRazonSocial)), ''), 'DESCONOCIDO') AS ClienteDestino,
+                    ISNULL(doc.NumeroDocumento, 'N/A') AS NumeroDocumento, " + DatosVentaPagoSql + @"
+                FROM dbo.CobranzaPagoValidacionDetalle d
+                LEFT JOIN dbo.CLIENTES c ON c.codCliente = d.IdClienteDestino
+                LEFT JOIN dbo.CobranzaDocumento doc ON doc.IdDocumentoCartera = d.IdDocumentoCartera"
+                + VinculoVentaPagoSql + " WHERE d.IdValidacion = @IdValidacion",
                 CrearParametros(new SqlParameter("@IdValidacion", idValidacion)));
         }
 

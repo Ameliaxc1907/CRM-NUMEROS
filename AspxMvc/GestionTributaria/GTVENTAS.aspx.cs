@@ -82,7 +82,6 @@ namespace AspxMvc
             "RECLAMO DE RENTA NATURALES"
         };
 
-        internal static readonly int[] ServiciosExcluidosVentaNueva = new int[] { 60, 61, 66, 67, 68, 69 };
 
         private bool EsServicioConInstitucion(string servicio)
         {
@@ -467,12 +466,18 @@ namespace AspxMvc
             ActualizarResumenValorOportunidad();
         }
 
-        private void CargarOrigenDeclaracionRentaDesdeQuery()
+        private int ObtenerOrigenDeclaracionRenta()
         {
             int origenId = v.validaNumInt(Request.QueryString["origenDeclaracionId"]);
             if (origenId <= 0)
                 origenId = v.validaNumInt(Request.QueryString["origenRentaId"]);
 
+            return origenId;
+        }
+
+        private void CargarOrigenDeclaracionRentaDesdeQuery()
+        {
+            int origenId = ObtenerOrigenDeclaracionRenta();
             if (origenId <= 0)
                 return;
 
@@ -485,6 +490,27 @@ namespace AspxMvc
 
                     int idCliente = ventaOrigen.idCliente ?? 0;
                     if (idCliente <= 0) return;
+
+                    string anioSolicitado = (Request.QueryString["anio"] ?? ventaOrigen.anio ?? string.Empty).Trim();
+                    var movimientos = dbContext.GTINICIAL.Where(a => a.idServicio == origenId && a.idCli == idCliente);
+                    int ejercicio;
+                    if (int.TryParse(anioSolicitado, NumberStyles.None, CultureInfo.InvariantCulture, out ejercicio))
+                        movimientos = movimientos.Where(a => a.anio == ejercicio);
+
+                    var movimiento = movimientos.OrderByDescending(a => a.sec).FirstOrDefault();
+                    if (movimiento == null || !movimiento.anio.HasValue)
+                    {
+                        mostrarMensaje("NO SE ENCONTRO LA DECLARACION DE RENTA DEL EJERCICIO INDICADO");
+                        return;
+                    }
+
+                    var calculo = new GestionTributaria.CalculoDeclaracionRenta(movimiento);
+                    if (!calculo.TieneSaldoReclamable)
+                    {
+                        mostrarMensaje("LA DECLARACION DE ORIGEN NO TIENE SALDO A FAVOR RECLAMABLE");
+                        return;
+                    }
+                    decimal saldoFavor = calculo.SaldoFavor;
 
                     // 1. Asegurar seleccion del cliente
                     if (v.validaNumInt(lblIdCliente.Text) != idCliente)
@@ -514,7 +540,7 @@ namespace AspxMvc
                     }
 
                     // 3. Autocompletar anio fiscal
-                    string anio = !string.IsNullOrEmpty(ventaOrigen.anio) ? ventaOrigen.anio.Trim() : (Request.QueryString["anio"] ?? string.Empty).Trim();
+                    string anio = movimiento.anio.Value.ToString(CultureInfo.InvariantCulture);
                     if (!string.IsNullOrEmpty(anio))
                     {
                         if (txtAnioInicio.Items.FindByValue(anio) != null)
@@ -528,42 +554,23 @@ namespace AspxMvc
                     }
 
                     // 4. Autocompletar saldo a favor (Casilla 869)
-                    decimal saldoFavor = 0m;
-                    decimal querySaldo = v.validaNum(Request.QueryString["saldoFavor"]);
-                    if (querySaldo > 0m)
-                    {
-                        saldoFavor = querySaldo;
-                    }
-                    else
-                    {
-                        var ini = dbContext.GTINICIAL.FirstOrDefault(a => a.idServicio == origenId);
-                        if (ini != null)
-                        {
-                            decimal ic = 0m, ip = 0m;
-                            saldoFavor = GestionTributaria.SaldoFavorRentaService.CalcularCasilla869SaldoFavor(ini.sec, out ic, out ip);
-                        }
-                    }
-
-                    if (saldoFavor > 0m)
-                    {
-                        txtValorSaldoFavorEstimado.Text = FormatoCotizacion(saldoFavor);
-                        txtValorReclamo.Text = FormatoCotizacion(saldoFavor);
-                        SincronizarValoresRentaDesdeFormulario();
-                    }
+                    txtValorSaldoFavorEstimado.Text = FormatoCotizacion(saldoFavor);
+                    txtValorReclamo.Text = FormatoCotizacion(saldoFavor);
+                    SincronizarValoresRentaDesdeFormulario();
 
                     // 5. Detalles y especificaciones autocompletadas (editables por el usuario)
                     string descServicio = ddlServicios.SelectedItem != null ? ddlServicios.SelectedItem.Text : "RECLAMO DE RENTA";
                     txtDetalle.Text = string.Format(CultureInfo.InvariantCulture,
-                        "{0} - EJERCICIO {1}", descServicio, string.IsNullOrEmpty(anio) ? DateTime.Today.Year.ToString() : anio);
+                        "{0} - EJERCICIO {1}", descServicio, anio);
 
                     txtEspecificaciones.Text = string.Format(CultureInfo.InvariantCulture,
                         "Originado desde Declaracion de Renta finalizada con saldo a favor c869 (Declaracion #{0}, Proceso: {1}). Saldo estimado: ${2}",
                         origenId,
                         !string.IsNullOrEmpty(ventaOrigen.proceso) ? ventaOrigen.proceso : origenId.ToString(),
-                        saldoFavor > 0m ? saldoFavor.ToString("N2", CultureInfo.InvariantCulture) : "0.00");
+                        saldoFavor.ToString("N2", CultureInfo.InvariantCulture));
 
                     // Guardar en ViewState para asociar al guardar
-                    ViewState["OrigenDeclaracionRentaId"] = origenId;
+                    ViewState["MovimientoDeclaracionRentaId"] = movimiento.sec;
                 }
             }
             catch (Exception ex)
@@ -572,34 +579,28 @@ namespace AspxMvc
             }
         }
 
-        private void VincularOrigenDeclaracionSiAplica(int nuevaVentaId)
+        private int MovimientoDeclaracionRentaId
         {
-            try
-            {
-                int origenId = ViewState["OrigenDeclaracionRentaId"] != null ? Convert.ToInt32(ViewState["OrigenDeclaracionRentaId"]) : 0;
-                if (origenId <= 0)
-                {
-                    origenId = v.validaNumInt(Request.QueryString["origenDeclaracionId"]);
-                    if (origenId <= 0) origenId = v.validaNumInt(Request.QueryString["origenRentaId"]);
-                }
-
-                if (origenId > 0 && nuevaVentaId > 0)
-                {
-                    string msg;
-                    GestionTributaria.SaldoFavorRentaService.RegistrarVentaGenerada(origenId, nuevaVentaId, 0, (int)Session["userId"], out msg);
-
-                    if (Request.QueryString["popup"] == "1")
-                    {
-                        ScriptManager.RegisterStartupScript(this, GetType(), "cerrarPopupVenta",
-                            "if (window.parent && window.parent.onVentaDevolucionGenerada) { window.parent.onVentaDevolucionGenerada(" + nuevaVentaId + "); } else { alert('Venta generada exitosamente.'); }", true);
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                System.Diagnostics.Trace.TraceWarning("VincularOrigenDeclaracionSiAplica error: " + ex.Message);
-            }
+            get { return Convert.ToInt32(ViewState["MovimientoDeclaracionRentaId"] ?? 0, CultureInfo.InvariantCulture); }
         }
+
+        private bool VincularOrigenDeclaracionSiAplica(int nuevaVentaId, bool cerrarPopup = true)
+        {
+            if (MovimientoDeclaracionRentaId <= 0)
+                return false;
+
+            GestionTributaria.SaldoFavorRentaService.RegistrarVentaGenerada(
+                MovimientoDeclaracionRentaId, nuevaVentaId, (int)Session["userId"]);
+
+            if (cerrarPopup && Request.QueryString["popup"] == "1")
+            {
+                ScriptManager.RegisterStartupScript(this, GetType(), "cerrarPopupVenta",
+                    "if (window.parent && window.parent.onVentaDevolucionGenerada) { window.parent.onVentaDevolucionGenerada(" + nuevaVentaId + "); }", true);
+                return true;
+            }
+            return false;
+        }
+
         private List<int> ParsearServiciosOportunidad(string valores)
         {
             List<int> servicios = new List<int>();
@@ -4793,15 +4794,16 @@ namespace AspxMvc
                 int idServicioActual = v.validaNumInt(lblIdServicio.Text);
 
                 var query = db.GTSERVICIOS.AsQueryable();
+                int[] serviciosDevolucion = GestionTributaria.OrdenesDevolucionesService.ServiciosDevolucionIds;
 
                 if (esDevoluciones)
                 {
-                    query = query.Where(a => ServiciosExcluidosVentaNueva.Contains(a.idServicio));
+                    query = query.Where(a => serviciosDevolucion.Contains(a.idServicio));
                 }
                 else
                 {
                     query = query.Where(a => (a.linea == idServicioLinea || (idServicioLinea == "LEGALES" && a.linea == "LEGAL"))
-                        && (idVentaActual > 0 || a.idServicio == idServicioActual || !ServiciosExcluidosVentaNueva.Contains(a.idServicio)));
+                        && (idVentaActual > 0 || a.idServicio == idServicioActual || !serviciosDevolucion.Contains(a.idServicio)));
                 }
 
                 var servicios = query

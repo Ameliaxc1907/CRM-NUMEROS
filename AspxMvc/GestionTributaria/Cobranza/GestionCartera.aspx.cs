@@ -56,10 +56,12 @@ namespace AspxMvc.GestionTributaria.Cobranza
             ConfigurarAutocompleteClientes();
         }
 
-        private void CargarSolicitudesCobranza()
+        protected bool VerSolicitudes => pnlSolicitudesCobranza.Visible && hfVistaCartera.Value == "solicitudes";
+
+        private void CargarSolicitudesCobranza(bool procesarVencimientos = true)
         {
             pnlSolicitudesCobranza.Visible = SolicitudCobranzaService.EsquemaDisponible();
-            if (pnlSolicitudesCobranza.Visible && PuedeResponderSolicitudCobranza())
+            if (procesarVencimientos && pnlSolicitudesCobranza.Visible && PuedeResponderSolicitudCobranza())
             {
                 try { SolicitudCobranzaService.ProcesarVencimientos(); }
                 catch (System.Data.SqlClient.SqlException ex)
@@ -67,10 +69,15 @@ namespace AspxMvc.GestionTributaria.Cobranza
                     System.Diagnostics.Trace.TraceWarning("Cobranza: no se pudieron procesar los vencimientos. Error SQL {0}.", ex.Number);
                 }
             }
-            gvSolicitudesCobranza.DataSource = pnlSolicitudesCobranza.Visible
+            DataTable solicitudes = pnlSolicitudesCobranza.Visible
                 ? SolicitudCobranzaService.ObtenerBandejaCobranza()
                 : null;
+            int total = solicitudes?.Rows.Count ?? 0;
+            int ultimaPagina = total == 0 ? 0 : (total - 1) / gvSolicitudesCobranza.PageSize;
+            gvSolicitudesCobranza.PageIndex = Math.Min(gvSolicitudesCobranza.PageIndex, ultimaPagina);
+            gvSolicitudesCobranza.DataSource = solicitudes;
             gvSolicitudesCobranza.DataBind();
+            lblTotalSolicitudes.Text = total == 1 ? "1 solicitud" : total + " solicitudes";
         }
 
         protected bool PuedeResponderSolicitudCobranza()
@@ -78,11 +85,19 @@ namespace AspxMvc.GestionTributaria.Cobranza
             return CobranzaAuthorization.PuedeGestionar(Session);
         }
 
+        protected void gvSolicitudesCobranza_PageIndexChanging(object sender, GridViewPageEventArgs e)
+        {
+            hfVistaCartera.Value = "solicitudes";
+            gvSolicitudesCobranza.PageIndex = e.NewPageIndex;
+            CargarSolicitudesCobranza(false);
+        }
+
         protected void gvSolicitudesCobranza_RowCommand(object sender, GridViewCommandEventArgs e)
         {
             bool aceptar = e.CommandName == "AceptarSolicitud";
             if (!aceptar && e.CommandName != "DevolverSolicitud")
                 return;
+            hfVistaCartera.Value = "solicitudes";
             if (!CobranzaAuthorization.PuedeGestionar(Session))
             {
                 MostrarMensaje("Su perfil no tiene permiso para responder solicitudes.");
@@ -270,6 +285,7 @@ namespace AspxMvc.GestionTributaria.Cobranza
 
         protected void btnFiltrar_Click(object sender, EventArgs e)
         {
+            hfVistaCartera.Value = "clientes";
             lblMessage.Visible = false;
             hfFiltroKpi.Value = string.Empty;
             gvCartera.PageIndex = 0;
@@ -304,6 +320,7 @@ namespace AspxMvc.GestionTributaria.Cobranza
 
         private void RestablecerFiltros()
         {
+            hfVistaCartera.Value = "clientes";
             txtCliente.Text = string.Empty;
             txtIdentificacion.Text = string.Empty;
             ddlResponsable.SelectedIndex = 0;

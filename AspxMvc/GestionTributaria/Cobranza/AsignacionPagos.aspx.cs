@@ -13,6 +13,18 @@ namespace AspxMvc.GestionTributaria.Cobranza
 
         protected void Page_Load(object sender, EventArgs e)
         {
+            if (Session["userName"] == null)
+            {
+                Response.Redirect("~/PaginasUsuarios/IngresoSistema.aspx");
+                return;
+            }
+
+            if (!CobranzaAuthorization.PuedeGestionar(Session))
+            {
+                Response.Redirect("~/Principal.aspx");
+                return;
+            }
+
             if (!IsPostBack)
             {
                 ViewState["CurrentEstado"] = "STAND_BY";
@@ -77,7 +89,8 @@ namespace AspxMvc.GestionTributaria.Cobranza
                     string cliente = Convert.ToString(r["Cliente"]);
                     decimal monto = Convert.ToDecimal(r["MontoPagado"]);
                     string fecha = Convert.ToDateTime(r["FechaPago"]).ToString("dd/MM/yyyy");
-                    string texto = string.Format("#{0} | {1} | {2:C} | {3}", id, fecha, monto, cliente);
+                    string destino = DescribirDestinoPago(r["EsGlobal"], r["NumeroProceso"], r["Servicio"], r["DocumentoExterno"]);
+                    string texto = string.Format("{0} | {1:C} | {2} | Pago #{3} | {4}", destino, monto, fecha, id, cliente);
                     ddlPagos.Items.Add(new ListItem(texto, id.ToString()));
                 }
 
@@ -108,7 +121,7 @@ namespace AspxMvc.GestionTributaria.Cobranza
                 {
                     int primerId = Convert.ToInt32(dt.Rows[0]["IdValidacion"]);
                     ddlPagos.SelectedValue = primerId.ToString();
-                    CargarDetallePago(primerId);
+                    CargarDetallePago(primerId, dt.Rows[0]);
                 }
                 else if (ddlPagos.SelectedValue == "0" || string.IsNullOrEmpty(ddlPagos.SelectedValue))
                 {
@@ -139,20 +152,38 @@ namespace AspxMvc.GestionTributaria.Cobranza
             pnlSinSeleccion.Visible = true;
         }
 
-        private void CargarDetallePago(int idValidacion)
+        protected static string DescribirDestinoPago(object esGlobal, object proceso, object servicio, object documentoExterno)
         {
+            if (Convert.ToBoolean(esGlobal))
+                return "Pago global";
+
+            string numero = Convert.ToString(proceso).Trim();
+            string nombre = Convert.ToString(servicio).Trim();
+            if (numero.Length > 0)
+                return nombre.Length > 0 ? "Proceso " + numero + " · " + nombre : "Proceso " + numero;
+            if (nombre.Length > 0)
+                return nombre;
+
+            string documento = Convert.ToString(documentoExterno).Trim();
+            return documento.Length > 0 ? "Documento " + documento : "Sin datos de la venta";
+        }
+
+        private void CargarDetallePago(int idValidacion, DataRow row = null)
+        {
+            if (idValidacion <= 0)
+            {
+                LimpiarFormularioDetalle();
+                return;
+            }
+
             try
             {
-                string estado = Convert.ToString(ViewState["CurrentEstado"]) ?? "STAND_BY";
-                DataTable dt = _dataAccess.ObtenerPagosStandBy(estado);
-                DataRow row = null;
-                foreach (DataRow r in dt.Rows)
+                if (row == null)
                 {
-                    if (Convert.ToInt32(r["IdValidacion"]) == idValidacion)
-                    {
-                        row = r;
-                        break;
-                    }
+                    string estado = Convert.ToString(ViewState["CurrentEstado"]) ?? "STAND_BY";
+                    DataTable pagos = _dataAccess.ObtenerPagosStandBy(estado, idValidacion);
+                    if (pagos.Rows.Count > 0)
+                        row = pagos.Rows[0];
                 }
 
                 if (row == null)
@@ -183,8 +214,7 @@ namespace AspxMvc.GestionTributaria.Cobranza
                 {
                     divDocumento.Visible = true;
                     pnlDistribuciones.Visible = false;
-                    int idDoc = row["IdDocumentoCartera"] != DBNull.Value ? Convert.ToInt32(row["IdDocumentoCartera"]) : 0;
-                    txtDocumento.Text = idDoc > 0 ? "Documento Cartera #" + idDoc : "Sin documento asignado";
+                    txtDocumento.Text = DescribirDestinoPago(false, row["NumeroProceso"], row["Servicio"], row["DocumentoExterno"]);
                 }
 
                 // Comprobante

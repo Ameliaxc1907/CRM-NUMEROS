@@ -42,7 +42,16 @@
     <div class="cob-simple-page">
         <div class="cob-page-head">
             <div class="cob-page-icon">$</div>
-            <div><div class="cob-breadcrumb">Cobranzas / Operaciones</div><h1>Registro de pagos</h1><p class="cob-page-subtitle">Registra abonos, adjunta comprobantes y consulta el historial del documento.</p></div>
+            <div>
+                <div class="cob-breadcrumb">
+                    <% if (DesdePendientes) { %>
+                    <a href="<%= ResolveUrl("~/GestionTributaria/InicioCoordinador.aspx") %>">Comercial / Pendientes</a>
+                    <% } else { %>
+                    Cobranzas / Operaciones
+                    <% } %>
+                </div>
+                <h1>Registro de pagos</h1><p class="cob-page-subtitle">Registra abonos, adjunta comprobantes y consulta el historial del documento.</p>
+            </div>
         </div>
         <asp:Label ID="lblSchemaWarning" runat="server" CssClass="cob-note" Visible="false"></asp:Label>
         <asp:Label ID="lblMessage" runat="server" CssClass="cob-message" Visible="false"></asp:Label>

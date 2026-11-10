@@ -50,7 +50,7 @@ namespace AspxMvc.GestionTributaria
 
         public bool PuedeGenerarVenta
         {
-            get { return Estado == "ACEPTADO" && (!VentaReclamoId.HasValue || VentaReclamoId.Value <= 0); }
+            get { return Estado == "ACEPTADO" && VentaDeclaracionId > 0 && (!VentaReclamoId.HasValue || VentaReclamoId.Value <= 0); }
         }
     }
 
@@ -100,166 +100,41 @@ namespace AspxMvc.GestionTributaria
             return ResolverServicioReclamoId(clienteId) == 68 ? "RECLAMO DE RENTA EMPRESAS" : "RECLAMO DE RENTA NATURALES";
         }
 
-        public static decimal CalcularCasilla869SaldoFavor(int idMovimiento, out decimal impuestoCausado, out decimal impuestoPagar)
+        internal static void SincronizarDeclaracionFinalizada(int ventaId, int usuarioId)
         {
-            impuestoCausado = 0m;
-            impuestoPagar = 0m;
-            if (idMovimiento <= 0) return 0m;
-
-            try
+            using (var db = new Datos.DB_9AE444_facturacionAvEntities())
             {
-                int anio = 0;
-                int idCli = 0;
-                int regimen = 1;
+                var movimientos =
+                    from venta in db.GTCLIENTESSERVICIOS
+                    join servicio in db.GTSERVICIOS on venta.idServicio equals servicio.idServicio
+                    join movimiento in db.GTINICIAL on venta.sec equals movimiento.idServicio
+                    where venta.sec == ventaId && venta.estadoProceso == 1 && venta.estadoEliminado != "SI"
+                        && (venta.idServicio == 58 || servicio.descripcion.Trim().ToUpper() == "DECLARACION RENTA")
+                        && movimiento.idCli == venta.idCliente && movimiento.idCli > 0
+                        && movimiento.anio > 0 && movimiento.anio <= 9999
+                    select movimiento;
 
-                using (SqlConnection conexion = new SqlConnection(CadenaConexion))
+                foreach (var movimiento in movimientos.ToList().GroupBy(m => m.anio).Select(g => g.OrderByDescending(m => m.sec).First()))
                 {
-                    conexion.Open();
-                    using (SqlCommand cmdIni = new SqlCommand("SELECT anio, idCli, ISNULL(regimen, 1) FROM dbo.GTINICIAL WITH (NOLOCK) WHERE sec = @mov", conexion))
-                    {
-                        cmdIni.Parameters.Add(new SqlParameter("@mov", idMovimiento));
-                        using (SqlDataReader rdr = cmdIni.ExecuteReader())
-                        {
-                            if (rdr.Read())
-                            {
-                                if (!rdr.IsDBNull(0)) anio = Convert.ToInt32(rdr[0]);
-                                if (!rdr.IsDBNull(1)) idCli = Convert.ToInt32(rdr[1]);
-                                if (!rdr.IsDBNull(2)) regimen = Convert.ToInt32(rdr[2]);
-                            }
-                        }
-                    }
+                    var calculo = new CalculoDeclaracionRenta(movimiento);
+                    if (!calculo.TieneSaldoReclamable)
+                        continue;
 
-                    if (anio <= 0 || idCli <= 0) return 0m;
-
-                    DateTime fecInicial = new DateTime(anio, 1, 1, 0, 0, 0);
-                    DateTime fecFinal = new DateTime(anio, 12, 31, 23, 59, 59);
-
-                    decimal c856 = 0m;
-                    decimal c866 = 0m;
-
-                    using (SqlCommand cmdRete = new SqlCommand(@"
-SELECT 
-    ISNULL(SUM(CASE WHEN tipoIngresoAsociado = 1 THEN valorRetRenta ELSE 0 END), 0) AS RetGeneral,
-    ISNULL(SUM(CASE WHEN tipoIngresoAsociado = 9 THEN valorRetRenta ELSE 0 END), 0) AS RetRimpe
-FROM dbo.GTINGRESORETE WITH (NOLOCK)
-WHERE idCliente = @cli AND fechaEmision >= @fecIni AND fechaEmision <= @fecFin
-  AND estado = 1;", conexion))
-                    {
-                        cmdRete.Parameters.Add(new SqlParameter("@cli", idCli));
-                        cmdRete.Parameters.Add(new SqlParameter("@fecIni", fecInicial));
-                        cmdRete.Parameters.Add(new SqlParameter("@fecFin", fecFinal));
-
-                        using (SqlDataReader rdr = cmdRete.ExecuteReader())
-                        {
-                            if (rdr.Read())
-                            {
-                                c856 = rdr.IsDBNull(0) ? 0m : Convert.ToDecimal(rdr[0]);
-                                c866 = rdr.IsDBNull(1) ? 0m : Convert.ToDecimal(rdr[1]);
-                            }
-                        }
-                    }
-
-                    decimal saldoFavor = (regimen == 1) ? (c856 + c866) : c856;
-                    impuestoCausado = 0m;
-                    impuestoPagar = 0m;
-                    return saldoFavor;
+                    int tareaId;
+                    string estadoDecision;
+                    int responsableId;
+                    string responsableNombre;
+                    string mensaje;
+                    OrdenesDevolucionesService.ObtenerOCrearAlertaServicioCliente(
+                        movimiento.sec, movimiento.idCli.Value, movimiento.anio.Value.ToString(CultureInfo.InvariantCulture),
+                        calculo.SaldoFavor, usuarioId, out tareaId, out estadoDecision, out responsableId,
+                        out responsableNombre, out mensaje);
                 }
-            }
-            catch (Exception ex)
-            {
-                System.Diagnostics.Trace.TraceWarning("CalcularCasilla869SaldoFavor error: " + ex.Message);
-                return 0m;
-            }
-        }
-
-        public static void SincronizarDeclaracionesFinalizadas()
-        {
-            try
-            {
-                using (SqlConnection conexion = new SqlConnection(CadenaConexion))
-                {
-                    conexion.Open();
-
-                    // Buscar declaraciones de renta finalizadas
-                    const string sqlDeclaraciones = @"
-SELECT 
-    CS.sec AS VentaId,
-    CS.idCliente AS ClienteId,
-    ISNULL(C.nombreRazonSocial, '') AS ClienteNombre,
-    ISNULL(C.numeroIdentificacion, '') AS Ruc,
-    ISNULL(C.idEjecutivoCuenta, 0) AS EjecutivoId,
-    COALESCE(NULLIF(LTRIM(RTRIM(CS.anio)), ''), CAST(YEAR(CS.fechaVenta) AS VARCHAR(10)), '') AS AnioFiscal,
-    INI.sec AS MovimientoId
-FROM dbo.GTCLIENTESSERVICIOS CS WITH (NOLOCK)
-INNER JOIN dbo.CLIENTES C WITH (NOLOCK) ON C.codCliente = CS.idCliente
-INNER JOIN dbo.GTSERVICIOS S WITH (NOLOCK) ON S.idServicio = CS.idServicio
-LEFT JOIN dbo.GTINICIAL INI WITH (NOLOCK) ON INI.idServicio = CS.sec
-WHERE (CS.idServicio = 58 OR UPPER(LTRIM(RTRIM(S.descripcion))) = 'DECLARACION RENTA')
-  AND CS.estadoProceso = 1
-  AND ISNULL(CS.estadoEliminado, 'NO') <> 'SI';";
-
-                    DataTable tablaDeclaraciones = new DataTable();
-                    using (SqlDataAdapter da = new SqlDataAdapter(sqlDeclaraciones, conexion))
-                    {
-                        da.Fill(tablaDeclaraciones);
-                    }
-
-                    foreach (DataRow row in tablaDeclaraciones.Rows)
-                    {
-                        int ventaId = Convert.ToInt32(row["VentaId"], CultureInfo.InvariantCulture);
-                        int clienteId = Convert.ToInt32(row["ClienteId"], CultureInfo.InvariantCulture);
-                        int movId = row["MovimientoId"] != DBNull.Value ? Convert.ToInt32(row["MovimientoId"], CultureInfo.InvariantCulture) : 0;
-                        string anioFiscal = Convert.ToString(row["AnioFiscal"], CultureInfo.InvariantCulture).Trim();
-
-                        if (clienteId <= 0 || string.IsNullOrEmpty(anioFiscal)) continue;
-
-                        // Verificar si ya existe tarea o gestion para este caso
-                        string patron1 = string.Format(CultureInfo.InvariantCulture, "[RENTA_SALDO_FAVOR | Cliente: {0} | Ejercicio: {1}", clienteId, anioFiscal);
-                        string patron2 = string.Format(CultureInfo.InvariantCulture, "VentaDeclaracion: {0}", ventaId);
-
-                        bool yaExiste = false;
-                        using (SqlCommand cmdCheck = new SqlCommand(@"
-SELECT TOP 1 1 FROM dbo.Tarea WITH (NOLOCK)
-WHERE (CHARINDEX(@p1, tar_descripcion) > 0 OR CHARINDEX(@p2, tar_descripcion) > 0)", conexion))
-                        {
-                            cmdCheck.Parameters.Add(new SqlParameter("@p1", patron1));
-                            cmdCheck.Parameters.Add(new SqlParameter("@p2", patron2));
-                            object res = cmdCheck.ExecuteScalar();
-                            yaExiste = res != null && res != DBNull.Value;
-                        }
-
-                        if (yaExiste) continue;
-
-                        decimal impCausado = 0m;
-                        decimal impPagar = 0m;
-                        decimal saldoFavor = movId > 0 ? CalcularCasilla869SaldoFavor(movId, out impCausado, out impPagar) : 0m;
-
-                        // Validacion estricta: saldo mayor que cero y sin impuestos a pagar
-                        if (saldoFavor > 0m && impCausado == 0m && impPagar == 0m)
-                        {
-                            int tareaId;
-                            string estadoDecision;
-                            int respId;
-                            string respNom;
-                            string msg;
-                            OrdenesDevolucionesService.ObtenerOCrearAlertaServicioCliente(
-                                movId, clienteId, anioFiscal, saldoFavor, 1,
-                                out tareaId, out estadoDecision, out respId, out respNom, out msg);
-                        }
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                System.Diagnostics.Trace.TraceWarning("SincronizarDeclaracionesFinalizadas error: " + ex.Message);
             }
         }
 
         public static List<CasoSaldoFavorDto> ObtenerCasos(int? idUsuario, bool esGlobal, bool soloPendientes)
         {
-            // Sincronizar en cada consulta para asegurar datos al dia
-            SincronizarDeclaracionesFinalizadas();
-
             List<CasoSaldoFavorDto> resultado = new List<CasoSaldoFavorDto>();
 
             try
@@ -365,29 +240,21 @@ ORDER BY T.tar_secuencial DESC;";
                             }
                         }
 
-                        // Si no tenemos VentaDeclaracionId, resolverla desde GTCLIENTESSERVICIOS
-                        if (ventaDeclaracionId <= 0)
+                        // Resolver la venta desde el movimiento registrado en la tarea.
+                        if (ventaDeclaracionId <= 0 && movId > 0)
                         {
                             using (SqlCommand cmdVta = new SqlCommand(@"
-SELECT TOP 1 CS.sec FROM dbo.GTCLIENTESSERVICIOS CS WITH (NOLOCK)
-WHERE CS.idCliente = @cli AND CS.idServicio = 58
-  AND (CS.anio = @anio OR @anio = '')
-ORDER BY CS.sec DESC", conexion))
+SELECT TOP 1 CS.sec
+FROM dbo.GTINICIAL INI
+INNER JOIN dbo.GTCLIENTESSERVICIOS CS ON CS.sec = INI.idServicio AND CS.idCliente = INI.idCli
+WHERE INI.sec = @mov AND INI.idCli = @cli AND ISNULL(CS.estadoEliminado, 'NO') <> 'SI'", conexion))
                             {
                                 cmdVta.Parameters.Add(new SqlParameter("@cli", clienteId));
-                                cmdVta.Parameters.Add(new SqlParameter("@anio", anioFiscal));
+                                cmdVta.Parameters.Add(new SqlParameter("@mov", movId));
                                 object res = cmdVta.ExecuteScalar();
                                 if (res != null && res != DBNull.Value)
                                     ventaDeclaracionId = Convert.ToInt32(res, CultureInfo.InvariantCulture);
                             }
-                        }
-
-                        // Si saldoFavor aun es cero, calcularlo
-                        if (saldoFavor <= 0m && movId > 0)
-                        {
-                            decimal impCausado = 0m;
-                            decimal impPagar = 0m;
-                            saldoFavor = CalcularCasilla869SaldoFavor(movId, out impCausado, out impPagar);
                         }
 
                         CasoSaldoFavorDto dto = new CasoSaldoFavorDto
@@ -559,61 +426,47 @@ WHERE tar_secuencial = @tid;", conexion))
             }
         }
 
-        public static bool RegistrarVentaGenerada(int ventaDeclaracionId, int nuevaVentaId, int nuevaOrdenId, int usuarioId, out string mensaje)
+        internal static void RegistrarVentaGenerada(int movimientoId, int nuevaVentaId, int usuarioId)
         {
-            mensaje = string.Empty;
-            if (nuevaVentaId <= 0)
+            using (SqlConnection conexion = new SqlConnection(CadenaConexion))
             {
-                mensaje = "Identificador de venta generado no válido.";
-                return false;
-            }
+                conexion.Open();
+                using (var transaccion = conexion.BeginTransaction())
+                using (var cmd = new SqlCommand(@"
+DECLARE @ordenId int, @origenId int, @clienteId int, @anio int;
+SELECT TOP (1) @ordenId = O.Id, @origenId = INI.idServicio, @clienteId = INI.idCli, @anio = INI.anio
+FROM dbo.GTINICIAL INI
+INNER JOIN dbo.GTCLIENTESSERVICIOS V ON V.sec = @ventaId AND V.idCliente = INI.idCli
+    AND V.anio = CONVERT(varchar(10), INI.anio)
+INNER JOIN dbo.GTORDENESDEVOLUCIONES O ON O.VentaId = V.sec
+WHERE INI.sec = @movimientoId
+ORDER BY O.Id DESC;
 
-            try
-            {
-                using (SqlConnection conexion = new SqlConnection(CadenaConexion))
-                {
-                    conexion.Open();
+IF @ordenId IS NULL OR ISNULL(@origenId, 0) <= 0
+    THROW 51302, 'No se encontró la orden de reclamo correspondiente a la declaración de origen.', 1;
 
-                    // Buscar tarea asociada a la venta de declaracion o al cliente y anio
-                    string apendice = string.Format(CultureInfo.InvariantCulture,
-                        " | [GESTION: VENTA_GENERADA] Venta #{0} y Orden #{1} generadas por Usuario #{2} el {3}.",
-                        nuevaVentaId, nuevaOrdenId, usuarioId, DateTime.Now.ToString("dd/MM/yyyy HH:mm"));
-
-                    using (SqlCommand cmdUpd = new SqlCommand(@"
-UPDATE dbo.Tarea
-SET tar_estado = 'Completada',
-    tar_descripcion = tar_descripcion + @apendice
-WHERE tar_descripcion LIKE @patron
-  AND ISNULL(tar_estado, '') NOT IN ('Completada', 'Rechazada');", conexion))
-                    {
-                        cmdUpd.Parameters.Add(new SqlParameter("@apendice", SqlDbType.VarChar, -1) { Value = apendice });
-                        cmdUpd.Parameters.Add(new SqlParameter("@patron", "%VentaDeclaracion: " + ventaDeclaracionId + "%"));
-                        cmdUpd.ExecuteNonQuery();
-                    }
-
-                    // Trazabilidad en GTCLIENTESSERVICIOS (asociar la nueva venta con la declaracion de origen)
-                    if (ventaDeclaracionId > 0)
-                    {
-                        using (SqlCommand cmdRel = new SqlCommand(@"
 UPDATE dbo.GTCLIENTESSERVICIOS
 SET CotizacionOrigenId = @origenId,
-    Especificaciones = ISNULL(Especificaciones, '') + ' [Origen Renta #' + CAST(@origenId AS VARCHAR) + ']'
-WHERE sec = @nuevaVentaId AND (CotizacionOrigenId IS NULL OR CotizacionOrigenId = 0);", conexion))
-                        {
-                            cmdRel.Parameters.Add(new SqlParameter("@origenId", ventaDeclaracionId));
-                            cmdRel.Parameters.Add(new SqlParameter("@nuevaVentaId", nuevaVentaId));
-                            cmdRel.ExecuteNonQuery();
-                        }
-                    }
-                }
+    Especificaciones = ISNULL(Especificaciones, '') + ' [Origen Renta #' + CONVERT(varchar(10), @origenId) + ']'
+WHERE sec = @ventaId AND ISNULL(CotizacionOrigenId, 0) = 0;
 
-                mensaje = string.Format("Venta de Reclamo #{0} y Orden #{1} vinculadas exitosamente.", nuevaVentaId, nuevaOrdenId);
-                return true;
-            }
-            catch (Exception ex)
-            {
-                mensaje = "Error al vincular venta: " + ex.Message;
-                return false;
+IF NOT EXISTS (SELECT 1 FROM dbo.GTCLIENTESSERVICIOS WHERE sec = @ventaId AND CotizacionOrigenId = @origenId)
+    THROW 51302, 'La venta de reclamo ya tiene otro origen registrado.', 1;
+
+DECLARE @patron varchar(200) = CONCAT('[RENTA_SALDO_FAVOR | Cliente: ', @clienteId, ' | Ejercicio: ', @anio, ' |');
+UPDATE dbo.Tarea
+SET tar_estado = 'Completada',
+    tar_descripcion = CONCAT(tar_descripcion, ' | [GESTION: VENTA_GENERADA] Venta #', @ventaId,
+        ' y Orden #', @ordenId, ' registradas por Usuario #', @usuarioId, ' el ', CONVERT(varchar(16), GETDATE(), 120), '.')
+WHERE CHARINDEX(@patron, tar_descripcion) > 0
+    AND ISNULL(tar_estado, '') NOT IN ('Completada', 'Rechazada', 'Eliminado');", conexion, transaccion))
+                {
+                    cmd.Parameters.Add(new SqlParameter("@movimientoId", SqlDbType.Int) { Value = movimientoId });
+                    cmd.Parameters.Add(new SqlParameter("@ventaId", SqlDbType.Int) { Value = nuevaVentaId });
+                    cmd.Parameters.Add(new SqlParameter("@usuarioId", SqlDbType.Int) { Value = usuarioId });
+                    cmd.ExecuteNonQuery();
+                    transaccion.Commit();
+                }
             }
         }
 
@@ -643,14 +496,7 @@ WHERE sec = @nuevaVentaId AND (CotizacionOrigenId IS NULL OR CotizacionOrigenId 
             var match = Regex.Match(texto, patron, RegexOptions.IgnoreCase);
             if (match.Success && match.Groups.Count > 1)
             {
-                string raw = match.Groups[1].Value.Trim().Replace(" ", "").Replace(",", ".");
-                if (match.Groups[1].Value.Contains(",") && match.Groups[1].Value.Contains("."))
-                {
-                    raw = match.Groups[1].Value.Trim().Replace(".", "").Replace(",", ".");
-                }
-                decimal val;
-                if (decimal.TryParse(raw, NumberStyles.Any, CultureInfo.InvariantCulture, out val))
-                    return val;
+                return new Clases.valida().validaNum(match.Groups[1].Value);
             }
             return 0m;
         }

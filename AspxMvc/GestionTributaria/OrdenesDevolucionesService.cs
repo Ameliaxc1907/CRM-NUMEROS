@@ -484,42 +484,57 @@ ORDER BY O.Id DESC;";
             {
                 conexion.Open();
 
-                using (SqlCommand cmd = new SqlCommand(@"
+                int ejecutivoId;
+                string ejecutivoNombre;
+                using (SqlTransaction transaccion = conexion.BeginTransaction())
+                {
+                    using (var bloqueo = new SqlCommand(@"
+DECLARE @resultado int;
+EXEC @resultado = sys.sp_getapplock @Resource = @recurso, @LockMode = 'Exclusive',
+    @LockOwner = 'Transaction', @LockTimeout = 10000;
+SELECT @resultado;", conexion, transaccion))
+                    {
+                        bloqueo.Parameters.Add(new SqlParameter("@recurso", SqlDbType.NVarChar, 255) { Value = patronDescripcion });
+                        if (Convert.ToInt32(bloqueo.ExecuteScalar(), CultureInfo.InvariantCulture) < 0)
+                            throw new InvalidOperationException("No se pudo bloquear el registro del saldo a favor para este ejercicio.");
+                    }
+
+                    using (SqlCommand cmd = new SqlCommand(@"
 SELECT TOP (1)
     T.tar_secuencial,
     ISNULL(T.tar_estado, 'Pendiente') AS Estado,
     ISNULL(T.usu_asignado, 0) AS ResponsableId,
     ISNULL(U.usu_nombre, '') AS ResponsableNombre,
     ISNULL(T.tar_descripcion, '') AS Descripcion
-FROM dbo.Tarea T WITH (NOLOCK)
+FROM dbo.Tarea T
 LEFT JOIN dbo.Usuario U WITH (NOLOCK) ON U.usu_secuencial = T.usu_asignado
 WHERE ISNULL(T.tar_estado, '') NOT IN ('Eliminado')
   AND CHARINDEX(@patron, T.tar_descripcion) > 0
-ORDER BY T.tar_secuencial DESC;", conexion))
-                {
-                    cmd.Parameters.Add(new SqlParameter("@patron", SqlDbType.VarChar, 200) { Value = patronDescripcion });
-
-                    using (SqlDataReader reader = cmd.ExecuteReader())
+ORDER BY T.tar_secuencial DESC;", conexion, transaccion))
                     {
-                        if (reader.Read())
+                        cmd.Parameters.Add(new SqlParameter("@patron", SqlDbType.VarChar, 200) { Value = patronDescripcion });
+
+                        using (SqlDataReader reader = cmd.ExecuteReader())
                         {
-                            tareaId = reader.GetInt32(0);
-                            estadoDecision = reader.GetString(1);
-                            responsableId = reader.GetInt32(2);
-                            responsableNombre = reader.GetString(3);
-                            mensaje = "Tarea de seguimiento existente.";
-                            return true;
+                            if (reader.Read())
+                            {
+                                tareaId = reader.GetInt32(0);
+                                estadoDecision = reader.GetString(1);
+                                responsableId = reader.GetInt32(2);
+                                responsableNombre = reader.GetString(3);
+                                mensaje = "Tarea de seguimiento existente.";
+                                return true;
+                            }
                         }
                     }
-                }
 
-                // 3. Si no existe, resolver el ejecutivo de Servicio al Cliente para el cliente
-                int ejecutivoId = 0;
-                string ejecutivoNombre = string.Empty;
-                string clienteNombre = string.Empty;
-                string ruc = string.Empty;
+                    // 3. Si no existe, resolver el ejecutivo de Servicio al Cliente para el cliente
+                    ejecutivoId = 0;
+                    ejecutivoNombre = string.Empty;
+                    string clienteNombre = string.Empty;
+                    string ruc = string.Empty;
 
-                using (SqlCommand cmdCli = new SqlCommand(@"
+                    using (SqlCommand cmdCli = new SqlCommand(@"
 SELECT TOP (1)
     C.nombreRazonSocial,
     C.numeroIdentificacion,
@@ -529,125 +544,128 @@ SELECT TOP (1)
     UE.usu_estado AS EstadoEjecutivo
 FROM dbo.CLIENTES C WITH (NOLOCK)
 LEFT JOIN dbo.Usuario UE WITH (NOLOCK) ON UE.usu_secuencial = C.idEjecutivoCuenta
-WHERE C.codCliente = @clienteId;", conexion))
-                {
-                    cmdCli.Parameters.Add(new SqlParameter("@clienteId", SqlDbType.Int) { Value = clienteId });
-                    using (SqlDataReader rCli = cmdCli.ExecuteReader())
+WHERE C.codCliente = @clienteId;", conexion, transaccion))
                     {
-                        if (rCli.Read())
+                        cmdCli.Parameters.Add(new SqlParameter("@clienteId", SqlDbType.Int) { Value = clienteId });
+                        using (SqlDataReader rCli = cmdCli.ExecuteReader())
                         {
-                            clienteNombre = rCli.IsDBNull(0) ? "Cliente #" + clienteId : rCli.GetString(0).Trim();
-                            ruc = rCli.IsDBNull(1) ? string.Empty : rCli.GetString(1).Trim();
-                            int idEj = rCli.GetInt32(2);
-                            string nomEj = rCli.GetString(3);
-                            int tipoEj = rCli.IsDBNull(4) ? 0 : Convert.ToInt32(rCli.GetValue(4), CultureInfo.InvariantCulture);
-                            string estEj = rCli.IsDBNull(5) ? "" : rCli.GetString(5).Trim();
-
-                            if (idEj > 0 && estEj == "A" && (tipoEj == 5 || tipoEj == 8))
+                            if (rCli.Read())
                             {
-                                ejecutivoId = idEj;
-                                ejecutivoNombre = nomEj;
+                                clienteNombre = rCli.IsDBNull(0) ? "Cliente #" + clienteId : rCli.GetString(0).Trim();
+                                ruc = rCli.IsDBNull(1) ? string.Empty : rCli.GetString(1).Trim();
+                                int idEj = rCli.GetInt32(2);
+                                string nomEj = rCli.GetString(3);
+                                int tipoEj = rCli.IsDBNull(4) ? 0 : Convert.ToInt32(rCli.GetValue(4), CultureInfo.InvariantCulture);
+                                string estEj = rCli.IsDBNull(5) ? "" : rCli.GetString(5).Trim();
+
+                                if (idEj > 0 && estEj == "A" && (tipoEj == 5 || tipoEj == 8))
+                                {
+                                    ejecutivoId = idEj;
+                                    ejecutivoNombre = nomEj;
+                                }
                             }
                         }
                     }
-                }
 
-                // Si no tiene ejecutivo de Servicio al Cliente asignado, buscar el primer ejecutivo activo de Servicio al Cliente (tipoUsuario 5 o 8)
-                if (ejecutivoId <= 0)
-                {
-                    using (SqlCommand cmdSc = new SqlCommand(@"
+                    // Si no tiene ejecutivo de Servicio al Cliente asignado, buscar el primer ejecutivo activo de Servicio al Cliente (tipoUsuario 5 o 8)
+                    if (ejecutivoId <= 0)
+                    {
+                        using (SqlCommand cmdSc = new SqlCommand(@"
 SELECT TOP (1) usu_secuencial, usu_nombre
 FROM dbo.Usuario WITH (NOLOCK)
 WHERE tipoUsuario IN (5, 8) AND usu_estado = 'A'
-ORDER BY usu_secuencial ASC;", conexion))
-                    {
-                        using (SqlDataReader rSc = cmdSc.ExecuteReader())
+ORDER BY usu_secuencial ASC;", conexion, transaccion))
                         {
-                            if (rSc.Read())
+                            using (SqlDataReader rSc = cmdSc.ExecuteReader())
                             {
-                                ejecutivoId = rSc.GetInt32(0);
-                                ejecutivoNombre = rSc.GetString(1);
+                                if (rSc.Read())
+                                {
+                                    ejecutivoId = rSc.GetInt32(0);
+                                    ejecutivoNombre = rSc.GetString(1);
+                                }
                             }
                         }
                     }
-                }
 
-                int emisorValido = 0;
-                if (usuarioEmisor > 0)
-                {
-                    using (SqlCommand cmdVal = new SqlCommand("SELECT TOP 1 usu_secuencial FROM dbo.Usuario WITH (NOLOCK) WHERE usu_secuencial = @u AND usu_estado = 'A'", conexion))
+                    int emisorValido = 0;
+                    if (usuarioEmisor > 0)
                     {
-                        cmdVal.Parameters.Add(new SqlParameter("@u", usuarioEmisor));
-                        object resU = cmdVal.ExecuteScalar();
-                        if (resU != null && resU != DBNull.Value) emisorValido = Convert.ToInt32(resU, CultureInfo.InvariantCulture);
+                        using (SqlCommand cmdVal = new SqlCommand("SELECT TOP 1 usu_secuencial FROM dbo.Usuario WITH (NOLOCK) WHERE usu_secuencial = @u AND usu_estado = 'A'", conexion, transaccion))
+                        {
+                            cmdVal.Parameters.Add(new SqlParameter("@u", usuarioEmisor));
+                            object resU = cmdVal.ExecuteScalar();
+                            if (resU != null && resU != DBNull.Value) emisorValido = Convert.ToInt32(resU, CultureInfo.InvariantCulture);
+                        }
                     }
-                }
-                if (emisorValido <= 0)
-                {
-                    using (SqlCommand cmdDef = new SqlCommand("SELECT TOP 1 usu_secuencial FROM dbo.Usuario WITH (NOLOCK) WHERE usu_estado = 'A' ORDER BY CASE WHEN tipoUsuario IN (5, 8) THEN 1 WHEN usu_secuencial = 54 THEN 2 ELSE 3 END, usu_secuencial ASC", conexion))
+                    if (emisorValido <= 0)
                     {
-                        object resDef = cmdDef.ExecuteScalar();
-                        if (resDef != null && resDef != DBNull.Value) emisorValido = Convert.ToInt32(resDef, CultureInfo.InvariantCulture);
+                        using (SqlCommand cmdDef = new SqlCommand("SELECT TOP 1 usu_secuencial FROM dbo.Usuario WITH (NOLOCK) WHERE usu_estado = 'A' ORDER BY CASE WHEN tipoUsuario IN (5, 8) THEN 1 WHEN usu_secuencial = 54 THEN 2 ELSE 3 END, usu_secuencial ASC", conexion, transaccion))
+                        {
+                            object resDef = cmdDef.ExecuteScalar();
+                            if (resDef != null && resDef != DBNull.Value) emisorValido = Convert.ToInt32(resDef, CultureInfo.InvariantCulture);
+                        }
                     }
-                }
 
-                if (ejecutivoId <= 0)
-                {
-                    ejecutivoId = emisorValido;
-                    ejecutivoNombre = "Servicio al Cliente";
-                }
+                    if (ejecutivoId <= 0)
+                    {
+                        ejecutivoId = emisorValido;
+                        ejecutivoNombre = "Servicio al Cliente";
+                    }
 
-                // 4. Crear la tarea en dbo.Tarea
-                string asunto = string.Format(CultureInfo.InvariantCulture,
-                    "Llamada Renta: Saldo a favor c869 ${0} - {1}",
-                    saldoFavor.ToString("N2", CultureInfo.InvariantCulture), clienteNombre);
+                    // 4. Crear la tarea en dbo.Tarea
+                    string asunto = string.Format(CultureInfo.InvariantCulture,
+                        "Llamada Renta: Saldo a favor c869 ${0} - {1}",
+                        saldoFavor.ToString("N2", CultureInfo.InvariantCulture), clienteNombre);
 
-                string descripcion = string.Format(CultureInfo.InvariantCulture,
-                    "[RENTA_SALDO_FAVOR | Cliente: {0} | Ejercicio: {1} | Declaracion: {2}] Cliente: {3} (RUC: {4}). Ejercicio fiscal: {1}. Saldo a favor estimado Casilla 869: ${5}. Se requiere llamada de validacion para proceso de devolucion SRI.",
-                    clienteId, anioFiscal, idMovimiento, clienteNombre, ruc, saldoFavor.ToString("N2", CultureInfo.InvariantCulture));
+                    string descripcion = string.Format(CultureInfo.InvariantCulture,
+                        "[RENTA_SALDO_FAVOR | Cliente: {0} | Ejercicio: {1} | Declaracion: {2}] Cliente: {3} (RUC: {4}). Ejercicio fiscal: {1}. Saldo a favor estimado Casilla 869: ${5}. Se requiere llamada de validacion para proceso de devolucion SRI.",
+                        clienteId, anioFiscal, idMovimiento, clienteNombre, ruc, saldoFavor.ToString("N2", CultureInfo.InvariantCulture));
 
-                DateTime ahora = DateTime.Now;
-                DateTime fin = ahora.AddDays(2);
+                    DateTime ahora = DateTime.Now;
+                    DateTime fin = ahora.AddDays(2);
 
-                using (SqlCommand cmdInsert = new SqlCommand(@"
+                    using (SqlCommand cmdInsert = new SqlCommand(@"
 INSERT INTO dbo.Tarea
     (tar_asunto, tar_descripcion, tar_inicio, tar_fin, usu_secuencial, usu_asignado, tar_estado, tar_alerta_enviada)
 OUTPUT INSERTED.tar_secuencial
 VALUES
-    (@asunto, @descripcion, @inicio, @fin, @usuarioEmisor, @usuAsignado, 'Pendiente', 0);", conexion))
-                {
-                    cmdInsert.Parameters.Add(new SqlParameter("@asunto", SqlDbType.VarChar, 255) { Value = asunto });
-                    cmdInsert.Parameters.Add(new SqlParameter("@descripcion", SqlDbType.VarChar, -1) { Value = descripcion });
-                    cmdInsert.Parameters.Add(new SqlParameter("@inicio", SqlDbType.DateTime) { Value = ahora });
-                    cmdInsert.Parameters.Add(new SqlParameter("@fin", SqlDbType.DateTime) { Value = fin });
-                    cmdInsert.Parameters.Add(new SqlParameter("@usuarioEmisor", SqlDbType.Int) { Value = emisorValido });
-                    cmdInsert.Parameters.Add(new SqlParameter("@usuAsignado", SqlDbType.Int) { Value = ejecutivoId });
-
-                    object res = cmdInsert.ExecuteScalar();
-                    if (res != null && res != DBNull.Value)
+    (@asunto, @descripcion, @inicio, @fin, @usuarioEmisor, @usuAsignado, 'Pendiente', 0);", conexion, transaccion))
                     {
-                        tareaId = Convert.ToInt32(res, CultureInfo.InvariantCulture);
+                        cmdInsert.Parameters.Add(new SqlParameter("@asunto", SqlDbType.VarChar, 255) { Value = asunto });
+                        cmdInsert.Parameters.Add(new SqlParameter("@descripcion", SqlDbType.VarChar, -1) { Value = descripcion });
+                        cmdInsert.Parameters.Add(new SqlParameter("@inicio", SqlDbType.DateTime) { Value = ahora });
+                        cmdInsert.Parameters.Add(new SqlParameter("@fin", SqlDbType.DateTime) { Value = fin });
+                        cmdInsert.Parameters.Add(new SqlParameter("@usuarioEmisor", SqlDbType.Int) { Value = emisorValido });
+                        cmdInsert.Parameters.Add(new SqlParameter("@usuAsignado", SqlDbType.Int) { Value = ejecutivoId });
+
+                        object res = cmdInsert.ExecuteScalar();
+                        if (res != null && res != DBNull.Value)
+                        {
+                            tareaId = Convert.ToInt32(res, CultureInfo.InvariantCulture);
+                        }
                     }
-                }
 
-                // 5. Crear notificacion en dbo.Mensajes para el responsable
-                if (ejecutivoId > 0 && tareaId > 0)
-                {
-                    string mensajeAlerta = string.Format(CultureInfo.InvariantCulture,
-                        "Alerta Servicio al Cliente: Saldo a favor detectado en Declaracion de Renta {0} para {1} (). Se asigno la tarea #{3} para llamada comercial.",
-                        anioFiscal, clienteNombre, saldoFavor.ToString("N2", CultureInfo.InvariantCulture), tareaId);
+                    // 5. Crear notificacion en dbo.Mensajes para el responsable
+                    if (ejecutivoId > 0 && tareaId > 0)
+                    {
+                        string mensajeAlerta = string.Format(CultureInfo.InvariantCulture,
+                            "Alerta Servicio al Cliente: Saldo a favor detectado en Declaracion de Renta {0} para {1} (). Se asigno la tarea #{3} para llamada comercial.",
+                            anioFiscal, clienteNombre, saldoFavor.ToString("N2", CultureInfo.InvariantCulture), tareaId);
 
-                    using (SqlCommand cmdMsg = new SqlCommand(@"
+                        using (SqlCommand cmdMsg = new SqlCommand(@"
 INSERT INTO dbo.Mensajes
     (RemitenteID, DestinatarioID, Mensaje, FechaEnvio, Leido, origen, estado)
 VALUES
-    (@remitente, @destinatario, @mensaje, GETDATE(), 0, 'AUTO_FLUJO', 'ALERTA_SALDO_FAVOR_RENTA');", conexion))
-                    {
-                        cmdMsg.Parameters.Add(new SqlParameter("@remitente", SqlDbType.Int) { Value = usuarioEmisor > 0 ? usuarioEmisor : 1 });
-                        cmdMsg.Parameters.Add(new SqlParameter("@destinatario", SqlDbType.Int) { Value = ejecutivoId });
-                        cmdMsg.Parameters.Add(new SqlParameter("@mensaje", SqlDbType.VarChar, -1) { Value = mensajeAlerta });
-                        cmdMsg.ExecuteNonQuery();
+    (@remitente, @destinatario, @mensaje, GETDATE(), 0, 'AUTO_FLUJO', 'ALERTA_SALDO_FAVOR_RENTA');", conexion, transaccion))
+                        {
+                            cmdMsg.Parameters.Add(new SqlParameter("@remitente", SqlDbType.Int) { Value = usuarioEmisor > 0 ? usuarioEmisor : 1 });
+                            cmdMsg.Parameters.Add(new SqlParameter("@destinatario", SqlDbType.Int) { Value = ejecutivoId });
+                            cmdMsg.Parameters.Add(new SqlParameter("@mensaje", SqlDbType.VarChar, -1) { Value = mensajeAlerta });
+                            cmdMsg.ExecuteNonQuery();
+                        }
                     }
+
+                    transaccion.Commit();
                 }
 
                 // 6. Registrar en Cliente360ActividadService
@@ -1281,10 +1299,11 @@ END;",
             }
         }
 
+        internal static readonly int[] ServiciosDevolucionIds = { 60, 61, 66, 67, 68, 69 };
+
         internal static bool EsServicioDevolucionId(int servicioId)
         {
-            return servicioId == 60 || servicioId == 61 || servicioId == 66 ||
-                   servicioId == 67 || servicioId == 68 || servicioId == 69;
+            return ServiciosDevolucionIds.Contains(servicioId);
         }
 
         internal static bool CrearOrdenDesdeVentaRegistrada(int ventaId, int usuarioId)

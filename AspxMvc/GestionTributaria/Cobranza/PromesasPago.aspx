@@ -76,7 +76,7 @@
 
         <div class="cob-simple-card cob-accent-purple">
             <div class="cob-card-head"><div><h2 class="cob-card-title">Promesas registradas</h2><p class="cob-card-subtitle">Actualiza el resultado o reprograma los compromisos pendientes.</p></div><span class="cob-card-tag">Historial</span></div>
-            <div class="cob-table-wrap"><asp:GridView ID="gvPromesas" runat="server" AutoGenerateColumns="False" CssClass="cob-grid" OnRowCommand="gvPromesas_RowCommand">
+            <div class="cob-table-wrap"><asp:GridView ID="gvPromesas" runat="server" AutoGenerateColumns="False" DataKeyNames="IdPromesa" CssClass="cob-grid" OnRowCommand="gvPromesas_RowCommand">
                 <Columns>
                     <asp:BoundField DataField="Cliente" HeaderText="Cliente" />
                     <asp:BoundField DataField="NumeroDocumento" HeaderText="Documento" />

@@ -13,13 +13,7 @@
         .cartera-note,.cartera-message { display:block; padding:10px 12px; border-radius:8px; margin-bottom:12px; font-size:12px; }
         .cartera-note { background:#fff8db; color:#6b5a09; border:1px solid #ecd46b; }
         .cartera-message { background:#ecfdf3; color:#17633c; border:1px solid #a7e1bd; }
-        .transfer-card { padding:16px; margin-bottom:15px; border-left:5px solid #075ccf; }
-        .transfer-card h2 { margin:0 0 5px; color:#17365f; font-size:18px; }
-        .transfer-card p { margin:0 0 12px; color:#687b94; font-size:12px; }
-        .transfer-grid-wrap { overflow-x:auto; }
-        .transfer-grid { width:100%; min-width:1050px; border-collapse:collapse; }
-        .transfer-grid th,.transfer-grid td { padding:10px; border-bottom:1px solid #e1eaf4; text-align:left; vertical-align:top; font-size:12px; }
-        .transfer-grid th { background:#f3f7fc; color:#4e6683; font-size:11px; text-transform:uppercase; }
+        .solicitudes-ayuda { margin:0; padding:12px 16px; color:var(--cartera-muted); font-size:12px; }
         .transfer-comment { width:100%; min-width:210px; box-sizing:border-box; padding:8px; border:1px solid #b8c9dd; border-radius:6px; resize:vertical; }
         .transfer-actions { display:flex; gap:6px; margin-top:6px; }
         .transfer-action { display:inline-block; padding:8px 11px; border-radius:6px; background:#168454; color:#fff !important; font-weight:900; text-decoration:none !important; }
@@ -55,11 +49,20 @@
         .cartera-btn.full { width:100%; min-height:48px; font-size:14px; }
 
         .work-layout { display:grid; grid-template-columns:minmax(0,1fr) minmax(360px,390px); gap:15px; align-items:start; }
+        .work-layout.vista-solicitudes { grid-template-columns:minmax(0,1fr); }
+        .work-layout.vista-solicitudes .detail-card,
+        .work-layout.vista-solicitudes #carteraListaClientes,
+        .work-layout.vista-solicitudes .list-count-clientes,
+        .work-layout:not(.vista-solicitudes) .cartera-lista-solicitudes,
+        .work-layout:not(.vista-solicitudes) .list-count-solicitudes { display:none; }
         .list-card { min-width:0; overflow:hidden; }
         .list-toolbar { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:52px; padding:0 16px; border-bottom:1px solid #e6edf6; }
-        .list-tabs { display:flex; align-self:stretch; gap:18px; }
-        .list-tab { display:flex; align-items:center; border-bottom:3px solid var(--cartera-blue); color:#164c96; font-size:14px; font-weight:900; }
-        .list-count { color:#75869c; font-size:13px; font-weight:800; }
+        .list-tabs { display:flex; flex-wrap:wrap; align-self:stretch; column-gap:18px; }
+        .list-tab { display:flex; align-items:center; min-height:51px; padding:8px 0; border-bottom:3px solid transparent; color:#536b86; font-size:14px; font-weight:900; text-decoration:none; }
+        .list-tab:hover { color:#164c96; text-decoration:none; }
+        .list-tab[aria-current="true"] { border-bottom-color:var(--cartera-blue); color:#164c96; }
+        .list-tab:focus-visible { outline:2px solid var(--cartera-blue); outline-offset:-2px; }
+        .list-count { color:#75869c; font-size:13px; font-weight:800; white-space:nowrap; }
         .grid-wrap { overflow-x:auto; }
         .cartera-grid { width:100%; min-width:1080px; border-collapse:collapse; }
         .cartera-grid th,.cartera-grid td { padding:12px 10px; border-bottom:1px solid #e3ebf4; vertical-align:middle; font-size:13px; line-height:1.35; }
@@ -142,6 +145,15 @@
         @media(max-width:680px){ .cartera-page{padding:10px} .kpi-grid{grid-template-columns:repeat(2,1fr)} .filter-grid,.filter-secondary{grid-template-columns:1fr} .filter-checks{white-space:normal;flex-wrap:wrap} .cartera-modal-body{padding:20px 16px 22px !important} .action-options{grid-template-columns:1fr;padding:0} .call-number-card strong{font-size:26px} }
     </style>
     <script type="text/javascript">
+        function carteraVista(enlace, vista) {
+            var bandeja = enlace.closest('.work-layout');
+            bandeja.classList.toggle('vista-solicitudes', vista === 'solicitudes');
+            bandeja.querySelectorAll('.list-tab').forEach(function (tab) {
+                tab.setAttribute('aria-current', tab === enlace ? 'true' : 'false');
+            });
+            document.getElementById('hfVistaCartera').value = vista;
+        }
+
         function carteraTab(button, panelId) {
             var root = button.closest('.detail-card');
             var tabs = root.querySelectorAll('.detail-tab');
@@ -166,35 +178,6 @@
         </div>
         <asp:Label ID="lblSchemaWarning" runat="server" CssClass="cartera-note" Visible="false"></asp:Label>
         <asp:Label ID="lblMessage" runat="server" CssClass="cartera-message" Visible="false"></asp:Label>
-
-        <asp:Panel ID="pnlSolicitudesCobranza" runat="server" CssClass="cartera-card transfer-card">
-            <h2>Solicitudes pendientes de aceptación</h2>
-            <p>La venta se incorpora a la cartera únicamente cuando Cobranza acepta la solicitud enviada por Comercial.</p>
-            <div class="transfer-grid-wrap">
-                <asp:GridView ID="gvSolicitudesCobranza" runat="server" AutoGenerateColumns="False" DataKeyNames="IdSolicitud"
-                    CssClass="transfer-grid" EmptyDataText="No hay solicitudes pendientes de aceptación."
-                    OnRowCommand="gvSolicitudesCobranza_RowCommand">
-                    <Columns>
-                        <asp:BoundField DataField="Proceso" HeaderText="Proceso" />
-                        <asp:BoundField DataField="Cliente" HeaderText="Cliente" />
-                        <asp:BoundField DataField="Servicio" HeaderText="Servicio" />
-                        <asp:BoundField DataField="Saldo" HeaderText="Saldo al envío" DataFormatString="{0:C2}" />
-                        <asp:BoundField DataField="FechaLimiteCobroComercial" HeaderText="Límite comercial" DataFormatString="{0:dd/MM/yyyy HH:mm}" />
-                        <asp:BoundField DataField="FechaEnvio" HeaderText="Enviada" DataFormatString="{0:dd/MM/yyyy HH:mm}" />
-                        <asp:BoundField DataField="ComentarioComercial" HeaderText="Comentario comercial" />
-                        <asp:TemplateField HeaderText="Respuesta">
-                            <ItemTemplate>
-                                <asp:TextBox ID="txtComentarioRespuestaCobranza" runat="server" TextMode="MultiLine" Rows="2" MaxLength="1500" CssClass="transfer-comment" placeholder="Comentario (obligatorio al devolver)"></asp:TextBox>
-                                <asp:Panel ID="pnlAccionesSolicitudCobranza" runat="server" CssClass="transfer-actions" Visible='<%# PuedeResponderSolicitudCobranza() %>'>
-                                    <asp:LinkButton ID="btnAceptarSolicitudCobranza" runat="server" CommandName="AceptarSolicitud" CommandArgument='<%# Eval("IdSolicitud") %>' Text="Aceptar" CssClass="transfer-action" CausesValidation="false"></asp:LinkButton>
-                                    <asp:LinkButton ID="btnDevolverSolicitudCobranza" runat="server" CommandName="DevolverSolicitud" CommandArgument='<%# Eval("IdSolicitud") %>' Text="Devolver" CssClass="transfer-action return" CausesValidation="false"></asp:LinkButton>
-                                </asp:Panel>
-                            </ItemTemplate>
-                        </asp:TemplateField>
-                    </Columns>
-                </asp:GridView>
-            </div>
-        </asp:Panel>
 
         <asp:HiddenField ID="hfFiltroKpi" runat="server" />
         <section class="kpi-grid" aria-label="Indicadores y filtros rápidos de cartera">
@@ -225,10 +208,20 @@
             </div>
         </section>
 
-        <div class="work-layout">
+        <asp:HiddenField ID="hfVistaCartera" runat="server" ClientIDMode="Static" Value="clientes" />
+        <div class="work-layout<%= VerSolicitudes ? " vista-solicitudes" : string.Empty %>">
             <section class="cartera-card list-card">
-                <div class="list-toolbar"><div class="list-tabs"><span class="list-tab">Clientes que requieren gestión</span></div><asp:Label ID="lblResultados" runat="server" CssClass="list-count" /></div>
-                <div class="grid-wrap">
+                <div class="list-toolbar">
+                    <nav class="list-tabs" aria-label="Bandejas de cartera">
+                        <a href="#carteraListaClientes" class="list-tab" aria-current="<%= VerSolicitudes ? "false" : "true" %>" onclick="carteraVista(this,'clientes'); return false;">Clientes que requieren gestión</a>
+                        <% if (pnlSolicitudesCobranza.Visible) { %>
+                        <a href="#<%= pnlSolicitudesCobranza.ClientID %>" class="list-tab" aria-current="<%= VerSolicitudes ? "true" : "false" %>" onclick="carteraVista(this,'solicitudes'); return false;">Solicitudes pendientes de aceptación</a>
+                        <% } %>
+                    </nav>
+                    <asp:Label ID="lblResultados" runat="server" CssClass="list-count list-count-clientes" />
+                    <asp:Label ID="lblTotalSolicitudes" runat="server" CssClass="list-count list-count-solicitudes" />
+                </div>
+                <div id="carteraListaClientes" class="grid-wrap">
                     <asp:GridView ID="gvCartera" runat="server" AutoGenerateColumns="False" DataKeyNames="IdCliente" CssClass="cartera-grid" AllowPaging="true" PageSize="12" EmptyDataText="No se encontraron clientes con los filtros seleccionados." OnRowCommand="gvCartera_RowCommand" OnPageIndexChanging="gvCartera_PageIndexChanging">
                         <PagerSettings Mode="NumericFirstLast" FirstPageText="‹" LastPageText="›" PageButtonCount="4" /><PagerStyle CssClass="cartera-pager" HorizontalAlign="Center" />
                         <Columns>
@@ -245,6 +238,34 @@
                         </Columns>
                     </asp:GridView>
                 </div>
+                <asp:Panel ID="pnlSolicitudesCobranza" runat="server" CssClass="cartera-lista-solicitudes">
+                    <p class="solicitudes-ayuda">Las ventas se incorporan a cartera cuando Cobranza acepta la solicitud.</p>
+                    <div class="grid-wrap">
+                        <asp:GridView ID="gvSolicitudesCobranza" runat="server" AutoGenerateColumns="False" DataKeyNames="IdSolicitud"
+                            CssClass="cartera-grid" AllowPaging="true" PageSize="12" EmptyDataText="No hay solicitudes pendientes de aceptación."
+                            OnRowCommand="gvSolicitudesCobranza_RowCommand" OnPageIndexChanging="gvSolicitudesCobranza_PageIndexChanging">
+                            <PagerSettings Mode="NumericFirstLast" FirstPageText="‹" LastPageText="›" PageButtonCount="4" /><PagerStyle CssClass="cartera-pager" HorizontalAlign="Center" />
+                            <Columns>
+                                <asp:BoundField DataField="Proceso" HeaderText="Proceso" />
+                                <asp:TemplateField HeaderText="Cliente"><ItemTemplate><span class="client-name"><%#: Eval("Cliente") %></span></ItemTemplate></asp:TemplateField>
+                                <asp:BoundField DataField="Servicio" HeaderText="Servicio" />
+                                <asp:BoundField DataField="Saldo" HeaderText="Saldo al envío" DataFormatString="{0:C2}" ItemStyle-CssClass="money" />
+                                <asp:BoundField DataField="FechaLimiteCobroComercial" HeaderText="Límite comercial" DataFormatString="{0:dd/MM/yyyy HH:mm}" />
+                                <asp:BoundField DataField="FechaEnvio" HeaderText="Enviada" DataFormatString="{0:dd/MM/yyyy HH:mm}" />
+                                <asp:BoundField DataField="ComentarioComercial" HeaderText="Comentario comercial" />
+                                <asp:TemplateField HeaderText="Respuesta">
+                                    <ItemTemplate>
+                                        <asp:TextBox ID="txtComentarioRespuestaCobranza" runat="server" TextMode="MultiLine" Rows="2" MaxLength="1500" CssClass="transfer-comment" placeholder="Comentario (obligatorio al devolver)"></asp:TextBox>
+                                        <asp:Panel ID="pnlAccionesSolicitudCobranza" runat="server" CssClass="transfer-actions" Visible='<%# PuedeResponderSolicitudCobranza() %>'>
+                                            <asp:LinkButton ID="btnAceptarSolicitudCobranza" runat="server" CommandName="AceptarSolicitud" CommandArgument='<%# Eval("IdSolicitud") %>' Text="Aceptar" CssClass="transfer-action" CausesValidation="false"></asp:LinkButton>
+                                            <asp:LinkButton ID="btnDevolverSolicitudCobranza" runat="server" CommandName="DevolverSolicitud" CommandArgument='<%# Eval("IdSolicitud") %>' Text="Devolver" CssClass="transfer-action return" CausesValidation="false"></asp:LinkButton>
+                                        </asp:Panel>
+                                    </ItemTemplate>
+                                </asp:TemplateField>
+                            </Columns>
+                        </asp:GridView>
+                    </div>
+                </asp:Panel>
             </section>
 
             <aside class="cartera-card detail-card">

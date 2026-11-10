@@ -289,6 +289,13 @@ namespace AspxMvc.GestionTributaria
             return 0m;
         }
 
+        private static decimal ParseTasaBolsa(string texto)
+        {
+            decimal tasa = ParseDecimal(texto);
+            bool esPorcentaje = (texto ?? string.Empty).TrimEnd().EndsWith("%", StringComparison.Ordinal);
+            return esPorcentaje || tasa > 1m ? tasa / 100m : tasa;
+        }
+
         private NotasNegociacionesService.NotaNegociacionDto ObtenerDtoDesdeFormulario(int tramiteId)
         {
             string numRes = (txtResNumero.Text ?? string.Empty).Trim();
@@ -602,13 +609,9 @@ namespace AspxMvc.GestionTributaria
                     return;
                 }
 
-                decimal tasaNegManual = ParseDecimal(txtBolsaTasaNegociada.Text);
-                if (tasaNegManual > 1m) tasaNegManual = tasaNegManual / 100m;
-
+                decimal tasaNegManual = ParseTasaBolsa(txtBolsaTasaNegociada.Text);
                 decimal comisionManual = ParseDecimal(txtBolsaComision.Text);
-
-                decimal tasaApliManual = ParseDecimal(txtBolsaTasaAplicable.Text);
-                if (tasaApliManual > 1m) tasaApliManual = tasaApliManual / 100m;
+                decimal tasaApliManual = ParseTasaBolsa(txtBolsaTasaAplicable.Text);
 
                 var item = new NotasNegociacionesService.BolsaNegociacionDto
                 {

@@ -13,6 +13,7 @@ namespace AspxMvc.GestionTributaria.Cobranza
     public partial class RegistroPago : System.Web.UI.Page
     {
         private readonly CobranzaDataAccess _dataAccess = new CobranzaDataAccess();
+        protected bool DesdePendientes => Request.QueryString["origen"] == "pendientes";
         private static readonly string[] ExtensionesPermitidas = { ".jpg", ".jpeg", ".jpe", ".png", ".gif", ".bmp", ".webp", ".tif", ".tiff" };
         private const int TamanoMaximoComprobante = 8 * 1024 * 1024;
 
@@ -53,6 +54,8 @@ namespace AspxMvc.GestionTributaria.Cobranza
                 CargarPagos();
                 CargarPagosIngresados();
                 CargarSolicitudCobranza();
+                if (DesdePendientes && LeerEntero(Request.QueryString["idDoc"]) > 0 && ddlDocumento.SelectedValue == "0")
+                    MostrarMensaje("El proceso seleccionado ya no tiene saldo disponible para registrar desde Pendientes.");
             }
 
             ConfigurarAutocompleteClientes();
@@ -143,7 +146,7 @@ namespace AspxMvc.GestionTributaria.Cobranza
                     fuComprobante.SaveAs(rutaFisica);
                 }
 
-                _dataAccess.RegistrarPagoStandBy(input, EsCobroComercial());
+                _dataAccess.RegistrarPagoStandBy(input, EsCobroComercial(), DesdePendientes);
 
                 txtMonto.Text = string.Empty;
                 txtReferencia.Text = string.Empty;
@@ -270,7 +273,7 @@ namespace AspxMvc.GestionTributaria.Cobranza
         private void CargarDocumentos()
         {
             int idCliente = ResolverClienteSeleccionado();
-            DataTable documentos = _dataAccess.ObtenerDocumentosPendientesPago(idCliente, EsCobroComercial());
+            DataTable documentos = ObtenerDocumentosParaCliente(idCliente);
             if (!documentos.Columns.Contains("Descripcion"))
                 documentos.Columns.Add("Descripcion");
 
@@ -332,13 +335,13 @@ namespace AspxMvc.GestionTributaria.Cobranza
             }
 
             DataRow detalle = EsCobroComercial()
-                ? _dataAccess.ObtenerDetalleDocumentoCobroComercial(idDocumento)
+                ? _dataAccess.ObtenerDetalleDocumentoCobroComercial(idDocumento, DesdePendientes)
                 : _dataAccess.ObtenerDetalleDocumento(idDocumento);
             if (detalle == null)
                 return;
 
             DataRow documentoSeleccionado = null;
-            DataTable documentos = _dataAccess.ObtenerDocumentosPendientesPago(ResolverClienteSeleccionado(), EsCobroComercial());
+            DataTable documentos = ObtenerDocumentosParaCliente(ResolverClienteSeleccionado());
             foreach (DataRow documento in documentos.Rows)
             {
                 if (Convert.ToInt32(documento["IdDocumentoCartera"]) == idDocumento)
@@ -448,6 +451,9 @@ namespace AspxMvc.GestionTributaria.Cobranza
 
         private bool UsuarioPuedeRegistrarPago()
         {
+            if (DesdePendientes)
+                return CobranzaAuthorization.PuedeCobrarEnComercial(Session);
+
             if (CobranzaAuthorization.PuedeGestionar(Session))
                 return true;
 
@@ -458,6 +464,8 @@ namespace AspxMvc.GestionTributaria.Cobranza
 
         private bool EsCobroComercial()
         {
+            if (DesdePendientes) return true;
+
             int tipoUsuario = LeerEntero(Session["tipouser"]);
             string modulo = Convert.ToString(Session["modulo"] ?? string.Empty).Trim();
 
@@ -468,6 +476,11 @@ namespace AspxMvc.GestionTributaria.Cobranza
                 || tipoUsuario == 1
                 || tipoUsuario == 2
                 || tipoUsuario == 3;
+        }
+
+        private DataTable ObtenerDocumentosParaCliente(int idCliente)
+        {
+            return _dataAccess.ObtenerDocumentosPendientesPago(idCliente, EsCobroComercial(), true, DesdePendientes);
         }
 
         private void ConfigurarAutocompleteClientes()
@@ -606,7 +619,7 @@ namespace AspxMvc.GestionTributaria.Cobranza
 
         private void CargarDocumentosPropios(int idCliente)
         {
-            DataTable documentos = _dataAccess.ObtenerDocumentosPendientesPago(idCliente, EsCobroComercial());
+            DataTable documentos = ObtenerDocumentosParaCliente(idCliente);
             if (!documentos.Columns.Contains("Descripcion"))
                 documentos.Columns.Add("Descripcion");
 
@@ -700,7 +713,7 @@ namespace AspxMvc.GestionTributaria.Cobranza
 
         private void CargarDocumentosDestinoGlobal(int idCliente)
         {
-            DataTable documentos = _dataAccess.ObtenerDocumentosPendientesPago(idCliente, EsCobroComercial());
+            DataTable documentos = ObtenerDocumentosParaCliente(idCliente);
             if (!documentos.Columns.Contains("Descripcion"))
                 documentos.Columns.Add("Descripcion");
 
@@ -878,7 +891,7 @@ protected void btnAgregarDistribucionGlobal_Click(object sender, EventArgs e)
                     });
                 }
 
-                _dataAccess.RegistrarPagoGlobalStandBy(pagoGlobalBase, listaDists, EsCobroComercial());
+                _dataAccess.RegistrarPagoGlobalStandBy(pagoGlobalBase, listaDists, EsCobroComercial(), DesdePendientes);
 
                 // Reiniciar formulario global
                 txtMontoGlobal.Text = string.Empty;

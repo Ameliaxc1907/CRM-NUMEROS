@@ -73,7 +73,7 @@
 
         <div class="cob-simple-card cob-accent-green">
             <div class="cob-card-head"><div><h2 class="cob-card-title">Acuerdos registrados</h2><p class="cob-card-subtitle">Consulta el estado de cada convenio y revisa sus cuotas.</p></div><span class="cob-card-tag">Seguimiento</span></div>
-            <div class="cob-table-wrap"><asp:GridView ID="gvAcuerdos" runat="server" AutoGenerateColumns="False" CssClass="cob-grid" OnRowCommand="gvAcuerdos_RowCommand">
+            <div class="cob-table-wrap"><asp:GridView ID="gvAcuerdos" runat="server" AutoGenerateColumns="False" DataKeyNames="IdAcuerdo" CssClass="cob-grid" OnRowCommand="gvAcuerdos_RowCommand">
                 <Columns>
                     <asp:BoundField DataField="Cliente" HeaderText="Cliente" />
                     <asp:BoundField DataField="NumeroDocumento" HeaderText="Documento" />

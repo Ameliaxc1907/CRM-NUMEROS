@@ -277,6 +277,7 @@ namespace AspxMvc
             // Se elimina al final del ciclo para que "Cierre del día" no pueda mostrarse.
             OcultarCierreDiaCobranza();
             OcultarServiciosComercial(ObtenerModuloActual());
+            ConfigurarPendientesComercial();
             Clases.SidebarOrden.OrdenarRenovaciones(RadMenu1.Items, ObtenerModuloActual());
             MostrarTramitesDevueltos();
             MostrarAlertasFirmaElectronica();
@@ -293,6 +294,23 @@ namespace AspxMvc
             EliminarItemPorTexto(RadMenu1.Items, "SERVICIOS");
             EliminarItemPorUrl(RadMenu1.Items, "~/Mantenimientos/ServiciosCliente.aspx?op=nuevo");
             EliminarItemPorUrl(RadMenu1.Items, "~/Mantenimientos/ServiciosCliente.aspx?op=consultas");
+        }
+
+        private void ConfigurarPendientesComercial()
+        {
+            if (!string.Equals(ObtenerModuloActual(), "COMERCIAL", StringComparison.OrdinalIgnoreCase)
+                || !Clases.CobranzaAuthorization.PuedeCobrarEnComercial(Session))
+                return;
+
+            var item = BuscarItemPorTexto(RadMenu1.Items, "PENDIENTES COORDINADOR")
+                ?? BuscarItemPorTexto(RadMenu1.Items, "PENDIENTES");
+            if (item == null)
+            {
+                item = new RadMenuItem("PENDIENTES") { CssClass = "side-menu-leaf" };
+                RadMenu1.Items.Add(item);
+            }
+            item.Text = item.ToolTip = "PENDIENTES";
+            item.NavigateUrl = ResolveUrl("~/GestionTributaria/InicioCoordinador.aspx");
         }
 
         private void MostrarAlertasCRM()

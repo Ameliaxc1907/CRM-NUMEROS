@@ -535,6 +535,12 @@ namespace AspxMvc
 
         private void GuardarLoteServicios(string estadoAprobado, string estadoOrdenDevolucion = null)
         {
+            if (ObtenerOrigenDeclaracionRenta() > 0 && MovimientoDeclaracionRentaId <= 0)
+            {
+                mostrarMensaje("VALIDE EL SALDO A FAVOR DE LA DECLARACION DE ORIGEN ANTES DE GENERAR EL RECLAMO");
+                return;
+            }
+
             int serviciosOportunidadPendientes = ObtenerServiciosOportunidadPendientes().Count;
             if (serviciosOportunidadPendientes > 0)
             {
@@ -609,6 +615,30 @@ namespace AspxMvc
             {
                 mostrarMensaje("NO SE PUDO VALIDAR EL GRUPO DE TERCERA EDAD. REVISE LA ESTRUCTURA DE DATOS");
                 return;
+            }
+            if (MovimientoDeclaracionRentaId > 0)
+            {
+                using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+                {
+                    int movimientoId = MovimientoDeclaracionRentaId;
+                    var movimiento = db.GTINICIAL.SingleOrDefault(a => a.sec == movimientoId);
+                    if (movimiento == null || servicios.Count != 1 || !EsModoDevoluciones() || esCotizacion
+                        || servicios[0].IdCliente != movimiento.idCli
+                        || servicios[0].Anio != movimiento.anio.GetValueOrDefault().ToString(CultureInfo.InvariantCulture)
+                        || !GestionTributaria.OrdenesDevolucionesService.EsServicioRentaId(servicios[0].IdServicio))
+                    {
+                        mostrarMensaje("EL RECLAMO DEBE CORRESPONDER AL CLIENTE Y EJERCICIO DE LA DECLARACION DE ORIGEN");
+                        return;
+                    }
+
+                    var calculo = new GestionTributaria.CalculoDeclaracionRenta(movimiento);
+                    if (!calculo.TieneSaldoReclamable)
+                    {
+                        mostrarMensaje("LA DECLARACION DE ORIGEN NO TIENE SALDO A FAVOR RECLAMABLE");
+                        return;
+                    }
+                    servicios[0].ValorSaldoFavorEstimado = calculo.SaldoFavor;
+                }
             }
             if (EsModoDevoluciones() || servicios.Any(s => GestionTributaria.OrdenesDevolucionesService.EsServicioDevolucionId(s.IdServicio)))
             {
@@ -968,6 +998,20 @@ namespace AspxMvc
             if (documentosFallidos.Count > 0)
                 advertencias.Add("documentos de la devolución: " + string.Join("; ", documentosFallidos));
 
+            bool avisoEnPopup = false;
+            if (MovimientoDeclaracionRentaId > 0)
+            {
+                try
+                {
+                    avisoEnPopup = VincularOrigenDeclaracionSiAplica(guardados.Single().Value.sec, advertencias.Count == 0);
+                }
+                catch (Exception ex)
+                {
+                    System.Diagnostics.Trace.TraceError("Error al vincular la declaración de origen: {0}", ex);
+                    advertencias.Add("vínculo entre la declaración y el expediente de reclamo");
+                }
+            }
+
             if (!esCotizacion && idCotizacionOrigen > 0)
                 NotificacionesAutomaticasService.NotificarCotizacionAceptada(
                     guardados.Select(a => a.Value.sec).FirstOrDefault(), idUsuario);
@@ -1000,7 +1044,8 @@ namespace AspxMvc
                 mensajeFinal += ". CONTRATO PENDIENTE: descárguelo y confírmelo desde la edición del servicio";
             if (advertencias.Count > 0)
                 mensajeFinal += ". REVISE: " + string.Join(", ", advertencias.Distinct());
-            mostrarMensaje(mensajeFinal);
+            if (!avisoEnPopup)
+                mostrarMensaje(mensajeFinal);
         }
     }
 }
