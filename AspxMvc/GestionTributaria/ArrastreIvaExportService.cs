@@ -1483,6 +1483,29 @@ namespace AspxMvc.GestionTributaria
             }
         }
 
+        public static string ExtraerCiudadDeDireccion(string direccion, string valorPorDefecto = "Quito")
+        {
+            if (string.IsNullOrWhiteSpace(direccion)) return valorPorDefecto;
+            string d = direccion.ToUpperInvariant();
+            if (d.Contains("GUAYAQUIL")) return "Guayaquil";
+            if (d.Contains("QUITO")) return "Quito";
+            if (d.Contains("CUENCA")) return "Cuenca";
+            if (d.Contains("AMBATO")) return "Ambato";
+            if (d.Contains("MANTA")) return "Manta";
+            if (d.Contains("PORTOVIEJO")) return "Portoviejo";
+            if (d.Contains("MACHALA")) return "Machala";
+            if (d.Contains("LOJA")) return "Loja";
+            if (d.Contains("SANTO DOMINGO")) return "Santo Domingo";
+            if (d.Contains("DURAN") || d.Contains("DURÁN")) return "Durán";
+            if (d.Contains("SAMBORONDON") || d.Contains("SAMBORONDÓN")) return "Samborondón";
+            if (d.Contains("DAULE")) return "Daule";
+            if (d.Contains("RIOBAMBA")) return "Riobamba";
+            if (d.Contains("IBARRA")) return "Ibarra";
+            if (d.Contains("ESMERALDAS")) return "Esmeraldas";
+            if (d.Contains("QUEVEDO")) return "Quevedo";
+            return valorPorDefecto;
+        }
+
         public static byte[] GenerarSolicitudDevolucionDocx(ArrastreConsolidacionDto consolidado, Datos.CLIENTES cliente, ArrastreSolicitudParametrosDto param, string templatePath = null)
         {
             if (string.IsNullOrEmpty(templatePath))
@@ -1497,12 +1520,54 @@ namespace AspxMvc.GestionTributaria
             byte[] templateBytes = File.ReadAllBytes(templatePath);
             param = param ?? new ArrastreSolicitudParametrosDto();
 
-            string representante = !string.IsNullOrEmpty(param.NombreRepresentante) ? param.NombreRepresentante : (cliente != null ? (!string.IsNullOrEmpty(cliente.representante) ? cliente.representante : cliente.nombreRazonSocial) : "REPRESENTANTE LEGAL");
-            string cedulaRep = !string.IsNullOrEmpty(param.CedulaRepresentante) ? param.CedulaRepresentante : (cliente != null ? (!string.IsNullOrEmpty(cliente.identificacionRep) ? cliente.identificacionRep : cliente.numeroIdentificacion) : "");
-            string razonSocial = !string.IsNullOrEmpty(param.RazonSocial) ? param.RazonSocial : (cliente != null ? cliente.nombreRazonSocial : (consolidado != null ? consolidado.RazonSocialContribuyente : ""));
-            string ruc = !string.IsNullOrEmpty(param.RucSujetoPasivo) ? param.RucSujetoPasivo : (cliente != null ? cliente.numeroIdentificacion : (consolidado != null ? consolidado.RucContribuyente : ""));
-            decimal monto = param.MontoSolicitado > 0 ? param.MontoSolicitado : (consolidado != null ? consolidado.CreditoElegibleArt69 : 0m);
-            string montoLetras = !string.IsNullOrEmpty(param.MontoSolicitadoLetras) ? param.MontoSolicitadoLetras : ConvertirNumeroALetras(monto);
+            if (cliente == null && consolidado != null)
+            {
+                int vId = consolidado.VentaId > 0 ? consolidado.VentaId : ArrastreIvaRepository.ObtenerVentaIdDeOrden(consolidado.OrdenId);
+                cliente = ArrastreIvaRepository.ObtenerClienteDeVenta(vId);
+            }
+
+            bool esPN = (cliente != null && cliente.personaNatural == "SI")
+                || (consolidado != null && (consolidado.ServicioId == 67 || (consolidado.TipoPersona != null && consolidado.TipoPersona.IndexOf("Natural", StringComparison.OrdinalIgnoreCase) >= 0)))
+                || (templatePath != null && templatePath.IndexOf("PN_No_Obligados", StringComparison.OrdinalIgnoreCase) >= 0);
+
+            string razonSocial = !string.IsNullOrWhiteSpace(param.RazonSocial)
+                ? param.RazonSocial
+                : (cliente != null ? cliente.nombreRazonSocial : (consolidado != null ? consolidado.RazonSocialContribuyente : ""));
+
+            string ruc = !string.IsNullOrWhiteSpace(param.RucSujetoPasivo)
+                ? param.RucSujetoPasivo
+                : (cliente != null ? cliente.numeroIdentificacion : (consolidado != null ? consolidado.RucContribuyente : ""));
+
+            string representante;
+            string cedulaRep;
+
+            if (esPN)
+            {
+                representante = !string.IsNullOrWhiteSpace(param.NombreRepresentante)
+                    ? param.NombreRepresentante
+                    : (!string.IsNullOrWhiteSpace(cliente?.representante) ? cliente.representante : razonSocial);
+
+                cedulaRep = !string.IsNullOrWhiteSpace(param.CedulaRepresentante)
+                    ? param.CedulaRepresentante
+                    : (!string.IsNullOrWhiteSpace(cliente?.identificacionRep)
+                        ? cliente.identificacionRep
+                        : (ruc != null && ruc.Length == 13 && ruc.EndsWith("001") ? ruc.Substring(0, 10) : (ruc ?? "")));
+            }
+            else
+            {
+                representante = !string.IsNullOrWhiteSpace(param.NombreRepresentante)
+                    ? param.NombreRepresentante
+                    : (!string.IsNullOrWhiteSpace(cliente?.representante) ? cliente.representante : "");
+
+                cedulaRep = !string.IsNullOrWhiteSpace(param.CedulaRepresentante)
+                    ? param.CedulaRepresentante
+                    : (!string.IsNullOrWhiteSpace(cliente?.identificacionRep) ? cliente.identificacionRep : "");
+            }
+
+            decimal monto = param.MontoSolicitado > 0
+                ? param.MontoSolicitado
+                : (consolidado != null ? (consolidado.CreditoElegibleArt69 > 0 ? consolidado.CreditoElegibleArt69 : consolidado.SaldoFinalRetenciones617) : 0m);
+            string montoLetras = !string.IsNullOrWhiteSpace(param.MontoSolicitadoLetras) ? param.MontoSolicitadoLetras : ConvertirNumeroALetras(monto);
             string montoNumeros = monto.ToString("N2", EcCulture);
 
             string desdeMes = "Enero";
@@ -1542,24 +1607,41 @@ namespace AspxMvc.GestionTributaria
             desdeMes = CultureInfo.CurrentCulture.TextInfo.ToTitleCase(desdeMes);
             hastaMes = CultureInfo.CurrentCulture.TextInfo.ToTitleCase(hastaMes);
 
-            string ciudad = !string.IsNullOrEmpty(param.Ciudad) ? param.Ciudad : "Quito";
-            string parroquia = !string.IsNullOrEmpty(param.Parroquia) ? param.Parroquia : "";
-            string sector = !string.IsNullOrEmpty(param.Sector) ? param.Sector : "";
-            string callePrincipal = !string.IsNullOrEmpty(param.CallePrincipal) ? param.CallePrincipal : (cliente != null ? cliente.direccion : "");
-            string interseccion = !string.IsNullOrEmpty(param.Interseccion) ? param.Interseccion : "";
-            string casaNo = !string.IsNullOrEmpty(param.CasaNumero) ? param.CasaNumero : "S/N";
-            string edificio = !string.IsNullOrEmpty(param.Edificio) ? param.Edificio : "";
-            string referencia = !string.IsNullOrEmpty(param.ReferenciaUbicacion) ? param.ReferenciaUbicacion : (cliente != null ? cliente.referencia : "");
-            string telefono = !string.IsNullOrEmpty(param.Telefono) ? param.Telefono : (cliente != null ? cliente.telefonoConvencional : "");
-            string celular = !string.IsNullOrEmpty(param.Celular) ? param.Celular : (cliente != null ? cliente.celular : "");
-            string email = !string.IsNullOrEmpty(param.Email) ? param.Email : (cliente != null ? cliente.correo : "");
+            string callePrincipal = !string.IsNullOrWhiteSpace(param.CallePrincipal)
+                ? param.CallePrincipal
+                : (!string.IsNullOrWhiteSpace(param.Direccion) ? param.Direccion : (cliente != null ? (!string.IsNullOrWhiteSpace(cliente.direccion) ? cliente.direccion : cliente.direccionOfi) : ""));
+
+            string ciudad = !string.IsNullOrWhiteSpace(param.Ciudad)
+                ? param.Ciudad
+                : ExtraerCiudadDeDireccion(callePrincipal, "Quito");
+
+            string parroquia = !string.IsNullOrWhiteSpace(param.Parroquia) ? param.Parroquia : "";
+            string sector = !string.IsNullOrWhiteSpace(param.Sector) ? param.Sector : "";
+            string interseccion = !string.IsNullOrWhiteSpace(param.Interseccion) ? param.Interseccion : "";
+            string casaNo = !string.IsNullOrWhiteSpace(param.CasaNumero) ? param.CasaNumero : "S/N";
+            string edificio = !string.IsNullOrWhiteSpace(param.Edificio) ? param.Edificio : "";
+            string referencia = !string.IsNullOrWhiteSpace(param.ReferenciaUbicacion)
+                ? param.ReferenciaUbicacion
+                : (cliente != null ? cliente.referencia : "");
+
+            string telefono = !string.IsNullOrWhiteSpace(param.Telefono)
+                ? param.Telefono
+                : (cliente != null ? (!string.IsNullOrWhiteSpace(cliente.telefonoConvencional) ? cliente.telefonoConvencional : cliente.celular) : "");
+
+            string celular = !string.IsNullOrWhiteSpace(param.Celular)
+                ? param.Celular
+                : (cliente != null ? cliente.celular : "");
+
+            string email = !string.IsNullOrWhiteSpace(param.Email)
+                ? param.Email
+                : (cliente != null ? (!string.IsNullOrWhiteSpace(cliente.correo) ? cliente.correo : cliente.emailOfi) : "");
 
             var fieldValues = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
             {
-                { "NOMBRE", representante },
-                { "CEDULA", cedulaRep },
-                { "EMPRESA", razonSocial },
-                { "RUC", ruc },
+                { "NOMBRE", !string.IsNullOrWhiteSpace(representante) ? representante : "___________________________________" },
+                { "CEDULA", !string.IsNullOrWhiteSpace(cedulaRep) ? cedulaRep : "_________________________" },
+                { "EMPRESA", !string.IsNullOrWhiteSpace(razonSocial) ? razonSocial : "_________________________" },
+                { "RUC", !string.IsNullOrWhiteSpace(ruc) ? ruc : "____________" },
                 { "CIUDAD", ciudad },
                 { "VALOR_LETRAS", montoLetras },
                 { "VALOR_NUMEROS", montoNumeros },
@@ -1948,9 +2030,9 @@ namespace AspxMvc.GestionTributaria
         public static byte[] GenerarSolicitudDevolucionDocx(int ordenId, int ventaId, ArrastreSolicitudParametrosDto param, string templatePath = null, bool aplicarSociedad = true)
         {
             var con = ArrastreIvaConsolidacionService.ConsolidarAnalisis(ordenId, ventaId, aplicarSociedad);
+            int targetVenta = ventaId > 0 ? ventaId : ArrastreIvaRepository.ObtenerVentaIdDeOrden(ordenId);
             if (string.IsNullOrEmpty(templatePath))
             {
-                int targetVenta = ventaId > 0 ? ventaId : ArrastreIvaRepository.ObtenerVentaIdDeOrden(ordenId);
                 int servicioId = 66;
                 if (targetVenta > 0)
                 {
@@ -1960,7 +2042,8 @@ namespace AspxMvc.GestionTributaria
                 bool? obligacion = ArrastreIvaRepository.ObtenerObligacionContable(targetVenta);
                 templatePath = ObtenerRutaPlantillaSolicitud(servicioId, obligacion);
             }
-            return GenerarSolicitudDevolucionDocx(con, null, param, templatePath);
+            Datos.CLIENTES cliente = ArrastreIvaRepository.ObtenerClienteDeVenta(targetVenta);
+            return GenerarSolicitudDevolucionDocx(con, cliente, param, templatePath);
         }
 
         public static byte[] GenerarCartaCdDocx(int ordenId, int ventaId, ArrastreCartaCdParametrosDto param, string templatePath = null, bool aplicarSociedad = true)
@@ -1968,7 +2051,9 @@ namespace AspxMvc.GestionTributaria
             AsegurarEntregablesPersistidos(ordenId, ventaId, aplicarSociedad);
             var con = ArrastreIvaConsolidacionService.ConsolidarAnalisis(ordenId, ventaId, aplicarSociedad);
             var archivos = ArrastreIvaRepository.ObtenerInventarioArchivosCd(ordenId, ventaId, aplicarSociedad);
-            return GenerarCartaCdDocx(con, null, param, archivos, templatePath);
+            int targetVenta = ventaId > 0 ? ventaId : ArrastreIvaRepository.ObtenerVentaIdDeOrden(ordenId);
+            Datos.CLIENTES cliente = ArrastreIvaRepository.ObtenerClienteDeVenta(targetVenta);
+            return GenerarCartaCdDocx(con, cliente, param, archivos, templatePath);
         }
 
         public static byte[] GenerarPaqueteCdZip(int ordenId, int ventaId, bool aplicarSociedad = true)

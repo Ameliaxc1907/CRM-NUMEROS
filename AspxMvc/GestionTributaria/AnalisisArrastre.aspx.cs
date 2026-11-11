@@ -4616,21 +4616,68 @@ namespace AspxMvc.GestionTributaria
                 }
 
                 // Carga inicial de campos de la Solicitud Oficial
+                var clienteData = ArrastreIvaRepository.ObtenerClienteDeVenta(VentaId);
+                if (clienteData == null && TargetOrdenId > 0)
+                {
+                    clienteData = ArrastreIvaRepository.ObtenerClienteDeOrden(TargetOrdenId);
+                }
+
                 if (txtSolRucSujeto != null && string.IsNullOrEmpty(txtSolRucSujeto.Text))
                 {
-                    txtSolRucSujeto.Text = lblClienteIdentificacion != null ? lblClienteIdentificacion.Text.Trim() : "";
+                    txtSolRucSujeto.Text = clienteData != null ? clienteData.numeroIdentificacion : (lblClienteIdentificacion != null ? lblClienteIdentificacion.Text.Trim() : "");
                 }
                 if (txtSolRazonSocial != null && string.IsNullOrEmpty(txtSolRazonSocial.Text))
                 {
-                    txtSolRazonSocial.Text = lblClienteNombre != null ? lblClienteNombre.Text.Trim() : "";
+                    txtSolRazonSocial.Text = clienteData != null ? clienteData.nombreRazonSocial : (lblClienteNombre != null ? lblClienteNombre.Text.Trim() : "");
                 }
+
+                bool esPN = (ServicioId == 67) || (clienteData != null && clienteData.personaNatural == "SI");
+
+                if (txtSolNombreRepresentante != null && string.IsNullOrEmpty(txtSolNombreRepresentante.Text))
+                {
+                    if (clienteData != null)
+                    {
+                        txtSolNombreRepresentante.Text = esPN
+                            ? (!string.IsNullOrWhiteSpace(clienteData.representante) ? clienteData.representante : clienteData.nombreRazonSocial)
+                            : (!string.IsNullOrWhiteSpace(clienteData.representante) ? clienteData.representante : "");
+                    }
+                }
+                if (txtSolCedulaRepresentante != null && string.IsNullOrEmpty(txtSolCedulaRepresentante.Text))
+                {
+                    if (clienteData != null)
+                    {
+                        string rucVal = clienteData.numeroIdentificacion ?? "";
+                        string cedVal = (!string.IsNullOrWhiteSpace(clienteData.identificacionRep))
+                            ? clienteData.identificacionRep
+                            : (esPN && rucVal.Length == 13 && rucVal.EndsWith("001") ? rucVal.Substring(0, 10) : rucVal);
+                        txtSolCedulaRepresentante.Text = cedVal;
+                    }
+                }
+                if (txtSolEmail != null && string.IsNullOrEmpty(txtSolEmail.Text) && clienteData != null)
+                {
+                    txtSolEmail.Text = !string.IsNullOrWhiteSpace(clienteData.correo) ? clienteData.correo : (clienteData.emailOfi ?? "");
+                }
+                if (txtSolTelefono != null && string.IsNullOrEmpty(txtSolTelefono.Text) && clienteData != null)
+                {
+                    txtSolTelefono.Text = !string.IsNullOrWhiteSpace(clienteData.telefonoConvencional) ? clienteData.telefonoConvencional : (clienteData.celular ?? "");
+                }
+                if (txtSolDireccion != null && string.IsNullOrEmpty(txtSolDireccion.Text) && clienteData != null)
+                {
+                    txtSolDireccion.Text = !string.IsNullOrWhiteSpace(clienteData.direccion) ? clienteData.direccion : (clienteData.direccionOfi ?? "");
+                }
+                if (txtSolCiudad != null && string.IsNullOrEmpty(txtSolCiudad.Text) && clienteData != null)
+                {
+                    string dir = !string.IsNullOrWhiteSpace(clienteData.direccion) ? clienteData.direccion : clienteData.direccionOfi;
+                    txtSolCiudad.Text = ArrastreIvaExportService.ExtraerCiudadDeDireccion(dir, "Guayaquil");
+                }
+                decimal montoDefault = con.CreditoElegibleArt69 > 0 ? con.CreditoElegibleArt69 : con.SaldoFinalRetenciones617;
                 if (txtSolMontoSolicitado != null && (string.IsNullOrEmpty(txtSolMontoSolicitado.Text) || txtSolMontoSolicitado.Text == "0.00" || txtSolMontoSolicitado.Text == "0"))
                 {
-                    txtSolMontoSolicitado.Text = con.CreditoElegibleArt69.ToString("F2", System.Globalization.CultureInfo.InvariantCulture);
+                    txtSolMontoSolicitado.Text = montoDefault.ToString("F2", System.Globalization.CultureInfo.InvariantCulture);
                 }
                 if (lblSolMontoLetras != null)
                 {
-                    decimal mSol = con.CreditoElegibleArt69;
+                    decimal mSol = con.CreditoElegibleArt69 > 0 ? con.CreditoElegibleArt69 : con.SaldoFinalRetenciones617;
                     decimal parsedM;
                     if (txtSolMontoSolicitado != null && decimal.TryParse(txtSolMontoSolicitado.Text, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out parsedM))
                     {
@@ -4736,6 +4783,102 @@ namespace AspxMvc.GestionTributaria
                     }
                 }
 
+                // Validación de estado del expediente y disponibilidad de la solicitud oficial
+                decimal montoActual = montoDefault;
+                decimal pM;
+                if (txtSolMontoSolicitado != null && decimal.TryParse(txtSolMontoSolicitado.Text.Trim(), System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out pM))
+                {
+                    montoActual = pM;
+                }
+
+                string filenameSol = string.Format("Solicitud_Devolucion_SRI_Orden_{0}.docx", targetId);
+                byte[] docxExistente = ArrastreIvaRepository.ObtenerEntregableFisico(targetId, filenameSol);
+                bool docxExiste = docxExistente != null && docxExistente.Length > 0;
+
+                if (con.EsCerrado)
+                {
+                    if (docxExiste)
+                    {
+                        if (btnDescargarSolicitudOficialDocx != null)
+                        {
+                            btnDescargarSolicitudOficialDocx.Enabled = true;
+                            btnDescargarSolicitudOficialDocx.Text = "Descargar Solicitud Oficial Guardada (.docx)";
+                            btnDescargarSolicitudOficialDocx.CssClass = "aa-btn aa-btn-primary";
+                            btnDescargarSolicitudOficialDocx.ToolTip = "Descarga la solicitud oficial archivada en este expediente cerrado.";
+                        }
+                        if (pnlSolAlertaValidacion != null)
+                        {
+                            pnlSolAlertaValidacion.Visible = true;
+                            pnlSolAlertaValidacion.CssClass = "aa-alert aa-alert-info";
+                        }
+                        if (lblSolAlertaValidacion != null)
+                        {
+                            lblSolAlertaValidacion.Text = "Expediente CERRADO: La solicitud oficial previamente generada se encuentra archivada y lista para su descarga sin necesidad de reabrir el expediente.";
+                        }
+                    }
+                    else
+                    {
+                        if (btnDescargarSolicitudOficialDocx != null)
+                        {
+                            btnDescargarSolicitudOficialDocx.Enabled = false;
+                            btnDescargarSolicitudOficialDocx.CssClass = "aa-btn aa-btn-secondary";
+                            btnDescargarSolicitudOficialDocx.ToolTip = "El expediente se encuentra CERRADO y no registra una solicitud generada previamente. Requiere reapertura formal.";
+                        }
+                        if (pnlSolAlertaValidacion != null)
+                        {
+                            pnlSolAlertaValidacion.Visible = true;
+                            pnlSolAlertaValidacion.CssClass = "aa-alert aa-alert-warn";
+                        }
+                        if (lblSolAlertaValidacion != null)
+                        {
+                            lblSolAlertaValidacion.Text = "Expediente CERRADO: Este expediente se encuentra formalmente cerrado y no cuenta con una solicitud oficial previamente generada. Para generar nuevos documentos se requiere una reapertura formal del expediente con motivo justificado.";
+                        }
+                    }
+                }
+                else
+                {
+                    // Expediente Abierto
+                    if (con.CantidadPeriodos == 0)
+                    {
+                        if (pnlSolAlertaValidacion != null)
+                        {
+                            pnlSolAlertaValidacion.Visible = true;
+                            pnlSolAlertaValidacion.CssClass = "aa-alert aa-alert-warn";
+                        }
+                        if (lblSolAlertaValidacion != null)
+                        {
+                            lblSolAlertaValidacion.Text = "No se registran declaraciones Formulario 104 cargadas. Cargue las declaraciones en la Hoja 1 para cuantificar y habilitar la solicitud oficial.";
+                        }
+                        if (btnDescargarSolicitudOficialDocx != null)
+                        {
+                            btnDescargarSolicitudOficialDocx.Enabled = false;
+                            btnDescargarSolicitudOficialDocx.CssClass = "aa-btn aa-btn-secondary";
+                            btnDescargarSolicitudOficialDocx.ToolTip = "Cargue declaraciones en Hoja 1 para habilitar la solicitud.";
+                        }
+                    }
+                    else if (montoDefault <= 0)
+                    {
+                        if (pnlSolAlertaValidacion != null)
+                        {
+                            pnlSolAlertaValidacion.Visible = true;
+                            pnlSolAlertaValidacion.CssClass = "aa-alert aa-alert-warn";
+                        }
+                        if (lblSolAlertaValidacion != null)
+                        {
+                            lblSolAlertaValidacion.Text = "Monto cuantificado actual: $0.00 (Sin retenciones aprobadas o saldo a favor agotado). Para generar la solicitud oficial ante el SRI se requiere un valor a favor mayor a cero tras auditar las retenciones en Hoja 6 y liquidar el arrastre.";
+                        }
+                        if (btnDescargarSolicitudOficialDocx != null)
+                        {
+                            btnDescargarSolicitudOficialDocx.Enabled = true;
+                            btnDescargarSolicitudOficialDocx.ToolTip = "El monto cuantificado actual es $0.00. La solicitud oficial requiere un monto mayor a cero.";
+                        }
+                    }
+                    else
+                    {
+                        if (pnlSolAlertaValidacion != null) pnlSolAlertaValidacion.Visible = false;
+                    }
+                }
+
                 // Inventario Digital de Archivos para CD con Hashes MD5
                 var inventarioCd = ArrastreIvaRepository.ObtenerInventarioArchivosCd(targetId, VentaId, aplicarSociedad);
                 if (rptInventarioArchivosCd != null)
@@ -4750,20 +4893,37 @@ namespace AspxMvc.GestionTributaria
             }
         }
 
+        private void MostrarErrorSol(string mensaje)
+        {
+            if (pnlSolAlertaValidacion != null)
+            {
+                pnlSolAlertaValidacion.Visible = true;
+                pnlSolAlertaValidacion.CssClass = "aa-alert aa-alert-warn";
+            }
+            if (lblSolAlertaValidacion != null)
+            {
+                lblSolAlertaValidacion.Text = Server.HtmlEncode(mensaje);
+            }
+            MostrarError(mensaje);
+        }
+
         private void EnviarArchivoDescarga(byte[] bytes, string nombreArchivo, string contentType)
         {
             if (bytes == null || bytes.Length == 0)
             {
-                MostrarError("El archivo generado está vacío o no contiene información válida.");
+                MostrarErrorSol("El archivo generado está vacío o no contiene información válida.");
                 return;
             }
 
             Response.Clear();
+            Response.ClearHeaders();
             Response.Buffer = true;
-            Response.AddHeader("content-disposition", "attachment;filename=" + nombreArchivo);
+            Response.AddHeader("Content-Disposition", "attachment; filename=\"" + nombreArchivo + "\"");
+            Response.AddHeader("Content-Length", bytes.Length.ToString());
             Response.ContentType = contentType;
             Response.BinaryWrite(bytes);
             Response.Flush();
+            Response.SuppressContent = true;
             if (Context != null && Context.ApplicationInstance != null)
             {
                 Context.ApplicationInstance.CompleteRequest();
@@ -4844,24 +5004,56 @@ namespace AspxMvc.GestionTributaria
                 bool? obligacion = ObligacionContableVenta;
                 if (ServicioId == 67 && !obligacion.HasValue)
                 {
-                    MostrarError("No se puede generar la solicitud: la condición contable (Obligado / No obligado a llevar contabilidad) no está registrada en la venta original (#" + VentaId + "). Verifique la condición contable en Ventas Devoluciones.");
+                    MostrarErrorSol("No se puede generar la solicitud: la condición contable (Obligado / No obligado a llevar contabilidad) no está registrada en la venta original (#" + VentaId + "). Verifique la condición contable en Ventas Devoluciones.");
                     return;
                 }
 
                 string tplPath = ArrastreIvaExportService.ObtenerRutaPlantillaSolicitud(ServicioId, obligacion);
                 if (string.IsNullOrEmpty(tplPath) || !System.IO.File.Exists(tplPath))
                 {
-                    MostrarError("No se encontró la plantilla oficial de solicitud requerida para el trámite.");
+                    MostrarErrorSol("No se encontró la plantilla oficial de solicitud requerida para el trámite.");
                     return;
                 }
 
                 bool aplicarSociedad = (ServicioId == 66) || (obligacion == true);
                 var con = ArrastreIvaConsolidacionService.ConsolidarAnalisis(targetId, VentaId, aplicarSociedad);
-                decimal montoSolicitado = con != null ? con.CreditoElegibleArt69 : 0m;
+
+                string filename = string.Format("Solicitud_Devolucion_SRI_Orden_{0}.docx", targetId);
+                byte[] existente = ArrastreIvaRepository.ObtenerEntregableFisico(targetId, filename);
+
+                // Si el expediente se encuentra CERRADO
+                if (con != null && con.EsCerrado)
+                {
+                    if (existente != null && existente.Length > 0)
+                    {
+                        EnviarArchivoDescarga(existente, filename, "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+                        return;
+                    }
+                    else
+                    {
+                        MostrarErrorSol("El expediente se encuentra formalmente CERRADO y no registra una solicitud generada previamente. No es posible generar documentos nuevos sin una reapertura formal del expediente registrando el motivo justificado.");
+                        return;
+                    }
+                }
+
+                // Si el expediente se encuentra ABIERTO
+                if (con == null || con.CantidadPeriodos == 0)
+                {
+                    MostrarErrorSol("No se puede generar la solicitud oficial: el expediente no cuenta con períodos de declaración Formulario 104 cargados para el análisis.");
+                    return;
+                }
+
+                decimal montoSolicitado = con.CreditoElegibleArt69 > 0 ? con.CreditoElegibleArt69 : con.SaldoFinalRetenciones617;
                 decimal parsedM;
                 if (txtSolMontoSolicitado != null && decimal.TryParse(txtSolMontoSolicitado.Text.Trim(), System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out parsedM))
                 {
                     montoSolicitado = parsedM;
+                }
+
+                if (montoSolicitado <= 0)
+                {
+                    MostrarErrorSol("No se puede generar la solicitud oficial: el monto autorizado a solicitar debe ser mayor a cero ($0.00). Verifique las declaraciones, la aprobación formal de retenciones en Hoja 6 y la liquidación del arrastre.");
+                    return;
                 }
 
                 DateTime? fechaPres = null;
@@ -4875,6 +5067,10 @@ namespace AspxMvc.GestionTributaria
                     fechaPres = parsedF;
                 }
 
+                string banco = txtSolBanco != null ? txtSolBanco.Text.Trim() : "";
+                string numCta = txtSolNumeroCuenta != null ? txtSolNumeroCuenta.Text.Trim() : "";
+                string formaReintegro = (!string.IsNullOrWhiteSpace(banco) && !string.IsNullOrWhiteSpace(numCta)) ? "ACREDITACION_CUENTA" : "NOTA_CREDITO";
+
                 var param = new ArrastreSolicitudParametrosDto
                 {
                     RucSujetoPasivo = txtSolRucSujeto != null ? txtSolRucSujeto.Text.Trim() : "",
@@ -4886,11 +5082,13 @@ namespace AspxMvc.GestionTributaria
                     Email = txtSolEmail != null ? txtSolEmail.Text.Trim() : "",
                     Telefono = txtSolTelefono != null ? txtSolTelefono.Text.Trim() : "",
                     Direccion = txtSolDireccion != null ? txtSolDireccion.Text.Trim() : "",
+                    CallePrincipal = txtSolDireccion != null ? txtSolDireccion.Text.Trim() : "",
                     Ciudad = txtSolCiudad != null ? txtSolCiudad.Text.Trim() : "Guayaquil",
                     FechaPresentacion = fechaPres ?? DateTime.Today,
-                    BancoNombre = txtSolBanco != null ? txtSolBanco.Text.Trim() : "",
+                    BancoNombre = banco,
                     BancoTipoCuenta = ddlSolTipoCuenta != null ? ddlSolTipoCuenta.SelectedValue : "CORRIENTE",
-                    BancoNumeroCuenta = txtSolNumeroCuenta != null ? txtSolNumeroCuenta.Text.Trim() : "",
+                    BancoNumeroCuenta = numCta,
+                    FormaReintegro = formaReintegro,
                     MontoSolicitado = montoSolicitado,
                     MontoSolicitadoLetras = ArrastreIvaExportService.ConvertirNumeroALetras(montoSolicitado),
                     ExplicacionNoCompensacion = txtSolExplicacion != null ? txtSolExplicacion.Text.Trim() : ""
@@ -4898,14 +5096,13 @@ namespace AspxMvc.GestionTributaria
 
                 byte[] bytes = ArrastreIvaExportService.GenerarSolicitudDevolucionDocx(targetId, VentaId, param, tplPath, aplicarSociedad);
 
-                string filename = string.Format("Solicitud_Devolucion_SRI_Orden_{0}.docx", targetId);
                 ArrastreIvaRepository.GuardarEntregableFisico(targetId, filename, bytes);
 
                 EnviarArchivoDescarga(bytes, filename, "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
             }
             catch (Exception ex)
             {
-                MostrarError("Error al generar la Solicitud Oficial SRI: " + ex.Message);
+                MostrarErrorSol("Error al generar la Solicitud Oficial SRI: " + ex.Message);
             }
         }
 

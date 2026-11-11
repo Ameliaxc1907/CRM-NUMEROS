@@ -332,6 +332,8 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.TextBox txtSolMontoSolicitado;
         protected global::System.Web.UI.WebControls.Label lblSolMontoLetras;
         protected global::System.Web.UI.WebControls.TextBox txtSolExplicacion;
+        protected global::System.Web.UI.WebControls.Panel pnlSolAlertaValidacion;
+        protected global::System.Web.UI.WebControls.Label lblSolAlertaValidacion;
         protected global::System.Web.UI.WebControls.Button btnDescargarSolicitudOficialDocx;
         protected global::System.Web.UI.WebControls.Button btnGenerarPersistirArchivos;
         protected global::System.Web.UI.WebControls.Button btnDescargarDeclaraciones104Csv;

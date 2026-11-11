@@ -73,6 +73,30 @@ WHERE Id = @ordenId", new SqlParameter("@ordenId", ordenId)).FirstOrDefault();
             }
         }
 
+        public static Datos.CLIENTES ObtenerClienteDeVenta(int ventaId)
+        {
+            if (ventaId <= 0) return null;
+            using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+            {
+                try
+                {
+                    var venta = db.GTCLIENTESSERVICIOS.FirstOrDefault(v => v.sec == ventaId);
+                    if (venta == null || !venta.idCliente.HasValue) return null;
+                    return db.CLIENTES.FirstOrDefault(c => c.codCliente == venta.idCliente.Value);
+                }
+                catch
+                {
+                    return null;
+                }
+            }
+        }
+
+        public static Datos.CLIENTES ObtenerClienteDeOrden(int ordenId)
+        {
+            int vId = ObtenerVentaIdDeOrden(ordenId);
+            return ObtenerClienteDeVenta(vId);
+        }
+
         public static int ObtenerServicioIdDeVenta(int ventaId)
         {
             if (ventaId <= 0) return 0;

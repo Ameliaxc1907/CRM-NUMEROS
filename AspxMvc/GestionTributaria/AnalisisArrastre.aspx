@@ -1788,6 +1788,13 @@
                         </div>
                     </div>
 
+                    <asp:Panel ID="pnlSolAlertaValidacion" runat="server" Visible="false" CssClass="aa-alert aa-alert-warn" style="margin-top:12px; margin-bottom:12px;">
+                        <div style="display:flex; align-items:flex-start; gap:8px;">
+                            <i class="fa fa-info-circle" style="margin-top:3px; color:#d97706; font-size:1.05rem;"></i>
+                            <asp:Label ID="lblSolAlertaValidacion" runat="server" style="font-size:0.83rem; line-height:1.45; color:#92400e; font-weight:500;" />
+                        </div>
+                    </asp:Panel>
+
                     <div style="display:flex; justify-content:flex-end; gap:10px; align-items:center;">
                         <asp:Button ID="btnDescargarSolicitudOficialDocx" runat="server" Text="Descargar Solicitud Oficial SRI (.docx)" CssClass="aa-btn aa-btn-primary" OnClick="btnDescargarSolicitudOficialDocx_Click" />
                     </div>
