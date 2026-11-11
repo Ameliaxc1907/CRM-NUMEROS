@@ -1077,6 +1077,7 @@ namespace AspxMvc.GestionTributaria
                     db.GTINGRESODETALLE.Add(det);
                 }
                 db.SaveChanges();
+                try { ContabilidadTributariaService.ContabilizarFacturaVenta(c.sec, v.validaNumInt(Session["userId"] != null ? Session["userId"].ToString() : "0")); } catch { }
 
             }
         }
@@ -1881,6 +1882,7 @@ namespace AspxMvc.GestionTributaria
             {
                 sql.EjecutarConsulta("update gtIngresos set estado='false', idUserElimina = " + v.validaNumInt(Session["userId"].ToString()) + " where sec = " + idSec + "", null);
                 sql.EjecutarComando("delete from gtpagocredito where idMovimiento = " + idSec + "", null);
+                try { ContabilidadTributariaService.EliminarAsientoTransaccion(idSec, "Ventas", "Factura"); } catch { }
                 cargaInformacion();
             }
                         if (e.CommandName == "Editar")
@@ -2152,6 +2154,7 @@ namespace AspxMvc.GestionTributaria
                         }
 
                         db.SaveChanges();
+                        try { ContabilidadTributariaService.ContabilizarFacturaVenta(idSec, v.validaNumInt(Session["userId"] != null ? Session["userId"].ToString() : "0")); } catch { }
                     }
                 }
                 cargaInformacion();
@@ -2573,6 +2576,7 @@ namespace AspxMvc.GestionTributaria
                     db.GTNOTASCREDITODETALLES.Add(det);
                 }
                 db.SaveChanges();
+                try { ContabilidadTributariaService.ContabilizarNotaCreditoVenta(c.sec, v.validaNumInt(Session["userId"] != null ? Session["userId"].ToString() : "0")); } catch { }
             }
         }
         public int validaSerieNC()
@@ -2718,6 +2722,7 @@ namespace AspxMvc.GestionTributaria
                         if (txtRucEdit != null) c.ruc = txtRucEdit.Text;
                         
                         db.SaveChanges();
+                        try { ContabilidadTributariaService.ContabilizarNotaCreditoVenta(idSec, v.validaNumInt(Session["userId"] != null ? Session["userId"].ToString() : "0")); } catch { }
                     }
                 }
             }
@@ -2748,6 +2753,7 @@ namespace AspxMvc.GestionTributaria
             if (e.CommandName == "Eliminar")
             {
                 sql.EjecutarConsulta("update gtNotasCredito set estado='false', idUserElimina = " + v.validaNumInt(Session["userId"].ToString()) + " where sec = " + idSec + "", null);
+                try { ContabilidadTributariaService.EliminarAsientoTransaccion(idSec, "Ventas", "NCRED"); } catch { }
                 cargaInformacionNC();
             }
             if (e.CommandName == "Editar")
@@ -2981,6 +2987,7 @@ namespace AspxMvc.GestionTributaria
                         db.GTINGRESORETE.Add(c);
                     }
                     db.SaveChanges();
+                    try { ContabilidadTributariaService.ContabilizarRetencionVenta(c.sec, v.validaNumInt(Session["userId"] != null ? Session["userId"].ToString() : "0")); } catch { }
 
                 }
                 catch (Exception ex)
@@ -4299,6 +4306,7 @@ protected void rdgFactura_PageIndexChanged(object sender, GridPageChangedEventAr
                         if (ddltipoIngresoEdit != null) c.tipoIngresoAsociado = v.validaNumInt(ddltipoIngresoEdit.SelectedValue);
                         
                         db.SaveChanges();
+                        try { ContabilidadTributariaService.ContabilizarRetencionVenta(idSec, v.validaNumInt(Session["userId"] != null ? Session["userId"].ToString() : "0")); } catch { }
                     }
                 }
             }
@@ -4321,6 +4329,7 @@ protected void rdgFactura_PageIndexChanged(object sender, GridPageChangedEventAr
             if (e.CommandName == "Eliminar")
             {
                 sql.EjecutarConsulta("update gtIngresoRete set estado='false', idUserElimina = " + v.validaNumInt(Session["userId"].ToString()) + " where sec = " + idSec + "", null);
+                try { ContabilidadTributariaService.EliminarAsientoTransaccion(idSec, "Ventas", "RETENCION"); } catch { }
                 cargaInformacionRet();
             }
             if (e.CommandName == "Editar")

@@ -459,6 +459,7 @@ namespace AspxMvc.GestionTributaria
 					dB_9AE444_facturacionAvEntities.GTCOMPRASDETALLE.Add(gTCOMPRASDETALLE);
 				}
 				((DbContext)dB_9AE444_facturacionAvEntities).SaveChanges();
+				try { ContabilidadTributariaService.ContabilizarFacturaCompra(gTCOMPRAS.sec, v.validaNumInt(Session["userId"] != null ? Session["userId"].ToString() : "0")); } catch { }
 			}
 			finally
 			{
@@ -1294,6 +1295,7 @@ namespace AspxMvc.GestionTributaria
 				((DbContext)dB_9AE444_facturacionAvEntities).SaveChanges();
 				
 				((DbContext)dB_9AE444_facturacionAvEntities).SaveChanges();
+				try { ContabilidadTributariaService.ContabilizarNotaCreditoCompra(gTNOTASCREDITOCOMPRAS.sec, v.validaNumInt(Session["userId"] != null ? Session["userId"].ToString() : "0")); } catch { }
 			}
 			finally
 			{
@@ -1976,6 +1978,7 @@ namespace AspxMvc.GestionTributaria
 				if (checkBox.Checked)
 				{
 					sqlMetodos2.EjecutarConsulta("update GTCOMPRAS set estado='false', idUserElimina = " + v.validaNumInt(Session["userId"].ToString()) + " where sec = " + num, null);
+			try { ContabilidadTributariaService.EliminarAsientoTransaccion(num, "Compras", "Factura"); } catch { }
 				}
 			}
 			cargaInformacion();
@@ -2366,6 +2369,7 @@ namespace AspxMvc.GestionTributaria
 						gTCOMPRAS.tipoFacturacion = v.validaNumInt(dropDownList2.SelectedValue);
 					}
 					((DbContext)dB_9AE444_facturacionAvEntities).SaveChanges();
+					try { ContabilidadTributariaService.ContabilizarFacturaCompra(idSec, v.validaNumInt(Session["userId"] != null ? Session["userId"].ToString() : "0")); } catch { }
 				}
 			}
 			finally
@@ -2498,6 +2502,7 @@ namespace AspxMvc.GestionTributaria
 						gTNOTASCREDITOCOMPRAS.casilla = dropDownList.SelectedValue;
 					}
 					((DbContext)dB_9AE444_facturacionAvEntities).SaveChanges();
+					try { ContabilidadTributariaService.ContabilizarNotaCreditoCompra(idSec, v.validaNumInt(Session["userId"] != null ? Session["userId"].ToString() : "0")); } catch { }
 				}
 			}
 			finally
@@ -2514,6 +2519,7 @@ namespace AspxMvc.GestionTributaria
 			GridDataItem val = (GridDataItem)(object)((item is GridDataItem) ? item : null);
 			int num = v.validaNumInt(((GridEditableItem)val).GetDataKeyValue("sec").ToString());
 			sqlMetodos2.EjecutarConsulta("update GTNOTASCREDITOCOMPRAS set estado='false', idUserElimina = " + v.validaNumInt(Session["userId"].ToString()) + " where sec = " + num, null);
+			try { ContabilidadTributariaService.EliminarAsientoTransaccion(num, "Compras", "NCRED"); } catch { }
 			cargaInformacionNC();
 		}
 
