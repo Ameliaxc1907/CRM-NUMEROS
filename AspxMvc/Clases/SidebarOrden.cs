@@ -144,9 +144,43 @@ namespace AspxMvc.Clases
                 };
             }
 
-            if (rutasPermitidas == null)
-                return menu;
+            else if (modulo == "CONTABILIDAD" || modulo == "CONTA")
+            {
+                rutasPermitidas = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+                {
+                    "gestiontributaria/asientoscontables.aspx",
+                    "gestiontributaria/configuracionasientos.aspx",
+                    "gestiontributaria/reportescontables.aspx",
+                    "gestiontributaria/gtventas.aspx",
+                    "gestiontributaria/gtventasedicion.aspx",
+                    "gestiontributaria/ventasconsultas.aspx",
+                    "gestiontributaria/xperticia360.aspx",
+                    "gestiontributaria/liquidaciones.aspx"
+                };
+            }
 
+            bool esModuloContable = modulo == "CONTABILIDAD" || modulo == "CONTA";
+
+            if (rutasPermitidas == null)
+            {
+                if (!esModuloContable)
+                {
+                    for (int i = menu.Rows.Count - 1; i >= 0; i--)
+                    {
+                        if (EsMenuContable(menu.Rows[i]) || EsRutaContable(NormalizarRutaMenu(Convert.ToString(menu.Rows[i]["url"]))))
+                            menu.Rows.RemoveAt(i);
+                    }
+                }
+                return menu;
+            }
+
+            rutasPermitidas.Add("gestiontributaria/xperticia360.aspx");
+            if (esModuloContable)
+            {
+                rutasPermitidas.Add("gestiontributaria/asientoscontables.aspx");
+                rutasPermitidas.Add("gestiontributaria/configuracionasientos.aspx");
+                rutasPermitidas.Add("gestiontributaria/reportescontables.aspx");
+            }
             rutasPermitidas.Add("gestiontributaria/historialdevueltas.aspx");
             rutasPermitidas.Add("gestiontributaria/principalflujo.aspx?gestiones=asignada");
             rutasPermitidas.Add("gestiontributaria/principalflujo.aspx?gestiones="
@@ -158,8 +192,9 @@ namespace AspxMvc.Clases
                 string descripcion = Convert.ToString(fila["descripcion"]).Trim();
                 bool esSeguimientoClienteRedundante = modulo == "EXPERTICIA"
                     && string.Equals(descripcion, "SEGUIMIENTO CLIENTES", StringComparison.OrdinalIgnoreCase);
+                string rutaNorm = NormalizarRutaMenu(Convert.ToString(fila["url"]));
                 if (!esSeguimientoClienteRedundante
-                    && rutasPermitidas.Contains(NormalizarRutaMenu(Convert.ToString(fila["url"]))))
+                    && (rutasPermitidas.Contains(rutaNorm) || (esModuloContable && (EsRutaContable(rutaNorm) || EsMenuContable(fila))) || EsCliente360(fila)))
                     idsPermitidos.Add(Convert.ToString(fila["id"]));
             }
 
@@ -251,9 +286,14 @@ namespace AspxMvc.Clases
 
         public static bool EsCliente360(DataRow fila)
         {
+            if (fila == null) return false;
+            string id = Convert.ToString(fila["id"]).Trim();
             string descripcion = Convert.ToString(fila["descripcion"]).Trim();
-            return descripcion.Equals("CLIENTE 360", StringComparison.OrdinalIgnoreCase)
-                || descripcion.Equals("XPERTICIA 360", StringComparison.OrdinalIgnoreCase);
+            string url = NormalizarRutaMenu(Convert.ToString(fila["url"]));
+            return id == "67"
+                || descripcion.Equals("CLIENTE 360", StringComparison.OrdinalIgnoreCase)
+                || descripcion.Equals("XPERTICIA 360", StringComparison.OrdinalIgnoreCase)
+                || url.Contains("xperticia360.aspx");
         }
 
         public static void CompletarCliente360(DataTable menu)
@@ -271,7 +311,10 @@ namespace AspxMvc.Clases
                     if (tabla.Rows.Count == 0) return;
                     cliente = menu.NewRow();
                     foreach (DataColumn columna in tabla.Columns)
-                        cliente[columna.ColumnName] = tabla.Rows[0][columna.ColumnName];
+                    {
+                        if (menu.Columns.Contains(columna.ColumnName))
+                            cliente[columna.ColumnName] = tabla.Rows[0][columna.ColumnName];
+                    }
                     menu.Rows.Add(cliente);
                 }
             }
@@ -483,5 +526,26 @@ namespace AspxMvc.Clases
             }
             foreach (var item in ordenados) AplicarGrupo(item.Items, orden);
         }
-    }
+
+        public static bool EsRutaContable(string ruta)
+        {
+            ruta = NormalizarRutaMenu(ruta);
+            return ruta == "gestiontributaria/asientoscontables.aspx"
+                || ruta == "gestiontributaria/configuracionasientos.aspx"
+                || ruta == "gestiontributaria/reportescontables.aspx";
+        }
+
+        public static bool EsMenuContable(DataRow fila)
+        {
+            if (fila == null) return false;
+            string id = Convert.ToString(fila["id"]).Trim();
+            string padre = Convert.ToString(fila["padre"]).Trim();
+            string desc = Convert.ToString(fila["descripcion"]).Trim().ToUpperInvariant();
+            string tipo = Convert.ToString(fila.Table.Columns.Contains("tipo") ? fila["tipo"] : string.Empty).Trim().ToUpperInvariant();
+            return id == "102" || id == "103" || id == "104" || id == "105" || padre == "102"
+                || padre == "41"
+                || desc == "CONTABILIDAD" || desc == "ASIENTOS CONTABLES" || desc == "ASIENTOS AUTOMATICOS" || desc == "REPORTES CONTABLES"
+                || tipo == "CONTA" || tipo == "CONTABILIDAD";
+        }
+}
 }

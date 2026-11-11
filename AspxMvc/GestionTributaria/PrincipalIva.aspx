@@ -1,11 +1,11 @@
-﻿<%@ Page Language="C#" AutoEventWireup="true" CodeBehind="PrincipalIva.aspx.cs" Inherits="AspxMvc.GestionTributaria.PrincipalIva" %>
+<%@ Page Language="C#" AutoEventWireup="true" CodeBehind="PrincipalIva.aspx.cs" Inherits="AspxMvc.GestionTributaria.PrincipalIva" %>
 
 <!DOCTYPE html>
 
 <html xmlns="http://www.w3.org/1999/xhtml">
 <head runat="server">
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
-    <title></title>
+    <title>Gestión Tributaria y Contable | CRM</title>
 </head>
 <body>
     <form id="form1" runat="server">
@@ -18,24 +18,28 @@
                 </Scripts>
             </telerik:RadScriptManager>
 
-            <telerik:RadTabStrip RenderMode="Lightweight" runat="server" ID="RadTabStrip1" MultiPageID="RadMultiPage2" Skin="Silk" SelectedIndex="1" CausesValidation="False">
+            <telerik:RadTabStrip RenderMode="Lightweight" runat="server" ID="RadTabStrip1" MultiPageID="RadMultiPage1" Skin="Silk" SelectedIndex="0" CausesValidation="False">
                 <Tabs>
-                    
-                    <telerik:RadTab Text="VENTAS" Width="200px" Height="30px" Selected="True" NavigateUrl="Ingresos.aspx"></telerik:RadTab>
-                    <telerik:RadTab Text="COMPRAS" Width="200px" Height="30px"></telerik:RadTab>
-                    <telerik:RadTab Text="DECLARACIÓN" Width="200px" Height="30px"></telerik:RadTab>
-                    <telerik:RadTab Text="REPORTES" Width="200px" Height="30px"></telerik:RadTab>
+                    <telerik:RadTab Text="VENTAS" Width="160px" Height="30px" Selected="True"></telerik:RadTab>
+                    <telerik:RadTab Text="COMPRAS" Width="160px" Height="30px"></telerik:RadTab>
+                    <telerik:RadTab Text="DECLARACIÓN" Width="160px" Height="30px"></telerik:RadTab>
+                    <telerik:RadTab Text="ASIENTOS CONTABLES" Width="180px" Height="30px"></telerik:RadTab>
+                    <telerik:RadTab Text="CONFIG. ASIENTOS" Width="170px" Height="30px"></telerik:RadTab>
+                    <telerik:RadTab Text="ESTADOS FINANCIEROS" Width="180px" Height="30px"></telerik:RadTab>
                 </Tabs>
             </telerik:RadTabStrip>
-            <telerik:RadMultiPage runat="server" ID="RadMultiPage1" CssClass="innerMultiPage" SelectedIndex="1">
-               
+            <telerik:RadMultiPage runat="server" ID="RadMultiPage1" CssClass="innerMultiPage" SelectedIndex="0">
                 <telerik:RadPageView runat="server" ID="VENTAS" Selected="true" ContentUrl="Ingresos.aspx">
                 </telerik:RadPageView>
                 <telerik:RadPageView runat="server" ID="COMPRAS" ContentUrl="Compras.aspx">
                 </telerik:RadPageView>
                 <telerik:RadPageView runat="server" ID="DECLARACION" ContentUrl="DeclaracionIva.aspx">
                 </telerik:RadPageView>
-                <telerik:RadPageView runat="server" ID="REPORTES">
+                <telerik:RadPageView runat="server" ID="ASIENTOS" ContentUrl="AsientosContables.aspx">
+                </telerik:RadPageView>
+                <telerik:RadPageView runat="server" ID="CONFIG_ASIENTOS" ContentUrl="ConfiguracionAsientos.aspx">
+                </telerik:RadPageView>
+                <telerik:RadPageView runat="server" ID="ESTADOS_FINANCIEROS" ContentUrl="ReportesContables.aspx">
                 </telerik:RadPageView>
             </telerik:RadMultiPage>
         </div>

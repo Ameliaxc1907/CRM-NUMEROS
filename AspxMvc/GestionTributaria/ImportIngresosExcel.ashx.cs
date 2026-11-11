@@ -342,13 +342,27 @@ namespace AspxMvc.GestionTributaria
                 {
                     if (tableName == "gtingresoRete")
                     {
-                        cmd.CommandText = $"INSERT INTO {tableName} ({string.Join(", ", colNames)},serie,serieFac) VALUES ({string.Join(", ", paramNames)},'" + serieVal + "','" + serieFacRet + "')";
+                        cmd.CommandText = $"INSERT INTO {tableName} ({string.Join(", ", colNames)},serie,serieFac) VALUES ({string.Join(", ", paramNames)},'" + serieVal + "','" + serieFacRet + "'); SELECT SCOPE_IDENTITY();";
                     }
                     else
-                        cmd.CommandText = $"INSERT INTO {tableName} ({string.Join(", ", colNames)},serie) VALUES ({string.Join(", ", paramNames)},'" + serieVal + "')";
+                        cmd.CommandText = $"INSERT INTO {tableName} ({string.Join(", ", colNames)},serie) VALUES ({string.Join(", ", paramNames)},'" + serieVal + "'); SELECT SCOPE_IDENTITY();";
                     try
                     {
-                        if (cmd.ExecuteNonQuery() > 0) importados++;
+                        object newId = cmd.ExecuteScalar();
+                        if (newId != null && int.TryParse(newId.ToString(), out int insertedId) && insertedId > 0)
+                        {
+                            importados++;
+                            try
+                            {
+                                if (tableName == "gtingresos")
+                                    AspxMvc.Clases.ContabilidadTributariaService.ContabilizarFacturaVenta(insertedId, idUser);
+                                else if (tableName == "gtNotasCredito")
+                                    AspxMvc.Clases.ContabilidadTributariaService.ContabilizarNotaCreditoVenta(insertedId, idUser);
+                                else if (tableName == "gtingresoRete")
+                                    AspxMvc.Clases.ContabilidadTributariaService.ContabilizarRetencionVenta(insertedId, idUser);
+                            }
+                            catch { }
+                        }
                     }
                     catch { }
                 }

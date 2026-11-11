@@ -15,7 +15,7 @@ namespace AspxMvc
     {
         private void AsegurarTituloPagina()
         {
-            if (string.IsNullOrWhiteSpace(Page.Title))
+                if (string.IsNullOrWhiteSpace(Page.Title))
                 Page.Title = "Números Asesores";
         }
 
@@ -31,6 +31,9 @@ namespace AspxMvc
 
             if (ruta.StartsWith("~/PAGINASUSUARIOS/") && !ruta.Contains("INGRESOSISTEMA"))
                 return "CONFIG";
+
+            if (ruta.Contains("ASIENTOSCONTABLES") || ruta.Contains("CONFIGURACIONASIENTOS") || ruta.Contains("REPORTESCONTABLES"))
+                return "CONTABILIDAD";
 
             return Convert.ToString(Session["modulo"] ?? "Panel");
         }
@@ -103,6 +106,16 @@ namespace AspxMvc
                     LimitarMenuFlujoAnalisis();
                     CompletarMenusOrdenesDevoluciones();
                     OcultarCierreDiaCobranza();
+                    string modActual = ObtenerModuloActual();
+                    if (modActual.Equals("CONTABILIDAD", StringComparison.OrdinalIgnoreCase) || modActual.Equals("CONTA", StringComparison.OrdinalIgnoreCase))
+                    {
+                        CompletarMenuContabilidad();
+                    }
+                    else
+                    {
+                        RemoverMenuContabilidad();
+                    }
+                    CompletarMenuCliente360();
                     PrepararMenuLateral(RadMenu1.Items, 0);
                     Clases.SidebarOrden.Aplicar(RadMenu1.Items, Convert.ToInt32(Session["tipouser"]));
                     AsegurarPosicionNotasNegociaciones();
@@ -456,7 +469,7 @@ namespace AspxMvc
 
         private string ObtenerClaveMenu()
         {
-            return "MenuLateralV6|" + Convert.ToString(Session["tipouser"]) + "|" + Convert.ToString(Session["userId"]) + "|" + ObtenerModuloActual();
+            return "MenuLateralV9|" + Convert.ToString(Session["tipouser"]) + "|" + Convert.ToString(Session["userId"]) + "|" + ObtenerModuloActual();
         }
 
         private DataTable ObtenerMenuUsuario()
@@ -500,12 +513,16 @@ namespace AspxMvc
 
             Clases.sqlMetodos sql = new Clases.sqlMetodos();
             string modulo = ObtenerModuloActual();
-            string filtroModulo = modulo.Equals("ADMINISTRATIVO", StringComparison.OrdinalIgnoreCase)
-                ? "TIPO IN ('RRHH','ADMINISTRATIVO')" : "TIPO = '" + modulo + "'";
-            string cliente360 = new[] { "ANALISIS", "EXPERTICIA", "COBRANZA" }
-                .Contains(modulo.ToUpperInvariant())
-                ? " OR UPPER(LTRIM(RTRIM(descripcion))) = 'CLIENTE 360'"
+            bool esContabilidad = modulo.Equals("CONTABILIDAD", StringComparison.OrdinalIgnoreCase) || modulo.Equals("CONTA", StringComparison.OrdinalIgnoreCase);
+            string contabilidadExtra = esContabilidad
+                ? " OR TIPO IN ('CONTA', 'CONTABILIDAD') OR id IN (102, 103, 104, 105) OR UPPER(descripcion) IN ('CONTABILIDAD', 'ASIENTOS CONTABLES', 'ASIENTOS AUTOMATICOS', 'REPORTES CONTABLES')"
                 : string.Empty;
+            string filtroModulo = modulo.Equals("ADMINISTRATIVO", StringComparison.OrdinalIgnoreCase)
+                ? "TIPO IN ('RRHH','ADMINISTRATIVO')"
+                : (esContabilidad
+                    ? "TIPO IN ('CONTA','CONTABILIDAD')"
+                    : "TIPO = '" + modulo + "'");
+            string cliente360 = " OR UPPER(LTRIM(RTRIM(descripcion))) IN ('CLIENTE 360', 'XPERTICIA 360') OR id = 67";
             string ventasDevueltas = new[] { "COMERCIAL", "ANALISIS", "EXPERTICIA", "COBRANZA" }
                 .Contains(modulo.ToUpperInvariant())
                 ? " OR UPPER(LTRIM(RTRIM(descripcion))) = 'VENTAS DEVUELTAS'"
@@ -522,10 +539,59 @@ namespace AspxMvc
                 else if (modulo.ToUpperInvariant().Contains("COBRANZA"))
                     notasNegociaciones = " OR UPPER(LTRIM(RTRIM(descripcion))) = 'LIQUIDACIONES'";
             }
-            menu = sql.EjecutarConsulta("select id,padre,descripcion,url from menu WHERE " + filtroModulo + cliente360 + ventasDevueltas + historialDevueltas + notasNegociaciones,
+            menu = sql.EjecutarConsulta("select id,padre,descripcion,url from menu WHERE (" + filtroModulo + contabilidadExtra + ")" + cliente360 + ventasDevueltas + historialDevueltas + notasNegociaciones,
                 null).Tables[0];
             Session[cacheKey] = menu.Copy();
             return menu;
+        }
+
+                        private void CompletarMenuCliente360()
+        {
+            RadMenuItem cliente360 = BuscarItemPorTexto(RadMenu1.Items, "CLIENTE 360")
+                ?? BuscarItemPorTexto(RadMenu1.Items, "XPERTICIA 360")
+                ?? BuscarItemPorUrl(RadMenu1.Items, "~/GestionTributaria/Xperticia360.aspx");
+            if (cliente360 == null)
+            {
+                cliente360 = new RadMenuItem("CLIENTE 360");
+                cliente360.Value = "67";
+                RadMenu1.Items.Add(cliente360);
+            }
+            cliente360.Text = "CLIENTE 360";
+            cliente360.NavigateUrl = "~/GestionTributaria/Xperticia360.aspx";
+        }
+
+        private void CompletarMenuContabilidad()
+        {
+            RadMenuItem contabilidad = BuscarItemPorTexto(RadMenu1.Items, "CONTABILIDAD");
+            if (contabilidad == null)
+            {
+                contabilidad = new RadMenuItem("CONTABILIDAD");
+                contabilidad.Value = "41";
+                RadMenu1.Items.Add(contabilidad);
+            }
+            contabilidad.NavigateUrl = string.Empty;
+            AgregarItemAlGrupoSiNoExiste(contabilidad, "ASIENTOS CONTABLES", "~/GestionTributaria/AsientosContables.aspx");
+            AgregarItemAlGrupoSiNoExiste(contabilidad, "ASIENTOS AUTOMATICOS", "~/GestionTributaria/ConfiguracionAsientos.aspx");
+            AgregarItemAlGrupoSiNoExiste(contabilidad, "REPORTES CONTABLES", "~/GestionTributaria/ReportesContables.aspx");
+            foreach (RadMenuItem item in contabilidad.Items)
+            {
+                item.Text = (item.Text ?? string.Empty).ToUpperInvariant();
+            }
+        }
+
+        private void RemoverMenuContabilidad()
+        {
+            for (int i = RadMenu1.Items.Count - 1; i >= 0; i--)
+            {
+                RadMenuItem item = RadMenu1.Items[i];
+                string desc = (item.Text ?? string.Empty).Trim().ToUpperInvariant();
+                string url = (item.NavigateUrl ?? string.Empty).ToLowerInvariant();
+                if (desc == "CONTABILIDAD" || desc == "ASIENTOS CONTABLES" || desc == "ASIENTOS AUTOMATICOS" || desc == "REPORTES CONTABLES"
+                    || url.Contains("asientoscontables") || url.Contains("configuracionasientos") || url.Contains("reportescontables"))
+                {
+                    RadMenu1.Items.RemoveAt(i);
+                }
+            }
         }
 
         private void CompletarMenuComercial()

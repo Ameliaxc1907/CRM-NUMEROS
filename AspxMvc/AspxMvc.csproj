@@ -297,6 +297,9 @@
     <Content Include="GestionTributaria\ContratoFormato.ashx" />
     <Content Include="GestionTributaria\WorkerFinalizacion.ashx" />
     <Content Include="GestionTributaria\Compras.aspx" />
+    <Content Include="GestionTributaria\ReportesContables.aspx" />
+    <Content Include="GestionTributaria\AsientosContables.aspx" />
+    <Content Include="GestionTributaria\ConfiguracionAsientos.aspx" />
     <Content Include="GestionTributaria\ComprasAnticipos.aspx" />
     <Content Include="GestionTributaria\Cobranza\AcuerdosPago.aspx" />
     <Content Include="GestionTributaria\Cobranza\BitacoraCobranza.aspx" />
@@ -819,6 +822,7 @@
     <Compile Include="Clases\Administrativo_DataAccess.cs" />
     <Compile Include="Clases\AppLoaderResponseFilter.cs" />
     <Compile Include="Clases\AsientoObj.cs" />
+    <Compile Include="Clases\ContabilidadTributariaService.cs" />
     <Compile Include="Clases\Asistencia_DataAccess.cs" />
     <Compile Include="Clases\ConfigurarEspacio_DataAccess.cs" />
     <Compile Include="Clases\MiEspacio_DataAccess.cs" />
@@ -1600,6 +1604,27 @@
     <Compile Include="GestionTributaria\Compras.aspx.cs">
       <DependentUpon>Compras.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\ReportesContables.aspx.cs">
+      <DependentUpon>ReportesContables.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\ReportesContables.aspx.designer.cs">
+      <DependentUpon>ReportesContables.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="GestionTributaria\AsientosContables.aspx.cs">
+      <DependentUpon>AsientosContables.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\AsientosContables.aspx.designer.cs">
+      <DependentUpon>AsientosContables.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="GestionTributaria\ConfiguracionAsientos.aspx.cs">
+      <DependentUpon>ConfiguracionAsientos.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\ConfiguracionAsientos.aspx.designer.cs">
+      <DependentUpon>ConfiguracionAsientos.aspx</DependentUpon>
     </Compile>
     <Compile Include="GestionTributaria\ComprasSri.partial.cs">
       <SubType>ASPXCodeBehind</SubType>
