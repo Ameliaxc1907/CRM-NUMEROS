@@ -712,9 +712,9 @@
 
                 <div class="aa-toolbar">
                     <div class="aa-toolbar-group">
-                        <label style="font-weight:700; font-size:0.80rem; color:#475569;">Cargar Declaración 104 (PDF Oficial SRI, XML o Excel Cadena de IVA):</label>
-                        <asp:FileUpload ID="fuFormulario104" runat="server" CssClass="aa-input" style="padding-top:4px;" />
-                        <asp:Button ID="btnCargarForm104" runat="server" Text="Analizar y Validar Declaración 104" CssClass="aa-btn aa-btn-primary" OnClick="btnCargarForm104_Click" ToolTip="Analiza la declaración (PDF oficial SRI, XML o Excel), valida el contribuyente y muestra la vista previa para su posterior incorporación a la matriz." />
+                        <label style="font-weight:700; font-size:0.80rem; color:#475569;">Cargar Declaraci&oacute;n(es) 104 (PDF Oficial SRI, XML o Excel - Selecci&oacute;n M&uacute;ltiple permitida):</label>
+                        <asp:FileUpload ID="fuFormulario104" runat="server" AllowMultiple="true" CssClass="aa-input" style="padding-top:4px;" />
+                        <asp:Button ID="btnCargarForm104" runat="server" Text="Analizar y Validar Declaración 104" CssClass="aa-btn aa-btn-primary" OnClick="btnCargarForm104_Click" OnClientClick="return validarTamanoLoteArchivos();" ToolTip="Analiza la declaración (PDF oficial SRI, XML o Excel), valida el contribuyente y muestra la vista previa para su posterior incorporación a la matriz." />
                     </div>
                     <div>
                         <asp:Label ID="lblMensajeForm104" runat="server" style="font-size:0.82rem; font-weight:600;" />
@@ -775,6 +775,11 @@
 
                     <div style="font-size:0.75rem; color:#475569; margin-top:4px;">
                         <asp:Label ID="lblComprobacionFormula" runat="server" />
+                    </div>
+
+                    <!-- Panel de Auditoría Detallada Individual de Archivos del Lote -->
+                    <div style="margin-top:10px;">
+                        <asp:Literal ID="litAuditoriaArchivos" runat="server" />
                     </div>
 
                     <!-- Controles preservados para binding seguro de code-behind -->
@@ -2253,6 +2258,21 @@
             }
             setValEtiqueta(periodo, '601', impCausado601);
             setValEtiqueta(periodo, '602', credMes602);
+        }
+
+        function validarTamanoLoteArchivos() {
+            var fu = document.getElementById('<%= fuFormulario104.ClientID %>');
+            if (!fu || !fu.files || fu.files.length === 0) return true;
+            var totalBytes = 0;
+            for (var i = 0; i < fu.files.length; i++) {
+                totalBytes += fu.files[i].size;
+            }
+            if (totalBytes > 10 * 1024 * 1024) {
+                var mb = (totalBytes / (1024 * 1024)).toFixed(2);
+                alert('El lote de archivos seleccionado suma ' + mb + ' MB, lo que excede el límite máximo de 10 MB por lote. Por favor cargue los archivos en bloques menores (ej. 12 meses por carga).');
+                return false;
+            }
+            return true;
         }
 
         function confirmarIncorporacion(btn) {

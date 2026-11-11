@@ -175,7 +175,17 @@ WHERE sec = @venta AND idServicio = @servicio
                             ORDER BY Anio, Mes",
                             new SqlParameter("@ordenId", ordenId)).ToList();
                         if (lista.Count > 0)
+                        {
+                            foreach (var p in lista)
+                            {
+                                if (string.IsNullOrEmpty(p.ArchivoOrigen) && !string.IsNullOrEmpty(p.ObservacionesAuditoria))
+                                {
+                                    var mArc = System.Text.RegularExpressions.Regex.Match(p.ObservacionesAuditoria, @"\[Archivo:\s*([^\]]+)\]");
+                                    if (mArc.Success) p.ArchivoOrigen = mArc.Groups[1].Value.Trim();
+                                }
+                            }
                             return lista;
+                        }
                     }
                 }
                 catch (Exception ex)
@@ -204,92 +214,183 @@ WHERE sec = @venta AND idServicio = @servicio
                 {
                     using (var db = new Datos.DB_9AE444_facturacionAvEntities())
                     {
-                        ExigirEsquemaFuentes(db);
+                        bool tieneColumnasExt = false;
+                        try
+                        {
+                            tieneColumnasExt = db.Database.SqlQuery<int>(@"
+                                SELECT CASE WHEN COL_LENGTH('dbo.GTArrastreIvaPeriodo', 'ArchivoOrigen') IS NOT NULL 
+                                             AND COL_LENGTH('dbo.GTArrastreIvaPeriodo', 'DetalleCasillasJson') IS NOT NULL THEN 1 ELSE 0 END").Single() == 1;
+                        }
+                        catch { }
+
                         using (var tx = db.Database.BeginTransaction())
                         {
                             try
                             {
                                 foreach (var p in periodos)
-                        {
-                            db.Database.ExecuteSqlCommand(@"
-                                SET QUOTED_IDENTIFIER ON;
-                                SET ANSI_NULLS ON;
+                                {
+                                    string obsConArchivo = p.ObservacionesAuditoria ?? string.Empty;
+                                    if (!string.IsNullOrEmpty(p.ArchivoOrigen) && !obsConArchivo.Contains("[Archivo:"))
+                                    {
+                                        obsConArchivo = string.Format("[Archivo: {0}] {1}", p.ArchivoOrigen, obsConArchivo).Trim();
+                                    }
 
-                                IF EXISTS (SELECT 1 FROM dbo.GTArrastreIvaPeriodo WHERE OrdenId = @ordenId AND Anio = @anio AND Mes = @mes AND EsVersionVigente = 1)
-                                BEGIN
-                                    UPDATE dbo.GTArrastreIvaPeriodo
-                                    SET TipoDeclaracion = ISNULL(@tipoDec, 'ORIGINAL'),
-                                        NumeroFormularioSRI = @numForm,
-                                        Dec411 = @dec411, Dec419 = @dec419, Dec482 = @dec482, Dec499 = @dec499,
-                                        Dec510 = @dec510, Dec519 = @dec519, Dec563 = @dec563, Dec564 = @dec564,
-                                        Dec601 = @dec601, Dec602 = @dec602, Dec605 = @dec605, Dec606 = @dec606,
-                                        Dec609 = @dec609, Dec613 = @dec613, Dec615 = @dec615, Dec617 = @dec617, Dec620 = @dec620,
-                                        BaseDebitoAjustado = @baseDeb, BaseCreditoAjustado = @baseCred,
-                                        ImpuestoCausadoAjustado = @impCaus, CreditoMesAjustado = @credMes,
-                                        SaldoProxAdquisicionesAjustado = @saldoAdq, SaldoProxRetencionesAjustado = @saldoRet,
-                                        SubtotalPagarAjustado = @subPagar,
-                                        DetalleCasillasJson = @casillas, RucContribuyente = @ruc104,
-                                        RazonSocialContribuyente = @razon104, ArchivoOrigen = @archivo104,
-                                        ObservacionesAuditoria = @obs,
-                                        UsuarioModifica = @usr, FechaModificacion = GETDATE()
-                                    WHERE OrdenId = @ordenId AND Anio = @anio AND Mes = @mes AND EsVersionVigente = 1
-                                END
-                                ELSE
-                                BEGIN
-                                    INSERT INTO dbo.GTArrastreIvaPeriodo (
-                                        OrdenId, Anio, Mes, NumeroPeriodoSecuencia, TipoDeclaracion, NumeroFormularioSRI,
-                                        Dec411, Dec419, Dec482, Dec499, Dec510, Dec519, Dec563, Dec564,
-                                        Dec601, Dec602, Dec605, Dec606, Dec609, Dec613, Dec615, Dec617, Dec620,
-                                        BaseDebitoAjustado, BaseCreditoAjustado, ImpuestoCausadoAjustado, CreditoMesAjustado,
-                                        SaldoProxAdquisicionesAjustado, SaldoProxRetencionesAjustado, SubtotalPagarAjustado,
-                                        DetalleCasillasJson, RucContribuyente, RazonSocialContribuyente, ArchivoOrigen,
-                                        ObservacionesAuditoria, UsuarioModifica
-                                    ) VALUES (
-                                        @ordenId, @anio, @mes, @sec, ISNULL(@tipoDec, 'ORIGINAL'), @numForm,
-                                        @dec411, @dec419, @dec482, @dec499, @dec510, @dec519, @dec563, @dec564,
-                                        @dec601, @dec602, @dec605, @dec606, @dec609, @dec613, @dec615, @dec617, @dec620,
-                                        @baseDeb, @baseCred, @impCaus, @credMes,
-                                        @saldoAdq, @saldoRet, @subPagar,
-                                        @casillas, @ruc104, @razon104, @archivo104, @obs, @usr
-                                    )
-                                END",
-                                new SqlParameter("@ordenId", ordenId),
-                                new SqlParameter("@anio", p.Anio),
-                                new SqlParameter("@mes", p.Mes),
-                                new SqlParameter("@sec", p.NumeroPeriodoSecuencia),
-                                new SqlParameter("@tipoDec", (object)p.TipoDeclaracion ?? "ORIGINAL"),
-                                new SqlParameter("@numForm", (object)p.NumeroFormularioSRI ?? DBNull.Value),
-                                new SqlParameter("@dec411", p.Dec411),
-                                new SqlParameter("@dec419", p.Dec419),
-                                new SqlParameter("@dec482", p.Dec482),
-                                new SqlParameter("@dec499", p.Dec499),
-                                new SqlParameter("@dec510", p.Dec510),
-                                new SqlParameter("@dec519", p.Dec519),
-                                new SqlParameter("@dec563", p.Dec563 > 0 ? p.Dec563 : 1.0000m),
-                                new SqlParameter("@dec564", p.Dec564),
-                                new SqlParameter("@dec601", p.Dec601),
-                                new SqlParameter("@dec602", p.Dec602),
-                                new SqlParameter("@dec605", p.Dec605),
-                                new SqlParameter("@dec606", p.Dec606),
-                                new SqlParameter("@dec609", p.Dec609),
-                                new SqlParameter("@dec613", p.Dec613),
-                                new SqlParameter("@dec615", p.Dec615),
-                                new SqlParameter("@dec617", p.Dec617),
-                                new SqlParameter("@dec620", p.Dec620),
-                                new SqlParameter("@baseDeb", p.BaseDebitoAjustado),
-                                new SqlParameter("@baseCred", p.BaseCreditoAjustado),
-                                new SqlParameter("@impCaus", p.ImpuestoCausadoAjustado),
-                                new SqlParameter("@credMes", p.CreditoMesAjustado),
-                                new SqlParameter("@saldoAdq", p.SaldoProxAdquisicionesAjustado),
-                                new SqlParameter("@saldoRet", p.SaldoProxRetencionesAjustado),
-                                new SqlParameter("@subPagar", p.SubtotalPagarAjustado),
-                                new SqlParameter("@casillas", (object)p.DetalleCasillasJson ?? DBNull.Value),
-                                new SqlParameter("@ruc104", (object)p.RucContribuyente ?? DBNull.Value),
-                                new SqlParameter("@razon104", (object)p.RazonSocialContribuyente ?? DBNull.Value),
-                                new SqlParameter("@archivo104", (object)p.ArchivoOrigen ?? DBNull.Value),
-                                new SqlParameter("@obs", (object)p.ObservacionesAuditoria ?? DBNull.Value),
-                                new SqlParameter("@usr", usuarioId));
-                        }
+                                    if (tieneColumnasExt)
+                                    {
+                                        db.Database.ExecuteSqlCommand(@"
+                                            SET QUOTED_IDENTIFIER ON;
+                                            SET ANSI_NULLS ON;
+
+                                            IF EXISTS (SELECT 1 FROM dbo.GTArrastreIvaPeriodo WHERE OrdenId = @ordenId AND Anio = @anio AND Mes = @mes AND EsVersionVigente = 1)
+                                            BEGIN
+                                                UPDATE dbo.GTArrastreIvaPeriodo
+                                                SET TipoDeclaracion = ISNULL(@tipoDec, 'ORIGINAL'),
+                                                    NumeroFormularioSRI = @numForm,
+                                                    Dec411 = @dec411, Dec419 = @dec419, Dec482 = @dec482, Dec499 = @dec499,
+                                                    Dec510 = @dec510, Dec519 = @dec519, Dec563 = @dec563, Dec564 = @dec564,
+                                                    Dec601 = @dec601, Dec602 = @dec602, Dec605 = @dec605, Dec606 = @dec606,
+                                                    Dec609 = @dec609, Dec613 = @dec613, Dec615 = @dec615, Dec617 = @dec617, Dec620 = @dec620,
+                                                    BaseDebitoAjustado = @baseDeb, BaseCreditoAjustado = @baseCred,
+                                                    ImpuestoCausadoAjustado = @impCaus, CreditoMesAjustado = @credMes,
+                                                    SaldoProxAdquisicionesAjustado = @saldoAdq, SaldoProxRetencionesAjustado = @saldoRet,
+                                                    SubtotalPagarAjustado = @subPagar,
+                                                    DetalleCasillasJson = @casillas, RucContribuyente = @ruc104,
+                                                    RazonSocialContribuyente = @razon104, ArchivoOrigen = @archivo104,
+                                                    ObservacionesAuditoria = @obs,
+                                                    UsuarioModifica = @usr, FechaModificacion = GETDATE()
+                                                WHERE OrdenId = @ordenId AND Anio = @anio AND Mes = @mes AND EsVersionVigente = 1
+                                            END
+                                            ELSE
+                                            BEGIN
+                                                INSERT INTO dbo.GTArrastreIvaPeriodo (
+                                                    OrdenId, Anio, Mes, NumeroPeriodoSecuencia, TipoDeclaracion, NumeroFormularioSRI,
+                                                    Dec411, Dec419, Dec482, Dec499, Dec510, Dec519, Dec563, Dec564,
+                                                    Dec601, Dec602, Dec605, Dec606, Dec609, Dec613, Dec615, Dec617, Dec620,
+                                                    BaseDebitoAjustado, BaseCreditoAjustado, ImpuestoCausadoAjustado, CreditoMesAjustado,
+                                                    SaldoProxAdquisicionesAjustado, SaldoProxRetencionesAjustado, SubtotalPagarAjustado,
+                                                    DetalleCasillasJson, RucContribuyente, RazonSocialContribuyente, ArchivoOrigen,
+                                                    ObservacionesAuditoria, UsuarioModifica
+                                                ) VALUES (
+                                                    @ordenId, @anio, @mes, @sec, ISNULL(@tipoDec, 'ORIGINAL'), @numForm,
+                                                    @dec411, @dec419, @dec482, @dec499, @dec510, @dec519, @dec563, @dec564,
+                                                    @dec601, @dec602, @dec605, @dec606, @dec609, @dec613, @dec615, @dec617, @dec620,
+                                                    @baseDeb, @baseCred, @impCaus, @credMes,
+                                                    @saldoAdq, @saldoRet, @subPagar,
+                                                    @casillas, @ruc104, @razon104, @archivo104, @obs, @usr
+                                                )
+                                            END",
+                                            new SqlParameter("@ordenId", ordenId),
+                                            new SqlParameter("@anio", p.Anio),
+                                            new SqlParameter("@mes", p.Mes),
+                                            new SqlParameter("@sec", p.NumeroPeriodoSecuencia),
+                                            new SqlParameter("@tipoDec", (object)p.TipoDeclaracion ?? "ORIGINAL"),
+                                            new SqlParameter("@numForm", (object)p.NumeroFormularioSRI ?? DBNull.Value),
+                                            new SqlParameter("@dec411", p.Dec411),
+                                            new SqlParameter("@dec419", p.Dec419),
+                                            new SqlParameter("@dec482", p.Dec482),
+                                            new SqlParameter("@dec499", p.Dec499),
+                                            new SqlParameter("@dec510", p.Dec510),
+                                            new SqlParameter("@dec519", p.Dec519),
+                                            new SqlParameter("@dec563", p.Dec563 > 0 ? p.Dec563 : 1.0000m),
+                                            new SqlParameter("@dec564", p.Dec564),
+                                            new SqlParameter("@dec601", p.Dec601),
+                                            new SqlParameter("@dec602", p.Dec602),
+                                            new SqlParameter("@dec605", p.Dec605),
+                                            new SqlParameter("@dec606", p.Dec606),
+                                            new SqlParameter("@dec609", p.Dec609),
+                                            new SqlParameter("@dec613", p.Dec613),
+                                            new SqlParameter("@dec615", p.Dec615),
+                                            new SqlParameter("@dec617", p.Dec617),
+                                            new SqlParameter("@dec620", p.Dec620),
+                                            new SqlParameter("@baseDeb", p.BaseDebitoAjustado),
+                                            new SqlParameter("@baseCred", p.BaseCreditoAjustado),
+                                            new SqlParameter("@impCaus", p.ImpuestoCausadoAjustado),
+                                            new SqlParameter("@credMes", p.CreditoMesAjustado),
+                                            new SqlParameter("@saldoAdq", p.SaldoProxAdquisicionesAjustado),
+                                            new SqlParameter("@saldoRet", p.SaldoProxRetencionesAjustado),
+                                            new SqlParameter("@subPagar", p.SubtotalPagarAjustado),
+                                            new SqlParameter("@casillas", (object)p.DetalleCasillasJson ?? DBNull.Value),
+                                            new SqlParameter("@ruc104", (object)p.RucContribuyente ?? DBNull.Value),
+                                            new SqlParameter("@razon104", (object)p.RazonSocialContribuyente ?? DBNull.Value),
+                                            new SqlParameter("@archivo104", (object)p.ArchivoOrigen ?? DBNull.Value),
+                                            new SqlParameter("@obs", (object)obsConArchivo ?? DBNull.Value),
+                                            new SqlParameter("@usr", usuarioId));
+                                    }
+                                    else
+                                    {
+                                        db.Database.ExecuteSqlCommand(@"
+                                            SET QUOTED_IDENTIFIER ON;
+                                            SET ANSI_NULLS ON;
+
+                                            IF EXISTS (SELECT 1 FROM dbo.GTArrastreIvaPeriodo WHERE OrdenId = @ordenId AND Anio = @anio AND Mes = @mes AND EsVersionVigente = 1)
+                                            BEGIN
+                                                UPDATE dbo.GTArrastreIvaPeriodo
+                                                SET TipoDeclaracion = ISNULL(@tipoDec, 'ORIGINAL'),
+                                                    NumeroFormularioSRI = @numForm,
+                                                    Dec411 = @dec411, Dec419 = @dec419, Dec482 = @dec482, Dec499 = @dec499,
+                                                    Dec510 = @dec510, Dec519 = @dec519, Dec563 = @dec563, Dec564 = @dec564,
+                                                    Dec601 = @dec601, Dec602 = @dec602, Dec605 = @dec605, Dec606 = @dec606,
+                                                    Dec609 = @dec609, Dec613 = @dec613, Dec615 = @dec615, Dec617 = @dec617, Dec620 = @dec620,
+                                                    BaseDebitoAjustado = @baseDeb, BaseCreditoAjustado = @baseCred,
+                                                    ImpuestoCausadoAjustado = @impCaus, CreditoMesAjustado = @credMes,
+                                                    SaldoProxAdquisicionesAjustado = @saldoAdq, SaldoProxRetencionesAjustado = @saldoRet,
+                                                    SubtotalPagarAjustado = @subPagar,
+                                                    ObservacionesAuditoria = @obs,
+                                                    UsuarioModifica = @usr, FechaModificacion = GETDATE()
+                                                WHERE OrdenId = @ordenId AND Anio = @anio AND Mes = @mes AND EsVersionVigente = 1
+                                            END
+                                            ELSE
+                                            BEGIN
+                                                INSERT INTO dbo.GTArrastreIvaPeriodo (
+                                                    OrdenId, Anio, Mes, NumeroPeriodoSecuencia, TipoDeclaracion, NumeroFormularioSRI,
+                                                    Dec411, Dec419, Dec482, Dec499, Dec510, Dec519, Dec563, Dec564,
+                                                    Dec601, Dec602, Dec605, Dec606, Dec609, Dec613, Dec615, Dec617, Dec620,
+                                                    BaseDebitoAjustado, BaseCreditoAjustado, ImpuestoCausadoAjustado, CreditoMesAjustado,
+                                                    SaldoProxAdquisicionesAjustado, SaldoProxRetencionesAjustado, SubtotalPagarAjustado,
+                                                    ObservacionesAuditoria, UsuarioModifica
+                                                ) VALUES (
+                                                    @ordenId, @anio, @mes, @sec, ISNULL(@tipoDec, 'ORIGINAL'), @numForm,
+                                                    @dec411, @dec419, @dec482, @dec499, @dec510, @dec519, @dec563, @dec564,
+                                                    @dec601, @dec602, @dec605, @dec606, @dec609, @dec613, @dec615, @dec617, @dec620,
+                                                    @baseDeb, @baseCred, @impCaus, @credMes,
+                                                    @saldoAdq, @saldoRet, @subPagar,
+                                                    @obs, @usr
+                                                )
+                                            END",
+                                            new SqlParameter("@ordenId", ordenId),
+                                            new SqlParameter("@anio", p.Anio),
+                                            new SqlParameter("@mes", p.Mes),
+                                            new SqlParameter("@sec", p.NumeroPeriodoSecuencia),
+                                            new SqlParameter("@tipoDec", (object)p.TipoDeclaracion ?? "ORIGINAL"),
+                                            new SqlParameter("@numForm", (object)p.NumeroFormularioSRI ?? DBNull.Value),
+                                            new SqlParameter("@dec411", p.Dec411),
+                                            new SqlParameter("@dec419", p.Dec419),
+                                            new SqlParameter("@dec482", p.Dec482),
+                                            new SqlParameter("@dec499", p.Dec499),
+                                            new SqlParameter("@dec510", p.Dec510),
+                                            new SqlParameter("@dec519", p.Dec519),
+                                            new SqlParameter("@dec563", p.Dec563 > 0 ? p.Dec563 : 1.0000m),
+                                            new SqlParameter("@dec564", p.Dec564),
+                                            new SqlParameter("@dec601", p.Dec601),
+                                            new SqlParameter("@dec602", p.Dec602),
+                                            new SqlParameter("@dec605", p.Dec605),
+                                            new SqlParameter("@dec606", p.Dec606),
+                                            new SqlParameter("@dec609", p.Dec609),
+                                            new SqlParameter("@dec613", p.Dec613),
+                                            new SqlParameter("@dec615", p.Dec615),
+                                            new SqlParameter("@dec617", p.Dec617),
+                                            new SqlParameter("@dec620", p.Dec620),
+                                            new SqlParameter("@baseDeb", p.BaseDebitoAjustado),
+                                            new SqlParameter("@baseCred", p.BaseCreditoAjustado),
+                                            new SqlParameter("@impCaus", p.ImpuestoCausadoAjustado),
+                                            new SqlParameter("@credMes", p.CreditoMesAjustado),
+                                            new SqlParameter("@saldoAdq", p.SaldoProxAdquisicionesAjustado),
+                                            new SqlParameter("@saldoRet", p.SaldoProxRetencionesAjustado),
+                                            new SqlParameter("@subPagar", p.SubtotalPagarAjustado),
+                                            new SqlParameter("@obs", (object)obsConArchivo ?? DBNull.Value),
+                                            new SqlParameter("@usr", usuarioId));
+                                    }
+                                }
                                 tx.Commit();
                             }
                             catch (Exception exTx)

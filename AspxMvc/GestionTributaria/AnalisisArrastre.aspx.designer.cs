@@ -176,6 +176,7 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.Label lblCas617;
         protected global::System.Web.UI.WebControls.Label lblCas620;
         protected global::System.Web.UI.WebControls.Label lblComprobacionFormula;
+        protected global::System.Web.UI.WebControls.Literal litAuditoriaArchivos;
         protected global::System.Web.UI.WebControls.Button btnCancelarVistaPrevia;
         protected global::System.Web.UI.WebControls.Button btnConfirmarIncorporar;
 

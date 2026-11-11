@@ -238,6 +238,22 @@ namespace AspxMvc.GestionTributaria
                     estadoDeclaracion = mEstado.Groups[1].Value.Trim().ToUpperInvariant();
                 }
 
+                // Detección exhaustiva de periodicidad semestral por metadatos explícitos, texto o rango de fechas
+                bool esSemestral = false;
+                string detalleSemestral = null;
+                var mSemestre = Regex.Match(textoCompleto, @"(SEMESTRAL|(?:PRIMER|SEGUNDO|1ER|2DO|1|2)[\s\-_]*SEMESTRE|SEMESTRE[\s\-_]*(?:1|2|I|II)|\bPERIODICIDAD\s*:\s*SEMESTRAL\b)", RegexOptions.IgnoreCase);
+                if (mSemestre.Success)
+                {
+                    esSemestral = true;
+                    detalleSemestral = string.Format("Periodicidad semestral identificada en metadatos del Formulario 104: '{0}'", mSemestre.Value.Trim());
+                }
+                var mRangoSem = Regex.Match(textoCompleto, @"(01/01/\d{4}\s*(?:al|a|-)\s*30/06/\d{4}|01/07/\d{4}\s*(?:al|a|-)\s*31/12/\d{4})", RegexOptions.IgnoreCase);
+                if (mRangoSem.Success)
+                {
+                    esSemestral = true;
+                    detalleSemestral = string.Format("Período semestral identificado por rango de fechas: '{0}'", mRangoSem.Value.Trim());
+                }
+
                 string serial = "";
                 string codVerificador = "";
                 DateTime fechaRecaudacion = DateTime.Today;
@@ -298,6 +314,8 @@ namespace AspxMvc.GestionTributaria
                     CodigoVerificadorSRI = codVerificador,
                     ArchivoOrigen = fileName,
                     PaginasProcesadas = paginas,
+                    EsPeriodicidadSemestral = esSemestral,
+                    DetallePeriodicidad = detalleSemestral,
                     DetalleCasillasJson = detalleJson,
 
                     // Mapeo exhaustivo de casillas oficiales del Formulario 104

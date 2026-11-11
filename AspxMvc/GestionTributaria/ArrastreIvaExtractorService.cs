@@ -1208,6 +1208,25 @@ namespace AspxMvc.GestionTributaria
                 periodo.TipoDeclaracion = t.Contains("SUST") ? "SUSTITUTIVA" : "ORIGINAL";
             }
 
+            // Detección exhaustiva de periodicidad semestral por metadatos explícitos en XML
+            var nodoPeriodicidad = root.Descendants().FirstOrDefault(e =>
+                e.Name.LocalName.Equals("periodicidad", StringComparison.OrdinalIgnoreCase) ||
+                e.Name.LocalName.Equals("tipoPeriodo", StringComparison.OrdinalIgnoreCase) ||
+                e.Name.LocalName.Equals("semestre", StringComparison.OrdinalIgnoreCase));
+
+            if (nodoPeriodicidad != null && (nodoPeriodicidad.Value.IndexOf("SEMEST", StringComparison.OrdinalIgnoreCase) >= 0 || nodoPeriodicidad.Name.LocalName.Equals("semestre", StringComparison.OrdinalIgnoreCase)))
+            {
+                periodo.EsPeriodicidadSemestral = true;
+                periodo.DetallePeriodicidad = string.Format("Periodicidad semestral identificada en etiqueta <{0}>: '{1}'", nodoPeriodicidad.Name.LocalName, nodoPeriodicidad.Value.Trim());
+            }
+
+            var nodoPeriodoTexto = root.Descendants().FirstOrDefault(e => e.Name.LocalName.Equals("periodoFiscal", StringComparison.OrdinalIgnoreCase));
+            if (nodoPeriodoTexto != null && nodoPeriodoTexto.Value.IndexOf("SEMEST", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                periodo.EsPeriodicidadSemestral = true;
+                periodo.DetallePeriodicidad = string.Format("Periodicidad semestral en período fiscal XML: '{0}'", nodoPeriodoTexto.Value.Trim());
+            }
+
             if (periodo.Anio == 0) periodo.Anio = DateTime.Today.Year;
             if (periodo.Mes == 0) periodo.Mes = 1;
             periodo.NombrePeriodo = string.Format("{0} {1}", new CultureInfo("es-EC").DateTimeFormat.GetMonthName(periodo.Mes), periodo.Anio);

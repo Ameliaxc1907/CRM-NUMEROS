@@ -85,6 +85,12 @@ namespace AspxMvc.GestionTributaria
         public DateTime? FechaPresentacionSRI { get; set; }
         public bool EsPendienteConfirmacion { get; set; }
 
+        // Indicadores de Control de Conflictos y Validación Normativa
+        public bool EsPeriodicidadSemestral { get; set; }
+        public string DetallePeriodicidad { get; set; }
+        public bool EsDuplicadoConflicto { get; set; }
+        public string DetalleConflicto { get; set; }
+
         // Formulario 104 Declarado
         public decimal Dec411 { get; set; }
         public decimal Dec419 { get; set; }
@@ -1386,5 +1392,18 @@ namespace AspxMvc.GestionTributaria
             IncluirEnCd = true;
             HashMd5 = string.Empty;
         }
+    }
+
+    [Serializable]
+    public class DetalleArchivoCarga104
+    {
+        public string NombreArchivo { get; set; }
+        public long TamanoBytes { get; set; }
+        public string Estado { get; set; } // "PROCESADO", "DUPLICADO_IDENTICO", "SUSTITUTIVA_VIGENTE", "CONFLICTO_NO_RESUELTO", "FORMATO_INVALIDO", "ARCHIVO_DANADO", "RUC_NO_COINCIDE", "PERIODO_NO_IDENTIFICABLE", "NO_VALIDO_SEMESTRAL"
+        public string PeriodoFiscal { get; set; }
+        public string TipoDeclaracion { get; set; }
+        public string NumeroFormulario { get; set; }
+        public string Mensaje { get; set; }
+        public bool EsValidoParaIncorporar { get; set; }
     }
 }
