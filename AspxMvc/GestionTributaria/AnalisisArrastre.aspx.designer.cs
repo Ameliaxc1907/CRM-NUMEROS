@@ -245,9 +245,6 @@ namespace AspxMvc.GestionTributaria
 
         protected global::System.Web.UI.WebControls.Panel pnlSinCadena;
         protected global::System.Web.UI.WebControls.Label lblSinCadenaMensaje;
-        protected global::System.Web.UI.WebControls.Panel pnlPeriodosFueraRango;
-        protected global::System.Web.UI.WebControls.Label lblPeriodosFueraRango;
-        protected global::System.Web.UI.WebControls.Button btnDepurarPeriodosAjenos;
         protected global::System.Web.UI.WebControls.Panel pnlCadenaConDatos;
 
         protected global::System.Web.UI.WebControls.Repeater rptConciliacionDetalle;

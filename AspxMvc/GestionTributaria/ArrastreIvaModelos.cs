@@ -55,7 +55,13 @@ namespace AspxMvc.GestionTributaria
         public int Anio { get; set; }
         public int Mes { get; set; }
         public int NumeroPeriodoSecuencia { get; set; }
-        public string NombrePeriodo { get; set; }
+        private string _nombrePeriodo;
+        public string NombrePeriodo
+        {
+            get { return !string.IsNullOrWhiteSpace(_nombrePeriodo) ? _nombrePeriodo :
+                (Mes >= 1 && Mes <= 12 ? new System.Globalization.CultureInfo("es-EC").DateTimeFormat.GetMonthName(Mes) + " " + Anio : ""); }
+            set { _nombrePeriodo = value; }
+        }
 
         public int NumeroVersion { get; set; }
         public bool EsVersionVigente { get; set; }
@@ -98,14 +104,18 @@ namespace AspxMvc.GestionTributaria
         public decimal BaseCreditoAjustado { get; set; }
         public decimal ImpuestoCausadoAjustado { get; set; }
         public decimal CreditoMesAjustado { get; set; }
+        public decimal SaldoAnteriorAdquisicionesAjustado { get; set; }
+        public decimal SaldoAnteriorRetencionesAjustado { get; set; }
         public decimal SaldoProxAdquisicionesAjustado { get; set; }
         public decimal SaldoProxRetencionesAjustado { get; set; }
+        public decimal SaldoProxRetencionesReal { get; set; }
         public decimal SubtotalPagarAjustado { get; set; }
 
         // Retenciones que quedan no compensadas en este período
         public decimal RetencionesNoCompensadasMes { get; set; }
 
         public decimal AjusteLevantamiento { get; set; }
+        public decimal? SaldoInicialManual { get; set; }
         public string ObservacionesAuditoria { get; set; }
         public int UsuarioModifica { get; set; }
         public DateTime FechaModificacion { get; set; }
@@ -583,6 +593,10 @@ namespace AspxMvc.GestionTributaria
         public bool ExisteEnXml { get; set; }
         public bool ExisteEnLevantamientoSri { get; set; }
         public bool ExisteEnMayor { get; set; }
+        public bool ExisteEnPdf { get; set; }
+        public decimal? ValorRetenidoXml { get; set; }
+        public decimal? ValorRetenidoSri { get; set; }
+        public decimal? ValorRetenidoPdf { get; set; }
         public string OrigenDato { get; set; } // "XML", "SRI_EXCEL", "FISICO_MANUAL", "MAYOR"
         public decimal DiferenciaValorSriVsXml { get; set; }
         public string ObservacionConciliacion { get; set; }
@@ -590,6 +604,31 @@ namespace AspxMvc.GestionTributaria
 
         // Estados Separados: Conciliación Técnica vs Aprobación Asesor
         public string EstadoConciliacion { get; set; }
+        public bool ConciliacionValidadaManualmente { get; set; }
+        public int MovimientoCotejoId { get; set; }
+
+        public bool TieneRespaldo
+        {
+            get { return ExisteEnXml || ExisteEnPdf || OrigenDato == "FISICO_MANUAL"; }
+        }
+
+        public bool EsSoporteAprobado
+        {
+            get { return EsAprobado && TieneRespaldo && EstadoConciliacion != EstadoConciliacionComprobante.PosibleDuplicado; }
+        }
+
+        public string FuentesRegistradas
+        {
+            get
+            {
+                var fuentes = new List<string>();
+                if (ExisteEnLevantamientoSri) fuentes.Add("SRI");
+                if (ExisteEnXml) fuentes.Add("XML");
+                if (ExisteEnPdf) fuentes.Add("PDF");
+                if (OrigenDato == "FISICO_MANUAL") fuentes.Add("Físico manual");
+                return fuentes.Count > 0 ? string.Join(" + ", fuentes) : "Origen no registrado";
+            }
+        }
 
         public string EstadoAprobacion
         {
@@ -623,8 +662,6 @@ namespace AspxMvc.GestionTributaria
             EstadoAuditoria = EstadoAprobacionComprobante.Pendiente;
             EstadoConciliacion = EstadoConciliacionComprobante.PendienteRevision;
             FechaCarga = DateTime.Now;
-            ExisteEnXml = true;
-            OrigenDato = "XML";
         }
     }
 
@@ -900,6 +937,7 @@ namespace AspxMvc.GestionTributaria
     [Serializable]
     public class ArrastreConciliacionPeriodoDto
     {
+        public string HashFuentes { get; set; }
         public int PeriodoMes { get; set; }
         public int PeriodoAnio { get; set; }
         public string NombrePeriodo { get; set; }

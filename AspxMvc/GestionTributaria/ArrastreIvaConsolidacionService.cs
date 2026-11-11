@@ -98,14 +98,14 @@ namespace AspxMvc.GestionTributaria
 
             // 3. Extraer métricas de comprobantes (Hoja 4 y 4.1)
             consolidado.CantidadComprobantesTotal = compsValidos.Count;
-            consolidado.TotalRetencionesXml = compsValidos.Where(c => c.EsElectronico).Sum(c => c.ValorRetenidoTotal);
-            consolidado.TotalRetencionesSriListado = compsValidos.Where(c => string.Equals(c.OrigenDato, "SRI_LISTADO", StringComparison.OrdinalIgnoreCase)).Sum(c => c.ValorRetenidoTotal);
+            consolidado.TotalRetencionesXml = compsValidos.Where(c => c.ExisteEnXml && c.EstadoAprobacion != EstadoAprobacionComprobante.Rechazado).Sum(c => c.ValorRetenidoXml ?? 0m);
+            consolidado.TotalRetencionesSriListado = compsValidos.Where(c => c.ExisteEnLevantamientoSri && c.EstadoAprobacion != EstadoAprobacionComprobante.Rechazado).Sum(c => c.ValorRetenidoSri ?? 0m);
 
-            consolidado.CantidadComprobantesAprobados = compsValidos.Count(c => c.EsAprobado && !c.AlertaCaducidad5Anios && !string.Equals(c.EstadoCaducidad, "CADUCADO", StringComparison.OrdinalIgnoreCase));
-            consolidado.TotalRetencionesAprobadas = compsValidos.Where(c => c.EsAprobado && !c.AlertaCaducidad5Anios && !string.Equals(c.EstadoCaducidad, "CADUCADO", StringComparison.OrdinalIgnoreCase)).Sum(c => c.ValorRetenidoTotal);
+            consolidado.CantidadComprobantesAprobados = compsValidos.Count(c => c.EsSoporteAprobado && !c.AlertaCaducidad5Anios && !string.Equals(c.EstadoCaducidad, "CADUCADO", StringComparison.OrdinalIgnoreCase));
+            consolidado.TotalRetencionesAprobadas = compsValidos.Where(c => c.EsSoporteAprobado && !c.AlertaCaducidad5Anios && !string.Equals(c.EstadoCaducidad, "CADUCADO", StringComparison.OrdinalIgnoreCase)).Sum(c => c.ValorRetenidoTotal);
 
-            consolidado.CantidadComprobantesPendientes = compsValidos.Count(c => !c.EsAprobado && !string.Equals(c.EstadoAuditoria, EstadoAprobacionComprobante.Rechazado, StringComparison.OrdinalIgnoreCase) && !string.Equals(c.EstadoAprobacion, EstadoAprobacionComprobante.Rechazado, StringComparison.OrdinalIgnoreCase));
-            consolidado.TotalRetencionesPendientes = compsValidos.Where(c => !c.EsAprobado && !string.Equals(c.EstadoAuditoria, EstadoAprobacionComprobante.Rechazado, StringComparison.OrdinalIgnoreCase) && !string.Equals(c.EstadoAprobacion, EstadoAprobacionComprobante.Rechazado, StringComparison.OrdinalIgnoreCase)).Sum(c => c.ValorRetenidoTotal);
+            consolidado.CantidadComprobantesPendientes = compsValidos.Count(c => !c.EsSoporteAprobado && !string.Equals(c.EstadoAuditoria, EstadoAprobacionComprobante.Rechazado, StringComparison.OrdinalIgnoreCase) && !string.Equals(c.EstadoAprobacion, EstadoAprobacionComprobante.Rechazado, StringComparison.OrdinalIgnoreCase));
+            consolidado.TotalRetencionesPendientes = compsValidos.Where(c => !c.EsSoporteAprobado && !string.Equals(c.EstadoAuditoria, EstadoAprobacionComprobante.Rechazado, StringComparison.OrdinalIgnoreCase) && !string.Equals(c.EstadoAprobacion, EstadoAprobacionComprobante.Rechazado, StringComparison.OrdinalIgnoreCase)).Sum(c => c.ValorRetenidoTotal);
 
             consolidado.CantidadComprobantesRechazados = compsValidos.Count(c => string.Equals(c.EstadoAuditoria, EstadoAprobacionComprobante.Rechazado, StringComparison.OrdinalIgnoreCase) || string.Equals(c.EstadoAprobacion, EstadoAprobacionComprobante.Rechazado, StringComparison.OrdinalIgnoreCase));
             consolidado.TotalRetencionesRechazadas = compsValidos.Where(c => string.Equals(c.EstadoAuditoria, EstadoAprobacionComprobante.Rechazado, StringComparison.OrdinalIgnoreCase) || string.Equals(c.EstadoAprobacion, EstadoAprobacionComprobante.Rechazado, StringComparison.OrdinalIgnoreCase)).Sum(c => c.ValorRetenidoTotal);
@@ -191,7 +191,7 @@ namespace AspxMvc.GestionTributaria
             // === REGLAS DE ADVERTENCIA / REVISIÓN ===
             if (consolidado.CantidadComprobantesPendientes > 0)
             {
-                consolidado.AdvertenciasValidacion.Add(string.Format("Existen {0} comprobante(s) pendiente(s) de aprobación/rechazo por un total de {1:C2}.",
+                consolidado.BloqueosValidacion.Add(string.Format("Existen {0} comprobante(s) pendiente(s) de aprobación/rechazo por un total de {1:C2}.",
                     consolidado.CantidadComprobantesPendientes, consolidado.TotalRetencionesPendientes));
             }
 
@@ -216,7 +216,7 @@ namespace AspxMvc.GestionTributaria
             if (conciliaciones != null && conciliaciones.Any(c => c.TieneDiferenciasSinResolver))
             {
                 int perConDif = conciliaciones.Count(c => c.TieneDiferenciasSinResolver);
-                consolidado.AdvertenciasValidacion.Add(string.Format("Existen {0} período(s) con diferencias entre Formulario 104, mayores contables y listado SRI pendientes de justificación.", perConDif));
+                consolidado.BloqueosValidacion.Add(string.Format("Existen {0} período(s) con diferencias entre Formulario 104, mayores contables y listado SRI pendientes de justificación.", perConDif));
             }
 
             if (consolidado.ObligadoContabilidad && (comprobantes == null || !comprobantes.Any()))
@@ -276,7 +276,7 @@ namespace AspxMvc.GestionTributaria
             var mayores = repo.ObtenerMayores(targetId) ?? new List<ArrastreCuentaMayorDto>();
             var conciliaciones = repo.ObtenerConciliaciones(targetId) ?? new List<ArrastreConciliacionPeriodoDto>();
 
-            int servicioId = 66; // default sociedad
+            int servicioId = ArrastreIvaRepository.ObtenerServicioIdDeVenta(ventaId);
             string ruc = string.Empty;
             string razonSocial = string.Empty;
 
@@ -286,23 +286,13 @@ namespace AspxMvc.GestionTributaria
                 razonSocial = periodos[0].RazonSocialContribuyente ?? string.Empty;
             }
 
-            if (!string.IsNullOrEmpty(ruc) && ruc.Length >= 3)
-            {
-                int tercerDigito;
-                if (int.TryParse(ruc.Substring(2, 1), out tercerDigito))
-                {
-                    if (tercerDigito == 9) servicioId = 66;
-                    else if (tercerDigito < 6) servicioId = 67;
-                }
-            }
-
             decimal saldoIni615 = 0m;
             decimal saldoIni617 = 0m;
             if (periodos.Count > 0)
             {
                 var primerP = periodos.OrderBy(p => p.Anio).ThenBy(p => p.Mes).First();
-                saldoIni615 = primerP.Dec615;
-                saldoIni617 = primerP.Dec617;
+                saldoIni615 = primerP.Dec605;
+                saldoIni617 = primerP.Dec606;
             }
 
             DateTime fechaCorte = DateTime.Now;

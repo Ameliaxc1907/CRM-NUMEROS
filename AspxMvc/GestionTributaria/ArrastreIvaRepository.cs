@@ -12,6 +12,21 @@ namespace AspxMvc.GestionTributaria
     {
         internal const int ServicioIvaNaturales = 67;
 
+        private static bool EsquemaFuentesDisponible(Datos.DB_9AE444_facturacionAvEntities db)
+        {
+            return db.Database.SqlQuery<int>(@"
+SELECT CASE WHEN COL_LENGTH('dbo.GTArrastreIvaComprobante','ValorRetenidoPdf') IS NOT NULL
+ AND COL_LENGTH('dbo.GTArrastreIvaConciliacion','HashFuentes') IS NOT NULL
+ AND COL_LENGTH('dbo.GTArrastreIvaPeriodo','DetalleCasillasJson') IS NOT NULL
+ AND COL_LENGTH('dbo.GTArrastreIvaPeriodo','SaldoInicialManual') IS NOT NULL THEN 1 ELSE 0 END").Single() == 1;
+        }
+
+        private static void ExigirEsquemaFuentes(Datos.DB_9AE444_facturacionAvEntities db)
+        {
+            if (!EsquemaFuentesDisponible(db))
+                throw new InvalidOperationException("La base requiere la actualización de análisis de arrastre (db/20261111_001_arrastre_fuentes_validaciones.sql) antes de guardar cambios.");
+        }
+
         internal static bool EsServicioIvaNaturales(int servicioId, string descripcion)
         {
             string nombre = OrdenesDevolucionesService.Normalizar(descripcion);
@@ -121,8 +136,7 @@ WHERE sec = @venta AND idServicio = @servicio
         private static readonly ConcurrentDictionary<int, List<ArrastreCuentaMayorDto>> CacheMayoresPorOrden =
             new ConcurrentDictionary<int, List<ArrastreCuentaMayorDto>>();
 
-        private static readonly ConcurrentDictionary<int, List<ArrastreConciliacionPeriodoDto>> CacheConciliacionesPorOrden =
-            new ConcurrentDictionary<int, List<ArrastreConciliacionPeriodoDto>>();
+
 
         public static bool TablasDisponiblesEnBd()
         {
@@ -181,8 +195,6 @@ WHERE sec = @venta AND idServicio = @servicio
         {
             if (periodos == null) return;
 
-            CachePeriodosPorOrden[ordenId] = new List<ArrastrePeriodoDto>(periodos);
-
             if (usuarioId <= 0)
                 usuarioId = 54; // Fallback admin para Foreign Key de Usuario
 
@@ -192,6 +204,7 @@ WHERE sec = @venta AND idServicio = @servicio
                 {
                     using (var db = new Datos.DB_9AE444_facturacionAvEntities())
                     {
+                        ExigirEsquemaFuentes(db);
                         using (var tx = db.Database.BeginTransaction())
                         {
                             try
@@ -215,6 +228,8 @@ WHERE sec = @venta AND idServicio = @servicio
                                         ImpuestoCausadoAjustado = @impCaus, CreditoMesAjustado = @credMes,
                                         SaldoProxAdquisicionesAjustado = @saldoAdq, SaldoProxRetencionesAjustado = @saldoRet,
                                         SubtotalPagarAjustado = @subPagar,
+                                        DetalleCasillasJson = @casillas, RucContribuyente = @ruc104,
+                                        RazonSocialContribuyente = @razon104, ArchivoOrigen = @archivo104,
                                         ObservacionesAuditoria = @obs,
                                         UsuarioModifica = @usr, FechaModificacion = GETDATE()
                                     WHERE OrdenId = @ordenId AND Anio = @anio AND Mes = @mes AND EsVersionVigente = 1
@@ -227,6 +242,7 @@ WHERE sec = @venta AND idServicio = @servicio
                                         Dec601, Dec602, Dec605, Dec606, Dec609, Dec613, Dec615, Dec617, Dec620,
                                         BaseDebitoAjustado, BaseCreditoAjustado, ImpuestoCausadoAjustado, CreditoMesAjustado,
                                         SaldoProxAdquisicionesAjustado, SaldoProxRetencionesAjustado, SubtotalPagarAjustado,
+                                        DetalleCasillasJson, RucContribuyente, RazonSocialContribuyente, ArchivoOrigen,
                                         ObservacionesAuditoria, UsuarioModifica
                                     ) VALUES (
                                         @ordenId, @anio, @mes, @sec, ISNULL(@tipoDec, 'ORIGINAL'), @numForm,
@@ -234,7 +250,7 @@ WHERE sec = @venta AND idServicio = @servicio
                                         @dec601, @dec602, @dec605, @dec606, @dec609, @dec613, @dec615, @dec617, @dec620,
                                         @baseDeb, @baseCred, @impCaus, @credMes,
                                         @saldoAdq, @saldoRet, @subPagar,
-                                        @obs, @usr
+                                        @casillas, @ruc104, @razon104, @archivo104, @obs, @usr
                                     )
                                 END",
                                 new SqlParameter("@ordenId", ordenId),
@@ -267,6 +283,10 @@ WHERE sec = @venta AND idServicio = @servicio
                                 new SqlParameter("@saldoAdq", p.SaldoProxAdquisicionesAjustado),
                                 new SqlParameter("@saldoRet", p.SaldoProxRetencionesAjustado),
                                 new SqlParameter("@subPagar", p.SubtotalPagarAjustado),
+                                new SqlParameter("@casillas", (object)p.DetalleCasillasJson ?? DBNull.Value),
+                                new SqlParameter("@ruc104", (object)p.RucContribuyente ?? DBNull.Value),
+                                new SqlParameter("@razon104", (object)p.RazonSocialContribuyente ?? DBNull.Value),
+                                new SqlParameter("@archivo104", (object)p.ArchivoOrigen ?? DBNull.Value),
                                 new SqlParameter("@obs", (object)p.ObservacionesAuditoria ?? DBNull.Value),
                                 new SqlParameter("@usr", usuarioId));
                         }
@@ -286,6 +306,23 @@ WHERE sec = @venta AND idServicio = @servicio
                     System.Diagnostics.Trace.TraceError("Fallo escritura BD GTArrastreIvaPeriodo: {0}", ex);
                     throw new InvalidOperationException("No se pudo guardar la información del Formulario 104 en la base de datos: " + ex.Message, ex);
                 }
+            }
+            CachePeriodosPorOrden[ordenId] = new List<ArrastrePeriodoDto>(periodos);
+        }
+
+        public void GuardarSaldoInicialManual(int ordenId, decimal? monto, int usuarioId)
+        {
+            ExigirAsesor(usuarioId);
+            if (monto < 0) throw new InvalidOperationException("El saldo inicial no puede ser negativo.");
+            using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+            {
+                ExigirEsquemaFuentes(db);
+                int filas = db.Database.ExecuteSqlCommand(@"
+UPDATE dbo.GTArrastreIvaPeriodo SET SaldoInicialManual=@monto,UsuarioModifica=@usr,FechaModificacion=GETDATE()
+WHERE Id=(SELECT TOP (1) Id FROM dbo.GTArrastreIvaPeriodo WHERE OrdenId=@orden AND EsVersionVigente=1 ORDER BY Anio,Mes)",
+                    new SqlParameter("@monto", (object)monto ?? DBNull.Value), new SqlParameter("@usr", usuarioId),
+                    new SqlParameter("@orden", ordenId));
+                if (filas == 0) throw new InvalidOperationException("Incorpore primero un Formulario 104.");
             }
         }
 
@@ -485,15 +522,15 @@ WHERE sec = @venta AND idServicio = @servicio
                             string estabNorm = !string.IsNullOrWhiteSpace(estab) ? NormalizarSerie(estab, 3) : "";
                             string ptoNorm = !string.IsNullOrWhiteSpace(pto) ? NormalizarSerie(pto, 3) : "";
 
-                            return db.Database.SqlQuery<ArrastreComprobanteDto>(@"
-                                SELECT TOP (1) * 
+                            var coincidencias = db.Database.SqlQuery<ArrastreComprobanteDto>(@"
+                                SELECT TOP (2) *
                                 FROM dbo.GTArrastreIvaComprobante WITH (NOLOCK)
                                 WHERE OrdenId = @ordenId
                                   AND RucEmisor = @ruc
                                   AND (SecuencialRetencion = @sec OR SecuencialRetencion = @secNorm)
                                   AND (@estab = '' OR EstablecimientoRetencion = @estab OR EstablecimientoRetencion = @estabNorm)
                                   AND (@pto = '' OR PuntoEmisionRetencion = @pto OR PuntoEmisionRetencion = @ptoNorm)
-                                  AND EstadoAuditoria NOT IN ('ANULADO', 'DESCARTADO')",
+                                  AND EstadoAuditoria NOT IN ('ANULADO', 'DESCARTADO', 'RECHAZADO')",
                                 new SqlParameter("@ordenId", ordenId),
                                 new SqlParameter("@ruc", ruc.Trim()),
                                 new SqlParameter("@sec", sec.Trim()),
@@ -501,12 +538,15 @@ WHERE sec = @venta AND idServicio = @servicio
                                 new SqlParameter("@estab", estab != null ? estab.Trim() : ""),
                                 new SqlParameter("@estabNorm", estabNorm),
                                 new SqlParameter("@pto", pto != null ? pto.Trim() : ""),
-                                new SqlParameter("@ptoNorm", ptoNorm)).FirstOrDefault();
+                                new SqlParameter("@ptoNorm", ptoNorm)).ToList();
+                            if (coincidencias.Count > 1)
+                                throw new InvalidOperationException("Hay varios registros activos del mismo emisor y número. Revise y rechace el duplicado antes de incorporar esta fuente.");
+                            return coincidencias.SingleOrDefault();
                         }
                     }
                     catch (Exception ex)
                     {
-                        System.Diagnostics.Trace.TraceWarning("Fallo búsqueda física de comprobante: {0}", ex.Message);
+                        throw new InvalidOperationException("No se pudo identificar un comprobante único: " + ex.Message, ex);
                     }
                 }
             }
@@ -528,10 +568,12 @@ WHERE sec = @venta AND idServicio = @servicio
                             SELECT 
                                 c.*,
                                 COALESCE(m.EstadoNuevo, 'PENDIENTE_REVISION') AS EstadoConciliacion,
-                                COALESCE(m.Observaciones, 'Pendiente de cotejo') AS ObservacionConciliacion
+                                COALESCE(m.Observaciones, 'Pendiente de cotejo') AS ObservacionConciliacion,
+                                COALESCE(m.Id,0) AS MovimientoCotejoId,
+                                CAST(CASE WHEN m.TipoDocumentoSustento = 'COTEJO_MANUAL' THEN 1 ELSE 0 END AS bit) AS ConciliacionValidadaManualmente
                             FROM dbo.GTArrastreIvaComprobante c WITH (NOLOCK)
                             LEFT JOIN (
-                                SELECT ComprobanteId, EstadoNuevo, Observaciones,
+                                SELECT Id, ComprobanteId, EstadoNuevo, Observaciones, TipoDocumentoSustento,
                                        ROW_NUMBER() OVER (PARTITION BY ComprobanteId ORDER BY FechaMovimiento DESC, Id DESC) as rn
                                 FROM dbo.GTArrastreIvaMovimientoComprobante WITH (NOLOCK)
                                 WHERE OrdenId = @ordenId AND TipoMovimiento = 'CONCILIACION'
@@ -566,10 +608,12 @@ WHERE sec = @venta AND idServicio = @servicio
                             SELECT 
                                 c.*,
                                 COALESCE(m.EstadoNuevo, 'PENDIENTE_REVISION') AS EstadoConciliacion,
-                                COALESCE(m.Observaciones, 'Pendiente de cotejo') AS ObservacionConciliacion
+                                COALESCE(m.Observaciones, 'Pendiente de cotejo') AS ObservacionConciliacion,
+                                COALESCE(m.Id,0) AS MovimientoCotejoId,
+                                CAST(CASE WHEN m.TipoDocumentoSustento = 'COTEJO_MANUAL' THEN 1 ELSE 0 END AS bit) AS ConciliacionValidadaManualmente
                             FROM dbo.GTArrastreIvaComprobante c WITH (NOLOCK)
                             LEFT JOIN (
-                                SELECT ComprobanteId, EstadoNuevo, Observaciones,
+                                SELECT Id, ComprobanteId, EstadoNuevo, Observaciones, TipoDocumentoSustento,
                                        ROW_NUMBER() OVER (PARTITION BY ComprobanteId ORDER BY FechaMovimiento DESC, Id DESC) as rn
                                 FROM dbo.GTArrastreIvaMovimientoComprobante WITH (NOLOCK)
                                 WHERE OrdenId = @ordenId AND TipoMovimiento = 'CONCILIACION'
@@ -587,139 +631,64 @@ WHERE sec = @venta AND idServicio = @servicio
             return null;
         }
 
+        private static void ExigirAsesor(int usuarioId)
+        {
+            int perfil = OrdenesDevolucionesGestionService.Perfil(usuarioId);
+            if (usuarioId <= 0 || !OrdenesDevolucionesGestionService.PerfilDelArea(perfil, "ANALISIS"))
+                throw new InvalidOperationException("Esta revisión requiere un usuario de Análisis o Administrador.");
+        }
+
         public bool AprobarComprobante(int ordenId, int comprobanteId, int usuarioId, string justificacion = null)
         {
-            if (ordenId <= 0 || comprobanteId <= 0)
-                throw new ArgumentException("Parámetros ordenId y comprobanteId deben ser mayores a cero.");
-
-            var comp = ObtenerComprobantePorId(ordenId, comprobanteId);
-            if (comp == null)
-                throw new InvalidOperationException(string.Format("El comprobante #{0} no existe en la orden #{1}.", comprobanteId, ordenId));
-
-            // Validar si ya está aprobado para evitar duplicidad innecesaria de movimientos
-            if (string.Equals(comp.EstadoAuditoria, EstadoAprobacionComprobante.Aprobado, StringComparison.OrdinalIgnoreCase))
-                return true;
-
-            // Validar que no sea un posible duplicado sin resolución
-            if (string.Equals(comp.EstadoConciliacion, EstadoConciliacionComprobante.PosibleDuplicado, StringComparison.OrdinalIgnoreCase))
-                throw new InvalidOperationException(string.Format("No se puede aprobar el comprobante #{0}: está marcado como POSIBLE_DUPLICADO. Debe resolver la duplicidad antes de aprobar.", comprobanteId));
-
-            // Validar discrepancia de valor no justificada
-            if (string.Equals(comp.EstadoConciliacion, EstadoConciliacionComprobante.DiferenciaValor, StringComparison.OrdinalIgnoreCase) && string.IsNullOrWhiteSpace(justificacion))
-                throw new InvalidOperationException(string.Format("No se puede aprobar el comprobante #{0}: existe una diferencia de valor con el SRI sin justificación técnica.", comprobanteId));
-
-            // Validar datos obligatorios
-            if (comp.ValorRetenidoTotal <= 0)
-                throw new InvalidOperationException(string.Format("No se puede aprobar el comprobante #{0}: el valor retenido debe ser mayor a cero.", comprobanteId));
-
-            if (string.IsNullOrWhiteSpace(comp.RucEmisor))
-                throw new InvalidOperationException(string.Format("No se puede aprobar el comprobante #{0}: no cuenta con RUC de emisor válido.", comprobanteId));
-
-            int usrId = usuarioId > 0 ? usuarioId : 54;
-            string estadoAnterior = comp.EstadoAuditoria;
-            string observacionMov = !string.IsNullOrWhiteSpace(justificacion) ? justificacion.Trim() : "Aprobación técnica de comprobante para devolución de IVA";
-
-            if (TablasDisponiblesEnBd())
-            {
-                using (var db = new Datos.DB_9AE444_facturacionAvEntities())
-                {
-                    int filas = db.Database.ExecuteSqlCommand(@"
-                        UPDATE dbo.GTArrastreIvaComprobante
-                        SET EstadoAuditoria = 'APROBADO'
-                        WHERE Id = @id AND OrdenId = @ordenId",
-                        new SqlParameter("@id", comprobanteId),
-                        new SqlParameter("@ordenId", ordenId));
-
-                    if (filas > 0)
-                    {
-                        // Registrar movimiento de trazabilidad en SQL
-                        db.Database.ExecuteSqlCommand(@"
-                            INSERT INTO dbo.GTArrastreIvaMovimientoComprobante (
-                                ComprobanteId, OrdenId, FechaMovimiento, UsuarioId, TipoMovimiento,
-                                MontoMovimiento, SaldoDisponibleResultante, EstadoAnterior, EstadoNuevo,
-                                TipoDocumentoSustento, NumeroDocumentoSustento, ExpedienteDocumentoId, Observaciones
-                            ) VALUES (
-                                @ComprobanteId, @OrdenId, GETDATE(), @UsuarioId, 'APROBACION',
-                                @MontoMovimiento, @SaldoDisponibleResultante, @EstadoAnterior, 'APROBADO',
-                                @TipoDocumentoSustento, @NumeroDocumentoSustento, @ExpedienteDocumentoId, @Observaciones
-                            )",
-                            new SqlParameter("@ComprobanteId", comprobanteId),
-                            new SqlParameter("@OrdenId", ordenId),
-                            new SqlParameter("@UsuarioId", usrId),
-                            new SqlParameter("@MontoMovimiento", comp.ValorRetenidoTotal),
-                            new SqlParameter("@SaldoDisponibleResultante", comp.ValorDisponible),
-                            new SqlParameter("@EstadoAnterior", estadoAnterior ?? "PENDIENTE"),
-                            new SqlParameter("@TipoDocumentoSustento", comp.EsElectronico ? "XML_ELECTRONICO" : "FISICO"),
-                            new SqlParameter("@NumeroDocumentoSustento", comp.NumeroComprobanteRetencionFormateado),
-                            new SqlParameter("@ExpedienteDocumentoId", (object)comp.ExpedienteDocumentoId ?? DBNull.Value),
-                            new SqlParameter("@Observaciones", observacionMov));
-
-                        return true;
-                    }
-                }
-            }
-
-            return false;
+            ExigirAsesor(usuarioId);
+            var comps = ObtenerComprobantes(ordenId);
+            ArrastreIvaConciliacionService.ConciliarComprobantesIndividuales(comps);
+            var comp = comps.FirstOrDefault(c => c.Id == comprobanteId);
+            ArrastreIvaConciliacionService.ValidarAprobacion(comp, justificacion);
+            if (comp.EsAprobado) return true;
+            return CambiarAprobacion(comp, usuarioId, EstadoAprobacionComprobante.Aprobado,
+                string.IsNullOrWhiteSpace(justificacion) ? "Aprobación técnica de soporte cotejado." : justificacion.Trim());
         }
 
         public bool RechazarComprobante(int ordenId, int comprobanteId, int usuarioId, string justificacion)
         {
-            if (ordenId <= 0 || comprobanteId <= 0)
-                throw new ArgumentException("Parámetros ordenId y comprobanteId deben ser mayores a cero.");
-
+            ExigirAsesor(usuarioId);
             if (string.IsNullOrWhiteSpace(justificacion))
-                throw new InvalidOperationException("Para rechazar un comprobante es obligatorio registrar la justificación o motivo del rechazo.");
-
+                throw new InvalidOperationException("Registre el motivo del rechazo.");
             var comp = ObtenerComprobantePorId(ordenId, comprobanteId);
-            if (comp == null)
-                throw new InvalidOperationException(string.Format("El comprobante #{0} no existe en la orden #{1}.", comprobanteId, ordenId));
+            if (comp == null) throw new InvalidOperationException("El comprobante no existe en la orden.");
+            return CambiarAprobacion(comp, usuarioId, EstadoAprobacionComprobante.Rechazado, justificacion.Trim());
+        }
 
-            // Si ya está rechazado, retornar sin movimiento redundante
-            if (string.Equals(comp.EstadoAuditoria, EstadoAprobacionComprobante.Rechazado, StringComparison.OrdinalIgnoreCase))
-                return true;
-
-            int usrId = usuarioId > 0 ? usuarioId : 54;
-            string estadoAnterior = comp.EstadoAuditoria;
-
-            if (TablasDisponiblesEnBd())
+        private static bool CambiarAprobacion(ArrastreComprobanteDto comp, int usuarioId, string estado, string motivo)
+        {
+            if (motivo.Length > 500) throw new InvalidOperationException("La justificación admite hasta 500 caracteres.");
+            using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+            using (var tx = db.Database.BeginTransaction())
             {
-                using (var db = new Datos.DB_9AE444_facturacionAvEntities())
-                {
-                    int filas = db.Database.ExecuteSqlCommand(@"
-                        UPDATE dbo.GTArrastreIvaComprobante
-                        SET EstadoAuditoria = 'RECHAZADO'
-                        WHERE Id = @id AND OrdenId = @ordenId",
-                        new SqlParameter("@id", comprobanteId),
-                        new SqlParameter("@ordenId", ordenId));
-
-                    if (filas > 0)
-                    {
-                        db.Database.ExecuteSqlCommand(@"
-                            INSERT INTO dbo.GTArrastreIvaMovimientoComprobante (
-                                ComprobanteId, OrdenId, FechaMovimiento, UsuarioId, TipoMovimiento,
-                                MontoMovimiento, SaldoDisponibleResultante, EstadoAnterior, EstadoNuevo,
-                                TipoDocumentoSustento, NumeroDocumentoSustento, ExpedienteDocumentoId, Observaciones
-                            ) VALUES (
-                                @ComprobanteId, @OrdenId, GETDATE(), @UsuarioId, 'RECHAZO',
-                                0, @SaldoDisponibleResultante, @EstadoAnterior, 'RECHAZADO',
-                                @TipoDocumentoSustento, @NumeroDocumentoSustento, @ExpedienteDocumentoId, @Observaciones
-                            )",
-                            new SqlParameter("@ComprobanteId", comprobanteId),
-                            new SqlParameter("@OrdenId", ordenId),
-                            new SqlParameter("@UsuarioId", usrId),
-                            new SqlParameter("@SaldoDisponibleResultante", comp.ValorDisponible),
-                            new SqlParameter("@EstadoAnterior", estadoAnterior ?? "PENDIENTE"),
-                            new SqlParameter("@TipoDocumentoSustento", comp.EsElectronico ? "XML_ELECTRONICO" : "FISICO"),
-                            new SqlParameter("@NumeroDocumentoSustento", comp.NumeroComprobanteRetencionFormateado),
-                            new SqlParameter("@ExpedienteDocumentoId", (object)comp.ExpedienteDocumentoId ?? DBNull.Value),
-                            new SqlParameter("@Observaciones", justificacion.Trim()));
-
-                        return true;
-                    }
-                }
+                int resultado = db.Database.SqlQuery<int>(@"
+SET NOCOUNT ON;
+DECLARE @cambios TABLE (Anterior varchar(30));
+UPDATE dbo.GTArrastreIvaComprobante WITH (UPDLOCK)
+SET EstadoAuditoria=@estado
+OUTPUT deleted.EstadoAuditoria INTO @cambios
+WHERE Id=@id AND OrdenId=@orden AND EstadoAuditoria=@anterior AND EstadoAuditoria<>@estado
+ AND ISNULL((SELECT TOP (1) m.Id FROM dbo.GTArrastreIvaMovimientoComprobante m
+ WHERE m.ComprobanteId=@id AND m.OrdenId=@orden AND m.TipoMovimiento='CONCILIACION' ORDER BY m.FechaMovimiento DESC,m.Id DESC),0)=@revision;
+INSERT INTO dbo.GTArrastreIvaMovimientoComprobante
+(ComprobanteId,OrdenId,FechaMovimiento,UsuarioId,TipoMovimiento,MontoMovimiento,SaldoDisponibleResultante,
+ EstadoAnterior,EstadoNuevo,TipoDocumentoSustento,NumeroDocumentoSustento,Observaciones)
+SELECT @id,@orden,GETDATE(),@usr,@tipo,0,@saldo,Anterior,@estado,'REVISION_ASESOR',@numero,@motivo FROM @cambios;
+SELECT CASE WHEN EXISTS(SELECT 1 FROM dbo.GTArrastreIvaComprobante WHERE Id=@id AND OrdenId=@orden AND EstadoAuditoria=@estado) THEN 1 ELSE 0 END;",
+                    new SqlParameter("@id", comp.Id), new SqlParameter("@orden", comp.OrdenId),
+                    new SqlParameter("@usr", usuarioId), new SqlParameter("@estado", estado),
+                    new SqlParameter("@anterior", comp.EstadoAuditoria), new SqlParameter("@revision", comp.MovimientoCotejoId),
+                    new SqlParameter("@tipo", estado == EstadoAprobacionComprobante.Aprobado ? "APROBACION" : "RECHAZO"),
+                    new SqlParameter("@saldo", comp.ValorDisponible), new SqlParameter("@numero", comp.NumeroComprobanteRetencionFormateado),
+                    new SqlParameter("@motivo", motivo)).Single();
+                tx.Commit();
+                return resultado == 1;
             }
-
-            return false;
         }
 
         public ResultadoAprobacionMasivaDto AprobarComprobantesMasivo(int ordenId, List<int> comprobantesIds, int usuarioId, string justificacion = null)
@@ -779,39 +748,33 @@ WHERE sec = @venta AND idServicio = @servicio
             return res;
         }
 
-        public void RegistrarConciliacionComprobante(int ordenId, int comprobanteId, string estadoConciliacion, string detalle, int usuarioId)
+        private static void RegistrarCotejo(Datos.DB_9AE444_facturacionAvEntities db, int ordenId, int comprobanteId,
+            string estadoConciliacion, string detalle, int usrId, bool manual)
         {
-            if (ordenId <= 0 || comprobanteId <= 0 || string.IsNullOrWhiteSpace(estadoConciliacion)) return;
+            db.Database.ExecuteSqlCommand(@"
+                INSERT INTO dbo.GTArrastreIvaMovimientoComprobante (
+                    ComprobanteId, OrdenId, FechaMovimiento, UsuarioId, TipoMovimiento,
+                    MontoMovimiento, SaldoDisponibleResultante, EstadoAnterior, EstadoNuevo,
+                    TipoDocumentoSustento, NumeroDocumentoSustento, ExpedienteDocumentoId, Observaciones
+                ) VALUES (
+                    @ComprobanteId, @OrdenId, GETDATE(), @UsuarioId, 'CONCILIACION',
+                    0, 0, 'COTEJO', @EstadoNuevo,
+                    @TipoSustento, '', NULL, @Observaciones
+                )",
+                new SqlParameter("@ComprobanteId", comprobanteId),
+                new SqlParameter("@OrdenId", ordenId),
+                new SqlParameter("@UsuarioId", usrId),
+                new SqlParameter("@EstadoNuevo", estadoConciliacion.Trim().ToUpperInvariant()),
+                new SqlParameter("@TipoSustento", manual ? "COTEJO_MANUAL" : "COTEJO_SRI"),
+                new SqlParameter("@Observaciones", !string.IsNullOrWhiteSpace(detalle) ? detalle.Trim() : "Cotejo de conciliación de retención"));
+        }
 
-            int usrId = usuarioId > 0 ? usuarioId : 54;
-            if (TablasDisponiblesEnBd())
-            {
-                try
-                {
-                    using (var db = new Datos.DB_9AE444_facturacionAvEntities())
-                    {
-                        db.Database.ExecuteSqlCommand(@"
-                            INSERT INTO dbo.GTArrastreIvaMovimientoComprobante (
-                                ComprobanteId, OrdenId, FechaMovimiento, UsuarioId, TipoMovimiento,
-                                MontoMovimiento, SaldoDisponibleResultante, EstadoAnterior, EstadoNuevo,
-                                TipoDocumentoSustento, NumeroDocumentoSustento, ExpedienteDocumentoId, Observaciones
-                            ) VALUES (
-                                @ComprobanteId, @OrdenId, GETDATE(), @UsuarioId, 'CONCILIACION',
-                                0, 0, 'COTEJO', @EstadoNuevo,
-                                'COTEJO_SRI', '', NULL, @Observaciones
-                            )",
-                            new SqlParameter("@ComprobanteId", comprobanteId),
-                            new SqlParameter("@OrdenId", ordenId),
-                            new SqlParameter("@UsuarioId", usrId),
-                            new SqlParameter("@EstadoNuevo", estadoConciliacion.Trim().ToUpperInvariant()),
-                            new SqlParameter("@Observaciones", !string.IsNullOrWhiteSpace(detalle) ? detalle.Trim() : "Cotejo de conciliación de retención"));
-                    }
-                }
-                catch (Exception ex)
-                {
-                    System.Diagnostics.Trace.TraceWarning("Fallo al registrar movimiento de conciliación: {0}", ex.Message);
-                }
-            }
+        public void RegistrarConciliacionComprobante(int ordenId, int comprobanteId, string estadoConciliacion, string detalle, int usuarioId, bool manual = false)
+        {
+            if (ordenId <= 0 || comprobanteId <= 0 || string.IsNullOrWhiteSpace(estadoConciliacion))
+                throw new InvalidOperationException("El comprobante y su estado de cotejo son obligatorios.");
+            using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+                RegistrarCotejo(db, ordenId, comprobanteId, estadoConciliacion, detalle, usuarioId > 0 ? usuarioId : 54, manual);
         }
 
         public bool JustificarDiferenciaConciliacion(int ordenId, int comprobanteId, int usuarioId, string justificacion)
@@ -822,8 +785,15 @@ WHERE sec = @venta AND idServicio = @servicio
             if (string.IsNullOrWhiteSpace(justificacion))
                 throw new InvalidOperationException("Debe ingresar la justificación técnica de la diferencia para registrarla.");
 
-            int usrId = usuarioId > 0 ? usuarioId : 54;
-            RegistrarConciliacionComprobante(ordenId, comprobanteId, EstadoConciliacionComprobante.Conciliado, "Diferencia justificada técnicamente: " + justificacion.Trim(), usrId);
+            ExigirAsesor(usuarioId);
+            if (justificacion.Length > 450) throw new InvalidOperationException("La justificación admite hasta 450 caracteres.");
+            var comps = ObtenerComprobantes(ordenId);
+            ArrastreIvaConciliacionService.ConciliarComprobantesIndividuales(comps);
+            var comp = comps.FirstOrDefault(c => c.Id == comprobanteId);
+            if (comp == null) throw new InvalidOperationException("El comprobante no existe en la orden.");
+            if (comp.EstadoConciliacion == EstadoConciliacionComprobante.PosibleDuplicado)
+                throw new InvalidOperationException("Rechace el registro duplicado incorrecto antes de justificar la coincidencia.");
+            RegistrarConciliacionComprobante(ordenId, comprobanteId, EstadoConciliacionComprobante.Conciliado, "Diferencia justificada técnicamente: " + justificacion.Trim(), usuarioId, true);
             return true;
         }
 
@@ -834,7 +804,7 @@ WHERE sec = @venta AND idServicio = @servicio
 
             int usrId = usuarioId > 0 ? usuarioId : 54;
             string obs = !string.IsNullOrWhiteSpace(detalle) ? detalle.Trim() : "Coincidencia confirmada manualmente por el asesor.";
-            RegistrarConciliacionComprobante(ordenId, comprobanteId, EstadoConciliacionComprobante.Conciliado, obs, usrId);
+            RegistrarConciliacionComprobante(ordenId, comprobanteId, EstadoConciliacionComprobante.Conciliado, obs, usrId, true);
             return true;
         }
 
@@ -881,46 +851,11 @@ WHERE sec = @venta AND idServicio = @servicio
                     clavesProcesadas.Add(claveLote);
 
                     // 2. Buscar si ya existe en la orden (XML o importación previa)
-                    var existente = BuscarComprobanteExistente(ordenId, cSri.ClaveAccesoSRI, cSri.RucEmisor, cSri.EstablecimientoRetencion, cSri.PuntoEmisionRetencion, cSri.SecuencialRetencion);
-                    if (existente != null)
-                    {
-                        existente.ExisteEnLevantamientoSri = true;
-                        existente.DiferenciaValorSriVsXml = Math.Abs(existente.ValorRetenidoTotal - cSri.ValorRetenidoTotal);
+                    bool actualizado;
+                    IncorporarComprobante(ordenId, cSri, usrId, out actualizado);
+                    if (actualizado) res.ComprobantesCoincidentesActualizados++;
+                    else res.ComprobantesNuevosPersistidos++;
 
-                        string nuevoEstadoConcil;
-                        string detalleObs;
-
-                        if (existente.DiferenciaValorSriVsXml <= 0.01m)
-                        {
-                            nuevoEstadoConcil = EstadoConciliacionComprobante.Conciliado;
-                            detalleObs = "Coincide plenamente en XML y listado SRI.";
-                        }
-                        else
-                        {
-                            nuevoEstadoConcil = EstadoConciliacionComprobante.DiferenciaValor;
-                            detalleObs = string.Format("Diferencia de valor entre XML (${0:F2}) y listado SRI (${1:F2}). Dif: ${2:F2}", existente.ValorRetenidoTotal, cSri.ValorRetenidoTotal, existente.DiferenciaValorSriVsXml);
-                        }
-
-                        RegistrarConciliacionComprobante(ordenId, existente.Id, nuevoEstadoConcil, detalleObs, usrId);
-                        ActualizarComprobante(ordenId, existente);
-                        res.ComprobantesCoincidentesActualizados++;
-                    }
-                    else
-                    {
-                        // Nuevo registro desde listado SRI sin XML previo
-                        cSri.ExisteEnLevantamientoSri = true;
-                        cSri.ExisteEnXml = false;
-                        cSri.OrigenDato = "SRI_EXCEL";
-                        cSri.EstadoAuditoria = EstadoAprobacionComprobante.Pendiente; // CP15: STRICTLY PENDIENTE
-                        cSri.EstadoConciliacion = EstadoConciliacionComprobante.SinRespaldo;
-
-                        int nuevoId = AgregarComprobante(ordenId, cSri, usrId);
-                        if (nuevoId > 0)
-                        {
-                            RegistrarConciliacionComprobante(ordenId, nuevoId, EstadoConciliacionComprobante.SinRespaldo, "Presente en listado SRI sin archivo XML de sustento.", usrId);
-                            res.ComprobantesNuevosPersistidos++;
-                        }
-                    }
                 }
                 catch (Exception ex)
                 {
@@ -934,6 +869,58 @@ WHERE sec = @venta AND idServicio = @servicio
                 res.TotalLeidos, res.ComprobantesCoincidentesActualizados, res.ComprobantesNuevosPersistidos, res.DuplicadosDetectados);
 
             return res;
+        }
+
+        private static SqlParameter[] ParametrosFuentes(ArrastreComprobanteDto c)
+        {
+            return new[] {
+                new SqlParameter("@OrigenDato", (object)c.OrigenDato ?? DBNull.Value),
+                new SqlParameter("@ExisteEnXml", c.ExisteEnXml),
+                new SqlParameter("@ExisteEnLevantamientoSri", c.ExisteEnLevantamientoSri),
+                new SqlParameter("@ExisteEnPdf", c.ExisteEnPdf),
+                new SqlParameter("@ValorRetenidoXml", (object)c.ValorRetenidoXml ?? DBNull.Value),
+                new SqlParameter("@ValorRetenidoSri", (object)c.ValorRetenidoSri ?? DBNull.Value),
+                new SqlParameter("@ValorRetenidoPdf", (object)c.ValorRetenidoPdf ?? DBNull.Value),
+                new SqlParameter("@DiferenciaValorSriVsXml", c.DiferenciaValorSriVsXml),
+                new SqlParameter("@ObservacionesAuditoria", (object)c.ObservacionesAuditoria ?? DBNull.Value)
+            };
+        }
+
+        public int IncorporarComprobante(int ordenId, ArrastreComprobanteDto fuente, int usuarioId)
+        {
+            bool actualizado;
+            return IncorporarComprobante(ordenId, fuente, usuarioId, out actualizado);
+        }
+
+        public int IncorporarComprobante(int ordenId, ArrastreComprobanteDto fuente, int usuarioId, out bool actualizado)
+        {
+            var existente = BuscarComprobanteExistente(ordenId, fuente.ClaveAccesoSRI, fuente.RucEmisor,
+                fuente.EstablecimientoRetencion, fuente.PuntoEmisionRetencion, fuente.SecuencialRetencion);
+            actualizado = existente != null;
+            if (existente != null && existente.OrdenId != ordenId)
+                throw new InvalidOperationException("El comprobante ya está registrado en otra orden.");
+            if (existente == null)
+            {
+                ArrastreIvaConciliacionService.IncorporarFuente(fuente, fuente);
+                int id = AgregarComprobante(ordenId, fuente, usuarioId);
+                return id;
+            }
+
+            existente = ObtenerComprobantePorId(ordenId, existente.Id);
+            if (!string.IsNullOrWhiteSpace(existente.ClaveAccesoSRI) && !string.IsNullOrWhiteSpace(fuente.ClaveAccesoSRI) &&
+                existente.ClaveAccesoSRI != fuente.ClaveAccesoSRI)
+                throw new InvalidOperationException("El emisor y número coinciden, pero las claves de acceso son distintas. Revise las fuentes antes de incorporarlas.");
+            if (existente.RucEmisor != fuente.RucEmisor ||
+                NormalizarSerie(existente.EstablecimientoRetencion, 3) != NormalizarSerie(fuente.EstablecimientoRetencion, 3) ||
+                NormalizarSerie(existente.PuntoEmisionRetencion, 3) != NormalizarSerie(fuente.PuntoEmisionRetencion, 3) ||
+                NormalizarSerie(existente.SecuencialRetencion, 9) != NormalizarSerie(fuente.SecuencialRetencion, 9))
+                throw new InvalidOperationException("La clave coincide con un comprobante de otro emisor o número. Revise el archivo.");
+            string estadoAnterior = existente.EstadoAuditoria;
+            int revisionAnterior = existente.MovimientoCotejoId;
+            ArrastreIvaConciliacionService.IncorporarFuente(existente, fuente);
+            if (!ActualizarComprobante(ordenId, existente, usuarioId, estadoAnterior, revisionAnterior))
+                throw new InvalidOperationException("El comprobante cambió durante la carga. Actualice la pantalla y revise nuevamente su fuente.");
+            return existente.Id;
         }
 
         public int AgregarComprobante(int ordenId, ArrastreComprobanteDto comp, int usuarioId)
@@ -1035,7 +1022,9 @@ WHERE sec = @venta AND idServicio = @servicio
             try
             {
                 using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+                using (var tx = db.Database.BeginTransaction())
                 {
+                    ExigirEsquemaFuentes(db);
                     const string sqlInsertComp = @"
                         INSERT INTO dbo.GTArrastreIvaComprobante (
                             OrdenId, ExpedienteDocumentoId, RucEmisor, RazonSocialEmisor,
@@ -1047,7 +1036,8 @@ WHERE sec = @venta AND idServicio = @servicio
                             ValorCompensado, ValorReservado, ValorSolicitado, ValorDevuelto, ValorRechazado,
                             PeriodoFiscalAnio, PeriodoFiscalMes,
                             EstadoAuditoria, AlertaCaducidad5Anios, HashSha256Documento,
-                            UsuarioCarga, FechaCarga
+                            UsuarioCarga, FechaCarga, OrigenDato, ExisteEnXml, ExisteEnLevantamientoSri, ExisteEnPdf,
+                            ValorRetenidoXml, ValorRetenidoSri, ValorRetenidoPdf, DiferenciaValorSriVsXml, ObservacionesAuditoria
                         ) VALUES (
                             @OrdenId, @ExpedienteDocumentoId, @RucEmisor, @RazonSocialEmisor,
                             @TipoComprobanteRetenido, @EstablecimientoFactura, @PuntoEmisionFactura, @SecuencialFactura, @FechaEmisionFactura,
@@ -1058,11 +1048,12 @@ WHERE sec = @venta AND idServicio = @servicio
                             @ValorCompensado, @ValorReservado, @ValorSolicitado, @ValorDevuelto, @ValorRechazado,
                             @PeriodoFiscalAnio, @PeriodoFiscalMes,
                             @EstadoAuditoria, @AlertaCaducidad5Anios, @HashSha256Documento,
-                            @UsuarioCarga, GETDATE()
+                            @UsuarioCarga, GETDATE(), @OrigenDato, @ExisteEnXml, @ExisteEnLevantamientoSri, @ExisteEnPdf,
+                            @ValorRetenidoXml, @ValorRetenidoSri, @ValorRetenidoPdf, @DiferenciaValorSriVsXml, @ObservacionesAuditoria
                         );
                         SELECT CAST(SCOPE_IDENTITY() AS INT);";
 
-                    var parametros = new[]
+                    var parametros = new List<SqlParameter>
                     {
                         new SqlParameter("@OrdenId", ordenId),
                         new SqlParameter("@ExpedienteDocumentoId", (object)comp.ExpedienteDocumentoId ?? DBNull.Value),
@@ -1097,7 +1088,8 @@ WHERE sec = @venta AND idServicio = @servicio
                         new SqlParameter("@UsuarioCarga", usrId)
                     };
 
-                    int nuevoId = db.Database.SqlQuery<int>(sqlInsertComp, parametros).FirstOrDefault();
+                    parametros.AddRange(ParametrosFuentes(comp));
+                    int nuevoId = db.Database.SqlQuery<int>(sqlInsertComp, parametros.ToArray()).FirstOrDefault();
                     if (nuevoId <= 0)
                         throw new InvalidOperationException("No se pudo obtener el identificador generado para el comprobante en SQL Server.");
 
@@ -1140,9 +1132,11 @@ WHERE sec = @venta AND idServicio = @servicio
                     }
                     catch (Exception exMov)
                     {
-                        System.Diagnostics.Trace.TraceWarning("No se pudo registrar movimiento inicial para comprobante #{0}: {1}", nuevoId, exMov.Message);
+                        throw new InvalidOperationException("No se pudo registrar la trazabilidad del comprobante.", exMov);
                     }
 
+                    RegistrarCotejo(db, ordenId, nuevoId, comp.EstadoConciliacion, comp.ObservacionConciliacion, usrId, false);
+                    tx.Commit();
                     return nuevoId;
                 }
             }
@@ -1384,7 +1378,8 @@ WHERE sec = @venta AND idServicio = @servicio
             }
         }
 
-        public bool ActualizarComprobante(int ordenId, ArrastreComprobanteDto comp)
+        public bool ActualizarComprobante(int ordenId, ArrastreComprobanteDto comp, int usuarioFuente = 0,
+            string estadoEsperado = null, int? revisionEsperada = null)
         {
             if (comp == null || comp.Id <= 0 || ordenId <= 0) return false;
 
@@ -1393,18 +1388,31 @@ WHERE sec = @venta AND idServicio = @servicio
                 try
                 {
                     using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+                    using (var tx = db.Database.BeginTransaction())
                     {
+                        ExigirEsquemaFuentes(db);
                         const string sqlUpdate = @"
                             UPDATE dbo.GTArrastreIvaComprobante
                             SET EstadoAuditoria = COALESCE(@EstadoAuditoria, EstadoAuditoria),
+                                OrigenDato = @OrigenDato, ExisteEnXml = @ExisteEnXml, ExisteEnLevantamientoSri = @ExisteEnLevantamientoSri,
+                                ExisteEnPdf = @ExisteEnPdf, ValorRetenidoXml = @ValorRetenidoXml, ValorRetenidoSri = @ValorRetenidoSri,
+                                ValorRetenidoPdf = @ValorRetenidoPdf, DiferenciaValorSriVsXml = @DiferenciaValorSriVsXml,
+                                ObservacionesAuditoria = @ObservacionesAuditoria, ValorRetenidoTotal = @ValorRetenidoTotal,
                                 ValorCompensado = @ValorCompensado,
                                 ValorReservado = @ValorReservado,
                                 ValorSolicitado = @ValorSolicitado,
                                 ValorDevuelto = @ValorDevuelto,
                                 ValorRechazado = @ValorRechazado
-                            WHERE Id = @Id AND OrdenId = @OrdenId";
+                            WHERE Id = @Id AND OrdenId = @OrdenId
+                              AND (@estadoEsperado IS NULL OR EstadoAuditoria=@estadoEsperado)
+                              AND (@revisionEsperada IS NULL OR ISNULL((SELECT TOP (1) m.Id
+                                  FROM dbo.GTArrastreIvaMovimientoComprobante m WHERE m.ComprobanteId=@Id AND m.OrdenId=@OrdenId
+                                  AND m.TipoMovimiento='CONCILIACION' ORDER BY m.FechaMovimiento DESC,m.Id DESC),0)=@revisionEsperada)";
 
-                        int filas = db.Database.ExecuteSqlCommand(sqlUpdate,
+                        var parametros = new List<SqlParameter>(ParametrosFuentes(comp)) {
+                            new SqlParameter("@estadoEsperado", (object)estadoEsperado ?? DBNull.Value),
+                            new SqlParameter("@revisionEsperada", (object)revisionEsperada ?? DBNull.Value),
+                            new SqlParameter("@ValorRetenidoTotal", comp.ValorRetenidoTotal),
                             new SqlParameter("@EstadoAuditoria", !string.IsNullOrWhiteSpace(comp.EstadoAuditoria) ? comp.EstadoAuditoria.Trim() : (object)DBNull.Value),
                             new SqlParameter("@ValorCompensado", comp.ValorCompensado >= 0 ? comp.ValorCompensado : 0m),
                             new SqlParameter("@ValorReservado", comp.ValorReservado >= 0 ? comp.ValorReservado : 0m),
@@ -1412,8 +1420,11 @@ WHERE sec = @venta AND idServicio = @servicio
                             new SqlParameter("@ValorDevuelto", comp.ValorDevuelto >= 0 ? comp.ValorDevuelto : 0m),
                             new SqlParameter("@ValorRechazado", comp.ValorRechazado >= 0 ? comp.ValorRechazado : 0m),
                             new SqlParameter("@Id", comp.Id),
-                            new SqlParameter("@OrdenId", ordenId));
-
+                            new SqlParameter("@OrdenId", ordenId) };
+                        int filas = db.Database.ExecuteSqlCommand(sqlUpdate, parametros.ToArray());
+                        if (filas > 0 && usuarioFuente > 0)
+                            RegistrarCotejo(db, ordenId, comp.Id, comp.EstadoConciliacion, comp.ObservacionConciliacion, usuarioFuente, comp.ConciliacionValidadaManualmente);
+                        tx.Commit();
                         return filas > 0;
                     }
                 }
@@ -1642,46 +1653,87 @@ WHERE sec = @venta AND idServicio = @servicio
             }
         }
 
+        private class ConciliacionFilaSql : ArrastreConciliacionRubroDto
+        {
+            public int Anio { get; set; }
+            public int Mes { get; set; }
+            public bool ValidadoPorAsesor { get; set; }
+            public DateTime? FechaValidacion { get; set; }
+            public int? UsuarioValidaId { get; set; }
+            public string HashFuentes { get; set; }
+        }
+
         public List<ArrastreConciliacionPeriodoDto> ObtenerConciliaciones(int ordenId)
         {
-            List<ArrastreConciliacionPeriodoDto> cached;
-            if (CacheConciliacionesPorOrden.TryGetValue(ordenId, out cached))
-                return cached;
-
-            return new List<ArrastreConciliacionPeriodoDto>();
+            using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+            {
+                if (!EsquemaFuentesDisponible(db)) return new List<ArrastreConciliacionPeriodoDto>();
+                var filas = db.Database.SqlQuery<ConciliacionFilaSql>(@"
+SELECT Anio,Mes,Rubro,Rubro AS TipoMayor,ValorDeclarado,ValorLevantadoSri,ValorMayor,
+ DiferenciaDeclaradoVsMayor,DiferenciaDeclaradoVsLevantado,DiferenciaLevantadoVsMayor,
+ EstadoConciliacion,ObservacionesJustificacion,EsJustificado,ValidadoPorAsesor,FechaValidacion,UsuarioValidaId,HashFuentes
+FROM dbo.GTArrastreIvaConciliacion WHERE OrdenId=@orden ORDER BY Anio,Mes,Rubro",
+                    new SqlParameter("@orden", ordenId)).ToList();
+                return filas.GroupBy(f => new { f.Anio, f.Mes }).Select(g => new ArrastreConciliacionPeriodoDto {
+                    PeriodoAnio = g.Key.Anio, PeriodoMes = g.Key.Mes,
+                    NombrePeriodo = new System.Globalization.CultureInfo("es-EC").DateTimeFormat.GetMonthName(g.Key.Mes) + " " + g.Key.Anio,
+                    ObservacionesAsesor = g.First().ObservacionesJustificacion,
+                    ValidadoPorAsesor = g.All(f => f.ValidadoPorAsesor),
+                    FechaValidacion = g.First().FechaValidacion, UsuarioValidaId = g.First().UsuarioValidaId,
+                    HashFuentes = g.First().HashFuentes, Rubros = g.Cast<ArrastreConciliacionRubroDto>().ToList()
+                }).ToList();
+            }
         }
 
         public void GuardarConciliaciones(int ordenId, List<ArrastreConciliacionPeriodoDto> conciliaciones, int usuarioId)
         {
             if (conciliaciones == null) return;
-            CacheConciliacionesPorOrden[ordenId] = new List<ArrastreConciliacionPeriodoDto>(conciliaciones);
+            using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+            using (var tx = db.Database.BeginTransaction())
+            {
+                ExigirEsquemaFuentes(db);
+                foreach (var p in conciliaciones)
+                foreach (var r in p.Rubros)
+                {
+                    db.Database.ExecuteSqlCommand(@"
+UPDATE dbo.GTArrastreIvaConciliacion WITH (UPDLOCK, SERIALIZABLE)
+SET ValorDeclarado=@dec,ValorLevantadoSri=@sri,ValorMayor=@mayor,
+ DiferenciaDeclaradoVsMayor=@dm,DiferenciaDeclaradoVsLevantado=@ds,DiferenciaLevantadoVsMayor=@sm,
+ EstadoConciliacion=@estado,ObservacionesJustificacion=@obs,EsJustificado=@validado,
+ ValidadoPorAsesor=@validado,FechaValidacion=@fecha,UsuarioValidaId=@usr,HashFuentes=@hash,FechaModificacion=GETDATE()
+WHERE OrdenId=@orden AND Anio=@anio AND Mes=@mes AND Rubro=@rubro;
+IF @@ROWCOUNT=0
+INSERT INTO dbo.GTArrastreIvaConciliacion
+(OrdenId,Anio,Mes,Rubro,ValorDeclarado,ValorLevantadoSri,ValorMayor,DiferenciaDeclaradoVsMayor,
+ DiferenciaDeclaradoVsLevantado,DiferenciaLevantadoVsMayor,EstadoConciliacion,ObservacionesJustificacion,
+ EsJustificado,ValidadoPorAsesor,FechaValidacion,UsuarioValidaId,HashFuentes)
+VALUES(@orden,@anio,@mes,@rubro,@dec,@sri,@mayor,@dm,@ds,@sm,@estado,@obs,@validado,@validado,@fecha,@usr,@hash);",
+                        new SqlParameter("@orden", ordenId), new SqlParameter("@anio", p.PeriodoAnio),
+                        new SqlParameter("@mes", p.PeriodoMes), new SqlParameter("@rubro", r.TipoMayor),
+                        new SqlParameter("@dec", r.ValorDeclarado), new SqlParameter("@sri", r.ValorLevantadoSri),
+                        new SqlParameter("@mayor", r.ValorMayor), new SqlParameter("@dm", r.DiferenciaDeclaradoVsMayor),
+                        new SqlParameter("@ds", r.DiferenciaDeclaradoVsLevantado), new SqlParameter("@sm", r.DiferenciaLevantadoVsMayor),
+                        new SqlParameter("@estado", r.EstadoConciliacion), new SqlParameter("@obs", (object)p.ObservacionesAsesor ?? DBNull.Value),
+                        new SqlParameter("@validado", p.ValidadoPorAsesor), new SqlParameter("@fecha", (object)p.FechaValidacion ?? DBNull.Value),
+                        new SqlParameter("@usr", (object)p.UsuarioValidaId ?? DBNull.Value), new SqlParameter("@hash", (object)p.HashFuentes ?? DBNull.Value));
+                }
+                tx.Commit();
+            }
         }
 
-        public void RegistrarValidacionAsesor(int ordenId, int anio, int mes, string observaciones, bool validado, int usuarioId)
+        public void RegistrarValidacionAsesor(int ordenId, int anio, int mes, string observaciones, bool validado, int usuarioId,
+            ArrastreConciliacionPeriodoDto periodoActual)
         {
-            var lista = CacheConciliacionesPorOrden.GetOrAdd(ordenId, k => new List<ArrastreConciliacionPeriodoDto>());
-            var item = lista.FirstOrDefault(c => c.PeriodoAnio == anio && c.PeriodoMes == mes);
-            if (item == null)
-            {
-                item = new ArrastreConciliacionPeriodoDto
-                {
-                    PeriodoAnio = anio,
-                    PeriodoMes = mes
-                };
-                lista.Add(item);
-            }
-
-            item.ObservacionesAsesor = observaciones;
-            item.ValidadoPorAsesor = validado;
-            item.FechaValidacion = DateTime.Now;
-            item.UsuarioValidaId = usuarioId;
-
-            // Solo si todas las diferencias han sido justificadas o validadas puede quedar marcado como CONCILIADO
-            if (validado && !string.IsNullOrWhiteSpace(observaciones))
-            {
-                item.EstadoGlobalPeriodo = EstadoConciliacionEnum.Conciliado;
-                item.TieneDiferenciasSinResolver = false;
-            }
+            ExigirAsesor(usuarioId);
+            if (periodoActual == null || periodoActual.PeriodoAnio != anio || periodoActual.PeriodoMes != mes)
+                throw new InvalidOperationException("El período seleccionado ya no está disponible. Recalcule el análisis.");
+            if (string.IsNullOrWhiteSpace(observaciones) || observaciones.Length > 1000)
+                throw new InvalidOperationException("La justificación es obligatoria y admite hasta 1000 caracteres.");
+            periodoActual.ObservacionesAsesor = observaciones.Trim();
+            periodoActual.ValidadoPorAsesor = validado;
+            periodoActual.FechaValidacion = DateTime.Now;
+            periodoActual.UsuarioValidaId = usuarioId;
+            GuardarConciliaciones(ordenId, new List<ArrastreConciliacionPeriodoDto> { periodoActual }, usuarioId);
         }
 
         private static readonly ConcurrentDictionary<int, ArrastreCierreExpedienteDto> CacheCierrePorOrden =
@@ -1729,7 +1781,11 @@ WHERE sec = @venta AND idServicio = @servicio
 
         public bool CerrarExpediente(int ordenId, int ventaId, int usuarioId, string observaciones, string hashControl, string estadoValidacion, List<string> advertencias, List<string> bloqueos)
         {
-            int key = ordenId > 0 ? ordenId : ventaId;
+            ExigirAsesor(usuarioId);
+            if (bloqueos != null && bloqueos.Count > 0) throw new InvalidOperationException("El expediente tiene bloqueos pendientes.");
+            ordenId = ResolverOrdenId(ordenId, ventaId);
+            if (ordenId <= 0) throw new InvalidOperationException("La orden no existe.");
+            int key = ordenId;
             var cierre = new ArrastreCierreExpedienteDto
             {
                 OrdenId = ordenId,
@@ -1744,13 +1800,12 @@ WHERE sec = @venta AND idServicio = @servicio
                 Bloqueos = bloqueos != null ? new List<string>(bloqueos) : new List<string>()
             };
 
-            CacheCierrePorOrden[key] = cierre;
-
             if (TablasDisponiblesEnBd())
             {
                 try
                 {
                     using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+                    using (var tx = db.Database.BeginTransaction())
                     {
                         if (ordenId > 0)
                         {
@@ -1786,31 +1841,33 @@ WHERE sec = @venta AND idServicio = @servicio
                                 new SqlParameter("@Hash", (object)hashControl ?? "N/A"),
                                 new SqlParameter("@Obs", (object)observaciones ?? "Cierre formal del análisis de arrastre IVA."));
                         }
+                        tx.Commit();
                     }
                 }
                 catch (Exception ex)
                 {
-                    System.Diagnostics.Trace.TraceWarning("Fallo persistencia cierre en BD: {0}", ex.Message);
+                    throw new InvalidOperationException("No se pudo guardar el cierre del expediente.", ex);
                 }
             }
 
+            else throw new InvalidOperationException("No está disponible la persistencia del expediente.");
+            CacheCierrePorOrden[key] = cierre;
             return true;
         }
 
         public bool ReabrirExpediente(int ordenId, int ventaId, int usuarioId, string motivo)
         {
-            int key = ordenId > 0 ? ordenId : ventaId;
+            ExigirAsesor(usuarioId);
+            ordenId = ResolverOrdenId(ordenId, ventaId);
+            if (ordenId <= 0) throw new InvalidOperationException("La orden no existe.");
+            int key = ordenId;
             var cierre = ObtenerCierreExpediente(ordenId, ventaId);
-            cierre.EsCerrado = false;
-            cierre.FechaCierre = null;
-            cierre.ObservacionesCierre = "Reabierto: " + (motivo ?? "Reapertura solicitada por asesor");
-            CacheCierrePorOrden[key] = cierre;
-
             if (TablasDisponiblesEnBd())
             {
                 try
                 {
                     using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+                    using (var tx = db.Database.BeginTransaction())
                     {
                         if (ordenId > 0)
                         {
@@ -1845,14 +1902,21 @@ WHERE sec = @venta AND idServicio = @servicio
                                 new SqlParameter("@UsuarioId", usuarioId),
                                 new SqlParameter("@Obs", (object)motivo ?? "Reapertura del expediente de arrastre IVA."));
                         }
+                        tx.Commit();
                     }
                 }
                 catch (Exception ex)
                 {
-                    System.Diagnostics.Trace.TraceWarning("Fallo persistencia reapertura en BD: {0}", ex.Message);
+                    throw new InvalidOperationException("No se pudo guardar la reapertura del expediente.", ex);
                 }
             }
 
+            else throw new InvalidOperationException("No está disponible la persistencia del expediente.");
+            cierre.EsCerrado = false;
+            cierre.FechaCierre = null;
+            cierre.ObservacionesCierre = "Reabierto: " + (motivo ?? "Reapertura solicitada por asesor");
+
+            CacheCierrePorOrden[key] = cierre;
             return true;
         }
 

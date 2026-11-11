@@ -72,7 +72,13 @@ namespace AspxMvc.GestionTributaria
 
             // Ordenar cronológicamente
             var periodosOrdenados = periodos.OrderBy(p => p.Anio).ThenBy(p => p.Mes).ToList();
+            if (periodosOrdenados[0].SaldoInicialManual.HasValue)
+            {
+                saldoInicialAdquisiciones = 0m;
+                saldoInicialRetenciones = periodosOrdenados[0].SaldoInicialManual.Value;
+            }
             var comprobantesValidos = comprobantes != null ? comprobantes.ToList() : new List<ArrastreComprobanteDto>();
+            ArrastreIvaConciliacionService.ConciliarComprobantesIndividuales(comprobantesValidos);
 
             // Validar elegibilidad tributaria y caducidad según Art. 69 LRTI
             foreach (var comp in comprobantesValidos)
@@ -82,6 +88,8 @@ namespace AspxMvc.GestionTributaria
 
             decimal saldoAdqActual = saldoInicialAdquisiciones;
             decimal saldoRetActual = saldoInicialRetenciones;
+            decimal saldoAdqReal = saldoInicialAdquisiciones;
+            decimal saldoRetReal = saldoInicialRetenciones;
 
             int periodosConSaldoAFavor = 0;
             decimal totalDebitoAuditado = 0;
@@ -93,26 +101,9 @@ namespace AspxMvc.GestionTributaria
                 var p = periodosOrdenados[i];
                 p.NumeroPeriodoSecuencia = i + 1;
 
-                // 1. Asignar saldos anteriores de apertura
-                p.Dec605 = saldoAdqActual;
-                p.Dec606 = saldoRetActual;
-
-                // 2. Fórmulas Puras de Formulario 104 (Declaradas en el Formulario)
-                decimal decDebitoMes = p.Dec499;
-                decimal decCreditoComprasMes = p.Dec564;
-                p.Dec601 = Math.Max(0, decDebitoMes - decCreditoComprasMes);
-                p.Dec602 = Math.Max(0, decCreditoComprasMes - decDebitoMes);
-
-                // Saldo compras próximo mes Form 104 (Casilla 615)
-                p.Dec615 = Math.Max(0, p.Dec605 - p.Dec601 + p.Dec602);
-                decimal deficitAdqDec = Math.Max(0, p.Dec601 - p.Dec602 - p.Dec605);
-
-                // Saldo retenciones próximo mes Form 104 (Casilla 617)
-                // Fórmula Oficial: MAX(0, Casilla 606 - Déficit_adq + Casilla 609 - Casilla 613)
-                p.Dec617 = Math.Max(0, p.Dec606 - deficitAdqDec + p.Dec609 - p.Dec613);
-
-                // Subtotal a pagar Form 104 (Casilla 620)
-                p.Dec620 = Math.Max(0, deficitAdqDec - p.Dec606 - p.Dec609 + p.Dec613);
+                // La declaración permanece intacta. El arrastre auditado tiene sus propias aperturas.
+                p.SaldoAnteriorAdquisicionesAjustado = saldoAdqActual;
+                p.SaldoAnteriorRetencionesAjustado = saldoRetActual;
 
                 // 3. Criterio Prudencial de Auditoría (Ajuste Mayor y Físicos)
                 if (obligadoContabilidad && p.MayorDebitoVentas.HasValue)
@@ -133,7 +124,7 @@ namespace AspxMvc.GestionTributaria
                 p.TieneLevantamientoFisico = compsPeriodo.Count > 0;
 
                 var retPeriodo = compsPeriodo
-                    .Where(c => c.EsAprobado && 
+                    .Where(c => c.EsSoporteAprobado &&
                                 !c.AlertaCaducidad5Anios && 
                                 !string.Equals(c.EstadoCaducidad, "CADUCADO", StringComparison.OrdinalIgnoreCase))
                     .ToList();
@@ -158,16 +149,23 @@ namespace AspxMvc.GestionTributaria
                 p.CreditoMesAjustado = Math.Max(0, p.BaseCreditoAjustado - p.BaseDebitoAjustado);
 
                 // Imputación auditada Adquisiciones (Casilla 615 ajustada)
-                p.SaldoProxAdquisicionesAjustado = Math.Max(0, p.Dec605 - p.ImpuestoCausadoAjustado + p.CreditoMesAjustado);
-                decimal deficitAdqAuditado = Math.Max(0, p.ImpuestoCausadoAjustado - p.CreditoMesAjustado - p.Dec605);
+                p.SaldoProxAdquisicionesAjustado = Math.Max(0, saldoAdqActual - p.ImpuestoCausadoAjustado + p.CreditoMesAjustado);
+                decimal deficitAdqAuditado = Math.Max(0, p.ImpuestoCausadoAjustado - p.CreditoMesAjustado - saldoAdqActual);
 
                 // Imputación auditada Retenciones (Casilla 617 ajustada con ajuste 613 y levantamiento)
-                p.SaldoProxRetencionesAjustado = Math.Max(0, p.Dec606 - deficitAdqAuditado + retAuditada - p.Dec613) + p.AjusteLevantamiento;
-                p.SubtotalPagarAjustado = Math.Max(0, deficitAdqAuditado - p.Dec606 - retAuditada + p.Dec613);
+                p.SaldoProxRetencionesAjustado = Math.Max(0, saldoRetActual - deficitAdqAuditado + retAuditada - p.Dec613) + p.AjusteLevantamiento;
+                p.SubtotalPagarAjustado = Math.Max(0, deficitAdqAuditado - saldoRetActual - retAuditada + p.Dec613);
 
                 // Determinar retenciones no compensadas del mes
-                decimal deficitRestanteAMes = Math.Max(0, deficitAdqAuditado - Math.Max(0, p.Dec606 - p.Dec613));
+                decimal deficitRestanteAMes = Math.Max(0, deficitAdqAuditado - Math.Max(0, saldoRetActual - p.Dec613));
                 p.RetencionesNoCompensadasMes = Math.Max(0, retAuditada - deficitRestanteAMes);
+
+                // Escenario sin ajuste de mayores (Hoja 7), con la misma evidencia aprobada.
+                decimal netoReal = p.Dec499 - p.Dec564;
+                decimal deficitReal = Math.Max(0, netoReal - saldoAdqReal);
+                saldoAdqReal = Math.Max(0, saldoAdqReal - netoReal);
+                saldoRetReal = Math.Max(0, saldoRetReal - deficitReal + Math.Min(p.Dec609, valorFisico) - p.Dec613);
+                p.SaldoProxRetencionesReal = saldoRetReal;
 
                 // Acumuladores
                 totalDebitoAuditado += p.BaseDebitoAjustado;
@@ -198,7 +196,7 @@ namespace AspxMvc.GestionTributaria
                 CantidadPeriodosConSaldoAFavor = periodosConSaldoAFavor,
                 CumplePresuncionSeisMeses = (periodosConSaldoAFavor >= 6),
                 TotalComprobantes = comprobantesValidos.Count,
-                ComprobantesValidos = comprobantesValidos.Count(c => c.EsAprobado && !c.AlertaCaducidad5Anios && !string.Equals(c.EstadoCaducidad, "CADUCADO", StringComparison.OrdinalIgnoreCase)),
+                ComprobantesValidos = comprobantesValidos.Count(c => c.EsSoporteAprobado && !c.AlertaCaducidad5Anios && !string.Equals(c.EstadoCaducidad, "CADUCADO", StringComparison.OrdinalIgnoreCase)),
                 ComprobantesAlertaCaducidad = comprobantesValidos.Count(c => c.AlertaCaducidad5Anios || string.Equals(c.EstadoCaducidad, "CADUCADO", StringComparison.OrdinalIgnoreCase)),
                 TotalMontoCaducado = comprobantesValidos.Where(c => c.AlertaCaducidad5Anios || string.Equals(c.EstadoCaducidad, "CADUCADO", StringComparison.OrdinalIgnoreCase)).Sum(c => c.ValorRetenidoTotal),
                 TotalComprobantesElegibles = comprobantesValidos.Count(c => string.Equals(c.EstadoElegibilidad, "ELEGIBLE", StringComparison.OrdinalIgnoreCase)),
@@ -207,7 +205,7 @@ namespace AspxMvc.GestionTributaria
 
             // Crédito documental disponible: suma de lo no consumido en comprobantes aprobados y vigentes
             resumen.CreditoTotalDisponibleDocumental = comprobantesValidos
-                .Where(c => c.EsAprobado && !c.AlertaCaducidad5Anios && !string.Equals(c.EstadoCaducidad, "CADUCADO", StringComparison.OrdinalIgnoreCase))
+                .Where(c => c.EsSoporteAprobado && !c.AlertaCaducidad5Anios && !string.Equals(c.EstadoCaducidad, "CADUCADO", StringComparison.OrdinalIgnoreCase))
                 .Sum(c => c.ValorDisponible);
 
             // Crédito elegible: comprobantes aprobados con maduración >= 6 meses sin compensar
@@ -332,7 +330,7 @@ namespace AspxMvc.GestionTributaria
                 return;
             }
 
-            if (!comp.EsAprobado)
+            if (!comp.EsSoporteAprobado)
             {
                 comp.EstadoElegibilidad = "PENDIENTE_APROBACION";
                 comp.MotivoExclusionElegibilidad = "Pendiente de aprobación formal del asesor";

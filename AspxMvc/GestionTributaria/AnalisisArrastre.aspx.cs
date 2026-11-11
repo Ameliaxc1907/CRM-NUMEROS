@@ -64,39 +64,21 @@ namespace AspxMvc.GestionTributaria
             set { ViewState["PestanaActiva"] = value; }
         }
 
-        protected int AnioDesde
-        {
-            get { return ViewState["AnioDesde"] != null ? (int)ViewState["AnioDesde"] : 0; }
-            set { ViewState["AnioDesde"] = value; }
-        }
-
-        protected int MesDesde
-        {
-            get { return ViewState["MesDesde"] != null ? (int)ViewState["MesDesde"] : 1; }
-            set { ViewState["MesDesde"] = value; }
-        }
-
-        protected int AnioHasta
-        {
-            get { return ViewState["AnioHasta"] != null ? (int)ViewState["AnioHasta"] : 0; }
-            set { ViewState["AnioHasta"] = value; }
-        }
-
-        protected int MesHasta
-        {
-            get { return ViewState["MesHasta"] != null ? (int)ViewState["MesHasta"] : 12; }
-            set { ViewState["MesHasta"] = value; }
-        }
+        private HashSet<int> _periodosDeclarados;
 
         private string ClasificarRangoPeriodo(int anio, int mes)
         {
-            if (AnioDesde <= 0 && AnioHasta <= 0) return "EN_RANGO";
+            // Los 104 incorporados definen los meses activos, independientemente de la venta.
+            // Se consultan una vez por petición para clasificar también cargas masivas de mayores.
+            if (_periodosDeclarados == null)
+            {
+                var periodos = new ArrastreIvaRepository().ObtenerPeriodos(TargetOrdenId);
+                _periodosDeclarados = new HashSet<int>(periodos.Select(p => p.Anio * 100 + p.Mes));
+            }
             int val = anio * 100 + mes;
-            int desde = (AnioDesde > 0 ? AnioDesde : anio) * 100 + (MesDesde > 0 ? MesDesde : 1);
-            int hasta = (AnioHasta > 0 ? AnioHasta : anio) * 100 + (MesHasta > 0 ? MesHasta : 12);
-            if (val < desde) return "ANTECEDENTE";
-            if (val > hasta) return "FUERA_DE_RANGO";
-            return "EN_RANGO";
+            if (_periodosDeclarados.Contains(val)) return "EN_RANGO";
+            if (_periodosDeclarados.Count > 0 && val < _periodosDeclarados.Min()) return "ANTECEDENTE";
+            return "FUERA_DE_RANGO";
         }
 
         private bool EsPeriodoEnRango(int anio, int mes)
@@ -397,18 +379,6 @@ namespace AspxMvc.GestionTributaria
                     lblPeriodoDesde.Text = FormatearPeriodo(venta.mes, venta.anio);
                     lblPeriodoHasta.Text = FormatearPeriodo(venta.mesHasta, venta.anioHasta);
 
-                    // Almacenar rango oficial de la venta
-                    int aDesde = 0, mDesde = 1, aHasta = 0, mHasta = 12;
-                    if (!string.IsNullOrEmpty(venta.anio) && int.TryParse(venta.anio, out aDesde)) { }
-                    if (!string.IsNullOrEmpty(venta.mes) && int.TryParse(venta.mes, out mDesde)) { }
-                    if (!string.IsNullOrEmpty(venta.anioHasta) && int.TryParse(venta.anioHasta, out aHasta)) { }
-                    if (!string.IsNullOrEmpty(venta.mesHasta) && int.TryParse(venta.mesHasta, out mHasta)) { }
-
-                    if (aDesde > 0) AnioDesde = aDesde;
-                    if (mDesde > 0) MesDesde = mDesde;
-                    if (aHasta > 0) AnioHasta = aHasta;
-                    if (mHasta > 0) MesHasta = mHasta;
-
                     lblFechaVenta.Text = venta.FechaVenta.HasValue 
                         ? venta.FechaVenta.Value.ToString("dd/MM/yyyy") 
                         : (venta.fechaRegistro.HasValue ? venta.fechaRegistro.Value.ToString("dd/MM/yyyy") : "No registrada");
@@ -550,8 +520,7 @@ namespace AspxMvc.GestionTributaria
                 }
 
                 // Actualizar Pasos de la Guía Metodológica del Expediente
-                var periodosEnRango = periodos.Where(p => EsPeriodoEnRango(p.Anio, p.Mes)).ToList();
-                int cant104 = periodosEnRango.Count;
+                int cant104 = periodos.Count;
                 int cantComps = comps != null ? comps.Count : 0;
                 int cantMayores = mayores != null ? mayores.Select(m => m.TipoMayor).Distinct().Count() : 0;
 
@@ -682,6 +651,7 @@ namespace AspxMvc.GestionTributaria
 
                 // 2. Cargar comprobantes de retención
                 var comps = repo.ObtenerComprobantes(targetId);
+                ArrastreIvaConciliacionService.ConciliarComprobantesIndividuales(comps);
                 if (comps != null && comps.Count > 0)
                 {
                     foreach (var c in comps)
@@ -852,6 +822,7 @@ namespace AspxMvc.GestionTributaria
                 int cargados = 0;
                 int escaneados = 0;
                 int errores = 0;
+                var erroresDetalle = new List<string>();
 
                 foreach (var file in fuPdfRetenciones.PostedFiles)
                 {
@@ -873,27 +844,7 @@ namespace AspxMvc.GestionTributaria
                                     escaneados++;
                                 }
 
-                                var existente = repo.BuscarComprobanteExistente(targetId, comp.ClaveAccesoSRI, comp.RucEmisor, comp.EstablecimientoRetencion, comp.PuntoEmisionRetencion, comp.SecuencialRetencion);
-                                if (existente != null)
-                                {
-                                    existente.ExisteEnLevantamientoSri = true;
-                                    if (comp.ValorRetenidoTotal > 0 && existente.ExisteEnXml)
-                                    {
-                                        existente.DiferenciaValorSriVsXml = Math.Abs(existente.ValorRetenidoTotal - comp.ValorRetenidoTotal);
-                                        existente.EstadoAuditoria = (existente.DiferenciaValorSriVsXml <= 0.01m) ? EstadoAuditoriaComprobante.Validado : "DIFERENCIA_VALOR";
-                                    }
-                                    if (!string.IsNullOrEmpty(comp.ObservacionesAuditoria))
-                                    {
-                                        existente.ObservacionesAuditoria = string.IsNullOrEmpty(existente.ObservacionesAuditoria)
-                                            ? comp.ObservacionesAuditoria
-                                            : existente.ObservacionesAuditoria + " | " + comp.ObservacionesAuditoria;
-                                    }
-                                    repo.ActualizarComprobante(targetId, existente);
-                                }
-                                else
-                                {
-                                    repo.AgregarComprobante(targetId, comp, usuarioId);
-                                }
+                                repo.IncorporarComprobante(targetId, comp, usuarioId);
                                 cargados++;
                             }
                         }
@@ -902,9 +853,10 @@ namespace AspxMvc.GestionTributaria
                             errores++;
                         }
                     }
-                    catch
+                    catch (Exception exPdf)
                     {
                         errores++;
+                        erroresDetalle.Add(Path.GetFileName(file.FileName) + ": " + exPdf.Message);
                     }
                 }
 
@@ -918,7 +870,7 @@ namespace AspxMvc.GestionTributaria
                     msg += string.Format(" (Errores/Omitidos: {0})", errores);
                 }
 
-                lblMensajeCargaPdf.Text = msg;
+                lblMensajeCargaPdf.Text = Server.HtmlEncode(msg + " " + string.Join(" | ", erroresDetalle.Take(3)));
                 lblMensajeCargaPdf.ForeColor = (cargados > 0)
                     ? Color.FromArgb(22, 101, 52)
                     : Color.FromArgb(185, 28, 28);
@@ -979,7 +931,10 @@ namespace AspxMvc.GestionTributaria
                     resultadoConcil.TotalConciliados,
                     resultadoConcil.TotalConDiferencias,
                     resultadoConcil.TotalSinRespaldo);
-                lblMensajeExcelSri.ForeColor = Color.FromArgb(22, 101, 52);
+                if (resultadoImport.RegistrosInvalidos > 0)
+                    lblMensajeExcelSri.Text += " No incorporados: " + resultadoImport.RegistrosInvalidos + ". " +
+                        Server.HtmlEncode(string.Join(" | ", resultadoImport.Errores.Take(3)));
+                lblMensajeExcelSri.ForeColor = resultadoImport.EsExitoso ? Color.FromArgb(22, 101, 52) : Color.FromArgb(185, 28, 28);
 
                 CargarComprobantes();
                 ActualizarEstadoEtapas(targetId, AplicaCriterioContable);
@@ -1123,103 +1078,38 @@ namespace AspxMvc.GestionTributaria
             }
         }
 
-        protected void rptComprobantes_ItemCommand(object source, RepeaterCommandEventArgs e)
+        private int ObtenerUsuarioAsesorId()
         {
-            int comprobanteId;
-            if (!int.TryParse(Convert.ToString(e.CommandArgument), out comprobanteId) || comprobanteId <= 0) return;
-
-            int targetId = TargetOrdenId;
-            if (targetId <= 0)
-            {
-                MostrarError("Se requiere una orden válida para gestionar la aprobación de comprobantes.");
-                return;
-            }
-
-            int usuarioId = ObtenerUsuarioActualId();
-            var repo = new ArrastreIvaRepository();
-
-            if (string.Equals(e.CommandName, "Aprobar", StringComparison.OrdinalIgnoreCase))
-            {
-                try
-                {
-                    bool ok = repo.AprobarComprobante(targetId, comprobanteId, usuarioId);
-                    if (ok)
-                    {
-                        MostrarExito(string.Format("Comprobante #{0} aprobado exitosamente para la devolución.", comprobanteId));
-                        CargarComprobantes();
-                        ActualizarEstadoEtapas(targetId, AplicaCriterioContable);
-                    }
-                    else
-                    {
-                        MostrarError(string.Format("No se pudo aprobar el comprobante #{0}.", comprobanteId));
-                    }
-                }
-                catch (Exception ex)
-                {
-                    MostrarError("Error al aprobar comprobante: " + ex.Message);
-                }
-            }
-            else if (string.Equals(e.CommandName, "Rechazar", StringComparison.OrdinalIgnoreCase))
-            {
-                try
-                {
-                    bool ok = repo.RechazarComprobante(targetId, comprobanteId, usuarioId, "Rechazado por el asesor en revisión de soporte físico/digital");
-                    if (ok)
-                    {
-                        MostrarExito(string.Format("Comprobante #{0} rechazado. Ha sido excluido del valor a devolver.", comprobanteId));
-                        CargarComprobantes();
-                        ActualizarEstadoEtapas(targetId, AplicaCriterioContable);
-                    }
-                    else
-                    {
-                        MostrarError(string.Format("No se pudo rechazar el comprobante #{0}.", comprobanteId));
-                    }
-                }
-                catch (Exception ex)
-                {
-                    MostrarError("Error al rechazar comprobante: " + ex.Message);
-                }
-            }
+            int id;
+            if (Session == null || !int.TryParse(Convert.ToString(Session["userId"]), out id) || id <= 0)
+                throw new InvalidOperationException("La sesión expiró. Ingrese nuevamente para registrar la revisión.");
+            return id;
         }
 
-        protected void btnAprobarTodosConciliados_Click(object sender, EventArgs e)
+        protected void rptComprobantes_ItemCommand(object source, RepeaterCommandEventArgs e)
         {
-            int targetId = TargetOrdenId;
-            if (targetId <= 0)
+            int id;
+            if (!int.TryParse(Convert.ToString(e.CommandArgument), out id) || id <= 0) return;
+            try
             {
-                MostrarError("Se requiere una orden válida para realizar la aprobación masiva de comprobantes.");
-                return;
+                int usuarioId = ObtenerUsuarioAsesorId();
+                var motivoControl = e.Item.FindControl("txtJustificacionComprobante") as TextBox;
+                string motivo = motivoControl != null ? motivoControl.Text.Trim() : "";
+                var repo = new ArrastreIvaRepository();
+                bool guardado;
+                switch (e.CommandName)
+                {
+                    case "Aprobar": guardado = repo.AprobarComprobante(TargetOrdenId, id, usuarioId, motivo); break;
+                    case "Rechazar": guardado = repo.RechazarComprobante(TargetOrdenId, id, usuarioId, motivo); break;
+                    case "Justificar": guardado = repo.JustificarDiferenciaConciliacion(TargetOrdenId, id, usuarioId, motivo); break;
+                    default: return;
+                }
+                if (!guardado) throw new InvalidOperationException("No se pudo guardar la revisión.");
+                MostrarExito("Revisión del comprobante registrada correctamente.");
+                CargarComprobantes();
+                ActualizarEstadoEtapas(TargetOrdenId, AplicaCriterioContable);
             }
-
-            int usuarioId = ObtenerUsuarioActualId();
-            var repo = new ArrastreIvaRepository();
-            var comps = repo.ObtenerComprobantes(targetId);
-
-            foreach (var c in comps)
-            {
-                ArrastreIvaCalculatorService.EvaluarElegibilidadYCaducidad(c, DateTime.Today);
-            }
-
-            var elegibles = comps.Where(c => !c.EsAprobado && 
-                                             !c.AlertaCaducidad5Anios &&
-                                             !string.Equals(c.EstadoCaducidad, "CADUCADO", StringComparison.OrdinalIgnoreCase) &&
-                                             !string.Equals(c.EstadoConciliacion, EstadoConciliacionComprobante.DiferenciaValor, StringComparison.OrdinalIgnoreCase) && 
-                                             !string.Equals(c.EstadoConciliacion, EstadoConciliacionComprobante.PosibleDuplicado, StringComparison.OrdinalIgnoreCase) &&
-                                             c.ValorRetenidoTotal > 0 &&
-                                             !string.IsNullOrWhiteSpace(c.RucEmisor))
-                                .Select(c => c.Id)
-                                .ToList();
-
-            if (elegibles.Count == 0)
-            {
-                MostrarError("No se encontraron comprobantes pendientes elegibles para aprobación automática. Verifique discrepancias, caducidad o duplicados.");
-                return;
-            }
-
-            var res = repo.AprobarComprobantesMasivo(targetId, elegibles, usuarioId, "Aprobación masiva de comprobantes validados");
-            MostrarExito(string.Format("Aprobación masiva completada: {0} comprobante(s) aprobados para la devolución. (Omitidos: {1})", res.Aprobados, res.OmitidosPorDiferencia + res.OmitidosPorDuplicado + res.OmitidosOtros));
-            CargarComprobantes();
-            ActualizarEstadoEtapas(targetId, AplicaCriterioContable);
+            catch (Exception ex) { MostrarError(ex.Message); }
         }
 
         public static string ObtenerClaseBadgeConciliacion(object estadoObj)
@@ -1524,13 +1414,6 @@ namespace AspxMvc.GestionTributaria
                 }
             }
 
-            bool periodoEnRango = EsPeriodoEnRango(p.Anio, p.Mes);
-            if (!periodoEnRango && string.IsNullOrEmpty(motivoBloqueo))
-            {
-                motivoBloqueo = string.Format("El período de la declaración ({0}) se encuentra fuera del rango oficial solicitado para esta orden ({1}/{2} a {3}/{4}).",
-                    p.NombrePeriodo, MesDesde, AnioDesde, MesHasta, AnioHasta);
-            }
-
             pnlAlertaValidacion.Visible = true;
             if (!rucValido)
             {
@@ -1545,26 +1428,13 @@ namespace AspxMvc.GestionTributaria
                 btnConfirmarIncorporar.Enabled = false;
                 btnConfirmarIncorporar.CssClass = "aa-btn aa-btn-secondary";
             }
-            else if (!periodoEnRango)
-            {
-                pnlAlertaValidacion.BackColor = Color.FromArgb(255, 251, 235);
-                pnlAlertaValidacion.BorderColor = Color.FromArgb(251, 191, 36);
-                pnlAlertaValidacion.BorderStyle = BorderStyle.Solid;
-                pnlAlertaValidacion.BorderWidth = Unit.Pixel(1);
-                lblMensajeValidacionPrev.Text = "<i class=\"fa fa-exclamation-triangle\" style=\"color:#d97706; margin-right:6px;\"></i><strong>ADVERTENCIA DE PERÍODO:</strong> " + motivoBloqueo;
-                lblMensajeValidacionPrev.ForeColor = Color.FromArgb(146, 64, 14);
-                lblPrevBadgeEstado.Text = "PERÍODO FUERA DE RANGO";
-                lblPrevBadgeEstado.CssClass = "aa-badge aa-badge-warning";
-                btnConfirmarIncorporar.Enabled = false;
-                btnConfirmarIncorporar.CssClass = "aa-btn aa-btn-secondary";
-            }
             else
             {
                 pnlAlertaValidacion.BackColor = Color.FromArgb(240, 253, 244);
                 pnlAlertaValidacion.BorderColor = Color.FromArgb(134, 239, 172);
                 pnlAlertaValidacion.BorderStyle = BorderStyle.Solid;
                 pnlAlertaValidacion.BorderWidth = Unit.Pixel(1);
-                lblMensajeValidacionPrev.Text = "<i class=\"fa fa-check-circle\" style=\"color:#16a34a; margin-right:6px;\"></i><strong>DECLARACIÓN VALIDADA:</strong> El RUC coincide con el cliente de la orden, el período está en rango y las casillas tributarias fueron extraídas correctamente. Presione 'Confirmar e Incorporar a la Matriz' para persistir en el análisis.";
+                lblMensajeValidacionPrev.Text = "<i class=\"fa fa-check-circle\" style=\"color:#16a34a; margin-right:6px;\"></i><strong>DECLARACIÓN VALIDADA:</strong> El RUC coincide con el cliente de la orden. Los períodos detectados en el archivo definirán los meses del análisis. Presione 'Confirmar e Incorporar a la Matriz' para persistir en el análisis.";
                 lblMensajeValidacionPrev.ForeColor = Color.FromArgb(22, 101, 52);
                 lblPrevBadgeEstado.Text = "VALIDADO - LISTO";
                 lblPrevBadgeEstado.CssClass = "aa-badge aa-badge-success";
@@ -1675,6 +1545,7 @@ namespace AspxMvc.GestionTributaria
                 }
 
                 repo.GuardarPeriodos(targetId, periodosExistentes, usuarioId);
+                _periodosDeclarados = null;
 
                 Session.Remove("Arrastre104_Pendiente_" + targetId);
                 Session.Remove("Arrastre104_Pendiente");
@@ -1922,9 +1793,9 @@ namespace AspxMvc.GestionTributaria
                     "<strong style='color:#0f766e; display:flex; align-items:center; gap:6px; margin-bottom:4px;'>" +
                     "<i class='fa fa-calendar'></i> Clasificación Temporal del Rango:</strong>" +
                     "<div style='display:flex; flex-direction:column; gap:4px; margin-top:4px;'>" +
-                    "<div><span style='background:#dcfce7; color:#16a34a; font-weight:700; padding:1px 6px; border-radius:3px;'>EN RANGO</span> Movimientos del período solicitado de la orden. Alimentan la liquidación activa.</div>" +
-                    "<div><span style='background:#fef3c7; color:#d97706; font-weight:700; padding:1px 6px; border-radius:3px;'>ANTECEDENTE</span> Movimientos anteriores al inicio del trámite. Soporte histórico que no altera la cadena activa (verificable en saldo inicial).</div>" +
-                    "<div><span style='background:#f1f5f9; color:#64748b; font-weight:700; padding:1px 6px; border-radius:3px;'>FUERA DE RANGO</span> Movimientos posteriores o ajenos a la solicitud; no intervienen en el reclamo.</div>" +
+                    "<div><span style='background:#dcfce7; color:#16a34a; font-weight:700; padding:1px 6px; border-radius:3px;'>EN RANGO</span> Movimientos de meses con Formulario 104 incorporado. Alimentan la liquidación activa.</div>" +
+                    "<div><span style='background:#fef3c7; color:#d97706; font-weight:700; padding:1px 6px; border-radius:3px;'>ANTECEDENTE</span> Movimientos anteriores al primer 104 incorporado. Soporte histórico que no altera la cadena activa (verificable en saldo inicial).</div>" +
+                    "<div><span style='background:#f1f5f9; color:#64748b; font-weight:700; padding:1px 6px; border-radius:3px;'>FUERA DE RANGO</span> Meses sin Formulario 104 incorporado; no intervienen en el cálculo.</div>" +
                     "</div></div></div></div>";
             }
 
@@ -2024,7 +1895,7 @@ namespace AspxMvc.GestionTributaria
                 string badgeRangoHtml = "";
                 if (cantEnRango > 0 && cantAntecedente == 0 && cantFueraRango == 0)
                 {
-                    badgeRangoHtml = string.Format("<span style='background:#dcfce7; color:#16a34a; font-weight:700; padding:2px 6px; border-radius:4px;' title='Todos los movimientos ({0}) corresponden al período de la orden'>EN RANGO ({0})</span>", cantEnRango);
+                    badgeRangoHtml = string.Format("<span style='background:#dcfce7; color:#16a34a; font-weight:700; padding:2px 6px; border-radius:4px;' title='Los {0} meses cuentan con un Formulario 104 incorporado'>EN RANGO ({0})</span>", cantEnRango);
                 }
                 else if (cantAntecedente > 0 && cantEnRango == 0 && cantFueraRango == 0)
                 {
@@ -2182,50 +2053,16 @@ namespace AspxMvc.GestionTributaria
         {
             try
             {
-                var repo = new ArrastreIvaRepository();
-                int targetId = TargetOrdenId;
-                var todosPeriodos = repo.ObtenerPeriodos(targetId) ?? new List<ArrastrePeriodoDto>();
+                var resultado = ObtenerResultadoCalculo();
+                var periodosValidos = resultado.Periodos;
 
-                // Separar períodos válidos en el rango de la venta vs registros ajenos
-                var periodosValidos = todosPeriodos
-                    .Where(p => EsPeriodoEnRango(p.Anio, p.Mes))
-                    .OrderBy(p => p.Anio)
-                    .ThenBy(p => p.Mes)
-                    .ToList();
-
-                var periodosFueraRango = todosPeriodos
-                    .Where(p => !EsPeriodoEnRango(p.Anio, p.Mes))
-                    .ToList();
-
-                // Alerta de períodos ajenos fuera de rango
-                if (pnlPeriodosFueraRango != null)
-                {
-                    if (periodosFueraRango.Count > 0)
-                    {
-                        pnlPeriodosFueraRango.Visible = true;
-                        if (lblPeriodosFueraRango != null)
-                        {
-                            lblPeriodosFueraRango.Text = string.Format(
-                                "Se detectaron {0} período(s) en base de datos fuera del rango de la venta ({1}/{2} a {3}/{4}). Puede excluirlos con el botón adjunto para mantener la cadena 100% limpia.",
-                                periodosFueraRango.Count, MesDesde, AnioDesde, MesHasta, AnioHasta);
-                        }
-                    }
-                    else
-                    {
-                        pnlPeriodosFueraRango.Visible = false;
-                    }
-                }
-
-                // Si no hay períodos en el rango, mostrar estado de espera informativo sin inventar datos
                 if (periodosValidos.Count == 0)
                 {
                     if (pnlSinCadena != null) pnlSinCadena.Visible = true;
                     if (pnlCadenaConDatos != null) pnlCadenaConDatos.Visible = false;
                     if (lblSinCadenaMensaje != null)
                     {
-                        lblSinCadenaMensaje.Text = string.Format(
-                            "No existen declaraciones de Formulario 104 cargadas para el rango solicitado de la venta ({0}/{1} a {2}/{3}). Cargue las declaraciones en el Paso 2 para generar la matriz de arrastre sin inventar datos.",
-                            MesDesde, AnioDesde, MesHasta, AnioHasta);
+                        lblSinCadenaMensaje.Text = "No existen declaraciones de Formulario 104 cargadas. Incorpore un documento en 1. INGRESO para generar los meses del análisis.";
                     }
                     if (rptCadenaPeriodos != null)
                     {
@@ -2243,77 +2080,62 @@ namespace AspxMvc.GestionTributaria
                 if (pnlSinCadena != null) pnlSinCadena.Visible = false;
                 if (pnlCadenaConDatos != null) pnlCadenaConDatos.Visible = true;
 
-                // Re-numerar secuencia de períodos en rango
-                for (int i = 0; i < periodosValidos.Count; i++)
-                {
-                    periodosValidos[i].NumeroPeriodoSecuencia = i + 1;
-                }
-
-                var comprobantes = repo.ObtenerComprobantes(targetId);
-                var mayores = repo.ObtenerMayores(targetId);
-                var concilExistentes = repo.ObtenerConciliaciones(targetId);
-                bool obligado = AplicaCriterioContable;
-
-                decimal saldoInicialAdq = (periodosValidos.Count > 0) ? periodosValidos[0].Dec605 : 0.00m;
-                decimal saldoInicialRet = (periodosValidos.Count > 0) ? periodosValidos[0].Dec606 : 0.00m;
-
-                var calc = new ArrastreIvaCalculatorService();
-                var resultado = calc.ProcesarCadena(periodosValidos, comprobantes, mayores, concilExistentes, saldoInicialAdq, saldoInicialRet, obligado, DateTime.Today);
-
                 if (rptCadenaPeriodos != null)
                 {
                     rptCadenaPeriodos.DataSource = resultado.Periodos;
                     rptCadenaPeriodos.DataBind();
                 }
 
-                // Aplanar lista de rubros de conciliación para la grilla
-                if (rptConciliacionDetalle != null && resultado.Conciliaciones != null)
-                {
-                    var filasConciliacion = new List<object>();
-                    foreach (var cp in resultado.Conciliaciones)
-                    {
-                        foreach (var rubro in cp.Rubros)
-                        {
-                            filasConciliacion.Add(new
-                            {
-                                NombrePeriodo = cp.NombrePeriodo,
-                                Rubro = rubro.Rubro,
-                                CodigoCuentaContable = rubro.CodigoCuentaContable,
-                                NombreCuentaContable = rubro.NombreCuentaContable,
-                                ValorDeclarado = rubro.ValorDeclarado,
-                                ValorLevantadoSri = rubro.ValorLevantadoSri,
-                                ValorMayor = rubro.ValorMayor,
-                                DiferenciaDeclaradoVsMayor = rubro.DiferenciaDeclaradoVsMayor,
-                                DiferenciaDeclaradoVsLevantado = rubro.DiferenciaDeclaradoVsLevantado,
-                                DiferenciaLevantadoVsMayor = rubro.DiferenciaLevantadoVsMayor,
-                                EstadoConciliacion = rubro.EstadoConciliacion,
-                                OrigenFuente = rubro.OrigenFuente,
-                                MayorCargado = rubro.MayorCargado
-                            });
-                        }
-                    }
-                    rptConciliacionDetalle.DataSource = filasConciliacion;
-                    rptConciliacionDetalle.DataBind();
-
-                    // Guardar conciliaciones actualizadas en repositorio
-                    repo.GuardarConciliaciones(targetId, resultado.Conciliaciones, ObtenerUsuarioActualId());
-
-                    // Cargar selector de períodos para validación del asesor
-                    if (ddlPeriodoValidar != null)
-                    {
-                        ddlPeriodoValidar.Items.Clear();
-                        foreach (var cp in resultado.Conciliaciones)
-                        {
-                            string itemText = string.Format("{0} ({1})", cp.NombrePeriodo, cp.EstadoGlobalPeriodo);
-                            string itemVal = string.Format("{0}_{1}", cp.PeriodoAnio, cp.PeriodoMes);
-                            ddlPeriodoValidar.Items.Add(new ListItem(itemText, itemVal));
-                        }
-                    }
-                }
+                CargarValidacionesPeriodo(resultado);
             }
             catch (Exception ex)
             {
                 MostrarError("Error al calcular la cadena y conciliación: " + ex.Message);
+            }
+        }
+
+        private void CargarValidacionesPeriodo(CalculoCadenaResultado resultado)
+        {
+            // Aplanar lista de rubros de conciliación para la grilla
+            if (rptConciliacionDetalle != null && resultado.Conciliaciones != null)
+            {
+                var filasConciliacion = new List<object>();
+                foreach (var cp in resultado.Conciliaciones)
+                {
+                    foreach (var rubro in cp.Rubros)
+                    {
+                        filasConciliacion.Add(new
+                        {
+                            NombrePeriodo = cp.NombrePeriodo,
+                            Rubro = rubro.Rubro,
+                            CodigoCuentaContable = rubro.CodigoCuentaContable,
+                            NombreCuentaContable = rubro.NombreCuentaContable,
+                            ValorDeclarado = rubro.ValorDeclarado,
+                            ValorLevantadoSri = rubro.ValorLevantadoSri,
+                            ValorMayor = rubro.ValorMayor,
+                            DiferenciaDeclaradoVsMayor = rubro.DiferenciaDeclaradoVsMayor,
+                            DiferenciaDeclaradoVsLevantado = rubro.DiferenciaDeclaradoVsLevantado,
+                            DiferenciaLevantadoVsMayor = rubro.DiferenciaLevantadoVsMayor,
+                            EstadoConciliacion = rubro.EstadoConciliacion,
+                            OrigenFuente = rubro.OrigenFuente,
+                            MayorCargado = rubro.MayorCargado
+                        });
+                    }
+                }
+                rptConciliacionDetalle.DataSource = filasConciliacion;
+                rptConciliacionDetalle.DataBind();
+
+                // Cargar selector de períodos para validación del asesor
+                if (ddlPeriodoValidar != null)
+                {
+                    ddlPeriodoValidar.Items.Clear();
+                    foreach (var cp in resultado.Conciliaciones)
+                    {
+                        string itemText = string.Format("{0} ({1})", cp.NombrePeriodo, cp.EstadoGlobalPeriodo);
+                        string itemVal = string.Format("{0}_{1}", cp.PeriodoAnio, cp.PeriodoMes);
+                        ddlPeriodoValidar.Items.Add(new ListItem(itemText, itemVal));
+                    }
+                }
             }
         }
 
@@ -2322,7 +2144,7 @@ namespace AspxMvc.GestionTributaria
             var repo = new ArrastreIvaRepository();
             int targetId = TargetOrdenId;
             var todos = repo.ObtenerPeriodos(targetId) ?? new List<ArrastrePeriodoDto>();
-            var enRango = todos.Where(p => EsPeriodoEnRango(p.Anio, p.Mes)).OrderBy(p => p.Anio).ThenBy(p => p.Mes).ToList();
+            var enRango = todos.OrderBy(p => p.Anio).ThenBy(p => p.Mes).ToList();
 
             for (int i = 0; i < enRango.Count; i++)
                 enRango[i].NumeroPeriodoSecuencia = i + 1;
@@ -2334,18 +2156,6 @@ namespace AspxMvc.GestionTributaria
 
             decimal saldoInicialAdq = enRango.Count > 0 ? enRango[0].Dec605 : 0.00m;
             decimal saldoInicialRet = enRango.Count > 0 ? enRango[0].Dec606 : 0.00m;
-
-            string manualInicialKey = "Arrastre_ManualCreditoInicial_" + TargetOrdenId;
-            string valorInicialKey = "Arrastre_ValorCreditoInicial_" + TargetOrdenId;
-            if (Session != null && Convert.ToString(Session[manualInicialKey]) == "SI" && Session[valorInicialKey] != null)
-            {
-                decimal valManual;
-                if (decimal.TryParse(Session[valorInicialKey].ToString(), NumberStyles.Any, CultureInfo.InvariantCulture, out valManual))
-                {
-                    saldoInicialRet = valManual;
-                    saldoInicialAdq = 0.00m;
-                }
-            }
 
             var calc = new ArrastreIvaCalculatorService();
             return calc.ProcesarCadena(enRango, comps, mayores, concils, saldoInicialAdq, saldoInicialRet, obligado, DateTime.Today);
@@ -2387,26 +2197,22 @@ namespace AspxMvc.GestionTributaria
                 }
 
                 bool tienePeriodos = periodosAMostrar.Count > 0;
-                bool tieneRango = AnioDesde > 0 && AnioHasta > 0;
-
                 if (pnlSinDeclaraciones104 != null)
-                    pnlSinDeclaraciones104.Visible = false;
+                    pnlSinDeclaraciones104.Visible = !tienePeriodos;
 
                 if (tblIngresoDeclaraciones != null)
-                    tblIngresoDeclaraciones.Visible = true;
+                    tblIngresoDeclaraciones.Visible = tienePeriodos;
 
                 if (litMatrizIngresoHorizontal != null)
                 {
-                    litMatrizIngresoHorizontal.Text = (tienePeriodos || tieneRango)
+                    litMatrizIngresoHorizontal.Text = tienePeriodos
                         ? RenderizarMatrizIngresoHorizontal(periodosAMostrar)
                         : string.Empty;
                 }
 
                 if (lblPeriodoRangoGuia != null)
                 {
-                    lblPeriodoRangoGuia.Text = string.Format("{0} {1} — {2} {3}",
-                        new CultureInfo("es-EC").DateTimeFormat.GetMonthName(MesDesde > 0 ? MesDesde : 1), AnioDesde,
-                        new CultureInfo("es-EC").DateTimeFormat.GetMonthName(MesHasta > 0 ? MesHasta : 12), AnioHasta);
+                    lblPeriodoRangoGuia.Text = "Los meses se generan a partir de los períodos presentes en los documentos 104 incorporados.";
                 }
             }
             catch (Exception ex)
@@ -2470,46 +2276,16 @@ namespace AspxMvc.GestionTributaria
             public Func<ArrastrePeriodoDto, decimal> RecalculadoSelector { get; set; }
         }
 
+        private static List<Tuple<int, int>> ConstruirColumnasMes(List<ArrastrePeriodoDto> periodos)
+        {
+            return (periodos ?? new List<ArrastrePeriodoDto>())
+                .Select(p => Tuple.Create(p.Anio, p.Mes))
+                .Distinct().OrderBy(c => c.Item1).ThenBy(c => c.Item2).ToList();
+        }
+
         private string RenderizarMatrizIngresoHorizontal(List<ArrastrePeriodoDto> periodos)
         {
-            if ((periodos == null || periodos.Count == 0) && (AnioDesde <= 0 || AnioHasta <= 0))
-                return string.Empty;
-
-            // Determinar lista de columnas (meses) a mostrar según el rango del trámite
-            var columnasMes = new List<Tuple<int, int>>(); // Item1: Anio, Item2: Mes
-
-            if (AnioDesde > 0 && AnioHasta > 0)
-            {
-                int aCur = AnioDesde;
-                int mCur = MesDesde > 0 ? MesDesde : 1;
-                int aEnd = AnioHasta;
-                int mEnd = MesHasta > 0 ? MesHasta : 12;
-
-                while (aCur < aEnd || (aCur == aEnd && mCur <= mEnd))
-                {
-                    columnasMes.Add(Tuple.Create(aCur, mCur));
-                    mCur++;
-                    if (mCur > 12)
-                    {
-                        mCur = 1;
-                        aCur++;
-                    }
-                }
-            }
-
-            // Agregar cualquier período existente en BD que no esté en el rango formal
-            if (periodos != null)
-            {
-                foreach (var p in periodos)
-                {
-                    if (!columnasMes.Any(c => c.Item1 == p.Anio && c.Item2 == p.Mes))
-                    {
-                        columnasMes.Add(Tuple.Create(p.Anio, p.Mes));
-                    }
-                }
-            }
-
-            columnasMes = columnasMes.OrderBy(c => c.Item1).ThenBy(c => c.Item2).ToList();
+            var columnasMes = ConstruirColumnasMes(periodos);
             if (columnasMes.Count == 0)
                 return string.Empty;
 
@@ -2538,21 +2314,14 @@ namespace AspxMvc.GestionTributaria
             sb.AppendLine("    <th class=\"aa-col-sticky\" style=\"background:#f1f5f9; color:#475569; font-size:0.74rem; font-weight:700; border:1px solid #cbd5e1; padding:5px 14px;\">ESTADO / FORMULARIO SRI</th>");
             foreach (var col in columnasMes)
             {
-                var p = periodos != null ? periodos.FirstOrDefault(x => x.Anio == col.Item1 && x.Mes == col.Item2) : null;
-                if (p != null)
-                {
-                    string numForm = string.IsNullOrEmpty(p.NumeroFormularioSRI) ? "Declarado" : p.NumeroFormularioSRI;
-                    string tipo = p.TipoDeclaracion ?? "ORIGINAL";
-                    string badge = p.EsPendienteConfirmacion
-                        ? "<span class=\"aa-badge\" style=\"background:#fef3c7; color:#92400e; border:1px solid #f59e0b; font-size:0.65rem; margin-left:4px;\">POR CONFIRMAR</span>"
-                        : "<span class=\"aa-badge aa-badge-info\" style=\"font-size:0.65rem; margin-left:4px;\">" + tipo + "</span>";
-                    sb.AppendFormat("    <th colspan=\"5\" style=\"background:#f8fafc; text-align:center; font-size:0.73rem; color:#475569; padding:5px 6px; border:1px solid #cbd5e1;\">Form. <strong>{0}</strong> {1}</th>\n",
-                        numForm, badge);
-                }
-                else
-                {
-                    sb.AppendLine("    <th colspan=\"5\" style=\"background:#f8fafc; text-align:center; font-size:0.73rem; color:#94a3b8; padding:5px 6px; border:1px solid #cbd5e1;\"><em>Sin declaración</em></th>");
-                }
+                var p = periodos.First(x => x.Anio == col.Item1 && x.Mes == col.Item2);
+                string numForm = string.IsNullOrEmpty(p.NumeroFormularioSRI) ? "Declarado" : p.NumeroFormularioSRI;
+                string tipo = p.TipoDeclaracion ?? "ORIGINAL";
+                string badge = p.EsPendienteConfirmacion
+                    ? "<span class=\"aa-badge\" style=\"background:#fef3c7; color:#92400e; border:1px solid #f59e0b; font-size:0.65rem; margin-left:4px;\">POR CONFIRMAR</span>"
+                    : "<span class=\"aa-badge aa-badge-info\" style=\"font-size:0.65rem; margin-left:4px;\">" + tipo + "</span>";
+                sb.AppendFormat("    <th colspan=\"5\" style=\"background:#f8fafc; text-align:center; font-size:0.73rem; color:#475569; padding:5px 6px; border:1px solid #cbd5e1;\">Form. <strong>{0}</strong> {1}</th>\n",
+                    numForm, badge);
             }
             sb.AppendLine("  </tr>");
 
@@ -2577,7 +2346,7 @@ namespace AspxMvc.GestionTributaria
             {
                 // SECCIÓN 1: RESUMEN DE VENTAS Y OTRAS OPERACIONES
                 Tuple.Create("SEC1", new FilaMatrizIngresoDef { Concepto = "RESUMEN DE VENTAS Y OTRAS OPERACIONES DEL PERÍODO QUE DECLARA" }),
-                Tuple.Create("ROW", new FilaMatrizIngresoDef { Concepto = "Ventas locales (excluye activos fijos) gravadas tarifa diferente de cero", CasillaNeto = "411", EsNetoEditable = true, CasillaImpuesto = "421", EsImpuestoEditable = true, TieneDif = true, RecalculadoSelector = p => p.BaseDebitoAjustado > 0 ? p.BaseDebitoAjustado : p.ObtenerCasilla("421") }),
+                Tuple.Create("ROW", new FilaMatrizIngresoDef { Concepto = "Ventas locales (excluye activos fijos) gravadas tarifa diferente de cero", CasillaNeto = "411", EsNetoEditable = true, CasillaImpuesto = "421", EsImpuestoEditable = true, TieneDif = true, RecalculadoSelector = p => p.BaseDebitoAjustado }),
                 Tuple.Create("ROW", new FilaMatrizIngresoDef { Concepto = "Ventas de activos fijos gravadas tarifa diferente de cero", CasillaNeto = "412", EsNetoEditable = true, CasillaImpuesto = "422", EsImpuestoEditable = true, TieneDif = true, RecalculadoSelector = p => p.ObtenerCasilla("422") }),
                 Tuple.Create("ROW", new FilaMatrizIngresoDef { Concepto = "Ventas tarifa 0% sin derecho a crédito tributario", CasillaNeto = "413", EsNetoEditable = true }),
                 Tuple.Create("ROW", new FilaMatrizIngresoDef { Concepto = "Ventas tarifa 0% con derecho a crédito tributario", CasillaNeto = "415", EsNetoEditable = true }),
@@ -2622,7 +2391,7 @@ namespace AspxMvc.GestionTributaria
                 Tuple.Create("ROW", new FilaMatrizIngresoDef { Concepto = "Notas de crédito tarifa 0% por compensar próximo mes", CasillaNeto = "543", EsNetoEditable = true }),
                 Tuple.Create("ROW", new FilaMatrizIngresoDef { Concepto = "Notas de crédito tarifa diferente de cero por compensar próximo mes", CasillaNeto = "544", EsNetoEditable = true, CasillaImpuesto = "554", EsImpuestoEditable = true, TieneDif = true, RecalculadoSelector = p => p.ObtenerCasilla("554") }),
                 Tuple.Create("ROW", new FilaMatrizIngresoDef { Concepto = "Factor de proporcionalidad para crédito tributario (411+412+415+416+417+418) / 419", CasillaImpuesto = "563", EsImpuestoEditable = false, TieneDif = true, RecalculadoSelector = p => p.Dec563 }),
-                Tuple.Create("ROW", new FilaMatrizIngresoDef { Concepto = "Crédito tributario aplicable en este período (de acuerdo al factor de proporcionalidad o a su contabilidad) (520+521+523+524+525+526-527) x 563", CasillaImpuesto = "564", EsImpuestoEditable = false, TieneDif = true, EsFilaTotal = true, RecalculadoSelector = p => p.BaseCreditoAjustado > 0 ? p.BaseCreditoAjustado : p.Dec564 }),
+                Tuple.Create("ROW", new FilaMatrizIngresoDef { Concepto = "Crédito tributario aplicable en este período (de acuerdo al factor de proporcionalidad o a su contabilidad) (520+521+523+524+525+526-527) x 563", CasillaImpuesto = "564", EsImpuestoEditable = false, TieneDif = true, EsFilaTotal = true, RecalculadoSelector = p => p.BaseCreditoAjustado }),
 
                 // Separador
                 Tuple.Create("SEP", new FilaMatrizIngresoDef { EsSeparador = true }),
@@ -2632,9 +2401,9 @@ namespace AspxMvc.GestionTributaria
                 Tuple.Create("ROW", new FilaMatrizIngresoDef { Concepto = "Impuesto causado (si la diferencia de los campos 499-564 es mayor que cero)", CasillaImpuesto = "601", EsImpuestoEditable = false, TieneDif = true, RecalculadoSelector = p => p.ImpuestoCausadoAjustado }),
                 Tuple.Create("ROW", new FilaMatrizIngresoDef { Concepto = "Crédito tributario aplicable en este período (si la diferencia de los campos 499-564 es menor que cero)", CasillaImpuesto = "602", EsImpuestoEditable = false, TieneDif = true, RecalculadoSelector = p => p.CreditoMesAjustado }),
                 Tuple.Create("SUB", new FilaMatrizIngresoDef { Concepto = "(-) Saldo crédito tributario del mes anterior", EsSubtitulo = true }),
-                Tuple.Create("ROW", new FilaMatrizIngresoDef { Concepto = "Por adquisiciones e importaciones", CasillaImpuesto = "605", EsImpuestoEditable = true, TieneDif = true, RecalculadoSelector = p => p.Dec605 }),
-                Tuple.Create("ROW", new FilaMatrizIngresoDef { Concepto = "Por retenciones en la fuente de IVA que le han sido efectuadas", CasillaImpuesto = "606", EsImpuestoEditable = true, TieneDif = true, RecalculadoSelector = p => p.Dec606 }),
-                Tuple.Create("ROW", new FilaMatrizIngresoDef { Concepto = "(-) Retenciones en la fuente de IVA que le han sido efectuadas en este período", CasillaImpuesto = "609", EsImpuestoEditable = true, TieneDif = true, RecalculadoSelector = p => p.TieneLevantamientoFisico ? Math.Min(p.Dec609, p.FisicoRetenciones) : p.Dec609 }),
+                Tuple.Create("ROW", new FilaMatrizIngresoDef { Concepto = "Por adquisiciones e importaciones", CasillaImpuesto = "605", EsImpuestoEditable = true, TieneDif = true, RecalculadoSelector = p => p.SaldoAnteriorAdquisicionesAjustado }),
+                Tuple.Create("ROW", new FilaMatrizIngresoDef { Concepto = "Por retenciones en la fuente de IVA que le han sido efectuadas", CasillaImpuesto = "606", EsImpuestoEditable = true, TieneDif = true, RecalculadoSelector = p => p.SaldoAnteriorRetencionesAjustado }),
+                Tuple.Create("ROW", new FilaMatrizIngresoDef { Concepto = "(-) Retenciones en la fuente de IVA que le han sido efectuadas en este período", CasillaImpuesto = "609", EsImpuestoEditable = true, TieneDif = true, RecalculadoSelector = p => p.RetencionAuditada }),
                 Tuple.Create("ROW", new FilaMatrizIngresoDef { Concepto = "(+) Ajuste por IVA devuelto e IVA rechazado, ajuste de IVA por procesos de control y otros", CasillaImpuesto = "613", EsImpuestoEditable = true, TieneDif = true, RecalculadoSelector = p => p.Dec613 }),
                 Tuple.Create("SUB", new FilaMatrizIngresoDef { Concepto = "Saldo crédito tributario para el próximo mes", EsSubtitulo = true }),
                 Tuple.Create("ROW", new FilaMatrizIngresoDef { Concepto = "Por adquisiciones e importaciones", CasillaImpuesto = "615", EsImpuestoEditable = false, TieneDif = true, RecalculadoSelector = p => p.SaldoProxAdquisicionesAjustado }),
@@ -2685,7 +2454,7 @@ namespace AspxMvc.GestionTributaria
                 // Bloques mensuales (5 subcolumnas por mes)
                 foreach (var col in columnasMes)
                 {
-                    var p = periodos != null ? periodos.FirstOrDefault(x => x.Anio == col.Item1 && x.Mes == col.Item2) : null;
+                    var p = periodos.First(x => x.Anio == col.Item1 && x.Mes == col.Item2);
 
                     // 1. Casilla Neto
                     if (!string.IsNullOrEmpty(def.CasillaNeto))
@@ -2700,27 +2469,20 @@ namespace AspxMvc.GestionTributaria
                     // 2. Valor Neto
                     if (!string.IsNullOrEmpty(def.CasillaNeto))
                     {
-                        if (p != null)
+                        decimal vNeto = p.ObtenerCasilla(def.CasillaNeto);
+                        string strNeto = vNeto.ToString("N2", EcCulture);
+                        if (def.EsNetoEditable)
                         {
-                            decimal vNeto = p.ObtenerCasilla(def.CasillaNeto);
-                            string strNeto = vNeto.ToString("N2", EcCulture);
-                            if (def.EsNetoEditable)
-                            {
-                                string clsMod = p.EsCasillaModificada(def.CasillaNeto) ? "aa-cell-modificada" : "";
-                                decimal vOrigNeto = p.ObtenerCasillaOriginalSri(def.CasillaNeto);
-                                string strOrigNeto = vOrigNeto.ToString("N2", EcCulture);
-                                sb.AppendFormat("    <td class=\"num\" style=\"border:1px solid #e2e8f0; padding:2px 4px; text-align:right;\"><input type=\"text\" class=\"aa-cell-input {0}\" data-periodo=\"{1}_{2}\" data-casilla=\"{3}\" data-orig-val=\"{5}\" value=\"{4}\" onfocus=\"this.style.borderColor='#0284c7'; this.style.background='#fff';\" onblur=\"this.style.borderColor='transparent'; this.style.background='transparent';\" onchange=\"registrarCambioMatriz(this);\" /></td>\n",
-                                    clsMod, p.Anio, p.Mes, def.CasillaNeto, strNeto, strOrigNeto);
-                            }
-                            else
-                            {
-                                sb.AppendFormat("    <td class=\"num aa-cell-calc\" style=\"border:1px solid #e2e8f0; padding:5px 7px; text-align:right; font-weight:700;\"><span id=\"lbl_{0}_{1}_{2}\">{3}</span></td>\n",
-                                    def.CasillaNeto, p.Anio, p.Mes, strNeto);
-                            }
+                            string clsMod = p.EsCasillaModificada(def.CasillaNeto) ? "aa-cell-modificada" : "";
+                            decimal vOrigNeto = p.ObtenerCasillaOriginalSri(def.CasillaNeto);
+                            string strOrigNeto = vOrigNeto.ToString("N2", EcCulture);
+                            sb.AppendFormat("    <td class=\"num\" style=\"border:1px solid #e2e8f0; padding:2px 4px; text-align:right;\"><input type=\"text\" class=\"aa-cell-input {0}\" data-periodo=\"{1}_{2}\" data-casilla=\"{3}\" data-orig-val=\"{5}\" value=\"{4}\" onfocus=\"this.style.borderColor='#0284c7'; this.style.background='#fff';\" onblur=\"this.style.borderColor='transparent'; this.style.background='transparent';\" onchange=\"registrarCambioMatriz(this);\" /></td>\n",
+                                clsMod, p.Anio, p.Mes, def.CasillaNeto, strNeto, strOrigNeto);
                         }
                         else
                         {
-                            sb.AppendLine("    <td class=\"num\" style=\"border:1px solid #e2e8f0; text-align:center; color:#94a3b8; font-size:0.80rem;\">—</td>");
+                            sb.AppendFormat("    <td class=\"num aa-cell-calc\" style=\"border:1px solid #e2e8f0; padding:5px 7px; text-align:right; font-weight:700;\"><span id=\"lbl_{0}_{1}_{2}\">{3}</span></td>\n",
+                                def.CasillaNeto, p.Anio, p.Mes, strNeto);
                         }
                     }
                     else
@@ -2741,28 +2503,21 @@ namespace AspxMvc.GestionTributaria
                     // 4. Impuesto / Liquidación Valor
                     if (!string.IsNullOrEmpty(def.CasillaImpuesto))
                     {
-                        if (p != null)
+                        decimal vImp = p.ObtenerCasilla(def.CasillaImpuesto);
+                        string fmt = def.CasillaImpuesto == "563" ? "N4" : "N2";
+                        string strImp = vImp.ToString(fmt, EcCulture);
+                        if (def.EsImpuestoEditable)
                         {
-                            decimal vImp = p.ObtenerCasilla(def.CasillaImpuesto);
-                            string fmt = def.CasillaImpuesto == "563" ? "N4" : "N2";
-                            string strImp = vImp.ToString(fmt, EcCulture);
-                            if (def.EsImpuestoEditable)
-                            {
-                                string clsMod = p.EsCasillaModificada(def.CasillaImpuesto) ? "aa-cell-modificada" : "";
-                                decimal vOrigImp = p.ObtenerCasillaOriginalSri(def.CasillaImpuesto);
-                                string strOrigImp = vOrigImp.ToString(fmt, EcCulture);
-                                sb.AppendFormat("    <td class=\"num\" style=\"border:1px solid #e2e8f0; padding:2px 4px; text-align:right;\"><input type=\"text\" class=\"aa-cell-input {0}\" data-periodo=\"{1}_{2}\" data-casilla=\"{3}\" data-orig-val=\"{5}\" value=\"{4}\" onfocus=\"this.style.borderColor='#0284c7'; this.style.background='#fff';\" onblur=\"this.style.borderColor='transparent'; this.style.background='transparent';\" onchange=\"registrarCambioMatriz(this);\" /></td>\n",
-                                    clsMod, p.Anio, p.Mes, def.CasillaImpuesto, strImp, strOrigImp);
-                            }
-                            else
-                            {
-                                sb.AppendFormat("    <td class=\"num aa-cell-calc\" style=\"border:1px solid #e2e8f0; padding:5px 7px; text-align:right; font-weight:700;\"><span id=\"lbl_{0}_{1}_{2}\">{3}</span></td>\n",
-                                    def.CasillaImpuesto, p.Anio, p.Mes, strImp);
-                            }
+                            string clsMod = p.EsCasillaModificada(def.CasillaImpuesto) ? "aa-cell-modificada" : "";
+                            decimal vOrigImp = p.ObtenerCasillaOriginalSri(def.CasillaImpuesto);
+                            string strOrigImp = vOrigImp.ToString(fmt, EcCulture);
+                            sb.AppendFormat("    <td class=\"num\" style=\"border:1px solid #e2e8f0; padding:2px 4px; text-align:right;\"><input type=\"text\" class=\"aa-cell-input {0}\" data-periodo=\"{1}_{2}\" data-casilla=\"{3}\" data-orig-val=\"{5}\" value=\"{4}\" onfocus=\"this.style.borderColor='#0284c7'; this.style.background='#fff';\" onblur=\"this.style.borderColor='transparent'; this.style.background='transparent';\" onchange=\"registrarCambioMatriz(this);\" /></td>\n",
+                                clsMod, p.Anio, p.Mes, def.CasillaImpuesto, strImp, strOrigImp);
                         }
                         else
                         {
-                            sb.AppendLine("    <td class=\"num\" style=\"border:1px solid #e2e8f0; text-align:center; color:#94a3b8; font-size:0.80rem;\">—</td>");
+                            sb.AppendFormat("    <td class=\"num aa-cell-calc\" style=\"border:1px solid #e2e8f0; padding:5px 7px; text-align:right; font-weight:700;\"><span id=\"lbl_{0}_{1}_{2}\">{3}</span></td>\n",
+                                def.CasillaImpuesto, p.Anio, p.Mes, strImp);
                         }
                     }
                     else
@@ -2771,7 +2526,7 @@ namespace AspxMvc.GestionTributaria
                     }
 
                     // 5. DIF (Diferencia vs Dec. Recalculada)
-                    if (def.TieneDif && p != null)
+                    if (def.TieneDif)
                     {
                         decimal valDec = !string.IsNullOrEmpty(def.CasillaImpuesto) ? p.ObtenerCasilla(def.CasillaImpuesto) : p.ObtenerCasilla(def.CasillaNeto);
                         decimal valRec = def.RecalculadoSelector != null ? def.RecalculadoSelector(p) : valDec;
@@ -3031,6 +2786,7 @@ namespace AspxMvc.GestionTributaria
                 int targetId = TargetOrdenId;
                 var repo = new ArrastreIvaRepository();
                 bool exito = repo.RetirarPeriodo(targetId, anio, mes);
+                _periodosDeclarados = null;
 
                 if (exito)
                 {
@@ -3040,7 +2796,7 @@ namespace AspxMvc.GestionTributaria
                     ActualizarEstadoEtapas(targetId, AplicaCriterioContable);
 
                     string mesNom = new CultureInfo("es-EC").DateTimeFormat.GetMonthName(mes);
-                    MostrarMensajeMatriz(string.Format("✓ Se retiró correctamente la declaración del período {0} {1} de la matriz mensual. El período ha regresado al estado 'Sin declaración'.", char.ToUpper(mesNom[0]) + mesNom.Substring(1), anio), "exito");
+                    MostrarMensajeMatriz(string.Format("✓ Se retiró correctamente la declaración del período {0} {1}. Su columna ya no forma parte del análisis.", char.ToUpper(mesNom[0]) + mesNom.Substring(1), anio), "exito");
                 }
                 else
                 {
@@ -3066,42 +2822,7 @@ namespace AspxMvc.GestionTributaria
 
         private string RenderizarMatrizDiferenciasHorizontal(List<ArrastrePeriodoDto> periodos)
         {
-            if ((periodos == null || periodos.Count == 0) && (AnioDesde <= 0 || AnioHasta <= 0))
-                return string.Empty;
-
-            var columnasMes = new List<Tuple<int, int>>();
-
-            if (AnioDesde > 0 && AnioHasta > 0)
-            {
-                int aCur = AnioDesde;
-                int mCur = MesDesde > 0 ? MesDesde : 1;
-                int aEnd = AnioHasta;
-                int mEnd = MesHasta > 0 ? MesHasta : 12;
-
-                while (aCur < aEnd || (aCur == aEnd && mCur <= mEnd))
-                {
-                    columnasMes.Add(Tuple.Create(aCur, mCur));
-                    mCur++;
-                    if (mCur > 12)
-                    {
-                        mCur = 1;
-                        aCur++;
-                    }
-                }
-            }
-
-            if (periodos != null)
-            {
-                foreach (var p in periodos)
-                {
-                    if (!columnasMes.Any(c => c.Item1 == p.Anio && c.Item2 == p.Mes))
-                    {
-                        columnasMes.Add(Tuple.Create(p.Anio, p.Mes));
-                    }
-                }
-            }
-
-            columnasMes = columnasMes.OrderBy(c => c.Item1).ThenBy(c => c.Item2).ToList();
+            var columnasMes = ConstruirColumnasMes(periodos);
             if (columnasMes.Count == 0)
                 return string.Empty;
 
@@ -3119,12 +2840,10 @@ namespace AspxMvc.GestionTributaria
             foreach (var col in columnasMes)
             {
                 string mesNom = new CultureInfo("es-EC").DateTimeFormat.GetMonthName(col.Item2).ToUpperInvariant();
-                var p = periodos != null ? periodos.FirstOrDefault(x => x.Anio == col.Item1 && x.Mes == col.Item2) : null;
-                string badge = p != null
-                    ? (p.EsPendienteConfirmacion
+                var p = periodos.First(x => x.Anio == col.Item1 && x.Mes == col.Item2);
+                string badge = p.EsPendienteConfirmacion
                         ? "<span class=\"aa-badge\" style=\"background:#fef3c7; color:#92400e; border:1px solid #f59e0b; font-size:0.65rem; margin-left:4px;\">POR CONFIRMAR</span>"
-                        : "<span class=\"aa-badge aa-badge-info\" style=\"font-size:0.65rem; margin-left:4px;\">" + (!string.IsNullOrEmpty(p.TipoDeclaracion) ? p.TipoDeclaracion : "DECLARADO") + "</span>")
-                    : "<span class=\"aa-badge aa-badge-warn\" style=\"font-size:0.65rem; margin-left:4px;\">Sin declaración</span>";
+                        : "<span class=\"aa-badge aa-badge-info\" style=\"font-size:0.65rem; margin-left:4px;\">" + (!string.IsNullOrEmpty(p.TipoDeclaracion) ? p.TipoDeclaracion : "DECLARADO") + "</span>";
 
                 sb.AppendFormat("    <th colspan=\"3\" class=\"aa-dif-th-mes\" data-meses=\"1\" style=\"background:#0e6687; color:#fff; text-align:center; padding:9px 10px; font-weight:700; font-size:0.83rem; border:1px solid #0a4b64;\">#{0} &middot; {1} {2}<br>{3}</th>\n",
                     seqIdx++, mesNom, col.Item1, badge);
@@ -3161,13 +2880,13 @@ namespace AspxMvc.GestionTributaria
                 Tuple.Create("ROW", new FilaMatrizDiferenciasDef { Concepto = "Adquisiciones y pagos (excluye activos fijos) gravados tarifa diferente de cero (con derecho a crédito tributario)", Casilla = "520", DeclaradoSelector = p => p.ObtenerCasilla("520"), RecalculadoSelector = p => p.BaseCreditoAjustado > 0 ? p.BaseCreditoAjustado : (p.Dec510 > 0 ? Math.Round(p.Dec510 * 0.15m, 2) : 0m) }),
                 Tuple.Create("ROW", new FilaMatrizDiferenciasDef { Concepto = "Adquisiciones locales de activos fijos gravados tarifa diferente de cero (con derecho a crédito tributario)", Casilla = "521", DeclaradoSelector = p => p.ObtenerCasilla("521"), RecalculadoSelector = p => p.ObtenerCasilla("521") }),
                 Tuple.Create("ROW", new FilaMatrizDiferenciasDef { Concepto = "Factor de proporcionalidad para crédito tributario", Casilla = "563", DeclaradoSelector = p => p.ObtenerCasilla("563"), RecalculadoSelector = p => p.Dec563 > 0 ? p.Dec563 : 1.0000m }),
-                Tuple.Create("ROW", new FilaMatrizDiferenciasDef { Concepto = "Crédito tributario aplicable en este período", Casilla = "564", EsTotal = true, DeclaradoSelector = p => p.ObtenerCasilla("564"), RecalculadoSelector = p => p.BaseCreditoAjustado > 0 ? p.BaseCreditoAjustado : p.Dec564 }),
+                Tuple.Create("ROW", new FilaMatrizDiferenciasDef { Concepto = "Crédito tributario aplicable en este período", Casilla = "564", EsTotal = true, DeclaradoSelector = p => p.ObtenerCasilla("564"), RecalculadoSelector = p => p.BaseCreditoAjustado }),
                 Tuple.Create("ROW", new FilaMatrizDiferenciasDef { Concepto = "Impuesto causado", Casilla = "601", DeclaradoSelector = p => p.ObtenerCasilla("601"), RecalculadoSelector = p => p.ImpuestoCausadoAjustado }),
                 Tuple.Create("ROW", new FilaMatrizDiferenciasDef { Concepto = "Crédito tributario aplicable en este período", Casilla = "602", DeclaradoSelector = p => p.ObtenerCasilla("602"), RecalculadoSelector = p => p.CreditoMesAjustado }),
                 Tuple.Create("SUB", new FilaMatrizDiferenciasDef { Concepto = "(-) Saldo crédito tributario del mes anterior", EsSubtitulo = true }),
-                Tuple.Create("ROW", new FilaMatrizDiferenciasDef { Concepto = "Por adquisiciones e importaciones", Casilla = "605", DeclaradoSelector = p => p.ObtenerCasilla("605"), RecalculadoSelector = p => p.Dec605 }),
-                Tuple.Create("ROW", new FilaMatrizDiferenciasDef { Concepto = "Por retenciones en la fuente de IVA que le han sido efectuada", Casilla = "606", DeclaradoSelector = p => p.ObtenerCasilla("606"), RecalculadoSelector = p => p.Dec606 }),
-                Tuple.Create("ROW", new FilaMatrizDiferenciasDef { Concepto = "(-) Retenciones en la fuente de IVA que le han sido efectuadas en este período", Casilla = "609", DeclaradoSelector = p => p.ObtenerCasilla("609"), RecalculadoSelector = p => p.TieneLevantamientoFisico ? Math.Min(p.Dec609, p.FisicoRetenciones) : p.Dec609 }),
+                Tuple.Create("ROW", new FilaMatrizDiferenciasDef { Concepto = "Por adquisiciones e importaciones", Casilla = "605", DeclaradoSelector = p => p.ObtenerCasilla("605"), RecalculadoSelector = p => p.SaldoAnteriorAdquisicionesAjustado }),
+                Tuple.Create("ROW", new FilaMatrizDiferenciasDef { Concepto = "Por retenciones en la fuente de IVA que le han sido efectuada", Casilla = "606", DeclaradoSelector = p => p.ObtenerCasilla("606"), RecalculadoSelector = p => p.SaldoAnteriorRetencionesAjustado }),
+                Tuple.Create("ROW", new FilaMatrizDiferenciasDef { Concepto = "(-) Retenciones en la fuente de IVA que le han sido efectuadas en este período", Casilla = "609", DeclaradoSelector = p => p.ObtenerCasilla("609"), RecalculadoSelector = p => p.RetencionAuditada }),
                 Tuple.Create("ROW", new FilaMatrizDiferenciasDef { Concepto = "(+) Ajuste por IVA devuelto e IVA rechazado, ajuste de IVA por procesos de control y otros (por concepto retenciones en la fuente de IVA), imputables al crédito tributario", Casilla = "613", DeclaradoSelector = p => p.ObtenerCasilla("613"), RecalculadoSelector = p => p.Dec613 }),
                 Tuple.Create("SUB", new FilaMatrizDiferenciasDef { Concepto = "Saldo crédito tributario para el próximo mes", EsSubtitulo = true }),
                 Tuple.Create("ROW", new FilaMatrizDiferenciasDef { Concepto = "Por adquisiciones e importaciones", Casilla = "615", DeclaradoSelector = p => p.ObtenerCasilla("615"), RecalculadoSelector = p => p.SaldoProxAdquisicionesAjustado }),
@@ -3201,29 +2920,20 @@ namespace AspxMvc.GestionTributaria
                 // Bloques mensuales (3 subcolumnas por mes: DEC | REC | DIF)
                 foreach (var col in columnasMes)
                 {
-                    var p = periodos != null ? periodos.FirstOrDefault(x => x.Anio == col.Item1 && x.Mes == col.Item2) : null;
-                    if (p != null)
-                    {
-                        decimal vDec = def.DeclaradoSelector != null ? def.DeclaradoSelector(p) : 0m;
-                        decimal vRec = def.RecalculadoSelector != null ? def.RecalculadoSelector(p) : 0m;
-                        decimal vDif = vDec - vRec;
+                    var p = periodos.First(x => x.Anio == col.Item1 && x.Mes == col.Item2);
+                    decimal vDec = def.DeclaradoSelector != null ? def.DeclaradoSelector(p) : 0m;
+                    decimal vRec = def.RecalculadoSelector != null ? def.RecalculadoSelector(p) : 0m;
+                    decimal vDif = vDec - vRec;
 
-                        string fmt = def.Casilla == "563" ? "N4" : "N2";
-                        string strDec = vDec.ToString(fmt, EcCulture);
-                        string strRec = vRec.ToString(fmt, EcCulture);
-                        string strDif = Math.Abs(vDif) < 0.005m ? "—" : (vDif < 0 ? "(" + Math.Abs(vDif).ToString(fmt, EcCulture) + ")" : vDif.ToString(fmt, EcCulture));
-                        string clsDif = Math.Abs(vDif) >= 0.01m ? "aa-dif-alert" : "aa-dif-ok";
+                    string fmt = def.Casilla == "563" ? "N4" : "N2";
+                    string strDec = vDec.ToString(fmt, EcCulture);
+                    string strRec = vRec.ToString(fmt, EcCulture);
+                    string strDif = Math.Abs(vDif) < 0.005m ? "—" : (vDif < 0 ? "(" + Math.Abs(vDif).ToString(fmt, EcCulture) + ")" : vDif.ToString(fmt, EcCulture));
+                    string clsDif = Math.Abs(vDif) >= 0.01m ? "aa-dif-alert" : "aa-dif-ok";
 
-                        sb.AppendFormat("    <td class=\"num aa-dif-col-dec\" style=\"border:1px solid #e2e8f0; padding:5px 7px; text-align:right;\">{0}</td>\n", strDec);
-                        sb.AppendFormat("    <td class=\"num aa-dif-col-rec\" style=\"border:1px solid #e2e8f0; padding:5px 7px; text-align:right; color:#0369a1; font-weight:600;\">{0}</td>\n", strRec);
-                        sb.AppendFormat("    <td class=\"num aa-dif-col-dif aa-dif-cell {0}\" style=\"border:1px solid #cbd5e1; padding:5px 7px; text-align:right; font-weight:700;\">{1}</td>\n", clsDif, strDif);
-                    }
-                    else
-                    {
-                        sb.AppendLine("    <td class=\"num aa-dif-col-dec\" style=\"border:1px solid #e2e8f0; text-align:center; color:#94a3b8; font-size:0.78rem;\">—</td>");
-                        sb.AppendLine("    <td class=\"num aa-dif-col-rec\" style=\"border:1px solid #e2e8f0; text-align:center; color:#94a3b8; font-size:0.78rem;\">—</td>");
-                        sb.AppendLine("    <td class=\"num aa-dif-col-dif\" style=\"border:1px solid #e2e8f0; text-align:center; color:#94a3b8; font-size:0.78rem;\">—</td>");
-                    }
+                    sb.AppendFormat("    <td class=\"num aa-dif-col-dec\" style=\"border:1px solid #e2e8f0; padding:5px 7px; text-align:right;\">{0}</td>\n", strDec);
+                    sb.AppendFormat("    <td class=\"num aa-dif-col-rec\" style=\"border:1px solid #e2e8f0; padding:5px 7px; text-align:right; color:#0369a1; font-weight:600;\">{0}</td>\n", strRec);
+                    sb.AppendFormat("    <td class=\"num aa-dif-col-dif aa-dif-cell {0}\" style=\"border:1px solid #cbd5e1; padding:5px 7px; text-align:right; font-weight:700;\">{1}</td>\n", clsDif, strDif);
                 }
 
                 sb.AppendLine("  </tr>");
@@ -3263,14 +2973,13 @@ namespace AspxMvc.GestionTributaria
                 }
 
                 bool tienePeriodos = periodosAMostrar.Count > 0;
-                bool tieneRango = AnioDesde > 0 && AnioHasta > 0;
 
-                if (pnlSinDiferencias != null) pnlSinDiferencias.Visible = !tienePeriodos && !tieneRango;
-                if (tblDiferencias != null) tblDiferencias.Visible = tienePeriodos || tieneRango;
+                if (pnlSinDiferencias != null) pnlSinDiferencias.Visible = !tienePeriodos;
+                if (tblDiferencias != null) tblDiferencias.Visible = tienePeriodos;
 
                 if (litMatrizDiferenciasHorizontal != null)
                 {
-                    litMatrizDiferenciasHorizontal.Text = (tienePeriodos || tieneRango)
+                    litMatrizDiferenciasHorizontal.Text = tienePeriodos
                         ? RenderizarMatrizDiferenciasHorizontal(periodosAMostrar)
                         : string.Empty;
                 }
@@ -3309,27 +3018,15 @@ namespace AspxMvc.GestionTributaria
                         "</div></div>";
                 }
 
-                string manualInicialKey = "Arrastre_ManualCreditoInicial_" + TargetOrdenId;
-                string valorInicialKey = "Arrastre_ValorCreditoInicial_" + TargetOrdenId;
-
-                string opcionGuardada = (Session != null && Session[manualInicialKey] != null)
-                    ? Session[manualInicialKey].ToString()
-                    : "NO";
-
-                if (ddlIngresoCreditoInicialManual != null)
-                {
-                    ddlIngresoCreditoInicialManual.SelectedValue = opcionGuardada;
-                }
-
-                if (txtValorCreditoInicialConsiderar != null)
-                {
-                    decimal valGuardado = (Session != null && Session[valorInicialKey] != null)
-                        ? Convert.ToDecimal(Session[valorInicialKey])
-                        : 0m;
-                    txtValorCreditoInicialConsiderar.Text = valGuardado > 0 ? valGuardado.ToString("N2", CultureInfo.InvariantCulture) : "";
-                }
-
                 var res = ObtenerResultadoCalculo();
+                var inicial = res.Periodos.FirstOrDefault();
+                if (ddlIngresoCreditoInicialManual != null)
+                    ddlIngresoCreditoInicialManual.SelectedValue = inicial != null && inicial.SaldoInicialManual.HasValue ? "SI" : "NO";
+                if (txtValorCreditoInicialConsiderar != null)
+                    txtValorCreditoInicialConsiderar.Text = inicial != null && inicial.SaldoInicialManual.HasValue
+                        ? inicial.SaldoInicialManual.Value.ToString("N2", EcCulture) : "";
+
+                CargarValidacionesPeriodo(res);
                 bool tienePeriodos = res.Periodos != null && res.Periodos.Count > 0;
 
                 if (pnlSinAnalisisAut != null) pnlSinAnalisisAut.Visible = !tienePeriodos;
@@ -3415,24 +3112,15 @@ namespace AspxMvc.GestionTributaria
         {
             try
             {
-                string manualInicialKey = "Arrastre_ManualCreditoInicial_" + TargetOrdenId;
-                string valorInicialKey = "Arrastre_ValorCreditoInicial_" + TargetOrdenId;
-
-                string opcion = ddlIngresoCreditoInicialManual != null ? ddlIngresoCreditoInicialManual.SelectedValue : "NO";
-                if (Session != null) Session[manualInicialKey] = opcion;
-
-                decimal val = 0m;
-                string txt = txtValorCreditoInicialConsiderar != null ? (txtValorCreditoInicialConsiderar.Text ?? "").Replace("$", "").Replace(" ", "").Trim() : "";
-                if (decimal.TryParse(txt, NumberStyles.Any, CultureInfo.CurrentCulture, out val) ||
-                    decimal.TryParse(txt, NumberStyles.Any, CultureInfo.InvariantCulture, out val))
+                decimal? monto = null;
+                if (ddlIngresoCreditoInicialManual.SelectedValue == "SI")
                 {
-                    if (Session != null) Session[valorInicialKey] = val;
+                    decimal valor;
+                    if (!decimal.TryParse(txtValorCreditoInicialConsiderar.Text, NumberStyles.Number, EcCulture, out valor) || valor < 0)
+                        throw new InvalidOperationException("Ingrese un saldo inicial válido y no negativo.");
+                    monto = valor;
                 }
-                else
-                {
-                    if (Session != null) Session[valorInicialKey] = 0m;
-                }
-
+                new ArrastreIvaRepository().GuardarSaldoInicialManual(TargetOrdenId, monto, ObtenerUsuarioAsesorId());
                 CargarHojaAnalisisAut();
                 MostrarExito("Consideraciones de Hoja 3 actualizadas y recálculo automático aplicado.");
             }
@@ -3558,13 +3246,7 @@ namespace AspxMvc.GestionTributaria
             var resultado = new List<AnalisisAutColumnaMes>();
             if (periodos == null || periodos.Count == 0) return resultado;
 
-            string manualInicialKey = "Arrastre_ManualCreditoInicial_" + TargetOrdenId;
-            string valorInicialKey = "Arrastre_ValorCreditoInicial_" + TargetOrdenId;
-            bool esManual = Session != null && Convert.ToString(Session[manualInicialKey]) == "SI";
-            decimal valManual = (Session != null && Session[valorInicialKey] != null) ? Convert.ToDecimal(Session[valorInicialKey]) : 0m;
-
             bool hayPreviewMayor = Session != null && Session["Mayor_Preview_" + TargetOrdenId] != null;
-            decimal saldoCadenaArrastre = 0m;
 
             for (int i = 0; i < periodos.Count; i++)
             {
@@ -3578,8 +3260,8 @@ namespace AspxMvc.GestionTributaria
                 };
 
                 // R7: Saldo crédito tributario del mes anterior
-                col.R7_Dec = (i == 0 && esManual) ? valManual : (p.Dec605 + p.Dec606);
-                col.R7_Cad = (i == 0) ? col.R7_Dec : saldoCadenaArrastre;
+                col.R7_Dec = p.Dec605 + p.Dec606;
+                col.R7_Cad = p.SaldoAnteriorAdquisicionesAjustado + p.SaldoAnteriorRetencionesAjustado;
 
                 // R8: (-) Devolución crédito tributario retenciones
                 col.R8_Dec = p.Dec613;
@@ -3596,9 +3278,7 @@ namespace AspxMvc.GestionTributaria
                 {
                     col.R10_MayorMotivoVacio = ObtenerMotivoMayorVacio(TipoMayorContable.IvaVentas, p.Anio, p.Mes, todosMayores, hayPreviewMayor);
                 }
-                col.R10_Cad = (obligado && p.MayorDebitoVentas.HasValue)
-                    ? Math.Max(p.Dec499, p.MayorDebitoVentas.Value)
-                    : p.Dec499;
+                col.R10_Cad = p.BaseDebitoAjustado;
 
                 // R11: Crédito tributario aplicable - IVA compras
                 col.R11_Dec = p.Dec564;
@@ -3607,21 +3287,19 @@ namespace AspxMvc.GestionTributaria
                 {
                     col.R11_MayorMotivoVacio = ObtenerMotivoMayorVacio(TipoMayorContable.IvaCompras, p.Anio, p.Mes, todosMayores, hayPreviewMayor);
                 }
-                col.R11_Cad = (obligado && p.MayorCreditoCompras.HasValue)
-                    ? Math.Min(p.Dec564, p.MayorCreditoCompras.Value)
-                    : p.Dec564;
+                col.R11_Cad = p.BaseCreditoAjustado;
 
                 // R12: Impuesto causado (Total IVA)
-                col.R12_Dec = Math.Max(0, col.R10_Dec - col.R11_Dec);
-                col.R12_Cad = Math.Max(0, col.R10_Cad - col.R11_Cad);
+                col.R12_Dec = p.Dec601;
+                col.R12_Cad = p.ImpuestoCausadoAjustado;
 
                 // R13: Crédito tributario del mes
-                col.R13_Dec = Math.Max(0, col.R11_Dec - col.R10_Dec);
-                col.R13_Cad = Math.Max(0, col.R11_Cad - col.R10_Cad);
+                col.R13_Dec = p.Dec602;
+                col.R13_Cad = p.CreditoMesAjustado;
 
                 // R14: Saldo crédito tributario del mes anterior
                 col.R14_Dec = p.Dec605 + p.Dec606;
-                col.R14_Cad = (i == 0) ? col.R9_Cad : saldoCadenaArrastre;
+                col.R14_Cad = col.R9_Cad;
 
                 // R15: Retenciones en la fuente de IVA que le han efectuado
                 col.R15_Dec = p.Dec609;
@@ -3632,23 +3310,8 @@ namespace AspxMvc.GestionTributaria
                 }
                 col.R15_Fisico = p.TieneLevantamientoFisico ? (decimal?)p.FisicoRetenciones : (p.FisicoRetenciones > 0 ? p.FisicoRetenciones : (decimal?)null);
 
-                decimal retCad = p.Dec609;
-                if (obligado && p.MayorRetenciones.HasValue)
-                    retCad = Math.Min(retCad, p.MayorRetenciones.Value);
-                if (p.TieneLevantamientoFisico)
-                    retCad = Math.Min(retCad, p.FisicoRetenciones);
-                else if (p.FisicoRetenciones > 0)
-                    retCad = Math.Min(retCad, p.FisicoRetenciones);
-                col.R15_Cad = retCad;
-
-                // R18: Retenciones analizadas a devolver
-                decimal deficit = col.R12_Cad - col.R13_Cad - col.R14_Cad;
-                if (deficit < 0)
-                    col.R18_Cad = col.R15_Cad;
-                else if (col.R15_Cad - deficit > 0)
-                    col.R18_Cad = col.R15_Cad - deficit;
-                else
-                    col.R18_Cad = 0m;
+                col.R15_Cad = p.RetencionAuditada;
+                col.R18_Cad = p.RetencionesNoCompensadasMes;
 
                 // R16: Saldo crédito tributario para el próximo mes
                 col.R16_Dec = p.Dec615 + p.Dec617;
@@ -3657,12 +3320,11 @@ namespace AspxMvc.GestionTributaria
                 {
                     col.R16_MayorMotivoVacio = ObtenerMotivoMayorVacio(TipoMayorContable.CreditoRetenciones, p.Anio, p.Mes, todosMayores, hayPreviewMayor);
                 }
-                col.R16_Cad = Math.Max(0, -col.R12_Cad + col.R13_Cad + col.R14_Cad + col.R15_Cad - col.R18_Cad) + p.AjusteLevantamiento;
-                saldoCadenaArrastre = col.R16_Cad;
+                col.R16_Cad = p.SaldoProxAdquisicionesAjustado + p.SaldoProxRetencionesAjustado;
 
                 // R17: Resumen impositivo (Subtotal a pagar)
                 col.R17_Dec = p.Dec620;
-                col.R17_Cad = Math.Max(0, col.R12_Cad - col.R13_Cad - col.R14_Cad - col.R15_Cad);
+                col.R17_Cad = p.SubtotalPagarAjustado;
 
                 // Estado de Auditoría y Conciliación
                 if (obligado && (!p.MayorDebitoVentas.HasValue || !p.MayorCreditoCompras.HasValue || !p.MayorRetenciones.HasValue))
@@ -3965,14 +3627,11 @@ namespace AspxMvc.GestionTributaria
 
                 if (!tienePeriodos) return;
 
-                decimal saldoAcumuladoReal = res.Periodos.Count > 0 ? res.Periodos[0].Dec606 : 0m;
 
                 var lista = new List<ArrastreCalculoRealDto>();
                 foreach (var p in res.Periodos)
                 {
                     decimal retValida = p.TieneLevantamientoFisico ? Math.Min(p.Dec609, p.FisicoRetenciones) : p.Dec609;
-                    decimal deficitAdq = Math.Max(0, p.Dec601 - p.Dec602 - p.Dec605);
-                    saldoAcumuladoReal = Math.Max(0, saldoAcumuladoReal - deficitAdq + retValida - p.Dec613);
 
                     lista.Add(new ArrastreCalculoRealDto
                     {
@@ -3981,7 +3640,7 @@ namespace AspxMvc.GestionTributaria
                         RetValidadas = retValida,
                         SaldoDeclarado617 = p.Dec617,
                         SaldoAuditado617 = p.SaldoProxRetencionesAjustado,
-                        SaldoReal617 = saldoAcumuladoReal,
+                        SaldoReal617 = p.SaldoProxRetencionesReal,
                         Aplicabilidad = AplicaCriterioContable
                             ? "Escenario tributario de referencia"
                             : "100% Elegible (PN No Obligada)"
@@ -4062,8 +3721,8 @@ namespace AspxMvc.GestionTributaria
                 new ArrastreDecRecalculadaFilaDto { Casilla = "564", Descripcion = "Crédito tributario aplicable mes (Compras)", ValorOriginal = p.Dec564, ValorRecalculado = p.BaseCreditoAjustado, FormulaAplicada = "MIN(Declarado, Mayor)", FuenteOrigen = p.BaseCreditoAjustado == p.Dec564 ? "Formulario 104" : "Mayor Compras" },
                 new ArrastreDecRecalculadaFilaDto { Casilla = "601", Descripcion = "Impuesto causado", ValorOriginal = p.Dec601, ValorRecalculado = p.ImpuestoCausadoAjustado, FormulaAplicada = "MAX(0, Casilla 499 - Casilla 564)", FuenteOrigen = "Cálculo Auditado" },
                 new ArrastreDecRecalculadaFilaDto { Casilla = "602", Descripcion = "Crédito tributario aplicable mes (compras > ventas)", ValorOriginal = p.Dec602, ValorRecalculado = p.CreditoMesAjustado, FormulaAplicada = "MAX(0, Casilla 564 - Casilla 499)", FuenteOrigen = "Cálculo Auditado" },
-                new ArrastreDecRecalculadaFilaDto { Casilla = "605", Descripcion = "Saldo crédito anterior por adquisiciones", ValorOriginal = p.Dec605, ValorRecalculado = p.Dec605, FormulaAplicada = "Arrastre cronológico mes anterior", FuenteOrigen = "Cadena Continua" },
-                new ArrastreDecRecalculadaFilaDto { Casilla = "606", Descripcion = "Saldo crédito anterior por retenciones", ValorOriginal = p.Dec606, ValorRecalculado = p.Dec606, FormulaAplicada = "Arrastre cronológico mes anterior", FuenteOrigen = "Cadena Continua" },
+                new ArrastreDecRecalculadaFilaDto { Casilla = "605", Descripcion = "Saldo crédito anterior por adquisiciones", ValorOriginal = p.Dec605, ValorRecalculado = p.SaldoAnteriorAdquisicionesAjustado, FormulaAplicada = "Arrastre cronológico mes anterior", FuenteOrigen = "Cadena Continua" },
+                new ArrastreDecRecalculadaFilaDto { Casilla = "606", Descripcion = "Saldo crédito anterior por retenciones", ValorOriginal = p.Dec606, ValorRecalculado = p.SaldoAnteriorRetencionesAjustado, FormulaAplicada = "Arrastre cronológico mes anterior", FuenteOrigen = "Cadena Continua" },
                 new ArrastreDecRecalculadaFilaDto { Casilla = "609", Descripcion = "Retenciones en la fuente recibidas en el mes", ValorOriginal = p.Dec609, ValorRecalculado = p.TieneLevantamientoFisico ? Math.Min(p.Dec609, p.FisicoRetenciones) : p.Dec609, FormulaAplicada = "MIN(Declarado, Mayor, Físico)", FuenteOrigen = (p.TieneLevantamientoFisico || p.FisicoRetenciones > 0) ? "Comprobantes SRI" : "Formulario 104" },
                 new ArrastreDecRecalculadaFilaDto { Casilla = "613", Descripcion = "(+) Ajuste por IVA devuelto e IVA rechazado", ValorOriginal = p.Dec613, ValorRecalculado = p.Dec613, FormulaAplicada = "Dato directo", FuenteOrigen = "Formulario 104" },
                 new ArrastreDecRecalculadaFilaDto { Casilla = "615", Descripcion = "Saldo crédito próximo mes adquisiciones", ValorOriginal = p.Dec615, ValorRecalculado = p.SaldoProxAdquisicionesAjustado, FormulaAplicada = "MAX(0, Casilla 605 - 601 + 602)", FuenteOrigen = "Cálculo Auditado" },
@@ -4088,24 +3747,6 @@ namespace AspxMvc.GestionTributaria
         {
             if (!EsIvaNaturales)
                 ActivarPestana(PestanaActiva);
-        }
-
-        protected void btnDepurarPeriodosAjenos_Click(object sender, EventArgs e)
-        {
-            try
-            {
-                var repo = new ArrastreIvaRepository();
-                int targetId = TargetOrdenId;
-                int eliminados = repo.EliminarPeriodosFueraDeRango(targetId, AnioDesde, MesDesde, AnioHasta, MesHasta);
-                MostrarExito(string.Format("Se eliminaron {0} período(s) ajenos fuera del rango de la venta ({1}/{2} a {3}/{4}).", 
-                    eliminados, MesDesde, AnioDesde, MesHasta, AnioHasta));
-                ActualizarEstadoEtapas(targetId, AplicaCriterioContable);
-                CargarCadenaYConciliacion();
-            }
-            catch (Exception ex)
-            {
-                MostrarError("Error al depurar períodos ajenos: " + ex.Message);
-            }
         }
 
         protected void btnRecalcularCadena_Click(object sender, EventArgs e)
@@ -4142,15 +3783,16 @@ namespace AspxMvc.GestionTributaria
             try
             {
                 var repo = new ArrastreIvaRepository();
-                int usuarioId = ObtenerUsuarioActualId();
-                repo.RegistrarValidacionAsesor(TargetOrdenId, anio, mes, justificacion, true, usuarioId);
+                int usuarioId = ObtenerUsuarioAsesorId();
+                var actual = ObtenerResultadoCalculo().Conciliaciones.FirstOrDefault(c => c.PeriodoAnio == anio && c.PeriodoMes == mes);
+                repo.RegistrarValidacionAsesor(TargetOrdenId, anio, mes, justificacion, true, usuarioId, actual);
 
                 lblMensajeValidacion.Text = string.Format("Validación técnica del asesor registrada para el período {0}/{1}. Período marcado como conciliado.", mes, anio);
                 lblMensajeValidacion.ForeColor = Color.FromArgb(22, 101, 52);
 
                 txtJustificacionAsesor.Text = "";
                 ddlPeriodoValidar.Items.Clear();
-                CargarCadenaYConciliacion();
+                CargarHojaAnalisisAut();
             }
             catch (Exception ex)
             {
@@ -4167,22 +3809,15 @@ namespace AspxMvc.GestionTributaria
         {
             try
             {
-                var repo = new ArrastreIvaRepository();
-                int targetId = TargetOrdenId;
-
-                var todosPeriodos = repo.ObtenerPeriodos(targetId) ?? new List<ArrastrePeriodoDto>();
-                var periodosValidos = todosPeriodos
-                    .Where(p => EsPeriodoEnRango(p.Anio, p.Mes))
-                    .OrderBy(p => p.Anio)
-                    .ThenBy(p => p.Mes)
-                    .ToList();
+                var resultado = ObtenerResultadoCalculo();
+                var periodosValidos = resultado.Periodos;
 
                 if (periodosValidos.Count == 0)
                 {
                     lblKpiRecuperable.Text = "$0.00";
                     lblKpiElegible.Text = "$0.00";
                     lblKpiMaduracion.Text = "$0.00";
-                    lblKpiPresuncion.Text = "SIN PERÍODOS EN RANGO";
+                    lblKpiPresuncion.Text = "SIN DECLARACIONES";
 
                     lblResumenImpuestoResultante.Text = "$0.00";
                     lblResumenSaldoInicial.Text = "$0.00";
@@ -4197,28 +3832,11 @@ namespace AspxMvc.GestionTributaria
                     if (lblAdvertenciaFinal != null)
                     {
                         lblAdvertenciaFinal.Visible = true;
-                        lblAdvertenciaFinal.Text = "No se puede calcular la liquidación final: no se han cargado declaraciones del Formulario 104 para el rango solicitado de la venta.";
+                        lblAdvertenciaFinal.Text = "No se puede calcular la liquidación final: no se han incorporado declaraciones del Formulario 104.";
                         lblAdvertenciaFinal.CssClass = "aa-badge aa-badge-warn";
                     }
                     return;
                 }
-
-                // Re-numerar secuencia de períodos en rango
-                for (int i = 0; i < periodosValidos.Count; i++)
-                {
-                    periodosValidos[i].NumeroPeriodoSecuencia = i + 1;
-                }
-
-                var comprobantes = repo.ObtenerComprobantes(targetId);
-                var mayores = repo.ObtenerMayores(targetId);
-                var concilExistentes = repo.ObtenerConciliaciones(targetId);
-                bool obligado = AplicaCriterioContable;
-
-                decimal saldoInicialAdq = periodosValidos[0].Dec605;
-                decimal saldoInicialRet = periodosValidos[0].Dec606;
-
-                var calc = new ArrastreIvaCalculatorService();
-                var resultado = calc.ProcesarCadena(periodosValidos, comprobantes, mayores, concilExistentes, saldoInicialAdq, saldoInicialRet, obligado, DateTime.Today);
 
                 var r = resultado.Resumen;
 
@@ -4329,8 +3947,7 @@ namespace AspxMvc.GestionTributaria
 
             try
             {
-                var concils = EsIvaNaturales ? ObtenerResultadoCalculo().Conciliaciones
-                    : new ArrastreIvaRepository().ObtenerConciliaciones(TargetOrdenId);
+                var concils = ObtenerResultadoCalculo().Conciliaciones;
                 if (concils != null && concils.Any(c => c.TieneDiferenciasSinResolver))
                 {
                     MostrarError("No se puede avanzar en el flujo: existen períodos con diferencias de conciliación pendientes de justificación técnica.");
@@ -4789,7 +4406,7 @@ namespace AspxMvc.GestionTributaria
             try
             {
                 int targetId = TargetOrdenId > 0 ? TargetOrdenId : VentaId;
-                bool aplicarSociedad = chkObligadoContabilidad != null && chkObligadoContabilidad.Checked;
+                bool aplicarSociedad = AplicaCriterioContable;
 
                 // 1. Reporte Consolidado Excel (8 Hojas)
                 byte[] bRep = ArrastreIvaExportService.GenerarReporteConsolidadoExcel(targetId, VentaId, aplicarSociedad);
@@ -4930,7 +4547,7 @@ namespace AspxMvc.GestionTributaria
             try
             {
                 int targetId = TargetOrdenId > 0 ? TargetOrdenId : VentaId;
-                bool aplicarSociedad = chkObligadoContabilidad != null && chkObligadoContabilidad.Checked;
+                bool aplicarSociedad = AplicaCriterioContable;
 
                 DateTime? fechaPres = null;
                 DateTime parsedF;
@@ -4982,7 +4599,7 @@ namespace AspxMvc.GestionTributaria
             try
             {
                 int targetId = TargetOrdenId > 0 ? TargetOrdenId : VentaId;
-                bool aplicarSociedad = chkObligadoContabilidad != null && chkObligadoContabilidad.Checked;
+                bool aplicarSociedad = AplicaCriterioContable;
 
                 byte[] bytes = ArrastreIvaExportService.GenerarPaqueteCdZip(targetId, VentaId, aplicarSociedad);
 
@@ -5012,7 +4629,7 @@ namespace AspxMvc.GestionTributaria
                     return;
                 }
 
-                int usuarioId = ObtenerUsuarioActualId();
+                int usuarioId = ObtenerUsuarioAsesorId();
                 string obs = txtObservacionesCierre != null ? txtObservacionesCierre.Text.Trim() : "";
 
                 var repo = new ArrastreIvaRepository();
@@ -5039,7 +4656,7 @@ namespace AspxMvc.GestionTributaria
             try
             {
                 int targetId = TargetOrdenId > 0 ? TargetOrdenId : VentaId;
-                int usuarioId = ObtenerUsuarioActualId();
+                int usuarioId = ObtenerUsuarioAsesorId();
                 string motivo = txtObservacionesReapertura != null ? txtObservacionesReapertura.Text.Trim() : "";
 
                 if (string.IsNullOrEmpty(motivo))
