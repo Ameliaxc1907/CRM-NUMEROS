@@ -1442,17 +1442,24 @@
                     <div>
                         <i class="fa fa-info-circle" style="margin-right:6px;"></i>
                         <strong>Criterio Legal para Personas Naturales:</strong> Para personas naturales no obligadas a llevar contabilidad,
-                        la Resolución NAC-DGERCGC18-00000070 reformada por NAC-DGERCGC24-00000016 <strong>no exige mayores contables</strong> como requisito de devolución. 
-                        Este escenario cuantifica el 100% del crédito generado ante el SRI sin castigo contable.
+                        la Resoluci&oacute;n NAC-DGERCGC18-00000070 reformada por NAC-DGERCGC24-00000016 <strong>no exige mayores contables</strong> como requisito de devoluci&oacute;n. 
+                        Este escenario cuantifica el 100% del cr&eacute;dito generado ante el SRI sin castigo contable.
                     </div>
                 </div>
+
+                <asp:Panel ID="pnlAlertaComprobantesCalculoReal" runat="server" Visible="false" CssClass="aa-alert aa-alert-warn" style="margin-top:10px; background:#fffbeb; border:1px solid #fef3c7; color:#92400e; border-radius:8px; padding:12px 16px;">
+                    <div>
+                        <i class="fa fa-exclamation-triangle" style="margin-right:6px;"></i>
+                        <asp:Literal ID="litAlertaComprobantesCalculoReal" runat="server" />
+                    </div>
+                </asp:Panel>
 
                 <asp:Panel ID="pnlSinCalculoReal" runat="server" Visible="false">
                     <div style="padding:36px 20px; text-align:center; background:#f8fafc; border:1px dashed #cbd5e1; border-radius:8px; margin-top:12px;">
                         <i class="fa fa-calculator" style="font-size:2.4rem; color:#94a3b8; display:block; margin-bottom:10px;"></i>
                         <h4 style="font-size:1.05rem; font-weight:700; color:#334155; margin:0 0 6px 0;">Hoja 7 pendiente de declaraciones base</h4>
                         <p style="font-size:0.85rem; color:#64748b; max-width:620px; margin:0 auto; line-height:1.45;">
-                            El cálculo del saldo real puro requiere declaraciones de Formulario 104 incorporadas en la <strong>Hoja 1 (INGRESO)</strong>.
+                            El c&aacute;lculo del saldo real puro requiere declaraciones de Formulario 104 incorporadas en la <strong>Hoja 1 (INGRESO)</strong>.
                         </p>
                     </div>
                 </asp:Panel>
@@ -1461,21 +1468,21 @@
                     <table class="aa-excel-table">
                         <thead>
                             <tr>
-                                <th>Período</th>
+                                <th style="min-width:140px; text-align:left;">Per&iacute;odo Fiscal</th>
                                 <th class="num">Retenciones Dec (609)</th>
                                 <th class="num">Retenciones Validadas SRI</th>
                                 <th class="num">Saldo Dec (617)</th>
                                 <th class="num">Saldo Auditado Prudencial</th>
-                                <th class="num" style="background:#f0fdf4; color:#166534;">Saldo Cálculo Real (Puro)</th>
-                                <th class="num">Desviación / Impacto Contable</th>
-                                <th class="center">Aplicabilidad Técnica</th>
+                                <th class="num" style="background:#f0fdf4; color:#166534;">Saldo C&aacute;lculo Real (Puro)</th>
+                                <th class="num">Desviaci&oacute;n / Impacto Contable</th>
+                                <th class="center">Aplicabilidad T&eacute;cnica</th>
                             </tr>
                         </thead>
                         <tbody>
                             <asp:Repeater ID="rptCalculoReal" runat="server">
                                 <ItemTemplate>
                                     <tr>
-                                        <td style="font-weight:700;"><%# Eval("NombrePeriodo") %></td>
+                                        <td style="font-weight:700; text-align:left;"><%# Eval("NombrePeriodo") %></td>
                                         <td class="num"><%# string.Format("{0:N2}", Eval("RetDeclaradas")) %></td>
                                         <td class="num"><%# string.Format("{0:N2}", Eval("RetValidadas")) %></td>
                                         <td class="num"><%# string.Format("{0:N2}", Eval("SaldoDeclarado617")) %></td>

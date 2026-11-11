@@ -94,6 +94,8 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.Repeater rptCalculoReal;
         protected global::System.Web.UI.WebControls.Panel pnlSinCalculoReal;
         protected global::System.Web.UI.HtmlControls.HtmlGenericControl tblCalculoReal;
+        protected global::System.Web.UI.WebControls.Panel pnlAlertaComprobantesCalculoReal;
+        protected global::System.Web.UI.WebControls.Literal litAlertaComprobantesCalculoReal;
 
         // Controles de Hoja 8: DEC. RECALCULADA
         protected global::System.Web.UI.WebControls.DropDownList ddlPeriodoDecRecalculada;

@@ -55,7 +55,27 @@ namespace AspxMvc.GestionTributaria
         public int Anio { get; set; }
         public int Mes { get; set; }
         public int NumeroPeriodoSecuencia { get; set; }
-        public string NombrePeriodo { get; set; }
+        private string _nombrePeriodo;
+        public string NombrePeriodo
+        {
+            get
+            {
+                if (string.IsNullOrWhiteSpace(_nombrePeriodo))
+                {
+                    if (Mes >= 1 && Mes <= 12 && Anio > 1900)
+                    {
+                        try
+                        {
+                            var dt = new DateTime(Anio, Mes, 1);
+                            return dt.ToString("MMMM yyyy", new System.Globalization.CultureInfo("es-EC"));
+                        }
+                        catch { }
+                    }
+                }
+                return _nombrePeriodo ?? string.Empty;
+            }
+            set { _nombrePeriodo = value; }
+        }
 
         public int NumeroVersion { get; set; }
         public bool EsVersionVigente { get; set; }
@@ -1117,6 +1137,7 @@ namespace AspxMvc.GestionTributaria
 
         public int CantidadPeriodosConciliados { get; set; }
         public int CantidadPeriodosConDiferencia { get; set; }
+        public List<ArrastreConciliacionPeriodoDto> ConciliacionesMensuales { get; set; }
 
         public string EstadoValidacionCierre { get; set; } // "LISTO_PARA_GENERAR", "REQUIERE_REVISION", "BLOQUEADO"
         public List<string> AdvertenciasValidacion { get; set; }
@@ -1132,6 +1153,7 @@ namespace AspxMvc.GestionTributaria
 
         public ArrastreConsolidacionDto()
         {
+            ConciliacionesMensuales = new List<ArrastreConciliacionPeriodoDto>();
             AdvertenciasValidacion = new List<string>();
             BloqueosValidacion = new List<string>();
             DocumentosExpediente = new List<ArrastreDocumentoExpedienteDto>();
@@ -1308,6 +1330,11 @@ namespace AspxMvc.GestionTributaria
         public long TamanoBytes { get; set; }
         public string HashMd5 { get; set; }
         public bool ExisteEnDisco { get; set; }
+        public bool ExisteFisicamente
+        {
+            get { return ExisteEnDisco; }
+            set { ExisteEnDisco = value; }
+        }
         public bool IncluirEnCd { get; set; }
         public DateTime? FechaModificacion { get; set; }
 

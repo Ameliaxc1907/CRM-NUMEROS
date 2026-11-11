@@ -127,6 +127,7 @@ namespace AspxMvc.GestionTributaria
             consolidado.CreditoElegibleArt69 = resumen != null ? resumen.CreditoElegibleArt69 : 0;
 
             // 5. Conciliaciones y diferencias (Hoja 2)
+            consolidado.ConciliacionesMensuales = calculoResultado.Conciliaciones ?? new List<ArrastreConciliacionPeriodoDto>();
             consolidado.CantidadPeriodosConciliados = calculoResultado.Conciliaciones.Count(c => string.Equals(c.EstadoGlobalPeriodo, EstadoConciliacionEnum.Conciliado, StringComparison.OrdinalIgnoreCase));
             consolidado.CantidadPeriodosConDiferencia = calculoResultado.Conciliaciones.Count(c => c.TieneDiferenciasSinResolver);
 
@@ -286,7 +287,33 @@ namespace AspxMvc.GestionTributaria
                 razonSocial = periodos[0].RazonSocialContribuyente ?? string.Empty;
             }
 
-            if (!string.IsNullOrEmpty(ruc) && ruc.Length >= 3)
+            if (string.IsNullOrEmpty(ruc))
+            {
+                try
+                {
+                    using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+                    {
+                        int targetVenta = ventaId > 0 ? ventaId : ArrastreIvaRepository.ObtenerVentaIdDeOrden(targetId);
+                        if (targetVenta > 0)
+                        {
+                            var v = db.GTCLIENTESSERVICIOS.FirstOrDefault(x => x.sec == targetVenta);
+                            if (v != null && v.idCliente != null)
+                            {
+                                if (v.idServicio != null && v.idServicio > 0) servicioId = v.idServicio.Value;
+                                var c = db.CLIENTES.FirstOrDefault(cl => cl.codCliente == v.idCliente);
+                                if (c != null)
+                                {
+                                    ruc = c.numeroIdentificacion ?? string.Empty;
+                                    razonSocial = c.nombreRazonSocial ?? string.Empty;
+                                }
+                            }
+                        }
+                    }
+                }
+                catch { }
+            }
+
+            if (!string.IsNullOrEmpty(ruc) && ruc.Length >= 3 && servicioId == 66)
             {
                 int tercerDigito;
                 if (int.TryParse(ruc.Substring(2, 1), out tercerDigito))

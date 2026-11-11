@@ -3965,18 +3965,45 @@ namespace AspxMvc.GestionTributaria
 
                 if (!tienePeriodos) return;
 
+                var repo = new ArrastreIvaRepository();
+                var comps = repo.ObtenerComprobantes(TargetOrdenId) ?? new List<ArrastreComprobanteDto>();
+                int totalComps = comps.Count;
+                int compPendientes = comps.Count(c => !c.EsAprobado || string.Equals(c.EstadoAprobacion, EstadoAprobacionComprobante.Pendiente, StringComparison.OrdinalIgnoreCase));
+
+                if (pnlAlertaComprobantesCalculoReal != null && litAlertaComprobantesCalculoReal != null)
+                {
+                    if (compPendientes > 0)
+                    {
+                        pnlAlertaComprobantesCalculoReal.Visible = true;
+                        litAlertaComprobantesCalculoReal.Text = string.Format(
+                            "<strong>Comprobantes Pendientes de Aprobaci&oacute;n:</strong> Existen {0} comprobante(s) de retenci&oacute;n en estado <strong>PENDIENTE</strong> en la Hoja 4 (Levantamiento). Conforme a la normativa tributaria del SRI, &uacute;nicamente los comprobantes formalmente <strong>APROBADOS</strong> y no caducados sustentan retenciones validadas. Los per&iacute;odos con comprobantes pendientes se computan temporalmente en $0.00.",
+                            compPendientes);
+                    }
+                    else if (totalComps == 0)
+                    {
+                        pnlAlertaComprobantesCalculoReal.Visible = true;
+                        litAlertaComprobantesCalculoReal.Text = "<strong>Sin Levantamiento F&iacute;sico de Comprobantes:</strong> No se han registrado comprobantes de retenci&oacute;n en la Hoja 4 (Levantamiento). Las <strong>Retenciones Validadas SRI</strong> se computan en <strong>$0.00</strong> por requerir sustento documental f&iacute;sico aprobado.";
+                    }
+                    else
+                    {
+                        pnlAlertaComprobantesCalculoReal.Visible = false;
+                    }
+                }
+
                 decimal saldoAcumuladoReal = res.Periodos.Count > 0 ? res.Periodos[0].Dec606 : 0m;
 
                 var lista = new List<ArrastreCalculoRealDto>();
                 foreach (var p in res.Periodos)
                 {
-                    decimal retValida = p.TieneLevantamientoFisico ? Math.Min(p.Dec609, p.FisicoRetenciones) : p.Dec609;
+                    decimal retValida = Math.Min(p.Dec609, p.FisicoRetenciones);
                     decimal deficitAdq = Math.Max(0, p.Dec601 - p.Dec602 - p.Dec605);
                     saldoAcumuladoReal = Math.Max(0, saldoAcumuladoReal - deficitAdq + retValida - p.Dec613);
 
                     lista.Add(new ArrastreCalculoRealDto
                     {
-                        NombrePeriodo = p.NombrePeriodo,
+                        NombrePeriodo = !string.IsNullOrWhiteSpace(p.NombrePeriodo)
+                            ? p.NombrePeriodo
+                            : string.Format("{0:00}/{1}", p.Mes, p.Anio),
                         RetDeclaradas = p.Dec609,
                         RetValidadas = retValida,
                         SaldoDeclarado617 = p.Dec617,

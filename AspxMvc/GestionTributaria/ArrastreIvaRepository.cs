@@ -1700,18 +1700,27 @@ WHERE sec = @venta AND idServicio = @servicio
                 {
                     using (var db = new Datos.DB_9AE444_facturacionAvEntities())
                     {
-                        var estado = db.Database.SqlQuery<string>(
-                            "SELECT TOP (1) Estado FROM dbo.GTORDENESDEVOLUCIONES WITH (NOLOCK) WHERE Id = @ordenId",
+                        var movCierre = db.Database.SqlQuery<ArrastreMovimientoDto>(@"
+                            SELECT TOP (1) Id, ComprobanteId, OrdenId, FechaMovimiento, UsuarioId,
+                                           TipoMovimiento, MontoMovimiento, SaldoDisponibleResultante,
+                                           EstadoAnterior, EstadoNuevo, TipoDocumentoSustento,
+                                           NumeroDocumentoSustento, ExpedienteDocumentoId, Observaciones
+                            FROM dbo.GTArrastreIvaMovimientoComprobante WITH (NOLOCK)
+                            WHERE OrdenId = @ordenId AND TipoMovimiento IN ('CIERRE_EXPEDIENTE', 'REAPERTURA_EXPEDIENTE')
+                            ORDER BY Id DESC",
                             new SqlParameter("@ordenId", ordenId)).FirstOrDefault();
 
-                        if (string.Equals(estado, "CERRADO", StringComparison.OrdinalIgnoreCase) ||
-                            string.Equals(estado, "CERRADO_ANALISIS", StringComparison.OrdinalIgnoreCase))
+                        if (movCierre != null && string.Equals(movCierre.TipoMovimiento, "CIERRE_EXPEDIENTE", StringComparison.OrdinalIgnoreCase))
                         {
                             cierre = new ArrastreCierreExpedienteDto
                             {
                                 OrdenId = ordenId,
                                 VentaId = ventaId,
                                 EsCerrado = true,
+                                FechaCierre = movCierre.FechaMovimiento,
+                                UsuarioCierreId = movCierre.UsuarioId,
+                                ObservacionesCierre = movCierre.Observaciones,
+                                HashControlConsolidado = movCierre.NumeroDocumentoSustento,
                                 EstadoValidacion = "CERRADO"
                             };
                             return cierre;
@@ -1720,7 +1729,7 @@ WHERE sec = @venta AND idServicio = @servicio
                 }
                 catch (Exception ex)
                 {
-                    System.Diagnostics.Trace.TraceWarning("Fallo consulta cierre en GTORDENESDEVOLUCIONES: {0}", ex.Message);
+                    System.Diagnostics.Trace.TraceWarning("Fallo consulta cierre en GTArrastreIvaMovimientoComprobante: {0}", ex.Message);
                 }
             }
 
@@ -1756,8 +1765,7 @@ WHERE sec = @venta AND idServicio = @servicio
                         {
                             db.Database.ExecuteSqlCommand(@"
                                 UPDATE dbo.GTORDENESDEVOLUCIONES
-                                SET Estado = 'CERRADO_ANALISIS',
-                                    FechaActualizacion = GETDATE(),
+                                SET FechaActualizacion = GETDATE(),
                                     ActualizadoPor = @usr
                                 WHERE Id = @ordenId",
                                 new SqlParameter("@usr", usuarioId),
@@ -1816,8 +1824,7 @@ WHERE sec = @venta AND idServicio = @servicio
                         {
                             db.Database.ExecuteSqlCommand(@"
                                 UPDATE dbo.GTORDENESDEVOLUCIONES
-                                SET Estado = 'EN_PROCESO',
-                                    FechaActualizacion = GETDATE(),
+                                SET FechaActualizacion = GETDATE(),
                                     ActualizadoPor = @usr
                                 WHERE Id = @ordenId",
                                 new SqlParameter("@usr", usuarioId),
