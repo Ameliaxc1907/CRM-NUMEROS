@@ -1,4 +1,4 @@
-﻿<%@ Page Title="An&aacute;lisis de Arrastre de IVA" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="AnalisisArrastre.aspx.cs" Inherits="AspxMvc.GestionTributaria.AnalisisArrastre" MaintainScrollPositionOnPostback="true" ResponseEncoding="utf-8" CodePage="65001" %>
+﻿<%@ Page Title="An&aacute;lisis de Arrastre de IVA" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="AnalisisArrastre.aspx.cs" Inherits="AspxMvc.GestionTributaria.AnalisisArrastre" MaintainScrollPositionOnPostback="true" ResponseEncoding="utf-8" %>
 
 <asp:Content ID="HeadContent" ContentPlaceHolderID="head" runat="server">
     <style>
@@ -663,31 +663,31 @@
 
             <!-- BARRA DE PESTAÑAS: LAS 8 HOJAS DEL EXCEL CADENA DE IVA -->
             <div class="aa-excel-tabs">
-                <asp:LinkButton ID="lnkTabIngreso" runat="server" CssClass="aa-tab-btn active" OnClick="CambiarPestana_Click" OnClientClick="return verificarCambiosPendientesMatriz();" CommandArgument="INGRESO">
+                <asp:LinkButton ID="lnkTabIngreso" runat="server" CssClass="aa-tab-btn active" CausesValidation="false" OnClick="CambiarPestana_Click" OnClientClick="if (typeof verificarCambiosPendientesMatriz === 'function') { if (!verificarCambiosPendientesMatriz()) return false; }" CommandArgument="INGRESO">
                     <i class="fa fa-table"></i> 1. INGRESO
                 </asp:LinkButton>
-                <asp:LinkButton ID="lnkTabDiferencias" runat="server" CssClass="aa-tab-btn" OnClick="CambiarPestana_Click" OnClientClick="return verificarCambiosPendientesMatriz();" CommandArgument="DIFERENCIAS">
+                <asp:LinkButton ID="lnkTabDiferencias" runat="server" CssClass="aa-tab-btn" CausesValidation="false" OnClick="CambiarPestana_Click" OnClientClick="if (typeof verificarCambiosPendientesMatriz === 'function') { if (!verificarCambiosPendientesMatriz()) return false; }" CommandArgument="DIFERENCIAS">
                     <i class="fa fa-exchange"></i> 2. DIFERENCIAS
                 </asp:LinkButton>
-                <asp:LinkButton ID="lnkTabAnalisisAut" runat="server" CssClass="aa-tab-btn" OnClick="CambiarPestana_Click" OnClientClick="return verificarCambiosPendientesMatriz();" CommandArgument="ANALISIS_AUT">
+                <asp:LinkButton ID="lnkTabAnalisisAut" runat="server" CssClass="aa-tab-btn" CausesValidation="false" OnClick="CambiarPestana_Click" OnClientClick="if (typeof verificarCambiosPendientesMatriz === 'function') { if (!verificarCambiosPendientesMatriz()) return false; }" CommandArgument="ANALISIS_AUT">
                     <i class="fa fa-cogs"></i> 3. ANÁLISIS AUT.
                 </asp:LinkButton>
-                <asp:LinkButton ID="lnkTabLevantamiento" runat="server" CssClass="aa-tab-btn" OnClick="CambiarPestana_Click" OnClientClick="return verificarCambiosPendientesMatriz();" CommandArgument="LEVANTAMIENTO">
+                <asp:LinkButton ID="lnkTabLevantamiento" runat="server" CssClass="aa-tab-btn" CausesValidation="false" OnClick="CambiarPestana_Click" OnClientClick="if (typeof verificarCambiosPendientesMatriz === 'function') { if (!verificarCambiosPendientesMatriz()) return false; }" CommandArgument="LEVANTAMIENTO">
                     <i class="fa fa-folder-open"></i> 4. LEVANTAMIENTO
                 </asp:LinkButton>
-                <asp:LinkButton ID="lnkTabResumen" runat="server" CssClass="aa-tab-btn" OnClick="CambiarPestana_Click" OnClientClick="return verificarCambiosPendientesMatriz();" CommandArgument="RESUMEN">
+                <asp:LinkButton ID="lnkTabResumen" runat="server" CssClass="aa-tab-btn" CausesValidation="false" OnClick="CambiarPestana_Click" OnClientClick="if (typeof verificarCambiosPendientesMatriz === 'function') { if (!verificarCambiosPendientesMatriz()) return false; }" CommandArgument="RESUMEN">
                     <i class="fa fa-bar-chart"></i> 5. RESUMEN
                 </asp:LinkButton>
-                <asp:LinkButton ID="lnkTabTablas" runat="server" CssClass="aa-tab-btn" OnClick="CambiarPestana_Click" OnClientClick="return verificarCambiosPendientesMatriz();" CommandArgument="TABLAS">
+                <asp:LinkButton ID="lnkTabTablas" runat="server" CssClass="aa-tab-btn" CausesValidation="false" OnClick="CambiarPestana_Click" OnClientClick="if (typeof verificarCambiosPendientesMatriz === 'function') { if (!verificarCambiosPendientesMatriz()) return false; }" CommandArgument="TABLAS">
                     <i class="fa fa-th-list"></i> 6. TABLAS
                 </asp:LinkButton>
-                <asp:LinkButton ID="lnkTabCalculoReal" runat="server" CssClass="aa-tab-btn" OnClick="CambiarPestana_Click" OnClientClick="return verificarCambiosPendientesMatriz();" CommandArgument="CALCULO_REAL">
+                <asp:LinkButton ID="lnkTabCalculoReal" runat="server" CssClass="aa-tab-btn" CausesValidation="false" OnClick="CambiarPestana_Click" OnClientClick="if (typeof verificarCambiosPendientesMatriz === 'function') { if (!verificarCambiosPendientesMatriz()) return false; }" CommandArgument="CALCULO_REAL">
                     <i class="fa fa-calculator"></i> 7. CÁLCULO REAL
                 </asp:LinkButton>
-                <asp:LinkButton ID="lnkTabDecRecalculada" runat="server" CssClass="aa-tab-btn" OnClick="CambiarPestana_Click" OnClientClick="return verificarCambiosPendientesMatriz();" CommandArgument="DEC_RECALCULADA">
+                <asp:LinkButton ID="lnkTabDecRecalculada" runat="server" CssClass="aa-tab-btn" CausesValidation="false" OnClick="CambiarPestana_Click" OnClientClick="if (typeof verificarCambiosPendientesMatriz === 'function') { if (!verificarCambiosPendientesMatriz()) return false; }" CommandArgument="DEC_RECALCULADA">
                     <i class="fa fa-refresh"></i> 8. DEC. RECALCULADA
                 </asp:LinkButton>
-                <asp:LinkButton ID="lnkTabEntregables" runat="server" CssClass="aa-tab-btn" OnClick="CambiarPestana_Click" OnClientClick="return verificarCambiosPendientesMatriz();" CommandArgument="ENTREGABLES">
+                <asp:LinkButton ID="lnkTabEntregables" runat="server" CssClass="aa-tab-btn" CausesValidation="false" OnClick="CambiarPestana_Click" OnClientClick="if (typeof verificarCambiosPendientesMatriz === 'function') { if (!verificarCambiosPendientesMatriz()) return false; }" CommandArgument="ENTREGABLES">
                     <i class="fa fa-briefcase"></i> 9. ENTREGABLES Y CIERRE
                 </asp:LinkButton>
             </div>
@@ -2016,23 +2016,27 @@
         }
 
         function verificarCambiosPendientesMatriz() {
-            var cantidad = contarCambiosPendientesMatriz();
-            if (cantidad > 0) {
-                var msg = 'Tiene ' + cantidad + ' modificación(es) manual(es) pendiente(s) de guardar en la matriz de la Hoja 1.\n\n' +
-                          '• Presione ACEPTAR para descartar las modificaciones y cambiar de pestaña.\n' +
-                          '• Presione CANCELAR para permanecer en esta hoja y guardar sus cambios con "Guardar Modificaciones de Matriz".\n\n' +
-                          '¿Desea descartar los cambios no guardados y cambiar de pestaña?';
-                var descartar = confirm(msg);
-                if (descartar) {
-                    _cambiosMatriz = {};
-                    var hf = document.getElementById('<%= hfCambiosManualesIngreso.ClientID %>');
-                    if (hf) hf.value = '';
-                    return true;
-                } else {
-                    return false;
+            try {
+                var cantidad = contarCambiosPendientesMatriz();
+                if (cantidad > 0) {
+                    var msg = 'Tiene ' + cantidad + ' modificación(es) manual(es) pendiente(s) de guardar en la matriz de la Hoja 1.\n\n' +
+                              '• Presione ACEPTAR para descartar las modificaciones y cambiar de pestaña.\n' +
+                              '• Presione CANCELAR para permanecer en esta hoja y guardar sus cambios con "Guardar Modificaciones de Matriz".\n\n' +
+                              '¿Desea descartar los cambios no guardados y cambiar de pestaña?';
+                    var descartar = confirm(msg);
+                    if (descartar) {
+                        _cambiosMatriz = {};
+                        var hf = document.getElementById('<%= hfCambiosManualesIngreso.ClientID %>');
+                        if (hf) hf.value = '';
+                        return true;
+                    } else {
+                        return false;
+                    }
                 }
+                return true;
+            } catch (e) {
+                return true;
             }
-            return true;
         }
 
         function parseMonto(txt) {
