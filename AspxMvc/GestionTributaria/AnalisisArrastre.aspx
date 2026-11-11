@@ -574,7 +574,7 @@
                     <span class="aa-ficha-val">Venta #<asp:Label ID="lblVentaId" runat="server" /> &middot; Orden #<asp:Label ID="lblOrdenId" runat="server" /> &middot; Proc: <asp:Label ID="lblProceso" runat="server" /></span>
                 </div>
                 <div class="aa-ficha-col">
-                    <span class="aa-ficha-lbl">Período Solicitado</span>
+                    <span class="aa-ficha-lbl">Período registrado en la venta</span>
                     <span class="aa-ficha-val" style="color:#0284c7; font-weight:700;">
                         <asp:Label ID="lblPeriodoDesde" runat="server" /> &mdash; <asp:Label ID="lblPeriodoHasta" runat="server" />
                     </span>
@@ -805,7 +805,7 @@
                         <i class="fa fa-folder-open-o" style="font-size:2.8rem; color:#94a3b8; display:block; margin-bottom:12px;"></i>
                         <h4 style="font-size:1.1rem; font-weight:700; color:#334155; margin:0 0 6px 0;">No se registran declaraciones de Formulario 104 para este trámite</h4>
                         <p style="font-size:0.875rem; color:#64748b; max-width:680px; margin:0 auto 16px auto; line-height:1.5;">
-                            El período solicitado para esta orden es <strong style="color:#0284c7;"><asp:Label ID="lblPeriodoRangoGuia" runat="server" /></strong>.
+                            <asp:Label ID="lblPeriodoRangoGuia" runat="server" />
                             Para poblar la matriz tributaria e iniciar el análisis de arrastre:
                         </p>
                         <div style="display:inline-block; text-align:left; font-size:0.85rem; color:#475569; background:#ffffff; padding:16px 24px; border-radius:8px; border:1px solid #e2e8f0; box-shadow:0 1px 3px rgba(0,0,0,0.05);">
@@ -971,15 +971,25 @@
                     </div>
                 </div>
 
-                <!-- Controles legacy y soporte en segundo plano -->
-                <div style="display:none;">
-                    <asp:DropDownList ID="ddlPeriodoValidar" runat="server" />
-                    <asp:TextBox ID="txtJustificacionAsesor" runat="server" />
-                    <asp:Button ID="btnValidarPeriodo" runat="server" OnClick="btnValidarPeriodo_Click" />
-                    <asp:Label ID="lblMensajeValidacion" runat="server" />
-                    <asp:Repeater ID="rptAnalisisAut" runat="server" />
-                    <asp:Repeater ID="rptConciliacionDetalle" runat="server" />
+                <div class="aa-toolbar" style="display:block; margin-top:16px;">
+                    <h3 style="font-size:0.95rem;">Revisión y justificación de diferencias</h3>
+                    <p>Revise los rubros del período antes de validarlo. Si cambian las declaraciones, los mayores o los comprobantes, deberá revisar nuevamente las diferencias.</p>
+                    <label>Período <asp:DropDownList ID="ddlPeriodoValidar" runat="server" CssClass="aa-input" /></label>
+                    <asp:TextBox ID="txtJustificacionAsesor" runat="server" TextMode="MultiLine" Rows="3" CssClass="aa-input" style="width:100%; margin:8px 0;" placeholder="Justificación técnica del período (máximo 1000 caracteres)" />
+                    <asp:Button ID="btnValidarPeriodo" runat="server" Text="Validar período con justificación" CssClass="aa-btn aa-btn-primary" OnClick="btnValidarPeriodo_Click" CausesValidation="false" />
+                    <asp:Label ID="lblMensajeValidacion" runat="server" style="display:block; margin-top:8px;" />
+                    <details style="margin-top:12px;">
+                        <summary>Ver conciliación por rubro</summary>
+                        <div class="aa-table-wrap" style="max-height:320px; overflow:auto;">
+                            <asp:Repeater ID="rptConciliacionDetalle" runat="server">
+                                <HeaderTemplate><table class="aa-excel-table"><thead><tr><th>Período</th><th>Rubro</th><th>Declarado</th><th>Soporte</th><th>Mayor</th><th>Dif. declarado/mayor</th><th>Estado</th></tr></thead><tbody></HeaderTemplate>
+                                <ItemTemplate><tr><td><%#: Eval("NombrePeriodo") %></td><td><%#: Eval("Rubro") %></td><td><%# Eval("ValorDeclarado", "{0:N2}") %></td><td><%# Eval("ValorLevantadoSri", "{0:N2}") %></td><td><%# Eval("ValorMayor", "{0:N2}") %></td><td><%# Eval("DiferenciaDeclaradoVsMayor", "{0:N2}") %></td><td><%#: Eval("EstadoConciliacion") %></td></tr></ItemTemplate>
+                                <FooterTemplate></tbody></table></FooterTemplate>
+                            </asp:Repeater>
+                        </div>
+                    </details>
                 </div>
+                <div style="display:none;"><asp:Repeater ID="rptAnalisisAut" runat="server" /></div>
             </asp:Panel>
 
             <!-- ========================================================================================= -->
@@ -1050,11 +1060,15 @@
                         </div>
                     </details>
 
-                    <div class="aa-table-wrap" style="max-height:300px; overflow-y:auto;">
+                    <div class="aa-toolbar">
+                        <asp:Button ID="btnConciliarMultiFuente" runat="server" Text="Revisar cotejo de fuentes" CssClass="aa-btn aa-btn-secondary" OnClick="btnConciliarMultiFuente_Click" CausesValidation="false" />
+                        <span>El cotejo técnico y la aprobación del asesor son estados distintos. Para rechazar o justificar, escriba el motivo en la fila.</span>
+                    </div>
+                    <div class="aa-table-wrap" style="max-height:480px; overflow-y:auto;">
                         <asp:Panel ID="pnlSinComprobantes" runat="server" Visible="false" style="padding:20px; text-align:center; color:#64748b;">
                             <i class="fa fa-info-circle"></i> No existen comprobantes de retención cargados para este trámite.
                         </asp:Panel>
-                        <asp:Repeater ID="rptComprobantes" runat="server">
+                        <asp:Repeater ID="rptComprobantes" runat="server" OnItemCommand="rptComprobantes_ItemCommand">
                             <HeaderTemplate>
                                 <table class="aa-excel-table">
                                     <thead>
@@ -1068,23 +1082,32 @@
                                             <th class="center">%</th>
                                             <th class="num">Valor Retenido</th>
                                             <th class="center">Fuente</th>
-                                            <th class="center">Estado</th>
+                                            <th class="center">Cotejo</th>
+                                            <th class="center">Aprobación</th>
+                                            <th>Revisión del asesor</th>
                                         </tr>
                                     </thead>
                                     <tbody>
                             </HeaderTemplate>
                             <ItemTemplate>
                                 <tr>
-                                    <td><%# Eval("RucEmisor") %></td>
-                                    <td><%# Eval("RazonSocialEmisor") %></td>
-                                    <td><%# Eval("NumeroComprobanteRetencionFormateado") %></td>
-                                    <td style="font-size:0.72rem;"><%# Eval("NumeroAutorizacionSRI") %></td>
+                                    <td><%#: Eval("RucEmisor") %></td>
+                                    <td><%#: Eval("RazonSocialEmisor") %></td>
+                                    <td><%#: Eval("NumeroComprobanteRetencionFormateado") %></td>
+                                    <td style="font-size:0.72rem;"><%#: Eval("NumeroAutorizacionSRI") %></td>
                                     <td><%# string.Format("{0:dd/MM/yyyy}", Eval("FechaEmisionRetencion")) %></td>
                                     <td class="num"><%# string.Format("{0:N2}", Eval("BaseImponible")) %></td>
                                     <td class="center"><%# string.Format("{0:N0}%", Eval("PorcentajeRetencion")) %></td>
                                     <td class="num" style="font-weight:700; color:#166534;"><%# string.Format("{0:N2}", Eval("ValorRetenidoTotal")) %></td>
-                                    <td class="center"><span class="aa-badge aa-badge-info"><%# Eval("OrigenDato") %></span></td>
-                                    <td class="center"><span class="aa-badge aa-badge-success"><%# Eval("EstadoAuditoria") %></span></td>
+                                    <td class="center"><span class="aa-badge aa-badge-info"><%#: Eval("FuentesRegistradas") %></span></td>
+                                    <td><span class='<%# ObtenerClaseBadgeConciliacion(Eval("EstadoConciliacion")) %>'><%#: Eval("EstadoConciliacion") %></span><div style="font-size:0.75rem;"><%#: Eval("ObservacionConciliacion") %></div></td>
+                                    <td class="center"><span class='<%# ObtenerClaseBadgeAprobacion(Eval("EstadoAprobacion")) %>'><%#: Eval("EstadoAprobacion") %></span></td>
+                                    <td style="min-width:260px;">
+                                        <asp:TextBox ID="txtJustificacionComprobante" runat="server" TextMode="MultiLine" Rows="2" CssClass="aa-input" style="width:100%;" placeholder="Motivo o justificación (máximo 450 caracteres)" />
+                                        <asp:LinkButton ID="btnAprobarComprobante" runat="server" Text="Aprobar" CssClass="aa-btn aa-btn-primary" CommandName="Aprobar" CommandArgument='<%# Eval("Id") %>' Enabled='<%# !Convert.ToBoolean(Eval("EsAprobado")) %>' CausesValidation="false" />
+                                        <asp:LinkButton ID="btnRechazarComprobante" runat="server" Text="Rechazar" CssClass="aa-btn aa-btn-secondary" CommandName="Rechazar" CommandArgument='<%# Eval("Id") %>' CausesValidation="false" />
+                                        <asp:LinkButton ID="btnJustificarComprobante" runat="server" Text="Justificar cotejo" CssClass="aa-btn aa-btn-secondary" CommandName="Justificar" CommandArgument='<%# Eval("Id") %>' CausesValidation="false" />
+                                    </td>
                                 </tr>
                             </ItemTemplate>
                             <FooterTemplate>
@@ -1359,12 +1382,6 @@
                     <p class="aa-sheet-desc">Evolución secuencial mensual del IVA separando estrictamente el fondo de adquisiciones (615) del fondo de retenciones (617).</p>
                 </div>
 
-                <!-- Alerta y depurador de períodos ajenos fuera de rango -->
-                <asp:Panel ID="pnlPeriodosFueraRango" runat="server" Visible="false" CssClass="aa-alert aa-alert-warn">
-                    <div><i class="fa fa-filter"></i> <asp:Label ID="lblPeriodosFueraRango" runat="server" /></div>
-                    <asp:Button ID="btnDepurarPeriodosAjenos" runat="server" Text="Excluir Registros Ajenos" CssClass="aa-btn aa-btn-secondary" OnClick="btnDepurarPeriodosAjenos_Click" />
-                </asp:Panel>
-
                 <div class="aa-toolbar">
                     <div class="aa-toolbar-group">
                         <asp:CheckBox ID="chkObligadoContabilidad" runat="server" Text=" Aplicar Criterio Contable de Sociedades" Visible="false" AutoPostBack="true" OnCheckedChanged="chkObligadoContabilidad_CheckedChanged" />
@@ -1407,16 +1424,16 @@
                                     <ItemTemplate>
                                         <tr>
                                             <td style="font-weight:700;"><%# Eval("NombrePeriodo") %></td>
-                                            <td class="num"><%# string.Format("{0:N2}", Eval("Dec605")) %></td>
+                                            <td class="num"><%# string.Format("{0:N2}", Eval("SaldoAnteriorAdquisicionesAjustado")) %></td>
                                             <td class="num"><%# string.Format("{0:N2}", Eval("BaseDebitoAjustado")) %></td>
                                             <td class="num"><%# string.Format("{0:N2}", Eval("BaseCreditoAjustado")) %></td>
-                                            <td class="num"><%# string.Format("{0:N2}", Eval("ImpuestoCausadoAjustado")) %></td>
+                                            <td class="num"><%# string.Format("{0:N2}", Math.Min(Convert.ToDecimal(Eval("SaldoAnteriorAdquisicionesAjustado")), Convert.ToDecimal(Eval("ImpuestoCausadoAjustado")))) %></td>
                                             <td class="num" style="font-weight:700;"><%# string.Format("{0:N2}", Eval("SaldoProxAdquisicionesAjustado")) %></td>
 
-                                            <td class="num"><%# string.Format("{0:N2}", Eval("Dec606")) %></td>
-                                            <td class="num"><%# string.Format("{0:N2}", Math.Max(0, Convert.ToDecimal(Eval("ImpuestoCausadoAjustado")) - Convert.ToDecimal(Eval("Dec605")))) %></td>
-                                            <td class="num"><%# string.Format("{0:N2}", Eval("Dec609")) %></td>
-                                            <td class="num"><%# string.Format("{0:N2}", Math.Min(Convert.ToDecimal(Eval("Dec609")), Math.Max(0, Convert.ToDecimal(Eval("ImpuestoCausadoAjustado")) - Convert.ToDecimal(Eval("Dec605"))))) %></td>
+                                            <td class="num"><%# string.Format("{0:N2}", Eval("SaldoAnteriorRetencionesAjustado")) %></td>
+                                            <td class="num"><%# string.Format("{0:N2}", Math.Max(0, Convert.ToDecimal(Eval("ImpuestoCausadoAjustado")) - Convert.ToDecimal(Eval("SaldoAnteriorAdquisicionesAjustado")))) %></td>
+                                            <td class="num"><%# string.Format("{0:N2}", Eval("RetencionAuditada")) %></td>
+                                            <td class="num"><%# string.Format("{0:N2}", Convert.ToDecimal(Eval("RetencionAuditada")) - Convert.ToDecimal(Eval("RetencionesNoCompensadasMes"))) %></td>
                                             <td class="num" style="font-weight:700; color:#166534;"><%# string.Format("{0:N2}", Eval("RetencionesNoCompensadasMes")) %></td>
                                             <td class="num" style="font-weight:800; color:#0c4a6e; background:#f0fdf4;"><%# string.Format("{0:N2}", Eval("SaldoProxRetencionesAjustado")) %></td>
                                             <td class="num"><%# string.Format("{0:N2}", Eval("SubtotalPagarAjustado")) %></td>

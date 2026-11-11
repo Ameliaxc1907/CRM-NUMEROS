@@ -39,14 +39,14 @@ namespace AspxMvc.GestionTributaria
             var comps = comprobantes ?? new List<ArrastreComprobanteDto>();
 
             var aprobadosVigentes = comps
-                .Where(c => c.EsAprobado && !c.AlertaCaducidad5Anios && !string.Equals(c.EstadoCaducidad, "CADUCADO", StringComparison.OrdinalIgnoreCase))
+                .Where(c => c.EsSoporteAprobado && !c.AlertaCaducidad5Anios && !string.Equals(c.EstadoCaducidad, "CADUCADO", StringComparison.OrdinalIgnoreCase))
                 .OrderBy(c => c.PeriodoFiscalAnio)
                 .ThenBy(c => c.PeriodoFiscalMes)
                 .ThenBy(c => c.FechaEmisionRetencion)
                 .ToList();
 
             var excluidos = comps
-                .Where(c => !c.EsAprobado || c.AlertaCaducidad5Anios || string.Equals(c.EstadoCaducidad, "CADUCADO", StringComparison.OrdinalIgnoreCase))
+                .Where(c => !c.EsSoporteAprobado || c.AlertaCaducidad5Anios || string.Equals(c.EstadoCaducidad, "CADUCADO", StringComparison.OrdinalIgnoreCase))
                 .ToList();
 
             using (var package = new ExcelPackage())
@@ -248,7 +248,7 @@ namespace AspxMvc.GestionTributaria
             var comps = comprobantes ?? new List<ArrastreComprobanteDto>();
 
             var aprobadosVigentes = comps
-                .Where(c => c.EsAprobado && !c.AlertaCaducidad5Anios && !string.Equals(c.EstadoCaducidad, "CADUCADO", StringComparison.OrdinalIgnoreCase))
+                .Where(c => c.EsSoporteAprobado && !c.AlertaCaducidad5Anios && !string.Equals(c.EstadoCaducidad, "CADUCADO", StringComparison.OrdinalIgnoreCase))
                 .OrderBy(c => c.PeriodoFiscalAnio)
                 .ThenBy(c => c.PeriodoFiscalMes)
                 .ThenBy(c => c.FechaEmisionRetencion)
@@ -897,10 +897,10 @@ namespace AspxMvc.GestionTributaria
                 ws.Cells[r, 2].Value = p.Anio;
                 ws.Cells[r, 3].Value = p.Mes;
                 ws.Cells[r, 4].Value = p.NombrePeriodo;
-                ws.Cells[r, 5].Value = p.Dec605;
-                ws.Cells[r, 6].Value = p.Dec606;
-                ws.Cells[r, 7].Value = p.Dec615;
-                ws.Cells[r, 8].Value = p.Dec617;
+                ws.Cells[r, 5].Value = p.SaldoAnteriorAdquisicionesAjustado;
+                ws.Cells[r, 6].Value = p.SaldoAnteriorRetencionesAjustado;
+                ws.Cells[r, 7].Value = p.SaldoProxAdquisicionesAjustado;
+                ws.Cells[r, 8].Value = p.SaldoProxRetencionesAjustado;
 
                 for (int c = 5; c <= 8; c++)
                     ws.Cells[r, c].Style.Numberformat.Format = "$#,##0.00";
@@ -911,7 +911,7 @@ namespace AspxMvc.GestionTributaria
 
         private static void LlenarHojaCalculoReal(ExcelWorksheet ws, List<ArrastrePeriodoDto> periodos)
         {
-            ws.Cells["A1:G1"].Merge = true;
+            ws.Cells["A1:H1"].Merge = true;
             ws.Cells["A1"].Value = "HOJA 7 — CÁLCULO REAL (RECÁLCULO TRIBUTARIO CON SOPORTES FÍSICOS)";
             ws.Cells["A1"].Style.Font.Bold = true;
             ws.Cells["A1"].Style.Fill.PatternType = ExcelFillStyle.Solid;
@@ -921,7 +921,7 @@ namespace AspxMvc.GestionTributaria
             string[] cols = new[]
             {
                 "Sec.", "Período", "Casilla 609 Declarada", "Fisico Retenciones Aprobadas",
-                "617 Declarado", "617 Auditado", "Desviación Contable"
+                "617 Declarado", "617 Auditado", "617 Cálculo Real", "Desviación Contable"
             };
 
             for (int i = 0; i < cols.Length; i++)
@@ -941,9 +941,10 @@ namespace AspxMvc.GestionTributaria
                 ws.Cells[r, 4].Value = p.FisicoRetenciones;
                 ws.Cells[r, 5].Value = p.Dec617;
                 ws.Cells[r, 6].Value = p.SaldoProxRetencionesAjustado;
-                ws.Cells[r, 7].Value = p.SaldoProxRetencionesAjustado - p.Dec617;
+                ws.Cells[r, 7].Value = p.SaldoProxRetencionesReal;
+                ws.Cells[r, 8].Value = p.SaldoProxRetencionesReal - p.SaldoProxRetencionesAjustado;
 
-                for (int c = 3; c <= 7; c++)
+                for (int c = 3; c <= 8; c++)
                     ws.Cells[r, c].Style.Numberformat.Format = "$#,##0.00";
                 r++;
             }
@@ -981,7 +982,7 @@ namespace AspxMvc.GestionTributaria
                 ws.Cells[r, 3].Value = p.BaseDebitoAjustado;
                 ws.Cells[r, 4].Value = p.BaseCreditoAjustado;
                 ws.Cells[r, 5].Value = Math.Max(0, p.BaseDebitoAjustado - p.BaseCreditoAjustado);
-                ws.Cells[r, 6].Value = p.FisicoRetenciones;
+                ws.Cells[r, 6].Value = p.RetencionAuditada;
                 ws.Cells[r, 7].Value = p.SaldoProxRetencionesAjustado;
                 ws.Cells[r, 8].Value = p.SubtotalPagarAjustado;
 
@@ -1026,8 +1027,8 @@ namespace AspxMvc.GestionTributaria
             var mayores = repo.ObtenerMayores(targetId) ?? new List<ArrastreCuentaMayorDto>();
             var conciliaciones = repo.ObtenerConciliaciones(targetId) ?? new List<ArrastreConciliacionPeriodoDto>();
 
-            decimal saldoIni615 = periodos.Count > 0 ? periodos[0].Dec615 : 0m;
-            decimal saldoIni617 = periodos.Count > 0 ? periodos[0].Dec617 : 0m;
+            decimal saldoIni615 = periodos.Count > 0 ? periodos[0].Dec605 : 0m;
+            decimal saldoIni617 = periodos.Count > 0 ? periodos[0].Dec606 : 0m;
 
             var calcService = new ArrastreIvaCalculatorService();
             var calc = calcService.ProcesarCadena(

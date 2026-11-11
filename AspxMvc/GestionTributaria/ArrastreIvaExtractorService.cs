@@ -362,6 +362,8 @@ namespace AspxMvc.GestionTributaria
                         FechaEmisionFactura = fechaEmisionDocSustento,
 
                         EsElectronico = true,
+                        ExisteEnXml = true,
+                        OrigenDato = "XML",
                         ClaveAccesoSRI = claveAcceso.Trim(),
                         EstablecimientoRetencion = !string.IsNullOrEmpty(estab) ? estab.PadLeft(3, '0') : "001",
                         PuntoEmisionRetencion = !string.IsNullOrEmpty(ptoEmi) ? ptoEmi.PadLeft(3, '0') : "001",
@@ -663,26 +665,6 @@ namespace AspxMvc.GestionTributaria
                         continue;
                     }
 
-                    // 2. Control de duplicados contra SQL Server
-                    if (!string.IsNullOrEmpty(comp.ClaveAccesoSRI))
-                    {
-                        var existente = repo.BuscarComprobantePorClaveAcceso(comp.ClaveAccesoSRI);
-                        if (existente != null)
-                        {
-                            resultado.DuplicadosDetectados++;
-                            detalle.Duplicados++;
-                            if (existente.OrdenId == ordenId)
-                            {
-                                detalle.Mensaje = string.Format("El comprobante ya se encuentra registrado en este trámite (ID #{0}).", existente.Id);
-                            }
-                            else
-                            {
-                                detalle.Mensaje = string.Format("El comprobante ya está registrado en otro trámite (Orden #{0}). No se permite duplicar.", existente.OrdenId);
-                            }
-                            continue;
-                        }
-                    }
-
                     // 3. Persistencia en SQL Server
                     try
                     {
@@ -690,7 +672,7 @@ namespace AspxMvc.GestionTributaria
                         if (string.IsNullOrEmpty(comp.EstadoConciliacion))
                             comp.EstadoConciliacion = EstadoConciliacionComprobante.PendienteRevision;
 
-                        int nuevoId = repo.AgregarComprobante(ordenId, comp, usuarioId);
+                        int nuevoId = repo.IncorporarComprobante(ordenId, comp, usuarioId);
                         if (nuevoId > 0)
                         {
                             resultado.ComprobantesPersistidos++;
