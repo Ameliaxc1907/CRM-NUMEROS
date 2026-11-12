@@ -260,6 +260,13 @@ THEN 1 ELSE 0 END FROM dbo.GTCLIENTESSERVICIOS v WITH(UPDLOCK,HOLDLOCK) WHERE v.
         internal static void ExigirVentaSinRetencion(SqlConnection cn, SqlTransaction tx, int venta)
         {
             if (venta <= 0) return;
+            using (var cmd = new SqlCommand(@"SELECT COUNT(*) FROM dbo.GTCLIENTESSERVICIOS V WITH(UPDLOCK,HOLDLOCK)
+                WHERE V.sec=@venta AND NOT " + OrdenesDevolucionesGestionService.CobroDevolucionHabilitadoSql, cn, tx))
+            {
+                cmd.Parameters.AddWithValue("@venta", venta);
+                if (Convert.ToInt32(cmd.ExecuteScalar()) > 0)
+                    throw new InvalidOperationException("La devolución se cobra después de la acreditación del SRI. Con Negociación con Números el saldo del servicio se descuenta en Liquidaciones, sin registrar otro cobro.");
+            }
             using (var cmd = new SqlCommand("SELECT OBJECT_ID('dbo.GTLiquidacionDevolucion','U');", cn, tx))
                 if (cmd.ExecuteScalar() == DBNull.Value) return;
             using (var cmd = new SqlCommand(@"SELECT COUNT(*) FROM dbo.GTLiquidacionDevolucion WITH(UPDLOCK,HOLDLOCK)

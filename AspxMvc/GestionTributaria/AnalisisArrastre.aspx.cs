@@ -347,6 +347,11 @@ namespace AspxMvc.GestionTributaria
                     if (orden != null)
                     {
                         OrdenId = orden.Id;
+                        if (orden.Estado != OrdenesDevolucionesService.EstadoProcesar)
+                        {
+                            MostrarError("Esta orden requiere preanálisis y aceptación del cliente en Órdenes Devoluciones antes de entrar a Flujo.", true);
+                            return;
+                        }
                     }
 
                     lblClienteNombre.Text = cliente != null ? cliente.nombreRazonSocial : "No especificado";
@@ -4462,40 +4467,10 @@ namespace AspxMvc.GestionTributaria
                     return;
                 }
 
-                int usuarioId = ObtenerUsuarioActualId();
-                int perfilActual = OrdenesDevolucionesGestionService.Perfil(usuarioId);
-                if (perfilActual == 0 && Session["tipouser"] != null)
-                    int.TryParse(Convert.ToString(Session["tipouser"]), out perfilActual);
-
-                bool esAnalisisOAdmin = OrdenesDevolucionesGestionService.PerfilDelArea(perfilActual, "ANALISIS");
-
-                string estadoOrden = "PREANALISIS";
-                using (var db = new Datos.DB_9AE444_facturacionAvEntities())
-                {
-                    var estadoObj = db.Database.SqlQuery<string>(@"
-                        SELECT TOP (1) Estado FROM dbo.GTORDENESDEVOLUCIONES WITH (NOLOCK) WHERE VentaId = @ventaId",
-                        new SqlParameter("@ventaId", ventaId)).FirstOrDefault();
-                    if (!string.IsNullOrEmpty(estadoObj))
-                        estadoOrden = estadoObj.Trim().ToUpperInvariant();
-                }
-
-                if (esAnalisisOAdmin)
-                {
-                    if (!OrdenesDevolucionesGestionService.EsGestionada(ventaId))
-                    {
-                        if (estadoOrden == "PROCESAR")
-                            OrdenesDevolucionesGestionService.EnviarProcesarATramite(ventaId, usuarioId);
-                        else
-                            OrdenesDevolucionesGestionService.Gestionar(ventaId, usuarioId);
-                    }
-                }
-
-                MostrarExito("Venta enviada correctamente al apartado de Análisis. Para continuar con el proceso, ingrese manualmente a la bandeja de Análisis y realice la validación correspondiente.");
-
-                btnContinuarFlujo.Enabled = false;
-                btnContinuarFlujo.Text = "Trámite en Análisis";
-                btnContinuarFlujo.CssClass = "aa-btn aa-btn-secondary";
-                CargarDatosTramite(ventaId);
+                if (!new ArrastreIvaRepository().ObtenerCierreExpediente(TargetOrdenId, ventaId).EsCerrado)
+                    throw new InvalidOperationException("Complete los pasos 1 al 9 y cierre el expediente antes de ingresar el número de trámite SRI.");
+                Response.Redirect("~/GestionTributaria/ordenesdevoluciones.aspx?tab=aceptadas&venta=" + ventaId, false);
+                Context.ApplicationInstance.CompleteRequest();
             }
             catch (Exception ex)
             {
@@ -5387,7 +5362,7 @@ namespace AspxMvc.GestionTributaria
                 bool exito = repo.CerrarExpediente(targetId, VentaId, usuarioId, obs, con.HashControlExpediente, con.EstadoValidacionCierre, con.AdvertenciasValidacion, con.BloqueosValidacion);
                 if (exito)
                 {
-                    MostrarExito("Expediente de análisis cerrado exitosamente. El análisis queda sellado para auditoría.");
+                    MostrarExito("Análisis finalizado. La venta está en la parte 3 de Órdenes Devoluciones para ingresar el número de trámite y enviarla a Seguimiento Trámites.");
                 }
                 else
                 {

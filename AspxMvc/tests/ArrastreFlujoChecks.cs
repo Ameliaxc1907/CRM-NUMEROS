@@ -1,20 +1,89 @@
 using System;
 using System.Collections.Generic;
 using System.Configuration;
+using System.Data;
 using System.Data.SqlClient;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Web.UI.WebControls;
 using AspxMvc.GestionTributaria;
 using OfficeOpenXml;
 
 public static class ArrastreFlujoChecks
 {
+    private static void RutasUi()
+    {
+        var pagina = new AspxMvc.GestionTributaria.OrdenesDevoluciones();
+        var tipo = pagina.GetType();
+        var flags = BindingFlags.Instance | BindingFlags.NonPublic;
+        tipo.GetProperty("UsuarioActual",flags).SetValue(pagina,54,null);
+        tipo.GetField("perfilActual",flags).SetValue(pagina,1);
+        var datos = new DataTable();
+        foreach (string nombre in new[] {"Estado","EtapaGestion"}) datos.Columns.Add(nombre,typeof(string));
+        foreach (string nombre in new[] {"estadoProceso","asignacionUsuario","ServicioId","VentaId"}) datos.Columns.Add(nombre,typeof(int));
+        datos.Rows.Add("PREANALISIS","",6,DBNull.Value,66,2230);
+        foreach (int servicio in new[] {66,67})
+            foreach (string estado in new[] {"PREANALISIS","PROCESAR"})
+            {
+                datos.Rows[0]["ServicioId"]=servicio; datos.Rows[0]["Estado"]=estado;
+                var fila = new GridViewRow(0,0,DataControlRowType.DataRow,DataControlRowState.Normal);
+                fila.DataItem=datos.DefaultView[0];
+                var celda=new TableCell(); fila.Cells.Add(celda);
+                var pre=new LinkButton {ID="btnGestionarOrden"}; celda.Controls.Add(pre);
+                var tramite=new Panel {ID="pnlGestionProcesar"}; celda.Controls.Add(tramite);
+                var flujo=new HyperLink {ID="lnkFlujoArrastre"}; celda.Controls.Add(flujo);
+                tipo.GetMethod("gvOrdenes_RowDataBound",flags).Invoke(pagina,new object[]{null,new GridViewRowEventArgs(fila)});
+                Check(pre.Visible==(estado=="PREANALISIS") && !tramite.Visible && flujo.Visible==(estado=="PROCESAR"),
+                    servicio+": las acciones iniciales confunden Preanalisis, Flujo y Tramite SRI.");
+                Check(flujo.NavigateUrl=="~/GestionTributaria/PrincipalFlujo.aspx?servicio=2230","El acceso a Flujo pierde la venta seleccionada.");
+            }
+        Console.WriteLine("OK UI: Preanalisis gestiona la orden y Procesar abre Flujo en Empresas y Naturales.");
+    }
     private static void Check(bool ok, string message) { if (!ok) throw new Exception(message); }
     private static void Fails(Action action, string message)
     {
         try { action(); } catch (InvalidOperationException) { return; }
         throw new Exception(message);
+    }
+    private static object Sql(string sql)
+    {
+        using (var cn = new SqlConnection(ConfigurationManager.ConnectionStrings["DB_9AE444_facturacionAvConnectionString"].ConnectionString))
+        using (var cmd = new SqlCommand(sql, cn)) { cn.Open(); return cmd.ExecuteScalar(); }
+    }
+    private static bool EnFlujo(int ventaId = 2230)
+    {
+        var regla = (string)typeof(OrdenesDevolucionesGestionService).GetField("VentaArrastreEnFlujoSql", BindingFlags.Static | BindingFlags.NonPublic).GetRawConstantValue();
+        return Convert.ToInt32(Sql("SELECT COUNT(*) FROM dbo.GTCLIENTESSERVICIOS V WHERE V.sec=" + ventaId + " AND " + regla)) == 1;
+    }
+    private static void RutasRetenciones()
+    {
+        var ruta = typeof(OrdenesDevolucionesGestionService).Assembly.GetType("AspxMvc.GestionTributaria.AvisosRevisionService")
+            .GetMethod("RutaGestion", BindingFlags.Static | BindingFlags.NonPublic);
+        Check((string)ruta.Invoke(null,new object[]{6,6,true,"ACEPTADA","DEVOLUCION DE RETENCION EN LA FUENTE DE IVA EMPRESAS",2230})
+            == "~/GestionTributaria/PrincipalFlujo.aspx?servicio=2230", "La alerta de aceptacion no dirige a Flujo.");
+        foreach (int servicio in new[] {66,67})
+        {
+            Sql("UPDATE dbo.GTCLIENTESSERVICIOS SET idServicio=" + servicio + " WHERE sec=2230");
+            foreach (string estado in new[] {"PREANALISIS","PROCESAR","CANCELAR","FINALIZADO"})
+            {
+                Sql("UPDATE dbo.GTORDENESDEVOLUCIONES SET Estado='" + estado + "' WHERE Id=31; DELETE dbo.GTOrdenDevolucionGestion;");
+                Check(EnFlujo() == (estado == "PROCESAR"), servicio + ": ruta inicial incorrecta para " + estado);
+                foreach (string etapa in new[] {"EN_ANALISIS","PENDIENTE_ACEPTACION","RECHAZADA","ACEPTADA","EN_COBRANZA","ORDENES_ACEPTADAS","EN_SEGUIMIENTO","FINALIZADA"})
+                    foreach (string area in new[] {"ANALISIS","COMERCIAL","SERVICIO_CLIENTE","COBRANZA"})
+                    {
+                        Sql("DELETE dbo.GTOrdenDevolucionGestion; INSERT dbo.GTOrdenDevolucionGestion(OrdenId,Etapa,Departamento) VALUES(31,'" + etapa + "','" + area + "')");
+                        Check(EnFlujo() == (estado == "PROCESAR" && etapa == "ACEPTADA" && area == "ANALISIS"), servicio + ": entrada indebida a Flujo desde " + estado + "/" + etapa + "/" + area);
+                    }
+            }
+        }
+        Sql("DELETE dbo.GTOrdenDevolucionGestion; UPDATE dbo.GTORDENESDEVOLUCIONES SET Estado='PROCESAR' WHERE Id=31");
+        Sql("INSERT dbo.GTCLIENTESSERVICIOS(sec,idServicio) VALUES(2231,53)");
+        Check(EnFlujo(2231),"Las ventas sin orden dejaron de aparecer en Flujo.");
+        Sql("UPDATE dbo.GTCLIENTESSERVICIOS SET idServicio=60 WHERE sec=2230");
+        Check(!EnFlujo(),"Otro servicio de devolucion cambio su ruta a Flujo.");
+        Sql("UPDATE dbo.GTCLIENTESSERVICIOS SET idServicio=67 WHERE sec=2230");
+        Console.WriteLine("OK rutas: Empresas y Naturales, preanalisis, aceptacion, rechazo, cierre y seguimiento.");
     }
     private static ArrastrePeriodoDto Periodo()
     {
@@ -85,6 +154,7 @@ public static class ArrastreFlujoChecks
     }
     private static void SqlChecks()
     {
+        RutasRetenciones();
         var repo=new ArrastreIvaRepository();
         repo.GuardarPeriodos(31,new List<ArrastrePeriodoDto>{Periodo()},54);
         var original=repo.ObtenerPeriodos(31).Single();
@@ -135,7 +205,12 @@ public static class ArrastreFlujoChecks
         Check(result.Periodos[0].SaldoAnteriorRetencionesAjustado==2500m && result.Periodos[0].Dec606==2000m,"El saldo manual altero el declarado o no persistio.");
         repo.RegistrarValidacionAsesor(31,2024,1,"Revision final del escenario aislado.",true,54,result.Conciliaciones.Single());
         Fails(()=>repo.CerrarExpediente(31,2230,54,"prueba","hash","BLOQUEADO",new List<string>(),new List<string>{"pendiente"}),"El repositorio ignoro un bloqueo de cierre.");
+        Sql("UPDATE dbo.GTORDENESDEVOLUCIONES SET Estado='PREANALISIS' WHERE Id=31");
+        Fails(()=>repo.CerrarExpediente(31,2230,54,"prueba","hash","LISTO_PARA_GENERAR",new List<string>(),new List<string>()),"El preanalisis cerro el arrastre sin aceptacion.");
+        Check(!repo.ObtenerCierreExpediente(31,2230).EsCerrado,"Un cierre rechazado dejo movimientos persistidos.");
+        Sql("UPDATE dbo.GTORDENESDEVOLUCIONES SET Estado='PROCESAR' WHERE Id=31");
         Check(repo.CerrarExpediente(31,2230,54,"Cierre aislado.","hash","LISTO_PARA_GENERAR",new List<string>(),new List<string>()),"No guardo el cierre aislado.");
+        Check(!EnFlujo() && Convert.ToString(Sql("SELECT Etapa FROM dbo.GTOrdenDevolucionGestion WHERE OrdenId=31"))=="ORDENES_ACEPTADAS","El cierre no retorno a la parte 3 de Ordenes Devoluciones.");
         Console.WriteLine("OK SQL aislado: persistencia, idempotencia, permisos y revision invalidada cuando cambian las fuentes.");
     }
     private static void ColdRead()
@@ -146,6 +221,10 @@ public static class ArrastreFlujoChecks
         Check(!Calcular(repo).Conciliaciones.Single().TieneDiferenciasSinResolver,"La validacion del periodo dependia de memoria.");
         Check(repo.ObtenerCierreExpediente(31,2230).EsCerrado,"El cierre no persistio en SQL.");
         Check(repo.ReabrirExpediente(31,2230,54,"Reapertura aislada."),"No guardo la reapertura.");
+        Check(EnFlujo(),"La reapertura no regreso a Flujo.");
+        Check(repo.CerrarExpediente(31,2230,54,"Segundo cierre.","hash","LISTO_PARA_GENERAR",new List<string>(),new List<string>()),"No cerro una orden aceptada despues de reabrir.");
+        Sql("UPDATE dbo.GTOrdenDevolucionGestion SET Etapa='EN_SEGUIMIENTO' WHERE OrdenId=31");
+        Fails(()=>repo.ReabrirExpediente(31,2230,54,"Reapertura tardia."),"La reapertura retiro una orden enviada a Seguimiento.");
         Console.WriteLine("OK SQL: fuentes y justificaciones disponibles desde un proceso nuevo.");
     }
     private static void LegacyRead()
@@ -167,7 +246,7 @@ public static class ArrastreFlujoChecks
         {
             if(args.Length>1 && args[1]=="legacy") LegacyRead();
             else if(args.Length>1 && args[1]=="cold") ColdRead();
-            else { Pure(); if(args.Length>1 && args[1]=="sql") SqlChecks(); }
+            else { Pure(); RutasUi(); if(args.Length>1 && args[1]=="sql") SqlChecks(); }
             return 0;
         }
         catch(Exception ex) { Console.Error.WriteLine(ex); return 1; }

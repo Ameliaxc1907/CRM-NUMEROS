@@ -84,7 +84,7 @@ namespace AspxMvc.GestionTributaria
                 bool tieneGestion;
                 using (var estructura = new SqlCommand("SELECT CASE WHEN OBJECT_ID('dbo.GTOrdenDevolucionGestion','U') IS NULL THEN 0 ELSE 1 END", conexion))
                     tieneGestion = Convert.ToInt32(estructura.ExecuteScalar()) == 1;
-                string etapa = tieneGestion ? ",G.Etapa AS EtapaGestion" : ",CAST(NULL AS varchar(25)) AS EtapaGestion";
+                string etapa = tieneGestion ? ",COALESCE(G.Etapa,CASE WHEN V.idServicio IN (66,67) AND O.Estado='PROCESAR' THEN 'ACEPTADA' END) AS EtapaGestion" : ",CAST(NULL AS varchar(25)) AS EtapaGestion";
                 string gestion = tieneGestion ? " LEFT JOIN dbo.GTORDENESDEVOLUCIONES O ON O.VentaId=V.sec LEFT JOIN dbo.GTOrdenDevolucionGestion G ON G.OrdenId=O.Id " : " ";
                 using (var comando = new SqlCommand(@"SELECT V.sec,V.estadoProceso,S.descripcion,H.Id,H.Movimiento,H.Motivo,
                     H.AreaDestino,H.Proceso,H.Cliente,H.Fecha,
@@ -148,6 +148,8 @@ namespace AspxMvc.GestionTributaria
         {
             if (esOrden && !string.IsNullOrEmpty(etapa))
             {
+                if (estado == 6 && etapa == "ACEPTADA")
+                    return "~/GestionTributaria/PrincipalFlujo.aspx?servicio=" + venta;
                 if (estado == 6 && etapa == "EN_ANALISIS")
                     return "~/GestionTributaria/TramitesAnalisis.aspx";
                 if (estado == 6 && etapa == "ORDENES_ACEPTADAS")

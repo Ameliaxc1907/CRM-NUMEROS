@@ -1974,6 +1974,7 @@ VALUES(@orden,@anio,@mes,@rubro,@dec,@sri,@mayor,@dm,@ds,@sm,@estado,@obs,@valid
                                 new SqlParameter("@Hash", (object)hashControl ?? "N/A"),
                                 new SqlParameter("@Obs", (object)observaciones ?? "Cierre formal del análisis de arrastre IVA."));
                         }
+                        OrdenesDevolucionesGestionService.ActualizarEtapaArrastre(db, ordenId, usuarioId, true);
                         tx.Commit();
                     }
                 }
@@ -2034,6 +2035,7 @@ VALUES(@orden,@anio,@mes,@rubro,@dec,@sri,@mayor,@dm,@ds,@sm,@estado,@obs,@valid
                                 new SqlParameter("@UsuarioId", usuarioId),
                                 new SqlParameter("@Obs", (object)motivo ?? "Reapertura del expediente de arrastre IVA."));
                         }
+                        OrdenesDevolucionesGestionService.ActualizarEtapaArrastre(db, ordenId, usuarioId, false);
                         tx.Commit();
                     }
                 }

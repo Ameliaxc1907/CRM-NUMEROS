@@ -18,9 +18,9 @@ $analistasPrueba=New-Object Data.DataTable
 $paginaInicialType.GetField('analistas',$flags).SetValue($paginaInicial,$analistasPrueba)
 $tablaInicial=New-Object Data.DataTable
 foreach($col in @('Estado','EtapaGestion','Servicio')) { [void]$tablaInicial.Columns.Add($col,[string]) }
-foreach($col in @('estadoProceso','asignacionUsuario')) { [void]$tablaInicial.Columns.Add($col,[int]) }
+foreach($col in @('estadoProceso','asignacionUsuario','ServicioId')) { [void]$tablaInicial.Columns.Add($col,[int]) }
 [void]$tablaInicial.Columns.Add('GestionDisponible',[bool])
-$filaInicial=$tablaInicial.NewRow(); $filaInicial.GestionDisponible=$true; $tablaInicial.Rows.Add($filaInicial)
+$filaInicial=$tablaInicial.NewRow(); $filaInicial.GestionDisponible=$true; $filaInicial.ServicioId=61; $tablaInicial.Rows.Add($filaInicial)
 foreach($caso in @(
     @(6,'PREANALISIS','',$true,$false), @(2,'PREANALISIS','',$true,$false),
     @(6,'PROCESAR','',$false,$true), @(2,'PROCESAR','',$false,$true),
@@ -258,6 +258,8 @@ Check ($botonDestino.Style['display'] -eq '' -and $destino.Attributes['onchange'
 $avisos = $assembly.GetType('AspxMvc.GestionTributaria.AvisosRevisionService',$true)
 $ruta = $avisos.GetMethod('RutaGestion',[Reflection.BindingFlags]'Static,NonPublic')
 foreach($caso in @(
+    @(6,6,$true,'ACEPTADA','DEVOLUCION DE RETENCION EN LA FUENTE DE IVA EMPRESAS','~/GestionTributaria/PrincipalFlujo.aspx?servicio=2119'),
+    @(6,6,$true,'ACEPTADA','DEVOLUCION DE RETENCION EN LA FUENTE DE IVA NATURALES','~/GestionTributaria/PrincipalFlujo.aspx?servicio=2119'),
     @(3,3,$true,'PENDIENTE_ACEPTACION','DEVOLUCION IVA TERCERA EDAD','~/GestionTributaria/OrdenesDevueltas.aspx?area=SERVICIO_CLIENTE'),
     @(7,7,$true,'RECHAZADA','DEVOLUCION IVA TERCERA EDAD','~/GestionTributaria/OrdenesDevueltas.aspx?area=COMERCIAL'),
     @(6,6,$true,'EN_ANALISIS','DEVOLUCION IVA TERCERA EDAD','~/GestionTributaria/TramitesAnalisis.aspx'),

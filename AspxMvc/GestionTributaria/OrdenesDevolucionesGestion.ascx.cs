@@ -194,25 +194,12 @@ namespace AspxMvc.GestionTributaria
             btnDevolver.Text = "Enviar preanálisis";
             btnCobranza.Visible = false;
             btnAnalisis.Visible = Bandeja == "COBRANZA" || aceptada;
-            bool esRentaPago = OrdenesDevolucionesService.EsServicioRentaPorDescripcion(Convert.ToString(fila["Servicio"]));
-            bool pagoPrevio = !esRentaPago && OrdenesDevolucionesGestionService.RequierePagoPrevio(OrdenesDevolucionesService.EsTerceraEdad(Convert.ToString(fila["Servicio"])), Convert.ToInt32(fila["Grupo"]), Convert.ToString(fila["condicionesPago"]));
-            bool creditoHabilitado = esRentaPago || OrdenesDevolucionesGestionService.CumpleAnticipoCredito(
-                OrdenesDevolucionesService.EsTerceraEdad(Convert.ToString(fila["Servicio"])), Convert.ToString(fila["condicionesPago"]),
-                Convert.ToDecimal(fila["TotalVenta"]), Convert.ToDecimal(fila["PagoRegistrado"]));
-            bool retornoSinPago = Bandeja == "ACEPTADAS" && Convert.ToString(fila["Etapa"]) == "ORDENES_ACEPTADAS"
-                && (!creditoHabilitado || (OrdenesDevolucionesService.EsTerceraEdad(Convert.ToString(fila["Servicio"]))
-                    && Convert.ToInt32(fila["Grupo"]) == 2 && Convert.ToDecimal(fila["PagoRegistrado"]) < Convert.ToDecimal(fila["TotalVenta"])));
-            btnCobranza.Visible = false;
-            btnAnalisis.Enabled = creditoHabilitado && (!pagoPrevio || (Bandeja == "COBRANZA"
-                && Convert.ToDecimal(fila["TotalVenta"]) > 0 && Convert.ToDecimal(fila["PagoRegistrado"]) >= Convert.ToDecimal(fila["TotalVenta"])
-                && fila["ValorServicioPropuesto"] != DBNull.Value && Convert.ToDecimal(fila["ValorServicioPropuesto"]) == Convert.ToDecimal(fila["TotalVenta"])));
-            string bloqueoCredito = "Crédito requiere anticipo o pago confirmado mínimo del 50 % del total.";
-            btnAnalisis.ToolTip = btnAnalisis.Enabled ? "Envío manual a Órdenes Aceptadas"
-                : !creditoHabilitado ? bloqueoCredito : "Requiere pago completo confirmado por Cobranza.";
+            btnAnalisis.Enabled = true;
+            btnAnalisis.ToolTip = "Continuar el análisis sin exigir un cobro previo a la acreditación del SRI.";
             btnSeguimiento.Visible = Bandeja == "ACEPTADAS" && !seguimiento;
             btnSeguimiento.Enabled = true;
             btnSeguimiento.ToolTip = "";
-            lnkCartera.Visible = !esRentaPago && Bandeja == "COBRANZA" && (pagoPrevio || !creditoHabilitado) && Convert.ToDecimal(fila["PagoRegistrado"]) < Convert.ToDecimal(fila["TotalVenta"]);
+            lnkCartera.Visible = Bandeja == "COBRANZA" && Convert.ToDecimal(fila["PagoRegistrado"]) < Convert.ToDecimal(fila["TotalVenta"]);
             lnkCartera.NavigateUrl = "~/GestionTributaria/Cobranza/RegistroPago.aspx?idCli=" + Convert.ToInt32(fila["ClienteId"])
                 + "&proceso=" + System.Web.HttpUtility.UrlEncode(Convert.ToString(fila["Proceso"]));
             lnkLiquidacion.Visible = seguimiento && fila["TramiteLiquidacionId"] != DBNull.Value
@@ -406,7 +393,11 @@ namespace AspxMvc.GestionTributaria
                         string destino = OrdenesDevolucionesGestionService.Decidir(venta, decision, importe, txtObservacion.Text, evidencia, Usuario, Area);
                         if (decision == "ACEPTADA")
                         {
-                            if (destino == "ANALISIS")
+                            if (destino == "FLUJO")
+                            {
+                                mensajeExito = "Orden aceptada. La venta se dirigió a Flujo para completar el análisis de arrastre (pasos 1 al 9).";
+                            }
+                            else if (destino == "ANALISIS")
                             {
                                 mensajeExito = "Orden marcada como aceptada. La venta se dirigió a Análisis (Aceptadas / Trámite SRI).";
                             }
@@ -441,7 +432,7 @@ namespace AspxMvc.GestionTributaria
                 else if (boton == btnAnalisis)
                 {
                     OrdenesDevolucionesGestionService.EnviarAAnalisisConValidacion(venta, Usuario, Area);
-                    mensajeExito = "Orden aceptada enviada correctamente al departamento de Análisis (Trámite SRI / Órdenes Aceptadas).";
+                    mensajeExito = "Orden aceptada enviada a Análisis para continuar el proceso del servicio.";
                 }
                 else if (boton == btnSeguimiento)
                 {

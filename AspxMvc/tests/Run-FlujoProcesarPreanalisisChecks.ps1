@@ -70,8 +70,8 @@ Assert-Check $pa1 "PA-1" "EtapaPermiteGestionDocumental habilita PREANALISIS par
 # PA-2: Decidir con ACEPTADA transfiere a ANALISIS y no a COBRANZA
 $pa2 = $gestionServiceCs.Contains('if (decision == "ACEPTADA")') -and
        $gestionServiceCs.Contains('Transferir(ventaId, "ANALISIS", "Propuesta aceptada por el cliente.') -and
-       $gestionServiceCs.Contains('return "ANALISIS";')
-Assert-Check $pa2 "PA-2" "Decidir ante ACEPTADA transfiere la orden a ANALISIS (Aceptadas / Tramite SRI) en lugar de Cobranza."
+       $gestionServiceCs.Contains('return requiereArrastre ? "FLUJO" : "ANALISIS";')
+Assert-Check $pa2 "PA-2" "La aceptacion envia retenciones IVA a Flujo y conserva Tramite SRI para los demas servicios."
 
 # PA-3: Decidir ante RECHAZADA no avanza a otras etapas y permanece en el departamento
 $pa3 = $gestionServiceCs.Contains('if (decision == "RECHAZADA")') -or
@@ -128,9 +128,9 @@ Assert-Check $pa11 "PA-11" "Consultar no registra falsos pagos reconocidos ni sa
 # PA-12: Anticipo en GTVENTAS no cobra de inmediato para devoluciones de renta
 $gtventasMulti = [System.IO.File]::ReadAllText((Join-Path $repoRoot "GestionTributaria\GTVENTAS.MultiServicio.cs"), [Text.Encoding]::UTF8)
 $gtVentasCs = [System.IO.File]::ReadAllText((Join-Path $repoRoot "GestionTributaria\GTVENTAS.aspx.cs"), [Text.Encoding]::UTF8)
-$pa12 = $gtventasMulti.Contains('EsServicioRentaId') -and
-        ($gtVentasCs.Contains('Cobro al finalizar el tr' + [char]0x00E1 + 'mite') -or $gtVentasCs.Contains('Cobro al finalizar el tr\u00e1mite'))
-Assert-Check $pa12 "PA-12" "GTVENTAS establece anticipo cero y mensaje de cobro al finalizar tramite para renta."
+$pa12 = $gtventasMulti.Contains('return devolucion ||') -and
+        $gtVentasCs.Contains('El servicio no se cobra al registrar la venta.')
+Assert-Check $pa12 "PA-12" "GTVENTAS difiere el cobro de devoluciones hasta la acreditacion o liquidacion."
 
 Write-Host "================================================================================"
 Write-Host "RESULTADO: 18 / 18 PRUEBAS SATISFACTORIAS EN FLUJO PROCESAR Y PREANALISIS."

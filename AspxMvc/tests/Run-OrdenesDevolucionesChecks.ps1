@@ -24,16 +24,7 @@ try {
         if (-not $resultado) { throw $mensaje }
         $script:ordenesChecks++
     }
-    foreach ($condicion in @('1',' 1 ','CONTADO',' contado ')) {
-        Assert-OrdenesRule (Invoke-OrdenesRule 'RequierePagoPrevio' @($false,2,$condicion)) 'Contado exige pago previo con el código guardado o la descripción anterior.'
-    }
-    foreach ($condicion in @('2','3','CREDITO','SIN ANTICIPO','',$null)) {
-        Assert-OrdenesRule (-not (Invoke-OrdenesRule 'RequierePagoPrevio' @($false,2,$condicion))) 'Otros servicios conservan crédito y sin anticipo.'
-    }
-    foreach ($condicion in @('1','2','3','CONTADO','CREDITO','SIN ANTICIPO','',$null)) {
-        Assert-OrdenesRule (-not (Invoke-OrdenesRule 'RequierePagoPrevio' @($true,1,$condicion))) 'Grupo 1 no exige pago previo.'
-        Assert-OrdenesRule (Invoke-OrdenesRule 'RequierePagoPrevio' @($true,2,$condicion)) 'Grupo 2 requiere pago completo.'
-    }
+    # El cobro posterior a la acreditación se comprueba con SQL aislado en Run-DevolucionesCobroChecks.ps1.
     foreach ($condicion in @('2',' 2 ','CREDITO',' credito ')) {
         foreach ($casoCredito in @(
             @(100,0,$false), @(100,49.99,$false), @(100,50,$true), @(100,75,$true),
@@ -117,10 +108,10 @@ try {
 '@
     [IO.File]::WriteAllText((Join-Path $ordenesTemp 'Site1.Master'), $ordenesMaster)
     $ordenesConfig = @'
-<configuration><system.web><compilation debug="true" targetFramework="4.7.2"/><httpRuntime targetFramework="4.7.2"/><pages><controls><add tagPrefix="telerik" namespace="Telerik.Web.UI" assembly="Telerik.Web.UI"/></controls></pages></system.web></configuration>
+<configuration><system.web><compilation debug="true" targetFramework="4.7.2"><assemblies><add assembly="System.Runtime, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a"/><add assembly="netstandard, Version=2.0.0.0, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51"/></assemblies></compilation><httpRuntime targetFramework="4.7.2"/><pages><controls><add tagPrefix="telerik" namespace="Telerik.Web.UI" assembly="Telerik.Web.UI"/></controls></pages></system.web></configuration>
 '@
     [IO.File]::WriteAllText((Join-Path $ordenesTemp 'Web.config'), $ordenesConfig)
-    foreach ($ordenesRelative in @('GestionTributaria/GTVENTAS.aspx','GestionTributaria/VentaElectronicaDatos.ascx','GestionTributaria/ordenesdevoluciones.aspx','GestionTributaria/TramitesAnalisis.aspx','GestionTributaria/OrdenesDevueltas.aspx','GestionTributaria/OrdenesDevolucionesGestion.ascx','GestionTributaria/Seguimiento.aspx','GestionTributaria/Cobranza/GestionCartera.aspx','GestionTributaria/Cobranza/RegistroPago.aspx','Controls/AccionesCobranza.ascx','Controls/PeriodicidadServicioInfo.ascx','Controls/FirmaElectronicaVentaPanel.ascx')) {
+    foreach ($ordenesRelative in @('GestionTributaria/GTVENTAS.aspx','GestionTributaria/VentaElectronicaDatos.ascx','GestionTributaria/ordenesdevoluciones.aspx','GestionTributaria/TramitesAnalisis.aspx','GestionTributaria/OrdenesDevueltas.aspx','GestionTributaria/OrdenesDevolucionesGestion.ascx','GestionTributaria/Seguimiento.aspx','GestionTributaria/Liquidaciones.aspx','GestionTributaria/Cobranza/GestionCartera.aspx','GestionTributaria/Cobranza/RegistroPago.aspx','Controls/AccionesCobranza.ascx','Controls/PeriodicidadServicioInfo.ascx','Controls/FirmaElectronicaVentaPanel.ascx')) {
         $ordenesTarget = Join-Path $ordenesTemp $ordenesRelative
         [void][IO.Directory]::CreateDirectory((Split-Path $ordenesTarget -Parent))
         Copy-Item -LiteralPath (Join-Path $ordenesRoot $ordenesRelative) -Destination $ordenesTarget

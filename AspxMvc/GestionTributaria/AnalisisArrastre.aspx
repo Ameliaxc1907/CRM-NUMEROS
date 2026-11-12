@@ -1428,7 +1428,7 @@
                     </div>
                     <div class="aa-toolbar-group">
                         <asp:Button ID="btnDescargarEstructura" runat="server" Text="Exportar Estructura (CSV)" CssClass="aa-btn aa-btn-secondary" OnClick="btnDescargarEstructura_Click" />
-                        <asp:Button ID="btnContinuarFlujo" runat="server" Text="Avanzar Trámite a Análisis" CssClass="aa-btn aa-btn-primary" OnClick="btnContinuarFlujo_Click" />
+                        <asp:Button ID="btnContinuarFlujo" runat="server" Text="Ir a Trámite SRI (requiere cierre del paso 9)" CssClass="aa-btn aa-btn-primary" OnClick="btnContinuarFlujo_Click" />
                         <asp:HyperLink ID="lnkVolver" runat="server" NavigateUrl="~/GestionTributaria/PrincipalFlujo.aspx" Text="Volver a Bandeja" CssClass="aa-btn aa-btn-secondary" />
                     </div>
                 </div>

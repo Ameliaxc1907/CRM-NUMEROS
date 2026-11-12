@@ -160,16 +160,9 @@ namespace AspxMvc
                 && (condicion == CondicionContado || condicion == CondicionCredito);
         }
 
-        private bool AnticipoDevolucionEnCobranza()
+        private bool CobroPosteriorDevolucionSeleccionada()
         {
-            if (!EsModoDevoluciones() || EsModoCotizacion() || v.validaNumInt(ddlServicios.SelectedValue) != 61
-                || txtNombreC.Entries.Count == 0) return false;
-            int cliente = v.validaNumInt(txtNombreC.Entries[0].Value);
-            if (cliente <= 0) return false;
-            string clave = "GTVENTAS.GrupoTerceraEdad." + cliente;
-            if (Context.Items[clave] == null)
-                Context.Items[clave] = GestionTributaria.OrdenesDevolucionesService.ObtenerGrupoTerceraEdad(cliente);
-            return (int)Context.Items[clave] == 2;
+            return !EsModoCotizacion() && EsServicioDevolucionSeleccionado();
         }
 
         private static bool EsServicioPagoInmediato(string nombre)
@@ -181,7 +174,7 @@ namespace AspxMvc
 
         internal static bool EsContadoAlFinalizar(string condicion, bool devolucion, string servicio)
         {
-            return condicion == CondicionContado && !devolucion && !EsServicioPagoInmediato(servicio);
+            return devolucion || (condicion == CondicionContado && !EsServicioPagoInmediato(servicio));
         }
 
         private bool EsAnexoPatrimonial(string nombre)
@@ -193,7 +186,7 @@ namespace AspxMvc
         private void AplicarRestriccionesPagoServicio()
         {
             bool pagoInmediato = EsServicioPagoInmediatoSeleccionado();
-            bool anticipoPosterior = AnticipoDevolucionEnCobranza();
+            bool anticipoPosterior = CobroPosteriorDevolucionSeleccionada();
             string seleccionAnterior = ddlCondiciones.SelectedValue;
 
             if (!pagoInmediato && !anticipoPosterior && (ddlCondiciones.Items.FindByValue(CondicionCredito) == null
@@ -591,7 +584,7 @@ namespace AspxMvc
                 servicio.NumeroComprobante = null;
             }
 
-            if (!esCotizacion && servicios.Any(item => item.EsVentaDevoluciones
+            if (!esCotizacion && servicios.Any(item => !EsContadoAlFinalizar(item.CondicionPago, item.EsVentaDevoluciones, item.Servicio)
                 && !GestionTributaria.OrdenesDevolucionesGestionService.CumpleAnticipoCredito(
                     GestionTributaria.OrdenesDevolucionesService.EsTerceraEdad(item.Servicio), item.CondicionPago, item.Total, item.Anticipo)))
             {
@@ -616,7 +609,7 @@ namespace AspxMvc
                     && servicios.Any(item => GestionTributaria.OrdenesDevolucionesService.EsTerceraEdad(item.Servicio)
                         && GestionTributaria.OrdenesDevolucionesService.ObtenerGrupoTerceraEdad(item.IdCliente) != 1))
                 {
-                    mostrarMensaje("TERCERA EDAD GRUPO 2 REQUIERE PREANÁLISIS Y PAGO CONFIRMADO ANTES DE PROCESAR");
+                    mostrarMensaje("TERCERA EDAD GRUPO 2 REQUIERE PREANÁLISIS Y ACEPTACIÓN DEL CLIENTE ANTES DE PROCESAR; EL COBRO ES POSTERIOR A LA ACREDITACIÓN DEL SRI");
                     return;
                 }
             }

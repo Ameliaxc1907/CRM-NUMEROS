@@ -68,6 +68,8 @@ public static class OrdenesCarteraChecks
             INSERT dbo.GTORDENESDEVOLUCIONES(Id,VentaId,Estado,ValorServicioPropuesto) VALUES(" + id + "," + id + @",'PROCESAR',100);
             SET IDENTITY_INSERT dbo.GTORDENESDEVOLUCIONES OFF;
             INSERT dbo.GTOrdenDevolucionGestion(OrdenId,Etapa,Aceptacion,UsuarioActualiza) VALUES(" + id + ",'" + etapa + @"','ACEPTADA',1);" +
+            @"INSERT dbo.AnalisisOportunidadTramite VALUES(" + id + "," + id + @");
+              INSERT dbo.GTSEGUIMIENTOTRAMITES VALUES(" + id + @",1,GETDATE());" +
             (documento ? @"INSERT dbo.CobranzaDocumento(IdCliente,OrigenDocumento,IdOrigen,MontoOriginal,SaldoPendiente,Activo)
                 VALUES(" + id + ",'GTCLIENTESSERVICIOS'," + id + ",100,0,0);" : ""));
         return id;
@@ -84,7 +86,7 @@ public static class OrdenesCarteraChecks
     static void Schema(string root)
     {
         Sql(@"CREATE TABLE dbo.GTCLIENTESSERVICIOS(sec int PRIMARY KEY,idCliente int,idServicio int,total decimal(18,2),anticipo decimal(18,2),
-            condicionesPago varchar(30),aprobacion varchar(80),estado varchar(80),estadoEliminado varchar(5),estadoProceso int,EstadoPago varchar(30),
+            condicionesPago varchar(30),aprobacion varchar(80),estado varchar(80),estadoEliminado varchar(5),estadoProceso int,EstadoPago varchar(30),NegociacionConNumeros bit,
             estadoAprobado varchar(30),FechaPagoTotal datetime,proceso varchar(100),FechaEntrega datetime,FechaVenta datetime,fechaRegistro datetime,
             FechaLimiteCobroComercial datetime,FechaFinalizacionAnalisis datetime,idVendedor1 int,observacionCoordinador varchar(500),
             ContratoFirmado bit DEFAULT 1,ContratoArchivoRuta varchar(200) DEFAULT 'contrato-prueba.pdf',lineaServicio varchar(30) DEFAULT 'TRIBUTARIA',
@@ -109,6 +111,8 @@ public static class OrdenesCarteraChecks
                 ResponsableCobranzaId int,ObservacionGeneral varchar(500));
             CREATE TABLE dbo.CobranzaPago(IdPago int IDENTITY PRIMARY KEY,IdDocumentoCartera int,IdCliente int,MontoPagado decimal(18,2),Estado varchar(30));
             CREATE TABLE dbo.GTPAGOSERVICIOS(idServicio int,pago decimal(18,2),estado varchar(30));
+            CREATE TABLE dbo.AnalisisOportunidadTramite(Id int PRIMARY KEY,VentaId int);
+            CREATE TABLE dbo.GTSEGUIMIENTOTRAMITES(idOportunidad int,resolucionValidada bit,fechaAcreditacionFinal datetime);
             CREATE TABLE dbo.ComercialSolicitudCobranza(VentaId int,Estado varchar(30));
             CREATE TABLE dbo.CobranzaAcuerdoPago(IdAcuerdo int,IdDocumentoCartera int,Activo bit,Estado varchar(30));
             CREATE TABLE dbo.CobranzaAcuerdoPagoCuota(IdAcuerdo int,PagoRecibido decimal(18,2),MontoCuota decimal(18,2));
@@ -179,15 +183,10 @@ public static class OrdenesCarteraChecks
         int nueva = Seed(60,"ACEPTADA","2",false);
         using (var db = new DB_9AE444_facturacionAvEntities())
         {
-            var venta = new GTCLIENTESSERVICIOS { sec=nueva, idCliente=nueva, total=100, anticipo=50 };
-            var orden = Activator.CreateInstance(service.GetNestedType("Orden", BindingFlags.NonPublic), true);
-            Invoke(service, null, "PrepararCartera", db, venta, orden, 100m, 1);
-            Check(Convert.ToInt32(Sql("SELECT COUNT(*) FROM dbo.CobranzaDocumento WHERE IdOrigen=" + nueva)) == 1,"creación de cuenta antes de pasar a Análisis");
-            Invoke(service, null, "PrepararCartera", db, venta, orden, 100m, 1);
-            Check(Convert.ToInt32(Sql("SELECT COUNT(*) FROM dbo.CobranzaDocumento WHERE IdOrigen=" + nueva)) == 1,"preparación idempotente");
-            bool rechazo = false;
-            try { Invoke(service, null, "PrepararCartera", db, venta, orden, 50m, 1); } catch (InvalidOperationException) { rechazo=true; }
-            Check(rechazo, "rechazo de cargo distinto al total");
+            Invoke(service,null,"CrearCarterasAceptadas",db,(int?)nueva,(int?)1);
+            Invoke(service,null,"CrearCarterasAceptadas",db,(int?)nueva,(int?)1);
+            Check(Convert.ToInt32(Sql("SELECT COUNT(*) FROM dbo.CobranzaDocumento WHERE IdOrigen="+nueva))==1,"cuenta pendiente idempotente, sin cobro anticipado");
+            Check(!Convert.ToBoolean(Sql("SELECT Activo FROM dbo.CobranzaDocumento WHERE IdOrigen="+nueva)),"una cuenta en aceptacion no se cobra todavia");
         }
 
         int grupo1 = Seed(61, "EN_SEGUIMIENTO");
@@ -198,13 +197,15 @@ public static class OrdenesCarteraChecks
         int cotizacion = Seed(60, "EN_SEGUIMIENTO"); Sql("UPDATE dbo.GTCLIENTESSERVICIOS SET estado='COTIZACION' WHERE sec=" + cotizacion);
         int sinAutorizacion = Seed(60, "ORDENES_ACEPTADAS", "3"); Sql("UPDATE dbo.GTCLIENTESSERVICIOS SET aprobacion='PENDIENTE' WHERE sec=" + sinAutorizacion);
         Sync(cartera);
-        foreach (int id in new[] {grupo1,rechazado,cancelado,eliminado,cotizacion,sinAutorizacion}) Balance(id,50,false);
+        Balance(grupo1,50,true);
+        foreach (int id in new[] {rechazado,cancelado,eliminado,cotizacion,sinAutorizacion}) Balance(id,50,false);
         int sinCuentaGrupo1 = Seed(61,"ORDENES_ACEPTADAS","2",false);
         Sql("INSERT dbo.GTCLIENTEGRUPOTERCERAEDAD VALUES(" + sinCuentaGrupo1 + ",1)");
         int noConciliada = Seed(60,"ORDENES_ACEPTADAS","2",false);
         Sql("UPDATE dbo.GTORDENESDEVOLUCIONES SET ValorServicioPropuesto=120 WHERE Id=" + noConciliada);
         Sync(cartera);
-        Check(Convert.ToInt32(Sql("SELECT COUNT(*) FROM dbo.CobranzaDocumento WHERE IdOrigen IN (" + sinCuentaGrupo1 + "," + noConciliada + ")")) == 0,"no crea cargos para Grupo 1 ni propuestas pendientes de conciliación");
+        Check(Convert.ToInt32(Sql("SELECT COUNT(*) FROM dbo.CobranzaDocumento WHERE IdOrigen=" + sinCuentaGrupo1)) == 1,"Grupo 1 conserva su saldo del servicio despues de la acreditacion");
+        Check(Convert.ToInt32(Sql("SELECT COUNT(*) FROM dbo.CobranzaDocumento WHERE IdOrigen=" + noConciliada)) == 0,"no duplica propuestas pendientes de conciliacion");
 
         int firmado = Seed(60,"ORDENES_ACEPTADAS");
         Sql("UPDATE dbo.GTCLIENTESSERVICIOS SET lineaServicio='OTRA' WHERE sec=" + firmado);
@@ -229,12 +230,12 @@ public static class OrdenesCarteraChecks
 
         int final = Seed(60, "FINALIZADA");
         Sql("UPDATE dbo.GTORDENESDEVOLUCIONES SET Estado='FINALIZADO' WHERE Id=" + final + "; UPDATE dbo.GTCLIENTESSERVICIOS SET estadoProceso=1,FechaFinalizacionAnalisis=GETDATE(),FechaLimiteCobroComercial=DATEADD(day,10,GETDATE()) WHERE sec=" + final);
-        Sync(cartera); Balance(final,50,false);
+        Sync(cartera); Balance(final,50,true);
         Check(cartera.ObtenerDocumentosPendientesPago(final,true).Rows.Count == 1,"saldo disponible durante plazo comercial");
-        Check(cartera.ObtenerDocumentosPendientesPago(final).Rows.Count == 0,"Cobranza respeta el plazo comercial");
+        Check(cartera.ObtenerDocumentosPendientesPago(final).Rows.Count == 1,"Cobranza gestiona la devolucion ya acreditada");
         Sql("UPDATE dbo.GTCLIENTESSERVICIOS SET FechaLimiteCobroComercial=DATEADD(day,-1,GETDATE()) WHERE sec=" + final);
         Check(cartera.ObtenerDocumentosPendientesPago(final,true).Rows.Count == 0,"plazo comercial vencido sin solicitud");
-        Sql("INSERT dbo.ComercialSolicitudCobranza VALUES(" + final + ",'ENVIADA_COBRANZA')"); Sync(cartera); Balance(final,50,false);
+        Sql("INSERT dbo.ComercialSolicitudCobranza VALUES(" + final + ",'ENVIADA_COBRANZA')"); Sync(cartera); Balance(final,50,true);
         Sql("UPDATE dbo.ComercialSolicitudCobranza SET Estado='ACEPTADA' WHERE VentaId=" + final); Sync(cartera); Balance(final,50,true);
         Check(cartera.ObtenerDocumentosPendientesPago(final).Rows.Count == 1,"Cobranza puede seleccionar la deuda finalizada con solicitud aceptada");
         Sql("DELETE dbo.ComercialSolicitudCobranza; INSERT dbo.CobranzaAcuerdoPago SELECT 1,IdDocumentoCartera,1,'ACTIVO' FROM dbo.CobranzaDocumento WHERE IdOrigen=" + final + "; INSERT dbo.CobranzaAcuerdoPagoCuota VALUES(1,0,50)");
@@ -247,21 +248,9 @@ public static class OrdenesCarteraChecks
         Sync(cartera); Balance(grupo2,100,true);
         Check(Convert.ToString(Sql("SELECT EstadoPago FROM dbo.GTCLIENTESSERVICIOS WHERE sec=" + grupo2)) == "PENDIENTE", "anulación reabre estado de pago");
         Check(Sql("SELECT FechaPagoTotal FROM dbo.GTCLIENTESSERVICIOS WHERE sec=" + grupo2) == DBNull.Value, "anulación borra fecha de pago total");
-        using (var db = new DB_9AE444_facturacionAvEntities())
-        {
-            var venta = new GTCLIENTESSERVICIOS {sec=grupo2,idCliente=grupo2,total=100,anticipo=50,condicionesPago="2",EstadoPago="PAGADA"};
-            var ordenType = service.GetNestedType("Orden", BindingFlags.NonPublic);
-            var orden = Activator.CreateInstance(ordenType, true);
-            ordenType.GetProperty("Servicio").SetValue(orden,"DEVOLUCION IVA TERCERA EDAD",null);
-            ordenType.GetProperty("Grupo").SetValue(orden,(byte)2,null);
-            bool bloqueado = false;
-            try { Invoke(service,null,"ExigirCondicionesPago",db,venta,orden); } catch (InvalidOperationException) { bloqueado=true; }
-            Check(bloqueado,"Grupo 2 no finaliza con pago anulado aunque la entidad diga PAGADA");
-            Sql("INSERT dbo.CobranzaPago SELECT IdDocumentoCartera," + grupo2 + ",100,'REGISTRADO' FROM dbo.CobranzaDocumento WHERE IdOrigen=" + grupo2);
-            Sync(cartera); Balance(grupo2,0,false);
-            Invoke(service,null,"ExigirCondicionesPago",db,venta,orden);
-            Check(Convert.ToString(Sql("SELECT Etapa FROM dbo.GTOrdenDevolucionGestion WHERE OrdenId=" + grupo2)) == "EN_SEGUIMIENTO", "regularización permite continuar sin reiniciar seguimiento");
-        }
+        Sql("INSERT dbo.CobranzaPago SELECT IdDocumentoCartera," + grupo2 + ",100,'REGISTRADO' FROM dbo.CobranzaDocumento WHERE IdOrigen=" + grupo2);
+        Sync(cartera); Balance(grupo2,0,false);
+        Check(Convert.ToString(Sql("SELECT Etapa FROM dbo.GTOrdenDevolucionGestion WHERE OrdenId=" + grupo2)) == "EN_SEGUIMIENTO", "regularizar pagos no reinicia seguimiento");
         Sql("INSERT dbo.CobranzaPago SELECT IdDocumentoCartera," + final + ",50,'REGISTRADO' FROM dbo.CobranzaDocumento WHERE IdOrigen=" + final);
         Sync(cartera); Balance(final,0,false);
         Sql("UPDATE dbo.CobranzaPago SET Estado='ANULADO' WHERE IdCliente=" + final);

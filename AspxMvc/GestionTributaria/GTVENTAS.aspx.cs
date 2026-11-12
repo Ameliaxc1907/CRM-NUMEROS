@@ -3505,7 +3505,7 @@ namespace AspxMvc
 
         decimal AplicarCondicionPago(decimal total)
         {
-            bool anticipoPosterior = AnticipoDevolucionEnCobranza();
+            bool anticipoPosterior = CobroPosteriorDevolucionSeleccionada();
             if (anticipoPosterior && ddlCondiciones.Items.FindByValue(CondicionContado) != null)
                 ddlCondiciones.SelectedValue = CondicionContado;
             string condicion = ddlCondiciones.SelectedValue;
@@ -3531,9 +3531,7 @@ namespace AspxMvc
                 txtAnticipo.Text = "0";
                 txtAnticipo.Enabled = false;
                 pnlAnticipo.Visible = false;
-                lblEstado.Text = EsServicioRentaSeleccionado()
-                    ? "Cobro al finalizar el tr\u00e1mite: se liquida con la resoluci\u00f3n del SRI / nota de cr\u00e9dito."
-                    : "Anticipo obligatorio del 100 %: se registrar\u00e1 y aprobar\u00e1 en Cobranza despu\u00e9s de aceptar el prean\u00e1lisis.";
+                lblEstado.Text = "El servicio no se cobra al registrar la venta. Cobranza gestiona el saldo después de la acreditación del SRI; con Negociación con Números se descuenta en la liquidación.";
                 lblPagoCoord.Text = "N";
             }
             else if (condicion == CondicionContado)
@@ -3851,7 +3849,7 @@ namespace AspxMvc
                 mostrarMensaje("EL ANTICIPO NO PUEDE SUPERAR EL TOTAL");
                 return false;
             }
-            if (ddlCondiciones.SelectedValue == CondicionCredito)
+            if (ddlCondiciones.SelectedValue == CondicionCredito && !EsServicioDevolucionSeleccionado())
             {
                 decimal totalCredito = v.validaNum(lblTotal.Text);
                 decimal anticipoCredito = v.validaNum(txtAnticipo.Text);

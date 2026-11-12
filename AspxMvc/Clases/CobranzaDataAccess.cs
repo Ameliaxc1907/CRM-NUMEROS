@@ -308,7 +308,7 @@ namespace AspxMvc.Clases
                        AND documento.IdOrigen = venta.sec;", null);
         }
 
-        internal static void InvalidarSincronizacionOrdenes()
+        public static void InvalidarSincronizacionOrdenes()
         {
             HttpRuntime.Cache.Remove(SyncCacheKey);
         }
@@ -320,18 +320,22 @@ namespace AspxMvc.Clases
             EjecutarNonQuery(@"UPDATE D SET Activo=CASE WHEN G.Aceptacion='ACEPTADA'
                     AND D.SaldoPendiente>0
                     AND ((G.Etapa IN ('EN_COBRANZA','ORDENES_ACEPTADAS','EN_SEGUIMIENTO') AND O.Estado IN ('PREANALISIS','PROCESAR'))
-                        OR (G.Etapa='FINALIZADA' AND O.Estado='FINALIZADO' AND D.Activo=1))
+                        OR (G.Etapa='FINALIZADA' AND O.Estado='FINALIZADO'))
                     AND ISNULL(V.estado,'') NOT IN ('ELIMINADO','COTIZACION') AND ISNULL(V.estadoEliminado,'NO')<>'SI'
                     AND (LTRIM(RTRIM(ISNULL(V.condicionesPago,'')))<>'3'
                         OR UPPER(LTRIM(RTRIM(ISNULL(V.aprobacion,'')))) LIKE 'AUTORIZADO%')
-                    AND NOT (UPPER(S.descripcion) COLLATE Latin1_General_100_CI_AI='DEVOLUCION IVA TERCERA EDAD' AND ISNULL(C.Grupo,2)=1)
+                    AND " + GestionTributaria.OrdenesDevolucionesGestionService.CobroDevolucionHabilitadoSql + @"
                     THEN 1 ELSE 0 END
                 FROM dbo.CobranzaDocumento D JOIN dbo.GTCLIENTESSERVICIOS V ON V.sec=D.IdOrigen
                 JOIN dbo.GTORDENESDEVOLUCIONES O ON O.VentaId=V.sec
                 JOIN dbo.GTOrdenDevolucionGestion G ON G.OrdenId=O.Id
                 JOIN dbo.GTSERVICIOS S ON S.idServicio=V.idServicio
                 LEFT JOIN dbo.GTCLIENTEGRUPOTERCERAEDAD C ON C.ClienteId=V.idCliente
-                WHERE D.OrigenDocumento='GTCLIENTESSERVICIOS';", null);
+                WHERE D.OrigenDocumento='GTCLIENTESSERVICIOS';
+                UPDATE D SET Activo=0 FROM dbo.CobranzaDocumento D
+                JOIN dbo.GTCLIENTESSERVICIOS V ON V.sec=D.IdOrigen
+                WHERE D.OrigenDocumento='GTCLIENTESSERVICIOS' AND NOT "
+                    + GestionTributaria.OrdenesDevolucionesGestionService.CobroDevolucionHabilitadoSql + ";", null);
         }
 
         private void DesactivarCotizacionesEnCobranza(bool forzar = false)
