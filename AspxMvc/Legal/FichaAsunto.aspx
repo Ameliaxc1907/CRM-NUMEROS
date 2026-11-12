@@ -1,9 +1,210 @@
 ﻿<%@ Page Title="Ficha de Asunto - Área Legal" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" %>
+<%@ Import Namespace="System.Data" %>
+<%@ Import Namespace="System.Data.SqlClient" %>
+<%@ Import Namespace="System.Collections.Generic" %>
+<%@ Import Namespace="System.Web.Services" %>
+<%@ Import Namespace="System.Web.Script.Serialization" %>
 <script runat="server">
+    private static readonly string CadenaConexionLegal =
+        @"Data Source=68.178.204.190;Initial Catalog=SistemaJuridicoLocal;User ID=numericasoft;Password=numericaecuador;Connect Timeout=15;";
+
+    [WebMethod]
+    public static object GuardarBitacoraEnSql(string expedienteKey, string tipoActuacion, string descripcion, bool esNotaInterna, string usuario)
+    {
+        try
+        {
+            int expId = 1;
+            if (!string.IsNullOrEmpty(expedienteKey))
+            {
+                string cleanId = expedienteKey.Replace("EXP-", "").Replace("A-00", "").Replace("A-0", "").Replace("A-", "");
+                int parsed;
+                if (int.TryParse(cleanId, out parsed))
+                    expId = parsed;
+            }
+
+            if (string.IsNullOrWhiteSpace(usuario))
+                usuario = "Abogada";
+
+            string sql = @"
+                INSERT INTO LegalBitacora (ExpedienteId, TipoActuacion, Descripcion, EsNotaInterna, UsuarioResponsable, FechaActuacion, FechaRegistro)
+                VALUES (@ExpedienteId, @TipoActuacion, @Descripcion, @EsNotaInterna, @UsuarioResponsable, GETDATE(), GETDATE())";
+
+            using (SqlConnection con = new SqlConnection(CadenaConexionLegal))
+            {
+                con.Open();
+                using (SqlCommand cmd = new SqlCommand(sql, con))
+                {
+                    cmd.Parameters.AddWithValue("@ExpedienteId", expId);
+                    cmd.Parameters.AddWithValue("@TipoActuacion", (tipoActuacion ?? "GESTION").ToUpperInvariant());
+                    cmd.Parameters.AddWithValue("@Descripcion", descripcion ?? "");
+                    cmd.Parameters.AddWithValue("@EsNotaInterna", esNotaInterna);
+                    cmd.Parameters.AddWithValue("@UsuarioResponsable", usuario);
+                    cmd.ExecuteNonQuery();
+                }
+            }
+
+            return new { success = true, mensaje = "Guardado en base de datos con éxito." };
+        }
+        catch (Exception ex)
+        {
+            return new { success = false, mensaje = ex.Message };
+        }
+    }
+
     protected override void OnPreInit(EventArgs e)
     {
         Session["modulo"] = "LEGAL";
         base.OnPreInit(e);
+    }
+
+    protected string ObtenerExpedientesSqlJson()
+    {
+        var dict = new Dictionary<string, object>();
+        try
+        {
+            using (SqlConnection con = new SqlConnection(CadenaConexionLegal))
+            {
+                con.Open();
+                string sqlExp = @"
+                    SELECT
+                        e.ExpedienteId,
+                        e.CodigoIdentificador,
+                        e.Titulo,
+                        e.Ambito,
+                        e.Materia,
+                        e.EntidadJudicatura,
+                        e.NumeroProceso,
+                        e.Estado,
+                        e.AbogadaResponsable,
+                        e.FechaApertura,
+                        e.FechaCierre,
+                        ISNULL(c.NombreRazonSocial, 'Sin cliente') AS Cliente,
+                        ISNULL(c.Email, '') AS ClienteEmail,
+                        ISNULL(c.Telefono, '') AS ClienteTel,
+                        ISNULL(p.Nombre, 'Ecuador') AS Pais,
+                        ISNULL(cp.Nombre, 'No aplica / Sin contraparte') AS Contraparte,
+                        ISNULL(cp.AbogadoPatrocinador, '') AS AbogadoContra,
+                        ISNULL(cp.ContactoAbogado, '') AS ContactoContra
+                    FROM LegalExpedientes e
+                    LEFT JOIN LegalClientes c ON e.ClienteId = c.ClienteId
+                    LEFT JOIN LegalPaises p ON e.PaisId = p.PaisId
+                    LEFT JOIN LegalContrapartes cp ON e.ContraparteId = cp.ContraparteId";
+
+                var bitacorasPorExp = new Dictionary<int, List<object>>();
+                string sqlBit = @"
+                    SELECT ExpedienteId, TipoActuacion, Descripcion, EsNotaInterna, UsuarioResponsable, FechaActuacion
+                    FROM LegalBitacora
+                    ORDER BY FechaActuacion DESC, BitacoraId DESC";
+
+                using (SqlCommand cmdBit = new SqlCommand(sqlBit, con))
+                using (SqlDataReader rBit = cmdBit.ExecuteReader())
+                {
+                    while (rBit.Read())
+                    {
+                        int expId = Convert.ToInt32(rBit["ExpedienteId"]);
+                        if (!bitacorasPorExp.ContainsKey(expId))
+                            bitacorasPorExp[expId] = new List<object>();
+
+                        bool esInterna = rBit["EsNotaInterna"] != DBNull.Value && Convert.ToBoolean(rBit["EsNotaInterna"]);
+                        string tipoAct = Convert.ToString(rBit["TipoActuacion"] ?? "GESTION").ToUpperInvariant();
+                        string node = esInterna ? "🔒" : (tipoAct == "LLAMADA" ? "📞" : (tipoAct == "REUNION" ? "🤝" : (tipoAct == "CORREO" ? "✉️" : "📄")));
+                        string badge = esInterna ? "tb-internal" : (tipoAct == "LLAMADA" ? "tb-call" : (tipoAct == "REUNION" ? "tb-meeting" : "tb-public"));
+                        string badgeText = esInterna ? "🔒 Nota interna" : (tipoAct == "LLAMADA" ? "📞 Llamada" : (tipoAct == "REUNION" ? "🤝 Reunión" : "Visible cliente"));
+                        DateTime fAct = rBit["FechaActuacion"] != DBNull.Value ? Convert.ToDateTime(rBit["FechaActuacion"]) : DateTime.Now;
+
+                        bitacorasPorExp[expId].Add(new
+                        {
+                            node = node,
+                            autor = Convert.ToString(rBit["UsuarioResponsable"] ?? "Abogada"),
+                            contra = "",
+                            badge = badge,
+                            badgeText = badgeText,
+                            visible = !esInterna,
+                            fecha = fAct.ToString("dd MMM yyyy, HH:mm", new System.Globalization.CultureInfo("es-ES")),
+                            desc = Convert.ToString(rBit["Descripcion"] ?? "")
+                        });
+                    }
+                }
+
+                using (SqlCommand cmdExp = new SqlCommand(sqlExp, con))
+                using (SqlDataReader r = cmdExp.ExecuteReader())
+                {
+                    while (r.Read())
+                    {
+                        int expId = Convert.ToInt32(r["ExpedienteId"]);
+                        string key = "EXP-" + expId;
+                        string codigo = Convert.ToString(r["CodigoIdentificador"] ?? key);
+                        string titulo = Convert.ToString(r["Titulo"] ?? "Expediente Legal");
+                        string ambitoRaw = Convert.ToString(r["Ambito"] ?? "LOCAL").ToUpperInvariant();
+                        string ambito = (ambitoRaw == "INTERNACIONAL") ? "Internacional" : "Local";
+                        string pais = Convert.ToString(r["Pais"] ?? "Ecuador");
+                        string materia = Convert.ToString(r["Materia"] ?? "General");
+                        string entidad = Convert.ToString(r["EntidadJudicatura"] ?? "Por definir");
+                        string proceso = Convert.ToString(r["NumeroProceso"] ?? codigo);
+                        string estadoRaw = Convert.ToString(r["Estado"] ?? "ACTIVO").ToUpperInvariant();
+                        string estado = estadoRaw == "ACTIVO" ? "En proceso" : (estadoRaw == "URGENTE" ? "Urgente" : estadoRaw);
+                        string estadoClass = estadoRaw == "URGENTE" ? "badge-urgente" : (estadoRaw == "CERRADO" ? "badge-pendiente" : "badge-proceso");
+                        string resp = Convert.ToString(r["AbogadaResponsable"] ?? "Abogada 1");
+                        string cliente = Convert.ToString(r["Cliente"]);
+                        string clienteEmail = Convert.ToString(r["ClienteEmail"]);
+                        string clienteTel = Convert.ToString(r["ClienteTel"]);
+                        string contraparte = Convert.ToString(r["Contraparte"]);
+                        string abogadoContra = Convert.ToString(r["AbogadoContra"]);
+                        string contactoContra = Convert.ToString(r["ContactoContra"]);
+
+                        DateTime fAp = r["FechaApertura"] != DBNull.Value ? Convert.ToDateTime(r["FechaApertura"]) : DateTime.Now;
+                        string fLimite = r["FechaCierre"] != DBNull.Value ? Convert.ToDateTime(r["FechaCierre"]).ToString("dd/MM/yyyy") : "Por definir";
+
+                        string[] parts = resp.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+                        string avatar = parts.Length >= 2 ? (parts[0].Substring(0, 1) + parts[1].Substring(0, 1)).ToUpper() : (resp.Length >= 2 ? resp.Substring(0, 2).ToUpper() : "AB");
+
+                        var contactos = new List<object>();
+                        if (!string.IsNullOrWhiteSpace(cliente))
+                            contactos.Add(new { icon = "🏢", nombre = cliente, rol = "Cliente", email = (clienteEmail + (string.IsNullOrWhiteSpace(clienteTel) ? "" : " · " + clienteTel)).Trim(' ', '·') });
+                        if (!string.IsNullOrWhiteSpace(abogadoContra) || (contraparte != "No aplica / Sin contraparte"))
+                            contactos.Add(new { icon = "⚖️", nombre = string.IsNullOrWhiteSpace(abogadoContra) ? contraparte : abogadoContra, rol = "Contraparte (" + contraparte + ")", email = contactoContra });
+
+                        var bitacora = bitacorasPorExp.ContainsKey(expId) ? bitacorasPorExp[expId] : new List<object>();
+
+                        dict[key] = new
+                        {
+                            id = key,
+                            codigo = codigo,
+                            titulo = titulo,
+                            estado = estado,
+                            estadoClass = estadoClass,
+                            ambito = ambito,
+                            pais = pais,
+                            bandera = "",
+                            cliente = cliente,
+                            contraparte = contraparte,
+                            entidad = string.IsNullOrWhiteSpace(entidad) ? "Por definir" : entidad,
+                            proceso = string.IsNullOrWhiteSpace(proceso) ? codigo : proceso,
+                            tipo = materia,
+                            materia = materia,
+                            responsable = resp,
+                            avatar = avatar,
+                            avatarColor = ambito == "Internacional" ? "#1e3a8a" : "#0f766e",
+                            inicio = fAp.ToString("dd/MM/yyyy"),
+                            limite = fLimite,
+                            descripcion = string.Format("Expediente {0} ({1} · {2}) gestionado para {3}. Entidad/Judicatura: {4}.", codigo, ambito, pais, cliente, entidad),
+                            contactos = contactos,
+                            relacionados = new object[0],
+                            documentos = new object[0],
+                            tareas = new object[0],
+                            bitacora = bitacora,
+                            correos = new object[0],
+                            reuniones = new object[0]
+                        };
+                    }
+                }
+            }
+        }
+        catch
+        {
+            // Fallback silencioso a ASUNTOS_DB si no hay conexión
+        }
+        return new JavaScriptSerializer().Serialize(dict);
     }
 </script>
 
@@ -1539,7 +1740,7 @@
         var asunto = ASUNTOS_DB[id] || ASUNTOS_DB["A-001"];
 
         // Topbar
-        document.getElementById('lblTituloAsunto').textContent = asunto.id + " - " + asunto.titulo;
+        document.getElementById('lblTituloAsunto').textContent = (asunto.codigo || asunto.id) + " - " + asunto.titulo;
         var badge = document.getElementById('lblBadgeEstado');
         badge.className = "badge-estado " + asunto.estadoClass;
         badge.textContent = asunto.estado;
@@ -1951,6 +2152,47 @@
         timeline.insertBefore(entryDiv, timeline.firstChild);
         document.getElementById('txtNuevaBitacora').value = '';
         document.getElementById('chkNotaInterna').checked = false;
+
+        // Persistir en base de datos SQL Server SistemaJuridicoLocal
+        var paramsUrl = new URLSearchParams(window.location.search);
+        var currentExpKey = paramsUrl.get('id') || 'EXP-1';
+
+        fetch('FichaAsunto.aspx/GuardarBitacoraEnSql', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json; charset=utf-8'
+            },
+            body: JSON.stringify({
+                expedienteKey: currentExpKey,
+                tipoActuacion: tipo,
+                descripcion: texto,
+                esNotaInterna: esInterna,
+                usuario: 'Abogada'
+            })
+        }).then(function (resp) {
+            return resp.json();
+        }).then(function (data) {
+            console.log('Bitácora guardada en SQL Server:', data);
+        }).catch(function (err) {
+            console.warn('Registro local creado. Error enviando a SQL:', err);
+        });
+    }
+
+    // Inyectar expedientes reales desde SistemaJuridicoLocal en ASUNTOS_DB
+    var EXPEDIENTES_SQL = <%= ObtenerExpedientesSqlJson() %>;
+    if (EXPEDIENTES_SQL) {
+        var selCambiar = document.getElementById('selCambiarAsunto');
+        for (var k in EXPEDIENTES_SQL) {
+            if (Object.prototype.hasOwnProperty.call(EXPEDIENTES_SQL, k)) {
+                ASUNTOS_DB[k] = EXPEDIENTES_SQL[k];
+                if (selCambiar) {
+                    var opt = document.createElement('option');
+                    opt.value = k;
+                    opt.textContent = (EXPEDIENTES_SQL[k].codigo || k) + ' · ' + EXPEDIENTES_SQL[k].titulo + ' (' + EXPEDIENTES_SQL[k].cliente + ' - ' + EXPEDIENTES_SQL[k].pais + ')';
+                    selCambiar.appendChild(opt);
+                }
+            }
+        }
     }
 
     // Inicialización y manejo de navegación

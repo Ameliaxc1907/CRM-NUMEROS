@@ -1009,7 +1009,7 @@
                     Sociedades y Gobierno
                 </a>
                 <a href="javascript:void(0)" class="nav-pill-link" id="tabBtnObligaciones" onclick="switchView('obligaciones')">
-                    Matriz de Obligaciones (2.7)
+                    Matriz de Obligaciones 
                 </a>
                 <a href="javascript:void(0)" class="nav-pill-link" id="tabBtnDirectorio" onclick="switchView('directorio')">
                     Directorio Profesionales
@@ -2163,7 +2163,7 @@
 <div class="legal-modal-backdrop" id="modalNuevaObligacion">
     <div class="legal-modal-dialog" style="max-width: 650px !important;">
         <div class="legal-modal-head">
-            <h3>+ Registrar Nueva Obligación por País (2.7)</h3>
+            <h3>+ Registrar Nueva Obligación por País </h3>
             <a href="javascript:void(0)" class="legal-modal-close" onclick="closeModalNuevaObligacion()">✕</a>
         </div>
         <div class="legal-modal-body">
