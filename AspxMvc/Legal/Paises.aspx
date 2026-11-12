@@ -8,19 +8,28 @@
 </script>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-    <script src="<%= ResolveUrl("~/Scripts/legal-flags.js?v=20261111") %>"></script>
     <style>
         .paises-wrap, .paises-wrap * {
             box-sizing: border-box;
         }
 
         .paises-wrap {
-            padding: 24px 28px 40px;
-            max-width: 1360px;
-            margin: 0 auto;
+            padding: 20px 28px 40px;
+            max-width: 100% !important;
+            width: 100% !important;
+            margin: 0;
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
             color: #1e293b;
+        }
+
+        /* Ocultar cualquier checkbox deformado inyectado por Telerik RadFormDecorator */
+        .rfdCheckbox,
+        .rfdCheckboxChecked,
+        .rfdCheckboxUnchecked,
+        span.rfdCheckbox,
+        span.rfdCheckboxChecked,
+        span.rfdCheckboxUnchecked {
+            display: none !important;
         }
         .paises-wrap .rfdSelect,
         .paises-wrap .rfdSelect_Silk,
@@ -485,6 +494,9 @@
             border-radius: 14px !important;
             width: 100% !important;
             max-width: 560px !important;
+            max-height: 90vh !important;
+            display: flex !important;
+            flex-direction: column !important;
             box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.45) !important;
             border: 1px solid #e2e8f0 !important;
             overflow: hidden !important;
@@ -499,6 +511,7 @@
             display: flex !important;
             justify-content: space-between !important;
             align-items: center !important;
+            flex-shrink: 0 !important;
         }
         .legal-modal-head h3 {
             margin: 0 !important;
@@ -531,6 +544,8 @@
             display: flex !important;
             flex-direction: column !important;
             gap: 14px !important;
+            overflow-y: auto !important;
+            flex: 1 1 auto !important;
         }
         .legal-form-row {
             display: grid !important;
@@ -589,6 +604,7 @@
             display: flex !important;
             justify-content: flex-end !important;
             gap: 10px !important;
+            flex-shrink: 0 !important;
         }
 
         /* ===== MATRIZ DE OBLIGACIONES POR PAÍS (2.7) ===== */
@@ -623,80 +639,340 @@
             letter-spacing: 0.02em;
         }
         .badge-materia {
-            display: inline-block;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
             font-size: 0.72rem;
             font-weight: 700;
-            padding: 3px 8px;
-            border-radius: 5px;
+            padding: 3px 9px;
+            border-radius: 6px;
             letter-spacing: 0.01em;
             margin-bottom: 3px;
             white-space: nowrap;
         }
-        .badge-materia-tributaria { background: #fef3c7; color: #92400e; }
-        .badge-materia-societaria { background: #e0e7ff; color: #3730a3; }
-        .badge-materia-laboral { background: #fce7f3; color: #9d174d; }
-        .badge-materia-regulatoria { background: #e0f2fe; color: #075985; }
-        .badge-materia-contractual { background: #ede9fe; color: #5b21b6; }
-
-        .notice-schedule-box {
-            display: flex;
-            align-items: center;
-            gap: 4px;
-            margin-top: 5px;
+        .badge-materia::before {
+            content: '';
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            display: inline-block;
         }
-        .notice-pill {
+        .badge-materia-tributaria { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
+        .badge-materia-tributaria::before { background: #d97706; }
+        .badge-materia-societaria { background: #e0e7ff; color: #3730a3; border: 1px solid #c7d2fe; }
+        .badge-materia-societaria::before { background: #4f46e5; }
+        .badge-materia-laboral { background: #fce7f3; color: #9d174d; border: 1px solid #fbcfe8; }
+        .badge-materia-laboral::before { background: #db2777; }
+        .badge-materia-regulatoria { background: #e0f2fe; color: #075985; border: 1px solid #bae6fd; }
+        .badge-materia-regulatoria::before { background: #0284c7; }
+        .badge-materia-contractual { background: #ede9fe; color: #5b21b6; border: 1px solid #ddd6fe; }
+        .badge-materia-contractual::before { background: #7c3aed; }
+
+        /* Stepper / Timeline horizontal de avisos escalonados */
+        .stepper-schedule {
             display: inline-flex;
             align-items: center;
-            padding: 2px 6px;
-            font-size: 0.67rem;
-            font-weight: 700;
-            border-radius: 4px;
-            border: 1px solid #cbd5e1;
-            color: #64748b;
-            background: #ffffff;
-        }
-        .notice-pill.sent {
-            background: #ecfdf5;
-            border-color: #a7f3d0;
-            color: #047857;
-        }
-        .notice-pill.active {
-            background: #fffbeb;
-            border-color: #fde68a;
-            color: #b45309;
-            font-weight: 800;
-        }
-
-        .validado-box {
-            background: #f0fdf4;
-            border: 1px solid #bbf7d0;
-            border-radius: 7px;
-            padding: 5px 9px;
-            font-size: 0.76rem;
-            color: #166534;
-        }
-        .sin-validar-box {
-            background: #fffbeb;
-            border: 1px solid #fed7aa;
-            border-radius: 7px;
-            padding: 5px 9px;
-            font-size: 0.76rem;
-            color: #9a3412;
-        }
-
-        .oblig-info-banner {
             background: #f8fafc;
             border: 1px solid #e2e8f0;
-            border-left: 4px solid #2563eb;
+            border-radius: 20px;
+            padding: 3px 5px;
+            gap: 2px;
+        }
+        .stepper-step {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2px 7px;
+            font-size: 0.69rem;
+            font-weight: 700;
+            border-radius: 12px;
+            color: #94a3b8;
+            transition: all 0.15s ease;
+            white-space: nowrap;
+        }
+        .stepper-step.sent {
+            background: #dcfce7;
+            color: #15803d;
+        }
+        .stepper-step.active {
+            background: #fef08a;
+            color: #854d0e;
+            box-shadow: 0 0 0 1px #eab308;
+            animation: pulseAviso 2s infinite;
+        }
+        .stepper-step.pending {
+            color: #94a3b8;
+        }
+        @keyframes pulseAviso {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.75; }
+        }
+
+        /* Validación Profesional Local */
+        .val-stamp-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 11px;
             border-radius: 8px;
-            padding: 10px 16px;
+            font-size: 0.76rem;
+            line-height: 1.35;
+        }
+        .val-stamp-badge.certified {
+            background: #f0fdf4;
+            border: 1px solid #bbf7d0;
+            color: #166534;
+        }
+        .val-stamp-badge.certified i {
+            font-size: 0.95rem;
+            color: #16a34a;
+        }
+        .val-stamp-badge.uncertified {
+            background: #fffbeb;
+            border: 1px solid #fde68a;
+            color: #92400e;
+        }
+        .val-stamp-badge.uncertified i {
+            font-size: 0.95rem;
+            color: #d97706;
+        }
+
+        .country-box-cell {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+        .country-title-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-weight: 800;
+            font-size: 0.85rem;
+            color: #0f172a;
+        }
+        .country-soc-tag {
+            font-size: 0.74rem;
+            color: #64748b;
+            font-weight: 500;
+        }
+        .norma-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 0.73rem;
+            color: #475569;
+            background: #f1f5f9;
+            padding: 2px 7px;
+            border-radius: 5px;
+            margin-top: 4px;
+            font-weight: 500;
+        }
+
+        .actions-group-cell {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 6px;
+        }
+        .btn-action-primary {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            background: #eff6ff;
+            color: #1d4ed8;
+            border: 1px solid #bfdbfe;
+            border-radius: 7px;
+            padding: 5px 10px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-decoration: none;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .btn-action-primary:hover {
+            background: #2563eb;
+            color: #ffffff;
+            border-color: #2563eb;
+        }
+        .btn-action-secondary {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            background: #ffffff;
+            color: #475569;
+            border: 1px solid #cbd5e1;
+            border-radius: 7px;
+            padding: 5px 9px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-decoration: none;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .btn-action-secondary:hover {
+            background: #f8fafc;
+            border-color: #94a3b8;
+            color: #0f172a;
+        }
+        .btn-action-alert {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            background: #fef2f2;
+            color: #b91c1c;
+            border: 1px solid #fecaca;
+            border-radius: 7px;
+            padding: 5px 9px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-decoration: none;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .btn-action-alert:hover {
+            background: #ef4444;
+            color: #ffffff;
+            border-color: #ef4444;
+        }
+
+        .oblig-info-banner-saas {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-left: 4px solid #2563eb;
+            border-radius: 10px;
+            padding: 12px 18px;
             margin-bottom: 16px;
             display: flex;
             align-items: center;
             justify-content: space-between;
-            font-size: 0.81rem;
+            gap: 16px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+        }
+        .oblig-info-text {
+            font-size: 0.82rem;
             color: #334155;
-            gap: 12px;
+            line-height: 1.45;
+        }
+        .oblig-info-text strong {
+            color: #0f172a;
+        }
+
+        /* ===== CONTROLES MODERNOS MODAL (OVERRIDE TELERIK) ===== */
+        .escalonados-chips-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-top: 5px;
+        }
+        .escalonado-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 7px 14px;
+            border-radius: 8px;
+            border: 1.5px solid #cbd5e1;
+            background: #ffffff;
+            color: #64748b;
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+            user-select: none;
+            transition: all 0.15s ease;
+        }
+        .escalonado-chip:hover {
+            border-color: #94a3b8;
+            color: #334155;
+            background: #f8fafc;
+        }
+        .escalonado-chip.active {
+            border-color: #2563eb;
+            background: #eff6ff;
+            color: #1d4ed8;
+            font-weight: 700;
+            box-shadow: 0 1px 2px rgba(37, 99, 235, 0.1);
+        }
+        .escalonado-chip .chip-check {
+            width: 14px;
+            height: 14px;
+            border-radius: 4px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.65rem;
+            border: 1.5px solid #94a3b8;
+            background: #ffffff;
+            transition: all 0.15s ease;
+        }
+        .escalonado-chip.active .chip-check {
+            border-color: #2563eb;
+            background: #2563eb;
+            color: #ffffff;
+        }
+
+        /* Switch iOS para Validación del Profesional Local */
+        .validation-switch-box {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: #f8fafc;
+            border: 1.5px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 12px 16px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            user-select: none;
+        }
+        .validation-switch-box:hover {
+            border-color: #cbd5e1;
+            background: #f1f5f9;
+        }
+        .validation-switch-box.active {
+            background: #f0fdf4;
+            border-color: #86efac;
+        }
+        .val-switch-info {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+        .val-switch-title {
+            font-size: 0.82rem;
+            font-weight: 700;
+            color: #0f172a;
+            display: flex;
+            align-items: center;
+            gap: 7px;
+        }
+        .val-switch-sub {
+            font-size: 0.74rem;
+            color: #64748b;
+        }
+        .ios-switch-ui {
+            width: 44px;
+            height: 24px;
+            border-radius: 12px;
+            background: #cbd5e1;
+            position: relative;
+            transition: background 0.2s ease;
+            flex-shrink: 0;
+        }
+        .ios-switch-ui.on {
+            background: #10b981;
+        }
+        .ios-switch-knob {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #ffffff;
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+            transition: transform 0.2s ease;
+        }
+        .ios-switch-ui.on .ios-switch-knob {
+            transform: translateX(20px);
         }
 
         @media (max-width: 1024px) {
@@ -712,7 +988,7 @@
 </asp:Content>
 
 <asp:Content ID="Content2" ContentPlaceHolderID="MainContent" runat="server">
-<div class="paises-wrap">
+<div class="paises-wrap rfdPreventDecorate">
 
     <div class="paises-header">
         <div class="paises-header-left">
@@ -1143,7 +1419,7 @@
         </div>
     </div>
 
-    <!-- VISTA 3: DIRECTORIO DE PROFESIONALES Y HONORARIOS POR PAÍS                -->}
+    <!-- VISTA 3: DIRECTORIO DE PROFESIONALES Y HONORARIOS POR PAÍS -->
     <div id="viewDirectorio" style="display: none;">
         <div class="prof-grid" id="gridDirectorio">
             <div class="prof-card">
@@ -1306,16 +1582,15 @@
             </div>
         </div>
 
-        <div class="oblig-info-banner">
-            <div>
-                <i class="fas fa-shield-alt" style="color: #2563eb; margin-right: 6px;"></i>
+        <div class="oblig-info-banner-saas">
+            <div class="oblig-info-text">
+                <i class="fas fa-shield-alt" style="color: #2563eb; font-size: 1.1rem; margin-right: 8px; vertical-align: middle;"></i>
                 <strong>Matriz de Cumplimiento Regulatorio e Internacional (2.7):</strong>
-                Toda obligación debe contar con autoridad competente, fundamento normativo o contractual y 
-                <strong>validación formal del profesional local</strong> en el país ("El sistema no da por existente una obligación que nadie validó"). 
-                Avisos escalonados a 30, 15, 7 y 1 días para solicitar evidencia con antelación.
+                Supervisión obligatoria por país. <em>"El sistema no da por existente una obligación que nadie validó"</em>: 
+                requiere certificación formal del abogado local y custodia digital de evidencias con avisos escalonados.
             </div>
-            <a href="javascript:void(0)" class="btn-main-blue" style="padding: 5px 12px !important; font-size: 0.77rem !important; white-space: nowrap;" onclick="openModalNuevaObligacion()">
-                + Nueva Obligación
+            <a href="javascript:void(0)" class="btn-main-blue" style="white-space: nowrap !important; padding: 7px 16px !important;" onclick="openModalNuevaObligacion()">
+                <i class="fas fa-plus"></i> Nueva Obligación
             </a>
         </div>
 
@@ -1323,13 +1598,13 @@
             <table class="clean-table" id="tablaObligaciones">
                 <thead>
                     <tr>
-                        <th style="width: 140px;">País & Sociedad</th>
-                        <th style="width: 130px;">Materia & Autoridad</th>
+                        <th style="width: 160px;">País & Filial</th>
+                        <th style="width: 140px;">Materia & Autoridad</th>
                         <th>Obligación & Fundamento</th>
-                        <th style="width: 155px;">Periodicidad & Vencimiento</th>
-                        <th style="width: 120px;">Avisos Escalonados</th>
+                        <th style="width: 145px;">Periodicidad & Vencimiento</th>
+                        <th style="width: 155px;">Avisos Escalonados</th>
                         <th style="width: 180px;">Validación Profesional Local</th>
-                        <th style="width: 145px;">Evidencia & Estado</th>
+                        <th style="width: 140px;">Evidencia & Estado</th>
                         <th style="text-align: right; width: 140px;">Acciones</th>
                     </tr>
                 </thead>
@@ -1337,46 +1612,60 @@
                     <!-- FILA 1: PERÚ TRIBUTARIA -->
                     <tr data-pais="Perú" data-materia="Tributaria" data-estado="CUMPLIDA" data-validado="SI">
                         <td>
-                            <div><strong class="country-cell">Perú</strong></div>
-                            <div class="row-sub">Nipponflex Perú S.A.C.</div>
+                            <div class="country-box-cell">
+                                <div class="country-title-row">
+                                    <img src="https://flagcdn.com/24x18/pe.png" class="legal-flag-img" alt="Perú" />
+                                    <span>Perú</span>
+                                </div>
+                                <div class="country-soc-tag">Nipponflex Perú S.A.C.</div>
+                            </div>
                         </td>
                         <td>
                             <span class="badge-materia badge-materia-tributaria">Tributaria</span>
                             <div class="row-sub">SUNAT (Perú)</div>
                         </td>
                         <td>
-                            <div class="row-title-link">Declaración mensual PDT 621 (IGV - Renta)</div>
-                            <div class="row-sub">TUO Código Tributario Art. 88 · D.S. N° 179-2004-EF</div>
+                            <a href="javascript:void(0)" class="row-title-link" onclick="openModalDetalleObligacion('Declaración mensual PDT 621 (IGV - Renta)', 'Perú', 'Nipponflex Perú S.A.C.', 'Tributaria', 'SUNAT (Perú)', 'TUO Código Tributario Art. 88 - D.S. N° 179-2004-EF', 'Mensual', '18/11/2026', 'Abg. Carlos Torres · Estudio Torres', 'Validada formalmente el 05/10/2026', 'Constancia_SUNAT_PDT621.pdf (OP-8891024)', 'Declaración mensual presentada sin observaciones.')">Declaración mensual PDT 621 (IGV - Renta)</a>
+                            <span class="norma-pill"><i class="fas fa-balance-scale"></i> TUO Código Tributario Art. 88</span>
                         </td>
                         <td>
                             <div>Mensual · <strong>18/11/2026</strong></div>
-                            <span class="state-badge badge-ok">Al día</span>
+                            <span class="state-badge badge-ok" style="margin-top: 3px;">Al día</span>
                         </td>
                         <td>
-                            <div class="notice-schedule-box">
-                                <span class="notice-pill sent" title="Aviso 30 días enviado">30d ✓</span>
-                                <span class="notice-pill sent" title="Aviso 15 días enviado">15d ✓</span>
-                                <span class="notice-pill active" title="Aviso 7 días en curso">7d</span>
-                                <span class="notice-pill" title="Aviso 1 día">1d</span>
+                            <div class="stepper-schedule" title="Línea de avisos: 30d, 15d enviados. 7d en curso">
+                                <span class="stepper-step sent">30d ✓</span>
+                                <span class="stepper-step sent">15d ✓</span>
+                                <span class="stepper-step active">7d 🔔</span>
+                                <span class="stepper-step pending">1d</span>
                             </div>
                         </td>
                         <td>
-                            <div class="validado-box">
-                                <i class="fas fa-check-circle" style="color: #10b981;"></i> <strong>Validada</strong>
-                                <div class="row-sub">Abg. Carlos Torres · 05/10/2026</div>
+                            <div class="val-stamp-badge certified">
+                                <i class="fas fa-check-circle"></i>
+                                <div>
+                                    <strong>Validada</strong>
+                                    <div class="row-sub">Abg. Carlos Torres · 05/10/2026</div>
+                                </div>
                             </div>
                         </td>
                         <td>
                             <a href="javascript:void(0)" class="doc-chip" onclick="verEvidenciaModal('Constancia_SUNAT_PDT621.pdf', '18/10/2026', 'OP-8891024', 'Declaración mensual presentada sin observaciones.')">
                                 <i class="fas fa-file-pdf"></i> Constancia_SUNAT.pdf
                             </a>
-                            <div class="row-sub">Formulario: 8891024</div>
-                            <span class="state-badge badge-ok" style="margin-top: 3px;">Cumplida</span>
+                            <div class="row-sub" style="margin-top: 3px;">Form: 8891024 · <span class="state-badge badge-ok" style="padding: 1px 6px; font-size: 0.68rem;">Cumplida</span></div>
                         </td>
                         <td style="text-align: right;">
-                            <div style="display: flex; flex-direction: column; gap: 4px; align-items: flex-end;">
-                                <a href="javascript:void(0)" class="link-btn-row" onclick="openModalSubirEvidencia('PDT 621 (IGV - Renta)', 'Perú', 'Nipponflex Perú S.A.C.')">+ Subir evidencia</a>
-                                <a href="javascript:void(0)" class="link-btn-row" onclick="openModalPedirEvidencia('Abg. Carlos Torres', 'torres@estudio.pe', 'Declaración PDT 621 (IGV - Renta)', 'Perú', '18/11/2026')">Pedir evidencia</a>
+                            <div class="actions-group-cell">
+                                <a href="javascript:void(0)" class="btn-action-secondary" onclick="openModalDetalleObligacion('Declaración mensual PDT 621 (IGV - Renta)', 'Perú', 'Nipponflex Perú S.A.C.', 'Tributaria', 'SUNAT (Perú)', 'TUO Código Tributario Art. 88 - D.S. N° 179-2004-EF', 'Mensual', '18/11/2026', 'Abg. Carlos Torres · Estudio Torres', 'Validada formalmente el 05/10/2026', 'Constancia_SUNAT_PDT621.pdf (OP-8891024)', 'Declaración mensual presentada sin observaciones.')" title="Ver ficha completa">
+                                    <i class="fas fa-eye"></i> Detalle
+                                </a>
+                                <a href="javascript:void(0)" class="btn-action-primary" onclick="openModalSubirEvidencia('PDT 621 (IGV - Renta)', 'Perú', 'Nipponflex Perú S.A.C.')" title="Subir soporte digital">
+                                    <i class="fas fa-upload"></i>
+                                </a>
+                                <a href="javascript:void(0)" class="btn-action-secondary" onclick="openModalPedirEvidencia('Abg. Carlos Torres', 'torres@estudio.pe', 'Declaración PDT 621 (IGV - Renta)', 'Perú', '18/11/2026')" title="Recordatorio por correo">
+                                    <i class="fas fa-paper-plane"></i>
+                                </a>
                             </div>
                         </td>
                     </tr>
@@ -1384,33 +1673,41 @@
                     <!-- FILA 2: MÉXICO TRIBUTARIA (ALERTA) -->
                     <tr data-pais="México" data-materia="Tributaria" data-estado="ALERT" data-validado="SI">
                         <td>
-                            <div><strong class="country-cell">México</strong></div>
-                            <div class="row-sub">Nipponflex México S.A. de C.V.</div>
+                            <div class="country-box-cell">
+                                <div class="country-title-row">
+                                    <img src="https://flagcdn.com/24x18/mx.png" class="legal-flag-img" alt="México" />
+                                    <span>México</span>
+                                </div>
+                                <div class="country-soc-tag">Nipponflex México S.A. de C.V.</div>
+                            </div>
                         </td>
                         <td>
                             <span class="badge-materia badge-materia-tributaria">Tributaria</span>
                             <div class="row-sub">SAT (México)</div>
                         </td>
                         <td>
-                            <div class="row-title-link">Declaración informativa partes relacionadas (DIM)</div>
-                            <div class="row-sub">Ley del Impuesto sobre la Renta (LISR) Art. 76 frac. IX y X</div>
+                            <a href="javascript:void(0)" class="row-title-link" onclick="openModalDetalleObligacion('Declaración informativa partes relacionadas (DIM)', 'México', 'Nipponflex México S.A. de C.V.', 'Tributaria', 'SAT (México)', 'Ley del Impuesto sobre la Renta (LISR) Art. 76 frac. IX y X', 'Anual', '15/11/2026', 'Lic. Roberto Morales · Despacho Morales', 'Validada formalmente el 12/09/2026', 'Sin evidencia adjunta', 'Aviso de 7 días despachado. Pendiente entrega de acuse por parte del contador.')">Declaración informativa partes relacionadas (DIM)</a>
+                            <span class="norma-pill"><i class="fas fa-balance-scale"></i> LISR Art. 76 frac. IX y X</span>
                         </td>
                         <td>
                             <div>Anual · <strong style="color: #dc2626;">15/11/2026</strong></div>
-                            <span class="state-badge badge-danger">Vence en 4 días</span>
+                            <span class="state-badge badge-danger" style="margin-top: 3px;">Vence en 4 días</span>
                         </td>
                         <td>
-                            <div class="notice-schedule-box">
-                                <span class="notice-pill sent" title="Aviso 30 días enviado">30d ✓</span>
-                                <span class="notice-pill sent" title="Aviso 15 días enviado">15d ✓</span>
-                                <span class="notice-pill sent" title="Aviso 7 días enviado el 08/11">7d ✓</span>
-                                <span class="notice-pill active" title="Aviso 1 día previo">1d</span>
+                            <div class="stepper-schedule" title="Línea de avisos: 30d, 15d, 7d enviados. 1d próximo">
+                                <span class="stepper-step sent">30d ✓</span>
+                                <span class="stepper-step sent">15d ✓</span>
+                                <span class="stepper-step sent">7d ✓</span>
+                                <span class="stepper-step active">1d 🔔</span>
                             </div>
                         </td>
                         <td>
-                            <div class="validado-box">
-                                <i class="fas fa-check-circle" style="color: #10b981;"></i> <strong>Validada</strong>
-                                <div class="row-sub">Lic. Roberto Morales · 12/09/2026</div>
+                            <div class="val-stamp-badge certified">
+                                <i class="fas fa-check-circle"></i>
+                                <div>
+                                    <strong>Validada</strong>
+                                    <div class="row-sub">Lic. Roberto Morales · 12/09/2026</div>
+                                </div>
                             </div>
                         </td>
                         <td>
@@ -1418,10 +1715,15 @@
                             <div class="row-sub" style="color: #b91c1c; margin-top: 3px;">Aviso 7d despachado</div>
                         </td>
                         <td style="text-align: right;">
-                            <div style="display: flex; flex-direction: column; gap: 4px; align-items: flex-end;">
-                                <a href="javascript:void(0)" class="link-btn-row" onclick="openModalSubirEvidencia('Declaración informativa DIM', 'México', 'Nipponflex México S.A. de C.V.')">+ Subir evidencia</a>
-                                <a href="javascript:void(0)" class="link-btn-row" style="border-color: #f87171 !important; color: #b91c1c !important;" onclick="openModalPedirEvidencia('Lic. Roberto Morales', 'morales@despachomorales.mx', 'Declaración Informativa Partes Relacionadas (DIM)', 'México', '15/11/2026')">
-                                    <i class="fas fa-bell"></i> Urgir evidencia
+                            <div class="actions-group-cell">
+                                <a href="javascript:void(0)" class="btn-action-secondary" onclick="openModalDetalleObligacion('Declaración informativa partes relacionadas (DIM)', 'México', 'Nipponflex México S.A. de C.V.', 'Tributaria', 'SAT (México)', 'Ley del Impuesto sobre la Renta (LISR) Art. 76 frac. IX y X', 'Anual', '15/11/2026', 'Lic. Roberto Morales · Despacho Morales', 'Validada formalmente el 12/09/2026', 'Sin evidencia adjunta', 'Aviso de 7 días despachado. Pendiente entrega de acuse por parte del contador.')" title="Ver ficha completa">
+                                    <i class="fas fa-eye"></i> Detalle
+                                </a>
+                                <a href="javascript:void(0)" class="btn-action-primary" onclick="openModalSubirEvidencia('Declaración informativa DIM', 'México', 'Nipponflex México S.A. de C.V.')">
+                                    <i class="fas fa-upload"></i>
+                                </a>
+                                <a href="javascript:void(0)" class="btn-action-alert" onclick="openModalPedirEvidencia('Lic. Roberto Morales', 'morales@despachomorales.mx', 'Declaración Informativa Partes Relacionadas (DIM)', 'México', '15/11/2026')" title="Urgir comprobante">
+                                    <i class="fas fa-bell"></i>
                                 </a>
                             </div>
                         </td>
@@ -1430,46 +1732,60 @@
                     <!-- FILA 3: PERÚ CONTRACTUAL (INTEGRACIÓN CONTRATOS) -->
                     <tr data-pais="Perú" data-materia="Contractual" data-estado="CUMPLIDA" data-validado="SI">
                         <td>
-                            <div><strong class="country-cell">Perú</strong></div>
-                            <div class="row-sub">Nipponflex Perú S.A.C.</div>
+                            <div class="country-box-cell">
+                                <div class="country-title-row">
+                                    <img src="https://flagcdn.com/24x18/pe.png" class="legal-flag-img" alt="Perú" />
+                                    <span>Perú</span>
+                                </div>
+                                <div class="country-soc-tag">Nipponflex Perú S.A.C.</div>
+                            </div>
                         </td>
                         <td>
                             <span class="badge-materia badge-materia-contractual">Contractual</span>
                             <div class="row-sub">Notaría 14 / Inmobiliaria Andina</div>
                         </td>
                         <td>
-                            <div class="row-title-link">Renovación póliza de seguro y garantía de local comercial</div>
-                            <div class="row-sub"><i class="fas fa-link"></i> Contrato A-001 (Cláusula 8.2 y Cláusula Penal 12)</div>
+                            <a href="javascript:void(0)" class="row-title-link" onclick="openModalDetalleObligacion('Renovación póliza de seguro y garantía de local', 'Perú', 'Nipponflex Perú S.A.C.', 'Contractual', 'Notaría 14 / Inmobiliaria Andina', 'Contrato A-001 de Arrendamiento Comercial (Cláusulas 8.2 y 12)', 'Anual / Contractual', '25/11/2026', 'Abg. Carlos Torres · Estudio Torres', 'Validada formalmente el 20/10/2026', 'Poliza_Seguro_Rimac_2026.pdf (POL-RIMAC-77812)', 'Póliza renovada con cobertura multirriesgo y endoso a favor del arrendador.')">Renovación póliza de seguro y garantía de local comercial</a>
+                            <span class="norma-pill"><i class="fas fa-link"></i> Contrato A-001 (Cláusula 8.2 y 12)</span>
                         </td>
                         <td>
                             <div>Anual / Contractual · <strong>25/11/2026</strong></div>
-                            <span class="state-badge badge-ok">Al día</span>
+                            <span class="state-badge badge-ok" style="margin-top: 3px;">Al día</span>
                         </td>
                         <td>
-                            <div class="notice-schedule-box">
-                                <span class="notice-pill sent" title="Aviso 30 días">30d ✓</span>
-                                <span class="notice-pill active" title="Aviso 15 días">15d</span>
-                                <span class="notice-pill" title="Aviso 7 días">7d</span>
-                                <span class="notice-pill" title="Aviso 1 día">1d</span>
+                            <div class="stepper-schedule" title="Línea de avisos: 30d enviado. 15d activo">
+                                <span class="stepper-step sent">30d ✓</span>
+                                <span class="stepper-step active">15d 🔔</span>
+                                <span class="stepper-step pending">7d</span>
+                                <span class="stepper-step pending">1d</span>
                             </div>
                         </td>
                         <td>
-                            <div class="validado-box">
-                                <i class="fas fa-check-circle" style="color: #10b981;"></i> <strong>Validada</strong>
-                                <div class="row-sub">Abg. Carlos Torres · 20/10/2026</div>
+                            <div class="val-stamp-badge certified">
+                                <i class="fas fa-check-circle"></i>
+                                <div>
+                                    <strong>Validada</strong>
+                                    <div class="row-sub">Abg. Carlos Torres · 20/10/2026</div>
+                                </div>
                             </div>
                         </td>
                         <td>
                             <a href="javascript:void(0)" class="doc-chip" onclick="verEvidenciaModal('Poliza_Seguro_Rimac_2026.pdf', '02/11/2026', 'POL-RIMAC-77812', 'Póliza renovada con cobertura total contra todo riesgo.')">
                                 <i class="fas fa-file-pdf"></i> Poliza_Rimac.pdf
                             </a>
-                            <div class="row-sub">Póliza: 77812</div>
-                            <span class="state-badge badge-ok" style="margin-top: 3px;">Cumplida</span>
+                            <div class="row-sub" style="margin-top: 3px;">Póliza: 77812 · <span class="state-badge badge-ok" style="padding: 1px 6px; font-size: 0.68rem;">Cumplida</span></div>
                         </td>
                         <td style="text-align: right;">
-                            <div style="display: flex; flex-direction: column; gap: 4px; align-items: flex-end;">
-                                <a href="javascript:void(0)" class="link-btn-row" onclick="openModalSubirEvidencia('Renovación póliza seguro (A-001)', 'Perú', 'Nipponflex Perú S.A.C.')">+ Subir evidencia</a>
-                                <a href="javascript:void(0)" class="link-btn-row" onclick="openModalPedirEvidencia('Abg. Carlos Torres', 'torres@estudio.pe', 'Renovación de póliza y garantía local (A-001)', 'Perú', '25/11/2026')">Pedir evidencia</a>
+                            <div class="actions-group-cell">
+                                <a href="javascript:void(0)" class="btn-action-secondary" onclick="openModalDetalleObligacion('Renovación póliza de seguro y garantía de local', 'Perú', 'Nipponflex Perú S.A.C.', 'Contractual', 'Notaría 14 / Inmobiliaria Andina', 'Contrato A-001 de Arrendamiento Comercial (Cláusulas 8.2 y 12)', 'Anual / Contractual', '25/11/2026', 'Abg. Carlos Torres · Estudio Torres', 'Validada formalmente el 20/10/2026', 'Poliza_Seguro_Rimac_2026.pdf (POL-RIMAC-77812)', 'Póliza renovada con cobertura multirriesgo y endoso a favor del arrendador.')" title="Ver ficha completa">
+                                    <i class="fas fa-eye"></i> Detalle
+                                </a>
+                                <a href="javascript:void(0)" class="btn-action-primary" onclick="openModalSubirEvidencia('Renovación póliza seguro (A-001)', 'Perú', 'Nipponflex Perú S.A.C.')">
+                                    <i class="fas fa-upload"></i>
+                                </a>
+                                <a href="javascript:void(0)" class="btn-action-secondary" onclick="openModalPedirEvidencia('Abg. Carlos Torres', 'torres@estudio.pe', 'Renovación de póliza y garantía local (A-001)', 'Perú', '25/11/2026')">
+                                    <i class="fas fa-paper-plane"></i>
+                                </a>
                             </div>
                         </td>
                     </tr>
@@ -1477,46 +1793,60 @@
                     <!-- FILA 4: CHILE SOCIETARIA -->
                     <tr data-pais="Chile" data-materia="Societaria" data-estado="CUMPLIDA" data-validado="SI">
                         <td>
-                            <div><strong class="country-cell">Chile</strong></div>
-                            <div class="row-sub">Nipponflex Chile SpA</div>
+                            <div class="country-box-cell">
+                                <div class="country-title-row">
+                                    <img src="https://flagcdn.com/24x18/cl.png" class="legal-flag-img" alt="Chile" />
+                                    <span>Chile</span>
+                                </div>
+                                <div class="country-soc-tag">Nipponflex Chile SpA</div>
+                            </div>
                         </td>
                         <td>
                             <span class="badge-materia badge-materia-societaria">Societaria</span>
                             <div class="row-sub">Conservador de Comercio Santiago</div>
                         </td>
                         <td>
-                            <div class="row-title-link">Inscripción registral y publicación de poderes SpA</div>
-                            <div class="row-sub">Ley 20.190 de SpA · Código de Comercio Art. 426</div>
+                            <a href="javascript:void(0)" class="row-title-link" onclick="openModalDetalleObligacion('Inscripción registral y publicación de poderes SpA', 'Chile', 'Nipponflex Chile SpA', 'Societaria', 'Conservador de Bienes Raíces de Santiago', 'Ley 20.190 de SpA · Código de Comercio Art. 426', 'Eventual / Trámite', '10/11/2026', 'Abg. Valentina Valdés · Estudio Valdés', 'Validada formalmente el 15/10/2026', 'Inscripcion_CBRS.pdf (Fs. 54120 N° 28114)', 'Poderes inscritos en el Registro de Comercio de Santiago y publicados en el Diario Oficial.')">Inscripción registral y publicación de poderes SpA</a>
+                            <span class="norma-pill"><i class="fas fa-balance-scale"></i> Ley 20.190 · C. Com. Art. 426</span>
                         </td>
                         <td>
                             <div>Eventual / Trámite · <strong>10/11/2026</strong></div>
-                            <span class="state-badge badge-ok">Al día</span>
+                            <span class="state-badge badge-ok" style="margin-top: 3px;">Al día</span>
                         </td>
                         <td>
-                            <div class="notice-schedule-box">
-                                <span class="notice-pill sent">30d ✓</span>
-                                <span class="notice-pill sent">15d ✓</span>
-                                <span class="notice-pill sent">7d ✓</span>
-                                <span class="notice-pill sent">1d ✓</span>
+                            <div class="stepper-schedule" title="Línea de avisos: todos despachados">
+                                <span class="stepper-step sent">30d ✓</span>
+                                <span class="stepper-step sent">15d ✓</span>
+                                <span class="stepper-step sent">7d ✓</span>
+                                <span class="stepper-step sent">1d ✓</span>
                             </div>
                         </td>
                         <td>
-                            <div class="validado-box">
-                                <i class="fas fa-check-circle" style="color: #10b981;"></i> <strong>Validada</strong>
-                                <div class="row-sub">Abg. Valentina Valdés · 15/10/2026</div>
+                            <div class="val-stamp-badge certified">
+                                <i class="fas fa-check-circle"></i>
+                                <div>
+                                    <strong>Validada</strong>
+                                    <div class="row-sub">Abg. Valentina Valdés · 15/10/2026</div>
+                                </div>
                             </div>
                         </td>
                         <td>
                             <a href="javascript:void(0)" class="doc-chip" onclick="verEvidenciaModal('Copia_Inscripcion_Fs54120.pdf', '08/11/2026', 'CBRS-54120', 'Inscripción a Fojas 54120 N° 28114 del Registro de Comercio.')">
                                 <i class="fas fa-file-pdf"></i> Inscripcion_CBRS.pdf
                             </a>
-                            <div class="row-sub">Fs. 54120 N° 28114</div>
-                            <span class="state-badge badge-ok" style="margin-top: 3px;">Cumplida</span>
+                            <div class="row-sub" style="margin-top: 3px;">Fs. 54120 · <span class="state-badge badge-ok" style="padding: 1px 6px; font-size: 0.68rem;">Cumplida</span></div>
                         </td>
                         <td style="text-align: right;">
-                            <div style="display: flex; flex-direction: column; gap: 4px; align-items: flex-end;">
-                                <a href="javascript:void(0)" class="link-btn-row" onclick="openModalSubirEvidencia('Inscripción poderes SpA', 'Chile', 'Nipponflex Chile SpA')">+ Subir evidencia</a>
-                                <a href="javascript:void(0)" class="link-btn-row" onclick="openModalPedirEvidencia('Abg. Valentina Valdés', 'vvaldes@estudiovaldes.cl', 'Inscripción de poderes y reforma SpA', 'Chile', '10/11/2026')">Pedir evidencia</a>
+                            <div class="actions-group-cell">
+                                <a href="javascript:void(0)" class="btn-action-secondary" onclick="openModalDetalleObligacion('Inscripción registral y publicación de poderes SpA', 'Chile', 'Nipponflex Chile SpA', 'Societaria', 'Conservador de Bienes Raíces de Santiago', 'Ley 20.190 de SpA · Código de Comercio Art. 426', 'Eventual / Trámite', '10/11/2026', 'Abg. Valentina Valdés · Estudio Valdés', 'Validada formalmente el 15/10/2026', 'Inscripcion_CBRS.pdf (Fs. 54120 N° 28114)', 'Poderes inscritos en el Registro de Comercio de Santiago y publicados en el Diario Oficial.')" title="Ver ficha completa">
+                                    <i class="fas fa-eye"></i> Detalle
+                                </a>
+                                <a href="javascript:void(0)" class="btn-action-primary" onclick="openModalSubirEvidencia('Inscripción poderes SpA', 'Chile', 'Nipponflex Chile SpA')">
+                                    <i class="fas fa-upload"></i>
+                                </a>
+                                <a href="javascript:void(0)" class="btn-action-secondary" onclick="openModalPedirEvidencia('Abg. Valentina Valdés', 'vvaldes@estudiovaldes.cl', 'Inscripción de poderes y reforma SpA', 'Chile', '10/11/2026')">
+                                    <i class="fas fa-paper-plane"></i>
+                                </a>
                             </div>
                         </td>
                     </tr>
@@ -1524,36 +1854,44 @@
                     <!-- FILA 5: COLOMBIA REGULATORIA (SIN VALIDAR - REGLA DE ORO) -->
                     <tr data-pais="Colombia" data-materia="Regulatoria" data-estado="SIN_VALIDAR" data-validado="NO">
                         <td>
-                            <div><strong class="country-cell">Colombia</strong></div>
-                            <div class="row-sub">Nipponflex Colombia S.A.S.</div>
+                            <div class="country-box-cell">
+                                <div class="country-title-row">
+                                    <img src="https://flagcdn.com/24x18/co.png" class="legal-flag-img" alt="Colombia" />
+                                    <span>Colombia</span>
+                                </div>
+                                <div class="country-soc-tag">Nipponflex Colombia S.A.S.</div>
+                            </div>
                         </td>
                         <td>
                             <span class="badge-materia badge-materia-regulatoria">Regulatoria</span>
                             <div class="row-sub">DIAN / SuperSociedades</div>
                         </td>
                         <td>
-                            <div class="row-title-link">Actualización del Registro Único de Beneficiarios Finales (RUB)</div>
-                            <div class="row-sub">Estatuto Tributario Art. 631-5 · Resoluciones DIAN 000165 y 001240</div>
+                            <a href="javascript:void(0)" class="row-title-link" onclick="openModalDetalleObligacion('Actualización Registro Único Beneficiarios Finales (RUB)', 'Colombia', 'Nipponflex Colombia S.A.S.', 'Regulatoria', 'DIAN / SuperSociedades', 'Estatuto Tributario Art. 631-5 · Resoluciones DIAN 000165 y 001240', 'Anual', '30/11/2026', 'Dra. Carolina Restrepo · Consultores Andinos', 'Pendiente de validación formal en Colombia', 'Sin evidencia adjunta', 'La obligación aún no cuenta con la certificación formal del profesional local.')">Actualización del Registro Único de Beneficiarios Finales (RUB)</a>
+                            <span class="norma-pill"><i class="fas fa-balance-scale"></i> Estatuto Tributario Art. 631-5</span>
                         </td>
                         <td>
                             <div>Anual · <strong>30/11/2026</strong></div>
-                            <span class="state-badge badge-warn">Vence en 19 días</span>
+                            <span class="state-badge badge-warn" style="margin-top: 3px;">Vence en 18 días</span>
                         </td>
                         <td>
-                            <div class="notice-schedule-box">
-                                <span class="notice-pill sent">30d ✓</span>
-                                <span class="notice-pill active">15d</span>
-                                <span class="notice-pill">7d</span>
-                                <span class="notice-pill">1d</span>
+                            <div class="stepper-schedule" title="Línea de avisos: 30d enviado. 15d pendiente">
+                                <span class="stepper-step sent">30d ✓</span>
+                                <span class="stepper-step active">15d 🔔</span>
+                                <span class="stepper-step pending">7d</span>
+                                <span class="stepper-step pending">1d</span>
                             </div>
                         </td>
                         <td>
-                            <div class="sin-validar-box">
-                                <i class="fas fa-exclamation-triangle" style="color: #ea580c;"></i> <strong>Sin validar por profesional local</strong>
-                                <div class="row-sub" style="margin-top: 3px;">
-                                    <a href="javascript:void(0)" style="color: #2563eb; font-weight: 700;" onclick="validarObligacion('Actualización RUB Colombia', 'Dra. Carolina Restrepo')">
-                                        Validar ahora
-                                    </a>
+                            <div class="val-stamp-badge uncertified">
+                                <i class="fas fa-exclamation-triangle"></i>
+                                <div>
+                                    <strong>Sin validar</strong>
+                                    <div class="row-sub">
+                                        <a href="javascript:void(0)" style="color: #2563eb; font-weight: 700; text-decoration: underline;" onclick="validarObligacion('Actualización RUB Colombia', 'Dra. Carolina Restrepo')">
+                                            Validar ahora
+                                        </a>
+                                    </div>
                                 </div>
                             </div>
                         </td>
@@ -1562,11 +1900,16 @@
                             <div class="row-sub" style="color: #b45309; margin-top: 3px;">Requiere validación</div>
                         </td>
                         <td style="text-align: right;">
-                            <div style="display: flex; flex-direction: column; gap: 4px; align-items: flex-end;">
-                                <a href="javascript:void(0)" class="link-btn-row" style="background: #f0fdf4 !important; border-color: #86efac !important; color: #166534 !important;" onclick="validarObligacion('Actualización RUB Colombia', 'Dra. Carolina Restrepo')">
-                                    <i class="fas fa-check"></i> Validar
+                            <div class="actions-group-cell">
+                                <a href="javascript:void(0)" class="btn-action-secondary" onclick="openModalDetalleObligacion('Actualización Registro Único Beneficiarios Finales (RUB)', 'Colombia', 'Nipponflex Colombia S.A.S.', 'Regulatoria', 'DIAN / SuperSociedades', 'Estatuto Tributario Art. 631-5 · Resoluciones DIAN 000165 y 001240', 'Anual', '30/11/2026', 'Dra. Carolina Restrepo · Consultores Andinos', 'Pendiente de validación formal en Colombia', 'Sin evidencia adjunta', 'La obligación aún no cuenta con la certificación formal del profesional local.')" title="Ver ficha completa">
+                                    <i class="fas fa-eye"></i> Detalle
                                 </a>
-                                <a href="javascript:void(0)" class="link-btn-row" onclick="openModalPedirEvidencia('Dra. Carolina Restrepo', 'crestrepo@consultoresandinos.co', 'Actualización de Beneficiarios Finales (RUB)', 'Colombia', '30/11/2026')">Pedir evidencia</a>
+                                <a href="javascript:void(0)" class="btn-action-primary" style="background: #f0fdf4 !important; border-color: #86efac !important; color: #166534 !important;" onclick="validarObligacion('Actualización RUB Colombia', 'Dra. Carolina Restrepo')">
+                                    <i class="fas fa-check"></i>
+                                </a>
+                                <a href="javascript:void(0)" class="btn-action-secondary" onclick="openModalPedirEvidencia('Dra. Carolina Restrepo', 'crestrepo@consultoresandinos.co', 'Actualización de Beneficiarios Finales (RUB)', 'Colombia', '30/11/2026')">
+                                    <i class="fas fa-paper-plane"></i>
+                                </a>
                             </div>
                         </td>
                     </tr>
@@ -1574,33 +1917,41 @@
                     <!-- FILA 6: ECUADOR LABORAL -->
                     <tr data-pais="Ecuador" data-materia="Laboral" data-estado="ALERT" data-validado="SI">
                         <td>
-                            <div><strong class="country-cell">Ecuador</strong></div>
-                            <div class="row-sub">Grupo Andino S.A.S.</div>
+                            <div class="country-box-cell">
+                                <div class="country-title-row">
+                                    <img src="https://flagcdn.com/24x18/ec.png" class="legal-flag-img" alt="Ecuador" />
+                                    <span>Ecuador</span>
+                                </div>
+                                <div class="country-soc-tag">Grupo Andino S.A.S.</div>
+                            </div>
                         </td>
                         <td>
                             <span class="badge-materia badge-materia-laboral">Laboral</span>
                             <div class="row-sub">MDT / IESS (Ecuador)</div>
                         </td>
                         <td>
-                            <div class="row-title-link">Registro y legalización de décimo tercer sueldo en sistema SUT</div>
-                            <div class="row-sub">Código del Trabajo Art. 111 · Acuerdos Ministeriales MDT vigentes</div>
+                            <a href="javascript:void(0)" class="row-title-link" onclick="openModalDetalleObligacion('Registro y legalización décimo tercer sueldo SUT', 'Ecuador', 'Grupo Andino S.A.S.', 'Laboral', 'Ministerio del Trabajo (MDT) / IESS', 'Código del Trabajo Art. 111 · Acuerdos Ministeriales MDT', 'Anual', '24/12/2026', 'Abogada 1 (Nuestra Firma)', 'Validada formalmente el 01/11/2026', 'En preparación (Cálculo de nómina en curso)', 'Registro obligatorio en la plataforma SUT del Ministerio del Trabajo.')">Registro y legalización de décimo tercer sueldo en sistema SUT</a>
+                            <span class="norma-pill"><i class="fas fa-balance-scale"></i> Código del Trabajo Art. 111</span>
                         </td>
                         <td>
                             <div>Anual · <strong>24/12/2026</strong></div>
-                            <span class="state-badge badge-ok">Al día</span>
+                            <span class="state-badge badge-ok" style="margin-top: 3px;">Al día</span>
                         </td>
                         <td>
-                            <div class="notice-schedule-box">
-                                <span class="notice-pill active">30d</span>
-                                <span class="notice-pill">15d</span>
-                                <span class="notice-pill">7d</span>
-                                <span class="notice-pill">1d</span>
+                            <div class="stepper-schedule" title="Línea de avisos: 30d próximo">
+                                <span class="stepper-step active">30d 🔔</span>
+                                <span class="stepper-step pending">15d</span>
+                                <span class="stepper-step pending">7d</span>
+                                <span class="stepper-step pending">1d</span>
                             </div>
                         </td>
                         <td>
-                            <div class="validado-box">
-                                <i class="fas fa-check-circle" style="color: #10b981;"></i> <strong>Validada</strong>
-                                <div class="row-sub">Abogada 1 (Nuestra Firma) · 01/11/2026</div>
+                            <div class="val-stamp-badge certified">
+                                <i class="fas fa-check-circle"></i>
+                                <div>
+                                    <strong>Validada</strong>
+                                    <div class="row-sub">Abogada 1 (Nuestra Firma) · 01/11/2026</div>
+                                </div>
                             </div>
                         </td>
                         <td>
@@ -1608,18 +1959,25 @@
                             <div class="row-sub" style="margin-top: 3px;">Nómina en cálculo</div>
                         </td>
                         <td style="text-align: right;">
-                            <div style="display: flex; flex-direction: column; gap: 4px; align-items: flex-end;">
-                                <a href="javascript:void(0)" class="link-btn-row" onclick="openModalSubirEvidencia('Décimo tercer sueldo SUT', 'Ecuador', 'Grupo Andino S.A.S.')">+ Subir evidencia</a>
-                                <a href="javascript:void(0)" class="link-btn-row" onclick="openModalPedirEvidencia('Abogada 1', 'abogada1@estudiojuridico.com', 'Legalización Décimo Tercer Sueldo SUT', 'Ecuador', '24/12/2026')">Recordar aviso</a>
+                            <div class="actions-group-cell">
+                                <a href="javascript:void(0)" class="btn-action-secondary" onclick="openModalDetalleObligacion('Registro y legalización décimo tercer sueldo SUT', 'Ecuador', 'Grupo Andino S.A.S.', 'Laboral', 'Ministerio del Trabajo (MDT) / IESS', 'Código del Trabajo Art. 111 · Acuerdos Ministeriales MDT', 'Anual', '24/12/2026', 'Abogada 1 (Nuestra Firma)', 'Validada formalmente el 01/11/2026', 'En preparación (Cálculo de nómina en curso)', 'Registro obligatorio en la plataforma SUT del Ministerio del Trabajo.')" title="Ver ficha completa">
+                                    <i class="fas fa-eye"></i> Detalle
+                                </a>
+                                <a href="javascript:void(0)" class="btn-action-primary" onclick="openModalSubirEvidencia('Décimo tercer sueldo SUT', 'Ecuador', 'Grupo Andino S.A.S.')">
+                                    <i class="fas fa-upload"></i>
+                                </a>
+                                <a href="javascript:void(0)" class="btn-action-secondary" onclick="openModalPedirEvidencia('Abogada 1', 'abogada1@estudiojuridico.com', 'Legalización Décimo Tercer Sueldo SUT', 'Ecuador', '24/12/2026')">
+                                    <i class="fas fa-paper-plane"></i>
+                                </a>
                             </div>
                         </td>
                     </tr>
                 </tbody>
             </table>
             <div class="table-footer-bar">
-                <div>Mostrando <strong>6</strong> obligaciones regulatorias y contractuales</div>
+                <div>Mostrando <strong>6</strong> obligaciones regulatorias y contractuales validadas</div>
                 <div style="font-size: 0.76rem; color: #64748b;">
-                    <i class="fas fa-info-circle"></i> Sincronizado automáticamente con las fechas clave de Contratos (2.4) y Sociedades (2.6)
+                    <i class="fas fa-shield-alt" style="color: #2563eb;"></i> Sincronizado automáticamente con Contratos (2.4) y Sociedades (2.6)
                 </div>
             </div>
         </div>
@@ -1901,43 +2259,59 @@
                     <input type="text" id="obligModalProfesional" placeholder="Ej: Abg. Carlos Torres (Estudio Torres)" />
                 </div>
                 <div class="legal-field">
-                    <label>Esquema de Avisos Escalonados</label>
-                    <div style="display: flex; gap: 10px; align-items: center; margin-top: 6px; font-size: 0.8rem;">
-                        <label style="font-weight: 500; text-transform: none; display: flex; align-items: center; gap: 4px; cursor: pointer;">
-                            <input type="checkbox" id="chkAviso30" checked /> 30 días
-                        </label>
-                        <label style="font-weight: 500; text-transform: none; display: flex; align-items: center; gap: 4px; cursor: pointer;">
-                            <input type="checkbox" id="chkAviso15" checked /> 15 días
-                        </label>
-                        <label style="font-weight: 500; text-transform: none; display: flex; align-items: center; gap: 4px; cursor: pointer;">
-                            <input type="checkbox" id="chkAviso7" checked /> 7 días
-                        </label>
-                        <label style="font-weight: 500; text-transform: none; display: flex; align-items: center; gap: 4px; cursor: pointer;">
-                            <input type="checkbox" id="chkAviso1" checked /> 1 día
-                        </label>
+                    <label>Avisos Escalonados Previos (Días)</label>
+                    <div class="escalonados-chips-row">
+                        <div class="escalonado-chip active" id="chipAviso30" onclick="toggleEscalonadoChip('30')">
+                            <span class="chip-check"><i class="fas fa-check"></i></span>
+                            <span>30 días</span>
+                        </div>
+                        <div class="escalonado-chip active" id="chipAviso15" onclick="toggleEscalonadoChip('15')">
+                            <span class="chip-check"><i class="fas fa-check"></i></span>
+                            <span>15 días</span>
+                        </div>
+                        <div class="escalonado-chip active" id="chipAviso7" onclick="toggleEscalonadoChip('7')">
+                            <span class="chip-check"><i class="fas fa-check"></i></span>
+                            <span>7 días</span>
+                        </div>
+                        <div class="escalonado-chip active" id="chipAviso1" onclick="toggleEscalonadoChip('1')">
+                            <span class="chip-check"><i class="fas fa-check"></i></span>
+                            <span>1 día</span>
+                        </div>
                     </div>
+                    <!-- Inputs ocultos para compatibilidad (evitan que Telerik RadFormDecorator cree spans deformados) -->
+                    <input type="hidden" id="chkAviso30" value="1" />
+                    <input type="hidden" id="chkAviso15" value="1" />
+                    <input type="hidden" id="chkAviso7" value="1" />
+                    <input type="hidden" id="chkAviso1" value="1" />
                 </div>
             </div>
 
-            <!-- Regla estricta de validación -->
-            <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px 14px;">
-                <label style="font-weight: 700; font-size: 0.77rem; color: #0f172a; display: flex; align-items: center; gap: 8px; cursor: pointer; text-transform: none; margin: 0;">
-                    <input type="checkbox" id="chkObligValidada" onchange="toggleValidacionInputs()" />
-                    ¿Esta obligación ya fue validada formalmente por el profesional local del país?
-                </label>
-                <div class="row-sub" style="margin: 4px 0 0 24px;">
-                    Regla de compliance: Las obligaciones no validadas permanecerán marcadas como "Pendiente de validación".
+            <!-- Regla estricta de validación con Switch iOS -->
+            <div class="validation-switch-box" id="valSwitchContainer" onclick="toggleValidacionSwitch()">
+                <div class="val-switch-info">
+                    <div class="val-switch-title">
+                        <i class="fas fa-shield-alt" style="color: #2563eb;"></i>
+                        Certificación del Profesional Local
+                    </div>
+                    <div class="val-switch-sub">
+                        ¿Obligación validada formalmente en el país? (Regla: no se da por existente si nadie la certificó)
+                    </div>
                 </div>
-                <div id="boxInputsValidacion" style="display: none; margin-top: 10px; padding-top: 10px; border-top: 1px dashed #cbd5e1;">
-                    <div class="legal-form-row">
-                        <div class="legal-field">
-                            <label>Nombre del Profesional que Valida</label>
-                            <input type="text" id="obligModalValidador" placeholder="Nombre completo del abogado local" />
-                        </div>
-                        <div class="legal-field">
-                            <label>Fecha de Validación</label>
-                            <input type="date" id="obligModalFechaValida" />
-                        </div>
+                <div class="ios-switch-ui" id="uiSwitchValidada">
+                    <div class="ios-switch-knob"></div>
+                </div>
+                <input type="hidden" id="chkObligValidada" value="0" />
+            </div>
+
+            <div id="boxInputsValidacion" style="display: none; margin-top: 10px; background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 8px; padding: 12px 14px;">
+                <div class="legal-form-row">
+                    <div class="legal-field">
+                        <label>Nombre del Profesional que Valida</label>
+                        <input type="text" id="obligModalValidador" placeholder="Nombre completo del abogado local" />
+                    </div>
+                    <div class="legal-field">
+                        <label>Fecha de Validación</label>
+                        <input type="date" id="obligModalFechaValida" />
                     </div>
                 </div>
             </div>
@@ -2069,38 +2443,90 @@
     </div>
 </div>
 
-<script>
-    (function () {
-        var modales = [
-            'modalAvance', 
-            'modalSociedad', 
-            'modalDirectorio', 
-            'modalNuevaObligacion', 
-            'modalSubirEvidencia', 
-            'modalPedirEvidencia', 
-            'modalVerEvidencia'
-        ];
-        for (var i = 0; i < modales.length; i++) {
-            var el = document.getElementById(modales[i]);
-            if (el && el.parentElement !== document.body) {
-                document.body.appendChild(el);
-            }
-        }
-    })();
+<!-- ===== MODAL FICHA COMPLETA DE OBLIGACIÓN (DETALLES AMPLIOS) ===== -->
+<div class="legal-modal-backdrop" id="modalDetalleObligacion">
+    <div class="legal-modal-dialog" style="max-width: 680px !important;">
+        <div class="legal-modal-head">
+            <div>
+                <h3 id="detModalTitulo">Ficha de la Obligación</h3>
+                <div id="detModalSub" style="font-size: 0.76rem; color: #64748b; margin-top: 2px;">Detalle normativo, contractual y estado de cumplimiento</div>
+            </div>
+            <a href="javascript:void(0)" class="legal-modal-close" onclick="closeModalDetalleObligacion()">✕</a>
+        </div>
+        <div class="legal-modal-body">
+            <div class="legal-form-row">
+                <div class="legal-field">
+                    <label>País & Filial</label>
+                    <div id="detModalPaisSoc" style="font-weight: 700; font-size: 0.88rem; color: #0f172a; background: #f8fafc; padding: 8px 12px; border-radius: 8px; border: 1px solid #e2e8f0;">-</div>
+                </div>
+                <div class="legal-field">
+                    <label>Materia & Autoridad</label>
+                    <div id="detModalMatAut" style="font-weight: 600; font-size: 0.85rem; color: #1e293b; background: #f8fafc; padding: 8px 12px; border-radius: 8px; border: 1px solid #e2e8f0;">-</div>
+                </div>
+            </div>
 
+            <div class="legal-field">
+                <label>Fundamento Legal o Contractual</label>
+                <div id="detModalFundamento" style="font-size: 0.84rem; color: #334155; background: #f8fafc; padding: 10px 12px; border-radius: 8px; border: 1px solid #e2e8f0; line-height: 1.45;">-</div>
+            </div>
+
+            <div class="legal-form-row">
+                <div class="legal-field">
+                    <label>Periodicidad y Vencimiento</label>
+                    <div id="detModalVence" style="font-weight: 700; font-size: 0.85rem; color: #0f172a; background: #f8fafc; padding: 8px 12px; border-radius: 8px; border: 1px solid #e2e8f0;">-</div>
+                </div>
+                <div class="legal-field">
+                    <label>Profesional Local Responsable</label>
+                    <div id="detModalProf" style="font-weight: 600; font-size: 0.85rem; color: #1e293b; background: #f8fafc; padding: 8px 12px; border-radius: 8px; border: 1px solid #e2e8f0;">-</div>
+                </div>
+            </div>
+
+            <div class="legal-form-row">
+                <div class="legal-field">
+                    <label>Certificación Profesional Local</label>
+                    <div id="detModalValidacion" style="font-size: 0.82rem; color: #166534; background: #f0fdf4; border: 1px solid #bbf7d0; padding: 8px 12px; border-radius: 8px; font-weight: 600;">-</div>
+                </div>
+                <div class="legal-field">
+                    <label>Soporte / Evidencia Digital</label>
+                    <div id="detModalEvidencia" style="font-size: 0.82rem; color: #1e293b; background: #f8fafc; border: 1px solid #e2e8f0; padding: 8px 12px; border-radius: 8px;">-</div>
+                </div>
+            </div>
+
+            <div class="legal-field">
+                <label>Bitácora de Observaciones y Estado</label>
+                <div id="detModalObs" style="font-size: 0.82rem; color: #475569; background: #f1f5f9; padding: 10px 12px; border-radius: 8px; line-height: 1.45;">-</div>
+            </div>
+        </div>
+        <div class="legal-modal-foot">
+            <a href="javascript:void(0)" class="link-btn-row" onclick="closeModalDetalleObligacion()">Cerrar</a>
+        </div>
+    </div>
+</div>
+
+<script>
     var activeMainView = 'asuntos';
 
     function switchView(view) {
         activeMainView = view;
-        document.getElementById('viewAsuntos').style.display = (view === 'asuntos') ? 'block' : 'none';
-        document.getElementById('viewSociedades').style.display = (view === 'sociedades') ? 'block' : 'none';
-        document.getElementById('viewObligaciones').style.display = (view === 'obligaciones') ? 'block' : 'none';
-        document.getElementById('viewDirectorio').style.display = (view === 'directorio') ? 'block' : 'none';
+        var elAsuntos = document.getElementById('viewAsuntos');
+        var elSociedades = document.getElementById('viewSociedades');
+        var elObligaciones = document.getElementById('viewObligaciones');
+        var elDirectorio = document.getElementById('viewDirectorio');
 
-        document.getElementById('tabBtnAsuntos').classList.toggle('active', view === 'asuntos');
-        document.getElementById('tabBtnSociedades').classList.toggle('active', view === 'sociedades');
-        document.getElementById('tabBtnObligaciones').classList.toggle('active', view === 'obligaciones');
-        document.getElementById('tabBtnDirectorio').classList.toggle('active', view === 'directorio');
+        if (elAsuntos) elAsuntos.style.display = (view === 'asuntos') ? 'block' : 'none';
+        if (elSociedades) elSociedades.style.display = (view === 'sociedades') ? 'block' : 'none';
+        if (elObligaciones) elObligaciones.style.display = (view === 'obligaciones') ? 'block' : 'none';
+        if (elDirectorio) elDirectorio.style.display = (view === 'directorio') ? 'block' : 'none';
+
+        var btnAs = document.getElementById('tabBtnAsuntos');
+        var btnSoc = document.getElementById('tabBtnSociedades');
+        var btnOb = document.getElementById('tabBtnObligaciones');
+        var btnDir = document.getElementById('tabBtnDirectorio');
+
+        if (btnAs) btnAs.classList.toggle('active', view === 'asuntos');
+        if (btnSoc) btnSoc.classList.toggle('active', view === 'sociedades');
+        if (btnOb) btnOb.classList.toggle('active', view === 'obligaciones');
+        if (btnDir) btnDir.classList.toggle('active', view === 'directorio');
 
         var filtersAsuntos = document.getElementById('toolbarFiltersAsuntos');
         var filtersOblig = document.getElementById('toolbarFiltersObligaciones');
@@ -2111,26 +2537,28 @@
         var sub = document.getElementById('pageMainSub');
         var btnTop = document.getElementById('btnTopAction');
 
-        if (view === 'asuntos') {
-            title.innerText = 'Países y Gestión Internacional';
-            sub.innerText = 'Control de trámites en cada país, gobierno corporativo de sociedades y directorio de profesionales';
-            btnTop.innerText = '+ Registrar avance';
-        } else if (view === 'sociedades') {
-            title.innerText = 'Sociedades y Gobierno Corporativo';
-            sub.innerText = 'Estructura societaria, poderes vigentes, libros de actas y cumplimiento estatutario';
-            btnTop.innerText = '+ Nueva sociedad / poder';
-        } else if (view === 'obligaciones') {
-            title.innerText = 'Matriz de Obligaciones por País (2.7)';
-            sub.innerText = 'Calendario normativo y contractual validado por el abogado local con avisos escalonados y evidencias';
-            btnTop.innerText = '+ Nueva obligación';
-        } else {
-            title.innerText = 'Directorio de Profesionales en el Exterior';
-            sub.innerText = 'Abogados locales y firmas corresponsales con tarifas u honorarios aprobados';
-            btnTop.innerText = '+ Nuevo profesional';
+        if (title && sub && btnTop) {
+            if (view === 'asuntos') {
+                title.innerText = 'Países y Gestión Internacional';
+                sub.innerText = 'Control de trámites en cada país, gobierno corporativo de sociedades y directorio de profesionales';
+                btnTop.innerText = '+ Registrar avance';
+            } else if (view === 'sociedades') {
+                title.innerText = 'Sociedades y Gobierno Corporativo';
+                sub.innerText = 'Estructura societaria, poderes vigentes, libros de actas y cumplimiento estatutario';
+                btnTop.innerText = '+ Nueva sociedad / poder';
+            } else if (view === 'obligaciones') {
+                title.innerText = 'Matriz de Obligaciones por País (2.7)';
+                sub.innerText = 'Calendario normativo y contractual validado por el abogado local con avisos escalonados y evidencias';
+                btnTop.innerText = '+ Nueva obligación';
+            } else {
+                title.innerText = 'Directorio de Profesionales en el Exterior';
+                sub.innerText = 'Abogados locales y firmas corresponsales con tarifas u honorarios aprobados';
+                btnTop.innerText = '+ Nuevo profesional';
+            }
         }
 
-        if (window.LegalFlags && typeof window.LegalFlags.scan === 'function') {
-            window.LegalFlags.scan();
+        if (typeof window.renderAllLegalFlags === 'function') {
+            window.renderAllLegalFlags();
         }
     }
 
@@ -2141,13 +2569,13 @@
         else openModalRegistroDirectorio();
     }
 
-    (function () {
+    document.addEventListener("DOMContentLoaded", function () {
         var params = new URLSearchParams(window.location.search);
         var tabParam = params.get('tab');
         if (tabParam === 'sociedades') switchView('sociedades');
         else if (tabParam === 'obligaciones') switchView('obligaciones');
         else if (tabParam === 'directorio') switchView('directorio');
-    })();
+    });
 
     function filtrarTabla() {
         var paisSel = document.getElementById('selFiltroPais').value;
@@ -2411,15 +2839,62 @@
     /* ===== FUNCIONALIDAD MATRIZ DE OBLIGACIONES (2.7) ===== */
     function openModalNuevaObligacion() {
         document.getElementById('obligModalFechaVence').value = new Date(Date.now() + 30*24*60*60*1000).toISOString().split('T')[0];
+        
+        // Reset chips escalonados (por defecto 30, 15, 7, 1 días activos)
+        var dias = ['30', '15', '7', '1'];
+        for (var i = 0; i < dias.length; i++) {
+            var chip = document.getElementById('chipAviso' + dias[i]);
+            var chk = document.getElementById('chkAviso' + dias[i]);
+            if (chip && chk) {
+                chip.classList.add('active');
+                chk.value = "1";
+            }
+        }
+
+        // Reset switch de validación a OFF
+        var chkVal = document.getElementById('chkObligValidada');
+        var sw = document.getElementById('uiSwitchValidada');
+        var boxSw = document.getElementById('valSwitchContainer');
+        if (chkVal) chkVal.value = "0";
+        if (sw) sw.classList.remove('on');
+        if (boxSw) boxSw.classList.remove('active');
+        document.getElementById('boxInputsValidacion').style.display = 'none';
+
         document.getElementById('modalNuevaObligacion').classList.add('open');
     }
+
     function closeModalNuevaObligacion() {
         document.getElementById('modalNuevaObligacion').classList.remove('open');
     }
+
+    /* Toggle para Chips de Avisos Escalonados */
+    function toggleEscalonadoChip(dias) {
+        var chip = document.getElementById('chipAviso' + dias);
+        var chk = document.getElementById('chkAviso' + dias);
+        if (!chip || !chk) return;
+        var isNowActive = (chk.value !== "1");
+        chk.value = isNowActive ? "1" : "0";
+        chip.classList.toggle('active', isNowActive);
+    }
+
+    /* Toggle para Switch iOS de Validación */
+    function toggleValidacionSwitch() {
+        var chk = document.getElementById('chkObligValidada');
+        var sw = document.getElementById('uiSwitchValidada');
+        var boxSw = document.getElementById('valSwitchContainer');
+        if (!chk || !sw) return;
+
+        var isNowActive = (chk.value !== "1");
+        chk.value = isNowActive ? "1" : "0";
+        sw.classList.toggle('on', isNowActive);
+        if (boxSw) boxSw.classList.toggle('active', isNowActive);
+        toggleValidacionInputs();
+    }
+
     function toggleValidacionInputs() {
-        var chk = document.getElementById('chkObligValidada').checked;
-        document.getElementById('boxInputsValidacion').style.display = chk ? 'block' : 'none';
-        if (chk) {
+        var isVal = (document.getElementById('chkObligValidada').value === "1");
+        document.getElementById('boxInputsValidacion').style.display = isVal ? 'block' : 'none';
+        if (isVal) {
             document.getElementById('obligModalFechaValida').value = new Date().toISOString().split('T')[0];
             var prof = document.getElementById('obligModalProfesional').value;
             if (prof && !document.getElementById('obligModalValidador').value) {
@@ -2459,7 +2934,7 @@
         var per = document.getElementById('obligModalPeriodicidad').value;
         var vence = document.getElementById('obligModalFechaVence').value || '30/11/2026';
         var prof = document.getElementById('obligModalProfesional').value || 'Profesional Asignado';
-        var isValidada = document.getElementById('chkObligValidada').checked;
+        var isValidada = (document.getElementById('chkObligValidada').value === "1");
         var validador = document.getElementById('obligModalValidador').value || prof;
         var fechaValida = document.getElementById('obligModalFechaValida').value || new Date().toISOString().split('T')[0];
 
@@ -2522,8 +2997,8 @@
 
         closeModalNuevaObligacion();
 
-        if (window.LegalFlags && typeof window.LegalFlags.scan === 'function') {
-            window.LegalFlags.scan();
+        if (typeof window.renderAllLegalFlags === 'function') {
+            window.renderAllLegalFlags();
         }
 
         Swal.fire({
@@ -2650,6 +3125,25 @@
                 });
             }
         });
+    }
+
+    /* Modal Detalle / Ficha Completa de Obligación */
+    function openModalDetalleObligacion(titulo, pais, soc, mat, aut, fund, per, vence, prof, val, evid, obs) {
+        document.getElementById('detModalTitulo').innerText = titulo || 'Detalle de la Obligación';
+        document.getElementById('detModalPaisSoc').innerText = (pais || '') + ' · ' + (soc || '');
+        document.getElementById('detModalMatAut').innerText = (mat || '') + ' — ' + (aut || '');
+        document.getElementById('detModalFundamento').innerText = fund || 'No especificado.';
+        document.getElementById('detModalVence').innerText = (per || 'Periódico') + ' · Vence: ' + (vence || '-');
+        document.getElementById('detModalProf').innerText = prof || 'Sin asignar';
+        document.getElementById('detModalValidacion').innerText = val || 'Pendiente de validación formal';
+        document.getElementById('detModalEvidencia').innerText = evid || 'Sin soporte adjunto';
+        document.getElementById('detModalObs').innerText = obs || 'Sin observaciones registradas.';
+
+        document.getElementById('modalDetalleObligacion').classList.add('open');
+    }
+
+    function closeModalDetalleObligacion() {
+        document.getElementById('modalDetalleObligacion').classList.remove('open');
     }
 </script>
 </asp:Content>

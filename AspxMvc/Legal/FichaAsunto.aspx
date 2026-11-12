@@ -1,4 +1,4 @@
-<%@ Page Title="Ficha de Asunto - Área Legal" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" %>
+﻿<%@ Page Title="Ficha de Asunto - Área Legal" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" %>
 <script runat="server">
     protected override void OnPreInit(EventArgs e)
     {
@@ -320,106 +320,236 @@
         }
 
         /* ===== BITÁCORA CRONOLÓGICA  ===== */
+                /* ===== BITÁCORA CRONOLÓGICA PREMIUM UX/UI ===== */
         .bitacora-timeline {
             position: relative;
-            padding-left: 28px;
+            padding-left: 36px;
+            margin-top: 15px;
         }
         .bitacora-timeline::before {
             content: '';
             position: absolute;
-            left: 10px;
-            top: 4px;
-            bottom: 10px;
+            left: 17px;
+            top: 14px;
+            bottom: 24px;
             width: 2px;
-            background: #e2e8f0;
+            background: linear-gradient(180deg, #3b82f6 0%, #cbd5e1 70%, transparent 100%);
+            border-radius: 2px;
         }
         .timeline-entry {
             position: relative;
-            margin-bottom: 22px;
+            margin-bottom: 24px;
+            transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .timeline-entry:hover {
+            transform: translateY(-2px);
         }
         .timeline-entry-node {
             position: absolute;
-            left: -28px;
-            top: 2px;
-            width: 22px;
-            height: 22px;
-            border-radius: 50%;
+            left: -36px;
+            top: 8px;
+            width: 36px;
+            height: 36px;
+            border-radius: 12px;
             background: #ffffff;
-            border: 2px solid #2563eb;
+            border: 2px solid #3b82f6;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 0.7rem;
-            box-shadow: 0 0 0 3px #eff6ff;
+            font-size: 0.95rem;
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+            z-index: 2;
+            transition: all 0.25s ease;
+        }
+        .timeline-entry:hover .timeline-entry-node {
+            box-shadow: 0 6px 16px rgba(59, 130, 246, 0.3);
+            transform: scale(1.08);
         }
         .timeline-entry.internal .timeline-entry-node {
-            border-color: #dc2626;
-            box-shadow: 0 0 0 3px #fee2e2;
+            border-color: #ef4444;
+            background: linear-gradient(135deg, #fef2f2 0%, #ffffff 100%);
+            box-shadow: 0 4px 12px rgba(239, 68, 68, 0.2);
         }
         .timeline-card {
             background: #ffffff;
             border: 1px solid #e2e8f0;
-            border-radius: 10px;
-            padding: 14px 16px;
-            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+            border-radius: 14px;
+            padding: 16px 20px;
+            box-shadow: 0 3px 10px rgba(15, 23, 42, 0.04), 0 1px 2px rgba(15, 23, 42, 0.03);
+            position: relative;
+            transition: all 0.2s ease;
+        }
+        .timeline-card:hover {
+            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+            border-color: #cbd5e1;
         }
         .timeline-card.is-internal {
-            background: #fffbfb;
-            border-left: 4px solid #dc2626;
-            border-color: #fecaca;
+            background: linear-gradient(135deg, #fffafa 0%, #ffffff 100%);
+            border: 1px solid #fecaca;
+            border-left: 5px solid #ef4444;
+            box-shadow: 0 3px 12px rgba(239, 68, 68, 0.05);
         }
         .timeline-meta {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            font-size: 0.76rem;
+            font-size: 0.8rem;
             color: #64748b;
-            margin-bottom: 6px;
+            margin-bottom: 8px;
+            flex-wrap: wrap;
+            gap: 8px;
         }
-        .timeline-author { font-weight: 700; color: #0f172a; }
+        .timeline-author { 
+            font-weight: 700; 
+            color: #0f172a;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .timeline-author .author-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: #3b82f6;
+            display: inline-block;
+        }
+        .timeline-entry.internal .timeline-author .author-dot {
+            background: #ef4444;
+        }
         .timeline-badge {
-            font-size: 0.7rem;
+            font-size: 0.72rem;
             font-weight: 700;
-            padding: 2px 7px;
-            border-radius: 4px;
+            padding: 4px 10px;
+            border-radius: 20px;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            letter-spacing: 0.01em;
         }
-        .tb-public { background: #dcfce7; color: #166534; }
-        .tb-internal { background: #fee2e2; color: #991b1b; }
-        .tb-call { background: #eff6ff; color: #1e40af; }
-        .tb-meeting { background: #fef3c7; color: #92400e; }
+        .tb-public { 
+            background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%); 
+            color: #065f46; 
+            border: 1px solid #a7f3d0;
+        }
+        .tb-internal { 
+            background: linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%); 
+            color: #991b1b; 
+            border: 1px solid #fecaca;
+        }
+        .tb-call { 
+            background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%); 
+            color: #1e40af; 
+            border: 1px solid #bfdbfe;
+        }
+        .tb-meeting { 
+            background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%); 
+            color: #92400e; 
+            border: 1px solid #fde68a;
+        }
         .timeline-desc {
-            font-size: 0.84rem;
-            color: #1e293b;
-            line-height: 1.45;
+            font-size: 0.88rem;
+            color: #334155;
+            line-height: 1.55;
             margin: 0;
+            letter-spacing: 0.005em;
         }
 
+        /* Caja de Registro Premium */
         .new-entry-box {
-            background: #f8fafc;
+            background: linear-gradient(180deg, #f8fafc 0%, #ffffff 100%);
             border: 1px solid #e2e8f0;
-            border-radius: 10px;
-            padding: 14px;
-            margin-bottom: 24px;
+            border-radius: 16px;
+            padding: 18px 22px;
+            margin-bottom: 28px;
+            box-shadow: 0 4px 16px rgba(15, 23, 42, 0.03);
+            position: relative;
+        }
+        .new-entry-box-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.85rem;
+            font-weight: 800;
+            color: #1e293b;
+            margin-bottom: 12px;
+            letter-spacing: -0.01em;
+        }
+        .new-entry-box-header .plus-icon {
+            width: 22px;
+            height: 22px;
+            border-radius: 6px;
+            background: #eff6ff;
+            color: #2563eb;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.9rem;
         }
         .new-entry-box textarea {
             width: 100%;
-            border: 1px solid #cbd5e1;
-            border-radius: 8px;
-            padding: 10px;
-            font-size: 0.84rem;
+            border: 1.5px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 12px 14px;
+            font-size: 0.88rem;
             font-family: inherit;
             resize: vertical;
             outline: none;
             box-sizing: border-box;
             background: #ffffff;
+            transition: all 0.2s ease;
+            color: #1e293b;
+        }
+        .new-entry-box textarea:focus {
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
         }
         .new-entry-actions {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            margin-top: 10px;
+            margin-top: 14px;
             flex-wrap: wrap;
-            gap: 10px;
+            gap: 12px;
+        }
+        .privacy-toggle-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.82rem;
+            font-weight: 700;
+            color: #dc2626;
+            cursor: pointer;
+            padding: 6px 12px;
+            border-radius: 8px;
+            background: #fef2f2;
+            border: 1px solid #fee2e2;
+            transition: all 0.15s ease;
+        }
+        .privacy-toggle-label:hover {
+            background: #fee2e2;
+        }
+        .btn-bitacora-save {
+            background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+            color: #ffffff;
+            font-size: 0.82rem;
+            font-weight: 700;
+            padding: 9px 18px;
+            border-radius: 10px;
+            border: none;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+            transition: all 0.15s ease;
+        }
+        .btn-bitacora-save:hover {
+            background: linear-gradient(135deg, #1d4ed8 0%, #1e40af 100%);
+            transform: translateY(-1px);
+            box-shadow: 0 6px 16px rgba(37, 99, 235, 0.35);
+        }
+        .btn-bitacora-save:active {
+            transform: translateY(0);
         }
 
         .docs-table, .tasks-table {
@@ -816,33 +946,43 @@
     <!-- ================= PESTAÑA 4: BITÁCORA CRONOLÓGICA ================= -->
     <div id="tab-bitacora" class="tab-pane">
         <div class="panel-card">
-            <div class="panel-card-header">
-                <h2>Bitácora cronológica del asunto (Qué se hizo, quién y cuándo)</h2>
-                <button type="button" class="btn-client-summary" onclick="abrirModalResumenCliente()">
-                    📄 Ver resumen cliente (sin notas internas)
+            <div class="panel-card-header" style="background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);">
+                <div>
+                    <h2 style="display:flex; align-items:center; gap:8px;">
+                        <span style="display:inline-flex; align-items:center; justify-content:center; width:28px; height:28px; border-radius:8px; background:#eff6ff; color:#2563eb;">📋</span>
+                        Bitácora Cronológica del Asunto
+                    </h2>
+                    <p style="font-size:0.78rem; color:#64748b; margin:3px 0 0;">Trazabilidad legal integral: qué se hizo, quién intervino y acuerdos alcanzados</p>
+                </div>
+                <button type="button" class="btn-client-summary" onclick="abrirModalResumenCliente()" style="border-radius:10px; font-weight:700;">
+                    📄 Ver Resumen para Cliente (Excluye Notas Privadas)
                 </button>
             </div>
             <div class="panel-card-body">
 
                 <!-- CAJA DE NUEVO APUNTE EN BITÁCORA -->
                 <div class="new-entry-box">
-                    <label style="font-size:0.8rem; font-weight:700; color:#334155; margin-bottom:6px; display:block;">
-                        ➕ Registrar nueva actuación, llamada o reunión para este asunto
-                    </label>
-                    <textarea id="txtNuevaBitacora" rows="3" placeholder="Describe la actuación realizada, acuerdo con contraparte, llamada o nota del caso..."></textarea>
+                    <div class="new-entry-box-header">
+                        <span class="plus-icon">＋</span>
+                        <span>Registrar Actuación, Llamada o Reunión</span>
+                    </div>
+                    <textarea id="txtNuevaBitacora" rows="3" placeholder="Describe la actuación procesal, acuerdo con contraparte, llamada con corresponsal o nota confidencial..."></textarea>
+                    
                     <div class="new-entry-actions">
-                        <label style="display:flex; align-items:center; gap:6px; font-size:0.8rem; font-weight:700; color:#b91c1c; cursor:pointer;">
-                            <input type="checkbox" id="chkNotaInterna" />
+                        <label class="privacy-toggle-label">
+                            <input type="checkbox" id="chkNotaInterna" style="accent-color:#ef4444; width:16px; height:16px; cursor:pointer;" />
                             <span>🔒 Marcar como Nota Interna (oculta en el informe del cliente)</span>
                         </label>
-                        <div style="display:flex; gap:8px;">
-                            <select id="selTipoActuacion" class="select-filter" style="font-size:0.8rem;">
+                        <div style="display:flex; gap:10px; align-items:center;">
+                            <select id="selTipoActuacion" class="select-filter" style="font-size:0.82rem; border-radius:8px; padding:7px 12px; border:1.5px solid #cbd5e1; outline:none; background:#ffffff; font-weight:600;">
                                 <option value="llamada">📞 Llamada telefónica</option>
                                 <option value="reunion">🤝 Reunión / Audiencia</option>
                                 <option value="gestion">📄 Gestión / Escrito</option>
                                 <option value="correo">✉️ Correo enviado</option>
                             </select>
-                            <button type="button" class="btn-client-summary" onclick="agregarEntradaBitacora()">Guardar en bitácora</button>
+                            <button type="button" class="btn-bitacora-save" onclick="agregarEntradaBitacora()">
+                                💾 Guardar en Bitácora
+                            </button>
                         </div>
                     </div>
                 </div>
@@ -1572,15 +1712,15 @@
                 '  <div class="timeline-card' + (isInternal ? ' is-internal' : '') + '">' +
                 '    <div class="timeline-meta">' +
                 '      <div>' +
-                '        <span class="timeline-author">' + b.autor + '</span> ' +
-                '        ' + (b.contra ? '<span>con <strong>' + b.contra + '</strong></span>' : (isInternal ? '<span style="color:#b91c1c;font-weight:700;">(Nota interna del equipo)</span>' : '')) +
+                '        <span class="timeline-author"><span class="author-dot"></span>' + b.autor + '</span> ' +
+                '        ' + (b.contra ? '<span style="color:#64748b;margin-left:4px;">con <strong style="color:#1e293b;">' + b.contra + '</strong></span>' : (isInternal ? '<span style="color:#b91c1c;font-weight:700;margin-left:6px;">🔒 Nota interna del equipo</span>' : '')) +
                 '      </div>' +
-                '      <div style="display:flex; gap:6px; align-items:center;">' +
+                '      <div style="display:flex; gap:8px; align-items:center;">' +
                 '        <span class="timeline-badge ' + b.badge + '">' + b.badgeText + '</span> ' +
-                '        <span>' + b.fecha + '</span>' +
+                '        <span style="font-size:0.75rem; color:#94a3b8; font-weight:600;">' + b.fecha + '</span>' +
                 '      </div>' +
                 '    </div>' +
-                '    <p class="timeline-desc"' + (isInternal ? ' style="color:#7f1d1d;"' : '') + '>' + b.desc + '</p>' +
+                '    <p class="timeline-desc"' + (isInternal ? ' style="color:#7f1d1d;font-weight:500;"' : '') + '>' + b.desc + '</p>' +
                 '  </div>' +
                 '</div>';
         }
@@ -1775,7 +1915,7 @@
     function agregarEntradaBitacora() {
         var texto = document.getElementById('txtNuevaBitacora').value.trim();
         if (!texto) {
-            alert('Por favor ingrese el detalle de la actuación.');
+            alert('Por favor ingrese el detalle de la actuación o nota.');
             return;
         }
         var esInterna = document.getElementById('chkNotaInterna').checked;
@@ -1785,24 +1925,32 @@
         var entryDiv = document.createElement('div');
         entryDiv.className = 'timeline-entry' + (esInterna ? ' internal' : '');
 
-        var icono = esInterna ? '🔒' : (tipo === 'llamada' ? '📞' : (tipo === 'reunion' ? '🤝' : '📄'));
+        var icono = esInterna ? '🔒' : (tipo === 'llamada' ? '📞' : (tipo === 'reunion' ? '🤝' : (tipo === 'correo' ? '✉️' : '📄')));
         var badgeHtml = esInterna
             ? '<span class="timeline-badge tb-internal">🔒 Nota interna</span>'
-            : '<span class="timeline-badge tb-public">Visible cliente</span>';
+            : (tipo === 'llamada' 
+                ? '<span class="timeline-badge tb-call">📞 Llamada</span>'
+                : (tipo === 'reunion'
+                    ? '<span class="timeline-badge tb-meeting">🤝 Reunión</span>'
+                    : '<span class="timeline-badge tb-public">👁️ Visible cliente</span>'));
+
+        var now = new Date();
+        var meses = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+        var fechaStr = now.getDate() + ' ' + meses[now.getMonth()] + ' ' + now.getFullYear() + ', ' + 
+                       ('0' + now.getHours()).slice(-2) + ':' + ('0' + now.getMinutes()).slice(-2);
 
         entryDiv.innerHTML = '<div class="timeline-entry-node">' + icono + '</div>' +
             '<div class="timeline-card' + (esInterna ? ' is-internal' : '') + '">' +
             '  <div class="timeline-meta">' +
-            '    <div><span class="timeline-author">Abg</span> <span>acaba de registrar</span></div>' +
-            '    <div style="display:flex; gap:6px; align-items:center;">' + badgeHtml + ' <span>Justo ahora</span></div>' +
+            '    <div><span class="timeline-author"><span class="author-dot"></span>Abogada Actuante</span> <span style="color:#64748b;margin-left:4px;">' + (esInterna ? '<strong style="color:#b91c1c;">🔒 Nota interna del equipo</strong>' : '<span>ha registrado una actuación</span>') + '</span></div>' +
+            '    <div style="display:flex; gap:8px; align-items:center;">' + badgeHtml + ' <span style="font-size:0.75rem; color:#94a3b8; font-weight:600;">' + fechaStr + '</span></div>' +
             '  </div>' +
-            '  <p class="timeline-desc">' + texto + '</p>' +
+            '  <p class="timeline-desc"' + (esInterna ? ' style="color:#7f1d1d;font-weight:500;"' : '') + '>' + texto + '</p>' +
             '</div>';
 
         timeline.insertBefore(entryDiv, timeline.firstChild);
         document.getElementById('txtNuevaBitacora').value = '';
         document.getElementById('chkNotaInterna').checked = false;
-        alert('Actuación registrada en la bitácora con éxito.');
     }
 
     // Inicialización y manejo de navegación
