@@ -3103,9 +3103,15 @@
                                 <crm:VentaElectronicaDatos ID="datosElectronicos" runat="server" Visible="false" />
                                 <asp:Panel ID="pnlNegociacionConNumeros" runat="server" Visible="false" CssClass="rfdIgnore negociacion-numeros">
                                     <label>
-                                        <input id="chkNegociacionConNumeros" type="checkbox" runat="server" class="rfdIgnore" />
+                                        <input id="chkNegociacionConNumeros" type="checkbox" runat="server" class="rfdIgnore" onserverchange="chkNegociacionConNumeros_ServerChange" onclick="__doPostBack(this.name, '');" />
                                         Negociaci&oacute;n con N&uacute;meros
                                     </label>
+                                    <div id="pnlNegociacionAcciones" runat="server" class="negociacion-acciones" style="padding: 0 20px 14px 58px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+                                        <asp:HyperLink ID="lnkDescargarAutorizacionNegociacion" runat="server" Visible="false" CssClass="btn-modern btn-download-autorizacion" Target="_blank" style="font-size: 12px; padding: 6px 14px; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; border-radius: 6px; background: #0284c7; color: #fff; font-weight: 700; box-shadow: 0 2px 4px rgba(2,132,199,.25);">
+                                            <i class="fa fa-file-pdf-o" aria-hidden="true"></i> Descargar Autorizaci&oacute;n PDF
+                                        </asp:HyperLink>
+                                        <asp:Label ID="lblMensajeAutorizacionNegociacion" runat="server" EnableViewState="false" style="font-size: 12px;"></asp:Label>
+                                    </div>
                                 </asp:Panel>
                                 <asp:Panel ID="pnlRequisitos" runat="server" Visible="False" CssClass="requirements-panel contabilidad-requirements-panel service-requirements-panel crm-section" Style="margin-bottom: 20px;">
                                     <div class="req-title crm-section-header">REQUISITOS</div>

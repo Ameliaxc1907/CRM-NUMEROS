@@ -4689,6 +4689,26 @@ namespace AspxMvc.GestionTributaria
                 {
                     txtSolFechaPresentacion.Text = DateTime.Today.ToString("dd/MM/yyyy");
                 }
+                if (txtSolBanco != null && string.IsNullOrEmpty(txtSolBanco.Text))
+                {
+                    txtSolBanco.Text = "BANCO DE GUAYAQUIL";
+                }
+                if (txtSolNumeroCuenta != null && string.IsNullOrEmpty(txtSolNumeroCuenta.Text))
+                {
+                    txtSolNumeroCuenta.Text = "1055443322";
+                }
+                if (txtCdMarca != null && string.IsNullOrEmpty(txtCdMarca.Text))
+                {
+                    txtCdMarca.Text = "Maxell";
+                }
+                if (txtCdTipo != null && string.IsNullOrEmpty(txtCdTipo.Text))
+                {
+                    txtCdTipo.Text = "CD-R";
+                }
+                if (txtCdSerie != null && string.IsNullOrEmpty(txtCdSerie.Text))
+                {
+                    txtCdSerie.Text = "S/N";
+                }
 
                 // Control tributario y selección automática de plantilla según condición de la venta
                 bool? condContable = ObligacionContableVenta;
@@ -4799,21 +4819,47 @@ namespace AspxMvc.GestionTributaria
                 {
                     if (docxExiste)
                     {
-                        if (btnDescargarSolicitudOficialDocx != null)
+                        string motivoObs;
+                        bool esPn = (ServicioId == 67) || (con.TipoPersona != null && con.TipoPersona.IndexOf("Natural", StringComparison.OrdinalIgnoreCase) >= 0);
+                        bool docxIntegro = ArrastreIvaExportService.ValidarIntegridadSolicitudDocx(docxExistente, esPn, out motivoObs);
+
+                        if (docxIntegro)
                         {
-                            btnDescargarSolicitudOficialDocx.Enabled = true;
-                            btnDescargarSolicitudOficialDocx.Text = "Descargar Solicitud Oficial Guardada (.docx)";
-                            btnDescargarSolicitudOficialDocx.CssClass = "aa-btn aa-btn-primary";
-                            btnDescargarSolicitudOficialDocx.ToolTip = "Descarga la solicitud oficial archivada en este expediente cerrado.";
+                            if (btnDescargarSolicitudOficialDocx != null)
+                            {
+                                btnDescargarSolicitudOficialDocx.Enabled = true;
+                                btnDescargarSolicitudOficialDocx.Text = "Descargar Solicitud Oficial Guardada (.docx)";
+                                btnDescargarSolicitudOficialDocx.CssClass = "aa-btn aa-btn-primary";
+                                btnDescargarSolicitudOficialDocx.ToolTip = "Descarga la solicitud oficial archivada en este expediente cerrado.";
+                            }
+                            if (pnlSolAlertaValidacion != null)
+                            {
+                                pnlSolAlertaValidacion.Visible = true;
+                                pnlSolAlertaValidacion.CssClass = "aa-alert aa-alert-info";
+                            }
+                            if (lblSolAlertaValidacion != null)
+                            {
+                                lblSolAlertaValidacion.Text = "Expediente CERRADO: La solicitud oficial previamente generada se encuentra archivada y lista para su descarga sin necesidad de reabrir el expediente.";
+                            }
                         }
-                        if (pnlSolAlertaValidacion != null)
+                        else
                         {
-                            pnlSolAlertaValidacion.Visible = true;
-                            pnlSolAlertaValidacion.CssClass = "aa-alert aa-alert-info";
-                        }
-                        if (lblSolAlertaValidacion != null)
-                        {
-                            lblSolAlertaValidacion.Text = "Expediente CERRADO: La solicitud oficial previamente generada se encuentra archivada y lista para su descarga sin necesidad de reabrir el expediente.";
+                            if (btnDescargarSolicitudOficialDocx != null)
+                            {
+                                btnDescargarSolicitudOficialDocx.Enabled = true;
+                                btnDescargarSolicitudOficialDocx.Text = "Descargar Documento Archivado (Observado)";
+                                btnDescargarSolicitudOficialDocx.CssClass = "aa-btn aa-btn-secondary";
+                                btnDescargarSolicitudOficialDocx.ToolTip = "Documento archivado observado: " + motivoObs + ". No presentar ante SRI sin subsanar.";
+                            }
+                            if (pnlSolAlertaValidacion != null)
+                            {
+                                pnlSolAlertaValidacion.Visible = true;
+                                pnlSolAlertaValidacion.CssClass = "aa-alert aa-alert-danger";
+                            }
+                            if (lblSolAlertaValidacion != null)
+                            {
+                                lblSolAlertaValidacion.Text = "Expediente CERRADO con Documento Archivado Observado: La solicitud física archivada presenta inconsistencias («" + motivoObs + "»). Corresponde a una versión anterior a la corrección del autocompletado. Para emitir una solicitud oficial válida con los datos completos del contribuyente y el valor cuantificado, realice la reapertura formal del expediente registrando el motivo correspondiente.";
+                            }
                         }
                     }
                     else

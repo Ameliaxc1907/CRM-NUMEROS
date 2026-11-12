@@ -1349,11 +1349,19 @@ namespace AspxMvc.GestionTributaria
             string ruc = !string.IsNullOrEmpty(param.RucSujetoPasivo) ? param.RucSujetoPasivo : (cliente != null ? cliente.numeroIdentificacion : (consolidado != null ? consolidado.RucContribuyente : ""));
             string ciudad = !string.IsNullOrEmpty(param.Ciudad) ? param.Ciudad : "Quito";
 
+            bool esPersonaNatural = (consolidado != null && (consolidado.ServicioId == 67 || (consolidado.TipoPersona != null && consolidado.TipoPersona.IndexOf("Natural", StringComparison.OrdinalIgnoreCase) >= 0)))
+                || (cliente != null && (cliente.personaNatural == "SI" || cliente.personaNatural == "S"));
+
+            if (esPersonaNatural && string.IsNullOrEmpty(param.CedulaRepresentante) && ruc.Length == 13 && ruc.EndsWith("001"))
+            {
+                cedulaRep = ruc.Substring(0, 10);
+            }
+
             var fieldValues = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
             {
                 { "NOMBRE", representante },
                 { "CEDULA", cedulaRep },
-                { "EMPRESA", razonSocial },
+                { "EMPRESA", esPersonaNatural ? string.Empty : razonSocial },
                 { "RUC", ruc },
                 { "CANTIDAD", seleccionados.Count.ToString() }
             };
@@ -1378,7 +1386,8 @@ namespace AspxMvc.GestionTributaria
                         ProcesarCamposMergeXml(xdoc, w, fieldValues);
 
                         // 2. Reemplazar textos específicos en runs
-                        string fechaLarga = DateTime.Now.ToString("dd 'de' MMMM 'de' yyyy", EcCulture);
+                        DateTime dtFecha = (param != null && param.Fecha.HasValue) ? param.Fecha.Value : DateTime.Now;
+                        string fechaLarga = dtFecha.ToString("dd 'de' MMMM 'de' yyyy", EcCulture);
                         string tramiteTexto = !string.IsNullOrEmpty(param.DescripcionTramite) ? param.DescripcionTramite :
                             string.Format("Devolución de retenciones en la fuente de IVA no compensadas — Períodos {0} a {1}",
                                 consolidado != null ? consolidado.PeriodoDesde : "", consolidado != null ? consolidado.PeriodoHasta : "");
@@ -1393,8 +1402,14 @@ namespace AspxMvc.GestionTributaria
                                     var t = r.Element(w + "t");
                                     if (t != null)
                                     {
-                                        if (t.Value.Trim() == "Quito") t.Value = ciudad;
-                                        else if (t.Value.IndexOf("_____") >= 0) t.Value = fechaLarga;
+                                        if (t.Value.Trim().Equals("Quito", StringComparison.OrdinalIgnoreCase) || t.Value.Trim().Equals("Guayaquil", StringComparison.OrdinalIgnoreCase))
+                                        {
+                                            t.Value = "Quito";
+                                        }
+                                        else if (t.Value.IndexOf("_____") >= 0)
+                                        {
+                                            t.Value = fechaLarga;
+                                        }
                                     }
                                 }
                             }
@@ -1442,6 +1457,66 @@ namespace AspxMvc.GestionTributaria
                                     }
                                 }
                             }
+                            else if (pVal.IndexOf("De conformidad", StringComparison.OrdinalIgnoreCase) >= 0 && pVal.IndexOf("cuyo domicilio es", StringComparison.OrdinalIgnoreCase) >= 0)
+                            {
+                                foreach (var r in p.Elements(w + "r"))
+                                {
+                                    var t = r.Element(w + "t");
+                                    if (t != null)
+                                    {
+                                        if (t.Value.Trim() == "Quito") t.Value = ciudad;
+                                        if (esPersonaNatural && t.Value.IndexOf("en calidad de representante legal de", StringComparison.OrdinalIgnoreCase) >= 0)
+                                        {
+                                            t.Value = " por mis propios derechos, ";
+                                        }
+                                        if (t.Value.IndexOf("HOLGUIN YEPEZ MARIA IRENE", StringComparison.OrdinalIgnoreCase) >= 0)
+                                        {
+                                            t.Value = representante;
+                                        }
+                                        if (t.Value.IndexOf("1710499623", StringComparison.OrdinalIgnoreCase) >= 0)
+                                        {
+                                            t.Value = cedulaRep;
+                                        }
+                                        if (t.Value.IndexOf("SEHOLME S.A.", StringComparison.OrdinalIgnoreCase) >= 0)
+                                        {
+                                            t.Value = esPersonaNatural ? string.Empty : razonSocial;
+                                        }
+                                        if (t.Value.IndexOf("1792594170001", StringComparison.OrdinalIgnoreCase) >= 0)
+                                        {
+                                            t.Value = ruc;
+                                        }
+                                    }
+                                }
+                            }
+                            else if (pVal.IndexOf("Representante legal de", StringComparison.OrdinalIgnoreCase) >= 0)
+                            {
+                                foreach (var r in p.Elements(w + "r"))
+                                {
+                                    var t = r.Element(w + "t");
+                                    if (t != null)
+                                    {
+                                        if (esPersonaNatural && t.Value.IndexOf("Representante legal de", StringComparison.OrdinalIgnoreCase) >= 0)
+                                        {
+                                            t.Value = "Contribuyente: " + razonSocial;
+                                        }
+                                        if (t.Value.IndexOf("SEHOLME S.A.", StringComparison.OrdinalIgnoreCase) >= 0)
+                                        {
+                                            t.Value = razonSocial;
+                                        }
+                                    }
+                                }
+                            }
+                            else if (pVal.IndexOf("HOLGUIN YEPEZ MARIA IRENE", StringComparison.OrdinalIgnoreCase) >= 0)
+                            {
+                                foreach (var r in p.Elements(w + "r"))
+                                {
+                                    var t = r.Element(w + "t");
+                                    if (t != null && t.Value.IndexOf("HOLGUIN YEPEZ MARIA IRENE", StringComparison.OrdinalIgnoreCase) >= 0)
+                                    {
+                                        t.Value = representante;
+                                    }
+                                }
+                            }
                         }
 
                         // 3. Poblar tabla de documentos
@@ -1471,12 +1546,24 @@ namespace AspxMvc.GestionTributaria
                             }
                         }
 
+                        // Normalizar colores oscuros a auto para compatibilidad con Dark Mode y Vista Protegida de Word
+                        foreach (var colorElem in xdoc.Descendants(w + "color").ToList())
+                        {
+                            string val = ((string)colorElem.Attribute(w + "val") ?? "").ToUpperInvariant();
+                            if (val == "000000" || val == "231F20" || val == "211E1F")
+                            {
+                                colorElem.SetAttributeValue(w + "val", "auto");
+                            }
+                        }
+
                         entry.Delete();
                         var newEntry = zip.CreateEntry("word/document.xml", System.IO.Compression.CompressionLevel.Optimal);
                         using (var writer = new StreamWriter(newEntry.Open(), Encoding.UTF8))
                         {
                             xdoc.Save(writer);
                         }
+
+                        SanitizarCompatibilidadYColoresDocx(zip, w);
                     }
                 }
                 return ms.ToArray();
@@ -1912,15 +1999,228 @@ namespace AspxMvc.GestionTributaria
                             }
                         }
 
+                        // Normalizar colores oscuros a auto para compatibilidad con Dark Mode y Vista Protegida de Word
+                        foreach (var colorElem in xdoc.Descendants(w + "color").ToList())
+                        {
+                            string val = ((string)colorElem.Attribute(w + "val") ?? "").ToUpperInvariant();
+                            if (val == "000000" || val == "231F20" || val == "211E1F")
+                            {
+                                colorElem.SetAttributeValue(w + "val", "auto");
+                            }
+                        }
+
                         entry.Delete();
                         var newEntry = zip.CreateEntry("word/document.xml", System.IO.Compression.CompressionLevel.Optimal);
                         using (var writer = new StreamWriter(newEntry.Open(), Encoding.UTF8))
                         {
                             xdoc.Save(writer);
                         }
+
+                        SanitizarCompatibilidadYColoresDocx(zip, w);
                     }
                 }
                 return ms.ToArray();
+            }
+        }
+
+        private static void SanitizarCompatibilidadYColoresDocx(ZipArchive zip, XNamespace w)
+        {
+            try
+            {
+                // 1. Eliminar recipientData.xml si existe (remanente de combinacion de correspondencia)
+                var recipientEntry = zip.GetEntry("word/recipientData.xml");
+                if (recipientEntry != null)
+                {
+                    recipientEntry.Delete();
+                }
+
+                // 2. Limpiar relaciones de settings.xml.rels
+                var settingsRelsEntry = zip.GetEntry("word/_rels/settings.xml.rels");
+                if (settingsRelsEntry != null)
+                {
+                    XDocument relsDoc;
+                    using (var reader = new StreamReader(settingsRelsEntry.Open(), Encoding.UTF8))
+                    {
+                        relsDoc = XDocument.Load(reader);
+                    }
+                    XNamespace relNs = "http://schemas.openxmlformats.org/package/2006/relationships";
+                    var toRemoveRels = relsDoc.Descendants(relNs + "Relationship")
+                        .Where(r => {
+                            string target = (string)r.Attribute("Target") ?? "";
+                            string type = (string)r.Attribute("Type") ?? "";
+                            return target.IndexOf("recipientData", StringComparison.OrdinalIgnoreCase) >= 0
+                                || type.IndexOf("mailMerge", StringComparison.OrdinalIgnoreCase) >= 0;
+                        }).ToList();
+
+                    if (toRemoveRels.Count > 0)
+                    {
+                        foreach (var rel in toRemoveRels) rel.Remove();
+                        settingsRelsEntry.Delete();
+                        var newRelsEntry = zip.CreateEntry("word/_rels/settings.xml.rels", System.IO.Compression.CompressionLevel.Optimal);
+                        using (var writer = new StreamWriter(newRelsEntry.Open(), Encoding.UTF8))
+                        {
+                            relsDoc.Save(writer);
+                        }
+                    }
+                }
+
+                // 3. Sanitizar settings.xml
+                var settingsEntry = zip.GetEntry("word/settings.xml");
+                if (settingsEntry != null)
+                {
+                    XDocument sdoc;
+                    using (var reader = new StreamReader(settingsEntry.Open(), Encoding.UTF8))
+                    {
+                        sdoc = XDocument.Load(reader);
+                    }
+                    bool modificado = false;
+
+                    // Eliminar w:mailMerge para evitar bloqueo o lienzo vacio al abrir en Word
+                    var mailMerges = sdoc.Descendants(w + "mailMerge").ToList();
+                    if (mailMerges.Count > 0)
+                    {
+                        foreach (var mm in mailMerges) mm.Remove();
+                        modificado = true;
+                    }
+
+                    // Establecer compatibilityMode = 15
+                    var compatSetting = sdoc.Descendants(w + "compatSetting")
+                        .FirstOrDefault(e => (string)e.Attribute(w + "name") == "compatibilityMode");
+                    if (compatSetting != null)
+                    {
+                        if ((string)compatSetting.Attribute(w + "val") != "15")
+                        {
+                            compatSetting.SetAttributeValue(w + "val", "15");
+                            modificado = true;
+                        }
+                    }
+                    else
+                    {
+                        var compat = sdoc.Descendants(w + "compat").FirstOrDefault();
+                        if (compat != null)
+                        {
+                            compat.Add(new XElement(w + "compatSetting",
+                                new XAttribute(w + "name", "compatibilityMode"),
+                                new XAttribute(w + "uri", "http://schemas.microsoft.com/office/word"),
+                                new XAttribute(w + "val", "15")));
+                            modificado = true;
+                        }
+                    }
+
+                    // Asegurar vista de impresion (print)
+                    var viewElem = sdoc.Descendants(w + "view").FirstOrDefault();
+                    if (viewElem == null && sdoc.Root != null)
+                    {
+                        sdoc.Root.AddFirst(new XElement(w + "view", new XAttribute(w + "val", "print")));
+                        modificado = true;
+                    }
+                    else if (viewElem != null && (string)viewElem.Attribute(w + "val") != "print")
+                    {
+                        viewElem.SetAttributeValue(w + "val", "print");
+                        modificado = true;
+                    }
+
+                    if (modificado)
+                    {
+                        settingsEntry.Delete();
+                        var newSEntry = zip.CreateEntry("word/settings.xml", System.IO.Compression.CompressionLevel.Optimal);
+                        using (var writer = new StreamWriter(newSEntry.Open(), Encoding.UTF8))
+                        {
+                            sdoc.Save(writer);
+                        }
+                    }
+                }
+
+                // 4. Sanitizar webSettings.xml
+                var webEntry = zip.GetEntry("word/webSettings.xml");
+                if (webEntry != null)
+                {
+                    XDocument wdoc;
+                    using (var reader = new StreamReader(webEntry.Open(), Encoding.UTF8))
+                    {
+                        wdoc = XDocument.Load(reader);
+                    }
+                    var optBrowser = wdoc.Descendants(w + "optimizeForBrowser").ToList();
+                    if (optBrowser.Count > 0)
+                    {
+                        foreach (var opt in optBrowser) opt.Remove();
+                        webEntry.Delete();
+                        var newWebEntry = zip.CreateEntry("word/webSettings.xml", System.IO.Compression.CompressionLevel.Optimal);
+                        using (var writer = new StreamWriter(newWebEntry.Open(), Encoding.UTF8))
+                        {
+                            wdoc.Save(writer);
+                        }
+                    }
+                }
+            }
+            catch
+            {
+                // Manejo tolerante: no interrumpir la exportacion si la estructura de settings es no estandar
+            }
+        }
+
+        public static bool ValidarIntegridadSolicitudDocx(byte[] docxBytes, bool esPersonaNatural, out string motivoObservacion)
+        {
+            motivoObservacion = string.Empty;
+            if (docxBytes == null || docxBytes.Length < 1000)
+            {
+                motivoObservacion = "El archivo se encuentra vacío o no contiene una estructura de documento válida.";
+                return false;
+            }
+
+            try
+            {
+                using (var ms = new MemoryStream(docxBytes))
+                using (var zip = new ZipArchive(ms, ZipArchiveMode.Read))
+                {
+                    var entry = zip.GetEntry("word/document.xml");
+                    if (entry == null)
+                    {
+                        motivoObservacion = "El paquete DOCX no contiene la parte principal word/document.xml.";
+                        return false;
+                    }
+
+                    using (var reader = new StreamReader(entry.Open(), Encoding.UTF8))
+                    {
+                        string xml = reader.ReadToEnd();
+
+                        // 1. Detección de monto solicitado no cuantificado o en cero
+                        if (xml.IndexOf("CERO DÓLARES CON 00/100", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                            xml.IndexOf("($_0,00__)", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                            xml.IndexOf("($_0.00__)", StringComparison.OrdinalIgnoreCase) >= 0)
+                        {
+                            motivoObservacion = "El documento registra un monto solicitado de $0.00 (sin cuantificación válida).";
+                            return false;
+                        }
+
+                        // 2. Detección de placeholder genérico REPRESENTANTE LEGAL en el nombre del compareciente en personas naturales
+                        if (esPersonaNatural && (xml.IndexOf("Yo, ___REPRESENTANTE LEGAL", StringComparison.OrdinalIgnoreCase) >= 0 || xml.IndexOf("{{REPRESENTANTE_LEGAL}}", StringComparison.OrdinalIgnoreCase) >= 0))
+                        {
+                            motivoObservacion = "El documento para Persona Natural contiene el texto genérico 'REPRESENTANTE LEGAL' en lugar del nombre del contribuyente.";
+                            return false;
+                        }
+
+                        // 3. Detección de cédula sin reemplazar
+                        if (xml.IndexOf("con cédula de ciudadanía, identidad o pasaporte No. _________", StringComparison.OrdinalIgnoreCase) >= 0)
+                        {
+                            motivoObservacion = "El documento no registra la cédula o identificación del compareciente.";
+                            return false;
+                        }
+
+                        // 4. Detección de etiquetas MERGEFIELD sin resolver
+                        if (xml.IndexOf("MERGEFIELD", StringComparison.OrdinalIgnoreCase) >= 0)
+                        {
+                            motivoObservacion = "El documento contiene etiquetas MERGEFIELD sin resolver.";
+                            return false;
+                        }
+                    }
+                }
+                return true;
+            }
+            catch (Exception ex)
+            {
+                motivoObservacion = "Error al auditar el archivo DOCX: " + ex.Message;
+                return false;
             }
         }
 

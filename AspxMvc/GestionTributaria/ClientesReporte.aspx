@@ -843,18 +843,18 @@
                 </div>
                 <div class="report-filter-field">
                     <label>Identificación</label>
-                    <asp:TextBox ID="txtFiltroIdentificacion" runat="server" CssClass="report-filter-input" placeholder="Cédula o RUC" />
+                    <asp:TextBox ID="txtFiltroIdentificacion" runat="server" CssClass="report-filter-input" placeholder="Cédula o RUC" AutoPostBack="true" OnTextChanged="btnBuscarNombre_Click" />
                 </div>
                 <div class="report-filter-field">
                     <label>Estado</label>
-                    <asp:DropDownList ID="ddlFiltroEstado" runat="server" CssClass="report-filter-input">
+                    <asp:DropDownList ID="ddlFiltroEstado" runat="server" CssClass="report-filter-input" AutoPostBack="true" OnSelectedIndexChanged="btnBuscarNombre_Click">
                         <asp:ListItem Value="">Todos los estados</asp:ListItem>
                         <asp:ListItem Value="A">Activo</asp:ListItem>
                         <asp:ListItem Value="I">Inactivo</asp:ListItem>
                     </asp:DropDownList>
                 </div>
                 <div class="table-search-actions">
-                    <asp:LinkButton ID="btnBuscarNombre" runat="server" CssClass="table-search-button" OnClick="btnBuscarNombre_Click" ToolTip="Buscar por nombre" data-consultar-auto="1" CausesValidation="false"><i class="fas fa-search" aria-hidden="true"></i><span class="visually-hidden-local">Buscar</span></asp:LinkButton>
+                    <asp:LinkButton ID="btnBuscarNombre" runat="server" CssClass="table-search-button" OnClick="btnBuscarNombre_Click" ToolTip="Buscar" CausesValidation="false"><i class="fas fa-search" aria-hidden="true"></i><span class="visually-hidden-local">Buscar</span></asp:LinkButton>
                     <asp:LinkButton ID="btnLimpiarNombre" runat="server" CssClass="table-search-button secondary" OnClick="btnLimpiarNombre_Click" ToolTip="Limpiar búsqueda"><i class="fas fa-times" aria-hidden="true"></i><span class="visually-hidden-local">Limpiar</span></asp:LinkButton>
                 </div>
                 </div>

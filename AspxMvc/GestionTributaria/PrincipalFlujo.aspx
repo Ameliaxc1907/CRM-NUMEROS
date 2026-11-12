@@ -2015,7 +2015,7 @@
 
             <!-- FILTRO CARD ESTILO ANEXO PATRIMONIAL -->
             <div class="patrimonial-card" style="padding: 16px 20px; margin-bottom: 18px;">
-                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px 16px; align-items: end;" data-filtros-auto="1">
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px 16px; align-items: end;">
                     
                     <div class="form-group" style="margin: 0;">
                         <label class="label-modern" style="color: #0369a1; font-weight: 700; font-size: 0.76rem; text-transform: uppercase;">Cliente / Razón Social</label>
@@ -2029,47 +2029,47 @@
 
                     <div class="form-group" style="margin: 0;">
                         <label class="label-modern" style="color: #0369a1; font-weight: 700; font-size: 0.76rem; text-transform: uppercase;">Nº Proceso</label>
-                        <asp:TextBox ID="txtFiltroProceso" runat="server" CssClass="input-modern-full" placeholder="Ej. 10243" style="border: 1px solid #bae6fd; border-radius: 6px; height: 32px; padding: 4px 10px; font-size: 12px;"></asp:TextBox>
+                        <asp:TextBox ID="txtFiltroProceso" runat="server" CssClass="input-modern-full" placeholder="Ej. 10243" AutoPostBack="true" OnTextChanged="txtFiltroProceso_TextChanged" style="border: 1px solid #bae6fd; border-radius: 6px; height: 32px; padding: 4px 10px; font-size: 12px;"></asp:TextBox>
                     </div>
 
                     <div id="filtroEstadoContainer" runat="server" class="form-group" style="margin: 0;">
                         <label class="label-modern" style="color: #0369a1; font-weight: 700; font-size: 0.76rem; text-transform: uppercase;">Estado de Proceso</label>
-                        <asp:DropDownList ID="ddlFiltroEstado" runat="server" CssClass="input-modern-full" DataSourceID="sqlEstadoProcFiltro" DataTextField="descripcion" DataValueField="idEstadoProc" AppendDataBoundItems="true" style="border: 1px solid #bae6fd; border-radius: 6px; height: 32px; padding: 4px 8px; font-size: 12px;">
+                        <asp:DropDownList ID="ddlFiltroEstado" runat="server" CssClass="input-modern-full" AutoPostBack="true" OnSelectedIndexChanged="Filtro_Changed" style="border: 1px solid #bae6fd; border-radius: 6px; height: 32px; padding: 4px 8px; font-size: 12px;">
                             <asp:ListItem Value="0">-- Todos --</asp:ListItem>
                         </asp:DropDownList>
                     </div>
 
                     <div class="form-group" style="margin: 0;">
                         <label class="label-modern" style="color: #0369a1; font-weight: 700; font-size: 0.76rem; text-transform: uppercase;">Gestión tomada por</label>
-                        <asp:DropDownList ID="ddlFiltroResponsable" runat="server" CssClass="input-modern-full" DataSourceID="SqlAsignacion" DataTextField="usu_nombre" DataValueField="usu_secuencial" AppendDataBoundItems="true" style="border: 1px solid #bae6fd; border-radius: 6px; height: 32px; padding: 4px 8px; font-size: 12px;">
+                        <asp:DropDownList ID="ddlFiltroResponsable" runat="server" CssClass="input-modern-full" AutoPostBack="true" OnSelectedIndexChanged="Filtro_Changed" style="border: 1px solid #bae6fd; border-radius: 6px; height: 32px; padding: 4px 8px; font-size: 12px;">
                             <asp:ListItem Value="0">-- Todos --</asp:ListItem>
                         </asp:DropDownList>
                     </div>
 
                     <div class="form-group" style="margin: 0;">
                         <label class="label-modern" style="color: #0369a1; font-weight: 700; font-size: 0.76rem; text-transform: uppercase;">Servicio</label>
-                        <asp:DropDownList ID="ddlFiltroServicio" runat="server" CssClass="input-modern-full" DataSourceID="sqlServicios" DataTextField="descripcion" DataValueField="idServicio" AppendDataBoundItems="true" style="border: 1px solid #bae6fd; border-radius: 6px; height: 32px; padding: 4px 8px; font-size: 12px;">
+                        <asp:DropDownList ID="ddlFiltroServicio" runat="server" CssClass="input-modern-full" AutoPostBack="true" OnSelectedIndexChanged="Filtro_Changed" style="border: 1px solid #bae6fd; border-radius: 6px; height: 32px; padding: 4px 8px; font-size: 12px;">
                             <asp:ListItem Value="0">-- Todos --</asp:ListItem>
                         </asp:DropDownList>
                     </div>
 
                     <div class="form-group" style="margin: 0;">
                         <label class="label-modern" style="color: #0369a1; font-weight: 700; font-size: 0.76rem; text-transform: uppercase;">Fecha Ingreso Desde</label>
-                        <telerik:RadDatePicker ID="dtpFechaDesde" runat="server" Width="100%" RenderMode="Lightweight">
+                        <telerik:RadDatePicker ID="dtpFechaDesde" runat="server" Width="100%" RenderMode="Lightweight" AutoPostBack="true" OnSelectedDateChanged="dtpFecha_SelectedDateChanged">
                             <DateInput DateFormat="dd/MM/yyyy" DisplayDateFormat="dd/MM/yyyy"></DateInput>
                         </telerik:RadDatePicker>
                     </div>
 
                     <div class="form-group" style="margin: 0;">
                         <label class="label-modern" style="color: #0369a1; font-weight: 700; font-size: 0.76rem; text-transform: uppercase;">Fecha Ingreso Hasta</label>
-                        <telerik:RadDatePicker ID="dtpFechaHasta" runat="server" Width="100%" RenderMode="Lightweight">
+                        <telerik:RadDatePicker ID="dtpFechaHasta" runat="server" Width="100%" RenderMode="Lightweight" AutoPostBack="true" OnSelectedDateChanged="dtpFecha_SelectedDateChanged">
                             <DateInput DateFormat="dd/MM/yyyy" DisplayDateFormat="dd/MM/yyyy"></DateInput>
                         </telerik:RadDatePicker>
                     </div>
 
                     <div style="grid-column: 1 / -1; display: flex; gap: 10px; justify-content: flex-end; margin-top: 4px;">
                         <asp:Button ID="btnLimpiarFiltros" runat="server" Text="Limpiar" CssClass="btn-action-secondary" OnClick="btnLimpiarFiltros_Click" CausesValidation="False" />
-                        <asp:Button ID="btnConsultar" runat="server" Text="Consultar" CssClass="btn-action-primary" OnClick="btnConsultar_Click" CausesValidation="False"  data-consultar-auto="1"/>
+                        <asp:Button ID="btnConsultar" runat="server" Text="Consultar" CssClass="btn-action-primary" OnClick="btnConsultar_Click" CausesValidation="False" Visible="false" />
                     </div>
 
                 </div>
@@ -2308,6 +2308,10 @@
                                                     <a href="javascript:void(0);" role="button" class="gestion-popover-close" aria-label="Cerrar" onclick="cerrarGestionPopover(this, event); return false;">&times;</a>
                                                 </div>
                                                 <div class="gestion-popover-body">
+                                                    <asp:Panel ID="pnlMotivoDevolucionRecibido" runat="server" Visible='<%# !string.IsNullOrWhiteSpace(Convert.ToString(Eval("SOLICITUDGESTION"))) && Convert.ToString(Eval("SOLICITUDGESTION")) != "Sin solicitud registrada" %>' style="margin-bottom:8px; padding:6px 10px; background:#f0f9ff; border:1px solid #bae6fd; border-left:3px solid #0284c7; border-radius:6px; font-size:11.5px; color:#0f172a; line-height:1.35;">
+                                                        <div style="font-weight:700; color:#0369a1; margin-bottom:2px;">Devolución recibida:</div>
+                                                        <div><%# Server.HtmlEncode(MostrarSolicitud(Eval("SOLICITUDGESTION"), Eval("SOLICITUDREMITENTE"), Eval("SOLICITUDPERFIL"))) %></div>
+                                                    </asp:Panel>
                                                     <div class="gestion-popover-field">
                                                         <label class="popover-input-label">Motivo u Observación:</label>
                                                         <asp:TextBox ID="txtGestionRetorno" runat="server" TextMode="MultiLine" Rows="3" CssClass="management-response-input" placeholder="Observación o motivo de devolución..."></asp:TextBox>

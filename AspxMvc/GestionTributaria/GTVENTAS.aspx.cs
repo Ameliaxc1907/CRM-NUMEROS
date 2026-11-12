@@ -327,7 +327,121 @@ namespace AspxMvc
         {
             pnlNegociacionConNumeros.Visible = !EsModoCotizacion()
                 && GestionTributaria.OrdenesDevolucionesService.EsServicioReclamoId(v.validaNumInt(ddlServicios.SelectedValue));
-            if (!pnlNegociacionConNumeros.Visible) chkNegociacionConNumeros.Checked = false;
+            if (!pnlNegociacionConNumeros.Visible)
+            {
+                chkNegociacionConNumeros.Checked = false;
+            if (lnkDescargarAutorizacionNegociacion != null) lnkDescargarAutorizacionNegociacion.Visible = false;
+            if (lblMensajeAutorizacionNegociacion != null) lblMensajeAutorizacionNegociacion.Text = string.Empty;
+                if (lnkDescargarAutorizacionNegociacion != null) lnkDescargarAutorizacionNegociacion.Visible = false;
+                if (lblMensajeAutorizacionNegociacion != null) lblMensajeAutorizacionNegociacion.Text = string.Empty;
+            }
+        }
+
+        protected void chkNegociacionConNumeros_ServerChange(object sender, EventArgs e)
+        {
+            if (chkNegociacionConNumeros == null)
+                return;
+
+            if (!chkNegociacionConNumeros.Checked)
+            {
+                if (lnkDescargarAutorizacionNegociacion != null)
+                    lnkDescargarAutorizacionNegociacion.Visible = false;
+                if (lblMensajeAutorizacionNegociacion != null)
+                    lblMensajeAutorizacionNegociacion.Text = string.Empty;
+
+                int ventaActualId = v.validaNumInt(lblIdVenta.Text);
+                if (ventaActualId > 0)
+                {
+                    try
+                    {
+                        using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+                        {
+                            db.Database.ExecuteSqlCommand(
+                                "UPDATE dbo.GTCLIENTESSERVICIOS SET NegociacionConNumeros=0 WHERE sec=@venta",
+                                new System.Data.SqlClient.SqlParameter("@venta", ventaActualId));
+                        }
+                    }
+                    catch { }
+                }
+                return;
+            }
+
+            int idCli = v.validaNumInt(lblIdCliente.Text);
+            if (idCli <= 0 && txtNombreC.Entries.Count > 0)
+                idCli = v.validaNumInt(txtNombreC.Entries[0].Value);
+
+            int idVenta = v.validaNumInt(lblIdVenta.Text);
+
+            if (idCli <= 0 && idVenta <= 0)
+            {
+                chkNegociacionConNumeros.Checked = false;
+            if (lnkDescargarAutorizacionNegociacion != null) lnkDescargarAutorizacionNegociacion.Visible = false;
+            if (lblMensajeAutorizacionNegociacion != null) lblMensajeAutorizacionNegociacion.Text = string.Empty;
+                if (lblMensajeAutorizacionNegociacion != null)
+                    lblMensajeAutorizacionNegociacion.Text = "<span style=\"color:#b91c1c;\"><i class=\"fa fa-exclamation-triangle\"></i> Seleccione un cliente antes de activar la negociación.</span>";
+                mostrarMensaje("Seleccione un cliente antes de activar la opción Negociación con Números.");
+                return;
+            }
+
+            try
+            {
+                var datos = GestionTributaria.AutorizacionNegociacionPdfService.ObtenerDatosCliente(idCli, idVenta);
+                byte[] pdfBytes = GestionTributaria.AutorizacionNegociacionPdfService.GenerarPdf(datos);
+                string nombreArchivo = GestionTributaria.AutorizacionNegociacionPdfService.GenerarNombreArchivo(datos.Ruc ?? datos.Cedula);
+
+                string sessionKey = "AutorizacionPdf_" + datos.ClienteId + "_" + idVenta;
+                string sessionNameKey = "AutorizacionPdfNombre_" + datos.ClienteId + "_" + idVenta;
+                Session[sessionKey] = pdfBytes;
+                Session[sessionNameKey] = nombreArchivo;
+
+                if (idVenta > 0)
+                {
+                    using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+                    {
+                        db.Database.ExecuteSqlCommand(
+                            "UPDATE dbo.GTCLIENTESSERVICIOS SET NegociacionConNumeros=1 WHERE sec=@venta",
+                            new System.Data.SqlClient.SqlParameter("@venta", idVenta));
+
+                        int ordenId = GestionTributaria.DevolucionDocumentalService.ObtenerOrdenIdPorVenta(idVenta);
+                        if (ordenId > 0)
+                        {
+                            try
+                            {
+                                int idUsuario = Session["userId"] != null ? v.validaNumInt(Session["userId"].ToString()) : 0;
+                                GestionTributaria.DevolucionDocumentalService.SubirDocumento(ordenId, "CARTA_AUTORIZACION", nombreArchivo, pdfBytes, idUsuario);
+                                CargarExpedienteDevolucion(idVenta);
+                            }
+                            catch { }
+                        }
+                    }
+                }
+
+                string urlDescarga = ResolveUrl(string.Format("~/GestionTributaria/AutorizacionNegociacionPdf.ashx?cliente={0}&venta={1}", datos.ClienteId, idVenta));
+                if (lnkDescargarAutorizacionNegociacion != null)
+                {
+                    lnkDescargarAutorizacionNegociacion.Visible = true;
+                    lnkDescargarAutorizacionNegociacion.NavigateUrl = urlDescarga;
+                }
+
+                if (lblMensajeAutorizacionNegociacion != null)
+                {
+                    lblMensajeAutorizacionNegociacion.Text = "<span style=\"color:#15803d; font-weight:600;\"><i class=\"fa fa-check-circle\"></i> Autorización generada exitosamente.</span>";
+                }
+
+                string script = "window.open('" + urlDescarga + "', '_blank');";
+                ScriptManager.RegisterStartupScript(this, GetType(), "descargarPdfNegociacion", script, true);
+            }
+            catch (Exception ex)
+            {
+                chkNegociacionConNumeros.Checked = false;
+            if (lnkDescargarAutorizacionNegociacion != null) lnkDescargarAutorizacionNegociacion.Visible = false;
+            if (lblMensajeAutorizacionNegociacion != null) lblMensajeAutorizacionNegociacion.Text = string.Empty;
+                if (lnkDescargarAutorizacionNegociacion != null)
+                    lnkDescargarAutorizacionNegociacion.Visible = false;
+                if (lblMensajeAutorizacionNegociacion != null)
+                    lblMensajeAutorizacionNegociacion.Text = "<span style=\"color:#b91c1c; font-weight:600;\"><i class=\"fa fa-exclamation-triangle\"></i> " + Server.HtmlEncode(ex.Message) + "</span>";
+                mostrarMensaje(ex.Message);
+            }
         }
 
         private bool EsVentaIvaNaturalesSeleccionada()
@@ -3198,6 +3312,25 @@ namespace AspxMvc
                     }
                 }
 
+                try
+                {
+                    bool? negociacion = db.Database.SqlQuery<bool?>(
+                        @"SELECT NegociacionConNumeros FROM dbo.GTCLIENTESSERVICIOS WHERE sec=@idVenta",
+                        new System.Data.SqlClient.SqlParameter("@idVenta", idVenta)).FirstOrDefault();
+
+                    chkNegociacionConNumeros.Checked = (negociacion == true);
+                    if (chkNegociacionConNumeros.Checked && lnkDescargarAutorizacionNegociacion != null)
+                    {
+                        lnkDescargarAutorizacionNegociacion.Visible = true;
+                        lnkDescargarAutorizacionNegociacion.NavigateUrl = ResolveUrl(string.Format("~/GestionTributaria/AutorizacionNegociacionPdf.ashx?cliente={0}&venta={1}", c.idCliente, idVenta));
+                    }
+                    else if (lnkDescargarAutorizacionNegociacion != null)
+                    {
+                        lnkDescargarAutorizacionNegociacion.Visible = false;
+                    }
+                }
+                catch { }
+
                 actualizarVisibilidadPanelPeriodos();
                 CargarDetalleLegal(idVenta);
                 RestaurarValoresEconomicosCotizacion(c, idVenta);
@@ -5007,6 +5140,8 @@ namespace AspxMvc
         {
             OcultarObligacionContableIva();
             chkNegociacionConNumeros.Checked = false;
+            if (lnkDescargarAutorizacionNegociacion != null) lnkDescargarAutorizacionNegociacion.Visible = false;
+            if (lblMensajeAutorizacionNegociacion != null) lblMensajeAutorizacionNegociacion.Text = string.Empty;
             if (datosElectronicos != null) datosElectronicos.Limpiar();
             lblIdOrden.Text = "";
             lblVendedor.Text = "";

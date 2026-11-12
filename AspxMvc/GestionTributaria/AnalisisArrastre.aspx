@@ -503,8 +503,64 @@
         }
 
         /* ========================================================================= */
-        /* ESTILOS HOJA 3: ANÁLISIS AUT. (RÉPLICA FIEL EXCEL)                        */
+        /* ESTILOS HOJA 3: ANÁLISIS AUT. (RÉPLICA FIEL EXCEL & SCROLL HORIZONTAL)    */
         /* ========================================================================= */
+        .aa-matriz-scroll-hoja3 {
+            overflow-x: auto !important;
+            overflow-y: hidden !important;
+            max-width: 100% !important;
+            width: 100% !important;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+            background: #ffffff;
+            margin-bottom: 24px;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: thin;
+            scrollbar-color: #0284c7 #f1f5f9;
+        }
+        .aa-matriz-scroll-hoja3::-webkit-scrollbar {
+            height: 10px;
+        }
+        .aa-matriz-scroll-hoja3::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 4px;
+        }
+        .aa-matriz-scroll-hoja3::-webkit-scrollbar-thumb {
+            background: #0284c7;
+            border-radius: 4px;
+        }
+        .aa-matriz-scroll-hoja3::-webkit-scrollbar-thumb:hover {
+            background: #0369a1;
+        }
+        .aa-matriz-scroll-hoja3 .aa-matriz-table {
+            width: max-content !important;
+            min-width: 100% !important;
+            border-collapse: separate !important;
+            border-spacing: 0 !important;
+        }
+        .aa-matriz-scroll-hoja3 .aa-aut-header-mes {
+            min-width: 360px !important;
+            white-space: nowrap !important;
+        }
+        .aa-matriz-scroll-hoja3 .aa-aut-subcol {
+            min-width: 90px !important;
+            white-space: nowrap !important;
+        }
+        .aa-matriz-scroll-hoja3 .aa-col-sticky {
+            position: sticky !important;
+            left: 0 !important;
+            z-index: 10 !important;
+            min-width: 380px !important;
+            max-width: 420px !important;
+            box-shadow: 2px 0 5px rgba(0,0,0,0.06) !important;
+            background: #ffffff;
+        }
+        .aa-matriz-scroll-hoja3 thead th.aa-col-sticky {
+            z-index: 20 !important;
+            background: #0e6687 !important;
+            color: #ffffff !important;
+        }
         .aa-aut-header-mes {
             background: #0070c0 !important;
             color: #ffffff !important;
@@ -929,8 +985,8 @@
                     <!-- Ayuda Contextual Hoja 3 -->
                     <asp:Literal ID="litAyudaContextualAnalisisAut" runat="server" />
 
-                    <!-- Matriz Horizontal Hoja 3 (Réplica Fiel Excel Analisis aut) -->
-                    <div class="aa-table-wrap" style="margin-bottom: 24px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); border-radius: 6px; overflow: hidden; border: 1px solid #cbd5e1;">
+                    <!-- Matriz Horizontal Hoja 3 (Réplica Fiel Excel Analisis aut con Scroll Horizontal Exclusivo) -->
+                    <div class="aa-matriz-scroll-hoja3">
                         <asp:Literal ID="litMatrizAnalisisAutHorizontal" runat="server" />
                     </div>
 
@@ -970,7 +1026,7 @@
                         <h3 style="font-size:0.95rem; font-weight:700; color:#0e6687; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:10px;">
                             <i class="fa fa-list-alt"></i> Resumen de Retenciones que le han sido efectuadas compensadas y no compensadas con el IVA ventas
                         </h3>
-                        <div class="aa-table-wrap" style="max-width:900px; box-shadow: 0 2px 6px rgba(0,0,0,0.05); border-radius: 6px; overflow: hidden; border: 1px solid #cbd5e1;">
+                        <div class="aa-table-wrap" style="max-width:900px; box-shadow: 0 2px 6px rgba(0,0,0,0.05); border-radius: 6px; overflow-x: auto; border: 1px solid #cbd5e1;">
                             <asp:Literal ID="litResumenRetencionesHorizontal" runat="server" />
                         </div>
                     </div>
@@ -2337,6 +2393,37 @@
                     .catch(function (err) { });
             }
             setInterval(pingSession, keepAliveInterval);
+        })();
+
+        // Soporte de desplazamiento horizontal para Hoja 3 (Shift + rueda del ratón y touch)
+        (function initHoja3ScrollSupport() {
+            function bindScrollContainers() {
+                var containers = document.querySelectorAll('.aa-matriz-scroll-hoja3');
+                for (var i = 0; i < containers.length; i++) {
+                    (function (c) {
+                        if (c.getAttribute('data-scroll-bound') === '1') return;
+                        c.setAttribute('data-scroll-bound', '1');
+                        c.addEventListener('wheel', function (e) {
+                            if (e.shiftKey) {
+                                c.scrollLeft += e.deltaY;
+                                e.preventDefault();
+                            } else if (Math.abs(e.deltaX) === 0 && Math.abs(e.deltaY) > 0 && c.scrollWidth > c.clientWidth) {
+                                if (e.altKey || e.ctrlKey) return;
+                                c.scrollLeft += e.deltaY;
+                                e.preventDefault();
+                            }
+                        }, { passive: false });
+                    })(containers[i]);
+                }
+            }
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', bindScrollContainers);
+            } else {
+                bindScrollContainers();
+            }
+            if (typeof Sys !== 'undefined' && Sys.WebForms && Sys.WebForms.PageRequestManager) {
+                Sys.WebForms.PageRequestManager.getInstance().add_endRequest(bindScrollContainers);
+            }
         })();
     </script>
 </asp:Content>

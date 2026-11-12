@@ -14,6 +14,7 @@ namespace AspxMvc.Clases
         private readonly MemoryStream buffer;
         private readonly string applicationPath;
         private bool closed;
+        private bool? passthrough;
 
         private AppLoaderResponseFilter(Stream responseStream, string applicationPath)
         {
@@ -84,6 +85,11 @@ namespace AspxMvc.Clases
 
         public override void Flush()
         {
+            // Respuestas no HTML (descargas): reenviar de inmediato; HTML se sigue reteniendo hasta Close().
+            if (passthrough == true)
+            {
+                responseStream.Flush();
+            }
         }
 
         public override int Read(byte[] buffer, int offset, int count)
@@ -103,6 +109,20 @@ namespace AspxMvc.Clases
 
         public override void Write(byte[] buffer, int offset, int count)
         {
+            // La primera escritura ocurre con el Content-Type ya definido: si no es HTML
+            // (p. ej. DOCX/XLSX/ZIP de descarga) no se retiene; si se reteniera, Flush()+SuppressContent
+            // dejaba el cuerpo en el buffer y el navegador recibia 0 bytes.
+            if (!passthrough.HasValue)
+            {
+                passthrough = !ShouldInject(HttpContext.Current);
+            }
+
+            if (passthrough.Value)
+            {
+                responseStream.Write(buffer, offset, count);
+                return;
+            }
+
             this.buffer.Write(buffer, offset, count);
         }
 

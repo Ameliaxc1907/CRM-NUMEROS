@@ -294,6 +294,7 @@
     <Content Include="GestionTributaria\Archivo.aspx" />
     <Content Include="GestionTributaria\CargaDocumentos.aspx" />
     <Content Include="GestionTributaria\ClientesReporte.aspx" />
+    <Content Include="GestionTributaria\AutorizacionNegociacionPdf.ashx" />
     <Content Include="GestionTributaria\ContratoFormato.ashx" />
     <Content Include="GestionTributaria\WorkerFinalizacion.ashx" />
     <Content Include="GestionTributaria\Compras.aspx" />
@@ -1951,6 +1952,10 @@
     <Compile Include="GestionTributaria\Cliente360ActividadService.SqlLegacy.cs" />
     <Compile Include="GestionTributaria\NotificacionesAutomaticasService.cs" />
     <Compile Include="GestionTributaria\SolicitudCobranzaService.cs" />
+    <Compile Include="GestionTributaria\AutorizacionNegociacionPdfService.cs" />
+    <Compile Include="GestionTributaria\AutorizacionNegociacionPdf.ashx.cs">
+      <DependentUpon>AutorizacionNegociacionPdf.ashx</DependentUpon>
+    </Compile>
     <Compile Include="GestionTributaria\ContratoFormato.ashx.cs">
       <DependentUpon>ContratoFormato.ashx</DependentUpon>
     </Compile>

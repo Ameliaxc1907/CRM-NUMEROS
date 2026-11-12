@@ -29,11 +29,83 @@ namespace AspxMvc.GestionTributaria
                     SqlAsignacion.SelectCommand = Clases.AccesoAdministrador.ConsultaUsuariosActivos;
                     SqlComercial.SelectCommand = Clases.AccesoAdministrador.ConsultaUsuariosActivos;
                 }
+                if (!IsPostBack)
+                {
+                    CargarFiltrosBusqueda();
+                }
             }
             catch
             {
             }
         }
+
+        private void CargarFiltrosBusqueda()
+        {
+            Clases.sqlMetodos sql = new Clases.sqlMetodos();
+
+            // 1. Estados de Proceso
+            try
+            {
+                DataTable dtEstados = ObtenerPrimeraTabla(sql.EjecutarConsulta(
+                    "SELECT [idEstadoProc], CASE [idEstadoProc] WHEN 3 THEN 'SERVICIO AL CLIENTE' WHEN 7 THEN 'COMERCIAL' WHEN 11 THEN 'COBRANZA' ELSE [descripcion] END AS descripcion FROM [gtestadoproceso] WHERE estado = 'true' AND [idEstadoProc] IN (1,2,3,6,7,11) ORDER BY idEstadoProc", null));
+                if (ddlFiltroEstado != null)
+                {
+                    ddlFiltroEstado.Items.Clear();
+                    ddlFiltroEstado.Items.Add(new ListItem("-- Todos --", "0"));
+                    if (dtEstados != null && dtEstados.Rows.Count > 0)
+                    {
+                        foreach (DataRow row in dtEstados.Rows)
+                        {
+                            ddlFiltroEstado.Items.Add(new ListItem(Convert.ToString(row["descripcion"]), Convert.ToString(row["idEstadoProc"])));
+                        }
+                    }
+                }
+            }
+            catch { }
+
+            // 2. Gestión tomada por (Responsables)
+            try
+            {
+                string cmdResp = Clases.AccesoAdministrador.Actual
+                    ? Clases.AccesoAdministrador.ConsultaUsuariosActivos
+                    : "SELECT [usu_secuencial], [usu_nombre] FROM [Usuario] where usu_estado = 'A' and tipoUsuario IN (4, 10) ORDER BY usu_nombre";
+                DataTable dtResp = ObtenerPrimeraTabla(sql.EjecutarConsulta(cmdResp, null));
+                if (ddlFiltroResponsable != null)
+                {
+                    ddlFiltroResponsable.Items.Clear();
+                    ddlFiltroResponsable.Items.Add(new ListItem("-- Todos --", "0"));
+                    if (dtResp != null && dtResp.Rows.Count > 0)
+                    {
+                        foreach (DataRow row in dtResp.Rows)
+                        {
+                            ddlFiltroResponsable.Items.Add(new ListItem(Convert.ToString(row["usu_nombre"]), Convert.ToString(row["usu_secuencial"])));
+                        }
+                    }
+                }
+            }
+            catch { }
+
+            // 3. Servicios
+            try
+            {
+                DataTable dtServ = ObtenerPrimeraTabla(sql.EjecutarConsulta(
+                    "SELECT [idServicio], [descripcion] FROM [GTSERVICIOS] ORDER BY [descripcion]", null));
+                if (ddlFiltroServicio != null)
+                {
+                    ddlFiltroServicio.Items.Clear();
+                    ddlFiltroServicio.Items.Add(new ListItem("-- Todos --", "0"));
+                    if (dtServ != null && dtServ.Rows.Count > 0)
+                    {
+                        foreach (DataRow row in dtServ.Rows)
+                        {
+                            ddlFiltroServicio.Items.Add(new ListItem(Convert.ToString(row["descripcion"]), Convert.ToString(row["idServicio"])));
+                        }
+                    }
+                }
+            }
+            catch { }
+        }
+
         protected void txtNombreC_DataSourceSelect1(object sender, AutoCompleteBoxDataSourceSelectEventArgs e)
         {
             if (cbx_opcion.SelectedValue == "N")
@@ -51,6 +123,7 @@ namespace AspxMvc.GestionTributaria
 
         protected void txtNombreC_EntryAdded1(object sender, AutoCompleteEntryEventArgs e)
         {
+            RadGrid1.CurrentPageIndex = 0;
             RadGrid1.Rebind();
         }
         bool EsPerfilGlobal(int tipoUsuario)
@@ -156,8 +229,8 @@ namespace AspxMvc.GestionTributaria
             bool todasDevoluciones = EsBandejaTodasDevoluciones();
             bool soloDevueltos = string.Equals(Request.QueryString["devueltos"], "1", StringComparison.OrdinalIgnoreCase);
 
-            var colDevolucion = RadGrid1.MasterTableView.GetColumnSafe("devolucionGestion"); if (colDevolucion != null) colDevolucion.HeaderText = "DEVOLUCIÃ“N";
-            var colSolicitud = RadGrid1.MasterTableView.GetColumnSafe("SOLICITUDGESTION"); if (colSolicitud != null) colSolicitud.Display = modoGestiones;
+            var colDevolucion = RadGrid1.MasterTableView.GetColumnSafe("devolucionGestion"); if (colDevolucion != null) colDevolucion.HeaderText = "DEVOLUCIÓN";
+            var colSolicitud = RadGrid1.MasterTableView.GetColumnSafe("SOLICITUDGESTION"); if (colSolicitud != null) colSolicitud.Display = modoGestiones || soloDevueltos || (ddlFiltroEstado != null && ddlFiltroEstado.SelectedValue == "6");
             var colDestino = RadGrid1.MasterTableView.GetColumnSafe("DESTINODEVOLUCION"); if (colDestino != null) colDestino.Display = todasDevoluciones;
 
             if (RadGrid1.MasterTableView.GetColumnSafe("FECHADECLARACIONSRI") != null)
@@ -334,10 +407,10 @@ namespace AspxMvc.GestionTributaria
     + " CASE WHEN estadoProceso IN (2,6) THEN N'Análisis' WHEN estadoProceso=7 THEN N'Comercial'"
     + " WHEN estadoProceso IN (3,10) THEN N'Servicio al Cliente' WHEN estadoProceso=11 THEN N'Cobranza' ELSE '' END AS DESTINODEVOLUCION,"
     + " observacionAnalisis,"
-    + " COALESCE(NULLIF(SolicitudActual.mensajeEmisor,''),NULLIF(observacionAnalisis,''),'Sin solicitud registrada') AS SOLICITUDGESTION,"
-    + " ISNULL(SolicitudActual.remitente,'Sistema') AS SOLICITUDREMITENTE,"
-    + " ISNULL(SolicitudActual.perfil,'') AS SOLICITUDPERFIL,"
-    + " SolicitudActual.fechaEmisor AS SOLICITUDFECHA,"
+    + " COALESCE(NULLIF(SolicitudActual.mensajeEmisor,''),NULLIF(UltHist.Motivo,''),NULLIF(observacionAnalisis,''),'Sin solicitud registrada') AS SOLICITUDGESTION,"
+    + " ISNULL(SolicitudActual.remitente, ISNULL(UltHist.UsuarioNombre, 'Sistema')) AS SOLICITUDREMITENTE,"
+    + " ISNULL(SolicitudActual.perfil, ISNULL(UltHist.PerfilNombre, '')) AS SOLICITUDPERFIL,"
+    + " COALESCE(SolicitudActual.fechaEmisor, UltHist.Fecha) AS SOLICITUDFECHA,"
     + " fechaObsAnalisis,"
     + " asignacionUsuario,"
     + " asignacionNovedades,"
@@ -369,6 +442,8 @@ namespace AspxMvc.GestionTributaria
 + " LEFT JOIN USUARIOTIPO UT ON UT.idTipoUsuario = U.tipoUsuario"
 + " WHERE FE.idServicioFlujo = GTCLIENTESSERVICIOS.sec AND FE.origen = 'FLUJO'"
 + " AND FE.estado = 'PENDIENTE' AND ISNULL(FE.atendido,0) = 0 ORDER BY FE.sec DESC) SolicitudActual"
++ " OUTER APPLY (SELECT TOP(1) H.Motivo, H.UsuarioNombre, H.PerfilNombre, H.Fecha"
++ " FROM VentasDevueltasHistorial H WHERE H.VentaId = GTCLIENTESSERVICIOS.sec AND H.Movimiento IN ('DEVOLUCION','RETORNO') ORDER BY H.Id DESC) UltHist"
  + " WHERE UPPER(LTRIM(RTRIM(ISNULL(GTCLIENTESSERVICIOS.estado,'')))) = 'PROCESADO'"
   + " AND (NOT EXISTS (SELECT 1 FROM GTORDENESDEVOLUCIONES OD WHERE OD.VentaId=GTCLIENTESSERVICIOS.sec) OR GTCLIENTESSERVICIOS.idServicio IN (66, 67))"
   + " " + cond
@@ -477,8 +552,27 @@ namespace AspxMvc.GestionTributaria
             }
         }
 
+        protected void Filtro_Changed(object sender, EventArgs e)
+        {
+            RadGrid1.CurrentPageIndex = 0;
+            RadGrid1.Rebind();
+        }
+
+        protected void txtFiltroProceso_TextChanged(object sender, EventArgs e)
+        {
+            RadGrid1.CurrentPageIndex = 0;
+            RadGrid1.Rebind();
+        }
+
+        protected void dtpFecha_SelectedDateChanged(object sender, Telerik.Web.UI.Calendar.SelectedDateChangedEventArgs e)
+        {
+            RadGrid1.CurrentPageIndex = 0;
+            RadGrid1.Rebind();
+        }
+
         protected void btnConsultar_Click(object sender, EventArgs e)
         {
+            RadGrid1.CurrentPageIndex = 0;
             RadGrid1.Rebind();
         }
 
@@ -500,11 +594,12 @@ namespace AspxMvc.GestionTributaria
 
             txtNombreC.Entries.Clear();
             txtFiltroProceso.Text = string.Empty;
-            ddlFiltroEstado.SelectedValue = "0";
-            ddlFiltroResponsable.SelectedValue = "0";
-            ddlFiltroServicio.SelectedValue = "0";
+            if (ddlFiltroEstado != null && ddlFiltroEstado.Items.FindByValue("0") != null) ddlFiltroEstado.SelectedValue = "0";
+            if (ddlFiltroResponsable != null && ddlFiltroResponsable.Items.FindByValue("0") != null) ddlFiltroResponsable.SelectedValue = "0";
+            if (ddlFiltroServicio != null && ddlFiltroServicio.Items.FindByValue("0") != null) ddlFiltroServicio.SelectedValue = "0";
             dtpFechaDesde.SelectedDate = null;
             dtpFechaHasta.SelectedDate = null;
+            RadGrid1.CurrentPageIndex = 0;
             RadGrid1.Rebind();
         }
 
@@ -587,9 +682,32 @@ namespace AspxMvc.GestionTributaria
                      "<span class=\"flujo-sri-day\">" + encoded + "</span></span></div>";
         }
 
+        public static string RepararCodificacionTexto(string texto)
+        {
+            if (string.IsNullOrEmpty(texto))
+                return string.Empty;
+
+            if (texto.IndexOf('Ã') >= 0 || texto.IndexOf('Â') >= 0)
+            {
+                try
+                {
+                    byte[] bytes = System.Text.Encoding.GetEncoding("ISO-8859-1").GetBytes(texto);
+                    string reparado = System.Text.Encoding.UTF8.GetString(bytes);
+                    if (!reparado.Contains("\uFFFD"))
+                        return reparado;
+                }
+                catch
+                {
+                }
+            }
+
+            return texto;
+        }
+
         protected string MostrarSolicitud(object mensajeObj, object remitenteObj, object perfilObj)
         {
             string mensaje = HistorialDevueltasService.MensajeVisible(Convert.ToString(mensajeObj));
+            mensaje = RepararCodificacionTexto(mensaje);
             if (ObtenerBandejaGestionesSolicitada() != "COMERCIAL"
                 || string.IsNullOrWhiteSpace(mensaje) || mensaje == "Sin solicitud registrada")
                 return mensaje;
@@ -598,8 +716,8 @@ namespace AspxMvc.GestionTributaria
             if (parentesis > 0 && mensaje.IndexOf("): ", parentesis, StringComparison.Ordinal) > parentesis)
                 return mensaje;
 
-            string remitente = Convert.ToString(remitenteObj).Trim();
-            string perfil = Convert.ToString(perfilObj).Trim();
+            string remitente = RepararCodificacionTexto(Convert.ToString(remitenteObj).Trim());
+            string perfil = RepararCodificacionTexto(Convert.ToString(perfilObj).Trim());
             return string.IsNullOrEmpty(remitente) || string.IsNullOrEmpty(perfil)
                 ? mensaje : perfil.ToUpperInvariant() + "(" + remitente + "): " + mensaje;
         }
@@ -927,7 +1045,7 @@ namespace AspxMvc.GestionTributaria
                     lnkClaves.ToolTip = lblBloqueoAnalista.Text;
                 }
                 if (ddlAsignacion != null) ddlAsignacion.Visible = PuedeAsignarVentasAnalisis() && gestionAccesible;
-                string origen = HistorialDevueltasService.NombreDepartamento(Convert.ToString(DataBinder.Eval(item.DataItem, "DEPARTAMENTOORIGEN")));
+                string origen = RepararCodificacionTexto(HistorialDevueltasService.NombreDepartamento(Convert.ToString(DataBinder.Eval(item.DataItem, "DEPARTAMENTOORIGEN"))));
                 string[] botonesOrigen = { "btnDevolverComercial", "btnDevolverAnalisis", "btnDevolverServicio", "btnDevolverCobranza" };
                 string[] areasOrigen = { "Comercial", "Análisis", "Servicio al Cliente", "Cobranza" };
                 for (int destino = 0; destino < botonesOrigen.Length; destino++)
@@ -1277,7 +1395,7 @@ namespace AspxMvc.GestionTributaria
                 }
                 else
                 {
-                    ScriptManager.RegisterClientScriptBlock(this, GetType(), "mensaje", "alert('El estado del proceso no tiene autorizaciÃ³n para continuar con el proceso');", true);
+                    ScriptManager.RegisterClientScriptBlock(this, GetType(), "mensaje", "alert('El estado del proceso no tiene autorización para continuar con el proceso');", true);
 
                 }
             }
@@ -1602,7 +1720,7 @@ namespace AspxMvc.GestionTributaria
             int idReceptor = v.validaNumInt(ddlAsignacion.SelectedValue);
             if (txtEnvio.Text.Trim() == "")
             {
-                ScriptManager.RegisterClientScriptBlock(this, GetType(), "mensaje", "alert('Ingrese una observaciÃ³n o mensaje');", true);
+                ScriptManager.RegisterClientScriptBlock(this, GetType(), "mensaje", "alert('Ingrese una observación o mensaje');", true);
                 return;
             }
 
@@ -1738,6 +1856,7 @@ namespace AspxMvc.GestionTributaria
 
         protected void txtNombreC_EntryRemoved(object sender, AutoCompleteEntryEventArgs e)
         {
+            RadGrid1.CurrentPageIndex = 0;
             RadGrid1.Rebind();
         }
 

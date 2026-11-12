@@ -81,7 +81,14 @@
             Array.prototype.forEach.call(region.querySelectorAll('input:not([type="hidden"]):not([type="submit"]):not([type="button"]):not([type="radio"]):not([type="file"]), select'), function (campo) {
                 vincular(campo, function () {
                     var actual = document.getElementById(boton.id);
-                    if (actual) { recordarAutocompletados(actual.closest('[data-filtros-auto]')); actual.click(); }
+                    if (actual) {
+                        recordarAutocompletados(actual.closest('[data-filtros-auto]'));
+                        if (actual.href && actual.href.indexOf('javascript:') === 0) {
+                            try { new Function(actual.href.substring(11))(); } catch (e) { actual.click(); }
+                        } else {
+                            actual.click();
+                        }
+                    }
                 });
             });
         });
