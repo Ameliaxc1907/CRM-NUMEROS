@@ -23,12 +23,9 @@
         }
 
         /* Ocultar cualquier checkbox deformado inyectado por Telerik RadFormDecorator */
-        .rfdCheckbox,
-        .rfdCheckboxChecked,
-        .rfdCheckboxUnchecked,
-        span.rfdCheckbox,
-        span.rfdCheckboxChecked,
-        span.rfdCheckboxUnchecked {
+        .paises-wrap .rfdCheckbox,
+        .paises-wrap .rfdCheckboxChecked,
+        .paises-wrap .rfdCheckboxUnchecked {
             display: none !important;
         }
         .paises-wrap .rfdSelect,
