@@ -362,7 +362,7 @@
     <div class="kpi-row">
         <div class="kpi-card">
             <div class="kpi-label">Asuntos activos</div>
-            <div class="kpi-value">48</div>
+            <div class="kpi-value"><asp:Literal ID="ltTotalAsuntos" runat="server">0</asp:Literal></div>
             <div class="kpi-sub success">↑ +6 este mes</div>
         </div>
         <div class="kpi-card">
@@ -402,47 +402,7 @@
                         </tr>
                     </thead>
                     <tbody>
-                        <tr data-id="A-008">
-                            <td><span class="fecha-dot"><span class="dot dot-red"></span> 03 nov</span></td>
-                            <td>
-                                <div class="asunto-title">Escrito de contestación</div>
-                            </td>
-                            <td>Pérez &amp; Asociados</td>
-                            <td><span class="badge-estado badge-urgente">Urgente</span></td>
-                        </tr>
-                        <tr data-id="A-002">
-                            <td><span class="fecha-dot"><span class="dot dot-amber"></span> 05 nov</span></td>
-                            <td>
-                                <div class="asunto-title">Renovación de poder</div>
-                            </td>
-                            <td>Nipponflex – Perú</td>
-                            <td><span class="badge-estado badge-proceso">En proceso</span></td>
-                        </tr>
-                        <tr data-id="A-004">
-                            <td><span class="fecha-dot"><span class="dot dot-crimson"></span> 06 nov</span></td>
-                            <td>
-                                <div class="asunto-title">Audiencia</div>
-                                <div class="asunto-sub">Juicio de alimentos</div>
-                            </td>
-                            <td>Mendoza</td>
-                            <td><span class="badge-estado badge-programado">Programado</span></td>
-                        </tr>
-                        <tr data-id="A-003">
-                            <td><span class="fecha-dot"><span class="dot dot-green"></span> 07 nov</span></td>
-                            <td>
-                                <div class="asunto-title">Declaración tributaria</div>
-                            </td>
-                            <td>Nipponflex – México</td>
-                            <td><span class="badge-estado badge-pendiente">Pendiente</span></td>
-                        </tr>
-                        <tr data-id="A-006">
-                            <td><span class="fecha-dot"><span class="dot dot-amber"></span> 08 nov</span></td>
-                            <td>
-                                <div class="asunto-title">Revisión de contrato</div>
-                            </td>
-                            <td>Grupo Andino</td>
-                            <td><span class="badge-estado badge-revision">En revisión</span></td>
-                        </tr>
+                        <asp:Literal ID="ltFilasPendientes" runat="server"></asp:Literal>
                     </tbody>
                 </table>
             </div>
