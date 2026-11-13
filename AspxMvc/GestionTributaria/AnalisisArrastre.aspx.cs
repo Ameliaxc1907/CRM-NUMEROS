@@ -6171,7 +6171,9 @@ namespace AspxMvc.GestionTributaria
             try
             {
                 int targetId = TargetOrdenId > 0 ? TargetOrdenId : VentaId;
-                byte[] bytes = ArrastreIvaExportService.GenerarMatrizDeclaraciones104Excel(targetId, VentaId);
+                var calculo = ObtenerResultadoCalculo();
+                var periodos = calculo != null ? calculo.Periodos : null;
+                byte[] bytes = ArrastreIvaExportService.GenerarMatrizDeclaraciones104Excel(targetId, VentaId, periodos);
                 string filename = string.Format("Matriz_Declaraciones_104_Orden_{0}.xlsx", targetId);
                 EnviarArchivoDescarga(bytes, filename, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
             }

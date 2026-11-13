@@ -1055,206 +1055,580 @@ namespace AspxMvc.GestionTributaria
             return export.GenerarBorradorSolicitudExcel(con, comprobantes);
         }
 
-        /// <summary>
-        /// Exporta a Excel (.xlsx) la Matriz Cronológica de Declaraciones Formulario 104 vigentes de la orden (Hoja 1 - INGRESO),
-        /// incluyendo metadatos de declaración, vigencia, casillas mostradas en la matriz y fila de totales acumulados.
-        /// </summary>
+        private sealed class FilaMatrizIngresoExcelDef
+        {
+            public string Tipo { get; set; }
+            public string Concepto { get; set; }
+            public string CasillaNeto { get; set; }
+            public string CasillaImpuesto { get; set; }
+            public bool TieneDif { get; set; }
+            public bool EsFilaTotal { get; set; }
+            public bool EsFilaRet617 { get; set; }
+            public Func<ArrastrePeriodoDto, decimal> RecalculadoSelector { get; set; }
+        }
+
+        private static List<FilaMatrizIngresoExcelDef> ObtenerDefinicionFilasMatrizIngreso()
+        {
+            return new List<FilaMatrizIngresoExcelDef>
+            {
+                // SECCIÓN 1: RESUMEN DE VENTAS Y OTRAS OPERACIONES
+                new FilaMatrizIngresoExcelDef { Tipo = "SEC1", Concepto = "RESUMEN DE VENTAS Y OTRAS OPERACIONES DEL PERÍODO QUE DECLARA" },
+                new FilaMatrizIngresoExcelDef { Tipo = "ROW", Concepto = "Ventas locales (excluye activos fijos) gravadas tarifa diferente de cero", CasillaNeto = "411", CasillaImpuesto = "421", TieneDif = true, RecalculadoSelector = p => p.BaseDebitoAjustado },
+                new FilaMatrizIngresoExcelDef { Tipo = "ROW", Concepto = "Ventas de activos fijos gravadas tarifa diferente de cero", CasillaNeto = "412", CasillaImpuesto = "422", TieneDif = true, RecalculadoSelector = p => p.ObtenerCasilla("422") },
+                new FilaMatrizIngresoExcelDef { Tipo = "ROW", Concepto = "Ventas tarifa 0% sin derecho a crédito tributario", CasillaNeto = "413" },
+                new FilaMatrizIngresoExcelDef { Tipo = "ROW", Concepto = "Ventas tarifa 0% con derecho a crédito tributario", CasillaNeto = "415" },
+                new FilaMatrizIngresoExcelDef { Tipo = "ROW", Concepto = "Exportaciones de bienes", CasillaNeto = "417" },
+                new FilaMatrizIngresoExcelDef { Tipo = "ROW", Concepto = "Exportaciones de servicios y/o derechos", CasillaNeto = "418" },
+                new FilaMatrizIngresoExcelDef { Tipo = "ROW", Concepto = "TOTAL VENTAS Y OTRAS OPERACIONES", CasillaNeto = "419", CasillaImpuesto = "429", EsFilaTotal = true },
+
+                new FilaMatrizIngresoExcelDef { Tipo = "SEP" },
+
+                // SECCIÓN 2: LIQUIDACIÓN DEL IVA EN EL MES
+                new FilaMatrizIngresoExcelDef { Tipo = "SEC2", Concepto = "LIQUIDACIÓN DEL IVA EN EL MES" },
+                new FilaMatrizIngresoExcelDef { Tipo = "ROW", Concepto = "Total transferencias gravadas tarifa diferente de cero a contado este mes", CasillaImpuesto = "480", TieneDif = true, RecalculadoSelector = p => p.ObtenerCasilla("480") },
+                new FilaMatrizIngresoExcelDef { Tipo = "ROW", Concepto = "Total transferencias gravadas tarifa diferente de cero a crédito este mes", CasillaImpuesto = "481", TieneDif = true, RecalculadoSelector = p => p.ObtenerCasilla("481") },
+                new FilaMatrizIngresoExcelDef { Tipo = "ROW", Concepto = "Total impuesto generado", CasillaImpuesto = "482", TieneDif = true, RecalculadoSelector = p => p.BaseDebitoAjustado > 0 ? p.BaseDebitoAjustado : p.Dec482 },
+                new FilaMatrizIngresoExcelDef { Tipo = "ROW", Concepto = "Impuesto a liquidar del mes anterior", CasillaImpuesto = "483", TieneDif = true, RecalculadoSelector = p => p.ObtenerCasilla("483") },
+                new FilaMatrizIngresoExcelDef { Tipo = "ROW", Concepto = "Impuesto a liquidar en este mes", CasillaImpuesto = "484", TieneDif = true, RecalculadoSelector = p => p.BaseDebitoAjustado > 0 ? p.BaseDebitoAjustado : p.Dec482 },
+                new FilaMatrizIngresoExcelDef { Tipo = "ROW", Concepto = "Impuesto a liquidar en el próximo mes (482-484)", CasillaImpuesto = "485", TieneDif = true, RecalculadoSelector = p => p.ObtenerCasilla("485") },
+                new FilaMatrizIngresoExcelDef { Tipo = "ROW", Concepto = "Mes a pagar el monto de IVA diferente de cero por ventas a crédito de este mes", CasillaImpuesto = "486" },
+                new FilaMatrizIngresoExcelDef { Tipo = "ROW", Concepto = "TOTAL IMPUESTO A LIQUIDAR EN ESTE MES (483+484)", CasillaImpuesto = "499", EsFilaTotal = true },
+
+                new FilaMatrizIngresoExcelDef { Tipo = "SEP" },
+
+                // SECCIÓN 3: RESUMEN DE ADQUISICIONES Y PAGOS
+                new FilaMatrizIngresoExcelDef { Tipo = "SEC3", Concepto = "RESUMEN DE ADQUISICIONES Y PAGOS DEL PERÍODO QUE DECLARA" },
+                new FilaMatrizIngresoExcelDef { Tipo = "ROW", Concepto = "Adquisiciones y pagos (excluye activos fijos) gravados tarifa diferente de cero (con derecho a crédito tributario)", CasillaNeto = "510", CasillaImpuesto = "520", TieneDif = true, RecalculadoSelector = p => p.BaseCreditoAjustado > 0 ? p.BaseCreditoAjustado : p.ObtenerCasilla("520") },
+                new FilaMatrizIngresoExcelDef { Tipo = "ROW", Concepto = "Adquisiciones locales de activos fijos gravados tarifa diferente de cero (con derecho a crédito tributario)", CasillaNeto = "511", CasillaImpuesto = "521", TieneDif = true, RecalculadoSelector = p => p.ObtenerCasilla("521") },
+                new FilaMatrizIngresoExcelDef { Tipo = "ROW", Concepto = "Adquisiciones y pagos (excluye activos fijos) gravados tarifa diferente de cero (con derecho a crédito tributario tarifa variable)", CasillaNeto = "533", CasillaImpuesto = "534", TieneDif = true, RecalculadoSelector = p => p.ObtenerCasilla("534") },
+                new FilaMatrizIngresoExcelDef { Tipo = "ROW", Concepto = "Otras adquisiciones y pagos gravados tarifa diferente de cero (sin derecho a crédito tributario)", CasillaNeto = "512", CasillaImpuesto = "522", TieneDif = true, RecalculadoSelector = p => p.ObtenerCasilla("522") },
+                new FilaMatrizIngresoExcelDef { Tipo = "ROW", Concepto = "Importaciones de servicios y/o derechos gravados tarifa diferente de cero", CasillaNeto = "513", CasillaImpuesto = "523", TieneDif = true, RecalculadoSelector = p => p.ObtenerCasilla("523") },
+                new FilaMatrizIngresoExcelDef { Tipo = "ROW", Concepto = "Importaciones de bienes (excluye activos fijos) gravados tarifa diferente de cero", CasillaNeto = "514", CasillaImpuesto = "524", TieneDif = true, RecalculadoSelector = p => p.ObtenerCasilla("524") },
+                new FilaMatrizIngresoExcelDef { Tipo = "ROW", Concepto = "Importaciones de activos fijos gravados tarifa diferente de cero", CasillaNeto = "515", CasillaImpuesto = "525", TieneDif = true, RecalculadoSelector = p => p.ObtenerCasilla("525") },
+                new FilaMatrizIngresoExcelDef { Tipo = "ROW", Concepto = "IVA generado en la diferencia entre adquisiciones y notas de crédito con distinta tarifa (ajuste en positivo al crédito tributario)", CasillaImpuesto = "526", TieneDif = true, RecalculadoSelector = p => p.ObtenerCasilla("526") },
+                new FilaMatrizIngresoExcelDef { Tipo = "ROW", Concepto = "IVA generado en la diferencia entre adquisiciones y notas de crédito con distinta tarifa (ajuste en negativo al crédito tributario)", CasillaImpuesto = "527", TieneDif = true, RecalculadoSelector = p => p.ObtenerCasilla("527") },
+                new FilaMatrizIngresoExcelDef { Tipo = "ROW", Concepto = "Importaciones de bienes (incluye activos fijos) gravados tarifa 0%", CasillaNeto = "516" },
+                new FilaMatrizIngresoExcelDef { Tipo = "ROW", Concepto = "Adquisiciones y pagos (incluye activos fijos) gravados tarifa 0%", CasillaNeto = "517" },
+                new FilaMatrizIngresoExcelDef { Tipo = "ROW", Concepto = "Adquisiciones realizadas a contribuyentes RISE (hasta diciembre 2021), NEGOCIOS POPULARES (desde enero 2022)", CasillaNeto = "518" },
+                new FilaMatrizIngresoExcelDef { Tipo = "ROW", Concepto = "TOTAL ADQUISICIONES Y PAGOS", CasillaNeto = "519", CasillaImpuesto = "529", EsFilaTotal = true },
+                new FilaMatrizIngresoExcelDef { Tipo = "ROW", Concepto = "Adquisiciones no objeto de IVA", CasillaNeto = "541" },
+                new FilaMatrizIngresoExcelDef { Tipo = "ROW", Concepto = "Adquisiciones exentas del pago de IVA", CasillaNeto = "542" },
+                new FilaMatrizIngresoExcelDef { Tipo = "ROW", Concepto = "Notas de crédito tarifa 0% por compensar próximo mes", CasillaNeto = "543" },
+                new FilaMatrizIngresoExcelDef { Tipo = "ROW", Concepto = "Notas de crédito tarifa diferente de cero por compensar próximo mes", CasillaNeto = "544", CasillaImpuesto = "554", TieneDif = true, RecalculadoSelector = p => p.ObtenerCasilla("554") },
+                new FilaMatrizIngresoExcelDef { Tipo = "ROW", Concepto = "Factor de proporcionalidad para crédito tributario (411+412+415+416+417+418) / 419", CasillaImpuesto = "563", TieneDif = true, RecalculadoSelector = p => p.Dec563 },
+                new FilaMatrizIngresoExcelDef { Tipo = "ROW", Concepto = "Crédito tributario aplicable en este período (de acuerdo al factor de proporcionalidad o a su contabilidad) (520+521+523+524+525+526-527) x 563", CasillaImpuesto = "564", TieneDif = true, EsFilaTotal = true, RecalculadoSelector = p => p.BaseCreditoAjustado },
+
+                new FilaMatrizIngresoExcelDef { Tipo = "SEP" },
+
+                // SECCIÓN 4: RESUMEN IMPOSITIVO
+                new FilaMatrizIngresoExcelDef { Tipo = "SEC4", Concepto = "RESUMEN IMPOSITIVO: AGENTE DE PERCEPCIÓN DEL IMPUESTO AL VALOR AGREGADO" },
+                new FilaMatrizIngresoExcelDef { Tipo = "ROW", Concepto = "Impuesto causado (si la diferencia de los campos 499-564 es mayor que cero)", CasillaImpuesto = "601", TieneDif = true, RecalculadoSelector = p => p.ImpuestoCausadoAjustado },
+                new FilaMatrizIngresoExcelDef { Tipo = "ROW", Concepto = "Crédito tributario aplicable en este período (si la diferencia de los campos 499-564 es menor que cero)", CasillaImpuesto = "602", TieneDif = true, RecalculadoSelector = p => p.CreditoMesAjustado },
+                new FilaMatrizIngresoExcelDef { Tipo = "SUB", Concepto = "(-) Saldo crédito tributario del mes anterior" },
+                new FilaMatrizIngresoExcelDef { Tipo = "ROW", Concepto = "Por adquisiciones e importaciones", CasillaImpuesto = "605", TieneDif = true, RecalculadoSelector = p => p.SaldoAnteriorAdquisicionesAjustado },
+                new FilaMatrizIngresoExcelDef { Tipo = "ROW", Concepto = "Por retenciones en la fuente de IVA que le han sido efectuadas", CasillaImpuesto = "606", TieneDif = true, RecalculadoSelector = p => p.SaldoAnteriorRetencionesAjustado },
+                new FilaMatrizIngresoExcelDef { Tipo = "ROW", Concepto = "(-) Retenciones en la fuente de IVA que le han sido efectuadas en este período", CasillaImpuesto = "609", TieneDif = true, RecalculadoSelector = p => p.RetencionAuditada },
+                new FilaMatrizIngresoExcelDef { Tipo = "ROW", Concepto = "(+) Ajuste por IVA devuelto e IVA rechazado, ajuste de IVA por procesos de control y otros", CasillaImpuesto = "613", TieneDif = true, RecalculadoSelector = p => p.Dec613 },
+                new FilaMatrizIngresoExcelDef { Tipo = "SUB", Concepto = "Saldo crédito tributario para el próximo mes" },
+                new FilaMatrizIngresoExcelDef { Tipo = "ROW", Concepto = "Por adquisiciones e importaciones", CasillaImpuesto = "615", TieneDif = true, RecalculadoSelector = p => p.SaldoProxAdquisicionesAjustado },
+                new FilaMatrizIngresoExcelDef { Tipo = "ROW", Concepto = "Por retenciones en la fuente de IVA que le han sido efectuadas", CasillaImpuesto = "617", TieneDif = true, EsFilaRet617 = true, RecalculadoSelector = p => p.SaldoProxRetencionesAjustado },
+                new FilaMatrizIngresoExcelDef { Tipo = "ROW", Concepto = "SUBTOTAL A PAGAR", CasillaImpuesto = "620", TieneDif = true, EsFilaTotal = true, RecalculadoSelector = p => p.SubtotalPagarAjustado }
+            };
+        }
+
+        private static void AplicarBordeDelgado(ExcelRange rango, Color color)
+        {
+            rango.Style.Border.Top.Style = ExcelBorderStyle.Thin;
+            rango.Style.Border.Top.Color.SetColor(color);
+            rango.Style.Border.Bottom.Style = ExcelBorderStyle.Thin;
+            rango.Style.Border.Bottom.Color.SetColor(color);
+            rango.Style.Border.Left.Style = ExcelBorderStyle.Thin;
+            rango.Style.Border.Left.Color.SetColor(color);
+            rango.Style.Border.Right.Style = ExcelBorderStyle.Thin;
+            rango.Style.Border.Right.Color.SetColor(color);
+        }
+
         public static byte[] GenerarMatrizDeclaraciones104Excel(int ordenId, int ventaId)
+        {
+            return GenerarMatrizDeclaraciones104Excel(ordenId, ventaId, null);
+        }
+
+        /// <summary>
+        /// Exporta a Excel (.xlsx) la Matriz visual exacta de Hoja 1 (INGRESO) con bloques horizontales por período mensual
+        /// (CASILLA | VALOR NETO | CASILLA | IMPUESTO / LIQ | DIF) y conceptos tributarios verticales.
+        /// </summary>
+        public static byte[] GenerarMatrizDeclaraciones104Excel(int ordenId, int ventaId, List<ArrastrePeriodoDto> periodosVisualizados)
         {
             var repo = new ArrastreIvaRepository();
             int targetId = ordenId > 0 ? ordenId : ventaId;
-            var periodos = (repo.ObtenerPeriodos(targetId) ?? new List<ArrastrePeriodoDto>())
-                .Where(p => p != null && p.EsVersionVigente)
-                .OrderBy(p => p.Anio)
-                .ThenBy(p => p.Mes)
-                .ToList();
+
+            List<ArrastrePeriodoDto> periodos;
+            if (periodosVisualizados != null && periodosVisualizados.Count > 0)
+            {
+                periodos = periodosVisualizados
+                    .Where(p => p != null)
+                    .OrderBy(p => p.Anio)
+                    .ThenBy(p => p.Mes)
+                    .ToList();
+            }
+            else
+            {
+                var vigentes = (repo.ObtenerPeriodos(targetId) ?? new List<ArrastrePeriodoDto>())
+                    .Where(p => p != null && p.EsVersionVigente)
+                    .OrderBy(p => p.Anio)
+                    .ThenBy(p => p.Mes)
+                    .ToList();
+
+                if (vigentes.Count == 0)
+                    throw new InvalidOperationException("No existen declaraciones Formulario 104 vigentes incorporadas para exportar.");
+
+                for (int i = 0; i < vigentes.Count; i++)
+                    vigentes[i].NumeroPeriodoSecuencia = i + 1;
+
+                var comps = repo.ObtenerComprobantes(targetId);
+                var mayores = repo.ObtenerMayores(targetId);
+                var concils = repo.ObtenerConciliaciones(targetId);
+                var oblg = ventaId > 0 ? ArrastreIvaRepository.ObtenerObligacionContable(ventaId) : null;
+                bool obligado = oblg ?? true;
+                decimal saldoInicialAdq = vigentes[0].Dec605;
+                decimal saldoInicialRet = vigentes[0].Dec606;
+
+                var calc = new ArrastreIvaCalculatorService();
+                var calcRes = calc.ProcesarCadena(vigentes, comps, mayores, concils, saldoInicialAdq, saldoInicialRet, obligado, DateTime.Today);
+                periodos = (calcRes != null && calcRes.Periodos != null && calcRes.Periodos.Count > 0)
+                    ? calcRes.Periodos.OrderBy(p => p.Anio).ThenBy(p => p.Mes).ToList()
+                    : vigentes;
+            }
 
             if (periodos.Count == 0)
                 throw new InvalidOperationException("No existen declaraciones Formulario 104 vigentes incorporadas para exportar.");
 
             var firstWithMeta = periodos.FirstOrDefault(p => !string.IsNullOrWhiteSpace(p.RazonSocialContribuyente) || !string.IsNullOrWhiteSpace(p.RucContribuyente)) ?? periodos[0];
+            var ecCulture = new CultureInfo("es-EC");
 
             using (var package = new ExcelPackage())
             {
-                var ws = package.Workbook.Worksheets.Add("Matriz_Declaraciones_104");
+                var ws = package.Workbook.Worksheets.Add("Matriz_Ingreso_104");
                 ws.View.ShowGridLines = true;
 
-                // Casillas visibles en Hoja 1 (INGRESO) + metadatos declarativos
-                var casillas = new[]
-                {
-                    "411", "421", "412", "422", "413", "415", "417", "418", "419", "429",
-                    "480", "481", "482", "483", "484", "485", "486", "499",
-                    "510", "520", "511", "521", "533", "534", "512", "522", "513", "523",
-                    "514", "524", "515", "525", "526", "527", "516", "517", "518", "519", "529",
-                    "541", "542", "543", "544", "554", "563", "564",
-                    "601", "602", "605", "606", "609", "613", "615", "617", "620"
-                };
+                int totalCols = 1 + (periodos.Count * 5);
 
-                var titulosCasillas = new Dictionary<string, string>
-                {
-                    { "411", "Cas. 411 Ventas Gravadas Neto" }, { "421", "Cas. 421 Ventas Gravadas Imp." },
-                    { "412", "Cas. 412 Activos Fijos Neto" }, { "422", "Cas. 422 Activos Fijos Imp." },
-                    { "413", "Cas. 413 Ventas 0% Sin Der. CT" }, { "415", "Cas. 415 Ventas 0% Con Der. CT" },
-                    { "417", "Cas. 417 Export. Bienes" }, { "418", "Cas. 418 Export. Servicios" },
-                    { "419", "Cas. 419 Total Ventas Neto" }, { "429", "Cas. 429 Total Ventas Imp." },
-                    { "480", "Cas. 480 Transf. Contado" }, { "481", "Cas. 481 Transf. Crédito" },
-                    { "482", "Cas. 482 Total Imp. Generado" }, { "483", "Cas. 483 Imp. Liq. Mes Ant." },
-                    { "484", "Cas. 484 Imp. Liq. Este Mes" }, { "485", "Cas. 485 Imp. Liq. Próx. Mes" },
-                    { "486", "Cas. 486 Mes a Pagar Créd." }, { "499", "Cas. 499 Total Imp. a Liquidar" },
-                    { "510", "Cas. 510 Adq. Grav. CT Neto" }, { "520", "Cas. 520 Adq. Grav. CT Imp." },
-                    { "511", "Cas. 511 Act. Fijos CT Neto" }, { "521", "Cas. 521 Act. Fijos CT Imp." },
-                    { "533", "Cas. 533 Tarifa Var. Neto" }, { "534", "Cas. 534 Tarifa Var. Imp." },
-                    { "512", "Cas. 512 Otras Adq. Sin CT Neto" }, { "522", "Cas. 522 Otras Adq. Sin CT Imp." },
-                    { "513", "Cas. 513 Import. Serv. Neto" }, { "523", "Cas. 523 Import. Serv. Imp." },
-                    { "514", "Cas. 514 Import. Bienes Neto" }, { "524", "Cas. 524 Import. Bienes Imp." },
-                    { "515", "Cas. 515 Import. Act. Fijos Neto" }, { "525", "Cas. 525 Import. Act. Fijos Imp." },
-                    { "526", "Cas. 526 Ajuste Pos. CT" }, { "527", "Cas. 527 Ajuste Neg. CT" },
-                    { "516", "Cas. 516 Import. Bienes 0%" }, { "517", "Cas. 517 Adq. Tarifa 0%" },
-                    { "518", "Cas. 518 Adq. RISE / Neg. Pop." }, { "519", "Cas. 519 Total Adq. Neto" },
-                    { "529", "Cas. 529 Total Adq. Imp." }, { "541", "Cas. 541 Adq. No Objeto IVA" },
-                    { "542", "Cas. 542 Adq. Exentas IVA" }, { "543", "Cas. 543 NC 0% Próx. Mes" },
-                    { "544", "Cas. 544 NC Dif. Cero Neto" }, { "554", "Cas. 554 NC Dif. Cero Imp." },
-                    { "563", "Cas. 563 Factor Prop." }, { "564", "Cas. 564 Créd. Trib. Aplicable" },
-                    { "601", "Cas. 601 Impuesto Causado" }, { "602", "Cas. 602 Crédito del Mes" },
-                    { "605", "Cas. 605 Saldo Ant. Adq." }, { "606", "Cas. 606 Saldo Ant. Ret." },
-                    { "609", "Cas. 609 Retenciones IVA Mes" }, { "613", "Cas. 613 Ajuste IVA Dev./Rech." },
-                    { "615", "Cas. 615 Saldo Próx. Adq." }, { "617", "Cas. 617 Saldo Próx. Ret." },
-                    { "620", "Cas. 620 Subtotal a Pagar" }
-                };
-
-                const int fixedCols = 8;
-                int totalCols = fixedCols + casillas.Length;
-
+                // =====================================================================
+                // FILAS 1-2: MEMBRETE COMPACTO DE LA ORDEN Y CONTRIBUYENTE
+                // =====================================================================
                 ws.Cells[1, 1, 1, totalCols].Merge = true;
-                ws.Cells[1, 1].Value = "MATRIZ DE DECLARACIONES FORMULARIO 104 (HOJA 1: INGRESO)";
+                ws.Cells[1, 1].Value = "HOJA 1: INGRESO · MATRIZ MENSUAL FORMULARIO 104 DECLARADO";
+                ws.Cells[1, 1].Style.Font.Name = "Calibri";
                 ws.Cells[1, 1].Style.Font.Bold = true;
-                ws.Cells[1, 1].Style.Font.Size = 13;
+                ws.Cells[1, 1].Style.Font.Size = 12;
                 ws.Cells[1, 1].Style.Font.Color.SetColor(Color.White);
                 ws.Cells[1, 1].Style.Fill.PatternType = ExcelFillStyle.Solid;
-                ws.Cells[1, 1].Style.Fill.BackgroundColor.SetColor(Color.FromArgb(14, 102, 135));
-                ws.Cells[1, 1].Style.HorizontalAlignment = ExcelHorizontalAlignment.Center;
+                ws.Cells[1, 1].Style.Fill.BackgroundColor.SetColor(Color.FromArgb(10, 75, 100));
+                ws.Cells[1, 1].Style.HorizontalAlignment = ExcelHorizontalAlignment.Left;
+                ws.Cells[1, 1].Style.VerticalAlignment = ExcelVerticalAlignment.Center;
+                ws.Cells[1, 1].Style.Indent = 1;
                 ws.Row(1).Height = 24;
 
-                ws.Cells[2, 1].Value = "Orden / Venta:";
-                ws.Cells[2, 1].Style.Font.Bold = true;
-                ws.Cells[2, 2, 2, 4].Merge = true;
-                ws.Cells[2, 2].Value = ventaId > 0 ? string.Format("Orden #{0} / Venta #{1}", targetId, ventaId) : string.Format("Orden #{0}", targetId);
-                ws.Cells[2, 5].Value = "Contribuyente:";
-                ws.Cells[2, 5].Style.Font.Bold = true;
-                ws.Cells[2, 6, 2, 9].Merge = true;
-                ws.Cells[2, 6].Value = !string.IsNullOrWhiteSpace(firstWithMeta.RazonSocialContribuyente)
+                string infoOrden = ventaId > 0 ? string.Format("Orden #{0} / Venta #{1}", targetId, ventaId) : string.Format("Orden #{0}", targetId);
+                string infoContrib = !string.IsNullOrWhiteSpace(firstWithMeta.RazonSocialContribuyente)
                     ? string.Format("{0} ({1})", firstWithMeta.RazonSocialContribuyente, firstWithMeta.RucContribuyente)
-                    : (firstWithMeta.RucContribuyente ?? "");
-                ws.Cells[2, 10].Value = "Fecha Exportación:";
-                ws.Cells[2, 10].Style.Font.Bold = true;
-                ws.Cells[2, 11, 2, 13].Merge = true;
-                ws.Cells[2, 11].Value = DateTime.Now.ToString("yyyy-MM-dd HH:mm");
+                    : (firstWithMeta.RucContribuyente ?? "N/D");
+                ws.Cells[2, 1, 2, totalCols].Merge = true;
+                ws.Cells[2, 1].Value = string.Format("{0}   |   Contribuyente: {1}   |   Períodos vigentes: {2}   |   Exportado: {3:yyyy-MM-dd HH:mm}",
+                    infoOrden, infoContrib, periodos.Count, DateTime.Now);
+                ws.Cells[2, 1].Style.Font.Name = "Calibri";
+                ws.Cells[2, 1].Style.Font.Size = 9;
+                ws.Cells[2, 1].Style.Font.Color.SetColor(Color.FromArgb(51, 65, 85));
+                ws.Cells[2, 1].Style.Fill.PatternType = ExcelFillStyle.Solid;
+                ws.Cells[2, 1].Style.Fill.BackgroundColor.SetColor(Color.FromArgb(248, 250, 252));
+                ws.Cells[2, 1].Style.VerticalAlignment = ExcelVerticalAlignment.Center;
+                ws.Cells[2, 1].Style.Indent = 1;
+                ws.Row(2).Height = 18;
 
-                int headerRow = 4;
-                string[] headersFijos = new[]
+                // =====================================================================
+                // FILAS 3-5: ENCABEZADOS DE 3 NIVELES IDÉNTICOS A LA MATRIZ WEB
+                // =====================================================================
+                const int rowMesHdr = 3;
+                const int rowFormHdr = 4;
+                const int rowSubHdr = 5;
+
+                // Nivel 1: PERÍODO DE ANÁLISIS | AÑO MES (bloques de 5 cols)
+                ws.Cells[rowMesHdr, 1].Value = "PERÍODO DE ANÁLISIS";
+                ws.Cells[rowMesHdr, 1].Style.Font.Bold = true;
+                ws.Cells[rowMesHdr, 1].Style.Font.Size = 10;
+                ws.Cells[rowMesHdr, 1].Style.Font.Color.SetColor(Color.White);
+                ws.Cells[rowMesHdr, 1].Style.Fill.PatternType = ExcelFillStyle.Solid;
+                ws.Cells[rowMesHdr, 1].Style.Fill.BackgroundColor.SetColor(Color.FromArgb(14, 102, 135));
+                ws.Cells[rowMesHdr, 1].Style.VerticalAlignment = ExcelVerticalAlignment.Center;
+                ws.Cells[rowMesHdr, 1].Style.Indent = 1;
+                AplicarBordeDelgado(ws.Cells[rowMesHdr, 1], Color.FromArgb(10, 75, 100));
+                ws.Cells[rowMesHdr, 1].Style.Border.Right.Style = ExcelBorderStyle.Medium;
+                ws.Cells[rowMesHdr, 1].Style.Border.Right.Color.SetColor(Color.FromArgb(10, 75, 100));
+
+                // Nivel 2: ESTADO / FORMULARIO SRI
+                ws.Cells[rowFormHdr, 1].Value = "ESTADO / FORMULARIO SRI";
+                ws.Cells[rowFormHdr, 1].Style.Font.Bold = true;
+                ws.Cells[rowFormHdr, 1].Style.Font.Size = 9;
+                ws.Cells[rowFormHdr, 1].Style.Font.Color.SetColor(Color.FromArgb(71, 85, 105));
+                ws.Cells[rowFormHdr, 1].Style.Fill.PatternType = ExcelFillStyle.Solid;
+                ws.Cells[rowFormHdr, 1].Style.Fill.BackgroundColor.SetColor(Color.FromArgb(241, 245, 249));
+                ws.Cells[rowFormHdr, 1].Style.VerticalAlignment = ExcelVerticalAlignment.Center;
+                ws.Cells[rowFormHdr, 1].Style.Indent = 1;
+                AplicarBordeDelgado(ws.Cells[rowFormHdr, 1], Color.FromArgb(203, 213, 225));
+                ws.Cells[rowFormHdr, 1].Style.Border.Right.Style = ExcelBorderStyle.Medium;
+                ws.Cells[rowFormHdr, 1].Style.Border.Right.Color.SetColor(Color.FromArgb(100, 116, 139));
+
+                // Nivel 3: CONCEPTO TRIBUTARIO FORMULARIO 104
+                ws.Cells[rowSubHdr, 1].Value = "CONCEPTO TRIBUTARIO FORMULARIO 104";
+                ws.Cells[rowSubHdr, 1].Style.Font.Bold = true;
+                ws.Cells[rowSubHdr, 1].Style.Font.Size = 9;
+                ws.Cells[rowSubHdr, 1].Style.Font.Color.SetColor(Color.FromArgb(51, 65, 85));
+                ws.Cells[rowSubHdr, 1].Style.Fill.PatternType = ExcelFillStyle.Solid;
+                ws.Cells[rowSubHdr, 1].Style.Fill.BackgroundColor.SetColor(Color.FromArgb(226, 232, 240));
+                ws.Cells[rowSubHdr, 1].Style.VerticalAlignment = ExcelVerticalAlignment.Center;
+                ws.Cells[rowSubHdr, 1].Style.Indent = 1;
+                AplicarBordeDelgado(ws.Cells[rowSubHdr, 1], Color.FromArgb(203, 213, 225));
+                ws.Cells[rowSubHdr, 1].Style.Border.Right.Style = ExcelBorderStyle.Medium;
+                ws.Cells[rowSubHdr, 1].Style.Border.Right.Color.SetColor(Color.FromArgb(100, 116, 139));
+
+                ws.Row(rowMesHdr).Height = 30;
+                ws.Row(rowFormHdr).Height = 20;
+                ws.Row(rowSubHdr).Height = 24;
+
+                for (int m = 0; m < periodos.Count; m++)
                 {
-                    "Año", "Mes", "Período Fiscal", "Tipo Declaración",
-                    "Estado Vigencia", "No. Formulario SRI", "Formulario Sustituye", "Archivo Origen"
-                };
+                    var p = periodos[m];
+                    int c1 = 2 + (m * 5);
+                    int c5 = c1 + 4;
 
-                for (int i = 0; i < headersFijos.Length; i++)
-                    ws.Cells[headerRow, i + 1].Value = headersFijos[i];
+                    string mesNom = ecCulture.DateTimeFormat.GetMonthName(p.Mes).ToUpperInvariant();
+                    ws.Cells[rowMesHdr, c1, rowMesHdr, c5].Merge = true;
+                    ws.Cells[rowMesHdr, c1].Value = string.Format("{0}\n{1}", p.Anio, mesNom);
+                    ws.Cells[rowMesHdr, c1].Style.Font.Bold = true;
+                    ws.Cells[rowMesHdr, c1].Style.Font.Size = 10;
+                    ws.Cells[rowMesHdr, c1].Style.Font.Color.SetColor(Color.White);
+                    ws.Cells[rowMesHdr, c1].Style.Fill.PatternType = ExcelFillStyle.Solid;
+                    ws.Cells[rowMesHdr, c1].Style.Fill.BackgroundColor.SetColor(Color.FromArgb(14, 102, 135));
+                    ws.Cells[rowMesHdr, c1].Style.HorizontalAlignment = ExcelHorizontalAlignment.Center;
+                    ws.Cells[rowMesHdr, c1].Style.VerticalAlignment = ExcelVerticalAlignment.Center;
+                    ws.Cells[rowMesHdr, c1].Style.WrapText = true;
+                    AplicarBordeDelgado(ws.Cells[rowMesHdr, c1, rowMesHdr, c5], Color.FromArgb(10, 75, 100));
+                    ws.Cells[rowMesHdr, c5].Style.Border.Right.Style = ExcelBorderStyle.Medium;
+                    ws.Cells[rowMesHdr, c5].Style.Border.Right.Color.SetColor(Color.FromArgb(10, 75, 100));
 
-                for (int i = 0; i < casillas.Length; i++)
-                {
-                    string cas = casillas[i];
-                    ws.Cells[headerRow, fixedCols + i + 1].Value = titulosCasillas.ContainsKey(cas) ? titulosCasillas[cas] : ("Casilla " + cas);
+                    string numForm = string.IsNullOrWhiteSpace(p.NumeroFormularioSRI) ? "Declarado" : p.NumeroFormularioSRI.Trim();
+                    string tipo = p.EsPendienteConfirmacion
+                        ? "POR CONFIRMAR"
+                        : (string.IsNullOrWhiteSpace(p.TipoDeclaracion) ? "ORIGINAL" : p.TipoDeclaracion.Trim().ToUpperInvariant());
+                    ws.Cells[rowFormHdr, c1, rowFormHdr, c5].Merge = true;
+                    ws.Cells[rowFormHdr, c1].Value = string.Format("Form. {0}  [{1}]", numForm, tipo);
+                    ws.Cells[rowFormHdr, c1].Style.Font.Bold = true;
+                    ws.Cells[rowFormHdr, c1].Style.Font.Size = 8.5f;
+                    ws.Cells[rowFormHdr, c1].Style.HorizontalAlignment = ExcelHorizontalAlignment.Center;
+                    ws.Cells[rowFormHdr, c1].Style.VerticalAlignment = ExcelVerticalAlignment.Center;
+                    ws.Cells[rowFormHdr, c1].Style.Fill.PatternType = ExcelFillStyle.Solid;
+                    if (p.EsPendienteConfirmacion)
+                    {
+                        ws.Cells[rowFormHdr, c1].Style.Fill.BackgroundColor.SetColor(Color.FromArgb(254, 243, 199));
+                        ws.Cells[rowFormHdr, c1].Style.Font.Color.SetColor(Color.FromArgb(146, 64, 14));
+                    }
+                    else if (tipo == "SUSTITUTIVA")
+                    {
+                        ws.Cells[rowFormHdr, c1].Style.Fill.BackgroundColor.SetColor(Color.FromArgb(224, 242, 254));
+                        ws.Cells[rowFormHdr, c1].Style.Font.Color.SetColor(Color.FromArgb(3, 105, 161));
+                    }
+                    else
+                    {
+                        ws.Cells[rowFormHdr, c1].Style.Fill.BackgroundColor.SetColor(Color.FromArgb(248, 250, 252));
+                        ws.Cells[rowFormHdr, c1].Style.Font.Color.SetColor(Color.FromArgb(51, 65, 85));
+                    }
+                    AplicarBordeDelgado(ws.Cells[rowFormHdr, c1, rowFormHdr, c5], Color.FromArgb(203, 213, 225));
+                    ws.Cells[rowFormHdr, c5].Style.Border.Right.Style = ExcelBorderStyle.Medium;
+                    ws.Cells[rowFormHdr, c5].Style.Border.Right.Color.SetColor(Color.FromArgb(100, 116, 139));
+
+                    var subDefs = new[]
+                    {
+                        new { Titulo = "CASILLA", Bg = Color.FromArgb(224, 242, 254), Fg = Color.FromArgb(3, 105, 161), Align = ExcelHorizontalAlignment.Center, Brd = Color.FromArgb(203, 213, 225) },
+                        new { Titulo = "VALOR NETO", Bg = Color.FromArgb(240, 249, 255), Fg = Color.FromArgb(12, 74, 110), Align = ExcelHorizontalAlignment.Right, Brd = Color.FromArgb(203, 213, 225) },
+                        new { Titulo = "CASILLA", Bg = Color.FromArgb(224, 242, 254), Fg = Color.FromArgb(3, 105, 161), Align = ExcelHorizontalAlignment.Center, Brd = Color.FromArgb(203, 213, 225) },
+                        new { Titulo = "IMPUESTO / LIQ", Bg = Color.FromArgb(240, 249, 255), Fg = Color.FromArgb(12, 74, 110), Align = ExcelHorizontalAlignment.Right, Brd = Color.FromArgb(203, 213, 225) },
+                        new { Titulo = "DIF", Bg = Color.FromArgb(220, 252, 231), Fg = Color.FromArgb(22, 101, 52), Align = ExcelHorizontalAlignment.Right, Brd = Color.FromArgb(187, 247, 208) }
+                    };
+
+                    for (int s = 0; s < 5; s++)
+                    {
+                        var sc = ws.Cells[rowSubHdr, c1 + s];
+                        sc.Value = subDefs[s].Titulo;
+                        sc.Style.Font.Bold = true;
+                        sc.Style.Font.Size = 8.5f;
+                        sc.Style.Font.Color.SetColor(subDefs[s].Fg);
+                        sc.Style.Fill.PatternType = ExcelFillStyle.Solid;
+                        sc.Style.Fill.BackgroundColor.SetColor(subDefs[s].Bg);
+                        sc.Style.HorizontalAlignment = subDefs[s].Align;
+                        sc.Style.VerticalAlignment = ExcelVerticalAlignment.Center;
+                        sc.Style.WrapText = true;
+                        AplicarBordeDelgado(sc, subDefs[s].Brd);
+                    }
+                    ws.Cells[rowSubHdr, c5].Style.Border.Right.Style = ExcelBorderStyle.Medium;
+                    ws.Cells[rowSubHdr, c5].Style.Border.Right.Color.SetColor(Color.FromArgb(100, 116, 139));
                 }
 
-                using (var hdrRange = ws.Cells[headerRow, 1, headerRow, totalCols])
+                // =====================================================================
+                // FILAS 6..N: CONCEPTOS Y CASILLAS VERTICALES + BLOQUES MENSUALES
+                // =====================================================================
+                var filasDef = ObtenerDefinicionFilasMatrizIngreso();
+                int row = rowSubHdr + 1;
+                foreach (var def in filasDef)
                 {
-                    hdrRange.Style.Font.Bold = true;
-                    hdrRange.Style.Font.Size = 9;
-                    hdrRange.Style.Font.Color.SetColor(Color.White);
-                    hdrRange.Style.Fill.PatternType = ExcelFillStyle.Solid;
-                    hdrRange.Style.Fill.BackgroundColor.SetColor(Color.FromArgb(3, 105, 161));
-                    hdrRange.Style.HorizontalAlignment = ExcelHorizontalAlignment.Center;
-                    hdrRange.Style.VerticalAlignment = ExcelVerticalAlignment.Center;
-                    hdrRange.Style.WrapText = true;
-                }
-                ws.Row(headerRow).Height = 28;
-
-                int firstDataRow = headerRow + 1;
-                int row = firstDataRow;
-                foreach (var p in periodos)
-                {
-                    string mesNom = new CultureInfo("es-EC").DateTimeFormat.GetMonthName(p.Mes);
-                    string periodoTxt = (mesNom.Length > 0 ? char.ToUpper(mesNom[0]) + mesNom.Substring(1) : p.Mes.ToString("D2")) + " " + p.Anio;
-
-                    ws.Cells[row, 1].Value = p.Anio;
-                    ws.Cells[row, 2].Value = p.Mes;
-                    ws.Cells[row, 3].Value = periodoTxt;
-                    ws.Cells[row, 4].Value = string.IsNullOrWhiteSpace(p.TipoDeclaracion) ? "ORIGINAL" : p.TipoDeclaracion.ToUpperInvariant();
-                    ws.Cells[row, 5].Value = p.EsVersionVigente ? "VIGENTE" : "HISTORICO";
-                    ws.Cells[row, 6].Value = string.IsNullOrWhiteSpace(p.NumeroFormularioSRI) ? "Declarado" : p.NumeroFormularioSRI;
-                    ws.Cells[row, 7].Value = p.NumeroFormularioSustituye ?? "";
-                    ws.Cells[row, 8].Value = p.ArchivoOrigen ?? "";
-
-                    for (int i = 0; i < casillas.Length; i++)
+                    if (def.Tipo == "SEP")
                     {
-                        string cas = casillas[i];
-                        var cell = ws.Cells[row, fixedCols + i + 1];
-                        cell.Value = p.ObtenerCasilla(cas);
-                        cell.Style.Numberformat.Format = cas == "563" ? "0.0000" : "$#,##0.00";
+                        ws.Cells[row, 1, row, totalCols].Merge = true;
+                        ws.Cells[row, 1].Style.Fill.PatternType = ExcelFillStyle.Solid;
+                        ws.Cells[row, 1].Style.Fill.BackgroundColor.SetColor(Color.FromArgb(241, 245, 249));
+                        ws.Row(row).Height = 7;
+                        row++;
+                        continue;
                     }
 
-                    using (var rRng = ws.Cells[row, 1, row, totalCols])
+                    if (def.Tipo.StartsWith("SEC"))
                     {
-                        rRng.Style.Font.Size = 9;
-                        rRng.Style.Border.Bottom.Style = ExcelBorderStyle.Thin;
-                        rRng.Style.Border.Bottom.Color.SetColor(Color.FromArgb(226, 232, 240));
+                        Color secBg = def.Tipo == "SEC4"
+                            ? Color.FromArgb(15, 118, 110)
+                            : (def.Tipo == "SEC2" ? Color.FromArgb(3, 105, 161) : Color.FromArgb(2, 132, 199));
+                        ws.Cells[row, 1, row, totalCols].Merge = true;
+                        ws.Cells[row, 1].Value = def.Concepto;
+                        ws.Cells[row, 1].Style.Font.Bold = true;
+                        ws.Cells[row, 1].Style.Font.Size = 9.5f;
+                        ws.Cells[row, 1].Style.Font.Color.SetColor(Color.White);
+                        ws.Cells[row, 1].Style.Fill.PatternType = ExcelFillStyle.Solid;
+                        ws.Cells[row, 1].Style.Fill.BackgroundColor.SetColor(secBg);
+                        ws.Cells[row, 1].Style.VerticalAlignment = ExcelVerticalAlignment.Center;
+                        ws.Cells[row, 1].Style.Indent = 1;
+                        AplicarBordeDelgado(ws.Cells[row, 1, row, totalCols], Color.FromArgb(203, 213, 225));
+                        ws.Row(row).Height = 22;
+                        row++;
+                        continue;
                     }
-                    ws.Cells[row, 1].Style.HorizontalAlignment = ExcelHorizontalAlignment.Center;
-                    ws.Cells[row, 2].Style.HorizontalAlignment = ExcelHorizontalAlignment.Center;
-                    ws.Cells[row, 4].Style.HorizontalAlignment = ExcelHorizontalAlignment.Center;
-                    ws.Cells[row, 5].Style.HorizontalAlignment = ExcelHorizontalAlignment.Center;
+
+                    if (def.Tipo == "SUB")
+                    {
+                        ws.Cells[row, 1, row, totalCols].Merge = true;
+                        ws.Cells[row, 1].Value = (def.Concepto ?? "").ToUpperInvariant();
+                        ws.Cells[row, 1].Style.Font.Bold = true;
+                        ws.Cells[row, 1].Style.Font.Size = 8.5f;
+                        ws.Cells[row, 1].Style.Font.Color.SetColor(Color.FromArgb(71, 85, 105));
+                        ws.Cells[row, 1].Style.Fill.PatternType = ExcelFillStyle.Solid;
+                        ws.Cells[row, 1].Style.Fill.BackgroundColor.SetColor(Color.FromArgb(241, 245, 249));
+                        ws.Cells[row, 1].Style.VerticalAlignment = ExcelVerticalAlignment.Center;
+                        ws.Cells[row, 1].Style.Indent = 1;
+                        AplicarBordeDelgado(ws.Cells[row, 1, row, totalCols], Color.FromArgb(203, 213, 225));
+                        ws.Row(row).Height = 19;
+                        row++;
+                        continue;
+                    }
+
+                    Color rowBg = def.EsFilaTotal
+                        ? Color.FromArgb(254, 249, 195)
+                        : (def.EsFilaRet617 ? Color.FromArgb(236, 253, 245) : Color.White);
+                    Color rowBorder = def.EsFilaTotal ? Color.FromArgb(234, 179, 8) : Color.FromArgb(226, 232, 240);
+
+                    var cConcepto = ws.Cells[row, 1];
+                    cConcepto.Value = def.Concepto;
+                    cConcepto.Style.Font.Name = "Calibri";
+                    cConcepto.Style.Font.Size = 9;
+                    cConcepto.Style.Font.Bold = def.EsFilaTotal || def.EsFilaRet617;
+                    cConcepto.Style.Font.Color.SetColor(def.EsFilaRet617 ? Color.FromArgb(6, 95, 70) : Color.FromArgb(15, 23, 42));
+                    cConcepto.Style.Fill.PatternType = ExcelFillStyle.Solid;
+                    cConcepto.Style.Fill.BackgroundColor.SetColor(rowBg);
+                    cConcepto.Style.WrapText = true;
+                    cConcepto.Style.VerticalAlignment = ExcelVerticalAlignment.Center;
+                    cConcepto.Style.Indent = 1;
+                    AplicarBordeDelgado(cConcepto, rowBorder);
+                    cConcepto.Style.Border.Right.Style = ExcelBorderStyle.Medium;
+                    cConcepto.Style.Border.Right.Color.SetColor(Color.FromArgb(100, 116, 139));
+
+                    int wrappedLines = Math.Max(1, ((def.Concepto ?? "").Length + 54) / 55);
+                    ws.Row(row).Height = Math.Max(20, wrappedLines * 14.5);
+
+                    for (int m = 0; m < periodos.Count; m++)
+                    {
+                        var p = periodos[m];
+                        int c1 = 2 + (m * 5);
+
+                        // 1. Casilla Neto
+                        var cellCasN = ws.Cells[row, c1];
+                        if (!string.IsNullOrEmpty(def.CasillaNeto))
+                        {
+                            cellCasN.Value = int.TryParse(def.CasillaNeto, out int nCod) ? (object)nCod : def.CasillaNeto;
+                            cellCasN.Style.Font.Name = "Consolas";
+                            cellCasN.Style.Font.Size = 9;
+                            cellCasN.Style.Font.Bold = true;
+                            cellCasN.Style.Font.Color.SetColor(Color.FromArgb(14, 102, 135));
+                            cellCasN.Style.HorizontalAlignment = ExcelHorizontalAlignment.Center;
+                            cellCasN.Style.VerticalAlignment = ExcelVerticalAlignment.Center;
+                            cellCasN.Style.Fill.PatternType = ExcelFillStyle.Solid;
+                            cellCasN.Style.Fill.BackgroundColor.SetColor(def.EsFilaTotal ? rowBg : Color.FromArgb(241, 245, 249));
+                            AplicarBordeDelgado(cellCasN, Color.FromArgb(203, 213, 225));
+                        }
+                        else
+                        {
+                            cellCasN.Style.Fill.PatternType = ExcelFillStyle.Solid;
+                            cellCasN.Style.Fill.BackgroundColor.SetColor(def.EsFilaTotal ? rowBg : Color.FromArgb(248, 250, 252));
+                            AplicarBordeDelgado(cellCasN, rowBorder);
+                        }
+
+                        // 2. Valor Neto
+                        var cellValN = ws.Cells[row, c1 + 1];
+                        if (!string.IsNullOrEmpty(def.CasillaNeto))
+                        {
+                            cellValN.Value = p.ObtenerCasilla(def.CasillaNeto);
+                            cellValN.Style.Numberformat.Format = "#,##0.00";
+                            cellValN.Style.Font.Size = 9;
+                            cellValN.Style.Font.Bold = def.EsFilaTotal;
+                            cellValN.Style.HorizontalAlignment = ExcelHorizontalAlignment.Right;
+                            cellValN.Style.VerticalAlignment = ExcelVerticalAlignment.Center;
+                            cellValN.Style.Fill.PatternType = ExcelFillStyle.Solid;
+                            cellValN.Style.Fill.BackgroundColor.SetColor(rowBg);
+                            AplicarBordeDelgado(cellValN, rowBorder);
+                        }
+                        else
+                        {
+                            cellValN.Style.Fill.PatternType = ExcelFillStyle.Solid;
+                            cellValN.Style.Fill.BackgroundColor.SetColor(def.EsFilaTotal ? rowBg : Color.FromArgb(248, 250, 252));
+                            AplicarBordeDelgado(cellValN, rowBorder);
+                        }
+
+                        // 3. Casilla Impuesto / Liquidación
+                        var cellCasI = ws.Cells[row, c1 + 2];
+                        if (!string.IsNullOrEmpty(def.CasillaImpuesto))
+                        {
+                            cellCasI.Value = int.TryParse(def.CasillaImpuesto, out int iCod) ? (object)iCod : def.CasillaImpuesto;
+                            cellCasI.Style.Font.Name = "Consolas";
+                            cellCasI.Style.Font.Size = 9;
+                            cellCasI.Style.Font.Bold = true;
+                            cellCasI.Style.Font.Color.SetColor(Color.FromArgb(14, 102, 135));
+                            cellCasI.Style.HorizontalAlignment = ExcelHorizontalAlignment.Center;
+                            cellCasI.Style.VerticalAlignment = ExcelVerticalAlignment.Center;
+                            cellCasI.Style.Fill.PatternType = ExcelFillStyle.Solid;
+                            cellCasI.Style.Fill.BackgroundColor.SetColor(def.EsFilaTotal ? rowBg : Color.FromArgb(241, 245, 249));
+                            AplicarBordeDelgado(cellCasI, Color.FromArgb(203, 213, 225));
+                        }
+                        else
+                        {
+                            cellCasI.Style.Fill.PatternType = ExcelFillStyle.Solid;
+                            cellCasI.Style.Fill.BackgroundColor.SetColor(def.EsFilaTotal ? rowBg : Color.FromArgb(248, 250, 252));
+                            AplicarBordeDelgado(cellCasI, rowBorder);
+                        }
+
+                        // 4. Valor Impuesto / Liquidación
+                        var cellValI = ws.Cells[row, c1 + 3];
+                        if (!string.IsNullOrEmpty(def.CasillaImpuesto))
+                        {
+                            cellValI.Value = p.ObtenerCasilla(def.CasillaImpuesto);
+                            cellValI.Style.Numberformat.Format = def.CasillaImpuesto == "563" ? "0.0000" : "#,##0.00";
+                            cellValI.Style.Font.Size = 9;
+                            cellValI.Style.Font.Bold = def.EsFilaTotal || def.EsFilaRet617;
+                            cellValI.Style.HorizontalAlignment = ExcelHorizontalAlignment.Right;
+                            cellValI.Style.VerticalAlignment = ExcelVerticalAlignment.Center;
+                            cellValI.Style.Fill.PatternType = ExcelFillStyle.Solid;
+                            cellValI.Style.Fill.BackgroundColor.SetColor(rowBg);
+                            AplicarBordeDelgado(cellValI, rowBorder);
+                        }
+                        else
+                        {
+                            cellValI.Style.Fill.PatternType = ExcelFillStyle.Solid;
+                            cellValI.Style.Fill.BackgroundColor.SetColor(def.EsFilaTotal ? rowBg : Color.FromArgb(248, 250, 252));
+                            AplicarBordeDelgado(cellValI, rowBorder);
+                        }
+
+                        // 5. DIF
+                        var cellDif = ws.Cells[row, c1 + 4];
+                        cellDif.Style.Fill.PatternType = ExcelFillStyle.Solid;
+                        if (def.TieneDif)
+                        {
+                            decimal valDec = !string.IsNullOrEmpty(def.CasillaImpuesto) ? p.ObtenerCasilla(def.CasillaImpuesto) : p.ObtenerCasilla(def.CasillaNeto);
+                            decimal valRec = def.RecalculadoSelector != null ? def.RecalculadoSelector(p) : valDec;
+                            decimal dif = Math.Round(valDec - valRec, 2, MidpointRounding.AwayFromZero);
+
+                            cellDif.Value = Math.Abs(dif) < 0.005m ? 0m : dif;
+                            cellDif.Style.Numberformat.Format = "#,##0.00;(#,##0.00);\"—\"";
+                            cellDif.Style.Font.Size = 9;
+                            cellDif.Style.HorizontalAlignment = ExcelHorizontalAlignment.Right;
+                            cellDif.Style.VerticalAlignment = ExcelVerticalAlignment.Center;
+
+                            if (Math.Abs(dif) >= 0.01m)
+                            {
+                                cellDif.Style.Font.Bold = true;
+                                if (dif < 0m)
+                                {
+                                    cellDif.Style.Fill.BackgroundColor.SetColor(Color.FromArgb(254, 242, 242));
+                                    cellDif.Style.Font.Color.SetColor(Color.FromArgb(185, 28, 28));
+                                }
+                                else
+                                {
+                                    cellDif.Style.Fill.BackgroundColor.SetColor(Color.FromArgb(255, 251, 235));
+                                    cellDif.Style.Font.Color.SetColor(Color.FromArgb(180, 83, 9));
+                                }
+                            }
+                            else
+                            {
+                                cellDif.Style.Fill.BackgroundColor.SetColor(Color.FromArgb(236, 253, 245));
+                                cellDif.Style.Font.Color.SetColor(Color.FromArgb(22, 101, 52));
+                            }
+                            AplicarBordeDelgado(cellDif, Color.FromArgb(203, 213, 225));
+                        }
+                        else
+                        {
+                            cellDif.Style.Fill.BackgroundColor.SetColor(def.EsFilaTotal ? rowBg : Color.FromArgb(248, 250, 252));
+                            AplicarBordeDelgado(cellDif, rowBorder);
+                        }
+
+                        cellDif.Style.Border.Right.Style = ExcelBorderStyle.Medium;
+                        cellDif.Style.Border.Right.Color.SetColor(Color.FromArgb(100, 116, 139));
+                    }
+
                     row++;
                 }
 
                 int lastDataRow = row - 1;
-                int totalRow = row;
-                ws.Cells[totalRow, 1, totalRow, 3].Merge = true;
-                ws.Cells[totalRow, 1].Value = string.Format("TOTAL / ACUMULADO ({0} períodos vigentes)", periodos.Count);
-                for (int i = 0; i < casillas.Length; i++)
-                {
-                    string cas = casillas[i];
-                    int colIdx = fixedCols + i + 1;
-                    string colLetter = ws.Cells[headerRow, colIdx].Address;
-                    colLetter = Regex.Replace(colLetter, @"\d+", "");
-                    var tCell = ws.Cells[totalRow, colIdx];
 
-                    if (cas == "563")
-                    {
-                        tCell.Formula = string.Format("AVERAGE({0}{1}:{0}{2})", colLetter, firstDataRow, lastDataRow);
-                        tCell.Style.Numberformat.Format = "0.0000";
-                    }
-                    else
-                    {
-                        tCell.Formula = string.Format("SUM({0}{1}:{0}{2})", colLetter, firstDataRow, lastDataRow);
-                        tCell.Style.Numberformat.Format = "$#,##0.00";
-                    }
+                ws.Column(1).Width = 58;
+                for (int m = 0; m < periodos.Count; m++)
+                {
+                    int c1 = 2 + (m * 5);
+                    ws.Column(c1 + 0).Width = 8.5;
+                    ws.Column(c1 + 1).Width = 14.5;
+                    ws.Column(c1 + 2).Width = 8.5;
+                    ws.Column(c1 + 3).Width = 15.0;
+                    ws.Column(c1 + 4).Width = 13.0;
                 }
 
-                using (var tRng = ws.Cells[totalRow, 1, totalRow, totalCols])
-                {
-                    tRng.Style.Font.Bold = true;
-                    tRng.Style.Font.Size = 9;
-                    tRng.Style.Fill.PatternType = ExcelFillStyle.Solid;
-                    tRng.Style.Fill.BackgroundColor.SetColor(Color.FromArgb(224, 242, 254));
-                    tRng.Style.Border.Top.Style = ExcelBorderStyle.Medium;
-                    tRng.Style.Border.Top.Color.SetColor(Color.FromArgb(14, 102, 135));
-                    tRng.Style.Border.Bottom.Style = ExcelBorderStyle.Double;
-                    tRng.Style.Border.Bottom.Color.SetColor(Color.FromArgb(14, 102, 135));
-                }
+                // Inmovilizar Columna A (conceptos) y Filas 1-5 (encabezados mensuales)
+                ws.View.FreezePanes(6, 2);
 
-                ws.Cells[headerRow, 1, lastDataRow, totalCols].AutoFilter = true;
-                ws.View.FreezePanes(firstDataRow, 4);
-                ws.Cells[ws.Dimension.Address].AutoFitColumns(10, 38);
+                // Filtros en la fila 5 (CONCEPTO TRIBUTARIO FORMULARIO 104 | CASILLA | VALOR NETO | CASILLA | IMPUESTO / LIQ | DIF)
+                ws.Cells[rowSubHdr, 1, lastDataRow, totalCols].AutoFilter = true;
+
+                // Orientación horizontal y repetición de columna de conceptos y cabeceras en cada página
+                ws.PrinterSettings.Orientation = eOrientation.Landscape;
+                ws.PrinterSettings.PaperSize = ePaperSize.A4;
+                ws.PrinterSettings.TopMargin = 0.4M;
+                ws.PrinterSettings.BottomMargin = 0.4M;
+                ws.PrinterSettings.LeftMargin = 0.35M;
+                ws.PrinterSettings.RightMargin = 0.35M;
+                ws.PrinterSettings.RepeatColumns = ws.Cells["A:A"];
+                ws.PrinterSettings.RepeatRows = ws.Cells["1:5"];
+                if (periodos.Count <= 3)
+                {
+                    ws.PrinterSettings.FitToPage = true;
+                    ws.PrinterSettings.FitToWidth = 1;
+                    ws.PrinterSettings.FitToHeight = 1;
+                }
+                else
+                {
+                    ws.PrinterSettings.FitToPage = false;
+                    ws.PrinterSettings.Scale = 75;
+                }
 
                 return package.GetAsByteArray();
             }
