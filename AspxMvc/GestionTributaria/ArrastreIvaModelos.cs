@@ -693,10 +693,12 @@ namespace AspxMvc.GestionTributaria
         public int OmitidosPorDiferencia { get; set; }
         public int OmitidosPorDuplicado { get; set; }
         public int OmitidosOtros { get; set; }
+        public List<int> IdsAprobados { get; set; }
         public List<string> Mensajes { get; set; }
 
         public ResultadoAprobacionMasivaDto()
         {
+            IdsAprobados = new List<int>();
             Mensajes = new List<string>();
         }
     }
@@ -924,6 +926,7 @@ namespace AspxMvc.GestionTributaria
         public string ArchivoOrigen { get; set; }
         public DateTime FechaCarga { get; set; }
         public int UsuarioCarga { get; set; }
+        public string Observaciones { get; set; }
 
         public ArrastreCuentaMayorDto()
         {
@@ -1079,6 +1082,47 @@ namespace AspxMvc.GestionTributaria
     }
 
     [Serializable]
+    public class ArrastreMayorMovimientoClasificadoDto
+    {
+        public int Id { get; set; }
+        public int OrdenId { get; set; }
+        public int Anio { get; set; }
+        public int Mes { get; set; }
+        public string TipoMayor { get; set; }
+        public string CodigoCuenta { get; set; }
+        public string NombreCuenta { get; set; }
+        public DateTime Fecha { get; set; }
+        public string Asiento { get; set; }
+        public string Referencia { get; set; }
+        public string Concepto { get; set; }
+        public string Clasificacion { get; set; }
+        public decimal Debito { get; set; }
+        public decimal Credito { get; set; }
+        public decimal SaldoPosterior { get; set; }
+        public bool IncluidoEnRetencionesIva { get; set; }
+        public string Motivo { get; set; }
+        public string EstadoRevision { get; set; } // "VALIDO", "DUPLICADO_OMITIDO", "REVISION_CONFLICTO"
+        public string ArchivoOrigen { get; set; }
+        public string HashMovimiento { get; set; }
+    }
+
+    [Serializable]
+    public class ArrastreMayorIncorporacionResultadoDto
+    {
+        public int Incorporados { get; set; }
+        public int OmitidosDuplicadoArchivo { get; set; }
+        public int OmitidosDuplicadoAsiento { get; set; }
+        public int EnviadosRevision { get; set; }
+        public int PeriodosConsolidados { get; set; }
+        public List<string> DetallesRevision { get; set; }
+
+        public ArrastreMayorIncorporacionResultadoDto()
+        {
+            DetallesRevision = new List<string>();
+        }
+    }
+
+    [Serializable]
     public class ArrastreMayorCuentaDetectadaDto
     {
         public int Indice { get; set; }
@@ -1089,6 +1133,7 @@ namespace AspxMvc.GestionTributaria
         public string RubroConfirmado { get; set; }
         public string NivelCerteza { get; set; } // "INEQUIVOCA", "PROBABLE", "AMBIGUA"
         public string JustificacionCerteza { get; set; }
+        public string ObservacionesAuditoria { get; set; }
         public int CantidadMovimientos { get; set; }
         public int CantidadPeriodos { get; set; }
         public string PeriodosResumen { get; set; }
@@ -1097,12 +1142,16 @@ namespace AspxMvc.GestionTributaria
         public decimal SaldoFinal { get; set; }
         public bool EstaEnRangoOrden { get; set; }
         public bool ConfirmadaPorAsesor { get; set; }
+        public bool EsAuxiliarRetenciones { get; set; }
+        public string ArchivoOrigen { get; set; }
         public List<ArrastreCuentaMayorDto> MovimientosMensuales { get; set; }
+        public List<ArrastreMayorMovimientoClasificadoDto> MovimientosClasificados { get; set; }
         public List<string> MuestraFilas { get; set; }
 
         public ArrastreMayorCuentaDetectadaDto()
         {
             MovimientosMensuales = new List<ArrastreCuentaMayorDto>();
+            MovimientosClasificados = new List<ArrastreMayorMovimientoClasificadoDto>();
             MuestraFilas = new List<string>();
         }
     }

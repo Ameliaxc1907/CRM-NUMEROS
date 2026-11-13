@@ -160,6 +160,26 @@ WHERE sec = @venta AND idServicio = @servicio
         private static readonly ConcurrentDictionary<int, List<ArrastreCuentaMayorDto>> CacheMayoresPorOrden =
             new ConcurrentDictionary<int, List<ArrastreCuentaMayorDto>>();
 
+        private static readonly ConcurrentDictionary<int, List<ArrastreMayorMovimientoClasificadoDto>> CacheMovimientosMayorPorOrden =
+            new ConcurrentDictionary<int, List<ArrastreMayorMovimientoClasificadoDto>>();
+
+        public static bool TablaMovimientosMayorDisponibleEnBd()
+        {
+            try
+            {
+                using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+                {
+                    return db.Database.SqlQuery<int>(
+                        "SELECT CASE WHEN OBJECT_ID('dbo.GTArrastreIvaMayorMovimiento', 'U') IS NOT NULL THEN 1 ELSE 0 END")
+                        .FirstOrDefault() == 1;
+                }
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
 
 
         public static bool TablasDisponiblesEnBd()
@@ -763,7 +783,7 @@ WHERE Id=(SELECT TOP (1) Id FROM dbo.GTArrastreIvaPeriodo WHERE OrdenId=@orden A
                 throw new InvalidOperationException("Esta revisión requiere un usuario de Análisis o Administrador.");
         }
 
-        public bool AprobarComprobante(int ordenId, int comprobanteId, int usuarioId, string justificacion = null)
+        public bool AprobarComprobante(int ordenId, int comprobanteId, int usuarioId, string justificacion = null, bool esMasivo = false)
         {
             ExigirAsesor(usuarioId);
             var comps = ObtenerComprobantes(ordenId);
@@ -771,8 +791,13 @@ WHERE Id=(SELECT TOP (1) Id FROM dbo.GTArrastreIvaPeriodo WHERE OrdenId=@orden A
             var comp = comps.FirstOrDefault(c => c.Id == comprobanteId);
             ArrastreIvaConciliacionService.ValidarAprobacion(comp, justificacion);
             if (comp.EsAprobado) return true;
-            return CambiarAprobacion(comp, usuarioId, EstadoAprobacionComprobante.Aprobado,
-                string.IsNullOrWhiteSpace(justificacion) ? "Aprobación técnica de soporte cotejado." : justificacion.Trim());
+            string motivoFinal = string.IsNullOrWhiteSpace(justificacion)
+                ? (esMasivo
+                    ? string.Format("Aprobación masiva (período {0:D2}/{1}) con soporte documental.", comp.PeriodoFiscalMes, comp.PeriodoFiscalAnio)
+                    : "Aprobación técnica de soporte cotejado.")
+                : justificacion.Trim();
+            return CambiarAprobacion(comp, usuarioId, EstadoAprobacionComprobante.Aprobado, motivoFinal,
+                esMasivo ? "REVISION_MASIVA_ASESOR" : "REVISION_ASESOR");
         }
 
         public bool RechazarComprobante(int ordenId, int comprobanteId, int usuarioId, string justificacion)
@@ -846,9 +871,10 @@ SELECT COUNT(*) FROM @descartados;",
             }
         }
 
-        private static bool CambiarAprobacion(ArrastreComprobanteDto comp, int usuarioId, string estado, string motivo)
+        private static bool CambiarAprobacion(ArrastreComprobanteDto comp, int usuarioId, string estado, string motivo, string tipoSustento = "REVISION_ASESOR")
         {
             if (motivo.Length > 500) throw new InvalidOperationException("La justificación admite hasta 500 caracteres.");
+            string sustento = string.IsNullOrWhiteSpace(tipoSustento) ? "REVISION_ASESOR" : tipoSustento.Trim().ToUpperInvariant();
             using (var db = new Datos.DB_9AE444_facturacionAvEntities())
             using (var tx = db.Database.BeginTransaction())
             {
@@ -864,70 +890,88 @@ WHERE Id=@id AND OrdenId=@orden AND EstadoAuditoria=@anterior AND EstadoAuditori
 INSERT INTO dbo.GTArrastreIvaMovimientoComprobante
 (ComprobanteId,OrdenId,FechaMovimiento,UsuarioId,TipoMovimiento,MontoMovimiento,SaldoDisponibleResultante,
  EstadoAnterior,EstadoNuevo,TipoDocumentoSustento,NumeroDocumentoSustento,Observaciones)
-SELECT @id,@orden,GETDATE(),@usr,@tipo,0,@saldo,Anterior,@estado,'REVISION_ASESOR',@numero,@motivo FROM @cambios;
+SELECT @id,@orden,GETDATE(),@usr,@tipo,0,@saldo,Anterior,@estado,@sustento,@numero,@motivo FROM @cambios;
 SELECT CASE WHEN EXISTS(SELECT 1 FROM dbo.GTArrastreIvaComprobante WHERE Id=@id AND OrdenId=@orden AND EstadoAuditoria=@estado) THEN 1 ELSE 0 END;",
                     new SqlParameter("@id", comp.Id), new SqlParameter("@orden", comp.OrdenId),
                     new SqlParameter("@usr", usuarioId), new SqlParameter("@estado", estado),
                     new SqlParameter("@anterior", comp.EstadoAuditoria), new SqlParameter("@revision", comp.MovimientoCotejoId),
                     new SqlParameter("@tipo", estado == EstadoAprobacionComprobante.Aprobado ? "APROBACION" : "RECHAZO"),
-                    new SqlParameter("@saldo", comp.ValorDisponible), new SqlParameter("@numero", comp.NumeroComprobanteRetencionFormateado),
+                    new SqlParameter("@saldo", comp.ValorDisponible),
+                    new SqlParameter("@sustento", sustento),
+                    new SqlParameter("@numero", comp.NumeroComprobanteRetencionFormateado),
                     new SqlParameter("@motivo", motivo)).Single();
                 tx.Commit();
                 return resultado == 1;
             }
         }
 
-        public ResultadoAprobacionMasivaDto AprobarComprobantesMasivo(int ordenId, List<int> comprobantesIds, int usuarioId, string justificacion = null)
+        public ResultadoAprobacionMasivaDto AprobarComprobantesMasivo(int ordenId, List<int> comprobantesIds, int usuarioId, string justificacion = null, int anioFiltro = 0, int mesFiltro = 0)
         {
             var res = new ResultadoAprobacionMasivaDto();
             if (comprobantesIds == null || comprobantesIds.Count == 0 || ordenId <= 0)
                 return res;
 
-            res.TotalSeleccionados = comprobantesIds.Count;
+            ExigirAsesor(usuarioId);
+            var idsUnicos = comprobantesIds.Where(x => x > 0).Distinct().ToList();
+            res.TotalSeleccionados = idsUnicos.Count;
+            if (res.TotalSeleccionados == 0)
+                return res;
 
-            foreach (var id in comprobantesIds)
+            var todosOrden = ObtenerComprobantes(ordenId) ?? new List<ArrastreComprobanteDto>();
+            ArrastreIvaConciliacionService.ConciliarComprobantesIndividuales(todosOrden);
+            foreach (var item in todosOrden)
+            {
+                ArrastreIvaCalculatorService.EvaluarElegibilidadYCaducidad(item, DateTime.Today);
+            }
+            var porId = todosOrden.ToDictionary(c => c.Id);
+
+            foreach (var id in idsUnicos)
             {
                 try
                 {
-                    var comp = ObtenerComprobantePorId(ordenId, id);
+                    if (!porId.TryGetValue(id, out ArrastreComprobanteDto comp) || comp == null)
+                    {
+                        comp = ObtenerComprobantePorId(ordenId, id);
+                        if (comp != null) ArrastreIvaCalculatorService.EvaluarElegibilidadYCaducidad(comp, DateTime.Today);
+                    }
+
                     if (comp == null)
                     {
                         res.OmitidosOtros++;
-                        res.Mensajes.Add(string.Format("Comprobante #{0}: No encontrado en la orden.", id));
+                        res.Mensajes.Add(string.Format("Comprobante #{0}: No encontrado o en estado no disponible en la orden.", id));
                         continue;
                     }
 
-                    if (string.Equals(comp.EstadoConciliacion, EstadoConciliacionComprobante.PosibleDuplicado, StringComparison.OrdinalIgnoreCase))
+                    string motivoExclusion;
+                    if (!ArrastreIvaConciliacionService.ValidarAprobacionMasiva(comp, anioFiltro, mesFiltro, out motivoExclusion))
                     {
-                        res.OmitidosPorDuplicado++;
-                        res.Mensajes.Add(string.Format("Comprobante #{0}: Omitido por ser posible duplicado.", id));
+                        if (string.Equals(comp.EstadoConciliacion, EstadoConciliacionComprobante.PosibleDuplicado, StringComparison.OrdinalIgnoreCase))
+                            res.OmitidosPorDuplicado++;
+                        else if (string.Equals(comp.EstadoConciliacion, EstadoConciliacionComprobante.DiferenciaValor, StringComparison.OrdinalIgnoreCase))
+                            res.OmitidosPorDiferencia++;
+                        else
+                            res.OmitidosOtros++;
+
+                        res.Mensajes.Add(string.Format("Comprobante #{0} ({1}): Excluido — {2}", id, comp.NumeroComprobanteRetencionFormateado, motivoExclusion));
                         continue;
                     }
 
-                    if (string.Equals(comp.EstadoConciliacion, EstadoConciliacionComprobante.DiferenciaValor, StringComparison.OrdinalIgnoreCase) && string.IsNullOrWhiteSpace(justificacion))
-                    {
-                        res.OmitidosPorDiferencia++;
-                        res.Mensajes.Add(string.Format("Comprobante #{0}: Omitido por diferencia de valor sin justificación.", id));
-                        continue;
-                    }
-
-                    if (comp.ValorRetenidoTotal <= 0 || string.IsNullOrWhiteSpace(comp.RucEmisor))
-                    {
-                        res.OmitidosOtros++;
-                        res.Mensajes.Add(string.Format("Comprobante #{0}: Omitido por datos obligatorios faltantes o valor cero.", id));
-                        continue;
-                    }
-
-                    bool ok = AprobarComprobante(ordenId, id, usuarioId, justificacion);
+                    bool ok = AprobarComprobante(ordenId, id, usuarioId, justificacion, esMasivo: true);
                     if (ok)
+                    {
                         res.Aprobados++;
+                        res.IdsAprobados.Add(id);
+                    }
                     else
+                    {
                         res.OmitidosOtros++;
+                        res.Mensajes.Add(string.Format("Comprobante #{0} ({1}): No se pudo actualizar el estado en SQL Server.", id, comp.NumeroComprobanteRetencionFormateado));
+                    }
                 }
                 catch (Exception ex)
                 {
                     res.OmitidosOtros++;
-                    res.Mensajes.Add(string.Format("Comprobante #{0}: Error: {1}", id, ex.Message));
+                    res.Mensajes.Add(string.Format("Comprobante #{0}: Error — {1}", id, ex.Message));
                 }
             }
 
@@ -1697,6 +1741,7 @@ SELECT CASE WHEN EXISTS(SELECT 1 FROM dbo.GTArrastreIvaComprobante WHERE Id=@id 
                             new SqlParameter("@ordenId", ordenId)).ToList();
                         if (lista.Count > 0)
                         {
+                            EnriquecerObservacionesDesdeMovimientos(ordenId, lista);
                             CacheMayoresPorOrden[ordenId] = lista;
                             return lista;
                         }
@@ -1855,6 +1900,30 @@ SELECT CASE WHEN EXISTS(SELECT 1 FROM dbo.GTArrastreIvaComprobante WHERE Id=@id 
                             }
 
                             tx.Commit();
+                            var listCache = CacheMayoresPorOrden.GetOrAdd(ordenId, k => new List<ArrastreCuentaMayorDto>());
+                            foreach (var mayor in mayores)
+                            {
+                                if (mayor == null) continue;
+                                var ex = listCache.FirstOrDefault(m => m.Anio == mayor.Anio && m.Mes == mayor.Mes &&
+                                    string.Equals(m.TipoMayor, mayor.TipoMayor, StringComparison.OrdinalIgnoreCase) &&
+                                    string.Equals(m.CodigoCuenta, mayor.CodigoCuenta, StringComparison.OrdinalIgnoreCase));
+                                if (ex != null)
+                                {
+                                    ex.SaldoInicial = mayor.SaldoInicial;
+                                    ex.Debitos = mayor.Debitos;
+                                    ex.Creditos = mayor.Creditos;
+                                    ex.SaldoFinal = mayor.SaldoFinal;
+                                    ex.NombreCuenta = mayor.NombreCuenta;
+                                    ex.ArchivoOrigen = mayor.ArchivoOrigen;
+                                    ex.Observaciones = mayor.Observaciones;
+                                    ex.FechaCarga = DateTime.Now;
+                                }
+                                else
+                                {
+                                    mayor.Id = listCache.Count + 1;
+                                    listCache.Add(mayor);
+                                }
+                            }
                         }
                         catch (Exception exTx)
                         {
@@ -1865,6 +1934,455 @@ SELECT CASE WHEN EXISTS(SELECT 1 FROM dbo.GTArrastreIvaComprobante WHERE Id=@id 
                     }
                 }
             }
+        }
+
+        private void EnriquecerObservacionesDesdeMovimientos(int ordenId, List<ArrastreCuentaMayorDto> mayores)
+        {
+            if (mayores == null || mayores.Count == 0) return;
+            var movs = ObtenerMovimientosMayor(ordenId);
+            if (movs == null || movs.Count == 0) return;
+
+            var porGrupo = movs
+                .GroupBy(m => string.Format("{0}|{1}|{2}", (m.CodigoCuenta ?? "S/C").Trim().ToUpperInvariant(), m.Anio, m.Mes))
+                .ToDictionary(g => g.Key, g => g.ToList());
+
+            foreach (var cta in mayores)
+            {
+                string key = string.Format("{0}|{1}|{2}", (cta.CodigoCuenta ?? "S/C").Trim().ToUpperInvariant(), cta.Anio, cta.Mes);
+                List<ArrastreMayorMovimientoClasificadoDto> grp;
+                if (!porGrupo.TryGetValue(key, out grp) || grp.Count == 0) continue;
+
+                var validos = grp.Where(x => string.Equals(x.EstadoRevision, "VALIDO", StringComparison.OrdinalIgnoreCase)).ToList();
+                int cntDup = grp.Count(x => string.Equals(x.EstadoRevision, "DUPLICADO_OMITIDO", StringComparison.OrdinalIgnoreCase));
+                int cntRev = grp.Count(x => string.Equals(x.EstadoRevision, "REVISION_CONFLICTO", StringComparison.OrdinalIgnoreCase));
+                var consolidado = ArrastreIvaExtractorService.ConsolidarMovimientosMesCuenta(
+                    ordenId, cta.Anio, cta.Mes, cta.CodigoCuenta, cta.NombreCuenta, cta.TipoMayor,
+                    cta.ArchivoOrigen, cta.UsuarioCarga, validos, false, true, cntDup, cntRev);
+                cta.Observaciones = consolidado.Observaciones;
+                if (!string.IsNullOrWhiteSpace(consolidado.ArchivoOrigen))
+                    cta.ArchivoOrigen = consolidado.ArchivoOrigen;
+            }
+        }
+
+        public List<ArrastreMayorMovimientoClasificadoDto> ObtenerMovimientosMayor(int ordenId)
+        {
+            if (ordenId <= 0) return new List<ArrastreMayorMovimientoClasificadoDto>();
+
+            if (TablaMovimientosMayorDisponibleEnBd())
+            {
+                try
+                {
+                    using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+                    {
+                        var lista = db.Database.SqlQuery<ArrastreMayorMovimientoClasificadoDto>(@"
+                            SELECT Id, OrdenId, Anio, Mes, TipoMayor, CodigoCuenta, NombreCuenta,
+                                   FechaMovimiento AS Fecha, Asiento, Referencia,
+                                   Descripcion AS Concepto, Clasificacion, Debito, Credito,
+                                   SaldoPosterior, IncluidoEnRetencionesIva, Motivo,
+                                   EstadoRevision, ArchivoOrigen, HashMovimiento
+                            FROM dbo.GTArrastreIvaMayorMovimiento WITH (NOLOCK)
+                            WHERE OrdenId = @ordenId
+                            ORDER BY CodigoCuenta, Anio, Mes, FechaMovimiento, Id",
+                            new SqlParameter("@ordenId", ordenId)).ToList();
+
+                        CacheMovimientosMayorPorOrden[ordenId] = lista;
+                        return lista;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    System.Diagnostics.Trace.TraceWarning("Fallo lectura BD GTArrastreIvaMayorMovimiento: {0}", ex.Message);
+                }
+            }
+
+            List<ArrastreMayorMovimientoClasificadoDto> cached;
+            if (CacheMovimientosMayorPorOrden.TryGetValue(ordenId, out cached))
+                return cached;
+
+            return new List<ArrastreMayorMovimientoClasificadoDto>();
+        }
+
+        /// <summary>
+        /// Incorpora movimientos contables de manera acumulativa por orden, cuenta, año y mes,
+        /// detectando duplicados por archivo y asiento sin sobrescribir cargas previas válidas.
+        /// </summary>
+        public ArrastreMayorIncorporacionResultadoDto IncorporarMovimientosMayor(
+            int ordenId,
+            List<ArrastreMayorMovimientoClasificadoDto> nuevosMovimientos,
+            bool esAuxiliarRetenciones,
+            bool tieneColumnaSaldo,
+            int usuarioId)
+        {
+            var res = new ArrastreMayorIncorporacionResultadoDto();
+            if (ordenId <= 0 || nuevosMovimientos == null || nuevosMovimientos.Count == 0)
+                return res;
+
+            var existentes = ObtenerMovimientosMayor(ordenId) ?? new List<ArrastreMayorMovimientoClasificadoDto>();
+
+            // Conteo de ocurrencias previas por (CodigoCuenta|ArchivoOrigen|HashMovimiento) para detectar recarga exacta del mismo archivo
+            var conteoPrevioMismoArchivo = existentes
+                .GroupBy(e => string.Format("{0}|{1}|{2}",
+                    (e.CodigoCuenta ?? "S/C").Trim().ToUpperInvariant(),
+                    (e.ArchivoOrigen ?? "").Trim().ToUpperInvariant(),
+                    e.HashMovimiento ?? ""))
+                .ToDictionary(g => g.Key, g => g.Count());
+            var consumoMismoArchivo = new Dictionary<string, int>();
+
+            // Movimientos previos por cuenta provenientes de archivos distintos
+            var previosPorCuenta = existentes
+                .Where(e => !string.Equals(e.EstadoRevision, "DUPLICADO_OMITIDO", StringComparison.OrdinalIgnoreCase))
+                .GroupBy(e => (e.CodigoCuenta ?? "S/C").Trim().ToUpperInvariant())
+                .ToDictionary(g => g.Key, g => g.ToList());
+
+            var paraInsertar = new List<ArrastreMayorMovimientoClasificadoDto>();
+            var periodosTocados = new HashSet<string>();
+
+            foreach (var raw in nuevosMovimientos)
+            {
+                if (raw == null || raw.Fecha == DateTime.MinValue) continue;
+
+                string codCta = string.IsNullOrWhiteSpace(raw.CodigoCuenta) ? "S/C" : raw.CodigoCuenta.Trim();
+                string codKey = codCta.ToUpperInvariant();
+                string nomCta = raw.NombreCuenta ?? "";
+                string tipoMayor = raw.TipoMayor ?? "";
+                string archivo = (raw.ArchivoOrigen ?? "").Trim();
+                string asiento = (raw.Asiento ?? "").Trim();
+                string referencia = (raw.Referencia ?? "").Trim();
+                string concepto = raw.Concepto ?? "";
+                int anio = raw.Fecha.Year;
+                int mes = raw.Fecha.Month;
+
+                string hash = !string.IsNullOrWhiteSpace(raw.HashMovimiento)
+                    ? raw.HashMovimiento
+                    : ArrastreIvaExtractorService.CalcularHashMovimientoMayor(
+                        codCta, raw.Fecha, asiento, referencia, concepto, raw.Debito, raw.Credito);
+
+                // 1. Verificar recarga del mismo archivo (respetando multiplicidad de filas idénticas dentro de una misma carga)
+                string keyMismoArch = string.Format("{0}|{1}|{2}", codKey, archivo.ToUpperInvariant(), hash);
+                int prevCount;
+                if (conteoPrevioMismoArchivo.TryGetValue(keyMismoArch, out prevCount) && prevCount > 0)
+                {
+                    int yaConsumido = 0;
+                    consumoMismoArchivo.TryGetValue(keyMismoArch, out yaConsumido);
+                    if (yaConsumido < prevCount)
+                    {
+                        consumoMismoArchivo[keyMismoArch] = yaConsumido + 1;
+                        res.OmitidosDuplicadoArchivo++;
+                        continue; // No insertar duplicado al volver a cargar exactamente el mismo archivo
+                    }
+                }
+
+                string estadoRevision = "VALIDO";
+                string motivoFinal = raw.Motivo ?? "";
+
+                // 2. Verificar coincidencia o conflicto contra otros archivos de la misma cuenta
+                List<ArrastreMayorMovimientoClasificadoDto> previosCuenta;
+                if (previosPorCuenta.TryGetValue(codKey, out previosCuenta))
+                {
+                    var otrosArchivos = previosCuenta
+                        .Where(ex => !string.Equals((ex.ArchivoOrigen ?? "").Trim(), archivo, StringComparison.OrdinalIgnoreCase))
+                        .ToList();
+
+                    if (raw.Clasificacion == "SALDO_INICIAL")
+                    {
+                        var exIni = otrosArchivos.FirstOrDefault(ex => ex.Anio == anio && ex.Mes == mes && ex.Clasificacion == "SALDO_INICIAL");
+                        if (exIni != null)
+                        {
+                            if (Math.Abs(exIni.SaldoPosterior - raw.SaldoPosterior) <= 0.01m)
+                            {
+                                estadoRevision = "DUPLICADO_OMITIDO";
+                                motivoFinal = string.Format("Saldo inicial ya incorporado desde '{0}'; omitido para no duplicar.", exIni.ArchivoOrigen);
+                                res.OmitidosDuplicadoAsiento++;
+                            }
+                            else
+                            {
+                                estadoRevision = "REVISION_CONFLICTO";
+                                motivoFinal = string.Format("Conflicto en saldo inicial: '{0}' (${1:N2}) vs '{2}' (${3:N2}).", exIni.ArchivoOrigen, exIni.SaldoPosterior, archivo, raw.SaldoPosterior);
+                                res.EnviadosRevision++;
+                                res.DetallesRevision.Add(string.Format("{0:D2}/{1} [{2}]: {3}", mes, anio, codCta, motivoFinal));
+                            }
+                        }
+                    }
+                    else if (raw.Clasificacion == "LIQUIDACION_MENSUAL")
+                    {
+                        var exLiq = otrosArchivos.FirstOrDefault(ex => ex.Anio == anio && ex.Mes == mes && ex.Clasificacion == "LIQUIDACION_MENSUAL");
+                        if (exLiq != null)
+                        {
+                            if (Math.Abs(exLiq.Debito - raw.Debito) <= 0.01m && Math.Abs(exLiq.Credito - raw.Credito) <= 0.01m)
+                            {
+                                estadoRevision = "DUPLICADO_OMITIDO";
+                                motivoFinal = string.Format("Liquidación mensual idéntica ya registrada en '{0}'.", exLiq.ArchivoOrigen);
+                                res.OmitidosDuplicadoAsiento++;
+                            }
+                            else
+                            {
+                                estadoRevision = "REVISION_CONFLICTO";
+                                motivoFinal = string.Format("Conflicto en liquidación mensual: '{0}' (D=${1:N2}/H=${2:N2}) vs '{3}' (D=${4:N2}/H=${5:N2}).",
+                                    exLiq.ArchivoOrigen, exLiq.Debito, exLiq.Credito, archivo, raw.Debito, raw.Credito);
+                                res.EnviadosRevision++;
+                                res.DetallesRevision.Add(string.Format("{0:D2}/{1} [{2}]: {3}", mes, anio, codCta, motivoFinal));
+                            }
+                        }
+                    }
+                    else
+                    {
+                        ArrastreMayorMovimientoClasificadoDto exMismoAsiento = !string.IsNullOrEmpty(asiento)
+                            ? otrosArchivos.FirstOrDefault(ex =>
+                                ex.Fecha.Date == raw.Fecha.Date &&
+                                string.Equals((ex.Asiento ?? "").Trim(), asiento, StringComparison.OrdinalIgnoreCase))
+                            : null;
+
+                        if (exMismoAsiento != null)
+                        {
+                            if (string.Equals(exMismoAsiento.HashMovimiento, hash, StringComparison.OrdinalIgnoreCase))
+                            {
+                                estadoRevision = "DUPLICADO_OMITIDO";
+                                motivoFinal = string.Format("Mismo asiento contable '{0}' ya incorporado desde '{1}'; no sumado dos veces.", asiento, exMismoAsiento.ArchivoOrigen);
+                                res.OmitidosDuplicadoAsiento++;
+                            }
+                            else
+                            {
+                                estadoRevision = "REVISION_CONFLICTO";
+                                motivoFinal = string.Format("Asiento '{0}' del {1:dd/MM/yyyy} difiere entre '{2}' (D=${3:N2}/H=${4:N2}) y '{5}' (D=${6:N2}/H=${7:N2}).",
+                                    asiento, raw.Fecha, exMismoAsiento.ArchivoOrigen, exMismoAsiento.Debito, exMismoAsiento.Credito, archivo, raw.Debito, raw.Credito);
+                                res.EnviadosRevision++;
+                                res.DetallesRevision.Add(string.Format("{0:D2}/{1} [{2}]: {3}", mes, anio, codCta, motivoFinal));
+                            }
+                        }
+                        else if (!string.IsNullOrEmpty(referencia) || !string.IsNullOrEmpty(concepto.Trim()))
+                        {
+                            // Sin asiento coincidente: solo es duplicado si coinciden cuenta + fecha + referencia + descripción + debe/haber (nunca solo por importe)
+                            var exHuella = otrosArchivos.FirstOrDefault(ex =>
+                                string.Equals(ex.HashMovimiento, hash, StringComparison.OrdinalIgnoreCase));
+                            if (exHuella != null)
+                            {
+                                estadoRevision = "DUPLICADO_OMITIDO";
+                                motivoFinal = string.Format("Movimiento coincidente en cuenta, fecha, referencia, descripción e importe ya cargado en '{0}'.", exHuella.ArchivoOrigen);
+                                res.OmitidosDuplicadoAsiento++;
+                            }
+                        }
+                    }
+                }
+
+                var reclass = ArrastreIvaExtractorService.ClasificarMovimientoMayor(
+                    codCta,
+                    tipoMayor,
+                    concepto,
+                    raw.Debito,
+                    raw.Credito,
+                    raw.SaldoPosterior,
+                    string.Equals(raw.Clasificacion, "SALDO_INICIAL", StringComparison.OrdinalIgnoreCase));
+                string clasifFinal = !string.IsNullOrWhiteSpace(reclass.Clasificacion) ? reclass.Clasificacion : (raw.Clasificacion ?? "NO_IDENTIFICADO");
+                bool inclRetFinal = string.IsNullOrWhiteSpace(reclass.Clasificacion) ? raw.IncluidoEnRetencionesIva : reclass.IncluidoEnRetencionesIva;
+                if (estadoRevision == "VALIDO" && !string.Equals(clasifFinal, raw.Clasificacion, StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(reclass.Motivo))
+                {
+                    motivoFinal = reclass.Motivo;
+                }
+
+                var copia = new ArrastreMayorMovimientoClasificadoDto
+                {
+                    OrdenId = ordenId,
+                    Anio = anio,
+                    Mes = mes,
+                    TipoMayor = tipoMayor,
+                    CodigoCuenta = codCta,
+                    NombreCuenta = nomCta,
+                    Fecha = raw.Fecha.Date,
+                    Asiento = asiento,
+                    Referencia = referencia,
+                    Concepto = concepto.Length > 400 ? concepto.Substring(0, 400) : concepto,
+                    Clasificacion = clasifFinal,
+                    Debito = raw.Debito,
+                    Credito = raw.Credito,
+                    SaldoPosterior = raw.SaldoPosterior,
+                    IncluidoEnRetencionesIva = inclRetFinal,
+                    Motivo = motivoFinal.Length > 400 ? motivoFinal.Substring(0, 400) : motivoFinal,
+                    EstadoRevision = estadoRevision,
+                    ArchivoOrigen = archivo.Length > 250 ? archivo.Substring(0, 250) : archivo,
+                    HashMovimiento = hash
+                };
+
+                paraInsertar.Add(copia);
+                if (estadoRevision == "VALIDO")
+                    res.Incorporados++;
+
+                periodosTocados.Add(string.Format("{0}|{1}|{2}", codKey, anio, mes));
+            }
+
+            if (paraInsertar.Count == 0 && periodosTocados.Count == 0)
+                return res;
+
+            var todosMovimientosOrden = new List<ArrastreMayorMovimientoClasificadoDto>(existentes);
+            todosMovimientosOrden.AddRange(paraInsertar);
+
+            // Reconstruir resúmenes consolidados únicamente para las combinaciones (Cuenta, Año, Mes) tocadas
+            var consolidadosTocados = new List<ArrastreCuentaMayorDto>();
+            foreach (var pKey in periodosTocados)
+            {
+                string[] parts = pKey.Split('|');
+                string codKey = parts[0];
+                int anio = int.Parse(parts[1]);
+                int mes = int.Parse(parts[2]);
+
+                var movsPeriodo = todosMovimientosOrden
+                    .Where(x => string.Equals((x.CodigoCuenta ?? "S/C").Trim().ToUpperInvariant(), codKey, StringComparison.OrdinalIgnoreCase) &&
+                                x.Anio == anio && x.Mes == mes)
+                    .ToList();
+
+                var validosPeriodo = movsPeriodo
+                    .Where(x => string.Equals(x.EstadoRevision, "VALIDO", StringComparison.OrdinalIgnoreCase))
+                    .ToList();
+                if (validosPeriodo.Count == 0) continue;
+
+                var refMeta = validosPeriodo.LastOrDefault(x => !string.IsNullOrWhiteSpace(x.NombreCuenta) && !string.Equals(x.NombreCuenta, "PDF Digital", StringComparison.OrdinalIgnoreCase))
+                    ?? validosPeriodo.Last();
+                var archivosPeriodo = validosPeriodo
+                    .Select(x => (x.ArchivoOrigen ?? "").Trim())
+                    .Where(x => !string.IsNullOrEmpty(x))
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .ToList();
+                string archivoConsolidado = archivosPeriodo.Count > 0 ? string.Join(" | ", archivosPeriodo) : (refMeta.ArchivoOrigen ?? "");
+                if (archivoConsolidado.Length > 240)
+                    archivoConsolidado = archivoConsolidado.Substring(0, 237) + "...";
+                int cntDup = movsPeriodo.Count(x => string.Equals(x.EstadoRevision, "DUPLICADO_OMITIDO", StringComparison.OrdinalIgnoreCase));
+                int cntRev = movsPeriodo.Count(x => string.Equals(x.EstadoRevision, "REVISION_CONFLICTO", StringComparison.OrdinalIgnoreCase));
+
+                consolidadosTocados.Add(ArrastreIvaExtractorService.ConsolidarMovimientosMesCuenta(
+                    ordenId, anio, mes, refMeta.CodigoCuenta, refMeta.NombreCuenta, refMeta.TipoMayor,
+                    archivoConsolidado, usuarioId, validosPeriodo, esAuxiliarRetenciones, tieneColumnaSaldo,
+                    cntDup, cntRev));
+            }
+            res.PeriodosConsolidados = consolidadosTocados.Count;
+
+            if (TablasDisponiblesEnBd() && TablaMovimientosMayorDisponibleEnBd())
+            {
+                using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+                {
+                    using (var tx = db.Database.BeginTransaction())
+                    {
+                        try
+                        {
+                            const string sqlInsertMov = @"
+                                INSERT INTO dbo.GTArrastreIvaMayorMovimiento (
+                                    OrdenId, Anio, Mes, TipoMayor, CodigoCuenta, NombreCuenta,
+                                    FechaMovimiento, Asiento, Referencia, Descripcion,
+                                    Debito, Credito, SaldoPosterior, Clasificacion, IncluidoEnRetencionesIva,
+                                    Motivo, EstadoRevision, ArchivoOrigen, HashMovimiento, FechaCarga, UsuarioCarga
+                                ) VALUES (
+                                    @ordenId, @anio, @mes, @tipo, @cod, @nom,
+                                    @fecha, @asiento, @ref, @desc,
+                                    @deb, @cred, @saldo, @clasif, @inclRet,
+                                    @motivo, @estadoRev, @archivo, @hash, GETDATE(), @usr
+                                )";
+
+                            foreach (var mv in paraInsertar)
+                            {
+                                db.Database.ExecuteSqlCommand(sqlInsertMov,
+                                    new SqlParameter("@ordenId", ordenId),
+                                    new SqlParameter("@anio", mv.Anio),
+                                    new SqlParameter("@mes", mv.Mes),
+                                    new SqlParameter("@tipo", mv.TipoMayor ?? ""),
+                                    new SqlParameter("@cod", mv.CodigoCuenta ?? "S/C"),
+                                    new SqlParameter("@nom", mv.NombreCuenta ?? ""),
+                                    new SqlParameter("@fecha", mv.Fecha.Date),
+                                    new SqlParameter("@asiento", string.IsNullOrEmpty(mv.Asiento) ? (object)DBNull.Value : mv.Asiento),
+                                    new SqlParameter("@ref", string.IsNullOrEmpty(mv.Referencia) ? (object)DBNull.Value : mv.Referencia),
+                                    new SqlParameter("@desc", string.IsNullOrEmpty(mv.Concepto) ? (object)DBNull.Value : mv.Concepto),
+                                    new SqlParameter("@deb", mv.Debito),
+                                    new SqlParameter("@cred", mv.Credito),
+                                    new SqlParameter("@saldo", mv.SaldoPosterior),
+                                    new SqlParameter("@clasif", mv.Clasificacion ?? "NO_IDENTIFICADO"),
+                                    new SqlParameter("@inclRet", mv.IncluidoEnRetencionesIva),
+                                    new SqlParameter("@motivo", string.IsNullOrEmpty(mv.Motivo) ? (object)DBNull.Value : mv.Motivo),
+                                    new SqlParameter("@estadoRev", mv.EstadoRevision ?? "VALIDO"),
+                                    new SqlParameter("@archivo", mv.ArchivoOrigen ?? ""),
+                                    new SqlParameter("@hash", mv.HashMovimiento ?? ""),
+                                    new SqlParameter("@usr", usuarioId));
+                            }
+
+                            const string sqlUpsertConsolidado = @"
+                                IF EXISTS (SELECT 1 FROM dbo.GTArrastreIvaMayor WITH (UPDLOCK, HOLDLOCK)
+                                           WHERE OrdenId = @ordenId AND Anio = @anio AND Mes = @mes AND TipoMayor = @tipo AND CodigoCuenta = @cod)
+                                BEGIN
+                                    UPDATE dbo.GTArrastreIvaMayor
+                                    SET NombreCuenta = @nom,
+                                        SaldoInicial = @saldoIni,
+                                        Debitos = @deb,
+                                        Creditos = @cred,
+                                        SaldoFinal = @saldoFin,
+                                        ArchivoOrigen = @archivo,
+                                        FechaCarga = GETDATE(),
+                                        UsuarioCarga = @usr
+                                    WHERE OrdenId = @ordenId AND Anio = @anio AND Mes = @mes AND TipoMayor = @tipo AND CodigoCuenta = @cod
+                                END
+                                ELSE
+                                BEGIN
+                                    INSERT INTO dbo.GTArrastreIvaMayor (
+                                        OrdenId, Anio, Mes, TipoMayor, CodigoCuenta, NombreCuenta,
+                                        SaldoInicial, Debitos, Creditos, SaldoFinal, ArchivoOrigen,
+                                        FechaCarga, UsuarioCarga
+                                    ) VALUES (
+                                        @ordenId, @anio, @mes, @tipo, @cod, @nom,
+                                        @saldoIni, @deb, @cred, @saldoFin, @archivo,
+                                        GETDATE(), @usr
+                                    )
+                                END";
+
+                            foreach (var mayor in consolidadosTocados)
+                            {
+                                db.Database.ExecuteSqlCommand(sqlUpsertConsolidado,
+                                    new SqlParameter("@ordenId", ordenId),
+                                    new SqlParameter("@anio", mayor.Anio),
+                                    new SqlParameter("@mes", mayor.Mes),
+                                    new SqlParameter("@tipo", mayor.TipoMayor ?? ""),
+                                    new SqlParameter("@cod", mayor.CodigoCuenta ?? "S/C"),
+                                    new SqlParameter("@nom", mayor.NombreCuenta ?? ""),
+                                    new SqlParameter("@saldoIni", mayor.SaldoInicial),
+                                    new SqlParameter("@deb", mayor.Debitos),
+                                    new SqlParameter("@cred", mayor.Creditos),
+                                    new SqlParameter("@saldoFin", mayor.SaldoFinal),
+                                    new SqlParameter("@archivo", (object)mayor.ArchivoOrigen ?? DBNull.Value),
+                                    new SqlParameter("@usr", usuarioId));
+                            }
+
+                            tx.Commit();
+                        }
+                        catch (Exception exTx)
+                        {
+                            tx.Rollback();
+                            System.Diagnostics.Trace.TraceError("Rollback en IncorporarMovimientosMayor: {0}", exTx);
+                            throw new ApplicationException("Error al incorporar movimientos acumulativos de mayores contables: " + exTx.Message, exTx);
+                        }
+                    }
+                }
+            }
+
+            CacheMovimientosMayorPorOrden[ordenId] = todosMovimientosOrden;
+            var cacheMayores = CacheMayoresPorOrden.GetOrAdd(ordenId, k => new List<ArrastreCuentaMayorDto>());
+            foreach (var c in consolidadosTocados)
+            {
+                var ex = cacheMayores.FirstOrDefault(m => m.Anio == c.Anio && m.Mes == c.Mes &&
+                    string.Equals(m.TipoMayor, c.TipoMayor, StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals(m.CodigoCuenta, c.CodigoCuenta, StringComparison.OrdinalIgnoreCase));
+                if (ex != null)
+                {
+                    ex.NombreCuenta = c.NombreCuenta;
+                    ex.SaldoInicial = c.SaldoInicial;
+                    ex.Debitos = c.Debitos;
+                    ex.Creditos = c.Creditos;
+                    ex.SaldoFinal = c.SaldoFinal;
+                    ex.ArchivoOrigen = c.ArchivoOrigen;
+                    ex.Observaciones = c.Observaciones;
+                    ex.FechaCarga = c.FechaCarga;
+                }
+                else
+                {
+                    c.Id = cacheMayores.Count + 1;
+                    cacheMayores.Add(c);
+                }
+            }
+
+            return res;
         }
 
         private class ConciliacionFilaSql : ArrastreConciliacionRubroDto

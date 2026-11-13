@@ -572,6 +572,169 @@ namespace AspxMvc.GestionTributaria
                     .Replace(@"\323", "Ó").Replace(@"\332", "Ú").Replace(@"\321", "Ñ");
         }
 
+        /// <summary>
+        /// Extrae líneas tabulares de un Mayor General en PDF reconstruyendo cada fila por coordenada Y
+        /// y separando columnas con '|' cuando el salto horizontal X supera el espaciado normal entre palabras.
+        /// </summary>
+        public static string ExtraerLineasMayorDesdePdf(byte[] bytes)
+        {
+            if (bytes == null || bytes.Length == 0) return "";
+            var sbResultado = new StringBuilder();
+            string raw = Encoding.GetEncoding("iso-8859-1").GetString(bytes);
+
+            int pos = 0;
+            int streamPos;
+            while ((streamPos = raw.IndexOf("stream", pos, StringComparison.Ordinal)) >= 0)
+            {
+                int endStreamPos = raw.IndexOf("endstream", streamPos, StringComparison.Ordinal);
+                if (endStreamPos <= streamPos) break;
+
+                int dictStart = raw.LastIndexOf("<<", streamPos, StringComparison.Ordinal);
+                int dictEnd = raw.LastIndexOf(">>", streamPos, StringComparison.Ordinal);
+                string dict = (dictStart >= 0 && dictEnd > dictStart) ? raw.Substring(dictStart, dictEnd - dictStart + 2) : "";
+
+                int dataStart = streamPos + 6;
+                if (dataStart < bytes.Length && raw[dataStart] == '\r') dataStart++;
+                if (dataStart < bytes.Length && raw[dataStart] == '\n') dataStart++;
+
+                int dataEnd = endStreamPos;
+                if (dataEnd > dataStart && raw[dataEnd - 1] == '\n') dataEnd--;
+                if (dataEnd > dataStart && raw[dataEnd - 1] == '\r') dataEnd--;
+
+                int streamLen = dataEnd - dataStart;
+                if (streamLen > 0 && dataStart + streamLen <= bytes.Length)
+                {
+                    byte[] streamBytes = new byte[streamLen];
+                    Array.Copy(bytes, dataStart, streamBytes, 0, streamLen);
+
+                    if (dict.IndexOf("ASCII85Decode", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                        dict.IndexOf("/A85", StringComparison.OrdinalIgnoreCase) >= 0)
+                    {
+                        streamBytes = DecodificarAscii85(streamBytes);
+                    }
+                    if (dict.IndexOf("FlateDecode", StringComparison.OrdinalIgnoreCase) >= 0)
+                    {
+                        streamBytes = DescomprimirFlate(streamBytes);
+                    }
+
+                    if (streamBytes != null && streamBytes.Length > 0)
+                    {
+                        string streamText = Encoding.GetEncoding("iso-8859-1").GetString(streamBytes);
+                        if (streamText.IndexOf("BT", StringComparison.Ordinal) >= 0 &&
+                            (streamText.IndexOf("Tj", StringComparison.Ordinal) >= 0 ||
+                             streamText.IndexOf("TJ", StringComparison.Ordinal) >= 0 ||
+                             streamText.IndexOf(")'", StringComparison.Ordinal) >= 0))
+                        {
+                            ReconstruirLineasDeStreamPdf(streamText, sbResultado);
+                        }
+                    }
+                }
+
+                pos = endStreamPos + 9;
+            }
+
+            return sbResultado.ToString();
+        }
+
+        private static void ReconstruirLineasDeStreamPdf(string streamText, StringBuilder sbResultado)
+        {
+            var tokens = new List<Tuple<double, double, string>>();
+            double cx = 0d;
+            double cy = 0d;
+
+            var matches = Regex.Matches(
+                streamText,
+                @"(?<dx>-?\d+(?:\.\d+)?)\s+(?<dy>-?\d+(?:\.\d+)?)\s+Td\b|\b(?<a>-?\d+(?:\.\d+)?)\s+(?<b>-?\d+(?:\.\d+)?)\s+(?<c>-?\d+(?:\.\d+)?)\s+(?<d>-?\d+(?:\.\d+)?)\s+(?<tx>-?\d+(?:\.\d+)?)\s+(?<ty>-?\d+(?:\.\d+)?)\s+Tm\b|\((?<lit>(?:\\.|[^\\\)])*)\)\s*(?:Tj|')|\[(?<arr>[^\]]*)\]\s*TJ|\bBT\b");
+
+            foreach (Match m in matches)
+            {
+                if (m.Value == "BT")
+                {
+                    cx = 0d;
+                    cy = 0d;
+                }
+                else if (m.Groups["dx"].Success)
+                {
+                    double dx, dy;
+                    if (double.TryParse(m.Groups["dx"].Value, NumberStyles.Any, CultureInfo.InvariantCulture, out dx) &&
+                        double.TryParse(m.Groups["dy"].Value, NumberStyles.Any, CultureInfo.InvariantCulture, out dy))
+                    {
+                        cx += dx;
+                        cy += dy;
+                    }
+                }
+                else if (m.Groups["tx"].Success)
+                {
+                    double tx, ty;
+                    if (double.TryParse(m.Groups["tx"].Value, NumberStyles.Any, CultureInfo.InvariantCulture, out tx) &&
+                        double.TryParse(m.Groups["ty"].Value, NumberStyles.Any, CultureInfo.InvariantCulture, out ty))
+                    {
+                        cx = tx;
+                        cy = ty;
+                    }
+                }
+                else if (m.Groups["lit"].Success)
+                {
+                    string txt = DecodificarLiteralPdf(m.Groups["lit"].Value);
+                    if (!string.IsNullOrEmpty(txt))
+                    {
+                        tokens.Add(Tuple.Create(Math.Round(cy, 0), cx, txt));
+                    }
+                }
+                else if (m.Groups["arr"].Success)
+                {
+                    var sbArr = new StringBuilder();
+                    foreach (Match am in Regex.Matches(m.Groups["arr"].Value, @"\((?<item>(?:\\.|[^\\\)])*)\)"))
+                    {
+                        sbArr.Append(DecodificarLiteralPdf(am.Groups["item"].Value));
+                    }
+                    string txt = sbArr.ToString();
+                    if (!string.IsNullOrEmpty(txt))
+                    {
+                        tokens.Add(Tuple.Create(Math.Round(cy, 0), cx, txt));
+                    }
+                }
+            }
+
+            if (tokens.Count == 0) return;
+
+            var filasY = tokens
+                .GroupBy(t => t.Item1)
+                .OrderByDescending(g => g.Key);
+
+            foreach (var fila in filasY)
+            {
+                var ordenada = fila.OrderBy(t => t.Item2).ToList();
+                var sbLinea = new StringBuilder();
+                double prevX = double.NaN;
+                foreach (var tk in ordenada)
+                {
+                    if (!double.IsNaN(prevX) && (tk.Item2 - prevX) > 22d)
+                    {
+                        sbLinea.Append(" | ");
+                    }
+                    sbLinea.Append(tk.Item3);
+                    prevX = tk.Item2;
+                }
+                string linea = sbLinea.ToString().Trim();
+                if (!string.IsNullOrEmpty(linea))
+                {
+                    sbResultado.AppendLine(linea);
+                }
+            }
+        }
+
+        private static string DecodificarLiteralPdf(string raw)
+        {
+            if (string.IsNullOrEmpty(raw)) return "";
+            string s = Regex.Replace(raw, @"\\([0-7]{1,3})", m =>
+            {
+                int code = Convert.ToInt32(m.Groups[1].Value, 8);
+                return ((char)code).ToString();
+            });
+            return LimpiarStringPdf(s);
+        }
+
         #endregion
 
         #region Expresiones Regulares Tributarias SRI (RIDE)

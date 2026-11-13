@@ -174,6 +174,75 @@
             top: 0;
             z-index: 2;
         }
+        /* Checkboxes nativos limpios en tabla de comprobantes (neutraliza RadFormDecorator Telerik) */
+        th.aa-chk-th,
+        td.aa-chk-cell {
+            width: 36px;
+            min-width: 36px;
+            text-align: center !important;
+            vertical-align: middle !important;
+            padding: 6px 4px !important;
+        }
+        th.aa-chk-th .aa-chk-comp,
+        td.aa-chk-cell .aa-chk-comp,
+        th.aa-chk-th .rfdCheckbox,
+        td.aa-chk-cell .rfdCheckbox {
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            width: auto !important;
+            height: auto !important;
+            min-width: 0 !important;
+            min-height: 0 !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            background: none !important;
+            border: none !important;
+            box-shadow: none !important;
+            position: static !important;
+        }
+        th.aa-chk-th .rfdCheckbox::before,
+        th.aa-chk-th .rfdCheckbox::after,
+        td.aa-chk-cell .rfdCheckbox::before,
+        td.aa-chk-cell .rfdCheckbox::after,
+        th.aa-chk-th .aa-chk-comp::before,
+        th.aa-chk-th .aa-chk-comp::after,
+        td.aa-chk-cell .aa-chk-comp::before,
+        td.aa-chk-cell .aa-chk-comp::after,
+        th.aa-chk-th label,
+        td.aa-chk-cell label,
+        th.aa-chk-th .rfdToggle,
+        td.aa-chk-cell .rfdToggle {
+            display: none !important;
+            content: none !important;
+        }
+        th.aa-chk-th input[type="checkbox"],
+        td.aa-chk-cell input[type="checkbox"] {
+            position: static !important;
+            opacity: 1 !important;
+            visibility: visible !important;
+            display: inline-block !important;
+            -webkit-appearance: checkbox !important;
+            -moz-appearance: checkbox !important;
+            appearance: checkbox !important;
+            width: 16px !important;
+            height: 16px !important;
+            min-width: 16px !important;
+            min-height: 16px !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            vertical-align: middle !important;
+            accent-color: #0284c7 !important;
+            cursor: pointer !important;
+            background: transparent !important;
+            border: none !important;
+            box-shadow: none !important;
+            outline-offset: 2px;
+        }
+        td.aa-chk-cell input[type="checkbox"]:disabled {
+            opacity: 0.45 !important;
+            cursor: not-allowed !important;
+        }
         .aa-excel-table {
             width: 100%;
             border-collapse: collapse;
@@ -1317,17 +1386,40 @@
                         <asp:Panel ID="pnlSinComprobantes" runat="server" Visible="false" style="padding:20px; text-align:center; color:#64748b; border:1px solid #cbd5e1; border-radius:8px; background:#fff;">
                             <i class="fa fa-info-circle"></i> No existen comprobantes de retención operativos cargados para este trámite.
                         </asp:Panel>
-                        <asp:Repeater ID="rptComprobantesPorMes" runat="server">
+                        <asp:Repeater ID="rptComprobantesPorMes" runat="server" OnItemCommand="rptComprobantesPorMes_ItemCommand">
                             <ItemTemplate>
                                 <details class="aa-mayor-mes-bloque" <%# Convert.ToBoolean(Eval("AbrirDetalle")) ? "open='open'" : "" %>>
                                     <summary style="padding:8px 12px; background:#f8fafc; cursor:pointer; font-weight:700; font-size:0.82rem; color:#0f172a; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid #e2e8f0;">
-                                        <span><i class="fa fa-calendar-o"></i> <%#: Eval("NombreMes") %></span>
+                                        <span class="aa-mes-titulo"><i class="fa fa-calendar-o"></i> <%#: Eval("NombreMes") %></span>
                                         <span style="font-size:0.75rem; font-weight:600; color:#475569;"><%# Eval("CantidadComprobantes") %> comprobante(s) &bull; $<%# string.Format("{0:N2}", Eval("TotalRetenido")) %></span>
                                     </summary>
+                                    <asp:PlaceHolder ID="phToolbarMasivoMes" runat="server" Visible='<%# Convert.ToInt32(Eval("CantidadComprobantes")) > 0 %>'>
+                                        <div class="aa-mes-masivo-bar" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; padding:8px 12px; background:#f1f5f9; border-bottom:1px solid #cbd5e1; font-size:0.76rem;">
+                                            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                                                <button type="button" class="aa-btn aa-btn-secondary" style="font-size:0.74rem; padding:4px 10px;" onclick="seleccionarPendientesMes(this); return false;">
+                                                    <i class="fa fa-check-square-o"></i> Seleccionar pendientes
+                                                </button>
+                                                <button type="button" class="aa-btn aa-btn-secondary" style="font-size:0.74rem; padding:4px 10px;" onclick="limpiarSeleccionMes(this); return false;">
+                                                    Limpiar selección
+                                                </button>
+                                                <span style="color:#334155;">
+                                                    Seleccionados: <strong class="aa-sel-count" style="color:#0c4a6e;">0</strong>
+                                                    &nbsp;|&nbsp;
+                                                    Aprobables en el mes: <strong class="aa-aprobables-count" style="color:#15803d;"><%# Eval("CantidadAprobables") %></strong>
+                                                    &nbsp;|&nbsp;
+                                                    Válidos en selección: <strong class="aa-sel-validos-count" style="color:#1d4ed8;">0</strong>
+                                                </span>
+                                            </div>
+                                            <div>
+                                                <asp:LinkButton ID="btnAprobarSeleccionadosMes" runat="server" Text="Aprobar seleccionados" CssClass="aa-btn aa-btn-primary" style="font-size:0.75rem; padding:5px 12px;" CommandName="AprobarSeleccionados" CommandArgument='<%# Eval("ClavePeriodo") %>' OnClientClick="return confirmarAprobarSeleccionadosMes(this);" CausesValidation="false" />
+                                            </div>
+                                        </div>
+                                    </asp:PlaceHolder>
                                     <div class="aa-mayor-table-scroll">
                                         <table class="aa-excel-table">
                                             <thead>
                                                 <tr>
+                                                    <th class="center aa-chk-th" style="width:36px;"><input type="checkbox" class="aa-chk-all-mes" title="Seleccionar pendientes de este mes" onclick="togglePendientesMes(this);" /></th>
                                                     <th>RUC Emisor</th>
                                                     <th>Razón Social Emisor</th>
                                                     <th>N° Comprobante</th>
@@ -1346,6 +1438,14 @@
                                                 <asp:Repeater ID="rptComprobantesMes" runat="server" DataSource='<%# Eval("Comprobantes") %>' OnItemCommand="rptComprobantes_ItemCommand">
                                                     <ItemTemplate>
                                                         <tr>
+                                                            <td class="center aa-chk-cell"
+                                                                data-aprobable='<%# EsComprobanteAprobableMasivo(Container.DataItem) ? "1" : "0" %>'
+                                                                data-estado='<%# HttpUtility.HtmlAttributeEncode(Convert.ToString(Eval("EstadoAprobacion"))) %>'
+                                                                data-numero='<%# HttpUtility.HtmlAttributeEncode(Convert.ToString(Eval("NumeroComprobanteRetencionFormateado"))) %>'
+                                                                data-motivo-excl='<%# HttpUtility.HtmlAttributeEncode(ObtenerMotivoNoAprobableMasivo(Container.DataItem)) %>'>
+                                                                <asp:HiddenField ID="hdnComprobanteId" runat="server" Value='<%# Eval("Id") %>' />
+                                                                <asp:CheckBox ID="chkSeleccionarComprobante" runat="server" CssClass="aa-chk-comp" onclick="actualizarContadoresMesDesdeEl(this);" />
+                                                            </td>
                                                             <td><%#: Eval("RucEmisor") %></td>
                                                             <td><%#: Eval("RazonSocialEmisor") %></td>
                                                             <td><%#: Eval("NumeroComprobanteRetencionFormateado") %></td>
@@ -1367,7 +1467,7 @@
                                                     </ItemTemplate>
                                                 </asp:Repeater>
                                                 <asp:PlaceHolder ID="phSinComprobantesMes" runat="server" Visible='<%# Convert.ToInt32(Eval("CantidadComprobantes")) == 0 %>'>
-                                                    <tr><td colspan="12" style="padding:8px 10px; text-align:center; color:#64748b; font-size:0.76rem;">Sin comprobantes operativos en este período fiscal.</td></tr>
+                                                    <tr><td colspan="13" style="padding:8px 10px; text-align:center; color:#64748b; font-size:0.76rem;">Sin comprobantes operativos en este período fiscal.</td></tr>
                                                 </asp:PlaceHolder>
                                             </tbody>
                                         </table>
@@ -1405,7 +1505,7 @@
                             </asp:DropDownList>
                             <asp:TextBox ID="txtCodigoCuentaMapeo" runat="server" CssClass="aa-input" placeholder="Código Cuenta (ej. 1.01.05)" style="width:140px;" />
                             <asp:TextBox ID="txtNombreCuentaMapeo" runat="server" CssClass="aa-input" placeholder="Nombre Cuenta (ej. Retenciones IVA)" style="width:160px;" />
-                            <asp:FileUpload ID="fuMayorContable" runat="server" CssClass="aa-input" accept=".xlsx,.xls,.xlsm,.csv,.txt,.tsv,.pdf" style="padding-top:4px;" />
+                            <asp:FileUpload ID="fuMayorContable" runat="server" AllowMultiple="true" CssClass="aa-input" accept=".xlsx,.xls,.xlsm,.csv,.txt,.tsv,.pdf" style="padding-top:4px;" />
                             <asp:Button ID="btnCargarMayor" runat="server" Text="Cargar Mayor" CssClass="aa-btn aa-btn-primary" OnClick="btnCargarMayor_Click" />
                         </div>
                         <span style="font-size:0.75rem; color:#64748b; margin-top:3px; display:block;">Formatos soportados: Excel (.xlsx, .xls binario/HTML, .xlsm con macros), Texto (.csv, .tsv, .txt), PDF Digital</span>
@@ -2638,6 +2738,121 @@
             }
         })();
 
+        function obtenerBloqueMes(el) {
+            return el ? el.closest('.aa-mayor-mes-bloque') : null;
+        }
+
+        function actualizarContadoresMes(bloque) {
+            if (!bloque) return;
+            var celdas = bloque.querySelectorAll('td.aa-chk-cell');
+            var selTotal = 0;
+            var selValidos = 0;
+            var totalAprobables = 0;
+            var aprobablesMarcados = 0;
+            for (var i = 0; i < celdas.length; i++) {
+                var td = celdas[i];
+                var chk = td.querySelector('input[type="checkbox"]');
+                var esAprobable = td.getAttribute('data-aprobable') === '1';
+                if (esAprobable) totalAprobables++;
+                if (chk && chk.checked) {
+                    selTotal++;
+                    if (esAprobable) {
+                        selValidos++;
+                        aprobablesMarcados++;
+                    }
+                }
+            }
+            var lblSel = bloque.querySelector('.aa-sel-count');
+            var lblVal = bloque.querySelector('.aa-sel-validos-count');
+            var chkAll = bloque.querySelector('.aa-chk-all-mes');
+            if (lblSel) lblSel.textContent = selTotal;
+            if (lblVal) lblVal.textContent = selValidos;
+            if (chkAll) chkAll.checked = (totalAprobables > 0 && aprobablesMarcados === totalAprobables);
+        }
+
+        function actualizarContadoresMesDesdeEl(el) {
+            actualizarContadoresMes(obtenerBloqueMes(el));
+        }
+
+        function seleccionarPendientesMes(btn) {
+            var bloque = obtenerBloqueMes(btn);
+            if (!bloque) return;
+            var celdas = bloque.querySelectorAll('td.aa-chk-cell');
+            for (var i = 0; i < celdas.length; i++) {
+                var td = celdas[i];
+                var chk = td.querySelector('input[type="checkbox"]');
+                if (chk) {
+                    chk.checked = (td.getAttribute('data-aprobable') === '1');
+                }
+            }
+            actualizarContadoresMes(bloque);
+        }
+
+        function limpiarSeleccionMes(btn) {
+            var bloque = obtenerBloqueMes(btn);
+            if (!bloque) return;
+            var chks = bloque.querySelectorAll('td.aa-chk-cell input[type="checkbox"]');
+            for (var i = 0; i < chks.length; i++) chks[i].checked = false;
+            actualizarContadoresMes(bloque);
+        }
+
+        function togglePendientesMes(chkAll) {
+            var bloque = obtenerBloqueMes(chkAll);
+            if (!bloque) return;
+            if (chkAll.checked) {
+                seleccionarPendientesMes(chkAll);
+            } else {
+                limpiarSeleccionMes(chkAll);
+            }
+        }
+
+        function confirmarAprobarSeleccionadosMes(btn) {
+            if (!btn || btn.getAttribute('data-submitting') === '1') return false;
+            var bloque = obtenerBloqueMes(btn);
+            if (!bloque) return false;
+            var tituloEl = bloque.querySelector('.aa-mes-titulo');
+            var nombreMes = tituloEl ? (tituloEl.innerText || tituloEl.textContent || '').trim() : 'este período';
+            var celdas = bloque.querySelectorAll('td.aa-chk-cell');
+            var selTotal = 0;
+            var validos = [];
+            var excluidos = [];
+            for (var i = 0; i < celdas.length; i++) {
+                var td = celdas[i];
+                var chk = td.querySelector('input[type="checkbox"]');
+                if (!chk || !chk.checked) continue;
+                selTotal++;
+                var num = td.getAttribute('data-numero') || ('#' + (i + 1));
+                if (td.getAttribute('data-aprobable') === '1') {
+                    validos.push(num);
+                } else {
+                    var mot = td.getAttribute('data-motivo-excl') || 'No cumple validaciones de aprobación masiva.';
+                    excluidos.push('• ' + num + ': ' + mot);
+                }
+            }
+            if (selTotal === 0) {
+                alert('Seleccione al menos un comprobante dentro de ' + nombreMes + '.');
+                return false;
+            }
+            if (validos.length === 0) {
+                alert('Ninguno de los ' + selTotal + ' comprobante(s) seleccionado(s) cumple las reglas para aprobación masiva en ' + nombreMes + ':\n\n' + excluidos.slice(0, 6).join('\n') + (excluidos.length > 6 ? '\n... y ' + (excluidos.length - 6) + ' más.' : ''));
+                return false;
+            }
+            var resumen = 'APROBACIÓN MASIVA — ' + nombreMes + '\n' +
+                'Seleccionados: ' + selTotal + '\n' +
+                'Válidos para aprobar: ' + validos.length + '\n' +
+                'Excluidos: ' + excluidos.length + '\n';
+            if (excluidos.length > 0) {
+                resumen += '\nComprobantes excluidos (no se aprobarán):\n' + excluidos.slice(0, 5).join('\n') + (excluidos.length > 5 ? '\n... y ' + (excluidos.length - 5) + ' más.' : '') + '\n';
+            }
+            resumen += '\nCada comprobante válido se aprobará individualmente conservando su estado de conciliación.\n¿Confirma ejecutar la aprobación?';
+            if (!confirm(resumen)) return false;
+
+            btn.setAttribute('data-submitting', '1');
+            btn.style.opacity = '0.6';
+            btn.style.pointerEvents = 'none';
+            return true;
+        }
+
         function confirmarAprobarComprobante(btn) {
             if (!btn || btn.getAttribute('data-submitting') === '1') return false;
             var fila = btn.closest('tr');
@@ -2710,6 +2925,40 @@
             }
             btn.setAttribute('data-submitting', '1');
             return true;
+        }
+
+        function limpiarDecoracionTelerikCheckboxes() {
+            var celdas = document.querySelectorAll('th.aa-chk-th, td.aa-chk-cell');
+            for (var i = 0; i < celdas.length; i++) {
+                var celda = celdas[i];
+                var nodos = celda.querySelectorAll('input[type="checkbox"], span, label');
+                for (var j = 0; j < nodos.length; j++) {
+                    var el = nodos[j];
+                    if (el.tagName === 'LABEL' && (!el.textContent || el.textContent.trim() === '')) {
+                        el.style.display = 'none';
+                        continue;
+                    }
+                    if (el.className && typeof el.className === 'string' && el.className.indexOf('rfd') >= 0) {
+                        if (el.className.indexOf('rfdToggle') >= 0) {
+                            el.style.display = 'none';
+                        } else {
+                            el.className = el.className.replace(/\brfd\S*/g, '').replace(/\s+/g, ' ').trim();
+                        }
+                    }
+                    if (el.tagName === 'INPUT' && el.type === 'checkbox') {
+                        el.setAttribute('data-rfd-skip', 'true');
+                    }
+                }
+            }
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', limpiarDecoracionTelerikCheckboxes);
+        } else {
+            limpiarDecoracionTelerikCheckboxes();
+        }
+        if (window.Sys && Sys.Application && Sys.Application.add_load) {
+            Sys.Application.add_load(limpiarDecoracionTelerikCheckboxes);
         }
     </script>
 </asp:Content>

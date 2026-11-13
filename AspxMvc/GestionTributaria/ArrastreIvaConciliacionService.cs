@@ -29,6 +29,71 @@ namespace AspxMvc.GestionTributaria
                 throw new InvalidOperationException("Ingrese la justificación técnica antes de aprobar un comprobante con observaciones.");
         }
 
+        public static bool ValidarAprobacionMasiva(ArrastreComprobanteDto c, int anioEsperado, int mesEsperado, out string motivoExclusion)
+        {
+            motivoExclusion = null;
+            if (c == null)
+            {
+                motivoExclusion = "El comprobante no existe en la orden.";
+                return false;
+            }
+            if (string.Equals(c.EstadoAprobacion, EstadoAprobacionComprobante.Rechazado, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(c.EstadoAuditoria, "RECHAZADO", StringComparison.OrdinalIgnoreCase))
+            {
+                motivoExclusion = "Estado RECHAZADO (no aprobable masivamente).";
+                return false;
+            }
+            if (string.Equals(c.EstadoAuditoria, "ANULADO", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(c.EstadoAuditoria, "DESCARTADO", StringComparison.OrdinalIgnoreCase))
+            {
+                motivoExclusion = "Estado ANULADO/DESCARTADO.";
+                return false;
+            }
+            if (!string.Equals(c.EstadoAprobacion, EstadoAprobacionComprobante.Pendiente, StringComparison.OrdinalIgnoreCase))
+            {
+                motivoExclusion = string.Format("Estado actual {0} (solo se aprueban PENDIENTE).", c.EstadoAprobacion);
+                return false;
+            }
+            if (anioEsperado > 0 && mesEsperado >= 1 && (c.PeriodoFiscalAnio != anioEsperado || c.PeriodoFiscalMes != mesEsperado))
+            {
+                motivoExclusion = string.Format("Pertenece a otro período fiscal ({0:D2}/{1}).", c.PeriodoFiscalMes, c.PeriodoFiscalAnio);
+                return false;
+            }
+            if (c.AlertaCaducidad5Anios || string.Equals(c.EstadoCaducidad, "CADUCADO", StringComparison.OrdinalIgnoreCase))
+            {
+                motivoExclusion = "Comprobante CADUCADO (> 5 años).";
+                return false;
+            }
+            if (string.Equals(c.EstadoConciliacion, EstadoConciliacionComprobante.PosibleDuplicado, StringComparison.OrdinalIgnoreCase))
+            {
+                motivoExclusion = "Marcado como POSIBLE_DUPLICADO.";
+                return false;
+            }
+            if (!c.TieneRespaldo)
+            {
+                motivoExclusion = "Sin respaldo XML, PDF o soporte físico.";
+                return false;
+            }
+            if (c.ValorRetenidoTotal <= 0 || string.IsNullOrWhiteSpace(c.RucEmisor) || c.RucEmisor.Length != 13 || !c.RucEmisor.All(char.IsDigit))
+            {
+                motivoExclusion = "Datos identificativos incompletos (RUC inválido o valor <= 0).";
+                return false;
+            }
+            if (c.PeriodoFiscalAnio <= 0 || c.PeriodoFiscalMes < 1 || c.PeriodoFiscalMes > 12)
+            {
+                motivoExclusion = "Período fiscal inválido.";
+                return false;
+            }
+            if (c.EstadoConciliacion != EstadoConciliacionComprobante.Conciliado
+                && c.EstadoConciliacion != EstadoConciliacionComprobante.NoIncluidoListado
+                && c.EstadoConciliacion != EstadoConciliacionComprobante.PendienteRevision)
+            {
+                motivoExclusion = string.Format("Inconsistencia de conciliación ({0}) requiere revisión individual.", c.EstadoConciliacion);
+                return false;
+            }
+            return true;
+        }
+
         /// <summary>
         /// Ejecuta la conciliación tripartita de los 5 rubros contables por cada período:
         /// Declarado (Formulario 104) vs. Levantado SRI (Listado digital) vs. Mayor Contable.
