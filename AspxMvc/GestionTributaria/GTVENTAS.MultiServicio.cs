@@ -38,6 +38,7 @@ namespace AspxMvc
             public bool EsVentaDevoluciones { get; set; }
             public bool? ObligadoContabilidadIva { get; set; }
             public bool NegociacionConNumeros { get; set; }
+            public int AutorizacionFirmadaAtencionId { get; set; }
             public decimal Precio { get; set; }
             public decimal DescuentoPorcentaje { get; set; }
             public decimal CargoExtra { get; set; }
@@ -354,6 +355,7 @@ namespace AspxMvc
                 EsVentaDevoluciones = devolucion,
                 ObligadoContabilidadIva = registraObligacionContable ? (bool?)chkObligadoContabilidadIva.Checked : null,
                 NegociacionConNumeros = GestionTributaria.OrdenesDevolucionesService.EsServicioReclamoId(idServicio) && chkNegociacionConNumeros.Checked,
+                AutorizacionFirmadaAtencionId = (GestionTributaria.AutorizacionNegociacionFirmadaService.EsServicioObligatorioAutorizacionFirmada(idServicio) && chkNegociacionConNumeros.Checked) ? AutorizacionFirmadaAtencionId : 0,
                 Precio = v.validaNum(txtValorSolicitar.Text),
                 DescuentoPorcentaje = ObtenerDescuentoPorcentaje(),
                 CargoExtra = v.validaNum(txtExtra.Text),
@@ -741,6 +743,28 @@ namespace AspxMvc
                 return;
             }
 
+            if (!esCotizacion)
+            {
+                int idVentaActualLote = v.validaNumInt(lblIdVenta.Text);
+                foreach (var item in servicios)
+                {
+                    if (item.NegociacionConNumeros && GestionTributaria.AutorizacionNegociacionFirmadaService.EsServicioObligatorioAutorizacionFirmada(item.IdServicio))
+                    {
+                        var respaldo = GestionTributaria.AutorizacionNegociacionFirmadaService.ObtenerRespaldoParaClienteVenta(
+                            idCliente, idVentaActualLote, item.AutorizacionFirmadaAtencionId);
+                        if (respaldo == null)
+                        {
+                            string msgAuth = "DEBE SUBIR LA AUTORIZACIÓN FIRMADA Y RESPALDARLA EN CLIENTE 360 ANTES DE GUARDAR LA VENTA CON NEGOCIACIÓN CON NÚMEROS.";
+                            if (lblMensajeAutorizacionFirmada != null)
+                                lblMensajeAutorizacionFirmada.Text = "<span style=\"color:#b91c1c; font-weight:600;\"><i class=\"fa fa-exclamation-triangle\"></i> " + System.Web.HttpUtility.HtmlEncode(msgAuth) + "</span>";
+                            mostrarMensaje(msgAuth);
+                            return;
+                        }
+                        item.AutorizacionFirmadaAtencionId = respaldo.AtencionId;
+                    }
+                }
+            }
+
             int idUsuario = (int)Session["userId"];
             int oportunidadId = ObtenerOportunidadOrigenId(idCliente, idCotizacionOrigen);
             string numeroCotizacionLote = esCotizacion
@@ -844,9 +868,19 @@ namespace AspxMvc
                     if (!esCotizacion)
                         foreach (KeyValuePair<VentaServicioPendiente, Datos.GTCLIENTESSERVICIOS> guardado in guardados)
                             if (GestionTributaria.OrdenesDevolucionesService.EsServicioReclamoId(guardado.Key.IdServicio))
+                            {
                                 contexto.Database.ExecuteSqlCommand("UPDATE dbo.GTCLIENTESSERVICIOS SET NegociacionConNumeros=@negociacion WHERE sec=@venta",
                                     new SqlParameter("@negociacion", guardado.Key.NegociacionConNumeros),
                                     new SqlParameter("@venta", guardado.Value.sec));
+
+                                if (guardado.Key.NegociacionConNumeros && guardado.Key.AutorizacionFirmadaAtencionId > 0)
+                                    GestionTributaria.AutorizacionNegociacionFirmadaService.VincularAutorizacionConVenta(
+                                        (SqlConnection)contexto.Database.Connection,
+                                        (SqlTransaction)transaccion.UnderlyingTransaction,
+                                        guardado.Key.AutorizacionFirmadaAtencionId,
+                                        guardado.Key.IdCliente,
+                                        guardado.Value.sec);
+                            }
 
                     if (!esCotizacion)
                         foreach (KeyValuePair<VentaServicioPendiente, Datos.GTCLIENTESSERVICIOS> guardado in guardados)

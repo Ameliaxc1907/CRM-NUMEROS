@@ -3112,6 +3112,22 @@
                                         </asp:HyperLink>
                                         <asp:Label ID="lblMensajeAutorizacionNegociacion" runat="server" EnableViewState="false" style="font-size: 12px;"></asp:Label>
                                     </div>
+                                    <asp:Panel ID="pnlAutorizacionFirmada" runat="server" Visible="false" style="padding: 10px 20px 14px 58px; border-top: 1px dashed #cbd5e1;">
+                                        <asp:Panel ID="pnlCargaAutorizacionFirmada" runat="server" Visible="true" style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                                            <span style="font-size: 12px; font-weight: 600; color: #334155;">Autorizaci&oacute;n firmada (PDF obligatorio):</span>
+                                            <asp:FileUpload ID="fuAutorizacionFirmada" runat="server" accept=".pdf,application/pdf" CssClass="rfdIgnore" style="font-size: 12px;" onchange="var s=document.getElementById('lblArchivoSeleccionadoNegociacion'); if(s){ if(this.files && this.files.length > 0){ var f=this.files[0]; var kb=(f.size/1024).toFixed(1); s.textContent = f.name + ' (' + kb + ' KB) — Pendiente de subir'; s.style.color='#0369a1'; s.style.fontWeight='600'; } else { s.textContent = 'Ningún archivo seleccionado (.pdf, máx. 10 MB)'; s.style.color='#64748b'; s.style.fontWeight='normal'; } }" />
+                                            <span id="lblArchivoSeleccionadoNegociacion" style="font-size: 12px; color: #64748b;">Ning&uacute;n archivo seleccionado (.pdf, m&aacute;x. 10 MB)</span>
+                                            <asp:Button ID="btnSubirAutorizacionFirmada" runat="server" Text="Subir Autorización Firmada" CssClass="btn-modern" OnClick="btnSubirAutorizacionFirmada_Click" CausesValidation="false" style="font-size: 12px; padding: 6px 14px; border-radius: 6px; background: #0f766e; color: #fff; font-weight: 700; border: none; cursor: pointer;" />
+                                        </asp:Panel>
+                                        <asp:Panel ID="pnlAutorizacionFirmadaExistente" runat="server" Visible="false" style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                                            <span style="color: #15803d; font-weight: 600; font-size: 12px;"><i class="fa fa-check-circle" aria-hidden="true"></i> Autorizaci&oacute;n firmada adjunta en Cliente 360:</span>
+                                            <asp:Label ID="lblNombreAutorizacionFirmada" runat="server" style="font-size: 12px; font-weight: 600; color: #1e293b;"></asp:Label>
+                                            <asp:HyperLink ID="lnkDescargarAutorizacionFirmada" runat="server" Target="_blank" CssClass="btn-modern" style="font-size: 12px; padding: 5px 12px; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; border-radius: 6px; background: #15803d; color: #fff; font-weight: 700;">
+                                                <i class="fa fa-download" aria-hidden="true"></i> Consultar / Descargar Firmada
+                                            </asp:HyperLink>
+                                        </asp:Panel>
+                                        <asp:Label ID="lblMensajeAutorizacionFirmada" runat="server" EnableViewState="false" style="font-size: 12px; display: block; margin-top: 6px;"></asp:Label>
+                                    </asp:Panel>
                                 </asp:Panel>
                                 <asp:Panel ID="pnlRequisitos" runat="server" Visible="False" CssClass="requirements-panel contabilidad-requirements-panel service-requirements-panel crm-section" Style="margin-bottom: 20px;">
                                     <div class="req-title crm-section-header">REQUISITOS</div>
@@ -4229,6 +4245,7 @@
             <asp:PostBackTrigger ControlID="btnPreanalisisDevolucion" />
             <asp:PostBackTrigger ControlID="btnProcesarDevolucion" />
             <asp:PostBackTrigger ControlID="btnSubirDocumentoDevolucion" />
+            <asp:PostBackTrigger ControlID="btnSubirAutorizacionFirmada" />
             <asp:PostBackTrigger ControlID="Button2" />
             <asp:PostBackTrigger ControlID="Button4" />
         </Triggers>

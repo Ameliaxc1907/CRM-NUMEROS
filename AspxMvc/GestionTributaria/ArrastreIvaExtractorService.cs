@@ -86,39 +86,55 @@ namespace AspxMvc.GestionTributaria
 
                 var nodosRetencion = new List<XElement>();
 
-                if (string.Equals(root.Name.LocalName, "autorizacion", StringComparison.OrdinalIgnoreCase))
-                {
-                    var compElem = ObtenerElemento(root, "comprobante");
-                    if (compElem != null && !string.IsNullOrWhiteSpace(compElem.Value))
-                    {
-                        string innerXml = compElem.Value.Trim();
-                        if (innerXml.StartsWith("&lt;"))
-                            innerXml = System.Web.HttpUtility.HtmlDecode(innerXml);
-
-                        XDocument innerDoc = XDocument.Parse(innerXml);
-                        if (innerDoc.Root != null)
-                            nodosRetencion.Add(innerDoc.Root);
-                    }
-                }
-                else if (string.Equals(root.Name.LocalName, "comprobanteRetencion", StringComparison.OrdinalIgnoreCase))
+                if (string.Equals(root.Name.LocalName, "comprobanteRetencion", StringComparison.OrdinalIgnoreCase))
                 {
                     nodosRetencion.Add(root);
                 }
                 else
                 {
-                    var compsDesc = ObtenerDescendientes(root, "comprobanteRetencion").ToList();
-                    if (compsDesc.Count > 0)
+                    var nodosAutorizacion = string.Equals(root.Name.LocalName, "autorizacion", StringComparison.OrdinalIgnoreCase)
+                        ? new List<XElement> { root }
+                        : ObtenerDescendientes(root, "autorizacion").ToList();
+
+                    if (nodosAutorizacion.Count > 0)
                     {
-                        nodosRetencion.AddRange(compsDesc);
-                    }
-                    else
-                    {
-                        var infoTrib = ObtenerElemento(root, "infoTributaria");
-                        string codDoc = infoTrib != null ? ObtenerValorNodo(infoTrib, "codDoc") : null;
-                        if (!string.IsNullOrEmpty(codDoc) && codDoc != "07")
+                        foreach (var aut in nodosAutorizacion)
                         {
-                            mensajeExtraccion = string.Format("El documento corresponde a tipo '{0}', no a comprobante de retención (07).", codDoc);
-                            return comprobantes;
+                            var compElem = ObtenerElemento(aut, "comprobante");
+                            if (compElem != null && !string.IsNullOrWhiteSpace(compElem.Value))
+                            {
+                                string innerXml = compElem.Value.Trim();
+                                if (innerXml.StartsWith("&lt;"))
+                                    innerXml = System.Web.HttpUtility.HtmlDecode(innerXml);
+
+                                XDocument innerDoc = XDocument.Parse(innerXml);
+                                if (innerDoc.Root != null)
+                                {
+                                    if (string.Equals(innerDoc.Root.Name.LocalName, "comprobanteRetencion", StringComparison.OrdinalIgnoreCase))
+                                        nodosRetencion.Add(innerDoc.Root);
+                                    else
+                                        nodosRetencion.AddRange(ObtenerDescendientes(innerDoc.Root, "comprobanteRetencion"));
+                                }
+                            }
+                        }
+                    }
+
+                    if (nodosRetencion.Count == 0)
+                    {
+                        var compsDesc = ObtenerDescendientes(root, "comprobanteRetencion").ToList();
+                        if (compsDesc.Count > 0)
+                        {
+                            nodosRetencion.AddRange(compsDesc);
+                        }
+                        else
+                        {
+                            var infoTrib = ObtenerElemento(root, "infoTributaria");
+                            string codDoc = infoTrib != null ? ObtenerValorNodo(infoTrib, "codDoc") : null;
+                            if (!string.IsNullOrEmpty(codDoc) && codDoc != "07")
+                            {
+                                mensajeExtraccion = string.Format("El documento corresponde a tipo '{0}', no a comprobante de retención (07).", codDoc);
+                                return comprobantes;
+                            }
                         }
                     }
                 }
@@ -205,6 +221,8 @@ namespace AspxMvc.GestionTributaria
                     }
 
                     var listaItemsIva = new List<ItemRetencionIva>();
+                    int retencionesRentaOmitidas = 0;
+                    var codigosNoReconocidos = new List<string>();
 
                     // 1. Esquema v1.0.0 (<impuestos><impuesto>...)
                     var nodoImpuestos = ObtenerElemento(comprobanteNodo, "impuestos");
@@ -214,7 +232,8 @@ namespace AspxMvc.GestionTributaria
                         foreach (var imp in impuestos)
                         {
                             string codImp = ObtenerValorNodo(imp, "codigo");
-                            if (codImp != "2") continue; // Exclusivamente IVA (código 2). Se ignoran otros como Renta (1) o ISD (6).
+                            if (!EsImpuestoIvaXml(codImp, claveAcceso, ref retencionesRentaOmitidas, codigosNoReconocidos))
+                                continue;
 
                             var item = new ItemRetencionIva
                             {
@@ -259,7 +278,8 @@ namespace AspxMvc.GestionTributaria
                                 foreach (var ret in retenciones)
                                 {
                                     string codImp = ObtenerValorNodo(ret, "codigo");
-                                    if (codImp != "2") continue; // Exclusivamente IVA
+                                    if (!EsImpuestoIvaXml(codImp, claveAcceso, ref retencionesRentaOmitidas, codigosNoReconocidos))
+                                        continue;
 
                                     var item = new ItemRetencionIva
                                     {
@@ -279,7 +299,22 @@ namespace AspxMvc.GestionTributaria
 
                     if (listaItemsIva.Count == 0)
                     {
-                        mensajeExtraccion = "El comprobante no contiene retenciones de IVA (código de impuesto 2). Se omitieron otros conceptos.";
+                        if (codigosNoReconocidos.Count > 0)
+                        {
+                            mensajeExtraccion = string.Format(
+                                "El comprobante no contiene retenciones de IVA (código 2). Se omitieron códigos no reconocidos ({0}) para revisión sin incorporarlos como IVA.",
+                                string.Join(", ", codigosNoReconocidos.Distinct()));
+                        }
+                        else if (retencionesRentaOmitidas > 0)
+                        {
+                            mensajeExtraccion = string.Format(
+                                "El comprobante contiene únicamente {0} retención(es) de Impuesto a la Renta (código 1) y no registra retenciones de IVA aplicables al módulo.",
+                                retencionesRentaOmitidas);
+                        }
+                        else
+                        {
+                            mensajeExtraccion = "El comprobante no contiene retenciones de IVA (código de impuesto 2). Se omitieron otros conceptos.";
+                        }
                         continue;
                     }
 
@@ -668,20 +703,37 @@ namespace AspxMvc.GestionTributaria
                     // 3. Persistencia en SQL Server
                     try
                     {
+                        if (comp.FechaEmisionRetencion > DateTime.MinValue)
+                        {
+                            detalle.Anio = comp.FechaEmisionRetencion.Year;
+                            detalle.Mes = comp.FechaEmisionRetencion.Month;
+                        }
                         comp.EstadoAuditoria = EstadoAprobacionComprobante.Pendiente;
                         if (string.IsNullOrEmpty(comp.EstadoConciliacion))
                             comp.EstadoConciliacion = EstadoConciliacionComprobante.PendienteRevision;
 
-                        int nuevoId = repo.IncorporarComprobante(ordenId, comp, usuarioId);
+                        bool actualizado;
+                        int nuevoId = repo.IncorporarComprobante(ordenId, comp, usuarioId, out actualizado);
                         if (nuevoId > 0)
                         {
-                            resultado.ComprobantesPersistidos++;
-                            detalle.ComprobantesPersistidos++;
+                            if (actualizado)
+                            {
+                                resultado.DuplicadosDetectados++;
+                                detalle.Duplicados++;
+                            }
+                            else
+                            {
+                                resultado.ComprobantesPersistidos++;
+                                detalle.ComprobantesPersistidos++;
+                            }
+
                             if (!string.IsNullOrEmpty(comp.ClaveAccesoSRI))
                                 clavesEnLote.Add(comp.ClaveAccesoSRI);
 
                             detalle.Exitoso = true;
-                            detalle.Mensaje = string.Format("Persistido en SQL Server (ID #{0}, Estado: {1}).", nuevoId, comp.EstadoAuditoria);
+                            detalle.Mensaje = actualizado
+                                ? string.Format("Actualizado sin duplicar en SQL Server (ID #{0}, Estado: {1}).", nuevoId, comp.EstadoAuditoria)
+                                : string.Format("Persistido en SQL Server (ID #{0}, Estado: {1}).", nuevoId, comp.EstadoAuditoria);
                         }
                     }
                     catch (Exception exPersist)
@@ -712,6 +764,36 @@ namespace AspxMvc.GestionTributaria
                 detalle.Mensaje = "Error procesando XML: " + ex.Message;
                 resultado.Detalles.Add(detalle);
             }
+        }
+
+        private static bool EsImpuestoIvaXml(string codigoImpuesto, string claveAcceso, ref int retencionesRentaOmitidas, List<string> codigosNoReconocidos)
+        {
+            string cod = (codigoImpuesto ?? string.Empty).Trim();
+            if (cod == "2")
+                return true;
+
+            if (cod == "1")
+            {
+                retencionesRentaOmitidas++;
+                return false;
+            }
+
+            if (cod == "6")
+            {
+                // Impuesto a la Salida de Divisas (ISD): excluido del módulo IVA
+                return false;
+            }
+
+            string etiqueta = string.IsNullOrEmpty(cod) ? "(vacío)" : cod;
+            if (!codigosNoReconocidos.Contains(etiqueta))
+                codigosNoReconocidos.Add(etiqueta);
+
+            System.Diagnostics.Trace.TraceWarning(
+                "ArrastreIvaExtractorService: código de impuesto no reconocido '{0}' en clave de acceso '{1}'. Se omite sin asumir IVA.",
+                etiqueta,
+                claveAcceso ?? string.Empty);
+
+            return false;
         }
 
         private static string ObtenerValorNodo(XElement contenedor, string nombreNodo)
@@ -770,6 +852,17 @@ namespace AspxMvc.GestionTributaria
             return ParseDecimal(cell.Text ?? cell.Value.ToString());
         }
 
+        private static bool EsFilaImpuestoNoIva(string valorImpuesto)
+        {
+            if (string.IsNullOrWhiteSpace(valorImpuesto)) return false;
+            string v = valorImpuesto.Trim().ToUpperInvariant();
+            if (v == "1" || v == "6" || v.Contains("RENTA") || v == "IR" || v.Contains("ISD") || v.Contains("SALIDA DE DIVISAS"))
+                return true;
+            if (v == "2" || v.Contains("IVA"))
+                return false;
+            return false;
+        }
+
         /// <summary>
         /// Extrae comprobantes de retención desde el archivo Excel descargado del SRI (Levantamiento digital de comprobantes).
         /// Reconoce encabezados reales: RUC Agente, Razón Social, Serie, Secuencial, Fecha Emisión, Autorización, Base, Porcentaje y Valor.
@@ -819,14 +912,15 @@ namespace AspxMvc.GestionTributaria
 
                     // Identificar fila de encabezados
                     int headerRow = 0;
-                    int colRuc = 0, colRazon = 0, colFecha = 0, colComp = 0, colSec = 0, colAut = 0, colBase = 0, colPorc = 0, colValor = 0, colTipo = 0;
+                    int colRuc = 0, colRazon = 0, colFecha = 0, colComp = 0, colSec = 0, colAut = 0, colBase = 0, colPorc = 0, colValor = 0, colTipo = 0, colImpuesto = 0;
 
                     for (int r = 1; r <= Math.Min(totalRows, 25); r++)
                     {
                         for (int c = 1; c <= totalCols; c++)
                         {
                             string val = (ws.Cells[r, c].Text ?? "").Trim().ToUpperInvariant();
-                            if (val.Contains("RUC") || val.Contains("IDENTIFICACI")) colRuc = c;
+                            if (val.Contains("IMPUESTO") || val.Contains("TRIBUTO")) colImpuesto = c;
+                            else if (val.Contains("RUC") || val.Contains("IDENTIFICACI")) colRuc = c;
                             else if (val.Contains("RAZON") || val.Contains("RAZÓN") || val.Contains("EMISOR") || val.Contains("NOMBRE") || val.Contains("PROVEEDOR")) colRazon = c;
                             else if (val.Contains("FECHA")) colFecha = c;
                             else if (val.Contains("TIPO")) colTipo = c;
@@ -866,6 +960,8 @@ namespace AspxMvc.GestionTributaria
                             if (!string.IsNullOrEmpty(tipoDoc) && (tipoDoc.Contains("FACTURA") || tipoDoc.Contains("NOTA DE CR") || tipoDoc.Contains("LIQUIDACION") || tipoDoc.Contains("GUIA")))
                                 continue;
                         }
+                        if (colImpuesto > 0 && EsFilaImpuestoNoIva(ws.Cells[r, colImpuesto].Text))
+                            continue;
 
                         string razon = (colRazon > 0 ? ws.Cells[r, colRazon].Text : "").Trim();
                         string fechaText = (colFecha > 0 ? ws.Cells[r, colFecha].Text : "").Trim();
@@ -981,7 +1077,7 @@ namespace AspxMvc.GestionTributaria
             else if (commas > semis && commas > tabs) delimitador = ',';
 
             int headerRow = -1;
-            int colRuc = -1, colRazon = -1, colFecha = -1, colComp = -1, colSec = -1, colAut = -1, colBase = -1, colPorc = -1, colValor = -1, colTipo = -1;
+            int colRuc = -1, colRazon = -1, colFecha = -1, colComp = -1, colSec = -1, colAut = -1, colBase = -1, colPorc = -1, colValor = -1, colTipo = -1, colImpuesto = -1;
 
             for (int r = 0; r < Math.Min(lineas.Length, 25); r++)
             {
@@ -989,7 +1085,8 @@ namespace AspxMvc.GestionTributaria
                 for (int c = 0; c < celdas.Length; c++)
                 {
                     string val = (celdas[c] ?? "").Trim().ToUpperInvariant();
-                    if (val.Contains("RUC") || val.Contains("IDENTIFICACI")) colRuc = c;
+                    if (val.Contains("IMPUESTO") || val.Contains("TRIBUTO")) colImpuesto = c;
+                    else if (val.Contains("RUC") || val.Contains("IDENTIFICACI")) colRuc = c;
                     else if (val.Contains("RAZON") || val.Contains("RAZÓN") || val.Contains("EMISOR") || val.Contains("NOMBRE") || val.Contains("PROVEEDOR")) colRazon = c;
                     else if (val.Contains("FECHA")) colFecha = c;
                     else if (val.Contains("TIPO")) colTipo = c;
@@ -1031,6 +1128,8 @@ namespace AspxMvc.GestionTributaria
                     if (!string.IsNullOrEmpty(tipoDoc) && (tipoDoc.Contains("FACTURA") || tipoDoc.Contains("NOTA DE CR") || tipoDoc.Contains("LIQUIDACION") || tipoDoc.Contains("GUIA")))
                         continue;
                 }
+                if (colImpuesto >= 0 && colImpuesto < celdas.Length && EsFilaImpuestoNoIva(celdas[colImpuesto]))
+                    continue;
 
                 string razon = (colRazon >= 0 && colRazon < celdas.Length) ? celdas[colRazon].Trim() : "";
                 string fechaText = (colFecha >= 0 && colFecha < celdas.Length) ? celdas[colFecha].Trim() : "";
@@ -1632,10 +1731,15 @@ namespace AspxMvc.GestionTributaria
                 }
             }
 
+            // Si el código luce como código de retención SRI (ej. 312, 343, 3440, 303A) y no tiene nombre contable de cuenta,
+            // no debe homologarse ciegamente por nombre de archivo.
+            bool esCodigoCortoAuxiliar = !string.IsNullOrEmpty(cod) &&
+                (Regex.IsMatch(cod, @"^\d{1,4}[A-Z]?$") && !cod.Contains("."));
+
             // =========================================================================
-            // CAPA 3: NOMBRE DEL ARCHIVO (Certeza AMBIGUA: requiere confirmación)
+            // CAPA 3: NOMBRE DEL ARCHIVO (Certeza AMBIGUA: requiere confirmación, nunca si es código auxiliar de Renta)
             // =========================================================================
-            if (!string.IsNullOrEmpty(arch))
+            if (!string.IsNullOrEmpty(arch) && !esCodigoCortoAuxiliar)
             {
                 if (arch.Contains("CREDITO") && (arch.Contains("RETENC") || arch.Contains("RF")))
                 {
@@ -1672,7 +1776,7 @@ namespace AspxMvc.GestionTributaria
             // =========================================================================
             // CAPA 4: ANÁLISIS DE GLOSA O DETALLE
             // =========================================================================
-            if (!string.IsNullOrEmpty(det))
+            if (!string.IsNullOrEmpty(det) && !esCodigoCortoAuxiliar)
             {
                 if ((det.Contains("FACTURA CLIENTE") || det.Contains("VENTA") || det.Contains("DEBITO FISCAL")) && !det.Contains("COMPRA"))
                 {
@@ -1689,8 +1793,10 @@ namespace AspxMvc.GestionTributaria
                 }
             }
 
-            nivelCerteza = "AMBIGUA";
-            justificacion = "No se encontraron patrones concluyentes. El asesor debe seleccionar el rubro manualmente.";
+            nivelCerteza = "NO_IDENTIFICADA";
+            justificacion = esCodigoCortoAuxiliar
+                ? "Código auxiliar o de retención sin cuenta contable clara. Seleccione el rubro manualmente o ignore si no corresponde a IVA."
+                : "No se encontraron patrones concluyentes. El asesor debe seleccionar el rubro manualmente.";
             return null;
         }
 
@@ -1963,19 +2069,23 @@ namespace AspxMvc.GestionTributaria
                 {
                     if (ws == null || ws.Dimension == null) continue;
 
-                    int totalRows = ws.Dimension.Rows;
-                    int totalCols = ws.Dimension.Columns;
+                    int startRow = ws.Dimension.Start.Row;
+                    int endRow = ws.Dimension.End.Row;
+                    int startCol = ws.Dimension.Start.Column;
+                    int endCol = ws.Dimension.End.Column;
+                    int totalRows = endRow - startRow + 1;
+                    int totalCols = endCol - startCol + 1;
                     if (totalRows < 2 || totalCols < 2) continue;
 
                     resultado.HojasDetectadas.Add(ws.Name);
 
                     var matriz = new List<string[]>();
-                    for (int r = 1; r <= totalRows; r++)
+                    for (int r = startRow; r <= endRow; r++)
                     {
                         var fila = new string[totalCols];
-                        for (int c = 1; c <= totalCols; c++)
+                        for (int c = startCol; c <= endCol; c++)
                         {
-                            fila[c - 1] = ws.Cells[r, c].Text ?? "";
+                            fila[c - startCol] = ObtenerTextoOValorCelda(ws.Cells[r, c]);
                         }
                         matriz.Add(fila);
                     }
@@ -1989,9 +2099,90 @@ namespace AspxMvc.GestionTributaria
                 resultado.EsExitoso = (resultado.CuentasDetectadas.Count > 0);
                 if (!resultado.EsExitoso && string.IsNullOrEmpty(resultado.MensajeValidacion))
                 {
-                    resultado.MensajeValidacion = "No se pudieron identificar movimientos contables con fecha y valores de débito/crédito en el archivo Excel.";
+                    resultado.MensajeValidacion = "ERROR DE LECTURA: No se pudieron identificar movimientos contables con columnas monetarias válidas (Debe/Haber/Saldo o Valor Retenido) en el archivo Excel.";
                 }
             }
+        }
+
+        private static string ObtenerTextoOValorCelda(ExcelRange cell)
+        {
+            if (cell == null) return "";
+            object val = cell.Value;
+            if (val == null) return cell.Text ?? "";
+
+            if (val is DateTime dt)
+            {
+                return dt.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            }
+
+            if (val is double || val is decimal || val is int || val is long || val is float)
+            {
+                decimal dec = Convert.ToDecimal(val, CultureInfo.InvariantCulture);
+                string fmt = (cell.Style != null && cell.Style.Numberformat != null) ? (cell.Style.Numberformat.Format ?? "") : "";
+                string fmtLower = fmt.ToLowerInvariant();
+                if ((fmtLower.Contains("yy") || fmtLower.Contains("dd") || fmtLower.Contains("mm/")) &&
+                    !fmtLower.Contains("#") && !fmtLower.Contains("0.00") &&
+                    dec > 30000m && dec < 75000m)
+                {
+                    try
+                    {
+                        return DateTime.FromOADate((double)dec).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+                    }
+                    catch { }
+                }
+                return dec.ToString(CultureInfo.InvariantCulture);
+            }
+
+            string text = cell.Text;
+            if (!string.IsNullOrWhiteSpace(text)) return text;
+            return val.ToString() ?? "";
+        }
+
+        private static bool TryParsePeriodoDesdeTextoHoja(string texto, out DateTime fechaPeriodo)
+        {
+            fechaPeriodo = DateTime.MinValue;
+            if (string.IsNullOrWhiteSpace(texto)) return false;
+
+            string norm = texto.Trim().ToUpperInvariant()
+                .Replace("Á", "A").Replace("É", "E").Replace("Í", "I").Replace("Ó", "O").Replace("Ú", "U");
+
+            var meses = new Dictionary<string, int>
+            {
+                { "ENERO", 1 }, { "ENE", 1 },
+                { "FEBRERO", 2 }, { "FEB", 2 },
+                { "MARZO", 3 }, { "MAR", 3 },
+                { "ABRIL", 4 }, { "ABR", 4 },
+                { "MAYO", 5 }, { "MAY", 5 },
+                { "JUNIO", 6 }, { "JUN", 6 },
+                { "JULIO", 7 }, { "JUL", 7 },
+                { "AGOSTO", 8 }, { "AGO", 8 },
+                { "SEPTIEMBRE", 9 }, { "SETIEMBRE", 9 }, { "SEP", 9 }, { "SET", 9 },
+                { "OCTUBRE", 10 }, { "OCT", 10 },
+                { "NOVIEMBRE", 11 }, { "NOV", 11 },
+                { "DICIEMBRE", 12 }, { "DIC", 12 }
+            };
+
+            var mAnio = Regex.Match(norm, @"\b(20\d{2}|19\d{2})\b");
+            if (mAnio.Success)
+            {
+                int anio = int.Parse(mAnio.Groups[1].Value, CultureInfo.InvariantCulture);
+                foreach (var kvp in meses)
+                {
+                    if (Regex.IsMatch(norm, @"\b" + kvp.Key + @"\b"))
+                    {
+                        fechaPeriodo = new DateTime(anio, kvp.Value, 1);
+                        return true;
+                    }
+                }
+                var mMesNum = Regex.Match(norm, @"\b(0?[1-9]|1[0-2])\b");
+                if (mMesNum.Success)
+                {
+                    int mes = int.Parse(mMesNum.Groups[1].Value, CultureInfo.InvariantCulture);
+                    fechaPeriodo = new DateTime(anio, mes, 1);
+                    return true;
+                }
+            }
+            return false;
         }
 
         private void ProcesarMayorCsv(
@@ -2346,10 +2537,14 @@ namespace AspxMvc.GestionTributaria
             int totalCols = matriz.Max(f => f != null ? f.Length : 0);
             if (totalCols < 2) return;
 
-            int headerRow = 0;
+            int headerRow = -1;
             int colFecha = -1, colCodigoCuenta = -1, colNombreCuenta = -1;
             int colDetalle = -1, colDebe = -1, colHaber = -1, colSaldo = -1;
             int colRubroSugerido = -1;
+            int colValorRetenido = -1, colCodigoRetencion = -1, colCodigoImpuesto = -1, colPorcentaje = -1, colAutorizacion = -1;
+
+            DateTime fechaHoja;
+            bool tieneFechaHoja = TryParsePeriodoDesdeTextoHoja(nombreHoja, out fechaHoja);
 
             if (overrideColFecha.HasValue && overrideColFecha.Value >= 0)
             {
@@ -2369,80 +2564,134 @@ namespace AspxMvc.GestionTributaria
                     var fila = matriz[r];
                     if (fila == null) continue;
 
+                    int cFecha = -1, cCodCta = -1, cNomCta = -1, cDet = -1, cDebe = -1, cHaber = -1, cSaldo = -1, cRubro = -1;
+                    int cValRet = -1, cCodRet = -1, cCodImp = -1, cPorc = -1, cAut = -1;
+
                     for (int c = 0; c < fila.Length; c++)
                     {
                         string rawHeader = (fila[c] ?? "").Trim().ToUpperInvariant();
+                        if (string.IsNullOrEmpty(rawHeader)) continue;
                         string hNorm = rawHeader
                             .Replace("Á", "A").Replace("É", "E").Replace("Í", "I").Replace("Ó", "O").Replace("Ú", "U")
                             .Replace(".", "");
 
                         // Fecha: acepta FECHA, FEC, F MOVIMIENTO, MOVIMIENTO, F OPERACION, F EMIS, etc.
-                        if (hNorm.Contains("FECHA") || hNorm.Contains("FEC") || hNorm.Contains("F MOVIMIENTO") || 
-                            hNorm.Contains("F MOV") || hNorm.Contains("MOVIMIENTO") || hNorm.Contains("F OPERACION") || 
+                        if (hNorm.Contains("FECHA") || hNorm == "FEC" || hNorm.Contains("F MOVIMIENTO") ||
+                            hNorm.Contains("F MOV") || hNorm.Contains("F OPERACION") ||
                             hNorm.Contains("F EMIS") || hNorm.Contains("F AS"))
                         {
-                            colFecha = c;
+                            cFecha = c;
                         }
-                        // Código de cuenta: COD AUXILIAR, CODIGO, COD_CUENTA, COD CUENTA, AUXILIAR, etc.
-                        else if (hNorm.Contains("COD AUXILIAR") || hNorm.Contains("CODAUXILIAR") || hNorm.Contains("CODIGO") || 
-                                 hNorm.Contains("COD_CUENTA") || hNorm.Contains("CODIGO CUENTA") || hNorm.Contains("COD CUENTA") || 
+                        // Auxiliar de retenciones: codigoRetencion / valorRetenido / porcentajeRetener / Autorizacion
+                        else if (hNorm.Contains("CODIGORETENCION") || hNorm.Contains("CODIGO RETENCION") ||
+                                 hNorm.Contains("COD RET") || hNorm.Contains("COD_RET"))
+                        {
+                            cCodRet = c;
+                        }
+                        else if (hNorm.Contains("VALORRETENIDO") || hNorm.Contains("VALOR RETENIDO") ||
+                                 hNorm == "RETENIDO" || hNorm == "VAL RETENIDO")
+                        {
+                            cValRet = c;
+                        }
+                        else if (hNorm.Contains("PORCENTAJERETENER") || hNorm.Contains("PORCENTAJE"))
+                        {
+                            cPorc = c;
+                        }
+                        else if (hNorm.Contains("AUTORIZACION") || hNorm.Contains("CLAVE ACCESO") || hNorm.Contains("CLAVE DE ACCESO"))
+                        {
+                            cAut = c;
+                        }
+                        else if (hNorm == "CODIGO" || hNorm == "COD_IMP" || hNorm == "CODIGO IMPUESTO")
+                        {
+                            cCodImp = c;
+                        }
+                        // Código de cuenta contable (sin confundir con codigoRetencion ni porcentaje)
+                        else if (hNorm.Contains("COD AUXILIAR") || hNorm.Contains("CODAUXILIAR") ||
+                                 hNorm.Contains("COD_CUENTA") || hNorm.Contains("CODIGO CUENTA") || hNorm.Contains("COD CUENTA") ||
                                  (hNorm.StartsWith("COD") && hNorm.Contains("CTA")))
                         {
-                            colCodigoCuenta = c;
+                            cCodCta = c;
                         }
                         // Denominación / Nombre cuenta
-                        else if (hNorm.Contains("DENOMINACION") || hNorm.Contains("NOMBRE CUENTA") || hNorm.Contains("NOMBRE_CUENTA") || 
-                                 hNorm.Contains("DESCRIPCION CUENTA") || hNorm.Contains("CUENTA CONTABLE") || 
+                        else if (hNorm.Contains("DENOMINACION") || hNorm.Contains("NOMBRE CUENTA") || hNorm.Contains("NOMBRE_CUENTA") ||
+                                 hNorm.Contains("DESCRIPCION CUENTA") || hNorm.Contains("CUENTA CONTABLE") ||
                                  (hNorm.Contains("NOMBRE") && hNorm.Contains("CTA")))
                         {
-                            colNombreCuenta = c;
+                            cNomCta = c;
                         }
                         // Rubro sugerido / Grupo
                         else if (hNorm.Contains("GRUPO") || hNorm.Contains("RUBRO"))
                         {
-                            colRubroSugerido = c;
+                            cRubro = c;
                         }
                         // Detalle / Glosa / Concepto
-                        else if (hNorm.Contains("GLOSA") || hNorm.Contains("CONCEPTO") || hNorm.Contains("DETALLE") || 
+                        else if (hNorm.Contains("GLOSA") || hNorm.Contains("CONCEPTO") || hNorm.Contains("DETALLE") ||
                                  (hNorm.Contains("DESCRIPCION") && !hNorm.Contains("CUENTA")))
                         {
-                            colDetalle = c;
+                            cDet = c;
                         }
                         // Débito / Cargo
                         else if (hNorm.Contains("DEBE") || hNorm.Contains("DEBIT") || hNorm.Contains("CARGO"))
                         {
-                            colDebe = c;
+                            cDebe = c;
                         }
                         // Crédito / Abono (sin confundir con 'CREDITO TRIBUTARIO' o 'FISCAL')
-                        else if ((hNorm.Contains("HABER") || hNorm.Contains("CREDIT") || hNorm.Contains("ABONO")) && 
+                        else if ((hNorm.Contains("HABER") || hNorm.Contains("CREDIT") || hNorm.Contains("ABONO")) &&
                                  !hNorm.Contains("TRIBUTARIO") && !hNorm.Contains("FISCAL"))
                         {
-                            colHaber = c;
+                            cHaber = c;
                         }
                         // Saldo
                         else if (hNorm.Contains("SALDO"))
                         {
-                            colSaldo = c;
+                            cSaldo = c;
                         }
                     }
 
-                    if (colFecha >= 0 && (colDebe >= 0 || colHaber >= 0))
+                    bool esHeaderMayor = (cFecha >= 0 && (cDebe >= 0 || cHaber >= 0));
+                    bool esHeaderAuxRet = (cValRet >= 0 && (cCodRet >= 0 || cPorc >= 0 || cAut >= 0));
+
+                    if (esHeaderMayor || esHeaderAuxRet)
                     {
                         headerRow = r;
+                        colFecha = cFecha;
+                        // Si cCodImp era "CODIGO" en un mayor tradicional (sin cValRet/cCodRet), usarlo como colCodigoCuenta
+                        colCodigoCuenta = (esHeaderAuxRet ? cCodCta : (cCodCta >= 0 ? cCodCta : cCodImp));
+                        colNombreCuenta = cNomCta;
+                        colDetalle = cDet;
+                        colDebe = cDebe;
+                        colHaber = cHaber;
+                        colSaldo = cSaldo;
+                        colRubroSugerido = cRubro;
+                        colValorRetenido = cValRet;
+                        colCodigoRetencion = cCodRet;
+                        colCodigoImpuesto = esHeaderAuxRet ? cCodImp : -1;
+                        colPorcentaje = cPorc;
+                        colAutorizacion = cAut;
                         break;
                     }
                 }
 
-                if (colFecha < 0)
+                if (headerRow < 0)
                 {
-                    headerRow = 0;
-                    colFecha = 0; colDetalle = 1; colDebe = 2; colHaber = 3; colSaldo = 4;
+                    if (string.IsNullOrEmpty(resultado.MensajeValidacion))
+                    {
+                        resultado.MensajeValidacion = string.Format(
+                            "ERROR DE LECTURA en hoja '{0}': No se encontraron columnas monetarias reconocibles (Debe/Haber/Saldo o Valor Retenido). Use 'Ajuste Manual de Columnas' si el archivo tiene un formato personalizado.",
+                            nombreHoja);
+                    }
+                    return;
                 }
             }
 
-            resultado.ColumnasMapeadas.Add(string.Format("Hoja '{0}' [Fila {1}]: Fecha=Col {2}, Debe=Col {3}, Haber=Col {4}, Saldo=Col {5}{6}",
-                nombreHoja, headerRow + 1, colFecha + 1, colDebe + 1, colHaber + 1, colSaldo + 1,
-                colCodigoCuenta >= 0 ? string.Format(", Cod=Col {0}, Nom=Col {1}", colCodigoCuenta + 1, colNombreCuenta + 1) : ""));
+            bool esAuxiliarRetenciones = (colValorRetenido >= 0 && colDebe < 0 && colHaber < 0);
+
+            resultado.ColumnasMapeadas.Add(esAuxiliarRetenciones
+                ? string.Format("Hoja '{0}' [Fila {1} - Auxiliar Retenciones]: ValorRetenido=Col {2}, CodRet=Col {3}, Porc=Col {4}, Aut=Col {5}",
+                    nombreHoja, headerRow + 1, colValorRetenido + 1, colCodigoRetencion + 1, colPorcentaje + 1, colAutorizacion + 1)
+                : string.Format("Hoja '{0}' [Fila {1}]: Fecha=Col {2}, Debe=Col {3}, Haber=Col {4}, Saldo=Col {5}{6}",
+                    nombreHoja, headerRow + 1, colFecha + 1, colDebe + 1, colHaber + 1, colSaldo + 1,
+                    colCodigoCuenta >= 0 ? string.Format(", Cod=Col {0}, Nom=Col {1}", colCodigoCuenta + 1, colNombreCuenta + 1) : ""));
 
             string codDetectadoHoja = (codManual ?? "").Trim();
             string nomDetectadoHoja = (nomManual ?? "").Trim();
@@ -2532,21 +2781,37 @@ namespace AspxMvc.GestionTributaria
                     }
                 }
 
-                if (colFecha < 0 || colFecha >= fila.Length) continue;
+                DateTime fecha = DateTime.MinValue;
+                bool fechaValida = false;
+                if (colFecha >= 0 && colFecha < fila.Length)
+                {
+                    string textFecha = fila[colFecha];
+                    fechaValida = TryParseFechaContable(null, textFecha, out fecha);
+                }
+                if (!fechaValida && esAuxiliarRetenciones && colAutorizacion >= 0 && colAutorizacion < fila.Length)
+                {
+                    string aut = (fila[colAutorizacion] ?? "").Trim();
+                    if (aut.Length >= 8 && DateTime.TryParseExact(aut.Substring(0, 8), "ddMMyyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime fAut))
+                    {
+                        fecha = fAut;
+                        fechaValida = true;
+                    }
+                }
+                if (!fechaValida && esAuxiliarRetenciones && tieneFechaHoja)
+                {
+                    fecha = fechaHoja;
+                    fechaValida = true;
+                }
 
-                string textFecha = fila[colFecha];
-                DateTime fecha;
-                if (!TryParseFechaContable(null, textFecha, out fecha))
+                if (!fechaValida)
                 {
                     resultado.TotalFilasRechazadas++;
-                    if (string.IsNullOrEmpty(resultado.MotivoRechazoFilas) && !string.IsNullOrWhiteSpace(textFecha))
+                    if (string.IsNullOrEmpty(resultado.MotivoRechazoFilas) && colFecha >= 0 && colFecha < fila.Length && !string.IsNullOrWhiteSpace(fila[colFecha]))
                     {
-                        resultado.MotivoRechazoFilas = string.Format("Fila {0}: fecha inválida '{1}' en columna {2}", r + 1, textFecha, colFecha + 1);
+                        resultado.MotivoRechazoFilas = string.Format("Fila {0}: fecha inválida '{1}' en columna {2}", r + 1, fila[colFecha], colFecha + 1);
                     }
                     continue;
                 }
-
-                resultado.TotalFilasLeidas++;
 
                 string detalleFila = (colDetalle >= 0 && colDetalle < fila.Length ? fila[colDetalle] : "").Trim();
                 string detalleUpper = detalleFila.ToUpperInvariant();
@@ -2555,15 +2820,64 @@ namespace AspxMvc.GestionTributaria
                     continue;
                 }
 
-                decimal debe = (colDebe >= 0 && colDebe < fila.Length) ? ParseDecimal(fila[colDebe]) : 0m;
-                decimal haber = (colHaber >= 0 && colHaber < fila.Length) ? ParseDecimal(fila[colHaber]) : 0m;
-                decimal saldo = (colSaldo >= 0 && colSaldo < fila.Length) ? ParseDecimal(fila[colSaldo]) : 0m;
+                decimal debe = 0m;
+                decimal haber = 0m;
+                decimal saldo = 0m;
+                string claveCuentaFila = cuentaActualClave;
 
-                if (!movimientosPorCuenta.ContainsKey(cuentaActualClave))
+                if (esAuxiliarRetenciones)
                 {
-                    movimientosPorCuenta[cuentaActualClave] = new List<Tuple<DateTime, decimal, decimal, decimal, string>>();
+                    decimal valRet = (colValorRetenido >= 0 && colValorRetenido < fila.Length) ? ParseDecimal(fila[colValorRetenido]) : 0m;
+                    string codImp = (colCodigoImpuesto >= 0 && colCodigoImpuesto < fila.Length) ? (fila[colCodigoImpuesto] ?? "").Trim().ToUpperInvariant() : "";
+                    string codRet = (colCodigoRetencion >= 0 && colCodigoRetencion < fila.Length) ? (fila[colCodigoRetencion] ?? "").Trim().ToUpperInvariant() : "";
+
+                    if (valRet == 0m && string.IsNullOrEmpty(codRet) && string.IsNullOrEmpty(codImp))
+                        continue;
+
+                    bool esRentaOIsd = false;
+                    bool esIva = false;
+                    if (!string.IsNullOrEmpty(codImp))
+                    {
+                        if (codImp == "2" || codImp.Contains("IVA")) esIva = true;
+                        else if (codImp == "1" || codImp == "6" || codImp.Contains("RENTA") || codImp.Contains("ISD")) esRentaOIsd = true;
+                    }
+                    if (!esIva && !esRentaOIsd && !string.IsNullOrEmpty(codRet))
+                    {
+                        if (codRet == "1" || codRet == "2" || codRet == "3" || codRet == "7" || codRet == "8" || codRet == "9" || codRet == "10" || codRet == "11")
+                            esIva = true;
+                        else if (Regex.IsMatch(codRet, @"^[345]\d{2}"))
+                            esRentaOIsd = true;
+                    }
+
+                    debe = valRet;
+                    saldo = valRet;
+                    if (esIva)
+                    {
+                        claveCuentaFila = string.Format("RET-IVA|Retenciones IVA ({0})", nombreHoja);
+                    }
+                    else if (esRentaOIsd)
+                    {
+                        claveCuentaFila = string.Format("RET-RENTA|Retenciones Renta / Otros ({0})", nombreHoja);
+                    }
+                    else
+                    {
+                        claveCuentaFila = string.Format("RET-OTROS|Retenciones Sin Clasificar ({0})", nombreHoja);
+                    }
                 }
-                movimientosPorCuenta[cuentaActualClave].Add(Tuple.Create(fecha, debe, haber, saldo, detalleFila));
+                else
+                {
+                    debe = (colDebe >= 0 && colDebe < fila.Length) ? ParseDecimal(fila[colDebe]) : 0m;
+                    haber = (colHaber >= 0 && colHaber < fila.Length) ? ParseDecimal(fila[colHaber]) : 0m;
+                    saldo = (colSaldo >= 0 && colSaldo < fila.Length) ? ParseDecimal(fila[colSaldo]) : 0m;
+                }
+
+                resultado.TotalFilasLeidas++;
+
+                if (!movimientosPorCuenta.ContainsKey(claveCuentaFila))
+                {
+                    movimientosPorCuenta[claveCuentaFila] = new List<Tuple<DateTime, decimal, decimal, decimal, string>>();
+                }
+                movimientosPorCuenta[claveCuentaFila].Add(Tuple.Create(fecha, debe, haber, saldo, detalleFila));
             }
 
             foreach (var kvpCuenta in movimientosPorCuenta)
@@ -2584,7 +2898,25 @@ namespace AspxMvc.GestionTributaria
 
                 string nivelCerteza;
                 string justificacion;
-                string rubroSugerido = DetectarRubroContableDetallado(cCod, cNom, nombreArchivo, muestraDetalle, out nivelCerteza, out justificacion);
+                string rubroSugerido;
+                if (esAuxiliarRetenciones && cCod == "RET-IVA")
+                {
+                    rubroSugerido = TipoMayorContable.RetencionesIva;
+                    nivelCerteza = "PROBABLE";
+                    justificacion = "Auxiliar de retenciones IVA detectado por columna valorRetenido y códigos SRI de IVA.";
+                }
+                else if (esAuxiliarRetenciones && (cCod == "RET-RENTA" || cCod == "RET-OTROS"))
+                {
+                    rubroSugerido = "IGNORAR";
+                    nivelCerteza = "NO_IDENTIFICADA";
+                    justificacion = cCod == "RET-RENTA"
+                        ? "Corresponde a retenciones de Impuesto a la Renta / ISD (no IVA). Excluido de Fila 15."
+                        : "Código auxiliar de retención no identificado como IVA. Revise manualmente antes de incorporar.";
+                }
+                else
+                {
+                    rubroSugerido = DetectarRubroContableDetallado(cCod, cNom, nombreArchivo, muestraDetalle, out nivelCerteza, out justificacion);
+                }
 
                 if (nivelCerteza != "INEQUIVOCA" && rubrosSugeridosPorCuenta.TryGetValue(kvpCuenta.Key, out string rubroCol) && !string.IsNullOrWhiteSpace(rubroCol))
                 {
@@ -2642,7 +2974,9 @@ namespace AspxMvc.GestionTributaria
                     CantidadMovimientos = movs.Count,
                     TotalDebitos = movs.Sum(m => m.Item2),
                     TotalCreditos = movs.Sum(m => m.Item3),
-                    SaldoFinal = movs.Last().Item4 != 0 ? movs.Last().Item4 : Math.Abs(movs.Sum(m => m.Item2) - movs.Sum(m => m.Item3)),
+                    SaldoFinal = esAuxiliarRetenciones
+                        ? Math.Abs(movs.Sum(m => m.Item2) - movs.Sum(m => m.Item3))
+                        : (movs.Last().Item4 != 0 ? movs.Last().Item4 : Math.Abs(movs.Sum(m => m.Item2) - movs.Sum(m => m.Item3))),
                     ConfirmadaPorAsesor = (nivelCerteza == "INEQUIVOCA" || nivelCerteza == "CONFIRMADA_USUARIO")
                 };
 
@@ -2660,15 +2994,15 @@ namespace AspxMvc.GestionTributaria
 
                     decimal mesDeb = g.Sum(m => m.Item2);
                     decimal mesCred = g.Sum(m => m.Item3);
-                    decimal saldoIni = g.First().Item4 - g.First().Item2 + g.First().Item3;
-                    decimal saldoFin = g.Last().Item4 != 0 ? g.Last().Item4 : (saldoIni + mesDeb - mesCred);
+                    decimal saldoIni = esAuxiliarRetenciones ? 0m : (g.First().Item4 - g.First().Item2 + g.First().Item3);
+                    decimal saldoFin = esAuxiliarRetenciones ? (mesDeb - mesCred) : (g.Last().Item4 != 0 ? g.Last().Item4 : (saldoIni + mesDeb - mesCred));
 
                     ctaDto.MovimientosMensuales.Add(new ArrastreCuentaMayorDto
                     {
                         OrdenId = ordenId,
                         Anio = anio,
                         Mes = mes,
-                        TipoMayor = rubroFinal ?? TipoMayorContable.RetencionesIva,
+                        TipoMayor = rubroFinal ?? "",
                         CodigoCuenta = cCod,
                         NombreCuenta = cNom,
                         SaldoInicial = saldoIni,

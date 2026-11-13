@@ -89,6 +89,7 @@
         /* Secciones y Contenedores */
         .aa-sheet-body {
             padding: 18px 22px 28px;
+            min-width: 0;
         }
         .aa-sheet-header {
             margin-bottom: 14px;
@@ -136,6 +137,42 @@
             border-radius: 6px;
             background: #ffffff;
             margin-bottom: 14px;
+            box-sizing: border-box;
+        }
+        .aa-mayor-mes-bloque {
+            margin-bottom: 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            background: #ffffff;
+            width: 100%;
+            max-width: 100%;
+            box-sizing: border-box;
+        }
+        .aa-mayor-mes-bloque > summary {
+            border-radius: 8px;
+        }
+        .aa-mayor-mes-bloque[open] > summary {
+            border-radius: 8px 8px 0 0;
+        }
+        .aa-mayor-table-scroll {
+            width: 100%;
+            max-width: 100%;
+            max-height: 380px;
+            overflow-x: auto;
+            overflow-y: auto;
+            scrollbar-gutter: stable;
+            -webkit-overflow-scrolling: touch;
+            box-sizing: border-box;
+        }
+        .aa-mayor-table-scroll .aa-excel-table {
+            width: max-content;
+            min-width: 100%;
+            margin: 0;
+        }
+        .aa-mayor-table-scroll .aa-excel-table thead th {
+            position: sticky;
+            top: 0;
+            z-index: 2;
         }
         .aa-excel-table {
             width: 100%;
@@ -1086,13 +1123,163 @@
                             <asp:FileUpload ID="fuPdfRetenciones" runat="server" AllowMultiple="true" CssClass="aa-input" style="padding-top:4px;" />
                             <asp:Button ID="btnCargarPdf" runat="server" Text="Cargar PDFs" CssClass="aa-btn aa-btn-secondary" OnClick="btnCargarPdf_Click" ToolTip="Procesa comprobantes PDF digitales RIDE o físicos escaneados" />
                         </div>
+                        <div class="aa-toolbar-group" style="margin-left:auto;">
+                            <asp:Button ID="btnLimpiarRetenciones" runat="server" Text="Limpiar" CssClass="aa-btn"
+                                style="background:#fff1f2; border:1px solid #fecdd3; color:#be123c; font-weight:700;"
+                                OnClick="btnLimpiarRetenciones_Click"
+                                OnClientClick="return confirmarLimpiarRetenciones(this);"
+                                CausesValidation="false"
+                                ToolTip="Retira los archivos seleccionados y los comprobantes pendientes sin auditar de esta sección" />
+                        </div>
                     </div>
 
                     <div>
                         <asp:Label ID="lblMensajeExcelSri" runat="server" style="font-size:0.82rem; font-weight:600; display:block; margin-bottom:4px;" />
                         <asp:Label ID="lblMensajeCargaXml" runat="server" style="font-size:0.82rem; font-weight:600; display:block; margin-bottom:4px;" />
                         <asp:Label ID="lblMensajeCargaPdf" runat="server" style="font-size:0.82rem; font-weight:600; display:block; margin-bottom:6px;" />
+                        <asp:Label ID="lblMensajeRevisionComprobantes" runat="server" style="font-size:0.84rem; font-weight:700; display:block; margin-bottom:6px;" />
                     </div>
+
+                    <!-- Carga Masiva Organizada por Período Fiscal Mensual -->
+                    <div id="divCargaMensualRetenciones" style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:12px 14px; margin-bottom:14px;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+                            <div>
+                                <h4 style="font-size:0.88rem; font-weight:700; color:#0f172a; margin:0;">
+                                    <i class="fa fa-calendar"></i> Carga masiva organizada por período fiscal mensual
+                                </h4>
+                                <span style="font-size:0.75rem; color:#475569;">Cada bloque corresponde a un mes de la venta original. El sistema valida y conserva el período fiscal real del documento.</span>
+                            </div>
+                            <button type="button" class="aa-btn aa-btn-primary" onclick="procesarCargaMensualTodos();" style="font-size:0.78rem;">
+                                <i class="fa fa-upload"></i> Incorporar todos los meses con archivos
+                            </button>
+                        </div>
+
+                        <asp:FileUpload ID="fuCargaMensualBridge" runat="server" AllowMultiple="true" style="display:none;" />
+                        <asp:HiddenField ID="hdnMapaCargaMensual" runat="server" />
+                        <asp:Button ID="btnProcesarCargaMensual" runat="server" Text="Procesar" style="display:none;" OnClick="btnProcesarCargaMensual_Click" CausesValidation="false" />
+                        <asp:Label ID="lblMensajeCargaMensual" runat="server" style="font-size:0.82rem; font-weight:600; display:block; margin-bottom:8px;" />
+
+                        <div style="display:flex; flex-direction:column; gap:8px;">
+                            <asp:Repeater ID="rptCargaMensualRetenciones" runat="server">
+                                <ItemTemplate>
+                                    <details class="aa-mes-card" data-periodo='<%# Eval("ClavePeriodo") %>' <%# (bool)Eval("AbrirDetalle") ? "open='open'" : "" %> style="background:#ffffff; border:1px solid #cbd5e1; border-radius:6px; padding:8px 12px;">
+                                        <summary style="cursor:pointer; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; font-weight:700; font-size:0.82rem; color:#0c4a6e;">
+                                            <span><i class="fa fa-folder-open-o"></i> <%# Eval("NombreMes") %></span>
+                                            <span style="display:flex; gap:8px; align-items:center; font-weight:600; font-size:0.74rem;">
+                                                <span class="aa-badge aa-badge-secondary"><%# Eval("CantidadCargados") %> cargado(s) &bull; $<%# string.Format("{0:N2}", Eval("TotalRetenido")) %></span>
+                                                <span class="aa-badge aa-badge-info aa-mes-cola-badge" data-periodo='<%# Eval("ClavePeriodo") %>'>0 en cola</span>
+                                            </span>
+                                        </summary>
+                                        <div style="margin-top:10px; padding-top:10px; border-top:1px solid #e2e8f0;">
+                                            <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:8px;">
+                                                <input type="file" multiple="multiple" accept=".xml,.zip,.pdf" class="aa-input aa-mes-file-input" data-periodo='<%# Eval("ClavePeriodo") %>' onchange="agregarArchivosAColaMensual(this);" style="padding-top:4px; max-width:340px;" />
+                                                <button type="button" class="aa-btn aa-btn-primary" data-periodo='<%# Eval("ClavePeriodo") %>' onclick="procesarCargaMensualMes(this);" style="font-size:0.76rem;">
+                                                    <i class="fa fa-check"></i> Incorporar <%# Eval("NombreMes") %>
+                                                </button>
+                                                <button type="button" class="aa-btn aa-btn-secondary" data-periodo='<%# Eval("ClavePeriodo") %>' onclick="limpiarColaMensual(this);" style="font-size:0.76rem;">
+                                                    Vaciar selección
+                                                </button>
+                                            </div>
+                                            <div class="aa-mes-cola-list" data-periodo='<%# Eval("ClavePeriodo") %>' style="font-size:0.76rem; color:#334155;"></div>
+                                            <div class="aa-mes-resultado" style="font-size:0.76rem; margin-top:6px;"><%# Eval("ResultadoHtml") %></div>
+                                        </div>
+                                    </details>
+                                </ItemTemplate>
+                            </asp:Repeater>
+                        </div>
+                    </div>
+
+                    <script type="text/javascript">
+                        (function () {
+                            if (!window._colaArchivosPorMes) window._colaArchivosPorMes = {};
+
+                            function actualizarVistaColaMes(periodo) {
+                                var lista = window._colaArchivosPorMes[periodo] || [];
+                                var badge = document.querySelector('.aa-mes-cola-badge[data-periodo="' + periodo + '"]');
+                                if (badge) badge.textContent = lista.length + ' en cola';
+
+                                var cont = document.querySelector('.aa-mes-cola-list[data-periodo="' + periodo + '"]');
+                                if (!cont) return;
+                                if (lista.length === 0) {
+                                    cont.innerHTML = '<span style="color:#94a3b8;">Sin archivos seleccionados en espera.</span>';
+                                    return;
+                                }
+                                var html = '<ul style="margin:4px 0 0 0; padding:0; list-style:none; display:flex; flex-direction:column; gap:4px;">';
+                                for (var i = 0; i < lista.length; i++) {
+                                    var f = lista[i];
+                                    var kb = Math.max(1, Math.round((f.size || 0) / 1024));
+                                    var safeName = String(f.name || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                                    html += '<li style="display:flex; justify-content:space-between; align-items:center; background:#f1f5f9; padding:4px 8px; border-radius:4px;">' +
+                                        '<span><i class="fa fa-file-o"></i> ' + safeName + ' <small style="color:#64748b;">(' + kb + ' KB)</small></span>' +
+                                        '<button type="button" onclick="retirarArchivoColaMensual(\'' + periodo + '\',' + i + ');" style="border:none; background:transparent; color:#be123c; font-weight:700; cursor:pointer;">&times; Retirar</button>' +
+                                        '</li>';
+                                }
+                                html += '</ul>';
+                                cont.innerHTML = html;
+                            }
+
+                            window.agregarArchivosAColaMensual = function (input) {
+                                var periodo = input.getAttribute('data-periodo');
+                                if (!periodo || !input.files || input.files.length === 0) return;
+                                if (!window._colaArchivosPorMes[periodo]) window._colaArchivosPorMes[periodo] = [];
+                                var cola = window._colaArchivosPorMes[periodo];
+                                for (var i = 0; i < input.files.length; i++) {
+                                    var f = input.files[i];
+                                    var existe = cola.some(function (x) { return x.name === f.name && x.size === f.size && x.lastModified === f.lastModified; });
+                                    if (!existe) cola.push(f);
+                                }
+                                input.value = '';
+                                actualizarVistaColaMes(periodo);
+                            };
+
+                            window.retirarArchivoColaMensual = function (periodo, idx) {
+                                var cola = window._colaArchivosPorMes[periodo];
+                                if (!cola) return;
+                                cola.splice(idx, 1);
+                                actualizarVistaColaMes(periodo);
+                            };
+
+                            window.limpiarColaMensual = function (btn) {
+                                var periodo = btn.getAttribute('data-periodo');
+                                window._colaArchivosPorMes[periodo] = [];
+                                actualizarVistaColaMes(periodo);
+                            };
+
+                            function enviarArchivosCola(periodos) {
+                                var dt = new DataTransfer();
+                                var mapa = [];
+                                for (var p = 0; p < periodos.length; p++) {
+                                    var per = periodos[p];
+                                    var cola = window._colaArchivosPorMes[per] || [];
+                                    for (var i = 0; i < cola.length; i++) {
+                                        dt.items.add(cola[i]);
+                                        mapa.push(cola[i].name + '|' + per);
+                                    }
+                                }
+                                if (dt.files.length === 0) {
+                                    alert('Seleccione al menos un archivo XML, ZIP o PDF antes de incorporar.');
+                                    return;
+                                }
+                                var bridge = document.getElementById('<%= fuCargaMensualBridge.ClientID %>');
+                                var hdn = document.getElementById('<%= hdnMapaCargaMensual.ClientID %>');
+                                var btnPost = document.getElementById('<%= btnProcesarCargaMensual.ClientID %>');
+                                if (!bridge || !hdn || !btnPost) return;
+                                bridge.files = dt.files;
+                                hdn.value = mapa.join('\n');
+                                btnPost.click();
+                            }
+
+                            window.procesarCargaMensualMes = function (btn) {
+                                var periodo = btn.getAttribute('data-periodo');
+                                enviarArchivosCola([periodo]);
+                            };
+
+                            window.procesarCargaMensualTodos = function () {
+                                var periodos = Object.keys(window._colaArchivosPorMes || {});
+                                enviarArchivosCola(periodos);
+                            };
+                        })();
+                    </script>
 
                     <!-- Ingreso Manual de Comprobante Físico -->
                     <details style="margin-bottom:12px; font-size:0.82rem; border:1px solid #e2e8f0; border-radius:6px; padding:8px 12px; background:#f8fafc;">
@@ -1123,59 +1310,75 @@
 
                     <div class="aa-toolbar">
                         <asp:Button ID="btnConciliarMultiFuente" runat="server" Text="Revisar cotejo de fuentes" CssClass="aa-btn aa-btn-secondary" OnClick="btnConciliarMultiFuente_Click" CausesValidation="false" />
-                        <span>El cotejo técnico y la aprobación del asesor son estados distintos. Para rechazar o justificar, escriba el motivo en la fila.</span>
+                        <span>El cotejo técnico y la aprobación del asesor son estados distintos. Para aprobar con discrepancias o rechazar/justificar, ingrese el motivo en la fila.</span>
                     </div>
-                    <div class="aa-table-wrap" style="max-height:480px; overflow-y:auto;">
-                        <asp:Panel ID="pnlSinComprobantes" runat="server" Visible="false" style="padding:20px; text-align:center; color:#64748b;">
-                            <i class="fa fa-info-circle"></i> No existen comprobantes de retención cargados para este trámite.
+                    <asp:Label ID="lblMensajeRevisionTabla" runat="server" EnableViewState="false" style="display:block; margin:4px 0 8px 0; font-size:0.78rem; font-weight:600;" />
+                    <div style="width:100%; max-width:100%; margin-bottom:14px;">
+                        <asp:Panel ID="pnlSinComprobantes" runat="server" Visible="false" style="padding:20px; text-align:center; color:#64748b; border:1px solid #cbd5e1; border-radius:8px; background:#fff;">
+                            <i class="fa fa-info-circle"></i> No existen comprobantes de retención operativos cargados para este trámite.
                         </asp:Panel>
-                        <asp:Repeater ID="rptComprobantes" runat="server" OnItemCommand="rptComprobantes_ItemCommand">
-                            <HeaderTemplate>
-                                <table class="aa-excel-table">
-                                    <thead>
-                                        <tr>
-                                            <th>RUC Emisor</th>
-                                            <th>Razón Social Emisor</th>
-                                            <th>N° Comprobante</th>
-                                            <th>Autorización / Clave</th>
-                                            <th>Emisión</th>
-                                            <th class="num">Base Imp.</th>
-                                            <th class="center">%</th>
-                                            <th class="num">Valor Retenido</th>
-                                            <th class="center">Fuente</th>
-                                            <th class="center">Cotejo</th>
-                                            <th class="center">Aprobación</th>
-                                            <th>Revisión del asesor</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                            </HeaderTemplate>
+                        <asp:Repeater ID="rptComprobantesPorMes" runat="server">
                             <ItemTemplate>
-                                <tr>
-                                    <td><%#: Eval("RucEmisor") %></td>
-                                    <td><%#: Eval("RazonSocialEmisor") %></td>
-                                    <td><%#: Eval("NumeroComprobanteRetencionFormateado") %></td>
-                                    <td style="font-size:0.72rem;"><%#: Eval("NumeroAutorizacionSRI") %></td>
-                                    <td><%# string.Format("{0:dd/MM/yyyy}", Eval("FechaEmisionRetencion")) %></td>
-                                    <td class="num"><%# string.Format("{0:N2}", Eval("BaseImponible")) %></td>
-                                    <td class="center"><%# string.Format("{0:N0}%", Eval("PorcentajeRetencion")) %></td>
-                                    <td class="num" style="font-weight:700; color:#166534;"><%# string.Format("{0:N2}", Eval("ValorRetenidoTotal")) %></td>
-                                    <td class="center"><span class="aa-badge aa-badge-info"><%#: Eval("FuentesRegistradas") %></span></td>
-                                    <td><span class='<%# ObtenerClaseBadgeConciliacion(Eval("EstadoConciliacion")) %>'><%#: Eval("EstadoConciliacion") %></span><div style="font-size:0.75rem;"><%#: Eval("ObservacionConciliacion") %></div></td>
-                                    <td class="center"><span class='<%# ObtenerClaseBadgeAprobacion(Eval("EstadoAprobacion")) %>'><%#: Eval("EstadoAprobacion") %></span></td>
-                                    <td style="min-width:260px;">
-                                        <asp:TextBox ID="txtJustificacionComprobante" runat="server" TextMode="MultiLine" Rows="2" CssClass="aa-input" style="width:100%;" placeholder="Motivo o justificación (máximo 450 caracteres)" />
-                                        <asp:LinkButton ID="btnAprobarComprobante" runat="server" Text="Aprobar" CssClass="aa-btn aa-btn-primary" CommandName="Aprobar" CommandArgument='<%# Eval("Id") %>' Enabled='<%# !Convert.ToBoolean(Eval("EsAprobado")) %>' CausesValidation="false" />
-                                        <asp:LinkButton ID="btnRechazarComprobante" runat="server" Text="Rechazar" CssClass="aa-btn aa-btn-secondary" CommandName="Rechazar" CommandArgument='<%# Eval("Id") %>' CausesValidation="false" />
-                                        <asp:LinkButton ID="btnJustificarComprobante" runat="server" Text="Justificar cotejo" CssClass="aa-btn aa-btn-secondary" CommandName="Justificar" CommandArgument='<%# Eval("Id") %>' CausesValidation="false" />
-                                    </td>
-                                </tr>
+                                <details class="aa-mayor-mes-bloque" <%# Convert.ToBoolean(Eval("AbrirDetalle")) ? "open='open'" : "" %>>
+                                    <summary style="padding:8px 12px; background:#f8fafc; cursor:pointer; font-weight:700; font-size:0.82rem; color:#0f172a; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid #e2e8f0;">
+                                        <span><i class="fa fa-calendar-o"></i> <%#: Eval("NombreMes") %></span>
+                                        <span style="font-size:0.75rem; font-weight:600; color:#475569;"><%# Eval("CantidadComprobantes") %> comprobante(s) &bull; $<%# string.Format("{0:N2}", Eval("TotalRetenido")) %></span>
+                                    </summary>
+                                    <div class="aa-mayor-table-scroll">
+                                        <table class="aa-excel-table">
+                                            <thead>
+                                                <tr>
+                                                    <th>RUC Emisor</th>
+                                                    <th>Razón Social Emisor</th>
+                                                    <th>N° Comprobante</th>
+                                                    <th>Autorización / Clave</th>
+                                                    <th>Emisión</th>
+                                                    <th class="num">Base Imp.</th>
+                                                    <th class="center">%</th>
+                                                    <th class="num">Valor Retenido</th>
+                                                    <th class="center">Fuente</th>
+                                                    <th class="center">Cotejo</th>
+                                                    <th class="center">Aprobación</th>
+                                                    <th>Revisión del asesor</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <asp:Repeater ID="rptComprobantesMes" runat="server" DataSource='<%# Eval("Comprobantes") %>' OnItemCommand="rptComprobantes_ItemCommand">
+                                                    <ItemTemplate>
+                                                        <tr>
+                                                            <td><%#: Eval("RucEmisor") %></td>
+                                                            <td><%#: Eval("RazonSocialEmisor") %></td>
+                                                            <td><%#: Eval("NumeroComprobanteRetencionFormateado") %></td>
+                                                            <td style="font-size:0.72rem;"><%#: Eval("NumeroAutorizacionSRI") %></td>
+                                                            <td><%# string.Format("{0:dd/MM/yyyy}", Eval("FechaEmisionRetencion")) %></td>
+                                                            <td class="num"><%# string.Format("{0:N2}", Eval("BaseImponible")) %></td>
+                                                            <td class="center"><%# string.Format("{0:N0}%", Eval("PorcentajeRetencion")) %></td>
+                                                            <td class="num" style="font-weight:700; color:#166534;"><%# string.Format("{0:N2}", Eval("ValorRetenidoTotal")) %></td>
+                                                            <td class="center"><span class="aa-badge aa-badge-info"><%#: Eval("FuentesRegistradas") %></span></td>
+                                                            <td><span class='<%# ObtenerClaseBadgeConciliacion(Eval("EstadoConciliacion")) %>'><%#: Eval("EstadoConciliacion") %></span><div style="font-size:0.75rem;"><%#: Eval("ObservacionConciliacion") %></div></td>
+                                                            <td class="center"><span class='<%# ObtenerClaseBadgeAprobacion(Eval("EstadoAprobacion")) %>'><%#: Eval("EstadoAprobacion") %></span></td>
+                                                            <td style="min-width:260px;">
+                                                                <asp:TextBox ID="txtJustificacionComprobante" runat="server" TextMode="MultiLine" Rows="2" CssClass="aa-input" style="width:100%;" placeholder="Motivo o justificación (máximo 450 caracteres)" />
+                                                                <asp:LinkButton ID="btnAprobarComprobante" runat="server" Text="Aprobar" CssClass="aa-btn aa-btn-primary" CommandName="Aprobar" CommandArgument='<%# Eval("Id") %>' Enabled='<%# !Convert.ToBoolean(Eval("EsAprobado")) %>' OnClientClick="return confirmarAprobarComprobante(this);" CausesValidation="false" />
+                                                                <asp:LinkButton ID="btnRechazarComprobante" runat="server" Text="Rechazar" CssClass="aa-btn aa-btn-secondary" CommandName="Rechazar" CommandArgument='<%# Eval("Id") %>' Enabled='<%# !string.Equals(Convert.ToString(Eval("EstadoAprobacion")), "RECHAZADO", StringComparison.OrdinalIgnoreCase) %>' OnClientClick="return confirmarRechazarComprobante(this);" CausesValidation="false" />
+                                                                <asp:LinkButton ID="btnJustificarComprobante" runat="server" Text="Justificar cotejo" CssClass="aa-btn aa-btn-secondary" CommandName="Justificar" CommandArgument='<%# Eval("Id") %>' CausesValidation="false" />
+                                                            </td>
+                                                        </tr>
+                                                    </ItemTemplate>
+                                                </asp:Repeater>
+                                                <asp:PlaceHolder ID="phSinComprobantesMes" runat="server" Visible='<%# Convert.ToInt32(Eval("CantidadComprobantes")) == 0 %>'>
+                                                    <tr><td colspan="12" style="padding:8px 10px; text-align:center; color:#64748b; font-size:0.76rem;">Sin comprobantes operativos en este período fiscal.</td></tr>
+                                                </asp:PlaceHolder>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </details>
                             </ItemTemplate>
-                            <FooterTemplate>
-                                    </tbody>
-                                </table>
-                            </FooterTemplate>
                         </asp:Repeater>
+
+                        <asp:Panel ID="pnlHistorialRechazados" runat="server" Visible="false" style="margin-top:12px;">
+                            <asp:Literal ID="litHistorialRechazados" runat="server" />
+                        </asp:Panel>
                     </div>
                 </div>
 
@@ -1278,7 +1481,7 @@
                             </div>
                         </div>
 
-                        <div class="aa-table-wrap" style="margin-bottom:10px;">
+                        <div style="width:100%; max-width:100%; margin-bottom:10px;">
                             <asp:Literal ID="litTablaCuentasPreview" runat="server" />
                         </div>
                     </asp:Panel>
@@ -1321,6 +1524,15 @@
                             </tbody>
                         </table>
                     </div>
+
+                    <asp:Panel ID="pnlDetalleMayoresMensuales" runat="server" Visible="false" style="margin-top:16px;">
+                        <h4 style="font-size:0.86rem; font-weight:700; color:#0f172a; margin:0 0 8px 0;">
+                            <i class="fa fa-calendar"></i> Mayores Contables Organizados por Período Mensual
+                        </h4>
+                        <div style="width:100%; max-width:100%;">
+                            <asp:Literal ID="litDetalleMayoresMensuales" runat="server" />
+                        </div>
+                    </asp:Panel>
 
                     <asp:Panel ID="pnlHistorialMayoresFueraRango" runat="server" Visible="false" style="margin-top:16px; background:#fffbeb; border:1px solid #fef08a; border-radius:8px; padding:12px 16px;">
                         <h4 style="font-size:0.88rem; font-weight:700; color:#92400e; margin:0 0 6px 0;">
@@ -2425,5 +2637,79 @@
                 Sys.WebForms.PageRequestManager.getInstance().add_endRequest(bindScrollContainers);
             }
         })();
+
+        function confirmarAprobarComprobante(btn) {
+            if (!btn || btn.getAttribute('data-submitting') === '1') return false;
+            var fila = btn.closest('tr');
+            var celda = btn.closest('td');
+            var txt = celda ? celda.querySelector('textarea') : null;
+            var textoFila = fila ? (fila.innerText || fila.textContent || '') : '';
+            var requiereJustificacion =
+                textoFila.indexOf('DIFERENCIA_VALOR') >= 0 ||
+                textoFila.indexOf('SIN_RESPALDO') >= 0 ||
+                textoFila.indexOf('PERIODO_POR_VERIFICAR') >= 0 ||
+                textoFila.indexOf('RECHAZADO') >= 0;
+
+            if (requiereJustificacion && txt && (!txt.value || txt.value.trim() === '')) {
+                var justif = prompt('Este comprobante presenta observaciones o fue rechazado. Ingrese la justificación técnica para aprobarlo:', 'Validado con soporte documental del expediente.');
+                if (justif === null) return false;
+                if (justif.trim() === '') {
+                    alert('Debe ingresar una justificación técnica para aprobar este comprobante.');
+                    return false;
+                }
+                txt.value = justif.trim().substring(0, 450);
+            }
+            btn.setAttribute('data-submitting', '1');
+            btn.style.opacity = '0.6';
+            btn.style.pointerEvents = 'none';
+            return true;
+        }
+
+        function sincronizarRubroCuenta(sel) {
+            if (!sel) return;
+            var idx = sel.getAttribute('data-cta-idx') || sel.getAttribute('data-sync-cta');
+            if (!idx) return;
+            var selectores = document.querySelectorAll('select[data-cta-idx="' + idx + '"], select[data-sync-cta="' + idx + '"]');
+            for (var i = 0; i < selectores.length; i++) {
+                if (selectores[i] !== sel) {
+                    selectores[i].value = sel.value;
+                }
+            }
+        }
+
+        function confirmarRechazarComprobante(btn) {
+            if (!btn || btn.getAttribute('data-submitting') === '1') return false;
+            var celda = btn.closest('td');
+            var txt = celda ? celda.querySelector('textarea') : null;
+            if (txt && (!txt.value || txt.value.trim() === '')) {
+                var motivo = prompt('Ingrese el motivo del rechazo del comprobante:', 'Rechazado por el asesor en revisión.');
+                if (motivo === null) return false;
+                if (motivo.trim() === '') {
+                    alert('Debe especificar un motivo para rechazar el comprobante.');
+                    return false;
+                }
+                txt.value = motivo.trim().substring(0, 450);
+            } else {
+                if (!confirm('¿Confirma rechazar este comprobante de retención?')) return false;
+            }
+            btn.setAttribute('data-submitting', '1');
+            btn.style.opacity = '0.6';
+            btn.style.pointerEvents = 'none';
+            return true;
+        }
+
+        function confirmarLimpiarRetenciones(btn) {
+            if (!btn || btn.getAttribute('data-submitting') === '1') return false;
+            var ok = confirm('¿Está seguro de limpiar la sección de retenciones? Se retirarán todos los archivos seleccionados y los comprobantes pendientes sin auditar de esta orden, conservando intactos los registros históricos aprobados o rechazados.');
+            if (!ok) return false;
+
+            var ids = ['<%= fuExcelSri.ClientID %>', '<%= fuXmlRetenciones.ClientID %>', '<%= fuPdfRetenciones.ClientID %>'];
+            for (var i = 0; i < ids.length; i++) {
+                var el = document.getElementById(ids[i]);
+                if (el) el.value = '';
+            }
+            btn.setAttribute('data-submitting', '1');
+            return true;
+        }
     </script>
 </asp:Content>

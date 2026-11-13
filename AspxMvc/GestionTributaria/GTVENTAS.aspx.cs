@@ -323,6 +323,140 @@ namespace AspxMvc
             InicializarRenovacion();
         }
 
+        private int AutorizacionFirmadaAtencionId
+        {
+            get { return ViewState["AutorizacionFirmadaAtencionId"] != null ? (int)ViewState["AutorizacionFirmadaAtencionId"] : 0; }
+            set { ViewState["AutorizacionFirmadaAtencionId"] = value; }
+        }
+
+        private int AutorizacionFirmadaClienteId
+        {
+            get { return ViewState["AutorizacionFirmadaClienteId"] != null ? (int)ViewState["AutorizacionFirmadaClienteId"] : 0; }
+            set { ViewState["AutorizacionFirmadaClienteId"] = value; }
+        }
+
+        private int ObtenerClienteIdActualFormulario()
+        {
+            int idCli = v.validaNumInt(lblIdCliente.Text);
+            if (idCli <= 0 && txtNombreC != null && txtNombreC.Entries.Count > 0)
+                idCli = v.validaNumInt(txtNombreC.Entries[0].Value);
+            return idCli;
+        }
+
+        private void LimpiarEstadoAutorizacionFirmada()
+        {
+            AutorizacionFirmadaAtencionId = 0;
+            AutorizacionFirmadaClienteId = 0;
+            if (pnlAutorizacionFirmada != null) pnlAutorizacionFirmada.Visible = false;
+            if (pnlCargaAutorizacionFirmada != null) pnlCargaAutorizacionFirmada.Visible = true;
+            if (pnlAutorizacionFirmadaExistente != null) pnlAutorizacionFirmadaExistente.Visible = false;
+            if (lblNombreAutorizacionFirmada != null) lblNombreAutorizacionFirmada.Text = string.Empty;
+            if (lnkDescargarAutorizacionFirmada != null) lnkDescargarAutorizacionFirmada.NavigateUrl = string.Empty;
+            if (lblMensajeAutorizacionFirmada != null) lblMensajeAutorizacionFirmada.Text = string.Empty;
+        }
+
+        private void ActualizarEstadoAutorizacionFirmada(int idVenta)
+        {
+            if (pnlAutorizacionFirmada == null)
+                return;
+
+            bool mostrar = pnlNegociacionConNumeros != null
+                && pnlNegociacionConNumeros.Visible
+                && chkNegociacionConNumeros != null
+                && chkNegociacionConNumeros.Checked;
+
+            pnlAutorizacionFirmada.Visible = mostrar;
+            if (!mostrar)
+            {
+                LimpiarEstadoAutorizacionFirmada();
+                return;
+            }
+
+            int idCliActual = ObtenerClienteIdActualFormulario();
+            if (AutorizacionFirmadaClienteId > 0 && idCliActual > 0 && AutorizacionFirmadaClienteId != idCliActual)
+            {
+                AutorizacionFirmadaAtencionId = 0;
+                AutorizacionFirmadaClienteId = 0;
+            }
+
+            GestionTributaria.AutorizacionFirmadaInfoDto respaldo = null;
+            try
+            {
+                respaldo = GestionTributaria.AutorizacionNegociacionFirmadaService.ObtenerRespaldoParaClienteVenta(
+                    idCliActual, idVenta, AutorizacionFirmadaAtencionId);
+            }
+            catch { }
+
+            if (respaldo != null)
+            {
+                AutorizacionFirmadaAtencionId = respaldo.AtencionId;
+                AutorizacionFirmadaClienteId = respaldo.ClienteId;
+                if (pnlCargaAutorizacionFirmada != null) pnlCargaAutorizacionFirmada.Visible = false;
+                if (pnlAutorizacionFirmadaExistente != null) pnlAutorizacionFirmadaExistente.Visible = true;
+                if (lblNombreAutorizacionFirmada != null) lblNombreAutorizacionFirmada.Text = Server.HtmlEncode(respaldo.ArchivoNombre);
+                if (lnkDescargarAutorizacionFirmada != null) lnkDescargarAutorizacionFirmada.NavigateUrl = ResolveUrl(respaldo.ArchivoRuta);
+                if (lblMensajeAutorizacionFirmada != null && string.IsNullOrEmpty(lblMensajeAutorizacionFirmada.Text))
+                    lblMensajeAutorizacionFirmada.Text = "<span style=\"color:#15803d; font-weight:600;\"><i class=\"fa fa-check-circle\"></i> Autorización firmada respaldada en Cliente 360. Ya puede guardar la venta.</span>";
+            }
+            else
+            {
+                AutorizacionFirmadaAtencionId = 0;
+                AutorizacionFirmadaClienteId = 0;
+                if (pnlCargaAutorizacionFirmada != null) pnlCargaAutorizacionFirmada.Visible = true;
+                if (pnlAutorizacionFirmadaExistente != null) pnlAutorizacionFirmadaExistente.Visible = false;
+                if (lblNombreAutorizacionFirmada != null) lblNombreAutorizacionFirmada.Text = string.Empty;
+                if (lnkDescargarAutorizacionFirmada != null) lnkDescargarAutorizacionFirmada.NavigateUrl = string.Empty;
+                if (lblMensajeAutorizacionFirmada != null && string.IsNullOrEmpty(lblMensajeAutorizacionFirmada.Text))
+                    lblMensajeAutorizacionFirmada.Text = "<span style=\"color:#b45309; font-weight:600;\"><i class=\"fa fa-clock-o\"></i> Pendiente: descargue la autorización, obtenga la firma del cliente y suba el PDF firmado antes de guardar la venta.</span>";
+            }
+        }
+
+        protected void btnSubirAutorizacionFirmada_Click(object sender, EventArgs e)
+        {
+            int idVenta = v.validaNumInt(lblIdVenta.Text);
+            int idCli = ObtenerClienteIdActualFormulario();
+            int idServicio = v.validaNumInt(ddlServicios.SelectedValue);
+            try
+            {
+                if (idCli <= 0)
+                    throw new InvalidOperationException("Seleccione un cliente antes de subir la autorización firmada.");
+
+                if (fuAutorizacionFirmada == null || !fuAutorizacionFirmada.HasFile)
+                    throw new InvalidOperationException("Seleccione un archivo PDF antes de subir la autorización firmada.");
+
+                int idUsuario = Session["userId"] != null ? v.validaNumInt(Session["userId"].ToString()) : 0;
+                var resultado = GestionTributaria.AutorizacionNegociacionFirmadaService.GuardarAutorizacionFirmada(
+                    idCli,
+                    idVenta,
+                    idServicio,
+                    idUsuario,
+                    fuAutorizacionFirmada.FileName,
+                    fuAutorizacionFirmada.FileBytes,
+                    AutorizacionFirmadaAtencionId);
+
+                AutorizacionFirmadaAtencionId = resultado.AtencionId;
+                AutorizacionFirmadaClienteId = resultado.ClienteId;
+
+                string detalleOpt = string.Empty;
+                if (resultado.ContieneFirmaDigital)
+                    detalleOpt = " (firma digital preservada intacta)";
+                else if (resultado.FueOptimizado && resultado.TamanoOriginalBytes > 0)
+                    detalleOpt = string.Format(CultureInfo.InvariantCulture, " (optimizado de {0:0.0} KB a {1:0.0} KB)",
+                        resultado.TamanoOriginalBytes / 1024.0, resultado.TamanoBytes / 1024.0);
+
+                if (lblMensajeAutorizacionFirmada != null)
+                    lblMensajeAutorizacionFirmada.Text = "<span style=\"color:#15803d; font-weight:600;\"><i class=\"fa fa-check-circle\"></i> Autorización firmada cargada y respaldada en Cliente 360" + Server.HtmlEncode(detalleOpt) + ". Ya puede guardar la venta.</span>";
+
+                ActualizarEstadoAutorizacionFirmada(idVenta);
+            }
+            catch (Exception ex)
+            {
+                if (lblMensajeAutorizacionFirmada != null)
+                    lblMensajeAutorizacionFirmada.Text = "<span style=\"color:#b91c1c; font-weight:600;\"><i class=\"fa fa-exclamation-triangle\"></i> " + Server.HtmlEncode(ex.Message) + "</span>";
+                ActualizarEstadoAutorizacionFirmada(idVenta);
+            }
+        }
+
         private void ConfigurarNegociacionConNumeros()
         {
             pnlNegociacionConNumeros.Visible = !EsModoCotizacion()
@@ -330,10 +464,13 @@ namespace AspxMvc
             if (!pnlNegociacionConNumeros.Visible)
             {
                 chkNegociacionConNumeros.Checked = false;
-            if (lnkDescargarAutorizacionNegociacion != null) lnkDescargarAutorizacionNegociacion.Visible = false;
-            if (lblMensajeAutorizacionNegociacion != null) lblMensajeAutorizacionNegociacion.Text = string.Empty;
                 if (lnkDescargarAutorizacionNegociacion != null) lnkDescargarAutorizacionNegociacion.Visible = false;
                 if (lblMensajeAutorizacionNegociacion != null) lblMensajeAutorizacionNegociacion.Text = string.Empty;
+                LimpiarEstadoAutorizacionFirmada();
+            }
+            else
+            {
+                ActualizarEstadoAutorizacionFirmada(v.validaNumInt(lblIdVenta.Text));
             }
         }
 
@@ -348,6 +485,7 @@ namespace AspxMvc
                     lnkDescargarAutorizacionNegociacion.Visible = false;
                 if (lblMensajeAutorizacionNegociacion != null)
                     lblMensajeAutorizacionNegociacion.Text = string.Empty;
+                LimpiarEstadoAutorizacionFirmada();
 
                 int ventaActualId = v.validaNumInt(lblIdVenta.Text);
                 if (ventaActualId > 0)
@@ -377,6 +515,7 @@ namespace AspxMvc
                 chkNegociacionConNumeros.Checked = false;
             if (lnkDescargarAutorizacionNegociacion != null) lnkDescargarAutorizacionNegociacion.Visible = false;
             if (lblMensajeAutorizacionNegociacion != null) lblMensajeAutorizacionNegociacion.Text = string.Empty;
+            LimpiarEstadoAutorizacionFirmada();
                 if (lblMensajeAutorizacionNegociacion != null)
                     lblMensajeAutorizacionNegociacion.Text = "<span style=\"color:#b91c1c;\"><i class=\"fa fa-exclamation-triangle\"></i> Seleccione un cliente antes de activar la negociación.</span>";
                 mostrarMensaje("Seleccione un cliente antes de activar la opción Negociación con Números.");
@@ -427,6 +566,7 @@ namespace AspxMvc
                 {
                     lblMensajeAutorizacionNegociacion.Text = "<span style=\"color:#15803d; font-weight:600;\"><i class=\"fa fa-check-circle\"></i> Autorización generada exitosamente.</span>";
                 }
+                ActualizarEstadoAutorizacionFirmada(idVenta);
 
                 string script = "window.open('" + urlDescarga + "', '_blank');";
                 ScriptManager.RegisterStartupScript(this, GetType(), "descargarPdfNegociacion", script, true);
@@ -434,12 +574,10 @@ namespace AspxMvc
             catch (Exception ex)
             {
                 chkNegociacionConNumeros.Checked = false;
-            if (lnkDescargarAutorizacionNegociacion != null) lnkDescargarAutorizacionNegociacion.Visible = false;
-            if (lblMensajeAutorizacionNegociacion != null) lblMensajeAutorizacionNegociacion.Text = string.Empty;
-                if (lnkDescargarAutorizacionNegociacion != null)
-                    lnkDescargarAutorizacionNegociacion.Visible = false;
+                if (lnkDescargarAutorizacionNegociacion != null) lnkDescargarAutorizacionNegociacion.Visible = false;
                 if (lblMensajeAutorizacionNegociacion != null)
                     lblMensajeAutorizacionNegociacion.Text = "<span style=\"color:#b91c1c; font-weight:600;\"><i class=\"fa fa-exclamation-triangle\"></i> " + Server.HtmlEncode(ex.Message) + "</span>";
+                LimpiarEstadoAutorizacionFirmada();
                 mostrarMensaje(ex.Message);
             }
         }
@@ -3328,6 +3466,7 @@ namespace AspxMvc
                     {
                         lnkDescargarAutorizacionNegociacion.Visible = false;
                     }
+                    ActualizarEstadoAutorizacionFirmada(idVenta);
                 }
                 catch { }
 
@@ -3761,6 +3900,24 @@ namespace AspxMvc
             {
                 mostrarMensaje("SELECCIONE EL SERVICIO A REALIZAR");
                 return false;
+            }
+            int idServValidarAuth = v.validaNumInt(ddlServicios.SelectedValue);
+            if (!EsModoCotizacion()
+                && GestionTributaria.AutorizacionNegociacionFirmadaService.EsServicioObligatorioAutorizacionFirmada(idServValidarAuth)
+                && chkNegociacionConNumeros != null
+                && chkNegociacionConNumeros.Checked)
+            {
+                int idCliValidarAuth = ObtenerClienteIdActualFormulario();
+                var respaldoAuth = GestionTributaria.AutorizacionNegociacionFirmadaService.ObtenerRespaldoParaClienteVenta(
+                    idCliValidarAuth, idVentaActual, AutorizacionFirmadaAtencionId);
+                if (respaldoAuth == null)
+                {
+                    string msgAuth = "DEBE SUBIR LA AUTORIZACIÓN FIRMADA Y RESPALDARLA EN CLIENTE 360 ANTES DE GUARDAR LA VENTA CON NEGOCIACIÓN CON NÚMEROS.";
+                    if (lblMensajeAutorizacionFirmada != null)
+                        lblMensajeAutorizacionFirmada.Text = "<span style=\"color:#b91c1c; font-weight:600;\"><i class=\"fa fa-exclamation-triangle\"></i> " + Server.HtmlEncode(msgAuth) + "</span>";
+                    mostrarMensaje(msgAuth);
+                    return false;
+                }
             }
             if (EsServicioFacturacionSeleccionado() && !ProveedorFacturacionElectronicaValido())
             {
@@ -5142,6 +5299,7 @@ namespace AspxMvc
             chkNegociacionConNumeros.Checked = false;
             if (lnkDescargarAutorizacionNegociacion != null) lnkDescargarAutorizacionNegociacion.Visible = false;
             if (lblMensajeAutorizacionNegociacion != null) lblMensajeAutorizacionNegociacion.Text = string.Empty;
+            LimpiarEstadoAutorizacionFirmada();
             if (datosElectronicos != null) datosElectronicos.Limpiar();
             lblIdOrden.Text = "";
             lblVendedor.Text = "";

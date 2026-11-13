@@ -782,7 +782,68 @@ WHERE Id=(SELECT TOP (1) Id FROM dbo.GTArrastreIvaPeriodo WHERE OrdenId=@orden A
                 throw new InvalidOperationException("Registre el motivo del rechazo.");
             var comp = ObtenerComprobantePorId(ordenId, comprobanteId);
             if (comp == null) throw new InvalidOperationException("El comprobante no existe en la orden.");
+            if (string.Equals(comp.EstadoAuditoria, EstadoAprobacionComprobante.Rechazado, StringComparison.OrdinalIgnoreCase))
+                return true;
             return CambiarAprobacion(comp, usuarioId, EstadoAprobacionComprobante.Rechazado, justificacion.Trim());
+        }
+
+        public int LimpiarRetencionesPendientes(int ordenId, int usuarioId)
+        {
+            if (ordenId <= 0) return 0;
+            ExigirAsesor(usuarioId);
+
+            if (!TablasDisponiblesEnBd()) return 0;
+
+            using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+            using (var tx = db.Database.BeginTransaction())
+            {
+                int retirados = db.Database.SqlQuery<int>(@"
+SET NOCOUNT ON;
+DECLARE @descartados TABLE (
+    Id int,
+    Anterior varchar(30),
+    Numero varchar(60),
+    ValorDisponible decimal(18,2)
+);
+
+UPDATE c
+SET c.EstadoAuditoria = 'DESCARTADO'
+OUTPUT inserted.Id, deleted.EstadoAuditoria,
+       ISNULL(inserted.EstablecimientoRetencion, '001') + '-' + ISNULL(inserted.PuntoEmisionRetencion, '001') + '-' + ISNULL(inserted.SecuencialRetencion, '000000001'),
+       CASE WHEN (inserted.ValorRetenidoTotal - inserted.ValorCompensado - inserted.ValorReservado - inserted.ValorSolicitado - inserted.ValorDevuelto - inserted.ValorRechazado) > 0
+            THEN (inserted.ValorRetenidoTotal - inserted.ValorCompensado - inserted.ValorReservado - inserted.ValorSolicitado - inserted.ValorDevuelto - inserted.ValorRechazado)
+            ELSE 0 END
+INTO @descartados (Id, Anterior, Numero, ValorDisponible)
+FROM dbo.GTArrastreIvaComprobante c WITH (UPDLOCK)
+WHERE c.OrdenId = @orden
+  AND c.EstadoAuditoria = 'PENDIENTE'
+  AND ISNULL(c.ValorCompensado, 0) = 0
+  AND ISNULL(c.ValorReservado, 0) = 0
+  AND ISNULL(c.ValorSolicitado, 0) = 0
+  AND ISNULL(c.ValorDevuelto, 0) = 0
+  AND ISNULL(c.ValorRechazado, 0) = 0
+  AND NOT EXISTS (
+      SELECT 1
+      FROM dbo.GTArrastreIvaMovimientoComprobante m
+      WHERE m.ComprobanteId = c.Id
+        AND m.OrdenId = @orden
+        AND m.TipoMovimiento IN ('APROBACION', 'RECHAZO', 'COMPENSACION', 'RESERVA', 'SOLICITUD', 'DEVOLUCION')
+  );
+
+INSERT INTO dbo.GTArrastreIvaMovimientoComprobante
+(ComprobanteId, OrdenId, FechaMovimiento, UsuarioId, TipoMovimiento, MontoMovimiento, SaldoDisponibleResultante,
+ EstadoAnterior, EstadoNuevo, TipoDocumentoSustento, NumeroDocumentoSustento, Observaciones)
+SELECT d.Id, @orden, GETDATE(), @usr, 'DESCARTE', 0, d.ValorDisponible,
+       d.Anterior, 'DESCARTADO', 'LIMPIEZA_CARGA', d.Numero, 'Retirado por limpieza de carga activa en sección de retenciones (Hoja 4).'
+FROM @descartados d;
+
+SELECT COUNT(*) FROM @descartados;",
+                    new SqlParameter("@orden", ordenId),
+                    new SqlParameter("@usr", usuarioId)).Single();
+
+                tx.Commit();
+                return retirados;
+            }
         }
 
         private static bool CambiarAprobacion(ArrastreComprobanteDto comp, int usuarioId, string estado, string motivo)
@@ -1035,10 +1096,16 @@ SELECT CASE WHEN EXISTS(SELECT 1 FROM dbo.GTArrastreIvaComprobante WHERE Id=@id 
             if (!string.IsNullOrWhiteSpace(existente.ClaveAccesoSRI) && !string.IsNullOrWhiteSpace(fuente.ClaveAccesoSRI) &&
                 existente.ClaveAccesoSRI != fuente.ClaveAccesoSRI)
                 throw new InvalidOperationException("El emisor y número coinciden, pero las claves de acceso son distintas. Revise las fuentes antes de incorporarlas.");
-            if (existente.RucEmisor != fuente.RucEmisor ||
+
+            bool xmlCompletaRegistroPdf = !existente.ExisteEnXml && !existente.ExisteEnLevantamientoSri && existente.ExisteEnPdf &&
+                fuente.ExisteEnXml && !string.IsNullOrWhiteSpace(existente.ClaveAccesoSRI) &&
+                existente.ClaveAccesoSRI == fuente.ClaveAccesoSRI;
+
+            if (!xmlCompletaRegistroPdf && (
+                existente.RucEmisor != fuente.RucEmisor ||
                 NormalizarSerie(existente.EstablecimientoRetencion, 3) != NormalizarSerie(fuente.EstablecimientoRetencion, 3) ||
                 NormalizarSerie(existente.PuntoEmisionRetencion, 3) != NormalizarSerie(fuente.PuntoEmisionRetencion, 3) ||
-                NormalizarSerie(existente.SecuencialRetencion, 9) != NormalizarSerie(fuente.SecuencialRetencion, 9))
+                NormalizarSerie(existente.SecuencialRetencion, 9) != NormalizarSerie(fuente.SecuencialRetencion, 9)))
                 throw new InvalidOperationException("La clave coincide con un comprobante de otro emisor o número. Revise el archivo.");
             string estadoAnterior = existente.EstadoAuditoria;
             int revisionAnterior = existente.MovimientoCotejoId;
@@ -1518,7 +1585,18 @@ SELECT CASE WHEN EXISTS(SELECT 1 FROM dbo.GTArrastreIvaComprobante WHERE Id=@id 
                         ExigirEsquemaFuentes(db);
                         const string sqlUpdate = @"
                             UPDATE dbo.GTArrastreIvaComprobante
-                            SET EstadoAuditoria = COALESCE(@EstadoAuditoria, EstadoAuditoria),
+                            SET RucEmisor = COALESCE(NULLIF(@RucEmisor, ''), RucEmisor),
+                                RazonSocialEmisor = COALESCE(NULLIF(@RazonSocialEmisor, ''), RazonSocialEmisor),
+                                EstablecimientoRetencion = COALESCE(NULLIF(@EstablecimientoRetencion, ''), EstablecimientoRetencion),
+                                PuntoEmisionRetencion = COALESCE(NULLIF(@PuntoEmisionRetencion, ''), PuntoEmisionRetencion),
+                                SecuencialRetencion = COALESCE(NULLIF(@SecuencialRetencion, ''), SecuencialRetencion),
+                                FechaEmisionRetencion = COALESCE(@FechaEmisionRetencion, FechaEmisionRetencion),
+                                PeriodoFiscalAnio = COALESCE(@PeriodoFiscalAnio, PeriodoFiscalAnio),
+                                PeriodoFiscalMes = COALESCE(@PeriodoFiscalMes, PeriodoFiscalMes),
+                                BaseImponible = COALESCE(@BaseImponible, BaseImponible),
+                                PorcentajeRetencion = COALESCE(@PorcentajeRetencion, PorcentajeRetencion),
+                                ClaveAccesoSRI = COALESCE(NULLIF(@ClaveAccesoSRI, ''), ClaveAccesoSRI),
+                                EstadoAuditoria = COALESCE(@EstadoAuditoria, EstadoAuditoria),
                                 OrigenDato = @OrigenDato, ExisteEnXml = @ExisteEnXml, ExisteEnLevantamientoSri = @ExisteEnLevantamientoSri,
                                 ExisteEnPdf = @ExisteEnPdf, ValorRetenidoXml = @ValorRetenidoXml, ValorRetenidoSri = @ValorRetenidoSri,
                                 ValorRetenidoPdf = @ValorRetenidoPdf, DiferenciaValorSriVsXml = @DiferenciaValorSriVsXml,
@@ -1535,6 +1613,17 @@ SELECT CASE WHEN EXISTS(SELECT 1 FROM dbo.GTArrastreIvaComprobante WHERE Id=@id 
                                   AND m.TipoMovimiento='CONCILIACION' ORDER BY m.FechaMovimiento DESC,m.Id DESC),0)=@revisionEsperada)";
 
                         var parametros = new List<SqlParameter>(ParametrosFuentes(comp)) {
+                            new SqlParameter("@RucEmisor", !string.IsNullOrWhiteSpace(comp.RucEmisor) ? comp.RucEmisor.Trim() : (object)DBNull.Value),
+                            new SqlParameter("@RazonSocialEmisor", !string.IsNullOrWhiteSpace(comp.RazonSocialEmisor) ? comp.RazonSocialEmisor.Trim() : (object)DBNull.Value),
+                            new SqlParameter("@EstablecimientoRetencion", !string.IsNullOrWhiteSpace(comp.EstablecimientoRetencion) ? NormalizarSerie(comp.EstablecimientoRetencion, 3) : (object)DBNull.Value),
+                            new SqlParameter("@PuntoEmisionRetencion", !string.IsNullOrWhiteSpace(comp.PuntoEmisionRetencion) ? NormalizarSerie(comp.PuntoEmisionRetencion, 3) : (object)DBNull.Value),
+                            new SqlParameter("@SecuencialRetencion", !string.IsNullOrWhiteSpace(comp.SecuencialRetencion) ? NormalizarSerie(comp.SecuencialRetencion, 9) : (object)DBNull.Value),
+                            new SqlParameter("@FechaEmisionRetencion", comp.FechaEmisionRetencion > DateTime.MinValue ? comp.FechaEmisionRetencion : (object)DBNull.Value),
+                            new SqlParameter("@PeriodoFiscalAnio", comp.PeriodoFiscalAnio > 0 ? comp.PeriodoFiscalAnio : (object)DBNull.Value),
+                            new SqlParameter("@PeriodoFiscalMes", comp.PeriodoFiscalMes > 0 ? comp.PeriodoFiscalMes : (object)DBNull.Value),
+                            new SqlParameter("@BaseImponible", comp.BaseImponible > 0 ? comp.BaseImponible : (object)DBNull.Value),
+                            new SqlParameter("@PorcentajeRetencion", comp.PorcentajeRetencion > 0 ? comp.PorcentajeRetencion : (object)DBNull.Value),
+                            new SqlParameter("@ClaveAccesoSRI", !string.IsNullOrWhiteSpace(comp.ClaveAccesoSRI) ? comp.ClaveAccesoSRI.Trim() : (object)DBNull.Value),
                             new SqlParameter("@estadoEsperado", (object)estadoEsperado ?? DBNull.Value),
                             new SqlParameter("@revisionEsperada", (object)revisionEsperada ?? DBNull.Value),
                             new SqlParameter("@ValorRetenidoTotal", comp.ValorRetenidoTotal),

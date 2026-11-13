@@ -194,9 +194,19 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.FileUpload fuPdfRetenciones;
         protected global::System.Web.UI.WebControls.Button btnCargarPdf;
         protected global::System.Web.UI.WebControls.Label lblMensajeCargaPdf;
+        protected global::System.Web.UI.WebControls.Button btnLimpiarRetenciones;
+        protected global::System.Web.UI.WebControls.Label lblMensajeRevisionComprobantes;
+        protected global::System.Web.UI.WebControls.Label lblMensajeRevisionTabla;
+        protected global::System.Web.UI.WebControls.FileUpload fuCargaMensualBridge;
+        protected global::System.Web.UI.WebControls.HiddenField hdnMapaCargaMensual;
+        protected global::System.Web.UI.WebControls.Button btnProcesarCargaMensual;
+        protected global::System.Web.UI.WebControls.Label lblMensajeCargaMensual;
+        protected global::System.Web.UI.WebControls.Repeater rptCargaMensualRetenciones;
 
         protected global::System.Web.UI.WebControls.Panel pnlSinComprobantes;
-        protected global::System.Web.UI.WebControls.Repeater rptComprobantes;
+        protected global::System.Web.UI.WebControls.Repeater rptComprobantesPorMes;
+        protected global::System.Web.UI.WebControls.Panel pnlHistorialRechazados;
+        protected global::System.Web.UI.WebControls.Literal litHistorialRechazados;
 
         protected global::System.Web.UI.WebControls.TextBox txtManRuc;
         protected global::System.Web.UI.WebControls.TextBox txtManRazon;
@@ -232,6 +242,8 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.DropDownList ddlColNombre;
         protected global::System.Web.UI.WebControls.Button btnRehomologarColumnas;
         protected global::System.Web.UI.WebControls.Literal litTablaCuentasPreview;
+        protected global::System.Web.UI.WebControls.Panel pnlDetalleMayoresMensuales;
+        protected global::System.Web.UI.WebControls.Literal litDetalleMayoresMensuales;
         protected global::System.Web.UI.WebControls.Literal litAyudaContextualLevantamiento;
         protected global::System.Web.UI.WebControls.Button btnConfirmarIncorporarMayor;
         protected global::System.Web.UI.WebControls.Button btnDescartarPreviewMayor;

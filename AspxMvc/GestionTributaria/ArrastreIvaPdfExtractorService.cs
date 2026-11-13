@@ -50,20 +50,13 @@ namespace AspxMvc.GestionTributaria
 
                 if (esEscaneado)
                 {
-                    // Documento escaneado: no inventar datos numéricos; crear registro para revisión manual
+                    // Documento escaneado sin texto extraíble: no insertar registro $0.00 en BD como válido
                     resultado.Add(new ArrastreComprobanteDto
                     {
                         OrdenId = ordenId,
-                        RucEmisor = "9999999999999",
-                        RazonSocialEmisor = "COMPROBANTE PDF ESCANEADO (REVISIÓN MANUAL ASESOR)",
+                        RucEmisor = "",
+                        RazonSocialEmisor = "PDF ESCANEADO (SIN TEXTO EXTRAÍBLE)",
                         TipoComprobanteRetenido = "07",
-                        EstablecimientoRetencion = "001",
-                        PuntoEmisionRetencion = "001",
-                        SecuencialRetencion = "000000001",
-                        FechaEmisionRetencion = DateTime.Today,
-                        FechaPagoEfectiva = DateTime.Today,
-                        PeriodoFiscalAnio = DateTime.Today.Year,
-                        PeriodoFiscalMes = DateTime.Today.Month,
                         BaseImponible = 0m,
                         PorcentajeRetencion = 0m,
                         ValorRetenidoTotal = 0m,
@@ -74,7 +67,7 @@ namespace AspxMvc.GestionTributaria
                         TipoEmision = "F",
                         OrigenDato = "PDF_ESCANEO",
                         EstadoAuditoria = EstadoAuditoriaComprobante.Pendiente,
-                        ObservacionesAuditoria = "Documento escaneado sin capa de texto digital. Requiere transcripción o validación manual de montos.",
+                        ObservacionesAuditoria = "PDF sin capa de texto digital extraíble (" + nombreArchivo + "). Requiere XML o ingreso manual.",
                         UsuarioCarga = usuarioId,
                         FechaCarga = DateTime.Now
                     });
@@ -83,21 +76,77 @@ namespace AspxMvc.GestionTributaria
                 }
 
                 // 3. Extracción de campos clave desde el texto digital RIDE
-                string rucEmisor = ExtraerRuc(textoCompleto);
                 string claveAcceso = ExtraerClaveAcceso(textoCompleto);
+                string rucEmisor = ExtraerRuc(textoCompleto);
                 string secuencial = ExtraerSecuencial(textoCompleto, out string estab, out string pto);
                 DateTime fechaEmision = ExtraerFecha(textoCompleto);
                 string razonSocial = ExtraerRazonSocial(textoCompleto);
+
+                // La Clave de Acceso SRI (49 dígitos) contiene la identidad oficial e inmutable del comprobante:
+                // [0..8]=ddMMyyyy, [8..10]=tipoComp, [10..23]=RUC Emisor, [24..27]=estab, [27..30]=pto, [30..39]=secuencial
+                if (claveAcceso.Length == 49)
+                {
+                    string rucClave = claveAcceso.Substring(10, 13);
+                    string estabClave = claveAcceso.Substring(24, 3);
+                    string ptoClave = claveAcceso.Substring(27, 3);
+                    string secClave = claveAcceso.Substring(30, 9);
+                    if (Regex.IsMatch(rucClave, @"^\d{13}$"))
+                        rucEmisor = rucClave;
+                    estab = estabClave;
+                    pto = ptoClave;
+                    secuencial = secClave;
+                    if (DateTime.TryParseExact(claveAcceso.Substring(0, 8), "ddMMyyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime fClave))
+                    {
+                        fechaEmision = fClave;
+                    }
+                }
 
                 // Extraer filas de retención de IVA
                 var retencionesIva = ExtraerValoresRetencionIva(textoCompleto);
 
                 if (retencionesIva.Count == 0)
                 {
-                    // Si no desglosó filas de tabla pero hay montos generales
                     decimal totalRet = ExtraerMontoTotalRetenido(textoCompleto);
                     decimal baseRet = ExtraerBaseImponible(textoCompleto);
-                    retencionesIva.Add(Tuple.Create(baseRet, baseRet > 0 && totalRet > 0 ? Math.Round((totalRet / baseRet) * 100m, 2) : 0m, totalRet));
+                    if (totalRet > 0m)
+                    {
+                        decimal porcCalc = baseRet > 0 ? Math.Round((totalRet / baseRet) * 100m, 2) : 0m;
+                        retencionesIva.Add(Tuple.Create(baseRet, porcCalc, totalRet));
+                    }
+                }
+
+                if (retencionesIva.Count == 0)
+                {
+                    bool soloRenta = ContieneSoloRetencionesRenta(textoCompleto);
+                    resultado.Add(new ArrastreComprobanteDto
+                    {
+                        OrdenId = ordenId,
+                        RucEmisor = rucEmisor,
+                        RazonSocialEmisor = !string.IsNullOrEmpty(razonSocial) ? razonSocial : "Agente SRI",
+                        TipoComprobanteRetenido = "07",
+                        EstablecimientoRetencion = estab,
+                        PuntoEmisionRetencion = pto,
+                        SecuencialRetencion = secuencial,
+                        FechaEmisionRetencion = fechaEmision,
+                        FechaPagoEfectiva = fechaEmision,
+                        PeriodoFiscalAnio = fechaEmision.Year,
+                        PeriodoFiscalMes = fechaEmision.Month,
+                        NumeroAutorizacionSRI = !string.IsNullOrEmpty(claveAcceso) ? claveAcceso : secuencial,
+                        ClaveAccesoSRI = claveAcceso.Length == 49 ? claveAcceso : null,
+                        EsElectronico = claveAcceso.Length == 49,
+                        TipoEmision = claveAcceso.Length == 49 ? "E" : "F",
+                        BaseImponible = 0m,
+                        PorcentajeRetencion = 0m,
+                        ValorRetenidoTotal = 0m,
+                        ExisteEnPdf = true,
+                        OrigenDato = soloRenta ? "PDF_SOLO_RENTA" : "PDF_INSUFICIENTE",
+                        ObservacionesAuditoria = soloRenta
+                            ? "El PDF contiene únicamente retenciones de Impuesto a la Renta (sin IVA)."
+                            : "No se pudieron extraer valores de retención IVA del PDF (" + nombreArchivo + ").",
+                        UsuarioCarga = usuarioId,
+                        FechaCarga = DateTime.Now
+                    });
+                    return resultado;
                 }
 
                 foreach (var ret in retencionesIva)
@@ -109,9 +158,9 @@ namespace AspxMvc.GestionTributaria
                     resultado.Add(new ArrastreComprobanteDto
                     {
                         OrdenId = ordenId,
-                        RucEmisor = !string.IsNullOrEmpty(rucEmisor) ? rucEmisor : "1790000000001",
+                        RucEmisor = rucEmisor,
                         RazonSocialEmisor = !string.IsNullOrEmpty(razonSocial) ? razonSocial : "Agente de Retención SRI",
-                        TipoComprobanteRetenido = "01",
+                        TipoComprobanteRetenido = "07",
                         EstablecimientoRetencion = estab,
                         PuntoEmisionRetencion = pto,
                         SecuencialRetencion = secuencial,
@@ -542,6 +591,14 @@ namespace AspxMvc.GestionTributaria
         {
             var m = Regex.Match(texto, @"\b(\d{49})\b");
             if (m.Success) return m.Groups[1].Value;
+
+            // Algunos PDFs RIDE insertan espacios o saltos de línea dentro de los 49 dígitos
+            var mSpaced = Regex.Match(texto, @"(?<!\d)(?:\d[\s\r\n]*){49}(?!\d)");
+            if (mSpaced.Success)
+            {
+                string digits = Regex.Replace(mSpaced.Value, @"\D", "");
+                if (digits.Length == 49) return digits;
+            }
             return "";
         }
 
@@ -594,19 +651,40 @@ namespace AspxMvc.GestionTributaria
         private static List<Tuple<decimal, decimal, decimal>> ExtraerValoresRetencionIva(string texto)
         {
             var lista = new List<Tuple<decimal, decimal, decimal>>();
+            if (string.IsNullOrWhiteSpace(texto)) return lista;
 
-            // Buscar patrones típicos de línea de impuesto IVA: Base + Porcentaje + Retenido
-            // Ej: "IVA 1.000,00 30,00 45,00" o "IVA 30% 45.00"
-            var matches = Regex.Matches(texto, @"IVA\s+(?:[^\r\n\d]*?)(\d+[\.,]\d{2})\s+(\d{1,3}(?:[\.,]\d{1,2})?)\s*%\s*(?:USD|\$)?\s*(\d+[\.,]\d{2})", RegexOptions.IgnoreCase);
-            foreach (Match m in matches)
+            // Patrón 1: "IVA <base> <porc>% <valor>"
+            var matches1 = Regex.Matches(texto, @"\bIVA\b[^\r\n\d]{0,40}(\d+(?:[\.,]\d{2}))\s+(\d{1,3}(?:[\.,]\d{1,2})?)\s*%\s*(?:USD|\$)?\s*(\d+(?:[\.,]\d{2}))", RegexOptions.IgnoreCase);
+            foreach (Match m in matches1)
             {
                 decimal b = ParseDecimal(m.Groups[1].Value);
                 decimal p = ParseDecimal(m.Groups[2].Value);
                 decimal v = ParseDecimal(m.Groups[3].Value);
-                if (v > 0)
-                {
-                    lista.Add(Tuple.Create(b, p, v));
-                }
+                if (v > 0) lista.Add(Tuple.Create(b, p, v));
+            }
+
+            if (lista.Count > 0) return lista;
+
+            // Patrón 2: RIDE sin signo '%' junto al porcentaje: "IVA ... 100.00 70 70.00" o "IVA 42.00 70.00 29.40"
+            var matches2 = Regex.Matches(texto, @"\bIVA\b[^\r\n\d]{0,45}(\d+(?:[\.,]\d{2}))\s+(10|20|30|70|100)(?:[\.,]00)?\s*(?:USD|\$)?\s*(\d+(?:[\.,]\d{2}))", RegexOptions.IgnoreCase);
+            foreach (Match m in matches2)
+            {
+                decimal b = ParseDecimal(m.Groups[1].Value);
+                decimal p = ParseDecimal(m.Groups[2].Value);
+                decimal v = ParseDecimal(m.Groups[3].Value);
+                if (v > 0) lista.Add(Tuple.Create(b, p, v));
+            }
+
+            if (lista.Count > 0) return lista;
+
+            // Patrón 3: Tabla con código de impuesto '2' o código retención IVA seguido de base, porcentaje IVA (10/20/30/70/100) y valor retenido
+            var matches3 = Regex.Matches(texto, @"(?:^|\n)\s*2\s+(?:[123789]|10|11)?\s*(\d+(?:[\.,]\d{2}))\s+(10|20|30|70|100)(?:[\.,]00)?\s*%?\s*(\d+(?:[\.,]\d{2}))", RegexOptions.IgnoreCase);
+            foreach (Match m in matches3)
+            {
+                decimal b = ParseDecimal(m.Groups[1].Value);
+                decimal p = ParseDecimal(m.Groups[2].Value);
+                decimal v = ParseDecimal(m.Groups[3].Value);
+                if (v > 0) lista.Add(Tuple.Create(b, p, v));
             }
 
             return lista;
@@ -614,9 +692,18 @@ namespace AspxMvc.GestionTributaria
 
         private static decimal ExtraerMontoTotalRetenido(string texto)
         {
-            var m = Regex.Match(texto, @"(?:IVA\s+RETENIDO|TOTAL\s+RETENIDO|VALOR\s+RETENIDO|RETENCI[OÓ]N\s+IVA)(?:\s*\([^)]*\))?[:\s]*(?:USD|\$)?\s*(\d+[\.,]\d{2})", RegexOptions.IgnoreCase);
+            var m = Regex.Match(texto, @"(?:IVA\s+RETENIDO|TOTAL\s+RETENCI[OÓ]N\s+IVA|RETENCI[OÓ]N\s+IVA)(?:\s*\([^)]*\))?[:\s]*(?:USD|\$)?\s*(\d+[\.,]\d{2})", RegexOptions.IgnoreCase);
             if (m.Success) return ParseDecimal(m.Groups[1].Value);
             return 0m;
+        }
+
+        private static bool ContieneSoloRetencionesRenta(string texto)
+        {
+            if (string.IsNullOrWhiteSpace(texto)) return false;
+            string up = texto.ToUpperInvariant();
+            bool tieneRenta = up.Contains("IMPUESTO A LA RENTA") || up.Contains("IMP. RENTA") || Regex.IsMatch(up, @"\bRENTA\b");
+            bool tieneRetIva = Regex.IsMatch(up, @"\bRETENCI[OÓ]N\s+IVA\b|\bIVA\s+RETENIDO\b|\bIVA\b\s+\d+[\.,]\d{2}\s+(10|20|30|70|100)");
+            return tieneRenta && !tieneRetIva;
         }
 
         private static decimal ExtraerBaseImponible(string texto)

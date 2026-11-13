@@ -714,6 +714,8 @@ namespace AspxMvc.GestionTributaria
         public string ClaveAcceso { get; set; }
         public string VersionEsquema { get; set; }
         public decimal TotalRetenidoIva { get; set; }
+        public int Anio { get; set; }
+        public int Mes { get; set; }
     }
 
     [Serializable]

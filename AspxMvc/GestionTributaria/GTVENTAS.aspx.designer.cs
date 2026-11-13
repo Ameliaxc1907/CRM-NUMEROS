@@ -1439,6 +1439,14 @@ namespace AspxMvc
         protected global::System.Web.UI.HtmlControls.HtmlGenericControl pnlNegociacionAcciones;
         protected global::System.Web.UI.WebControls.HyperLink lnkDescargarAutorizacionNegociacion;
         protected global::System.Web.UI.WebControls.Label lblMensajeAutorizacionNegociacion;
+        protected global::System.Web.UI.WebControls.Panel pnlAutorizacionFirmada;
+        protected global::System.Web.UI.WebControls.Panel pnlCargaAutorizacionFirmada;
+        protected global::System.Web.UI.WebControls.FileUpload fuAutorizacionFirmada;
+        protected global::System.Web.UI.WebControls.Button btnSubirAutorizacionFirmada;
+        protected global::System.Web.UI.WebControls.Panel pnlAutorizacionFirmadaExistente;
+        protected global::System.Web.UI.WebControls.Label lblNombreAutorizacionFirmada;
+        protected global::System.Web.UI.WebControls.HyperLink lnkDescargarAutorizacionFirmada;
+        protected global::System.Web.UI.WebControls.Label lblMensajeAutorizacionFirmada;
 
         protected global::System.Web.UI.WebControls.Panel pnlObligacionContableIva;
 

@@ -1953,6 +1953,7 @@
     <Compile Include="GestionTributaria\NotificacionesAutomaticasService.cs" />
     <Compile Include="GestionTributaria\SolicitudCobranzaService.cs" />
     <Compile Include="GestionTributaria\AutorizacionNegociacionPdfService.cs" />
+    <Compile Include="GestionTributaria\AutorizacionNegociacionFirmadaService.cs" />
     <Compile Include="GestionTributaria\AutorizacionNegociacionPdf.ashx.cs">
       <DependentUpon>AutorizacionNegociacionPdf.ashx</DependentUpon>
     </Compile>

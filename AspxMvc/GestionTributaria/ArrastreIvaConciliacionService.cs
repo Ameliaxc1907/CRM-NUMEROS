@@ -20,8 +20,12 @@ namespace AspxMvc.GestionTributaria
                 throw new InvalidOperationException("Revise el RUC del emisor y el valor retenido; no se pueden aprobar datos incompletos.");
             if (c.PeriodoFiscalAnio <= 0 || c.PeriodoFiscalMes < 1 || c.PeriodoFiscalMes > 12)
                 throw new InvalidOperationException("El período fiscal del comprobante no es válido.");
-            if ((c.EstadoConciliacion != EstadoConciliacionComprobante.Conciliado || c.EstadoAprobacion == EstadoAprobacionComprobante.Rechazado)
-                && string.IsNullOrWhiteSpace(justificacion))
+            bool requiereJustificacion =
+                c.EstadoAprobacion == EstadoAprobacionComprobante.Rechazado ||
+                (c.EstadoConciliacion != EstadoConciliacionComprobante.Conciliado
+                 && c.EstadoConciliacion != EstadoConciliacionComprobante.NoIncluidoListado
+                 && c.EstadoConciliacion != EstadoConciliacionComprobante.PendienteRevision);
+            if (requiereJustificacion && string.IsNullOrWhiteSpace(justificacion))
                 throw new InvalidOperationException("Ingrese la justificación técnica antes de aprobar un comprobante con observaciones.");
         }
 
@@ -355,25 +359,58 @@ namespace AspxMvc.GestionTributaria
 
         public static void IncorporarFuente(ArrastreComprobanteDto destino, ArrastreComprobanteDto fuente)
         {
+            decimal totalAnterior = destino.ValorRetenidoTotal;
+            bool teniaXml = destino.ExisteEnXml;
             var anterior = new {
                 destino.ValorRetenidoXml, destino.ValorRetenidoSri, destino.ValorRetenidoPdf,
                 destino.ExisteEnXml, destino.ExisteEnLevantamientoSri, destino.ExisteEnPdf };
-            if (fuente.ExisteEnXml) { destino.ExisteEnXml = true; destino.ValorRetenidoXml = fuente.ValorRetenidoTotal; }
-            if (fuente.ExisteEnLevantamientoSri) { destino.ExisteEnLevantamientoSri = true; destino.ValorRetenidoSri = fuente.ValorRetenidoTotal; }
-            if (fuente.ExisteEnPdf) { destino.ExisteEnPdf = true; destino.ValorRetenidoPdf = fuente.ValorRetenidoTotal; }
+
+            if (fuente.ExisteEnXml)
+            {
+                destino.ExisteEnXml = true;
+                destino.ValorRetenidoXml = fuente.ValorRetenidoTotal;
+                // El XML es la fuente estructurada autoritativa: completa/corrige datos previos de PDF o SRI
+                if (!string.IsNullOrWhiteSpace(fuente.RucEmisor)) destino.RucEmisor = fuente.RucEmisor;
+                if (!string.IsNullOrWhiteSpace(fuente.RazonSocialEmisor)) destino.RazonSocialEmisor = fuente.RazonSocialEmisor;
+                if (!string.IsNullOrWhiteSpace(fuente.EstablecimientoRetencion)) destino.EstablecimientoRetencion = fuente.EstablecimientoRetencion;
+                if (!string.IsNullOrWhiteSpace(fuente.PuntoEmisionRetencion)) destino.PuntoEmisionRetencion = fuente.PuntoEmisionRetencion;
+                if (!string.IsNullOrWhiteSpace(fuente.SecuencialRetencion)) destino.SecuencialRetencion = fuente.SecuencialRetencion;
+                if (fuente.FechaEmisionRetencion > DateTime.MinValue) destino.FechaEmisionRetencion = fuente.FechaEmisionRetencion;
+                if (fuente.PeriodoFiscalAnio > 0) destino.PeriodoFiscalAnio = fuente.PeriodoFiscalAnio;
+                if (fuente.PeriodoFiscalMes > 0) destino.PeriodoFiscalMes = fuente.PeriodoFiscalMes;
+                if (fuente.BaseImponible > 0) destino.BaseImponible = fuente.BaseImponible;
+                if (fuente.PorcentajeRetencion > 0) destino.PorcentajeRetencion = fuente.PorcentajeRetencion;
+                if (!string.IsNullOrWhiteSpace(fuente.ClaveAccesoSRI)) destino.ClaveAccesoSRI = fuente.ClaveAccesoSRI;
+                if (!string.IsNullOrWhiteSpace(fuente.OrigenDato)) destino.OrigenDato = fuente.OrigenDato;
+            }
+            if (fuente.ExisteEnLevantamientoSri)
+            {
+                destino.ExisteEnLevantamientoSri = true;
+                destino.ValorRetenidoSri = fuente.ValorRetenidoTotal;
+            }
+            if (fuente.ExisteEnPdf)
+            {
+                destino.ExisteEnPdf = true;
+                if (fuente.ValorRetenidoTotal > 0 || !teniaXml)
+                    destino.ValorRetenidoPdf = fuente.ValorRetenidoTotal;
+            }
+
             destino.ValorRetenidoTotal = destino.ValorRetenidoXml ?? destino.ValorRetenidoPdf ?? destino.ValorRetenidoSri ?? fuente.ValorRetenidoTotal;
             if (string.IsNullOrWhiteSpace(destino.OrigenDato)) destino.OrigenDato = fuente.OrigenDato;
             if (!string.IsNullOrWhiteSpace(fuente.ObservacionesAuditoria) &&
                 !(destino.ObservacionesAuditoria ?? "").Contains(fuente.ObservacionesAuditoria))
                 destino.ObservacionesAuditoria = string.IsNullOrEmpty(destino.ObservacionesAuditoria)
                     ? fuente.ObservacionesAuditoria : destino.ObservacionesAuditoria + " | " + fuente.ObservacionesAuditoria;
+
             var actual = new {
                 destino.ValorRetenidoXml, destino.ValorRetenidoSri, destino.ValorRetenidoPdf,
                 destino.ExisteEnXml, destino.ExisteEnLevantamientoSri, destino.ExisteEnPdf };
             if (!anterior.Equals(actual))
             {
                 destino.ConciliacionValidadaManualmente = false;
-                if (destino.EsAprobado) destino.EstadoAuditoria = EstadoAprobacionComprobante.Pendiente;
+                // Conservar aprobaciones/rechazos previos si no cambió el valor retenido principal
+                if (destino.EsAprobado && Math.Abs(destino.ValorRetenidoTotal - totalAnterior) > ToleranciaCentavo)
+                    destino.EstadoAuditoria = EstadoAprobacionComprobante.Pendiente;
             }
             ConciliarComprobantesIndividuales(new List<ArrastreComprobanteDto> { destino });
         }
