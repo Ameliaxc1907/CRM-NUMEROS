@@ -1,9 +1,210 @@
-<%@ Page Title="Ficha de Asunto - Área Legal" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" %>
+﻿<%@ Page Title="Ficha de Asunto - Área Legal" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" %>
+<%@ Import Namespace="System.Data" %>
+<%@ Import Namespace="System.Data.SqlClient" %>
+<%@ Import Namespace="System.Collections.Generic" %>
+<%@ Import Namespace="System.Web.Services" %>
+<%@ Import Namespace="System.Web.Script.Serialization" %>
 <script runat="server">
+    private static readonly string CadenaConexionLegal =
+        @"Data Source=68.178.204.190;Initial Catalog=SistemaJuridicoLocal;User ID=numericasoft;Password=numericaecuador;Connect Timeout=15;";
+
+    [WebMethod]
+    public static object GuardarBitacoraEnSql(string expedienteKey, string tipoActuacion, string descripcion, bool esNotaInterna, string usuario)
+    {
+        try
+        {
+            int expId = 1;
+            if (!string.IsNullOrEmpty(expedienteKey))
+            {
+                string cleanId = expedienteKey.Replace("EXP-", "").Replace("A-00", "").Replace("A-0", "").Replace("A-", "");
+                int parsed;
+                if (int.TryParse(cleanId, out parsed))
+                    expId = parsed;
+            }
+
+            if (string.IsNullOrWhiteSpace(usuario))
+                usuario = "Abogada";
+
+            string sql = @"
+                INSERT INTO LegalBitacora (ExpedienteId, TipoActuacion, Descripcion, EsNotaInterna, UsuarioResponsable, FechaActuacion, FechaRegistro)
+                VALUES (@ExpedienteId, @TipoActuacion, @Descripcion, @EsNotaInterna, @UsuarioResponsable, GETDATE(), GETDATE())";
+
+            using (SqlConnection con = new SqlConnection(CadenaConexionLegal))
+            {
+                con.Open();
+                using (SqlCommand cmd = new SqlCommand(sql, con))
+                {
+                    cmd.Parameters.AddWithValue("@ExpedienteId", expId);
+                    cmd.Parameters.AddWithValue("@TipoActuacion", (tipoActuacion ?? "GESTION").ToUpperInvariant());
+                    cmd.Parameters.AddWithValue("@Descripcion", descripcion ?? "");
+                    cmd.Parameters.AddWithValue("@EsNotaInterna", esNotaInterna);
+                    cmd.Parameters.AddWithValue("@UsuarioResponsable", usuario);
+                    cmd.ExecuteNonQuery();
+                }
+            }
+
+            return new { success = true, mensaje = "Guardado en base de datos con éxito." };
+        }
+        catch (Exception ex)
+        {
+            return new { success = false, mensaje = ex.Message };
+        }
+    }
+
     protected override void OnPreInit(EventArgs e)
     {
         Session["modulo"] = "LEGAL";
         base.OnPreInit(e);
+    }
+
+    protected string ObtenerExpedientesSqlJson()
+    {
+        var dict = new Dictionary<string, object>();
+        try
+        {
+            using (SqlConnection con = new SqlConnection(CadenaConexionLegal))
+            {
+                con.Open();
+                string sqlExp = @"
+                    SELECT
+                        e.ExpedienteId,
+                        e.CodigoIdentificador,
+                        e.Titulo,
+                        e.Ambito,
+                        e.Materia,
+                        e.EntidadJudicatura,
+                        e.NumeroProceso,
+                        e.Estado,
+                        e.AbogadaResponsable,
+                        e.FechaApertura,
+                        e.FechaCierre,
+                        ISNULL(c.NombreRazonSocial, 'Sin cliente') AS Cliente,
+                        ISNULL(c.Email, '') AS ClienteEmail,
+                        ISNULL(c.Telefono, '') AS ClienteTel,
+                        ISNULL(p.Nombre, 'Ecuador') AS Pais,
+                        ISNULL(cp.Nombre, 'No aplica / Sin contraparte') AS Contraparte,
+                        ISNULL(cp.AbogadoPatrocinador, '') AS AbogadoContra,
+                        ISNULL(cp.ContactoAbogado, '') AS ContactoContra
+                    FROM LegalExpedientes e
+                    LEFT JOIN LegalClientes c ON e.ClienteId = c.ClienteId
+                    LEFT JOIN LegalPaises p ON e.PaisId = p.PaisId
+                    LEFT JOIN LegalContrapartes cp ON e.ContraparteId = cp.ContraparteId";
+
+                var bitacorasPorExp = new Dictionary<int, List<object>>();
+                string sqlBit = @"
+                    SELECT ExpedienteId, TipoActuacion, Descripcion, EsNotaInterna, UsuarioResponsable, FechaActuacion
+                    FROM LegalBitacora
+                    ORDER BY FechaActuacion DESC, BitacoraId DESC";
+
+                using (SqlCommand cmdBit = new SqlCommand(sqlBit, con))
+                using (SqlDataReader rBit = cmdBit.ExecuteReader())
+                {
+                    while (rBit.Read())
+                    {
+                        int expId = Convert.ToInt32(rBit["ExpedienteId"]);
+                        if (!bitacorasPorExp.ContainsKey(expId))
+                            bitacorasPorExp[expId] = new List<object>();
+
+                        bool esInterna = rBit["EsNotaInterna"] != DBNull.Value && Convert.ToBoolean(rBit["EsNotaInterna"]);
+                        string tipoAct = Convert.ToString(rBit["TipoActuacion"] ?? "GESTION").ToUpperInvariant();
+                        string node = esInterna ? "🔒" : (tipoAct == "LLAMADA" ? "📞" : (tipoAct == "REUNION" ? "🤝" : (tipoAct == "CORREO" ? "✉️" : "📄")));
+                        string badge = esInterna ? "tb-internal" : (tipoAct == "LLAMADA" ? "tb-call" : (tipoAct == "REUNION" ? "tb-meeting" : "tb-public"));
+                        string badgeText = esInterna ? "🔒 Nota interna" : (tipoAct == "LLAMADA" ? "📞 Llamada" : (tipoAct == "REUNION" ? "🤝 Reunión" : "Visible cliente"));
+                        DateTime fAct = rBit["FechaActuacion"] != DBNull.Value ? Convert.ToDateTime(rBit["FechaActuacion"]) : DateTime.Now;
+
+                        bitacorasPorExp[expId].Add(new
+                        {
+                            node = node,
+                            autor = Convert.ToString(rBit["UsuarioResponsable"] ?? "Abogada"),
+                            contra = "",
+                            badge = badge,
+                            badgeText = badgeText,
+                            visible = !esInterna,
+                            fecha = fAct.ToString("dd MMM yyyy, HH:mm", new System.Globalization.CultureInfo("es-ES")),
+                            desc = Convert.ToString(rBit["Descripcion"] ?? "")
+                        });
+                    }
+                }
+
+                using (SqlCommand cmdExp = new SqlCommand(sqlExp, con))
+                using (SqlDataReader r = cmdExp.ExecuteReader())
+                {
+                    while (r.Read())
+                    {
+                        int expId = Convert.ToInt32(r["ExpedienteId"]);
+                        string key = "EXP-" + expId;
+                        string codigo = Convert.ToString(r["CodigoIdentificador"] ?? key);
+                        string titulo = Convert.ToString(r["Titulo"] ?? "Expediente Legal");
+                        string ambitoRaw = Convert.ToString(r["Ambito"] ?? "LOCAL").ToUpperInvariant();
+                        string ambito = (ambitoRaw == "INTERNACIONAL") ? "Internacional" : "Local";
+                        string pais = Convert.ToString(r["Pais"] ?? "Ecuador");
+                        string materia = Convert.ToString(r["Materia"] ?? "General");
+                        string entidad = Convert.ToString(r["EntidadJudicatura"] ?? "Por definir");
+                        string proceso = Convert.ToString(r["NumeroProceso"] ?? codigo);
+                        string estadoRaw = Convert.ToString(r["Estado"] ?? "ACTIVO").ToUpperInvariant();
+                        string estado = estadoRaw == "ACTIVO" ? "En proceso" : (estadoRaw == "URGENTE" ? "Urgente" : estadoRaw);
+                        string estadoClass = estadoRaw == "URGENTE" ? "badge-urgente" : (estadoRaw == "CERRADO" ? "badge-pendiente" : "badge-proceso");
+                        string resp = Convert.ToString(r["AbogadaResponsable"] ?? "Abogada 1");
+                        string cliente = Convert.ToString(r["Cliente"]);
+                        string clienteEmail = Convert.ToString(r["ClienteEmail"]);
+                        string clienteTel = Convert.ToString(r["ClienteTel"]);
+                        string contraparte = Convert.ToString(r["Contraparte"]);
+                        string abogadoContra = Convert.ToString(r["AbogadoContra"]);
+                        string contactoContra = Convert.ToString(r["ContactoContra"]);
+
+                        DateTime fAp = r["FechaApertura"] != DBNull.Value ? Convert.ToDateTime(r["FechaApertura"]) : DateTime.Now;
+                        string fLimite = r["FechaCierre"] != DBNull.Value ? Convert.ToDateTime(r["FechaCierre"]).ToString("dd/MM/yyyy") : "Por definir";
+
+                        string[] parts = resp.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+                        string avatar = parts.Length >= 2 ? (parts[0].Substring(0, 1) + parts[1].Substring(0, 1)).ToUpper() : (resp.Length >= 2 ? resp.Substring(0, 2).ToUpper() : "AB");
+
+                        var contactos = new List<object>();
+                        if (!string.IsNullOrWhiteSpace(cliente))
+                            contactos.Add(new { icon = "🏢", nombre = cliente, rol = "Cliente", email = (clienteEmail + (string.IsNullOrWhiteSpace(clienteTel) ? "" : " · " + clienteTel)).Trim(' ', '·') });
+                        if (!string.IsNullOrWhiteSpace(abogadoContra) || (contraparte != "No aplica / Sin contraparte"))
+                            contactos.Add(new { icon = "⚖️", nombre = string.IsNullOrWhiteSpace(abogadoContra) ? contraparte : abogadoContra, rol = "Contraparte (" + contraparte + ")", email = contactoContra });
+
+                        var bitacora = bitacorasPorExp.ContainsKey(expId) ? bitacorasPorExp[expId] : new List<object>();
+
+                        dict[key] = new
+                        {
+                            id = key,
+                            codigo = codigo,
+                            titulo = titulo,
+                            estado = estado,
+                            estadoClass = estadoClass,
+                            ambito = ambito,
+                            pais = pais,
+                            bandera = "",
+                            cliente = cliente,
+                            contraparte = contraparte,
+                            entidad = string.IsNullOrWhiteSpace(entidad) ? "Por definir" : entidad,
+                            proceso = string.IsNullOrWhiteSpace(proceso) ? codigo : proceso,
+                            tipo = materia,
+                            materia = materia,
+                            responsable = resp,
+                            avatar = avatar,
+                            avatarColor = ambito == "Internacional" ? "#1e3a8a" : "#0f766e",
+                            inicio = fAp.ToString("dd/MM/yyyy"),
+                            limite = fLimite,
+                            descripcion = string.Format("Expediente {0} ({1} · {2}) gestionado para {3}. Entidad/Judicatura: {4}.", codigo, ambito, pais, cliente, entidad),
+                            contactos = contactos,
+                            relacionados = new object[0],
+                            documentos = new object[0],
+                            tareas = new object[0],
+                            bitacora = bitacora,
+                            correos = new object[0],
+                            reuniones = new object[0]
+                        };
+                    }
+                }
+            }
+        }
+        catch
+        {
+            // Fallback silencioso a ASUNTOS_DB si no hay conexión
+        }
+        return new JavaScriptSerializer().Serialize(dict);
     }
 </script>
 
@@ -320,106 +521,236 @@
         }
 
         /* ===== BITÁCORA CRONOLÓGICA  ===== */
+                /* ===== BITÁCORA CRONOLÓGICA PREMIUM UX/UI ===== */
         .bitacora-timeline {
             position: relative;
-            padding-left: 28px;
+            padding-left: 36px;
+            margin-top: 15px;
         }
         .bitacora-timeline::before {
             content: '';
             position: absolute;
-            left: 10px;
-            top: 4px;
-            bottom: 10px;
+            left: 17px;
+            top: 14px;
+            bottom: 24px;
             width: 2px;
-            background: #e2e8f0;
+            background: linear-gradient(180deg, #3b82f6 0%, #cbd5e1 70%, transparent 100%);
+            border-radius: 2px;
         }
         .timeline-entry {
             position: relative;
-            margin-bottom: 22px;
+            margin-bottom: 24px;
+            transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .timeline-entry:hover {
+            transform: translateY(-2px);
         }
         .timeline-entry-node {
             position: absolute;
-            left: -28px;
-            top: 2px;
-            width: 22px;
-            height: 22px;
-            border-radius: 50%;
+            left: -36px;
+            top: 8px;
+            width: 36px;
+            height: 36px;
+            border-radius: 12px;
             background: #ffffff;
-            border: 2px solid #2563eb;
+            border: 2px solid #3b82f6;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 0.7rem;
-            box-shadow: 0 0 0 3px #eff6ff;
+            font-size: 0.95rem;
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+            z-index: 2;
+            transition: all 0.25s ease;
+        }
+        .timeline-entry:hover .timeline-entry-node {
+            box-shadow: 0 6px 16px rgba(59, 130, 246, 0.3);
+            transform: scale(1.08);
         }
         .timeline-entry.internal .timeline-entry-node {
-            border-color: #dc2626;
-            box-shadow: 0 0 0 3px #fee2e2;
+            border-color: #ef4444;
+            background: linear-gradient(135deg, #fef2f2 0%, #ffffff 100%);
+            box-shadow: 0 4px 12px rgba(239, 68, 68, 0.2);
         }
         .timeline-card {
             background: #ffffff;
             border: 1px solid #e2e8f0;
-            border-radius: 10px;
-            padding: 14px 16px;
-            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+            border-radius: 14px;
+            padding: 16px 20px;
+            box-shadow: 0 3px 10px rgba(15, 23, 42, 0.04), 0 1px 2px rgba(15, 23, 42, 0.03);
+            position: relative;
+            transition: all 0.2s ease;
+        }
+        .timeline-card:hover {
+            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+            border-color: #cbd5e1;
         }
         .timeline-card.is-internal {
-            background: #fffbfb;
-            border-left: 4px solid #dc2626;
-            border-color: #fecaca;
+            background: linear-gradient(135deg, #fffafa 0%, #ffffff 100%);
+            border: 1px solid #fecaca;
+            border-left: 5px solid #ef4444;
+            box-shadow: 0 3px 12px rgba(239, 68, 68, 0.05);
         }
         .timeline-meta {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            font-size: 0.76rem;
+            font-size: 0.8rem;
             color: #64748b;
-            margin-bottom: 6px;
+            margin-bottom: 8px;
+            flex-wrap: wrap;
+            gap: 8px;
         }
-        .timeline-author { font-weight: 700; color: #0f172a; }
+        .timeline-author { 
+            font-weight: 700; 
+            color: #0f172a;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .timeline-author .author-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: #3b82f6;
+            display: inline-block;
+        }
+        .timeline-entry.internal .timeline-author .author-dot {
+            background: #ef4444;
+        }
         .timeline-badge {
-            font-size: 0.7rem;
+            font-size: 0.72rem;
             font-weight: 700;
-            padding: 2px 7px;
-            border-radius: 4px;
+            padding: 4px 10px;
+            border-radius: 20px;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            letter-spacing: 0.01em;
         }
-        .tb-public { background: #dcfce7; color: #166534; }
-        .tb-internal { background: #fee2e2; color: #991b1b; }
-        .tb-call { background: #eff6ff; color: #1e40af; }
-        .tb-meeting { background: #fef3c7; color: #92400e; }
+        .tb-public { 
+            background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%); 
+            color: #065f46; 
+            border: 1px solid #a7f3d0;
+        }
+        .tb-internal { 
+            background: linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%); 
+            color: #991b1b; 
+            border: 1px solid #fecaca;
+        }
+        .tb-call { 
+            background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%); 
+            color: #1e40af; 
+            border: 1px solid #bfdbfe;
+        }
+        .tb-meeting { 
+            background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%); 
+            color: #92400e; 
+            border: 1px solid #fde68a;
+        }
         .timeline-desc {
-            font-size: 0.84rem;
-            color: #1e293b;
-            line-height: 1.45;
+            font-size: 0.88rem;
+            color: #334155;
+            line-height: 1.55;
             margin: 0;
+            letter-spacing: 0.005em;
         }
 
+        /* Caja de Registro Premium */
         .new-entry-box {
-            background: #f8fafc;
+            background: linear-gradient(180deg, #f8fafc 0%, #ffffff 100%);
             border: 1px solid #e2e8f0;
-            border-radius: 10px;
-            padding: 14px;
-            margin-bottom: 24px;
+            border-radius: 16px;
+            padding: 18px 22px;
+            margin-bottom: 28px;
+            box-shadow: 0 4px 16px rgba(15, 23, 42, 0.03);
+            position: relative;
+        }
+        .new-entry-box-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.85rem;
+            font-weight: 800;
+            color: #1e293b;
+            margin-bottom: 12px;
+            letter-spacing: -0.01em;
+        }
+        .new-entry-box-header .plus-icon {
+            width: 22px;
+            height: 22px;
+            border-radius: 6px;
+            background: #eff6ff;
+            color: #2563eb;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.9rem;
         }
         .new-entry-box textarea {
             width: 100%;
-            border: 1px solid #cbd5e1;
-            border-radius: 8px;
-            padding: 10px;
-            font-size: 0.84rem;
+            border: 1.5px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 12px 14px;
+            font-size: 0.88rem;
             font-family: inherit;
             resize: vertical;
             outline: none;
             box-sizing: border-box;
             background: #ffffff;
+            transition: all 0.2s ease;
+            color: #1e293b;
+        }
+        .new-entry-box textarea:focus {
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
         }
         .new-entry-actions {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            margin-top: 10px;
+            margin-top: 14px;
             flex-wrap: wrap;
-            gap: 10px;
+            gap: 12px;
+        }
+        .privacy-toggle-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.82rem;
+            font-weight: 700;
+            color: #dc2626;
+            cursor: pointer;
+            padding: 6px 12px;
+            border-radius: 8px;
+            background: #fef2f2;
+            border: 1px solid #fee2e2;
+            transition: all 0.15s ease;
+        }
+        .privacy-toggle-label:hover {
+            background: #fee2e2;
+        }
+        .btn-bitacora-save {
+            background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+            color: #ffffff;
+            font-size: 0.82rem;
+            font-weight: 700;
+            padding: 9px 18px;
+            border-radius: 10px;
+            border: none;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+            transition: all 0.15s ease;
+        }
+        .btn-bitacora-save:hover {
+            background: linear-gradient(135deg, #1d4ed8 0%, #1e40af 100%);
+            transform: translateY(-1px);
+            box-shadow: 0 6px 16px rgba(37, 99, 235, 0.35);
+        }
+        .btn-bitacora-save:active {
+            transform: translateY(0);
         }
 
         .docs-table, .tasks-table {
@@ -816,33 +1147,43 @@
     <!-- ================= PESTAÑA 4: BITÁCORA CRONOLÓGICA ================= -->
     <div id="tab-bitacora" class="tab-pane">
         <div class="panel-card">
-            <div class="panel-card-header">
-                <h2>Bitácora cronológica del asunto (Qué se hizo, quién y cuándo)</h2>
-                <button type="button" class="btn-client-summary" onclick="abrirModalResumenCliente()">
-                    📄 Ver resumen cliente (sin notas internas)
+            <div class="panel-card-header" style="background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);">
+                <div>
+                    <h2 style="display:flex; align-items:center; gap:8px;">
+                        <span style="display:inline-flex; align-items:center; justify-content:center; width:28px; height:28px; border-radius:8px; background:#eff6ff; color:#2563eb;">📋</span>
+                        Bitácora Cronológica del Asunto
+                    </h2>
+                    <p style="font-size:0.78rem; color:#64748b; margin:3px 0 0;">Trazabilidad legal integral: qué se hizo, quién intervino y acuerdos alcanzados</p>
+                </div>
+                <button type="button" class="btn-client-summary" onclick="abrirModalResumenCliente()" style="border-radius:10px; font-weight:700;">
+                    📄 Ver Resumen para Cliente (Excluye Notas Privadas)
                 </button>
             </div>
             <div class="panel-card-body">
 
                 <!-- CAJA DE NUEVO APUNTE EN BITÁCORA -->
                 <div class="new-entry-box">
-                    <label style="font-size:0.8rem; font-weight:700; color:#334155; margin-bottom:6px; display:block;">
-                        ➕ Registrar nueva actuación, llamada o reunión para este asunto
-                    </label>
-                    <textarea id="txtNuevaBitacora" rows="3" placeholder="Describe la actuación realizada, acuerdo con contraparte, llamada o nota del caso..."></textarea>
+                    <div class="new-entry-box-header">
+                        <span class="plus-icon">＋</span>
+                        <span>Registrar Actuación, Llamada o Reunión</span>
+                    </div>
+                    <textarea id="txtNuevaBitacora" rows="3" placeholder="Describe la actuación procesal, acuerdo con contraparte, llamada con corresponsal o nota confidencial..."></textarea>
+                    
                     <div class="new-entry-actions">
-                        <label style="display:flex; align-items:center; gap:6px; font-size:0.8rem; font-weight:700; color:#b91c1c; cursor:pointer;">
-                            <input type="checkbox" id="chkNotaInterna" />
+                        <label class="privacy-toggle-label">
+                            <input type="checkbox" id="chkNotaInterna" style="accent-color:#ef4444; width:16px; height:16px; cursor:pointer;" />
                             <span>🔒 Marcar como Nota Interna (oculta en el informe del cliente)</span>
                         </label>
-                        <div style="display:flex; gap:8px;">
-                            <select id="selTipoActuacion" class="select-filter" style="font-size:0.8rem;">
+                        <div style="display:flex; gap:10px; align-items:center;">
+                            <select id="selTipoActuacion" class="select-filter" style="font-size:0.82rem; border-radius:8px; padding:7px 12px; border:1.5px solid #cbd5e1; outline:none; background:#ffffff; font-weight:600;">
                                 <option value="llamada">📞 Llamada telefónica</option>
                                 <option value="reunion">🤝 Reunión / Audiencia</option>
                                 <option value="gestion">📄 Gestión / Escrito</option>
                                 <option value="correo">✉️ Correo enviado</option>
                             </select>
-                            <button type="button" class="btn-client-summary" onclick="agregarEntradaBitacora()">Guardar en bitácora</button>
+                            <button type="button" class="btn-bitacora-save" onclick="agregarEntradaBitacora()">
+                                💾 Guardar en Bitácora
+                            </button>
                         </div>
                     </div>
                 </div>
@@ -1399,7 +1740,7 @@
         var asunto = ASUNTOS_DB[id] || ASUNTOS_DB["A-001"];
 
         // Topbar
-        document.getElementById('lblTituloAsunto').textContent = asunto.id + " - " + asunto.titulo;
+        document.getElementById('lblTituloAsunto').textContent = (asunto.codigo || asunto.id) + " - " + asunto.titulo;
         var badge = document.getElementById('lblBadgeEstado');
         badge.className = "badge-estado " + asunto.estadoClass;
         badge.textContent = asunto.estado;
@@ -1572,15 +1913,15 @@
                 '  <div class="timeline-card' + (isInternal ? ' is-internal' : '') + '">' +
                 '    <div class="timeline-meta">' +
                 '      <div>' +
-                '        <span class="timeline-author">' + b.autor + '</span> ' +
-                '        ' + (b.contra ? '<span>con <strong>' + b.contra + '</strong></span>' : (isInternal ? '<span style="color:#b91c1c;font-weight:700;">(Nota interna del equipo)</span>' : '')) +
+                '        <span class="timeline-author"><span class="author-dot"></span>' + b.autor + '</span> ' +
+                '        ' + (b.contra ? '<span style="color:#64748b;margin-left:4px;">con <strong style="color:#1e293b;">' + b.contra + '</strong></span>' : (isInternal ? '<span style="color:#b91c1c;font-weight:700;margin-left:6px;">🔒 Nota interna del equipo</span>' : '')) +
                 '      </div>' +
-                '      <div style="display:flex; gap:6px; align-items:center;">' +
+                '      <div style="display:flex; gap:8px; align-items:center;">' +
                 '        <span class="timeline-badge ' + b.badge + '">' + b.badgeText + '</span> ' +
-                '        <span>' + b.fecha + '</span>' +
+                '        <span style="font-size:0.75rem; color:#94a3b8; font-weight:600;">' + b.fecha + '</span>' +
                 '      </div>' +
                 '    </div>' +
-                '    <p class="timeline-desc"' + (isInternal ? ' style="color:#7f1d1d;"' : '') + '>' + b.desc + '</p>' +
+                '    <p class="timeline-desc"' + (isInternal ? ' style="color:#7f1d1d;font-weight:500;"' : '') + '>' + b.desc + '</p>' +
                 '  </div>' +
                 '</div>';
         }
@@ -1775,7 +2116,7 @@
     function agregarEntradaBitacora() {
         var texto = document.getElementById('txtNuevaBitacora').value.trim();
         if (!texto) {
-            alert('Por favor ingrese el detalle de la actuación.');
+            alert('Por favor ingrese el detalle de la actuación o nota.');
             return;
         }
         var esInterna = document.getElementById('chkNotaInterna').checked;
@@ -1785,24 +2126,73 @@
         var entryDiv = document.createElement('div');
         entryDiv.className = 'timeline-entry' + (esInterna ? ' internal' : '');
 
-        var icono = esInterna ? '🔒' : (tipo === 'llamada' ? '📞' : (tipo === 'reunion' ? '🤝' : '📄'));
+        var icono = esInterna ? '🔒' : (tipo === 'llamada' ? '📞' : (tipo === 'reunion' ? '🤝' : (tipo === 'correo' ? '✉️' : '📄')));
         var badgeHtml = esInterna
             ? '<span class="timeline-badge tb-internal">🔒 Nota interna</span>'
-            : '<span class="timeline-badge tb-public">Visible cliente</span>';
+            : (tipo === 'llamada' 
+                ? '<span class="timeline-badge tb-call">📞 Llamada</span>'
+                : (tipo === 'reunion'
+                    ? '<span class="timeline-badge tb-meeting">🤝 Reunión</span>'
+                    : '<span class="timeline-badge tb-public">👁️ Visible cliente</span>'));
+
+        var now = new Date();
+        var meses = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+        var fechaStr = now.getDate() + ' ' + meses[now.getMonth()] + ' ' + now.getFullYear() + ', ' + 
+                       ('0' + now.getHours()).slice(-2) + ':' + ('0' + now.getMinutes()).slice(-2);
 
         entryDiv.innerHTML = '<div class="timeline-entry-node">' + icono + '</div>' +
             '<div class="timeline-card' + (esInterna ? ' is-internal' : '') + '">' +
             '  <div class="timeline-meta">' +
-            '    <div><span class="timeline-author">Abg</span> <span>acaba de registrar</span></div>' +
-            '    <div style="display:flex; gap:6px; align-items:center;">' + badgeHtml + ' <span>Justo ahora</span></div>' +
+            '    <div><span class="timeline-author"><span class="author-dot"></span>Abogada Actuante</span> <span style="color:#64748b;margin-left:4px;">' + (esInterna ? '<strong style="color:#b91c1c;">🔒 Nota interna del equipo</strong>' : '<span>ha registrado una actuación</span>') + '</span></div>' +
+            '    <div style="display:flex; gap:8px; align-items:center;">' + badgeHtml + ' <span style="font-size:0.75rem; color:#94a3b8; font-weight:600;">' + fechaStr + '</span></div>' +
             '  </div>' +
-            '  <p class="timeline-desc">' + texto + '</p>' +
+            '  <p class="timeline-desc"' + (esInterna ? ' style="color:#7f1d1d;font-weight:500;"' : '') + '>' + texto + '</p>' +
             '</div>';
 
         timeline.insertBefore(entryDiv, timeline.firstChild);
         document.getElementById('txtNuevaBitacora').value = '';
         document.getElementById('chkNotaInterna').checked = false;
-        alert('Actuación registrada en la bitácora con éxito.');
+
+        // Persistir en base de datos SQL Server SistemaJuridicoLocal
+        var paramsUrl = new URLSearchParams(window.location.search);
+        var currentExpKey = paramsUrl.get('id') || 'EXP-1';
+
+        fetch('FichaAsunto.aspx/GuardarBitacoraEnSql', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json; charset=utf-8'
+            },
+            body: JSON.stringify({
+                expedienteKey: currentExpKey,
+                tipoActuacion: tipo,
+                descripcion: texto,
+                esNotaInterna: esInterna,
+                usuario: 'Abogada'
+            })
+        }).then(function (resp) {
+            return resp.json();
+        }).then(function (data) {
+            console.log('Bitácora guardada en SQL Server:', data);
+        }).catch(function (err) {
+            console.warn('Registro local creado. Error enviando a SQL:', err);
+        });
+    }
+
+    // Inyectar expedientes reales desde SistemaJuridicoLocal en ASUNTOS_DB
+    var EXPEDIENTES_SQL = <%= ObtenerExpedientesSqlJson() %>;
+    if (EXPEDIENTES_SQL) {
+        var selCambiar = document.getElementById('selCambiarAsunto');
+        for (var k in EXPEDIENTES_SQL) {
+            if (Object.prototype.hasOwnProperty.call(EXPEDIENTES_SQL, k)) {
+                ASUNTOS_DB[k] = EXPEDIENTES_SQL[k];
+                if (selCambiar) {
+                    var opt = document.createElement('option');
+                    opt.value = k;
+                    opt.textContent = (EXPEDIENTES_SQL[k].codigo || k) + ' · ' + EXPEDIENTES_SQL[k].titulo + ' (' + EXPEDIENTES_SQL[k].cliente + ' - ' + EXPEDIENTES_SQL[k].pais + ')';
+                    selCambiar.appendChild(opt);
+                }
+            }
+        }
     }
 
     // Inicialización y manejo de navegación

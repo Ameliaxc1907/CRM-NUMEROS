@@ -11,6 +11,9 @@ namespace AspxMvc.GestionTributaria
 {
     public partial class Liquidaciones : Page
     {
+        protected Panel pnlResumenDevolucion;
+        protected Label lblSolicitadoSri,lblAprobadoSri,lblNetoSri,lblServicioTotal,lblServicioPagado,lblServicioSaldo,
+            lblDescuentoLiquidacion,lblOtrasDeudas,lblResumenNeto,lblEstadoPreparacion;
         protected void Page_Load(object sender, EventArgs e)
         {
             if (Session["userName"] == null)
@@ -152,6 +155,7 @@ namespace AspxMvc.GestionTributaria
                 txtSubtotalRef.Text = dto.Subtotal.ToString("N2", CultureInfo.InvariantCulture);
                 txtValorPendienteNumeros.Text = dto.ValorPendienteNumeros.ToString("N2", CultureInfo.InvariantCulture);
                 txtLiquidoTransferir.Text = dto.LiquidoATransferir.ToString("N2", CultureInfo.InvariantCulture);
+                CargarResumenLiquidacion(dto);
 
                 // Cargar catálogo de servicios para agregar deudas si no se ha cargado
                 if (ddlServiciosDeuda.Items.Count == 0)
@@ -195,6 +199,22 @@ namespace AspxMvc.GestionTributaria
             var deudas = ObtenerListaDeudas();
             gvDeudasCliente.DataSource = deudas;
             gvDeudasCliente.DataBind();
+            lblOtrasDeudas.Text = deudas.Sum(d => d.Monto).ToString("N2",CultureInfo.InvariantCulture);
+            lblResumenNeto.Text = txtLiquidoTransferir.Text;
+        }
+
+        private void CargarResumenLiquidacion(NotasNegociacionesService.NotaNegociacionDto dto)
+        {
+            pnlResumenDevolucion.Visible = dto.EsLiquidacionIva;
+            lblSolicitadoSri.Text=dto.ValorSolicitado.ToString("N2",CultureInfo.InvariantCulture);
+            lblAprobadoSri.Text=dto.ValorResolucion.ToString("N2",CultureInfo.InvariantCulture);
+            lblNetoSri.Text=dto.NetoSri.ToString("N2",CultureInfo.InvariantCulture);
+            lblServicioTotal.Text=dto.ValorServicio.ToString("N2",CultureInfo.InvariantCulture);
+            lblServicioPagado.Text=dto.PagosServicio.ToString("N2",CultureInfo.InvariantCulture);
+            lblServicioSaldo.Text=dto.SaldoServicio.ToString("N2",CultureInfo.InvariantCulture);
+            lblDescuentoLiquidacion.Text=dto.ValorDescuento.ToString("N2",CultureInfo.InvariantCulture);
+            lblEstadoPreparacion.Text=dto.LiquidacionPreparada ? "Preparada. Revisión y pago por Contable pendientes." : "Pendiente de preparar.";
+            btnGuardarLiquidacion.Enabled=btnGuardarBorrador.Enabled=dto.EstadoCrm!="FINALIZADO";
         }
 
         private List<DeudaCarteraItem> ObtenerListaDeudas()
@@ -258,7 +278,7 @@ namespace AspxMvc.GestionTributaria
             txtValorPendienteNumeros.Text = totalDeuda.ToString("N2", CultureInfo.InvariantCulture);
 
             decimal subtotal = ParseDecimal(txtSubtotalRef.Text);
-            txtLiquidoTransferir.Text = Math.Max(0m, subtotal - totalDeuda).ToString("N2", CultureInfo.InvariantCulture);
+            txtLiquidoTransferir.Text = (subtotal - totalDeuda).ToString("N2", CultureInfo.InvariantCulture);
 
             txtMontoNuevaDeuda.Text = string.Empty;
             txtDetalleNuevaDeuda.Text = string.Empty;
@@ -342,7 +362,7 @@ namespace AspxMvc.GestionTributaria
                         txtValorPendienteNumeros.Text = totalDeuda.ToString("N2", CultureInfo.InvariantCulture);
 
                         decimal subtotal = ParseDecimal(txtSubtotalRef.Text);
-                        txtLiquidoTransferir.Text = Math.Max(0m, subtotal - totalDeuda).ToString("N2", CultureInfo.InvariantCulture);
+                        txtLiquidoTransferir.Text = (subtotal - totalDeuda).ToString("N2", CultureInfo.InvariantCulture);
 
                         CargarGrillaDeudas();
                         upLiquidaciones.Update();
@@ -353,15 +373,15 @@ namespace AspxMvc.GestionTributaria
 
         protected void btnGuardarBorrador_Click(object sender, EventArgs e)
         {
-            GuardarLiquidacion(esCierre: false);
+            GuardarLiquidacion(preparada: false);
         }
 
         protected void btnGuardarLiquidacion_Click(object sender, EventArgs e)
         {
-            GuardarLiquidacion(esCierre: true);
+            GuardarLiquidacion(preparada: true);
         }
 
-        private void GuardarLiquidacion(bool esCierre)
+        private void GuardarLiquidacion(bool preparada)
         {
             int tramiteId;
             if (!int.TryParse(hfTramiteId.Value, out tramiteId) || tramiteId <= 0)
@@ -373,7 +393,7 @@ namespace AspxMvc.GestionTributaria
             try
             {
                 int u;
-                int usuario = int.TryParse(Convert.ToString(Session["userId"]), out u) && u > 0 ? u : 54;
+                int usuario = int.TryParse(Convert.ToString(Session["userId"]), out u) ? u : 0;
                 var dto = NotasNegociacionesService.ObtenerDetalle(tramiteId);
                 if (dto == null)
                 {
@@ -389,27 +409,12 @@ namespace AspxMvc.GestionTributaria
                 dto.Identificacion = (txtIdentificacion.Text ?? string.Empty).Trim();
                 dto.Correo = (txtCorreo.Text ?? string.Empty).Trim();
                 dto.Telefono = (txtCelular.Text ?? string.Empty).Trim();
-                dto.ValorPendienteNumeros = ParseDecimal(txtValorPendienteNumeros.Text);
                 dto.DeudasCartera = ObtenerListaDeudas();
-                dto.LiquidoATransferir = Math.Max(0m, dto.Subtotal - dto.ValorPendienteNumeros);
-
-                if (esCierre && !dto.FechaAcreditacionFinal.HasValue)
-                {
-                    dto.FechaAcreditacionFinal = DateTime.Today;
-                }
-
-                NotasNegociacionesService.GuardarLiquidacionYPagos(dto, usuario, esCierre);
-
-                if (esCierre)
-                {
-                    pnlDetalleLiquidacion.Visible = false;
-                    MostrarMensaje("✓ Liquidación guardada y cerrada exitosamente.", true);
-                }
-                else
-                {
-                    MostrarMensaje("✓ Borrador de liquidación guardado correctamente.", true);
-                    CargarDetalleLiquidacion(tramiteId);
-                }
+                dto.LiquidacionPreparada = preparada;
+                NotasNegociacionesService.GuardarLiquidacionYPagos(dto, usuario, false);
+                CargarDetalleLiquidacion(tramiteId);
+                MostrarMensaje(preparada ? "Liquidación preparada. La revisión del ingreso del SRI y el pago al cliente por Contable quedan pendientes."
+                    : "Borrador de liquidación guardado correctamente.",true);
 
                 CargarGrillas();
                 upLiquidaciones.Update();

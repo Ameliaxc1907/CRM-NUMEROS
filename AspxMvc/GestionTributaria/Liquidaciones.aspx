@@ -3,6 +3,10 @@
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
     <style>
+        .nn-liquidacion-resumen{width:100%;max-width:760px;border-collapse:collapse;font-size:13px}
+        .nn-liquidacion-resumen td{padding:9px 12px;border-bottom:1px solid #e2e8f0}
+        .nn-liquidacion-resumen td:last-child{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+        .nn-liquidacion-resumen tr:last-child{background:#eff6ff;font-size:17px;font-weight:800;color:#1d4ed8}
         .nn-card {
             background: #ffffff;
             border-radius: 12px;
@@ -272,7 +276,7 @@
 <ContentTemplate>
     <div style="margin-bottom: 20px;">
         <h2 style="font-size: 22px; font-weight: 700; color: #1e3a8a; margin: 0 0 6px 0;">
-            <i class="bi bi-cash-coin" style="color:#2563eb;"></i> Liquidaciones y Transferencias al Cliente
+            <i class="bi bi-cash-coin" style="color:#2563eb;"></i> Preparación de Liquidaciones al Cliente
         </h2>
         <p style="font-size: 13px; color: #64748b; margin: 0;">
             Etapa de cobranza y transferencias: Deducción de valores pendientes, registro de cuentas bancarias, control de pagos y cierre definitivo.
@@ -440,10 +444,29 @@
             <asp:HiddenField ID="hfIndiceDeudaEditar" runat="server" Value="-1" />
         </div>
 
+        <asp:Panel ID="pnlResumenDevolucion" runat="server" Visible="false" CssClass="nn-section-box">
+            <div class="nn-section-head">Detalle de la devolución y valor a entregar al cliente</div>
+            <p><asp:Label ID="lblEstadoPreparacion" runat="server" /></p>
+            <table class="nn-liquidacion-resumen">
+                <tbody>
+                    <tr><td>Valor solicitado al SRI</td><td>$ <asp:Label ID="lblSolicitadoSri" runat="server" /></td></tr>
+                    <tr><td>Valor aprobado por el SRI</td><td>$ <asp:Label ID="lblAprobadoSri" runat="server" /></td></tr>
+                    <tr><td>Neto SRI, incluidos intereses y compensaciones oficiales</td><td>$ <asp:Label ID="lblNetoSri" runat="server" /></td></tr>
+                    <tr><td>Valor total del servicio</td><td>$ <asp:Label ID="lblServicioTotal" runat="server" /></td></tr>
+                    <tr><td>Pagos previos del servicio reconocidos</td><td>$ <asp:Label ID="lblServicioPagado" runat="server" /></td></tr>
+                    <tr><td>Saldo del servicio a descontar</td><td>− $ <asp:Label ID="lblServicioSaldo" runat="server" /></td></tr>
+                    <tr><td>Descuento financiero pactado, si corresponde</td><td>− $ <asp:Label ID="lblDescuentoLiquidacion" runat="server" /></td></tr>
+                    <tr><td>Otras deudas con Números, según detalle</td><td>− $ <asp:Label ID="lblOtrasDeudas" runat="server" /></td></tr>
+                    <tr><td>Valor total a pagar al cliente</td><td>$ <asp:Label ID="lblResumenNeto" runat="server" /></td></tr>
+                </tbody>
+            </table>
+            <p class="nn-calc-hint">La diferencia entre lo solicitado y lo aprobado por el SRI no es un cobro de Números. Preparar esta liquidación no confirma el ingreso del dinero ni registra pagos. La revisión y transferencia por Contable quedan pendientes.</p>
+        </asp:Panel>
+
         <!-- 1. DESGLOSE DE DEUDAS EN CARTERA / SERVICIOS ADEUDADOS -->
         <div class="nn-section-box">
             <div class="nn-section-head">
-                <span><i class="bi bi-wallet-fill"></i> Detalle de Servicios Endeudados (Cobranza / Cartera)</span>
+                <span><i class="bi bi-wallet-fill"></i> Otras deudas con Números (sin repetir el servicio de esta devolución)</span>
                 <span style="font-size:11px; font-weight:normal; color:#64748b;">Deudas del cliente extraídas de cartera o agregadas manualmente</span>
             </div>
 
@@ -589,8 +612,8 @@
                 </div>
                 <div class="nn-field">
                     <label style="color:#b45309; font-weight:800;">VALOR PENDIENTE NÚMEROS ($):</label>
-                    <asp:TextBox ID="txtValorPendienteNumeros" runat="server" CssClass="nn-input liq-trigger" placeholder="0.00" style="border-color:#f59e0b; font-weight:700; background:#fffbeb;" />
-                    <span class="nn-calc-hint">Deducción de cartera / editable</span>
+                    <asp:TextBox ID="txtValorPendienteNumeros" runat="server" ReadOnly="true" CssClass="nn-input liq-trigger" placeholder="0.00" style="border-color:#f59e0b; font-weight:700; background:#fffbeb;" />
+                    <span class="nn-calc-hint">Suma del detalle de otras deudas</span>
                 </div>
                 <div class="nn-field">
                     <label style="color:#1d4ed8; font-weight:800;">LÍQUIDO A TRANSFERIR ($):</label>
@@ -607,7 +630,7 @@
         <div class="nn-actions">
             <asp:Button ID="btnCancelar" runat="server" Text="Cancelar" CssClass="nn-btn nn-btn-outline nn-btn-cancel" CausesValidation="false" OnClick="btnCancelar_Click" />
             <asp:Button ID="btnGuardarBorrador" runat="server" Text="Guardar Borrador" CssClass="nn-btn nn-btn-secondary nn-btn-draft" CausesValidation="false" OnClick="btnGuardarBorrador_Click" />
-            <asp:Button ID="btnGuardarLiquidacion" runat="server" Text="Guardar y Cerrar" CssClass="nn-btn nn-btn-primary nn-btn-save" CausesValidation="false" OnClick="btnGuardarLiquidacion_Click" />
+            <asp:Button ID="btnGuardarLiquidacion" runat="server" Text="Preparar liquidación" CssClass="nn-btn nn-btn-primary nn-btn-save" CausesValidation="false" OnClick="btnGuardarLiquidacion_Click" />
         </div>
     </asp:Panel>
 
@@ -672,8 +695,11 @@
         var sub = parseNum(subEl.value);
         var pend = parseNum(pendEl ? pendEl.value : 0);
         var liq = sub - pend;
-        if (liq < 0) liq = 0;
         liqEl.value = formatNum(liq);
+        var resumen = document.getElementById('<%= lblResumenNeto.ClientID %>');
+        var deudas = document.getElementById('<%= lblOtrasDeudas.ClientID %>');
+        if (resumen) resumen.textContent = formatNum(liq);
+        if (deudas) deudas.textContent = formatNum(pend);
     }
 
     function initLiquidacionesEvents() {

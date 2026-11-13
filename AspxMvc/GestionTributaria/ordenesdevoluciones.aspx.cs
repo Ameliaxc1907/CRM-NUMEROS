@@ -198,8 +198,16 @@ namespace AspxMvc.GestionTributaria
                 btnGestionar.Visible = puedeGestionar && sinGestion && Convert.ToString(fila["Estado"]) == "PREANALISIS";
 
             Panel pnlGestion = (Panel)e.Row.FindControl("pnlGestionProcesar");
+            bool esArrastre = ArrastreIvaRepository.EsServicioAutorizado(Convert.ToInt32(fila["ServicioId"]));
             if (pnlGestion != null)
-                pnlGestion.Visible = puedeGestionar && sinGestion && Convert.ToString(fila["Estado"]) == "PROCESAR";
+                pnlGestion.Visible = puedeGestionar && sinGestion && Convert.ToString(fila["Estado"]) == "PROCESAR" && !esArrastre;
+            HyperLink flujo = (HyperLink)e.Row.FindControl("lnkFlujoArrastre");
+            if (flujo != null)
+            {
+                flujo.Visible = puedeGestionar && esArrastre && Convert.ToString(fila["Estado"]) == "PROCESAR"
+                    && (sinGestion || Convert.ToString(fila["EtapaGestion"]) == "ACEPTADA");
+                flujo.NavigateUrl = "~/GestionTributaria/PrincipalFlujo.aspx?servicio=" + Convert.ToInt32(fila["VentaId"]);
+            }
         }
 
         protected void ddlEstadoFila_SelectedIndexChanged(object sender, EventArgs e)

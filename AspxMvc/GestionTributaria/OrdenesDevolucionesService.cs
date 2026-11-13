@@ -1150,9 +1150,10 @@ END",
             }
 
             bool gestionDisponible = OrdenesDevolucionesGestionService.EstructuraDisponible();
-            if (gestionDisponible && string.IsNullOrWhiteSpace(estado)) filtro += " AND G.OrdenId IS NULL";
+            if (gestionDisponible && string.IsNullOrWhiteSpace(estado))
+                filtro += " AND G.OrdenId IS NULL AND (V.idServicio NOT IN (66,67) OR O.Estado='PREANALISIS')";
             return Consultar(@"
-SELECT O.Id AS OrdenId,V.sec AS VentaId,V.proceso AS Proceso,V.NumCotizacion,
+SELECT O.Id AS OrdenId,V.sec AS VentaId,V.idServicio AS ServicioId,V.proceso AS Proceso,V.NumCotizacion,
        ISNULL(Vendedor.Nombre,'Sin asignar') AS Vendedor,
        ISNULL(Ejecutivo.usu_nombre,'Sin asignar') AS Ejecutivo,
        V.FechaVenta AS Ingreso,V.FechaEntrega AS EntregaMax,
@@ -1223,6 +1224,9 @@ ORDER BY CASE O.Estado WHEN 'PROCESAR' THEN 1 WHEN 'PREANALISIS' THEN 2 WHEN 'CA
                 {
                     DataRow orden = AutorizarGestionAnalisis(conexion, transaccion, ordenId, usuarioId);
                     int ventaId = Convert.ToInt32(orden["VentaId"]);
+                    if (estado == EstadoProcesar && Convert.ToString(orden["EstadoOrden"]) == EstadoPreanalisis
+                        && ArrastreIvaRepository.EsServicioAutorizado(Convert.ToInt32(orden["idServicio"])))
+                        throw new InvalidOperationException("Complete el preanálisis y registre la aceptación del cliente desde Comercial o Servicio al Cliente antes de procesar.");
                     object gestion = Escalar(conexion, transaccion, @"IF OBJECT_ID('dbo.GTOrdenDevolucionGestion','U') IS NULL SELECT 0;
                         ELSE SELECT COUNT(*) FROM dbo.GTORDENESDEVOLUCIONES O JOIN dbo.GTCLIENTESSERVICIOS V ON V.sec=O.VentaId
                         WHERE O.Id=@orden AND (EXISTS(SELECT 1 FROM dbo.GTOrdenDevolucionGestion G WHERE G.OrdenId=O.Id)
@@ -1230,16 +1234,7 @@ ORDER BY CASE O.Estado WHEN 'PROCESAR' THEN 1 WHEN 'PREANALISIS' THEN 2 WHEN 'CA
                         new SqlParameter("@orden", ordenId), new SqlParameter("@estado", estado));
                     if (Convert.ToInt32(gestion) > 0)
                         throw new InvalidOperationException("Esta orden tiene una gestión en curso. Continúe desde su bandeja; solo se finaliza manualmente después de CONTESTACIÓN.");
-                    if (estado == EstadoProcesar || estado == EstadoFinalizado)
-                    {
-                        if (estado == EstadoProcesar)
-                        {
-                            int? responsable = orden["asignacionUsuario"] == DBNull.Value ? (int?)null : Convert.ToInt32(orden["asignacionUsuario"]);
-                            // Asignacion opcional
-                                // Asignacion opcional por el momento
-                        }
-                        ExigirPagoTerceraEdadGrupo2(conexion, transaccion, ventaId);
-                    }
+                    if (estado == EstadoProcesar) ExigirPreanalisisTerceraEdadGrupo2(conexion, transaccion, ventaId);
                     Ejecutar(conexion, transaccion, @"
 UPDATE GTORDENESDEVOLUCIONES
 SET Estado=@estado,FechaActualizacion=GETDATE(),ActualizadoPor=@usuario
@@ -1427,7 +1422,7 @@ WHERE O.Id = @ordenOrigenId;", new SqlParameter("@ordenOrigenId", ordenOrigenId.
                         }
 
                         if (estadoOrden == EstadoProcesar)
-                            ExigirPagoTerceraEdadGrupo2(conexion, transaccion, ventaId);
+                            ExigirPreanalisisTerceraEdadGrupo2(conexion, transaccion, ventaId);
 
                         decimal? vRecuperable = null;
                         decimal? vPropuesto = null;
@@ -1550,33 +1545,17 @@ END",
                 }
             }
         }
-        private static void ExigirPagoTerceraEdadGrupo2(SqlConnection conexion, SqlTransaction transaccion, int ventaId)
+        private static void ExigirPreanalisisTerceraEdadGrupo2(SqlConnection conexion, SqlTransaction transaccion, int ventaId)
         {
-            object servicio = Escalar(conexion, transaccion, @"
-SELECT S.descripcion FROM GTCLIENTESSERVICIOS V
-INNER JOIN GTSERVICIOS S WITH (NOLOCK) ON S.idServicio=V.idServicio WHERE V.sec=@venta;",
-                new SqlParameter("@venta", ventaId));
-            if (!EsTerceraEdad(Convert.ToString(servicio))) return;
-
-            DataTable pagos = Consultar(conexion, transaccion, @"
-SELECT V.total, V.EstadoPago,
-       ISNULL((SELECT SUM(P.pago) FROM GTPAGOSERVICIOS P
-               WHERE P.idServicio=V.sec AND ISNULL(P.estado,'')<>'ELIMINADO'),0)
-       + ISNULL((SELECT SUM(CP.MontoPagado) FROM CobranzaDocumento D
-                 INNER JOIN CobranzaPago CP ON CP.IdDocumentoCartera=D.IdDocumentoCartera
-                 WHERE D.OrigenDocumento='GTCLIENTESSERVICIOS' AND D.IdOrigen=V.sec
-                   AND ISNULL(CP.Estado,'REGISTRADO') NOT IN ('ANULADO','ELIMINADO')),0) AS Pagado
-FROM GTCLIENTESSERVICIOS V
-INNER JOIN GTSERVICIOS S WITH (NOLOCK) ON S.idServicio=V.idServicio
-INNER JOIN GTCLIENTEGRUPOTERCERAEDAD G ON G.ClienteId=V.idCliente AND G.Grupo=2
-WHERE V.sec=@venta AND UPPER(LTRIM(RTRIM(S.descripcion)))='DEVOLUCION IVA TERCERA EDAD';",
-                new SqlParameter("@venta", ventaId));
-            if (pagos.Rows.Count == 0) return;
-            decimal total = pagos.Rows[0]["total"] == DBNull.Value ? 0m : Convert.ToDecimal(pagos.Rows[0]["total"]);
-            decimal pagado = Convert.ToDecimal(pagos.Rows[0]["Pagado"]);
-            if (total <= 0m || pagado < total ||
-                !string.Equals(Convert.ToString(pagos.Rows[0]["EstadoPago"]), "PAGADA", StringComparison.OrdinalIgnoreCase))
-                throw new InvalidOperationException("El pago total de Tercera Edad Grupo 2 debe estar confirmado antes de procesar.");
+            int pendientes = Convert.ToInt32(Escalar(conexion, transaccion, @"
+SELECT COUNT(*) FROM dbo.GTCLIENTESSERVICIOS V
+LEFT JOIN dbo.GTCLIENTEGRUPOTERCERAEDAD C ON C.ClienteId=V.idCliente
+WHERE V.sec=@venta AND V.idServicio=61 AND ISNULL(C.Grupo,2)=2
+    AND NOT EXISTS(SELECT 1 FROM dbo.GTORDENESDEVOLUCIONES O
+        JOIN dbo.GTOrdenDevolucionGestion G ON G.OrdenId=O.Id
+        WHERE O.VentaId=V.sec AND G.Aceptacion='ACEPTADA');", new SqlParameter("@venta", ventaId)));
+            if (pendientes > 0)
+                throw new InvalidOperationException("Tercera Edad Grupo 2 requiere preanálisis y aceptación del cliente antes de procesar. El cobro es posterior a la acreditación del SRI.");
         }
 
         private static int NumeroMes(string mes)

@@ -411,9 +411,10 @@
         <div class="legal-right-stack">
 
             <!-- ASUNTOS POR PAÍS -->
-            <div class="panel-card">
-                <div class="panel-card-header">
+            <div class="panel-card" style="cursor: pointer;" onclick="window.location.href='Paises.aspx'" title="Ver gestión completa por país">
+                <div class="panel-card-header" style="display:flex; justify-content:space-between; align-items:center;">
                     <h2>Asuntos por país</h2>
+                    <span style="font-size: 0.75rem; color: #2563eb; font-weight: 600;">Ver matriz →</span>
                 </div>
                 <div class="panel-card-body">
                     <div class="country-panel-flex">

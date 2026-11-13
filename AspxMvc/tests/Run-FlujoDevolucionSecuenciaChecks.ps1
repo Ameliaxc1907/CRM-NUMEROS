@@ -70,10 +70,10 @@ $c6 = $gestionServiceCs.Contains('internal static void EnviarProcesarATramite') 
       $gestionServiceCs.Contains('GestionarOrdenRegistrada(ventaId, usuario, true);') -and
       $gestionRegistrada.Contains('ResolverEtapaInicial(') -and $gestionRegistrada.Contains('Autorizar(db, venta, usuario, "ANALISIS")') -and
       -not $gestionRegistrada.Contains('Transferir(') -and $gestionRegistrada.Contains('if (soloProcesar)') -and
-      $gestionRegistrada.Contains('ExigirCondicionesPago(db, venta, orden);') -and
-      $gestionRegistrada.Contains('PrepararCartera(') -and $gestionRegistrada.Contains('PrepararOportunidad(') -and
+      -not $gestionRegistrada.Contains('ExigirCondicionesPago(') -and
+      -not $gestionRegistrada.Contains('PrepararCartera(') -and $gestionRegistrada.Contains('PrepararOportunidad(') -and
       $gestionRegistrada.Contains('valorRecuperable, valorServicio, observacion, null, usuario);')
-Assert-Check $c6 "C-6" "PROCESAR avanza localmente a Ordenes Aceptadas y conserva condiciones de pago, cartera, oportunidad e importes."
+Assert-Check $c6 "C-6" "PROCESAR conserva oportunidad e importes sin exigir un cobro anticipado."
 
 # C-7: Ingreso del numero de tramite SRI no esta bloqueado por Cobranza ni ExigirCondicionesPago
 $c7 = -not ($gestionServiceCs -match 'ExigirEtapa\(orden, "ORDENES_ACEPTADAS"\);\s*ExigirCondicionesPago') -and
@@ -94,8 +94,9 @@ Assert-Check $c9 "C-9" "PrincipalFlujoDev no actualiza ventas de renta como vend
 # C-10: Cobranza y condiciones de pago preservadas al final en finalizacion
 $c10 = $gestionServiceCs.Contains('ValidarRequisitosFinalizacion(seguimiento);') -and
        $gestionServiceCs.Contains('FinalizarInterno(seguimiento, usuario);') -and
-       $gestionServiceCs -match 'ExigirCondicionesPago\(db, venta, orden\);\s*db\.Database\.ExecuteSqlCommand\(@"UPDATE dbo\.GTSEGUIMIENTOTRAMITES SET estadoCrm=''FINALIZADO'''
-Assert-Check $c10 "C-10" "Cobranza y exigencia de condiciones de pago se mantienen al final previo al cierre coordinado."
+       $gestionServiceCs.Contains('ExigirPagoConfirmado(db, venta, orden);') -and
+       $gestionServiceCs.Contains('Confirme la acreditación del SRI al cliente antes de cobrar y finalizar el servicio.')
+Assert-Check $c10 "C-10" "El cobro directo se exige al cierre despues de la acreditacion del SRI."
 
 Write-Host "================================================================================"
 Write-Host "RESULTADO: 10 / 10 PRUEBAS SATISFACTORIAS EN SECUENCIA COMERCIAL DEVOLUCIONES."

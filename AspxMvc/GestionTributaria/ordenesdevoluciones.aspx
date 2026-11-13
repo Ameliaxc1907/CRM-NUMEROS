@@ -99,6 +99,7 @@
                             <asp:TemplateField HeaderText="Asignación" HeaderStyle-CssClass="w-assign" ItemStyle-CssClass="w-assign"><ItemTemplate><asp:DropDownList ID="ddlAnalista" runat="server" CssClass="od-select" AutoPostBack="true" OnSelectedIndexChanged="ddlAnalista_SelectedIndexChanged" /></ItemTemplate></asp:TemplateField>
                             <asp:TemplateField HeaderText="Gestión" HeaderStyle-CssClass="w-return" ItemStyle-CssClass="w-return"><ItemTemplate>
                                 <asp:LinkButton ID="btnGestionarOrden" runat="server" CssClass="od-btn" Text="Gestionar" CommandName="GestionarOrden" CommandArgument='<%# Eval("VentaId") %>' />
+                                <asp:HyperLink ID="lnkFlujoArrastre" runat="server" CssClass="od-btn" Text="Ir a Flujo" Visible="false" />
                                 <asp:Panel ID="pnlGestionProcesar" runat="server"><details class="od-return"><summary>Gestionar</summary>
                                     <div class="od-return-backdrop" onclick="this.closest('details').open=false"></div>
                                     <section class="od-return-card" role="dialog" aria-modal="true" aria-label="Ingresar a Tr&aacute;mite SRI">

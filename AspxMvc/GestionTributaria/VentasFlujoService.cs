@@ -479,6 +479,11 @@ namespace AspxMvc
                 if (venta == null || EsCotizacion(venta))
                     return false;
 
+                if (GestionTributaria.ArrastreIvaRepository.EsServicioAutorizado(venta.idServicio.GetValueOrDefault())
+                    && db.Database.SqlQuery<int>("SELECT COUNT(*) FROM dbo.GTORDENESDEVOLUCIONES WHERE VentaId=@venta",
+                        new SqlParameter("@venta", idVenta)).Single() > 0)
+                    throw new InvalidOperationException("Finalice el análisis de arrastre desde el cierre del paso 9. La orden debe volver a Órdenes Devoluciones antes de Seguimiento.");
+
                 if (venta.estadoProceso == 3)
                     return GestionarServicioCliente(idVenta, emisorId, "1");
 

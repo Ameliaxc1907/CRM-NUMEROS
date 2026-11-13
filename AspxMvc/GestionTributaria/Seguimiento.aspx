@@ -460,7 +460,8 @@ ORDER BY COALESCE(fechaNotificacion,fechaCreacion),sec;", cn))
                 cn.Open();
                 cmd.ExecuteNonQuery();
             }
-            lblMensaje.Text = "Fecha guardada. Use Finalizar orden después de CONTESTACIÓN para cerrar el caso.";
+            AspxMvc.Clases.CobranzaDataAccess.InvalidarSincronizacionOrdenes();
+            lblMensaje.Text = "Fecha guardada. Si el SRI acreditó al cliente, Cobranza debe contactarlo para cobrar el saldo del servicio. Con Negociación con Números, el saldo se descuenta en Liquidaciones.";
             CargarPantalla();
             CargarDetalle(sec);
             return;

@@ -99,6 +99,12 @@ namespace AspxMvc
                         cargaMenuTodos();
                     else
                         cargaMenu();
+                    if (ObtenerModuloActual().Equals("LEGAL", StringComparison.OrdinalIgnoreCase))
+                    {
+                        PrepararMenuLateral(RadMenu1.Items, 0);
+                        return;
+                    }
+
                     RepararEnlacesComerciales();
                     ConfigurarDashboardServicioCliente();
                     CompletarMenuCobranza();
@@ -390,55 +396,15 @@ namespace AspxMvc
             dt.Columns.Add("descripcion", typeof(string));
             dt.Columns.Add("url", typeof(string));
 
-            string tipoUser = Convert.ToString(Session["tipouser"] ?? "0");
-            Clases.sqlMetodos sql = new Clases.sqlMetodos();
-
-            if (tipoUser == "1" || tipoUser == "17")
-            {
-                DataTable dtAdmin = sql.EjecutarConsulta("SELECT id, NULL as padre, descripcion, url FROM dbo.MENU WHERE tipo = 'LEGAL' AND padre IS NOT NULL ORDER BY id", null)?.Tables[0];
-                if (dtAdmin != null && dtAdmin.Rows.Count > 0)
-                {
-                    foreach (DataRow r in dtAdmin.Rows)
-                    {
-                        string u = Convert.ToString(r["url"]);
-                        dt.Rows.Add(Convert.ToInt32(r["id"]), DBNull.Value, Convert.ToString(r["descripcion"]), u.StartsWith("~/") ? u : ("~/" + u));
-                    }
-                    return dt;
-                }
-            }
-
-            DataTable menuUsuario = ObtenerMenuUsuario();
-            if (menuUsuario != null && menuUsuario.Rows.Count > 0)
-            {
-                foreach (DataRow row in menuUsuario.Rows)
-                {
-                    int id = Convert.ToInt32(row["id"]);
-                    string padre = Convert.ToString(row["padre"]);
-                    string u = Convert.ToString(row["url"]);
-                    if (id != 106 && (padre == "106" || u.IndexOf("Legal/", StringComparison.OrdinalIgnoreCase) >= 0))
-                    {
-                        dt.Rows.Add(id, DBNull.Value, Convert.ToString(row["descripcion"]), u.StartsWith("~/") ? u : ("~/" + u));
-                    }
-                }
-            }
-
-            if (dt.Rows.Count > 0)
-                return dt;
-
-            if (tipoUser == "15")
-            {
-                DataTable dtDef = sql.EjecutarConsulta("SELECT id, NULL as padre, descripcion, url FROM dbo.MENU WHERE tipo = 'LEGAL' AND padre IS NOT NULL ORDER BY id", null)?.Tables[0];
-                if (dtDef != null && dtDef.Rows.Count > 0)
-                {
-                    foreach (DataRow r in dtDef.Rows)
-                    {
-                        string u = Convert.ToString(r["url"]);
-                        dt.Rows.Add(Convert.ToInt32(r["id"]), DBNull.Value, Convert.ToString(r["descripcion"]), u.StartsWith("~/") ? u : ("~/" + u));
-                    }
-                    return dt;
-                }
-            }
-
+            dt.Rows.Add(1, DBNull.Value, "Inicio", "~/Legal/DashboardLegal.aspx");
+            dt.Rows.Add(2, DBNull.Value, "Asuntos", "~/Legal/Asuntos.aspx");
+            dt.Rows.Add(3, DBNull.Value, "Clientes", "~/Legal/Clientes.aspx");
+            dt.Rows.Add(4, DBNull.Value, "Contratos", "~/Legal/Contratos.aspx");
+            dt.Rows.Add(5, DBNull.Value, "Tareas", "~/Legal/Tareas.aspx");
+            dt.Rows.Add(6, DBNull.Value, "Calendario", "~/Legal/Calendario.aspx");
+            dt.Rows.Add(7, DBNull.Value, "Pa\u00EDses", "~/Legal/Paises.aspx");
+            dt.Rows.Add(8, DBNull.Value, "Reportes", "~/Legal/Reportes.aspx");
+            dt.Rows.Add(9, DBNull.Value, "Configuraci\u00F3n", "~/Legal/Configuracion.aspx");
             return dt;
         }
 

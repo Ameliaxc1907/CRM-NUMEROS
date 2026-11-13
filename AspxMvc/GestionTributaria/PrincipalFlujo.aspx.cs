@@ -445,7 +445,7 @@ namespace AspxMvc.GestionTributaria
 + " OUTER APPLY (SELECT TOP(1) H.Motivo, H.UsuarioNombre, H.PerfilNombre, H.Fecha"
 + " FROM VentasDevueltasHistorial H WHERE H.VentaId = GTCLIENTESSERVICIOS.sec AND H.Movimiento IN ('DEVOLUCION','RETORNO') ORDER BY H.Id DESC) UltHist"
  + " WHERE UPPER(LTRIM(RTRIM(ISNULL(GTCLIENTESSERVICIOS.estado,'')))) = 'PROCESADO'"
-  + " AND (NOT EXISTS (SELECT 1 FROM GTORDENESDEVOLUCIONES OD WHERE OD.VentaId=GTCLIENTESSERVICIOS.sec) OR GTCLIENTESSERVICIOS.idServicio IN (66, 67))"
+  + " AND " + OrdenesDevolucionesGestionService.VentaArrastreEnFlujoSql.Replace("V.", "GTCLIENTESSERVICIOS.")
   + " " + cond
   + " ORDER BY GTCLIENTESSERVICIOS.sec DESC";
 

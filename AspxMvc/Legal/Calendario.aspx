@@ -107,7 +107,7 @@
             <span class="x-placeholder-icon">📅</span>
             <div class="x-placeholder-title">Calendario y Plazos Procesales</div>
             <div class="x-placeholder-desc">Cálculo de vencimientos con días hábiles y feriados locales e internacionales con recordatorios escalonados.</div>
-            <span class="x-placeholder-badge">Sección inicializada · Lista para desarrollo de lógica</span>
+            
         </div>
     </div>
 </asp:Content>

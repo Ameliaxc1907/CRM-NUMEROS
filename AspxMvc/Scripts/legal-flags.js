@@ -143,6 +143,8 @@
                 '.ctr-meta-line span',
                 '.asuntos-table td:nth-child(4)',
                 '#tablaSeguimiento td:first-child strong',
+                '#tablaObligaciones td:first-child strong',
+                '.country-cell',
                 '.prof-card-top .state-badge'
             ];
             var nodes = document.querySelectorAll(selectors.join(','));
