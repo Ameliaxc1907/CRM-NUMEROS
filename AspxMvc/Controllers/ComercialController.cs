@@ -101,7 +101,13 @@ namespace AspxMvc.Controllers
             ViewBag.CurrentUserId = currentUserId;
             ViewBag.Usuario = usuario;
             ViewBag.MiEspacioPendientes = miEspacioPendientes;
-            return View();
+            return View("Index");
+        }
+
+        public ActionResult Legal()
+        {
+            Session["modulo"] = "LEGAL";
+            return Index();
         }
 
         // ==========================================================

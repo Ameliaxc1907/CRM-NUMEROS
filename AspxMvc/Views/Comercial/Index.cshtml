@@ -1170,6 +1170,14 @@
         <div class="system-frame-card">
             <iframe src="@iframeUrl" id="mainIframe" onload="resizeIframe(this)" frameborder="0"></iframe>
         </div>
+        @if (moduloActual == "LEGAL")
+        {
+            <script>
+                if (window.history && window.history.replaceState) {
+                    window.history.replaceState(null, '', '@Url.Content("~/Legal/")');
+                }
+            </script>
+        }
     </main>
     <!-- =================================================== -->
     <!-- MODALES DE CONTROL DE ASISTENCIA (INTEGRADOS) -->

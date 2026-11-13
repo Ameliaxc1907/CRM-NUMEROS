@@ -8,6 +8,31 @@
     private static readonly string CadenaConexionLegal =
         @"Data Source=68.178.204.190;Initial Catalog=SistemaJuridicoLocal;User ID=numericasoft;Password=numericaecuador;Connect Timeout=15;";
 
+    protected string ObtenerResponsablesJson()
+    {
+        var lista = new List<string>();
+        try
+        {
+            using (SqlConnection con = new SqlConnection(CadenaConexionLegal))
+            {
+                con.Open();
+                using (SqlCommand cmd = new SqlCommand("SELECT Nombre FROM dbo.LegalResponsables WHERE Activo = 1 ORDER BY Nombre", con))
+                using (SqlDataReader r = cmd.ExecuteReader())
+                {
+                    while (r.Read())
+                        lista.Add(Convert.ToString(r["Nombre"]));
+                }
+            }
+        }
+        catch { }
+        if (lista.Count == 0)
+        {
+            lista.Add("Dra. Ana Lucía");
+            lista.Add("Dra. María Belén");
+        }
+        return new JavaScriptSerializer().Serialize(lista);
+    }
+
     [WebMethod]
     public static object GuardarBitacoraEnSql(string expedienteKey, string tipoActuacion, string descripcion, bool esNotaInterna, string usuario)
     {
@@ -76,6 +101,7 @@
                         e.NumeroProceso,
                         e.Estado,
                         e.AbogadaResponsable,
+                        e.ExpedientePadreId,
                         e.FechaApertura,
                         e.FechaCierre,
                         ISNULL(c.NombreRazonSocial, 'Sin cliente') AS Cliente,
@@ -92,7 +118,7 @@
 
                 var bitacorasPorExp = new Dictionary<int, List<object>>();
                 string sqlBit = @"
-                    SELECT ExpedienteId, TipoActuacion, Descripcion, EsNotaInterna, UsuarioResponsable, FechaActuacion
+                    SELECT BitacoraId, ExpedienteId, TipoActuacion, Descripcion, EsNotaInterna, UsuarioResponsable, FechaActuacion
                     FROM LegalBitacora
                     ORDER BY FechaActuacion DESC, BitacoraId DESC";
 
@@ -109,11 +135,13 @@
                         string tipoAct = Convert.ToString(rBit["TipoActuacion"] ?? "GESTION").ToUpperInvariant();
                         string node = esInterna ? "🔒" : (tipoAct == "LLAMADA" ? "📞" : (tipoAct == "REUNION" ? "🤝" : (tipoAct == "CORREO" ? "✉️" : "📄")));
                         string badge = esInterna ? "tb-internal" : (tipoAct == "LLAMADA" ? "tb-call" : (tipoAct == "REUNION" ? "tb-meeting" : "tb-public"));
-                        string badgeText = esInterna ? "🔒 Nota interna" : (tipoAct == "LLAMADA" ? "📞 Llamada" : (tipoAct == "REUNION" ? "🤝 Reunión" : "Visible cliente"));
+                        string badgeText = esInterna ? "🔒 Nota interna" : (tipoAct == "LLAMADA" ? "📞 Llamada" : (tipoAct == "REUNION" ? "🤝 Reunión" : (tipoAct == "CORREO" ? "✉️ Correo enviado" : "📄 Gestión / Asunto")));
                         DateTime fAct = rBit["FechaActuacion"] != DBNull.Value ? Convert.ToDateTime(rBit["FechaActuacion"]) : DateTime.Now;
 
                         bitacorasPorExp[expId].Add(new
                         {
+                            bitacoraId = Convert.ToInt32(rBit["BitacoraId"]),
+                            tipoActuacion = tipoAct.ToLowerInvariant(),
                             node = node,
                             autor = Convert.ToString(rBit["UsuarioResponsable"] ?? "Abogada"),
                             contra = "",
@@ -123,6 +151,37 @@
                             fecha = fAct.ToString("dd MMM yyyy, HH:mm", new System.Globalization.CultureInfo("es-ES")),
                             desc = Convert.ToString(rBit["Descripcion"] ?? "")
                         });
+                    }
+                }
+
+                var rawExps = new List<Tuple<int, int, string, string, string, string>>();
+                var relPorExp = new Dictionary<int, List<object>>();
+
+                using (SqlCommand cmdExp = new SqlCommand(sqlExp, con))
+                using (SqlDataReader r = cmdExp.ExecuteReader())
+                {
+                    while (r.Read())
+                    {
+                        int expId = Convert.ToInt32(r["ExpedienteId"]);
+                        int padreId = r["ExpedientePadreId"] != DBNull.Value ? Convert.ToInt32(r["ExpedientePadreId"]) : 0;
+                        string codigo = Convert.ToString(r["CodigoIdentificador"] ?? ("EXP-" + expId));
+                        string titulo = Convert.ToString(r["Titulo"] ?? "Sin título");
+                        string estado = Convert.ToString(r["Estado"] ?? "Activo");
+                        string estadoClass = estado.ToUpperInvariant().Contains("REVIS") ? "badge-revision" : "badge-proceso";
+                        rawExps.Add(Tuple.Create(expId, padreId, codigo, titulo, estado, estadoClass));
+                    }
+                }
+
+                foreach (var child in rawExps)
+                {
+                    if (child.Item2 <= 0) continue;
+                    foreach (var parent in rawExps)
+                    {
+                        if (parent.Item1 != child.Item2) continue;
+                        if (!relPorExp.ContainsKey(parent.Item1)) relPorExp[parent.Item1] = new List<object>();
+                        relPorExp[parent.Item1].Add(new { dot = "#2563eb", id = child.Item3, titulo = child.Item4, tipo = "Asunto vinculado", estado = child.Item5, estadoClass = child.Item6 });
+                        if (!relPorExp.ContainsKey(child.Item1)) relPorExp[child.Item1] = new List<object>();
+                        relPorExp[child.Item1].Add(new { dot = "#0f766e", id = parent.Item3, titulo = parent.Item4, tipo = "Expediente principal", estado = parent.Item5, estadoClass = parent.Item6 });
                     }
                 }
 
@@ -142,8 +201,8 @@
                         string entidad = Convert.ToString(r["EntidadJudicatura"] ?? "Por definir");
                         string proceso = Convert.ToString(r["NumeroProceso"] ?? codigo);
                         string estadoRaw = Convert.ToString(r["Estado"] ?? "ACTIVO").ToUpperInvariant();
-                        string estado = estadoRaw == "ACTIVO" ? "En proceso" : (estadoRaw == "URGENTE" ? "Urgente" : estadoRaw);
-                        string estadoClass = estadoRaw == "URGENTE" ? "badge-urgente" : (estadoRaw == "CERRADO" ? "badge-pendiente" : "badge-proceso");
+                        string estado = estadoRaw == "ACTIVO" ? "ACTIVO" : (estadoRaw == "URGENTE" ? "Urgente" : estadoRaw);
+                        string estadoClass = estadoRaw == "ACTIVO" ? "badge-activo" : (estadoRaw.Contains("URGEN") ? "badge-urgente" : (estadoRaw.Contains("PEND") ? "badge-pendiente" : (estadoRaw.Contains("REVIS") ? "badge-revision" : "badge-proceso")));
                         string resp = Convert.ToString(r["AbogadaResponsable"] ?? "Abogada 1");
                         string cliente = Convert.ToString(r["Cliente"]);
                         string clienteEmail = Convert.ToString(r["ClienteEmail"]);
@@ -189,7 +248,7 @@
                             limite = fLimite,
                             descripcion = string.Format("Expediente {0} ({1} · {2}) gestionado para {3}. Entidad/Judicatura: {4}.", codigo, ambito, pais, cliente, entidad),
                             contactos = contactos,
-                            relacionados = new object[0],
+                            relacionados = relPorExp.ContainsKey(expId) ? relPorExp[expId].ToArray() : new object[0],
                             documentos = new object[0],
                             tareas = new object[0],
                             bitacora = bitacora,
@@ -211,8 +270,8 @@
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
     <style>
         .legal-container {
-            padding: 22px 26px;
-            max-width: 1360px;
+            padding: 20px 24px 32px;
+            max-width: 100%;
             margin: 0 auto;
             font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
         }
@@ -228,16 +287,21 @@
         .ficha-header {
             display: flex;
             justify-content: space-between;
-            align-items: center;
-            margin-bottom: 16px;
+            align-items: flex-start;
+            margin-bottom: 18px;
             flex-wrap: wrap;
-            gap: 12px;
-            
+            gap: 14px;
         }
         .ficha-title-wrap {
             display: flex;
             flex-direction: column;
-            gap: 4px;
+            gap: 5px;
+            flex: 1 1 520px;
+            min-width: 0;
+        }
+        .ficha-title-row .rfdSelect,
+        #selCambiarAsunto {
+            max-width: 280px !important;
         }
         .ficha-title-row {
             display: flex;
@@ -280,9 +344,10 @@
             font-size: 0.74rem;
             font-weight: 700;
         }
+        .badge-activo { background: #dcfce7; color: #15803d; }
         .badge-revision { background: #dbeafe; color: #1d4ed8; }
         .badge-proceso { background: #fef3c7; color: #b45309; }
-        .badge-pendiente { background: #f1f5f9; color: #475569; }
+        .badge-pendiente { background: #fef3c7; color: #b45309; }
         .badge-urgente { background: #fee2e2; color: #dc2626; }
         .badge-audiencia { background: #f3e8ff; color: #7e22ce; }
         .badge-tramite { background: #e0f2fe; color: #0369a1; }
@@ -392,7 +457,19 @@
             display: grid;
             grid-template-columns: 1.45fr 1fr;
             gap: 20px;
-            align-items: start;
+            align-items: stretch;
+        }
+        .ficha-main-grid > div {
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+        .ficha-main-grid > div > .panel-card {
+            margin-bottom: 0;
+        }
+        .ficha-main-grid > div:first-child > .panel-card,
+        .ficha-main-grid > div:last-child > .panel-card:last-child {
+            flex: 1;
         }
         .panel-card {
             background: #ffffff;
@@ -491,6 +568,20 @@
             font-size: 1.15rem;
             flex-shrink: 0;
             border: 1px solid #dbeafe;
+        }
+        .contact-icon-box.is-avatar {
+            border-radius: 50%;
+            background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+            color: #ffffff;
+            font-size: 0.82rem;
+            font-weight: 800;
+            letter-spacing: 0.03em;
+            border: none;
+            box-shadow: 0 2px 6px rgba(37, 99, 235, 0.25);
+        }
+        .contact-icon-box.is-avatar.is-client {
+            background: linear-gradient(135deg, #0f766e 0%, #0d9488 100%);
+            box-shadow: 0 2px 6px rgba(15, 118, 110, 0.25);
         }
         .contact-info { flex: 1; min-width: 0; }
         .contact-name { font-size: 0.85rem; font-weight: 700; color: #0f172a; }
@@ -715,19 +806,153 @@
         .privacy-toggle-label {
             display: inline-flex;
             align-items: center;
-            gap: 8px;
-            font-size: 0.82rem;
-            font-weight: 700;
-            color: #dc2626;
+            gap: 9px;
+            font-size: 0.79rem;
+            font-weight: 600;
+            color: #475569;
             cursor: pointer;
             padding: 6px 12px;
-            border-radius: 8px;
-            background: #fef2f2;
-            border: 1px solid #fee2e2;
+            border-radius: 10px;
+            background: #ffffff;
+            border: 1.5px solid #e2e8f0;
+            user-select: none;
             transition: all 0.15s ease;
         }
         .privacy-toggle-label:hover {
-            background: #fee2e2;
+            background: #f8fafc;
+            border-color: #cbd5e1;
+        }
+        .privacy-toggle-label.is-checked {
+            background: #fef2f2;
+            border-color: #fca5a5;
+            color: #b91c1c;
+        }
+        .privacy-box {
+            width: 17px;
+            height: 17px;
+            border-radius: 5px;
+            background: #ffffff;
+            border: 1.5px solid #94a3b8;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            transition: all 0.15s ease;
+        }
+        .privacy-box svg {
+            width: 12px;
+            height: 12px;
+            stroke: #475569;
+            stroke-width: 2.8;
+            fill: none;
+            opacity: 0;
+            transform: scale(0.7);
+            transition: all 0.12s ease;
+        }
+        .privacy-toggle-label.is-checked .privacy-box {
+            border-color: #64748b;
+            background: #ffffff;
+        }
+        .privacy-toggle-label.is-checked .privacy-box svg {
+            opacity: 1;
+            transform: scale(1);
+        }
+        .timeline-actions {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            margin-left: 4px;
+        }
+        .timeline-action-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 28px;
+            height: 28px;
+            padding: 0;
+            border-radius: 50%;
+            color: #64748b;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            cursor: pointer;
+            user-select: none;
+            transition: all 0.15s ease;
+        }
+        .timeline-action-btn svg {
+            width: 13px;
+            height: 13px;
+            stroke: currentColor;
+            stroke-width: 1.9;
+            fill: none;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+        .timeline-action-btn:hover {
+            background: #eff6ff;
+            border-color: #bfdbfe;
+            color: #1d4ed8;
+        }
+        .timeline-action-btn.is-delete:hover {
+            background: #fef2f2;
+            border-color: #fecaca;
+            color: #dc2626;
+        }
+        .tipo-act-group {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        .tipo-act-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 6px 12px;
+            border-radius: 999px;
+            border: 1.5px solid #cbd5e1;
+            background: #ffffff;
+            color: #475569;
+            font-size: 0.78rem;
+            font-weight: 700;
+            cursor: pointer;
+            user-select: none;
+            transition: all 0.15s ease;
+        }
+        .tipo-act-chip:hover {
+            border-color: #94a3b8;
+            background: #f1f5f9;
+        }
+        .tipo-act-chip.is-active[data-tipo="llamada"] {
+            background: #db2777;
+            border-color: #be185d;
+            color: #ffffff;
+            box-shadow: 0 2px 8px rgba(219, 39, 119, 0.32);
+        }
+        .tipo-act-chip.is-active[data-tipo="reunion"] {
+            background: #d97706;
+            border-color: #b45309;
+            color: #ffffff;
+            box-shadow: 0 2px 8px rgba(217, 119, 6, 0.32);
+        }
+        .tipo-act-chip.is-active[data-tipo="gestion"] {
+            background: #2563eb;
+            border-color: #1d4ed8;
+            color: #ffffff;
+            box-shadow: 0 2px 8px rgba(37, 99, 235, 0.32);
+        }
+        .tipo-act-chip.is-active[data-tipo="correo"] {
+            background: #4f46e5;
+            border-color: #4338ca;
+            color: #ffffff;
+            box-shadow: 0 2px 8px rgba(79, 70, 229, 0.32);
+        }
+        .btn-bitacora-save:disabled,
+        .btn-bitacora-save.is-disabled {
+            opacity: 0.45 !important;
+            filter: grayscale(60%) !important;
+            cursor: not-allowed !important;
+            pointer-events: none !important;
+            box-shadow: none !important;
         }
         .btn-bitacora-save {
             background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
@@ -789,99 +1014,234 @@
         .legal-modal-overlay.is-active { display: flex; }
         .legal-modal-card {
             background: #ffffff;
-            border-radius: 14px;
-            max-width: 680px;
+            border-radius: 16px;
+            max-width: 740px;
             width: 100%;
             max-height: 90vh;
-            overflow-y: auto;
-            box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.25);
+            overflow: hidden;
+            box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.28);
             border: 1px solid #cbd5e1;
             display: flex;
             flex-direction: column;
         }
         .legal-modal-header {
-            padding: 18px 24px;
+            padding: 16px 24px;
             border-bottom: 1px solid #e2e8f0;
             display: flex;
             justify-content: space-between;
             align-items: center;
-            background: #f8fafc;
+            background: #ffffff;
+            flex-shrink: 0;
         }
         .legal-modal-header h3 {
             margin: 0;
-            font-size: 1.1rem;
+            font-size: 1.05rem;
             font-weight: 800;
             color: #0f172a;
+            display: flex;
+            align-items: center;
+            gap: 10px;
         }
         .legal-modal-close {
-            background: transparent;
-            border: none;
-            font-size: 1.3rem;
-            color: #64748b;
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            background: #f1f5f9;
+            border: 1px solid #e2e8f0;
+            font-size: 1.2rem;
+            color: #475569;
             cursor: pointer;
-            padding: 0;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
             line-height: 1;
+            transition: all 0.15s ease;
+        }
+        .legal-modal-close:hover {
+            background: #e2e8f0;
+            color: #0f172a;
         }
         .legal-modal-body {
-            padding: 24px;
+            padding: 20px 24px;
             font-size: 0.85rem;
             line-height: 1.5;
             color: #1e293b;
+            overflow-y: auto;
+            flex: 1;
+            background: #f8fafc;
         }
         .client-report-sheet {
             background: #ffffff;
             border: 1px solid #e2e8f0;
-            border-radius: 10px;
-            padding: 22px;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+            border-top: 4px solid #1e3a8a;
+            border-radius: 12px;
+            padding: 24px 28px;
+            box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
         }
         .client-report-head {
-            border-bottom: 2px solid #0f172a;
-            padding-bottom: 14px;
-            margin-bottom: 18px;
+            border-bottom: 1px solid #e2e8f0;
+            padding-bottom: 16px;
+            margin-bottom: 20px;
             display: flex;
             justify-content: space-between;
-            align-items: flex-end;
+            align-items: flex-start;
+            gap: 16px;
+        }
+        .client-report-brand {
+            font-weight: 800;
+            color: #1e40af;
+            font-size: 0.72rem;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            margin-bottom: 4px;
         }
         .client-report-title {
-            font-size: 1.15rem;
+            font-size: 1.25rem;
             font-weight: 800;
             color: #0f172a;
             margin: 0 0 4px 0;
+            letter-spacing: -0.01em;
         }
         .client-report-sub {
-            font-size: 0.78rem;
+            font-size: 0.82rem;
             color: #64748b;
             margin: 0;
         }
-        .client-report-section-title {
-            font-size: 0.85rem;
-            font-weight: 800;
-            color: #0f172a;
-            text-transform: uppercase;
-            letter-spacing: 0.04em;
-            margin: 16px 0 8px 0;
+        .client-report-date-box {
+            text-align: right;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 8px 12px;
+            flex-shrink: 0;
         }
-        .client-notice-badge {
-            background: #dcfce7;
-            border: 1px solid #86efac;
-            color: #166534;
-            padding: 6px 12px;
-            border-radius: 6px;
-            font-size: 0.76rem;
-            font-weight: 700;
-            margin-bottom: 14px;
+        .client-report-section-title {
+            font-size: 0.75rem;
+            font-weight: 800;
+            color: #475569;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            margin: 18px 0 10px 0;
             display: flex;
             align-items: center;
+            gap: 8px;
+        }
+        .client-report-section-title::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: #e2e8f0;
+        }
+        .client-datos-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px 20px;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 14px 18px;
+            margin-bottom: 18px;
+        }
+        .client-dato-item {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+        .client-dato-label {
+            font-size: 0.7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: #64748b;
+        }
+        .client-dato-val {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: #0f172a;
+        }
+        .client-act-card {
+            padding: 12px 14px;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-left: 3px solid #2563eb;
+            border-radius: 8px;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.02);
+        }
+        .client-act-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 6px;
+        }
+        .client-act-meta {
+            display: inline-flex;
+            align-items: center;
             gap: 6px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: #1e293b;
+        }
+        .client-act-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 2px 9px;
+            border-radius: 999px;
+            font-size: 0.71rem;
+            font-weight: 700;
+            background: #eff6ff;
+            color: #1d4ed8;
+            border: 1px solid #bfdbfe;
+        }
+        .client-act-pill--llamada {
+            background: #fdf2f8;
+            color: #be185d;
+            border-color: #fbcfe8;
+        }
+        .client-act-pill--reunion {
+            background: #fffbeb;
+            color: #b45309;
+            border-color: #fde68a;
+        }
+        .client-act-pill--correo {
+            background: #eef2ff;
+            color: #4338ca;
+            border-color: #c7d2fe;
+        }
+        .client-act-date {
+            font-size: 0.74rem;
+            color: #64748b;
+            font-weight: 500;
+            white-space: nowrap;
+        }
+        .client-act-desc {
+            font-size: 0.84rem;
+            color: #334155;
+            line-height: 1.5;
+            margin: 0;
+        }
+        .client-notice-badge {
+            background: #ecfdf5;
+            border: 1px solid #a7f3d0;
+            color: #065f46;
+            padding: 10px 14px;
+            border-radius: 10px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
         }
         .legal-modal-footer {
             padding: 14px 24px;
             border-top: 1px solid #e2e8f0;
-            background: #f8fafc;
+            background: #ffffff;
             display: flex;
             justify-content: flex-end;
             gap: 10px;
+            flex-shrink: 0;
         }
 
         @media (max-width: 1024px) {
@@ -985,11 +1345,10 @@
             </p>
         </div>
         <div class="ficha-actions">
-            <button type="button" class="btn-client-summary" onclick="abrirModalResumenCliente()" title="Generar resumen de estado para el cliente excluyendo notas internas">
+            <button type="button" class="btn-client-summary" onclick="abrirModalResumenCliente()" title="Generar resumen para cliente">
                 📄 Generar resumen cliente
             </button>
-            <button type="button" class="btn-secondary-action">✏️ Editar</button>
-            <button type="button" class="btn-secondary-action" onclick="abrirModalVincular()">＋ Vincular</button>
+            <button type="button" class="btn-secondary-action" onclick="abrirModalEditarAsunto()">✏️ Editar</button>
         </div>
     </div>
 
@@ -1041,6 +1400,10 @@
                         <span class="info-val info-val-user">
                             <span class="user-dot-avatar" id="valAvatar" style="background:#1e3a8a;">A1</span>
                             <span id="valResponsable">Abogada 1</span>
+                            <span role="button" tabindex="0" onclick="abrirModalCambiarResponsable()" title="Cambiar responsable" style="margin-left:8px;display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:7px;border:1px solid #cbd5e1;background:#f8fafc;color:#1d4ed8;font-size:11.5px;font-weight:700;cursor:pointer;user-select:none;">
+                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+                                Editar
+                            </span>
                         </span>
 
                         <span class="info-label">Estado</span>
@@ -1066,7 +1429,7 @@
                 <div class="panel-card">
                     <div class="panel-card-header">
                         <h2>Contrapartes y contactos</h2>
-                        <button type="button" class="btn-card-action">＋ Agregar</button>
+                        <button type="button" class="btn-card-action" onclick="abrirModalAgregarContraparte()">＋ Agregar</button>
                     </div>
                     <div class="panel-card-body" id="containerContactos">
                         <!-- Llenado dinámico -->
@@ -1156,7 +1519,7 @@
                     <p style="font-size:0.78rem; color:#64748b; margin:3px 0 0;">Trazabilidad legal integral: qué se hizo, quién intervino y acuerdos alcanzados</p>
                 </div>
                 <button type="button" class="btn-client-summary" onclick="abrirModalResumenCliente()" style="border-radius:10px; font-weight:700;">
-                    📄 Ver Resumen para Cliente (Excluye Notas Privadas)
+                    📄 Ver Resumen para Cliente
                 </button>
             </div>
             <div class="panel-card-body">
@@ -1170,20 +1533,22 @@
                     <textarea id="txtNuevaBitacora" rows="3" placeholder="Describe la actuación procesal, acuerdo con contraparte, llamada con corresponsal o nota confidencial..."></textarea>
                     
                     <div class="new-entry-actions">
-                        <label class="privacy-toggle-label">
-                            <input type="checkbox" id="chkNotaInterna" style="accent-color:#ef4444; width:16px; height:16px; cursor:pointer;" />
+                        <input type="hidden" id="chkNotaInterna" value="0" />
+                        <span role="checkbox" aria-checked="false" tabindex="0" class="privacy-toggle-label" id="lblNotaInterna" onclick="toggleNotaInternaVisual()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleNotaInternaVisual();}">
+                            <span class="privacy-box" aria-hidden="true"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg></span>
                             <span>🔒 Marcar como Nota Interna (oculta en el informe del cliente)</span>
-                        </label>
-                        <div style="display:flex; gap:10px; align-items:center;">
-                            <select id="selTipoActuacion" class="select-filter" style="font-size:0.82rem; border-radius:8px; padding:7px 12px; border:1.5px solid #cbd5e1; outline:none; background:#ffffff; font-weight:600;">
-                                <option value="llamada">📞 Llamada telefónica</option>
-                                <option value="reunion">🤝 Reunión / Audiencia</option>
-                                <option value="gestion">📄 Gestión / Escrito</option>
-                                <option value="correo">✉️ Correo enviado</option>
-                            </select>
-                            <button type="button" class="btn-bitacora-save" onclick="agregarEntradaBitacora()">
+                        </span>
+                        <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+                            <input type="hidden" id="selTipoActuacion" value="" />
+                            <div class="tipo-act-group" id="tipoActChips" role="group" aria-label="Tipo de actuación">
+                                <span role="button" tabindex="0" class="tipo-act-chip" data-tipo="llamada" onclick="seleccionarTipoActuacion(this, 'llamada')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();seleccionarTipoActuacion(this,'llamada');}">📞 Llamada</span>
+                                <span role="button" tabindex="0" class="tipo-act-chip" data-tipo="reunion" onclick="seleccionarTipoActuacion(this, 'reunion')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();seleccionarTipoActuacion(this,'reunion');}">🤝 Reunión</span>
+                                <span role="button" tabindex="0" class="tipo-act-chip" data-tipo="gestion" onclick="seleccionarTipoActuacion(this, 'gestion')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();seleccionarTipoActuacion(this,'gestion');}">📄 Gestión / Asunto</span>
+                                <span role="button" tabindex="0" class="tipo-act-chip" data-tipo="correo" onclick="seleccionarTipoActuacion(this, 'correo')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();seleccionarTipoActuacion(this,'correo');}">✉️ Correo</span>
+                            </div>
+                            <span role="button" tabindex="0" id="btnGuardarBitacora" class="btn-bitacora-save is-disabled" aria-disabled="true" onclick="if(!this.classList.contains('is-disabled')) agregarEntradaBitacora();" onkeydown="if((event.key==='Enter'||event.key===' ')&&!this.classList.contains('is-disabled')){event.preventDefault();agregarEntradaBitacora();}">
                                 💾 Guardar en Bitácora
-                            </button>
+                            </span>
                         </div>
                     </div>
                 </div>
@@ -1254,48 +1619,60 @@
 <div id="modalResumenCliente" class="legal-modal-overlay">
     <div class="legal-modal-card">
         <div class="legal-modal-header">
-            <h3>Informe de Estado para el Cliente</h3>
-            <button type="button" class="legal-modal-close" onclick="cerrarModalResumenCliente()">&times;</button>
+            <h3>
+                <span style="display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:8px;background:#eff6ff;color:#1d4ed8;">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
+                </span>
+                Informe de Estado para el Cliente
+            </h3>
+            <button type="button" class="legal-modal-close" onclick="cerrarModalResumenCliente()" title="Cerrar">&times;</button>
         </div>
         <div class="legal-modal-body" id="areaImpresionCliente">
 
             <div class="client-notice-badge">
-                <span>🛡️</span>
-                <span>Filtro de confidencialidad activo: Las notas internas y análisis reservados del equipo han sido excluidos automáticamente de este reporte.</span>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><polyline points="9 12 11 14 15 10"></polyline></svg>
+                <span>Filtro de confidencialidad activo: las notas internas y análisis reservados del equipo han sido excluidos automáticamente de este reporte.</span>
             </div>
 
             <div class="client-report-sheet">
                 <div class="client-report-head">
                     <div>
-                        <div style="font-weight:800; color:#2563eb; font-size:0.78rem; text-transform:uppercase;">Números One · Área Legal</div>
+                        <div class="client-report-brand">Números One · Área Legal</div>
                         <h2 class="client-report-title" id="rptTituloAsunto">Estado del Asunto</h2>
                         <p class="client-report-sub" id="rptSubtitulo">Operación Legal</p>
                     </div>
-                    <div style="text-align:right;">
-                        <div style="font-size:0.75rem; color:#64748b;">Fecha de emisión</div>
-                        <div style="font-weight:700; color:#0f172a;" id="rptFechaEmision">09 Noviembre 2026</div>
+                    <div class="client-report-date-box">
+                        <div style="font-size:0.68rem; font-weight:700; text-transform:uppercase; letter-spacing:0.04em; color:#64748b;">Fecha de emisión</div>
+                        <div style="font-weight:700; font-size:0.84rem; color:#0f172a; margin-top:2px;" id="rptFechaEmision">-</div>
                     </div>
                 </div>
 
                 <div class="client-report-section-title">Datos del caso</div>
-                <div class="info-grid" style="margin-bottom:16px;">
-                    <span class="info-label">Cliente</span>
-                    <span class="info-val" id="rptCliente">-</span>
-
-                    <span class="info-label">Contraparte</span>
-                    <span class="info-val" id="rptContraparte">-</span>
-
-                    <span class="info-label">País / Ámbito</span>
-                    <span class="info-val" id="rptPais">-</span>
-
-                    <span class="info-label">Abogada a cargo</span>
-                    <span class="info-val" id="rptResponsable">-</span>
-
-                    <span class="info-label">Estado actual</span>
-                    <span class="info-val"><strong style="color:#1d4ed8;" id="rptEstado">-</strong></span>
-
-                    <span class="info-label">Próximo hito</span>
-                    <span class="info-val" id="rptProximoHito">-</span>
+                <div class="client-datos-grid">
+                    <div class="client-dato-item">
+                        <span class="client-dato-label">Cliente</span>
+                        <span class="client-dato-val" id="rptCliente">-</span>
+                    </div>
+                    <div class="client-dato-item">
+                        <span class="client-dato-label">Contraparte</span>
+                        <span class="client-dato-val" id="rptContraparte">-</span>
+                    </div>
+                    <div class="client-dato-item">
+                        <span class="client-dato-label">País / Ámbito</span>
+                        <span class="client-dato-val" id="rptPais">-</span>
+                    </div>
+                    <div class="client-dato-item">
+                        <span class="client-dato-label">Abogada a cargo</span>
+                        <span class="client-dato-val" id="rptResponsable">-</span>
+                    </div>
+                    <div class="client-dato-item">
+                        <span class="client-dato-label">Estado actual</span>
+                        <span class="client-dato-val"><span id="rptEstado" style="display:inline-block;padding:2px 10px;border-radius:999px;background:#eff6ff;color:#1d4ed8;font-size:0.78rem;font-weight:700;">-</span></span>
+                    </div>
+                    <div class="client-dato-item">
+                        <span class="client-dato-label">Próximo hito</span>
+                        <span class="client-dato-val" id="rptProximoHito">-</span>
+                    </div>
                 </div>
 
                 <div class="client-report-section-title">Resumen de actuaciones recientes (Públicas)</div>
@@ -1303,15 +1680,21 @@
                     <!-- Llenado dinámico -->
                 </div>
 
-                <div style="margin-top:20px; padding-top:14px; border-top:1px solid #e2e8f0; font-size:0.76rem; color:#64748b; text-align:center;">
+                <div style="margin-top:22px; padding-top:14px; border-top:1px solid #e2e8f0; font-size:0.74rem; color:#64748b; text-align:center;">
                     Documento generado por Números One Legal para uso informativo exclusivo del cliente.
                 </div>
             </div>
 
         </div>
         <div class="legal-modal-footer">
-            <button type="button" class="btn-secondary-action" onclick="copiarResumenCliente()">📋 Copiar para correo</button>
-            <button type="button" class="btn-client-summary" onclick="imprimirResumenClientePDF()">&#128438;&#65039; Imprimir / Guardar PDF</button>
+            <button type="button" class="btn-secondary-action" onclick="copiarResumenCliente()">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                Copiar para correo
+            </button>
+            <button type="button" class="btn-client-summary" onclick="imprimirResumenClientePDF()">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
+                Imprimir / Guardar PDF
+            </button>
             <button type="button" class="btn-secondary-action" onclick="cerrarModalResumenCliente()">Cerrar</button>
         </div>
     </div>
@@ -1327,7 +1710,7 @@
         <div class="legal-modal-body">
             <div style="margin-bottom:14px;">
                 <label style="display:block; font-size:0.82rem; font-weight:700; color:#334155; margin-bottom:6px;">
-                    Tipo de vinculación (Punto 2.2):
+                    Tipo de vinculación:
                 </label>
                 <select id="selTipoVinculo" class="select-filter" style="width:100% !important;">
                     <option value="incidente">Incidente / Recurso (Juicio e incidentes)</option>
@@ -1367,6 +1750,7 @@
     </div>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script>
     // ===== BASE DE DATOS DE ASUNTOS (DATOS ESPECÍFICOS PARA CADA ASUNTO) =====
     var ASUNTOS_DB = {
@@ -1738,6 +2122,7 @@
     // Función principal para cargar datos del asunto
     function cargarAsunto(id) {
         var asunto = ASUNTOS_DB[id] || ASUNTOS_DB["A-001"];
+        window.CURRENT_ASUNTO_ID = asunto.id;
 
         // Topbar
         document.getElementById('lblTituloAsunto').textContent = (asunto.codigo || asunto.id) + " - " + asunto.titulo;
@@ -1793,9 +2178,11 @@
         contC.innerHTML = '';
         for (var i = 0; i < asunto.contactos.length; i++) {
             var c = asunto.contactos[i];
+            var esCliente = (c.rol && c.rol.indexOf('Cliente') === 0);
+            var avatarHtml = '<div class="contact-icon-box is-avatar' + (esCliente ? ' is-client' : '') + '">' + obtenerInicialesContraparte(c.nombre) + '</div>';
             contC.innerHTML +=
                 '<div class="contact-card-item">' +
-                '  <div class="contact-icon-box">' + c.icon + '</div>' +
+                '  ' + avatarHtml +
                 '  <div class="contact-info">' +
                 '    <div class="contact-name">' + c.nombre + '</div>' +
                 '    <div class="contact-role">' + c.rol + '</div>' +
@@ -1916,9 +2303,13 @@
                 '        <span class="timeline-author"><span class="author-dot"></span>' + b.autor + '</span> ' +
                 '        ' + (b.contra ? '<span style="color:#64748b;margin-left:4px;">con <strong style="color:#1e293b;">' + b.contra + '</strong></span>' : (isInternal ? '<span style="color:#b91c1c;font-weight:700;margin-left:6px;">🔒 Nota interna del equipo</span>' : '')) +
                 '      </div>' +
-                '      <div style="display:flex; gap:8px; align-items:center;">' +
+                '      <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">' +
                 '        <span class="timeline-badge ' + b.badge + '">' + b.badgeText + '</span> ' +
                 '        <span style="font-size:0.75rem; color:#94a3b8; font-weight:600;">' + b.fecha + '</span>' +
+                '        <span class="timeline-actions">' +
+                '          <span role="button" tabindex="0" class="timeline-action-btn" onclick="editarBitacora(' + i + ')" title="Editar"><svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg></span>' +
+                '          <span role="button" tabindex="0" class="timeline-action-btn is-delete" onclick="eliminarBitacora(' + i + ')" title="Eliminar"><svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg></span>' +
+                '        </span>' +
                 '      </div>' +
                 '    </div>' +
                 '    <p class="timeline-desc"' + (isInternal ? ' style="color:#7f1d1d;font-weight:500;"' : '') + '>' + b.desc + '</p>' +
@@ -1927,13 +2318,148 @@
         }
     }
 
+    function obtenerMetaTipoBitacora(tipo, esInterna) {
+        var t = (tipo || 'gestion').toLowerCase();
+        var node = esInterna ? '🔒' : (t === 'llamada' ? '📞' : (t === 'reunion' ? '🤝' : (t === 'correo' ? '✉️' : '📄')));
+        var badge = esInterna ? 'tb-internal' : (t === 'llamada' ? 'tb-call' : (t === 'reunion' ? 'tb-meeting' : 'tb-public'));
+        var badgeText = esInterna ? '🔒 Nota interna' : (t === 'llamada' ? '📞 Llamada' : (t === 'reunion' ? '🤝 Reunión' : (t === 'correo' ? '✉️ Correo enviado' : '📄 Gestión / Asunto')));
+        return { node: node, badge: badge, badgeText: badgeText, tipoActuacion: t };
+    }
+
+    function editarBitacora(idx) {
+        var currentExpKey = window.CURRENT_ASUNTO_ID || new URLSearchParams(window.location.search).get('id') || 'EXP-1';
+        var asunto = ASUNTOS_DB[currentExpKey];
+        if (!asunto || !asunto.bitacora || !asunto.bitacora[idx]) return;
+        var item = asunto.bitacora[idx];
+        var tipoActual = item.tipoActuacion || (item.badge === 'tb-call' ? 'llamada' : (item.badge === 'tb-meeting' ? 'reunion' : (/correo/i.test(item.badgeText || '') ? 'correo' : 'gestion')));
+        var esIntActual = !item.visible;
+
+        if (!window.Swal) return;
+        Swal.fire({
+            title: 'Editar registro de bitácora',
+            html:
+                '<div style="text-align:left;display:flex;flex-direction:column;gap:10px;margin-top:6px;">' +
+                '  <div><label style="font-size:0.78rem;font-weight:700;color:#334155;display:block;margin-bottom:4px;">Tipo de actuación</label>' +
+                '    <select id="swalEditTipo" class="swal2-input" style="width:100%;margin:0;height:38px;font-size:0.85rem;padding:4px 10px;">' +
+                '      <option value="llamada"' + (tipoActual === 'llamada' ? ' selected' : '') + '>📞 Llamada</option>' +
+                '      <option value="reunion"' + (tipoActual === 'reunion' ? ' selected' : '') + '>🤝 Reunión</option>' +
+                '      <option value="gestion"' + (tipoActual === 'gestion' ? ' selected' : '') + '>📄 Gestión / Asunto</option>' +
+                '      <option value="correo"' + (tipoActual === 'correo' ? ' selected' : '') + '>✉️ Correo</option>' +
+                '    </select></div>' +
+                '  <div><label style="font-size:0.78rem;font-weight:700;color:#334155;display:block;margin-bottom:4px;">Detalle</label>' +
+                '    <textarea id="swalEditDesc" class="swal2-textarea" style="width:100%;margin:0;min-height:90px;font-size:0.85rem;box-sizing:border-box;">' + (item.desc || '').replace(/</g, '&lt;') + '</textarea></div>' +
+                '  <label style="display:inline-flex;align-items:center;gap:8px;font-size:0.82rem;font-weight:600;color:#b91c1c;cursor:pointer;">' +
+                '    <input type="checkbox" id="swalEditInterna"' + (esIntActual ? ' checked' : '') + ' /> 🔒 Marcar como Nota Interna' +
+                '  </label>' +
+                '</div>',
+            showCancelButton: true,
+            confirmButtonText: 'Guardar cambios',
+            cancelButtonText: 'Cancelar',
+            confirmButtonColor: '#2563eb',
+            preConfirm: function () {
+                var nuevaDesc = document.getElementById('swalEditDesc').value.trim();
+                if (!nuevaDesc) {
+                    Swal.showValidationMessage('Ingrese el detalle de la actuación.');
+                    return false;
+                }
+                return {
+                    tipo: document.getElementById('swalEditTipo').value,
+                    desc: nuevaDesc,
+                    esInterna: document.getElementById('swalEditInterna').checked
+                };
+            }
+        }).then(function (res) {
+            if (!res.isConfirmed || !res.value) return;
+            var meta = obtenerMetaTipoBitacora(res.value.tipo, res.value.esInterna);
+            item.tipoActuacion = meta.tipoActuacion;
+            item.node = meta.node;
+            item.badge = meta.badge;
+            item.badgeText = meta.badgeText;
+            item.visible = !res.value.esInterna;
+            item.desc = res.value.desc;
+            renderBitacoraTimeline(asunto.bitacora);
+
+            if (item.bitacoraId) {
+                fetch('GuardarBitacora.ashx', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json; charset=utf-8' },
+                    body: JSON.stringify({
+                        accion: 'editar',
+                        bitacoraId: item.bitacoraId,
+                        tipoActuacion: res.value.tipo,
+                        descripcion: res.value.desc,
+                        esNotaInterna: res.value.esInterna
+                    })
+                }).then(function (r) { return r.json(); }).then(function (d) {
+                    if (!d || !d.success) {
+                        Swal.fire({ icon: 'error', title: 'Error', text: (d && d.mensaje) || 'No se pudo actualizar el registro.' });
+                        return;
+                    }
+                    Swal.fire({ icon: 'success', title: 'Actualizado', timer: 1600, showConfirmButton: false });
+                }).catch(function () {
+                    Swal.fire({ icon: 'error', title: 'Error de conexión', text: 'No se pudo conectar con el servidor.' });
+                });
+            } else {
+                Swal.fire({ icon: 'success', title: 'Actualizado', timer: 1600, showConfirmButton: false });
+            }
+        });
+    }
+
+    function eliminarBitacora(idx) {
+        var currentExpKey = window.CURRENT_ASUNTO_ID || new URLSearchParams(window.location.search).get('id') || 'EXP-1';
+        var asunto = ASUNTOS_DB[currentExpKey];
+        if (!asunto || !asunto.bitacora || !asunto.bitacora[idx]) return;
+        var item = asunto.bitacora[idx];
+
+        if (!window.Swal) return;
+        Swal.fire({
+            icon: 'warning',
+            title: '¿Eliminar registro?',
+            text: 'Esta acción eliminará la actuación de la bitácora.',
+            showCancelButton: true,
+            confirmButtonText: 'Sí, eliminar',
+            cancelButtonText: 'Cancelar',
+            confirmButtonColor: '#dc2626'
+        }).then(function (res) {
+            if (!res.isConfirmed) return;
+            var bitId = item.bitacoraId;
+            asunto.bitacora.splice(idx, 1);
+            renderBitacoraTimeline(asunto.bitacora);
+            var bdgBit = document.getElementById('badgeBitacora');
+            if (bdgBit) bdgBit.textContent = asunto.bitacora.length;
+
+            if (bitId) {
+                fetch('GuardarBitacora.ashx', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json; charset=utf-8' },
+                    body: JSON.stringify({ accion: 'eliminar', bitacoraId: bitId })
+                }).then(function (r) { return r.json(); }).then(function (d) {
+                    if (!d || !d.success) {
+                        Swal.fire({ icon: 'error', title: 'Error', text: (d && d.mensaje) || 'No se pudo eliminar el registro.' });
+                        return;
+                    }
+                    Swal.fire({ icon: 'success', title: 'Eliminado', timer: 1600, showConfirmButton: false });
+                }).catch(function () {
+                    Swal.fire({ icon: 'error', title: 'Error de conexión', text: 'No se pudo conectar con el servidor.' });
+                });
+            } else {
+                Swal.fire({ icon: 'success', title: 'Eliminado', timer: 1600, showConfirmButton: false });
+            }
+        });
+    }
+
     // Modal de Resumen Cliente (Sin notas internas)
     function abrirModalResumenCliente() {
-        var id = new URLSearchParams(window.location.search).get('id') || 'A-001';
+        var id = window.CURRENT_ASUNTO_ID || new URLSearchParams(window.location.search).get('id') || 'A-001';
         var a = ASUNTOS_DB[id] || ASUNTOS_DB["A-001"];
 
-        document.getElementById('rptTituloAsunto').textContent = "Estado del Asunto " + a.id;
+        var hoy = new Date();
+        var mesesLargos = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
+        var fechaHoy = ('0' + hoy.getDate()).slice(-2) + ' ' + mesesLargos[hoy.getMonth()] + ' ' + hoy.getFullYear();
+
+        document.getElementById('rptTituloAsunto').textContent = "Estado del Asunto " + (a.codigo || a.id);
         document.getElementById('rptSubtitulo').textContent = a.titulo + " · Operación " + a.pais;
+        document.getElementById('rptFechaEmision').textContent = fechaHoy;
         document.getElementById('rptCliente').textContent = a.cliente;
         document.getElementById('rptContraparte').textContent = a.contraparte;
         document.getElementById('rptPais').textContent = a.pais + " (" + a.ambito + ")";
@@ -1944,18 +2470,43 @@
         // Bitácora pública depurada (Oculta estrictamente las notas internas)
         var bitC = document.getElementById('rptBitacoraPublica');
         bitC.innerHTML = '';
+        var countPublicas = 0;
         for (var i = 0; i < a.bitacora.length; i++) {
             var b = a.bitacora[i];
             if (!b.visible) continue; // EXCLUIDO: Nota interna confidencial
+            countPublicas++;
+
+            var etiquetaLimpia = (b.badgeText || 'Actuación').replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/gu, '').trim();
+            if (!etiquetaLimpia) etiquetaLimpia = 'Gestión / Asunto';
+
+            var pillCls = 'client-act-pill';
+            var iconSvg = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>';
+            if (b.badge === 'tb-call' || /llamada/i.test(etiquetaLimpia)) {
+                pillCls += ' client-act-pill--llamada';
+                iconSvg = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>';
+            } else if (b.badge === 'tb-meeting' || /reuni[oó]n|audiencia/i.test(etiquetaLimpia)) {
+                pillCls += ' client-act-pill--reunion';
+                iconSvg = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>';
+            } else if (/correo/i.test(etiquetaLimpia)) {
+                pillCls += ' client-act-pill--correo';
+                iconSvg = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>';
+            }
 
             bitC.innerHTML +=
-                '<div style="padding:10px; border-left:3px solid #2563eb; background:#f8fafc; border-radius:0 6px 6px 0;">' +
-                '  <div style="display:flex; justify-content:space-between; font-size:0.76rem; color:#64748b;">' +
-                '    <strong>' + b.badgeText + ' · ' + b.autor + '</strong>' +
-                '    <span>' + b.fecha + '</span>' +
+                '<div class="client-act-card">' +
+                '  <div class="client-act-head">' +
+                '    <div class="client-act-meta">' +
+                '      <span class="' + pillCls + '">' + iconSvg + '<span>' + etiquetaLimpia + '</span></span>' +
+                '      <span>' + b.autor + '</span>' +
+                '    </div>' +
+                '    <span class="client-act-date">' + b.fecha + '</span>' +
                 '  </div>' +
-                '  <div style="font-size:0.82rem; color:#1e293b; margin-top:2px;">' + b.desc + '</div>' +
+                '  <p class="client-act-desc">' + b.desc + '</p>' +
                 '</div>';
+        }
+
+        if (countPublicas === 0) {
+            bitC.innerHTML = '<div style="padding:16px;text-align:center;color:#64748b;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:8px;font-size:0.82rem;">No hay actuaciones públicas registradas para mostrar al cliente.</div>';
         }
 
         document.getElementById('modalResumenCliente').classList.add('is-active');
@@ -2081,7 +2632,386 @@
         document.getElementById('modalResumenCliente').classList.remove('is-active');
     }
 
+    function abrirModalCambiarResponsable() {
+        var currentExpKey = window.CURRENT_ASUNTO_ID || new URLSearchParams(window.location.search).get('id') || 'EXP-1';
+        var a = ASUNTOS_DB[currentExpKey];
+        if (!a) return;
+
+        fetch('GuardarResponsable.ashx?accion=listar&_=' + Date.now())
+            .then(function (r) { return r.json(); })
+            .then(function (d) {
+                var lista = (d && d.success && Array.isArray(d.detalles) && d.detalles.length)
+                    ? d.detalles
+                    : (<%= ObtenerResponsablesJson() %>).map(function (n) { return { nombre: n, cargo: '' }; });
+                mostrarModalCambiarResponsable(currentExpKey, a, lista);
+            })
+            .catch(function () {
+                var fallback = (<%= ObtenerResponsablesJson() %>).map(function (n) { return { nombre: n, cargo: '' }; });
+                mostrarModalCambiarResponsable(currentExpKey, a, fallback);
+            });
+    }
+
+    function mostrarModalCambiarResponsable(currentExpKey, a, resps) {
+        var existe = resps.some(function (x) { return x.nombre === a.responsable; });
+        if (a.responsable && !existe) resps.unshift({ nombre: a.responsable, cargo: '' });
+        var selObj = null;
+        for (var s = 0; s < resps.length; s++) {
+            if (resps[s].nombre === a.responsable) { selObj = resps[s]; break; }
+        }
+        if (!selObj && resps.length) selObj = resps[0];
+        var selVal = selObj ? selObj.nombre : '';
+        var selCargo = selObj ? (selObj.cargo || '') : '';
+
+        function formatRespHtml(nom, car) {
+            var h = String(nom || '').replace(/</g, '&lt;');
+            if (car) h += ' <span style="color:#64748b;font-weight:400;font-size:12px;">(' + String(car).replace(/</g, '&lt;') + ')</span>';
+            return h;
+        }
+
+        var optsHtml = '';
+        for (var i = 0; i < resps.length; i++) {
+            var r = resps[i];
+            var active = (r.nombre === selVal);
+            optsHtml += '<div class="swal-resp-opt" data-val="' + String(r.nombre).replace(/"/g, '&quot;') + '" data-cargo="' + String(r.cargo || '').replace(/"/g, '&quot;') + '" onclick="window._pickRespOpt(this, event)" ' +
+                'style="padding:9px 12px;border-radius:7px;background:' + (active ? '#dbeafe' : 'transparent') + ';color:' + (active ? '#1d4ed8' : '#1e293b') + ';font-weight:' + (active ? '700' : '500') + ';font-size:13.5px;cursor:pointer;">' +
+                formatRespHtml(r.nombre, r.cargo) + '</div>';
+        }
+
+        var dropHtml =
+            '<div id="swalRespSelectWrap" style="position:relative;text-align:left;margin-top:8px;user-select:none;">' +
+            '  <div role="button" tabindex="0" onclick="window._toggleRespDrop(event)" ' +
+            '    style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border:1px solid #cbd5e1;border-radius:9px;background:#fff;color:#0f172a;font-size:13.5px;font-weight:600;cursor:pointer;">' +
+            '    <span id="swalRespSelText">' + formatRespHtml(selVal, selCargo) + '</span>' +
+            '    <span style="color:#64748b;font-size:11px;">▾</span>' +
+            '  </div>' +
+            '  <div id="swalRespMenu" style="display:none;position:absolute;left:0;right:0;top:calc(100% + 4px);background:#fff;border:1px solid #cbd5e1;border-radius:10px;box-shadow:0 12px 28px rgba(15,23,42,.18);z-index:99999;max-height:200px;overflow-y:auto;padding:4px;">' +
+            optsHtml +
+            '  </div>' +
+            '</div>';
+
+        window._selectedQuickResp = selVal;
+        window._toggleRespDrop = function (ev) {
+            if (ev) ev.stopPropagation();
+            var m = document.getElementById('swalRespMenu');
+            if (m) m.style.display = (m.style.display === 'block') ? 'none' : 'block';
+        };
+        window._pickRespOpt = function (el, ev) {
+            if (ev) ev.stopPropagation();
+            window._selectedQuickResp = el.getAttribute('data-val');
+            var cVal = el.getAttribute('data-cargo') || '';
+            var lbl = document.getElementById('swalRespSelText');
+            if (lbl) lbl.innerHTML = formatRespHtml(window._selectedQuickResp, cVal);
+            var all = document.querySelectorAll('#swalRespMenu .swal-resp-opt');
+            for (var k = 0; k < all.length; k++) {
+                var isAct = (all[k] === el);
+                all[k].style.background = isAct ? '#dbeafe' : 'transparent';
+                all[k].style.color = isAct ? '#1d4ed8' : '#1e293b';
+                all[k].style.fontWeight = isAct ? '700' : '500';
+            }
+            var m = document.getElementById('swalRespMenu');
+            if (m) m.style.display = 'none';
+        };
+
+        var oldModal = document.getElementById('modalQuickRespBg');
+        if (oldModal) oldModal.parentNode.removeChild(oldModal);
+
+        var bg = document.createElement('div');
+        bg.id = 'modalQuickRespBg';
+        bg.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:linear-gradient(135deg,rgba(15,23,42,.58),rgba(11,51,82,.72));backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);z-index:99999;display:flex;align-items:center;justify-content:center;font-family:"Segoe UI",system-ui,sans-serif;';
+        bg.innerHTML =
+            '<div id="modalQuickRespCard" style="background:#fff;border-radius:16px;width:92%;max-width:410px;padding:24px 26px;box-shadow:0 24px 48px rgba(15,23,42,.3);border:1px solid #e2e8f0;position:relative;">' +
+            '  <div style="font-size:17px;font-weight:800;color:#0b3352;margin-bottom:4px;">Cambiar responsable</div>' +
+            '  <div style="font-size:12.5px;color:#64748b;margin-bottom:14px;">Selecciona la abogada o responsable asignada al expediente</div>' +
+            '  <div style="position:relative;z-index:30;">' + dropHtml + '</div>' +
+            '  <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:22px;position:relative;z-index:1;">' +
+            '    <span role="button" tabindex="0" id="btnQuickRespCancel" style="display:inline-flex;align-items:center;justify-content:center;padding:9px 16px;border-radius:10px;background:#f1f5f9;color:#475569;border:1px solid #e2e8f0;font-size:13px;font-weight:600;cursor:pointer;user-select:none;">Cancelar</span>' +
+            '    <span role="button" tabindex="0" id="btnQuickRespSave" style="display:inline-flex;align-items:center;justify-content:center;padding:9px 18px;border-radius:10px;background:linear-gradient(135deg,#1d4ed8,#2563eb);color:#fff;font-size:13px;font-weight:700;cursor:pointer;user-select:none;box-shadow:0 6px 16px rgba(37,99,235,.25);">Guardar</span>' +
+            '  </div>' +
+            '</div>';
+        document.body.appendChild(bg);
+
+        function cerrarQuickResp() {
+            if (bg && bg.parentNode) bg.parentNode.removeChild(bg);
+        }
+
+        bg.addEventListener('click', function (e) {
+            if (e.target === bg) { cerrarQuickResp(); return; }
+            var wrap = document.getElementById('swalRespSelectWrap');
+            var m = document.getElementById('swalRespMenu');
+            if (m && wrap && !wrap.contains(e.target)) m.style.display = 'none';
+        });
+        document.getElementById('btnQuickRespCancel').addEventListener('click', cerrarQuickResp);
+        document.getElementById('btnQuickRespSave').addEventListener('click', function () {
+            if (!window._selectedQuickResp) return;
+            var fechaIso = '';
+            if (a.limite && /^\d{2}\/\d{2}\/\d{4}$/.test(a.limite)) {
+                var fp = a.limite.split('/');
+                fechaIso = fp[2] + '-' + fp[1] + '-' + fp[0];
+            }
+            fetch('GuardarAsunto.ashx', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json; charset=utf-8' },
+                body: JSON.stringify({
+                    accion: 'editar',
+                    expedienteKey: currentExpKey,
+                    titulo: a.titulo || '',
+                    materia: a.materia || 'Contrato',
+                    estado: a.estado || 'ACTIVO',
+                    responsable: window._selectedQuickResp,
+                    fechaCierre: fechaIso,
+                    entidad: (a.entidad && a.entidad !== 'Por definir') ? a.entidad : '',
+                    proceso: a.proceso || ''
+                })
+            }).then(function (r) { return r.json(); }).then(function (d) {
+                if (!d || !d.success) {
+                    alert((d && d.mensaje) || 'No se pudo cambiar el responsable.');
+                    return;
+                }
+                a.responsable = d.responsable || window._selectedQuickResp;
+                var elResp = document.getElementById('valResponsable');
+                if (elResp) elResp.textContent = a.responsable;
+                var elAv = document.getElementById('valAvatar');
+                if (elAv) {
+                    var pts = a.responsable.trim().split(/\s+/).filter(function (p) {
+                        var l = p.replace(/\./g, '').toLowerCase();
+                        return l && l !== 'dra' && l !== 'dr' && l !== 'abg' && l !== 'ab' && l !== 'lic';
+                    });
+                    elAv.textContent = pts.length >= 2 ? (pts[0][0] + pts[1][0]).toUpperCase() : a.responsable.substring(0, 2).toUpperCase();
+                }
+                cerrarQuickResp();
+            }).catch(function () {
+                alert('Error de conexión al guardar.');
+            });
+        });
+    }
+
+    function abrirModalEditarAsunto() {
+        var currentExpKey = window.CURRENT_ASUNTO_ID || new URLSearchParams(window.location.search).get('id') || 'EXP-1';
+        var a = ASUNTOS_DB[currentExpKey];
+        if (!a || !window.Swal) return;
+
+        var fechaIso = '';
+        if (a.limite && /^\d{2}\/\d{2}\/\d{4}$/.test(a.limite)) {
+            var fp = a.limite.split('/');
+            fechaIso = fp[2] + '-' + fp[1] + '-' + fp[0];
+        }
+
+        var resps = <%= ObtenerResponsablesJson() %>;
+        if (a.responsable && resps.indexOf(a.responsable) < 0) resps.unshift(a.responsable);
+        var optsResp = '';
+        for (var i = 0; i < resps.length; i++) {
+            optsResp += '<option value="' + resps[i] + '"' + (resps[i] === a.responsable ? ' selected' : '') + '>' + resps[i] + '</option>';
+        }
+
+        var estados = ['ACTIVO', 'En revisión', 'En proceso', 'Pendiente', 'Urgente'];
+        if (a.estado && estados.indexOf(a.estado) < 0) estados.unshift(a.estado);
+        var optsEst = '';
+        for (var j = 0; j < estados.length; j++) {
+            optsEst += '<option value="' + estados[j] + '"' + (estados[j].toUpperCase() === (a.estado || '').toUpperCase() ? ' selected' : '') + '>' + estados[j] + '</option>';
+        }
+
+        var materias = ['Contrato', 'Judicial', 'Notarial', 'Tributario', 'Societario', 'Laboral'];
+        if (a.materia && materias.indexOf(a.materia) < 0) materias.unshift(a.materia);
+        var optsMat = '';
+        for (var k = 0; k < materias.length; k++) {
+            optsMat += '<option value="' + materias[k] + '"' + (materias[k] === a.materia ? ' selected' : '') + '>' + materias[k] + '</option>';
+        }
+
+        Swal.fire({
+            title: 'Editar asunto',
+            width: 580,
+            html:
+                '<div style="text-align:left;display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px;">' +
+                '  <div style="grid-column:1 / -1;"><label style="font-size:0.78rem;font-weight:700;color:#334155;display:block;margin-bottom:4px;">Título del asunto *</label>' +
+                '    <input id="swalEdTitulo" class="swal2-input" style="width:100%;box-sizing:border-box;margin:0;height:38px;font-size:0.85rem;" value="' + (a.titulo || '').replace(/"/g, '&quot;') + '" /></div>' +
+                '  <div><label style="font-size:0.78rem;font-weight:700;color:#334155;display:block;margin-bottom:4px;">Tipo / Materia</label>' +
+                '    <select id="swalEdMateria" class="swal2-input" style="width:100%;box-sizing:border-box;margin:0;height:38px;font-size:0.84rem;padding:4px 8px;">' + optsMat + '</select></div>' +
+                '  <div><label style="font-size:0.78rem;font-weight:700;color:#334155;display:block;margin-bottom:4px;">Estado</label>' +
+                '    <select id="swalEdEstado" class="swal2-input" style="width:100%;box-sizing:border-box;margin:0;height:38px;font-size:0.84rem;padding:4px 8px;">' + optsEst + '</select></div>' +
+                '  <div><label style="font-size:0.78rem;font-weight:700;color:#334155;display:block;margin-bottom:4px;">Responsable</label>' +
+                '    <select id="swalEdResp" class="swal2-input" style="width:100%;box-sizing:border-box;margin:0;height:38px;font-size:0.84rem;padding:4px 8px;">' + optsResp + '</select></div>' +
+                '  <div><label style="font-size:0.78rem;font-weight:700;color:#334155;display:block;margin-bottom:4px;">Fecha límite</label>' +
+                '    <input id="swalEdVence" type="date" class="swal2-input" style="width:100%;box-sizing:border-box;margin:0;height:38px;font-size:0.84rem;" value="' + fechaIso + '" /></div>' +
+                '  <div><label style="font-size:0.78rem;font-weight:700;color:#334155;display:block;margin-bottom:4px;">Entidad / Judicatura</label>' +
+                '    <input id="swalEdEntidad" class="swal2-input" style="width:100%;box-sizing:border-box;margin:0;height:38px;font-size:0.84rem;" value="' + (a.entidad && a.entidad !== 'Por definir' ? a.entidad : '').replace(/"/g, '&quot;') + '" placeholder="Ej. Unidad Judicial Civil" /></div>' +
+                '  <div><label style="font-size:0.78rem;font-weight:700;color:#334155;display:block;margin-bottom:4px;">N° Trámite / Proceso</label>' +
+                '    <input id="swalEdProceso" class="swal2-input" style="width:100%;box-sizing:border-box;margin:0;height:38px;font-size:0.84rem;" value="' + (a.proceso || '').replace(/"/g, '&quot;') + '" /></div>' +
+                '</div>',
+            showCancelButton: true,
+            confirmButtonText: 'Guardar cambios',
+            cancelButtonText: 'Cancelar',
+            confirmButtonColor: '#2563eb',
+            preConfirm: function () {
+                var titulo = document.getElementById('swalEdTitulo').value.trim();
+                if (!titulo) {
+                    Swal.showValidationMessage('El título del asunto es obligatorio.');
+                    return false;
+                }
+                return {
+                    accion: 'editar',
+                    expedienteKey: currentExpKey,
+                    titulo: titulo,
+                    materia: document.getElementById('swalEdMateria').value,
+                    estado: document.getElementById('swalEdEstado').value,
+                    responsable: document.getElementById('swalEdResp').value,
+                    fechaCierre: document.getElementById('swalEdVence').value,
+                    entidad: document.getElementById('swalEdEntidad').value.trim(),
+                    proceso: document.getElementById('swalEdProceso').value.trim()
+                };
+            }
+        }).then(function (res) {
+            if (!res.isConfirmed || !res.value) return;
+            fetch('GuardarAsunto.ashx', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json; charset=utf-8' },
+                body: JSON.stringify(res.value)
+            }).then(function (r) { return r.json(); }).then(function (d) {
+                if (!d || !d.success) {
+                    Swal.fire({ icon: 'error', title: 'Error', text: (d && d.mensaje) || 'No se pudo actualizar.' });
+                    return;
+                }
+                a.titulo = d.titulo;
+                a.materia = d.materia;
+                a.tipo = d.materia;
+                a.estado = d.estado;
+                var estUp = (d.estado || '').toUpperCase();
+                a.estadoClass = estUp === 'ACTIVO' ? 'badge-activo' : (estUp.indexOf('URGEN') >= 0 ? 'badge-urgente' : (estUp.indexOf('PEND') >= 0 ? 'badge-pendiente' : (estUp.indexOf('REVIS') >= 0 ? 'badge-revision' : 'badge-proceso')));
+                a.responsable = d.responsable;
+                a.entidad = d.entidad;
+                a.proceso = d.proceso || a.codigo;
+                a.limite = d.vence;
+                cargarAsunto(currentExpKey);
+                Swal.fire({ icon: 'success', title: 'Actualizado', text: 'Los cambios del asunto se guardaron en la base.', timer: 1800, showConfirmButton: false });
+            }).catch(function () {
+                Swal.fire({ icon: 'error', title: 'Error de conexión', text: 'No se pudo conectar con el servidor.' });
+            });
+        });
+    }
+
+    function obtenerInicialesContraparte(nombre) {
+        var limpio = (nombre || '').replace(/^(dr\.?|dra\.?|abg\.?|sr\.?|sra\.?|ing\.?|lic\.?)\s+/i, '').trim();
+        var partes = limpio.split(/\s+/);
+        if (partes.length >= 2) {
+            return (partes[0].charAt(0) + partes[1].charAt(0)).toUpperCase();
+        }
+        return (limpio.substring(0, 2) || 'CP').toUpperCase();
+    }
+
+    function abrirModalAgregarContraparte() {
+        var currentExpKey = window.CURRENT_ASUNTO_ID || new URLSearchParams(window.location.search).get('id') || 'EXP-1';
+        if (!window.Swal) return;
+        Swal.fire({
+            title: 'Agregar contraparte / contacto',
+            width: 540,
+            html:
+                '<div style="text-align:left;display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px;">' +
+                '  <div style="grid-column:1 / -1;"><label style="font-size:0.78rem;font-weight:700;color:#334155;display:block;margin-bottom:4px;">Nombre / Razón Social *</label>' +
+                '    <input id="swalCpNombre" class="swal2-input" style="width:100%;box-sizing:border-box;margin:0;height:38px;font-size:0.85rem;" placeholder="Ej. Constructora del Pacífico S.A." /></div>' +
+                '  <div><label style="font-size:0.78rem;font-weight:700;color:#334155;display:block;margin-bottom:4px;">Identificación (RUC / Cédula) *</label>' +
+                '    <input id="swalCpIdent" class="swal2-input" style="width:100%;box-sizing:border-box;margin:0;height:38px;font-size:0.85rem;" placeholder="Ej. 1790012345001" /></div>' +
+                '  <div><label style="font-size:0.78rem;font-weight:700;color:#334155;display:block;margin-bottom:4px;">Abogado patrocinador *</label>' +
+                '    <input id="swalCpAbogado" class="swal2-input" style="width:100%;box-sizing:border-box;margin:0;height:38px;font-size:0.85rem;" placeholder="Ej. Dr. Carlos Torres" /></div>' +
+                '  <div style="grid-column:1 / -1;"><label style="font-size:0.78rem;font-weight:700;color:#334155;display:block;margin-bottom:4px;">Correo electrónico (opcional)</label>' +
+                '    <input id="swalCpCorreo" type="email" class="swal2-input" style="width:100%;box-sizing:border-box;margin:0;height:38px;font-size:0.85rem;" placeholder="Ej. ctorres@estudio.ec" /></div>' +
+                '  <div><label style="font-size:0.78rem;font-weight:700;color:#334155;display:block;margin-bottom:4px;">Teléfono celular *</label>' +
+                '    <input id="swalCpCelular" type="tel" class="swal2-input" style="width:100%;box-sizing:border-box;margin:0;height:38px;font-size:0.85rem;" placeholder="Ej. 0991234567" /></div>' +
+                '  <div><label style="font-size:0.78rem;font-weight:700;color:#334155;display:block;margin-bottom:4px;">Teléfono convencional (opcional)</label>' +
+                '    <input id="swalCpConvencional" type="tel" class="swal2-input" style="width:100%;box-sizing:border-box;margin:0;height:38px;font-size:0.85rem;" placeholder="Ej. 022345678" /></div>' +
+                '</div>',
+            showCancelButton: true,
+            confirmButtonText: 'Guardar contraparte',
+            cancelButtonText: 'Cancelar',
+            confirmButtonColor: '#2563eb',
+            didOpen: function () {
+                var btnConfirm = Swal.getConfirmButton();
+                var reqIds = ['swalCpNombre', 'swalCpIdent', 'swalCpAbogado', 'swalCpCelular'];
+                function validarCp() {
+                    var ok = true;
+                    for (var i = 0; i < reqIds.length; i++) {
+                        var el = document.getElementById(reqIds[i]);
+                        if (!el || !el.value.trim()) { ok = false; break; }
+                    }
+                    if (btnConfirm) {
+                        btnConfirm.disabled = !ok;
+                        btnConfirm.style.opacity = ok ? '1' : '0.45';
+                        btnConfirm.style.cursor = ok ? 'pointer' : 'not-allowed';
+                    }
+                }
+                for (var j = 0; j < reqIds.length; j++) {
+                    var inp = document.getElementById(reqIds[j]);
+                    if (inp) inp.addEventListener('input', validarCp);
+                }
+                validarCp();
+            },
+            preConfirm: function () {
+                var nombre = document.getElementById('swalCpNombre').value.trim();
+                var ident = document.getElementById('swalCpIdent').value.trim();
+                var abogado = document.getElementById('swalCpAbogado').value.trim();
+                var correo = document.getElementById('swalCpCorreo').value.trim();
+                var celular = document.getElementById('swalCpCelular').value.trim();
+                var convencional = document.getElementById('swalCpConvencional').value.trim();
+                if (!nombre || !ident || !abogado || !celular) {
+                    Swal.showValidationMessage('Complete todos los campos obligatorios (*).');
+                    return false;
+                }
+                var partes = [];
+                if (correo) partes.push(correo);
+                partes.push(celular);
+                if (convencional) partes.push('Conv: ' + convencional);
+                var contacto = partes.join(' · ');
+                return {
+                    accion: 'contraparte',
+                    expedienteKey: currentExpKey,
+                    nombre: nombre,
+                    identificacion: ident,
+                    abogado: abogado,
+                    contacto: contacto
+                };
+            }
+        }).then(function (res) {
+            if (!res.isConfirmed || !res.value) return;
+            fetch('GuardarFichaRelacion.ashx', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json; charset=utf-8' },
+                body: JSON.stringify(res.value)
+            }).then(function (r) { return r.json(); }).then(function (d) {
+                if (!d || !d.success) {
+                    Swal.fire({ icon: 'error', title: 'Error', text: (d && d.mensaje) || 'No se pudo guardar la información.' });
+                    return;
+                }
+                var a = ASUNTOS_DB[currentExpKey];
+                if (a) {
+                    a.contraparte = d.nombre;
+                    a.contactos.push({
+                        icon: '⚖️',
+                        nombre: d.abogado || d.nombre,
+                        rol: 'Contraparte (' + d.nombre + ')',
+                        email: d.contacto || ''
+                    });
+                    cargarAsunto(currentExpKey);
+                }
+                Swal.fire({ icon: 'success', title: 'Guardado', text: 'Contraparte registrada y asociada al expediente.', timer: 1800, showConfirmButton: false });
+            }).catch(function () {
+                Swal.fire({ icon: 'error', title: 'Error de conexión', text: 'No se pudo conectar con el servidor.' });
+            });
+        });
+    }
+
     function abrirModalVincular() {
+        var currentExpKey = window.CURRENT_ASUNTO_ID || new URLSearchParams(window.location.search).get('id') || 'EXP-1';
+        var sel = document.getElementById('selAsuntoDestino');
+        if (sel) {
+            sel.innerHTML = '';
+            for (var k in ASUNTOS_DB) {
+                if (!Object.prototype.hasOwnProperty.call(ASUNTOS_DB, k)) continue;
+                if (k.indexOf('EXP-') !== 0 || k === currentExpKey) continue;
+                var item = ASUNTOS_DB[k];
+                var opt = document.createElement('option');
+                opt.value = k;
+                opt.textContent = (item.codigo || k) + ' · ' + item.titulo + ' (' + item.pais + ')';
+                sel.appendChild(opt);
+            }
+        }
         document.getElementById('modalVincular').classList.add('is-active');
     }
     function cerrarModalVincular() {
@@ -2089,10 +3019,53 @@
     }
 
     function confirmarVinculacion() {
+        var currentExpKey = window.CURRENT_ASUNTO_ID || new URLSearchParams(window.location.search).get('id') || 'EXP-1';
         var selAsunto = document.getElementById('selAsuntoDestino');
         var selTipo = document.getElementById('selTipoVinculo');
-        alert('Asunto ' + selAsunto.value + ' vinculado exitosamente bajo la modalidad: ' + selTipo.options[selTipo.selectedIndex].text);
-        cerrarModalVincular();
+        var destinoKey = selAsunto ? selAsunto.value : '';
+        if (!destinoKey) {
+            cerrarModalVincular();
+            return;
+        }
+        var tipoTxt = selTipo ? selTipo.options[selTipo.selectedIndex].text : 'Asunto vinculado';
+        var nota = (document.getElementById('txtNotaVinculo') ? document.getElementById('txtNotaVinculo').value.trim() : '');
+
+        fetch('GuardarFichaRelacion.ashx', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json; charset=utf-8' },
+            body: JSON.stringify({
+                accion: 'vincular',
+                expedienteKey: currentExpKey,
+                destinoKey: destinoKey,
+                tipoVinculo: tipoTxt,
+                nota: nota
+            })
+        }).then(function (r) { return r.json(); }).then(function (d) {
+            cerrarModalVincular();
+            if (!d || !d.success) {
+                if (window.Swal) Swal.fire({ icon: 'error', title: 'Error', text: (d && d.mensaje) || 'No se pudo vincular el asunto.' });
+                return;
+            }
+            var a = ASUNTOS_DB[currentExpKey];
+            var dest = ASUNTOS_DB[destinoKey];
+            if (a && dest) {
+                a.relacionados.push({
+                    dot: '#2563eb',
+                    id: dest.codigo || destinoKey,
+                    titulo: dest.titulo,
+                    tipo: tipoTxt,
+                    estado: dest.estado,
+                    estadoClass: dest.estadoClass
+                });
+                cargarAsunto(currentExpKey);
+            }
+            if (window.Swal) {
+                Swal.fire({ icon: 'success', title: 'Vinculado', timer: 1600, showConfirmButton: false });
+            }
+        }).catch(function () {
+            cerrarModalVincular();
+            if (window.Swal) Swal.fire({ icon: 'error', title: 'Error de conexión', text: 'No se pudo conectar con el servidor.' });
+        });
     }
 
     function copiarResumenCliente() {
@@ -2113,14 +3086,63 @@
         }
     }
 
+    function toggleNotaInternaVisual(forceState) {
+        var hid = document.getElementById('chkNotaInterna');
+        var lbl = document.getElementById('lblNotaInterna');
+        if (!hid || !lbl) return;
+        var next = (typeof forceState === 'boolean') ? forceState : (hid.value !== '1');
+        hid.value = next ? '1' : '0';
+        lbl.setAttribute('aria-checked', next ? 'true' : 'false');
+        if (next) {
+            lbl.classList.add('is-checked');
+        } else {
+            lbl.classList.remove('is-checked');
+        }
+    }
+
+    function actualizarEstadoBotonBitacora() {
+        var txt = document.getElementById('txtNuevaBitacora');
+        var hid = document.getElementById('selTipoActuacion');
+        var btn = document.getElementById('btnGuardarBitacora');
+        if (!btn) return;
+        var tieneTexto = txt && txt.value.trim().length > 0;
+        var tieneTipo = hid && hid.value.trim().length > 0;
+        var habilitar = tieneTexto && tieneTipo;
+        btn.setAttribute('aria-disabled', habilitar ? 'false' : 'true');
+        if (habilitar) {
+            btn.classList.remove('is-disabled');
+        } else {
+            btn.classList.add('is-disabled');
+        }
+    }
+
+    function seleccionarTipoActuacion(btn, valor) {
+        var hid = document.getElementById('selTipoActuacion');
+        var chips = document.querySelectorAll('#tipoActChips .tipo-act-chip');
+        for (var i = 0; i < chips.length; i++) {
+            chips[i].classList.remove('is-active');
+        }
+        if (hid) hid.value = valor || '';
+        if (btn && valor) btn.classList.add('is-active');
+        actualizarEstadoBotonBitacora();
+    }
+
+    (function () {
+        var txtBit = document.getElementById('txtNuevaBitacora');
+        if (txtBit) {
+            txtBit.addEventListener('input', actualizarEstadoBotonBitacora);
+        }
+        actualizarEstadoBotonBitacora();
+    })();
+
     function agregarEntradaBitacora() {
         var texto = document.getElementById('txtNuevaBitacora').value.trim();
-        if (!texto) {
-            alert('Por favor ingrese el detalle de la actuación o nota.');
+        var tipo = document.getElementById('selTipoActuacion').value;
+        if (!tipo || !texto) {
+            actualizarEstadoBotonBitacora();
             return;
         }
-        var esInterna = document.getElementById('chkNotaInterna').checked;
-        var tipo = document.getElementById('selTipoActuacion').value;
+        var esInterna = document.getElementById('chkNotaInterna').value === '1';
         var timeline = document.getElementById('timelineList');
 
         var entryDiv = document.createElement('div');
@@ -2133,7 +3155,9 @@
                 ? '<span class="timeline-badge tb-call">📞 Llamada</span>'
                 : (tipo === 'reunion'
                     ? '<span class="timeline-badge tb-meeting">🤝 Reunión</span>'
-                    : '<span class="timeline-badge tb-public">👁️ Visible cliente</span>'));
+                    : (tipo === 'correo'
+                        ? '<span class="timeline-badge tb-public">✉️ Correo enviado</span>'
+                        : '<span class="timeline-badge tb-public">📄 Gestión / Asunto</span>')));
 
         var now = new Date();
         var meses = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
@@ -2151,13 +3175,37 @@
 
         timeline.insertBefore(entryDiv, timeline.firstChild);
         document.getElementById('txtNuevaBitacora').value = '';
-        document.getElementById('chkNotaInterna').checked = false;
+        toggleNotaInternaVisual(false);
+        seleccionarTipoActuacion(null, '');
+
+        // Actualizar modelo en memoria para que el Informe del Cliente refleje la nueva nota al instante
+        var paramsUrl = new URLSearchParams(window.location.search);
+        var currentExpKey = window.CURRENT_ASUNTO_ID || paramsUrl.get('id') || 'EXP-1';
+        var badgeClass = esInterna ? 'tb-internal' : (tipo === 'llamada' ? 'tb-call' : (tipo === 'reunion' ? 'tb-meeting' : 'tb-public'));
+        var badgeTexto = esInterna ? '🔒 Nota interna' : (tipo === 'llamada' ? 'Llamada' : (tipo === 'reunion' ? 'Reunión' : (tipo === 'correo' ? 'Correo enviado' : 'Gestión / Asunto')));
+        var nuevoItem = null;
+
+        if (ASUNTOS_DB[currentExpKey] && ASUNTOS_DB[currentExpKey].bitacora) {
+            nuevoItem = {
+                bitacoraId: null,
+                tipoActuacion: tipo,
+                node: icono,
+                autor: 'Abogada Actuante',
+                contra: '',
+                badge: badgeClass,
+                badgeText: badgeTexto,
+                visible: !esInterna,
+                fecha: fechaStr,
+                desc: texto
+            };
+            ASUNTOS_DB[currentExpKey].bitacora.unshift(nuevoItem);
+            renderBitacoraTimeline(ASUNTOS_DB[currentExpKey].bitacora);
+            var bdgBit = document.getElementById('badgeBitacora');
+            if (bdgBit) bdgBit.textContent = ASUNTOS_DB[currentExpKey].bitacora.length;
+        }
 
         // Persistir en base de datos SQL Server SistemaJuridicoLocal
-        var paramsUrl = new URLSearchParams(window.location.search);
-        var currentExpKey = paramsUrl.get('id') || 'EXP-1';
-
-        fetch('FichaAsunto.aspx/GuardarBitacoraEnSql', {
+        fetch('GuardarBitacora.ashx', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json; charset=utf-8'
@@ -2170,11 +3218,39 @@
                 usuario: 'Abogada'
             })
         }).then(function (resp) {
+            if (!resp.ok) {
+                throw new Error('HTTP ' + resp.status);
+            }
             return resp.json();
         }).then(function (data) {
+            if (!data || !data.success) {
+                console.warn('Error guardando bitácora en SQL Server:', data && (data.mensaje || data.error));
+                if (window.Swal) {
+                    Swal.fire({ icon: 'error', title: 'No se pudo guardar', text: (data && (data.mensaje || data.error)) || 'Error al registrar en SQL Server.' });
+                }
+                return;
+            }
+            if (nuevoItem && data.bitacoraId) {
+                nuevoItem.bitacoraId = data.bitacoraId;
+            }
             console.log('Bitácora guardada en SQL Server:', data);
+            if (window.Swal) {
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Guardado',
+                    text: 'La actuación se registró correctamente en la bitácora.',
+                    confirmButtonColor: '#2563eb',
+                    timer: 2000,
+                    showConfirmButton: false
+                });
+            } else {
+                alert('Guardado');
+            }
         }).catch(function (err) {
             console.warn('Registro local creado. Error enviando a SQL:', err);
+            if (window.Swal) {
+                Swal.fire({ icon: 'error', title: 'Error de conexión', text: 'No se pudo conectar con el servidor para guardar.' });
+            }
         });
     }
 

@@ -14,8 +14,8 @@
         }
 
         .tareas-wrap {
-            padding: 24px 28px 40px;
-            max-width: 1360px;
+            padding: 20px 24px 32px;
+            max-width: 100%;
             margin: 0 auto;
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
             color: #1e293b;

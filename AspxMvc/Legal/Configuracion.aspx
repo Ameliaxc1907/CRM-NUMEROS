@@ -1,96 +1,172 @@
 <%@ Page Title="CONFIGURACIÓN LEGAL - Área Legal" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" %>
+<%@ Import Namespace="System.Data.SqlClient" %>
+<%@ Import Namespace="System.Text" %>
 <script runat="server">
+    private static readonly string CadenaConexionLegal =
+        @"Data Source=68.178.204.190;Initial Catalog=SistemaJuridicoLocal;User ID=numericasoft;Password=numericaecuador;Connect Timeout=15;";
+
+    protected string HtmlFilasResponsables = "";
+
     protected override void OnPreInit(EventArgs e)
     {
         Session["modulo"] = "LEGAL";
         base.OnPreInit(e);
     }
+
+    protected void Page_Load(object sender, EventArgs e)
+    {
+        CargarResponsables();
+    }
+
+    private void CargarResponsables()
+    {
+        var sb = new StringBuilder();
+        try
+        {
+            using (SqlConnection con = new SqlConnection(CadenaConexionLegal))
+            {
+                con.Open();
+                string sql = "SELECT ResponsableId, Nombre, ISNULL(Cargo,'Abogada / Responsable') AS Cargo, Activo FROM dbo.LegalResponsables ORDER BY Activo DESC, Nombre ASC";
+                using (SqlCommand cmd = new SqlCommand(sql, con))
+                using (SqlDataReader r = cmd.ExecuteReader())
+                {
+                    while (r.Read())
+                    {
+                        int id = Convert.ToInt32(r["ResponsableId"]);
+                        string nombre = Convert.ToString(r["Nombre"]);
+                        string cargo = Convert.ToString(r["Cargo"]);
+                        bool activo = Convert.ToBoolean(r["Activo"]);
+                        string badge = activo
+                            ? "<span class='resp-badge resp-badge--on'>ACTIVO</span>"
+                            : "<span class='resp-badge resp-badge--off'>INACTIVO</span>";
+
+                        sb.Append("<tr>")
+                          .Append("<td><strong>" + Server.HtmlEncode(nombre) + "</strong></td>")
+                          .Append("<td>" + Server.HtmlEncode(cargo) + "</td>")
+                          .Append("<td>" + badge + "</td>")
+                          .Append("<td style='text-align:right;white-space:nowrap;'>")
+                          .Append("<span role='button' tabindex='0' class='btn-row-edit' onclick=\"abrirModalResp(" + id + ", '" + HttpUtility.JavaScriptStringEncode(nombre) + "', '" + HttpUtility.JavaScriptStringEncode(cargo) + "', " + (activo ? "true" : "false") + ")\">✏️ Editar</span> ")
+                          .Append("<span role='button' tabindex='0' class='btn-row-del' onclick=\"eliminarResp(" + id + ", '" + HttpUtility.JavaScriptStringEncode(nombre) + "')\">🗑️ Eliminar</span>")
+                          .Append("</td>")
+                          .Append("</tr>");
+                    }
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            sb.Append("<tr><td colspan='4' style='color:#dc2626;'>Error cargando responsables: " + Server.HtmlEncode(ex.Message) + "</td></tr>");
+        }
+
+        if (sb.Length == 0)
+            sb.Append("<tr><td colspan='4' style='text-align:center;color:#64748b;padding:24px;'>No hay responsables registrados.</td></tr>");
+
+        HtmlFilasResponsables = sb.ToString();
+    }
 </script>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
     <style>
-        .legal-page-container {
-            width: 100%;
-            margin: 0;
-            padding: 18px 22px 26px;
-            box-sizing: border-box;
-        }
+        .legal-page-container { width: 100%; margin: 0; padding: 18px 22px 26px; box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
         .x-dashboard-hero {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 16px;
-            padding: 18px 20px;
-            margin-bottom: 14px;
-            border-radius: 16px;
-            border: 1px solid #dbeafe;
-            border-top: 4px solid #1d4ed8;
+            display: flex; align-items: center; justify-content: space-between; gap: 16px;
+            padding: 18px 20px; margin-bottom: 16px; border-radius: 16px;
+            border: 1px solid #dbeafe; border-top: 4px solid #1d4ed8;
             background: radial-gradient(circle at top right, rgba(29, 78, 216, .13), transparent 30%), linear-gradient(135deg, #ffffff 0%, #f8fbff 62%, #eef6ff 100%);
             box-shadow: 0 12px 30px rgba(15, 23, 42, .07);
         }
-        .x-dashboard-hero h1 {
-            margin: 0;
-            color: #0b3352;
-            font-size: clamp(1.35rem, 2vw, 1.8rem);
-            font-weight: 950;
-            letter-spacing: -.035em;
+        .x-dashboard-hero h1 { margin: 0; color: #0b3352; font-size: clamp(1.35rem, 2vw, 1.8rem); font-weight: 900; letter-spacing: -.03em; }
+        .x-dashboard-hero p { margin: 6px 0 0; color: #64748b; font-size: .88rem; }
+        .btn-primary-legal {
+            display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+            background: linear-gradient(135deg, #1d4ed8, #2563eb); color: #fff; border: none; border-radius: 10px;
+            padding: 10px 18px; font-size: 13px; font-weight: 700; cursor: pointer;
+            box-shadow: 0 6px 16px rgba(37, 99, 235, .25); user-select: none; transition: transform .12s, filter .15s;
         }
-        .x-dashboard-hero p {
-            margin: 6px 0 0;
-            color: #64748b;
-            font-size: .88rem;
+        .btn-primary-legal:hover { filter: brightness(1.07); transform: translateY(-1px); }
+        .resp-card {
+            background: #fff; border: 1px solid #e2e8f0; border-radius: 16px;
+            box-shadow: 0 6px 20px rgba(15, 23, 42, .05); overflow: hidden;
         }
-        .x-hero-pill {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            min-height: 36px;
-            padding: 0 14px;
-            border-radius: 999px;
-            border: 1px solid #bfdbfe;
-            background: #eff6ff;
-            color: #1d4ed8;
-            font-size: .78rem;
-            font-weight: 900;
-            text-transform: uppercase;
+        .resp-card-header {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 16px 20px; border-bottom: 1px solid #f1f5f9;
         }
-        .x-placeholder-card {
-            background: #ffffff;
-            border: 1px solid #dbe3ee;
-            border-radius: 16px;
-            padding: 48px 24px;
-            text-align: center;
-            box-shadow: 0 10px 24px rgba(15, 23, 42, .055);
-            margin-top: 14px;
+        .resp-card-header h2 { margin: 0; font-size: 16px; font-weight: 800; color: #0f172a; }
+        .resp-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+        .resp-table th {
+            text-align: left; padding: 11px 20px; font-size: 11px; text-transform: uppercase;
+            letter-spacing: .05em; color: #64748b; background: #f8fafc; border-bottom: 1px solid #e2e8f0;
         }
-        .x-placeholder-icon {
-            font-size: 3rem;
-            margin-bottom: 14px;
-            display: block;
+        .resp-table td { padding: 13px 20px; border-bottom: 1px solid #f1f5f9; color: #1e293b; }
+        .resp-table tr:last-child td { border-bottom: none; }
+        .resp-badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+        .resp-badge--on { background: #dcfce7; color: #15803d; }
+        .resp-badge--off { background: #f1f5f9; color: #64748b; }
+        .btn-row-edit, .btn-row-del {
+            display: inline-flex; align-items: center; gap: 4px;
+            border: 1px solid #e2e8f0; background: #fff; border-radius: 8px; padding: 5px 12px;
+            font-size: 12px; font-weight: 600; cursor: pointer; color: #334155; user-select: none;
+            transition: background .15s, border-color .15s, color .15s;
         }
-        .x-placeholder-title {
-            font-size: 1.25rem;
-            font-weight: 900;
-            color: #0f172a;
-            margin-bottom: 8px;
+        .btn-row-edit:hover { background: #eff6ff; border-color: #bfdbfe; color: #1d4ed8; }
+        .btn-row-del:hover { background: #fef2f2; border-color: #fecaca; color: #dc2626; }
+        .resp-modal-backdrop {
+            display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; width: 100%; height: 100%;
+            background: linear-gradient(135deg, rgba(15, 23, 42, .58) 0%, rgba(11, 51, 82, .72) 100%);
+            backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+            z-index: 99999; align-items: center; justify-content: center;
         }
-        .x-placeholder-desc {
-            font-size: 0.88rem;
-            color: #64748b;
-            max-width: 540px;
-            margin: 0 auto 20px;
-            line-height: 1.55;
+        .resp-modal-backdrop.open { display: flex; }
+        .resp-modal {
+            background: #fff; border-radius: 16px; width: 92%; max-width: 440px; padding: 24px 26px;
+            box-shadow: 0 24px 48px rgba(15, 23, 42, .32); border: 1px solid #e2e8f0;
         }
-        .x-placeholder-badge {
-            display: inline-block;
-            background: #eff6ff;
-            color: #1d4ed8;
-            border: 1px solid #bfdbfe;
-            border-radius: 8px;
-            padding: 7px 16px;
-            font-size: 0.8rem;
-            font-weight: 700;
+        .resp-modal h3 { margin: 0 0 16px; font-size: 17px; font-weight: 800; color: #0b3352; }
+        .resp-field { margin-bottom: 13px; }
+        .resp-field label { display: block; font-size: 12px; font-weight: 700; color: #475569; margin-bottom: 5px; }
+        .resp-input {
+            width: 100% !important; box-sizing: border-box !important; padding: 9px 12px !important;
+            border: 1px solid #cbd5e1 !important; border-radius: 9px !important; font-size: 13.5px !important;
+            outline: none !important; background: #fff !important; color: #0f172a !important;
+            box-shadow: none !important; font-family: inherit !important;
         }
+        .resp-input:focus { border-color: #2563eb !important; box-shadow: 0 0 0 3px rgba(37,99,235,.14) !important; }
+        .resp-toggle-row {
+            display: flex; align-items: center; gap: 10px; margin-top: 12px; cursor: pointer; user-select: none;
+            font-size: 13px; font-weight: 600; color: #334155;
+        }
+        .resp-toggle-box {
+            width: 18px; height: 18px; border-radius: 5px; border: 1.5px solid #cbd5e1;
+            display: inline-flex; align-items: center; justify-content: center;
+            background: #fff; color: #fff; font-size: 12px; font-weight: 800; transition: all .15s;
+        }
+        .resp-toggle-box.checked { background: #1d4ed8; border-color: #1d4ed8; }
+        .resp-modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+        .btn-cancel-legal {
+            display: inline-flex; align-items: center; justify-content: center;
+            background: #f1f5f9; color: #475569; border: 1px solid #e2e8f0; border-radius: 10px;
+            padding: 9px 16px; font-size: 13px; font-weight: 600; cursor: pointer; user-select: none;
+        }
+        .btn-cancel-legal:hover { background: #e2e8f0; color: #0f172a; }
+        .legal-cselect { position: relative; width: 100%; user-select: none; }
+        .legal-cselect-btn {
+            display: flex; align-items: center; justify-content: space-between;
+            width: 100%; box-sizing: border-box; padding: 9px 12px;
+            border: 1px solid #cbd5e1; border-radius: 9px; font-size: 13.5px;
+            background: #fff; color: #0f172a; cursor: pointer; font-weight: 500;
+        }
+        .legal-cselect-btn:hover { border-color: #94a3b8; }
+        .legal-cselect-list {
+            display: none; position: absolute; left: 0; right: 0; top: calc(100% + 4px);
+            background: #fff; border: 1px solid #cbd5e1; border-radius: 10px;
+            box-shadow: 0 12px 28px rgba(15, 23, 42, .16); z-index: 100001;
+            max-height: 210px; overflow-y: auto; padding: 4px;
+        }
+        .legal-cselect.open .legal-cselect-list { display: block; }
+        .legal-cselect-opt { padding: 8px 10px; border-radius: 7px; font-size: 13px; color: #1e293b; cursor: pointer; }
+        .legal-cselect-opt:hover { background: #eff6ff; color: #1d4ed8; }
+        .legal-cselect-opt.active { background: #dbeafe; color: #1d4ed8; font-weight: 700; }
     </style>
 </asp:Content>
 
@@ -99,15 +175,152 @@
         <div class="x-dashboard-hero">
             <div>
                 <h1>CONFIGURACIÓN LEGAL</h1>
-                <p>Parámetros, feriados y plantillas de trámites</p>
+                <p>Gestión de responsables / abogadas del área legal</p>
             </div>
-            <span class="x-hero-pill">Configuración</span>
+            <span role="button" tabindex="0" class="btn-primary-legal" onclick="abrirModalResp(0, '', '', true)">＋ Nuevo responsable</span>
         </div>
-        <div class="x-placeholder-card">
-            <span class="x-placeholder-icon">⚙️</span>
-            <div class="x-placeholder-title">Configuración del Módulo Legal</div>
-            <div class="x-placeholder-desc">Mantenimiento de materias legales, tipos de asunto, plantillas de pasos de trámites y directorio de profesionales extranjeros.</div>
-            <span class="x-placeholder-badge">Sección inicializada · Lista para desarrollo de lógica</span>
+
+        <div class="resp-card">
+            <div class="resp-card-header">
+                <h2>Responsables y abogadas</h2>
+            </div>
+            <table class="resp-table">
+                <thead>
+                    <tr>
+                        <th>Nombre</th>
+                        <th>Cargo / Rol</th>
+                        <th>Estado</th>
+                        <th style="text-align:right;">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <%= HtmlFilasResponsables %>
+                </tbody>
+            </table>
         </div>
     </div>
+
+    <div id="modalResp" class="resp-modal-backdrop" onclick="if(event.target===this){cerrarModalResp();}else{var cs=document.getElementById('cselectRespCargo');if(cs&&!cs.contains(event.target))cs.classList.remove('open');}">
+        <div class="resp-modal">
+            <h3 id="modalRespTitulo">Nuevo responsable</h3>
+            <input type="hidden" id="hdRespId" value="0" />
+            <div class="resp-field">
+                <label for="txtRespNombre">Nombre completo</label>
+                <input type="text" id="txtRespNombre" class="resp-input" placeholder="Ej. Dra. Sofía Mendoza" />
+            </div>
+            <div class="resp-field">
+                <label for="txtRespCargo">Cargo / Rol</label>
+                <input type="text" id="txtRespCargo" class="resp-input" autocomplete="off" placeholder="Ej. Abogada Senior" />
+            </div>
+            <div class="resp-toggle-row" role="checkbox" aria-checked="true" tabindex="0" onclick="toggleRespActivo()">
+                <span id="chkRespBox" class="resp-toggle-box checked">✓</span>
+                <span>Activo</span>
+            </div>
+            <div class="resp-modal-actions">
+                <span role="button" tabindex="0" class="btn-cancel-legal" onclick="cerrarModalResp()">Cancelar</span>
+                <span role="button" tabindex="0" class="btn-primary-legal" onclick="guardarResp()">Guardar</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        var respActivoState = true;
+        var tempRespCargo = 'Abogada / Responsable';
+
+        function toggleRespCargoDropdown(ev) {
+            if (ev) ev.stopPropagation();
+            var wrap = document.getElementById('cselectRespCargo');
+            if (wrap) wrap.classList.toggle('open');
+        }
+
+        function seleccionarRespCargo(val, ev) {
+            if (ev) ev.stopPropagation();
+            tempRespCargo = val || 'Abogada / Responsable';
+            document.getElementById('lblRespCargoSel').textContent = tempRespCargo;
+            var opts = document.querySelectorAll('#cselectRespCargo .legal-cselect-opt');
+            for (var i = 0; i < opts.length; i++) {
+                opts[i].classList.toggle('active', opts[i].getAttribute('data-val') === tempRespCargo);
+            }
+            var wrap = document.getElementById('cselectRespCargo');
+            if (wrap) wrap.classList.remove('open');
+        }
+
+        function syncToggleActivo() {
+            var box = document.getElementById('chkRespBox');
+            if (!box) return;
+            box.classList.toggle('checked', respActivoState);
+            box.textContent = respActivoState ? '✓' : '';
+            box.parentElement.setAttribute('aria-checked', respActivoState ? 'true' : 'false');
+        }
+
+        function toggleRespActivo() {
+            respActivoState = !respActivoState;
+            syncToggleActivo();
+        }
+
+        function abrirModalResp(id, nombre, cargo, activo) {
+            document.getElementById('hdRespId').value = id || 0;
+            document.getElementById('txtRespNombre').value = nombre || '';
+            document.getElementById('txtRespCargo').value = cargo || '';
+            respActivoState = (activo !== false);
+            syncToggleActivo();
+            document.getElementById('modalRespTitulo').textContent = id > 0 ? 'Editar responsable' : 'Nuevo responsable';
+            document.getElementById('modalResp').classList.add('open');
+            setTimeout(function () { document.getElementById('txtRespNombre').focus(); }, 60);
+        }
+
+        function cerrarModalResp() {
+            document.getElementById('modalResp').classList.remove('open');
+        }
+
+        function guardarResp() {
+            var id = parseInt(document.getElementById('hdRespId').value, 10) || 0;
+            var nombre = (document.getElementById('txtRespNombre').value || '').trim();
+            var cargo = (document.getElementById('txtRespCargo').value || '').trim() || 'Abogada / Responsable';
+
+            if (!nombre) {
+                alert('Ingresa el nombre del responsable.');
+                return;
+            }
+
+            fetch('GuardarResponsable.ashx', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    accion: id > 0 ? 'editar' : 'crear',
+                    responsableId: id,
+                    nombre: nombre,
+                    cargo: cargo,
+                    activo: respActivoState
+                })
+            })
+            .then(function (r) { return r.json(); })
+            .then(function (res) {
+                if (res && res.success) {
+                    window.location.reload();
+                } else {
+                    alert((res && res.error) ? res.error : 'No se pudo guardar.');
+                }
+            })
+            .catch(function () { alert('Error de conexión al guardar.'); });
+        }
+
+        function eliminarResp(id, nombre) {
+            if (!confirm('¿Eliminar a "' + nombre + '" de la lista de responsables?')) return;
+            fetch('GuardarResponsable.ashx', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ accion: 'eliminar', responsableId: id })
+            })
+            .then(function (r) { return r.json(); })
+            .then(function (res) {
+                if (res && res.success) {
+                    window.location.reload();
+                } else {
+                    alert((res && res.error) ? res.error : 'No se pudo eliminar.');
+                }
+            })
+            .catch(function () { alert('Error de conexión al eliminar.'); });
+        }
+    </script>
 </asp:Content>

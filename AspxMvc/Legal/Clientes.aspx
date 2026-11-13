@@ -16,8 +16,8 @@
             display: inline-flex !important;
         }
         .legal-container {
-            padding: 22px 26px;
-            max-width: 1360px;
+            padding: 20px 24px 32px;
+            max-width: 100%;
             margin: 0 auto;
             font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
         }
