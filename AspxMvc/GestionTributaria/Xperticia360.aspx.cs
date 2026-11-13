@@ -41,6 +41,12 @@ namespace AspxMvc.GestionTributaria
 
         private bool descargaGenerada;
 
+        private int PaginaDocumentos
+        {
+            get { return ViewState["PaginaDocumentos"] == null ? 0 : (int)ViewState["PaginaDocumentos"]; }
+            set { ViewState["PaginaDocumentos"] = value; }
+        }
+
         private int UsuarioActual
         {
             get { int id; return int.TryParse(Convert.ToString(Session["userId"]), out id) ? id : 0; }
@@ -55,6 +61,7 @@ namespace AspxMvc.GestionTributaria
             }
 
             Page.Form.Enctype = "multipart/form-data";
+            pnlDocumentosCliente.Attributes.Remove("data-x360-open");
             if (!IsPostBack)
             {
                 CargarTiposDeAtencion();
@@ -140,6 +147,8 @@ namespace AspxMvc.GestionTributaria
             pnlServiciosTramitesCliente.Visible = false;
             pnlCotizacionesCliente.Visible = false;
             pnlPagosCobranzaCliente.Visible = false;
+            pnlDocumentosCliente.Visible = false;
+            PaginaDocumentos = 0;
             pnlNavegacionCliente.Visible = false;
             pnlAvisoCliente.Visible = false;
             pnlHistorial.Visible = false;
@@ -152,8 +161,12 @@ namespace AspxMvc.GestionTributaria
 
         private void MostrarCliente(int clienteId)
         {
-            if (ClienteActual != 0 && ClienteActual != clienteId)
+            if (ClienteActual != clienteId)
+            {
                 FiltroLineaServicios = String.Empty;
+                PaginaDocumentos = 0;
+                pnlDocumentosCliente.Attributes.Remove("data-x360-open");
+            }
 
             if (!TablaAtencionesExiste())
             {
@@ -196,6 +209,7 @@ namespace AspxMvc.GestionTributaria
             CargarResumenCliente(clienteId, Convert.ToInt32(fila["TotalAtenciones"]));
             CargarCotizacionesCliente(clienteId);
             CargarPagosCobranzaCliente(clienteId);
+            CargarDocumentosCliente();
 
             pnlClienteInfo.Visible = true;
             pnlResumenCliente.Visible = true;
@@ -203,6 +217,7 @@ namespace AspxMvc.GestionTributaria
             pnlServiciosTramitesCliente.Visible = true;
             pnlCotizacionesCliente.Visible = true;
             pnlPagosCobranzaCliente.Visible = true;
+            pnlDocumentosCliente.Visible = true;
             pnlNavegacionCliente.Visible = true;
             pnlAvisoCliente.Visible = true;
             pnlHistorial.Visible = true;
@@ -213,6 +228,59 @@ namespace AspxMvc.GestionTributaria
             btnExportarExcel.Visible = true;
             CargarFiltroHistorial();
             CargarAtenciones();
+        }
+
+        private void CargarDocumentosCliente()
+        {
+            var documentos = Cliente360DocumentosService.Listar(ClienteActual, UsuarioActual, PaginaDocumentos);
+            foreach (string columna in new[] { "TipoVisible", "NombreVisible", "VentaVisible", "ProcesoVisible", "ServicioVisible", "OrigenVisible", "VistaUrl" })
+                documentos.Columns.Add(columna, typeof(string));
+            foreach (DataRow fila in documentos.Rows)
+            {
+                string origen = Convert.ToString(fila["Origen"]);
+                string nombre = Convert.ToString(fila["Nombre"]);
+                fila["TipoVisible"] = Convert.ToString(fila["Tipo"]).Replace('_', ' ');
+                fila["NombreVisible"] = string.IsNullOrWhiteSpace(nombre) ? Path.GetFileName(Convert.ToString(fila["Ruta"]).Replace('\\', '/')) : nombre;
+                bool tieneVenta = fila["VentaId"] != DBNull.Value;
+                string proceso = Convert.ToString(fila["Proceso"]).Trim();
+                string servicio = Convert.ToString(fila["Servicio"]).Trim();
+                fila["VentaVisible"] = tieneVenta ? "Venta #" + fila["VentaId"] : "Documento del cliente";
+                fila["ProcesoVisible"] = proceso.Length > 0 ? proceso : (tieneVenta ? "Sin proceso registrado" : "Sin venta vinculada");
+                fila["ServicioVisible"] = servicio.Length > 0 ? servicio : (tieneVenta ? "Sin servicio registrado" : "Sin venta vinculada");
+                fila["OrigenVisible"] = origen == "GESTION" ? (Convert.ToString(fila["Tipo"]) == "Formulario 104 original" ? "Análisis de arrastre" : "Gestión de Cliente 360") : origen == "EXPEDIENTE" ? "Expediente de devolución"
+                    : origen == "DEVOLUCION_GESTION" ? "Gestión de devolución" : origen == "CONTRATO" ? "Contrato"
+                    : origen == "COBRANZA" || origen == "COBRO_VALIDACION" ? "Cobranza" : origen == "LIQUIDACION" ? "Liquidación"
+                    : origen == "CRM" ? "CRM Comercial" : origen == "SERVICIO_CLIENTE" ? "Servicio al Cliente"
+                    : origen == "PAQUETE" ? "Paquete de facturación" : origen == "ARRASTRE" ? "Análisis de arrastre" : "Servicio electrónico";
+                fila["VistaUrl"] = ResolveUrl(Cliente360DocumentosService.CrearEnlace(ClienteActual, UsuarioActual, origen, Convert.ToInt64(fila["DocumentoId"])));
+            }
+            rptDocumentosCliente.DataSource = documentos;
+            rptDocumentosCliente.DataBind();
+            lblDocumentosCliente.Text = Server.HtmlEncode(lblNombreCliente.Text) + " · Cliente #" + ClienteActual;
+            int total = documentos.Rows.Count == 0 ? 0 : Convert.ToInt32(documentos.Rows[0]["TotalRegistros"]);
+            lblSinDocumentosCliente.Visible = documentos.Rows.Count == 0;
+            lblPaginaDocumentos.Text = total == 0 ? "Sin documentos" : "Página " + (PaginaDocumentos + 1) + " · " + total + " registros";
+            btnDocumentosAnterior.Enabled = PaginaDocumentos > 0;
+            btnDocumentosSiguiente.Enabled = (PaginaDocumentos + 1) * Cliente360DocumentosService.TamanoPagina < total;
+        }
+
+        protected void ActualizarDocumentos_Click(object sender, EventArgs e)
+        {
+            PaginaDocumentos = 0;
+            MostrarDocumentosCliente();
+        }
+
+        protected void CambiarPaginaDocumentos_Click(object sender, EventArgs e)
+        {
+            PaginaDocumentos = Math.Max(0, PaginaDocumentos + Convert.ToInt32(((Button)sender).CommandArgument));
+            MostrarDocumentosCliente();
+        }
+
+        private void MostrarDocumentosCliente()
+        {
+            if (ClienteActual <= 0) return;
+            CargarDocumentosCliente();
+            pnlDocumentosCliente.Attributes["data-x360-open"] = "1";
         }
 
         private void CargarResumenCliente(int clienteId, int totalAtenciones)

@@ -32,6 +32,23 @@
         .x360-table-wrap { overflow-x:auto; }.x360-table { width:100%;border-collapse:collapse;min-width:650px; }.x360-table th { text-align:left;background:#edf1ff;padding:10px;font-size:13px; }.x360-table td { padding:11px 10px;border-bottom:1px solid #e3e8f5;color:#1c3185;font-size:13px;vertical-align:top; }
         .x360-status { border-radius:14px;padding:5px 10px;font-size:12px;font-weight:bold;white-space:nowrap; }.x360-status-resuelto { background:#d9f8e4;color:#14713a; }.x360-status-seguimiento { background:#fff1bd;color:#8a5a00; }.x360-icon-button { appearance:none !important;width:34px !important;height:34px !important;display:inline-flex !important;align-items:center !important;justify-content:center !important;padding:0 !important;border:1px solid #b7c8ff !important;border-radius:7px !important;background:#e8efff !important;color:#1237e8 !important;box-shadow:none !important;cursor:pointer; }.x360-icon-button:hover { background:#1237e8 !important;color:#fff !important; }.x360-eye-svg { display:block !important;width:20px !important;height:20px !important;overflow:visible !important; }
         .x360-modal { display:none;position:fixed;z-index:10000;inset:0;min-height:100vh;box-sizing:border-box;background:rgba(8,20,68,.45);padding:20px; }.x360-modal.is-open { display:block; }.x360-modal-content { margin:0;background:#fff;border-radius:12px;width:min(620px,calc(100vw - 40px));max-height:calc(100vh - 40px);box-sizing:border-box;overflow:auto;padding:22px;box-shadow:0 18px 50px rgba(0,0,0,.25);position:fixed;transform:translateX(-50%);color:#14256f; }.x360-modal-close { position:absolute;right:14px;top:10px;border:0;background:transparent;font-size:24px;color:#40528f;cursor:pointer; }.x360-modal-detail { margin:7px 0;color:#40528f;font-size:13px; }.x360-modal-comment { border-top:1px solid #e2e7f6;margin-top:15px;padding-top:15px;white-space:pre-line;line-height:1.5;color:#1d3185; }
+        .x360-documents-view { display:none;background:#fff;border:1px solid #dbe3f8;border-radius:12px;padding:22px;margin-bottom:18px; }
+        .x360-documents-head,.x360-documents-pager { display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap; }
+        .x360-documents-head h3 { margin:0;color:#18324b;font-size:20px; }
+        .x360-documents-head p { color:#53649c;margin:8px 0 18px; }
+        .x360-documents-table { overflow-x:auto; }
+        .x360-documents-table table { width:100%;min-width:1100px;border-collapse:collapse; }
+        .x360-document-service { min-width:180px;max-width:260px;overflow-wrap:anywhere; }
+        .x360-documents-table th { text-align:left;background:#f3f6ff;padding:12px;color:#53649c;font-size:12px; }
+        .x360-documents-table td { border-bottom:1px solid #e3e8f5;padding:13px 12px;vertical-align:top;font-size:13px;color:#18324b; }
+        .x360-documents-table small { display:block;color:#64748b;margin-top:5px;overflow-wrap:anywhere; }
+        .x360-documents-pager { margin-top:16px; }
+        .x360-document-modal { display:none;position:fixed;inset:0;z-index:10020;background:rgba(8,20,68,.55);padding:24px; }
+        .x360-document-modal.is-open { display:flex;align-items:center;justify-content:center; }
+        .x360-document-preview { background:#fff;border-radius:12px;width:min(1200px,95vw);height:88vh;display:flex;flex-direction:column;overflow:hidden; }
+        .x360-document-preview header { display:flex;align-items:center;justify-content:space-between;padding:14px 20px;border-bottom:1px solid #dbe3f8;gap:16px; }
+        .x360-document-preview h3 { font-size:16px;margin:0;overflow-wrap:anywhere; }
+        .x360-document-preview iframe { width:100%;flex:1;border:0;min-height:0; }
         /* Refinamiento visual exclusivo de Cliente 360. */
         .x360 { background:linear-gradient(145deg,#f8faff 0%,#f1f5ff 55%,#f7f9ff 100%); }
         .x360-header { padding:18px 20px;border:1px solid #dce5fa;border-radius:16px;background:rgba(255,255,255,.82);box-shadow:0 10px 26px rgba(31,67,153,.06); }
@@ -296,12 +313,14 @@
             var serviciosDetalle = document.getElementById('x360ServiciosTramitesCliente') || document.querySelector('.x360-services-view');
             var cotizacionesDetalle = document.querySelector('.x360-quotes-view');
             var pagosDetalle = document.getElementById('x360PagosCobranzaCliente') || document.querySelector('.x360-payments-view');
+            var documentosDetalle = document.getElementById('pnlDocumentosCliente');
             var aviso = document.querySelector('.x360-hub-alert');
             var esDatos = destino === 'datos';
             var esActividad = destino === 'gestiones' || destino === '#nueva-atencion';
             var esServicios = destino === 'servicios';
             var esCotizaciones = destino === 'cotizaciones';
             var esPagos = destino === 'pagos';
+            var esDocumentos = destino === 'documentos';
             if (actividad) actividad.style.display = esActividad ? 'grid' : 'none';
             var panelesServicios = document.querySelectorAll('.x360-services-view');
             for (var p = 0; p < panelesServicios.length; p++) {
@@ -310,6 +329,7 @@
             }
             if (cotizacionesDetalle) cotizacionesDetalle.style.setProperty('display', esCotizaciones ? 'block' : 'none', 'important');
             if (pagosDetalle) pagosDetalle.style.setProperty('display', esPagos ? 'block' : 'none', 'important');
+            if (documentosDetalle) documentosDetalle.style.display = esDocumentos ? 'block' : 'none';
             var raiz = document.querySelector('.x360');
             if (raiz) {
                 raiz.className = raiz.className.replace(/\s*x360-view-(datos|gestiones|servicios|cotizaciones|pagos|seccion|resumen)/g, '');
@@ -330,7 +350,7 @@
             if (destino === 'datos') {
                 if (detalles) detalles.className = detalles.className.replace(' is-open', '') + ' is-open';
                 target = document.querySelector('.x360-client-hero');
-            } else target = destino === 'gestiones' ? actividad : (esCotizaciones ? cotizacionesDetalle : (esPagos ? pagosDetalle : document.querySelector(destino)));
+            } else target = esDocumentos ? documentosDetalle : (destino === 'gestiones' ? actividad : (esCotizaciones ? cotizacionesDetalle : (esPagos ? pagosDetalle : document.querySelector(destino))));
             if (target) setTimeout(function () { target.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 20);
         }
         function prepararNavegacionCliente() {
@@ -344,6 +364,7 @@
                 '<a href="#" class="x360-section-tab" data-x360-section="servicios" onclick="navegarSeccionCliente(this,\'servicios\');return false;"><i class="fa fa-briefcase"></i>Servicios y trámites</a>' +
                 '<a href="#" class="x360-section-tab" data-x360-section="pagos" onclick="navegarSeccionCliente(this,\'pagos\');return false;"><i class="fa fa-money"></i>Pagos y cobranzas</a>' +
                 '<a href="#" class="x360-section-tab" data-x360-section="gestiones" onclick="navegarSeccionCliente(this,\'gestiones\');return false;"><i class="fa fa-history"></i>Gestiones</a>' +
+                '<a href="#" class="x360-section-tab" data-x360-section="documentos" onclick="navegarSeccionCliente(this,\'documentos\');return false;"><i class="fa fa-folder-open-o"></i>Documentos</a>' +
                 '</nav><span class="x360-tag">Activo</span>';
             var nuevaAtencion = document.querySelector('.x360-actions a[href="#nueva-atencion"]');
             if (nuevaAtencion) nuevaAtencion.onclick = function () { navegarSeccionCliente(actions.querySelector('[data-x360-section="gestiones"]'), 'gestiones'); return false; };
@@ -397,9 +418,26 @@
             actualizarGraficoFinanciero(); actualizarGraficoResumen(); prepararResumenDashboard(); prepararNavegacionCliente(); prepararFiltrosServicios();
             var detalleServicios = document.getElementById('x360ServiciosTramitesCliente') || document.querySelector('.x360-services-view');
             var abrirServicios = detalleServicios && detalleServicios.getAttribute('data-x360-open') === '1';
-            var pestana = abrirServicios ? document.querySelector('[data-x360-section="servicios"]') : document.querySelector('.x360-section-tab');
-            navegarSeccionCliente(pestana, abrirServicios ? 'servicios' : '#x360ResumenCliente');
+            var documentos = document.getElementById('pnlDocumentosCliente');
+            var abrirDocumentos = documentos && documentos.getAttribute('data-x360-open') === '1';
+            var seccion = abrirDocumentos ? 'documentos' : (abrirServicios ? 'servicios' : '#x360ResumenCliente');
+            var pestana = abrirDocumentos || abrirServicios ? document.querySelector('[data-x360-section="' + seccion + '"]') : document.querySelector('.x360-section-tab');
+            navegarSeccionCliente(pestana, seccion);
         }
+        var documentoOrigen;
+        function previsualizarDocumento(enlace) {
+            documentoOrigen = enlace;
+            document.getElementById('x360DocumentoTitulo').textContent = enlace.getAttribute('data-nombre') || 'Documento';
+            document.getElementById('x360DocumentoVisor').src = enlace.href;
+            document.getElementById('x360DocumentoModal').classList.add('is-open');
+            document.getElementById('x360DocumentoCerrar').focus();
+        }
+        function cerrarDocumentoCliente() {
+            document.getElementById('x360DocumentoModal').classList.remove('is-open');
+            document.getElementById('x360DocumentoVisor').src = 'about:blank';
+            if (documentoOrigen) documentoOrigen.focus();
+        }
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape') cerrarDocumentoCliente(); });
         function prepararDescargaCliente360() {
             function ocultarCarga() {
                 if (window.AppGlobalLoader) window.AppGlobalLoader.hide();
@@ -454,6 +492,23 @@
             <div class="x360-payments-summary"><div class="x360-payment-summary-card"><small>Cliente</small><strong><asp:Label ID="lblPagosCobranzaCliente" runat="server" /></strong><span class="x360-payment-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"></circle><path d="M4.5 20c.8-4 3.4-6 7.5-6s6.7 2 7.5 6"></path></svg></span></div><div class="x360-payment-summary-card"><small>Total pendiente</small><strong><asp:Label ID="lblPagosCobranzaPendiente" runat="server" /></strong><span class="x360-payment-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v18M16 7.5c0-1.6-1.8-2.5-4-2.5S8 5.9 8 7.5 9.8 10 12 10s4 1 4 2.5S14.2 15 12 15s-4-.9-4-2.5"></path></svg></span></div><div class="x360-payment-summary-card"><small>Documentos vencidos</small><strong><asp:Label ID="lblPagosCobranzaVencidos" runat="server" /></strong><span class="x360-payment-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 4 21 20H3L12 4Z"></path><path d="M12 9v5m0 3h.01"></path></svg></span></div></div>
             <div class="x360-payment-documents"><div class="x360-payment-row x360-payment-row-head"><span>Documento</span><span>Emisión</span><span>Vencimiento</span><span>Saldo pendiente</span><span>Estado</span><span>Días mora</span></div><asp:Repeater ID="rptPagosCobranzaCliente" runat="server"><ItemTemplate><div class="x360-payment-row"><strong><%# Encode(Eval("NumeroDocumento")) %></strong><span><%# FormatearFecha(Eval("FechaEmision")) %></span><span><%# FormatearFecha(Eval("FechaVencimiento")) %></span><span class="x360-payment-money"><%# Moneda(Eval("SaldoPendiente")) %></span><span class="x360-payment-state"><%# Encode(Eval("EstadoCobranza")) %></span><span class="x360-payment-overdue"><%# Encode(Eval("DiasMora")) %></span></div></ItemTemplate></asp:Repeater><asp:Label ID="lblSinPagosCobranzaCliente" runat="server" CssClass="x360-payment-empty" Text="Este cliente no registra documentos pendientes." Visible="false" /></div>
         </asp:Panel>
+        <asp:Panel ID="pnlDocumentosCliente" runat="server" ClientIDMode="Static" CssClass="x360-documents-view" Visible="false">
+            <div class="x360-documents-head"><div><h3><i class="fa fa-folder-open-o" aria-hidden="true"></i> Documentos</h3><p>Archivos de <asp:Label ID="lblDocumentosCliente" runat="server" />. Consulta su origen y venta relacionada en modo de solo lectura.</p></div><asp:Button ID="btnActualizarDocumentos" runat="server" Text="Actualizar documentos" CssClass="x360-btn" OnClick="ActualizarDocumentos_Click" /></div>
+            <div class="x360-documents-table"><table><thead><tr><th>Documento</th><th>Venta</th><th>Proceso de la venta</th><th>Servicio</th><th>Origen / registro</th><th>Fecha / registrado por</th><th>Estado</th><th>Consulta</th></tr></thead><tbody>
+                <asp:Repeater ID="rptDocumentosCliente" runat="server"><ItemTemplate><tr>
+                    <td><strong><%# Encode(Eval("TipoVisible")) %></strong><small><%# Encode(Eval("NombreVisible")) %></small></td>
+                    <td><%# Encode(Eval("VentaVisible")) %></td>
+                    <td><strong><%# Encode(Eval("ProcesoVisible")) %></strong></td>
+                    <td class="x360-document-service"><%# Encode(Eval("ServicioVisible")) %></td>
+                    <td><%# Encode(Eval("OrigenVisible")) %><small>Registro #<%# Encode(Eval("DocumentoId")) %></small></td>
+                    <td><%# FormatearFecha(Eval("Fecha")) %><small><%# Encode(Eval("Usuario")) %></small></td>
+                    <td><%# Encode(Eval("Estado")) %></td>
+                    <td><a class="x360-btn" href='<%# Atributo(Eval("VistaUrl")) %>' data-nombre='<%# Atributo(Eval("NombreVisible")) %>' target="_blank" rel="noopener" onclick="previsualizarDocumento(this);return false;">Previsualizar</a></td>
+                </tr></ItemTemplate></asp:Repeater>
+            </tbody></table><asp:Label ID="lblSinDocumentosCliente" runat="server" CssClass="x360-empty" Visible="false" Text="Este cliente no tiene documentos registrados." /></div>
+            <div class="x360-documents-pager"><asp:Label ID="lblPaginaDocumentos" runat="server" /><div><asp:Button ID="btnDocumentosAnterior" runat="server" Text="Anterior" CssClass="x360-btn" OnClick="CambiarPaginaDocumentos_Click" CommandArgument="-1" /> <asp:Button ID="btnDocumentosSiguiente" runat="server" Text="Siguiente" CssClass="x360-btn" OnClick="CambiarPaginaDocumentos_Click" CommandArgument="1" /></div></div>
+        </asp:Panel>
+        <div id="x360DocumentoModal" class="x360-document-modal" role="dialog" aria-modal="true" aria-labelledby="x360DocumentoTitulo" onclick="if(event.target===this) cerrarDocumentoCliente()"><div class="x360-document-preview"><header><h3 id="x360DocumentoTitulo">Documento</h3><button id="x360DocumentoCerrar" type="button" class="x360-btn" onclick="cerrarDocumentoCliente()">Cerrar</button></header><iframe id="x360DocumentoVisor" title="Vista de documento en solo lectura" src="about:blank" referrerpolicy="no-referrer"></iframe></div></div>
         <asp:Panel ID="pnlAvisoCliente" runat="server" CssClass="x360-hub-alert" Visible="false"><i class="fa fa-info"></i><span>Registra y consulta las gestiones, servicios, trámites y estado financiero de este cliente.</span></asp:Panel>
         <asp:Panel ID="pnlMensaje" runat="server" Visible="false"></asp:Panel>
         <div id="x360GestionesClienteVista" class="x360-grid">

@@ -2277,6 +2277,7 @@ namespace AspxMvc.GestionTributaria
                 var periodosCandidatos = new List<ArrastrePeriodoDto>();
                 var listaExtraida = new List<ArrastrePeriodoDto>();
                 var archivosProcesados = new List<string>();
+                var originales104 = new List<KeyValuePair<string, byte[]>>();
                 var erroresArchivos = new List<string>();
                 var advertenciasArchivos = new List<string>();
 
@@ -2343,9 +2344,19 @@ namespace AspxMvc.GestionTributaria
 
                         try
                         {
-                            var extr = extractor.ExtraerFormularios104(postFile.InputStream, curFileName, targetId, usuarioId);
+                            byte[] contenidoOriginal;
+                            if (postFile.InputStream.CanSeek) postFile.InputStream.Position = 0;
+                            using (var memoria = new MemoryStream())
+                            {
+                                postFile.InputStream.CopyTo(memoria);
+                                contenidoOriginal = memoria.ToArray();
+                            }
+                            List<ArrastrePeriodoDto> extr;
+                            using (var memoria = new MemoryStream(contenidoOriginal))
+                                extr = extractor.ExtraerFormularios104(memoria, curFileName, targetId, usuarioId);
                             if (extr != null && extr.Count > 0)
                             {
+                                int candidatosAntes = periodosCandidatos.Count;
                                 foreach (var p in extr)
                                 {
                                     p.ArchivoOrigen = curFileName;
@@ -2390,6 +2401,8 @@ namespace AspxMvc.GestionTributaria
 
                                     periodosCandidatos.Add(p);
                                 }
+                                if (periodosCandidatos.Count - candidatosAntes == extr.Count)
+                                    originales104.Add(new KeyValuePair<string, byte[]>(curFileName, contenidoOriginal));
                                 archivosProcesados.Add(curFileName);
                             }
                             else
@@ -2551,6 +2564,8 @@ namespace AspxMvc.GestionTributaria
 
                 // Guardar temporalmente en sesión, ViewState y HiddenField para resiliencia total
                 Session["Arrastre104_Pendiente_" + targetId] = listaExtraida;
+                Session["Arrastre104_Originales_" + targetId] = originales104
+                    .Where(a => listaExtraida.Any(p => p.ArchivoOrigen == a.Key)).ToList();
                 Session["Arrastre104_Pendiente"] = listaExtraida;
                 ViewState["Arrastre104_Pendiente"] = listaExtraida;
                 if (hfDeclaracionPendienteJson != null)
@@ -2978,10 +2993,15 @@ namespace AspxMvc.GestionTributaria
                     periodosExistentes[i].NumeroPeriodoSecuencia = i + 1;
                 }
 
+                var originales104 = Session["Arrastre104_Originales_" + targetId] as List<KeyValuePair<string, byte[]>>;
+                if (originales104 == null || originales104.Count == 0)
+                    throw new InvalidOperationException("Vuelva a cargar los formularios 104 para conservar sus archivos originales en Documentos de Cliente 360.");
+                ArrastreIvaFuentesDocumentales.Guardar(targetId, VentaId, usuarioId, originales104);
                 repo.GuardarPeriodos(targetId, periodosExistentes, usuarioId);
                 _periodosDeclarados = null;
 
                 Session.Remove("Arrastre104_Pendiente_" + targetId);
+                Session.Remove("Arrastre104_Originales_" + targetId);
                 Session.Remove("Arrastre104_Pendiente");
                 ViewState.Remove("Arrastre104_Pendiente");
                 if (hfDeclaracionPendienteJson != null) hfDeclaracionPendienteJson.Value = string.Empty;
@@ -3004,6 +3024,7 @@ namespace AspxMvc.GestionTributaria
         protected void btnCancelarVistaPrevia_Click(object sender, EventArgs e)
         {
             Session.Remove("Arrastre104_Pendiente_" + TargetOrdenId);
+            Session.Remove("Arrastre104_Originales_" + TargetOrdenId);
             Session.Remove("Arrastre104_Pendiente");
             ViewState.Remove("Arrastre104_Pendiente");
             if (hfDeclaracionPendienteJson != null) hfDeclaracionPendienteJson.Value = string.Empty;
