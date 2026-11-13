@@ -1922,6 +1922,12 @@
       <DependentUpon>Xperticia360.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
     </Compile>
+    <Compile Include="GestionTributaria\Cliente360DocumentosService.cs" />
+    <Compile Include="GestionTributaria\ArrastreIvaFuentesDocumentales.cs" />
+    <Compile Include="GestionTributaria\Cliente360Documento.ashx.cs">
+      <DependentUpon>Cliente360Documento.ashx</DependentUpon>
+    </Compile>
+    <Content Include="GestionTributaria\Cliente360Documento.ashx" />
     <Compile Include="GestionTributaria\Xperticia360.aspx.designer.cs">
       <DependentUpon>Xperticia360.aspx</DependentUpon>
     </Compile>

@@ -90,6 +90,14 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.Label lblSinAlertasCliente;
         protected global::System.Web.UI.WebControls.Label lblSinHistorial;
         protected global::System.Web.UI.WebControls.Panel pnlResumen;
+        protected global::System.Web.UI.WebControls.Panel pnlDocumentosCliente;
+        protected global::System.Web.UI.WebControls.Label lblDocumentosCliente;
+        protected global::System.Web.UI.WebControls.Label lblSinDocumentosCliente;
+        protected global::System.Web.UI.WebControls.Label lblPaginaDocumentos;
+        protected global::System.Web.UI.WebControls.Repeater rptDocumentosCliente;
+        protected global::System.Web.UI.WebControls.Button btnActualizarDocumentos;
+        protected global::System.Web.UI.WebControls.Button btnDocumentosAnterior;
+        protected global::System.Web.UI.WebControls.Button btnDocumentosSiguiente;
         protected global::System.Web.UI.WebControls.GridView gvResumen;
     }
 }
