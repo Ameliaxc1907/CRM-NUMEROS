@@ -2988,9 +2988,15 @@
       <DependentUpon>ResumenDeclaracionIva.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
     </Compile>
+    <Compile Include="GestionTributaria\ResumenDeclaracionIva.aspx.designer.cs">
+      <DependentUpon>ResumenDeclaracionIva.aspx</DependentUpon>
+    </Compile>
     <Compile Include="GestionTributaria\ReporteIngresosRetencionesGastos.aspx.cs">
       <DependentUpon>ReporteIngresosRetencionesGastos.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\ReporteIngresosRetencionesGastos.aspx.designer.cs">
+      <DependentUpon>ReporteIngresosRetencionesGastos.aspx</DependentUpon>
     </Compile>
   </ItemGroup>
   <ItemGroup>

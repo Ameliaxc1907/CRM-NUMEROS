@@ -1157,6 +1157,26 @@ namespace AspxMvc.GestionTributaria
                     ltrDdeclaracion.Text = @"<iframe width =""100%"" src=DeclaracionIva.aspx></iframe>";
 
             }
+            if (RadTabStrip1.SelectedIndex == 5)
+            {
+                var pvResumen = paginas.FindPageViewByID("RESUMEN_IVA");
+                if (pvResumen != null)
+                {
+                    pvResumen.ContentUrl = string.IsNullOrWhiteSpace(lblIdMovimiento.Text)
+                        ? "ResumenDeclaracionIva.aspx"
+                        : "ResumenDeclaracionIva.aspx?idMov=" + Server.UrlEncode(lblIdMovimiento.Text) + "&v=" + DateTime.UtcNow.Ticks;
+                }
+            }
+            if (RadTabStrip1.SelectedIndex == 6)
+            {
+                var pvReporte = paginas.FindPageViewByID("REPORTE_IRG");
+                if (pvReporte != null)
+                {
+                    pvReporte.ContentUrl = string.IsNullOrWhiteSpace(lblIdMovimiento.Text)
+                        ? "ReporteIngresosRetencionesGastos.aspx"
+                        : "ReporteIngresosRetencionesGastos.aspx?idMov=" + Server.UrlEncode(lblIdMovimiento.Text) + "&v=" + DateTime.UtcNow.Ticks;
+                }
+            }
         }
 
         protected void ddlActividad1_SelectedIndexChanged(object sender, EventArgs e)
