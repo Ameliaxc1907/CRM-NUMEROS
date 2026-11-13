@@ -1055,6 +1055,211 @@ namespace AspxMvc.GestionTributaria
             return export.GenerarBorradorSolicitudExcel(con, comprobantes);
         }
 
+        /// <summary>
+        /// Exporta a Excel (.xlsx) la Matriz Cronológica de Declaraciones Formulario 104 vigentes de la orden (Hoja 1 - INGRESO),
+        /// incluyendo metadatos de declaración, vigencia, casillas mostradas en la matriz y fila de totales acumulados.
+        /// </summary>
+        public static byte[] GenerarMatrizDeclaraciones104Excel(int ordenId, int ventaId)
+        {
+            var repo = new ArrastreIvaRepository();
+            int targetId = ordenId > 0 ? ordenId : ventaId;
+            var periodos = (repo.ObtenerPeriodos(targetId) ?? new List<ArrastrePeriodoDto>())
+                .Where(p => p != null && p.EsVersionVigente)
+                .OrderBy(p => p.Anio)
+                .ThenBy(p => p.Mes)
+                .ToList();
+
+            if (periodos.Count == 0)
+                throw new InvalidOperationException("No existen declaraciones Formulario 104 vigentes incorporadas para exportar.");
+
+            var firstWithMeta = periodos.FirstOrDefault(p => !string.IsNullOrWhiteSpace(p.RazonSocialContribuyente) || !string.IsNullOrWhiteSpace(p.RucContribuyente)) ?? periodos[0];
+
+            using (var package = new ExcelPackage())
+            {
+                var ws = package.Workbook.Worksheets.Add("Matriz_Declaraciones_104");
+                ws.View.ShowGridLines = true;
+
+                // Casillas visibles en Hoja 1 (INGRESO) + metadatos declarativos
+                var casillas = new[]
+                {
+                    "411", "421", "412", "422", "413", "415", "417", "418", "419", "429",
+                    "480", "481", "482", "483", "484", "485", "486", "499",
+                    "510", "520", "511", "521", "533", "534", "512", "522", "513", "523",
+                    "514", "524", "515", "525", "526", "527", "516", "517", "518", "519", "529",
+                    "541", "542", "543", "544", "554", "563", "564",
+                    "601", "602", "605", "606", "609", "613", "615", "617", "620"
+                };
+
+                var titulosCasillas = new Dictionary<string, string>
+                {
+                    { "411", "Cas. 411 Ventas Gravadas Neto" }, { "421", "Cas. 421 Ventas Gravadas Imp." },
+                    { "412", "Cas. 412 Activos Fijos Neto" }, { "422", "Cas. 422 Activos Fijos Imp." },
+                    { "413", "Cas. 413 Ventas 0% Sin Der. CT" }, { "415", "Cas. 415 Ventas 0% Con Der. CT" },
+                    { "417", "Cas. 417 Export. Bienes" }, { "418", "Cas. 418 Export. Servicios" },
+                    { "419", "Cas. 419 Total Ventas Neto" }, { "429", "Cas. 429 Total Ventas Imp." },
+                    { "480", "Cas. 480 Transf. Contado" }, { "481", "Cas. 481 Transf. Crédito" },
+                    { "482", "Cas. 482 Total Imp. Generado" }, { "483", "Cas. 483 Imp. Liq. Mes Ant." },
+                    { "484", "Cas. 484 Imp. Liq. Este Mes" }, { "485", "Cas. 485 Imp. Liq. Próx. Mes" },
+                    { "486", "Cas. 486 Mes a Pagar Créd." }, { "499", "Cas. 499 Total Imp. a Liquidar" },
+                    { "510", "Cas. 510 Adq. Grav. CT Neto" }, { "520", "Cas. 520 Adq. Grav. CT Imp." },
+                    { "511", "Cas. 511 Act. Fijos CT Neto" }, { "521", "Cas. 521 Act. Fijos CT Imp." },
+                    { "533", "Cas. 533 Tarifa Var. Neto" }, { "534", "Cas. 534 Tarifa Var. Imp." },
+                    { "512", "Cas. 512 Otras Adq. Sin CT Neto" }, { "522", "Cas. 522 Otras Adq. Sin CT Imp." },
+                    { "513", "Cas. 513 Import. Serv. Neto" }, { "523", "Cas. 523 Import. Serv. Imp." },
+                    { "514", "Cas. 514 Import. Bienes Neto" }, { "524", "Cas. 524 Import. Bienes Imp." },
+                    { "515", "Cas. 515 Import. Act. Fijos Neto" }, { "525", "Cas. 525 Import. Act. Fijos Imp." },
+                    { "526", "Cas. 526 Ajuste Pos. CT" }, { "527", "Cas. 527 Ajuste Neg. CT" },
+                    { "516", "Cas. 516 Import. Bienes 0%" }, { "517", "Cas. 517 Adq. Tarifa 0%" },
+                    { "518", "Cas. 518 Adq. RISE / Neg. Pop." }, { "519", "Cas. 519 Total Adq. Neto" },
+                    { "529", "Cas. 529 Total Adq. Imp." }, { "541", "Cas. 541 Adq. No Objeto IVA" },
+                    { "542", "Cas. 542 Adq. Exentas IVA" }, { "543", "Cas. 543 NC 0% Próx. Mes" },
+                    { "544", "Cas. 544 NC Dif. Cero Neto" }, { "554", "Cas. 554 NC Dif. Cero Imp." },
+                    { "563", "Cas. 563 Factor Prop." }, { "564", "Cas. 564 Créd. Trib. Aplicable" },
+                    { "601", "Cas. 601 Impuesto Causado" }, { "602", "Cas. 602 Crédito del Mes" },
+                    { "605", "Cas. 605 Saldo Ant. Adq." }, { "606", "Cas. 606 Saldo Ant. Ret." },
+                    { "609", "Cas. 609 Retenciones IVA Mes" }, { "613", "Cas. 613 Ajuste IVA Dev./Rech." },
+                    { "615", "Cas. 615 Saldo Próx. Adq." }, { "617", "Cas. 617 Saldo Próx. Ret." },
+                    { "620", "Cas. 620 Subtotal a Pagar" }
+                };
+
+                const int fixedCols = 8;
+                int totalCols = fixedCols + casillas.Length;
+
+                ws.Cells[1, 1, 1, totalCols].Merge = true;
+                ws.Cells[1, 1].Value = "MATRIZ DE DECLARACIONES FORMULARIO 104 (HOJA 1: INGRESO)";
+                ws.Cells[1, 1].Style.Font.Bold = true;
+                ws.Cells[1, 1].Style.Font.Size = 13;
+                ws.Cells[1, 1].Style.Font.Color.SetColor(Color.White);
+                ws.Cells[1, 1].Style.Fill.PatternType = ExcelFillStyle.Solid;
+                ws.Cells[1, 1].Style.Fill.BackgroundColor.SetColor(Color.FromArgb(14, 102, 135));
+                ws.Cells[1, 1].Style.HorizontalAlignment = ExcelHorizontalAlignment.Center;
+                ws.Row(1).Height = 24;
+
+                ws.Cells[2, 1].Value = "Orden / Venta:";
+                ws.Cells[2, 1].Style.Font.Bold = true;
+                ws.Cells[2, 2, 2, 4].Merge = true;
+                ws.Cells[2, 2].Value = ventaId > 0 ? string.Format("Orden #{0} / Venta #{1}", targetId, ventaId) : string.Format("Orden #{0}", targetId);
+                ws.Cells[2, 5].Value = "Contribuyente:";
+                ws.Cells[2, 5].Style.Font.Bold = true;
+                ws.Cells[2, 6, 2, 9].Merge = true;
+                ws.Cells[2, 6].Value = !string.IsNullOrWhiteSpace(firstWithMeta.RazonSocialContribuyente)
+                    ? string.Format("{0} ({1})", firstWithMeta.RazonSocialContribuyente, firstWithMeta.RucContribuyente)
+                    : (firstWithMeta.RucContribuyente ?? "");
+                ws.Cells[2, 10].Value = "Fecha Exportación:";
+                ws.Cells[2, 10].Style.Font.Bold = true;
+                ws.Cells[2, 11, 2, 13].Merge = true;
+                ws.Cells[2, 11].Value = DateTime.Now.ToString("yyyy-MM-dd HH:mm");
+
+                int headerRow = 4;
+                string[] headersFijos = new[]
+                {
+                    "Año", "Mes", "Período Fiscal", "Tipo Declaración",
+                    "Estado Vigencia", "No. Formulario SRI", "Formulario Sustituye", "Archivo Origen"
+                };
+
+                for (int i = 0; i < headersFijos.Length; i++)
+                    ws.Cells[headerRow, i + 1].Value = headersFijos[i];
+
+                for (int i = 0; i < casillas.Length; i++)
+                {
+                    string cas = casillas[i];
+                    ws.Cells[headerRow, fixedCols + i + 1].Value = titulosCasillas.ContainsKey(cas) ? titulosCasillas[cas] : ("Casilla " + cas);
+                }
+
+                using (var hdrRange = ws.Cells[headerRow, 1, headerRow, totalCols])
+                {
+                    hdrRange.Style.Font.Bold = true;
+                    hdrRange.Style.Font.Size = 9;
+                    hdrRange.Style.Font.Color.SetColor(Color.White);
+                    hdrRange.Style.Fill.PatternType = ExcelFillStyle.Solid;
+                    hdrRange.Style.Fill.BackgroundColor.SetColor(Color.FromArgb(3, 105, 161));
+                    hdrRange.Style.HorizontalAlignment = ExcelHorizontalAlignment.Center;
+                    hdrRange.Style.VerticalAlignment = ExcelVerticalAlignment.Center;
+                    hdrRange.Style.WrapText = true;
+                }
+                ws.Row(headerRow).Height = 28;
+
+                int firstDataRow = headerRow + 1;
+                int row = firstDataRow;
+                foreach (var p in periodos)
+                {
+                    string mesNom = new CultureInfo("es-EC").DateTimeFormat.GetMonthName(p.Mes);
+                    string periodoTxt = (mesNom.Length > 0 ? char.ToUpper(mesNom[0]) + mesNom.Substring(1) : p.Mes.ToString("D2")) + " " + p.Anio;
+
+                    ws.Cells[row, 1].Value = p.Anio;
+                    ws.Cells[row, 2].Value = p.Mes;
+                    ws.Cells[row, 3].Value = periodoTxt;
+                    ws.Cells[row, 4].Value = string.IsNullOrWhiteSpace(p.TipoDeclaracion) ? "ORIGINAL" : p.TipoDeclaracion.ToUpperInvariant();
+                    ws.Cells[row, 5].Value = p.EsVersionVigente ? "VIGENTE" : "HISTORICO";
+                    ws.Cells[row, 6].Value = string.IsNullOrWhiteSpace(p.NumeroFormularioSRI) ? "Declarado" : p.NumeroFormularioSRI;
+                    ws.Cells[row, 7].Value = p.NumeroFormularioSustituye ?? "";
+                    ws.Cells[row, 8].Value = p.ArchivoOrigen ?? "";
+
+                    for (int i = 0; i < casillas.Length; i++)
+                    {
+                        string cas = casillas[i];
+                        var cell = ws.Cells[row, fixedCols + i + 1];
+                        cell.Value = p.ObtenerCasilla(cas);
+                        cell.Style.Numberformat.Format = cas == "563" ? "0.0000" : "$#,##0.00";
+                    }
+
+                    using (var rRng = ws.Cells[row, 1, row, totalCols])
+                    {
+                        rRng.Style.Font.Size = 9;
+                        rRng.Style.Border.Bottom.Style = ExcelBorderStyle.Thin;
+                        rRng.Style.Border.Bottom.Color.SetColor(Color.FromArgb(226, 232, 240));
+                    }
+                    ws.Cells[row, 1].Style.HorizontalAlignment = ExcelHorizontalAlignment.Center;
+                    ws.Cells[row, 2].Style.HorizontalAlignment = ExcelHorizontalAlignment.Center;
+                    ws.Cells[row, 4].Style.HorizontalAlignment = ExcelHorizontalAlignment.Center;
+                    ws.Cells[row, 5].Style.HorizontalAlignment = ExcelHorizontalAlignment.Center;
+                    row++;
+                }
+
+                int lastDataRow = row - 1;
+                int totalRow = row;
+                ws.Cells[totalRow, 1, totalRow, 3].Merge = true;
+                ws.Cells[totalRow, 1].Value = string.Format("TOTAL / ACUMULADO ({0} períodos vigentes)", periodos.Count);
+                for (int i = 0; i < casillas.Length; i++)
+                {
+                    string cas = casillas[i];
+                    int colIdx = fixedCols + i + 1;
+                    string colLetter = ws.Cells[headerRow, colIdx].Address;
+                    colLetter = Regex.Replace(colLetter, @"\d+", "");
+                    var tCell = ws.Cells[totalRow, colIdx];
+
+                    if (cas == "563")
+                    {
+                        tCell.Formula = string.Format("AVERAGE({0}{1}:{0}{2})", colLetter, firstDataRow, lastDataRow);
+                        tCell.Style.Numberformat.Format = "0.0000";
+                    }
+                    else
+                    {
+                        tCell.Formula = string.Format("SUM({0}{1}:{0}{2})", colLetter, firstDataRow, lastDataRow);
+                        tCell.Style.Numberformat.Format = "$#,##0.00";
+                    }
+                }
+
+                using (var tRng = ws.Cells[totalRow, 1, totalRow, totalCols])
+                {
+                    tRng.Style.Font.Bold = true;
+                    tRng.Style.Font.Size = 9;
+                    tRng.Style.Fill.PatternType = ExcelFillStyle.Solid;
+                    tRng.Style.Fill.BackgroundColor.SetColor(Color.FromArgb(224, 242, 254));
+                    tRng.Style.Border.Top.Style = ExcelBorderStyle.Medium;
+                    tRng.Style.Border.Top.Color.SetColor(Color.FromArgb(14, 102, 135));
+                    tRng.Style.Border.Bottom.Style = ExcelBorderStyle.Double;
+                    tRng.Style.Border.Bottom.Color.SetColor(Color.FromArgb(14, 102, 135));
+                }
+
+                ws.Cells[headerRow, 1, lastDataRow, totalCols].AutoFilter = true;
+                ws.View.FreezePanes(firstDataRow, 4);
+                ws.Cells[ws.Dimension.Address].AutoFitColumns(10, 38);
+
+                return package.GetAsByteArray();
+            }
+        }
+
         #endregion
 
         #region 5. Integración Solicitud SRI, Carta CD, ZIP y Mayores

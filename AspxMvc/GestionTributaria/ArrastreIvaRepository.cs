@@ -228,8 +228,11 @@ WHERE sec = @venta AND idServicio = @servicio
                                     if (mArc.Success) p.ArchivoOrigen = mArc.Groups[1].Value.Trim();
                                 }
                             }
+                            CachePeriodosPorOrden[ordenId] = new List<ArrastrePeriodoDto>(lista);
                             return lista;
                         }
+                        if (!CachePeriodosPorOrden.ContainsKey(ordenId))
+                            return lista;
                     }
                 }
                 catch (Exception ex)
@@ -243,6 +246,333 @@ WHERE sec = @venta AND idServicio = @servicio
                 return cached;
 
             return new List<ArrastrePeriodoDto>();
+        }
+
+        public List<ArrastrePeriodoDto> ObtenerHistorialPeriodos104(int ordenId)
+        {
+            if (TablasDisponiblesEnBd())
+            {
+                try
+                {
+                    using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+                    {
+                        var lista = db.Database.SqlQuery<ArrastrePeriodoDto>(@"
+                            SELECT * FROM dbo.GTArrastreIvaPeriodo WITH (NOLOCK)
+                            WHERE OrdenId = @ordenId
+                            ORDER BY Anio, Mes, NumeroVersion",
+                            new SqlParameter("@ordenId", ordenId)).ToList();
+                        return lista;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    System.Diagnostics.Trace.TraceWarning("Fallo lectura historial BD GTArrastreIvaPeriodo: {0}", ex.Message);
+                }
+            }
+            return ObtenerPeriodos(ordenId);
+        }
+
+        public static bool Declaraciones104SonIdenticas(ArrastrePeriodoDto a, ArrastrePeriodoDto b)
+        {
+            if (a == null || b == null) return false;
+            string tA = string.IsNullOrWhiteSpace(a.TipoDeclaracion) ? "ORIGINAL" : a.TipoDeclaracion.Trim().ToUpperInvariant();
+            string tB = string.IsNullOrWhiteSpace(b.TipoDeclaracion) ? "ORIGINAL" : b.TipoDeclaracion.Trim().ToUpperInvariant();
+            if (!string.Equals(tA, tB, StringComparison.OrdinalIgnoreCase)) return false;
+
+            string fA = (a.NumeroFormularioSRI ?? "").Trim();
+            string fB = (b.NumeroFormularioSRI ?? "").Trim();
+            if (string.Equals(fA, "Declarado", StringComparison.OrdinalIgnoreCase)) fA = "";
+            if (string.Equals(fB, "Declarado", StringComparison.OrdinalIgnoreCase)) fB = "";
+            if (!string.IsNullOrEmpty(fA) && !string.IsNullOrEmpty(fB) && !string.Equals(fA, fB, StringComparison.OrdinalIgnoreCase))
+                return false;
+
+            return Math.Abs(a.Dec411 - b.Dec411) <= 0.005m &&
+                   Math.Abs(a.Dec419 - b.Dec419) <= 0.005m &&
+                   Math.Abs(a.Dec482 - b.Dec482) <= 0.005m &&
+                   Math.Abs(a.Dec499 - b.Dec499) <= 0.005m &&
+                   Math.Abs(a.Dec510 - b.Dec510) <= 0.005m &&
+                   Math.Abs(a.Dec519 - b.Dec519) <= 0.005m &&
+                   Math.Abs(a.Dec563 - b.Dec563) <= 0.0005m &&
+                   Math.Abs(a.Dec564 - b.Dec564) <= 0.005m &&
+                   Math.Abs(a.Dec601 - b.Dec601) <= 0.005m &&
+                   Math.Abs(a.Dec602 - b.Dec602) <= 0.005m &&
+                   Math.Abs(a.Dec605 - b.Dec605) <= 0.005m &&
+                   Math.Abs(a.Dec606 - b.Dec606) <= 0.005m &&
+                   Math.Abs(a.Dec609 - b.Dec609) <= 0.005m &&
+                   Math.Abs(a.Dec613 - b.Dec613) <= 0.005m &&
+                   Math.Abs(a.Dec615 - b.Dec615) <= 0.005m &&
+                   Math.Abs(a.Dec617 - b.Dec617) <= 0.005m &&
+                   Math.Abs(a.Dec620 - b.Dec620) <= 0.005m;
+        }
+
+        /// <summary>
+        /// Incorpora declaraciones Formulario 104 de forma acumulativa y no destructiva.
+        /// Nunca elimina períodos previos, omite duplicados idénticos, archiva la Original como histórica (EsVersionVigente=0)
+        /// cuando ingresa una Sustitutiva válida, y protege los existentes frente a conflictos sin sobrescribirlos.
+        /// </summary>
+        public Arrastre104IncorporacionResultadoDto IncorporarDeclaraciones104(int ordenId, List<ArrastrePeriodoDto> candidatas, int usuarioId)
+        {
+            var res = new Arrastre104IncorporacionResultadoDto();
+            if (candidatas == null || candidatas.Count == 0)
+            {
+                res.PeriodosVigentes = ObtenerPeriodos(ordenId) ?? new List<ArrastrePeriodoDto>();
+                return res;
+            }
+            if (usuarioId <= 0) usuarioId = 54;
+
+            var vigentes = ObtenerPeriodos(ordenId) ?? new List<ArrastrePeriodoDto>();
+            var nuevasParaInsertar = new List<ArrastrePeriodoDto>();
+            var sustituciones = new List<Tuple<ArrastrePeriodoDto, ArrastrePeriodoDto>>(); // (anteriorOriginal, nuevaSustitutiva)
+
+            foreach (var cand in candidatas)
+            {
+                if (cand == null || cand.Anio <= 0 || cand.Mes < 1 || cand.Mes > 12) continue;
+
+                cand.OrdenId = ordenId;
+                cand.UsuarioModifica = usuarioId;
+                cand.FechaModificacion = DateTime.Now;
+                if (string.IsNullOrWhiteSpace(cand.TipoDeclaracion)) cand.TipoDeclaracion = "ORIGINAL";
+                cand.EsVersionVigente = true;
+
+                var ex = vigentes.FirstOrDefault(v => v.Anio == cand.Anio && v.Mes == cand.Mes);
+                if (ex == null)
+                {
+                    cand.NumeroVersion = 1;
+                    nuevasParaInsertar.Add(cand);
+                    vigentes.Add(cand);
+                    res.Nuevos++;
+                    res.MensajesDetalle.Add(string.Format("{0:D2}/{1}: incorporado ({2} Form. {3}).",
+                        cand.Mes, cand.Anio, cand.TipoDeclaracion, cand.NumeroFormularioSRI ?? "S/N"));
+                    continue;
+                }
+
+                if (Declaraciones104SonIdenticas(ex, cand))
+                {
+                    res.OmitidosDuplicados++;
+                    res.MensajesDetalle.Add(string.Format("{0:D2}/{1}: omitido por duplicidad exacta (ya incorporado en '{2}').",
+                        cand.Mes, cand.Anio, ex.ArchivoOrigen ?? "registro previo"));
+                    continue;
+                }
+
+                string tipoEx = (ex.TipoDeclaracion ?? "ORIGINAL").Trim().ToUpperInvariant();
+                string tipoCand = (cand.TipoDeclaracion ?? "ORIGINAL").Trim().ToUpperInvariant();
+                if (tipoCand == "SUSTITUTIVA" && tipoEx == "ORIGINAL")
+                {
+                    cand.NumeroFormularioSustituye = !string.IsNullOrWhiteSpace(cand.NumeroFormularioSustituye)
+                        ? cand.NumeroFormularioSustituye
+                        : ex.NumeroFormularioSRI;
+                    if (string.IsNullOrWhiteSpace(cand.ObservacionesAuditoria) || !cand.ObservacionesAuditoria.Contains("SUSTITUTIVA VIGENTE"))
+                    {
+                        cand.ObservacionesAuditoria = string.Format(
+                            "[SUSTITUTIVA VIGENTE] Sustituye a Original Form. {0} ({1}). Archivo: {2}. {3}",
+                            ex.NumeroFormularioSRI ?? "S/N",
+                            ex.ArchivoOrigen ?? "previo",
+                            cand.ArchivoOrigen ?? "",
+                            cand.ObservacionesAuditoria ?? "").Trim();
+                    }
+                    sustituciones.Add(Tuple.Create(ex, cand));
+                    vigentes.Remove(ex);
+                    vigentes.Add(cand);
+                    res.SustitucionesVigentes++;
+                    res.MensajesDetalle.Add(string.Format("{0:D2}/{1}: sustitutiva vigente (Form. {2}) reemplaza original (Form. {3}) conservando trazabilidad.",
+                        cand.Mes, cand.Anio, cand.NumeroFormularioSRI ?? "S/N", ex.NumeroFormularioSRI ?? "S/N"));
+                    continue;
+                }
+
+                // Conflicto no resuelto: conservar el existente vigente sin sobrescribir silenciosamente
+                res.ConflictosNoResueltos++;
+                string msgConf = string.Format(
+                    "{0:D2}/{1}: ya existe {2} (Form. {3}, archivo '{4}', 609=${5:N2}) y el nuevo documento '{6}' ({7} Form. {8}, 609=${9:N2}) presenta diferencias. Se conserva el vigente sin sobrescribir.",
+                    cand.Mes, cand.Anio, tipoEx, ex.NumeroFormularioSRI ?? "S/N", ex.ArchivoOrigen ?? "BD", ex.Dec609,
+                    cand.ArchivoOrigen ?? "nuevo", tipoCand, cand.NumeroFormularioSRI ?? "S/N", cand.Dec609);
+                res.MensajesConflicto.Add(msgConf);
+                res.MensajesDetalle.Add(msgConf);
+            }
+
+            vigentes = vigentes.OrderBy(p => p.Anio).ThenBy(p => p.Mes).ToList();
+            for (int i = 0; i < vigentes.Count; i++)
+                vigentes[i].NumeroPeriodoSecuencia = i + 1;
+
+            if ((nuevasParaInsertar.Count > 0 || sustituciones.Count > 0) && TablasDisponiblesEnBd())
+            {
+                using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+                {
+                    bool tieneColumnasExt = false;
+                    try
+                    {
+                        tieneColumnasExt = db.Database.SqlQuery<int>(@"
+                            SELECT CASE WHEN COL_LENGTH('dbo.GTArrastreIvaPeriodo', 'ArchivoOrigen') IS NOT NULL 
+                                         AND COL_LENGTH('dbo.GTArrastreIvaPeriodo', 'DetalleCasillasJson') IS NOT NULL THEN 1 ELSE 0 END").Single() == 1;
+                    }
+                    catch { }
+
+                    using (var tx = db.Database.BeginTransaction())
+                    {
+                        try
+                        {
+                            // 1. Archivar originales reemplazadas por sustitutiva (EsVersionVigente = 0) antes de insertar la sustitutiva vigente
+                            foreach (var sup in sustituciones)
+                            {
+                                var orig = sup.Item1;
+                                var sust = sup.Item2;
+                                string notaArch = string.Format(" | [HISTORICO SUSTITUIDO por Form. {0}]", sust.NumeroFormularioSRI ?? "S/N");
+                                db.Database.ExecuteSqlCommand(@"
+                                    SET QUOTED_IDENTIFIER ON;
+                                    SET ANSI_NULLS ON;
+                                    UPDATE dbo.GTArrastreIvaPeriodo
+                                    SET EsVersionVigente = 0,
+                                        ObservacionesAuditoria = LEFT(ISNULL(ObservacionesAuditoria, '') + @nota, 1000),
+                                        UsuarioModifica = @usr,
+                                        FechaModificacion = GETDATE()
+                                    WHERE OrdenId = @ordenId AND Anio = @anio AND Mes = @mes AND EsVersionVigente = 1;",
+                                    new SqlParameter("@nota", notaArch),
+                                    new SqlParameter("@usr", usuarioId),
+                                    new SqlParameter("@ordenId", ordenId),
+                                    new SqlParameter("@anio", orig.Anio),
+                                    new SqlParameter("@mes", orig.Mes));
+
+                                int maxVer = db.Database.SqlQuery<int>(@"
+                                    SELECT ISNULL(MAX(NumeroVersion), 0) FROM dbo.GTArrastreIvaPeriodo
+                                    WHERE OrdenId = @ordenId AND Anio = @anio AND Mes = @mes",
+                                    new SqlParameter("@ordenId", ordenId),
+                                    new SqlParameter("@anio", sust.Anio),
+                                    new SqlParameter("@mes", sust.Mes)).Single();
+                                sust.NumeroVersion = maxVer + 1;
+                                nuevasParaInsertar.Add(sust);
+                            }
+
+                            // 2. Insertar nuevas declaraciones (períodos nuevos y sustitutivas con su nuevo NumeroVersion)
+                            foreach (var p in nuevasParaInsertar)
+                            {
+                                string obsConArchivo = p.ObservacionesAuditoria ?? string.Empty;
+                                if (!string.IsNullOrEmpty(p.ArchivoOrigen) && !obsConArchivo.Contains("[Archivo:"))
+                                    obsConArchivo = string.Format("[Archivo: {0}] {1}", p.ArchivoOrigen, obsConArchivo).Trim();
+
+                                if (tieneColumnasExt)
+                                {
+                                    db.Database.ExecuteSqlCommand(@"
+                                        SET QUOTED_IDENTIFIER ON;
+                                        SET ANSI_NULLS ON;
+                                        INSERT INTO dbo.GTArrastreIvaPeriodo (
+                                            OrdenId, Anio, Mes, NumeroPeriodoSecuencia, NumeroVersion, EsVersionVigente,
+                                            TipoDeclaracion, NumeroFormularioSRI, NumeroFormularioSustituye,
+                                            Dec411, Dec419, Dec482, Dec499, Dec510, Dec519, Dec563, Dec564,
+                                            Dec601, Dec602, Dec605, Dec606, Dec609, Dec613, Dec615, Dec617, Dec620,
+                                            BaseDebitoAjustado, BaseCreditoAjustado, ImpuestoCausadoAjustado, CreditoMesAjustado,
+                                            SaldoProxAdquisicionesAjustado, SaldoProxRetencionesAjustado, SubtotalPagarAjustado,
+                                            DetalleCasillasJson, RucContribuyente, RazonSocialContribuyente, ArchivoOrigen,
+                                            ObservacionesAuditoria, UsuarioModifica
+                                        ) VALUES (
+                                            @ordenId, @anio, @mes, @sec, @ver, 1,
+                                            ISNULL(@tipoDec, 'ORIGINAL'), @numForm, @numSust,
+                                            @dec411, @dec419, @dec482, @dec499, @dec510, @dec519, @dec563, @dec564,
+                                            @dec601, @dec602, @dec605, @dec606, @dec609, @dec613, @dec615, @dec617, @dec620,
+                                            @baseDeb, @baseCred, @impCaus, @credMes,
+                                            @saldoAdq, @saldoRet, @subPagar,
+                                            @casillas, @ruc104, @razon104, @archivo104, @obs, @usr
+                                        );",
+                                        new SqlParameter("@ordenId", ordenId),
+                                        new SqlParameter("@anio", p.Anio),
+                                        new SqlParameter("@mes", p.Mes),
+                                        new SqlParameter("@sec", p.NumeroPeriodoSecuencia),
+                                        new SqlParameter("@ver", p.NumeroVersion > 0 ? p.NumeroVersion : 1),
+                                        new SqlParameter("@tipoDec", (object)p.TipoDeclaracion ?? "ORIGINAL"),
+                                        new SqlParameter("@numForm", (object)p.NumeroFormularioSRI ?? DBNull.Value),
+                                        new SqlParameter("@numSust", (object)p.NumeroFormularioSustituye ?? DBNull.Value),
+                                        new SqlParameter("@dec411", p.Dec411), new SqlParameter("@dec419", p.Dec419),
+                                        new SqlParameter("@dec482", p.Dec482), new SqlParameter("@dec499", p.Dec499),
+                                        new SqlParameter("@dec510", p.Dec510), new SqlParameter("@dec519", p.Dec519),
+                                        new SqlParameter("@dec563", p.Dec563 > 0 ? p.Dec563 : 1.0000m), new SqlParameter("@dec564", p.Dec564),
+                                        new SqlParameter("@dec601", p.Dec601), new SqlParameter("@dec602", p.Dec602),
+                                        new SqlParameter("@dec605", p.Dec605), new SqlParameter("@dec606", p.Dec606),
+                                        new SqlParameter("@dec609", p.Dec609), new SqlParameter("@dec613", p.Dec613),
+                                        new SqlParameter("@dec615", p.Dec615), new SqlParameter("@dec617", p.Dec617),
+                                        new SqlParameter("@dec620", p.Dec620),
+                                        new SqlParameter("@baseDeb", p.BaseDebitoAjustado), new SqlParameter("@baseCred", p.BaseCreditoAjustado),
+                                        new SqlParameter("@impCaus", p.ImpuestoCausadoAjustado), new SqlParameter("@credMes", p.CreditoMesAjustado),
+                                        new SqlParameter("@saldoAdq", p.SaldoProxAdquisicionesAjustado), new SqlParameter("@saldoRet", p.SaldoProxRetencionesAjustado),
+                                        new SqlParameter("@subPagar", p.SubtotalPagarAjustado),
+                                        new SqlParameter("@casillas", (object)p.DetalleCasillasJson ?? DBNull.Value),
+                                        new SqlParameter("@ruc104", (object)p.RucContribuyente ?? DBNull.Value),
+                                        new SqlParameter("@razon104", (object)p.RazonSocialContribuyente ?? DBNull.Value),
+                                        new SqlParameter("@archivo104", (object)p.ArchivoOrigen ?? DBNull.Value),
+                                        new SqlParameter("@obs", (object)obsConArchivo ?? DBNull.Value),
+                                        new SqlParameter("@usr", usuarioId));
+                                }
+                                else
+                                {
+                                    db.Database.ExecuteSqlCommand(@"
+                                        SET QUOTED_IDENTIFIER ON;
+                                        SET ANSI_NULLS ON;
+                                        INSERT INTO dbo.GTArrastreIvaPeriodo (
+                                            OrdenId, Anio, Mes, NumeroPeriodoSecuencia, NumeroVersion, EsVersionVigente,
+                                            TipoDeclaracion, NumeroFormularioSRI, NumeroFormularioSustituye,
+                                            Dec411, Dec419, Dec482, Dec499, Dec510, Dec519, Dec563, Dec564,
+                                            Dec601, Dec602, Dec605, Dec606, Dec609, Dec613, Dec615, Dec617, Dec620,
+                                            BaseDebitoAjustado, BaseCreditoAjustado, ImpuestoCausadoAjustado, CreditoMesAjustado,
+                                            SaldoProxAdquisicionesAjustado, SaldoProxRetencionesAjustado, SubtotalPagarAjustado,
+                                            ObservacionesAuditoria, UsuarioModifica
+                                        ) VALUES (
+                                            @ordenId, @anio, @mes, @sec, @ver, 1,
+                                            ISNULL(@tipoDec, 'ORIGINAL'), @numForm, @numSust,
+                                            @dec411, @dec419, @dec482, @dec499, @dec510, @dec519, @dec563, @dec564,
+                                            @dec601, @dec602, @dec605, @dec606, @dec609, @dec613, @dec615, @dec617, @dec620,
+                                            @baseDeb, @baseCred, @impCaus, @credMes,
+                                            @saldoAdq, @saldoRet, @subPagar, @obs, @usr
+                                        );",
+                                        new SqlParameter("@ordenId", ordenId),
+                                        new SqlParameter("@anio", p.Anio),
+                                        new SqlParameter("@mes", p.Mes),
+                                        new SqlParameter("@sec", p.NumeroPeriodoSecuencia),
+                                        new SqlParameter("@ver", p.NumeroVersion > 0 ? p.NumeroVersion : 1),
+                                        new SqlParameter("@tipoDec", (object)p.TipoDeclaracion ?? "ORIGINAL"),
+                                        new SqlParameter("@numForm", (object)p.NumeroFormularioSRI ?? DBNull.Value),
+                                        new SqlParameter("@numSust", (object)p.NumeroFormularioSustituye ?? DBNull.Value),
+                                        new SqlParameter("@dec411", p.Dec411), new SqlParameter("@dec419", p.Dec419),
+                                        new SqlParameter("@dec482", p.Dec482), new SqlParameter("@dec499", p.Dec499),
+                                        new SqlParameter("@dec510", p.Dec510), new SqlParameter("@dec519", p.Dec519),
+                                        new SqlParameter("@dec563", p.Dec563 > 0 ? p.Dec563 : 1.0000m), new SqlParameter("@dec564", p.Dec564),
+                                        new SqlParameter("@dec601", p.Dec601), new SqlParameter("@dec602", p.Dec602),
+                                        new SqlParameter("@dec605", p.Dec605), new SqlParameter("@dec606", p.Dec606),
+                                        new SqlParameter("@dec609", p.Dec609), new SqlParameter("@dec613", p.Dec613),
+                                        new SqlParameter("@dec615", p.Dec615), new SqlParameter("@dec617", p.Dec617),
+                                        new SqlParameter("@dec620", p.Dec620),
+                                        new SqlParameter("@baseDeb", p.BaseDebitoAjustado), new SqlParameter("@baseCred", p.BaseCreditoAjustado),
+                                        new SqlParameter("@impCaus", p.ImpuestoCausadoAjustado), new SqlParameter("@credMes", p.CreditoMesAjustado),
+                                        new SqlParameter("@saldoAdq", p.SaldoProxAdquisicionesAjustado), new SqlParameter("@saldoRet", p.SaldoProxRetencionesAjustado),
+                                        new SqlParameter("@subPagar", p.SubtotalPagarAjustado),
+                                        new SqlParameter("@obs", (object)obsConArchivo ?? DBNull.Value),
+                                        new SqlParameter("@usr", usuarioId));
+                                }
+                            }
+
+                            // 3. Reordenar NumeroPeriodoSecuencia cronológicamente sobre todas las versiones vigentes
+                            foreach (var v in vigentes)
+                            {
+                                db.Database.ExecuteSqlCommand(@"
+                                    UPDATE dbo.GTArrastreIvaPeriodo
+                                    SET NumeroPeriodoSecuencia = @sec
+                                    WHERE OrdenId = @ordenId AND Anio = @anio AND Mes = @mes AND EsVersionVigente = 1;",
+                                    new SqlParameter("@sec", v.NumeroPeriodoSecuencia),
+                                    new SqlParameter("@ordenId", ordenId),
+                                    new SqlParameter("@anio", v.Anio),
+                                    new SqlParameter("@mes", v.Mes));
+                            }
+
+                            tx.Commit();
+                        }
+                        catch
+                        {
+                            tx.Rollback();
+                            throw;
+                        }
+                    }
+                }
+            }
+
+            CachePeriodosPorOrden[ordenId] = new List<ArrastrePeriodoDto>(vigentes);
+            res.PeriodosVigentes = TablasDisponiblesEnBd() ? ObtenerPeriodos(ordenId) : vigentes;
+            return res;
         }
 
         public void GuardarPeriodos(int ordenId, List<ArrastrePeriodoDto> periodos, int usuarioId)

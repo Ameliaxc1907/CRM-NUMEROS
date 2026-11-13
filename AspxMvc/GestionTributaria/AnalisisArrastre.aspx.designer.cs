@@ -62,6 +62,7 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.Literal litIconoMensajeMatriz;
         protected global::System.Web.UI.WebControls.Label lblMensajeMatrizIngreso;
         protected global::System.Web.UI.WebControls.Button btnGuardarModificacionesMatriz;
+        protected global::System.Web.UI.WebControls.Button btnDescargarMatrizIngresoExcel;
         protected global::System.Web.UI.WebControls.Button btnRestaurarDeclaracionSri;
         protected global::System.Web.UI.WebControls.Button btnRetirarDeclaracion;
         protected global::System.Web.UI.WebControls.HiddenField hfCambiosManualesIngreso;

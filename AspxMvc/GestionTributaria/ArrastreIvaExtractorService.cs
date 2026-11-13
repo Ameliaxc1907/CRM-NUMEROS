@@ -2514,11 +2514,13 @@ namespace AspxMvc.GestionTributaria
                 resultado.TipoDocumentoDetalle = "Documento PDF Digital con capa vectorial de texto";
                 resultado.NivelConfianzaExtraccion = 90m;
 
-                var matriz = ParsearTextoPdfMayor(textoCompleto);
+                var matriz = ParsearTextoPdfMayor(textoCompleto, out string detalleErrorPdf);
                 if (matriz == null || matriz.Count < 2)
                 {
                     resultado.EsExitoso = false;
-                    resultado.MensajeValidacion = "El PDF digital contiene texto pero no se reconocieron líneas tabulares de movimientos contables (fechas y débitos/créditos).";
+                    resultado.MensajeValidacion = !string.IsNullOrEmpty(detalleErrorPdf)
+                        ? detalleErrorPdf
+                        : "El PDF digital contiene texto pero no se reconocieron líneas tabulares de movimientos contables (fechas y débitos/créditos).";
                     return;
                 }
 
@@ -3344,10 +3346,14 @@ namespace AspxMvc.GestionTributaria
             }
 
             bool esConceptoLiquidacion = c.Contains("LIQUIDACION") && (c.Contains("IVA") || Regex.IsMatch(c, @"\b(ENERO|FEBRERO|MARZO|ABRIL|MAYO|JUNIO|JULIO|AGOSTO|SEPTIEMBRE|OCTUBRE|NOVIEMBRE|DICIEMBRE)\b"));
-            if (esConceptoLiquidacion && ((haber > 0m && debe == 0m) || (tipoMayorCuenta == TipoMayorContable.IvaVentas && debe > 0m && haber == 0m) || Math.Abs(saldoPosterior) < 0.01m))
+            bool esConceptoCierreContable = (c.StartsWith("CIERRE ") || c.Contains("CIERRE IMP") || c.Contains("CIERRE CONTABLE") || Regex.IsMatch(c, @"\bCIERRE\b.*\b(20\d{2}|19\d{2}|S\.I\.|IMP|MES|ENERO|FEBRERO|MARZO|ABRIL|MAYO|JUNIO|JULIO|AGOSTO|SEPTIEMBRE|OCTUBRE|NOVIEMBRE|DICIEMBRE)\b"))
+                && !c.Contains("INGRESOS A CAJA");
+            if ((esConceptoLiquidacion && ((haber > 0m && debe == 0m) || (tipoMayorCuenta == TipoMayorContable.IvaVentas && debe > 0m && haber == 0m) || Math.Abs(saldoPosterior) < 0.01m)) || esConceptoCierreContable)
             {
                 dto.Clasificacion = "LIQUIDACION_MENSUAL";
-                dto.Motivo = "Asiento mensual de liquidación/cierre de IVA; conservado en auditoría y excluido de retenciones para evitar doble contabilización.";
+                dto.Motivo = esConceptoCierreContable && !esConceptoLiquidacion
+                    ? "Asiento de cierre contable; conservado en auditoría y excluido de retenciones para evitar doble contabilización."
+                    : "Asiento mensual de liquidación/cierre de IVA; conservado en auditoría y excluido de retenciones para evitar doble contabilización.";
                 return dto;
             }
 
@@ -3526,10 +3532,50 @@ namespace AspxMvc.GestionTributaria
             return resultado;
         }
 
+        private static readonly Dictionary<string, int> MesesAbrevPdf = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase)
+        {
+            { "ENE", 1 }, { "FEB", 2 }, { "MAR", 3 }, { "ABR", 4 }, { "MAY", 5 }, { "JUN", 6 },
+            { "JUL", 7 }, { "AGO", 8 }, { "SEP", 9 }, { "SET", 9 }, { "OCT", 10 }, { "NOV", 11 }, { "DIC", 12 }
+        };
+
+        private static int DetectarAnioDocumentoPdf(IEnumerable<string> lineas)
+        {
+            var lst = lineas.ToList();
+            foreach (var raw in lst)
+            {
+                string norm = Regex.Replace((raw ?? "").Replace("|", " "), @"\s+", " ").Trim();
+                var mTit = Regex.Match(norm, @"(?:AUXILIAR\s*[-–—]?\s*)?LIBRO\s+MAYOR\s*(?:DE\s+|A[ÑN]O\s+)?(19\d{2}|20\d{2})\b", RegexOptions.IgnoreCase);
+                if (mTit.Success && int.TryParse(mTit.Groups[1].Value, out int yTit)) return yTit;
+
+                var mPer = Regex.Match(norm, @"(?:PERIODO|EJERCICIO|A[ÑN]O)\s*(?:FISCAL|CONTABLE)?\s*[:\-]?\s*(?:DEL\s+)?(?:[A-ZÁÉÍÓÚÑ\s]{0,20})?(19\d{2}|20\d{2})\b", RegexOptions.IgnoreCase);
+                if (mPer.Success && int.TryParse(mPer.Groups[1].Value, out int yPer)) return yPer;
+            }
+
+            // Respaldo solo si existe mención explícita de mes+año en movimientos (evitar fecha de impresión junto a PAG.)
+            foreach (var raw in lst)
+            {
+                string norm = Regex.Replace((raw ?? "").Replace("|", " "), @"\s+", " ").Trim();
+                if (Regex.IsMatch(norm, @"\bPAG\.?\s*\d+", RegexOptions.IgnoreCase)) continue;
+                var mMesAnio = Regex.Match(norm, @"\b(?:ENERO|FEBRERO|MARZO|ABRIL|MAYO|JUNIO|JULIO|AGOSTO|SEPTIEMBRE|OCTUBRE|NOVIEMBRE|DICIEMBRE)\s*(19\d{2}|20\d{2})\b", RegexOptions.IgnoreCase);
+                if (mMesAnio.Success && int.TryParse(mMesAnio.Groups[1].Value, out int yMa)) return yMa;
+            }
+            return 0;
+        }
+
         private static List<string[]> ParsearTextoPdfMayor(string textoPdf)
         {
+            return ParsearTextoPdfMayor(textoPdf, out _);
+        }
+
+        private static List<string[]> ParsearTextoPdfMayor(string textoPdf, out string detalleError)
+        {
+            detalleError = null;
             var filas = new List<string[]>();
-            if (string.IsNullOrWhiteSpace(textoPdf)) return filas;
+            if (string.IsNullOrWhiteSpace(textoPdf))
+            {
+                detalleError = "El PDF digital no contiene texto legible.";
+                return filas;
+            }
 
             // Si proviene de ExtraerLineasMayorDesdePdf, contiene saltos de línea reales por fila
             if (textoPdf.IndexOf('\n') >= 0)
@@ -3537,19 +3583,36 @@ namespace AspxMvc.GestionTributaria
                 var lineas = textoPdf.Split(new[] { "\r\n", "\n" }, StringSplitOptions.RemoveEmptyEntries);
                 filas.Add(new[] { "Fecha", "Asiento", "Referencia", "Descripción", "DEBE", "HABER", "Saldo", "CodigoCuenta", "NombreCuenta" });
 
+                int anioDocumento = DetectarAnioDocumentoPdf(lineas);
                 string codCuentaActual = "";
                 string nomCuentaActual = "";
                 decimal saldoPrevio = 0m;
                 bool tieneSaldoPrevio = false;
-                var regexFechaAsiento = new Regex(@"^(\d{2}[/-]\d{2}[/-]\d{4})\s*([A-Z]\d+)?\s*$", RegexOptions.IgnoreCase);
-                var regexCodigoNombre = new Regex(@"^(\d+(?:\.\d+){2,6})\s*\|\s*(.+)$");
-                var regexCuentaDesde = new Regex(@"Cuenta\s+Desde:\s*\|\s*(\d+(?:\.\d+){2,6})", RegexOptions.IgnoreCase);
-                var regexMonto = new Regex(@"^-?[\d\.]+,\d{2}$|^-?[\d,]+\.\d{2}$|^-?\d+$");
+                bool vioFechasAbreviadasSinAnio = false;
+
+                var regexFechaAsiento = new Regex(@"^(\d{2}[/-]\d{2}[/-]\d{4})\s*([A-Z]\d+)?\s*(.*)$", RegexOptions.IgnoreCase);
+                var regexFechaMesAbrev = new Regex(@"^(ENE|FEB|MAR|ABR|MAY|JUN|JUL|AGO|SEP|SET|OCT|NOV|DIC)\s+(\d{1,2})(?:\s+(19\d{2}|20\d{2}))?(?:\s+(.*))?$", RegexOptions.IgnoreCase);
+                var regexCodigoNombrePipe = new Regex(@"^(\d+(?:\.\d+){1,6})\s*\|\s*(.+)$");
+                var regexCodigoNombreEsp = new Regex(@"^(\d+(?:\.\d+){1,6})\s+([A-Za-zÁÉÍÓÚÑáéíóúñ].+)$");
+                var regexCuentaDesde = new Regex(@"Cuenta\s+Desde:\s*\|\s*(\d+(?:\.\d+){1,6})", RegexOptions.IgnoreCase);
+                var regexMonto = new Regex(@"^-?\$?(?:\d{1,3}(?:\.\d{3})*|\d+),\d{2}$|^-?\$?(?:\d{1,3}(?:,\d{3})*|\d+)\.\d{2}$");
 
                 foreach (var rawLinea in lineas)
                 {
                     string linea = (rawLinea ?? "").Trim();
                     if (string.IsNullOrEmpty(linea)) continue;
+
+                    string lineaSinPipes = Regex.Replace(linea.Replace("|", " "), @"\s+", " ").Trim();
+                    string compactaSinEsp = Regex.Replace(lineaSinPipes, @"\s+", "").ToUpperInvariant();
+
+                    // Ignorar encabezados de página, cabeceras de columnas y filas SUMAN / TOTALES
+                    if (compactaSinEsp.StartsWith("SUMAN") || compactaSinEsp.StartsWith("TOTAL") ||
+                        compactaSinEsp.StartsWith("SUBTOTAL") ||
+                        (compactaSinEsp.Contains("FECHA") && compactaSinEsp.Contains("DEBITO") && compactaSinEsp.Contains("CREDITO")) ||
+                        (compactaSinEsp.Contains("FECHA") && compactaSinEsp.Contains("DEBE") && compactaSinEsp.Contains("HABER")))
+                    {
+                        continue;
+                    }
 
                     var mCtaDesde = regexCuentaDesde.Match(linea);
                     if (mCtaDesde.Success)
@@ -3564,62 +3627,166 @@ namespace AspxMvc.GestionTributaria
                         continue;
                     }
 
-                    var mCodNom = regexCodigoNombre.Match(linea);
+                    var mCodNom = regexCodigoNombrePipe.Match(linea);
+                    if (!mCodNom.Success && linea.IndexOf('|') < 0)
+                        mCodNom = regexCodigoNombreEsp.Match(lineaSinPipes);
                     if (mCodNom.Success)
                     {
                         string nuevoCod = mCodNom.Groups[1].Value.Trim();
-                        string nuevoNom = mCodNom.Groups[2].Value.Trim();
-                        if (!string.Equals(nuevoCod, codCuentaActual, StringComparison.OrdinalIgnoreCase))
+                        string nuevoNom = mCodNom.Groups[2].Value.Replace("|", " ").Trim();
+                        if (!Regex.IsMatch(nuevoNom, @"^[0-9,\.\-\s]+$") &&
+                            !Regex.IsMatch(nuevoNom, @"^PAG\.?\s*\d+", RegexOptions.IgnoreCase))
                         {
-                            saldoPrevio = 0m;
-                            tieneSaldoPrevio = false;
+                            if (!string.Equals(nuevoCod, codCuentaActual, StringComparison.OrdinalIgnoreCase))
+                            {
+                                saldoPrevio = 0m;
+                                tieneSaldoPrevio = false;
+                            }
+                            codCuentaActual = nuevoCod;
+                            nomCuentaActual = Regex.Replace(nuevoNom, @"\s+", " ").Trim();
+                            continue;
                         }
-                        codCuentaActual = nuevoCod;
-                        nomCuentaActual = nuevoNom;
+                    }
+
+                    // Detectar línea de Saldo Inicial sin fecha (ej. "Saldo Inicial | 0.00")
+                    if (lineaSinPipes.ToUpperInvariant().StartsWith("SALDO INICIAL") ||
+                        lineaSinPipes.ToUpperInvariant().StartsWith("SALDO ANTERIOR"))
+                    {
+                        var tkSal = lineaSinPipes.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+                        decimal salIni = (tkSal.Length > 0 && regexMonto.IsMatch(tkSal[tkSal.Length - 1])) ? ParseDecimal(tkSal[tkSal.Length - 1]) : 0m;
+                        saldoPrevio = salIni;
+                        tieneSaldoPrevio = true;
+                        if (anioDocumento > 0)
+                        {
+                            filas.Add(new[] { "01/01/" + anioDocumento, "", "", "SALDO INICIAL", "0", "0", salIni.ToString(CultureInfo.InvariantCulture), codCuentaActual, nomCuentaActual });
+                        }
                         continue;
                     }
 
-                    var partes = linea.Split('|').Select(p => p.Trim()).ToArray();
-                    if (partes.Length < 2) continue;
+                    // Descomponer fila respetando pipes '|' y extrayendo también múltiples tokens separados por espacios en cada bloque
+                    var rawPartes = linea.Split('|').Select(p => p.Trim()).Where(p => p.Length > 0).ToArray();
+                    if (rawPartes.Length == 0) continue;
 
-                    var mFecha = regexFechaAsiento.Match(partes[0]);
-                    if (!mFecha.Success) continue;
+                    string fechaTxt = "";
+                    string asientoTxt = "";
+                    string restoPrimeraParte = "";
 
-                    string fechaTxt = mFecha.Groups[1].Value;
-                    string asientoTxt = mFecha.Groups[2].Success ? mFecha.Groups[2].Value : "";
-                    string lineaUpper = linea.ToUpperInvariant();
-
-                    if (lineaUpper.Contains("SALDO ANTERIOR"))
+                    var mFecha = regexFechaAsiento.Match(rawPartes[0]);
+                    if (mFecha.Success)
                     {
-                        decimal salIni = partes.Length >= 3 ? ParseDecimal(partes.Last()) : 0m;
+                        fechaTxt = mFecha.Groups[1].Value;
+                        asientoTxt = mFecha.Groups[2].Success ? mFecha.Groups[2].Value : "";
+                        restoPrimeraParte = mFecha.Groups[3].Success ? mFecha.Groups[3].Value.Trim() : "";
+                    }
+                    else
+                    {
+                        var mFechaAbr = regexFechaMesAbrev.Match(rawPartes[0]);
+                        if (!mFechaAbr.Success) continue;
+
+                        string mesAbrev = mFechaAbr.Groups[1].Value.ToUpperInvariant();
+                        int diaMov = int.Parse(mFechaAbr.Groups[2].Value);
+                        int anioMov = mFechaAbr.Groups[3].Success ? int.Parse(mFechaAbr.Groups[3].Value) : anioDocumento;
+                        if (anioMov <= 0)
+                        {
+                            vioFechasAbreviadasSinAnio = true;
+                            continue;
+                        }
+                        int mesMov = MesesAbrevPdf[mesAbrev];
+                        if (diaMov < 1 || diaMov > 31) continue;
+                        fechaTxt = string.Format("{0:D2}/{1:D2}/{2}", diaMov, mesMov, anioMov);
+                        restoPrimeraParte = mFechaAbr.Groups[4].Success ? mFechaAbr.Groups[4].Value.Trim() : "";
+                    }
+
+                    // Reconstruir lista de segmentos posteriores a la fecha (expandiendo montos finales si vienen con espacio sin '|')
+                    var segmentos = new List<string>();
+                    if (!string.IsNullOrEmpty(restoPrimeraParte))
+                        segmentos.Add(restoPrimeraParte);
+                    for (int pi = 1; pi < rawPartes.Length; pi++)
+                        segmentos.Add(rawPartes[pi]);
+
+                    var tokensExpandidos = new List<string>();
+                    for (int si = 0; si < segmentos.Count; si++)
+                    {
+                        string seg = segmentos[si];
+                        var palabras = seg.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+                        if (palabras.Length > 1 && regexMonto.IsMatch(palabras[palabras.Length - 1]))
+                        {
+                            // Separar posibles múltiples montos pegados al final del segmento
+                            var montosFinales = new List<string>();
+                            int cut = palabras.Length - 1;
+                            while (cut >= 0 && regexMonto.IsMatch(palabras[cut]))
+                            {
+                                montosFinales.Insert(0, palabras[cut]);
+                                cut--;
+                            }
+                            if (cut >= 0)
+                                tokensExpandidos.Add(string.Join(" ", palabras.Take(cut + 1)));
+                            tokensExpandidos.AddRange(montosFinales);
+                        }
+                        else
+                        {
+                            tokensExpandidos.Add(seg);
+                        }
+                    }
+
+                    string lineaUpper = lineaSinPipes.ToUpperInvariant();
+                    if (lineaUpper.Contains("SALDO ANTERIOR") || lineaUpper.Contains("SALDO INICIAL"))
+                    {
+                        decimal salIni = (tokensExpandidos.Count > 0 && regexMonto.IsMatch(tokensExpandidos.Last())) ? ParseDecimal(tokensExpandidos.Last()) : 0m;
                         saldoPrevio = salIni;
                         tieneSaldoPrevio = true;
                         filas.Add(new[] { fechaTxt, asientoTxt, "", "SALDO ANTERIOR", "0", "0", salIni.ToString(CultureInfo.InvariantCulture), codCuentaActual, nomCuentaActual });
                         continue;
                     }
 
-                    // Recolectar montos numéricos al final de la fila (de derecha a izquierda)
                     var montos = new List<decimal>();
-                    int idxFinConcepto = partes.Length - 1;
-                    while (idxFinConcepto >= 1 && regexMonto.IsMatch(partes[idxFinConcepto]))
+                    int idxFinConcepto = tokensExpandidos.Count - 1;
+                    while (idxFinConcepto >= 0 && regexMonto.IsMatch(tokensExpandidos[idxFinConcepto]))
                     {
-                        montos.Insert(0, ParseDecimal(partes[idxFinConcepto]));
+                        montos.Insert(0, ParseDecimal(tokensExpandidos[idxFinConcepto]));
                         idxFinConcepto--;
                     }
                     if (montos.Count == 0) continue;
 
                     string refTxt = "";
                     string descTxt = "";
-                    if (idxFinConcepto >= 1)
+                    if (idxFinConcepto >= 0)
                     {
-                        if (idxFinConcepto >= 2)
+                        var restosTexto = tokensExpandidos.Take(idxFinConcepto + 1).Where(x => !string.IsNullOrWhiteSpace(x)).ToList();
+                        if (restosTexto.Count >= 2)
                         {
-                            refTxt = partes[1];
-                            descTxt = string.Join(" ", partes.Skip(2).Take(idxFinConcepto - 1));
+                            if (string.IsNullOrEmpty(asientoTxt))
+                            {
+                                asientoTxt = restosTexto[0];
+                                if (restosTexto.Count >= 3)
+                                {
+                                    refTxt = restosTexto[1];
+                                    descTxt = string.Join(" ", restosTexto.Skip(2));
+                                }
+                                else
+                                {
+                                    descTxt = restosTexto[1];
+                                }
+                            }
+                            else
+                            {
+                                refTxt = restosTexto[0];
+                                descTxt = string.Join(" ", restosTexto.Skip(1));
+                            }
                         }
-                        else
+                        else if (restosTexto.Count == 1)
                         {
-                            descTxt = partes[1];
+                            // En formato sin pipe entre DOCUMENTO y DETALLE (ej. "AJU 220001 AJUSTE IVA..."), extraer documento inicial
+                            var mDocDet = Regex.Match(restosTexto[0], @"^([A-Z/]{2,5}\s+[A-Z0-9\-]{4,14})\s+(.+)$", RegexOptions.IgnoreCase);
+                            if (mDocDet.Success && string.IsNullOrEmpty(asientoTxt))
+                            {
+                                asientoTxt = mDocDet.Groups[1].Value.Trim();
+                                descTxt = mDocDet.Groups[2].Value.Trim();
+                            }
+                            else
+                            {
+                                descTxt = restosTexto[0];
+                            }
                         }
                     }
 
@@ -3639,7 +3806,6 @@ namespace AspxMvc.GestionTributaria
 
                         if (!tieneSaldoPrevio)
                         {
-                            // Primer movimiento sin SALDO ANTERIOR previo: si saldo == -importe es HABER, si saldo == importe es DEBE
                             if (Math.Abs(saldo + importe) <= 0.02m && importe > 0m)
                                 haber = importe;
                             else
@@ -3684,6 +3850,10 @@ namespace AspxMvc.GestionTributaria
                 }
 
                 if (filas.Count > 1) return filas;
+                if (vioFechasAbreviadasSinAnio)
+                {
+                    detalleError = "El PDF digital contiene fechas abreviadas (ENE/FEB/etc.) pero no pudo determinarse con certeza el año fiscal en las cabeceras del documento. Verifique o cargue el archivo Excel original.";
+                }
                 filas.Clear();
             }
 

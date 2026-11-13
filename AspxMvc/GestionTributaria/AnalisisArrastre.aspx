@@ -1001,6 +1001,7 @@
                             <asp:Button ID="btnRestaurarDeclaracionSri" runat="server" Text="Restaurar Valores SRI" CssClass="aa-btn aa-btn-secondary" OnClick="btnRestaurarDeclaracionSri_Click" OnClientClick="return confirmarRestauracionSri();" ToolTip="Restaura todas las casillas de la matriz a sus valores originales importados del SRI sin eliminar la declaración." style="font-size:0.75rem; padding:6px 12px;" />
                             <asp:Button ID="btnRetirarDeclaracion" runat="server" Text="Retirar Declaración" CssClass="aa-btn aa-btn-secondary" OnClick="btnRetirarDeclaracion_Click" ToolTip="Permite retirar y desasociar una declaración de la matriz mensual volviendo al estado 'Sin declaración'." style="font-size:0.75rem; padding:6px 12px; color:#b91c1c; border-color:#fca5a5;" />
                             <asp:Button ID="btnGuardarModificacionesMatriz" runat="server" Text="Guardar Modificaciones de Matriz" CssClass="aa-btn aa-btn-success" OnClick="btnGuardarModificacionesMatriz_Click" OnClientClick="return prepararGuardadoMatriz(this);" ToolTip="Persiste exclusivamente las casillas modificadas manualmente y actualiza la cadena de arrastre para todas las hojas del análisis." style="font-size:0.78rem; font-weight:700; padding:6px 14px; background:#16a34a; border-color:#15803d; color:#ffffff;" />
+                            <asp:Button ID="btnDescargarMatrizIngresoExcel" runat="server" Text="Descargar matriz de declaraciones 104 (.xlsx)" CssClass="aa-btn aa-btn-primary" OnClick="btnDescargarMatrizIngresoExcel_Click" ToolTip="Exporta a Excel (.xlsx) la matriz de declaraciones Formulario 104 vigentes con filtros y totales." style="font-size:0.78rem; font-weight:700; padding:6px 14px;" />
                         </div>
                     </div>
 
@@ -1495,8 +1496,7 @@
                         <div class="aa-toolbar-group">
                             <label style="font-weight:700; font-size:0.78rem;">Rubro de Mayor:</label>
                             <asp:DropDownList ID="ddlTipoMayor" runat="server" CssClass="aa-input">
-                                <asp:ListItem Value="" Text="-- Seleccione el Rubro del Mayor (Obligatorio) --" />
-                                <asp:ListItem Value="AUTO" Text="-- Detección Automática por Cuenta / Nombre --" />
+                                <asp:ListItem Value="AUTO" Text="-- Detección Automática por Cuenta / Nombre --" Selected="True" />
                                 <asp:ListItem Value="RETENCIONES_IVA" Text="1. Retenciones en la Fuente de IVA (Activo)" />
                                 <asp:ListItem Value="IVA_VENTAS" Text="2. IVA Ventas (Débito Fiscal)" />
                                 <asp:ListItem Value="IVA_COMPRAS" Text="3. IVA Compras (Crédito Adquisiciones)" />

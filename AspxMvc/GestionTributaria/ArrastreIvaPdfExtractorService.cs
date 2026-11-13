@@ -403,10 +403,212 @@ namespace AspxMvc.GestionTributaria
 
         #region Motor de Descompresión y Parseo PDF Nativo
 
+        private sealed class PdfObjectEntry
+        {
+            public string Dict { get; set; }
+            public byte[] Data { get; set; }
+            public bool HasStream { get; set; }
+        }
+
+        private static Dictionary<int, PdfObjectEntry> ExtraerObjetosPdf(byte[] bytes)
+        {
+            var mapa = new Dictionary<int, PdfObjectEntry>();
+            if (bytes == null || bytes.Length == 0) return mapa;
+            string raw = Encoding.GetEncoding("iso-8859-1").GetString(bytes);
+
+            var matches = Regex.Matches(raw, @"\b(?<num>\d+)\s+\d+\s+obj\b");
+            for (int i = 0; i < matches.Count; i++)
+            {
+                if (!int.TryParse(matches[i].Groups["num"].Value, out int objNum)) continue;
+                int bodyStart = matches[i].Index + matches[i].Length;
+                int nextObj = (i + 1 < matches.Count) ? matches[i + 1].Index : raw.Length;
+                int endObj = raw.IndexOf("endobj", bodyStart, StringComparison.Ordinal);
+                if (endObj < 0 || endObj > nextObj) endObj = nextObj;
+
+                int streamPos = raw.IndexOf("stream", bodyStart, StringComparison.Ordinal);
+                if (streamPos >= 0 && streamPos < endObj)
+                {
+                    int endStreamPos = raw.IndexOf("endstream", streamPos, StringComparison.Ordinal);
+                    if (endStreamPos > streamPos && endStreamPos < endObj)
+                    {
+                        string dict = raw.Substring(bodyStart, streamPos - bodyStart);
+                        int dataStart = streamPos + 6;
+                        if (dataStart < bytes.Length && raw[dataStart] == '\r') dataStart++;
+                        if (dataStart < bytes.Length && raw[dataStart] == '\n') dataStart++;
+
+                        int dataEnd = endStreamPos;
+                        if (dataEnd > dataStart && raw[dataEnd - 1] == '\n') dataEnd--;
+                        if (dataEnd > dataStart && raw[dataEnd - 1] == '\r') dataEnd--;
+
+                        byte[] data = new byte[0];
+                        int streamLen = dataEnd - dataStart;
+                        if (streamLen > 0 && dataStart + streamLen <= bytes.Length)
+                        {
+                            data = new byte[streamLen];
+                            Array.Copy(bytes, dataStart, data, 0, streamLen);
+                            if (dict.IndexOf("ASCII85Decode", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                dict.IndexOf("/A85", StringComparison.OrdinalIgnoreCase) >= 0)
+                            {
+                                data = DecodificarAscii85(data);
+                            }
+                            if (dict.IndexOf("FlateDecode", StringComparison.OrdinalIgnoreCase) >= 0)
+                            {
+                                data = DescomprimirFlate(data);
+                            }
+                        }
+
+                        mapa[objNum] = new PdfObjectEntry { Dict = dict, Data = data, HasStream = true };
+                        continue;
+                    }
+                }
+
+                mapa[objNum] = new PdfObjectEntry
+                {
+                    Dict = raw.Substring(bodyStart, Math.Max(0, endObj - bodyStart)),
+                    Data = new byte[0],
+                    HasStream = false
+                };
+            }
+            return mapa;
+        }
+
+        private static Dictionary<string, Dictionary<string, string>> ConstruirMapaCMapsFuentes(Dictionary<int, PdfObjectEntry> objetos)
+        {
+            var cmapsPorFuente = new Dictionary<string, Dictionary<string, string>>(StringComparer.OrdinalIgnoreCase);
+            var cacheCMapObj = new Dictionary<int, Dictionary<string, string>>();
+            if (objetos == null || objetos.Count == 0) return cmapsPorFuente;
+
+            foreach (var kv in objetos)
+            {
+                string dict = kv.Value.Dict ?? "";
+                if (dict.IndexOf("/Font", StringComparison.Ordinal) < 0) continue;
+
+                //Caso 1: bloque /Font << /F1 11 0 R /F2 19 0 R >>
+                foreach (Match fm in Regex.Matches(dict, @"/(?<fname>[A-Za-z0-9_.+\-]+)\s+(?<fobj>\d+)\s+\d+\s+R\b"))
+                {
+                    string fname = fm.Groups["fname"].Value;
+                    if (!int.TryParse(fm.Groups["fobj"].Value, out int fontObjNum)) continue;
+                    if (!objetos.TryGetValue(fontObjNum, out PdfObjectEntry fontObj)) continue;
+                    var tu = Regex.Match(fontObj.Dict ?? "", @"/ToUnicode\s+(?<cmapObj>\d+)\s+\d+\s+R\b");
+                    if (!tu.Success || !int.TryParse(tu.Groups["cmapObj"].Value, out int cmapObjNum)) continue;
+
+                    if (!cacheCMapObj.TryGetValue(cmapObjNum, out Dictionary<string, string> cmap))
+                    {
+                        cmap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                        if (objetos.TryGetValue(cmapObjNum, out PdfObjectEntry cmapObj) && cmapObj.Data != null && cmapObj.Data.Length > 0)
+                        {
+                            string cmapText = Encoding.GetEncoding("iso-8859-1").GetString(cmapObj.Data);
+                            cmap = ParsearToUnicodeCMap(cmapText);
+                        }
+                        cacheCMapObj[cmapObjNum] = cmap;
+                    }
+                    if (cmap.Count > 0 && !cmapsPorFuente.ContainsKey(fname))
+                    {
+                        cmapsPorFuente[fname] = cmap;
+                    }
+                }
+            }
+            return cmapsPorFuente;
+        }
+
+        private static Dictionary<string, string> ParsearToUnicodeCMap(string cmapText)
+        {
+            var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            if (string.IsNullOrWhiteSpace(cmapText)) return map;
+
+            foreach (Match bm in Regex.Matches(cmapText, @"beginbfchar([\s\S]*?)endbfchar"))
+            {
+                foreach (Match p in Regex.Matches(bm.Groups[1].Value, @"<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>"))
+                {
+                    string src = p.Groups[1].Value.Trim().ToUpperInvariant();
+                    string dst = DecodificarHexUnicode(p.Groups[2].Value.Trim());
+                    if (!string.IsNullOrEmpty(src)) map[src] = dst;
+                }
+            }
+
+            foreach (Match rm in Regex.Matches(cmapText, @"beginbfrange([\s\S]*?)endbfrange"))
+            {
+                foreach (Match p in Regex.Matches(rm.Groups[1].Value, @"<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>"))
+                {
+                    string sHex = p.Groups[1].Value.Trim().ToUpperInvariant();
+                    string eHex = p.Groups[2].Value.Trim().ToUpperInvariant();
+                    if (!int.TryParse(sHex, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out int start) ||
+                        !int.TryParse(eHex, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out int end) ||
+                        !int.TryParse(p.Groups[3].Value.Trim(), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out int dstStart))
+                    {
+                        continue;
+                    }
+                    int hexLen = sHex.Length;
+                    int limit = Math.Min(end, start + 1024);
+                    for (int code = start; code <= limit; code++)
+                    {
+                        string k = code.ToString("X" + hexLen);
+                        map[k] = ((char)(dstStart + (code - start))).ToString();
+                    }
+                }
+            }
+            return map;
+        }
+
+        private static string DecodificarHexUnicode(string hex)
+        {
+            if (string.IsNullOrWhiteSpace(hex)) return "";
+            var sb = new StringBuilder();
+            int step = (hex.Length >= 4 && hex.Length % 4 == 0) ? 4 : 2;
+            for (int i = 0; i < hex.Length; i += step)
+            {
+                int take = Math.Min(step, hex.Length - i);
+                if (int.TryParse(hex.Substring(i, take), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out int code))
+                {
+                    sb.Append((char)code);
+                }
+            }
+            return sb.ToString();
+        }
+
+        private static string DecodificarHexConCMap(string hexRaw, Dictionary<string, string> cmap)
+        {
+            if (string.IsNullOrWhiteSpace(hexRaw)) return "";
+            string hex = Regex.Replace(hexRaw, @"\s+", "").ToUpperInvariant();
+            if (string.IsNullOrEmpty(hex)) return "";
+
+            var sb = new StringBuilder();
+            if (cmap != null && cmap.Count > 0)
+            {
+                int keyLen = cmap.Keys.First().Length;
+                if (keyLen <= 0) keyLen = 4;
+                for (int i = 0; i + keyLen <= hex.Length; i += keyLen)
+                {
+                    string cid = hex.Substring(i, keyLen);
+                    if (cmap.TryGetValue(cid, out string uni))
+                    {
+                        sb.Append(uni);
+                    }
+                    else if (int.TryParse(cid, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out int code) && code >= 32 && code <= 126)
+                    {
+                        sb.Append((char)code);
+                    }
+                }
+                return sb.ToString();
+            }
+
+            // Sin CMap: asumir bytes ASCII/Latin-1
+            for (int i = 0; i + 2 <= hex.Length; i += 2)
+            {
+                if (int.TryParse(hex.Substring(i, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out int b) && b >= 32)
+                {
+                    sb.Append((char)b);
+                }
+            }
+            return sb.ToString();
+        }
+
         public static string ExtraerTextoDePdf(byte[] bytes)
         {
             var sb = new StringBuilder();
             string raw = Encoding.GetEncoding("iso-8859-1").GetString(bytes);
+            var objetos = ExtraerObjetosPdf(bytes);
+            var cmapsPorFuente = ConstruirMapaCMapsFuentes(objetos);
 
             int pos = 0;
             int streamPos;
@@ -419,6 +621,14 @@ namespace AspxMvc.GestionTributaria
                 int dictStart = raw.LastIndexOf("<<", streamPos, StringComparison.Ordinal);
                 int dictEnd = raw.LastIndexOf(">>", streamPos, StringComparison.Ordinal);
                 string dict = (dictStart >= 0 && dictEnd > dictStart) ? raw.Substring(dictStart, dictEnd - dictStart + 2) : "";
+
+                // Omitir streams binarios de fuentes embebidas (/Length1) o imágenes (/Subtype /Image)
+                if (dict.IndexOf("/Length1", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    dict.IndexOf("/Image", StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    pos = endStreamPos + 9;
+                    continue;
+                }
 
                 // Delimitar bytes del stream de datos
                 int dataStart = streamPos + 6;
@@ -451,7 +661,7 @@ namespace AspxMvc.GestionTributaria
                     if (streamBytes != null && streamBytes.Length > 0)
                     {
                         string streamText = Encoding.GetEncoding("iso-8859-1").GetString(streamBytes);
-                        ExtraerCadenasTextoPdf(streamText, sb);
+                        ExtraerCadenasTextoPdf(streamText, cmapsPorFuente, sb);
                     }
                 }
 
@@ -534,25 +744,49 @@ namespace AspxMvc.GestionTributaria
             return outList.ToArray();
         }
 
-        private static void ExtraerCadenasTextoPdf(string streamText, StringBuilder sb)
+        private static void ExtraerCadenasTextoPdf(string streamText, Dictionary<string, Dictionary<string, string>> cmapsPorFuente, StringBuilder sb)
         {
             if (string.IsNullOrEmpty(streamText)) return;
 
-            // Coincidir operadores de texto PDF estándar: (texto) Tj, [(texto1) ... (texto2)] TJ, y ' (texto)
-            var matches = Regex.Matches(streamText, @"\((?<literal>.*?)\)\s*Tj|\[(?<array>.*?)\]\s*TJ|'(?<quote>.*?)\'");
+            string fuenteActual = "";
+            // Coincidir cambio de fuente e imprimir cadenas literales o hexadecimales
+            var matches = Regex.Matches(
+                streamText,
+                @"/(?<font>[A-Za-z0-9_.+\-]+)\s+-?\d+(?:\.\d+)?\s+Tf\b|\((?<literal>(?:\\.|[^\\\)])*)\)\s*Tj|<(?<hex>[0-9A-Fa-f\s]+)>\s*Tj|\[(?<array>[^\]]*)\]\s*TJ|'(?<quote>[^']*)'");
+
             foreach (Match m in matches)
             {
+                if (m.Groups["font"].Success)
+                {
+                    fuenteActual = m.Groups["font"].Value;
+                    continue;
+                }
+
+                Dictionary<string, string> cmap = null;
+                if (!string.IsNullOrEmpty(fuenteActual) && cmapsPorFuente != null)
+                {
+                    cmapsPorFuente.TryGetValue(fuenteActual, out cmap);
+                }
+
                 if (m.Groups["literal"].Success)
                 {
                     sb.Append(LimpiarStringPdf(m.Groups["literal"].Value)).Append(" ");
                 }
+                else if (m.Groups["hex"].Success)
+                {
+                    sb.Append(DecodificarHexConCMap(m.Groups["hex"].Value, cmap)).Append(" ");
+                }
                 else if (m.Groups["array"].Success)
                 {
-                    var arrayMatches = Regex.Matches(m.Groups["array"].Value, @"\((?<item>.*?)\)");
+                    var arrayMatches = Regex.Matches(m.Groups["array"].Value, @"\((?<item>(?:\\.|[^\\\)])*)\)|<(?<hitem>[0-9A-Fa-f\s]+)>");
                     foreach (Match am in arrayMatches)
                     {
-                        sb.Append(LimpiarStringPdf(am.Groups["item"].Value)).Append(" ");
+                        if (am.Groups["item"].Success)
+                            sb.Append(LimpiarStringPdf(am.Groups["item"].Value));
+                        else if (am.Groups["hitem"].Success)
+                            sb.Append(DecodificarHexConCMap(am.Groups["hitem"].Value, cmap));
                     }
+                    sb.Append(" ");
                 }
                 else if (m.Groups["quote"].Success)
                 {
@@ -575,11 +809,14 @@ namespace AspxMvc.GestionTributaria
         /// <summary>
         /// Extrae líneas tabulares de un Mayor General en PDF reconstruyendo cada fila por coordenada Y
         /// y separando columnas con '|' cuando el salto horizontal X supera el espaciado normal entre palabras.
+        /// Soporta fuentes TrueType/Identity-H con ToUnicode CMap y texto hexadecimal en TJ/Tj.
         /// </summary>
         public static string ExtraerLineasMayorDesdePdf(byte[] bytes)
         {
             if (bytes == null || bytes.Length == 0) return "";
             var sbResultado = new StringBuilder();
+            var objetos = ExtraerObjetosPdf(bytes);
+            var cmapsPorFuente = ConstruirMapaCMapsFuentes(objetos);
             string raw = Encoding.GetEncoding("iso-8859-1").GetString(bytes);
 
             int pos = 0;
@@ -592,6 +829,13 @@ namespace AspxMvc.GestionTributaria
                 int dictStart = raw.LastIndexOf("<<", streamPos, StringComparison.Ordinal);
                 int dictEnd = raw.LastIndexOf(">>", streamPos, StringComparison.Ordinal);
                 string dict = (dictStart >= 0 && dictEnd > dictStart) ? raw.Substring(dictStart, dictEnd - dictStart + 2) : "";
+
+                if (dict.IndexOf("/Length1", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    dict.IndexOf("/Image", StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    pos = endStreamPos + 9;
+                    continue;
+                }
 
                 int dataStart = streamPos + 6;
                 if (dataStart < bytes.Length && raw[dataStart] == '\r') dataStart++;
@@ -625,7 +869,7 @@ namespace AspxMvc.GestionTributaria
                              streamText.IndexOf("TJ", StringComparison.Ordinal) >= 0 ||
                              streamText.IndexOf(")'", StringComparison.Ordinal) >= 0))
                         {
-                            ReconstruirLineasDeStreamPdf(streamText, sbResultado);
+                            ReconstruirLineasDeStreamPdf(streamText, cmapsPorFuente, sbResultado);
                         }
                     }
                 }
@@ -636,15 +880,18 @@ namespace AspxMvc.GestionTributaria
             return sbResultado.ToString();
         }
 
-        private static void ReconstruirLineasDeStreamPdf(string streamText, StringBuilder sbResultado)
+        private static void ReconstruirLineasDeStreamPdf(string streamText, Dictionary<string, Dictionary<string, string>> cmapsPorFuente, StringBuilder sbResultado)
         {
             var tokens = new List<Tuple<double, double, string>>();
             double cx = 0d;
             double cy = 0d;
+            double fontSize = 10d;
+            string fuenteActual = "";
+            bool yInvertido = false;
 
             var matches = Regex.Matches(
                 streamText,
-                @"(?<dx>-?\d+(?:\.\d+)?)\s+(?<dy>-?\d+(?:\.\d+)?)\s+Td\b|\b(?<a>-?\d+(?:\.\d+)?)\s+(?<b>-?\d+(?:\.\d+)?)\s+(?<c>-?\d+(?:\.\d+)?)\s+(?<d>-?\d+(?:\.\d+)?)\s+(?<tx>-?\d+(?:\.\d+)?)\s+(?<ty>-?\d+(?:\.\d+)?)\s+Tm\b|\((?<lit>(?:\\.|[^\\\)])*)\)\s*(?:Tj|')|\[(?<arr>[^\]]*)\]\s*TJ|\bBT\b");
+                @"/(?<font>[A-Za-z0-9_.+\-]+)\s+(?<fsize>-?\d+(?:\.\d+)?)\s+Tf\b|(?<dx>-?\d+(?:\.\d+)?)\s+(?<dy>-?\d+(?:\.\d+)?)\s+Td\b|\b(?<a>-?\d+(?:\.\d+)?)\s+(?<b>-?\d+(?:\.\d+)?)\s+(?<c>-?\d+(?:\.\d+)?)\s+(?<d>-?\d+(?:\.\d+)?)\s+(?<tx>-?\d+(?:\.\d+)?)\s+(?<ty>-?\d+(?:\.\d+)?)\s+(?<mop>Tm|cm)\b|\((?<lit>(?:\\.|[^\\\)])*)\)\s*(?:Tj|')|<(?<hex>[0-9A-Fa-f\s]+)>\s*(?:Tj|')|\[(?<arr>[^\]]*)\]\s*TJ|\bBT\b");
 
             foreach (Match m in matches)
             {
@@ -653,56 +900,118 @@ namespace AspxMvc.GestionTributaria
                     cx = 0d;
                     cy = 0d;
                 }
+                else if (m.Groups["font"].Success)
+                {
+                    fuenteActual = m.Groups["font"].Value;
+                    if (double.TryParse(m.Groups["fsize"].Value, NumberStyles.Any, CultureInfo.InvariantCulture, out double fs) && fs > 0d)
+                    {
+                        fontSize = fs;
+                    }
+                }
                 else if (m.Groups["dx"].Success)
                 {
-                    double dx, dy;
-                    if (double.TryParse(m.Groups["dx"].Value, NumberStyles.Any, CultureInfo.InvariantCulture, out dx) &&
-                        double.TryParse(m.Groups["dy"].Value, NumberStyles.Any, CultureInfo.InvariantCulture, out dy))
+                    if (double.TryParse(m.Groups["dx"].Value, NumberStyles.Any, CultureInfo.InvariantCulture, out double dx) &&
+                        double.TryParse(m.Groups["dy"].Value, NumberStyles.Any, CultureInfo.InvariantCulture, out double dy))
                     {
                         cx += dx;
                         cy += dy;
                     }
                 }
-                else if (m.Groups["tx"].Success)
+                else if (m.Groups["mop"].Success)
                 {
-                    double tx, ty;
-                    if (double.TryParse(m.Groups["tx"].Value, NumberStyles.Any, CultureInfo.InvariantCulture, out tx) &&
-                        double.TryParse(m.Groups["ty"].Value, NumberStyles.Any, CultureInfo.InvariantCulture, out ty))
+                    if (double.TryParse(m.Groups["d"].Value, NumberStyles.Any, CultureInfo.InvariantCulture, out double md) && md < 0d)
+                    {
+                        yInvertido = true;
+                    }
+                    if (m.Groups["mop"].Value == "Tm" &&
+                        double.TryParse(m.Groups["tx"].Value, NumberStyles.Any, CultureInfo.InvariantCulture, out double tx) &&
+                        double.TryParse(m.Groups["ty"].Value, NumberStyles.Any, CultureInfo.InvariantCulture, out double ty))
                     {
                         cx = tx;
                         cy = ty;
                     }
                 }
-                else if (m.Groups["lit"].Success)
+                else
                 {
-                    string txt = DecodificarLiteralPdf(m.Groups["lit"].Value);
-                    if (!string.IsNullOrEmpty(txt))
+                    Dictionary<string, string> cmap = null;
+                    if (!string.IsNullOrEmpty(fuenteActual) && cmapsPorFuente != null)
                     {
-                        tokens.Add(Tuple.Create(Math.Round(cy, 0), cx, txt));
+                        cmapsPorFuente.TryGetValue(fuenteActual, out cmap);
                     }
-                }
-                else if (m.Groups["arr"].Success)
-                {
-                    var sbArr = new StringBuilder();
-                    foreach (Match am in Regex.Matches(m.Groups["arr"].Value, @"\((?<item>(?:\\.|[^\\\)])*)\)"))
+
+                    if (m.Groups["lit"].Success)
                     {
-                        sbArr.Append(DecodificarLiteralPdf(am.Groups["item"].Value));
+                        string txt = DecodificarLiteralPdf(m.Groups["lit"].Value);
+                        if (!string.IsNullOrEmpty(txt))
+                        {
+                            tokens.Add(Tuple.Create(cy, cx, txt));
+                        }
                     }
-                    string txt = sbArr.ToString();
-                    if (!string.IsNullOrEmpty(txt))
+                    else if (m.Groups["hex"].Success)
                     {
-                        tokens.Add(Tuple.Create(Math.Round(cy, 0), cx, txt));
+                        string txt = DecodificarHexConCMap(m.Groups["hex"].Value, cmap);
+                        if (!string.IsNullOrEmpty(txt))
+                        {
+                            tokens.Add(Tuple.Create(cy, cx, txt));
+                        }
+                    }
+                    else if (m.Groups["arr"].Success)
+                    {
+                        var sbSeg = new StringBuilder();
+                        double segX = cx;
+                        foreach (Match am in Regex.Matches(m.Groups["arr"].Value, @"\((?<item>(?:\\.|[^\\\)])*)\)|<(?<hitem>[0-9A-Fa-f\s]+)>|(?<kern>-?\d+(?:\.\d+)?)"))
+                        {
+                            if (am.Groups["item"].Success)
+                            {
+                                sbSeg.Append(DecodificarLiteralPdf(am.Groups["item"].Value));
+                            }
+                            else if (am.Groups["hitem"].Success)
+                            {
+                                sbSeg.Append(DecodificarHexConCMap(am.Groups["hitem"].Value, cmap));
+                            }
+                            else if (am.Groups["kern"].Success &&
+                                     double.TryParse(am.Groups["kern"].Value, NumberStyles.Any, CultureInfo.InvariantCulture, out double kern) &&
+                                     kern <= -800d)
+                            {
+                                string segTxt = sbSeg.ToString();
+                                if (!string.IsNullOrWhiteSpace(segTxt))
+                                {
+                                    tokens.Add(Tuple.Create(cy, segX, segTxt));
+                                }
+                                sbSeg.Clear();
+                                segX += Math.Max(30d, (-kern / 1000.0) * Math.Max(fontSize, 8d));
+                            }
+                        }
+                        string finalSeg = sbSeg.ToString();
+                        if (!string.IsNullOrWhiteSpace(finalSeg))
+                        {
+                            tokens.Add(Tuple.Create(cy, segX, finalSeg));
+                        }
                     }
                 }
             }
 
             if (tokens.Count == 0) return;
 
-            var filasY = tokens
-                .GroupBy(t => t.Item1)
-                .OrderByDescending(g => g.Key);
+            var ordenados = yInvertido
+                ? tokens.OrderBy(t => t.Item1).ThenBy(t => t.Item2).ToList()
+                : tokens.OrderByDescending(t => t.Item1).ThenBy(t => t.Item2).ToList();
 
-            foreach (var fila in filasY)
+            // Agrupar tokens en la misma fila visual (tolerancia <= 3 pt por ligeras variaciones de fuente/baseline)
+            var filas = new List<List<Tuple<double, double, string>>>();
+            foreach (var tk in ordenados)
+            {
+                if (filas.Count == 0 || Math.Abs(tk.Item1 - filas[filas.Count - 1][0].Item1) > 3.0d)
+                {
+                    filas.Add(new List<Tuple<double, double, string>> { tk });
+                }
+                else
+                {
+                    filas[filas.Count - 1].Add(tk);
+                }
+            }
+
+            foreach (var fila in filas)
             {
                 var ordenada = fila.OrderBy(t => t.Item2).ToList();
                 var sbLinea = new StringBuilder();
@@ -713,7 +1022,7 @@ namespace AspxMvc.GestionTributaria
                     {
                         sbLinea.Append(" | ");
                     }
-                    sbLinea.Append(tk.Item3);
+                    sbLinea.Append(tk.Item3.Trim());
                     prevX = tk.Item2;
                 }
                 string linea = sbLinea.ToString().Trim();

@@ -2555,6 +2555,60 @@ namespace AspxMvc.GestionTributaria
                     return;
                 }
 
+                // Cotejar lote contra declaraciones ya vigentes en BD para trazabilidad de duplicados, sustitutivas y conflictos
+                var periodosBd = new ArrastreIvaRepository().ObtenerPeriodos(targetId) ?? new List<ArrastrePeriodoDto>();
+                foreach (var itemEx in listaExtraida)
+                {
+                    if (itemEx.EsDuplicadoConflicto) continue;
+                    var enBd = periodosBd.FirstOrDefault(b => b.Anio == itemEx.Anio && b.Mes == itemEx.Mes);
+                    if (enBd == null) continue;
+
+                    var audItem = auditoriaArchivos.FirstOrDefault(a =>
+                        string.Equals(a.NombreArchivo, itemEx.ArchivoOrigen, StringComparison.OrdinalIgnoreCase) &&
+                        string.Equals(a.PeriodoFiscal, itemEx.NombrePeriodo, StringComparison.OrdinalIgnoreCase));
+
+                    if (ArrastreIvaRepository.Declaraciones104SonIdenticas(enBd, itemEx))
+                    {
+                        if (audItem != null)
+                        {
+                            audItem.Estado = "DUPLICADO_IDENTICO";
+                            audItem.Mensaje = string.Format("Declaración idéntica a la ya vigente en matriz ('{0}'). No se duplicará ni alterará el registro.", enBd.ArchivoOrigen ?? "BD");
+                            audItem.EsValidoParaIncorporar = false;
+                        }
+                        advertenciasArchivos.Add(string.Format("{0}: Declaración idéntica a la ya incorporada en matriz ({1}); se omitirá sin duplicar.", itemEx.NombrePeriodo, enBd.ArchivoOrigen ?? "BD"));
+                    }
+                    else
+                    {
+                        string tipoBd = (enBd.TipoDeclaracion ?? "ORIGINAL").Trim().ToUpperInvariant();
+                        string tipoEx = (itemEx.TipoDeclaracion ?? "ORIGINAL").Trim().ToUpperInvariant();
+                        if (tipoEx == "SUSTITUTIVA" && tipoBd == "ORIGINAL")
+                        {
+                            itemEx.NumeroFormularioSustituye = !string.IsNullOrWhiteSpace(itemEx.NumeroFormularioSustituye)
+                                ? itemEx.NumeroFormularioSustituye
+                                : enBd.NumeroFormularioSRI;
+                            if (audItem != null)
+                            {
+                                audItem.Estado = "SUSTITUTIVA_VIGENTE";
+                                audItem.Mensaje = string.Format("Sustitutiva oficial reemplazará como vigente a Original Form. {0} ('{1}') conservando historial.", enBd.NumeroFormularioSRI ?? "S/N", enBd.ArchivoOrigen ?? "BD");
+                                audItem.EsValidoParaIncorporar = true;
+                            }
+                            advertenciasArchivos.Add(string.Format("Sustitutiva para {0}: Reemplazará a la Original ya cargada ('{1}') preservando su trazabilidad histórica.", itemEx.NombrePeriodo, enBd.ArchivoOrigen ?? "BD"));
+                        }
+                        else
+                        {
+                            itemEx.EsDuplicadoConflicto = true;
+                            if (audItem != null)
+                            {
+                                audItem.Estado = "CONFLICTO_NO_RESUELTO";
+                                audItem.Mensaje = string.Format("Conflicto: Ya existe {0} (Form. {1}, '{2}', 609=${3:N2}) con valores diferentes al archivo '{4}'. No se sobrescribirá silenciosamente.",
+                                    tipoBd, enBd.NumeroFormularioSRI ?? "S/N", enBd.ArchivoOrigen ?? "BD", enBd.Dec609, itemEx.ArchivoOrigen ?? "");
+                                audItem.EsValidoParaIncorporar = false;
+                            }
+                            erroresArchivos.Add(string.Format("Conflicto en {0}: Difiere de la declaración ya incorporada ('{1}') sin ser sustitutiva oficial de original.", itemEx.NombrePeriodo, enBd.ArchivoOrigen ?? "BD"));
+                        }
+                    }
+                }
+
                 // Ordenar cronológicamente y asignar secuencia
                 listaExtraida = listaExtraida.OrderBy(p => p.Anio).ThenBy(p => p.Mes).ToList();
                 for (int i = 0; i < listaExtraida.Count; i++)
@@ -2926,78 +2980,16 @@ namespace AspxMvc.GestionTributaria
             {
                 var repo = new ArrastreIvaRepository();
                 int usuarioId = ObtenerUsuarioActualId();
-                var periodosExistentes = repo.ObtenerPeriodos(targetId) ?? new List<ArrastrePeriodoDto>();
-
-                int nuevos = 0;
-                int actualizados = 0;
-
-                foreach (var extraido in listaExtraida)
-                {
-                    extraido.OrdenId = targetId;
-                    extraido.UsuarioModifica = usuarioId;
-                    extraido.FechaModificacion = DateTime.Now;
-
-                    var existente = periodosExistentes.FirstOrDefault(p => p.Anio == extraido.Anio && p.Mes == extraido.Mes);
-                    if (existente != null)
-                    {
-                        actualizados++;
-                        if (!string.IsNullOrEmpty(extraido.NumeroFormularioSRI) && extraido.NumeroFormularioSRI != "Declarado")
-                            existente.NumeroFormularioSRI = extraido.NumeroFormularioSRI;
-                        if (!string.IsNullOrEmpty(extraido.TipoDeclaracion))
-                            existente.TipoDeclaracion = extraido.TipoDeclaracion;
-                        if (!string.IsNullOrEmpty(extraido.RucContribuyente))
-                            existente.RucContribuyente = extraido.RucContribuyente;
-                        if (!string.IsNullOrEmpty(extraido.RazonSocialContribuyente))
-                            existente.RazonSocialContribuyente = extraido.RazonSocialContribuyente;
-                        if (!string.IsNullOrEmpty(extraido.CodigoVerificadorSRI))
-                            existente.CodigoVerificadorSRI = extraido.CodigoVerificadorSRI;
-                        if (!string.IsNullOrEmpty(extraido.EstadoDeclaracion))
-                            existente.EstadoDeclaracion = extraido.EstadoDeclaracion;
-                        if (!string.IsNullOrEmpty(extraido.ArchivoOrigen))
-                            existente.ArchivoOrigen = extraido.ArchivoOrigen;
-                        if (extraido.PaginasProcesadas > 0)
-                            existente.PaginasProcesadas = extraido.PaginasProcesadas;
-                        if (!string.IsNullOrEmpty(extraido.DetalleCasillasJson))
-                            existente.DetalleCasillasJson = extraido.DetalleCasillasJson;
-
-                        existente.Dec411 = extraido.Dec411;
-                        existente.Dec419 = extraido.Dec419;
-                        existente.Dec482 = extraido.Dec482;
-                        existente.Dec499 = extraido.Dec499;
-                        existente.Dec510 = extraido.Dec510;
-                        existente.Dec519 = extraido.Dec519;
-                        existente.Dec563 = extraido.Dec563;
-                        existente.Dec564 = extraido.Dec564;
-                        existente.Dec601 = extraido.Dec601;
-                        existente.Dec602 = extraido.Dec602;
-                        existente.Dec605 = extraido.Dec605;
-                        existente.Dec606 = extraido.Dec606;
-                        existente.Dec609 = extraido.Dec609;
-                        existente.Dec613 = extraido.Dec613;
-                        existente.Dec615 = extraido.Dec615;
-                        existente.Dec617 = extraido.Dec617;
-                        existente.Dec620 = extraido.Dec620;
-                        existente.UsuarioModifica = usuarioId;
-                        existente.FechaModificacion = DateTime.Now;
-                    }
-                    else
-                    {
-                        nuevos++;
-                        periodosExistentes.Add(extraido);
-                    }
-                }
-
-                periodosExistentes = periodosExistentes.OrderBy(p => p.Anio).ThenBy(p => p.Mes).ToList();
-                for (int i = 0; i < periodosExistentes.Count; i++)
-                {
-                    periodosExistentes[i].NumeroPeriodoSecuencia = i + 1;
-                }
 
                 var originales104 = Session["Arrastre104_Originales_" + targetId] as List<KeyValuePair<string, byte[]>>;
                 if (originales104 == null || originales104.Count == 0)
                     throw new InvalidOperationException("Vuelva a cargar los formularios 104 para conservar sus archivos originales en Documentos de Cliente 360.");
-                ArrastreIvaFuentesDocumentales.Guardar(targetId, VentaId, usuarioId, originales104);
-                repo.GuardarPeriodos(targetId, periodosExistentes, usuarioId);
+
+                var resInc = repo.IncorporarDeclaraciones104(targetId, listaExtraida, usuarioId);
+                if (resInc.Nuevos + resInc.SustitucionesVigentes > 0)
+                {
+                    ArrastreIvaFuentesDocumentales.Guardar(targetId, VentaId, usuarioId, originales104);
+                }
                 _periodosDeclarados = null;
 
                 Session.Remove("Arrastre104_Pendiente_" + targetId);
@@ -3007,13 +2999,24 @@ namespace AspxMvc.GestionTributaria
                 if (hfDeclaracionPendienteJson != null) hfDeclaracionPendienteJson.Value = string.Empty;
                 pnlVistaPreviaDeclaracion.Visible = false;
 
-                // Re-bind y refresco inmediato
+                // Re-bind, recálculo de cadena/hojas dependientes y refresco inmediato
                 CargarHojaIngreso();
+                CargarCadenaYConciliacion();
                 ActualizarEstadoEtapas(TargetOrdenId, AplicaCriterioContable);
 
-                lblMensajeForm104.Text = string.Format("Éxito: Se incorporaron {0} período(s) de Formulario 104 ({1} nuevos, {2} actualizados) a la matriz mensual correctamente.",
-                    listaExtraida.Count, nuevos, actualizados);
-                lblMensajeForm104.ForeColor = Color.FromArgb(22, 101, 52);
+                var partesMsg = new List<string>();
+                partesMsg.Add(string.Format("{0} nuevos", resInc.Nuevos));
+                if (resInc.SustitucionesVigentes > 0) partesMsg.Add(string.Format("{0} sustitutiva(s) vigente(s)", resInc.SustitucionesVigentes));
+                if (resInc.OmitidosDuplicados > 0) partesMsg.Add(string.Format("{0} duplicado(s) omitido(s)", resInc.OmitidosDuplicados));
+                if (resInc.ConflictosNoResueltos > 0) partesMsg.Add(string.Format("{0} conflicto(s) conservado(s) sin sobrescribir", resInc.ConflictosNoResueltos));
+
+                lblMensajeForm104.Text = string.Format(
+                    "Consolidación Formulario 104: {0}. Total períodos vigentes en la matriz: {1}.",
+                    string.Join(", ", partesMsg),
+                    resInc.PeriodosVigentes != null ? resInc.PeriodosVigentes.Count : 0);
+                if (resInc.MensajesConflicto != null && resInc.MensajesConflicto.Count > 0)
+                    lblMensajeForm104.Text += " | Conflictos: " + string.Join("; ", resInc.MensajesConflicto);
+                lblMensajeForm104.ForeColor = resInc.ConflictosNoResueltos > 0 ? Color.FromArgb(180, 83, 9) : Color.FromArgb(22, 101, 52);
             }
             catch (Exception ex)
             {
@@ -3361,15 +3364,20 @@ namespace AspxMvc.GestionTributaria
             // 3. Impacto de Confirmación
             if (litConfirmacionImpacto != null)
             {
+                string alertaTemporal = (totalPeriodosEnOrden == 0 && _periodosDeclarados != null && _periodosDeclarados.Count > 0)
+                    ? "<div style='margin-top:8px; padding:8px 10px; background:#fffbeb; border:1px solid #f59e0b; border-radius:4px; color:#92400e;'><strong><i class='fa fa-exclamation-triangle'></i> Alerta de Pertinencia Temporal:</strong> Ninguno de los períodos extraídos del mayor coincide con los períodos vigentes de Formulario 104 de esta orden. Valide el ejercicio fiscal antes de confirmar; estos movimientos no alterarán la liquidación activa.</div>"
+                    : "";
+
                 litConfirmacionImpacto.Text = string.Format(
                     "<div style='background:#ecfdf5; border:1px solid #a7f3d0; border-radius:6px; padding:10px 14px; margin-bottom:12px; font-size:0.77rem; color:#065f46;'>" +
                     "<strong><i class='fa fa-check-circle'></i> Impacto de la Confirmación:</strong>" +
                     "<ul style='margin:4px 0 0 16px; padding:0; line-height:1.4;'>" +
                     "<li><strong>Cadena Activa (Hojas 1, 2 y 3):</strong> Los movimientos de los <strong>{0} período(s) en orden</strong> alimentarán directamente las columnas MAYOR de IVA Ventas (Fila 10), IVA Compras (Fila 11), Retenciones del mes (Fila 15) y Saldo Acumulado (Fila 16).</li>" +
                     "<li><strong>Soporte Histórico (Antecedentes):</strong> Los <strong>{1} período(s) antecedentes</strong> quedarán registrados como respaldo documental sin contaminar la liquidación ni modificar declaraciones del período.</li>" +
-                    "</ul></div>",
+                    "</ul>{2}</div>",
                     totalPeriodosEnOrden,
-                    totalPeriodosAntecedentes);
+                    totalPeriodosAntecedentes,
+                    alertaTemporal);
             }
 
             // Renderizar tabla de cuentas detectadas organizadas por período mensual
@@ -6155,6 +6163,21 @@ namespace AspxMvc.GestionTributaria
             if (Context != null && Context.ApplicationInstance != null)
             {
                 Context.ApplicationInstance.CompleteRequest();
+            }
+        }
+
+        protected void btnDescargarMatrizIngresoExcel_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                int targetId = TargetOrdenId > 0 ? TargetOrdenId : VentaId;
+                byte[] bytes = ArrastreIvaExportService.GenerarMatrizDeclaraciones104Excel(targetId, VentaId);
+                string filename = string.Format("Matriz_Declaraciones_104_Orden_{0}.xlsx", targetId);
+                EnviarArchivoDescarga(bytes, filename, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+            }
+            catch (Exception ex)
+            {
+                MostrarMensajeMatriz("Error al exportar la matriz de declaraciones 104: " + ex.Message, "error");
             }
         }
 

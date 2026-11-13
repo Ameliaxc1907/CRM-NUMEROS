@@ -1457,4 +1457,23 @@ namespace AspxMvc.GestionTributaria
         public string Mensaje { get; set; }
         public bool EsValidoParaIncorporar { get; set; }
     }
+
+    [Serializable]
+    public class Arrastre104IncorporacionResultadoDto
+    {
+        public int Nuevos { get; set; }
+        public int SustitucionesVigentes { get; set; }
+        public int OmitidosDuplicados { get; set; }
+        public int ConflictosNoResueltos { get; set; }
+        public List<string> MensajesConflicto { get; set; }
+        public List<string> MensajesDetalle { get; set; }
+        public List<ArrastrePeriodoDto> PeriodosVigentes { get; set; }
+
+        public Arrastre104IncorporacionResultadoDto()
+        {
+            MensajesConflicto = new List<string>();
+            MensajesDetalle = new List<string>();
+            PeriodosVigentes = new List<ArrastrePeriodoDto>();
+        }
+    }
 }
