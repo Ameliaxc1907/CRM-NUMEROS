@@ -41,13 +41,25 @@ namespace AspxMvc.GestionTributaria
             List<Tarea> lista = new List<Tarea>();
             using (SqlConnection conn = new SqlConnection(connStr))
             {
+                conn.Open();
+                bool conCliente360 = false;
+                using (var chk = new SqlCommand("SELECT CASE WHEN OBJECT_ID(N'dbo.Xperticia360InteraccionTarea', N'U') IS NOT NULL THEN 1 ELSE 0 END", conn))
+                    conCliente360 = Convert.ToInt32(chk.ExecuteScalar()) == 1;
+
                 // IMPORTANTE: Incluimos tar_usuario_asignado para el binding de combos
                 string sql = @"SELECT tar_secuencial, tar_asunto, tar_inicio, tar_fin, tar_estado, usu_asignado,
-                               (SELECT usu_nombre FROM Usuario WHERE usu_secuencial = t.usu_asignado) as usu_asignado_nombre
-                               FROM Tarea t WHERE tar_estado != 'Eliminado' and t.usu_asignado = "+ idUserSession;
+                               (SELECT usu_nombre FROM Usuario WHERE usu_secuencial = t.usu_asignado) as usu_asignado_nombre"
+                    + (conCliente360 ? @",
+                               ISNULL(c360.ClienteId, 0) AS Cliente360Id, ISNULL(c360.AtencionId, 0) AS Atencion360Id
+                               FROM Tarea t
+                               OUTER APPLY (SELECT TOP 1 IT.ClienteId, IT.AtencionId FROM dbo.Xperticia360InteraccionTarea IT WHERE IT.TareaId = t.tar_secuencial ORDER BY IT.Id ASC) c360"
+                                     : @",
+                               0 AS Cliente360Id, 0 AS Atencion360Id
+                               FROM Tarea t")
+                    + @" WHERE tar_estado != 'Eliminado' and t.usu_asignado = @uid";
 
                 SqlCommand cmd = new SqlCommand(sql, conn);
-                conn.Open();
+                cmd.Parameters.AddWithValue("@uid", idUserSession);
                 using (SqlDataReader dr = cmd.ExecuteReader())
                 {
                     while (dr.Read())
@@ -60,7 +72,9 @@ namespace AspxMvc.GestionTributaria
                             tar_fin = Convert.ToDateTime(dr["tar_fin"]),
                             tar_estado = dr["tar_estado"].ToString(),
                             usu_asignado_id = dr["usu_asignado"] == DBNull.Value ? 0 : Convert.ToInt32(dr["usu_asignado"]),
-                            usu_asignado_nombre = dr["usu_asignado_nombre"].ToString()
+                            usu_asignado_nombre = dr["usu_asignado_nombre"].ToString(),
+                            Cliente360Id = Convert.ToInt32(dr["Cliente360Id"]),
+                            Atencion360Id = Convert.ToInt32(dr["Atencion360Id"])
                         });
                     }
                 }
@@ -152,19 +166,27 @@ namespace AspxMvc.GestionTributaria
                 // CORRECCIÓN: FirstOrDefault para evitar errores si el ID es 0
                 var t = db.Tarea.FirstOrDefault(a => a.tar_secuencial == id);
                 bool esNuevo = false;
+                string estadoAntes = null;
+                int? respAntes = null;
+                DateTime? finAntes = null;
 
                 if (t == null) { t = new Datos.Tarea(); esNuevo = true; }
+                else { estadoAntes = t.tar_estado; respAntes = t.usu_asignado; finAntes = t.tar_fin; }
+
+                int respNuevo = idUsu == 0 ? idUserSession : idUsu;
+                bool cambioRespFin = esNuevo || respAntes != respNuevo || finAntes != fin;
 
                 t.tar_asunto = asunto;
                 t.tar_inicio = inicio;
                 t.tar_fin = fin;
                 t.tar_estado = estado;
-                t.usu_asignado = idUsu == 0 ? idUserSession : idUsu;
-               
-                t.tar_alerta_enviada = false;
+                t.usu_asignado = respNuevo;
+
+                if (cambioRespFin)
+                    t.tar_alerta_enviada = false;
                 if(id > 0)
                 {
-                    t.tar_proxima_alerta = null;
+                    if (cambioRespFin) t.tar_proxima_alerta = null;
                 }
                 else
                 {
@@ -172,6 +194,8 @@ namespace AspxMvc.GestionTributaria
                 }
                 if (esNuevo) db.Tarea.Add(t);
                 db.SaveChanges();
+                if (!esNuevo)
+                    Cliente360TareasService.RegistrarCambioSiVinculada(t.tar_secuencial, idUserSession, estadoAntes, estado, respAntes, respNuevo, finAntes, fin);
             }
         }
 
@@ -207,13 +231,23 @@ namespace AspxMvc.GestionTributaria
         {
             CheckBox chk = (CheckBox)sender;
             int id = int.Parse(chk.ToolTip);
+            int idUserSession = (int)(Session["userId"] ?? 1);
+            string estadoNuevo = chk.Checked ? "Completada" : "Pendiente";
+            string estadoAntes = null;
             using (SqlConnection conn = new SqlConnection(connStr))
             {
+                conn.Open();
+                using (SqlCommand q = new SqlCommand("SELECT tar_estado FROM Tarea WHERE tar_secuencial = @id", conn))
+                {
+                    q.Parameters.AddWithValue("@id", id);
+                    estadoAntes = Convert.ToString(q.ExecuteScalar());
+                }
                 SqlCommand cmd = new SqlCommand("UPDATE Tarea SET tar_estado = @est WHERE tar_secuencial = @id", conn);
-                cmd.Parameters.AddWithValue("@est", chk.Checked ? "Completada" : "Pendiente");
+                cmd.Parameters.AddWithValue("@est", estadoNuevo);
                 cmd.Parameters.AddWithValue("@id", id);
-                conn.Open(); cmd.ExecuteNonQuery();
+                cmd.ExecuteNonQuery();
             }
+            Cliente360TareasService.RegistrarCambioSiVinculada(id, idUserSession, estadoAntes, estadoNuevo, null, null, null, null);
             CargarDashboard();
         }
 
@@ -241,12 +275,22 @@ namespace AspxMvc.GestionTributaria
 
         protected void RadScheduler1_AppointmentDelete(object sender, AppointmentDeleteEventArgs e)
         {
+            int id = Convert.ToInt32(e.Appointment.ID);
+            int idUserSession = (int)(Session["userId"] ?? 1);
+            string estadoAntes = null;
             using (SqlConnection conn = new SqlConnection(connStr))
             {
+                conn.Open();
+                using (SqlCommand q = new SqlCommand("SELECT tar_estado FROM Tarea WHERE tar_secuencial = @id", conn))
+                {
+                    q.Parameters.AddWithValue("@id", id);
+                    estadoAntes = Convert.ToString(q.ExecuteScalar());
+                }
                 SqlCommand cmd = new SqlCommand("UPDATE Tarea SET tar_estado = 'Eliminado' WHERE tar_secuencial = @id", conn);
-                cmd.Parameters.AddWithValue("@id", e.Appointment.ID);
-                conn.Open(); cmd.ExecuteNonQuery();
+                cmd.Parameters.AddWithValue("@id", id);
+                cmd.ExecuteNonQuery();
             }
+            Cliente360TareasService.RegistrarCambioSiVinculada(id, idUserSession, estadoAntes, "Eliminado", null, null, null, null);
             CargarDashboard();
         }
 
@@ -259,6 +303,8 @@ namespace AspxMvc.GestionTributaria
             public string tar_estado { get; set; }
             public int usu_asignado_id { get; set; }
             public string usu_asignado_nombre { get; set; }
+            public int Cliente360Id { get; set; }
+            public int Atencion360Id { get; set; }
         }
     }
 }

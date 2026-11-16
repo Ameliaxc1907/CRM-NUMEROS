@@ -28,10 +28,31 @@
         .x360-client { display:flex;align-items:center;gap:16px;margin-bottom:18px; } .x360-avatar,.x360-user-avatar { border-radius:50%;background:#e6edff;color:#1237e8;display:flex;align-items:center;justify-content:center;font-weight:bold; } .x360-avatar { width:64px;height:64px;font-size:29px; } .x360-client-name { font-size:18px;font-weight:bold;margin-bottom:5px; }.x360-muted { color:#40528f;font-size:13px; }
         .x360-contact { flex-wrap:wrap;gap:16px;margin-bottom:17px;font-size:13px;color:#1d3185; } .x360-contact span { word-break:break-word; } .x360-stats { display:grid;grid-template-columns:repeat(3,1fr);gap:10px; } .x360-stat { background:#f3f6ff;text-align:center;border-radius:8px;padding:13px 5px; } .x360-stat strong { display:block;font-size:18px; }.x360-stat span { font-size:12px;color:#32458e; }
         .x360-form-group { margin-bottom:14px; } .x360-textarea { min-height:115px;resize:vertical; } .x360-file { width:100%;color:#314388; } .x360-help { font-size:12px;color:#53649c;margin:6px 0 0; } .x360-notice,.x360-message { border-radius:7px;padding:12px 14px;font-size:13px;margin-bottom:14px; }.x360-notice { background:#eef3ff;color:#1739ae; }.x360-message-ok { background:#e7f8ed;color:#137333; }.x360-message-error { background:#ffeded;color:#ad2020; }
-        .x360-filter { width:150px;padding:7px; }.x360-empty { color:#5b6a9d;text-align:center;padding:35px 10px; }.x360-timeline { position:relative;padding-left:26px; }.x360-timeline:before { content:'';position:absolute;left:7px;top:12px;bottom:12px;width:2px;background:#ced8fb; }.x360-timeline-item { position:relative;margin-bottom:14px; }.x360-timeline-dot { position:absolute;width:13px;height:13px;border-radius:50%;background:#fff;border:3px solid #1237e8;left:-25px;top:18px; }.x360-timeline-content { border:1px solid #dbe3f8;border-radius:10px;padding:15px; }.x360-timeline-head { justify-content:space-between;gap:10px; }.x360-user { display:flex;align-items:center;gap:10px; }.x360-user-avatar { width:39px;height:39px;flex:none; }.x360-user-name { color:#10237d;font-weight:bold;font-size:14px; }.x360-user-area { display:block;margin-top:3px;color:#6576a9;font-size:11px; }.x360-date { color:#3f5190;font-size:12px;white-space:nowrap; }.x360-tags { gap:8px;margin:12px 0 9px; }.x360-tag { background:#e9eeff;color:#1739ae;border-radius:14px;padding:5px 10px;font-size:12px;font-weight:bold; }.x360-comment { color:#1d3185;font-size:14px;line-height:1.4;white-space:pre-line; }.x360-attachment { display:inline-block;margin-top:10px;color:#1237e8;font-size:13px;text-decoration:none;font-weight:bold; }
+        .x360-filter { width:150px;padding:7px; }.x360-empty { color:#5b6a9d;text-align:center;padding:35px 10px; }.x360-timeline { position:relative;padding-left:26px; }.x360-timeline:before { content:'';position:absolute;left:7px;top:12px;bottom:12px;width:2px;background:#ced8fb; }.x360-timeline-item { position:relative;margin-bottom:14px; }.x360-timeline-dot { position:absolute;width:13px;height:13px;border-radius:50%;background:#fff;border:3px solid #1237e8;left:-25px;top:18px; }.x360-timeline-content { border:1px solid #dbe3f8;border-radius:10px;padding:15px; }.x360-timeline-head { justify-content:space-between;gap:10px; }.x360-user { display:flex;align-items:center;gap:10px; }.x360-user-avatar { width:39px;height:39px;flex:none; }.x360-user-name { color:#10237d;font-weight:bold;font-size:14px; }.x360-user-area { display:block;margin-top:3px;color:#6576a9;font-size:11px; }.x360-date { color:#3f5190;font-size:12px;white-space:nowrap; }.x360-tags { gap:8px;margin:12px 0 9px; }.x360-tag { background:#e9eeff;color:#1739ae;border-radius:14px;padding:5px 10px;font-size:12px;font-weight:bold; }.x360-comment { color:#1d3185;font-size:14px;line-height:1.45;white-space:normal;word-break:break-word; }
+        .x360-comment p,.x360-modal-comment p,.x360-rich-editor p { margin:0 0 6px; }.x360-comment p:last-child,.x360-modal-comment p:last-child { margin-bottom:0; }
+        .x360-comment h3,.x360-modal-comment h3,.x360-rich-editor h3 { margin:6px 0 4px;font-size:15px;color:#10237d;font-weight:700; }
+        .x360-comment h4,.x360-modal-comment h4,.x360-rich-editor h4 { margin:5px 0 3px;font-size:14px;color:#1b3695;font-weight:700; }
+        .x360-comment ul,.x360-comment ol,.x360-modal-comment ul,.x360-modal-comment ol,.x360-rich-editor ul,.x360-rich-editor ol { margin:4px 0 6px 18px;padding:0; }
+        .x360-comment table,.x360-modal-comment table,.x360-rich-editor table { width:100%;border-collapse:collapse;margin:6px 0;font-size:12px;background:#fff; }
+        .x360-comment th,.x360-comment td,.x360-modal-comment th,.x360-modal-comment td,.x360-rich-editor th,.x360-rich-editor td { border:1px solid #cbd7f5;padding:5px 7px;text-align:left;vertical-align:top; }
+        .x360-comment th,.x360-modal-comment th,.x360-rich-editor th { background:#eef3ff;color:#102b7d;font-weight:700; }
+        .x360-template-bar { display:flex;gap:6px;align-items:center;margin-bottom:6px; }
+        .x360-template-bar .x360-input { flex:1;padding:6px 8px;font-size:12px; }
+        .x360-editor-wrap { border:1px solid #c7d4f6;border-radius:8px;background:#fff;overflow:hidden; }
+        .x360-editor-toolbar { display:flex;flex-wrap:wrap;gap:4px;padding:6px 8px;background:#f4f7ff;border-bottom:1px solid #dce5fb; }
+        .x360-editor-btn { border:1px solid #cdd9f8;background:#fff;color:#17347d;border-radius:5px;padding:3px 8px;font-size:12px;font-weight:700;cursor:pointer;line-height:1.3; }
+        .x360-editor-btn:hover { background:#e7efff;border-color:#9bb6f5; }
+        .x360-rich-editor { min-height:110px;max-height:240px;overflow-y:auto;padding:9px 10px;font-size:13px;line-height:1.45;color:#1d3185;outline:none; }
+        .x360-rich-editor:empty:before { content:attr(data-placeholder);color:#7e8eb8;pointer-events:none; }
+        .x360-editor-counter { display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#5a6c9e;margin-top:4px; }
+        .x360-editor-counter.is-over { color:#b91c1c;font-weight:700; }
+        .x360-summary-subkpis { display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:10px 0 12px; }
+        .x360-timeline-content,.x360-summary-panel,.x360-action-row { overflow-wrap:anywhere;word-break:break-word; }
+        @media(max-width:900px) { .x360-summary-subkpis { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+        @media(max-width:560px) { .x360-summary-subkpis { grid-template-columns:1fr; } }.x360-attachment { display:inline-block;margin-top:10px;color:#1237e8;font-size:13px;text-decoration:none;font-weight:bold; }
         .x360-table-wrap { overflow-x:auto; }.x360-table { width:100%;border-collapse:collapse;min-width:650px; }.x360-table th { text-align:left;background:#edf1ff;padding:10px;font-size:13px; }.x360-table td { padding:11px 10px;border-bottom:1px solid #e3e8f5;color:#1c3185;font-size:13px;vertical-align:top; }
         .x360-status { border-radius:14px;padding:5px 10px;font-size:12px;font-weight:bold;white-space:nowrap; }.x360-status-resuelto { background:#d9f8e4;color:#14713a; }.x360-status-seguimiento { background:#fff1bd;color:#8a5a00; }.x360-icon-button { appearance:none !important;width:34px !important;height:34px !important;display:inline-flex !important;align-items:center !important;justify-content:center !important;padding:0 !important;border:1px solid #b7c8ff !important;border-radius:7px !important;background:#e8efff !important;color:#1237e8 !important;box-shadow:none !important;cursor:pointer; }.x360-icon-button:hover { background:#1237e8 !important;color:#fff !important; }.x360-eye-svg { display:block !important;width:20px !important;height:20px !important;overflow:visible !important; }
-        .x360-modal { display:none;position:fixed;z-index:10000;inset:0;min-height:100vh;box-sizing:border-box;background:rgba(8,20,68,.45);padding:20px; }.x360-modal.is-open { display:block; }.x360-modal-content { margin:0;background:#fff;border-radius:12px;width:min(620px,calc(100vw - 40px));max-height:calc(100vh - 40px);box-sizing:border-box;overflow:auto;padding:22px;box-shadow:0 18px 50px rgba(0,0,0,.25);position:fixed;transform:translateX(-50%);color:#14256f; }.x360-modal-close { position:absolute;right:14px;top:10px;border:0;background:transparent;font-size:24px;color:#40528f;cursor:pointer; }.x360-modal-detail { margin:7px 0;color:#40528f;font-size:13px; }.x360-modal-comment { border-top:1px solid #e2e7f6;margin-top:15px;padding-top:15px;white-space:pre-line;line-height:1.5;color:#1d3185; }
+        .x360-modal { display:none;position:fixed;z-index:10000;inset:0;min-height:100vh;box-sizing:border-box;background:rgba(8,20,68,.45);padding:20px; }.x360-modal.is-open { display:block; }.x360-modal-content { margin:0;background:#fff;border-radius:12px;width:min(620px,calc(100vw - 40px));max-height:calc(100vh - 40px);box-sizing:border-box;overflow:auto;padding:22px;box-shadow:0 18px 50px rgba(0,0,0,.25);position:fixed;transform:translateX(-50%);color:#14256f; }.x360-modal-close { position:absolute;right:14px;top:10px;border:0;background:transparent;font-size:24px;color:#40528f;cursor:pointer; }.x360-modal-detail { margin:7px 0;color:#40528f;font-size:13px; }.x360-modal-comment { border-top:1px solid #e2e7f6;margin-top:15px;padding-top:15px;white-space:normal;word-break:break-word;line-height:1.5;color:#1d3185; }
         .x360-documents-view { display:none;background:#fff;border:1px solid #dbe3f8;border-radius:12px;padding:22px;margin-bottom:18px; }
         .x360-documents-head,.x360-documents-pager { display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap; }
         .x360-documents-head h3 { margin:0;color:#18324b;font-size:20px; }
@@ -111,13 +132,71 @@
         /* Navegación y flujo compacto del portal Cliente 360. */
         .x360-portal-tabs { display:flex;align-items:center;gap:4px;overflow-x:auto;margin:-5px 0 17px;padding:7px 9px;border:1px solid #dfe7fb;border-radius:11px;background:#fff;box-shadow:0 5px 15px rgba(31,67,153,.04); }
         .x360-portal-tab { appearance:none;border:0;background:transparent;color:#4d629d;font-size:12px;font-weight:600;padding:9px 12px;border-radius:7px;white-space:nowrap;cursor:pointer;transition:.18s ease; }.x360-portal-tab i { color:#1237e8;margin-right:6px; }.x360-portal-tab:hover,.x360-portal-tab-active { color:#1237e8;background:#edf2ff; }
-        .x360-status-field,.x360-card > #nueva-atencion + .x360-form-group + .x360-form-group,.x360-tags .x360-status,.x360-modal-meta > div:last-child { display:none !important; }
+        .x360-tags .x360-status { display:none !important; }
+        .x360-context-badge { display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;padding:8px 11px;border:1px solid #dbe4fb;border-radius:8px;background:#f5f8ff;color:#17357d;font-size:12px; }
+        .x360-radio-group { display:flex;flex-direction:column;gap:8px;margin-top:6px; }
+        .RadForm_Silk .x360-radio-group .rfdRadioChecked,
+        .RadForm_Silk .x360-radio-group .rfdRadioUnchecked,
+        .x360-radio-group label { display:inline-block !important;background-color:transparent !important;color:#233d83 !important;font-size:12px !important;font-weight:600 !important;padding:2px 0 2px 24px !important;border:0 !important;border-radius:0 !important;box-shadow:none !important;text-decoration:none !important;height:auto !important;width:auto !important;line-height:1.4 !important;cursor:pointer;margin:0 0 4px 0 !important; }
+        .x360-venta-meta { margin-top:8px;padding:9px 11px;border:1px solid #d7e2ff;border-radius:8px;background:#f8faff;font-size:12px;color:#1f3b83; }
+        .x360-venta-meta strong { display:block;color:#102b7d;margin-bottom:2px; }
+        .x360-form-row { display:grid;grid-template-columns:1fr 1fr;gap:10px; }
+        @media(max-width:640px) { .x360-form-row { grid-template-columns:1fr; } }
+        .x360-readonly-field { padding:9px 11px;border:1px solid #dce4f5;border-radius:7px;background:#f4f7fc;color:#415584;font-size:12px; }
+        .x360-is-hidden { display:none !important; }
+        .x360-timeline-tabs { display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px;padding-bottom:10px;border-bottom:1px solid #e6ecf8; }
+        .x360-timeline-tab { border:1px solid #d5e0fa;border-radius:999px;background:#f7f9ff;color:#33508e;font-size:11px;font-weight:700;padding:6px 12px;cursor:pointer;text-decoration:none !important; }
+        .x360-timeline-tab.is-active { background:#1237e8;border-color:#1237e8;color:#fff; }
+        .x360-nature-badge { display:inline-flex;align-items:center;padding:3px 8px;border-radius:999px;font-size:10px;font-weight:700;background:#eef3ff;color:#1d45b8; }
+        .x360-nature-sistema { background:#f1f5f9;color:#475569; }
+        .x360-nature-documento { background:#ecfdf5;color:#0f766e; }
+        .x360-pagination { display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:14px;padding-top:12px;border-top:1px solid #e6ecf8;font-size:12px;color:#4b5f91; }
+        .x360-pagination-btns { display:flex;gap:8px; }
+        .x360-docs-picker { max-height:150px;overflow-y:auto;padding:8px 10px;border:1px solid #dce4f5;border-radius:8px;background:#f8faff; }
+        .RadForm_Silk .x360-docs-checklist .rfdCheckboxChecked,
+        .RadForm_Silk .x360-docs-checklist .rfdCheckboxUnchecked,
+        .x360-docs-checklist label { display:inline-block !important;background-color:transparent !important;color:#233d83 !important;font-size:11px !important;font-weight:600 !important;padding:2px 0 2px 24px !important;border:0 !important;border-radius:0 !important;box-shadow:none !important;text-decoration:none !important;height:auto !important;width:auto !important;line-height:1.4 !important;cursor:pointer;margin:0 0 4px 0 !important; }
+        .x360-docs-links { display:flex;flex-wrap:wrap;gap:6px;margin-top:8px; }
+        .x360-doc-chip { display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border:1px solid #cfe0ff;border-radius:999px;background:#f3f7ff;color:#1237e8;font-size:11px;font-weight:600;text-decoration:none !important;cursor:pointer; }
+        .x360-doc-chip:hover { background:#e5eeff; }
+        .x360-btn-mini { display:inline-flex;align-items:center;gap:4px;padding:5px 10px;border:1px solid #cad7fb;border-radius:7px;background:#fff;color:#1b45b8;font-size:11px;font-weight:700;text-decoration:none !important;cursor:pointer;white-space:nowrap;flex-shrink:0;line-height:1.2; }
+        .x360-btn-mini:hover { background:#edf2ff; }
+        .RadForm_Silk .x360-btn-primary, input.x360-btn-primary { background:#1237e8 !important;border-color:#1237e8 !important;color:#fff !important;font-weight:700 !important; }
+        .RadForm_Silk .x360-btn-primary:hover, input.x360-btn-primary:hover { background:#0e2cc2 !important;border-color:#0e2cc2 !important; }
+        .x360-context-strip { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:18px;align-items:stretch; }
+        .x360-context-strip > .x360-card { margin-top:0 !important;display:flex;flex-direction:column;min-width:0;padding:16px; }
+        .x360-context-strip .x360-panel-head { flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px; }
+        .x360-context-strip .x360-panel-title { font-size:13px;gap:7px;margin:0; }
+        @media(max-width:1120px) { .x360-context-strip { grid-template-columns:1fr; } }
+        .x360-panel-title i { display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:8px;background:#eef3ff;color:#1237e8;font-size:13px;flex:none; }
+        .x360-card-actions { display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;padding-top:8px;border-top:1px dashed #e6ecf8; }
+        .x360-tags { display:flex;flex-wrap:wrap;gap:6px;margin:8px 0; }
+        .x360-tag { line-height:1.35; }
+        .x360-modal-wide { width:min(720px,calc(100vw - 24px)) !important;max-height:88vh;overflow-y:auto;position:fixed !important;top:50% !important;left:50% !important;transform:translate(-50%,-50%) !important; }
+        .x360-change-item { padding:10px 12px;border:1px solid #e1e8f8;border-radius:8px;background:#f8faff;margin-bottom:9px;font-size:12px;color:#233d83; }
+        .x360-change-head { display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:5px; }
+        .x360-change-diff { display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px; }
+        @media(max-width:640px) { .x360-change-diff { grid-template-columns:1fr; } }
+        .x360-change-box { padding:7px 9px;border-radius:6px;background:#fff;border:1px solid #e4eaf8;font-size:11px; }
+        .x360-task-chip { display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border:1px solid #d5e3ff;border-radius:8px;background:#f7faff;color:#17357d;font-size:11px;font-weight:600;text-decoration:none !important; }
+        .x360-task-chip:hover { background:#ebf2ff; }
+        .x360-task-overdue { border-color:#f6c0c4;background:#fff5f6;color:#a82431; }
+        .x360-search-bar { margin:10px 0 18px;padding:14px;border:1px solid #e1e8f8;border-radius:10px;background:#f8faff; }
+        .x360-search-grid { display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:10px; }
+        .x360-search-grid .x360-input { min-width:0;width:100%;box-sizing:border-box; }
+        @media(max-width:980px) { .x360-search-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+        @media(max-width:560px) { .x360-search-grid { grid-template-columns:1fr; } }
+        .x360-tag-label { background:#fef3c7;color:#92400e;border:1px solid #fde68a; }
         .x360-dashboard { grid-template-columns:minmax(0,1.55fr) minmax(300px,.85fr); }.x360-dashboard-card { min-height:220px; }
         .x360-hub-alert { display:flex;align-items:center;gap:10px;margin:-2px 0 16px;padding:11px 14px;border:1px solid #ffe1a1;border-radius:9px;background:linear-gradient(90deg,#fff8df,#fff2cb);color:#7a5600;font-size:12px; }.x360-hub-alert i { display:flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:#fff0b7;color:#d18a00;font-size:13px; }
         .x360-client-compact { display:flex !important;align-items:center;gap:12px;margin:0 0 14px !important;padding:14px 16px !important;border:1px solid #dfe8fb !important;border-radius:11px !important;background:linear-gradient(105deg,#f8faff,#eef3ff) !important; }.x360-client-compact .x360-avatar { width:46px;height:46px;flex:none;border-width:3px;box-shadow:none; }.x360-client-compact .x360-client-name { font-size:16px;margin:0 0 3px; }.x360-client-compact .x360-muted { font-size:11px; }
         .x360-overview { padding:0 2px; }.x360-metrics { grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 14px; }.x360-metric { min-height:88px;padding:14px 42px 13px 16px;border-radius:10px;box-shadow:0 6px 16px rgba(18,55,125,.06); }.x360-metric strong { font-size:22px;margin-top:5px; }.x360-dashboard { gap:14px; }.x360-dashboard-card { padding:16px;border-radius:12px;box-shadow:0 7px 18px rgba(18,55,125,.05); }.x360-dashboard-title { padding-bottom:10px;border-bottom:1px solid #e7ecf8; }
-        .x360-grid { grid-template-columns:minmax(310px,.72fr) minmax(0,1.28fr);gap:14px; }.x360-grid .x360-card { border-radius:12px;box-shadow:0 7px 18px rgba(18,55,125,.05); }.x360-grid > div:nth-child(2) .x360-card { border-top:3px solid #1237e8; }
-        @media(max-width:960px) { .x360-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); }.x360-grid { grid-template-columns:1fr; } }
+        .app-content .x360-grid { grid-template-columns:minmax(330px,.76fr) minmax(0,1.24fr);gap:22px;align-items:start; }
+        .app-content .x360-grid > div { min-width:0;display:grid;gap:18px;align-content:start; }
+        .app-content .x360-grid .x360-card { border-radius:12px;box-shadow:0 7px 18px rgba(18,55,125,.05);min-width:0;box-sizing:border-box; }
+        .x360-template-bar { min-width:0; }.x360-template-bar .x360-input { min-width:0; }
+        .x360-grid > div:nth-child(2) .x360-card { border-top:3px solid #1237e8; }
+        @media(max-width:1050px) { .x360-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); }.app-content .x360-grid,.x360-grid { grid-template-columns:1fr; } }
         .x360-legacy-tabs,.x360-portal-tabs { display:none !important; } #x360GestionesClienteVista { display:none; } .x360-hub-alert { display:none; }
         .x360-client-summary-actions { width:100%; }.x360-section-tabs { display:flex;align-items:center;gap:0;width:100%;overflow-x:auto;padding:8px 0 0;border-top:1px solid #e4eafb; }.x360-section-tab { flex:none;display:inline-flex;align-items:center;color:#5b6f9d;font-size:13px;font-weight:700;padding:9px 13px;border-bottom:2px solid transparent;text-decoration:none;white-space:nowrap;cursor:pointer; }.x360-section-tab i { color:#4164c8;margin-right:6px;font-size:14px; }.x360-section-tab:hover,.x360-section-tab-active { color:#1237e8;border-bottom-color:#1237e8;background:transparent; }.x360-client-summary-head { align-items:flex-start !important;flex-wrap:wrap;gap:8px; }.x360-client-summary-head .x360-panel-title { flex:1;min-width:190px; }.x360-client-summary-actions .x360-tag { position:absolute;right:20px;top:20px; }
         .x360-overview { display:none !important; }
@@ -197,16 +276,54 @@
         @media(max-width:760px) { .x360-services-head { padding:15px; }.x360-services-table { padding:0 15px 10px; }.x360-services-toolbar { padding:10px 15px; } }
     </style>
     <script>
+        var x360DetalleOrigen = null;
         function mostrarAtencion(boton) {
-            document.getElementById('x360DetalleUsuario').textContent = boton.getAttribute('data-usuario');
-            document.getElementById('x360DetalleFecha').textContent = boton.getAttribute('data-fecha');
-            document.getElementById('x360DetalleTipo').textContent = boton.getAttribute('data-tipo');
-            document.getElementById('x360DetalleEstado').textContent = boton.getAttribute('data-estado');
-            document.getElementById('x360DetalleComentario').textContent = boton.getAttribute('data-comentario');
+            x360DetalleOrigen = boton;
+            document.getElementById('x360DetalleUsuario').textContent = boton.getAttribute('data-usuario') || 'No registrado';
+            document.getElementById('x360DetalleFecha').textContent = boton.getAttribute('data-fecha') || '';
+            document.getElementById('x360DetalleTipo').textContent = boton.getAttribute('data-tipo') || '';
+            document.getElementById('x360DetalleEstado').textContent = boton.getAttribute('data-estado') || '';
+            document.getElementById('x360DetalleNaturaleza').textContent = boton.getAttribute('data-naturaleza') || '';
+            document.getElementById('x360DetalleContexto').textContent = boton.getAttribute('data-contexto') || 'Sin venta vinculada';
+            document.getElementById('x360DetalleContacto').textContent = boton.getAttribute('data-contacto') || 'Sin contacto específico';
+            var titulo = boton.getAttribute('data-titulo') || '';
+            var lblTitulo = document.getElementById('x360DetalleTitulo');
+            lblTitulo.textContent = titulo;
+            lblTitulo.style.display = titulo ? 'block' : 'none';
+            var mHtml = boton.getAttribute('data-tiene-html') === '1';
+            var cDetalle = document.getElementById('x360DetalleComentario');
+            var cOrigen = tarjeta ? tarjeta.querySelector('.x360-comment') : null;
+            if (mHtml && cOrigen) {
+                cDetalle.innerHTML = cOrigen.innerHTML;
+            } else {
+                cDetalle.textContent = boton.getAttribute('data-comentario') || '';
+            }
+            var acuerdos = boton.getAttribute('data-acuerdos') || '';
+            var boxAcuerdos = document.getElementById('x360DetalleAcuerdosBox');
+            document.getElementById('x360DetalleAcuerdos').textContent = acuerdos;
+            boxAcuerdos.style.display = acuerdos ? 'block' : 'none';
             var tarjeta = boton.closest('.x360-timeline-content'), area = tarjeta ? tarjeta.querySelector('.x360-user-area') : null;
             document.getElementById('x360DetalleArea').textContent = area ? area.textContent.replace('Área:', '').trim() : 'No registrada';
             var archivo = document.getElementById('x360DetalleArchivo'), contenedorArchivo = document.getElementById('x360DetalleArchivoContenedor'), ruta = boton.getAttribute('data-archivo-ruta');
-            contenedorArchivo.style.display = ruta ? 'flex' : 'none'; archivo.href = ruta || '#'; archivo.textContent = boton.getAttribute('data-archivo-nombre') || '';
+            var docsLista = document.getElementById('x360DetalleDocsLista');
+            docsLista.innerHTML = '';
+            var chips = tarjeta ? tarjeta.querySelectorAll('.x360-doc-chip') : [];
+            if (chips.length > 0) {
+                contenedorArchivo.style.display = 'flex';
+                archivo.style.display = 'none';
+                for (var c = 0; c < chips.length; c++) {
+                    var cl = chips[c].cloneNode(true);
+                    cl.onclick = function (ev) { ev.preventDefault(); previsualizarDocumento(this); };
+                    docsLista.appendChild(cl);
+                }
+            } else {
+                archivo.style.display = ruta ? 'inline-flex' : 'none';
+                contenedorArchivo.style.display = ruta ? 'flex' : 'none';
+                archivo.href = ruta || '#';
+                archivo.setAttribute('data-nombre', boton.getAttribute('data-archivo-nombre') || 'Documento');
+                archivo.textContent = boton.getAttribute('data-archivo-nombre') || '';
+                archivo.onclick = function (ev) { if (!ruta) return; ev.preventDefault(); previsualizarDocumento(this); };
+            }
             var modal = document.getElementById('x360Modal');
             if (modal.parentNode !== document.body) document.body.appendChild(modal);
             var cerrar = modal.querySelector('.x360-modal-close');
@@ -218,8 +335,14 @@
             if (arriba + contenido.offsetHeight > window.innerHeight - 20) arriba = Math.max(20, posicion.top - contenido.offsetHeight - 12);
             contenido.style.left = izquierda + 'px';
             contenido.style.top = arriba + 'px';
+            cerrar.focus();
         }
-        function cerrarDetalleAtencion() { document.getElementById('x360Modal').className = 'x360-modal'; }
+        function cerrarDetalleAtencion() {
+            var modal = document.getElementById('x360Modal');
+            if (!modal || !modal.classList.contains('is-open')) return;
+            modal.className = 'x360-modal';
+            if (x360DetalleOrigen) { x360DetalleOrigen.focus(); x360DetalleOrigen = null; }
+        }
         function alternarInformacionCliente() {
             var detalle = document.getElementById('x360ClientInfoDetails'), boton = document.getElementById('x360ClientInfoToggle');
             if (!detalle || !boton) return;
@@ -288,6 +411,10 @@
                 }
                 return;
             }
+            if (destino === 'agenda-todo') {
+                window.location.href = '<%= ResolveUrl("~/GestionTributaria/gtToDo.aspx") %>';
+                return;
+            }
             if (destino === 'registro-pagos') {
                 clienteId = parseInt(clienteId, 10) || <%= ClienteActualId %>;
                 if (clienteId > 0) {
@@ -301,7 +428,242 @@
         }
         function seleccionarTipoGestion(tipo) {
             abrirGestionesCliente();
-            setTimeout(function () { var lista = document.querySelector('[id$="ddlTipoAtencion"]'); if (!lista) return; for (var i = 0; i < lista.options.length; i++) if (lista.options[i].value === tipo) { lista.selectedIndex = i; break; } lista.focus(); }, 80);
+            setTimeout(function () {
+                var canal = document.querySelector('[id$="ddlCanalInteraccion"]');
+                var motivo = document.querySelector('[id$="ddlMotivoInteraccion"]');
+                if (canal && tipo === 'Llamada de seguimiento') canal.value = 'LLAMADA';
+                if (motivo) {
+                    if (tipo === 'Llamada de seguimiento') motivo.value = 'SEGUIMIENTO_GENERAL';
+                    else if (tipo === 'Seguimiento de cobranza') motivo.value = 'COBRANZA';
+                    else if (tipo === 'Revisión de servicios activos') motivo.value = 'SERVICIO_TRAMITE';
+                }
+                x360ActualizarOtros();
+                var titulo = document.querySelector('[id$="txtTituloInteraccion"]');
+                if (titulo) titulo.focus();
+            }, 80);
+        }
+        function x360ActualizarContexto() {
+            var rbVenta = document.querySelector('input[name$="rblContextoInteraccion"][value="VENTA"]');
+            var grupoVenta = document.getElementById('x360GrupoVenta');
+            var ddlVenta = document.querySelector('[id$="ddlVentaInteraccion"]');
+            var meta = document.getElementById('x360VentaMeta');
+            var lblProceso = document.getElementById('x360VentaProceso');
+            var lblServicio = document.getElementById('x360VentaServicio');
+            var esVenta = rbVenta && rbVenta.checked;
+            if (grupoVenta) grupoVenta.classList.toggle('x360-is-hidden', !esVenta);
+            if (!esVenta || !ddlVenta || !ddlVenta.value) {
+                if (meta) meta.classList.add('x360-is-hidden');
+                return;
+            }
+            var opt = ddlVenta.options[ddlVenta.selectedIndex];
+            var proceso = opt ? (opt.getAttribute('data-proceso') || 'Sin número de proceso') : '';
+            var servicio = opt ? (opt.getAttribute('data-servicio') || 'Sin servicio') : '';
+            if (lblProceso) lblProceso.textContent = proceso;
+            if (lblServicio) lblServicio.textContent = servicio;
+            if (meta) meta.classList.remove('x360-is-hidden');
+        }
+        function x360ActualizarOtros() {
+            var canal = document.querySelector('[id$="ddlCanalInteraccion"]');
+            var grupoCanalOtro = document.getElementById('x360GrupoCanalOtro');
+            if (grupoCanalOtro) grupoCanalOtro.classList.toggle('x360-is-hidden', !canal || canal.value !== 'OTRO');
+            var motivo = document.querySelector('[id$="ddlMotivoInteraccion"]');
+            var grupoMotivoOtro = document.getElementById('x360GrupoMotivoOtro');
+            if (grupoMotivoOtro) grupoMotivoOtro.classList.toggle('x360-is-hidden', !motivo || motivo.value !== 'OTRO');
+            var estado = document.querySelector('[id$="ddlEstado"]');
+            var reqAcuerdos = document.getElementById('x360AcuerdosReq');
+            if (reqAcuerdos) reqAcuerdos.style.display = (estado && estado.value === 'EN_SEGUIMIENTO') ? 'inline' : 'none';
+        }
+        function x360ActualizarCorregirContexto() {
+            var rbVenta = document.querySelector('input[name$="rblCorregirContexto"][value="VENTA"]');
+            var grupoVenta = document.getElementById('x360CorregirGrupoVenta');
+            var ddlVenta = document.querySelector('[id$="ddlCorregirVenta"]');
+            var meta = document.getElementById('x360CorregirVentaMeta');
+            var lblProceso = document.getElementById('x360CorregirVentaProceso');
+            var lblServicio = document.getElementById('x360CorregirVentaServicio');
+            var esVenta = rbVenta && rbVenta.checked;
+            if (grupoVenta) grupoVenta.classList.toggle('x360-is-hidden', !esVenta);
+            if (!esVenta || !ddlVenta || !ddlVenta.value) {
+                if (meta) meta.classList.add('x360-is-hidden');
+                return;
+            }
+            var opt = ddlVenta.options[ddlVenta.selectedIndex];
+            if (lblProceso) lblProceso.textContent = opt ? (opt.getAttribute('data-proceso') || 'Sin número de proceso') : '';
+            if (lblServicio) lblServicio.textContent = opt ? (opt.getAttribute('data-servicio') || 'Sin servicio') : '';
+            if (meta) meta.classList.remove('x360-is-hidden');
+        }
+        function x360ActualizarCorregirOtros() {
+            var canal = document.querySelector('[id$="ddlCorregirCanal"]');
+            var gCanal = document.getElementById('x360CorregirGrupoCanalOtro');
+            if (gCanal) gCanal.classList.toggle('x360-is-hidden', !canal || canal.value !== 'OTRO');
+            var motivo = document.querySelector('[id$="ddlCorregirMotivo"]');
+            var gMotivo = document.getElementById('x360CorregirGrupoMotivoOtro');
+            if (gMotivo) gMotivo.classList.toggle('x360-is-hidden', !motivo || motivo.value !== 'OTRO');
+        }
+        function cerrarModalesEdicion() {
+            var m1 = document.getElementById('x360CorregirModal');
+            if (m1) m1.className = 'x360-modal';
+            var m2 = document.getElementById('x360CambiosModal');
+            if (m2) m2.className = 'x360-modal';
+            var m3 = document.getElementById('x360TareaModal');
+            if (m3) m3.className = 'x360-modal';
+            var m4 = document.getElementById('x360PreferenciaModal');
+            if (m4) m4.className = 'x360-modal';
+            var m5 = document.getElementById('x360AlertaModal');
+            if (m5) m5.className = 'x360-modal';
+        }
+        function x360ActualizarModoTarea() {
+            var rbVincular = document.querySelector('input[name$="rblTareaModo"][value="VINCULAR"]');
+            var esVincular = rbVincular && rbVincular.checked;
+            var gNueva = document.getElementById('x360TareaGrupoNueva');
+            var gVinc = document.getElementById('x360TareaGrupoVincular');
+            if (gNueva) gNueva.classList.toggle('x360-is-hidden', esVincular);
+            if (gVinc) gVinc.classList.toggle('x360-is-hidden', !esVincular);
+            x360ValidarFechaTarea();
+        }
+        function x360ValidarFechaTarea() {
+            var venc = document.querySelector('[id$="txtTareaVencimiento"]');
+            var aviso = document.getElementById('x360TareaFechaAviso');
+            if (!venc || !aviso || !venc.value) { if (aviso) aviso.classList.add('x360-is-hidden'); return; }
+            var f = new Date(venc.value);
+            aviso.classList.toggle('x360-is-hidden', isNaN(f.getTime()) || f.getTime() >= Date.now());
+        }
+        var x360EnviandoTarea = false;
+        function x360PrepararTarea(boton) {
+            if (x360EnviandoTarea) return false;
+            x360EnviandoTarea = true;
+            if (boton) { boton.value = 'Guardando tarea...'; boton.style.opacity = '0.75'; }
+            return true;
+        }
+        var x360PlantillasNota = {
+            llamada: '<h4>Objetivo de la llamada</h4><p><br /></p><h4>Puntos tratados</h4><ul><li></li></ul><h4>Compromisos del cliente / equipo</h4><p><br /></p>',
+            reunion: '<h4>Participantes</h4><p><br /></p><h4>Temas revisados</h4><ul><li></li></ul><h4>Conclusiones</h4><p><br /></p>',
+            devolucion: '<h4>Estado del trámite de devolución</h4><p><br /></p><table><thead><tr><th>Concepto</th><th>Detalle confirmado</th></tr></thead><tbody><tr><td>Observación</td><td></td></tr><tr><td>Pendiente</td><td></td></tr></tbody></table>',
+            reclamo: '<h4>Motivo del reclamo</h4><p><br /></p><h4>Hechos confirmados</h4><ul><li></li></ul><h4>Respuesta / siguiente paso</h4><p><br /></p>'
+        };
+        function x360LimpiarHtmlCliente(html) {
+            var tmp = document.createElement('div');
+            tmp.innerHTML = (html || '').replace(/<!--[\s\S]*?-->/g, '');
+            var malas = tmp.querySelectorAll('script,style,iframe,object,embed,svg,img,form,input,button,select,textarea,link,meta,base');
+            for (var i = 0; i < malas.length; i++) malas[i].parentNode.removeChild(malas[i]);
+            var permitidas = { P:1, BR:1, H3:1, H4:1, STRONG:1, B:1, EM:1, I:1, U:1, UL:1, OL:1, LI:1, TABLE:1, THEAD:1, TBODY:1, TR:1, TH:1, TD:1 };
+            function limpiarNodo(nodo) {
+                var hijos = Array.prototype.slice.call(nodo.childNodes);
+                for (var j = 0; j < hijos.length; j++) {
+                    var h = hijos[j];
+                    if (h.nodeType !== 1) continue;
+                    var tag = h.tagName.toUpperCase();
+                    if (tag === 'H1' || tag === 'H2') tag = 'H3';
+                    else if (tag === 'H5' || tag === 'H6') tag = 'H4';
+                    else if (tag === 'DIV') tag = 'P';
+                    limpiarNodo(h);
+                    if (tag !== h.tagName.toUpperCase() && permitidas[tag]) {
+                        var nuevo = document.createElement(tag);
+                        while (h.firstChild) nuevo.appendChild(h.firstChild);
+                        h.parentNode.replaceChild(nuevo, h);
+                    } else if (!permitidas[tag]) {
+                        while (h.firstChild) h.parentNode.insertBefore(h.firstChild, h);
+                        h.parentNode.removeChild(h);
+                    } else {
+                        var attrs = Array.prototype.slice.call(h.attributes);
+                        for (var k = 0; k < attrs.length; k++) {
+                            var n = attrs[k].name.toLowerCase();
+                            if ((tag === 'TD' || tag === 'TH') && (n === 'colspan' || n === 'rowspan')) continue;
+                            h.removeAttribute(attrs[k].name);
+                        }
+                    }
+                }
+            }
+            limpiarNodo(tmp);
+            return tmp.innerHTML;
+        }
+        function x360SincronizarEditor(editorId, hiddenId, textId, counterId) {
+            var ed = document.getElementById(editorId);
+            var hf = document.getElementById(hiddenId);
+            var txt = document.getElementById(textId);
+            var cnt = document.getElementById(counterId);
+            if (!ed || !hf || !txt) return;
+            var html = ed.innerHTML.trim();
+            if (html === '<br>' || html === '<p><br></p>') html = '';
+            hf.value = html;
+            var plano = (ed.innerText || ed.textContent || '').replace(/\u00A0/g, ' ').replace(/\r\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+            txt.value = plano;
+            if (cnt) {
+                cnt.textContent = plano.length + ' / 2.000 caracteres';
+                cnt.className = plano.length > 2000 ? 'x360-editor-counter is-over' : 'x360-editor-counter';
+            }
+        }
+        function x360AplicarFormato(editorId, cmd, val, hiddenId, textId, counterId) {
+            var ed = document.getElementById(editorId);
+            if (!ed) return;
+            ed.focus();
+            if (cmd === 'TABLE') {
+                var tbl = '<table><thead><tr><th>Columna 1</th><th>Columna 2</th></tr></thead><tbody><tr><td></td><td></td></tr></tbody></table><p><br /></p>';
+                document.execCommand('insertHTML', false, tbl);
+            } else if (cmd === 'CLEAR') {
+                document.execCommand('removeFormat', false, null);
+                document.execCommand('formatBlock', false, 'p');
+            } else if (cmd === 'formatBlock') {
+                document.execCommand('formatBlock', false, val);
+            } else {
+                document.execCommand(cmd, false, val || null);
+            }
+            x360SincronizarEditor(editorId, hiddenId, textId, counterId);
+        }
+        function x360InsertarPlantilla(editorId, selectId, hiddenId, textId, counterId) {
+            var sel = document.getElementById(selectId);
+            var ed = document.getElementById(editorId);
+            if (!sel || !ed || !sel.value) return;
+            var plantilla = x360PlantillasNota[sel.value];
+            if (!plantilla) return;
+            var actual = (ed.innerText || ed.textContent || '').trim();
+            if (actual.length > 0 && !confirm('¿Reemplazar el contenido actual de la nota con la plantilla seleccionada?')) return;
+            ed.innerHTML = plantilla;
+            ed.focus();
+            x360SincronizarEditor(editorId, hiddenId, textId, counterId);
+        }
+        function x360InicializarEditor(editorId, hiddenId, textId, counterId) {
+            var ed = document.getElementById(editorId);
+            var hf = document.getElementById(hiddenId);
+            var txt = document.getElementById(textId);
+            if (!ed || !hf || !txt) return;
+            if (hf.value && hf.value.trim().length > 0) {
+                ed.innerHTML = x360LimpiarHtmlCliente(hf.value);
+            } else if (txt.value && txt.value.trim().length > 0) {
+                ed.textContent = txt.value;
+            }
+            x360SincronizarEditor(editorId, hiddenId, textId, counterId);
+            if (ed.getAttribute('data-x360-bound') === '1') return;
+            ed.setAttribute('data-x360-bound', '1');
+            ed.addEventListener('input', function () { x360SincronizarEditor(editorId, hiddenId, textId, counterId); });
+            ed.addEventListener('paste', function (e) {
+                var cd = e.clipboardData || window.clipboardData;
+                if (!cd) return;
+                var html = cd.getData('text/html');
+                if (html) {
+                    e.preventDefault();
+                    document.execCommand('insertHTML', false, x360LimpiarHtmlCliente(html));
+                    x360SincronizarEditor(editorId, hiddenId, textId, counterId);
+                }
+            });
+        }
+        var x360EnviandoInteraccion = false;
+        function x360PrepararGuardado(boton) {
+            x360SincronizarEditor('x360EditorNota', '<%= hfResumenHtml.ClientID %>', '<%= txtComentario.ClientID %>', 'x360ContadorNota');
+            if (x360EnviandoInteraccion) return false;
+            x360EnviandoInteraccion = true;
+            if (boton) {
+                boton.value = 'Guardando...';
+                boton.style.opacity = '0.75';
+            }
+            return true;
+        }
+        var x360EnviandoCorreccion = false;
+        function x360PrepararCorreccion(boton) {
+            x360SincronizarEditor('x360EditorCorregir', '<%= hfCorregirResumenHtml.ClientID %>', '<%= txtCorregirResumen.ClientID %>', 'x360ContadorCorregir');
+            if (x360EnviandoCorreccion) return false;
+            x360EnviandoCorreccion = true;
+            if (boton) { boton.value = 'Guardando...'; boton.style.opacity = '0.75'; }
+            return true;
         }
         function navegarSeccionCliente(boton, destino) {
             var tabs = boton && boton.parentNode ? boton.parentNode.querySelectorAll('.x360-section-tab') : document.querySelectorAll('.x360-section-tab');
@@ -416,13 +778,44 @@
         }
         function cargarCliente360() {
             actualizarGraficoFinanciero(); actualizarGraficoResumen(); prepararResumenDashboard(); prepararNavegacionCliente(); prepararFiltrosServicios();
+            x360EnviandoInteraccion = false; x360EnviandoTarea = false; x360ActualizarContexto(); x360ActualizarOtros(); x360ActualizarCorregirContexto(); x360ActualizarCorregirOtros(); x360ActualizarModoTarea();
             var detalleServicios = document.getElementById('x360ServiciosTramitesCliente') || document.querySelector('.x360-services-view');
             var abrirServicios = detalleServicios && detalleServicios.getAttribute('data-x360-open') === '1';
             var documentos = document.getElementById('pnlDocumentosCliente');
             var abrirDocumentos = documentos && documentos.getAttribute('data-x360-open') === '1';
-            var seccion = abrirDocumentos ? 'documentos' : (abrirServicios ? 'servicios' : '#x360ResumenCliente');
-            var pestana = abrirDocumentos || abrirServicios ? document.querySelector('[data-x360-section="' + seccion + '"]') : document.querySelector('.x360-section-tab');
+            var gestiones = document.getElementById('<%= pnlAgregarComentario.ClientID %>');
+            var abrirGestiones = gestiones && gestiones.getAttribute('data-x360-open') === '1';
+            var seccion = abrirDocumentos ? 'documentos' : (abrirServicios ? 'servicios' : (abrirGestiones ? 'gestiones' : '#x360ResumenCliente'));
+            var pestana = (abrirDocumentos || abrirServicios || abrirGestiones) ? document.querySelector('[data-x360-section="' + seccion + '"]') : document.querySelector('.x360-section-tab');
             navegarSeccionCliente(pestana, seccion);
+            var formRaiz = document.forms[0] || document.body;
+            var pnlCorregir = document.getElementById('<%= pnlCorregirInteraccion.ClientID %>');
+            if (pnlCorregir && pnlCorregir.getAttribute('data-x360-open') === '1') {
+                var mc = document.getElementById('x360CorregirModal');
+                if (mc) { if (mc.parentNode !== formRaiz) formRaiz.appendChild(mc); mc.className = 'x360-modal is-open'; }
+            }
+            var pnlCambios = document.getElementById('<%= pnlHistorialCambios.ClientID %>');
+            if (pnlCambios && pnlCambios.getAttribute('data-x360-open') === '1') {
+                var mh = document.getElementById('x360CambiosModal');
+                if (mh) { if (mh.parentNode !== formRaiz) formRaiz.appendChild(mh); mh.className = 'x360-modal is-open'; }
+            }
+            var pnlTarea = document.getElementById('<%= pnlTareaInteraccion.ClientID %>');
+            if (pnlTarea && pnlTarea.getAttribute('data-x360-open') === '1') {
+                var mt = document.getElementById('x360TareaModal');
+                if (mt) { if (mt.parentNode !== formRaiz) formRaiz.appendChild(mt); mt.className = 'x360-modal is-open'; }
+            }
+            var pnlPref = document.getElementById('<%= pnlPreferenciaModal.ClientID %>');
+            if (pnlPref && pnlPref.getAttribute('data-x360-open') === '1') {
+                var mp = document.getElementById('x360PreferenciaModal');
+                if (mp) { if (mp.parentNode !== formRaiz) formRaiz.appendChild(mp); mp.className = 'x360-modal is-open'; }
+            }
+            var pnlAlerta = document.getElementById('<%= pnlAlertaModal.ClientID %>');
+            if (pnlAlerta && pnlAlerta.getAttribute('data-x360-open') === '1') {
+                var ma = document.getElementById('x360AlertaModal');
+                if (ma) { if (ma.parentNode !== formRaiz) formRaiz.appendChild(ma); ma.className = 'x360-modal is-open'; }
+            }
+            x360InicializarEditor('x360EditorNota', '<%= hfResumenHtml.ClientID %>', '<%= txtComentario.ClientID %>', 'x360ContadorNota');
+            x360InicializarEditor('x360EditorCorregir', '<%= hfCorregirResumenHtml.ClientID %>', '<%= txtCorregirResumen.ClientID %>', 'x360ContadorCorregir');
         }
         var documentoOrigen;
         function previsualizarDocumento(enlace) {
@@ -437,7 +830,7 @@
             document.getElementById('x360DocumentoVisor').src = 'about:blank';
             if (documentoOrigen) documentoOrigen.focus();
         }
-        document.addEventListener('keydown', function (e) { if (e.key === 'Escape') cerrarDocumentoCliente(); });
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { cerrarDocumentoCliente(); cerrarDetalleAtencion(); cerrarModalesEdicion(); } });
         function prepararDescargaCliente360() {
             function ocultarCarga() {
                 if (window.AppGlobalLoader) window.AppGlobalLoader.hide();
@@ -466,15 +859,21 @@
             <div class="x360-summary-kpis">
                 <div class="x360-summary-kpi x360-kpi-services"><i class="fa fa-briefcase"></i><div><small>Servicios activos</small><strong><asp:Label ID="lblServiciosActivosDashboard" runat="server" /></strong><a href="#" onclick="abrirServiciosCliente();return false;">Ver detalle <i class="fa fa-angle-right"></i></a></div></div>
                 <div class="x360-summary-kpi x360-kpi-process"><i class="fa fa-refresh"></i><div><small>Trámites en proceso</small><strong><asp:Label ID="lblTramitesProcesoDashboard" runat="server" /></strong><a href="#" onclick="abrirServiciosCliente();return false;">Ver detalle <i class="fa fa-angle-right"></i></a></div></div>
-                <div class="x360-summary-kpi x360-kpi-attention"><i class="fa fa-comment-o"></i><div><small>Atenciones registradas</small><strong><asp:Label ID="lblAtencionesResumenDashboard" runat="server" /></strong><a href="#" onclick="abrirActividadCliente();return false;">Ver historial <i class="fa fa-angle-right"></i></a></div></div>
-                <div class="x360-summary-kpi x360-kpi-balance"><i class="fa fa-dollar"></i><div><small>Saldo pendiente</small><strong><asp:Label ID="lblSaldoPendienteDashboard" runat="server" /></strong><a href="#" onclick="abrirActividadCliente();return false;">Ver detalle <i class="fa fa-angle-right"></i></a></div></div>
+                <div class="x360-summary-kpi x360-kpi-attention"><i class="fa fa-comment-o"></i><div><small>Conversaciones</small><strong><asp:Label ID="lblAtencionesResumenDashboard" runat="server" /></strong><asp:LinkButton ID="lnkKpiConversaciones" runat="server" OnClick="lnkKpiConversaciones_Click">Ver conversaciones <i class="fa fa-angle-right"></i></asp:LinkButton></div></div>
+                <div class="x360-summary-kpi x360-kpi-balance"><i class="fa fa-dollar"></i><div><small>Saldo pendiente</small><strong><asp:Label ID="lblSaldoPendienteDashboard" runat="server" /></strong><a href="#" onclick="abrirServiciosCliente();return false;">Ver detalle <i class="fa fa-angle-right"></i></a></div></div>
+            </div>
+            <div class="x360-summary-subkpis">
+                <asp:LinkButton ID="lnkKpiDocumentales" runat="server" OnClick="lnkKpiDocumentales_Click" CssClass="x360-summary-panel" style="padding:10px 12px;text-decoration:none;display:flex;justify-content:space-between;align-items:center;margin:0;"><span style="font-size:12px;color:#3a4f8d;">Eventos doc. / sistema</span><strong style="font-size:14px;color:#102b7d;"><asp:Label ID="lblEventosResumenDashboard" runat="server" Text="0" /></strong></asp:LinkButton>
+                <asp:LinkButton ID="lnkKpiCompromisos" runat="server" OnClick="lnkKpiCompromisos_Click" CssClass="x360-summary-panel" style="padding:10px 12px;text-decoration:none;display:flex;justify-content:space-between;align-items:center;margin:0;"><span style="font-size:12px;color:#3a4f8d;">Compromisos (vig./venc.)</span><strong style="font-size:14px;color:#102b7d;"><asp:Label ID="lblCompromisosDashboard" runat="server" Text="0 / 0" /></strong></asp:LinkButton>
+                <asp:LinkButton ID="lnkKpiAlertas" runat="server" OnClick="lnkKpiAlertas_Click" CssClass="x360-summary-panel" style="padding:10px 12px;text-decoration:none;display:flex;justify-content:space-between;align-items:center;margin:0;"><span style="font-size:12px;color:#3a4f8d;">Alertas abiertas</span><strong style="font-size:14px;color:#b91c1c;"><asp:Label ID="lblAlertasAbiertasDashboard" runat="server" Text="0" /></strong></asp:LinkButton>
+                <asp:LinkButton ID="lnkKpiPreferencias" runat="server" OnClick="lnkKpiPreferencias_Click" CssClass="x360-summary-panel" style="padding:10px 12px;text-decoration:none;display:flex;justify-content:space-between;align-items:center;margin:0;"><span style="font-size:12px;color:#3a4f8d;">Preferencias activas</span><strong style="font-size:14px;color:#102b7d;"><asp:Label ID="lblPreferenciasResumenDashboard" runat="server" Text="0" /></strong></asp:LinkButton>
             </div>
             <div class="x360-summary-followup"><i class="fa fa-exclamation-triangle"></i><span>Cliente con seguimiento pendiente: existen tareas o trámites que requieren atención.</span><button type="button" onclick="abrirGestionesCliente()">Ver seguimiento</button></div>
             <div class="x360-summary-grid">
-                <section id="x360AccionesCliente" class="x360-summary-panel"><div class="x360-summary-panel-head"><h3><svg class="x360-summary-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"></rect><path d="M8 3v4m8-4v4M8 11h8m-8 4h4"></path></svg> Próximas acciones</h3><a href="#" onclick="abrirGestionesCliente();return false;">Ver todas</a></div><div class="x360-action-row"><svg class="x360-action-icon x360-action-phone" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h3l2 5-2 1.5a14 14 0 0 0 5.5 5.5L16 13l5 2v3c0 1-1 2-2 2C11.2 20 4 12.8 4 5c0-1.1.9-2 2-2Z"></path></svg><div><strong>Llamar para seguimiento</strong><span>Registra la gestión realizada</span></div><em>Pendiente</em></div><div class="x360-action-row"><svg class="x360-action-icon x360-action-money" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"></circle><path d="M12 7v10m3-7.5c0-1.2-1.3-2-3-2s-3 .8-3 2 1.3 2 3 2 3 .8 3 2-1.3 2-3 2-3-.8-3-2"></path></svg><div><strong>Seguimiento de cobranza</strong><span>Revisar saldo pendiente</span></div><em class="x360-action-danger">Por revisar</em></div><div class="x360-action-row"><svg class="x360-action-icon x360-action-search" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"></circle><path d="m15 15 5 5m-10-9h4m-2-2v4"></path></svg><div><strong>Revisar servicios activos</strong><span>Validar avance de trámites</span></div><em class="x360-action-info">Programado</em></div></section>
+                <section id="x360AccionesCliente" class="x360-summary-panel"><div class="x360-summary-panel-head"><h3><svg class="x360-summary-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"></rect><path d="M8 3v4m8-4v4M8 11h8m-8 4h4"></path></svg> Qué hay que hacer</h3><asp:LinkButton ID="lnkVerTodasAcciones" runat="server" OnClick="lnkKpiCompromisos_Click">Ver todas</asp:LinkButton></div><asp:Repeater ID="rptAccionesResumen" runat="server"><ItemTemplate><div class="x360-action-row"><div><strong><%# Encode(Eval("Titulo")) %></strong><span><%# Encode(Eval("Detalle")) %></span></div><em class='<%# Atributo(Eval("ClaseEstado")) %>'><%# Encode(Eval("Estado")) %></em></div></ItemTemplate></asp:Repeater><asp:Label ID="lblSinAccionesResumen" runat="server" CssClass="x360-summary-empty" Text="Sin compromisos pendientes ni alertas abiertas." Visible="false" /></section>
                 <section class="x360-summary-panel"><div class="x360-summary-panel-head"><h3><i class="fa fa-briefcase"></i> Servicios y trámites activos</h3><a href="#" onclick="abrirServiciosCliente();return false;">Ver todos</a></div><div class="x360-summary-service-head"><span><i class="fa fa-sitemap"></i> Línea de servicio</span><span><i class="fa fa-briefcase"></i> Servicio / trámite</span><span><i class="fa fa-flag"></i> Estado</span><span><i class="fa fa-clock-o"></i> Actualización</span></div><asp:Repeater ID="rptServiciosResumen" runat="server"><ItemTemplate><div class="x360-summary-service-row"><span class="x360-service-line"><i class="fa fa-sitemap"></i><%# Encode(Eval("Linea")) %></span><strong><%# Encode(Eval("Servicio")) %></strong><span class="x360-service-status"><%# Encode(Eval("Estado")) %></span><span><i class="fa fa-clock-o"></i> <%# FormatearFecha(Eval("Fecha")) %></span></div></ItemTemplate></asp:Repeater><div class="x360-summary-panel-footer"><i class="fa fa-refresh"></i> Información actualizada desde los servicios del cliente</div></section>
                 <section class="x360-summary-panel"><div class="x360-summary-panel-head"><h3><i class="fa fa-bar-chart"></i> Estado financiero</h3><a href="#" onclick="abrirServiciosCliente();return false;">Ver detalle financiero</a></div><div class="x360-summary-finance-visual"><div id="x360FinanceDonutResumen" class="x360-finance-donut" aria-label="Distribución financiera"><span>Resumen</span></div><div class="x360-summary-finance"><div><i class="fa fa-file-text-o"></i><span>Total facturado</span><strong class="x360-summary-finance-value"><asp:Label ID="lblTotalFacturadoDashboard" runat="server" /></strong></div><div><i class="fa fa-check-circle-o"></i><span>Total pagado</span><strong class="x360-summary-finance-value"><asp:Label ID="lblTotalPagadoDashboard" runat="server" /></strong></div><div class="x360-summary-finance-pending"><i class="fa fa-briefcase"></i><span>Pendiente de cobro</span><strong class="x360-summary-finance-value"><asp:Label ID="lblPendienteCobroDashboard" runat="server" /></strong></div></div></div></section>
-                <section id="x360GestionesCliente" class="x360-summary-panel"><div class="x360-summary-panel-head"><h3><svg class="x360-summary-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v14H5z"></path><path d="M8 10h8m-8 4h5"></path></svg> Gestiones recientes</h3><a href="#" onclick="abrirGestionesCliente();return false;">Ver historial completo</a></div><asp:Repeater ID="rptUltimasGestiones" runat="server"><ItemTemplate><div class="x360-management-row"><span class="x360-management-icon <%# ClaseIconoGestion(Eval("TipoAtencion")) %>"><%# SimboloGestion(Eval("TipoAtencion")) %></span><div><strong><%# Encode(Eval("TipoAtencion")) %></strong><span><%# Encode(Eval("Comentario")) %></span></div><small><%# FormatearFecha(Eval("FechaAtencion")) %><br /><%# Encode(Eval("UsuarioNombre")) %></small></div></ItemTemplate></asp:Repeater><div class="x360-summary-empty">Sin gestiones adicionales registradas.</div></section>
+                <section id="x360GestionesCliente" class="x360-summary-panel"><div class="x360-summary-panel-head"><h3><svg class="x360-summary-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v14H5z"></path><path d="M8 10h8m-8 4h5"></path></svg> Últimas conversaciones</h3><asp:LinkButton ID="lnkVerConversacionesResumen" runat="server" OnClick="lnkKpiConversaciones_Click">Ver historial completo</asp:LinkButton></div><asp:Repeater ID="rptUltimasGestiones" runat="server"><ItemTemplate><div class="x360-management-row"><span class="x360-management-icon <%# ClaseIconoGestion(Eval("TipoAtencion")) %>"><%# SimboloGestion(Eval("TipoAtencion")) %></span><div><strong><%# Encode(Eval("NaturalezaVisible")) %> · <%# Encode(Eval("EtiquetaVisible")) %></strong><span><%# Encode(Eval("Comentario")) %></span></div><small><%# FormatearFecha(Eval("FechaOrden")) %><br /><%# Encode(Eval("UsuarioNombre")) %></small></div></ItemTemplate></asp:Repeater><asp:Label ID="lblSinGestionesResumen" runat="server" CssClass="x360-summary-empty" Text="Sin conversaciones registradas." Visible="false" /></section>
                 <section id="x360AlertasCliente" class="x360-summary-panel"><div class="x360-summary-panel-head"><h3><i class="fa fa-exclamation-circle"></i> Alertas importantes</h3></div><asp:Repeater ID="rptAlertasCliente" runat="server"><ItemTemplate><div class='x360-summary-alert <%# Atributo(Eval("Clase")) %>' role="button" tabindex="0" onclick="abrirAlertaCliente('<%# Atributo(Eval("TipoGestion")) %>','<%# Atributo(Eval("Destino")) %>','<%# Eval("ClienteId") %>','<%# Eval("VendedorId") %>','<%# JavaScript(Eval("VendedorNombre")) %>','<%# JavaScript(Eval("Mensaje")) %>','<%# Eval("DocumentoId") %>');" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();abrirAlertaCliente('<%# Atributo(Eval("TipoGestion")) %>','<%# Atributo(Eval("Destino")) %>','<%# Eval("ClienteId") %>','<%# Eval("VendedorId") %>','<%# JavaScript(Eval("VendedorNombre")) %>','<%# JavaScript(Eval("Mensaje")) %>','<%# Eval("DocumentoId") %>');}"><i class='x360-alert-symbol fa <%# Atributo(Eval("Icono")) %>' aria-hidden="true"></i><div><strong><%# Encode(Eval("Titulo")) %></strong><span><%# Encode(Eval("Detalle")) %></span></div><a href="#" onclick="abrirAlertaCliente('<%# Atributo(Eval("TipoGestion")) %>','<%# Atributo(Eval("Destino")) %>','<%# Eval("ClienteId") %>','<%# Eval("VendedorId") %>','<%# JavaScript(Eval("VendedorNombre")) %>','<%# JavaScript(Eval("Mensaje")) %>','<%# Eval("DocumentoId") %>');return false;"><%# Encode(Eval("Accion")) %> &rsaquo;</a></div></ItemTemplate></asp:Repeater><asp:Label ID="lblSinAlertasCliente" runat="server" CssClass="x360-summary-empty" Text="No hay alertas activas para este cliente." Visible="false" /></section>
             </div>
         </asp:Panel>
@@ -515,24 +914,478 @@
             <div>
                 <div class="x360-gestion-actions"><div class="x360-gestion-actions-head"><span class="x360-gestion-actions-icon">✓</span><div><strong>Acciones pendientes</strong><small>Selecciona una acción para registrarla como gestión.</small></div></div><button type="button" onclick="seleccionarTipoGestion('Llamada de seguimiento')"><span class="x360-gestion-phone">☎</span>Llamar para seguimiento</button><button type="button" onclick="seleccionarTipoGestion('Seguimiento de cobranza')"><span class="x360-gestion-money">$</span>Seguimiento de cobranza</button><button type="button" onclick="seleccionarTipoGestion('Revisión de servicios activos')"><span class="x360-gestion-review">⌕</span>Revisar servicios activos</button></div>
                 <asp:Panel ID="pnlAgregarComentario" runat="server" CssClass="x360-card" Visible="false">
-                    <h3 id="nueva-atencion" class="x360-panel-title"><svg class="x360-symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8 8 0 0 1-8.5 8A9 9 0 0 1 8 18l-5 2 1.7-4A8 8 0 1 1 21 11.5Z"></path><path d="M8 11h8m-8 3h5"></path></svg>Agregar atención</h3>
-                    <div class="x360-form-group"><label class="x360-label">Tipo de atención <span class="x360-required">*</span></label><asp:DropDownList ID="ddlTipoAtencion" runat="server" CssClass="x360-input" /></div>
-                    <div class="x360-form-group"><label class="x360-label">Estado <span class="x360-required">*</span></label><asp:DropDownList ID="ddlEstado" runat="server" CssClass="x360-input" /></div>
-                    <div class="x360-form-group"><label class="x360-label">Comentario <span class="x360-required">*</span></label><asp:TextBox ID="txtComentario" runat="server" TextMode="MultiLine" MaxLength="2000" CssClass="x360-input x360-textarea" placeholder="Escribe aquí los detalles de la atención brindada al cliente..." /><p class="x360-help">Máximo 2.000 caracteres.</p></div>
-                    <div class="x360-form-group"><label class="x360-label">Archivo adjunto <span class="x360-muted">(opcional)</span></label><asp:FileUpload ID="fuAdjunto" runat="server" CssClass="x360-file" /><p class="x360-help">PDF, Word, Excel, imagen o ZIP. Máximo 10 MB.</p></div>
-                    <asp:Button ID="btnGuardar" runat="server" Text="Guardar atención" CssClass="x360-btn x360-btn-primary" style="width:100%" OnClick="btnGuardar_Click" />
+                    <h3 id="nueva-atencion" class="x360-panel-title"><svg class="x360-symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8 8 0 0 1-8.5 8A9 9 0 0 1 8 18l-5 2 1.7-4A8 8 0 1 1 21 11.5Z"></path><path d="M8 11h8m-8 3h5"></path></svg>Registrar interacción</h3>
+                    <asp:HiddenField ID="hfOperacionId" runat="server" />
+                    <div class="x360-context-badge">
+                        <span><strong>Cliente:</strong> <asp:Label ID="lblClienteFormulario" runat="server" /></span>
+                        <span class="x360-muted"><strong>Área:</strong> <asp:Label ID="lblAreaRegistro" runat="server" /></span>
+                    </div>
+                    <div class="x360-form-group">
+                        <label class="x360-label">Contexto de la conversación <span class="x360-required">*</span></label>
+                        <asp:RadioButtonList ID="rblContextoInteraccion" runat="server" RepeatLayout="Flow" CssClass="x360-radio-group" onchange="x360ActualizarContexto()">
+                            <asp:ListItem Value="GENERAL" Text="Conversación general del cliente (sin venta)" Selected="True" />
+                            <asp:ListItem Value="VENTA" Text="Conversación sobre una venta del cliente" />
+                        </asp:RadioButtonList>
+                    </div>
+                    <div id="x360GrupoVenta" class="x360-form-group x360-is-hidden">
+                        <label class="x360-label" for="<%= ddlVentaInteraccion.ClientID %>">Venta del cliente <span class="x360-required">*</span></label>
+                        <asp:DropDownList ID="ddlVentaInteraccion" runat="server" CssClass="x360-input" onchange="x360ActualizarContexto()" />
+                        <div id="x360VentaMeta" class="x360-venta-meta x360-is-hidden">
+                            <strong>Contexto derivado de la venta</strong>
+                            <div>Proceso: <span id="x360VentaProceso"></span></div>
+                            <div>Servicio: <span id="x360VentaServicio"></span></div>
+                        </div>
+                    </div>
+                    <div class="x360-form-row">
+                        <div class="x360-form-group">
+                            <label class="x360-label" for="<%= ddlContactoInteraccion.ClientID %>">Contacto <span class="x360-muted">(opcional)</span></label>
+                            <asp:DropDownList ID="ddlContactoInteraccion" runat="server" CssClass="x360-input" />
+                        </div>
+                        <div class="x360-form-group">
+                            <label class="x360-label" for="<%= txtFechaConversacion.ClientID %>">Fecha y hora de conversación</label>
+                            <asp:TextBox ID="txtFechaConversacion" runat="server" TextMode="DateTimeLocal" CssClass="x360-input" />
+                        </div>
+                    </div>
+                    <div class="x360-form-row">
+                        <div class="x360-form-group">
+                            <label class="x360-label" for="<%= ddlCanalInteraccion.ClientID %>">Canal <span class="x360-required">*</span></label>
+                            <asp:DropDownList ID="ddlCanalInteraccion" runat="server" CssClass="x360-input" onchange="x360ActualizarOtros()" />
+                        </div>
+                        <div class="x360-form-group">
+                            <label class="x360-label" for="<%= ddlMotivoInteraccion.ClientID %>">Motivo <span class="x360-required">*</span></label>
+                            <asp:DropDownList ID="ddlMotivoInteraccion" runat="server" CssClass="x360-input" onchange="x360ActualizarOtros()" />
+                        </div>
+                    </div>
+                    <div id="x360GrupoCanalOtro" class="x360-form-group x360-is-hidden">
+                        <label class="x360-label" for="<%= txtCanalOtro.ClientID %>">Especifique otro canal <span class="x360-required">*</span></label>
+                        <asp:TextBox ID="txtCanalOtro" runat="server" MaxLength="100" CssClass="x360-input" placeholder="Ej. Telegram, presencial en sucursal..." />
+                    </div>
+                    <div id="x360GrupoMotivoOtro" class="x360-form-group x360-is-hidden">
+                        <label class="x360-label" for="<%= txtMotivoOtro.ClientID %>">Especifique otro motivo <span class="x360-required">*</span></label>
+                        <asp:TextBox ID="txtMotivoOtro" runat="server" MaxLength="200" CssClass="x360-input" placeholder="Describe el motivo de la conversación..." />
+                    </div>
+                    <div class="x360-form-group">
+                        <label class="x360-label" for="<%= txtTituloInteraccion.ClientID %>">Título / asunto <span class="x360-required">*</span></label>
+                        <asp:TextBox ID="txtTituloInteraccion" runat="server" MaxLength="120" CssClass="x360-input" placeholder="Resumen breve de hasta 120 caracteres" />
+                    </div>
+                    <div class="x360-form-group">
+                        <label class="x360-label" for="x360EditorNota">Resumen de la conversación <span class="x360-required">*</span></label>
+                        <div class="x360-template-bar">
+                            <select id="x360PlantillaNota" class="x360-input" aria-label="Plantilla de nota">
+                                <option value="">Plantilla opcional...</option>
+                                <option value="llamada">Llamada</option>
+                                <option value="reunion">Reunión</option>
+                                <option value="devolucion">Seguimiento de devolución</option>
+                                <option value="reclamo">Reclamo</option>
+                            </select>
+                            <button type="button" class="x360-btn-mini" onclick="x360InsertarPlantilla('x360EditorNota','x360PlantillaNota','<%= hfResumenHtml.ClientID %>','<%= txtComentario.ClientID %>','x360ContadorNota')">Insertar</button>
+                        </div>
+                        <div class="x360-editor-wrap">
+                            <div class="x360-editor-toolbar" role="toolbar" aria-label="Formato de nota">
+                                <button type="button" class="x360-editor-btn" title="Título" onclick="x360AplicarFormato('x360EditorNota','formatBlock','h3','<%= hfResumenHtml.ClientID %>','<%= txtComentario.ClientID %>','x360ContadorNota')">H3</button>
+                                <button type="button" class="x360-editor-btn" title="Subtítulo" onclick="x360AplicarFormato('x360EditorNota','formatBlock','h4','<%= hfResumenHtml.ClientID %>','<%= txtComentario.ClientID %>','x360ContadorNota')">H4</button>
+                                <button type="button" class="x360-editor-btn" title="Negrita" onclick="x360AplicarFormato('x360EditorNota','bold',null,'<%= hfResumenHtml.ClientID %>','<%= txtComentario.ClientID %>','x360ContadorNota')">B</button>
+                                <button type="button" class="x360-editor-btn" title="Cursiva" onclick="x360AplicarFormato('x360EditorNota','italic',null,'<%= hfResumenHtml.ClientID %>','<%= txtComentario.ClientID %>','x360ContadorNota')"><em>I</em></button>
+                                <button type="button" class="x360-editor-btn" title="Subrayado" onclick="x360AplicarFormato('x360EditorNota','underline',null,'<%= hfResumenHtml.ClientID %>','<%= txtComentario.ClientID %>','x360ContadorNota')"><u>U</u></button>
+                                <button type="button" class="x360-editor-btn" title="Lista con viñetas" onclick="x360AplicarFormato('x360EditorNota','insertUnorderedList',null,'<%= hfResumenHtml.ClientID %>','<%= txtComentario.ClientID %>','x360ContadorNota')">&bull; Lista</button>
+                                <button type="button" class="x360-editor-btn" title="Lista numerada" onclick="x360AplicarFormato('x360EditorNota','insertOrderedList',null,'<%= hfResumenHtml.ClientID %>','<%= txtComentario.ClientID %>','x360ContadorNota')">1. Lista</button>
+                                <button type="button" class="x360-editor-btn" title="Insertar tabla sencilla" onclick="x360AplicarFormato('x360EditorNota','TABLE',null,'<%= hfResumenHtml.ClientID %>','<%= txtComentario.ClientID %>','x360ContadorNota')">Tabla</button>
+                                <button type="button" class="x360-editor-btn" title="Limpiar formato" onclick="x360AplicarFormato('x360EditorNota','CLEAR',null,'<%= hfResumenHtml.ClientID %>','<%= txtComentario.ClientID %>','x360ContadorNota')">Limpiar</button>
+                            </div>
+                            <div id="x360EditorNota" class="x360-rich-editor" contenteditable="true" data-placeholder="Escribe aquí los detalles relevantes de la conversación..."></div>
+                        </div>
+                        <asp:HiddenField ID="hfResumenHtml" runat="server" />
+                        <asp:TextBox ID="txtComentario" runat="server" TextMode="MultiLine" style="display:none;" />
+                        <div class="x360-editor-counter"><span id="x360ContadorNota">0 / 2.000 caracteres</span><span>Máximo 2.000 caracteres de texto</span></div>
+                    </div>
+                    <div class="x360-form-group">
+                        <label class="x360-label" for="<%= ddlEstado.ClientID %>">Estado de seguimiento <span class="x360-required">*</span></label>
+                        <asp:DropDownList ID="ddlEstado" runat="server" CssClass="x360-input" onchange="x360ActualizarOtros()" />
+                    </div>
+                    <div class="x360-form-group">
+                        <label class="x360-label" for="<%= txtAcuerdosInteraccion.ClientID %>">Acuerdos / próxima acción <span id="x360AcuerdosReq" class="x360-required">*</span></label>
+                        <asp:TextBox ID="txtAcuerdosInteraccion" runat="server" TextMode="MultiLine" MaxLength="1000" CssClass="x360-input x360-textarea" placeholder="Obligatorio cuando queda En seguimiento..." />
+                        <p class="x360-help">Máximo 1.000 caracteres.</p>
+                    </div>
+                    <div class="x360-form-group">
+                        <label class="x360-label" for="<%= fuAdjunto.ClientID %>">Subir respaldo nuevo <span class="x360-muted">(opcional)</span></label>
+                        <asp:FileUpload ID="fuAdjunto" runat="server" CssClass="x360-file" />
+                        <p class="x360-help">PDF, Word, Excel, imagen o ZIP. Máximo 10 MB. Se conservará también en Documentos.</p>
+                    </div>
+                    <div class="x360-form-group">
+                        <label class="x360-label">Vincular documentos existentes del cliente <span class="x360-muted">(opcional)</span></label>
+                        <div class="x360-docs-picker">
+                            <asp:CheckBoxList ID="cblDocumentosExistentes" runat="server" CssClass="x360-docs-checklist" RepeatLayout="Flow" />
+                            <asp:Label ID="lblSinDocumentosVincular" runat="server" CssClass="x360-help" Visible="false" Text="Este cliente aún no tiene documentos en el catálogo." />
+                        </div>
+                    </div>
+                    <div class="x360-form-group">
+                        <label class="x360-label">Etiquetas <span class="x360-muted">(opcional)</span></label>
+                        <div class="x360-docs-picker" style="max-height:105px;">
+                            <asp:CheckBoxList ID="cblEtiquetasInteraccion" runat="server" CssClass="x360-docs-checklist" RepeatLayout="Flow" />
+                            <asp:Label ID="lblSinEtiquetasCatalogo" runat="server" CssClass="x360-help" Visible="false" Text="Sin etiquetas configuradas." />
+                        </div>
+                    </div>
+                    <asp:DropDownList ID="ddlTipoAtencion" runat="server" Visible="false" />
+                    <asp:Button ID="btnGuardar" runat="server" Text="Guardar interacción" CssClass="x360-btn x360-btn-primary" style="width:100%" OnClientClick="return x360PrepararGuardado(this);" OnClick="btnGuardar_Click" />
                 </asp:Panel>
             </div>
             <div>
+                <div class="x360-context-strip">
+                <asp:Panel ID="pnlProximasAccionesCliente" runat="server" CssClass="x360-card" Visible="false">
+                    <div class="x360-panel-head"><h3 class="x360-panel-title"><svg class="x360-symbol" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"></rect><path d="M16 2v4M8 2v4M3 10h18M9 15l2 2 4-4"></path></svg>Próximas acciones</h3></div>
+                    <asp:Repeater ID="rptProximasAcciones" runat="server" OnItemCommand="rptProximasAcciones_ItemCommand">
+                        <ItemTemplate>
+                            <div class='<%# Convert.ToBoolean(Eval("EstaVencida")) ? "x360-change-item x360-task-overdue" : "x360-change-item" %>'>
+                                <div class="x360-change-head">
+                                    <strong><%# Encode(Eval("tar_asunto")) %></strong>
+                                    <span class="x360-tag"><%# Encode(Eval("EstadoVisible")) %></span>
+                                </div>
+                                <div class="x360-muted">Responsable: <%# Encode(Eval("ResponsableNombre")) %> · Vence: <%# FormatearFecha(Eval("tar_fin")) %></div>
+                                <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;">
+                                    <a class="x360-btn-mini" href='<%# ResolveUrl("~/GestionTributaria/gtToDo.aspx") %>'>Ir a Agenda</a>
+                                    <asp:LinkButton ID="lnkHistorialTarea" runat="server" CssClass="x360-btn-mini" CommandName="HistorialTarea" CommandArgument='<%# Eval("TareaId") %>' Visible='<%# Convert.ToInt32(Eval("CantidadCambios")) > 0 %>'>Cambios (<%# Eval("CantidadCambios") %>)</asp:LinkButton>
+                                </div>
+                            </div>
+                        </ItemTemplate>
+                    </asp:Repeater>
+                    <asp:Label ID="lblSinProximasAcciones" runat="server" CssClass="x360-help" Visible="false" Text="No hay tareas pendientes vinculadas a este cliente." />
+                </asp:Panel>
+                <asp:Panel ID="pnlPreferenciasCliente" runat="server" CssClass="x360-card" Visible="false">
+                    <div class="x360-panel-head">
+                        <h3 class="x360-panel-title"><svg class="x360-symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"></path></svg>Preferencias</h3>
+                        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                            <asp:LinkButton ID="lnkNuevaPreferencia" runat="server" CssClass="x360-btn-mini" OnClick="lnkNuevaPreferencia_Click">+ Preferencia</asp:LinkButton>
+                            <asp:LinkButton ID="lnkHistorialPreferencias" runat="server" CssClass="x360-btn-mini" OnClick="lnkHistorialPreferencias_Click">Historial</asp:LinkButton>
+                        </div>
+                    </div>
+                    <asp:Repeater ID="rptPreferenciasVigentes" runat="server" OnItemCommand="rptPreferenciasVigentes_ItemCommand">
+                        <ItemTemplate>
+                            <div class="x360-change-item">
+                                <div class="x360-change-head">
+                                    <strong><%# Encode(Eval("AlcanceNombre")) %></strong>
+                                    <span class="x360-tag"><%# Encode(Eval("CanalVisible")) %></span>
+                                </div>
+                                <div class="x360-muted">
+                                    <%# String.IsNullOrEmpty(Convert.ToString(Eval("HorarioVisible"))) ? "" : Encode(Eval("HorarioVisible")) + " · " %>Confirmado por <%# Encode(Eval("ConfirmadoPor")) %> (<%# FormatearFecha(Eval("FechaConfirmacion")) %>)
+                                </div>
+                                <asp:PlaceHolder ID="phCondPref" runat="server" Visible='<%# !String.IsNullOrEmpty(Convert.ToString(Eval("Condiciones"))) %>'>
+                                    <div style="margin-top:4px;"><%# Encode(Eval("Condiciones")) %></div>
+                                </asp:PlaceHolder>
+                                <div class="x360-help" style="margin-top:3px;">Procedencia: <%# Encode(Eval("Procedencia")) %></div>
+                                <asp:PlaceHolder ID="phAccionesPref" runat="server" Visible='<%# Convert.ToBoolean(Eval("PuedeModificar")) %>'>
+                                    <div style="display:flex;gap:6px;margin-top:6px;">
+                                        <asp:LinkButton ID="lnkRetirarPref" runat="server" CssClass="x360-btn-mini" CommandName="Retirar" CommandArgument='<%# Eval("Id") %>'>Retirar</asp:LinkButton>
+                                    </div>
+                                </asp:PlaceHolder>
+                            </div>
+                        </ItemTemplate>
+                    </asp:Repeater>
+                    <asp:Label ID="lblSinPreferencias" runat="server" CssClass="x360-help" Visible="false" Text="Sin preferencias registradas para este cliente." />
+                </asp:Panel>
+                <asp:Panel ID="pnlAlertasManualesCliente" runat="server" CssClass="x360-card" Visible="false">
+                    <div class="x360-panel-head">
+                        <h3 class="x360-panel-title"><svg class="x360-symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>Alertas y avisos</h3>
+                        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                            <asp:LinkButton ID="lnkNuevaAlertaCliente" runat="server" CssClass="x360-btn-mini" OnClick="lnkNuevaAlertaCliente_Click">+ Alerta</asp:LinkButton>
+                            <asp:LinkButton ID="lnkToggleAlertasResueltas" runat="server" CssClass="x360-btn-mini" OnClick="lnkToggleAlertasResueltas_Click">Ver resueltas</asp:LinkButton>
+                        </div>
+                    </div>
+                    <asp:Repeater ID="rptAlertasManuales" runat="server" OnItemCommand="rptAlertasManuales_ItemCommand">
+                        <ItemTemplate>
+                            <div class='<%# Convert.ToString(Eval("Prioridad")) == "ALTA" && Convert.ToString(Eval("Estado")) != "RESUELTA" ? "x360-change-item x360-task-overdue" : "x360-change-item" %>'>
+                                <div class="x360-change-head">
+                                    <strong><%# Encode(Eval("Titulo")) %></strong>
+                                    <span class="x360-tag">Prioridad <%# Encode(Eval("Prioridad")) %> · <%# Encode(Eval("EstadoVisible")) %></span>
+                                </div>
+                                <div style="margin-top:3px;"><%# Encode(Eval("Motivo")) %></div>
+                                <div class="x360-muted" style="margin-top:4px;">
+                                    Resp: <%# Encode(Eval("ResponsableNombre")) %><%# Eval("FechaObjetivo") == DBNull.Value ? "" : " · Objetivo: " + FormatearFecha(Eval("FechaObjetivo")) %><%# Eval("AtencionId") == DBNull.Value ? "" : " · Interacción #" + Eval("AtencionId") %>
+                                </div>
+                                <asp:PlaceHolder ID="phResolucionAlerta" runat="server" Visible='<%# !String.IsNullOrEmpty(Convert.ToString(Eval("ExplicacionResolucion"))) %>'>
+                                    <div class="x360-help" style="margin-top:4px;"><strong>Resolución:</strong> <%# Encode(Eval("ExplicacionResolucion")) %></div>
+                                </asp:PlaceHolder>
+                                <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">
+                                    <asp:LinkButton ID="lnkAtenderAlerta" runat="server" CssClass="x360-btn-mini" CommandName="Atender" CommandArgument='<%# Eval("Id") %>' Visible='<%# Convert.ToBoolean(Eval("PuedeAtender")) %>'>Atender</asp:LinkButton>
+                                    <asp:LinkButton ID="lnkResolverAlerta" runat="server" CssClass="x360-btn-mini" CommandName="Resolver" CommandArgument='<%# Eval("Id") %>' Visible='<%# Convert.ToBoolean(Eval("PuedeResolver")) %>'>Resolver</asp:LinkButton>
+                                    <asp:LinkButton ID="lnkReabrirAlerta" runat="server" CssClass="x360-btn-mini" CommandName="Reabrir" CommandArgument='<%# Eval("Id") %>' Visible='<%# Convert.ToBoolean(Eval("PuedeReabrir")) %>'>Reabrir</asp:LinkButton>
+                                    <asp:LinkButton ID="lnkHistorialAlerta" runat="server" CssClass="x360-btn-mini" CommandName="Historial" CommandArgument='<%# Eval("Id") %>'>Historial (<%# Eval("CantidadCambios") %>)</asp:LinkButton>
+                                </div>
+                            </div>
+                        </ItemTemplate>
+                    </asp:Repeater>
+                    <asp:Label ID="lblSinAlertasManuales" runat="server" CssClass="x360-help" Visible="false" Text="No hay alertas manuales activas para este cliente." />
+                    <div style="margin-top:10px;padding-top:10px;border-top:1px solid #e6ecf8;">
+                        <div class="x360-label" style="margin-bottom:6px;">Avisos automáticos del sistema</div>
+                        <asp:Repeater ID="rptAlertasAutomaticas" runat="server">
+                            <ItemTemplate>
+                                <div class="x360-change-item" style="background:#fffdf6;border-color:#f6df9d;">
+                                    <div class="x360-change-head">
+                                        <strong><%# Encode(Eval("Titulo")) %></strong>
+                                        <span class="x360-tag">Automática · <%# Encode(Eval("ModuloOrigen")) %></span>
+                                    </div>
+                                    <div class="x360-muted" style="margin-top:2px;"><%# Encode(Eval("Detalle")) %></div>
+                                    <div style="margin-top:6px;">
+                                        <button type="button" class="x360-btn-mini" onclick="ejecutarAccionAlerta(this)"
+                                            data-tipo='<%# Atributo(Eval("TipoGestion")) %>'
+                                            data-destino='<%# Atributo(Eval("Destino")) %>'
+                                            data-cliente='<%# Eval("ClienteId") %>'
+                                            data-vendedor='<%# Eval("VendedorId") %>'
+                                            data-vendedor-nombre='<%# Atributo(Eval("VendedorNombre")) %>'
+                                            data-mensaje='<%# Atributo(Eval("Mensaje")) %>'
+                                            data-documento='<%# Eval("DocumentoId") %>'><%# Encode(Eval("Accion")) %></button>
+                                    </div>
+                                </div>
+                            </ItemTemplate>
+                        </asp:Repeater>
+                        <asp:Label ID="lblSinAlertasAutomaticas" runat="server" CssClass="x360-help" Visible="false" Text="Sin avisos automáticos vigentes." />
+                    </div>
+                </asp:Panel>
+                </div>
                 <asp:Panel ID="pnlHistorial" runat="server" CssClass="x360-card" Visible="false">
-                    <div class="x360-panel-head"><h3 class="x360-panel-title"><svg class="x360-symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"></path><path d="M3 4v5h5m4-5v8l5 3"></path></svg>Gestiones recientes</h3><div><label class="x360-label" style="display:inline;margin-right:6px">Filtrar:</label><asp:DropDownList ID="ddlFiltroHistorial" runat="server" CssClass="x360-input x360-filter" AutoPostBack="true" OnSelectedIndexChanged="ddlFiltroHistorial_SelectedIndexChanged" /></div></div>
-                    <asp:Repeater ID="rptHistorial" runat="server"><HeaderTemplate><div class="x360-timeline"></HeaderTemplate><ItemTemplate><div class="x360-timeline-item"><div class="x360-timeline-dot"></div><div class="x360-timeline-content"><div class="x360-timeline-head"><div class="x360-user"><div class="x360-user-avatar"><%# Iniciales(Eval("UsuarioNombre")) %></div><div><div class="x360-user-name"><%# Encode(Eval("UsuarioNombre")) %></div><span class="x360-user-area">Área: <%# Encode(Eval("UsuarioArea")) %></span></div></div><div class="x360-timeline-actions"><div class="x360-date"><i class="fa fa-clock-o"></i> <%# FormatearFecha(Eval("FechaAtencion")) %></div><button type="button" class="x360-icon-button x360-activity-detail" title="Ver detalle" aria-label="Ver detalle" onclick="mostrarAtencion(this)" data-usuario='<%# Atributo(Eval("UsuarioNombre")) %>' data-fecha='<%# Atributo(FormatearFecha(Eval("FechaAtencion"))) %>' data-tipo='<%# Atributo(Eval("TipoAtencion")) %>' data-estado='<%# Atributo(EstadoTexto(Eval("Estado"))) %>' data-comentario='<%# Atributo(Eval("Comentario")) %>' data-archivo-nombre='<%# Atributo(Eval("ArchivoNombre")) %>' data-archivo-ruta='<%# Atributo(RutaArchivo(Eval("ArchivoRuta"))) %>'><svg class="x360-eye-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"></path><circle cx="12" cy="12" r="3" fill="currentColor"></circle></svg></button></div></div><div class="x360-tags"><span class="x360-tag"><%# Encode(Eval("TipoAtencion")) %></span><span class='<%# ClaseEstado(Eval("Estado")) %>'><%# EstadoTexto(Eval("Estado")) %></span></div><div class="x360-comment"><%# Encode(Eval("Comentario")) %></div><asp:PlaceHolder ID="phAdjunto" runat="server" Visible='<%# !String.IsNullOrEmpty(Convert.ToString(Eval("ArchivoRuta"))) %>'><a class="x360-attachment" target="_blank" href='<%# ResolveUrl(Convert.ToString(Eval("ArchivoRuta"))) %>'><i class="fa fa-paperclip"></i> <%# Encode(Eval("ArchivoNombre")) %></a></asp:PlaceHolder></div></div></ItemTemplate><FooterTemplate></div></FooterTemplate></asp:Repeater>
-                    <asp:Label ID="lblSinHistorial" runat="server" CssClass="x360-empty" Visible="false" Text="Este cliente todavía no tiene atenciones registradas." />
+                    <div class="x360-panel-head"><h3 class="x360-panel-title"><svg class="x360-symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"></path><path d="M3 4v5h5m4-5v8l5 3"></path></svg>Línea de tiempo</h3><div><label class="x360-label" style="display:inline;margin-right:6px">Filtrar:</label><asp:DropDownList ID="ddlFiltroHistorial" runat="server" CssClass="x360-input x360-filter" AutoPostBack="true" OnSelectedIndexChanged="ddlFiltroHistorial_SelectedIndexChanged" /></div></div>
+                    <div class="x360-timeline-tabs" role="tablist" aria-label="Vistas del historial">
+                        <asp:LinkButton ID="lnkVistaConversaciones" runat="server" CssClass="x360-timeline-tab is-active" CommandArgument="CONVERSACIONES" OnClick="lnkVistaHistorial_Click">Conversaciones</asp:LinkButton>
+                        <asp:LinkButton ID="lnkVistaActividadCompleta" runat="server" CssClass="x360-timeline-tab" CommandArgument="TODAS" OnClick="lnkVistaHistorial_Click">Actividad completa</asp:LinkButton>
+                        <asp:LinkButton ID="lnkVistaDocumentales" runat="server" CssClass="x360-timeline-tab" CommandArgument="DOCUMENTALES" OnClick="lnkVistaHistorial_Click">Eventos documentales</asp:LinkButton>
+                    </div>
+                    <div class="x360-search-bar">
+                        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                            <asp:TextBox ID="txtFiltroTexto" runat="server" CssClass="x360-input" style="flex:1;min-width:200px;" placeholder="Buscar en título, resumen, acuerdos o nombre de documentos..." />
+                            <asp:Button ID="btnAplicarFiltros" runat="server" Text="Buscar" CssClass="x360-btn x360-btn-primary" OnClick="btnAplicarFiltros_Click" />
+                            <asp:LinkButton ID="lnkLimpiarFiltros" runat="server" CssClass="x360-btn-mini" OnClick="lnkLimpiarFiltros_Click">Limpiar filtros</asp:LinkButton>
+                        </div>
+                        <div class="x360-search-grid">
+                            <asp:TextBox ID="txtFiltroDesde" runat="server" TextMode="Date" CssClass="x360-input" title="Desde fecha" />
+                            <asp:TextBox ID="txtFiltroHasta" runat="server" TextMode="Date" CssClass="x360-input" title="Hasta fecha" />
+                            <asp:DropDownList ID="ddlFiltroCanal" runat="server" CssClass="x360-input" />
+                            <asp:DropDownList ID="ddlFiltroMotivo" runat="server" CssClass="x360-input" />
+                            <asp:DropDownList ID="ddlFiltroEstado" runat="server" CssClass="x360-input" />
+                            <asp:DropDownList ID="ddlFiltroAutor" runat="server" CssClass="x360-input" />
+                            <asp:DropDownList ID="ddlFiltroVenta" runat="server" CssClass="x360-input" />
+                            <asp:DropDownList ID="ddlFiltroEtiqueta" runat="server" CssClass="x360-input" />
+                        </div>
+                        <asp:Label ID="lblFiltrosActivos" runat="server" CssClass="x360-help" Visible="false" style="margin-top:6px;display:block;" />
+                    </div>
+                    <asp:Repeater ID="rptHistorial" runat="server" OnItemDataBound="rptHistorial_ItemDataBound" OnItemCommand="rptHistorial_ItemCommand"><HeaderTemplate><div class="x360-timeline"></HeaderTemplate><ItemTemplate><div class="x360-timeline-item"><div class="x360-timeline-dot"></div><div class="x360-timeline-content"><div class="x360-timeline-head"><div class="x360-user"><div class="x360-user-avatar"><%# Iniciales(Eval("UsuarioNombre")) %></div><div><div class="x360-user-name"><%# Encode(Eval("UsuarioNombre")) %></div><span class="x360-user-area">Área: <%# Encode(Eval("UsuarioArea")) %></span></div></div><div class="x360-timeline-actions"><div class="x360-date"><i class="fa fa-clock-o"></i> <%# FormatearFecha(Eval("FechaOrden")) %></div><button type="button" class="x360-icon-button x360-activity-detail" title="Ver detalle" aria-label="Ver detalle" onclick="mostrarAtencion(this)" data-usuario='<%# Atributo(Eval("UsuarioNombre")) %>' data-fecha='<%# Atributo(FormatearFecha(Eval("FechaOrden"))) %>' data-tipo='<%# Atributo(Eval("EtiquetaVisible")) %>' data-estado='<%# Atributo(EstadoTexto(Eval("Estado"))) %>' data-naturaleza='<%# Atributo(Eval("NaturalezaVisible")) %>' data-contexto='<%# Atributo(Eval("ContextoVentaVisible")) %>' data-contacto='<%# Atributo(Eval("ContactoVisible")) %>' data-titulo='<%# Atributo(Eval("Titulo")) %>' data-comentario='<%# Atributo(Eval("Comentario")) %>' data-tiene-html='<%# String.IsNullOrWhiteSpace(Convert.ToString(Eval("ResumenHtml"))) ? "0" : "1" %>' data-acuerdos='<%# Atributo(Eval("Acuerdos")) %>' data-archivo-nombre='<%# Atributo(Eval("ArchivoNombre")) %>' data-archivo-ruta='<%# Atributo(Eval("DocumentoVisorUrl")) %>'><svg class="x360-eye-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"></path><circle cx="12" cy="12" r="3" fill="currentColor"></circle></svg></button></div></div><div class="x360-tags"><span class='<%# Eval("ClaseNaturaleza") %>'><%# Encode(Eval("NaturalezaVisible")) %></span><span class="x360-tag"><%# Encode(Eval("EtiquetaVisible")) %></span><asp:PlaceHolder ID="phContextoVenta" runat="server" Visible='<%# !String.IsNullOrEmpty(Convert.ToString(Eval("ContextoVentaVisible"))) %>'><span class="x360-tag"><%# Encode(Eval("ContextoVentaVisible")) %></span></asp:PlaceHolder><asp:PlaceHolder ID="phContacto" runat="server" Visible='<%# !String.IsNullOrEmpty(Convert.ToString(Eval("ContactoVisible"))) %>'><span class="x360-tag">Contacto: <%# Encode(Eval("ContactoVisible")) %></span></asp:PlaceHolder><span class='<%# ClaseEstado(Eval("Estado")) %>'><%# EstadoTexto(Eval("Estado")) %></span><asp:Repeater ID="rptEtiquetasInteraccion" runat="server"><ItemTemplate><span class="x360-tag x360-tag-label"><%# Encode(Eval("Nombre")) %></span></ItemTemplate></asp:Repeater></div><asp:PlaceHolder ID="phTitulo" runat="server" Visible='<%# !String.IsNullOrEmpty(Convert.ToString(Eval("Titulo"))) %>'><strong style="display:block;color:#102b7d;margin-bottom:4px;"><%# Encode(Eval("Titulo")) %></strong></asp:PlaceHolder><div class="x360-comment"><%# RenderizarNota(Eval("ResumenHtml"), Eval("Comentario")) %></div><asp:PlaceHolder ID="phAcuerdos" runat="server" Visible='<%# !String.IsNullOrEmpty(Convert.ToString(Eval("Acuerdos"))) %>'><div class="x360-help" style="margin-top:6px;"><strong>Acuerdos:</strong> <%# Encode(Eval("Acuerdos")) %></div></asp:PlaceHolder><asp:Repeater ID="rptDocsVinculados" runat="server"><HeaderTemplate><div class="x360-docs-links"></HeaderTemplate><ItemTemplate><a class="x360-doc-chip" href='<%# Atributo(Eval("VistaUrl")) %>' data-nombre='<%# Atributo(Eval("NombreVisible")) %>' onclick="previsualizarDocumento(this);return false;"><i class="fa fa-paperclip"></i> <%# Encode(Eval("NombreVisible")) %> <span class="x360-muted">(<%# Encode(Eval("OrigenVisible")) %>)</span></a></ItemTemplate><FooterTemplate></div></FooterTemplate></asp:Repeater><asp:Repeater ID="rptTareasVinculadas" runat="server"><HeaderTemplate><div class="x360-docs-links"></HeaderTemplate><ItemTemplate><a class='<%# Convert.ToBoolean(Eval("EstaVencida")) ? "x360-task-chip x360-task-overdue" : "x360-task-chip" %>' href='<%# ResolveUrl("~/GestionTributaria/gtToDo.aspx") %>' title="Abrir en Agenda / ToDo"><i class="fa fa-check-square-o"></i> <%# Encode(Eval("tar_asunto")) %> · <%# Encode(Eval("ResponsableNombre")) %> · <%# FormatearFecha(Eval("tar_fin")) %> (<%# Encode(Eval("EstadoVisible")) %>)</a></ItemTemplate><FooterTemplate></div></FooterTemplate></asp:Repeater><asp:PlaceHolder ID="phAdjunto" runat="server" Visible='<%# !String.IsNullOrEmpty(Convert.ToString(Eval("DocumentoVisorUrl"))) %>'><a class="x360-attachment" href='<%# Atributo(Eval("DocumentoVisorUrl")) %>' data-nombre='<%# Atributo(Eval("ArchivoNombre")) %>' onclick="previsualizarDocumento(this);return false;"><i class="fa fa-paperclip"></i> <%# Encode(Eval("ArchivoNombre")) %></a></asp:PlaceHolder><asp:PlaceHolder ID="phCardActions" runat="server" Visible='<%# Convert.ToInt32(Eval("TieneExtension")) == 1 || Convert.ToInt32(Eval("CantidadCambios")) > 0 %>'><div class="x360-card-actions"><asp:LinkButton ID="lnkTareaInteraccion" runat="server" CssClass="x360-btn-mini" CommandName="Tarea" CommandArgument='<%# Eval("Id") %>' Visible='<%# Convert.ToInt32(Eval("TieneExtension")) == 1 %>'>+ Tarea</asp:LinkButton><asp:LinkButton ID="lnkAlertaInteraccion" runat="server" CssClass="x360-btn-mini" CommandName="Alerta" CommandArgument='<%# Eval("Id") %>' Visible='<%# Convert.ToInt32(Eval("TieneExtension")) == 1 %>'>+ Alerta</asp:LinkButton><asp:LinkButton ID="lnkCorregirInteraccion" runat="server" CssClass="x360-btn-mini" CommandName="Corregir" CommandArgument='<%# Eval("Id") %>' Visible='<%# Convert.ToBoolean(Eval("PuedeCorregir")) %>'>Corregir</asp:LinkButton><asp:LinkButton ID="lnkVerCambiosInteraccion" runat="server" CssClass="x360-btn-mini" CommandName="Historial" CommandArgument='<%# Eval("Id") %>' Visible='<%# Convert.ToInt32(Eval("CantidadCambios")) > 0 %>'>Versiones (<%# Eval("CantidadCambios") %>)</asp:LinkButton></div></asp:PlaceHolder></div></div></ItemTemplate><FooterTemplate></div></FooterTemplate></asp:Repeater>
+                    <asp:Label ID="lblSinHistorial" runat="server" CssClass="x360-empty" Visible="false" Text="No hay registros para la vista o filtro seleccionado." />
+                    <asp:Panel ID="pnlPaginacionHistorial" runat="server" CssClass="x360-pagination" Visible="false">
+                        <asp:Label ID="lblPaginaHistorial" runat="server" />
+                        <div class="x360-pagination-btns">
+                            <asp:Button ID="btnHistorialAnterior" runat="server" Text="Anterior" CssClass="x360-btn" OnClick="btnHistorialAnterior_Click" />
+                            <asp:Button ID="btnHistorialSiguiente" runat="server" Text="Siguiente" CssClass="x360-btn" OnClick="btnHistorialSiguiente_Click" />
+                        </div>
+                    </asp:Panel>
                 </asp:Panel>
             </div>
         </div>
 
         <asp:Panel ID="pnlResumen" runat="server" CssClass="x360-card x360-summary-hidden" Visible="false"><asp:GridView ID="gvResumen" runat="server" AutoGenerateColumns="false" CssClass="x360-table" GridLines="None"><Columns><asp:BoundField DataField="FechaAtencion" /></Columns></asp:GridView></asp:Panel>
-        <div id="x360Modal" class="x360-modal" onclick="if(event.target===this) cerrarDetalleAtencion()"><div class="x360-modal-content"><div class="x360-modal-top"><div><span class="x360-modal-kicker">Historial del cliente</span><h3 class="x360-modal-title">Detalle de atención</h3></div><button type="button" class="x360-modal-close" aria-label="Cerrar detalle" onclick="cerrarDetalleAtencion()">&times;</button></div><div class="x360-modal-body"><div class="x360-modal-user"><div class="x360-modal-avatar" aria-hidden="true"><i class="fa fa-user"></i></div><div><small>Registrado por</small><strong id="x360DetalleUsuario"></strong></div></div><div class="x360-modal-meta"><div><small>Área</small><span id="x360DetalleArea"></span></div><div><small>Fecha y hora</small><span id="x360DetalleFecha"></span></div><div><small>Tipo de atención</small><span id="x360DetalleTipo"></span></div><div><small>Estado</small><span id="x360DetalleEstado"></span></div></div><span class="x360-modal-section-label">Comentario registrado</span><div id="x360DetalleComentario" class="x360-modal-comment"></div><div id="x360DetalleArchivoContenedor" class="x360-modal-file"><i class="fa fa-paperclip"></i><a id="x360DetalleArchivo" class="x360-attachment" target="_blank"></a></div></div></div></div>
+        <div id="x360Modal" class="x360-modal" role="dialog" aria-modal="true" aria-labelledby="x360ModalTitle" onclick="if(event.target===this) cerrarDetalleAtencion()"><div class="x360-modal-content"><div class="x360-modal-top"><div><span class="x360-modal-kicker">Historial del cliente</span><h3 id="x360ModalTitle" class="x360-modal-title">Detalle de registro</h3></div><button type="button" class="x360-modal-close" aria-label="Cerrar detalle" onclick="cerrarDetalleAtencion()">&times;</button></div><div class="x360-modal-body"><div class="x360-modal-user"><div class="x360-modal-avatar" aria-hidden="true"><i class="fa fa-user"></i></div><div><small>Registrado por</small><strong id="x360DetalleUsuario"></strong></div></div><div class="x360-modal-meta"><div><small>Naturaleza</small><span id="x360DetalleNaturaleza"></span></div><div><small>Área</small><span id="x360DetalleArea"></span></div><div><small>Fecha y hora</small><span id="x360DetalleFecha"></span></div><div><small>Canal / Motivo / Tipo</small><span id="x360DetalleTipo"></span></div><div><small>Contexto de venta</small><span id="x360DetalleContexto"></span></div><div><small>Contacto</small><span id="x360DetalleContacto"></span></div><div><small>Estado</small><span id="x360DetalleEstado"></span></div></div><strong id="x360DetalleTitulo" style="display:none;color:#102b7d;margin-bottom:6px;"></strong><span class="x360-modal-section-label">Contenido registrado</span><div id="x360DetalleComentario" class="x360-modal-comment"></div><div id="x360DetalleAcuerdosBox" style="display:none;margin-top:10px;"><span class="x360-modal-section-label">Acuerdos / próxima acción</span><div id="x360DetalleAcuerdos" class="x360-modal-comment"></div></div><div id="x360DetalleArchivoContenedor" class="x360-modal-file"><i class="fa fa-paperclip"></i><a id="x360DetalleArchivo" class="x360-attachment" href="#"></a><div id="x360DetalleDocsLista" class="x360-docs-links"></div></div></div></div></div>
+
+        <div id="x360CorregirModal" class="x360-modal" role="dialog" aria-modal="true" aria-labelledby="x360CorregirTitle" onclick="if(event.target===this) cerrarModalesEdicion()">
+            <asp:Panel ID="pnlCorregirInteraccion" runat="server" CssClass="x360-modal-content x360-modal-wide">
+                <div class="x360-modal-top">
+                    <div><span class="x360-modal-kicker">Corrección auditable</span><h3 id="x360CorregirTitle" class="x360-modal-title">Corregir interacción</h3></div>
+                    <button type="button" class="x360-modal-close" aria-label="Cerrar corrección" onclick="cerrarModalesEdicion()">&times;</button>
+                </div>
+                <div class="x360-modal-body">
+                    <asp:HiddenField ID="hfCorregirAtencionId" runat="server" />
+                    <asp:HiddenField ID="hfCorregirVersion" runat="server" />
+                    <asp:HiddenField ID="hfCorregirOperacionId" runat="server" />
+                    <div class="x360-context-badge"><asp:Label ID="lblCorregirOrigen" runat="server" /></div>
+                    <asp:Label ID="lblCorregirError" runat="server" CssClass="x360-hub-alert" Visible="false" style="display:flex;background:#fff0ef;border-color:#f8b4b4;color:#991b1b;margin:0 0 10px;" />
+                    <div class="x360-form-group">
+                        <label class="x360-label">Contexto</label>
+                        <asp:RadioButtonList ID="rblCorregirContexto" runat="server" RepeatLayout="Flow" CssClass="x360-radio-group" onchange="x360ActualizarCorregirContexto()">
+                            <asp:ListItem Value="GENERAL" Text="Conversación general (sin venta)" />
+                            <asp:ListItem Value="VENTA" Text="Conversación sobre una venta del cliente" />
+                        </asp:RadioButtonList>
+                    </div>
+                    <div id="x360CorregirGrupoVenta" class="x360-form-group x360-is-hidden">
+                        <label class="x360-label">Venta del cliente <span class="x360-required">*</span></label>
+                        <asp:DropDownList ID="ddlCorregirVenta" runat="server" CssClass="x360-input" onchange="x360ActualizarCorregirContexto()" />
+                        <div id="x360CorregirVentaMeta" class="x360-venta-meta x360-is-hidden">
+                            <div>Proceso: <span id="x360CorregirVentaProceso"></span></div>
+                            <div>Servicio: <span id="x360CorregirVentaServicio"></span></div>
+                        </div>
+                    </div>
+                    <div class="x360-form-row">
+                        <div class="x360-form-group"><label class="x360-label">Contacto</label><asp:DropDownList ID="ddlCorregirContacto" runat="server" CssClass="x360-input" /></div>
+                        <div class="x360-form-group"><label class="x360-label">Fecha y hora</label><asp:TextBox ID="txtCorregirFecha" runat="server" TextMode="DateTimeLocal" CssClass="x360-input" /></div>
+                    </div>
+                    <div class="x360-form-row">
+                        <div class="x360-form-group"><label class="x360-label">Canal <span class="x360-required">*</span></label><asp:DropDownList ID="ddlCorregirCanal" runat="server" CssClass="x360-input" onchange="x360ActualizarCorregirOtros()" /></div>
+                        <div class="x360-form-group"><label class="x360-label">Motivo <span class="x360-required">*</span></label><asp:DropDownList ID="ddlCorregirMotivo" runat="server" CssClass="x360-input" onchange="x360ActualizarCorregirOtros()" /></div>
+                    </div>
+                    <div id="x360CorregirGrupoCanalOtro" class="x360-form-group x360-is-hidden"><label class="x360-label">Otro canal <span class="x360-required">*</span></label><asp:TextBox ID="txtCorregirCanalOtro" runat="server" MaxLength="100" CssClass="x360-input" /></div>
+                    <div id="x360CorregirGrupoMotivoOtro" class="x360-form-group x360-is-hidden"><label class="x360-label">Otro motivo <span class="x360-required">*</span></label><asp:TextBox ID="txtCorregirMotivoOtro" runat="server" MaxLength="200" CssClass="x360-input" /></div>
+                    <div class="x360-form-group"><label class="x360-label">Título <span class="x360-required">*</span></label><asp:TextBox ID="txtCorregirTitulo" runat="server" MaxLength="120" CssClass="x360-input" /></div>
+                    <div class="x360-form-group">
+                        <label class="x360-label" for="x360EditorCorregir">Resumen <span class="x360-required">*</span></label>
+                        <div class="x360-editor-wrap">
+                            <div class="x360-editor-toolbar" role="toolbar" aria-label="Formato de nota en corrección">
+                                <button type="button" class="x360-editor-btn" title="Título" onclick="x360AplicarFormato('x360EditorCorregir','formatBlock','h3','<%= hfCorregirResumenHtml.ClientID %>','<%= txtCorregirResumen.ClientID %>','x360ContadorCorregir')">H3</button>
+                                <button type="button" class="x360-editor-btn" title="Subtítulo" onclick="x360AplicarFormato('x360EditorCorregir','formatBlock','h4','<%= hfCorregirResumenHtml.ClientID %>','<%= txtCorregirResumen.ClientID %>','x360ContadorCorregir')">H4</button>
+                                <button type="button" class="x360-editor-btn" title="Negrita" onclick="x360AplicarFormato('x360EditorCorregir','bold',null,'<%= hfCorregirResumenHtml.ClientID %>','<%= txtCorregirResumen.ClientID %>','x360ContadorCorregir')">B</button>
+                                <button type="button" class="x360-editor-btn" title="Cursiva" onclick="x360AplicarFormato('x360EditorCorregir','italic',null,'<%= hfCorregirResumenHtml.ClientID %>','<%= txtCorregirResumen.ClientID %>','x360ContadorCorregir')"><em>I</em></button>
+                                <button type="button" class="x360-editor-btn" title="Subrayado" onclick="x360AplicarFormato('x360EditorCorregir','underline',null,'<%= hfCorregirResumenHtml.ClientID %>','<%= txtCorregirResumen.ClientID %>','x360ContadorCorregir')"><u>U</u></button>
+                                <button type="button" class="x360-editor-btn" title="Lista con viñetas" onclick="x360AplicarFormato('x360EditorCorregir','insertUnorderedList',null,'<%= hfCorregirResumenHtml.ClientID %>','<%= txtCorregirResumen.ClientID %>','x360ContadorCorregir')">&bull; Lista</button>
+                                <button type="button" class="x360-editor-btn" title="Lista numerada" onclick="x360AplicarFormato('x360EditorCorregir','insertOrderedList',null,'<%= hfCorregirResumenHtml.ClientID %>','<%= txtCorregirResumen.ClientID %>','x360ContadorCorregir')">1. Lista</button>
+                                <button type="button" class="x360-editor-btn" title="Tabla" onclick="x360AplicarFormato('x360EditorCorregir','TABLE',null,'<%= hfCorregirResumenHtml.ClientID %>','<%= txtCorregirResumen.ClientID %>','x360ContadorCorregir')">Tabla</button>
+                                <button type="button" class="x360-editor-btn" title="Limpiar formato" onclick="x360AplicarFormato('x360EditorCorregir','CLEAR',null,'<%= hfCorregirResumenHtml.ClientID %>','<%= txtCorregirResumen.ClientID %>','x360ContadorCorregir')">Limpiar</button>
+                            </div>
+                            <div id="x360EditorCorregir" class="x360-rich-editor" contenteditable="true" data-placeholder="Resumen de la interacción..."></div>
+                        </div>
+                        <asp:HiddenField ID="hfCorregirResumenHtml" runat="server" />
+                        <asp:TextBox ID="txtCorregirResumen" runat="server" TextMode="MultiLine" style="display:none;" />
+                        <div class="x360-editor-counter"><span id="x360ContadorCorregir">0 / 2.000 caracteres</span><span>Máximo 2.000 caracteres de texto</span></div>
+                    </div>
+                    <div class="x360-form-row">
+                        <div class="x360-form-group"><label class="x360-label">Estado <span class="x360-required">*</span></label><asp:DropDownList ID="ddlCorregirEstado" runat="server" CssClass="x360-input" /></div>
+                        <div class="x360-form-group"><label class="x360-label">Acuerdos</label><asp:TextBox ID="txtCorregirAcuerdos" runat="server" MaxLength="1000" CssClass="x360-input" /></div>
+                    </div>
+                    <div class="x360-form-group"><label class="x360-label">Motivo de la corrección <span class="x360-required">*</span></label><asp:TextBox ID="txtCorregirMotivoCambio" runat="server" TextMode="MultiLine" MaxLength="1000" CssClass="x360-input x360-textarea" placeholder="Explique qué se corrige y por qué (queda registrado en auditoría)..." /></div>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;">
+                        <asp:Button ID="btnRecargarCorreccion" runat="server" Text="Recargar versión vigente" CssClass="x360-btn" Visible="false" OnClick="btnRecargarCorreccion_Click" />
+                        <asp:Button ID="btnGuardarCorreccion" runat="server" Text="Guardar corrección" CssClass="x360-btn x360-btn-primary" OnClientClick="return x360PrepararCorreccion(this);" OnClick="btnGuardarCorreccion_Click" />
+                    </div>
+                </div>
+            </asp:Panel>
+        </div>
+
+        <div id="x360CambiosModal" class="x360-modal" role="dialog" aria-modal="true" aria-labelledby="x360CambiosTitle" onclick="if(event.target===this) cerrarModalesEdicion()">
+            <asp:Panel ID="pnlHistorialCambios" runat="server" CssClass="x360-modal-content x360-modal-wide">
+                <div class="x360-modal-top">
+                    <div><span class="x360-modal-kicker">Auditoría de versiones</span><h3 id="x360CambiosTitle" class="x360-modal-title"><asp:Label ID="lblCambiosTitulo" runat="server" Text="Historial de cambios" /></h3></div>
+                    <button type="button" class="x360-modal-close" aria-label="Cerrar historial" onclick="cerrarModalesEdicion()">&times;</button>
+                </div>
+                <div class="x360-modal-body">
+                    <asp:Repeater ID="rptHistorialCambios" runat="server">
+                        <ItemTemplate>
+                            <div class="x360-change-item">
+                                <div class="x360-change-head">
+                                    <strong><%# Encode(Eval("AccionVisible")) %> · <%# Encode(Eval("ActorNombre")) %></strong>
+                                    <span class="x360-muted"><%# Encode(Eval("FechaLocal")) %></span>
+                                </div>
+                                <asp:PlaceHolder ID="phMotivo" runat="server" Visible='<%# !String.IsNullOrEmpty(Convert.ToString(Eval("Motivo"))) %>'>
+                                    <div><strong>Motivo:</strong> <%# Encode(Eval("Motivo")) %></div>
+                                </asp:PlaceHolder>
+                                <div class="x360-change-diff">
+                                    <div class="x360-change-box"><strong>Antes:</strong><br /><%# Encode(Eval("ResumenAntes")) %></div>
+                                    <div class="x360-change-box"><strong>Después:</strong><br /><%# Encode(Eval("ResumenDespues")) %></div>
+                                </div>
+                            </div>
+                        </ItemTemplate>
+                    </asp:Repeater>
+                </div>
+            </asp:Panel>
+        </div>
+        <div id="x360TareaModal" class="x360-modal" role="dialog" aria-modal="true" aria-labelledby="x360TareaTitle" onclick="if(event.target===this) cerrarModalesEdicion()">
+            <asp:Panel ID="pnlTareaInteraccion" runat="server" CssClass="x360-modal-content x360-modal-wide">
+                <div class="x360-modal-top">
+                    <div><span class="x360-modal-kicker">Agenda / ToDo</span><h3 id="x360TareaTitle" class="x360-modal-title">Crear o vincular tarea</h3></div>
+                    <button type="button" class="x360-modal-close" aria-label="Cerrar tarea" onclick="cerrarModalesEdicion()">&times;</button>
+                </div>
+                <div class="x360-modal-body">
+                    <asp:HiddenField ID="hfTareaAtencionId" runat="server" />
+                    <asp:HiddenField ID="hfTareaOperacionId" runat="server" />
+                    <div class="x360-context-badge"><asp:Label ID="lblTareaOrigen" runat="server" /></div>
+                    <asp:Label ID="lblTareaError" runat="server" CssClass="x360-hub-alert" Visible="false" style="display:flex;background:#fff0ef;border-color:#f8b4b4;color:#991b1b;margin:0 0 10px;" />
+                    <div class="x360-form-group">
+                        <label class="x360-label">Acción sobre Agenda</label>
+                        <asp:RadioButtonList ID="rblTareaModo" runat="server" RepeatLayout="Flow" CssClass="x360-radio-group" onchange="x360ActualizarModoTarea()">
+                            <asp:ListItem Value="NUEVA" Text="Crear tarea nueva en Agenda" Selected="True" />
+                            <asp:ListItem Value="VINCULAR" Text="Vincular tarea existente autorizada" />
+                        </asp:RadioButtonList>
+                    </div>
+                    <div id="x360TareaGrupoNueva">
+                        <div class="x360-form-group"><label class="x360-label">Asunto <span class="x360-required">*</span></label><asp:TextBox ID="txtTareaAsunto" runat="server" MaxLength="500" CssClass="x360-input" /></div>
+                        <div class="x360-form-group"><label class="x360-label">Responsable activo <span class="x360-required">*</span></label><asp:DropDownList ID="ddlTareaResponsable" runat="server" CssClass="x360-input" /></div>
+                        <div class="x360-form-row">
+                            <div class="x360-form-group"><label class="x360-label">Inicio <span class="x360-required">*</span></label><asp:TextBox ID="txtTareaInicio" runat="server" TextMode="DateTimeLocal" CssClass="x360-input" /></div>
+                            <div class="x360-form-group"><label class="x360-label">Vencimiento <span class="x360-required">*</span></label><asp:TextBox ID="txtTareaVencimiento" runat="server" TextMode="DateTimeLocal" CssClass="x360-input" onchange="x360ValidarFechaTarea()" /></div>
+                        </div>
+                        <div id="x360TareaFechaAviso" class="x360-hub-alert x360-is-hidden" style="display:flex;margin:0 0 10px;"><span>El vencimiento seleccionado ya pasó; la tarea se creará como vencida en Agenda.</span></div>
+                        <div class="x360-form-group"><label class="x360-label">Descripción / detalle <span class="x360-required">*</span></label><asp:TextBox ID="txtTareaDescripcion" runat="server" TextMode="MultiLine" MaxLength="1800" CssClass="x360-input x360-textarea" /></div>
+                    </div>
+                    <div id="x360TareaGrupoVincular" class="x360-form-group x360-is-hidden">
+                        <label class="x360-label">Tarea existente autorizada <span class="x360-required">*</span></label>
+                        <asp:DropDownList ID="ddlTareaExistente" runat="server" CssClass="x360-input" />
+                    </div>
+                    <div style="display:flex;gap:8px;justify-content:flex-end;">
+                        <asp:Button ID="btnGuardarTarea" runat="server" Text="Guardar tarea" CssClass="x360-btn x360-btn-primary" OnClientClick="return x360PrepararTarea(this);" OnClick="btnGuardarTarea_Click" />
+                    </div>
+                </div>
+            </asp:Panel>
+        </div>
+        <div id="x360PreferenciaModal" class="x360-modal" role="dialog" aria-modal="true" aria-labelledby="x360PrefTitle" onclick="if(event.target===this) cerrarModalesEdicion()">
+            <asp:Panel ID="pnlPreferenciaModal" runat="server" CssClass="x360-modal-content x360-modal-wide">
+                <div class="x360-modal-top">
+                    <div><span class="x360-modal-kicker">Preferencias de contacto</span><h3 id="x360PrefTitle" class="x360-modal-title"><asp:Label ID="lblPrefModalTitulo" runat="server" Text="Registrar preferencia" /></h3></div>
+                    <button type="button" class="x360-modal-close" aria-label="Cerrar preferencias" onclick="cerrarModalesEdicion()">&times;</button>
+                </div>
+                <div class="x360-modal-body">
+                    <asp:HiddenField ID="hfPrefAccion" runat="server" Value="ALTA" />
+                    <asp:HiddenField ID="hfPrefRetirarId" runat="server" />
+                    <asp:Label ID="lblPrefError" runat="server" CssClass="x360-hub-alert" Visible="false" style="display:flex;background:#fff0ef;border-color:#f8b4b4;color:#991b1b;margin:0 0 10px;" />
+                    <asp:Panel ID="pnlPrefCamposAlta" runat="server">
+                        <div class="x360-form-row">
+                            <div class="x360-form-group"><label class="x360-label">Aplica a</label><asp:DropDownList ID="ddlPrefContacto" runat="server" CssClass="x360-input" /></div>
+                            <div class="x360-form-group"><label class="x360-label">Canal preferido <span class="x360-required">*</span></label><asp:DropDownList ID="ddlPrefCanal" runat="server" CssClass="x360-input" /></div>
+                        </div>
+                        <div class="x360-form-row">
+                            <div class="x360-form-group"><label class="x360-label">Días de atención</label><asp:TextBox ID="txtPrefDias" runat="server" MaxLength="120" CssClass="x360-input" placeholder="Ej. Lunes a Viernes" /></div>
+                            <div class="x360-form-group"><label class="x360-label">Franja horaria</label><asp:TextBox ID="txtPrefFranja" runat="server" MaxLength="120" CssClass="x360-input" placeholder="Ej. 09:00 a 12:30" /></div>
+                        </div>
+                        <div class="x360-form-group"><label class="x360-label">Condiciones acordadas</label><asp:TextBox ID="txtPrefCondiciones" runat="server" TextMode="MultiLine" MaxLength="500" CssClass="x360-input x360-textarea" placeholder="Ej. No llamar en horario de almuerzo; copiar a asistente..." /></div>
+                        <div class="x360-form-row">
+                            <div class="x360-form-group"><label class="x360-label">Procedencia <span class="x360-required">*</span></label><asp:TextBox ID="txtPrefProcedencia" runat="server" MaxLength="120" CssClass="x360-input" placeholder="Ej. Llamada de seguimiento, correo..." /></div>
+                            <div class="x360-form-group"><label class="x360-label">Confirmado por <span class="x360-required">*</span></label><asp:TextBox ID="txtPrefConfirmadoPor" runat="server" MaxLength="150" CssClass="x360-input" placeholder="Nombre de quien confirmó" /></div>
+                        </div>
+                        <div class="x360-form-group"><label class="x360-label">Fecha de confirmación <span class="x360-required">*</span></label><asp:TextBox ID="txtPrefFechaConfirmacion" runat="server" TextMode="DateTimeLocal" CssClass="x360-input" /></div>
+                    </asp:Panel>
+                    <asp:Panel ID="pnlPrefMotivoCambio" runat="server" Visible="false">
+                        <div class="x360-form-group"><label class="x360-label">Motivo de retiro <span class="x360-required">*</span></label><asp:TextBox ID="txtPrefMotivoRetiro" runat="server" TextMode="MultiLine" MaxLength="500" CssClass="x360-input x360-textarea" /></div>
+                    </asp:Panel>
+                    <div style="display:flex;gap:8px;justify-content:flex-end;">
+                        <asp:Button ID="btnGuardarPreferencia" runat="server" Text="Guardar preferencia" CssClass="x360-btn x360-btn-primary" OnClick="btnGuardarPreferencia_Click" />
+                    </div>
+                </div>
+            </asp:Panel>
+        </div>
+        <div id="x360AlertaModal" class="x360-modal" role="dialog" aria-modal="true" aria-labelledby="x360AlertaTitle" onclick="if(event.target===this) cerrarModalesEdicion()">
+            <asp:Panel ID="pnlAlertaModal" runat="server" CssClass="x360-modal-content x360-modal-wide">
+                <div class="x360-modal-top">
+                    <div><span class="x360-modal-kicker">Señalamiento de situación</span><h3 id="x360AlertaTitle" class="x360-modal-title"><asp:Label ID="lblAlertaModalTitulo" runat="server" Text="Nueva alerta manual" /></h3></div>
+                    <button type="button" class="x360-modal-close" aria-label="Cerrar alerta" onclick="cerrarModalesEdicion()">&times;</button>
+                </div>
+                <div class="x360-modal-body">
+                    <asp:HiddenField ID="hfAlertaAccion" runat="server" Value="ALTA" />
+                    <asp:HiddenField ID="hfAlertaId" runat="server" />
+                    <asp:HiddenField ID="hfAlertaAtencionId" runat="server" />
+                    <div class="x360-context-badge"><asp:Label ID="lblAlertaOrigen" runat="server" /></div>
+                    <asp:Label ID="lblAlertaError" runat="server" CssClass="x360-hub-alert" Visible="false" style="display:flex;background:#fff0ef;border-color:#f8b4b4;color:#991b1b;margin:0 0 10px;" />
+                    <asp:Panel ID="pnlAlertaCamposAlta" runat="server">
+                        <div class="x360-form-group"><label class="x360-label">Título de la alerta <span class="x360-required">*</span></label><asp:TextBox ID="txtAlertaTitulo" runat="server" MaxLength="120" CssClass="x360-input" /></div>
+                        <div class="x360-form-row">
+                            <div class="x360-form-group"><label class="x360-label">Prioridad <span class="x360-required">*</span></label><asp:DropDownList ID="ddlAlertaPrioridad" runat="server" CssClass="x360-input"><asp:ListItem Value="ALTA" Text="Alta" /><asp:ListItem Value="MEDIA" Text="Media" Selected="True" /><asp:ListItem Value="BAJA" Text="Baja" /></asp:DropDownList></div>
+                            <div class="x360-form-group"><label class="x360-label">Responsable <span class="x360-required">*</span></label><asp:DropDownList ID="ddlAlertaResponsable" runat="server" CssClass="x360-input" /></div>
+                        </div>
+                        <div class="x360-form-row">
+                            <div class="x360-form-group"><label class="x360-label">Venta relacionada <span class="x360-muted">(opcional)</span></label><asp:DropDownList ID="ddlAlertaVenta" runat="server" CssClass="x360-input" /></div>
+                            <div class="x360-form-group"><label class="x360-label">Fecha objetivo <span class="x360-muted">(opcional)</span></label><asp:TextBox ID="txtAlertaFechaObjetivo" runat="server" TextMode="Date" CssClass="x360-input" /></div>
+                        </div>
+                        <div class="x360-form-group"><label class="x360-label">Motivo / situación <span class="x360-required">*</span></label><asp:TextBox ID="txtAlertaMotivo" runat="server" TextMode="MultiLine" MaxLength="1000" CssClass="x360-input x360-textarea" /></div>
+                    </asp:Panel>
+                    <asp:Panel ID="pnlAlertaDetalleEstado" runat="server" Visible="false">
+                        <div class="x360-form-group"><label class="x360-label"><asp:Label ID="lblAlertaDetalleLabel" runat="server" Text="Explicación / nota" /></label><asp:TextBox ID="txtAlertaDetalleEstado" runat="server" TextMode="MultiLine" MaxLength="1000" CssClass="x360-input x360-textarea" /></div>
+                    </asp:Panel>
+                    <div style="display:flex;gap:8px;justify-content:flex-end;">
+                        <asp:Button ID="btnGuardarAlerta" runat="server" Text="Guardar alerta" CssClass="x360-btn x360-btn-primary" OnClick="btnGuardarAlerta_Click" />
+                    </div>
+                </div>
+            </asp:Panel>
+        </div>
     </div>
 </asp:Content>

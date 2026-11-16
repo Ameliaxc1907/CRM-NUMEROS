@@ -51,6 +51,22 @@ namespace AspxMvc.GestionTributaria
             set { ViewState["ClienteActual"] = value; }
         }
 
+        protected void Page_PreRender(object sender, EventArgs e)
+        {
+            int cliId;
+            if (!int.TryParse(hdnClienteId.Value, out cliId) || cliId <= 0)
+                cliId = ClienteActual;
+            if (cliId > 0)
+            {
+                lnkCliente360.NavigateUrl = "~/GestionTributaria/Xperticia360.aspx?idCliente=" + cliId + "&seccion=gestiones";
+                lnkCliente360.Visible = true;
+            }
+            else
+            {
+                lnkCliente360.Visible = false;
+            }
+        }
+
         protected void Page_Load(object sender, EventArgs e)
         {
             if (UsuarioActual <= 0)

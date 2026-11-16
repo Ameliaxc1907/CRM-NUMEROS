@@ -77,6 +77,7 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.Button btnAvanzar;
         protected global::System.Web.UI.WebControls.Button btnGenerarCotizacion;
         protected global::System.Web.UI.WebControls.Button btnGenerarVenta;
+        protected global::System.Web.UI.WebControls.HyperLink lnkCliente360;
         protected global::System.Web.UI.WebControls.Button btnGuardar;
         protected global::System.Web.UI.WebControls.Literal litMetricas;
         protected global::System.Web.UI.WebControls.Literal litNuevosRegistros;

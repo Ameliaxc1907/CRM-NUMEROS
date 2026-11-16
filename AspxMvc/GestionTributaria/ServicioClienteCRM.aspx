@@ -46,6 +46,7 @@
             <div class="op-form-head" style="display:flex; justify-content:space-between; align-items:center; background:#fff; padding:15px 20px; border-bottom:1px solid #e2e8f0; border-radius:8px 8px 0 0;">
                 <h2 style="margin:0; font-size:1.25rem; color:#0f172a; font-weight:600;"><asp:Literal ID="litTituloFormulario" runat="server" Text="Nuevo caso / seguimiento" /></h2>
                 <div style="display:flex; gap:10px; align-items:center;">
+                    <asp:HyperLink ID="lnkCliente360" runat="server" Text="Ver en Cliente 360" CssClass="op-btn op-btn-light" Target="_blank" Visible="false" />
                     <asp:Button ID="btnAvanzar" runat="server" Text="Avanzar etapa" CssClass="op-btn op-btn-light" OnClick="btnAvanzar_Click" CausesValidation="false" Visible="false" />
                     <asp:Button ID="btnResolverCaso" runat="server" Text="Generar resolución" CssClass="op-btn op-btn-light" OnClick="btnResolverCaso_Click" CausesValidation="false" Visible="false" />
                     <asp:Button ID="btnCerrarCaso" runat="server" Text="Cerrar caso" CssClass="op-btn op-btn-primary" OnClick="btnCerrarCaso_Click" CausesValidation="false" Visible="false" />

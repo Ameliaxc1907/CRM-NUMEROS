@@ -106,22 +106,22 @@ El estado se actualiza únicamente al completar y comprobar los criterios de cad
 | 02 | Modelo de datos y compatibilidad | 01 | Cerrada |
 | 03 | Autorización y auditoría base | 02 | Cerrada |
 | 04 | Diseño visual completo y navegación | 03 | Cerrada |
-| 05 | Registro estructurado de interacciones | 04 | Pendiente |
-| 06 | Línea de tiempo y detalle | 05 | Pendiente |
-| 07 | Documentos vinculados a interacciones | 06 | Pendiente |
-| 08 | Correcciones e historial de versiones | 07 | Pendiente |
-| 09 | Creación y vinculación de tareas | 08 | Pendiente |
-| 10 | Seguimiento del ciclo de las tareas | 09 | Pendiente |
-| 11 | Preferencias del cliente y contactos | 10 | Pendiente |
-| 12 | Alertas manuales | 11 | Pendiente |
-| 13 | Alertas automáticas y deduplicación | 12 | Pendiente |
-| 14 | Etiquetas, búsqueda y filtros combinados | 13 | Pendiente |
-| 15 | Notas enriquecidas y plantillas | 14 | Pendiente |
-| 16 | Integración con comunicaciones y otros módulos | 15 | Pendiente |
-| 17 | Resumen, indicadores y exportaciones | 16 | Pendiente |
-| 18 | Validación visual, accesibilidad y rendimiento | 17 | Pendiente |
-| 19 | Pruebas integrales y recuperación | 18 | Pendiente |
-| 20 | Piloto, manuales y entrega para publicación | 19 | Pendiente |
+| 05 | Registro estructurado de interacciones | 04 | Cerrada |
+| 06 | Línea de tiempo y detalle | 05 | Cerrada |
+| 07 | Documentos vinculados a interacciones | 06 | Cerrada |
+| 08 | Correcciones e historial de versiones | 07 | Cerrada |
+| 09 | Creación y vinculación de tareas | 08 | Cerrada |
+| 10 | Seguimiento del ciclo de las tareas | 09 | Cerrada |
+| 11 | Preferencias del cliente y contactos | 10 | Cerrada |
+| 12 | Alertas manuales | 11 | Cerrada |
+| 13 | Alertas automáticas y deduplicación | 12 | Cerrada |
+| 14 | Etiquetas, búsqueda y filtros combinados | 13 | Cerrada |
+| 15 | Notas enriquecidas y plantillas | 14 | Cerrada |
+| 16 | Integración con comunicaciones y otros módulos | 15 | Cerrada |
+| 17 | Resumen, indicadores y exportaciones | 16 | Cerrada |
+| 18 | Validación visual, accesibilidad y rendimiento | 17 | Cerrada |
+| 19 | Pruebas integrales y recuperación | 18 | Cerrada |
+| 20 | Piloto, manuales y entrega para publicación | 19 | Cerrada |
 
 ## Fase 01. Inventario, reglas y escenarios definitivos
 

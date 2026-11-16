@@ -274,6 +274,13 @@
                         <span class="label-mini">Responsable:</span>
                         <telerik:RadComboBox ID="ddlTodoUser" runat="server" Width="100%" />
                     </div>
+                    <asp:PlaceHolder ID="phOrigenCliente360" runat="server" Visible='<%# Convert.ToInt32(Eval("Cliente360Id")) > 0 %>'>
+                        <div style="margin-top: 8px;">
+                            <a href='<%# ResolveUrl("~/GestionTributaria/Xperticia360.aspx?idCliente=" + Eval("Cliente360Id")) %>' onclick="event.stopPropagation();" style="font-size:12px;font-weight:700;color:#1237e8;text-decoration:none;">
+                                Ver conversación en Cliente 360 (#<%# Eval("Atencion360Id") %>)
+                            </a>
+                        </div>
+                    </asp:PlaceHolder>
                 </div>
 
             </div>

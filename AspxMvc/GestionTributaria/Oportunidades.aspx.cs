@@ -51,6 +51,20 @@ namespace AspxMvc.GestionTributaria
             set { ViewState["ClientePotencialActual"] = value; }
         }
 
+        protected void Page_PreRender(object sender, EventArgs e)
+        {
+            int cliId;
+            if (int.TryParse(hdnClienteId.Value, out cliId) && cliId > 0)
+            {
+                lnkCliente360.NavigateUrl = "~/GestionTributaria/Xperticia360.aspx?idCliente=" + cliId + "&seccion=gestiones";
+                lnkCliente360.Visible = true;
+            }
+            else
+            {
+                lnkCliente360.Visible = false;
+            }
+        }
+
         protected void Page_Load(object sender, EventArgs e)
         {
             if (UsuarioActual <= 0)
@@ -240,6 +254,7 @@ namespace AspxMvc.GestionTributaria
             DataRow fila = datos.Rows[0];
             OportunidadActual = id;
             ClientePotencialActual = fila["ClientePotencialId"] == DBNull.Value ? 0 : Convert.ToInt32(fila["ClientePotencialId"]);
+            hdnClienteId.Value = fila["ClienteId"] == DBNull.Value ? "" : Convert.ToString(fila["ClienteId"]);
             pnlFormulario.Visible = true;
             litTituloFormulario.Text = "Editar registro CRM #" + id;
             lblFechaCreacion.Text = Convert.ToDateTime(fila["FechaCreacion"]).ToString("dd/MM/yyyy HH:mm");

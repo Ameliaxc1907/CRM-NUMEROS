@@ -26,6 +26,11 @@ namespace AspxMvc.GestionTributaria
             return Consultar(cliente, usuario, "", 0, checked(pagina * TamanoPagina), TamanoPagina);
         }
 
+        internal static DataTable ListarParaSelector(int cliente, int usuario, int cantidad = 100)
+        {
+            return Consultar(cliente, usuario, "", 0, 0, Math.Max(1, Math.Min(200, cantidad)));
+        }
+
         internal static DataRow Obtener(int cliente, int usuario, string origen, long id)
         {
             if (string.IsNullOrEmpty(origen) || id <= 0) throw new InvalidOperationException("Documento no válido.");
@@ -92,15 +97,18 @@ CAST('' AS nvarchar(max)) AS Ruta,CAST(NULL AS datetime) AS Fecha,CAST(NULL AS i
 CAST('' AS nvarchar(100)) AS Estado,CAST(NULL AS varchar(64)) AS Hash WHERE 1=0");
 
             if (tiene("Xperticia360Atencion", "Id,ClienteId,ArchivoNombre,ArchivoRuta,FechaAtencion,UsuarioId,TipoAtencion,Estado,Comentario"))
-                consultas.Add(@"SELECT 'GESTION',A.Id,V.sec,A.TipoAtencion,A.ArchivoNombre,A.ArchivoRuta,
+            {
+                bool conInteraccion = tiene("Xperticia360Interaccion", "AtencionId,ClienteId,VentaId");
+                consultas.Add(@"SELECT 'GESTION',A.Id," + (conInteraccion ? "COALESCE(I.VentaId,V.sec)" : "V.sec") + @",A.TipoAtencion,A.ArchivoNombre,A.ArchivoRuta,
 A.FechaAtencion,A.UsuarioId,A.Estado,
 CASE WHEN A.TipoAtencion=N'Formulario 104 original' AND A.Comentario LIKE N'Documento de venta.%SHA256: %'
  THEN RIGHT(A.Comentario,64) ELSE NULL END FROM dbo.Xperticia360Atencion A
-LEFT JOIN dbo.GTCLIENTESSERVICIOS V ON V.idCliente=A.ClienteId
+" + (conInteraccion ? "LEFT JOIN dbo.Xperticia360Interaccion I ON I.AtencionId=A.Id AND I.ClienteId=A.ClienteId\r\n" : "") + @"LEFT JOIN dbo.GTCLIENTESSERVICIOS V ON V.idCliente=A.ClienteId
  AND ((A.TipoAtencion=N'Actividad automática' AND A.Comentario LIKE N'%Autorización firmada - Negociación con Números.%')
    OR (A.TipoAtencion=N'Formulario 104 original' AND A.Comentario LIKE N'Documento de venta.%'))
  AND CHARINDEX(N'Venta #'+CONVERT(nvarchar(20),V.sec)+N'.',A.Comentario)>0
 WHERE A.ClienteId=@cliente AND NULLIF(LTRIM(RTRIM(A.ArchivoRuta)),'') IS NOT NULL");
+            }
 
             if (tiene("GTExpedienteDevolucionDocumento", "Id,OrdenId,TipoDocumento,NombreArchivo,RutaArchivo,FechaCarga,UsuarioCarga,EstadoDocumento,HashSha256")
                 && tiene("GTORDENESDEVOLUCIONES", "Id,VentaId"))

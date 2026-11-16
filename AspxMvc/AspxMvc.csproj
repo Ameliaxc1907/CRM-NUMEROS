@@ -1925,6 +1925,13 @@
     <Compile Include="GestionTributaria\Cliente360DocumentosService.cs" />
     <Compile Include="GestionTributaria\Cliente360Autorizacion.cs" />
     <Compile Include="GestionTributaria\Cliente360InteraccionesService.cs" />
+    <Compile Include="GestionTributaria\Cliente360TareasService.cs" />
+    <Compile Include="GestionTributaria\Cliente360PreferenciasService.cs" />
+    <Compile Include="GestionTributaria\Cliente360AlertasService.cs" />
+    <Compile Include="GestionTributaria\Cliente360EtiquetasService.cs" />
+    <Compile Include="GestionTributaria\Cliente360NotasHtml.cs" />
+    <Compile Include="GestionTributaria\Cliente360ComunicacionesService.cs" />
+    <Compile Include="GestionTributaria\Cliente360ResumenService.cs" />
     <Compile Include="GestionTributaria\ArrastreIvaFuentesDocumentales.cs" />
     <Compile Include="GestionTributaria\Cliente360Documento.ashx.cs">
       <DependentUpon>Cliente360Documento.ashx</DependentUpon>

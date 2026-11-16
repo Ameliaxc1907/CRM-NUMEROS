@@ -19,9 +19,24 @@ namespace AspxMvc.GestionTributaria
         public string MotivoOtro { get; set; }
         public string Titulo { get; set; }
         public string Resumen { get; set; }
+        public string ResumenHtml { get; set; }
         public string Acuerdos { get; set; }
         public string Estado { get; set; }
         public DateTimeOffset? FechaConversacion { get; set; }
+    }
+
+    internal sealed class Cliente360DocumentoRef
+    {
+        public string Origen { get; set; }
+        public long DocumentoId { get; set; }
+    }
+
+    internal sealed class Cliente360AdjuntoNuevo
+    {
+        public string Nombre { get; set; }
+        public string Ruta { get; set; }
+        public string Tipo { get; set; }
+        public int Tamano { get; set; }
     }
 
     // Frontera del nuevo recorrido; aún no se expone mediante páginas, WebMethods ni endpoints.
@@ -54,40 +69,115 @@ WHERE AtencionId=@id ORDER BY Id DESC OFFSET @desde ROWS FETCH NEXT 25 ROWS ONLY
 
         internal static DataRow Registrar(HttpSessionState sesion, int cliente, Cliente360InteraccionDatos entrada, Guid operacion)
         {
+            return RegistrarConDocumentos(sesion, cliente, entrada, operacion, null, null);
+        }
+
+        internal static DataRow RegistrarConDocumentos(HttpSessionState sesion, int cliente, Cliente360InteraccionDatos entrada, Guid operacion,
+            IEnumerable<Cliente360DocumentoRef> documentos, Cliente360AdjuntoNuevo adjuntoNuevo)
+        {
             return Cliente360Autorizacion.Ejecutar(sesion, cliente, (cn, tx, usuario, perfil) => {
                 DataRow repetida = Reintento(cn, tx, cliente, usuario, operacion, "ALTA", null);
                 if (repetida != null) return repetida;
                 DateTime ahora = Ahora(cn, tx);
                 var datos = Validar(entrada, ahora, null);
                 Cliente360Autorizacion.ExigirVinculos(cn, tx, cliente, datos.VentaId, datos.ContactoId);
+                var refs = NormalizarDocumentos(documentos);
+                bool tablaDocsExiste = TablaDocumentosExiste(cn, tx);
+                if (refs.Count > 0 && !tablaDocsExiste)
+                    throw new InvalidOperationException("Falta configurar la tabla de documentos vinculados en la base de datos.");
+                foreach (var doc in refs)
+                    Cliente360DocumentosService.Obtener(cliente, usuario, doc.Origen, doc.DocumentoId);
+
                 int id;
                 using (var cmd = new SqlCommand(@"INSERT dbo.Xperticia360Atencion
-(ClienteId,UsuarioId,FechaAtencion,TipoAtencion,Estado,Comentario)
-VALUES(@cliente,@usuario,@fecha,N'Interacción',@estado,@resumen); SELECT CONVERT(int,SCOPE_IDENTITY());", cn, tx))
+(ClienteId,UsuarioId,FechaAtencion,TipoAtencion,Estado,Comentario,ArchivoNombre,ArchivoRuta,ArchivoTipo,ArchivoTamanoBytes)
+VALUES(@cliente,@usuario,@fecha,N'Interacción',@estado,@resumen,@archivoNombre,@archivoRuta,@archivoTipo,@archivoTamano); SELECT CONVERT(int,SCOPE_IDENTITY());", cn, tx))
                 {
                     Parametros(cmd, datos);
                     cmd.Parameters.Add("@cliente", SqlDbType.Int).Value = cliente;
                     cmd.Parameters.Add("@usuario", SqlDbType.Int).Value = usuario;
                     cmd.Parameters.Add("@fecha", SqlDbType.DateTime).Value = TimeZoneInfo.ConvertTimeFromUtc(ahora, TimeZoneInfo.FindSystemTimeZoneById("SA Pacific Standard Time"));
+                    cmd.Parameters.Add("@archivoNombre", SqlDbType.NVarChar, 255).Value = adjuntoNuevo == null ? (object)DBNull.Value : adjuntoNuevo.Nombre;
+                    cmd.Parameters.Add("@archivoRuta", SqlDbType.NVarChar, 500).Value = adjuntoNuevo == null ? (object)DBNull.Value : adjuntoNuevo.Ruta;
+                    cmd.Parameters.Add("@archivoTipo", SqlDbType.NVarChar, 120).Value = adjuntoNuevo == null ? (object)DBNull.Value : (object)(adjuntoNuevo.Tipo ?? string.Empty);
+                    cmd.Parameters.Add("@archivoTamano", SqlDbType.Int).Value = adjuntoNuevo == null ? (object)DBNull.Value : adjuntoNuevo.Tamano;
                     id = Convert.ToInt32(cmd.ExecuteScalar());
                 }
                 using (var cmd = new SqlCommand(@"INSERT dbo.Xperticia360Interaccion
-(AtencionId,ClienteId,VentaId,ContactoId,Canal,CanalOtro,Motivo,MotivoOtro,Titulo,Acuerdos,FechaConversacionUtc,FechaRegistroUtc,AreaRegistro,OperacionId)
+(AtencionId,ClienteId,VentaId,ContactoId,Canal,CanalOtro,Motivo,MotivoOtro,Titulo,Acuerdos,FechaConversacionUtc,FechaRegistroUtc,AreaRegistro,OperacionId" + (ColumnaResumenHtmlExiste(cn, tx) ? ",ResumenHtml" : "") + @")
 VALUES(@id,@cliente,@venta,@contacto,@canal,@canalOtro,@motivo,@motivoOtro,@titulo,@acuerdos,@conversacion,@registro,
- (SELECT TOP(1) NULLIF(LEFT(LTRIM(RTRIM(descripcion)),120),'') FROM dbo.USUARIOTIPO WHERE idTipoUsuario=@perfil AND estado=1 ORDER BY sec),@operacion);", cn, tx))
+ (SELECT TOP(1) NULLIF(LEFT(LTRIM(RTRIM(descripcion)),120),'') FROM dbo.USUARIOTIPO WHERE idTipoUsuario=@perfil AND estado=1 ORDER BY sec),@operacion" + (ColumnaResumenHtmlExiste(cn, tx) ? ",@resumenHtml" : "") + ");", cn, tx))
                 {
+                    bool conHtml = ColumnaResumenHtmlExiste(cn, tx);
+                    if (!conHtml && datos.ResumenHtml != null)
+                        throw new InvalidOperationException("Falta configurar la columna ResumenHtml en la base de datos (script 025).");
                     Parametros(cmd, datos);
                     cmd.Parameters.Add("@id", SqlDbType.Int).Value = id;
                     cmd.Parameters.Add("@cliente", SqlDbType.Int).Value = cliente;
                     cmd.Parameters.Add("@registro", SqlDbType.DateTime2).Value = ahora;
                     cmd.Parameters.Add("@perfil", SqlDbType.Int).Value = perfil;
                     cmd.Parameters.Add("@operacion", SqlDbType.UniqueIdentifier).Value = operacion;
+                    if (conHtml)
+                        cmd.Parameters.Add("@resumenHtml", SqlDbType.NVarChar, -1).Value = (object)datos.ResumenHtml ?? DBNull.Value;
                     cmd.ExecuteNonQuery();
+                }
+                if (tablaDocsExiste)
+                {
+                    if (adjuntoNuevo != null)
+                        InsertarVinculoDocumento(cn, tx, id, cliente, "GESTION", id, usuario);
+                    foreach (var doc in refs)
+                    {
+                        if (adjuntoNuevo != null && doc.Origen == "GESTION" && doc.DocumentoId == id) continue;
+                        InsertarVinculoDocumento(cn, tx, id, cliente, doc.Origen, doc.DocumentoId, usuario);
+                    }
                 }
                 DataRow nueva = Leer(cn, tx, cliente, id, false);
                 Auditar(cn, tx, operacion, usuario, "ALTA", null, null, nueva);
                 return nueva;
             });
+        }
+
+        private static bool TablaDocumentosExiste(SqlConnection cn, SqlTransaction tx)
+        {
+            using (var cmd = new SqlCommand("SELECT CASE WHEN OBJECT_ID(N'dbo.Xperticia360InteraccionDocumento',N'U') IS NOT NULL THEN 1 ELSE 0 END", cn, tx))
+                return Convert.ToInt32(cmd.ExecuteScalar()) == 1;
+        }
+
+        private static bool ColumnaResumenHtmlExiste(SqlConnection cn, SqlTransaction tx)
+        {
+            using (var cmd = new SqlCommand("SELECT CASE WHEN COL_LENGTH(N'dbo.Xperticia360Interaccion',N'ResumenHtml') IS NOT NULL THEN 1 ELSE 0 END", cn, tx))
+                return Convert.ToInt32(cmd.ExecuteScalar()) == 1;
+        }
+
+        private static List<Cliente360DocumentoRef> NormalizarDocumentos(IEnumerable<Cliente360DocumentoRef> documentos)
+        {
+            var lista = new List<Cliente360DocumentoRef>();
+            if (documentos == null) return lista;
+            var vistos = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var doc in documentos)
+            {
+                if (doc == null || string.IsNullOrWhiteSpace(doc.Origen) || doc.DocumentoId <= 0) continue;
+                string origen = doc.Origen.Trim().ToUpperInvariant();
+                string clave = origen + "|" + doc.DocumentoId.ToString(CultureInfo.InvariantCulture);
+                if (vistos.Add(clave))
+                    lista.Add(new Cliente360DocumentoRef { Origen = origen, DocumentoId = doc.DocumentoId });
+            }
+            return lista;
+        }
+
+        private static void InsertarVinculoDocumento(SqlConnection cn, SqlTransaction tx, int atencionId, int clienteId, string origen, long documentoId, int usuarioId)
+        {
+            using (var cmd = new SqlCommand(@"IF NOT EXISTS(SELECT 1 FROM dbo.Xperticia360InteraccionDocumento WHERE AtencionId=@atencion AND Origen=@origen AND DocumentoId=@doc)
+INSERT dbo.Xperticia360InteraccionDocumento(AtencionId,ClienteId,Origen,DocumentoId,UsuarioId)
+VALUES(@atencion,@cliente,@origen,@doc,@usuario);", cn, tx))
+            {
+                cmd.Parameters.Add("@atencion", SqlDbType.Int).Value = atencionId;
+                cmd.Parameters.Add("@cliente", SqlDbType.Int).Value = clienteId;
+                cmd.Parameters.Add("@origen", SqlDbType.VarChar, 30).Value = origen;
+                cmd.Parameters.Add("@doc", SqlDbType.BigInt).Value = documentoId;
+                cmd.Parameters.Add("@usuario", SqlDbType.Int).Value = usuarioId;
+                cmd.ExecuteNonQuery();
+            }
         }
 
         internal static DataRow Corregir(HttpSessionState sesion, int cliente, int atencion, byte[] version,
@@ -105,13 +195,18 @@ VALUES(@id,@cliente,@venta,@contacto,@canal,@canalOtro,@motivo,@motivoOtro,@titu
                 Cliente360Autorizacion.ExigirVinculos(cn, tx, cliente,
                     datos.VentaId == IdOpcional(anterior, "VentaId") ? null : datos.VentaId,
                     datos.ContactoId == IdOpcional(anterior, "ContactoId") ? null : datos.ContactoId);
+                bool conHtml = ColumnaResumenHtmlExiste(cn, tx);
+                if (!conHtml && datos.ResumenHtml != null)
+                    throw new InvalidOperationException("Falta configurar la columna ResumenHtml en la base de datos (script 025).");
                 using (var cmd = new SqlCommand(@"UPDATE dbo.Xperticia360Interaccion
 SET VentaId=@venta,ContactoId=@contacto,Canal=@canal,CanalOtro=@canalOtro,Motivo=@motivo,MotivoOtro=@motivoOtro,
-Titulo=@titulo,Acuerdos=COALESCE(@acuerdos,Acuerdos),FechaConversacionUtc=@conversacion WHERE AtencionId=@id AND Version=@version; SELECT @@ROWCOUNT;", cn, tx))
+Titulo=@titulo,Acuerdos=COALESCE(@acuerdos,Acuerdos),FechaConversacionUtc=@conversacion" + (conHtml ? ",ResumenHtml=@resumenHtml" : "") + " WHERE AtencionId=@id AND Version=@version; SELECT @@ROWCOUNT;", cn, tx))
                 {
                     Parametros(cmd, datos);
                     cmd.Parameters.Add("@id", SqlDbType.Int).Value = atencion;
                     cmd.Parameters.Add("@version", SqlDbType.Binary, 8).Value = version;
+                    if (conHtml)
+                        cmd.Parameters.Add("@resumenHtml", SqlDbType.NVarChar, -1).Value = (object)datos.ResumenHtml ?? DBNull.Value;
                     if (Convert.ToInt32(cmd.ExecuteScalar()) != 1)
                         throw new InvalidOperationException("Otra persona actualizó esta interacción. Recárguela antes de guardar.");
                 }
@@ -137,8 +232,9 @@ Titulo=@titulo,Acuerdos=COALESCE(@acuerdos,Acuerdos),FechaConversacionUtc=@conve
 
         private static DataRow Leer(SqlConnection cn, SqlTransaction tx, int cliente, int atencion, bool bloquear)
         {
+            string colHtml = ColumnaResumenHtmlExiste(cn, tx) ? "I.ResumenHtml" : "CAST(NULL AS nvarchar(max)) AS ResumenHtml";
             string sql = @"SELECT A.Id AS AtencionId,A.ClienteId,A.UsuarioId,A.FechaAtencion,A.TipoAtencion,A.Estado,A.Comentario,
-I.VentaId,I.ContactoId,I.Canal,I.CanalOtro,I.Motivo,I.MotivoOtro,I.Titulo,I.Acuerdos,I.FechaConversacionUtc,I.FechaRegistroUtc,I.AreaRegistro,I.OperacionId,I.Version
+I.VentaId,I.ContactoId,I.Canal,I.CanalOtro,I.Motivo,I.MotivoOtro,I.Titulo,I.Acuerdos,I.FechaConversacionUtc,I.FechaRegistroUtc,I.AreaRegistro,I.OperacionId,I.Version," + colHtml + @"
 FROM dbo.Xperticia360Interaccion I " + (bloquear ? "WITH(UPDLOCK) " : "") + @"
 JOIN dbo.Xperticia360Atencion A ON A.Id=I.AtencionId AND A.ClienteId=I.ClienteId
 WHERE I.AtencionId=@id AND I.ClienteId=@cliente;";
@@ -222,11 +318,14 @@ VALUES(@id,@operacion,@usuario,@accion,@motivo,1,@antes,@despues,@versionAntes,@
             string estado = Texto(entrada.Estado,30,true,"estado").ToUpperInvariant();
             if (estado == "EN_SEGUIMIENTO" && string.IsNullOrWhiteSpace(entrada.Acuerdos))
                 throw new InvalidOperationException("Indique el acuerdo o siguiente acción del seguimiento.");
+            string textoPlano;
+            string htmlSaneado;
+            Cliente360NotasHtml.PrepararNota(entrada.Resumen, entrada.ResumenHtml, out textoPlano, out htmlSaneado);
             return new Cliente360InteraccionDatos {
                 VentaId=entrada.VentaId, ContactoId=entrada.ContactoId, FechaConversacion=fecha,
                 Canal=Texto(entrada.Canal,20,true,"canal").ToUpperInvariant(), CanalOtro=Texto(entrada.CanalOtro,100,false,"otro canal"),
                 Motivo=Texto(entrada.Motivo,40,true,"motivo").ToUpperInvariant(), MotivoOtro=Texto(entrada.MotivoOtro,200,false,"otro motivo"),
-                Titulo=Texto(entrada.Titulo,120,true,"título"), Resumen=Texto(entrada.Resumen,2000,true,"resumen"),
+                Titulo=Texto(entrada.Titulo,120,true,"título"), Resumen=textoPlano, ResumenHtml=htmlSaneado,
                 Acuerdos=Texto(entrada.Acuerdos,1000,false,"acuerdos"), Estado=estado
             };
         }
