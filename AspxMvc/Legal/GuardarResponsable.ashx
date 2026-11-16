@@ -18,6 +18,15 @@ public class GuardarResponsableHandler : IHttpHandler, IRequiresSessionState
         context.Response.ContentType = "application/json; charset=utf-8";
         var js = new JavaScriptSerializer();
 
+        bool autenticado = (context.User != null && context.User.Identity != null && context.User.Identity.IsAuthenticated) ||
+                           (context.Session != null && (context.Session["userName"] != null || context.Session["usuario"] != null));
+        if (!autenticado)
+        {
+            context.Response.StatusCode = 401;
+            context.Response.Write(js.Serialize(new { success = false, error = "Sesión no iniciada o expirada." }));
+            return;
+        }
+
         try
         {
             if (string.Equals(context.Request.HttpMethod, "GET", StringComparison.OrdinalIgnoreCase) ||
@@ -146,10 +155,15 @@ public class GuardarResponsableHandler : IHttpHandler, IRequiresSessionState
                 context.Response.Write(js.Serialize(new { success = true, responsableId = responsableId, nombre = nombre, cargo = cargo, activo = activo }));
             }
         }
-        catch (Exception ex)
+        catch (InvalidOperationException ex)
+        {
+            context.Response.StatusCode = 400;
+            context.Response.Write(js.Serialize(new { success = false, error = ex.Message }));
+        }
+        catch (Exception)
         {
             context.Response.StatusCode = 500;
-            context.Response.Write(js.Serialize(new { success = false, error = ex.Message }));
+            context.Response.Write(js.Serialize(new { success = false, error = "Ocurrió un error al procesar la solicitud." }));
         }
     }
 

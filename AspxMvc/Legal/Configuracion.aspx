@@ -6,6 +6,7 @@
         @"Data Source=68.178.204.190;Initial Catalog=SistemaJuridicoLocal;User ID=numericasoft;Password=numericaecuador;Connect Timeout=15;";
 
     protected string HtmlFilasResponsables = "";
+    protected string HtmlFilasAuditoria = "";
 
     protected override void OnPreInit(EventArgs e)
     {
@@ -16,6 +17,7 @@
     protected void Page_Load(object sender, EventArgs e)
     {
         CargarResponsables();
+        CargarAuditoria();
     }
 
     private void CargarResponsables()
@@ -62,6 +64,53 @@
             sb.Append("<tr><td colspan='4' style='text-align:center;color:#64748b;padding:24px;'>No hay responsables registrados.</td></tr>");
 
         HtmlFilasResponsables = sb.ToString();
+    }
+
+    private void CargarAuditoria()
+    {
+        var sb = new StringBuilder();
+        try
+        {
+            using (SqlConnection con = new SqlConnection(CadenaConexionLegal))
+            {
+                con.Open();
+                string sql = "SELECT TOP 25 Usuario, Accion, Entidad, RegistroId, ISNULL(Detalle,'') AS Detalle, ISNULL(IpCliente,'') AS IpCliente, FechaEvento FROM dbo.LegalAuditoria ORDER BY FechaEvento DESC, AuditoriaId DESC";
+                using (SqlCommand cmd = new SqlCommand(sql, con))
+                using (SqlDataReader r = cmd.ExecuteReader())
+                {
+                    while (r.Read())
+                    {
+                        string usr = Convert.ToString(r["Usuario"]);
+                        string acc = Convert.ToString(r["Accion"]).ToUpperInvariant();
+                        string ent = Convert.ToString(r["Entidad"]);
+                        string reg = r["RegistroId"] != DBNull.Value ? ("#" + r["RegistroId"]) : "";
+                        string det = Convert.ToString(r["Detalle"]);
+                        string ip = Convert.ToString(r["IpCliente"]);
+                        DateTime f = Convert.ToDateTime(r["FechaEvento"]);
+
+                        string cls = acc == "CREAR" ? "aud-add" : (acc == "ELIMINAR" ? "aud-del" : (acc.StartsWith("CONVERTIR") ? "aud-conv" : "aud-upd"));
+
+                        sb.Append("<tr>")
+                          .Append("<td style='white-space:nowrap;color:#64748B;font-size:12px;'>" + f.ToString("dd/MM/yyyy HH:mm") + "</td>")
+                          .Append("<td><strong>" + Server.HtmlEncode(usr) + "</strong></td>")
+                          .Append("<td><span class='aud-pill " + cls + "'>" + Server.HtmlEncode(acc) + "</span></td>")
+                          .Append("<td>" + Server.HtmlEncode(ent + " " + reg) + "</td>")
+                          .Append("<td>" + Server.HtmlEncode(det) + "</td>")
+                          .Append("<td style='color:#64748B;font-size:12px;'>" + Server.HtmlEncode(ip) + "</td>")
+                          .Append("</tr>");
+                    }
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            sb.Append("<tr><td colspan='6' style='color:#dc2626;'>Error cargando auditoría: " + Server.HtmlEncode(ex.Message) + "</td></tr>");
+        }
+
+        if (sb.Length == 0)
+            sb.Append("<tr><td colspan='6' style='text-align:center;color:#64748b;padding:24px;'>Aún no hay eventos de auditoría registrados.</td></tr>");
+
+        HtmlFilasAuditoria = sb.ToString();
     }
 </script>
 
@@ -167,6 +216,11 @@
         .legal-cselect-opt { padding: 8px 10px; border-radius: 7px; font-size: 13px; color: #1e293b; cursor: pointer; }
         .legal-cselect-opt:hover { background: #eff6ff; color: #1d4ed8; }
         .legal-cselect-opt.active { background: #dbeafe; color: #1d4ed8; font-weight: 700; }
+        .aud-pill { display: inline-block; padding: 3px 9px; border-radius: 9999px; font-size: 11px; font-weight: 700; }
+        .aud-add { background: #DCFCE7; color: #15803D; }
+        .aud-upd { background: #DBEAFE; color: #0A54A9; }
+        .aud-del { background: #FEE2E2; color: #B91C1C; }
+        .aud-conv { background: #F3E8FF; color: #7E22CE; }
     </style>
 </asp:Content>
 
@@ -195,6 +249,27 @@
                 </thead>
                 <tbody>
                     <%= HtmlFilasResponsables %>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="resp-card" style="margin-top:18px;">
+            <div class="resp-card-header">
+                <h2>Auditoría de seguridad (últimos 25 eventos)</h2>
+            </div>
+            <table class="resp-table">
+                <thead>
+                    <tr>
+                        <th>Fecha / Hora</th>
+                        <th>Usuario</th>
+                        <th>Acción</th>
+                        <th>Entidad</th>
+                        <th>Detalle</th>
+                        <th>IP</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <%= HtmlFilasAuditoria %>
                 </tbody>
             </table>
         </div>
@@ -279,7 +354,7 @@
             var cargo = (document.getElementById('txtRespCargo').value || '').trim() || 'Abogada / Responsable';
 
             if (!nombre) {
-                alert('Ingresa el nombre del responsable.');
+                Swal.fire({ icon: 'warning', title: 'Campo requerido', text: 'Ingresa el nombre del responsable.', confirmButtonColor: '#0f2744' });
                 return;
             }
 
@@ -299,28 +374,40 @@
                 if (res && res.success) {
                     window.location.reload();
                 } else {
-                    alert((res && res.error) ? res.error : 'No se pudo guardar.');
+                    Swal.fire({ icon: 'error', title: 'Error', text: (res && res.error) ? res.error : 'No se pudo guardar.', confirmButtonColor: '#0f2744' });
                 }
             })
-            .catch(function () { alert('Error de conexión al guardar.'); });
+            .catch(function () { Swal.fire({ icon: 'error', title: 'Error de conexión', text: 'Error de conexión al guardar.', confirmButtonColor: '#0f2744' }); });
         }
 
         function eliminarResp(id, nombre) {
-            if (!confirm('¿Eliminar a "' + nombre + '" de la lista de responsables?')) return;
-            fetch('GuardarResponsable.ashx', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ accion: 'eliminar', responsableId: id })
-            })
-            .then(function (r) { return r.json(); })
-            .then(function (res) {
-                if (res && res.success) {
-                    window.location.reload();
-                } else {
-                    alert((res && res.error) ? res.error : 'No se pudo eliminar.');
-                }
-            })
-            .catch(function () { alert('Error de conexión al eliminar.'); });
+            Swal.fire({
+                icon: 'warning',
+                title: '¿Eliminar responsable?',
+                text: 'Se eliminará a "' + nombre + '" de la lista de responsables.',
+                showCancelButton: true,
+                confirmButtonText: 'Sí, eliminar',
+                cancelButtonText: 'Cancelar',
+                confirmButtonColor: '#dc2626',
+                cancelButtonColor: '#64748b'
+            }).then(function (result) {
+                if (!result.isConfirmed) return;
+                fetch('GuardarResponsable.ashx', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ accion: 'eliminar', responsableId: id })
+                })
+                .then(function (r) { return r.json(); })
+                .then(function (res) {
+                    if (res && res.success) {
+                        window.location.reload();
+                    } else {
+                        Swal.fire({ icon: 'error', title: 'Error', text: (res && res.error) ? res.error : 'No se pudo eliminar.', confirmButtonColor: '#0f2744' });
+                    }
+                })
+                .catch(function () { Swal.fire({ icon: 'error', title: 'Error de conexión', text: 'Error de conexión al eliminar.', confirmButtonColor: '#0f2744' }); });
+            });
         }
     </script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 </asp:Content>

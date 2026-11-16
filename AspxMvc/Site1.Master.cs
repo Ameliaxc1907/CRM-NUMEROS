@@ -429,14 +429,15 @@ namespace AspxMvc
             dt.Columns.Add("url", typeof(string));
 
             dt.Rows.Add(1, DBNull.Value, "Inicio", "~/Legal/DashboardLegal.aspx");
-            dt.Rows.Add(2, DBNull.Value, "Asuntos", "~/Legal/Asuntos.aspx");
-            dt.Rows.Add(3, DBNull.Value, "Clientes", "~/Legal/Clientes.aspx");
-            dt.Rows.Add(4, DBNull.Value, "Contratos", "~/Legal/Contratos.aspx");
-            dt.Rows.Add(5, DBNull.Value, "Tareas", "~/Legal/Tareas.aspx");
-            dt.Rows.Add(6, DBNull.Value, "Calendario", "~/Legal/Calendario.aspx");
-            dt.Rows.Add(7, DBNull.Value, "Pa\u00EDses", "~/Legal/Paises.aspx");
-            dt.Rows.Add(8, DBNull.Value, "Reportes", "~/Legal/Reportes.aspx");
-            dt.Rows.Add(9, DBNull.Value, "Configuraci\u00F3n", "~/Legal/Configuracion.aspx");
+            dt.Rows.Add(2, DBNull.Value, "Solicitudes", "~/Legal/Solicitudes.aspx");
+            dt.Rows.Add(3, DBNull.Value, "Asuntos", "~/Legal/Asuntos.aspx");
+            dt.Rows.Add(4, DBNull.Value, "Clientes", "~/Legal/Clientes.aspx");
+            dt.Rows.Add(5, DBNull.Value, "Contratos", "~/Legal/Contratos.aspx");
+            dt.Rows.Add(6, DBNull.Value, "Tareas", "~/Legal/Tareas.aspx");
+            dt.Rows.Add(7, DBNull.Value, "Calendario", "~/Legal/Calendario.aspx");
+            dt.Rows.Add(8, DBNull.Value, "Pa\u00EDses", "~/Legal/Paises.aspx");
+            dt.Rows.Add(9, DBNull.Value, "Reportes", "~/Legal/Reportes.aspx");
+            dt.Rows.Add(10, DBNull.Value, "Configuraci\u00F3n", "~/Legal/Configuracion.aspx");
             return dt;
         }
 

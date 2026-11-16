@@ -38,6 +38,13 @@
     {
         try
         {
+            var ctx = HttpContext.Current;
+            bool autenticado = ctx != null && (
+                (ctx.User != null && ctx.User.Identity != null && ctx.User.Identity.IsAuthenticated) ||
+                (ctx.Session != null && (ctx.Session["userName"] != null || ctx.Session["usuario"] != null))
+            );
+            if (!autenticado)
+                return new { success = false, mensaje = "Sesión no iniciada o expirada." };
             int expId = 1;
             if (!string.IsNullOrEmpty(expedienteKey))
             {
@@ -68,11 +75,11 @@
                 }
             }
 
-            return new { success = true, mensaje = "Guardado en base de datos con éxito." };
+            return new { success = true, mensaje = "Guardado con éxito." };
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-            return new { success = false, mensaje = ex.Message };
+            return new { success = false, mensaje = "Ocurrió un error al procesar la solicitud." };
         }
     }
 
@@ -1325,16 +1332,7 @@
                 <h1 class="ficha-title" id="lblTituloAsunto">A-008 - Escrito de contestación de demanda</h1>
                 <span class="badge-estado badge-urgente" id="lblBadgeEstado">Urgente</span>
                 <!-- Selector rápido para navegar entre asuntos -->
-                <select id="selCambiarAsunto" class="select-filter" style="font-size:0.78rem; padding:4px 8px; margin-left:6px;" title="Ver otro asunto directamente">
-                    <option value="A-008" selected>A-008 · Contestación demanda (Pérez &amp; Asociados - Ecuador)</option>
-                    <option value="A-001">A-001 · Arrendamiento (Nipponflex - Perú)</option>
-                    <option value="A-002">A-002 · Poderes (Nipponflex - Chile)</option>
-                    <option value="A-003">A-003 · Tributario (Nipponflex - México)</option>
-                    <option value="A-004">A-004 · Juicio de alimentos (Mendoza - Ecuador)</option>
-                    <option value="A-005">A-005 · Devolución IVA (Cliente Local - Ecuador)</option>
-                    <option value="A-006">A-006 · Constitución S.A.S. (Grupo Andino - Ecuador)</option>
-                    <option value="A-007">A-007 · Contrato regional (Proveedor Global - Colombia)</option>
-                </select>
+                <select id="selCambiarAsunto" class="select-filter" style="font-size:0.78rem; padding:4px 8px; margin-left:6px;" title="Ver otro asunto directamente"></select>
             </div>
             <p class="ficha-subtitle" id="lblSubtituloAsunto">
                 <span>🇪🇨 <strong>Local · Ecuador</strong></span>
@@ -1724,16 +1722,7 @@
                 <label style="display:block; font-size:0.82rem; font-weight:700; color:#334155; margin-bottom:6px;">
                     Buscar asunto existente:
                 </label>
-                <select id="selAsuntoDestino" class="select-filter" style="width:100% !important;">
-                    <option value="A-001">A-001 · Arrendamiento (Perú)</option>
-                    <option value="A-002">A-002 · Poderes (Chile)</option>
-                    <option value="A-003">A-003 · Tributario (México)</option>
-                    <option value="A-004">A-004 · Juicio de alimentos (Ecuador)</option>
-                    <option value="A-005">A-005 · Devolución IVA (Ecuador)</option>
-                    <option value="A-006">A-006 · Constitución S.A.S. (Ecuador)</option>
-                    <option value="A-007">A-007 · Contrato regional (Colombia)</option>
-                    <option value="A-008">A-008 · Contestación demanda (Ecuador)</option>
-                </select>
+                <select id="selAsuntoDestino" class="select-filter" style="width:100% !important;"></select>
             </div>
 
             <div>
@@ -1753,375 +1742,11 @@
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script>
     // ===== BASE DE DATOS DE ASUNTOS (DATOS ESPECÍFICOS PARA CADA ASUNTO) =====
-    var ASUNTOS_DB = {
-        "A-001": {
-            id: "A-001",
-            titulo: "Contrato de arrendamiento",
-            estado: "En revisión",
-            estadoClass: "badge-revision",
-            ambito: "Internacional",
-            pais: "Perú",
-            bandera: "🇵🇪",
-            cliente: "Nipponflex",
-            contraparte: "Inmobiliaria Andina S.A.",
-            entidad: "Notaría 14 de Lima",
-            proceso: "EXP-NOT-2026-8812",
-            tipo: "Contrato",
-            materia: "Arrendamiento comercial de oficinas",
-            responsable: "Abogada 1",
-            avatar: "A1",
-            avatarColor: "#1e3a8a",
-            inicio: "01/10/2026",
-            limite: "05/11/2026",
-            descripcion: "Contrato de arrendamiento de oficina para operaciones en Lima. Revisión de cláusulas de penalidad, canon en USD, garantías y jurisdicción notarial/arbitral.",
-            contactos: [
-                { icon: "🏢", nombre: "Inmobiliaria Andina S.A.", rol: "Contraparte comercial", email: "abogado@andina.pe · +51 1 455-8900" },
-                { icon: "⚖️", nombre: "Estudio Torres", rol: "Abogado local - Perú (Dr. Carlos Torres)", email: "torres@estudio.pe · +51 987 654 321" }
-            ],
-            relacionados: [
-                { id: "A-001-1", titulo: "Adenda de plazo", tipo: "Incidente / Adenda", estado: "En proceso", estadoClass: "badge-proceso", dot: "#f59e0b" },
-                { id: "A-001-2", titulo: "Garantías y depósitos", tipo: "Trámite", estado: "Pendiente", estadoClass: "badge-pendiente", dot: "#16a34a" },
-                { id: "A-001-EC", titulo: "Matriz comparativa Ecuador", tipo: "Mismo contrato multipaís", estado: "En revisión", estadoClass: "badge-revision", dot: "#2563eb" }
-            ],
-            documentos: [
-                { nombre: "Contrato_Oficina_Lima_v4.docx", tipo: "Versión 4 · Última", autor: "Abogada 1", fecha: "20/10/2026", peso: "245 KB" },
-                { nombre: "Observaciones_Estudio_Torres.pdf", tipo: "Comentarios legales Perú", autor: "Estudio Torres", fecha: "15/10/2026", peso: "1.2 MB" },
-                { nombre: "Poder_Representante_Legal.pdf", tipo: "Poder notarial registrado", autor: "Nipponflex", fecha: "05/10/2026", peso: "890 KB" },
-                { nombre: "Contrato_Oficina_Lima_v1.docx", tipo: "Versión 1 inicial", autor: "Abogada 1", fecha: "01/10/2026", peso: "230 KB" }
-            ],
-            tareas: [
-                { desc: "Recibir borrador inicial de la contraparte", resp: "Abogada 1", vence: "15/10/2026", estado: "Completada", check: true },
-                { desc: "Enviar contrapropuesta con adenda de plazo a contraparte", resp: "Abogada 1", vence: "Hoy (18:00)", estado: "Urgente", check: false },
-                { desc: "Firma electrónica final con representante legal", resp: "Abogada 2", vence: "05/11/2026", estado: "Programado", check: false }
-            ],
-            bitacora: [
-                { node: "📞", autor: "Abogada 1", contra: "Dr. Carlos Torres (Estudio Torres)", badge: "tb-call", badgeText: "📞 Llamada", visible: true, fecha: "04 Nov 2026, 16:30", desc: "Llamada con abogado contraparte para negociar cláusula 8 de terminación anticipada fijando 30 días de notificación." },
-                { node: "🔒", autor: "Abogada 1", contra: "", badge: "tb-internal", badgeText: "🔒 Nota interna", visible: false, fecha: "02 Nov 2026, 11:15", desc: "Análisis de riesgo cambiario y penalidades. Insistir en canon congelado antes de firmar." },
-                { node: "🤝", autor: "Abogada 1 & 2", contra: "Nipponflex", badge: "tb-meeting", badgeText: "🤝 Reunión", visible: true, fecha: "28 Oct 2026, 10:00", desc: "Sesión de revisión con gerencia de Nipponflex validando adenda de plazo y presupuesto notarial." },
-                { node: "📄", autor: "Abogada 1", contra: "", badge: "tb-public", badgeText: "Visible cliente", visible: true, fecha: "20 Oct 2026, 09:30", desc: "Remisión formal del borrador v4 a Inmobiliaria Andina S.A. con copia al cliente." }
-            ],
-            correos: [
-                { de: "Abogada 1 <legal@firma.com>", para: "abogado@andina.pe", asunto: "Remisión de borrador v4 arrendamiento Lima", fecha: "20/10/2026 09:32", adj: "📎 Contrato_v4.docx" },
-                { de: "Dr. Carlos Torres <torres@estudio.pe>", para: "legal@firma.com", asunto: "Observaciones a cláusula penal y poderes notariales", fecha: "15/10/2026 17:40", adj: "📎 Observaciones.pdf" }
-            ],
-            reuniones: [
-                { tit: "Reunión de cierre y revisión de firma notarial", partes: "Abogada 1, Dr. Carlos Torres, Nipponflex", fecha: "📅 05 Nov 2026 · 11:00 AM · Plataforma Zoom / Notaría 14 Lima", estado: "Próxima", estadoClass: "badge-revision" }
-            ]
-        },
-
-        "A-002": {
-            id: "A-002",
-            titulo: "Renovación de poderes notariales",
-            estado: "En proceso",
-            estadoClass: "badge-proceso",
-            ambito: "Internacional",
-            pais: "Chile",
-            bandera: "🇨🇱",
-            cliente: "Nipponflex",
-            contraparte: "Conservador de Bienes Raíces de Santiago",
-            entidad: "34° Notaría de Santiago (Patricio Raby)",
-            proceso: "POD-SNT-2026-4412",
-            tipo: "Notarial",
-            materia: "Poderes y personerías societarias",
-            responsable: "Abogada 2",
-            avatar: "A2",
-            avatarColor: "#d97706",
-            inicio: "15/10/2026",
-            limite: "10/11/2026",
-            descripcion: "Renovación de poderes generales y facultades bancarias para el representante legal de Nipponflex en Chile. Minuta y protocolo notarial.",
-            contactos: [
-                { icon: "🏛️", nombre: "34° Notaría de Santiago", rol: "Notaría actuante (Patricio Raby)", email: "contacto@notariaraby.cl · +56 2 2334-5500" },
-                { icon: "⚖️", nombre: "Estudio Morales & Besa", rol: "Corresponsal legal en Chile", email: "abogados@moralesbesa.cl · +56 9 8812-3344" }
-            ],
-            relacionados: [
-                { id: "A-002-1", titulo: "Apostilla de La Haya en Ministerio RREE", tipo: "Trámite legalización", estado: "En proceso", estadoClass: "badge-proceso", dot: "#f59e0b" },
-                { id: "A-003", titulo: "Obligaciones fiscales Nipponflex México", tipo: "Misma compañía cliente", estado: "Pendiente", estadoClass: "badge-pendiente", dot: "#16a34a" }
-            ],
-            documentos: [
-                { nombre: "Minuta_Poder_General_Nipponflex_Chile.docx", tipo: "Borrador de minuta", autor: "Abogada 2", fecha: "25/10/2026", peso: "140 KB" },
-                { nombre: "Certificado_Vigencia_Sociedad.pdf", tipo: "Certificado oficial", autor: "Nipponflex", fecha: "18/10/2026", peso: "650 KB" }
-            ],
-            tareas: [
-                { desc: "Redactar minuta de poder general con facultades bancarias", resp: "Abogada 2", vence: "22/10/2026", estado: "Completada", check: true },
-                { desc: "Ingreso a notaría y seguimiento de firma de apoderado", resp: "Abogada 2", vence: "10/11/2026", estado: "En proceso", check: false }
-            ],
-            bitacora: [
-                { node: "📄", autor: "Abogada 2", contra: "Notaría Raby", badge: "tb-public", badgeText: "Visible cliente", visible: true, fecha: "03 Nov 2026, 11:00", desc: "Ingreso de la minuta aprobada a la 34° Notaría de Santiago para protocolización." },
-                { node: "🔒", autor: "Abogada 2", contra: "", badge: "tb-internal", badgeText: "🔒 Nota interna", visible: false, fecha: "29 Oct 2026, 15:30", desc: "El apoderado solicita limitar facultades de endeudamiento a 50k USD. Se incorporó restricción en cláusula 4." },
-                { node: "📞", autor: "Abogada 2", contra: "Estudio Morales", badge: "tb-call", badgeText: "📞 Llamada", visible: true, fecha: "22 Oct 2026, 16:00", desc: "Coordinación de requisitos de apostilla con corresponsal en Santiago." }
-            ],
-            correos: [
-                { de: "Abogada 2 <legal@firma.com>", para: "contacto@notariaraby.cl", asunto: "Protocolo poder especial Nipponflex", fecha: "03/11/2026 11:05", adj: "📎 Minuta_Final.docx" }
-            ],
-            reuniones: [
-                { tit: "Firma notarial con apoderado en Santiago", partes: "Apoderado Nipponflex, Notaría Raby", fecha: "📅 10 Nov 2026 · 10:00 AM · Santiago de Chile", estado: "Programada", estadoClass: "badge-proceso" }
-            ]
-        },
-
-        "A-003": {
-            id: "A-003",
-            titulo: "Obligación tributaria anual",
-            estado: "Pendiente",
-            estadoClass: "badge-pendiente",
-            ambito: "Internacional",
-            pais: "México",
-            bandera: "🇲🇽",
-            cliente: "Nipponflex",
-            contraparte: "Servicio de Administración Tributaria (SAT)",
-            entidad: "SAT - Administración Desconcentrada CDMX",
-            proceso: "SAT-MX-2026-9921",
-            tipo: "Tributario",
-            materia: "Declaración anual corporativa y retenciones",
-            responsable: "Abogada 1",
-            avatar: "A1",
-            avatarColor: "#1e3a8a",
-            inicio: "01/09/2026",
-            limite: "01/10/2026",
-            descripcion: "Regularización y presentación de declaración tributaria anual de la subsidiaria en México con cálculo de retenciones a no residentes.",
-            contactos: [
-                { icon: "🏛️", nombre: "SAT Módulo Central CDMX", rol: "Autoridad tributaria", email: "atencion@sat.gob.mx · +52 55 6272-2728" },
-                { icon: "📊", nombre: "Contadores Pérez-Gómez México", rol: "Auditor tributario local", email: "fiscal@perezgomez.mx · +52 55 4123-9900" }
-            ],
-            relacionados: [
-                { id: "A-003-1", titulo: "Recurso de revocación por recargos", tipo: "Incidente tributario", estado: "Pendiente", estadoClass: "badge-pendiente", dot: "#dc2626" }
-            ],
-            documentos: [
-                { nombre: "Liquidacion_Tributaria_SAT_2026.pdf", tipo: "Informe fiscal", autor: "Contadores Pérez-Gómez", fecha: "28/09/2026", peso: "1.4 MB" }
-            ],
-            tareas: [
-                { desc: "Revisión de anexos de retenciones en la fuente", resp: "Abogada 1", vence: "01/10/2026", estado: "Vencida", check: false },
-                { desc: "Generación de línea de captura bancaria para pago", resp: "Colaborador", vence: "11/11/2026", estado: "Pendiente", check: false }
-            ],
-            bitacora: [
-                { node: "📄", autor: "Abogada 1", contra: "SAT", badge: "tb-public", badgeText: "Visible cliente", visible: true, fecha: "01 Nov 2026, 10:00", desc: "Validación de diferencias en retenciones con el equipo de auditoría de México." },
-                { node: "🔒", autor: "Abogada 1", contra: "", badge: "tb-internal", badgeText: "🔒 Nota interna", visible: false, fecha: "25 Oct 2026, 17:00", desc: "El SAT impuso recargos por extemporaneidad; se preparará recurso administrativo si se confirma error en su sistema." }
-            ],
-            correos: [
-                { de: "fiscal@perezgomez.mx", para: "legal@firma.com", asunto: "Conciliación retenciones SAT", fecha: "30/10/2026 14:15", adj: "📎 Conciliacion.xlsx" }
-            ],
-            reuniones: []
-        },
-
-        "A-004": {
-            id: "A-004",
-            titulo: "Juicio de alimentos y fijación de pensión",
-            estado: "Audiencia",
-            estadoClass: "badge-audiencia",
-            ambito: "Local",
-            pais: "Ecuador",
-            bandera: "🇪🇨",
-            cliente: "Mendoza",
-            contraparte: "Sra. Carmen Villavicencio",
-            entidad: "Unidad Judicial de Familia, Mujer, Niñez y Adolescencia - Quito",
-            proceso: "JUIC-FAM-17203-2026-00412",
-            tipo: "Judicial",
-            materia: "Derecho de Familia / Fijación de pensión alimenticia",
-            responsable: "Abogada 2",
-            avatar: "A2",
-            avatarColor: "#d97706",
-            inicio: "20/09/2026",
-            limite: "06/11/2026",
-            descripcion: "Patrocinio y defensa en juicio de fijación de pensión alimenticia. Presentación de tabla de gastos, ingresos reales y preparación de audiencia única.",
-            contactos: [
-                { icon: "⚖️", nombre: "Dra. Elena Salazar", rol: "Abogada patrocinante contraparte", email: "elena@salazarlegal.ec · +593 99 876 5432" },
-                { icon: "🏛️", nombre: "Secretaría Sala Familia 3", rol: "Judicatura Quito", email: "unidadfamilia.quito@funcionjudicial.gob.ec" }
-            ],
-            relacionados: [
-                { id: "A-004-1", titulo: "Incidente de rebaja de pensión provisional", tipo: "Incidente judicial", estado: "En proceso", estadoClass: "badge-proceso", dot: "#f59e0b" },
-                { id: "A-004-2", titulo: "Régimen de visitas y tenencia", tipo: "Asunto conexo", estado: "Pendiente", estadoClass: "badge-pendiente", dot: "#16a34a" }
-            ],
-            documentos: [
-                { nombre: "Contestacion_Demanda_Alimentos_Mendoza.pdf", tipo: "Escrito judicial", autor: "Abogada 2", fecha: "25/10/2026", peso: "850 KB" },
-                { nombre: "Tabla_Gastos_Ingresos_Certificados.pdf", tipo: "Prueba documental", autor: "Mendoza", fecha: "15/10/2026", peso: "1.1 MB" },
-                { nombre: "Convocatoria_Audiencia_Unica.pdf", tipo: "Providencia judicial", autor: "Judicatura", fecha: "28/10/2026", peso: "320 KB" }
-            ],
-            tareas: [
-                { desc: "Preparación de alegato inicial de audiencia", resp: "Abogada 2", vence: "04/11/2026", estado: "Completada", check: true },
-                { desc: "Asistencia a audiencia única en complejo judicial", resp: "Abogada 2", vence: "06/11/2026", estado: "Audiencia", check: false }
-            ],
-            bitacora: [
-                { node: "🤝", autor: "Abogada 2", contra: "Mendoza (Cliente)", badge: "tb-meeting", badgeText: "🤝 Reunión", visible: true, fecha: "03 Nov 2026, 15:00", desc: "Simulación de audiencia y repaso de preguntas con el señor Mendoza." },
-                { node: "🔒", autor: "Abogada 2", contra: "", badge: "tb-internal", badgeText: "🔒 Nota interna", visible: false, fecha: "28 Oct 2026, 12:00", desc: "La contraparte no justificó pensiones escolares en colegio privado. Atacar ese rubro en la fase de prueba." },
-                { node: "📄", autor: "Abogada 2", contra: "Judicatura", badge: "tb-public", badgeText: "Visible cliente", visible: true, fecha: "25 Oct 2026, 16:30", desc: "Presentación formal del escrito de excepciones previas en ventanilla electrónica SATJE." }
-            ],
-            correos: [
-                { de: "Abogada 2 <legal@firma.com>", para: "mendoza@cliente.com", asunto: "Guía preparatoria para audiencia del 06 nov", fecha: "03/11/2026 17:00", adj: "📎 Guia_Audiencia.pdf" }
-            ],
-            reuniones: [
-                { tit: "Audiencia Única de Alimentos", partes: "Jueza de Familia, Abogada 2, Dra. Salazar, Partes", fecha: "📅 06 Nov 2026 · 09:30 AM · Complejo Judicial Norte - Sala 12", estado: "Audiencia", estadoClass: "badge-audiencia" }
-            ]
-        },
-
-        "A-005": {
-            id: "A-005",
-            titulo: "Devolución de IVA a exportadores",
-            estado: "En trámite",
-            estadoClass: "badge-tramite",
-            ambito: "Local",
-            pais: "Ecuador",
-            bandera: "🇪🇨",
-            cliente: "Cliente Local",
-            contraparte: "Servicio de Rentas Internas (SRI)",
-            entidad: "Dirección Zonal 9 del SRI - Pichincha",
-            proceso: "SRI-DEV-IVA-2026-118",
-            tipo: "SRI",
-            materia: "Tributario / Recuperación de saldo a favor",
-            responsable: "Colaborador",
-            avatar: "CO",
-            avatarColor: "#0f766e",
-            inicio: "05/10/2026",
-            limite: "12/11/2026",
-            descripcion: "Trámite de devolución de crédito tributario de IVA generado en adquisiciones para producción exportable.",
-            contactos: [
-                { icon: "🏛️", nombre: "Ventanilla SRI Zonal 9", rol: "Autoridad fiscal", email: "devoluciones.pichincha@sri.gob.ec" },
-                { icon: "📊", nombre: "Ing. Mario Dávila", rol: "Auditor tributario del cliente", email: "auditoria@davila.ec · +593 98 112 3344" }
-            ],
-            relacionados: [
-                { id: "A-005-1", titulo: "Cruce de retenciones en la fuente", tipo: "Trámite complementario", estado: "En trámite", estadoClass: "badge-tramite", dot: "#0369a1" }
-            ],
-            documentos: [
-                { nombre: "Solicitud_Devolucion_IVA_Q1_Q2.pdf", tipo: "Formulario oficial SRI", autor: "Colaborador", fecha: "10/10/2026", peso: "780 KB" },
-                { nombre: "Anexo_Facturas_Bancarizadas.xlsx", tipo: "Matriz de cruce", autor: "Ing. Dávila", fecha: "08/10/2026", peso: "3.2 MB" }
-            ],
-            tareas: [
-                { desc: "Carga de matriz electrónica en aplicativo DIM", resp: "Colaborador", vence: "10/10/2026", estado: "Completada", check: true },
-                { desc: "Monitoreo de notificación de resolución en buzón SRI", resp: "Colaborador", vence: "12/11/2026", estado: "En trámite", check: false }
-            ],
-            bitacora: [
-                { node: "📄", autor: "Colaborador", contra: "SRI", badge: "tb-public", badgeText: "Visible cliente", visible: true, fecha: "10 Oct 2026, 14:00", desc: "Ingreso exitoso del trámite con número de trámite 1792348128001." }
-            ],
-            correos: [],
-            reuniones: []
-        },
-
-        "A-006": {
-            id: "A-006",
-            titulo: "Constitución de sociedad y estatutos",
-            estado: "En proceso",
-            estadoClass: "badge-proceso",
-            ambito: "Local",
-            pais: "Ecuador",
-            bandera: "🇪🇨",
-            cliente: "Grupo Andino",
-            contraparte: "Superintendencia de Compañías (SCVS)",
-            entidad: "Notaría 28 de Guayaquil / Registro Mercantil",
-            proceso: "SCVS-CONST-2026-302",
-            tipo: "Societario",
-            materia: "Estatutos y régimen especial de gobernanza S.A.S.",
-            responsable: "Abogada 1",
-            avatar: "A1",
-            avatarColor: "#1e3a8a",
-            inicio: "12/10/2026",
-            limite: "08/11/2026",
-            descripcion: "Estructuración de contrato de sociedad por acciones simplificada (S.A.S.) con cláusulas de tag-along, drag-along y restricciones a cesión de acciones.",
-            contactos: [
-                { icon: "🏢", nombre: "Grupo Andino S.A.", rol: "Cliente / Accionistas fundadores", email: "rnoboa@andino.com · +593 4 288-9900" },
-                { icon: "📜", nombre: "Notaría 28 de Guayaquil", rol: "Despacho notarial", email: "notaria28gye@notarios.ec" }
-            ],
-            relacionados: [
-                { id: "A-006-1", titulo: "Acuerdo de socios preliminar", tipo: "Pacto de sindicación", estado: "En proceso", estadoClass: "badge-proceso", dot: "#f59e0b" },
-                { id: "A-006-2", titulo: "Apertura de RUC y cuentas bancarias", tipo: "Trámite posterior", estado: "Pendiente", estadoClass: "badge-pendiente", dot: "#16a34a" }
-            ],
-            documentos: [
-                { nombre: "Estatutos_Grupo_Andino_SAS_Borrador_v2.docx", tipo: "Estatuto social", autor: "Abogada 1", fecha: "28/10/2026", peso: "210 KB" }
-            ],
-            tareas: [
-                { desc: "Aprobación de denominación y reserva de nombre en SCVS", resp: "Colaborador", vence: "15/10/2026", estado: "Completada", check: true },
-                { desc: "Envío de versión final de estatutos a socios para firma electrónica", resp: "Abogada 1", vence: "08/11/2026", estado: "En proceso", check: false }
-            ],
-            bitacora: [
-                { node: "🤝", autor: "Abogada 1", contra: "Directorio Grupo Andino", badge: "tb-meeting", badgeText: "🤝 Reunión", visible: true, fecha: "02 Nov 2026, 16:00", desc: "Reunión de ajuste sobre la cláusula de quórum calificado para aumentos de capital." }
-            ],
-            correos: [],
-            reuniones: []
-        },
-
-        "A-007": {
-            id: "A-007",
-            titulo: "Revisión de contrato regional",
-            estado: "En revisión",
-            estadoClass: "badge-revision",
-            ambito: "Internacional",
-            pais: "Colombia / Perú",
-            bandera: "🇨🇴",
-            cliente: "Proveedor Global",
-            contraparte: "Distribuidora Continental S.A.S.",
-            entidad: "Cámara de Comercio de Bogotá",
-            proceso: "CTR-REG-2026-554",
-            tipo: "Contrato",
-            materia: "Distribución comercial con exclusividad",
-            responsable: "Abogada 2",
-            avatar: "A2",
-            avatarColor: "#d97706",
-            inicio: "25/10/2026",
-            limite: "15/11/2026",
-            descripcion: "Contrato marco regional de distribución mayorista en Colombia y Perú. Arbitraje internacional y protección de marca.",
-            contactos: [
-                { icon: "🏢", nombre: "Distribuidora Continental", rol: "Contraparte distribuidor", email: "gerencia@continental.com.co" },
-                { icon: "⚖️", nombre: "Dr. Felipe Restrepo", rol: "Abogado corresponsal Bogotá", email: "felipe@restrepo.co" }
-            ],
-            relacionados: [
-                { id: "A-007-COL", titulo: "Anexo regulatorio Colombia", tipo: "Mismo contrato multipaís", estado: "En revisión", estadoClass: "badge-revision", dot: "#2563eb" }
-            ],
-            documentos: [
-                { nombre: "Contrato_Distribucion_Regional_v1.docx", tipo: "Borrador marco", autor: "Abogada 2", fecha: "26/10/2026", peso: "310 KB" }
-            ],
-            tareas: [
-                { desc: "Revisión de leyes antimonopolio y exclusividad en Colombia", resp: "Abogada 2", vence: "15/11/2026", estado: "En revisión", check: false }
-            ],
-            bitacora: [
-                { node: "📄", autor: "Abogada 2", contra: "Proveedor Global", badge: "tb-public", badgeText: "Visible cliente", visible: true, fecha: "27 Oct 2026, 11:30", desc: "Recepción de términos de referencia y matriz de distribución." }
-            ],
-            correos: [],
-            reuniones: []
-        },
-
-        "A-008": {
-            id: "A-008",
-            titulo: "Escrito de contestación de demanda",
-            estado: "Urgente",
-            estadoClass: "badge-urgente",
-            ambito: "Local",
-            pais: "Ecuador",
-            bandera: "🇪🇨",
-            cliente: "Pérez & Asociados",
-            contraparte: "Constructora del Pacífico Cía. Ltda.",
-            entidad: "Unidad Judicial Civil de Pichincha",
-            proceso: "CIV-17304-2026-0881",
-            tipo: "Judicial",
-            materia: "Civil y Mercantil / Cobro de pagaré",
-            responsable: "Abogada 1",
-            avatar: "A1",
-            avatarColor: "#1e3a8a",
-            inicio: "18/10/2026",
-            limite: "03/11/2026",
-            descripcion: "Formulación de excepciones de prescripción y nulidad formal en juicio ordinario de cobro. Término judicial improrrogable.",
-            contactos: [
-                { icon: "⚖️", nombre: "Dr. Santiago Ramos", rol: "Abogado demandante", email: "sramos@ramosabogados.ec · +593 2 245-8811" },
-                { icon: "🏛️", nombre: "Secretaría Sala Civil 2", rol: "Judicatura Civil Quito", email: "sala2civil.pichincha@funcionjudicial.gob.ec" }
-            ],
-            relacionados: [
-                { id: "A-008-1", titulo: "Reconvención por daños y perjuicios", tipo: "Incidente conexo", estado: "En proceso", estadoClass: "badge-proceso", dot: "#f59e0b" }
-            ],
-            documentos: [
-                { nombre: "Escrito_Contestacion_Demanda_Perez.pdf", tipo: "Escrito procesal", autor: "Abogada 1", fecha: "01/11/2026", peso: "620 KB" },
-                { nombre: "Copia_Pagare_Impugnado.pdf", tipo: "Prueba instrumental", autor: "Pérez & Asoc", fecha: "20/10/2026", peso: "410 KB" }
-            ],
-            tareas: [
-                { desc: "Ingreso de escrito con firma electrónica en SATJE", resp: "Abogada 1", vence: "03/11/2026", estado: "Urgente", check: false }
-            ],
-            bitacora: [
-                { node: "📄", autor: "Abogada 1", contra: "Judicatura", badge: "tb-public", badgeText: "Visible cliente", visible: true, fecha: "02 Nov 2026, 17:15", desc: "Finalización de redacción del escrito de excepciones previas por falta de legitimación." },
-                { node: "🔒", autor: "Abogada 1", contra: "", badge: "tb-internal", badgeText: "🔒 Nota interna", visible: false, fecha: "29 Oct 2026, 14:00", desc: "El título ejecutivo carece de protesto oportuno; la excepción de prescripción tiene 90% de viabilidad." }
-            ],
-            correos: [],
-            reuniones: []
-        }
-    };
+    var ASUNTOS_DB = {};
 
     // Función principal para cargar datos del asunto
     function cargarAsunto(id) {
-        var asunto = ASUNTOS_DB[id] || ASUNTOS_DB["A-001"];
+        var firstKey = Object.keys(ASUNTOS_DB)[0]; var asunto = ASUNTOS_DB[id] || (firstKey ? ASUNTOS_DB[firstKey] : null); if (!asunto) return;
         window.CURRENT_ASUNTO_ID = asunto.id;
 
         // Topbar
@@ -2881,7 +2506,7 @@
                 a.proceso = d.proceso || a.codigo;
                 a.limite = d.vence;
                 cargarAsunto(currentExpKey);
-                Swal.fire({ icon: 'success', title: 'Actualizado', text: 'Los cambios del asunto se guardaron en la base.', timer: 1800, showConfirmButton: false });
+                Swal.fire({ icon: 'success', title: 'Actualizado', timer: 1600, showConfirmButton: false });
             }).catch(function () {
                 Swal.fire({ icon: 'error', title: 'Error de conexión', text: 'No se pudo conectar con el servidor.' });
             });
@@ -3258,14 +2883,24 @@
     var EXPEDIENTES_SQL = <%= ObtenerExpedientesSqlJson() %>;
     if (EXPEDIENTES_SQL) {
         var selCambiar = document.getElementById('selCambiarAsunto');
+        var selDestino = document.getElementById('selAsuntoDestino');
+        if (selCambiar) selCambiar.innerHTML = '';
+        if (selDestino) selDestino.innerHTML = '';
         for (var k in EXPEDIENTES_SQL) {
             if (Object.prototype.hasOwnProperty.call(EXPEDIENTES_SQL, k)) {
                 ASUNTOS_DB[k] = EXPEDIENTES_SQL[k];
+                var labelOpt = (EXPEDIENTES_SQL[k].codigo || k) + ' · ' + EXPEDIENTES_SQL[k].titulo + ' (' + EXPEDIENTES_SQL[k].cliente + ' - ' + EXPEDIENTES_SQL[k].pais + ')';
                 if (selCambiar) {
                     var opt = document.createElement('option');
                     opt.value = k;
-                    opt.textContent = (EXPEDIENTES_SQL[k].codigo || k) + ' · ' + EXPEDIENTES_SQL[k].titulo + ' (' + EXPEDIENTES_SQL[k].cliente + ' - ' + EXPEDIENTES_SQL[k].pais + ')';
+                    opt.textContent = labelOpt;
                     selCambiar.appendChild(opt);
+                }
+                if (selDestino) {
+                    var optD = document.createElement('option');
+                    optD.value = k;
+                    optD.textContent = labelOpt;
+                    selDestino.appendChild(optD);
                 }
             }
         }
@@ -3296,8 +2931,8 @@
                 currentId = new URLSearchParams(window.parent.location.search).get('id');
             } catch (e) { }
         }
-        if (!currentId) currentId = 'A-008';
-        cargarAsunto(currentId);
+        if (!currentId) currentId = Object.keys(ASUNTOS_DB)[0] || '';
+        if (currentId) cargarAsunto(currentId);
 
         // Selector rápido para cambiar entre asuntos
         var sel = document.getElementById('selCambiarAsunto');

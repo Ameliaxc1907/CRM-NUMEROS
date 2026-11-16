@@ -39,6 +39,21 @@ namespace AspxMvc.Legal
         protected string JsonPaisesLabels = "['Sin datos']";
         protected string JsonPaisesData = "[0]";
         protected string JsonPaisesColors = "['#e2e8f0']";
+        protected string PerfilNombre = "Abg";
+        protected string PerfilCargo = "Asistente Legal";
+        protected string PerfilIniciales = "BJ";
+        protected string PerfilFoto = "";
+        protected int KpiSolicitudesNuevas = 0;
+        protected string HtmlNotifSolicitudes = "";
+        protected int TotalNotifSinLeer = 0;
+        protected string NotifUrgKey = "";
+        protected bool NotifUrgRead = false;
+        protected string NotifVenKey = "";
+        protected bool NotifVenRead = false;
+        protected bool NotifUrgDiscarded = false;
+        protected bool NotifVenDiscarded = false;
+        protected string PeriodoActual = "semana";
+        protected string PeriodoEtiqueta = "Esta semana";
 
         private static string ObtenerInicialesAbogada(string nombre)
         {
@@ -67,13 +82,33 @@ namespace AspxMvc.Legal
 
         private void CargarDatosDashboard()
         {
+            string pReq = Request != null ? Convert.ToString(Request.QueryString["periodo"] ?? "").Trim().ToLowerInvariant() : "";
+            string condFecha = "FechaApertura >= DATEADD(day, -7, CAST(GETDATE() AS DATE))";
+            string condFechaAlias = "e.FechaApertura >= DATEADD(day, -7, CAST(GETDATE() AS DATE))";
+            PeriodoActual = "semana";
+            PeriodoEtiqueta = "Esta semana";
+            if (pReq == "mes")
+            {
+                PeriodoActual = "mes";
+                PeriodoEtiqueta = "Este mes";
+                condFecha = "FechaApertura >= DATEFROMPARTS(YEAR(GETDATE()), MONTH(GETDATE()), 1)";
+                condFechaAlias = "e.FechaApertura >= DATEFROMPARTS(YEAR(GETDATE()), MONTH(GETDATE()), 1)";
+            }
+            else if (pReq == "anio")
+            {
+                PeriodoActual = "anio";
+                PeriodoEtiqueta = "Este año";
+                condFecha = "FechaApertura >= DATEFROMPARTS(YEAR(GETDATE()), 1, 1)";
+                condFechaAlias = "e.FechaApertura >= DATEFROMPARTS(YEAR(GETDATE()), 1, 1)";
+            }
+
             try
             {
                 using (SqlConnection con = new SqlConnection(CadenaConexionLegal))
                 {
                     con.Open();
 
-                    // 1. KPIs reales desde LegalExpedientes
+                    // 1. KPIs reales desde LegalExpedientes filtrados por período
                     string queryKpis = @"
                         SELECT
                             ISNULL(SUM(CASE WHEN UPPER(ISNULL(Estado,'')) = 'ACTIVO' THEN 1 ELSE 0 END), 0) AS Activos,
@@ -83,7 +118,8 @@ namespace AspxMvc.Legal
                             ISNULL(SUM(CASE WHEN FechaCierre IS NOT NULL AND FechaCierre < CAST(GETDATE() AS DATE) AND UPPER(ISNULL(Estado,'')) NOT IN ('CERRADO','FINALIZADO') THEN 1 ELSE 0 END), 0) AS Vencidas,
                             ISNULL(SUM(CASE WHEN UPPER(ISNULL(Estado,'')) LIKE '%REVIS%' THEN 1 ELSE 0 END), 0) AS EnRevision,
                             COUNT(*) AS Total
-                        FROM LegalExpedientes";
+                        FROM LegalExpedientes
+                        WHERE " + condFecha;
 
                     using (SqlCommand cmd = new SqlCommand(queryKpis, con))
                     using (SqlDataReader r = cmd.ExecuteReader())
@@ -110,6 +146,7 @@ namespace AspxMvc.Legal
                         SELECT ISNULL(p.Nombre, 'Otros') AS Pais, COUNT(*) AS Total
                         FROM LegalExpedientes e
                         LEFT JOIN LegalPaises p ON e.PaisId = p.PaisId
+                        WHERE " + condFechaAlias + @"
                         GROUP BY ISNULL(p.Nombre, 'Otros')
                         ORDER BY Total DESC, Pais ASC";
 
@@ -182,6 +219,7 @@ namespace AspxMvc.Legal
                     string queryCarga = @"
                         SELECT ISNULL(NULLIF(LTRIM(RTRIM(AbogadaResponsable)), ''), 'Sin asignar') AS Abogada, COUNT(*) AS Total
                         FROM LegalExpedientes
+                        WHERE " + condFecha + @"
                         GROUP BY ISNULL(NULLIF(LTRIM(RTRIM(AbogadaResponsable)), ''), 'Sin asignar')
                         ORDER BY Total DESC, Abogada ASC";
 
@@ -223,6 +261,100 @@ namespace AspxMvc.Legal
                     {
                         HtmlCargaAbogadas = "<div style='color:#64748b;font-size:13px;'>Sin carga asignada</div>";
                     }
+
+                    // 4. Perfil visual del usuario desde SQL Server
+                    string userLogin = Session != null ? Convert.ToString(Session["userName"] ?? Session["usuario"] ?? "").Trim() : "";
+                    if (string.IsNullOrEmpty(userLogin)) userLogin = "ADMIN_LEGAL";
+                    using (SqlCommand cmdPerf = new SqlCommand(
+                        "SELECT TOP 1 NombreVisible, Cargo, Iniciales, ISNULL(FotoBase64,'') AS FotoBase64 FROM dbo.LegalPerfilesUsuario WHERE UsuarioLogin = @U", con))
+                    {
+                        cmdPerf.Parameters.AddWithValue("@U", userLogin);
+                        using (SqlDataReader rp = cmdPerf.ExecuteReader())
+                        {
+                            if (rp.Read())
+                            {
+                                PerfilNombre = Convert.ToString(rp["NombreVisible"]);
+                                PerfilCargo = Convert.ToString(rp["Cargo"]);
+                                PerfilIniciales = Convert.ToString(rp["Iniciales"]);
+                                PerfilFoto = Convert.ToString(rp["FotoBase64"]);
+                            }
+                        }
+                    }
+
+                    // 5. Alertas de solicitudes nuevas o urgentes + estado leído/descartado en BD
+                    var leidas = new System.Collections.Generic.HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                    var descartadas = new System.Collections.Generic.HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                    using (SqlCommand cmdLeidas = new SqlCommand(
+                        "SELECT NotifKey, ISNULL(Descartada, 0) AS Descartada FROM dbo.LegalNotificacionesLeidas WHERE UsuarioLogin = @U", con))
+                    {
+                        cmdLeidas.Parameters.AddWithValue("@U", userLogin);
+                        using (SqlDataReader rl = cmdLeidas.ExecuteReader())
+                        {
+                            while (rl.Read())
+                            {
+                                string nk = Convert.ToString(rl["NotifKey"]);
+                                leidas.Add(nk);
+                                if (Convert.ToBoolean(rl["Descartada"])) descartadas.Add(nk);
+                            }
+                        }
+                    }
+
+                    using (SqlCommand cmdSolCnt = new SqlCommand(
+                        "SELECT COUNT(*) FROM dbo.LegalSolicitudes WHERE Estado <> 'FINALIZADA'", con))
+                    {
+                        KpiSolicitudesNuevas = Convert.ToInt32(cmdSolCnt.ExecuteScalar());
+                    }
+
+                    int sinLeer = 0;
+                    if (KpiSolicitudesNuevas > 0)
+                    {
+                        var sbSolNotif = new StringBuilder();
+                        string sqlSolTop = @"
+                            SELECT TOP 6
+                                s.CodigoSolicitud, s.Titulo, s.CanalOrigen, s.Prioridad,
+                                ISNULL(c.NombreRazonSocial, ISNULL(NULLIF(s.SolicitanteTexto,''), 'Cliente')) AS Solicitante
+                            FROM dbo.LegalSolicitudes s
+                            LEFT JOIN dbo.LegalClientes c ON s.ClienteId = c.ClienteId
+                            WHERE s.Estado <> 'FINALIZADA'
+                            ORDER BY s.FechaSolicitud DESC, s.SolicitudId DESC";
+                        using (SqlCommand cmdTop = new SqlCommand(sqlSolTop, con))
+                        using (SqlDataReader rs = cmdTop.ExecuteReader())
+                        {
+                            while (rs.Read())
+                            {
+                                string codS = Convert.ToString(rs["CodigoSolicitud"]);
+                                string titS = Convert.ToString(rs["Titulo"]);
+                                string canS = Convert.ToString(rs["CanalOrigen"]);
+                                string priS = Convert.ToString(rs["Prioridad"]);
+                                string solS = Convert.ToString(rs["Solicitante"]);
+                                string nKey = "SOL-" + codS;
+                                if (descartadas.Contains(nKey)) continue;
+                                bool isRead = leidas.Contains(nKey);
+                                if (!isRead) sinLeer++;
+                                string dotCol = priS == "URGENTE" ? "#ef4444" : (priS == "ALTA" ? "#f59e0b" : "#2563eb");
+                                string pref = priS == "URGENTE" ? "Solicitud URGENTE · " : "Nueva solicitud · ";
+                                sbSolNotif.Append("<div class='legal-notif-item" + (isRead ? " is-read" : "") + "' data-notif-key='" + HttpUtility.HtmlEncode(nKey) + "' onclick=\"marcarNotifLeida(this, 'Solicitudes.aspx')\">")
+                                          .Append("<span class='legal-notif-dot' style='background:" + dotCol + ";'></span>")
+                                          .Append("<div style='flex:1;min-width:0;'><strong>" + pref + HttpUtility.HtmlEncode(solS) + "</strong><br />")
+                                          .Append("<span style='color:#64748b;font-size:11.5px;'>" + HttpUtility.HtmlEncode(codS) + " · " + HttpUtility.HtmlEncode(canS) + " — " + HttpUtility.HtmlEncode(titS) + "</span></div>")
+                                          .Append("<span class='legal-notif-close' title='Ocultar alerta' onclick=\"descartarNotif(this, event)\">✕</span>")
+                                          .Append("</div>");
+                            }
+                        }
+                        HtmlNotifSolicitudes = sbSolNotif.ToString();
+                    }
+
+                    NotifUrgKey = "URG-" + KpiUrgentes;
+                    NotifUrgDiscarded = descartadas.Contains(NotifUrgKey);
+                    NotifUrgRead = leidas.Contains(NotifUrgKey);
+                    if (!NotifUrgDiscarded && !NotifUrgRead) sinLeer++;
+
+                    NotifVenKey = "VEN-" + KpiVencidas + "-" + KpiPendientes;
+                    NotifVenDiscarded = descartadas.Contains(NotifVenKey);
+                    NotifVenRead = leidas.Contains(NotifVenKey);
+                    if (!NotifVenDiscarded && !NotifVenRead) sinLeer++;
+
+                    TotalNotifSinLeer = sinLeer;
                 }
 
                 // 4. Obtener los expedientes junto al nombre del cliente
@@ -236,6 +368,7 @@ namespace AspxMvc.Legal
                         e.FechaApertura
                     FROM LegalExpedientes e
                     INNER JOIN LegalClientes c ON e.ClienteId = c.ClienteId
+                    WHERE " + condFechaAlias + @"
                     ORDER BY e.FechaApertura DESC";
 
                 DataTable dt = new DataTable();

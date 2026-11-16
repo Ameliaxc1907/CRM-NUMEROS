@@ -1125,5 +1125,22 @@
     <script>window.crmRevisionVentasEndpoint = '<%= ResolveUrl("~/GestionTributaria/RevisionVentas.ashx") %>';</script>
     <script src="<%= ResolveUrl("~/Scripts/revision-ventas.js?v=20261020-norecordar") %>"></script>
     <script src="<%= ResolveUrl("~/Scripts/firma-electronica-venta.js?v=" + DateTime.UtcNow.Ticks) %>"></script>
+    <script>
+        (function () {
+            if (window.parent && window.parent !== window) {
+                try {
+                    var p = window.location.pathname || '';
+                    if (/^\/Legal\//i.test(p) && window.parent.history && window.parent.history.replaceState) {
+                        var cleanPath = p.replace(/\.aspx$/i, '').replace(/\/DashboardLegal$/i, '/');
+                        var sp = new URLSearchParams(window.location.search || '');
+                        sp.delete('embedded');
+                        var qs = sp.toString();
+                        window.parent.history.replaceState(null, document.title || '', cleanPath + (qs ? '?' + qs : ''));
+                        if (document.title) window.parent.document.title = document.title;
+                    }
+                } catch (e) { }
+            }
+        })();
+    </script>
 </body>
 </html>

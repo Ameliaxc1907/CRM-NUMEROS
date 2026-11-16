@@ -11,8 +11,8 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
         .legal-container {
-            padding: 22px 26px;
-            padding: 20px 24px 28px;
+            padding: 16px 20px 22px;
+            background: #F8FAFC;
             max-width: 100%;
             margin: 0 auto;
             font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
@@ -38,7 +38,7 @@
         .legal-topbar-left h1 {
             font-size: 1.65rem;
             font-weight: 800;
-            color: #0f172a;
+            color: #0F315F;
             margin: 0 0 2px 0;
             letter-spacing: -0.02em;
         }
@@ -54,30 +54,30 @@
             gap: 12px;
         }
         .select-filter {
-            border: 1px solid #e2e8f0;
-            border-radius: 8px;
-            padding: 7px 14px;
+            border: 1px solid #cbd5e1;
+            border-radius: 9999px;
+            padding: 8px 16px;
             font-size: 0.84rem;
-            color: #1e293b;
+            color: #0F315F;
             background: #ffffff;
             cursor: pointer;
-            font-weight: 600;
-            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+            font-weight: 700;
+            box-shadow: 0 2px 6px rgba(15, 49, 95, 0.05);
             outline: none;
         }
         .legal-bell-btn {
             position: relative;
-            width: 38px;
-            height: 38px;
-            border-radius: 10px;
-            border: 1px solid #e2e8f0;
+            width: 40px;
+            height: 40px;
+            border-radius: 9999px;
+            border: 1px solid #cbd5e1;
             background: #ffffff;
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            color: #1e293b;
+            color: #0F315F;
             cursor: pointer;
-            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+            box-shadow: 0 2px 6px rgba(15, 49, 95, 0.05);
         }
         .legal-bell-dot {
             position: absolute;
@@ -88,6 +88,33 @@
             background: #ef4444;
             border-radius: 50%;
             border: 1.5px solid #ffffff;
+        }
+        @keyframes legalBellPulse {
+            0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+            70% { transform: scale(1.08); box-shadow: 0 0 0 7px rgba(239, 68, 68, 0); }
+            100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+        }
+        .legal-bell-badge {
+            position: absolute;
+            top: -6px;
+            right: -6px;
+            min-width: 19px;
+            height: 19px;
+            padding: 0 5px;
+            border-radius: 999px;
+            background: #ef4444;
+            color: #ffffff;
+            font-size: 11px;
+            font-weight: 800;
+            line-height: 19px;
+            text-align: center;
+            border: 2px solid #ffffff;
+            box-sizing: border-box;
+            animation: legalBellPulse 1.6s infinite;
+        }
+        .legal-bell-badge.is-seen {
+            animation: none;
+            background: #94a3b8;
         }
         .legal-profile-chip {
             display: inline-flex;
@@ -218,13 +245,18 @@
             align-items: flex-start;
             gap: 9px;
             padding: 10px 12px;
-            border-radius: 9px;
+            margin-bottom: 6px;
+            border-radius: 10px;
+            border: 1px solid #cbd5e1;
+            background: #e2e8f0;
             font-size: 12.5px;
-            color: #334155;
+            color: #1e293b;
             cursor: pointer;
-            transition: background .12s;
+            transition: background .15s, border-color .15s;
         }
-        .legal-notif-item:hover { background: #f8fafc; }
+        .legal-notif-item:hover { background: #cbd5e1; border-color: #94a3b8; }
+        .legal-notif-item.is-read { background: #ffffff; border-color: #f1f5f9; color: #475569; }
+        .legal-notif-item.is-read:hover { background: #f8fafc; }
         .legal-notif-dot {
             width: 8px;
             height: 8px;
@@ -232,6 +264,41 @@
             margin-top: 5px;
             flex-shrink: 0;
         }
+        .legal-notif-close {
+            width: 20px; height: 20px; border-radius: 999px; flex-shrink: 0;
+            display: inline-flex; align-items: center; justify-content: center;
+            font-size: 11px; font-weight: 700; color: #64748b; cursor: pointer;
+            transition: background .12s, color .12s;
+        }
+        .legal-notif-close:hover { background: #cbd5e1; color: #0f172a; }
+        .legal-notif-actions {
+            display: flex; justify-content: space-between; align-items: center; gap: 8px;
+            padding: 9px 14px; background: #F8FAFC; border-bottom: 1px solid #E2E8F0;
+        }
+        .legal-notif-act-btn {
+            font-size: 11.5px; font-weight: 700; color: #0A54A9; cursor: pointer;
+            padding: 4px 10px; border-radius: 9999px; user-select: none; transition: background .12s;
+        }
+        .legal-notif-act-btn:hover { background: #E0F2FE; }
+        .legal-notif-act-btn--muted { color: #64748B; }
+        .legal-notif-act-btn--muted:hover { background: #E2E8F0; color: #0F172A; }
+        .legal-notif-empty {
+            text-align: center; padding: 26px 18px;
+        }
+        .legal-notif-empty-ic {
+            width: 40px; height: 40px; border-radius: 9999px; margin: 0 auto 10px;
+            background: #ECFDF5; border: 1px solid #A7F3D0; color: #059669;
+            display: inline-flex; align-items: center; justify-content: center;
+        }
+        .legal-notif-empty-tit { font-size: 13.5px; font-weight: 800; color: #0F172A; }
+        .legal-notif-empty-sub { font-size: 12px; color: #64748B; margin-top: 3px; }
+        .legal-notif-footer-btn {
+            display: flex; align-items: center; justify-content: center; gap: 6px;
+            margin: 6px 8px 8px; padding: 9px 12px; border-radius: 10px;
+            background: #F8FAFC; border: 1px solid #E2E8F0; color: #0A54A9;
+            font-size: 12.5px; font-weight: 700; cursor: pointer; transition: all .14s;
+        }
+        .legal-notif-footer-btn:hover { background: #0A54A9; border-color: #0A54A9; color: #FFFFFF; }
         .legal-profile-modal-bg {
             display: none;
             position: fixed;
@@ -297,11 +364,11 @@
             margin-bottom: 20px;
         }
         .kpi-card {
-            background: #fff;
-            border-radius: 14px;
+            background: #ffffff;
+            border-radius: 16px;
             padding: 18px 20px;
-            border: 1.5px solid transparent;
-            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+            border: 1.5px solid #e2e8f0;
+            box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
             display: flex;
             justify-content: space-between;
             align-items: flex-start;
@@ -309,58 +376,61 @@
             transition: transform 0.15s ease, box-shadow 0.15s ease;
         }
         .kpi-card--green {
-            background: linear-gradient(#ffffff, #ffffff) padding-box,
-                        linear-gradient(135deg, #16a34a 0%, #dcfce7 100%) border-box;
+            background: linear-gradient(135deg, #0F315F 0%, #0A54A9 100%);
+            border-color: #0A54A9;
+            box-shadow: 0 10px 24px rgba(15, 49, 95, 0.22);
         }
-        .kpi-card--amber {
-            background: linear-gradient(#ffffff, #ffffff) padding-box,
-                        linear-gradient(135deg, #d97706 0%, #fef3c7 100%) border-box;
+        .kpi-card--green .kpi-label { color: #BAE6FD !important; }
+        .kpi-card--green .kpi-value { color: #FFFFFF !important; }
+        .kpi-card--green .kpi-sub,
+        .kpi-card--green .kpi-sub.success { color: #E0F2FE !important; }
+        .kpi-card--green .kpi-icon.green {
+            background: rgba(255, 255, 255, 0.16);
+            border: 1px solid rgba(255, 255, 255, 0.28);
+            color: #FFFFFF;
+            box-shadow: none;
         }
-        .kpi-card--red {
-            background: linear-gradient(#ffffff, #ffffff) padding-box,
-                        linear-gradient(135deg, #dc2626 0%, #fee2e2 100%) border-box;
-        }
-        .kpi-card--blue {
-            background: linear-gradient(#ffffff, #ffffff) padding-box,
-                        linear-gradient(135deg, #2563eb 0%, #dbeafe 100%) border-box;
-        }
+        .kpi-card--amber { border-color: #FDE68A; }
+        .kpi-card--amber .kpi-value { color: #B45309; }
+        .kpi-card--red { border-color: #FECACA; }
+        .kpi-card--blue { border-color: #BFDBFE; }
+        .kpi-card--blue .kpi-value { color: #0A54A9; }
         .kpi-card:hover {
             transform: translateY(-2px);
-            box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08);
+            box-shadow: 0 10px 24px rgba(15, 49, 95, 0.10);
         }
         .kpi-icon {
-            width: 44px;
-            height: 44px;
-            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            border-radius: 9999px;
             display: inline-flex;
             align-items: center;
             justify-content: center;
             flex-shrink: 0;
-            border: 1px solid rgba(255, 255, 255, 0.8);
         }
         .kpi-icon svg {
-            width: 20px;
-            height: 20px;
+            width: 19px;
+            height: 19px;
             stroke: currentColor;
             stroke-width: 2;
             fill: none;
             stroke-linecap: round;
             stroke-linejoin: round;
         }
-        .kpi-icon.green { background: #dcfce7; color: #15803d; box-shadow: 0 6px 14px rgba(22, 163, 74, 0.22); }
-        .kpi-icon.amber { background: #fef3c7; color: #b45309; box-shadow: 0 6px 14px rgba(217, 119, 6, 0.22); }
-        .kpi-icon.red { background: #fee2e2; color: #b91c1c; box-shadow: 0 6px 14px rgba(220, 38, 38, 0.22); }
-        .kpi-icon.blue { background: #dbeafe; color: #1d4ed8; box-shadow: 0 6px 14px rgba(37, 99, 235, 0.22); }
+        .kpi-icon.green { background: #dcfce7; color: #15803d; }
+        .kpi-icon.amber { background: #FFFBEB; color: #D97706; }
+        .kpi-icon.red { background: #FEF2F2; color: #DC2626; }
+        .kpi-icon.blue { background: #EFF6FF; color: #0A54A9; }
         .kpi-card .kpi-label {
-            font-size: 0.72rem;
+            font-size: 0.7rem;
             color: #64748b;
-            font-weight: 700;
+            font-weight: 800;
             text-transform: uppercase;
             letter-spacing: 0.06em;
             margin-bottom: 6px;
         }
         .kpi-card .kpi-value {
-            font-size: 2.1rem;
+            font-size: 2.05rem;
             font-weight: 800;
             color: #0f172a;
             line-height: 1.05;
@@ -393,6 +463,10 @@
         .legal-right-stack > .panel-card:last-child {
             flex: 1;
         }
+        .legal-right-stack > .panel-card .panel-card-body {
+            justify-content: center;
+            padding: 14px 20px 18px;
+        }
         .panel-card-pending {
             display: flex;
             flex-direction: column;
@@ -423,10 +497,10 @@
 
         /* ===== PANEL CARD ===== */
         .panel-card {
-            background: #fff;
-            border-radius: 12px;
-            border: 1px solid #e2e8f0;
-            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+            background: #ffffff;
+            border-radius: 16px;
+            border: 2px solid rgba(15, 49, 95, 0.13);
+            box-shadow: 0 10px 28px rgba(15, 49, 95, 0.055);
             overflow: hidden; display: flex; flex-direction: column;
         }
         .panel-card-header {
@@ -434,35 +508,39 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
+            border-bottom: 1px solid #f1f5f9;
         }
         .panel-card-header h2 {
-            font-size: 0.98rem;
-            font-weight: 700;
-            color: #0f172a;
+            font-size: 1rem;
+            font-weight: 800;
+            color: #0F315F;
             margin: 0;
         }
         .btn-ver-todos {
             font-size: 0.76rem;
-            color: #2563eb;
-            background: #eff6ff;
-            border: 1px solid #bfdbfe;
-            padding: 4px 10px;
-            border-radius: 6px;
+            color: #0A54A9;
+            background: #EFF6FF;
+            border: 1px solid #BFDBFE;
+            padding: 5px 12px;
+            border-radius: 9999px;
             text-decoration: none;
-            font-weight: 600;
+            font-weight: 700;
+            transition: all .14s;
         }
-        .btn-ver-todos:hover { background: #dbeafe; text-decoration: none; }
-        .panel-card-body { padding: 4px 20px 18px; flex: 1; display: flex; flex-direction: column; }
+        .btn-ver-todos:hover { background: #0A54A9; border-color: #0A54A9; color: #FFFFFF; text-decoration: none; }
+        .panel-card-body { padding: 8px 20px 18px; flex: 1; display: flex; flex-direction: column; }
 
         /* ===== TABLA PENDIENTES DE ESTA SEMANA ===== */
         .pending-table { width: 100%; border-collapse: collapse; height: 100%; }
-        .pending-table tbody tr { cursor: pointer; transition: background 0.15s; }
-        .pending-table tbody tr:hover td { background: #f8fafc; }
+        .pending-table tbody tr { cursor: pointer; transition: background 0.14s; }
+        .pending-table tbody tr:hover td { background: #F4F8FF; }
         .pending-table th {
-            font-size: 0.75rem;
-            font-weight: 600;
+            font-size: 11px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: .04em;
             color: #64748b;
-            padding: 8px 8px 10px 0;
+            padding: 10px 8px 10px 0;
             text-align: left;
             border-bottom: 1px solid #e2e8f0;
         }
@@ -584,81 +662,103 @@
             <p>Resumen general de la firma</p>
         </div>
         <div class="legal-topbar-right">
-            <select id="selPeriodo" class="select-filter" data-rfd-skip="true">
-                <option value="semana">Esta semana</option>
-                <option value="mes">Este mes</option>
-                <option value="anio">Este año</option>
-            </select>
+            <div class="legal-dropdown-wrap">
+                <span role="button" tabindex="0" id="btnLegalPeriodo" class="select-filter" style="display:inline-flex;align-items:center;gap:8px;cursor:pointer;user-select:none;padding:8px 14px;" onclick="toggleLegalPopover('popLegalPeriodo', event)">
+                    <span><%= HttpUtility.HtmlEncode(PeriodoEtiqueta) %></span>
+                    <span style="color:#64748b;font-size:11px;">▾</span>
+                </span>
+                <div id="popLegalPeriodo" class="legal-popover" style="width:170px;">
+                    <div class="legal-popover-list">
+                        <div class="legal-menu-item" style="<%= PeriodoActual == "semana" ? "background:#eff6ff;color:#1d4ed8;font-weight:700;" : "" %>" onclick="window.location.href='DashboardLegal.aspx?periodo=semana'">Esta semana</div>
+                        <div class="legal-menu-item" style="<%= PeriodoActual == "mes" ? "background:#eff6ff;color:#1d4ed8;font-weight:700;" : "" %>" onclick="window.location.href='DashboardLegal.aspx?periodo=mes'">Este mes</div>
+                        <div class="legal-menu-item" style="<%= PeriodoActual == "anio" ? "background:#eff6ff;color:#1d4ed8;font-weight:700;" : "" %>" onclick="window.location.href='DashboardLegal.aspx?periodo=anio'">Este año</div>
+                    </div>
+                </div>
+            </div>
             <div class="legal-dropdown-wrap">
                 <span role="button" tabindex="0" id="btnLegalBell" class="legal-bell-btn" title="Notificaciones" onclick="toggleLegalPopover('popLegalNotif', event)">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
                         <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
                     </svg>
-                    <span class="legal-bell-dot" style="<%= (KpiUrgentes + KpiVencidas) > 0 ? "" : "display:none;" %>"></span>
+                    <% if (TotalNotifSinLeer > 0) { %>
+                    <span id="bellBadgeNum" class="legal-bell-badge"><%= TotalNotifSinLeer %></span>
+                    <% } %>
                 </span>
-                <div id="popLegalNotif" class="legal-popover">
-                    <div class="legal-popover-head">
+                <div id="popLegalNotif" class="legal-popover" style="width:350px;border-radius:16px;">
+                    <div class="legal-popover-head" style="justify-content:space-between;padding:15px 18px;background:linear-gradient(135deg,#0F315F 0%,#0A54A9 100%);border-bottom:none;">
                         <div>
-                            <div class="legal-popover-title">Alertas del Área Legal</div>
-                            <div class="legal-popover-sub" style="color:#64748b;">Resumen actual del estudio</div>
+                            <div class="legal-popover-title" style="color:#FFFFFF;font-size:14px;">Alertas del Área Legal</div>
+                            <div class="legal-popover-sub" style="color:#BAE6FD;font-weight:500;">Resumen actual del estudio</div>
+                        </div>
+                        <span id="lblNotifUnreadCount" style="background:<%= TotalNotifSinLeer > 0 ? "#FFFFFF" : "rgba(255,255,255,0.18)" %>;color:<%= TotalNotifSinLeer > 0 ? "#0F315F" : "#E0F2FE" %>;font-size:11px;font-weight:800;padding:4px 10px;border-radius:9999px;"><%= TotalNotifSinLeer %> sin leer</span>
+                    </div>
+                    <div class="legal-notif-actions">
+                        <span role="button" tabindex="0" class="legal-notif-act-btn" onclick="marcarTodasLeidas(event)">✓ Marcar todas como leídas</span>
+                        <span role="button" tabindex="0" class="legal-notif-act-btn legal-notif-act-btn--muted" onclick="limpiarNotifsLeidas(event)">Limpiar leídas</span>
+                    </div>
+                    <div class="legal-popover-list" id="listNotifItems" style="padding:10px 10px 4px;">
+                        <%= HtmlNotifSolicitudes %>
+                        <% if (!string.IsNullOrEmpty(HtmlNotifSolicitudes) && (!NotifUrgDiscarded || !NotifVenDiscarded)) { %><div class="legal-menu-sep"></div><% } %>
+                        <% if (!NotifUrgDiscarded) { %>
+                        <div class="legal-notif-item<%= NotifUrgRead ? " is-read" : "" %>" data-notif-key="<%= HttpUtility.HtmlEncode(NotifUrgKey) %>" onclick="marcarNotifLeida(this, 'Asuntos.aspx')">
+                            <span class="legal-notif-dot" style="background:#ef4444;"></span>
+                            <div style="flex:1;min-width:0;"><strong><%= KpiUrgentes %> asunto(s) urgentes</strong><br /><span style="color:#64748b;font-size:11.5px;">Prioridad alta en seguimiento</span></div>
+                            <span class="legal-notif-close" title="Ocultar alerta" onclick="descartarNotif(this, event)">✕</span>
+                        </div>
+                        <% } %>
+                        <% if (!NotifVenDiscarded) { %>
+                        <div class="legal-notif-item<%= NotifVenRead ? " is-read" : "" %>" data-notif-key="<%= HttpUtility.HtmlEncode(NotifVenKey) %>" onclick="marcarNotifLeida(this, 'Asuntos.aspx')">
+                            <span class="legal-notif-dot" style="background:#f59e0b;"></span>
+                            <div style="flex:1;min-width:0;"><strong><%= KpiVencidas %> vencida(s) · <%= KpiPendientes %> pendientes</strong><br /><span style="color:#64748b;font-size:11.5px;">Revisar fechas límite</span></div>
+                            <span class="legal-notif-close" title="Ocultar alerta" onclick="descartarNotif(this, event)">✕</span>
+                        </div>
+                        <% } %>
+                        <div id="lblNotifEmpty" class="legal-notif-empty" style="<%= (string.IsNullOrEmpty(HtmlNotifSolicitudes) && NotifUrgDiscarded && NotifVenDiscarded) ? "" : "display:none;" %>">
+                            <span class="legal-notif-empty-ic">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                            </span>
+                            <div class="legal-notif-empty-tit">Todo al día</div>
+                            <div class="legal-notif-empty-sub">No tienes alertas pendientes por revisar</div>
                         </div>
                     </div>
-                    <div class="legal-popover-list">
-                        <div class="legal-notif-item" onclick="window.location.href='Asuntos.aspx'">
-                            <span class="legal-notif-dot" style="background:#ef4444;"></span>
-                            <div><strong><%= KpiUrgentes %> asunto(s) urgentes</strong><br /><span style="color:#64748b;font-size:11.5px;">Prioridad alta en seguimiento</span></div>
-                        </div>
-                        <div class="legal-notif-item" onclick="window.location.href='Asuntos.aspx'">
-                            <span class="legal-notif-dot" style="background:#f59e0b;"></span>
-                            <div><strong><%= KpiVencidas %> vencida(s) · <%= KpiPendientes %> pendientes</strong><br /><span style="color:#64748b;font-size:11.5px;">Revisar fechas límite</span></div>
-                        </div>
+                    <div class="legal-notif-footer-btn" onclick="window.location.href='Solicitudes.aspx'">
+                        <span>Ir a Bandeja de Solicitudes</span>
+                        <span>→</span>
                     </div>
                 </div>
             </div>
 
             <div class="legal-dropdown-wrap">
                 <div role="button" tabindex="0" id="btnLegalProfile" class="legal-profile-chip" onclick="toggleLegalPopover('popLegalProfile', event)">
-                    <span id="lblProfileAvatar" class="legal-profile-avatar">BJ</span>
+                    <span id="lblProfileAvatar" class="legal-profile-avatar"><%= HttpUtility.HtmlEncode(PerfilIniciales) %></span>
                     <div class="legal-profile-info">
-                        <span id="lblProfileName" class="legal-profile-name">Abg</span>
-                        <span id="lblProfileRole" class="legal-profile-role">Asistente Legal</span>
+                        <span id="lblProfileName" class="legal-profile-name"><%= HttpUtility.HtmlEncode(PerfilNombre) %></span>
+                        <span id="lblProfileRole" class="legal-profile-role"><%= HttpUtility.HtmlEncode(PerfilCargo) %></span>
                     </div>
                     <span class="legal-profile-caret">▾</span>
                 </div>
                 <div id="popLegalProfile" class="legal-popover">
                     <div class="legal-popover-head">
-                        <span id="lblPopoverAvatar" class="legal-profile-avatar" style="width:40px;height:40px;min-width:40px;min-height:40px;font-size:.82rem;">BJ</span>
+                        <span id="lblPopoverAvatar" class="legal-profile-avatar" style="width:40px;height:40px;min-width:40px;min-height:40px;font-size:.82rem;"><%= HttpUtility.HtmlEncode(PerfilIniciales) %></span>
                         <div>
-                            <div id="lblPopoverName" class="legal-popover-title">Abg</div>
-                            <div class="legal-popover-sub">● En línea · <span id="lblPopoverRole">Asistente Legal</span></div>
+                            <div id="lblPopoverName" class="legal-popover-title"><%= HttpUtility.HtmlEncode(PerfilNombre) %></div>
+                            <div class="legal-popover-sub">● En línea · <span id="lblPopoverRole"><%= HttpUtility.HtmlEncode(PerfilCargo) %></span></div>
                         </div>
                     </div>
                     <div class="legal-popover-list">
                         <div class="legal-menu-item" onclick="abrirModalPerfilLegal()">
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
-                            <span>Editar perfil visible</span>
-                        </div>
-                        <div class="legal-menu-item" onclick="window.location.href='Configuracion.aspx'">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-                            <span>Gestionar responsables</span>
-                        </div>
-                        <div class="legal-menu-item" onclick="window.location.href='Asuntos.aspx'">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
-                            <span>Ver todos los asuntos</span>
+                            <span>Editar perfil </span>
                         </div>
                         <div class="legal-menu-sep"></div>
                         <div class="legal-menu-item" onclick="exportarResumenCsv()">
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
                             <span>Exportar resumen (CSV)</span>
                         </div>
-                        <div class="legal-menu-item" onclick="cerrarPopoversLegal();window.print();">
+                        <div class="legal-menu-item" onclick="imprimirResumenEjecutivo()">
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
                             <span>Imprimir resumen</span>
-                        </div>
-                        <div class="legal-menu-item" onclick="window.location.reload()">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
-                            <span>Actualizar tablero</span>
                         </div>
                     </div>
                 </div>
@@ -716,7 +816,7 @@
         <!-- PENDIENTES DE ESTA SEMANA -->
         <div class="panel-card panel-card-pending">
             <div class="panel-card-header">
-                <h2>Pendientes de esta semana</h2>
+                <h2>Pendientes · <%= HttpUtility.HtmlEncode(PeriodoEtiqueta) %></h2>
                 <a href="Tareas.aspx" class="btn-ver-todos">Ver todos</a>
             </div>
             <div class="panel-card-body">
@@ -771,6 +871,10 @@
                 </div>
                 <div class="panel-card-body">
                     <%= HtmlCargaAbogadas %>
+                </div>
+                <div class="panel-card-footer">
+                    <span>Distribución · <%= HttpUtility.HtmlEncode(PeriodoEtiqueta) %></span>
+                    <a href="Configuracion.aspx">Gestionar responsables →</a>
                 </div>
             </div>
 
@@ -830,43 +934,209 @@
                 var chip = document.getElementById('btnLegalProfile');
                 if (chip) chip.classList.add('is-open');
             }
+            if (id === 'popLegalNotif') {
+                var badge = document.getElementById('bellBadgeNum');
+                if (badge) badge.classList.add('is-seen');
+            }
         }
+    }
+
+    function actualizarContadorNotifs() {
+        var badge = document.getElementById('bellBadgeNum');
+        var lblCnt = document.getElementById('lblNotifUnreadCount');
+        var itemsAll = document.querySelectorAll('#popLegalNotif .legal-notif-item');
+        var restantes = document.querySelectorAll('#popLegalNotif .legal-notif-item:not(.is-read)').length;
+        if (badge) {
+            if (restantes > 0) { badge.textContent = restantes; badge.style.display = ''; }
+            else { badge.style.display = 'none'; }
+        }
+        if (lblCnt) {
+            lblCnt.textContent = restantes + ' sin leer';
+            lblCnt.style.background = restantes > 0 ? '#FFFFFF' : 'rgba(255,255,255,0.18)';
+            lblCnt.style.color = restantes > 0 ? '#0F315F' : '#E0F2FE';
+        }
+        var emptyEl = document.getElementById('lblNotifEmpty');
+        if (emptyEl) emptyEl.style.display = (itemsAll.length === 0) ? '' : 'none';
+    }
+
+    function marcarNotifLeida(el, url) {
+        if (!el) return;
+        var key = el.getAttribute('data-notif-key') || '';
+        if (!el.classList.contains('is-read')) {
+            el.classList.add('is-read');
+            actualizarContadorNotifs();
+            if (key) {
+                fetch('GuardarPerfilUsuario.ashx?accion=leernotif&key=' + encodeURIComponent(key), {
+                    method: 'POST', keepalive: true
+                }).catch(function () { });
+            }
+        }
+        if (url) {
+            setTimeout(function () { window.location.href = url; }, 120);
+        }
+    }
+
+    function descartarNotif(btn, ev) {
+        if (ev) ev.stopPropagation();
+        var item = btn ? btn.closest('.legal-notif-item') : null;
+        if (!item) return;
+        var key = item.getAttribute('data-notif-key') || '';
+        item.parentNode.removeChild(item);
+        actualizarContadorNotifs();
+        if (key) {
+            fetch('GuardarPerfilUsuario.ashx?accion=descartarnotif&key=' + encodeURIComponent(key), {
+                method: 'POST', keepalive: true
+            }).catch(function () { });
+        }
+    }
+
+    function marcarTodasLeidas(ev) {
+        if (ev) ev.stopPropagation();
+        var items = document.querySelectorAll('#popLegalNotif .legal-notif-item:not(.is-read)');
+        var keys = [];
+        for (var i = 0; i < items.length; i++) {
+            items[i].classList.add('is-read');
+            var k = items[i].getAttribute('data-notif-key');
+            if (k) keys.push(k);
+        }
+        actualizarContadorNotifs();
+        if (keys.length) {
+            fetch('GuardarPerfilUsuario.ashx?accion=marcartodas&keys=' + encodeURIComponent(keys.join(',')), {
+                method: 'POST', keepalive: true
+            }).catch(function () { });
+        }
+    }
+
+    function limpiarNotifsLeidas(ev) {
+        if (ev) ev.stopPropagation();
+        var items = document.querySelectorAll('#popLegalNotif .legal-notif-item.is-read');
+        for (var i = 0; i < items.length; i++) {
+            items[i].parentNode.removeChild(items[i]);
+        }
+        actualizarContadorNotifs();
+        fetch('GuardarPerfilUsuario.ashx?accion=limpiarnotifs', {
+            method: 'POST', keepalive: true
+        }).catch(function () { });
+    }
+
+    function imprimirResumenEjecutivo() {
+        cerrarPopoversLegal();
+        var filasHtml = '';
+        var trs = document.querySelectorAll('.pending-table tbody tr');
+        for (var i = 0; i < trs.length; i++) {
+            var tds = trs[i].querySelectorAll('td');
+            if (tds.length >= 4) {
+                var f = tds[0].textContent.replace(/\s+/g, ' ').trim();
+                var asuEl = tds[1].querySelector('strong') || tds[1];
+                var matEl = tds[1].querySelector('small, span, .sub');
+                var a = asuEl ? asuEl.textContent.trim() : tds[1].textContent.trim();
+                var m = matEl ? matEl.textContent.trim() : '';
+                var c = tds[2].textContent.replace(/\s+/g, ' ').trim();
+                var s = tds[3].textContent.replace(/\s+/g, ' ').trim();
+                filasHtml += '<tr><td>' + f + '</td><td><strong>' + a + '</strong>' + (m ? '<div style="color:#64748b;font-size:11px;">' + m + '</div>' : '') + '</td><td>' + c + '</td><td><span class="badge">' + s + '</span></td></tr>';
+            }
+        }
+        if (!filasHtml) filasHtml = '<tr><td colspan="4" style="text-align:center;color:#64748b;padding:16px;">Sin asuntos en este período.</td></tr>';
+
+        var paisHtml = '';
+        var pRows = document.querySelectorAll('.country-legend .country-row');
+        for (var p = 0; p < pRows.length; p++) {
+            var pn = pRows[p].querySelector('.country-name');
+            var pv = pRows[p].querySelector('.country-num');
+            if (pn && pv) paisHtml += '<div class="mini-row"><span>' + pn.textContent.trim() + '</span><strong>' + pv.textContent.trim() + '</strong></div>';
+        }
+
+        var cargaHtml = '';
+        var wRows = document.querySelectorAll('.workload-row');
+        for (var w = 0; w < wRows.length; w++) {
+            var wn = wRows[w].querySelector('.workload-name');
+            var wv = wRows[w].querySelector('.workload-num');
+            if (wn && wv) cargaHtml += '<div class="mini-row"><span>' + wn.textContent.trim() + '</span><strong>' + wv.textContent.trim() + ' asuntos</strong></div>';
+        }
+
+        var fechaHoy = new Date().toLocaleString('es-EC', { dateStyle: 'medium', timeStyle: 'short' });
+        var usuario = (legalPerfilActual && legalPerfilActual.nombre) ? (legalPerfilActual.nombre + ' · ' + (legalPerfilActual.rol || '')) : 'Área Legal';
+        var docHtml = '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Informe Ejecutivo - Área Legal</title><style>' +
+            '@page{margin:14mm;} body{font-family:"Segoe UI",Arial,sans-serif;color:#0f172a;margin:0;font-size:12.5px;}' +
+            '.rpt-head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2.5px solid #0F315F;padding-bottom:10px;margin-bottom:16px;}' +
+            '.rpt-brand{font-size:18px;font-weight:800;color:#0F315F;margin:0;} .rpt-sub{font-size:12px;color:#475569;margin-top:2px;}' +
+            '.rpt-meta{text-align:right;font-size:11px;color:#64748b;line-height:1.4;}' +
+            '.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px;}' +
+            '.kpi{border:1px solid #cbd5e1;border-radius:8px;padding:10px 12px;background:#f8fafc;}' +
+            '.kpi-l{font-size:10px;text-transform:uppercase;font-weight:700;color:#64748b;} .kpi-v{font-size:22px;font-weight:800;color:#0F315F;margin-top:3px;}' +
+            'h2{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:#0F315F;margin:14px 0 8px;border-left:3px solid #0A54A9;padding-left:8px;}' +
+            'table{width:100%;border-collapse:collapse;margin-bottom:16px;} th{text-align:left;background:#f1f5f9;color:#475569;font-size:10.5px;text-transform:uppercase;padding:8px 10px;border-bottom:1.5px solid #cbd5e1;}' +
+            'td{padding:8px 10px;border-bottom:1px solid #e2e8f0;vertical-align:top;} .badge{display:inline-block;padding:2px 8px;border-radius:999px;background:#f1f5f9;font-size:10.5px;font-weight:700;color:#1e293b;}' +
+            '.cols{display:grid;grid-template-columns:1fr 1fr;gap:14px;page-break-inside:avoid;} .box{border:1px solid #cbd5e1;border-radius:8px;padding:10px 14px;}' +
+            '.mini-row{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #f1f5f9;font-size:12px;} .mini-row:last-child{border-bottom:none;}' +
+            '.rpt-foot{margin-top:18px;padding-top:8px;border-top:1px solid #e2e8f0;font-size:10.5px;color:#94a3b8;display:flex;justify-content:space-between;}' +
+            '</style></head><body>' +
+            '<div class="rpt-head"><div><div class="rpt-brand">Números One · Área Legal</div><div class="rpt-sub">Informe Ejecutivo de Gestión — <%= HttpUtility.JavaScriptStringEncode(PeriodoEtiqueta) %></div></div>' +
+            '<div class="rpt-meta">Emitido: ' + fechaHoy + '<br/>Responsable: ' + usuario + '</div></div>' +
+            '<div class="kpis">' +
+            '  <div class="kpi"><div class="kpi-l">Asuntos Activos</div><div class="kpi-v"><%= KpiActivos %></div></div>' +
+            '  <div class="kpi"><div class="kpi-l">Pendientes (Urgentes)</div><div class="kpi-v"><%= KpiPendientes %> (<%= KpiUrgentes %>)</div></div>' +
+            '  <div class="kpi"><div class="kpi-l">Vencidas</div><div class="kpi-v" style="color:#b91c1c;"><%= KpiVencidas %></div></div>' +
+            '  <div class="kpi"><div class="kpi-l">En Revisión</div><div class="kpi-v"><%= KpiEnRevision %></div></div>' +
+            '</div>' +
+            '<h2>Detalle de Asuntos (<%= HttpUtility.JavaScriptStringEncode(PeriodoEtiqueta) %>)</h2>' +
+            '<table><thead><tr><th>Fecha</th><th>Asunto / Materia</th><th>Cliente</th><th>Estado</th></tr></thead><tbody>' + filasHtml + '</tbody></table>' +
+            '<div class="cols">' +
+            '  <div class="box"><h2 style="margin-top:0;">Distribución por País (' + '<%= TotalExpedientes %>' + ')</h2>' + (paisHtml || '<div style="color:#64748b;">Sin datos</div>') + '</div>' +
+            '  <div class="box"><h2 style="margin-top:0;">Carga por Abogada</h2>' + (cargaHtml || '<div style="color:#64748b;">Sin datos</div>') + '</div>' +
+            '</div>' +
+            '<div class="rpt-foot"><span>Números One · Módulo Legal</span><span>Documento interno de gestión</span></div>' +
+            '</body></html>';
+
+        var frm = document.getElementById('frmPrintLegal');
+        if (!frm) {
+            frm = document.createElement('iframe');
+            frm.id = 'frmPrintLegal';
+            frm.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden;';
+            document.body.appendChild(frm);
+        }
+        var fDoc = frm.contentWindow.document;
+        fDoc.open();
+        fDoc.write(docHtml);
+        fDoc.close();
+        setTimeout(function () {
+            frm.contentWindow.focus();
+            frm.contentWindow.print();
+        }, 180);
     }
 
     document.addEventListener('click', function () { cerrarPopoversLegal(); });
 
+    var legalPerfilActual = <%= new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(new { nombre = PerfilNombre, rol = PerfilCargo, iniciales = PerfilIniciales, foto = PerfilFoto }) %>;
+
     function aplicarPerfilGuardado() {
-        try {
-            var raw = localStorage.getItem('legal_dash_profile');
-            if (!raw) return;
-            var p = JSON.parse(raw);
-            if (p.nombre) {
-                document.getElementById('lblProfileName').textContent = p.nombre;
-                document.getElementById('lblPopoverName').textContent = p.nombre;
-            }
-            if (p.rol) {
-                document.getElementById('lblProfileRole').textContent = p.rol;
-                document.getElementById('lblPopoverRole').textContent = p.rol;
-            }
-            var iniVal = p.iniciales || 'BJ';
-            var av1 = document.getElementById('lblProfileAvatar');
-            var av2 = document.getElementById('lblPopoverAvatar');
-            if (p.foto) {
-                av1.style.backgroundImage = 'url(' + p.foto + ')';
-                av1.style.backgroundSize = 'cover';
-                av1.style.backgroundPosition = 'center';
-                av1.textContent = '';
-                av2.style.backgroundImage = 'url(' + p.foto + ')';
-                av2.style.backgroundSize = 'cover';
-                av2.style.backgroundPosition = 'center';
-                av2.textContent = '';
-            } else {
-                av1.style.backgroundImage = '';
-                av1.textContent = iniVal;
-                av2.style.backgroundImage = '';
-                av2.textContent = iniVal;
-            }
-        } catch (e) { }
+        var p = legalPerfilActual || {};
+        if (p.nombre) {
+            document.getElementById('lblProfileName').textContent = p.nombre;
+            document.getElementById('lblPopoverName').textContent = p.nombre;
+        }
+        if (p.rol) {
+            document.getElementById('lblProfileRole').textContent = p.rol;
+            document.getElementById('lblPopoverRole').textContent = p.rol;
+        }
+        var iniVal = p.iniciales || 'BJ';
+        var av1 = document.getElementById('lblProfileAvatar');
+        var av2 = document.getElementById('lblPopoverAvatar');
+        if (p.foto) {
+            av1.style.backgroundImage = 'url(' + p.foto + ')';
+            av1.style.backgroundSize = 'cover';
+            av1.style.backgroundPosition = 'center';
+            av1.textContent = '';
+            av2.style.backgroundImage = 'url(' + p.foto + ')';
+            av2.style.backgroundSize = 'cover';
+            av2.style.backgroundPosition = 'center';
+            av2.textContent = '';
+        } else {
+            av1.style.backgroundImage = '';
+            av1.textContent = iniVal;
+            av2.style.backgroundImage = '';
+            av2.textContent = iniVal;
+        }
     }
     aplicarPerfilGuardado();
 
@@ -947,17 +1217,9 @@
 
     function abrirModalPerfilLegal() {
         cerrarPopoversLegal();
-        document.getElementById('txtPerfilNombre').value = document.getElementById('lblProfileName').textContent || 'Abg';
-        document.getElementById('txtPerfilRol').value = document.getElementById('lblProfileRole').textContent || 'Asistente Legal';
-
-        tempPerfilFoto = '';
-        try {
-            var raw = localStorage.getItem('legal_dash_profile');
-            if (raw) {
-                var p = JSON.parse(raw);
-                if (p.foto) tempPerfilFoto = p.foto;
-            }
-        } catch (e) { }
+        document.getElementById('txtPerfilNombre').value = (legalPerfilActual && legalPerfilActual.nombre) || 'Abg';
+        document.getElementById('txtPerfilRol').value = (legalPerfilActual && legalPerfilActual.rol) || 'Asistente Legal';
+        tempPerfilFoto = (legalPerfilActual && legalPerfilActual.foto) || '';
         actualizarPreviewFotoPerfil();
         document.getElementById('modalPerfilLegal').classList.add('open');
     }
@@ -970,16 +1232,35 @@
         var nombre = (document.getElementById('txtPerfilNombre').value || '').trim() || 'Abg';
         var rol = (document.getElementById('txtPerfilRol').value || '').trim() || 'Asistente Legal';
         var ini = calcularInicialesNombre(nombre);
-        try {
-            localStorage.setItem('legal_dash_profile', JSON.stringify({
+
+        fetch('GuardarPerfilUsuario.ashx', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json; charset=utf-8' },
+            body: JSON.stringify({
                 nombre: nombre,
-                rol: rol,
+                cargo: rol,
                 iniciales: ini,
                 foto: tempPerfilFoto || ''
-            }));
-        } catch (e) { }
-        aplicarPerfilGuardado();
-        cerrarModalPerfilLegal();
+            })
+        })
+        .then(function (r) { return r.json(); })
+        .then(function (res) {
+            if (res && res.success) {
+                legalPerfilActual = {
+                    nombre: res.nombre || nombre,
+                    rol: res.cargo || rol,
+                    iniciales: res.iniciales || ini,
+                    foto: res.foto || ''
+                };
+                aplicarPerfilGuardado();
+                cerrarModalPerfilLegal();
+            } else {
+                alert((res && res.error) ? res.error : 'No se pudo guardar el perfil.');
+            }
+        })
+        .catch(function () {
+            alert('Error de conexión al guardar el perfil.');
+        });
     }
 
     function exportarResumenCsv() {
