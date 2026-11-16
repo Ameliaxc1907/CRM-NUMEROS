@@ -1,0 +1,177 @@
+{
+  "phase": "03",
+  "status": "Cerrada",
+  "date": "2026-11-16",
+  "timezone": "America/Guayaquil",
+  "baseline": {
+    "revision": "f0ca885",
+    "initial_phase_02_changes_preserved": true,
+    "unchanged_phase_02_artifacts": 7,
+    "other_previous_sources_verified": 21
+  },
+  "authorization": {
+    "shared_notes": "Usuarios internos activos; clientes activos; acceso comun actual de Cliente 360",
+    "correction": "Autor o administrador activo de tipo 1, comprobado en SQL",
+    "administrator_source": "Clases.AccesoAdministrador.TipoUsuarioAdministrador",
+    "session_role_trusted": false,
+    "task_access": "Creador, responsable o administracion; pertenencia de la relacion se incorpora al existir en fases 09-10",
+    "documents": "Consulta del repositorio original, sin rutas proporcionadas por el navegador"
+  },
+  "audit": {
+    "table": "dbo.Xperticia360InteraccionCambio",
+    "columns": 12,
+    "actions": [
+      "ALTA",
+      "CORRECCION"
+    ],
+    "format_version": 1,
+    "snapshots": "Anterior/posterior JSON con versiones binarias del agregado",
+    "same_transaction_as_write": true,
+    "ordinary_update_delete_blocked": true,
+    "old_records_backfilled": false
+  },
+  "verification": {
+    "security_and_audit": {
+      "command": "tests/Run-Cliente360SeguridadChecks.ps1",
+      "passed": 78,
+      "exit_code": 0,
+      "environment": "LocalDB temporal exclusiva; datos ficticios; sesiones HTTP sinteticas",
+      "includes": [
+        "Dos clientes y seis usuarios, incluido inactivo",
+        "Sesion ausente/incompleta, usuario o cliente inexistentes/inactivos",
+        "Notas compartidas y correccion solo por autor/administracion",
+        "Revocacion en SQL, perfiles 7/13 sin administracion",
+        "IDs y URL alterados, operacion de otro actor o cliente",
+        "Alta/correccion con instantaneas, actor, motivo y fechas originales",
+        "Concurrencia optimista e idempotencia simultanea",
+        "Fallo real de auditoria revierte atencion, extension, contenido y version",
+        "Error de persistencia clasificado y sanitizado",
+        "Inmutabilidad, migracion repetida/parcial y recuperacion sin perdida",
+        "Historial paginado, referencias historicas, tareas y responsables",
+        "Listado y visor conservan restricciones documentales",
+        "Handler real HTTP 401 sin sesion o con sesion incompleta"
+      ]
+    },
+    "document_regression": {
+      "command": "tests/Run-Cliente360DocumentosChecks.ps1 -ConModeloFase2",
+      "passed": 31,
+      "exit_code": 0
+    },
+    "build": {
+      "command": "MSBuild.exe AspxMvc.csproj /t:Build /p:Configuration=Debug /p:VisualStudioVersion=18.0 /p:MvcBuildViews=true",
+      "exit_code": 0,
+      "warnings": "Advertencias en fuentes existentes no modificadas"
+    },
+    "new_ui_visual_test": "No corresponde; no se habilitan pantallas nuevas",
+    "real_crm_database_accessed": false,
+    "real_database_schema_changed": false,
+    "new_http_write_endpoint_exposed": false,
+    "production_deployed": false,
+    "latency_measured": false
+  },
+  "future_scope": [
+    "Fase 04: diseno visual y navegacion",
+    "Fase 05: conectar formulario al servicio y comprobar transporte HTTP/WebForms, sin SQL alternativo",
+    "Fase 08: interfaz e historial de correcciones sobre la auditoria existente",
+    "Fases 09-10: pertenencia de tareas vinculadas y control de las rutas de escritura antiguas"
+  ],
+  "preserved_phase_02_artifacts": [
+    {
+      "path": "db/20261116_001_cliente360_interacciones.sql",
+      "sha256": "5addefea2d4d4333d6490830e5d9d28271cc03590a11c655dbf169441faba587",
+      "bytes": 10851
+    },
+    {
+      "path": "db/20261116_002_cliente360_interacciones_verificar.sql",
+      "sha256": "b55743df35135fabfeb8104b83cb014223cf97128749f8f30956d3e882db6e44",
+      "bytes": 1317
+    },
+    {
+      "path": "db/20261116_003_cliente360_interacciones_revertir_vacio.sql",
+      "sha256": "32c5f1b6088d6a29d92058acdcda17808d9124bfeb8cc1629fd962bc485fde57",
+      "bytes": 1357
+    },
+    {
+      "path": "tests/Run-Cliente360ModeloChecks.ps1",
+      "sha256": "c8aa083051cc6e29700fbab35cfb4e6b182004dea5313a8070981bb454b79654",
+      "bytes": 20475
+    },
+    {
+      "path": "tests/Run-Cliente360DocumentosChecks.ps1",
+      "sha256": "6c677b20067597eab9af97dd3e9616fb19a73020eeb0e24afed11db1c11da9de",
+      "bytes": 2934
+    },
+    {
+      "path": "tests/Cliente360DocumentosChecks.cs",
+      "sha256": "a6139b835a8956bc9b3142ddb6af9d0bc4aab518d850efed5a8f078b1759fa5c",
+      "bytes": 15862
+    },
+    {
+      "path": "docs/CLIENTE360_FASE_02_MODELO_DATOS.md",
+      "sha256": "9f2706ef0cfa4dea587511b71836c364e139c8f4edc8de2f781320a49dc9a93d",
+      "bytes": 17415
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "AspxMvc.csproj",
+      "sha256": "e0d8b761f10e37883e9a44200530a0329d55a9dd872930a322f2e40cd28ebbda",
+      "bytes": 157219
+    },
+    {
+      "path": "Clases/AccesoAdministrador.cs",
+      "sha256": "732120141a4e91c4f143e5dbf2771d8972bfc4b89856beefce0976184933bdcd",
+      "bytes": 2111
+    },
+    {
+      "path": "GestionTributaria/Cliente360Autorizacion.cs",
+      "sha256": "a0a880bb7c9383d8d378a8d40f21cb844b52a81c72affe6a41479c3e0d9c7e4f",
+      "bytes": 6353
+    },
+    {
+      "path": "GestionTributaria/Cliente360InteraccionesService.cs",
+      "sha256": "2ff8013f67618d4df2b649b6a283fd9b396089b5c71a31be68fd7c55e6381fa2",
+      "bytes": 16660
+    },
+    {
+      "path": "GestionTributaria/Cliente360Documento.ashx.cs",
+      "sha256": "8003a6ad1d9f5e7b8ca5ade81b1891a6d4f02e39cafade8015b6b486b079782b",
+      "bytes": 14617
+    },
+    {
+      "path": "db/20261116_004_cliente360_auditoria.sql",
+      "sha256": "8ad05ba7cdcb0a02e49dfa0b6f554ad2bf224933958865e78d8a9eadd9278a38",
+      "bytes": 5861
+    },
+    {
+      "path": "db/20261116_005_cliente360_auditoria_verificar.sql",
+      "sha256": "12fac3741fc66c7c586a24c82aecd51c1a8b38f44981e80b69adb6e17285a053",
+      "bytes": 1177
+    },
+    {
+      "path": "db/20261116_006_cliente360_auditoria_revertir_vacio.sql",
+      "sha256": "7bef9f934b55da2d429fdbe3ac6c62c069f67ea005638edf351c26e72f4a8ab6",
+      "bytes": 979
+    },
+    {
+      "path": "tests/Cliente360SeguridadChecks.cs",
+      "sha256": "b92df1de36cfa27e207bb4b95e18c525b8084159c62af46b25884d086ee7122b",
+      "bytes": 25318
+    },
+    {
+      "path": "tests/Run-Cliente360SeguridadChecks.ps1",
+      "sha256": "d219ce404a4c6bf6e82267c0a2832a26e3ec27d17b6b28cfcc32e20537fe487a",
+      "bytes": 2665
+    },
+    {
+      "path": "docs/CLIENTE360_FASE_03_AUTORIZACION_AUDITORIA.md",
+      "sha256": "f0cae5efc14d36b48b3764eeb8d2ee55a32582f54dd27cb65c4790ca91cad168",
+      "bytes": 13395
+    },
+    {
+      "path": "docs/PLAN_IMPLEMENTACION_CLIENTE_360.md",
+      "sha256": "4b0c6864608eb6b2206aff6539deb4c04382684f4bca262df59a77976678919f",
+      "bytes": 38567
+    }
+  ]
+}

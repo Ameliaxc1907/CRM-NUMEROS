@@ -96,6 +96,11 @@ CREATE TABLE ServicioClienteSeguimiento(Id int PRIMARY KEY,ClienteId int); INSER
 CREATE TABLE ServicioClienteInteracciones(Id int PRIMARY KEY,IdSeguimiento int,ArchivosAdjuntos nvarchar(1000),FechaRegistro datetime,IdUsuario int,EstadoEnvio varchar(30));
 INSERT ServicioClienteInteracciones VALUES(1401,1301,'/DocumentosCRM/Correos/3.pdf',GETDATE(),54,'RECIBIDO');
 ");
+            if (args.Length > 2)
+            {
+                Sql("CREATE TABLE dbo.GTCONTACTOS(sec int PRIMARY KEY,idCliente int,estado bit);");
+                Sql(File.ReadAllText(args[2]));
+            }
             var primera = Listar(1,54,0);
             var segunda = Listar(1,54,1);
             Check(primera.Rows.Count==25 && segunda.Rows.Count==18, "Paginación SQL completa de 43 registros, sin carga masiva");

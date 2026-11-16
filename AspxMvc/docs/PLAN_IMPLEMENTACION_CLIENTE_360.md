@@ -4,7 +4,7 @@ Fecha: 13 de noviembre de 2026.
 
 Base funcional: correo de Juan Toledo «IDEAS SOBRE NOTION A NUMEROS ONE - CLIENTES 360», incluido su prototipo de bitácora, alertas, preferencias y registro de interacciones.
 
-Estado: plan preparado. Ninguna fase se declara terminada por la creación de este documento. La primera fase a ejecutar es la 01.
+Actualización: 16 de noviembre de 2026. **Fases 01 a 04 cerradas; fase 05 pendiente.** Las decisiones están en [fase 01](CLIENTE360_FASE_01_CONTRATO_FUNCIONAL.md), el modelo en [fase 02](CLIENTE360_FASE_02_MODELO_DATOS.md), la autorización/auditoría en [fase 03](CLIENTE360_FASE_03_AUTORIZACION_AUDITORIA.md) y el prototipo visual en [fase 04](CLIENTE360_FASE_04_DISENO_VISUAL.md), con su [evidencia](CLIENTE360_FASE_04_EVIDENCIA.json). El usuario confirmó la comprobación de auditoría en su base; el agente no realizó cambios en ella. No se han iniciado fases posteriores.
 
 ## 1. Objetivo y alcance
 
@@ -98,30 +98,30 @@ Una fase documental se cierra con decisiones y entregables verificables. Una fas
 
 ## 4. Registro de fases
 
-Todas comienzan en estado **Pendiente**.
+El estado se actualiza únicamente al completar y comprobar los criterios de cada fase.
 
-| Fase | Entrega principal | Depende de |
-|---|---|---|
-| 01 | Inventario, reglas y escenarios definitivos | Ninguna |
-| 02 | Modelo de datos y compatibilidad | 01 |
-| 03 | Autorización y auditoría base | 02 |
-| 04 | Diseño visual completo y navegación | 03 |
-| 05 | Registro estructurado de interacciones | 04 |
-| 06 | Línea de tiempo y detalle | 05 |
-| 07 | Documentos vinculados a interacciones | 06 |
-| 08 | Correcciones e historial de versiones | 07 |
-| 09 | Creación y vinculación de tareas | 08 |
-| 10 | Seguimiento del ciclo de las tareas | 09 |
-| 11 | Preferencias del cliente y contactos | 10 |
-| 12 | Alertas manuales | 11 |
-| 13 | Alertas automáticas y deduplicación | 12 |
-| 14 | Etiquetas, búsqueda y filtros combinados | 13 |
-| 15 | Notas enriquecidas y plantillas | 14 |
-| 16 | Integración con comunicaciones y otros módulos | 15 |
-| 17 | Resumen, indicadores y exportaciones | 16 |
-| 18 | Validación visual, accesibilidad y rendimiento | 17 |
-| 19 | Pruebas integrales y recuperación | 18 |
-| 20 | Piloto, manuales y entrega para publicación | 19 |
+| Fase | Entrega principal | Depende de | Estado |
+|---|---|---|---|
+| 01 | Inventario, reglas y escenarios definitivos | Ninguna | Cerrada |
+| 02 | Modelo de datos y compatibilidad | 01 | Cerrada |
+| 03 | Autorización y auditoría base | 02 | Cerrada |
+| 04 | Diseño visual completo y navegación | 03 | Cerrada |
+| 05 | Registro estructurado de interacciones | 04 | Pendiente |
+| 06 | Línea de tiempo y detalle | 05 | Pendiente |
+| 07 | Documentos vinculados a interacciones | 06 | Pendiente |
+| 08 | Correcciones e historial de versiones | 07 | Pendiente |
+| 09 | Creación y vinculación de tareas | 08 | Pendiente |
+| 10 | Seguimiento del ciclo de las tareas | 09 | Pendiente |
+| 11 | Preferencias del cliente y contactos | 10 | Pendiente |
+| 12 | Alertas manuales | 11 | Pendiente |
+| 13 | Alertas automáticas y deduplicación | 12 | Pendiente |
+| 14 | Etiquetas, búsqueda y filtros combinados | 13 | Pendiente |
+| 15 | Notas enriquecidas y plantillas | 14 | Pendiente |
+| 16 | Integración con comunicaciones y otros módulos | 15 | Pendiente |
+| 17 | Resumen, indicadores y exportaciones | 16 | Pendiente |
+| 18 | Validación visual, accesibilidad y rendimiento | 17 | Pendiente |
+| 19 | Pruebas integrales y recuperación | 18 | Pendiente |
+| 20 | Piloto, manuales y entrega para publicación | 19 | Pendiente |
 
 ## Fase 01. Inventario, reglas y escenarios definitivos
 
@@ -151,6 +151,8 @@ Todas comienzan en estado **Pendiente**.
 
 **Cierre obligatorio:** no queda ambigüedad sobre propiedad de los datos, módulo de tareas, permisos necesarios ni significado de los estados. Esta fase no modifica la aplicación ni datos reales.
 
+**Cierre ejecutado el 16/11/2026:** contrato y casos en `CLIENTE360_FASE_01_CONTRATO_FUNCIONAL.md`; decisiones de lectura compartida, corrección por autor/administración y asignación a responsables activos confirmadas por el usuario. Compilación de referencia y 31 comprobaciones documentales existentes correctas en entorno aislado. Los 34 casos nuevos son criterios para fases futuras, no pruebas de funcionalidades ya implementadas.
+
 ## Fase 02. Modelo de datos y compatibilidad
 
 **Objetivo:** conservar relaciones estructuradas sin duplicar el historial ni las tareas.
@@ -175,6 +177,8 @@ El diseño contempla el alcance completo, pero las ampliaciones específicas de 
 
 **Cierre obligatorio:** el modelo está documentado, los scripts funcionan en una base aislada y la aplicación anterior conserva sus contratos. No se aplican cambios de esquema a una base real como efecto de abrir una pantalla.
 
+**Cierre registrado:** extensión 1:1 preparada, 78 comprobaciones del modelo y 31 documentales aprobadas en LocalDB temporal; compilación correcta. Detalle, contratos de vínculos históricos y límites de importación en [fase 02](CLIENTE360_FASE_02_MODELO_DATOS.md).
+
 ## Fase 03. Autorización y auditoría base
 
 **Objetivo:** que cada operación compruebe su autorización en el servidor.
@@ -194,6 +198,8 @@ El diseño contempla el alcance completo, pero las ampliaciones específicas de 
 
 **Cierre obligatorio:** las comprobaciones negativas impiden leer o modificar registros ajenos. Ocultar botones no se considera una autorización suficiente.
 
+**Cierre registrado:** frontera de servidor y auditoría transaccional implementadas; 78 comprobaciones de seguridad/auditoría y 31 documentales aprobadas en LocalDB temporal, compilación correcta. Las notas se comparten conforme a D01; se rechazan contextos cruzados y correcciones sin facultad. Detalle y límites de integración en [fase 03](CLIENTE360_FASE_03_AUTORIZACION_AUDITORIA.md).
+
 ## Fase 04. Diseño visual completo y navegación
 
 **Objetivo:** disponer de un diseño coherente y comprobable antes de ampliar los formularios.
@@ -211,6 +217,8 @@ El diseño contempla el alcance completo, pero las ampliaciones específicas de 
 
 **Cierre obligatorio:** los recorridos principales se entienden visualmente, no hay botones o campos ambiguos y el prototipo incluye estados de error y teclado. No se presentan datos ficticios como registros reales.
 
+**Cierre registrado:** prototipo local con las siete secciones, cinco formularios, visor de solo lectura y escenarios de error; 76 comprobaciones de interacción aprobadas en navegador y revisión visual a 1920, 1366, 1024, 768 y 390 píxeles. Capturas, recorrido de revisión y contratos de integración WebForms/Telerik en [fase 04](CLIENTE360_FASE_04_DISENO_VISUAL.md). Sin modificaciones del código operativo o SQL de fases anteriores.
+
 ## Fase 05. Registro estructurado de interacciones
 
 **Objetivo:** guardar una conversación con su contexto correcto.
@@ -225,6 +233,7 @@ El diseño contempla el alcance completo, pero las ampliaciones específicas de 
 - Prevenir duplicaciones por doble clic, postback repetido o resultado de guardado incierto.
 - Conservar el contenido del formulario ante errores recuperables.
 - Confirmar al usuario qué se guardó y permitir consultar el registro resultante.
+- Comprobar y comunicar el límite de la importación que sustituye físicamente clientes: conservar las identidades con interacciones auditables y el rollback del lote; no deshabilitar las restricciones para permitir el borrado.
 
 **Pruebas:** conversación general, dos ventas del mismo cliente, cambio de cliente, contacto ajeno, venta finalizada, doble clic y fallo de persistencia.
 
@@ -244,6 +253,7 @@ El diseño contempla el alcance completo, pero las ampliaciones específicas de 
 - Abrir un detalle de lectura con el contenido completo y sus relaciones.
 - Volver del detalle conservando filtros, página y cliente.
 - Presentar los registros históricos sin campos nuevos mediante etiquetas claras, sin inventar valores.
+- Revalidar cliente y permiso antes de mostrar datos actuales de ventas/contactos históricos; si fueron reasignados o eliminados, conservar la referencia sin revelar datos de otro cliente.
 
 **Pruebas:** historial vacío, extenso y mixto; fechas iguales; contenidos largos; paginación; volver del detalle y cambiar de cliente.
 
