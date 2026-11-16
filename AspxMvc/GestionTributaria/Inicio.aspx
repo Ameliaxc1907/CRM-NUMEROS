@@ -1072,7 +1072,7 @@
             </div>
             <div style="display: flex; gap: 10px;">
                 <asp:LinkButton ID="btnFinalizarInicio" runat="server" CssClass="btn-help-link" OnClick="btnFinalizarInicio_Click" OnClientClick="return confirm('¿Está seguro de finalizar este servicio?');" style="background: #e8f2ff; color: #1e527a; border-color: #b7d3f2; padding:10px 10px 10px 10px">Finalizar Servicio</asp:LinkButton>
-                <a href="PrincipalFlujo.aspx" target="_blank" class="btn-help-link" style="text-decoration:none; display:flex; align-items:center;">Ir a Flujo Principal</a>
+                <a href="PrincipalFlujo.aspx" class="btn-help-link" style="text-decoration:none; display:flex; align-items:center;">&larr; Volver a Bandeja</a>
             </div>
         </div>
 

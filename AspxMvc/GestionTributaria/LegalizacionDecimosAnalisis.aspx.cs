@@ -64,7 +64,7 @@ namespace AspxMvc.GestionTributaria
                     lblServicio.Text = IdClienteServicio.ToString(CultureInfo.InvariantCulture);
                     puedeEditar = venta.estadoProceso == 2 || venta.estadoProceso == 6;
                     lblEstado.Text = venta.estadoProceso == 1 ? "Finalizado" : puedeEditar ? "En Análisis" : "Solo lectura";
-                    lnkVolver.NavigateUrl = "~/GestionTributaria/PrincipalFlujo.aspx?servicio=" + IdClienteServicio;
+                    lnkVolver.NavigateUrl = "~/GestionTributaria/PrincipalFlujo.aspx";
 
                     string error;
                     Dictionary<int, decimal> bases = LegalizacionDecimosStore.ObtenerBases(out error);
