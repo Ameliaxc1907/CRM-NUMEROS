@@ -1,0 +1,185 @@
+{
+  "phase": "01",
+  "status": "Cerrada",
+  "date": "2026-11-16",
+  "timezone": "America/Guayaquil",
+  "baseline": {
+    "revision": "3376652",
+    "branch": "master",
+    "initial_worktree": "clean",
+    "application_sources_changed_by_phase": false
+  },
+  "decisions": {
+    "D01": "Notas compartidas entre quienes ya tienen acceso a Cliente 360; permisos documentales propios conservados",
+    "D02": "Correccion por autor o administracion con original, motivo, autor y fecha conservados",
+    "D03": "Asignacion de tareas por usuarios con acceso a Cliente 360 a cualquier responsable activo",
+    "administrator_authority": "Clases.AccesoAdministrador; usuario activo y tipoUsuario 1"
+  },
+  "verification": {
+    "build": {
+      "configuration": "Debug",
+      "visual_studio_version": "18.0",
+      "mvc_build_views": true,
+      "exit_code": 0
+    },
+    "existing_document_tests": {
+      "command": "tests/Run-Cliente360DocumentosChecks.ps1",
+      "environment": "LocalDB temporal exclusiva y archivos temporales",
+      "passed": 31,
+      "fixture_document_records": 43,
+      "fixture_sources": 12,
+      "fixture_clients": 2,
+      "page_sizes": [
+        25,
+        18
+      ],
+      "exit_code": 0,
+      "whole_suite_elapsed_seconds": 9.11,
+      "elapsed_scope": "Incluye preparacion, compilacion del comprobador y limpieza; no mide latencia de pantalla o consulta"
+    },
+    "new_feature_acceptance": {
+      "defined_cases": 34,
+      "status": "Definidos; ejecucion en las fases responsables"
+    },
+    "visual_new_ui": "No ejecutada; no hay nueva interfaz en fase 01",
+    "real_crm_database_accessed": false,
+    "real_ui_latency_measured": false
+  },
+  "artifacts": [
+    "docs/PLAN_IMPLEMENTACION_CLIENTE_360.md",
+    "docs/CLIENTE360_FASE_01_CONTRATO_FUNCIONAL.md",
+    "docs/CLIENTE360_FASE_01_EVIDENCIA.json"
+  ],
+  "source_files": [
+    {
+      "path": "GestionTributaria/Xperticia360.aspx",
+      "sha256": "205e3788ba83673cea46fa3d47cca909f261edf0d9728d6ac6cc2b1cbbc7faca",
+      "bytes": 115544
+    },
+    {
+      "path": "GestionTributaria/Xperticia360.aspx.cs",
+      "sha256": "93954d95db9c371d4609207636ef1176a4cca8ef685c04c7d09f138a34c82a45",
+      "bytes": 66008
+    },
+    {
+      "path": "GestionTributaria/Cliente360ActividadService.cs",
+      "sha256": "71e5935f1e327306c5b03dbfce8a235ba7018d6026db03692cb6f8aa9f8b4e80",
+      "bytes": 10140
+    },
+    {
+      "path": "GestionTributaria/Cliente360ActividadService.Entidades.cs",
+      "sha256": "2fa047c88cc9027924e258b7247bafab14b5850273abe05a422b404c52084528",
+      "bytes": 13831
+    },
+    {
+      "path": "GestionTributaria/Cliente360ActividadService.SqlLegacy.cs",
+      "sha256": "00fdf018c67884e055bd84552613c1e442a24cfe1bbe2b42cb8b045e5adeb410",
+      "bytes": 4207
+    },
+    {
+      "path": "Datos/ClienteNombreNormalization.cs",
+      "sha256": "73ce6a4dcfefb8311c18dd964a2d4074fa77cf25f550a857e9d15d5de6dfb104",
+      "bytes": 1567
+    },
+    {
+      "path": "GestionTributaria/Cliente360DocumentosService.cs",
+      "sha256": "682438d907f1fc69b92ec7b2599924aabbca04046f0733e64f420d6f3c2aabb9",
+      "bytes": 16887
+    },
+    {
+      "path": "GestionTributaria/Cliente360Documento.ashx.cs",
+      "sha256": "78a75df23875043f7a7cd743628bc6446537d68b750080e682aa744cf18116fe",
+      "bytes": 14455
+    },
+    {
+      "path": "GestionTributaria/ArrastreIvaFuentesDocumentales.cs",
+      "sha256": "811928129f83739ceefc066527ca885d7aabaf61d5b75f928e1f536fba0c6a37",
+      "bytes": 5595
+    },
+    {
+      "path": "GestionTributaria/AutorizacionNegociacionFirmadaService.cs",
+      "sha256": "83dd22af42e310eba3a18595bb1429c2be941e01e34080631d468d7f0ce80bed",
+      "bytes": 31443
+    },
+    {
+      "path": "GestionTributaria/gtToDo.aspx",
+      "sha256": "8455dea36adab7a1f19e6c97313f0e4b40b00a8abd3ed7cfcc18193748a4a99a",
+      "bytes": 14241
+    },
+    {
+      "path": "GestionTributaria/gtToDo.aspx.cs",
+      "sha256": "72e9ca9a7b5ca257fe423ffec03408b2e479ac46fc4d28f4303d6b56e5eabfa1",
+      "bytes": 12358
+    },
+    {
+      "path": "Principal.aspx.cs",
+      "sha256": "f31d98672e1a60770051512430a6cb050fb1a20f38df8a07957a90fdf70fb71f",
+      "bytes": 120470
+    },
+    {
+      "path": "GestionTributaria/Archivo.aspx.cs",
+      "sha256": "5b05cdc82158a91b025e6f80c3e598cfe46fd16a0618480ed3a905b8235f190d",
+      "bytes": 9629
+    },
+    {
+      "path": "Controllers/HomeController.cs",
+      "sha256": "b6b3b8a429e2ff0275cdb68f2c478a172830327796680bd3240cc71286d1c124",
+      "bytes": 36730
+    },
+    {
+      "path": "Clases/AccesoAdministrador.cs",
+      "sha256": "2210415176db176fae1fc13a0fded36343a6040fc65f85e4f1b8ce92000c55a7",
+      "bytes": 2009
+    },
+    {
+      "path": "GestionTributaria/OrdenesDevolucionesService.cs",
+      "sha256": "a5f53cc687bb0665dbaca3636aa4a09dae23b8606ee289332783614f719dca0e",
+      "bytes": 94819
+    },
+    {
+      "path": "GestionTributaria/SaldoFavorRentaService.cs",
+      "sha256": "5c02e62f64eccb390c9366742bafea1214cd29fe1267315c37b62dc618b8345a",
+      "bytes": 24813
+    },
+    {
+      "path": "GestionTributaria/CrmComunicaciones.cs",
+      "sha256": "05dbe7020a447eb638c1612344558319effb42f834fc235d39908afec08e36c7",
+      "bytes": 24583
+    },
+    {
+      "path": "Site1.Master.cs",
+      "sha256": "ef3eae54f6ca8cb6299d5691bec85f351d9c33119e5d679e20b0183a37876ca5",
+      "bytes": 65651
+    },
+    {
+      "path": "Datos/Model1.edmx",
+      "sha256": "25c4878ba15e0070c88129f709558ca273bdaf12738dabade20c4d8e14e46ecc",
+      "bytes": 676970
+    },
+    {
+      "path": "db/20260805_001_xperticia360_atenciones.sql",
+      "sha256": "cdbf59695f5b762a30afcc1933d80185eb5bf8e393e74738c0f556a8c87563d8",
+      "bytes": 956
+    },
+    {
+      "path": "db/20260805_002_xperticia360_estado.sql",
+      "sha256": "a837b64db8c27356c195703195171910b7a2dd973ccf28ddc9fd362f012a1d9c",
+      "bytes": 308
+    },
+    {
+      "path": "tests/Cliente360DocumentosChecks.cs",
+      "sha256": "bdeca83ee67960835b58d7eb92d1b0c3e9c923d1788b39830f36333db25fcec0",
+      "bytes": 15653
+    },
+    {
+      "path": "tests/Run-Cliente360DocumentosChecks.ps1",
+      "sha256": "c17a0966694065bc42eafdcca3d4afe97dd0783482e055e68f9a5928e821b798",
+      "bytes": 2764
+    }
+  ],
+  "mandatory_business_questions_pending": [],
+  "next_phase": {
+    "number": "02",
+    "status": "Pendiente"
+  }
+}

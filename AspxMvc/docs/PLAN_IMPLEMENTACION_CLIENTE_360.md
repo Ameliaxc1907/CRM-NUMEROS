@@ -4,7 +4,7 @@ Fecha: 13 de noviembre de 2026.
 
 Base funcional: correo de Juan Toledo «IDEAS SOBRE NOTION A NUMEROS ONE - CLIENTES 360», incluido su prototipo de bitácora, alertas, preferencias y registro de interacciones.
 
-Estado: plan preparado. Ninguna fase se declara terminada por la creación de este documento. La primera fase a ejecutar es la 01.
+Actualización: 16 de noviembre de 2026. **Fase 01 cerrada; fase 02 pendiente.** El cierre y las decisiones confirmadas están en [el contrato funcional de la fase 01](CLIENTE360_FASE_01_CONTRATO_FUNCIONAL.md), con su [evidencia de referencia](CLIENTE360_FASE_01_EVIDENCIA.json). No se han iniciado fases posteriores.
 
 ## 1. Objetivo y alcance
 
@@ -98,30 +98,30 @@ Una fase documental se cierra con decisiones y entregables verificables. Una fas
 
 ## 4. Registro de fases
 
-Todas comienzan en estado **Pendiente**.
+El estado se actualiza únicamente al completar y comprobar los criterios de cada fase.
 
-| Fase | Entrega principal | Depende de |
-|---|---|---|
-| 01 | Inventario, reglas y escenarios definitivos | Ninguna |
-| 02 | Modelo de datos y compatibilidad | 01 |
-| 03 | Autorización y auditoría base | 02 |
-| 04 | Diseño visual completo y navegación | 03 |
-| 05 | Registro estructurado de interacciones | 04 |
-| 06 | Línea de tiempo y detalle | 05 |
-| 07 | Documentos vinculados a interacciones | 06 |
-| 08 | Correcciones e historial de versiones | 07 |
-| 09 | Creación y vinculación de tareas | 08 |
-| 10 | Seguimiento del ciclo de las tareas | 09 |
-| 11 | Preferencias del cliente y contactos | 10 |
-| 12 | Alertas manuales | 11 |
-| 13 | Alertas automáticas y deduplicación | 12 |
-| 14 | Etiquetas, búsqueda y filtros combinados | 13 |
-| 15 | Notas enriquecidas y plantillas | 14 |
-| 16 | Integración con comunicaciones y otros módulos | 15 |
-| 17 | Resumen, indicadores y exportaciones | 16 |
-| 18 | Validación visual, accesibilidad y rendimiento | 17 |
-| 19 | Pruebas integrales y recuperación | 18 |
-| 20 | Piloto, manuales y entrega para publicación | 19 |
+| Fase | Entrega principal | Depende de | Estado |
+|---|---|---|---|
+| 01 | Inventario, reglas y escenarios definitivos | Ninguna | Cerrada |
+| 02 | Modelo de datos y compatibilidad | 01 | Pendiente |
+| 03 | Autorización y auditoría base | 02 | Pendiente |
+| 04 | Diseño visual completo y navegación | 03 | Pendiente |
+| 05 | Registro estructurado de interacciones | 04 | Pendiente |
+| 06 | Línea de tiempo y detalle | 05 | Pendiente |
+| 07 | Documentos vinculados a interacciones | 06 | Pendiente |
+| 08 | Correcciones e historial de versiones | 07 | Pendiente |
+| 09 | Creación y vinculación de tareas | 08 | Pendiente |
+| 10 | Seguimiento del ciclo de las tareas | 09 | Pendiente |
+| 11 | Preferencias del cliente y contactos | 10 | Pendiente |
+| 12 | Alertas manuales | 11 | Pendiente |
+| 13 | Alertas automáticas y deduplicación | 12 | Pendiente |
+| 14 | Etiquetas, búsqueda y filtros combinados | 13 | Pendiente |
+| 15 | Notas enriquecidas y plantillas | 14 | Pendiente |
+| 16 | Integración con comunicaciones y otros módulos | 15 | Pendiente |
+| 17 | Resumen, indicadores y exportaciones | 16 | Pendiente |
+| 18 | Validación visual, accesibilidad y rendimiento | 17 | Pendiente |
+| 19 | Pruebas integrales y recuperación | 18 | Pendiente |
+| 20 | Piloto, manuales y entrega para publicación | 19 | Pendiente |
 
 ## Fase 01. Inventario, reglas y escenarios definitivos
 
@@ -150,6 +150,8 @@ Todas comienzan en estado **Pendiente**.
 - Lista explícita de decisiones pendientes que realmente impidan implementar.
 
 **Cierre obligatorio:** no queda ambigüedad sobre propiedad de los datos, módulo de tareas, permisos necesarios ni significado de los estados. Esta fase no modifica la aplicación ni datos reales.
+
+**Cierre ejecutado el 16/11/2026:** contrato y casos en `CLIENTE360_FASE_01_CONTRATO_FUNCIONAL.md`; decisiones de lectura compartida, corrección por autor/administración y asignación a responsables activos confirmadas por el usuario. Compilación de referencia y 31 comprobaciones documentales existentes correctas en entorno aislado. Los 34 casos nuevos son criterios para fases futuras, no pruebas de funcionalidades ya implementadas.
 
 ## Fase 02. Modelo de datos y compatibilidad
 
