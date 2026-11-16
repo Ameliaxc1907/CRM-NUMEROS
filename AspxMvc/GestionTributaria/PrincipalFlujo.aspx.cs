@@ -32,6 +32,7 @@ namespace AspxMvc.GestionTributaria
                 if (!IsPostBack)
                 {
                     CargarFiltrosBusqueda();
+                    RestaurarFiltrosDesdeSesion();
                 }
             }
             catch
@@ -545,6 +546,7 @@ namespace AspxMvc.GestionTributaria
                 Clases.sqlMetodos sql = new Clases.sqlMetodos();
                 dt = ObtenerPrimeraTabla(sql.EjecutarConsulta(ObtenerConsultaCargaGrid(cond), null));
                 RadGrid1.DataSource = dt;
+                GuardarFiltrosEnSesion();
             }
             catch
             {
@@ -578,6 +580,8 @@ namespace AspxMvc.GestionTributaria
 
         protected void btnLimpiarFiltros_Click(object sender, EventArgs e)
         {
+            Session[ClaveFiltrosSesion()] = null;
+
             if (v.validaNumInt(Request.QueryString["servicio"]) > 0 || !string.IsNullOrEmpty(Request.QueryString["devueltos"]))
             {
                 Response.Redirect(EsModoGestiones()
@@ -601,6 +605,119 @@ namespace AspxMvc.GestionTributaria
             dtpFechaHasta.SelectedDate = null;
             RadGrid1.CurrentPageIndex = 0;
             RadGrid1.Rebind();
+        }
+
+        [Serializable]
+        public class FiltrosBandejaFlujo
+        {
+            public string ClienteEntryText { get; set; }
+            public string ClienteEntryValue { get; set; }
+            public string ClienteRawText { get; set; }
+            public string Proceso { get; set; }
+            public string Estado { get; set; }
+            public string Responsable { get; set; }
+            public string Servicio { get; set; }
+            public DateTime? FechaDesde { get; set; }
+            public DateTime? FechaHasta { get; set; }
+            public int PageIndex { get; set; }
+        }
+
+        private string ClaveFiltrosSesion()
+        {
+            string bandeja = ObtenerBandejaGestionesSolicitada();
+            return string.IsNullOrEmpty(bandeja) ? "Filtros_PrincipalFlujo" : "Filtros_PrincipalFlujo_" + bandeja;
+        }
+
+        private void GuardarFiltrosEnSesion()
+        {
+            if (v.validaNumInt(Request.QueryString["servicio"]) > 0)
+                return;
+
+            try
+            {
+                var filtros = new FiltrosBandejaFlujo();
+                if (txtNombreC != null && txtNombreC.Entries.Count > 0)
+                {
+                    filtros.ClienteEntryText = txtNombreC.Entries[0].Text;
+                    filtros.ClienteEntryValue = txtNombreC.Entries[0].Value;
+                }
+                filtros.ClienteRawText = txtNombreC != null ? txtNombreC.Text : null;
+                filtros.Proceso = txtFiltroProceso != null ? txtFiltroProceso.Text : null;
+                filtros.Estado = ddlFiltroEstado != null ? ddlFiltroEstado.SelectedValue : "0";
+                filtros.Responsable = ddlFiltroResponsable != null ? ddlFiltroResponsable.SelectedValue : "0";
+                filtros.Servicio = ddlFiltroServicio != null ? ddlFiltroServicio.SelectedValue : "0";
+                filtros.FechaDesde = dtpFechaDesde != null ? dtpFechaDesde.SelectedDate : null;
+                filtros.FechaHasta = dtpFechaHasta != null ? dtpFechaHasta.SelectedDate : null;
+                filtros.PageIndex = RadGrid1 != null ? RadGrid1.CurrentPageIndex : 0;
+
+                Session[ClaveFiltrosSesion()] = filtros;
+            }
+            catch
+            {
+            }
+        }
+
+        private void RestaurarFiltrosDesdeSesion()
+        {
+            if (v.validaNumInt(Request.QueryString["servicio"]) > 0 || !string.IsNullOrEmpty(Request.QueryString["devueltos"]))
+                return;
+
+            var saved = Session[ClaveFiltrosSesion()] as FiltrosBandejaFlujo;
+            if (saved == null) return;
+
+            try
+            {
+                if (txtNombreC != null)
+                {
+                    txtNombreC.Entries.Clear();
+                    if (!string.IsNullOrEmpty(saved.ClienteEntryText))
+                    {
+                        txtNombreC.Entries.Add(new AutoCompleteBoxEntry(saved.ClienteEntryText, saved.ClienteEntryValue ?? ""));
+                    }
+                    else if (!string.IsNullOrEmpty(saved.ClienteRawText))
+                    {
+                        txtNombreC.Entries.Add(new AutoCompleteBoxEntry(saved.ClienteRawText, ""));
+                    }
+                }
+
+                if (!string.IsNullOrEmpty(saved.Proceso) && txtFiltroProceso != null)
+                {
+                    txtFiltroProceso.Text = saved.Proceso;
+                }
+
+                if (!string.IsNullOrEmpty(saved.Estado) && ddlFiltroEstado != null && ddlFiltroEstado.Items.FindByValue(saved.Estado) != null)
+                {
+                    ddlFiltroEstado.SelectedValue = saved.Estado;
+                }
+
+                if (!string.IsNullOrEmpty(saved.Responsable) && ddlFiltroResponsable != null && ddlFiltroResponsable.Items.FindByValue(saved.Responsable) != null)
+                {
+                    ddlFiltroResponsable.SelectedValue = saved.Responsable;
+                }
+
+                if (!string.IsNullOrEmpty(saved.Servicio) && ddlFiltroServicio != null && ddlFiltroServicio.Items.FindByValue(saved.Servicio) != null)
+                {
+                    ddlFiltroServicio.SelectedValue = saved.Servicio;
+                }
+
+                if (dtpFechaDesde != null)
+                {
+                    dtpFechaDesde.SelectedDate = saved.FechaDesde;
+                }
+
+                if (dtpFechaHasta != null)
+                {
+                    dtpFechaHasta.SelectedDate = saved.FechaHasta;
+                }
+
+                if (saved.PageIndex >= 0 && RadGrid1 != null)
+                {
+                    RadGrid1.CurrentPageIndex = saved.PageIndex;
+                }
+            }
+            catch
+            {
+            }
         }
 
         protected bool PuedeGestionarCotizacion(object estadoRegistro, object estadoAprobacion, object aprobacionRegistro, object vendido)
@@ -1321,6 +1438,7 @@ namespace AspxMvc.GestionTributaria
                 int idEjecutivoCuenta = v.validaNumInt(item["idEjecutivoCuenta"].Text);
                 Session["idCliente"] = item["Id"].Text;
                 lblIndexGrid.Text = e.Item.ItemIndex.ToString();
+                GuardarFiltrosEnSesion();
                 if (servicioCliente && FacturacionElectronicaFlujoService.EsServicio(((LinkButton)item.FindControl("lnkServicio")).Text))
                 {
                     string pagina = ((LinkButton)item.FindControl("lnkServicio")).Text.IndexOf("FIRMA", StringComparison.OrdinalIgnoreCase) >= 0
@@ -1405,6 +1523,7 @@ namespace AspxMvc.GestionTributaria
                 int idEjecutivoCuenta = v.validaNumInt(item["idEjecutivoCuenta"].Text);
                 Session["idCliente"] = item["Id"].Text;
                 lblIndexGrid.Text = e.Item.ItemIndex.ToString();
+                GuardarFiltrosEnSesion();
                 int idEstadoProc = v.validaNumInt((item.FindControl("ddlEstadoProc") as DropDownList).SelectedValue);
                 DropDownList ddlAsignacion = (DropDownList)item.FindControl("ddlAsignacion");
                 DropDownList ddlNovedades = (DropDownList)item.FindControl("ddlNovedades");
@@ -1420,6 +1539,7 @@ namespace AspxMvc.GestionTributaria
                 int idEjecutivoCuenta = v.validaNumInt(item["idEjecutivoCuenta"].Text);
                 Session["idCliente"] = item["Id"].Text;
                 lblIndexGrid.Text = e.Item.ItemIndex.ToString();
+                GuardarFiltrosEnSesion();
                 int idEstadoProc = v.validaNumInt((item.FindControl("ddlEstadoProc") as DropDownList).SelectedValue);
                 DropDownList ddlAsignacion = (DropDownList)item.FindControl("ddlAsignacion");
                 DropDownList ddlNovedades = (DropDownList)item.FindControl("ddlNovedades");
@@ -1443,6 +1563,7 @@ namespace AspxMvc.GestionTributaria
                 int idEjecutivoCuenta = v.validaNumInt(item["idEjecutivoCuenta"].Text);
                 Session["idCliente"] = item["Id"].Text;
                 lblIndexGrid.Text = e.Item.ItemIndex.ToString();
+                GuardarFiltrosEnSesion();
                 string consulta = "select sec, CONVERT(varchar,fechaEmisor,103) as fechaEmisor, mensajeEmisor,CONVERT(varchar,fechareceptor,103) as fechareceptor, mensajeReceptor from gtFlujoEstado where idServicioFlujo = " + cod +" and origen = 'FLUJO'";
                 try
                 {

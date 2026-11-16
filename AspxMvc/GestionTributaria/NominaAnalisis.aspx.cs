@@ -100,7 +100,7 @@ namespace AspxMvc.GestionTributaria
             lblAnio.Text = venta.Anio.ToString(Inv); lblPaquete.Text = NombrePaquete(venta.ServicioId);
             lblVenta.Text = venta.Id.ToString(Inv); lblPeriodo.Text = Meses[venta.Mes] + " " + venta.Anio;
             lblEstado.Text = estado.Estado == "SIN GUARDAR" ? "Sin guardar" : E(estado.Estado);
-            lnkVolver.NavigateUrl = "~/GestionTributaria/PrincipalFlujo.aspx?servicio=" + venta.Id;
+            lnkVolver.NavigateUrl = "~/GestionTributaria/PrincipalFlujo.aspx";
             ltAnual.Text = VistaAnual();
             var empleados = NominaStore.ObtenerEmpleados(venta.ClienteId, venta.Anio, venta.Mes);
             // El resumen deja visible a quien todavía no tiene configuración, para completar sus datos.

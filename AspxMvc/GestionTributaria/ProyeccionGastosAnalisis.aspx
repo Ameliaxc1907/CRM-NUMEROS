@@ -174,7 +174,7 @@
             <div id="pgPrintForm" class="pg-print"><asp:Literal ID="litFormulario" runat="server" /></div>
         </div>
     </section>
-    <section class="pg-card" style="padding:15px 20px"><div class="pg-toolbar" style="margin:0"><a class="pg-btn secondary" href="<%= ResolveUrl("~/GestionTributaria/PrincipalFlujo.aspx?servicio=" + CasoId) %>">← Volver al flujo</a>
+    <section class="pg-card" style="padding:15px 20px"><div class="pg-toolbar" style="margin:0"><a class="pg-btn secondary" href="<%= ResolveUrl("~/GestionTributaria/PrincipalFlujo.aspx") %>">← Volver al flujo</a>
         <asp:LinkButton ID="btnFinalizar" runat="server" CssClass="pg-btn" OnClick="btnFinalizar_Click" OnClientClick="return confirm('¿Finalizar esta gestión de Proyección de Gastos Personales?');">Finalizar en Análisis</asp:LinkButton></div></section>
 </div>
 <script>

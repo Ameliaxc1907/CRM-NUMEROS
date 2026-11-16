@@ -155,7 +155,7 @@ namespace AspxMvc.GestionTributaria
 
         public static bool EsRdep(int idServicio, string descripcion = null)
         {
-            if (idServicio == 54 || idServicio == 55)
+            if (idServicio == 53)
                 return true;
 
             if (!string.IsNullOrWhiteSpace(descripcion))
