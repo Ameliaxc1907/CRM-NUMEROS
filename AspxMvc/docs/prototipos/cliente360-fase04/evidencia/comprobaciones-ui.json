@@ -1,0 +1,358 @@
+{
+  "phase": "04",
+  "date": "2026-11-16",
+  "tool": "Browser Use mediante cua_repl",
+  "baseUrl": "http://127.0.0.1:8740/",
+  "mockData": true,
+  "databaseAccessed": false,
+  "checks": [
+    {
+      "name": "Navegación: Resumen",
+      "passed": true
+    },
+    {
+      "name": "Navegación: Datos generales",
+      "passed": true
+    },
+    {
+      "name": "Navegación: Cotizaciones",
+      "passed": true
+    },
+    {
+      "name": "Navegación: Servicios y trámites",
+      "passed": true
+    },
+    {
+      "name": "Navegación: Pagos y cobranzas",
+      "passed": true
+    },
+    {
+      "name": "Navegación: Documentos",
+      "passed": true
+    },
+    {
+      "name": "Navegación: Gestiones",
+      "passed": true
+    },
+    {
+      "name": "Flecha derecha cambia y enfoca la pestaña siguiente",
+      "passed": true
+    },
+    {
+      "name": "Home vuelve a Resumen",
+      "passed": true
+    },
+    {
+      "name": "Detalle mantiene visible la venta y el servicio",
+      "passed": true
+    },
+    {
+      "name": "Escape cierra el detalle y conserva el filtro",
+      "passed": true
+    },
+    {
+      "name": "El foco vuelve al botón que abrió el detalle",
+      "passed": true
+    },
+    {
+      "name": "Seleccionar venta muestra proceso y servicio derivados",
+      "passed": true
+    },
+    {
+      "name": "Otra venta actualiza el servicio",
+      "passed": true
+    },
+    {
+      "name": "Canal y motivo Otro muestran sus campos requeridos",
+      "passed": true
+    },
+    {
+      "name": "Cerrar con Escape conserva el borrador",
+      "passed": true
+    },
+    {
+      "name": "Retomar recupera texto y contexto de venta",
+      "passed": true
+    },
+    {
+      "name": "Sin desbordamiento de página a 1920 px",
+      "passed": true
+    },
+    {
+      "name": "Sin desbordamiento de página a 1366 px",
+      "passed": true
+    },
+    {
+      "name": "Sin desbordamiento de página a 1024 px",
+      "passed": true
+    },
+    {
+      "name": "Sin desbordamiento de página a 768 px",
+      "passed": true
+    },
+    {
+      "name": "Sin desbordamiento de página a 390 px",
+      "passed": true
+    },
+    {
+      "name": "Tab permanece dentro del formulario modal",
+      "passed": true
+    },
+    {
+      "name": "Shift+Tab también conserva el foco en el modal",
+      "passed": true
+    },
+    {
+      "name": "El borrador del cliente A no se mezcla con B",
+      "passed": true
+    },
+    {
+      "name": "Cerrar un formulario sin cambios no crea un borrador vacío",
+      "passed": true
+    },
+    {
+      "name": "Volver al cliente A recupera su borrador",
+      "passed": true
+    },
+    {
+      "name": "Descartar requiere una decisión explícita",
+      "passed": true
+    },
+    {
+      "name": "Cancelar el descarte conserva lo escrito",
+      "passed": true
+    },
+    {
+      "name": "Confirmar descarte vuelve a Nueva interacción",
+      "passed": true
+    },
+    {
+      "name": "Validación identifica los campos obligatorios",
+      "passed": true
+    },
+    {
+      "name": "El resumen de errores recibe el foco",
+      "passed": true
+    },
+    {
+      "name": "Guardando bloquea la confirmación repetida",
+      "passed": true
+    },
+    {
+      "name": "El fallo al guardar conserva el contenido",
+      "passed": true
+    },
+    {
+      "name": "Guardar la simulación incorpora una conversación",
+      "passed": true
+    },
+    {
+      "name": "El contenido escrito se representa como texto",
+      "passed": true
+    },
+    {
+      "name": "Una tarea pasada advierte sin alterar su fecha",
+      "passed": true
+    },
+    {
+      "name": "Crear tarea muestra responsable y vencimiento en contexto",
+      "passed": true
+    },
+    {
+      "name": "Cerrar un formulario contextual devuelve el foco a su acción",
+      "passed": true
+    },
+    {
+      "name": "Sesión vencida al guardar conserva el borrador",
+      "passed": true
+    },
+    {
+      "name": "Permiso revocado al guardar no limpia el contenido",
+      "passed": true
+    },
+    {
+      "name": "Otro usuario no retoma el borrador de la autora",
+      "passed": true
+    },
+    {
+      "name": "El lector no ve corregir una interacción ajena",
+      "passed": true
+    },
+    {
+      "name": "El mismo lector puede corregir su propia nota",
+      "passed": true
+    },
+    {
+      "name": "Tarea ajena muestra seguimiento sin acción de modificar",
+      "passed": true
+    },
+    {
+      "name": "La alerta automática solo permite consultar su causa",
+      "passed": true
+    },
+    {
+      "name": "Administración dispone de corrección sobre ambas notas",
+      "passed": true
+    },
+    {
+      "name": "Conflicto conserva el texto y explica que no se sobrescribió",
+      "passed": true
+    },
+    {
+      "name": "Los documentos de una corrección siguen en solo lectura tras el error",
+      "passed": true
+    },
+    {
+      "name": "Una corrección simulada queda identificada en el historial",
+      "passed": true
+    },
+    {
+      "name": "El detalle conserva el resumen original y el motivo",
+      "passed": true
+    },
+    {
+      "name": "Previsualizar desde una nota conserva el detalle debajo",
+      "passed": true
+    },
+    {
+      "name": "Cerrar el visor devuelve el foco al documento en la nota",
+      "passed": true
+    },
+    {
+      "name": "El formulario de tarea muestra responsable y vencimiento",
+      "passed": true
+    },
+    {
+      "name": "La alerta simulada aparece con responsable y estado",
+      "passed": true
+    },
+    {
+      "name": "Resolver con explicación retira la alerta del panel activo",
+      "passed": true
+    },
+    {
+      "name": "La preferencia confirmada queda separada de la conversación",
+      "passed": true
+    },
+    {
+      "name": "Documentos conserva las ocho columnas de auditoría",
+      "passed": true
+    },
+    {
+      "name": "La previsualización no ofrece edición ni eliminación",
+      "passed": true
+    },
+    {
+      "name": "Cerrar documento devuelve el foco a Previsualizar",
+      "passed": true
+    },
+    {
+      "name": "La tabla ancha no ensancha la página móvil",
+      "passed": true
+    },
+    {
+      "name": "Documento ausente conserva el registro y explica la recuperación",
+      "passed": true
+    },
+    {
+      "name": "Estado vacío ofrece registrar la primera conversación",
+      "passed": true
+    },
+    {
+      "name": "Sin resultados se distingue de un historial vacío",
+      "passed": true
+    },
+    {
+      "name": "Limpiar filtros recupera el historial",
+      "passed": true
+    },
+    {
+      "name": "Cargando comunica estado ocupado",
+      "passed": true
+    },
+    {
+      "name": "Error de consulta ofrece reintento",
+      "passed": true
+    },
+    {
+      "name": "Reintentar recupera la consulta de demostración",
+      "passed": true
+    },
+    {
+      "name": "Histórico incompleto no inventa canal ni venta",
+      "passed": true
+    },
+    {
+      "name": "Sin permiso oculta contenido y bloquea registrar",
+      "passed": true
+    },
+    {
+      "name": "Sesión vencida se comunica por separado",
+      "passed": true
+    },
+    {
+      "name": "Usuario inactivo no muestra el contenido del cliente",
+      "passed": true
+    },
+    {
+      "name": "Completar tarea actualiza su referencia sin cerrar la nota",
+      "passed": true
+    },
+    {
+      "name": "Título de 120 caracteres y texto extenso caben en móvil",
+      "passed": true
+    },
+    {
+      "name": "El acceso desde una nota muestra solo sus documentos relacionados",
+      "passed": true
+    },
+    {
+      "name": "La pestaña activa permanece visible en móvil",
+      "passed": true
+    }
+  ],
+  "responsive": [
+    {
+      "width": 1920,
+      "height": 1080,
+      "columns": "1185px 295px",
+      "document": 1905,
+      "viewport": 1920,
+      "workspace": 1500
+    },
+    {
+      "width": 1366,
+      "height": 900,
+      "columns": "752px 295px",
+      "document": 1351,
+      "viewport": 1366,
+      "workspace": 1067
+    },
+    {
+      "width": 1024,
+      "height": 900,
+      "columns": "620px 260px",
+      "document": 1009,
+      "viewport": 1024,
+      "workspace": 895
+    },
+    {
+      "width": 768,
+      "height": 1024,
+      "columns": "639px",
+      "document": 753,
+      "viewport": 768,
+      "workspace": 639
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "columns": "343px",
+      "document": 375,
+      "viewport": 390,
+      "workspace": 343
+    }
+  ],
+  "consoleErrors": [],
+  "scope": "Prototipo aislado; no es una prueba funcional de WebForms ni de persistencia real."
+}

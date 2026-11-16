@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; form-action 'none'; object-src 'none'; base-uri 'none'">
+  <title>Cliente 360 · Prototipo de fase 4</title>
+  <link rel="stylesheet" href="cliente360.css">
+  <script src="cliente360.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Saltar al contenido</a>
+  <section class="review-bar" aria-label="Controles de revisión del prototipo">
+    <div><strong>PROTOTIPO · FASE 4</strong><span>Datos ficticios. Los cambios se simulan en esta pestaña y no se guardan en el sistema.</span></div>
+    <label>Escenario<select id="scenario"><option value="normal">Vista habitual</option><option value="empty">Sin interacciones</option><option value="noresults">Sin resultados</option><option value="loading">Cargando</option><option value="denied">Sin permiso</option><option value="expired">Sesión vencida</option><option value="loaderror">Error al consultar</option><option value="saveerror">Error al guardar</option><option value="expireonsave">Sesión vence al guardar</option><option value="revokeonsave">Permiso revocado al guardar</option><option value="conflict">Conflicto al corregir</option><option value="historical">Histórico incompleto</option><option value="missing">Documento no disponible</option></select></label>
+    <label>Perfil simulado<select id="profile"><option value="author">Ana · autora</option><option value="reader">Luis · lector</option><option value="admin">Administración</option><option value="inactive">Usuario inactivo</option></select></label>
+  </section>
+  <header class="app-header"><div class="brand"><span class="brand-mark">N</span><div><strong>Números One</strong><small>Sistema de Gestión Empresarial</small></div></div><span class="environment">Vista de demostración</span><span id="current-user" class="user">AT · Ana Torres</span></header>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Contexto de navegación Comercial"><span class="nav-caption">NAVEGACIÓN</span><h2>Comercial</h2><p>Atención y seguimiento</p><div class="side-items"><span>↗ <b>Ventas</b></span><span>♙ <b>Clientes</b></span><span>↶ <b>Ventas devueltas</b></span><span>▤ <b>Cotizaciones</b></span><span>◎ <b>CRM</b></span><span>◷ <b>Pendientes</b></span><span>☷ <b>Historial devueltas</b></span><a href="#main" aria-current="page">◉ <b>Cliente 360</b></a></div><div class="sidebar-foot">Un cliente.<br>Todo su contexto.</div></aside>
+    <main id="main" tabindex="-1">
+      <div class="workspace">
+        <header class="page-heading"><div><p class="eyebrow">COMERCIAL / CLIENTES</p><h1>Cliente 360</h1><p class="muted">Cada conversación, con su contexto y su siguiente paso.</p></div><button class="button primary" id="new-interaction">＋ Nueva interacción</button></header>
+        <section class="client-card card" aria-labelledby="client-name"><div class="client-identity"><span class="avatar">LP</span><div><div class="inline"><h2 id="client-name">Laboratorio del Pacífico · Cliente de prueba</h2><span class="badge success">Activo</span></div><p class="muted">Identificación: <strong id="client-code">DEMO-001</strong> <span class="separator">·</span> <span id="client-contact">Diana Vega · contacto de prueba</span></p></div></div><label class="client-select">Cliente de demostración<select id="client"><option value="a">Laboratorio del Pacífico</option><option value="b">Comercial Andina · segunda ficha</option></select></label></section>
+        <nav class="tabs" aria-label="Secciones de Cliente 360" role="tablist">
+          <button role="tab" id="tab-resumen" aria-controls="panel-resumen" aria-selected="false" tabindex="-1" data-tab="resumen">Resumen</button>
+          <button role="tab" id="tab-datos" aria-controls="panel-datos" aria-selected="false" tabindex="-1" data-tab="datos">Datos generales</button>
+          <button role="tab" id="tab-cotizaciones" aria-controls="panel-cotizaciones" aria-selected="false" tabindex="-1" data-tab="cotizaciones">Cotizaciones</button>
+          <button role="tab" id="tab-servicios" aria-controls="panel-servicios" aria-selected="false" tabindex="-1" data-tab="servicios">Servicios y trámites</button>
+          <button role="tab" id="tab-pagos" aria-controls="panel-pagos" aria-selected="false" tabindex="-1" data-tab="pagos">Pagos y cobranzas</button>
+          <button role="tab" id="tab-gestiones" aria-controls="panel-gestiones" aria-selected="true" tabindex="0" data-tab="gestiones">Gestiones</button>
+          <button role="tab" id="tab-documentos" aria-controls="panel-documentos" aria-selected="false" tabindex="-1" data-tab="documentos">Documentos</button>
+        </nav>
+        <div id="page-notice" class="notice" role="status" hidden></div>
+        <section id="panel-gestiones" role="tabpanel" aria-labelledby="tab-gestiones">
+          <div class="gestiones-layout">
+            <section class="history card" aria-labelledby="history-title">
+              <header class="section-heading"><div><p class="eyebrow">BITÁCORA DEL CLIENTE</p><h2 id="history-title">Conversaciones y seguimiento</h2><p class="muted">Consulta lo acordado y continúa la atención sin perder el contexto.</p></div><span class="round-icon">☷</span></header>
+              <div class="filters"><label class="search">Buscar en el historial<input type="search" id="search" placeholder="Título, resumen, proceso o servicio…"></label><label>Venta / proceso<select id="sale-filter"><option value="">Todas las ventas</option><option value="general">Conversaciones generales</option><option value="3153">#DEMO-3153 · DEV-2026-018</option><option value="3154">#DEMO-3154 · CON-2026-009</option></select></label><label>Motivo<select id="reason-filter"><option value="">Todos los motivos</option><option value="Servicio / trámite">Servicio / trámite</option><option value="Cobranza">Cobranza</option><option value="Consulta / soporte">Consulta / soporte</option></select></label></div>
+              <div class="history-switch" role="group" aria-label="Tipo de historial"><button data-kind="manual" aria-pressed="true">Conversaciones</button><button data-kind="all" aria-pressed="false">Actividad completa</button><button data-kind="document" aria-pressed="false">Eventos documentales</button></div>
+              <div class="results-line"><span id="result-count" role="status"></span><button class="text-button" id="clear-filters">Limpiar filtros</button></div>
+              <div id="timeline"></div><footer class="history-footer" id="history-footer"><span>Página 1 · Hasta 25 registros por página</span><div><button class="button small" id="previous-page" disabled>Anterior</button><button class="button small" id="next-page" disabled>Siguiente</button></div></footer>
+            </section>
+            <aside class="context-panel" aria-label="Contexto y próximos pasos">
+              <section class="card context-card"><header class="mini-heading"><div><span class="eyebrow">COMPROMISOS</span><h2>Próximas acciones</h2></div><button class="icon-button" data-open="task" aria-label="Crear tarea">＋</button></header><div id="tasks"></div><p class="fine-print">El responsable y el estado pertenecen a la tarea de Agenda.</p></section>
+              <section class="card context-card"><header class="mini-heading"><div><span class="eyebrow">REQUIERE ATENCIÓN</span><h2>Alertas</h2></div><button class="icon-button" data-open="alert" aria-label="Crear alerta">＋</button></header><div id="alerts"></div></section>
+              <section class="card context-card"><header class="mini-heading"><div><span class="eyebrow">PARA ATENDER MEJOR</span><h2>Preferencias</h2></div><button class="text-button" data-open="preference">Actualizar</button></header><div id="preferences"></div></section>
+              <div class="audit-caption"><span>◈</span><p>Notas compartidas con quienes tienen acceso a Cliente 360. Cada corrección conserva su historial.</p></div>
+            </aside>
+          </div>
+        </section>
+        <section id="panel-resumen" role="tabpanel" aria-labelledby="tab-resumen" hidden></section>
+        <section id="panel-datos" role="tabpanel" aria-labelledby="tab-datos" hidden></section>
+        <section id="panel-cotizaciones" role="tabpanel" aria-labelledby="tab-cotizaciones" hidden></section>
+        <section id="panel-servicios" role="tabpanel" aria-labelledby="tab-servicios" hidden></section>
+        <section id="panel-pagos" role="tabpanel" aria-labelledby="tab-pagos" hidden></section>
+        <section id="panel-documentos" role="tabpanel" aria-labelledby="tab-documentos" hidden></section>
+        <footer class="workspace-footer">Números One · Cliente 360 <span>Propuesta visual de fase 4</span></footer>
+      </div>
+    </main>
+  </div>
+  <dialog id="editor" aria-labelledby="editor-title"><form id="editor-form" novalidate><header class="dialog-heading"><div><p class="eyebrow" id="editor-eyebrow">REGISTRO DE INTERACCIÓN</p><h2 id="editor-title">Nueva interacción</h2><p class="muted" id="editor-client"></p></div><button type="button" class="icon-button" data-close aria-label="Cerrar formulario y conservar borrador">×</button></header><div class="dialog-content"><div id="form-errors" class="notice error" role="alert" tabindex="-1" hidden></div><div id="form-fields"></div></div><footer class="dialog-footer"><div><span class="fine-print">Simulación de diseño · sin guardado real</span><button type="button" class="text-button danger-text" id="discard-draft">Descartar borrador</button></div><div class="button-row"><button type="button" class="button" data-close>Guardar borrador y cerrar</button><button type="submit" class="button primary" id="save-form">Simular guardado</button></div></footer></form></dialog>
+  <dialog id="detail" aria-labelledby="detail-title"><header class="dialog-heading"><div><p class="eyebrow" id="detail-eyebrow">DETALLE DE LA INTERACCIÓN</p><h2 id="detail-title">Detalle</h2></div><button class="icon-button" data-close aria-label="Cerrar detalle">×</button></header><div id="detail-content" class="dialog-content"></div><footer class="dialog-footer"><p class="fine-print">Datos de demostración · consulta de solo lectura</p><button class="button" data-close>Volver</button></footer></dialog>
+  <dialog id="confirm" aria-labelledby="confirm-title"><div class="dialog-content"><h2 id="confirm-title">Descartar este borrador</h2><p>Se retirará únicamente lo escrito en este prototipo. Esta acción no modifica el sistema.</p><div class="button-row"><button class="button" id="keep-draft">Seguir editando</button><button class="button danger" id="confirm-discard">Descartar borrador</button></div></div></dialog>
+  <dialog id="document-view" aria-labelledby="document-title"><header class="dialog-heading"><div><p class="eyebrow">CONSULTA DOCUMENTAL · SOLO LECTURA</p><h2 id="document-title">Documento</h2></div><button class="icon-button" data-close aria-label="Cerrar previsualización">×</button></header><div id="document-content" class="dialog-content"></div><footer class="dialog-footer"><p class="fine-print">Respaldo ficticio del prototipo</p><button class="button" data-close>Volver al contexto anterior</button></footer></dialog>
+  <div id="toast" class="toast" role="status" hidden></div>
+</body>
+</html>

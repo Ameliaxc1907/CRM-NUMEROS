@@ -1,0 +1,270 @@
+{
+  "phase": "04",
+  "status": "Cerrada",
+  "date": "2026-11-16",
+  "timezone": "America/Guayaquil",
+  "baseline": {
+    "revision": "f0ca885",
+    "phase_03_code_sql_and_test_artifacts_preserved": 10,
+    "existing_phase_02_and_03_changes_preserved": true,
+    "application_runtime_changed_by_phase": false,
+    "sql_changed_by_phase": false,
+    "prior_document": {
+      "path": "docs/CLIENTE360_FASE_03_AUTORIZACION_AUDITORIA.md",
+      "sha256": "bee5b04b857fca12ae8e1d6a8db8dd172520e776c56dbc7706c4271736e6cd7f",
+      "bytes": 13397,
+      "note": "Conservado sin editar en esta fase; su huella difiere de la registrada al cerrar fase 03."
+    }
+  },
+  "user_reported_verification": {
+    "source": "Captura de SSMS aportada por el usuario al solicitar fase 04",
+    "audit_model": "PRESENTE",
+    "constraints": "Habilitadas y verificadas en la captura",
+    "audit_trigger": "Activo",
+    "database_queried_by_agent_for_this_report": false
+  },
+  "prototype": {
+    "entry": "docs/prototipos/cliente360-fase04/index.html",
+    "preview": "http://127.0.0.1:8740/",
+    "sections": [
+      "Resumen",
+      "Datos generales",
+      "Cotizaciones",
+      "Servicios y tramites",
+      "Pagos y cobranzas",
+      "Gestiones",
+      "Documentos"
+    ],
+    "forms": [
+      "Interaccion",
+      "Correccion",
+      "Tarea",
+      "Alerta",
+      "Preferencia"
+    ],
+    "framework": "HTML, CSS y JavaScript locales; artefacto de diseno aislado",
+    "new_dependencies": false,
+    "mock_data": true,
+    "changes_persist_after_reload": false,
+    "browser_storage_used": false,
+    "network_calls_from_prototype_code": false
+  },
+  "verification": {
+    "browser": "ChatGPT in-app browser mediante Browser Use / cua_repl",
+    "interaction_checks_passed": 76,
+    "responsive": [
+      {
+        "width": 1920,
+        "height": 1080,
+        "columns": "1185px 295px",
+        "document": 1905,
+        "viewport": 1920,
+        "workspace": 1500
+      },
+      {
+        "width": 1366,
+        "height": 900,
+        "columns": "752px 295px",
+        "document": 1351,
+        "viewport": 1366,
+        "workspace": 1067
+      },
+      {
+        "width": 1024,
+        "height": 900,
+        "columns": "620px 260px",
+        "document": 1009,
+        "viewport": 1024,
+        "workspace": 895
+      },
+      {
+        "width": 768,
+        "height": 1024,
+        "columns": "639px",
+        "document": 753,
+        "viewport": 768,
+        "workspace": 639
+      },
+      {
+        "width": 390,
+        "height": 844,
+        "columns": "343px",
+        "document": 375,
+        "viewport": 390,
+        "workspace": 343
+      }
+    ],
+    "visual_inspection_performed": true,
+    "screenshots": [
+      "documento-no-disponible.jpg",
+      "documentos-390.jpg",
+      "error-guardado.jpg",
+      "formulario-390.jpg",
+      "formulario-alerta.jpg",
+      "formulario-correccion.jpg",
+      "formulario-preferencia.jpg",
+      "formulario-tarea.jpg",
+      "gestiones-1024.jpg",
+      "gestiones-1366.jpg",
+      "gestiones-1920.jpg",
+      "gestiones-390.jpg",
+      "gestiones-768.jpg"
+    ],
+    "javascript_errors_observed": 0,
+    "real_webforms_integration_tested": false,
+    "real_database_accessed": false,
+    "real_database_changed": false,
+    "performance_measured": false,
+    "build_and_sql_tests": "No repetidos: fase documental, fuentes operativas y scripts anteriores sin cambios"
+  },
+  "next_phase": "05 pendiente; conectar registro en WebForms/Telerik reutilizando el servicio de fase 03",
+  "preserved_phase_03_artifacts": [
+    {
+      "path": "AspxMvc.csproj",
+      "sha256": "e0d8b761f10e37883e9a44200530a0329d55a9dd872930a322f2e40cd28ebbda",
+      "bytes": 157219
+    },
+    {
+      "path": "Clases/AccesoAdministrador.cs",
+      "sha256": "732120141a4e91c4f143e5dbf2771d8972bfc4b89856beefce0976184933bdcd",
+      "bytes": 2111
+    },
+    {
+      "path": "GestionTributaria/Cliente360Autorizacion.cs",
+      "sha256": "a0a880bb7c9383d8d378a8d40f21cb844b52a81c72affe6a41479c3e0d9c7e4f",
+      "bytes": 6353
+    },
+    {
+      "path": "GestionTributaria/Cliente360InteraccionesService.cs",
+      "sha256": "2ff8013f67618d4df2b649b6a283fd9b396089b5c71a31be68fd7c55e6381fa2",
+      "bytes": 16660
+    },
+    {
+      "path": "GestionTributaria/Cliente360Documento.ashx.cs",
+      "sha256": "8003a6ad1d9f5e7b8ca5ade81b1891a6d4f02e39cafade8015b6b486b079782b",
+      "bytes": 14617
+    },
+    {
+      "path": "db/20261116_004_cliente360_auditoria.sql",
+      "sha256": "8ad05ba7cdcb0a02e49dfa0b6f554ad2bf224933958865e78d8a9eadd9278a38",
+      "bytes": 5861
+    },
+    {
+      "path": "db/20261116_005_cliente360_auditoria_verificar.sql",
+      "sha256": "12fac3741fc66c7c586a24c82aecd51c1a8b38f44981e80b69adb6e17285a053",
+      "bytes": 1177
+    },
+    {
+      "path": "db/20261116_006_cliente360_auditoria_revertir_vacio.sql",
+      "sha256": "7bef9f934b55da2d429fdbe3ac6c62c069f67ea005638edf351c26e72f4a8ab6",
+      "bytes": 979
+    },
+    {
+      "path": "tests/Cliente360SeguridadChecks.cs",
+      "sha256": "b92df1de36cfa27e207bb4b95e18c525b8084159c62af46b25884d086ee7122b",
+      "bytes": 25318
+    },
+    {
+      "path": "tests/Run-Cliente360SeguridadChecks.ps1",
+      "sha256": "d219ce404a4c6bf6e82267c0a2832a26e3ec27d17b6b28cfcc32e20537fe487a",
+      "bytes": 2665
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "docs/CLIENTE360_FASE_04_DISENO_VISUAL.md",
+      "sha256": "04f88bc5070c12ce813f2eae8875b832fb4eb4996c5010d48d9fad4a00070293",
+      "bytes": 14775
+    },
+    {
+      "path": "docs/PLAN_IMPLEMENTACION_CLIENTE_360.md",
+      "sha256": "1f586fe9213092eac75113de13e6780b0069c3f65c7ff9c6b5a62f9879a12d11",
+      "bytes": 38962
+    },
+    {
+      "path": "docs/prototipos/cliente360-fase04/cliente360.css",
+      "sha256": "e3787086ae249ea3d68cb32d1b3c842f560c76a721e7cca520b2e5c8503b1abb",
+      "bytes": 20610
+    },
+    {
+      "path": "docs/prototipos/cliente360-fase04/cliente360.js",
+      "sha256": "20e8d92f46a5d2c35716ffe4e048b2b5b3e261ae54c028f6625e63627b3eb2b6",
+      "bytes": 44603
+    },
+    {
+      "path": "docs/prototipos/cliente360-fase04/evidencia/comprobaciones-ui.json",
+      "sha256": "398e3b66dac3371d15d550b9ed05d9fa3f4d781fa974b5453039ebfd3f7312a7",
+      "bytes": 8563
+    },
+    {
+      "path": "docs/prototipos/cliente360-fase04/evidencia/documento-no-disponible.jpg",
+      "sha256": "37b4455b2b32030a38756ee24db42789747c583948d153d5b1b9d689c9d881ab",
+      "bytes": 21762
+    },
+    {
+      "path": "docs/prototipos/cliente360-fase04/evidencia/documentos-390.jpg",
+      "sha256": "52c272d74ec9cb820fce72d1ba7c401567bb42f0bcbaf566b817185522671660",
+      "bytes": 60138
+    },
+    {
+      "path": "docs/prototipos/cliente360-fase04/evidencia/error-guardado.jpg",
+      "sha256": "5761a44c70389889a3d0e6da1f8a5357127f5a46b1053d5dc72da2e9c8e73663",
+      "bytes": 81000
+    },
+    {
+      "path": "docs/prototipos/cliente360-fase04/evidencia/formulario-390.jpg",
+      "sha256": "9f281003b48f131a07d324de3e6bfcef036668bd8d69636aa2d3c1bb1271d072",
+      "bytes": 32317
+    },
+    {
+      "path": "docs/prototipos/cliente360-fase04/evidencia/formulario-alerta.jpg",
+      "sha256": "46fc84a38fb0eb52c9eaa7c041d6d2b14a34b7decbc8902b5de67a4e6e0540d2",
+      "bytes": 69932
+    },
+    {
+      "path": "docs/prototipos/cliente360-fase04/evidencia/formulario-correccion.jpg",
+      "sha256": "b905c04b701dcebcd1ffc8eb78025849ca0597485734a8c05812f7cba9af3c39",
+      "bytes": 74851
+    },
+    {
+      "path": "docs/prototipos/cliente360-fase04/evidencia/formulario-preferencia.jpg",
+      "sha256": "bab000ec88a513296d81d801f1014d92f2e3c5030703fcc3e1436537983042d0",
+      "bytes": 73623
+    },
+    {
+      "path": "docs/prototipos/cliente360-fase04/evidencia/formulario-tarea.jpg",
+      "sha256": "02a5d387cd57f0f471738b93fc090196f1f8e184e1b3781a6017752552aed877",
+      "bytes": 75520
+    },
+    {
+      "path": "docs/prototipos/cliente360-fase04/evidencia/gestiones-1024.jpg",
+      "sha256": "b00415e490829f2f911c4e5a758ba2783b8377d591b08dbdf7fef69576fad223",
+      "bytes": 154887
+    },
+    {
+      "path": "docs/prototipos/cliente360-fase04/evidencia/gestiones-1366.jpg",
+      "sha256": "73d30d988762c6c8787d7daf3a11ff17f68a9c370c48df3e92fe81917eed8d77",
+      "bytes": 167872
+    },
+    {
+      "path": "docs/prototipos/cliente360-fase04/evidencia/gestiones-1920.jpg",
+      "sha256": "678477ec84b86ce920f7c868c9f9a54d1f82a1cf0d57e160925932f2275f929c",
+      "bytes": 183371
+    },
+    {
+      "path": "docs/prototipos/cliente360-fase04/evidencia/gestiones-390.jpg",
+      "sha256": "0506ea15d549595a3e2a1e79d4edfd9bae5f8abd7fa1356d9fe423acf29a689d",
+      "bytes": 129825
+    },
+    {
+      "path": "docs/prototipos/cliente360-fase04/evidencia/gestiones-768.jpg",
+      "sha256": "8aa7b2e9fead0dd6f96197e20e32a082b637e4f4a39f2f435f42d16e0325eccd",
+      "bytes": 151472
+    },
+    {
+      "path": "docs/prototipos/cliente360-fase04/index.html",
+      "sha256": "b91a0102ec1d91004c2cb9f8f6a055cdc2d8363a22c0dd95705dd9645065fe44",
+      "bytes": 11538
+    }
+  ]
+}

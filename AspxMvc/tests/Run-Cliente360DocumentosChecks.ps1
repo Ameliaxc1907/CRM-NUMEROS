@@ -1,4 +1,4 @@
-param([string]$ProjectPath = (Split-Path $PSScriptRoot -Parent))
+param([string]$ProjectPath = (Split-Path $PSScriptRoot -Parent), [switch]$ConModeloFase2)
 $ErrorActionPreference = 'Stop'
 $taskTemp = Join-Path ([IO.Path]::GetTempPath()) ('CodexDocumentos360_' + [guid]::NewGuid().ToString('N'))
 [void][IO.Directory]::CreateDirectory($taskTemp)
@@ -22,7 +22,9 @@ try {
     Invoke-LocalSql $localMaster ("CREATE DATABASE [$taskDb] ON (NAME=N'$taskDb',FILENAME=N'" + (Join-Path $taskTemp 'test.mdf').Replace("'","''") + "') LOG ON (NAME=N'${taskDb}_log',FILENAME=N'" + (Join-Path $taskTemp 'test.ldf').Replace("'","''") + "');")
     $created = $true
     [IO.File]::WriteAllText($exe + '.config','<configuration><connectionStrings><add name="DB_9AE444_facturacionAvConnectionString" providerName="System.Data.SqlClient" connectionString="' + $localDb + '" /></connectionStrings></configuration>')
-    & $exe $bin $taskTemp
+    $checkArgs = @($bin, $taskTemp)
+    if ($ConModeloFase2) { $checkArgs += Join-Path $ProjectPath 'db/20261116_001_cliente360_interacciones.sql' }
+    & $exe @checkArgs
     if ($LASTEXITCODE -ne 0) { throw 'Fallo la verificacion de documentos.' }
 } finally {
     if ($created) { Invoke-LocalSql $localMaster "ALTER DATABASE [$taskDb] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE [$taskDb];" }

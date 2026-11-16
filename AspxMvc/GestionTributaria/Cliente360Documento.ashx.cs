@@ -27,8 +27,8 @@ namespace AspxMvc.GestionTributaria
             context.Response.AddHeader("X-Frame-Options", "SAMEORIGIN");
             context.Response.AddHeader("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'self'; base-uri 'none'; form-action 'none'");
             int usuario;
-            if (context.Session == null || !int.TryParse(Convert.ToString(context.Session["userId"]), out usuario) || usuario <= 0)
-            { Error(context, 401, "Inicie sesión para consultar documentos."); return; }
+            try { usuario = Cliente360Autorizacion.UsuarioSesion(context.Session); }
+            catch (UnauthorizedAccessException) { Error(context, 401, "Inicie sesión para consultar documentos."); return; }
             if (context.Request.HttpMethod != "GET")
             { Error(context, 405, "Solo se permite consultar documentos."); return; }
             try
@@ -37,7 +37,7 @@ namespace AspxMvc.GestionTributaria
                 int cliente = int.Parse(enlace[0], CultureInfo.InvariantCulture);
                 string origen = enlace[1];
                 long id = long.Parse(enlace[2], CultureInfo.InvariantCulture);
-                DataRow documento = Cliente360DocumentosService.Obtener(cliente, usuario, origen, id);
+                DataRow documento = Cliente360Autorizacion.ObtenerDocumento(context.Session, cliente, origen, id);
                 string ruta = Convert.ToString(documento["Ruta"]);
                 string nombre = Convert.ToString(documento["Nombre"]);
                 if (origen == "CRM" || origen == "SERVICIO_CLIENTE")
@@ -134,13 +134,15 @@ namespace AspxMvc.GestionTributaria
             }
             catch (FileNotFoundException) { Error(context, 404, "El registro existe, pero su archivo no está disponible en este servidor."); }
             catch (DirectoryNotFoundException) { Error(context, 404, "El archivo no está disponible en este servidor."); }
+            catch (UnauthorizedAccessException) { Error(context, 403, Cliente360Autorizacion.Denegado); }
+            catch (Cliente360PersistenciaException ex) { Error(context, 503, ex.Message); }
             catch (InvalidOperationException ex) { Error(context, 403, ex.Message); }
             catch (SqlException ex)
             {
                 System.Diagnostics.Trace.TraceError("Cliente 360 documentos: error SQL {0}.", ex.Number);
                 Error(context, 503, "No se pudo consultar el respaldo documental. Inténtelo nuevamente.");
             }
-            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is XmlException)
+            catch (Exception ex) when (ex is IOException || ex is XmlException)
             {
                 System.Diagnostics.Trace.TraceWarning("Cliente 360 documentos: no se pudo previsualizar ({0}).", ex.GetType().Name);
                 Error(context, 400, "No se pudo leer este archivo. Requiere revisión del respaldo.");

@@ -7,6 +7,7 @@ namespace AspxMvc.Clases
 {
     public static class AccesoAdministrador
     {
+        public const int TipoUsuarioAdministrador = 1;
         public const string ConsultaUsuariosActivos = "SELECT usu_nombre,usu_secuencial FROM Usuario WHERE usu_estado='A' ORDER BY usu_nombre";
 
         public static bool Actual
@@ -17,13 +18,13 @@ namespace AspxMvc.Clases
                 int usuario, perfil;
                 return sesion != null && !string.IsNullOrWhiteSpace(Convert.ToString(sesion["userName"]))
                     && int.TryParse(Convert.ToString(sesion["userId"]), out usuario) && usuario > 0
-                    && int.TryParse(Convert.ToString(sesion["tipouser"]), out perfil) && perfil == 1;
+                    && int.TryParse(Convert.ToString(sesion["tipouser"]), out perfil) && perfil == TipoUsuarioAdministrador;
             }
         }
 
         public static bool EsAdministrador(Datos.DB_9AE444_facturacionAvEntities db, int usuario)
         {
-            return usuario > 0 && db.Usuario.Any(u => u.usu_secuencial == usuario && u.usu_estado == "A" && u.tipoUsuario == 1);
+            return usuario > 0 && db.Usuario.Any(u => u.usu_secuencial == usuario && u.usu_estado == "A" && u.tipoUsuario == TipoUsuarioAdministrador);
         }
 
         public static DataTable UsuariosActivos(params int[] perfiles)

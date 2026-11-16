@@ -1923,6 +1923,8 @@
       <SubType>ASPXCodeBehind</SubType>
     </Compile>
     <Compile Include="GestionTributaria\Cliente360DocumentosService.cs" />
+    <Compile Include="GestionTributaria\Cliente360Autorizacion.cs" />
+    <Compile Include="GestionTributaria\Cliente360InteraccionesService.cs" />
     <Compile Include="GestionTributaria\ArrastreIvaFuentesDocumentales.cs" />
     <Compile Include="GestionTributaria\Cliente360Documento.ashx.cs">
       <DependentUpon>Cliente360Documento.ashx</DependentUpon>
