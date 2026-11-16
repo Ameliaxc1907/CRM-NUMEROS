@@ -252,10 +252,14 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.Literal litMayoresFueraRango;
 
         protected global::System.Web.UI.WebControls.Panel pnlSinMayores;
+        protected global::System.Web.UI.WebControls.Panel pnlSeccionMayoresContables;
+        protected global::System.Web.UI.WebControls.Panel pnlAlertaMayoresPnIndeterminada;
         protected global::System.Web.UI.WebControls.Repeater rptMayoresCargados;
 
         // Pestaña 4: Cadena y Conciliación
         protected global::System.Web.UI.WebControls.CheckBox chkObligadoContabilidad;
+        protected global::System.Web.UI.WebControls.Panel pnlEstadoCriterioContable;
+        protected global::System.Web.UI.WebControls.Literal litEstadoCriterioContable;
         protected global::System.Web.UI.WebControls.Button btnRecalcularCadena;
         protected global::System.Web.UI.WebControls.Repeater rptCadenaPeriodos;
 

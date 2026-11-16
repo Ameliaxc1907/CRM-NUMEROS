@@ -67,6 +67,38 @@ namespace AspxMvc
             return tipo == "1" ? "~/Home/Index" : "~/Comercial/Index";
         }
 
+        protected string GetCanonicalMenuUrl()
+        {
+            string ruta = Convert.ToString(Request.AppRelativeCurrentExecutionFilePath ?? string.Empty)
+                .Trim()
+                .ToUpperInvariant();
+            if (ruta.EndsWith(".ASPX", StringComparison.Ordinal))
+                ruta = ruta.Substring(0, ruta.Length - 5);
+
+            if (ruta.EndsWith("/VENTADEVOLUCIONES", StringComparison.Ordinal))
+                return ResolveUrl("~/GestionTributaria/GTVENTAS.aspx?modo=DEVOLUCIONES");
+
+            if (ruta.EndsWith("/GTVENTAS", StringComparison.Ordinal))
+            {
+                var ventasPage = Page as GTVENTAS;
+                string modo = Convert.ToString(Request.QueryString["modo"] ?? string.Empty).ToUpperInvariant();
+                if ((ventasPage != null && ventasPage.EsModoDevoluciones()) || modo.Contains("DEVOLUCION"))
+                    return ResolveUrl("~/GestionTributaria/GTVENTAS.aspx?modo=DEVOLUCIONES");
+                if (modo.Contains("COT"))
+                    return ResolveUrl("~/GestionTributaria/GTVENTAS.aspx?modo=COTIZACION");
+                return ResolveUrl("~/GestionTributaria/gtVentas.aspx");
+            }
+
+            if (ruta.EndsWith("/ORDENESDEVUELTAS", StringComparison.Ordinal)
+                && string.IsNullOrWhiteSpace(Request.QueryString["area"])
+                && ObtenerModuloActual().Equals("COMERCIAL", StringComparison.OrdinalIgnoreCase))
+            {
+                return ResolveUrl("~/GestionTributaria/OrdenesDevueltas.aspx?area=COMERCIAL");
+            }
+
+            return string.Empty;
+        }
+
         protected void Page_Load(object sender, EventArgs e)
         {
             if (Request.QueryString["accion"] == "keepalive")

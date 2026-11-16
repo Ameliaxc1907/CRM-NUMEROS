@@ -53,8 +53,11 @@ namespace AspxMvc.GestionTributaria
         {
             get
             {
-                return EsIvaNaturales ? Equals(ViewState["ObligacionContableVenta"], true)
-                    : chkObligadoContabilidad != null && chkObligadoContabilidad.Checked;
+                if (EsIvaNaturales)
+                    return Equals(ViewState["ObligacionContableVenta"], true);
+                if (ViewState["CriterioContableSociedades"] is bool estadoGuardado)
+                    return estadoGuardado;
+                return chkObligadoContabilidad != null && chkObligadoContabilidad.Checked;
             }
         }
 
@@ -373,9 +376,12 @@ namespace AspxMvc.GestionTributaria
                     }
 
                     bool obligadoReal = obligacionContable == true;
+                    if (!EsIvaNaturales)
+                        ViewState["CriterioContableSociedades"] = obligadoReal;
                     chkObligadoContabilidad.Visible = !EsIvaNaturales;
                     chkObligadoContabilidad.Checked = obligadoReal;
                     ActualizarIndicadorObligacionContable(obligadoReal);
+                    AplicarVisibilidadMayoresSegunVenta();
 
                     lblVentaId.Text = venta.sec.ToString(CultureInfo.InvariantCulture);
                     lblProceso.Text = !string.IsNullOrEmpty(venta.proceso) ? venta.proceso : "S/N";
@@ -2043,8 +2049,8 @@ namespace AspxMvc.GestionTributaria
                 var repo = new ArrastreIvaRepository();
                 var mayores = repo.ObtenerMayores(TargetOrdenId) ?? new List<ArrastreCuentaMayorDto>();
 
-                // Determinación de obligatoriedad según registro real del cliente
-                bool obligadoConta = AplicaCriterioContable || (ServicioId == 66 && !EsIvaNaturales);
+                // Determinación de obligatoriedad según estado activo del trámite
+                bool obligadoConta = AplicaCriterioContable;
 
                 // 1. Cuadro Resumen de los 5 Mayores Contables
                 string[] rubros = {
@@ -3039,6 +3045,9 @@ namespace AspxMvc.GestionTributaria
 
         protected void btnCargarMayor_Click(object sender, EventArgs e)
         {
+            if (EsIvaNaturales && ObligacionContableVenta == false)
+                return;
+
             if (fuMayorContable == null || !fuMayorContable.HasFile)
             {
                 lblMensajeMayor.Text = "Seleccione el archivo Excel o CSV del mayor contable.";
@@ -3570,6 +3579,9 @@ namespace AspxMvc.GestionTributaria
 
         protected void btnConfirmarIncorporarMayor_Click(object sender, EventArgs e)
         {
+            if (EsIvaNaturales && ObligacionContableVenta == false)
+                return;
+
             try
             {
                 int targetId = TargetOrdenId;
@@ -3784,6 +3796,7 @@ namespace AspxMvc.GestionTributaria
                     rptCadenaPeriodos.DataBind();
                 }
 
+                ActualizarBannerCriterioContableHoja6(resultado);
                 CargarValidacionesPeriodo(resultado);
             }
             catch (Exception ex)
@@ -3839,6 +3852,11 @@ namespace AspxMvc.GestionTributaria
 
         private CalculoCadenaResultado ObtenerResultadoCalculo()
         {
+            return ObtenerResultadoCalculo(AplicaCriterioContable);
+        }
+
+        private CalculoCadenaResultado ObtenerResultadoCalculo(bool obligado)
+        {
             var repo = new ArrastreIvaRepository();
             int targetId = TargetOrdenId;
             var todos = repo.ObtenerPeriodos(targetId) ?? new List<ArrastrePeriodoDto>();
@@ -3850,13 +3868,57 @@ namespace AspxMvc.GestionTributaria
             var comps = repo.ObtenerComprobantes(targetId);
             var mayores = repo.ObtenerMayores(targetId);
             var concils = repo.ObtenerConciliaciones(targetId);
-            bool obligado = AplicaCriterioContable;
 
             decimal saldoInicialAdq = enRango.Count > 0 ? enRango[0].Dec605 : 0.00m;
             decimal saldoInicialRet = enRango.Count > 0 ? enRango[0].Dec606 : 0.00m;
 
             var calc = new ArrastreIvaCalculatorService();
             return calc.ProcesarCadena(enRango, comps, mayores, concils, saldoInicialAdq, saldoInicialRet, obligado, DateTime.Today);
+        }
+
+        private void ActualizarBannerCriterioContableHoja6(CalculoCadenaResultado resultadoActual)
+        {
+            if (pnlEstadoCriterioContable == null || litEstadoCriterioContable == null) return;
+            if (EsIvaNaturales)
+            {
+                pnlEstadoCriterioContable.Visible = false;
+                return;
+            }
+
+            bool activo = AplicaCriterioContable;
+            int periodosConImpacto = 0;
+            if (resultadoActual != null && resultadoActual.Periodos != null && resultadoActual.Periodos.Count > 0)
+            {
+                var alterno = ObtenerResultadoCalculo(!activo);
+                if (alterno != null && alterno.Periodos != null && alterno.Periodos.Count == resultadoActual.Periodos.Count)
+                {
+                    for (int i = 0; i < resultadoActual.Periodos.Count; i++)
+                    {
+                        var a = resultadoActual.Periodos[i];
+                        var b = alterno.Periodos[i];
+                        if (a.BaseDebitoAjustado != b.BaseDebitoAjustado ||
+                            a.BaseCreditoAjustado != b.BaseCreditoAjustado ||
+                            a.RetencionAuditada != b.RetencionAuditada ||
+                            a.SaldoProxAdquisicionesAjustado != b.SaldoProxAdquisicionesAjustado ||
+                            a.SaldoProxRetencionesAjustado != b.SaldoProxRetencionesAjustado ||
+                            a.SubtotalPagarAjustado != b.SubtotalPagarAjustado)
+                        {
+                            periodosConImpacto++;
+                        }
+                    }
+                }
+            }
+
+            pnlEstadoCriterioContable.Visible = true;
+            string estadoTexto = activo
+                ? "<strong>Criterio Contable de Sociedades ACTIVO:</strong> Se cotejan los Mayores Contables (Ventas, Compras y Retenciones) contra el Formulario 104 aplicando criterio prudencial sobre los fondos separados 615 y 617."
+                : "<strong>Criterio Contable de Sociedades INACTIVO:</strong> Se omite el ajuste por Mayores Contables; el cálculo usa únicamente Formulario 104 declarado y comprobantes físicos aprobados, manteniendo separados los fondos 615 y 617.";
+
+            string impactoTexto = periodosConImpacto > 0
+                ? string.Format(" <strong>Impacto en esta orden:</strong> {0} período(s) presentan variación numérica entre ambos criterios.", periodosConImpacto)
+                : " <strong>Sin variación numérica actual:</strong> No existen mayores contables cargados con diferencia desfavorable frente al Formulario 104, por lo que los valores de la tabla coinciden en ambos modos.";
+
+            litEstadoCriterioContable.Text = "<i class='fa fa-info-circle' style='margin-right:6px;'></i>" + estadoTexto + impactoTexto;
         }
 
         private void CargarHojaIngreso()
@@ -5283,24 +5345,53 @@ namespace AspxMvc.GestionTributaria
             return sb.ToString();
         }
 
+        private void AplicarVisibilidadMayoresSegunVenta()
+        {
+            bool esPn = EsIvaNaturales;
+            bool? cond = ObligacionContableVenta;
+            bool mostrarMayores = !esPn || cond != false;
+            bool mostrarAlertaIndeterminada = esPn && cond == null;
+
+            if (pnlSeccionMayoresContables != null)
+                pnlSeccionMayoresContables.Visible = mostrarMayores;
+            if (pnlAlertaMayoresPnIndeterminada != null)
+                pnlAlertaMayoresPnIndeterminada.Visible = mostrarAlertaIndeterminada;
+        }
+
         private void CargarHojaLevantamiento()
         {
+            AplicarVisibilidadMayoresSegunVenta();
+            bool esPnNoObligada = EsIvaNaturales && ObligacionContableVenta == false;
+
             if (litAyudaContextualLevantamiento != null)
             {
-                litAyudaContextualLevantamiento.Text =
-                    "<div style='background:#f0fdf4; border:1px solid #bbf7d0; border-radius:8px; padding:12px 16px; margin-bottom:18px; font-size:0.80rem;'>" +
-                    "<h4 style='font-size:0.88rem; font-weight:700; color:#166534; margin:0 0 6px 0;'>" +
-                    "<i class='fa fa-lightbulb-o'></i> Integración entre LEVANTAMIENTO (Hoja 4) y ANÁLISIS AUT. (Hoja 3)</h4>" +
-                    "<p style='color:#14532d; margin:0 0 6px 0; line-height:1.4;'>" +
-                    "En esta hoja se levanta y homologa la documentación tributaria y los 5 mayores contables de la empresa. Su integración opera con estas reglas:</p>" +
-                    "<ul style='margin:0 0 0 16px; padding:0; color:#166534; line-height:1.45;'>" +
-                    "<li><strong>Períodos en Rango:</strong> Alimentan automáticamente las columnas <em>MAYOR</em> en Hoja 3 (Ventas Fila 10, Compras Fila 11, Retenciones Fila 15 y Saldo Fila 16).</li>" +
-                    "<li><strong>Antecedentes Históricos:</strong> Períodos anteriores a la orden. Quedan como soporte documental sin alterar las declaraciones del trámite, y se utilizan para cotejar el saldo inicial de crédito tributario en Hoja 3.</li>" +
-                    "<li><strong>Certeza:</strong> Mide exclusivamente la correspondencia del código/nombre con el rubro SRI. No certifica saldos contables ni conciliación.</li>" +
-                    "</ul></div>";
+                if (esPnNoObligada)
+                {
+                    litAyudaContextualLevantamiento.Text =
+                        "<div style='background:#f0fdf4; border:1px solid #bbf7d0; border-radius:8px; padding:12px 16px; margin-bottom:18px; font-size:0.80rem;'>" +
+                        "<h4 style='font-size:0.88rem; font-weight:700; color:#166534; margin:0 0 6px 0;'>" +
+                        "<i class='fa fa-lightbulb-o'></i> Integración entre LEVANTAMIENTO (Hoja 4) y ANÁLISIS AUT. (Hoja 3) — Persona Natural No Obligada</h4>" +
+                        "<p style='color:#14532d; margin:0; line-height:1.4;'>" +
+                        "La venta original registra <strong>No obligado a llevar contabilidad</strong>. Conforme a la normativa vigente, el soporte en esta hoja corresponde exclusivamente a los comprobantes de retención (Apartado 4.1), sin exigir mayores contables.</p></div>";
+                }
+                else
+                {
+                    litAyudaContextualLevantamiento.Text =
+                        "<div style='background:#f0fdf4; border:1px solid #bbf7d0; border-radius:8px; padding:12px 16px; margin-bottom:18px; font-size:0.80rem;'>" +
+                        "<h4 style='font-size:0.88rem; font-weight:700; color:#166534; margin:0 0 6px 0;'>" +
+                        "<i class='fa fa-lightbulb-o'></i> Integración entre LEVANTAMIENTO (Hoja 4) y ANÁLISIS AUT. (Hoja 3)</h4>" +
+                        "<p style='color:#14532d; margin:0 0 6px 0; line-height:1.4;'>" +
+                        "En esta hoja se levanta y homologa la documentación tributaria y los 5 mayores contables de la empresa. Su integración opera con estas reglas:</p>" +
+                        "<ul style='margin:0 0 0 16px; padding:0; color:#166534; line-height:1.45;'>" +
+                        "<li><strong>Períodos en Rango:</strong> Alimentan automáticamente las columnas <em>MAYOR</em> en Hoja 3 (Ventas Fila 10, Compras Fila 11, Retenciones Fila 15 y Saldo Fila 16).</li>" +
+                        "<li><strong>Antecedentes Históricos:</strong> Períodos anteriores a la orden. Quedan como soporte documental sin alterar las declaraciones del trámite, y se utilizan para cotejar el saldo inicial de crédito tributario en Hoja 3.</li>" +
+                        "<li><strong>Certeza:</strong> Mide exclusivamente la correspondencia del código/nombre con el rubro SRI. No certifica saldos contables ni conciliación.</li>" +
+                        "</ul></div>";
+                }
             }
             CargarComprobantes();
-            CargarMayores();
+            if (pnlSeccionMayoresContables == null || pnlSeccionMayoresContables.Visible)
+                CargarMayores();
         }
 
         private void CargarHojaResumen()
@@ -5310,6 +5401,11 @@ namespace AspxMvc.GestionTributaria
 
         private void CargarHojaTablas()
         {
+            if (!EsIvaNaturales && chkObligadoContabilidad != null)
+            {
+                chkObligadoContabilidad.Visible = true;
+                chkObligadoContabilidad.Checked = AplicaCriterioContable;
+            }
             CargarCadenaYConciliacion();
         }
 
@@ -5473,8 +5569,15 @@ namespace AspxMvc.GestionTributaria
 
         protected void chkObligadoContabilidad_CheckedChanged(object sender, EventArgs e)
         {
-            if (!EsIvaNaturales)
-                ActivarPestana(PestanaActiva);
+            if (EsIvaNaturales) return;
+
+            bool activo = chkObligadoContabilidad != null && chkObligadoContabilidad.Checked;
+            ViewState["CriterioContableSociedades"] = activo;
+            ActualizarIndicadorObligacionContable(activo);
+            ActivarPestana(PestanaActiva);
+            MostrarExito(activo
+                ? "Criterio Contable de Sociedades activado: se aplica cotejo prudencial contra Mayores Contables manteniendo separados los fondos 615 y 617."
+                : "Criterio Contable de Sociedades desactivado: la cadena utiliza únicamente Formulario 104 y comprobantes físicos manteniendo separados los fondos 615 y 617.");
         }
 
         protected void btnRecalcularCadena_Click(object sender, EventArgs e)

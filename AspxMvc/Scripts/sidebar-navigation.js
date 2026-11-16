@@ -89,6 +89,7 @@
             var pair = parts[i].split("=");
             if (pair[0]) {
                 var k = decodeURIComponent(pair[0]).toLowerCase().trim();
+                if (k === "embedded" || k === "popup") continue;
                 var v = pair.length > 1 ? decodeURIComponent(pair[1]).toLowerCase().trim() : "";
                 params[k] = v;
             }
@@ -142,12 +143,20 @@
         return 60;
     }
 
-    function findBestMatchingLeaf(root) {
+    function findBestMatchingLeaf(root, menu) {
         var items = root.querySelectorAll(".rmItem");
         var bestItem = null;
         var bestScore = 0;
-        var currentInfo = getFolderAndFile(window.location.pathname);
-        var currentParams = parseQueryParams(window.location.search);
+
+        var sidebar = menu && menu.closest ? menu.closest(".app-sidebar") : null;
+        var canonicalUrl = sidebar ? (sidebar.getAttribute("data-active-menu-url") || "").trim() : "";
+
+        var currentInfo = canonicalUrl
+            ? getFolderAndFile(canonicalUrl)
+            : getFolderAndFile(window.location.pathname);
+        var currentParams = canonicalUrl
+            ? parseQueryParams(canonicalUrl.indexOf("?") >= 0 ? canonicalUrl.substring(canonicalUrl.indexOf("?")) : "")
+            : parseQueryParams(window.location.search);
 
         for (var i = 0; i < items.length; i++) {
             var item = items[i];
@@ -467,7 +476,7 @@
             }
         }
 
-        var bestLeaf = findBestMatchingLeaf(root);
+        var bestLeaf = findBestMatchingLeaf(root, menu);
         var hasCurrent = prepareGroup(root, 0, "menu-" + index, saved, storageKey, menu, bestLeaf);
         if (!hasCurrent && !hasSaved) {
             var initial = firstBranch(root);

@@ -243,6 +243,86 @@
             opacity: 0.45 !important;
             cursor: not-allowed !important;
         }
+        /* Checkbox limpio para "Aplicar Criterio Contable de Sociedades" en Hoja 6 */
+        .aa-chk-sociedades-wrap,
+        .aa-chk-sociedades-wrap > span {
+            display: inline-flex !important;
+            align-items: center !important;
+            gap: 8px !important;
+            background: transparent !important;
+            background-color: transparent !important;
+            border: none !important;
+            box-shadow: none !important;
+            padding: 0 !important;
+            margin: 0 !important;
+        }
+        .aa-chk-sociedades-wrap .rfdCheckbox,
+        .aa-chk-sociedades-wrap .rfdCheckboxUnchecked,
+        .aa-chk-sociedades-wrap .rfdCheckboxChecked {
+            background: transparent !important;
+            background-color: transparent !important;
+            border: none !important;
+            border-radius: 0 !important;
+            box-shadow: none !important;
+            padding: 0 !important;
+            margin: 0 !important;
+            width: auto !important;
+            height: auto !important;
+            position: static !important;
+        }
+        .aa-chk-sociedades-wrap .rfdCheckbox::before,
+        .aa-chk-sociedades-wrap .rfdCheckbox::after,
+        .aa-chk-sociedades-wrap .rfdCheckboxUnchecked::before,
+        .aa-chk-sociedades-wrap .rfdCheckboxUnchecked::after,
+        .aa-chk-sociedades-wrap .rfdCheckboxChecked::before,
+        .aa-chk-sociedades-wrap .rfdCheckboxChecked::after,
+        .aa-chk-sociedades-wrap label::before,
+        .aa-chk-sociedades-wrap label::after,
+        .aa-chk-sociedades-wrap .rfdToggle {
+            display: none !important;
+            content: none !important;
+        }
+        .aa-chk-sociedades-wrap input[type="checkbox"] {
+            position: static !important;
+            opacity: 1 !important;
+            visibility: visible !important;
+            display: inline-block !important;
+            -webkit-appearance: checkbox !important;
+            -moz-appearance: checkbox !important;
+            appearance: checkbox !important;
+            width: 16px !important;
+            height: 16px !important;
+            min-width: 16px !important;
+            min-height: 16px !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            vertical-align: middle !important;
+            accent-color: #0e6687 !important;
+            cursor: pointer !important;
+            background: transparent !important;
+            border: none !important;
+            box-shadow: none !important;
+            outline-offset: 2px;
+            flex-shrink: 0;
+        }
+        .aa-chk-sociedades-wrap label {
+            display: inline-block !important;
+            background: transparent !important;
+            background-color: transparent !important;
+            border: none !important;
+            border-radius: 0 !important;
+            box-shadow: none !important;
+            padding: 0 !important;
+            margin: 0 !important;
+            color: #1e293b !important;
+            font-size: 0.85rem !important;
+            font-weight: 600 !important;
+            text-transform: none !important;
+            letter-spacing: normal !important;
+            line-height: 1.35 !important;
+            cursor: pointer !important;
+            user-select: none;
+        }
         .aa-excel-table {
             width: 100%;
             border-collapse: collapse;
@@ -1484,7 +1564,12 @@
                 </div>
 
                 <!-- SECCIÓN 4.2: MAYORES CONTABLES (5 CUENTAS) -->
-                <div>
+                <asp:Panel ID="pnlAlertaMayoresPnIndeterminada" runat="server" Visible="false" CssClass="aa-alert aa-alert-warn" style="margin-bottom:14px; background:#fffbeb; border:1px solid #fef08a; color:#92400e; border-radius:8px; padding:12px 16px;">
+                    <i class="fa fa-exclamation-triangle" style="margin-right:6px;"></i>
+                    <strong>Condición contable no determinada en la venta:</strong> No se ha registrado si el contribuyente Persona Natural (Servicio 67) está obligado o no a llevar contabilidad. Verifique este campo en la venta original; mientras tanto se mantiene visible el apartado 4.2 bajo manejo seguro sin asumir exención.
+                </asp:Panel>
+
+                <asp:Panel ID="pnlSeccionMayoresContables" runat="server">
                     <h3 style="font-size:0.96rem; font-weight:700; color:#0c4a6e; margin-bottom:6px;">
                         <i class="fa fa-book"></i> 4.2 Mayores Contables (Las 5 Cuentas de Auditoría)
                     </h3>
@@ -1651,7 +1736,7 @@
                         <asp:Repeater ID="rptMayoresCargados" runat="server" />
                         <asp:Repeater ID="rptPeriodos104Resumen" runat="server" />
                     </div>
-                </div>
+                </asp:Panel>
             </asp:Panel>
 
             <!-- ========================================================================================= -->
@@ -1756,13 +1841,19 @@
                 </div>
 
                 <div class="aa-toolbar">
-                    <div class="aa-toolbar-group">
-                        <asp:CheckBox ID="chkObligadoContabilidad" runat="server" Text=" Aplicar Criterio Contable de Sociedades" Visible="false" AutoPostBack="true" OnCheckedChanged="chkObligadoContabilidad_CheckedChanged" />
+                    <div class="aa-toolbar-group" style="display:flex; align-items:center; gap:8px;">
+                        <span class="aa-chk-sociedades-wrap">
+                            <asp:CheckBox ID="chkObligadoContabilidad" runat="server" Text=" Aplicar criterio contable de sociedades" Visible="false" AutoPostBack="true" OnCheckedChanged="chkObligadoContabilidad_CheckedChanged" CssClass="rfdIgnore" ToolTip="Compara el Formulario 104 contra los Mayores Contables de Hoja 4.2 (Ventas, Compras y Retenciones) aplicando criterio prudencial sobre los fondos 615 y 617." />
+                        </span>
                     </div>
                     <div>
                         <asp:Button ID="btnRecalcularCadena" runat="server" Text="Recalcular Cadena" CssClass="aa-btn aa-btn-primary" OnClick="btnRecalcularCadena_Click" />
                     </div>
                 </div>
+
+                <asp:Panel ID="pnlEstadoCriterioContable" runat="server" Visible="false" CssClass="aa-alert aa-alert-info" style="margin-bottom:12px;">
+                    <asp:Literal ID="litEstadoCriterioContable" runat="server" />
+                </asp:Panel>
 
                 <asp:Panel ID="pnlSinCadena" runat="server" Visible="false" CssClass="aa-alert aa-alert-info">
                     <asp:Label ID="lblSinCadenaMensaje" runat="server" />
@@ -2928,7 +3019,7 @@
         }
 
         function limpiarDecoracionTelerikCheckboxes() {
-            var celdas = document.querySelectorAll('th.aa-chk-th, td.aa-chk-cell');
+            var celdas = document.querySelectorAll('th.aa-chk-th, td.aa-chk-cell, .aa-chk-sociedades-wrap');
             for (var i = 0; i < celdas.length; i++) {
                 var celda = celdas[i];
                 var nodos = celda.querySelectorAll('input[type="checkbox"], span, label');

@@ -845,7 +845,7 @@
         <telerik:RadFormDecorator ID="RadFormDecorator1" runat="server" Skin="Silk" RenderMode="Lightweight" DecoratedControls="All" ControlsToSkip="Scrollbars" EnableRoundedCorners="true"></telerik:RadFormDecorator>
         <div class="app-shell">
             <div class="app-workspace">
-                <aside class="app-sidebar" aria-label="Men&uacute; principal">
+                <aside class="app-sidebar" aria-label="Men&uacute; principal" data-active-menu-url="<%= HttpUtility.HtmlAttributeEncode(GetCanonicalMenuUrl()) %>">
                     <div class="app-sidebar-panel">
                         <div class="app-sidebar-heading">
                             <span class="app-sidebar-eyebrow">Navegaci&oacute;n</span>
@@ -1116,7 +1116,7 @@
     </script>
     <script type="text/javascript">window.crmWorkerCompletionEndpoint = '<%= ResolveUrl("~/GestionTributaria/WorkerFinalizacion.ashx") %>';</script>
     <script src="<%= ResolveUrl("~/Scripts/worker-finalizacion.js?v=20261030a") %>"></script>
-    <script src="<%= ResolveUrl("~/Scripts/sidebar-navigation.js?v=20261109-legal") %>" defer></script>
+    <script src="<%= ResolveUrl("~/Scripts/sidebar-navigation.js?v=20261116-activefix2") %>" defer></script>
     <script src="<%= ResolveUrl("~/Scripts/commercial-reference-ui.js?v=20260716d") %>" defer></script>
     <script src="<%= ResolveUrl("~/Scripts/app-loader.js?v=20261006b") %>" defer></script>
     <div id="crmHistorialModal" hidden role="dialog" aria-modal="true" aria-labelledby="crmHistorialTitulo">
