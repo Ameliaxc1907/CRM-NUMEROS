@@ -525,7 +525,10 @@ namespace AspxMvc.Clases
                     .Contains(item.Text.Trim(), StringComparer.OrdinalIgnoreCase));
             if (servicioCliente == null) return;
             items.Remove(renovaciones);
-            items.Insert(items.IndexOf(servicioCliente) + 1, renovaciones);
+            int indiceDestino = items.IndexOf(servicioCliente) + 1;
+            if (indiceDestino < items.Count && string.Equals(items[indiceDestino].Text.Trim(), "CLIENTE 360", StringComparison.OrdinalIgnoreCase))
+                indiceDestino++;
+            items.Insert(indiceDestino, renovaciones);
         }
 
         private static void AplicarGrupo(RadMenuItemCollection items, Dictionary<int, int> orden)

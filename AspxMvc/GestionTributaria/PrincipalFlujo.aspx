@@ -2358,6 +2358,16 @@
                                     </div>
                                 </ItemTemplate>
                             </telerik:GridTemplateColumn>
+                            <telerik:GridTemplateColumn UniqueName="SolicitarBajaCol" HeaderText="BAJA" AllowFiltering="false">
+                                <HeaderStyle Width="95px" />
+                                <ItemTemplate>
+                                    <asp:LinkButton ID="btnSolicitarBajaFlujo" runat="server"
+                                        CommandName="SolicitarBaja" CommandArgument='<%# Eval("COD") %>'
+                                        Visible='<%# PuedeSolicitarBajaFilaFlujo(Eval("COD")) %>'
+                                        CssClass="btn-action-secondary" CausesValidation="false"
+                                        style="padding:4px 8px; font-size:11px; white-space:nowrap;">Solicitar baja</asp:LinkButton>
+                                </ItemTemplate>
+                            </telerik:GridTemplateColumn>
                         </Columns>
                         <HeaderStyle Font-Bold="True" ForeColor="#0369a1" />
                     </MasterTableView>
@@ -2887,6 +2897,29 @@
                 }
             });
         </script>
+    <asp:Panel ID="pnlModalSolicitudBajaFlujo" runat="server" Visible="false" style="position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;">
+        <div style="width:100%;max-width:500px;background:#fff;border-radius:12px;border:1px solid #d6e4f2;box-shadow:0 20px 45px rgba(15,23,42,.25);overflow:hidden;" role="dialog" aria-modal="true">
+            <div style="padding:14px 18px;background:#f8fbff;border-bottom:1px solid #d6e4f2;">
+                <h4 style="margin:0;font-size:16px;font-weight:700;color:#183653;">Autorización requerida</h4>
+            </div>
+            <div style="padding:18px;font-size:13px;color:#334155;">
+                <asp:HiddenField ID="hfBajaVentaIdFlujo" runat="server" Value="" />
+                <p style="margin:0 0 10px;">Para desactivar este servicio se necesita la confirmación del coordinador responsable del área. ¿Deseas generar una solicitud de autorización?</p>
+                <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:10px 12px;margin-bottom:12px;font-size:12px;line-height:1.6;">
+                    <div><strong>Proceso / Venta:</strong> <asp:Label ID="lblBajaProcesoFlujo" runat="server" /></div>
+                    <div><strong>Cliente:</strong> <asp:Label ID="lblBajaClienteFlujo" runat="server" /></div>
+                    <div><strong>Servicio:</strong> <asp:Label ID="lblBajaServicioFlujo" runat="server" /></div>
+                    <div><strong>Área detectada:</strong> <asp:Label ID="lblBajaAreaFlujo" runat="server" /></div>
+                </div>
+                <label style="display:block;font-weight:700;font-size:12px;color:#183653;margin-bottom:4px;">Motivo de la solicitud *</label>
+                <asp:TextBox ID="txtMotivoBajaFlujo" runat="server" TextMode="MultiLine" Rows="3" MaxLength="500" style="width:100%;padding:8px 10px;border:1px solid #bfd2e5;border-radius:7px;box-sizing:border-box;" placeholder="Explique brevemente el motivo de la desactivación" />
+            </div>
+            <div style="display:flex;justify-content:flex-end;gap:8px;padding:12px 18px;background:#f8fbff;border-top:1px solid #d6e4f2;">
+                <asp:LinkButton ID="btnCancelarBajaFlujo" runat="server" CssClass="btn-action-secondary" OnClick="btnCancelarBajaFlujo_Click" CausesValidation="false">Cancelar</asp:LinkButton>
+                <asp:LinkButton ID="btnConfirmarBajaFlujo" runat="server" CssClass="btn-action-primary" OnClick="btnConfirmarBajaFlujo_Click" OnClientClick="if(this.dataset.submitted==='1'){return false;}this.dataset.submitted='1';this.style.opacity='0.6';this.style.pointerEvents='none';" CausesValidation="false">Generar solicitud</asp:LinkButton>
+            </div>
+        </div>
+    </asp:Panel>
     </telerik:RadAjaxPanel>
     <script type="text/javascript">
         // Arreglar el cuadro feo del RadAutoCompleteBox después de que todo cargue

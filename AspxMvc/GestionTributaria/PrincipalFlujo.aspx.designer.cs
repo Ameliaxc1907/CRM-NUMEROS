@@ -382,5 +382,14 @@ namespace AspxMvc.GestionTributaria
         /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.SqlDataSource sqlServicios;
+        protected global::System.Web.UI.WebControls.Panel pnlModalSolicitudBajaFlujo;
+        protected global::System.Web.UI.WebControls.HiddenField hfBajaVentaIdFlujo;
+        protected global::System.Web.UI.WebControls.Label lblBajaProcesoFlujo;
+        protected global::System.Web.UI.WebControls.Label lblBajaClienteFlujo;
+        protected global::System.Web.UI.WebControls.Label lblBajaServicioFlujo;
+        protected global::System.Web.UI.WebControls.Label lblBajaAreaFlujo;
+        protected global::System.Web.UI.WebControls.TextBox txtMotivoBajaFlujo;
+        protected global::System.Web.UI.WebControls.LinkButton btnCancelarBajaFlujo;
+        protected global::System.Web.UI.WebControls.LinkButton btnConfirmarBajaFlujo;
     }
 }

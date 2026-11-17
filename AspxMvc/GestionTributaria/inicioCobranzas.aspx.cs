@@ -208,6 +208,14 @@ namespace AspxMvc.GestionTributaria
                 p = db.GTCLIENTESSERVICIOS.Single(a => a.sec == cod);
                 if (ddlEstadoServicio.SelectedValue == "SI")
                 {
+                    int usuarioId = v.validaNumInt(Convert.ToString(Session["userId"] ?? string.Empty));
+                    string mensajeBloqueo;
+                    if (!BajaServicioAutorizacionService.ValidarBajaDirectaEnRuta(cod, usuarioId, "inicioCobranzas", out mensajeBloqueo))
+                    {
+                        ScriptManager.RegisterClientScriptBlock(this, GetType(), "msgBajaBloqueada",
+                            "alert('" + HttpUtility.JavaScriptStringEncode(mensajeBloqueo) + "');", true);
+                        return;
+                    }
                     p.estadoAprobado = "ELIMINADO";
                     p.estadoEliminado = "SI";
 

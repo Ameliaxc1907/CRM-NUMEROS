@@ -1322,6 +1322,39 @@ namespace AspxMvc.GestionTributaria
             if (item == null)
                 return;
 
+            if (e.CommandName == "SolicitarBaja")
+            {
+                int idVenta = v.validaNumInt(Convert.ToString(e.CommandArgument));
+                if (idVenta <= 0)
+                    idVenta = v.validaNumInt(item["COD"].Text);
+
+                int idUsuario = v.validaNumInt(Convert.ToString(Session["userId"]));
+                string msgAcceso;
+                if (!BajaServicioAutorizacionService.UsuarioPuedeAccederVenta(idVenta, idUsuario, "PrincipalFlujo.aspx", out msgAcceso))
+                {
+                    ScriptManager.RegisterClientScriptBlock(this, GetType(), "flujoBajaDenegada",
+                        "alert('" + HttpUtility.JavaScriptStringEncode(msgAcceso) + "');", true);
+                    return;
+                }
+
+                var resumen = BajaServicioAutorizacionService.ObtenerResumenVenta(idVenta);
+                if (resumen == null)
+                {
+                    ScriptManager.RegisterClientScriptBlock(this, GetType(), "flujoBajaNoExiste",
+                        "alert('No se encontró la venta seleccionada.');", true);
+                    return;
+                }
+
+                hfBajaVentaIdFlujo.Value = idVenta.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                lblBajaProcesoFlujo.Text = Server.HtmlEncode(string.IsNullOrWhiteSpace(resumen.Proceso) ? ("Venta #" + idVenta) : resumen.Proceso);
+                lblBajaClienteFlujo.Text = Server.HtmlEncode(string.IsNullOrWhiteSpace(resumen.ClienteNombre) ? ("Cliente #" + resumen.ClienteId) : resumen.ClienteNombre);
+                lblBajaServicioFlujo.Text = Server.HtmlEncode(string.IsNullOrWhiteSpace(resumen.ServicioNombre) ? "Servicio" : resumen.ServicioNombre);
+                lblBajaAreaFlujo.Text = Server.HtmlEncode(resumen.AreaResuelta);
+                txtMotivoBajaFlujo.Text = string.Empty;
+                pnlModalSolicitudBajaFlujo.Visible = true;
+                return;
+            }
+
             if (e.CommandName == "LiberarGestion")
             {
                 int idVenta = v.validaNumInt(item["COD"].Text);
@@ -2192,5 +2225,45 @@ namespace AspxMvc.GestionTributaria
 
         //    CargaGrid(idCli);
         //}
+
+        protected bool PuedeSolicitarBajaFilaFlujo(object codObj)
+        {
+            int idVenta = v.validaNumInt(Convert.ToString(codObj ?? string.Empty));
+            int idUsuario = v.validaNumInt(Convert.ToString(Session["userId"] ?? string.Empty));
+            if (idVenta <= 0 || idUsuario <= 0)
+                return false;
+
+            string msg;
+            return BajaServicioAutorizacionService.UsuarioPuedeAccederVenta(idVenta, idUsuario, "PrincipalFlujo.aspx", out msg);
+        }
+
+        protected void btnCancelarBajaFlujo_Click(object sender, EventArgs e)
+        {
+            pnlModalSolicitudBajaFlujo.Visible = false;
+            hfBajaVentaIdFlujo.Value = string.Empty;
+            txtMotivoBajaFlujo.Text = string.Empty;
+        }
+
+        protected void btnConfirmarBajaFlujo_Click(object sender, EventArgs e)
+        {
+            int idVenta = v.validaNumInt(hfBajaVentaIdFlujo.Value);
+            int idUsuario = v.validaNumInt(Convert.ToString(Session["userId"] ?? string.Empty));
+            string motivo = (txtMotivoBajaFlujo.Text ?? string.Empty).Trim();
+
+            if (string.IsNullOrWhiteSpace(motivo))
+            {
+                ScriptManager.RegisterClientScriptBlock(this, GetType(), "flujoMotivoReq",
+                    "alert('Debe ingresar el motivo de la solicitud de desactivación.');", true);
+                return;
+            }
+
+            var res = BajaServicioAutorizacionService.CrearSolicitudBaja(idVenta, idUsuario, motivo, "PrincipalFlujo.aspx");
+            pnlModalSolicitudBajaFlujo.Visible = false;
+            hfBajaVentaIdFlujo.Value = string.Empty;
+            txtMotivoBajaFlujo.Text = string.Empty;
+
+            ScriptManager.RegisterClientScriptBlock(this, GetType(), "flujoBajaRes",
+                "alert('" + HttpUtility.JavaScriptStringEncode(res.Mensaje) + "');", true);
+        }
     }
 }

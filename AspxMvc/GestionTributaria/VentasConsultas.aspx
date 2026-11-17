@@ -861,6 +861,32 @@
             background-color: #f8fafc !important;
             pointer-events: none;
         }
+        .baja-tabs-bar { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 16px; border-bottom: 2px solid #d6e4f2; padding-bottom: 10px; }
+        .baja-tab-btn { display: inline-flex; align-items: center; gap: 7px; padding: 8px 16px; border-radius: 8px; border: 1px solid #c8d7e7; background: #fff; color: #244763; font-size: 13px; font-weight: 700; text-decoration: none; cursor: pointer; }
+        .baja-tab-btn:hover { background: #f3f7fb; color: #1d5fd1; text-decoration: none; }
+        .baja-tab-btn.is-active { background: #1d5fd1; border-color: #1d5fd1; color: #fff; }
+        .baja-tab-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; font-size: 11px; font-weight: 700; background: rgba(29,95,209,.12); color: #1d5fd1; }
+        .baja-tab-btn.is-active .baja-tab-badge { background: rgba(255,255,255,.22); color: #fff; }
+        .baja-modal-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); z-index: 9999; display: flex; align-items: center; justify-content: center; padding: 16px; }
+        .baja-modal-card { width: 100%; max-width: 520px; background: #fff; border-radius: 12px; box-shadow: 0 20px 45px rgba(15, 23, 42, 0.25); overflow: hidden; border: 1px solid #d6e4f2; }
+        .baja-modal-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; background: #f8fbff; border-bottom: 1px solid #d6e4f2; }
+        .baja-modal-head h4 { margin: 0; font-size: 16px; font-weight: 700; color: #183653; }
+        .baja-modal-body { padding: 18px; font-size: 13px; color: #334155; }
+        .baja-modal-meta { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px; margin: 12px 0; font-size: 12px; line-height: 1.6; }
+        .baja-modal-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 18px; background: #f8fbff; border-top: 1px solid #d6e4f2; }
+        .baja-btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 7px; font-size: 12px; font-weight: 700; text-decoration: none; border: 1px solid transparent; cursor: pointer; }
+        .baja-btn-primary { background: #1d5fd1; color: #fff; border-color: #1d5fd1; }
+        .baja-btn-primary:hover { background: #174da9; color: #fff; text-decoration: none; }
+        .baja-btn-danger { background: #dc2626; color: #fff; border-color: #dc2626; }
+        .baja-btn-danger:hover { background: #b91c1c; color: #fff; text-decoration: none; }
+        .baja-btn-secondary { background: #fff; color: #334155; border-color: #cbd5e1; }
+        .baja-btn-secondary:hover { background: #f1f5f9; color: #0f172a; text-decoration: none; }
+        .baja-status-pill { display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+        .baja-status-pend { background: #fef3c7; color: #92400e; }
+        .baja-status-resp { background: #ffedd5; color: #9a3412; }
+        .baja-status-aprob { background: #dbeafe; color: #1e40af; }
+        .baja-status-ejec { background: #dcfce7; color: #166534; }
+        .baja-status-rech { background: #fee2e2; color: #991b1b; }
     </style>
     <link rel="stylesheet" href="../Content/ventas-servicios.css?v=20260909-consultapat" />
 </asp:Content>
@@ -880,6 +906,20 @@
 </div>
 
 <div class="main-container-modern tw-admin-shell">
+    <div class="baja-tabs-bar" role="tablist" aria-label="Vistas de Consulta y Bajas">
+        <asp:LinkButton ID="btnTabVentas" runat="server" CssClass="baja-tab-btn is-active" OnClick="btnTabVentas_Click" CausesValidation="false">
+            <i class="fas fa-table" aria-hidden="true"></i> Consulta de Ventas
+        </asp:LinkButton>
+        <asp:LinkButton ID="btnTabSolicitudesBaja" runat="server" CssClass="baja-tab-btn" OnClick="btnTabSolicitudesBaja_Click" Visible="False" CausesValidation="false">
+            <i class="fas fa-user-shield" aria-hidden="true"></i> Solicitudes de Baja
+            <asp:Label ID="lblBadgePendientesBaja" runat="server" CssClass="baja-tab-badge" Text="0" />
+        </asp:LinkButton>
+        <asp:LinkButton ID="btnTabMisSolicitudes" runat="server" CssClass="baja-tab-btn" OnClick="btnTabMisSolicitudes_Click" CausesValidation="false">
+            <i class="fas fa-clipboard-list" aria-hidden="true"></i> Mis Solicitudes de Baja
+        </asp:LinkButton>
+    </div>
+
+    <asp:Panel ID="pnlConsultaVentas" runat="server">
     <section class="table-search-card report-filters" aria-label="Filtros de ventas">
         <div class="report-filters-heading">
             <h3><i class="fas fa-filter" aria-hidden="true"></i> Filtrar ventas</h3>
@@ -1015,8 +1055,7 @@
                                 <asp:LinkButton ID="btnDesactivarVenta" runat="server"
                                     CommandName="DesactivarVenta" Text="Desactivar"
                                     CssClass="sale-grid-action"
-                                    Visible='<%# esAdministrador() && !EsVentaDesactivada(Eval("ESTADO_VENTA")) %>'
-                                    OnClientClick="return confirm('¿Desactivar esta venta?');"></asp:LinkButton>
+                                    Visible='<%# !EsVentaDesactivada(Eval("ESTADO_VENTA")) %>'></asp:LinkButton>
                                 <asp:LinkButton ID="btnReactivarVenta" runat="server"
                                     CommandName="ReactivarVenta" Text="Reactivar"
                                     CssClass="sale-grid-action sale-grid-action-reactivate"
@@ -1484,6 +1523,146 @@
             </div>
         </asp:Panel>
     </div>
+    </asp:Panel>
+
+    <asp:Panel ID="pnlSolicitudesBaja" runat="server" Visible="False" CssClass="summary-container-modern crm-table-panel">
+        <div class="section-divider-center crm-section-header">
+            <span>Solicitudes de Desactivación Asignadas</span>
+        </div>
+        <div class="grid-box crm-section-body">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px; flex-wrap:wrap;">
+                <div style="display:flex; align-items:center; gap:8px;">
+                    <label for="ddlFiltroEstadoSolicitud" style="font-weight:700; font-size:12px; color:#183653; margin:0;">Estado:</label>
+                    <asp:DropDownList ID="ddlFiltroEstadoSolicitud" runat="server" CssClass="report-filter-input" style="width:auto; min-width:210px;" AutoPostBack="True" OnSelectedIndexChanged="ddlFiltroEstadoSolicitud_SelectedIndexChanged">
+                        <asp:ListItem Value="PENDIENTES" Selected="True">Pendientes / Por ejecutar</asp:ListItem>
+                        <asp:ListItem Value="PENDIENTE_APROBACION">Pendiente de aprobación</asp:ListItem>
+                        <asp:ListItem Value="PENDIENTE_RESPONSABLE">Pendiente de responsable</asp:ListItem>
+                        <asp:ListItem Value="APROBADA">Aprobada (pendiente ejecución)</asp:ListItem>
+                        <asp:ListItem Value="EJECUTADA">Ejecutada</asp:ListItem>
+                        <asp:ListItem Value="RECHAZADA">Rechazada</asp:ListItem>
+                        <asp:ListItem Value="TODAS">Todas</asp:ListItem>
+                    </asp:DropDownList>
+                </div>
+                <asp:LinkButton ID="btnRefrescarSolicitudes" runat="server" CssClass="baja-btn baja-btn-secondary" OnClick="btnRefrescarSolicitudes_Click" CausesValidation="false">
+                    <i class="fas fa-sync-alt" aria-hidden="true"></i> Actualizar
+                </asp:LinkButton>
+            </div>
+            <telerik:RadGrid ID="RadGridSolicitudesBaja" runat="server" CssClass="modern-radgrid" RenderMode="Lightweight"
+                AllowSorting="True" AutoGenerateColumns="False" OnNeedDataSource="RadGridSolicitudesBaja_NeedDataSource"
+                OnItemCommand="RadGridSolicitudesBaja_ItemCommand">
+                <MasterTableView DataKeyNames="IdSolicitud" NoMasterRecordsText="No hay solicitudes de baja para mostrar.">
+                    <Columns>
+                        <telerik:GridBoundColumn DataField="IdSolicitud" HeaderText="N° SOL." UniqueName="IdSolicitud"><HeaderStyle Width="75px" /></telerik:GridBoundColumn>
+                        <telerik:GridBoundColumn DataField="ClienteNombre" HeaderText="CLIENTE" UniqueName="ClienteNombre"></telerik:GridBoundColumn>
+                        <telerik:GridBoundColumn DataField="ClienteIdentificacion" HeaderText="IDENTIFICACIÓN" UniqueName="ClienteIdentificacion"><HeaderStyle Width="120px" /></telerik:GridBoundColumn>
+                        <telerik:GridBoundColumn DataField="ServicioNombre" HeaderText="SERVICIO" UniqueName="ServicioNombre"></telerik:GridBoundColumn>
+                        <telerik:GridBoundColumn DataField="Proceso" HeaderText="VENTA / PROCESO" UniqueName="Proceso"><HeaderStyle Width="115px" /></telerik:GridBoundColumn>
+                        <telerik:GridBoundColumn DataField="AreaCodigo" HeaderText="ÁREA" UniqueName="AreaCodigo"><HeaderStyle Width="105px" /></telerik:GridBoundColumn>
+                        <telerik:GridBoundColumn DataField="SolicitanteNombre" HeaderText="SOLICITANTE" UniqueName="SolicitanteNombre"></telerik:GridBoundColumn>
+                        <telerik:GridBoundColumn DataField="FechaSolicitud" HeaderText="FECHA" UniqueName="FechaSolicitud" DataFormatString="{0:dd/MM/yyyy HH:mm}"><HeaderStyle Width="130px" /></telerik:GridBoundColumn>
+                        <telerik:GridBoundColumn DataField="MotivoSolicitud" HeaderText="MOTIVO" UniqueName="MotivoSolicitud"></telerik:GridBoundColumn>
+                        <telerik:GridTemplateColumn HeaderText="ESTADO" UniqueName="EstadoSol">
+                            <HeaderStyle Width="145px" />
+                            <ItemTemplate>
+                                <span class='<%# ObtenerClaseEstadoSolicitud(Eval("Estado")) %>'><%# Eval("Estado") %></span>
+                            </ItemTemplate>
+                        </telerik:GridTemplateColumn>
+                        <telerik:GridTemplateColumn HeaderText="ACCIONES" UniqueName="AccionesSol">
+                            <HeaderStyle Width="190px" />
+                            <ItemTemplate>
+                                <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                                    <asp:LinkButton ID="btnAprobarSol" runat="server" CommandName="AbrirAprobar" CommandArgument='<%# Eval("IdSolicitud") %>'
+                                        CssClass="baja-btn baja-btn-primary" style="padding:4px 9px;"
+                                        Visible='<%# PuedeAprobarORechazarFila(Eval("Estado")) %>' CausesValidation="false">Aprobar</asp:LinkButton>
+                                    <asp:LinkButton ID="btnRechazarSol" runat="server" CommandName="AbrirRechazar" CommandArgument='<%# Eval("IdSolicitud") %>'
+                                        CssClass="baja-btn baja-btn-danger" style="padding:4px 9px;"
+                                        Visible='<%# PuedeAprobarORechazarFila(Eval("Estado")) %>' CausesValidation="false">Rechazar</asp:LinkButton>
+                                    <asp:LinkButton ID="btnReintentarBaja" runat="server" CommandName="ReintentarEjecucion" CommandArgument='<%# Eval("IdSolicitud") %>'
+                                        CssClass="baja-btn baja-btn-primary" style="padding:4px 9px;"
+                                        Visible='<%# string.Equals(Convert.ToString(Eval("Estado")), "APROBADA", StringComparison.OrdinalIgnoreCase) %>' CausesValidation="false">Reintentar baja</asp:LinkButton>
+                                </div>
+                            </ItemTemplate>
+                        </telerik:GridTemplateColumn>
+                    </Columns>
+                </MasterTableView>
+            </telerik:RadGrid>
+        </div>
+    </asp:Panel>
+
+    <asp:Panel ID="pnlMisSolicitudesBaja" runat="server" Visible="False" CssClass="summary-container-modern crm-table-panel">
+        <div class="section-divider-center crm-section-header">
+            <span>Mis Solicitudes de Desactivación</span>
+        </div>
+        <div class="grid-box crm-section-body">
+            <telerik:RadGrid ID="RadGridMisSolicitudes" runat="server" CssClass="modern-radgrid" RenderMode="Lightweight"
+                AllowSorting="True" AutoGenerateColumns="False" OnNeedDataSource="RadGridMisSolicitudes_NeedDataSource">
+                <MasterTableView DataKeyNames="IdSolicitud" NoMasterRecordsText="No ha generado solicitudes de desactivación.">
+                    <Columns>
+                        <telerik:GridBoundColumn DataField="IdSolicitud" HeaderText="N° SOL." UniqueName="IdSolicitud"><HeaderStyle Width="75px" /></telerik:GridBoundColumn>
+                        <telerik:GridBoundColumn DataField="ClienteNombre" HeaderText="CLIENTE" UniqueName="ClienteNombre"></telerik:GridBoundColumn>
+                        <telerik:GridBoundColumn DataField="ServicioNombre" HeaderText="SERVICIO" UniqueName="ServicioNombre"></telerik:GridBoundColumn>
+                        <telerik:GridBoundColumn DataField="Proceso" HeaderText="PROCESO" UniqueName="Proceso"><HeaderStyle Width="110px" /></telerik:GridBoundColumn>
+                        <telerik:GridBoundColumn DataField="AreaCodigo" HeaderText="ÁREA" UniqueName="AreaCodigo"><HeaderStyle Width="105px" /></telerik:GridBoundColumn>
+                        <telerik:GridBoundColumn DataField="FechaSolicitud" HeaderText="FECHA" UniqueName="FechaSolicitud" DataFormatString="{0:dd/MM/yyyy HH:mm}"><HeaderStyle Width="130px" /></telerik:GridBoundColumn>
+                        <telerik:GridBoundColumn DataField="MotivoSolicitud" HeaderText="MOTIVO SOLICITUD" UniqueName="MotivoSolicitud"></telerik:GridBoundColumn>
+                        <telerik:GridTemplateColumn HeaderText="ESTADO" UniqueName="EstadoMiSol">
+                            <HeaderStyle Width="145px" />
+                            <ItemTemplate>
+                                <span class='<%# ObtenerClaseEstadoSolicitud(Eval("Estado")) %>'><%# Eval("Estado") %></span>
+                            </ItemTemplate>
+                        </telerik:GridTemplateColumn>
+                        <telerik:GridBoundColumn DataField="ResolutorNombre" HeaderText="RESUELTO POR" UniqueName="ResolutorNombre"></telerik:GridBoundColumn>
+                        <telerik:GridBoundColumn DataField="MotivoResolucion" HeaderText="OBSERVACIÓN / MOTIVO RESOLUCIÓN" UniqueName="MotivoResolucion"></telerik:GridBoundColumn>
+                    </Columns>
+                </MasterTableView>
+            </telerik:RadGrid>
+        </div>
+    </asp:Panel>
+
+    <asp:Panel ID="pnlModalSolicitudBaja" runat="server" Visible="False" CssClass="baja-modal-backdrop">
+        <div class="baja-modal-card" role="dialog" aria-modal="true" aria-labelledby="lblTituloModalBaja">
+            <div class="baja-modal-head">
+                <h4 id="lblTituloModalBaja"><i class="fas fa-shield-alt text-primary" aria-hidden="true"></i> Autorización requerida</h4>
+            </div>
+            <div class="baja-modal-body">
+                <asp:HiddenField ID="hfBajaVentaId" runat="server" Value="" />
+                <p style="margin:0 0 8px;">Para desactivar este servicio se necesita la confirmación del coordinador responsable del área. ¿Deseas generar una solicitud de autorización?</p>
+                <div class="baja-modal-meta">
+                    <div><strong>Proceso / Venta:</strong> <asp:Label ID="lblBajaProceso" runat="server" /></div>
+                    <div><strong>Cliente:</strong> <asp:Label ID="lblBajaCliente" runat="server" /></div>
+                    <div><strong>Servicio:</strong> <asp:Label ID="lblBajaServicio" runat="server" /></div>
+                    <div><strong>Área detectada:</strong> <asp:Label ID="lblBajaArea" runat="server" /></div>
+                </div>
+                <label for="txtMotivoSolicitudBaja" style="display:block; font-weight:700; font-size:12px; color:#183653; margin-bottom:4px;">Motivo de la solicitud *</label>
+                <asp:TextBox ID="txtMotivoSolicitudBaja" runat="server" TextMode="MultiLine" Rows="3" MaxLength="500" CssClass="report-filter-input" style="height:auto; padding:8px 10px;" placeholder="Explique brevemente el motivo de la desactivación" />
+            </div>
+            <div class="baja-modal-foot">
+                <asp:LinkButton ID="btnCancelarModalBaja" runat="server" CssClass="baja-btn baja-btn-secondary" OnClick="btnCancelarModalBaja_Click" CausesValidation="false">Cancelar</asp:LinkButton>
+                <asp:LinkButton ID="btnConfirmarGenerarSolicitud" runat="server" CssClass="baja-btn baja-btn-primary" OnClick="btnConfirmarGenerarSolicitud_Click" OnClientClick="if(this.dataset.submitted==='1'){return false;}this.dataset.submitted='1';this.style.opacity='0.6';this.style.pointerEvents='none';" CausesValidation="false">Generar solicitud</asp:LinkButton>
+            </div>
+        </div>
+    </asp:Panel>
+
+    <asp:Panel ID="pnlModalResolucionBaja" runat="server" Visible="False" CssClass="baja-modal-backdrop">
+        <div class="baja-modal-card" role="dialog" aria-modal="true" aria-labelledby="lblTituloModalResolucion">
+            <div class="baja-modal-head">
+                <h4 id="lblTituloModalResolucion"><asp:Label ID="lblTituloResolucionBaja" runat="server" Text="Confirmar resolución" /></h4>
+            </div>
+            <div class="baja-modal-body">
+                <asp:HiddenField ID="hfResolucionSolicitudId" runat="server" Value="" />
+                <asp:HiddenField ID="hfResolucionAccion" runat="server" Value="" />
+                <p style="margin:0 0 8px;"><asp:Label ID="lblMensajeResolucionBaja" runat="server" /></p>
+                <label for="txtMotivoResolucionBaja" style="display:block; font-weight:700; font-size:12px; color:#183653; margin-bottom:4px;">
+                    <asp:Label ID="lblEtiquetaMotivoResolucion" runat="server" Text="Comentario / Motivo" />
+                </label>
+                <asp:TextBox ID="txtMotivoResolucionBaja" runat="server" TextMode="MultiLine" Rows="3" MaxLength="500" CssClass="report-filter-input" style="height:auto; padding:8px 10px;" placeholder="Ingrese el motivo o comentario de resolución" />
+            </div>
+            <div class="baja-modal-foot">
+                <asp:LinkButton ID="btnCancelarResolucionBaja" runat="server" CssClass="baja-btn baja-btn-secondary" OnClick="btnCancelarResolucionBaja_Click" CausesValidation="false">Cancelar</asp:LinkButton>
+                <asp:LinkButton ID="btnConfirmarResolucionBaja" runat="server" CssClass="baja-btn baja-btn-primary" OnClick="btnConfirmarResolucionBaja_Click" OnClientClick="if(this.dataset.submitted==='1'){return false;}this.dataset.submitted='1';this.style.opacity='0.6';this.style.pointerEvents='none';" CausesValidation="false">Confirmar</asp:LinkButton>
+            </div>
+        </div>
+    </asp:Panel>
 </div>
 
 <asp:SqlDataSource ID="SqlAsignacion" runat="server" ConnectionString="<%$ ConnectionStrings:DB_9AE444_facturacionAvConnectionString %>" SelectCommand="SELECT [usu_secuencial], [usu_nombre] FROM [Usuario] where usu_estado = 'A'"></asp:SqlDataSource>

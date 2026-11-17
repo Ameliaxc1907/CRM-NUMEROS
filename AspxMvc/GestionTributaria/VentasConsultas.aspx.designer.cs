@@ -60,5 +60,63 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.Label lblPatTotal;
 
         protected global::System.Web.UI.WebControls.LinkButton btnCerrarPatrimonial;
+
+        protected global::System.Web.UI.WebControls.LinkButton btnTabVentas;
+
+        protected global::System.Web.UI.WebControls.LinkButton btnTabSolicitudesBaja;
+
+        protected global::System.Web.UI.WebControls.Label lblBadgePendientesBaja;
+
+        protected global::System.Web.UI.WebControls.LinkButton btnTabMisSolicitudes;
+
+        protected global::System.Web.UI.WebControls.Panel pnlConsultaVentas;
+
+        protected global::System.Web.UI.WebControls.Panel pnlSolicitudesBaja;
+
+        protected global::System.Web.UI.WebControls.DropDownList ddlFiltroEstadoSolicitud;
+
+        protected global::System.Web.UI.WebControls.LinkButton btnRefrescarSolicitudes;
+
+        protected global::Telerik.Web.UI.RadGrid RadGridSolicitudesBaja;
+
+        protected global::System.Web.UI.WebControls.Panel pnlMisSolicitudesBaja;
+
+        protected global::Telerik.Web.UI.RadGrid RadGridMisSolicitudes;
+
+        protected global::System.Web.UI.WebControls.Panel pnlModalSolicitudBaja;
+
+        protected global::System.Web.UI.WebControls.HiddenField hfBajaVentaId;
+
+        protected global::System.Web.UI.WebControls.Label lblBajaProceso;
+
+        protected global::System.Web.UI.WebControls.Label lblBajaCliente;
+
+        protected global::System.Web.UI.WebControls.Label lblBajaServicio;
+
+        protected global::System.Web.UI.WebControls.Label lblBajaArea;
+
+        protected global::System.Web.UI.WebControls.TextBox txtMotivoSolicitudBaja;
+
+        protected global::System.Web.UI.WebControls.LinkButton btnCancelarModalBaja;
+
+        protected global::System.Web.UI.WebControls.LinkButton btnConfirmarGenerarSolicitud;
+
+        protected global::System.Web.UI.WebControls.Panel pnlModalResolucionBaja;
+
+        protected global::System.Web.UI.WebControls.Label lblTituloResolucionBaja;
+
+        protected global::System.Web.UI.WebControls.HiddenField hfResolucionSolicitudId;
+
+        protected global::System.Web.UI.WebControls.HiddenField hfResolucionAccion;
+
+        protected global::System.Web.UI.WebControls.Label lblMensajeResolucionBaja;
+
+        protected global::System.Web.UI.WebControls.Label lblEtiquetaMotivoResolucion;
+
+        protected global::System.Web.UI.WebControls.TextBox txtMotivoResolucionBaja;
+
+        protected global::System.Web.UI.WebControls.LinkButton btnCancelarResolucionBaja;
+
+        protected global::System.Web.UI.WebControls.LinkButton btnConfirmarResolucionBaja;
     }
 }

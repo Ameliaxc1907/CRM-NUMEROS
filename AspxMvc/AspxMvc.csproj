@@ -413,6 +413,7 @@
     <Content Include="GestionTributaria\Reportes.aspx" />
     <Content Include="GestionTributaria\ReportesCliente.aspx" />
     <Content Include="GestionTributaria\RepositorioCotizaciones.aspx" />
+    <Content Include="GestionTributaria\BajaServiciosSolicitudes.aspx" />
     <Content Include="GestionTributaria\VentasConsultas.aspx" />
     <Content Include="Global.asax" />
     <Content Include="fonts\glyphicons-halflings-regular.woff2" />
@@ -1961,6 +1962,7 @@
       <SubType>ASPXCodeBehind</SubType>
     </Compile>
     <Compile Include="GestionTributaria\ContratoServicios.cs" />
+    <Compile Include="GestionTributaria\BajaServicioAutorizacionService.cs" />
     <Compile Include="GestionTributaria\VentasFlujoService.cs" />
     <Compile Include="GestionTributaria\Cliente360ActividadService.cs" />
     <Compile Include="GestionTributaria\Cliente360ActividadService.Entidades.cs" />
@@ -2320,6 +2322,13 @@
     </Compile>
     <Compile Include="GestionTributaria\RepositorioCotizaciones.aspx.designer.cs">
       <DependentUpon>RepositorioCotizaciones.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="GestionTributaria\BajaServiciosSolicitudes.aspx.cs">
+      <DependentUpon>BajaServiciosSolicitudes.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\BajaServiciosSolicitudes.aspx.designer.cs">
+      <DependentUpon>BajaServiciosSolicitudes.aspx</DependentUpon>
     </Compile>
     <Compile Include="GestionTributaria\VentasConsultas.aspx.cs">
       <DependentUpon>VentasConsultas.aspx</DependentUpon>

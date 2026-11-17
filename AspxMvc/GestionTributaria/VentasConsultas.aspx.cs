@@ -4,6 +4,7 @@ using System.Data;
 using System.Data.SqlClient;
 using System.Globalization;
 using System.Linq;
+using System.Web;
 using System.Web.UI;
 using Telerik.Web.UI;
 
@@ -13,15 +14,39 @@ namespace AspxMvc.GestionTributaria
     {
         Clases.valida v = new Clases.valida();
 
+        protected int ObtenerUsuarioActualId()
+        {
+            return v.validaNumInt(Convert.ToString(Session["userId"] ?? string.Empty));
+        }
+
         protected bool esAdministrador()
         {
             return Session["tipouser"] != null && Session["tipouser"].ToString() == "1";
         }
 
+        protected bool PuedeGestionarSolicitudesBaja()
+        {
+            int userId = ObtenerUsuarioActualId();
+            return BajaServicioAutorizacionService.EsCoordinadorAutorizado(userId)
+                || BajaServicioAutorizacionService.EsAdministradorExcepcional(userId);
+        }
+
         void configurarAccionesGrid()
         {
             if (RadGrid1.MasterTableView.GetColumn("DesactivarVenta") != null)
-                RadGrid1.MasterTableView.GetColumn("DesactivarVenta").Visible = esAdministrador();
+                RadGrid1.MasterTableView.GetColumn("DesactivarVenta").Visible = true;
+
+            bool puedeGestionar = PuedeGestionarSolicitudesBaja();
+            btnTabSolicitudesBaja.Visible = puedeGestionar;
+            if (puedeGestionar)
+                ActualizarBadgePendientesBaja();
+        }
+
+        private void ActualizarBadgePendientesBaja()
+        {
+            int userId = ObtenerUsuarioActualId();
+            DataTable dt = BajaServicioAutorizacionService.ListarSolicitudesParaCoordinador(userId, "PENDIENTES");
+            lblBadgePendientesBaja.Text = dt != null ? dt.Rows.Count.ToString(CultureInfo.InvariantCulture) : "0";
         }
 
         protected void Page_Load(object sender, EventArgs e)
@@ -29,6 +54,14 @@ namespace AspxMvc.GestionTributaria
             if (Session["userName"] == null)
             {
                 Response.Redirect("~/PaginasUsuarios/IngresoSistema.aspx");
+                return;
+            }
+
+            int userId = ObtenerUsuarioActualId();
+            if (!BajaServicioAutorizacionService.UsuarioTieneAccesoPantalla(userId, "VentasConsultas.aspx"))
+            {
+                Response.Redirect("~/GestionTributaria/BajaServiciosSolicitudes.aspx", false);
+                Context.ApplicationInstance.CompleteRequest();
                 return;
             }
 
@@ -291,30 +324,33 @@ namespace AspxMvc.GestionTributaria
                 return;
             }
 
-            if (e.CommandName == "DesactivarVenta" && esAdministrador() && (e.Item is GridDataItem))
+            if (e.CommandName == "DesactivarVenta" && (e.Item is GridDataItem))
             {
                 int cod = v.validaNumInt(((GridDataItem)e.Item)["COD"].Text);
                 if (cod <= 0)
                     return;
 
-                Clases.sqlMetodos sql = new Clases.sqlMetodos();
-                sql.EjecutarComando(
-                    "UPDATE GTCLIENTESSERVICIOS SET estado = 'ELIMINADO' WHERE sec = " + cod,
-                    null);
-
-                if (pnlDetallePatrimonial != null && hfPatrimonialSec.Value == cod.ToString(CultureInfo.InvariantCulture))
+                var resumen = BajaServicioAutorizacionService.ObtenerResumenVenta(cod);
+                if (resumen == null)
                 {
-                    pnlDetallePatrimonial.Visible = false;
-                    hfPatrimonialSec.Value = string.Empty;
+                    MostrarAlerta("No se encontró la venta seleccionada.");
+                    return;
                 }
 
-                RadGrid1.Rebind();
-                ScriptManager.RegisterClientScriptBlock(
-                    this,
-                    GetType(),
-                    "msgbox",
-                    "alert('VENTA DESACTIVADA');",
-                    true);
+                if (string.Equals((resumen.EstadoVenta ?? string.Empty).Trim(), "ELIMINADO", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals((resumen.EstadoEliminado ?? string.Empty).Trim(), "SI", StringComparison.OrdinalIgnoreCase))
+                {
+                    MostrarAlerta("Este servicio ya se encuentra desactivado.");
+                    return;
+                }
+
+                hfBajaVentaId.Value = cod.ToString(CultureInfo.InvariantCulture);
+                lblBajaProceso.Text = string.IsNullOrWhiteSpace(resumen.Proceso) ? ("Venta #" + cod) : resumen.Proceso;
+                lblBajaCliente.Text = string.IsNullOrWhiteSpace(resumen.ClienteNombre) ? ("Cliente #" + resumen.ClienteId) : resumen.ClienteNombre;
+                lblBajaServicio.Text = string.IsNullOrWhiteSpace(resumen.ServicioNombre) ? "Servicio" : resumen.ServicioNombre;
+                lblBajaArea.Text = resumen.AreaResuelta;
+                txtMotivoSolicitudBaja.Text = string.Empty;
+                pnlModalSolicitudBaja.Visible = true;
                 return;
             }
 
@@ -391,6 +427,254 @@ namespace AspxMvc.GestionTributaria
                                 "}, 120);";
                 ScriptManager.RegisterStartupScript(this, GetType(), "scrollPatrimonial_" + cod, script, true);
             }
+        }
+
+        private void MostrarAlerta(string mensaje)
+        {
+            ScriptManager.RegisterClientScriptBlock(
+                this,
+                GetType(),
+                "bajaMsg_" + Guid.NewGuid().ToString("N"),
+                "alert('" + HttpUtility.JavaScriptStringEncode(mensaje ?? string.Empty) + "');",
+                true);
+        }
+
+        private void MostrarVista(string vista)
+        {
+            bool esVentas = vista == "VENTAS";
+            bool esSolicitudes = vista == "SOLICITUDES" && PuedeGestionarSolicitudesBaja();
+            bool esMis = vista == "MIS";
+
+            if (!esVentas && !esSolicitudes && !esMis)
+                esVentas = true;
+
+            pnlConsultaVentas.Visible = esVentas;
+            pnlSolicitudesBaja.Visible = esSolicitudes;
+            pnlMisSolicitudesBaja.Visible = esMis;
+
+            btnTabVentas.CssClass = "baja-tab-btn" + (esVentas ? " is-active" : string.Empty);
+            btnTabSolicitudesBaja.CssClass = "baja-tab-btn" + (esSolicitudes ? " is-active" : string.Empty);
+            btnTabMisSolicitudes.CssClass = "baja-tab-btn" + (esMis ? " is-active" : string.Empty);
+
+            if (esSolicitudes)
+                RadGridSolicitudesBaja.Rebind();
+            else if (esMis)
+                RadGridMisSolicitudes.Rebind();
+            else
+                RadGrid1.Rebind();
+        }
+
+        protected void btnTabVentas_Click(object sender, EventArgs e)
+        {
+            MostrarVista("VENTAS");
+        }
+
+        protected void btnTabSolicitudesBaja_Click(object sender, EventArgs e)
+        {
+            if (!PuedeGestionarSolicitudesBaja())
+            {
+                MostrarAlerta("Acceso denegado: no tiene áreas asignadas como coordinador.");
+                MostrarVista("VENTAS");
+                return;
+            }
+            MostrarVista("SOLICITUDES");
+        }
+
+        protected void btnTabMisSolicitudes_Click(object sender, EventArgs e)
+        {
+            MostrarVista("MIS");
+        }
+
+        protected void btnCancelarModalBaja_Click(object sender, EventArgs e)
+        {
+            pnlModalSolicitudBaja.Visible = false;
+            hfBajaVentaId.Value = string.Empty;
+            txtMotivoSolicitudBaja.Text = string.Empty;
+        }
+
+        protected void btnConfirmarGenerarSolicitud_Click(object sender, EventArgs e)
+        {
+            int ventaId = v.validaNumInt(hfBajaVentaId.Value);
+            int userId = ObtenerUsuarioActualId();
+            string motivo = (txtMotivoSolicitudBaja.Text ?? string.Empty).Trim();
+
+            if (string.IsNullOrWhiteSpace(motivo))
+            {
+                MostrarAlerta("Debe ingresar el motivo de la solicitud de desactivación.");
+                return;
+            }
+
+            var res = BajaServicioAutorizacionService.CrearSolicitudBaja(ventaId, userId, motivo, "VentasConsultas.aspx");
+            pnlModalSolicitudBaja.Visible = false;
+            hfBajaVentaId.Value = string.Empty;
+            txtMotivoSolicitudBaja.Text = string.Empty;
+
+            if (PuedeGestionarSolicitudesBaja())
+                ActualizarBadgePendientesBaja();
+
+            MostrarAlerta(res.Mensaje);
+            if (pnlMisSolicitudesBaja.Visible)
+                RadGridMisSolicitudes.Rebind();
+            else
+                RadGrid1.Rebind();
+        }
+
+        protected string ObtenerClaseEstadoSolicitud(object estadoObj)
+        {
+            string estado = Convert.ToString(estadoObj ?? string.Empty).Trim().ToUpperInvariant();
+            switch (estado)
+            {
+                case "PENDIENTE_APROBACION":
+                    return "baja-status-pill baja-status-pend";
+                case "PENDIENTE_RESPONSABLE":
+                    return "baja-status-pill baja-status-resp";
+                case "APROBADA":
+                    return "baja-status-pill baja-status-aprob";
+                case "EJECUTADA":
+                    return "baja-status-pill baja-status-ejec";
+                case "RECHAZADA":
+                    return "baja-status-pill baja-status-rech";
+                default:
+                    return "baja-status-pill";
+            }
+        }
+
+        protected bool PuedeAprobarORechazarFila(object estadoObj)
+        {
+            string estado = Convert.ToString(estadoObj ?? string.Empty).Trim().ToUpperInvariant();
+            if (estado == BajaServicioAutorizacionService.EstadoPendienteAprobacion)
+                return true;
+
+            if (estado == BajaServicioAutorizacionService.EstadoPendienteResponsable)
+                return BajaServicioAutorizacionService.EsAdministradorExcepcional(ObtenerUsuarioActualId());
+
+            return false;
+        }
+
+        protected void ddlFiltroEstadoSolicitud_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            RadGridSolicitudesBaja.Rebind();
+        }
+
+        protected void btnRefrescarSolicitudes_Click(object sender, EventArgs e)
+        {
+            ActualizarBadgePendientesBaja();
+            RadGridSolicitudesBaja.Rebind();
+        }
+
+        protected void RadGridSolicitudesBaja_NeedDataSource(object sender, GridNeedDataSourceEventArgs e)
+        {
+            int userId = ObtenerUsuarioActualId();
+            if (!PuedeGestionarSolicitudesBaja())
+            {
+                RadGridSolicitudesBaja.DataSource = new DataTable();
+                return;
+            }
+            RadGridSolicitudesBaja.DataSource = BajaServicioAutorizacionService.ListarSolicitudesParaCoordinador(userId, ddlFiltroEstadoSolicitud.SelectedValue);
+        }
+
+        protected void RadGridMisSolicitudes_NeedDataSource(object sender, GridNeedDataSourceEventArgs e)
+        {
+            RadGridMisSolicitudes.DataSource = BajaServicioAutorizacionService.ListarSolicitudesDeUsuario(ObtenerUsuarioActualId());
+        }
+
+        protected void RadGridSolicitudesBaja_ItemCommand(object sender, GridCommandEventArgs e)
+        {
+            int solId = v.validaNumInt(Convert.ToString(e.CommandArgument));
+            if (solId <= 0)
+                return;
+
+            int userId = ObtenerUsuarioActualId();
+            if (!PuedeGestionarSolicitudesBaja())
+            {
+                MostrarAlerta("Acceso denegado.");
+                return;
+            }
+
+            if (e.CommandName == "AbrirAprobar")
+            {
+                hfResolucionSolicitudId.Value = solId.ToString(CultureInfo.InvariantCulture);
+                hfResolucionAccion.Value = "APROBAR";
+                bool esAdmin54 = BajaServicioAutorizacionService.EsAdministradorExcepcional(userId);
+                lblTituloResolucionBaja.Text = esAdmin54 ? "Aprobación (Administrador)" : "Confirmar aprobación";
+                lblMensajeResolucionBaja.Text = "¿Confirma aprobar la solicitud #" + solId + " y ejecutar la desactivación del servicio?";
+                lblEtiquetaMotivoResolucion.Text = esAdmin54 ? "Motivo de resolución (obligatorio para excepción)" : "Comentario de resolución (opcional)";
+                txtMotivoResolucionBaja.Text = string.Empty;
+                pnlModalResolucionBaja.Visible = true;
+                return;
+            }
+
+            if (e.CommandName == "AbrirRechazar")
+            {
+                hfResolucionSolicitudId.Value = solId.ToString(CultureInfo.InvariantCulture);
+                hfResolucionAccion.Value = "RECHAZAR";
+                lblTituloResolucionBaja.Text = "Confirmar rechazo";
+                lblMensajeResolucionBaja.Text = "¿Confirma rechazar la solicitud #" + solId + "? El servicio permanecerá activo.";
+                lblEtiquetaMotivoResolucion.Text = "Motivo del rechazo *";
+                txtMotivoResolucionBaja.Text = string.Empty;
+                pnlModalResolucionBaja.Visible = true;
+                return;
+            }
+
+            if (e.CommandName == "ReintentarEjecucion")
+            {
+                var res = BajaServicioAutorizacionService.EjecutarBajaAprobada(solId, userId);
+                ActualizarBadgePendientesBaja();
+                RadGridSolicitudesBaja.Rebind();
+                MostrarAlerta(res.Mensaje);
+            }
+        }
+
+        protected void btnCancelarResolucionBaja_Click(object sender, EventArgs e)
+        {
+            pnlModalResolucionBaja.Visible = false;
+            hfResolucionSolicitudId.Value = string.Empty;
+            hfResolucionAccion.Value = string.Empty;
+            txtMotivoResolucionBaja.Text = string.Empty;
+        }
+
+        protected void btnConfirmarResolucionBaja_Click(object sender, EventArgs e)
+        {
+            int solId = v.validaNumInt(hfResolucionSolicitudId.Value);
+            string accion = (hfResolucionAccion.Value ?? string.Empty).Trim().ToUpperInvariant();
+            string motivo = (txtMotivoResolucionBaja.Text ?? string.Empty).Trim();
+            int userId = ObtenerUsuarioActualId();
+            bool esAdmin54 = BajaServicioAutorizacionService.EsAdministradorExcepcional(userId);
+            bool esCoord = BajaServicioAutorizacionService.EsCoordinadorAutorizado(userId);
+            bool esExcepcional = esAdmin54 && !esCoord;
+
+            BajaServicioAutorizacionService.ResultadoOperacionBaja res;
+            if (accion == "APROBAR")
+            {
+                if (esExcepcional && string.IsNullOrWhiteSpace(motivo))
+                {
+                    MostrarAlerta("La aprobación excepcional requiere un motivo obligatorio.");
+                    return;
+                }
+                res = BajaServicioAutorizacionService.AprobarYEjecutarSolicitud(solId, userId, motivo, esExcepcional);
+            }
+            else if (accion == "RECHAZAR")
+            {
+                if (string.IsNullOrWhiteSpace(motivo))
+                {
+                    MostrarAlerta("El motivo del rechazo es obligatorio.");
+                    return;
+                }
+                res = BajaServicioAutorizacionService.RechazarSolicitud(solId, userId, motivo, esExcepcional);
+            }
+            else
+            {
+                return;
+            }
+
+            pnlModalResolucionBaja.Visible = false;
+            hfResolucionSolicitudId.Value = string.Empty;
+            hfResolucionAccion.Value = string.Empty;
+            txtMotivoResolucionBaja.Text = string.Empty;
+
+            ActualizarBadgePendientesBaja();
+            RadGridSolicitudesBaja.Rebind();
+            MostrarAlerta(res.Mensaje);
         }
     }
 }

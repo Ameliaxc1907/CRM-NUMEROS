@@ -1172,6 +1172,14 @@ namespace AspxMvc.GestionTributaria
             }
             if (e.CommandName == "Eliminar")
             {
+                int usuarioId = v.validaNumInt(Convert.ToString(Session["userId"] ?? string.Empty));
+                string mensajeBloqueo;
+                if (!BajaServicioAutorizacionService.ValidarBajaDirectaEnRuta(cod, usuarioId, "GTVENTASEDICION", out mensajeBloqueo))
+                {
+                    ScriptManager.RegisterClientScriptBlock(this, GetType(), "msgBajaBloqueada",
+                        "alert('" + HttpUtility.JavaScriptStringEncode(mensajeBloqueo) + "');", true);
+                    return;
+                }
                 Clases.sqlMetodos sql = new Clases.sqlMetodos();
                 sql.EjecutarComando("update GTCLIENTESSERVICIOS SET estado = 'ELIMINADO' WHERE SEC = " + lblIdVenta.Text + "", null);
                 CargaGrid();
@@ -2013,6 +2021,14 @@ namespace AspxMvc.GestionTributaria
             }
             if (e.CommandName == "Eliminar")
             {
+                int usuarioId = v.validaNumInt(Convert.ToString(Session["userId"] ?? string.Empty));
+                string mensajeBloqueo;
+                if (!BajaServicioAutorizacionService.ValidarBajaDirectaEnRuta(cod, usuarioId, "GTVENTASEDICION", out mensajeBloqueo))
+                {
+                    ScriptManager.RegisterClientScriptBlock(this, GetType(), "msgBajaBloqueada",
+                        "alert('" + HttpUtility.JavaScriptStringEncode(mensajeBloqueo) + "');", true);
+                    return;
+                }
                 Clases.sqlMetodos sql = new Clases.sqlMetodos();
                 sql.EjecutarComando("update GTCLIENTESSERVICIOS SET estado = 'ELIMINADO' WHERE SEC = " + lblIdVenta.Text + "", null);
                 CargaGrid();

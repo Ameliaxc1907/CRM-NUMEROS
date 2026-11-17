@@ -481,7 +481,8 @@ namespace AspxMvc.GestionTributaria
             CargarAccionesResumenPortada(clienteId);
 
             DataTable servicios = Consultar(@"SELECT * FROM (
-                    SELECT ISNULL(NULLIF(gs.descripcion,''),'Servicio') AS Servicio,
+                    SELECT cs.sec AS VentaId, cs.idCliente AS ClienteId, cs.idServicio AS ServicioId,
+                        ISNULL(NULLIF(gs.descripcion,''),'Servicio') AS Servicio,
                         'TRÁMITE' AS Tipo,
                         COALESCE(NULLIF(NULLIF(NULLIF(UPPER(LTRIM(RTRIM(CONVERT(varchar(100),gl.descripcion)))),'SIN LINEA'),'SIN LÍNEA'),''), NULLIF(NULLIF(NULLIF(UPPER(LTRIM(RTRIM(CONVERT(varchar(100),gs.linea)))),'SIN LINEA'),'SIN LÍNEA'),''), CASE
                             WHEN UPPER(ISNULL(gs.descripcion,'')) LIKE '%LEGAL%' OR UPPER(ISNULL(gs.descripcion,'')) LIKE '%CONTRATO%' OR UPPER(ISNULL(gs.descripcion,'')) LIKE '%DEMANDA%' THEN 'LEGALES'
@@ -514,7 +515,8 @@ namespace AspxMvc.GestionTributaria
                     WHERE cs.idCliente=@clienteId AND ISNULL(cs.estado,'') <> 'ELIMINADO'
                       AND UPPER(LTRIM(RTRIM(ISNULL(cs.estado,'')))) <> 'COTIZACION'
                     UNION ALL
-                    SELECT ISNULL(NULLIF(gs.descripcion,''),'Servicio periódico') AS Servicio,
+                    SELECT 0 AS VentaId, ps.idCliente AS ClienteId, ps.idServicio AS ServicioId,
+                        ISNULL(NULLIF(gs.descripcion,''),'Servicio periódico') AS Servicio,
                         'SERVICIO' AS Tipo,
                         COALESCE(NULLIF(NULLIF(NULLIF(UPPER(LTRIM(RTRIM(CONVERT(varchar(100),gl.descripcion)))),'SIN LINEA'),'SIN LÍNEA'),''), NULLIF(NULLIF(NULLIF(UPPER(LTRIM(RTRIM(CONVERT(varchar(100),gs.linea)))),'SIN LINEA'),'SIN LÍNEA'),''), CASE
                             WHEN UPPER(ISNULL(gs.descripcion,'')) LIKE '%LEGAL%' OR UPPER(ISNULL(gs.descripcion,'')) LIKE '%CONTRATO%' OR UPPER(ISNULL(gs.descripcion,'')) LIKE '%DEMANDA%' THEN 'LEGALES'
@@ -2881,5 +2883,99 @@ ORDER BY IT.Id ASC", new SqlParameter("@clienteId", ClienteActual));
             return Encode(comentario.Length > 80 ? comentario.Substring(0, 80) + "..." : comentario);
         }
         private static string EscapeCsv(string valor) { return "\"" + (valor ?? String.Empty).Replace("\"", "\"\"").Replace("\r", " ").Replace("\n", " ") + "\""; }
+
+        protected bool PuedeSolicitarBajaFilaX360(object ventaIdObj)
+        {
+            int ventaId;
+            if (ventaIdObj == null || !int.TryParse(Convert.ToString(ventaIdObj), out ventaId) || ventaId <= 0)
+                return false;
+
+            string msg;
+            return BajaServicioAutorizacionService.UsuarioPuedeAccederVenta(ventaId, UsuarioActual, "Xperticia360.aspx", out msg);
+        }
+
+        protected void rptServiciosDetalle_ItemCommand(object source, RepeaterCommandEventArgs e)
+        {
+            if (e.CommandName != "SolicitarBaja")
+                return;
+
+            int ventaId;
+            if (!int.TryParse(Convert.ToString(e.CommandArgument), out ventaId) || ventaId <= 0)
+                return;
+
+            string msgAcceso;
+            if (!BajaServicioAutorizacionService.UsuarioPuedeAccederVenta(ventaId, UsuarioActual, "Xperticia360.aspx", out msgAcceso))
+            {
+                ScriptManager.RegisterClientScriptBlock(this, GetType(), "x360BajaDenegada",
+                    "alert('" + HttpUtility.JavaScriptStringEncode(msgAcceso) + "');", true);
+                return;
+            }
+
+            var resumen = BajaServicioAutorizacionService.ObtenerResumenVenta(ventaId);
+            if (resumen == null || (ClienteActualId > 0 && resumen.ClienteId != ClienteActualId))
+            {
+                ScriptManager.RegisterClientScriptBlock(this, GetType(), "x360BajaInvalida",
+                    "alert('El registro seleccionado no corresponde al cliente o ya no está vigente.');", true);
+                return;
+            }
+
+            hfBajaVentaIdX360.Value = ventaId.ToString(CultureInfo.InvariantCulture);
+            lblBajaProcesoX360.Text = Server.HtmlEncode(string.IsNullOrWhiteSpace(resumen.Proceso) ? ("Venta #" + ventaId) : resumen.Proceso);
+            lblBajaClienteX360.Text = Server.HtmlEncode(string.IsNullOrWhiteSpace(resumen.ClienteNombre) ? ("Cliente #" + resumen.ClienteId) : resumen.ClienteNombre);
+            lblBajaServicioX360.Text = Server.HtmlEncode(string.IsNullOrWhiteSpace(resumen.ServicioNombre) ? "Servicio" : resumen.ServicioNombre);
+            lblBajaAreaX360.Text = Server.HtmlEncode(resumen.AreaResuelta);
+            txtMotivoBajaX360.Text = string.Empty;
+            pnlModalSolicitudBajaX360.Visible = true;
+            pnlServiciosTramitesCliente.Attributes["data-x360-open"] = "1";
+        }
+
+        protected void btnCancelarBajaX360_Click(object sender, EventArgs e)
+        {
+            pnlModalSolicitudBajaX360.Visible = false;
+            hfBajaVentaIdX360.Value = string.Empty;
+            txtMotivoBajaX360.Text = string.Empty;
+            pnlServiciosTramitesCliente.Attributes["data-x360-open"] = "1";
+        }
+
+        protected void btnConfirmarBajaX360_Click(object sender, EventArgs e)
+        {
+            int ventaId;
+            if (!int.TryParse(hfBajaVentaIdX360.Value, out ventaId) || ventaId <= 0)
+            {
+                ScriptManager.RegisterClientScriptBlock(this, GetType(), "x360VentaInv",
+                    "alert('Identificador de venta inválido.');", true);
+                return;
+            }
+
+            var resumen = BajaServicioAutorizacionService.ObtenerResumenVenta(ventaId);
+            if (resumen == null || ClienteActual <= 0 || resumen.ClienteId != ClienteActual)
+            {
+                pnlModalSolicitudBajaX360.Visible = false;
+                hfBajaVentaIdX360.Value = string.Empty;
+                txtMotivoBajaX360.Text = string.Empty;
+                pnlServiciosTramitesCliente.Attributes["data-x360-open"] = "1";
+                ScriptManager.RegisterClientScriptBlock(this, GetType(), "x360ClienteMismatch",
+                    "alert('El registro seleccionado no pertenece al cliente actual o no es válido.');", true);
+                return;
+            }
+
+            string motivo = (txtMotivoBajaX360.Text ?? string.Empty).Trim();
+            if (string.IsNullOrWhiteSpace(motivo))
+            {
+                ScriptManager.RegisterClientScriptBlock(this, GetType(), "x360MotivoReq",
+                    "alert('Debe ingresar el motivo de la solicitud de desactivación.');", true);
+                pnlServiciosTramitesCliente.Attributes["data-x360-open"] = "1";
+                return;
+            }
+
+            var res = BajaServicioAutorizacionService.CrearSolicitudBaja(ventaId, UsuarioActual, motivo, "Xperticia360.aspx");
+            pnlModalSolicitudBajaX360.Visible = false;
+            hfBajaVentaIdX360.Value = string.Empty;
+            txtMotivoBajaX360.Text = string.Empty;
+            pnlServiciosTramitesCliente.Attributes["data-x360-open"] = "1";
+
+            ScriptManager.RegisterClientScriptBlock(this, GetType(), "x360BajaRes",
+                "alert('" + HttpUtility.JavaScriptStringEncode(res.Mensaje) + "');", true);
+        }
     }
 }

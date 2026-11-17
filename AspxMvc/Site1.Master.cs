@@ -140,6 +140,7 @@ namespace AspxMvc
                         cargaMenu();
                     if (ObtenerModuloActual().Equals("LEGAL", StringComparison.OrdinalIgnoreCase))
                     {
+                        CompletarMenuSolicitudesBaja();
                         PrepararMenuLateral(RadMenu1.Items, 0);
                         return;
                     }
@@ -161,6 +162,7 @@ namespace AspxMvc
                         RemoverMenuContabilidad();
                     }
                     CompletarMenuCliente360();
+                    CompletarMenuSolicitudesBaja();
                     PrepararMenuLateral(RadMenu1.Items, 0);
                     Clases.SidebarOrden.Aplicar(RadMenu1.Items, Convert.ToInt32(Session["tipouser"]));
                     AsegurarPosicionNotasNegociaciones();
@@ -566,6 +568,24 @@ namespace AspxMvc
             cliente360.NavigateUrl = "~/GestionTributaria/Xperticia360.aspx";
         }
 
+        private void CompletarMenuSolicitudesBaja()
+        {
+            if (Session["userId"] == null)
+                return;
+
+            const string urlSolicitudesBaja = "~/GestionTributaria/BajaServiciosSolicitudes.aspx";
+            RadMenuItem item = BuscarItemPorUrl(RadMenu1.Items, urlSolicitudesBaja)
+                ?? BuscarItemPorTexto(RadMenu1.Items, "SOLICITUDES DE BAJA");
+            if (item == null)
+            {
+                item = new RadMenuItem("SOLICITUDES DE BAJA");
+                item.Value = "967";
+                RadMenu1.Items.Add(item);
+            }
+            item.Text = "SOLICITUDES DE BAJA";
+            item.NavigateUrl = urlSolicitudesBaja;
+        }
+
         private void CompletarMenuContabilidad()
         {
             RadMenuItem contabilidad = BuscarItemPorTexto(RadMenu1.Items, "CONTABILIDAD");
@@ -787,9 +807,11 @@ namespace AspxMvc
             RadMenuItem atencionCliente = BuscarItemPorUrl(RadMenu1.Items, urlAtencionCliente)
                 ?? BuscarItemPorTexto(RadMenu1.Items, "ATENCIÓN CLIENTE")
                 ?? BuscarItemPorTexto(RadMenu1.Items, "ATENCION CLIENTE");
-            RadMenuItem[] orden = { dashboard, facturacionElectronica, firmaElectronica, ventasDevueltas, cliente360, atencionCliente };
+            RadMenuItem[] orden = { dashboard, facturacionElectronica, firmaElectronica, ventasDevueltas, atencionCliente };
             foreach (RadMenuItem item in orden.Where(a => a != null))
                 ExtraerItem(RadMenu1.Items, item);
+            if (cliente360 != null)
+                ExtraerItem(RadMenu1.Items, cliente360);
 
             servicioCliente.Items.Clear();
             servicioCliente.Text = "SERVICIO AL CLIENTE";
@@ -799,13 +821,20 @@ namespace AspxMvc
                 RadMenu1.Items.Insert(0, servicioCliente);
             }
 
-            string[] textos = { "DASHBOARD", "FACTURACIÓN ELECTRÓNICA", "FIRMA ELECTRÓNICA", "VENTAS DEVUELTAS", "CLIENTE 360", "ATENCIÓN CLIENTE" };
+            string[] textos = { "DASHBOARD", "FACTURACIÓN ELECTRÓNICA", "FIRMA ELECTRÓNICA", "VENTAS DEVUELTAS", "ATENCIÓN CLIENTE" };
             for (int i = 0; i < orden.Length; i++)
             {
                 if (orden[i] == null)
                     continue;
                 orden[i].Text = textos[i];
                 servicioCliente.Items.Add(orden[i]);
+            }
+
+            if (cliente360 != null)
+            {
+                cliente360.Text = "CLIENTE 360";
+                cliente360.NavigateUrl = urlCliente360;
+                RadMenu1.Items.Insert(1, cliente360);
             }
 
             EliminarItemPorTexto(RadMenu1.Items, "Renovacion");

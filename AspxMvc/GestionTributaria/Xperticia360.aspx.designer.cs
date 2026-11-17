@@ -238,5 +238,14 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.Button btnDocumentosAnterior;
         protected global::System.Web.UI.WebControls.Button btnDocumentosSiguiente;
         protected global::System.Web.UI.WebControls.GridView gvResumen;
+        protected global::System.Web.UI.WebControls.Panel pnlModalSolicitudBajaX360;
+        protected global::System.Web.UI.WebControls.HiddenField hfBajaVentaIdX360;
+        protected global::System.Web.UI.WebControls.Label lblBajaProcesoX360;
+        protected global::System.Web.UI.WebControls.Label lblBajaClienteX360;
+        protected global::System.Web.UI.WebControls.Label lblBajaServicioX360;
+        protected global::System.Web.UI.WebControls.Label lblBajaAreaX360;
+        protected global::System.Web.UI.WebControls.TextBox txtMotivoBajaX360;
+        protected global::System.Web.UI.WebControls.LinkButton btnCancelarBajaX360;
+        protected global::System.Web.UI.WebControls.LinkButton btnConfirmarBajaX360;
     }
 }
