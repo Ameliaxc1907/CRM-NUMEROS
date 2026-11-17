@@ -28,7 +28,9 @@
             using (SqlConnection con = new SqlConnection(CadenaConexionLegal))
             {
                 con.Open();
-                string sql = "SELECT ResponsableId, Nombre, ISNULL(Cargo,'Abogada / Responsable') AS Cargo, Activo FROM dbo.LegalResponsables ORDER BY Activo DESC, Nombre ASC";
+                using (SqlCommand cmdCol = new SqlCommand("IF COL_LENGTH('dbo.LegalResponsables','FotoBase64') IS NULL ALTER TABLE dbo.LegalResponsables ADD FotoBase64 NVARCHAR(MAX) NULL;", con))
+                    cmdCol.ExecuteNonQuery();
+                string sql = "SELECT ResponsableId, Nombre, ISNULL(Cargo,'Abogada / Responsable') AS Cargo, Activo, ISNULL(FotoBase64,'') AS FotoBase64 FROM dbo.LegalResponsables ORDER BY Activo DESC, Nombre ASC";
                 using (SqlCommand cmd = new SqlCommand(sql, con))
                 using (SqlDataReader r = cmd.ExecuteReader())
                 {
@@ -38,12 +40,18 @@
                         string nombre = Convert.ToString(r["Nombre"]);
                         string cargo = Convert.ToString(r["Cargo"]);
                         bool activo = Convert.ToBoolean(r["Activo"]);
+                        string foto = Convert.ToString(r["FotoBase64"]);
+                        string[] pts = nombre.Trim().Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+                        string ini = pts.Length >= 2 ? (pts[0].Substring(0, 1) + pts[1].Substring(0, 1)).ToUpper() : (nombre.Length >= 2 ? nombre.Substring(0, 2).ToUpper() : "RL");
+                        string avatarHtml = !string.IsNullOrEmpty(foto)
+                            ? "<img id='respImg_" + id + "' src='" + HttpUtility.HtmlAttributeEncode(foto) + "' alt='' style='width:32px;height:32px;border-radius:9999px;object-fit:cover;border:1.5px solid #cbd5e1;flex-shrink:0;' />"
+                            : "<span style='width:32px;height:32px;border-radius:9999px;background:#0f2744;color:#fff;font-size:11px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;'>" + Server.HtmlEncode(ini) + "</span>";
                         string badge = activo
                             ? "<span class='resp-badge resp-badge--on'>ACTIVO</span>"
                             : "<span class='resp-badge resp-badge--off'>INACTIVO</span>";
 
                         sb.Append("<tr>")
-                          .Append("<td><strong>" + Server.HtmlEncode(nombre) + "</strong></td>")
+                          .Append("<td><div style='display:flex;align-items:center;gap:10px;'>" + avatarHtml + "<strong>" + Server.HtmlEncode(nombre) + "</strong></div></td>")
                           .Append("<td>" + Server.HtmlEncode(cargo) + "</td>")
                           .Append("<td>" + badge + "</td>")
                           .Append("<td style='text-align:right;white-space:nowrap;'>")
@@ -83,6 +91,10 @@
                         string usr = Convert.ToString(r["Usuario"]);
                         string acc = Convert.ToString(r["Accion"]).ToUpperInvariant();
                         string ent = Convert.ToString(r["Entidad"]);
+                        if (ent.StartsWith("Legal", StringComparison.OrdinalIgnoreCase) && ent.Length > 5) ent = ent.Substring(5);
+                        if (ent == "Bitacora") ent = "Bitácora";
+                        else if (ent == "PerfilesUsuario") ent = "Perfil";
+                        else if (ent == "NotificacionesLeidas") ent = "Notificaciones";
                         string reg = r["RegistroId"] != DBNull.Value ? ("#" + r["RegistroId"]) : "";
                         string det = Convert.ToString(r["Detalle"]);
                         string ip = Convert.ToString(r["IpCliente"]);
@@ -221,6 +233,7 @@
         .aud-upd { background: #DBEAFE; color: #0A54A9; }
         .aud-del { background: #FEE2E2; color: #B91C1C; }
         .aud-conv { background: #F3E8FF; color: #7E22CE; }
+        .swal2-container { z-index: 200000 !important; }
     </style>
 </asp:Content>
 
@@ -279,6 +292,17 @@
         <div class="resp-modal">
             <h3 id="modalRespTitulo">Nuevo responsable</h3>
             <input type="hidden" id="hdRespId" value="0" />
+            <div class="resp-field" style="display:flex;align-items:center;gap:14px;">
+                <div id="respFotoPreview" style="width:52px;height:52px;border-radius:9999px;background:#0f2744;color:#fff;font-size:16px;font-weight:800;display:flex;align-items:center;justify-content:center;overflow:hidden;border:2px solid #cbd5e1;flex-shrink:0;">RL</div>
+                <div style="display:flex;flex-direction:column;gap:4px;">
+                    <label style="margin:0;">Foto de perfil (opcional)</label>
+                    <div style="display:flex;gap:8px;align-items:center;">
+                        <input type="file" id="inpRespFoto" accept="image/*" style="display:none;" onchange="procesarFotoResp(this)" />
+                        <span role="button" tabindex="0" class="btn-cancel-legal" style="padding:5px 12px;font-size:12px;" onclick="document.getElementById('inpRespFoto').click()">📷 Subir imagen</span>
+                        <span id="btnQuitarFotoResp" role="button" tabindex="0" style="display:none;font-size:12px;color:#dc2626;cursor:pointer;font-weight:600;" onclick="quitarFotoResp()">Quitar</span>
+                    </div>
+                </div>
+            </div>
             <div class="resp-field">
                 <label for="txtRespNombre">Nombre completo</label>
                 <input type="text" id="txtRespNombre" class="resp-input" placeholder="Ej. Dra. Sofía Mendoza" />
@@ -333,7 +357,61 @@
             syncToggleActivo();
         }
 
+        var respFotoBase64 = '';
+
+        function renderPreviewFotoResp(nombre) {
+            var prev = document.getElementById('respFotoPreview');
+            var btnQ = document.getElementById('btnQuitarFotoResp');
+            if (!prev) return;
+            if (respFotoBase64) {
+                prev.innerHTML = '<img src="' + respFotoBase64 + '" style="width:100%;height:100%;object-fit:cover;" />';
+                if (btnQ) btnQ.style.display = 'inline';
+            } else {
+                var pts = (nombre || '').trim().split(/\s+/);
+                var ini = pts.length >= 2 ? (pts[0][0] + pts[1][0]).toUpperCase() : ((nombre || 'RL').substring(0, 2).toUpperCase());
+                prev.innerHTML = '';
+                prev.textContent = ini || 'RL';
+                if (btnQ) btnQ.style.display = 'none';
+            }
+        }
+
+        function procesarFotoResp(input) {
+            var file = input && input.files && input.files[0];
+            if (!file) return;
+            var reader = new FileReader();
+            reader.onload = function (ev) {
+                var img = new Image();
+                img.onload = function () {
+                    var size = 160;
+                    var canvas = document.createElement('canvas');
+                    canvas.width = size;
+                    canvas.height = size;
+                    var ctx = canvas.getContext('2d');
+                    var minDim = Math.min(img.width, img.height);
+                    var sx = (img.width - minDim) / 2;
+                    var sy = (img.height - minDim) / 2;
+                    ctx.drawImage(img, sx, sy, minDim, minDim, 0, 0, size, size);
+                    respFotoBase64 = canvas.toDataURL('image/jpeg', 0.82);
+                    renderPreviewFotoResp(document.getElementById('txtRespNombre').value);
+                };
+                img.src = ev.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function quitarFotoResp() {
+            respFotoBase64 = '';
+            var inp = document.getElementById('inpRespFoto');
+            if (inp) inp.value = '';
+            renderPreviewFotoResp(document.getElementById('txtRespNombre').value);
+        }
+
         function abrirModalResp(id, nombre, cargo, activo) {
+            var row = id > 0 ? document.getElementById('respImg_' + id) : null;
+            respFotoBase64 = row ? (row.getAttribute('src') || '') : '';
+            var inp = document.getElementById('inpRespFoto');
+            if (inp) inp.value = '';
+            renderPreviewFotoResp(nombre);
             document.getElementById('hdRespId').value = id || 0;
             document.getElementById('txtRespNombre').value = nombre || '';
             document.getElementById('txtRespCargo').value = cargo || '';
@@ -366,7 +444,8 @@
                     responsableId: id,
                     nombre: nombre,
                     cargo: cargo,
-                    activo: respActivoState
+                    activo: respActivoState,
+                    fotoBase64: respFotoBase64
                 })
             })
             .then(function (r) { return r.json(); })
