@@ -96,6 +96,13 @@ namespace AspxMvc
                 return ResolveUrl("~/GestionTributaria/OrdenesDevueltas.aspx?area=COMERCIAL");
             }
 
+            if (ruta.EndsWith("/RENOVACIONES", StringComparison.Ordinal)
+                && string.IsNullOrWhiteSpace(Request.QueryString["vista"])
+                && ObtenerModuloActual().Equals("EXPERTICIA", StringComparison.OrdinalIgnoreCase))
+            {
+                return ResolveUrl("~/GestionTributaria/Renovaciones.aspx?vista=CONSULTAR");
+            }
+
             return string.Empty;
         }
 
