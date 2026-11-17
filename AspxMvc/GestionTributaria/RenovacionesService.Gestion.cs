@@ -64,8 +64,8 @@ namespace AspxMvc.GestionTributaria
             {
                 db.Database.CommandTimeout = 120;
                 return db.Database.SqlQuery<RenovacionPendiente>(Consulta(false) + " WHERE " + CategoriaSql + " IN " + categorias + @"
-                    AND (@cliente='' OR C.nombreRazonSocial LIKE @cliente OR C.numeroIdentificacion LIKE @cliente)
-                    AND (@proceso='' OR V.proceso LIKE @proceso) AND (@servicio=0 OR E.ServicioId=@servicio)
+                    AND (@cliente='' OR C.nombreRazonSocial COLLATE Latin1_General_CI_AI LIKE @cliente OR C.numeroIdentificacion COLLATE Latin1_General_CI_AI LIKE @cliente)
+                    AND (@proceso='' OR V.proceso COLLATE Latin1_General_CI_AI LIKE @proceso) AND (@servicio=0 OR E.ServicioId=@servicio)
                     AND (@mes IS NULL OR R.Periodo=@mes) AND (@periodicidad=0 OR COALESCE(Renovada.periodicidad,E.Periodicidad)=@periodicidad)
                     AND (@estado='' OR (@estado='BORRADOR' AND E.Activa=1 AND R.Estado='PENDIENTE' AND NULLIF(R.Borrador,'') IS NOT NULL)
                         OR (@estado='PENDIENTE' AND E.Activa=1 AND R.Estado='PENDIENTE' AND NULLIF(R.Borrador,'') IS NULL)

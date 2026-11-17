@@ -178,7 +178,7 @@ namespace AspxMvc.GestionTributaria
             if (!Permitido(usuario, categoria)) throw new InvalidOperationException("No tiene acceso a esta bandeja de renovaciones.");
             using (var db = new Datos.DB_9AE444_facturacionAvEntities())
                 return db.Database.SqlQuery<RenovacionPendiente>(Consulta(false) + @" WHERE " + CategoriaSql + @"=@categoria
-                    AND (@cliente='' OR C.nombreRazonSocial LIKE @cliente OR V.proceso LIKE @cliente)
+                    AND (@cliente='' OR C.nombreRazonSocial COLLATE Latin1_General_CI_AI LIKE @cliente OR V.proceso COLLATE Latin1_General_CI_AI LIKE @cliente)
                     AND (@servicio=0 OR E.ServicioId=@servicio) AND (@mes IS NULL OR R.Periodo=@mes)
                     AND (@periodicidad=0 OR COALESCE(Renovada.periodicidad,E.Periodicidad)=@periodicidad) AND (@estado='' OR R.Estado=@estado)
                     ORDER BY R.Periodo,C.nombreRazonSocial,R.Id",

@@ -15,7 +15,9 @@ namespace AspxMvc.GestionTributaria
         protected Literal litTitulo, litActividad, litDescripcion, litHistorialContexto, litObservacionesHistorial;
         protected Label lblMensaje;
         protected Panel pnlBandeja, pnlActividad, pnlAccionesGestion;
-        protected TextBox txtCliente, txtMes, txtProceso;
+        protected Telerik.Web.UI.RadAutoCompleteBox acbCliente;
+        protected HiddenField hdnClienteId;
+        protected TextBox txtMes, txtProceso;
         protected DropDownList ddlServicio, ddlPeriodicidad, ddlEstado, ddlResponsable;
         protected Button btnGuardarGestion, btnGestionar, btnActualizarRenovaciones;
         protected RadioButtonList rblAlcance;
@@ -49,7 +51,8 @@ namespace AspxMvc.GestionTributaria
                 gridRenovaciones.MasterTableView.GetColumn("InicioServicio").Visible = !Gestion;
                 gridRenovaciones.MasterTableView.GetColumn("Gestion").HeaderText = Gestion ? "GESTIÓN" : "HISTORIAL";
                 if (!Gestion) pnlActividad.Visible = false;
-                RenovacionesService.Sincronizar(Usuario, DateTime.Today);
+                try { RenovacionesService.Sincronizar(Usuario, DateTime.Today); }
+            catch (Exception ex) { System.Diagnostics.Trace.TraceWarning("Renovaciones sincronizar: {0}", ex); }
                 if (Gestion)
                 {
                     seleccionados = RenovacionesService.Seleccionados(Usuario);
@@ -88,14 +91,14 @@ namespace AspxMvc.GestionTributaria
             if (!disponible) return new List<RenovacionPendiente>();
             DateTime mes;
             DateTime? filtroMes = string.IsNullOrWhiteSpace(txtMes.Text) ? (DateTime?)null :
-                DateTime.TryParseExact(txtMes.Text.Trim() + "-01", "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out mes) ? mes : throw new InvalidOperationException("Mes inválido.");
+                (DateTime.TryParseExact(txtMes.Text.Trim() + "-01", "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out mes) ? (DateTime?)mes : null);
             int servicioId;
             int periodicidadId;
             int responsableId;
             int.TryParse(ddlServicio.SelectedValue, out servicioId);
             int.TryParse(ddlPeriodicidad.SelectedValue, out periodicidadId);
             int.TryParse(ddlResponsable.SelectedValue, out responsableId);
-            return RenovacionesService.ConsultarVista(Usuario, Gestion, txtCliente.Text, txtProceso.Text, servicioId, filtroMes,
+            return RenovacionesService.ConsultarVista(Usuario, Gestion, acbCliente.Text, txtProceso.Text, servicioId, filtroMes,
                 periodicidadId, ddlEstado.SelectedValue, responsableId);
         }
 
@@ -121,7 +124,22 @@ namespace AspxMvc.GestionTributaria
                 }
             }
         }
-        protected void Consultar_Click(object sender, EventArgs e) { if (disponible) { gridRenovaciones.CurrentPageIndex = 0; gridRenovaciones.Rebind(); } }
+        protected void Consultar_Click(object sender, EventArgs e)
+        {
+            if (!disponible)
+            {
+                MostrarError(new InvalidOperationException("Renovaciones no disponible para esta sesión."));
+                return;
+            }
+            try
+            {
+                gridRenovaciones.CurrentPageIndex = 0;
+                var datos = Filas();
+                gridRenovaciones.DataSource = datos;
+                gridRenovaciones.DataBind();
+            }
+            catch (Exception ex) { MostrarError(ex); }
+        }
         protected void ActualizarBandeja_Click(object sender, EventArgs e) { if (disponible) gridRenovaciones.Rebind(); }
         protected void Grid_ItemCommand(object sender, GridCommandEventArgs e)
         {
@@ -372,5 +390,16 @@ namespace AspxMvc.GestionTributaria
             if (ex is InvalidOperationException) return ex.Message;
             return "No se pudo cargar Renovaciones. Comunique este código para revisar la causa concreta: " + ex.GetType().Name + ".";
         }
+
+        protected void acbCliente_DataSourceSelect(object sender, Telerik.Web.UI.AutoCompleteBoxDataSourceSelectEventArgs e)
+        {
+            string filtro = (e.FilterString ?? "").Trim().Replace(" ", "%");
+            var sql = (SqlDataSource)FindControl("SqlClientesRenovacion");
+            if (sql != null)
+            {
+                sql.SelectParameters["filtro"].DefaultValue = "%" + filtro + "%";
+            }
+        }
+
     }
 }

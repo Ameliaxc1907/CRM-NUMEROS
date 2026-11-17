@@ -64,8 +64,8 @@
         </div>
         <asp:Label ID="lblMensaje" runat="server" CssClass="ren-message" Visible="false" />
         <asp:Panel ID="pnlBandeja" runat="server">
-            <div class="ren-card ren-filters">
-                <div><asp:Label runat="server" AssociatedControlID="txtCliente" Text="Cliente o identificación" /><asp:TextBox ID="txtCliente" runat="server" MaxLength="150" /></div>
+            <asp:Panel runat="server" CssClass="ren-card ren-filters" DefaultButton="btnConsultar">
+                <div><asp:Label runat="server" AssociatedControlID="acbCliente" Text="Cliente o identificación" /><telerik:RadAutoCompleteBox ID="acbCliente" runat="server" InputType="Text" AllowCustomEntry="True" Width="100%" DropDownWidth="300" DataSourceID="SqlClientesRenovacion" DataTextField="nombreRazonSocial" DataValueField="codCliente" EmptyMessage="Escriba nombre o cédula/RUC..." OnDataSourceSelect="acbCliente_DataSourceSelect" /><asp:SqlDataSource ID="SqlClientesRenovacion" runat="server" ConnectionString="<%$ ConnectionStrings:DB_9AE444_facturacionAvConnectionString %>" SelectCommand="SELECT TOP 20 codCliente,nombreRazonSocial FROM CLIENTES WHERE estado='A' AND (nombreRazonSocial COLLATE Latin1_General_CI_AI LIKE @filtro OR numeroIdentificacion COLLATE Latin1_General_CI_AI LIKE @filtro)"><SelectParameters><asp:Parameter Name="filtro" DefaultValue="%" /></SelectParameters></asp:SqlDataSource><asp:HiddenField ID="hdnClienteId" runat="server" /></div>
                 <div><asp:Label runat="server" AssociatedControlID="txtProceso" Text="Proceso original" /><asp:TextBox ID="txtProceso" runat="server" MaxLength="60" /></div>
                 <div><asp:Label runat="server" AssociatedControlID="ddlServicio" Text="Servicio" /><asp:DropDownList ID="ddlServicio" runat="server" /></div>
                 <div><asp:Label runat="server" AssociatedControlID="txtMes" Text="Mes de renovación" /><asp:TextBox ID="txtMes" runat="server" TextMode="Month" /></div>
@@ -77,7 +77,7 @@
                 </asp:DropDownList></div>
                 <div><asp:Label runat="server" AssociatedControlID="ddlResponsable" Text="Responsable" /><asp:DropDownList ID="ddlResponsable" runat="server" /></div>
                 <asp:Button ID="btnConsultar" runat="server" Text="Consultar" OnClick="Consultar_Click" CssClass="ren-button ren-primary" />
-            </div>
+            </asp:Panel>
             <div class="ren-card">
                 <div class="ren-scroll">
                     <telerik:RadGrid ID="gridRenovaciones" runat="server" RenderMode="Lightweight" AutoGenerateColumns="false" AllowPaging="true" PageSize="15" OnNeedDataSource="Grid_NeedDataSource" OnItemCommand="Grid_ItemCommand" OnItemDataBound="Grid_ItemDataBound" Skin="Bootstrap">
