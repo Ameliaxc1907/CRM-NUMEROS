@@ -221,6 +221,7 @@ namespace AspxMvc
 
             txtDeclaracionIvaMovimientos.Text = movimientos.ToString();
             SincronizarDeclaracionIva();
+            CalcularCotizacionVariableSeleccionada();
 
             lblPeriodo.Text = "Período de declaración";
             lblMesInicio.Text = "Mes";

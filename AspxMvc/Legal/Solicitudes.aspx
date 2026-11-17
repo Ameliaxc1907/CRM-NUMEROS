@@ -106,11 +106,17 @@
                         paises.Add(new { id = Convert.ToInt32(r["PaisId"]), nombre = Convert.ToString(r["Nombre"]) });
                 }
 
-                using (SqlCommand cmd = new SqlCommand("SELECT Nombre FROM dbo.LegalResponsables WHERE Activo = 1 ORDER BY Nombre", con))
+                var fotosResp = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                using (SqlCommand cmd = new SqlCommand("SELECT Nombre, Activo, ISNULL(FotoBase64,'') AS FotoBase64 FROM dbo.LegalResponsables ORDER BY Nombre", con))
                 using (SqlDataReader r = cmd.ExecuteReader())
                 {
                     while (r.Read())
-                        responsables.Add(Convert.ToString(r["Nombre"]));
+                    {
+                        string n = Convert.ToString(r["Nombre"]);
+                        if (Convert.ToBoolean(r["Activo"])) responsables.Add(n);
+                        string f = Convert.ToString(r["FotoBase64"]);
+                        if (!string.IsNullOrEmpty(n) && !string.IsNullOrEmpty(f)) fotosResp[n] = f;
+                    }
                 }
 
                 string sql = @"
@@ -222,7 +228,7 @@
                           .Append("<td><div class='sol-tit'>" + Server.HtmlEncode(tit) + "</div><div class='sol-sub'>" + Server.HtmlEncode(solicitanteDisplay) + " · " + Server.HtmlEncode(paisNom) + " (" + (amb == "INTERNACIONAL" ? "Intl." : "Local") + ")</div></td>")
                           .Append("<td>" + prioBadge + "</td>")
                           .Append("<td><span role='button' tabindex='0' class='st-pill " + ClaseEstado(est) + "' onclick='abrirModalEstado(" + id + ")' title='Cambiar estado'>" + EtiquetaEstado(est) + " ▾</span></td>")
-                          .Append("<td><div class='sol-resp-wrap'><span class='sol-resp-av'>" + Server.HtmlEncode(respIni) + "</span><div><div class='sol-resp'>" + Server.HtmlEncode(respShow) + "</div><div class='sol-date'>Entrega: " + Server.HtmlEncode(fEntTxt) + "</div></div></div></td>")
+                          .Append("<td><div class='sol-resp-wrap'>" + (fotosResp.ContainsKey(respShow) ? "<img src='" + HttpUtility.HtmlAttributeEncode(fotosResp[respShow]) + "' alt='' style='width:30px;height:30px;border-radius:9999px;object-fit:cover;border:1.5px solid #cbd5e1;flex-shrink:0;' />" : "<span class='sol-resp-av'>" + Server.HtmlEncode(respIni) + "</span>") + "<div><div class='sol-resp'>" + Server.HtmlEncode(respShow) + "</div><div class='sol-date'>Entrega: " + Server.HtmlEncode(fEntTxt) + "</div></div></div></td>")
                           .Append("<td style='white-space:nowrap;'><div class='sol-actions-wrap'>" + convHtml + "<span role='button' tabindex='0' class='btn-ic' title='Editar' onclick='abrirModalSolicitud(" + id + ")'>" + icEdit + "</span><span role='button' tabindex='0' class='btn-ic btn-ic--del' title='Eliminar' onclick='eliminarSolicitud(" + id + ", \"" + HttpUtility.JavaScriptStringEncode(cod) + "\")'>" + icDel + "</span></div></td>")
                           .Append("</tr>");
                     }

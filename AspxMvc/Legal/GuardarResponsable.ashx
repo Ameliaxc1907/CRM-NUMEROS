@@ -110,12 +110,16 @@ public class GuardarResponsableHandler : IHttpHandler, IRequiresSessionState
                             throw new InvalidOperationException("Ya existe otro responsable con ese nombre.");
                     }
 
+                    using (SqlCommand cmdCol = new SqlCommand("IF COL_LENGTH('dbo.LegalResponsables','FotoBase64') IS NULL ALTER TABLE dbo.LegalResponsables ADD FotoBase64 NVARCHAR(MAX) NULL;", con))
+                        cmdCol.ExecuteNonQuery();
                     using (SqlCommand cmdUpd = new SqlCommand(
-                        "UPDATE dbo.LegalResponsables SET Nombre = @Nombre, Cargo = @Cargo, Activo = @Activo WHERE ResponsableId = @Id", con))
+                        "UPDATE dbo.LegalResponsables SET Nombre = @Nombre, Cargo = @Cargo, Activo = @Activo, FotoBase64 = @Foto WHERE ResponsableId = @Id", con))
                     {
                         cmdUpd.Parameters.AddWithValue("@Nombre", nombre);
                         cmdUpd.Parameters.AddWithValue("@Cargo", cargo);
                         cmdUpd.Parameters.AddWithValue("@Activo", activo);
+                        string fotoBase64 = data != null && data.ContainsKey("fotoBase64") && data["fotoBase64"] != null ? Convert.ToString(data["fotoBase64"]).Trim() : "";
+                        cmdUpd.Parameters.AddWithValue("@Foto", string.IsNullOrEmpty(fotoBase64) ? (object)DBNull.Value : fotoBase64);
                         cmdUpd.Parameters.AddWithValue("@Id", responsableId);
                         cmdUpd.ExecuteNonQuery();
                     }

@@ -122,6 +122,68 @@ public class GuardarTareaHandler : IHttpHandler, IRequiresSessionState
                     return;
                 }
 
+                if (accion == "dependencia")
+                {
+                    if (tareaId <= 0) throw new InvalidOperationException("Tarea inválida.");
+                    string depN = Str(data, "dependencia", "");
+                    using (SqlCommand cmd = new SqlCommand("UPDATE dbo.LegalTareas SET Dependencia = @D, Estado = CASE WHEN @D = '' AND Estado = 'BLOQUEADA' THEN 'EN_PROGRESO' ELSE Estado END WHERE TareaId = @Id", con))
+                    {
+                        cmd.Parameters.AddWithValue("@D", depN);
+                        cmd.Parameters.AddWithValue("@Id", tareaId);
+                        if (cmd.ExecuteNonQuery() == 0) throw new InvalidOperationException("No se encontró la tarea.");
+                    }
+                    RegistrarAuditoria(con, context, usuario, string.IsNullOrEmpty(depN) ? "RESOLVER_BLOQUEO" : "EDITAR_DEPENDENCIA", tareaId, string.IsNullOrEmpty(depN) ? "Bloqueo resuelto" : depN);
+                    context.Response.Write(js.Serialize(new { success = true, tareaId = tareaId }));
+                    return;
+                }
+
+                if (accion == "pasos")
+                {
+                    if (tareaId <= 0) throw new InvalidOperationException("Tarea inválida.");
+                    string pj = Str(data, "pasosJson", "[]");
+                    string sigP = Str(data, "siguienteAccion", "");
+                    int avP = Math.Max(0, Math.Min(100, IntVal(data, "avance")));
+                    string estP = Str(data, "estado", "").ToUpperInvariant();
+                    bool estOk = estP == "PENDIENTE" || estP == "EN_PROGRESO" || estP == "BLOQUEADA" || estP == "COMPLETADA";
+                    using (SqlCommand cmdCol = new SqlCommand("IF COL_LENGTH('dbo.LegalTareas','PasosJson') IS NULL ALTER TABLE dbo.LegalTareas ADD PasosJson NVARCHAR(MAX) NULL;", con))
+                        cmdCol.ExecuteNonQuery();
+                    using (SqlCommand cmd = new SqlCommand("UPDATE dbo.LegalTareas SET PasosJson = @P, SiguienteAccion = @S, PorcentajeAvance = @A" + (estOk ? ", Estado = @E" : "") + " WHERE TareaId = @Id", con))
+                    {
+                        cmd.Parameters.AddWithValue("@P", pj);
+                        cmd.Parameters.AddWithValue("@S", sigP);
+                        cmd.Parameters.AddWithValue("@A", avP);
+                        if (estOk) cmd.Parameters.AddWithValue("@E", estP);
+                        cmd.Parameters.AddWithValue("@Id", tareaId);
+                        if (cmd.ExecuteNonQuery() == 0) throw new InvalidOperationException("No se encontró la tarea.");
+                    }
+                    RegistrarAuditoria(con, context, usuario, "ACTUALIZAR_PASOS", tareaId, "Avance " + avP + "% · Siguiente: " + sigP);
+                    context.Response.Write(js.Serialize(new { success = true, tareaId = tareaId, avance = avP, siguienteAccion = sigP }));
+                    return;
+                }
+
+                if (accion == "reasignar")
+                {
+                    if (tareaId <= 0) throw new InvalidOperationException("Tarea inválida.");
+                    string nuevaResp = Str(data, "responsable", "");
+                    string motivo = Str(data, "motivo", "");
+                    if (string.IsNullOrWhiteSpace(nuevaResp)) throw new InvalidOperationException("Selecciona una responsable.");
+                    string respAnt = "";
+                    using (SqlCommand cmdOld = new SqlCommand("SELECT ISNULL(Responsable,'Sin asignar') FROM dbo.LegalTareas WHERE TareaId = @Id", con))
+                    {
+                        cmdOld.Parameters.AddWithValue("@Id", tareaId);
+                        respAnt = Convert.ToString(cmdOld.ExecuteScalar() ?? "Sin asignar");
+                    }
+                    using (SqlCommand cmd = new SqlCommand("UPDATE dbo.LegalTareas SET Responsable = @R WHERE TareaId = @Id", con))
+                    {
+                        cmd.Parameters.AddWithValue("@R", nuevaResp);
+                        cmd.Parameters.AddWithValue("@Id", tareaId);
+                        cmd.ExecuteNonQuery();
+                    }
+                    RegistrarAuditoria(con, context, usuario, "REASIGNAR", tareaId, respAnt + " -> " + nuevaResp + (string.IsNullOrEmpty(motivo) ? "" : " (" + motivo + ")"));
+                    context.Response.Write(js.Serialize(new { success = true, tareaId = tareaId, responsable = nuevaResp }));
+                    return;
+                }
+
                 string titulo = Str(data, "titulo");
                 if (string.IsNullOrWhiteSpace(titulo))
                     throw new InvalidOperationException("El título de la tarea es obligatorio.");
@@ -164,6 +226,18 @@ public class GuardarTareaHandler : IHttpHandler, IRequiresSessionState
                         cmdUpd.Parameters.AddWithValue("@Id", tareaId);
                         if (cmdUpd.ExecuteNonQuery() == 0) throw new InvalidOperationException("No se encontró la tarea.");
                     }
+                    string pasosJsonEd = Str(data, "pasosJson", "");
+                    if (!string.IsNullOrEmpty(pasosJsonEd))
+                    {
+                        using (SqlCommand cmdCol = new SqlCommand("IF COL_LENGTH('dbo.LegalTareas','PasosJson') IS NULL ALTER TABLE dbo.LegalTareas ADD PasosJson NVARCHAR(MAX) NULL;", con))
+                            cmdCol.ExecuteNonQuery();
+                        using (SqlCommand cmdP = new SqlCommand("UPDATE dbo.LegalTareas SET PasosJson = @P WHERE TareaId = @Id", con))
+                        {
+                            cmdP.Parameters.AddWithValue("@P", pasosJsonEd);
+                            cmdP.Parameters.AddWithValue("@Id", tareaId);
+                            cmdP.ExecuteNonQuery();
+                        }
+                    }
                     RegistrarAuditoria(con, context, usuario, "EDITAR", tareaId, titulo);
                     context.Response.Write(js.Serialize(new { success = true, tareaId = tareaId }));
                     return;
@@ -192,6 +266,18 @@ public class GuardarTareaHandler : IHttpHandler, IRequiresSessionState
                     tareaId = Convert.ToInt32(cmdIns.ExecuteScalar());
                 }
 
+                string pasosJsonCr = Str(data, "pasosJson", "");
+                if (!string.IsNullOrEmpty(pasosJsonCr))
+                {
+                    using (SqlCommand cmdCol = new SqlCommand("IF COL_LENGTH('dbo.LegalTareas','PasosJson') IS NULL ALTER TABLE dbo.LegalTareas ADD PasosJson NVARCHAR(MAX) NULL;", con))
+                        cmdCol.ExecuteNonQuery();
+                    using (SqlCommand cmdP = new SqlCommand("UPDATE dbo.LegalTareas SET PasosJson = @P WHERE TareaId = @Id", con))
+                    {
+                        cmdP.Parameters.AddWithValue("@P", pasosJsonCr);
+                        cmdP.Parameters.AddWithValue("@Id", tareaId);
+                        cmdP.ExecuteNonQuery();
+                    }
+                }
                 RegistrarAuditoria(con, context, usuario, "CREAR", tareaId, titulo);
                 context.Response.Write(js.Serialize(new { success = true, tareaId = tareaId }));
             }

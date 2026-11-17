@@ -111,3 +111,62 @@ BEGIN
     );
 END
 GO
+
+
+/* =====================================================================
+   CAMBIOS POSTERIORES (módulo Legal · Tareas, Responsables y Plantillas)
+   Todos se crean automáticamente (IF NOT EXISTS) desde las páginas/handlers,
+   se documentan aquí para despliegues manuales.
+   ===================================================================== */
+
+-- Foto de perfil de responsables/abogadas (imagen redimensionada 160x160 en Base64)
+IF COL_LENGTH('dbo.LegalResponsables','FotoBase64') IS NULL
+    ALTER TABLE dbo.LegalResponsables ADD FotoBase64 NVARCHAR(MAX) NULL;
+
+-- Checklist de pasos/requisitos por tarea: [{"texto":"...","hecho":true}]
+IF COL_LENGTH('dbo.LegalTareas','PasosJson') IS NULL
+    ALTER TABLE dbo.LegalTareas ADD PasosJson NVARCHAR(MAX) NULL;
+
+-- Plantillas editables de pasos y requisitos por tipo de trámite (PasosJson = ["paso 1","paso 2"])
+IF OBJECT_ID('dbo.LegalPlantillasTramite', 'U') IS NULL
+    CREATE TABLE dbo.LegalPlantillasTramite (
+        PlantillaId   INT IDENTITY(1,1) PRIMARY KEY,
+        NombreTramite NVARCHAR(150) NOT NULL,
+        PasosJson     NVARCHAR(MAX) NOT NULL,
+        FechaCreacion DATETIME NOT NULL DEFAULT GETDATE()
+    );
+
+-- Hilo de notas internas por tarea (botón "Comentarios")
+IF OBJECT_ID('dbo.LegalTareaComentarios', 'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.LegalTareaComentarios (
+        ComentarioId  INT IDENTITY(1,1) PRIMARY KEY,
+        TareaId       INT NOT NULL,
+        Usuario       NVARCHAR(100) NOT NULL,
+        Texto         NVARCHAR(1000) NOT NULL,
+        FechaCreacion DATETIME NOT NULL DEFAULT GETDATE()
+    );
+    CREATE INDEX IX_LegalTareaComentarios_TareaId ON dbo.LegalTareaComentarios (TareaId);
+END
+
+-- Historial de reasignaciones: NO usa tabla propia; se guarda en dbo.LegalAuditoria
+-- (Entidad='LegalTareas', Accion='REASIGNAR', Detalle='Anterior -> Nueva (motivo)').
+-- Otras acciones registradas en LegalAuditoria: ACTUALIZAR_PASOS, RESOLVER_BLOQUEO, EDITAR_DEPENDENCIA.
+
+-- Documentos adjuntos por expediente (almacenamiento binario real en SQL)
+IF OBJECT_ID('dbo.LegalDocumentos', 'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.LegalDocumentos (
+        DocumentoId   INT IDENTITY(1,1) PRIMARY KEY,
+        ExpedienteId  INT NOT NULL,
+        NombreArchivo NVARCHAR(260) NOT NULL,
+        TipoDocumento NVARCHAR(80) NOT NULL,
+        Version       NVARCHAR(20) NOT NULL DEFAULT 'v1.0',
+        SubidoPor     NVARCHAR(120) NOT NULL,
+        TamanoBytes   BIGINT NOT NULL,
+        ContentType   NVARCHAR(120) NOT NULL,
+        Contenido     VARBINARY(MAX) NOT NULL,
+        FechaSubida   DATETIME NOT NULL DEFAULT GETDATE()
+    );
+    CREATE INDEX IX_LegalDocumentos_ExpedienteId ON dbo.LegalDocumentos (ExpedienteId);
+END

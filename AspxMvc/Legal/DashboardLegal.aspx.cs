@@ -1,4 +1,4 @@
-﻿//------------------------------------------------------------------------------
+//------------------------------------------------------------------------------
 // DashboardLegal.aspx.cs con clase de conexión interna para evitar problemas de referencias en VS
 //------------------------------------------------------------------------------
 using System;
@@ -236,6 +236,18 @@ namespace AspxMvc.Legal
                         }
                     }
 
+                    var fotosResp = new System.Collections.Generic.Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                    using (SqlCommand cmdF = new SqlCommand("SELECT Nombre, ISNULL(FotoBase64,'') AS FotoBase64 FROM dbo.LegalResponsables", con))
+                    using (SqlDataReader rf = cmdF.ExecuteReader())
+                    {
+                        while (rf.Read())
+                        {
+                            string fn = Convert.ToString(rf["Nombre"]);
+                            string fb = Convert.ToString(rf["FotoBase64"]);
+                            if (!string.IsNullOrEmpty(fn) && !string.IsNullOrEmpty(fb)) fotosResp[fn] = fb;
+                        }
+                    }
+
                     if (cargas.Count > 0)
                     {
                         int maxCarga = cargas[0].Value;
@@ -249,7 +261,7 @@ namespace AspxMvc.Legal
                             string iniciales = ObtenerInicialesAbogada(abogada);
 
                             sbCarga.Append("<div class='workload-row'>")
-                                   .Append("<div class='workload-avatar " + avClass + "'>" + HttpUtility.HtmlEncode(iniciales) + "</div>")
+                                   .Append(fotosResp.ContainsKey(abogada) ? "<img src='" + HttpUtility.HtmlAttributeEncode(fotosResp[abogada]) + "' alt='' class='workload-avatar' style='object-fit:cover;padding:0;border:1.5px solid #cbd5e1;' />" : "<div class='workload-avatar " + avClass + "'>" + HttpUtility.HtmlEncode(iniciales) + "</div>")
                                    .Append("<div class='workload-name'>" + HttpUtility.HtmlEncode(abogada) + "</div>")
                                    .Append("<div class='workload-bar-wrap'><div class='workload-bar' style='width:" + pct + "%'></div></div>")
                                    .Append("<div class='workload-num'>" + cant + "</div>")
