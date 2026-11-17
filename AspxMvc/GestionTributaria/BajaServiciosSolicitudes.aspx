@@ -104,10 +104,10 @@
                                     <div style="display:flex; gap:6px; flex-wrap:wrap;">
                                         <asp:LinkButton ID="btnAprobar" runat="server" CommandName="AbrirAprobar" CommandArgument='<%# Eval("IdSolicitud") %>'
                                             CssClass="baja-btn baja-btn-primary" style="padding:4px 9px;"
-                                            Visible='<%# PuedeAprobarORechazarFila(Eval("Estado")) %>' CausesValidation="false">Aprobar</asp:LinkButton>
+                                            Visible='<%# PuedeAprobarORechazarFila(Eval("Estado"), Eval("UsuarioSolicitanteId")) %>' CausesValidation="false">Aprobar</asp:LinkButton>
                                         <asp:LinkButton ID="btnRechazar" runat="server" CommandName="AbrirRechazar" CommandArgument='<%# Eval("IdSolicitud") %>'
                                             CssClass="baja-btn baja-btn-danger" style="padding:4px 9px;"
-                                            Visible='<%# PuedeAprobarORechazarFila(Eval("Estado")) %>' CausesValidation="false">Rechazar</asp:LinkButton>
+                                            Visible='<%# PuedeAprobarORechazarFila(Eval("Estado"), Eval("UsuarioSolicitanteId")) %>' CausesValidation="false">Rechazar</asp:LinkButton>
                                         <asp:LinkButton ID="btnReintentar" runat="server" CommandName="ReintentarEjecucion" CommandArgument='<%# Eval("IdSolicitud") %>'
                                             CssClass="baja-btn baja-btn-primary" style="padding:4px 9px;"
                                             Visible='<%# string.Equals(Convert.ToString(Eval("Estado")), "APROBADA", StringComparison.OrdinalIgnoreCase) %>' CausesValidation="false">Reintentar baja</asp:LinkButton>

@@ -26,9 +26,7 @@ namespace AspxMvc.GestionTributaria
 
         protected bool PuedeGestionarSolicitudesBaja()
         {
-            int userId = ObtenerUsuarioActualId();
-            return BajaServicioAutorizacionService.EsCoordinadorAutorizado(userId)
-                || BajaServicioAutorizacionService.EsAdministradorExcepcional(userId);
+            return BajaServicioAutorizacionService.EsAprobadorAutorizado(ObtenerUsuarioActualId());
         }
 
         void configurarAccionesGrid()
@@ -539,16 +537,19 @@ namespace AspxMvc.GestionTributaria
             }
         }
 
-        protected bool PuedeAprobarORechazarFila(object estadoObj)
+        protected bool PuedeAprobarORechazarFila(object estadoObj, object solicitanteIdObj)
         {
+            int solicitanteId = v.validaNumInt(Convert.ToString(solicitanteIdObj ?? string.Empty));
+            int usuarioActual = ObtenerUsuarioActualId();
+            if (!BajaServicioAutorizacionService.EsAprobadorAutorizado(usuarioActual))
+                return false;
+
+            if (solicitanteId > 0 && solicitanteId == usuarioActual)
+                return false;
+
             string estado = Convert.ToString(estadoObj ?? string.Empty).Trim().ToUpperInvariant();
-            if (estado == BajaServicioAutorizacionService.EstadoPendienteAprobacion)
-                return true;
-
-            if (estado == BajaServicioAutorizacionService.EstadoPendienteResponsable)
-                return BajaServicioAutorizacionService.EsAdministradorExcepcional(ObtenerUsuarioActualId());
-
-            return false;
+            return estado == BajaServicioAutorizacionService.EstadoPendienteAprobacion
+                || estado == BajaServicioAutorizacionService.EstadoPendienteResponsable;
         }
 
         protected void ddlFiltroEstadoSolicitud_SelectedIndexChanged(object sender, EventArgs e)
@@ -646,12 +647,7 @@ namespace AspxMvc.GestionTributaria
             BajaServicioAutorizacionService.ResultadoOperacionBaja res;
             if (accion == "APROBAR")
             {
-                if (esExcepcional && string.IsNullOrWhiteSpace(motivo))
-                {
-                    MostrarAlerta("La aprobación excepcional requiere un motivo obligatorio.");
-                    return;
-                }
-                res = BajaServicioAutorizacionService.AprobarYEjecutarSolicitud(solId, userId, motivo, esExcepcional);
+                res = BajaServicioAutorizacionService.AprobarYEjecutarSolicitud(solId, userId, motivo, false);
             }
             else if (accion == "RECHAZAR")
             {

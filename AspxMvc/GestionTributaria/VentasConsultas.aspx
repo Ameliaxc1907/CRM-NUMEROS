@@ -1573,10 +1573,10 @@
                                 <div style="display:flex; gap:6px; flex-wrap:wrap;">
                                     <asp:LinkButton ID="btnAprobarSol" runat="server" CommandName="AbrirAprobar" CommandArgument='<%# Eval("IdSolicitud") %>'
                                         CssClass="baja-btn baja-btn-primary" style="padding:4px 9px;"
-                                        Visible='<%# PuedeAprobarORechazarFila(Eval("Estado")) %>' CausesValidation="false">Aprobar</asp:LinkButton>
+                                        Visible='<%# PuedeAprobarORechazarFila(Eval("Estado"), Eval("UsuarioSolicitanteId")) %>' CausesValidation="false">Aprobar</asp:LinkButton>
                                     <asp:LinkButton ID="btnRechazarSol" runat="server" CommandName="AbrirRechazar" CommandArgument='<%# Eval("IdSolicitud") %>'
                                         CssClass="baja-btn baja-btn-danger" style="padding:4px 9px;"
-                                        Visible='<%# PuedeAprobarORechazarFila(Eval("Estado")) %>' CausesValidation="false">Rechazar</asp:LinkButton>
+                                        Visible='<%# PuedeAprobarORechazarFila(Eval("Estado"), Eval("UsuarioSolicitanteId")) %>' CausesValidation="false">Rechazar</asp:LinkButton>
                                     <asp:LinkButton ID="btnReintentarBaja" runat="server" CommandName="ReintentarEjecucion" CommandArgument='<%# Eval("IdSolicitud") %>'
                                         CssClass="baja-btn baja-btn-primary" style="padding:4px 9px;"
                                         Visible='<%# string.Equals(Convert.ToString(Eval("Estado")), "APROBADA", StringComparison.OrdinalIgnoreCase) %>' CausesValidation="false">Reintentar baja</asp:LinkButton>
@@ -1626,7 +1626,7 @@
             </div>
             <div class="baja-modal-body">
                 <asp:HiddenField ID="hfBajaVentaId" runat="server" Value="" />
-                <p style="margin:0 0 8px;">Para desactivar este servicio se necesita la confirmación del coordinador responsable del área. ¿Deseas generar una solicitud de autorización?</p>
+                <p style="margin:0 0 8px;">Para desactivar este servicio se necesita la confirmación de Gerencia General o Administración. ¿Deseas generar una solicitud de autorización?</p>
                 <div class="baja-modal-meta">
                     <div><strong>Proceso / Venta:</strong> <asp:Label ID="lblBajaProceso" runat="server" /></div>
                     <div><strong>Cliente:</strong> <asp:Label ID="lblBajaCliente" runat="server" /></div>

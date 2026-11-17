@@ -12,6 +12,7 @@ namespace AspxMvc.GestionTributaria
     public static class BajaServicioAutorizacionService
     {
         public const int AdminExcepcionalId = 54;
+        public const int GerenteGeneralId = 88;
 
         public const string EstadoPendienteResponsable = "PENDIENTE_RESPONSABLE";
         public const string EstadoPendienteAprobacion = "PENDIENTE_APROBACION";
@@ -223,9 +224,40 @@ namespace AspxMvc.GestionTributaria
             return areas;
         }
 
+        public static bool EsGerenteGeneralAutorizado(int usuarioId)
+        {
+            if (usuarioId != GerenteGeneralId)
+                return false;
+
+            using (SqlConnection conn = new SqlConnection(ObtenerConnectionString()))
+            {
+                conn.Open();
+                return EsGerenteGeneralAutorizado(conn, null, usuarioId);
+            }
+        }
+
+        private static bool EsGerenteGeneralAutorizado(SqlConnection conn, SqlTransaction tx, int usuarioId)
+        {
+            if (usuarioId != GerenteGeneralId)
+                return false;
+
+            UsuarioInfo u = ObtenerUsuario(conn, tx, usuarioId);
+            return u != null && u.EsActivo && u.TipoUsuario == 13;
+        }
+
+        public static bool EsAprobadorAutorizado(int usuarioId)
+        {
+            return EsGerenteGeneralAutorizado(usuarioId) || EsAdministradorExcepcional(usuarioId);
+        }
+
+        private static bool EsAprobadorAutorizado(SqlConnection conn, SqlTransaction tx, int usuarioId)
+        {
+            return EsGerenteGeneralAutorizado(conn, tx, usuarioId) || EsAdministradorExcepcional(conn, tx, usuarioId);
+        }
+
         public static bool EsCoordinadorAutorizado(int usuarioId)
         {
-            return ObtenerAreasCoordinador(usuarioId).Count > 0;
+            return EsGerenteGeneralAutorizado(usuarioId);
         }
 
         private static int? ResolverCoordinadorActivoPorArea(SqlConnection conn, SqlTransaction tx, string areaCodigo)
@@ -652,8 +684,8 @@ namespace AspxMvc.GestionTributaria
                         }
 
                         string areaCodigo = venta.AreaResuelta;
-                        int? coordinadorId = ResolverCoordinadorActivoPorArea(conn, tx, areaCodigo);
-                        string estadoInicial = coordinadorId.HasValue ? EstadoPendienteAprobacion : EstadoPendienteResponsable;
+                        int? coordinadorId = usuarioSolicitanteId == GerenteGeneralId ? AdminExcepcionalId : GerenteGeneralId;
+                        string estadoInicial = EstadoPendienteAprobacion;
 
                         int nuevaSolicitudId;
                         using (SqlCommand cmdIns = new SqlCommand(
@@ -688,9 +720,7 @@ namespace AspxMvc.GestionTributaria
                         InsertarHistorial(conn, tx, nuevaSolicitudId, null, estadoInicial, "CREACION_SOLICITUD", usuarioSolicitanteId, motivoLimpio);
                         tx.Commit();
 
-                        string mensajeOk = coordinadorId.HasValue
-                            ? string.Format("Solicitud #{0} generada correctamente y enviada al coordinador del área {1}.", nuevaSolicitudId, areaCodigo)
-                            : string.Format("Solicitud #{0} generada. Quedó pendiente de asignación de responsable para el área {1}.", nuevaSolicitudId, areaCodigo);
+                        string mensajeOk = string.Format("Solicitud #{0} generada correctamente y enviada a Gerencia General / Administración para su autorización (área {1}).", nuevaSolicitudId, areaCodigo);
 
                         return new ResultadoOperacionBaja
                         {
@@ -727,9 +757,7 @@ namespace AspxMvc.GestionTributaria
                 if (!EsquemaDisponible(conn, null))
                     return dt;
 
-                bool esAdmin54 = EsAdministradorExcepcional(conn, null, usuarioId);
-                List<string> areas = ObtenerAreasCoordinador(conn, null, usuarioId);
-                if (!esAdmin54 && areas.Count == 0)
+                if (!EsAprobadorAutorizado(conn, null, usuarioId))
                     return dt;
 
                 string filtroSql = string.Empty;
@@ -741,15 +769,7 @@ namespace AspxMvc.GestionTributaria
                         filtroSql = " AND S.Estado = @estado";
                 }
 
-                string alcanceSql = esAdmin54
-                    ? string.Empty
-                    : @" AND S.CoordinadorAsignadoId = @usuarioId
-                         AND EXISTS (
-                             SELECT 1 FROM dbo.BajaServicioAreaCoordinador AC
-                             WHERE AC.AreaCodigo = S.AreaCodigo
-                               AND AC.UsuarioCoordinadorId = @usuarioId
-                               AND AC.Activo = 1
-                         )";
+                string alcanceSql = " AND S.UsuarioSolicitanteId <> @usuarioId";
 
                 string sql =
                     @"SELECT S.IdSolicitud, S.VentaId,
@@ -890,42 +910,26 @@ namespace AspxMvc.GestionTributaria
                         if (sol.UsuarioSolicitanteId == usuarioResolutorId)
                         {
                             tx.Rollback();
-                            return new ResultadoOperacionBaja { Exito = false, Mensaje = "Un usuario o coordinador no puede aprobar su propia solicitud." };
+                            return new ResultadoOperacionBaja { Exito = false, Mensaje = "Un usuario no puede aprobar su propia solicitud." };
                         }
 
-                        bool autorizacionValida;
-                        if (esExcepcional)
+                        if (!EsAprobadorAutorizado(conn, tx, usuarioResolutorId))
                         {
-                            autorizacionValida = EsAdministradorExcepcional(conn, tx, usuarioResolutorId);
-                            if (!autorizacionValida)
-                            {
-                                tx.Rollback();
-                                return new ResultadoOperacionBaja { Exito = false, Mensaje = "Solo el administrador autorizado (usuario 54 activo) puede realizar aprobaciones excepcionales." };
-                            }
-                            if (sol.Estado != EstadoPendienteAprobacion && sol.Estado != EstadoPendienteResponsable)
-                            {
-                                tx.Rollback();
-                                return new ResultadoOperacionBaja { Exito = false, Mensaje = "La solicitud ya fue resuelta (estado actual: " + sol.Estado + ")." };
-                            }
+                            tx.Rollback();
+                            return new ResultadoOperacionBaja { Exito = false, Mensaje = "Acceso denegado: solo Gerencia General (usuario 88) o el administrador autorizado (usuario 54) pueden aprobar solicitudes." };
                         }
-                        else
+
+                        if (sol.Estado != EstadoPendienteAprobacion && sol.Estado != EstadoPendienteResponsable)
                         {
-                            if (sol.Estado != EstadoPendienteAprobacion)
-                            {
-                                tx.Rollback();
-                                return new ResultadoOperacionBaja { Exito = false, Mensaje = "La solicitud no está pendiente de aprobación (estado actual: " + sol.Estado + ")." };
-                            }
+                            tx.Rollback();
+                            return new ResultadoOperacionBaja { Exito = false, Mensaje = "La solicitud ya fue resuelta (estado actual: " + sol.Estado + ")." };
+                        }
 
-                            List<string> areasCoord = ObtenerAreasCoordinador(conn, tx, usuarioResolutorId);
-                            autorizacionValida = sol.CoordinadorAsignadoId.HasValue
-                                && sol.CoordinadorAsignadoId.Value == usuarioResolutorId
-                                && areasCoord.Any(a => string.Equals(a, sol.AreaCodigo, StringComparison.OrdinalIgnoreCase));
-
-                            if (!autorizacionValida)
-                            {
-                                tx.Rollback();
-                                return new ResultadoOperacionBaja { Exito = false, Mensaje = "Acceso denegado: no es el coordinador asignado para esta solicitud y área." };
-                            }
+                        bool marcaExcepcional = esExcepcional || !sol.CoordinadorAsignadoId.HasValue;
+                        if (marcaExcepcional && string.IsNullOrWhiteSpace(comentarioLimpio))
+                        {
+                            tx.Rollback();
+                            return new ResultadoOperacionBaja { Exito = false, Mensaje = "Debe ingresar un motivo de resolución para esta aprobación." };
                         }
 
                         ResumenVentaParaBaja venta = ObtenerResumenVenta(conn, tx, sol.VentaId, true);
@@ -952,7 +956,7 @@ namespace AspxMvc.GestionTributaria
                               WHERE IdSolicitud = @id
                                 AND Estado IN ('PENDIENTE_APROBACION', 'PENDIENTE_RESPONSABLE')", conn, tx))
                         {
-                            cmdUpd.Parameters.AddWithValue("@esExcep", esExcepcional ? 1 : 0);
+                            cmdUpd.Parameters.AddWithValue("@esExcep", marcaExcepcional ? 1 : 0);
                             cmdUpd.Parameters.AddWithValue("@usuarioId", usuarioResolutorId);
                             cmdUpd.Parameters.AddWithValue("@motivo", string.IsNullOrEmpty(comentarioLimpio) ? (object)DBNull.Value : comentarioLimpio);
                             cmdUpd.Parameters.AddWithValue("@id", solicitudId);
@@ -969,7 +973,7 @@ namespace AspxMvc.GestionTributaria
                             solicitudId,
                             sol.Estado,
                             EstadoAprobada,
-                            esExcepcional ? "APROBACION_EXCEPCIONAL" : "APROBACION",
+                            marcaExcepcional ? "APROBACION_EXCEPCIONAL" : "APROBACION",
                             usuarioResolutorId,
                             string.IsNullOrEmpty(comentarioLimpio) ? "Solicitud aprobada." : comentarioLimpio);
 
@@ -1037,17 +1041,10 @@ namespace AspxMvc.GestionTributaria
                             return new ResultadoOperacionBaja { Exito = false, Mensaje = "La aprobación de la solicitud no cumple con las reglas de seguridad." };
                         }
 
-                        bool esAdmin54 = EsAdministradorExcepcional(conn, tx, usuarioEjecutorId);
-                        List<string> areasCoord = ObtenerAreasCoordinador(conn, tx, usuarioEjecutorId);
-                        bool puedeEjecutar = esAdmin54
-                            || (sol.CoordinadorAsignadoId.HasValue
-                                && sol.CoordinadorAsignadoId.Value == usuarioEjecutorId
-                                && areasCoord.Any(a => string.Equals(a, sol.AreaCodigo, StringComparison.OrdinalIgnoreCase)));
-
-                        if (!puedeEjecutar)
+                        if (!EsAprobadorAutorizado(conn, tx, usuarioEjecutorId))
                         {
                             tx.Rollback();
-                            return new ResultadoOperacionBaja { Exito = false, Mensaje = "No tiene autorización para ejecutar esta baja aprobada." };
+                            return new ResultadoOperacionBaja { Exito = false, Mensaje = "Acceso denegado: solo Gerencia General (usuario 88) o el administrador autorizado (usuario 54) pueden ejecutar bajas aprobadas." };
                         }
 
                         ResumenVentaParaBaja venta = ObtenerResumenVenta(conn, tx, sol.VentaId, true);
@@ -1186,39 +1183,16 @@ namespace AspxMvc.GestionTributaria
                             return new ResultadoOperacionBaja { Exito = false, Mensaje = "No puede rechazar ni resolver su propia solicitud." };
                         }
 
-                        bool autorizacionValida;
-                        if (esExcepcional)
+                        if (!EsAprobadorAutorizado(conn, tx, usuarioResolutorId))
                         {
-                            autorizacionValida = EsAdministradorExcepcional(conn, tx, usuarioResolutorId);
-                            if (!autorizacionValida)
-                            {
-                                tx.Rollback();
-                                return new ResultadoOperacionBaja { Exito = false, Mensaje = "Solo el administrador autorizado (usuario 54 activo) puede realizar resoluciones excepcionales." };
-                            }
-                            if (sol.Estado != EstadoPendienteAprobacion && sol.Estado != EstadoPendienteResponsable)
-                            {
-                                tx.Rollback();
-                                return new ResultadoOperacionBaja { Exito = false, Mensaje = "La solicitud ya fue resuelta (estado actual: " + sol.Estado + ")." };
-                            }
+                            tx.Rollback();
+                            return new ResultadoOperacionBaja { Exito = false, Mensaje = "Acceso denegado: solo Gerencia General (usuario 88) o el administrador autorizado (usuario 54) pueden rechazar solicitudes." };
                         }
-                        else
+
+                        if (sol.Estado != EstadoPendienteAprobacion && sol.Estado != EstadoPendienteResponsable)
                         {
-                            if (sol.Estado != EstadoPendienteAprobacion)
-                            {
-                                tx.Rollback();
-                                return new ResultadoOperacionBaja { Exito = false, Mensaje = "La solicitud no está pendiente de aprobación (estado actual: " + sol.Estado + ")." };
-                            }
-
-                            List<string> areasCoord = ObtenerAreasCoordinador(conn, tx, usuarioResolutorId);
-                            autorizacionValida = sol.CoordinadorAsignadoId.HasValue
-                                && sol.CoordinadorAsignadoId.Value == usuarioResolutorId
-                                && areasCoord.Any(a => string.Equals(a, sol.AreaCodigo, StringComparison.OrdinalIgnoreCase));
-
-                            if (!autorizacionValida)
-                            {
-                                tx.Rollback();
-                                return new ResultadoOperacionBaja { Exito = false, Mensaje = "Acceso denegado: no es el coordinador asignado para esta solicitud y área." };
-                            }
+                            tx.Rollback();
+                            return new ResultadoOperacionBaja { Exito = false, Mensaje = "La solicitud ya fue resuelta (estado actual: " + sol.Estado + ")." };
                         }
 
                         using (SqlCommand cmdUpd = new SqlCommand(

@@ -1396,7 +1396,7 @@
             </div>
             <div style="padding:18px;font-size:13px;color:#334155;">
                 <asp:HiddenField ID="hfBajaVentaIdX360" runat="server" Value="" />
-                <p style="margin:0 0 10px;">Para desactivar este servicio se necesita la confirmación del coordinador responsable del área. ¿Deseas generar una solicitud de autorización?</p>
+                <p style="margin:0 0 10px;">Para desactivar este servicio se necesita la confirmación de Gerencia General o Administración. ¿Deseas generar una solicitud de autorización?</p>
                 <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:10px 12px;margin-bottom:12px;font-size:12px;line-height:1.6;">
                     <div><strong>Proceso / Venta:</strong> <asp:Label ID="lblBajaProcesoX360" runat="server" /></div>
                     <div><strong>Cliente:</strong> <asp:Label ID="lblBajaClienteX360" runat="server" /></div>
