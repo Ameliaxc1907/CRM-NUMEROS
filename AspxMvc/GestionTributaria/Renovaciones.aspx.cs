@@ -88,9 +88,15 @@ namespace AspxMvc.GestionTributaria
             if (!disponible) return new List<RenovacionPendiente>();
             DateTime mes;
             DateTime? filtroMes = string.IsNullOrWhiteSpace(txtMes.Text) ? (DateTime?)null :
-                DateTime.TryParseExact(txtMes.Text + "-01", "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out mes) ? mes : throw new InvalidOperationException("Mes inválido.");
-            return RenovacionesService.ConsultarVista(Usuario, Gestion, txtCliente.Text, txtProceso.Text, Convert.ToInt32(ddlServicio.SelectedValue), filtroMes,
-                Convert.ToInt32(ddlPeriodicidad.SelectedValue), ddlEstado.SelectedValue, Convert.ToInt32(ddlResponsable.SelectedValue));
+                DateTime.TryParseExact(txtMes.Text.Trim() + "-01", "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out mes) ? mes : throw new InvalidOperationException("Mes inválido.");
+            int servicioId;
+            int periodicidadId;
+            int responsableId;
+            int.TryParse(ddlServicio.SelectedValue, out servicioId);
+            int.TryParse(ddlPeriodicidad.SelectedValue, out periodicidadId);
+            int.TryParse(ddlResponsable.SelectedValue, out responsableId);
+            return RenovacionesService.ConsultarVista(Usuario, Gestion, txtCliente.Text, txtProceso.Text, servicioId, filtroMes,
+                periodicidadId, ddlEstado.SelectedValue, responsableId);
         }
 
         protected void Grid_NeedDataSource(object sender, GridNeedDataSourceEventArgs e)
@@ -186,6 +192,81 @@ namespace AspxMvc.GestionTributaria
                 }
             }
             catch (Exception ex) { MostrarError(ex); }
+        }
+
+        protected void SeleccionTodos_Changed(object sender, EventArgs e)
+        {
+            if (!disponible || !Gestion) return;
+            try
+            {
+                var chkTodos = (CheckBox)sender;
+                bool marcar = chkTodos.Checked;
+                var cambios = new Dictionary<int, bool>();
+
+                foreach (GridDataItem item in gridRenovaciones.Items)
+                {
+                    var chk = item.FindControl("chkSeleccion") as CheckBox;
+                    if (chk == null || !chk.Enabled) continue;
+
+                    int id = Convert.ToInt32(item.GetDataKeyValue("Id"));
+                    bool elegible = Convert.ToBoolean(item.GetDataKeyValue("Elegible"));
+
+                    chk.Checked = marcar;
+                    if (!marcar)
+                    {
+                        deseleccionados.Add(id);
+                        seleccionados.Remove(id);
+                        cambios[id] = false;
+                    }
+                    else
+                    {
+                        deseleccionados.Remove(id);
+                        if (elegible)
+                        {
+                            cambios[id] = true;
+                            seleccionados.Add(id);
+                        }
+                    }
+                }
+
+                if (cambios.Count > 0)
+                    RenovacionesService.GuardarSeleccion(Usuario, cambios);
+            }
+            catch (Exception ex) { MostrarError(ex); }
+        }
+
+        protected override void OnPreRender(EventArgs e)
+        {
+            base.OnPreRender(e);
+            SincronizarEstadoSeleccionTodos();
+        }
+
+        private void SincronizarEstadoSeleccionTodos()
+        {
+            if (!disponible || !Gestion) return;
+            var headerItem = gridRenovaciones.MasterTableView.GetItems(GridItemType.Header).FirstOrDefault() as GridHeaderItem;
+            var chkTodos = headerItem == null ? null : headerItem.FindControl("chkSeleccionTodos") as CheckBox;
+            if (chkTodos == null) return;
+
+            int totalHabilitados = 0;
+            int totalMarcados = 0;
+            foreach (GridDataItem item in gridRenovaciones.Items)
+            {
+                var chk = item.FindControl("chkSeleccion") as CheckBox;
+                if (chk == null || !chk.Enabled) continue;
+                totalHabilitados++;
+                if (chk.Checked) totalMarcados++;
+            }
+
+            chkTodos.Enabled = totalHabilitados > 0;
+            chkTodos.Checked = totalHabilitados > 0 && totalMarcados == totalHabilitados;
+            bool parcial = totalMarcados > 0 && totalMarcados < totalHabilitados;
+
+            string script = string.Format(
+                "(function(){{var el=document.getElementById('{0}');if(el)el.indeterminate={1};}})();",
+                chkTodos.ClientID,
+                parcial ? "true" : "false");
+            ScriptManager.RegisterStartupScript(this, GetType(), "renSyncSelectAll", script, true);
         }
 
         private void GuardarSeleccionVisible()

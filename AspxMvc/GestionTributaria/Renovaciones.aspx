@@ -27,7 +27,8 @@
         .sc-renovaciones .ren-state { font-size:11px; font-weight:700; padding:5px 8px; background:#e7f2ff; border-radius:15px; white-space:nowrap; }
         .sc-renovaciones .ren-inactive .ren-state { background:#f8e8e8; color:#79595b; }
         .sc-renovaciones .ren-select label { display:none!important; }
-        .sc-renovaciones .ren-select input[type=checkbox] { position:static!important; display:inline-block!important; visibility:visible!important; opacity:1!important; width:18px!important; height:18px!important; clip:auto!important; clip-path:none!important; appearance:auto!important; accent-color:#075bbb; }
+        .sc-renovaciones .ren-select-header { display:inline-flex; align-items:center; justify-content:center; gap:6px; }
+        .sc-renovaciones .ren-select input[type=checkbox] { position:static!important; display:inline-block!important; visibility:visible!important; opacity:1!important; width:18px!important; height:18px!important; clip:auto!important; clip-path:none!important; appearance:auto!important; accent-color:#075bbb; cursor:pointer; }
         .sc-renovaciones .ren-history-dialog { width:min(1100px,calc(100% - 40px)); max-height:85vh; padding:0; border:1px solid #cfe0ee; border-radius:16px; color:#15314f; box-shadow:0 24px 65px #0f2a4640; }
         .sc-renovaciones .ren-history-dialog::backdrop { background:#142f4c70; }
         .sc-renovaciones .ren-history-dialog[open] { display:flex; flex-direction:column; }
@@ -75,15 +76,23 @@
                     <asp:ListItem Value="">Todos</asp:ListItem><asp:ListItem Value="PENDIENTE">Pendiente</asp:ListItem><asp:ListItem Value="BORRADOR">Borrador</asp:ListItem><asp:ListItem Value="CONFIRMADA">Gestionado</asp:ListItem><asp:ListItem Value="INACTIVA">Inactivo</asp:ListItem><asp:ListItem Value="RENOVADA">Renovada</asp:ListItem>
                 </asp:DropDownList></div>
                 <div><asp:Label runat="server" AssociatedControlID="ddlResponsable" Text="Responsable" /><asp:DropDownList ID="ddlResponsable" runat="server" /></div>
-                <asp:Button runat="server" Text="Consultar" OnClick="Consultar_Click" CssClass="ren-button ren-primary" />
+                <asp:Button ID="btnConsultar" runat="server" Text="Consultar" OnClick="Consultar_Click" CssClass="ren-button ren-primary" />
             </div>
             <div class="ren-card">
                 <div class="ren-scroll">
                     <telerik:RadGrid ID="gridRenovaciones" runat="server" RenderMode="Lightweight" AutoGenerateColumns="false" AllowPaging="true" PageSize="15" OnNeedDataSource="Grid_NeedDataSource" OnItemCommand="Grid_ItemCommand" OnItemDataBound="Grid_ItemDataBound" Skin="Bootstrap">
                         <MasterTableView DataKeyNames="Id,Elegible" NoMasterRecordsText="No hay renovaciones para estos filtros."><Columns>
-                            <telerik:GridTemplateColumn UniqueName="Seleccion" HeaderText="SELECCIÓN" HeaderStyle-CssClass="ren-centered" ItemStyle-CssClass="ren-centered"><ItemTemplate>
-                                <asp:CheckBox ID="chkSeleccion" runat="server" CssClass="ren-select" AutoPostBack="true" OnCheckedChanged="Seleccion_Changed" ToolTip="Seleccionar renovación" />
-                            </ItemTemplate></telerik:GridTemplateColumn>
+                            <telerik:GridTemplateColumn UniqueName="Seleccion" HeaderText="SELECCIÓN" HeaderStyle-CssClass="ren-centered" ItemStyle-CssClass="ren-centered">
+                                <HeaderTemplate>
+                                    <div class="ren-select-header" title="Seleccionar o desmarcar todos los registros visibles">
+                                        <asp:CheckBox ID="chkSeleccionTodos" runat="server" CssClass="ren-select" AutoPostBack="true" OnCheckedChanged="SeleccionTodos_Changed" ToolTip="Seleccionar o desmarcar todos" />
+                                        <span>SELECCIÓN</span>
+                                    </div>
+                                </HeaderTemplate>
+                                <ItemTemplate>
+                                    <asp:CheckBox ID="chkSeleccion" runat="server" CssClass="ren-select" AutoPostBack="true" OnCheckedChanged="Seleccion_Changed" ToolTip="Seleccionar renovación" />
+                                </ItemTemplate>
+                            </telerik:GridTemplateColumn>
                             <telerik:GridBoundColumn DataField="Cliente" HeaderText="CLIENTE / RAZÓN SOCIAL" HtmlEncode="true" />
                             <telerik:GridBoundColumn DataField="Proceso" HeaderText="PROCESO ORIGINAL" HtmlEncode="true" />
                             <telerik:GridBoundColumn DataField="Servicio" HeaderText="SERVICIO" HtmlEncode="true" />
