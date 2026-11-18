@@ -589,19 +589,6 @@ body.app-body.sidebar-v2 .custom-side-menu .rmItem.rmFocused {
     background-image: none !important;
 }
 
-/* Forzar el formato del texto que Telerik genera para Administrativo. */
-body.app-body.sidebar-v2 .custom-side-menu .rmText[style*="text-transform"] {
-    text-transform: uppercase !important;
-}
-
-/* Prioridad final: Administrativo usa mayúsculas en todo su panel lateral. */
-body.app-body.sidebar-v2.module-administrativo .app-sidebar-module,
-body.app-body.sidebar-v2.module-administrativo .custom-side-menu .sidebar-nav-link .rmText,
-body.app-body.sidebar-v2.module-administrativo .custom-side-menu .rmLink .rmText,
-body.app-body.sidebar-v2.module-administrativo .custom-side-menu .rmRootLink .rmText {
-    text-transform: uppercase !important;
-}
-
 /* Rediseño del menú compartido: la jerarquía se lee como accesos, no como una lista técnica. */
 body.app-body.sidebar-v2 {
     --sidebar-navy: #081b3a;
@@ -1224,12 +1211,12 @@ body.app-body.sidebar-v2.app-sidebar-collapsed .app-main-panel {
 }
 
 /* ==========================================================================
-   MÓDULO COBRANZA: NAVEGACIÓN LATERAL MINIMALISTA Y UNIFORME
+   NAVEGACIÓN LATERAL COMPARTIDA: DISEÑO DE COBRANZA
    Sin recuadros alrededor de iconos, sin puntos luminosos ni brillos acumulados.
    ========================================================================== */
-body.app-body.sidebar-v2.module-cobranza .custom-side-menu .sidebar-nav-icon,
-body.app-body.sidebar-v2.module-cobranza .custom-side-menu .sidebar-nav-depth-1 > .sidebar-nav-link .sidebar-nav-icon,
-body.app-body.sidebar-v2.module-cobranza .custom-side-menu .sidebar-nav-panel .sidebar-nav-item > .sidebar-nav-link .sidebar-nav-icon {
+body.app-body.sidebar-v2 .app-sidebar .custom-side-menu .sidebar-nav-icon,
+body.app-body.sidebar-v2 .app-sidebar .custom-side-menu .sidebar-nav-depth-1 > .sidebar-nav-link .sidebar-nav-icon,
+body.app-body.sidebar-v2 .app-sidebar .custom-side-menu .sidebar-nav-panel .sidebar-nav-item > .sidebar-nav-link .sidebar-nav-icon {
     width: 18px !important;
     height: 18px !important;
     flex: 0 0 18px !important;
@@ -1241,8 +1228,8 @@ body.app-body.sidebar-v2.module-cobranza .custom-side-menu .sidebar-nav-panel .s
     color: rgba(196, 220, 248, 0.78) !important;
 }
 
-body.app-body.sidebar-v2.module-cobranza .custom-side-menu .sidebar-nav-icon svg,
-body.app-body.sidebar-v2.module-cobranza .custom-side-menu .sidebar-nav-depth-1 > .sidebar-nav-link .sidebar-nav-icon svg {
+body.app-body.sidebar-v2 .app-sidebar .custom-side-menu .sidebar-nav-icon svg,
+body.app-body.sidebar-v2 .app-sidebar .custom-side-menu .sidebar-nav-depth-1 > .sidebar-nav-link .sidebar-nav-icon svg {
     width: 16px !important;
     height: 16px !important;
     stroke-width: 1.85 !important;
@@ -1250,14 +1237,14 @@ body.app-body.sidebar-v2.module-cobranza .custom-side-menu .sidebar-nav-depth-1 
     stroke: currentColor !important;
 }
 
-body.app-body.sidebar-v2.module-cobranza .custom-side-menu .sidebar-nav-branch.is-expanded > .sidebar-nav-link,
-body.app-body.sidebar-v2.module-cobranza .custom-side-menu .sidebar-nav-branch.is-active-branch > .sidebar-nav-link {
+body.app-body.sidebar-v2 .app-sidebar .custom-side-menu .sidebar-nav-branch.is-expanded > .sidebar-nav-link,
+body.app-body.sidebar-v2 .app-sidebar .custom-side-menu .sidebar-nav-branch.is-active-branch > .sidebar-nav-link {
     border: 1px solid rgba(148, 193, 245, 0.16) !important;
     background: rgba(255, 255, 255, 0.05) !important;
     box-shadow: none !important;
 }
 
-body.app-body.sidebar-v2.module-cobranza .custom-side-menu .sidebar-nav-depth-1 > .sidebar-nav-link {
+body.app-body.sidebar-v2 .app-sidebar .custom-side-menu .sidebar-nav-depth-1 > .sidebar-nav-link {
     min-height: 36px !important;
     padding: 6px 10px !important;
     gap: 10px !important;
@@ -1271,8 +1258,8 @@ body.app-body.sidebar-v2.module-cobranza .custom-side-menu .sidebar-nav-depth-1 
     font-weight: 600 !important;
 }
 
-body.app-body.sidebar-v2.module-cobranza .custom-side-menu .sidebar-nav-link:hover,
-body.app-body.sidebar-v2.module-cobranza .custom-side-menu .sidebar-nav-depth-1 > .sidebar-nav-link:hover {
+body.app-body.sidebar-v2 .app-sidebar .custom-side-menu .sidebar-nav-link:hover,
+body.app-body.sidebar-v2 .app-sidebar .custom-side-menu .sidebar-nav-depth-1 > .sidebar-nav-link:hover {
     border-color: transparent !important;
     border-left-color: rgba(147, 197, 253, 0.5) !important;
     background: rgba(255, 255, 255, 0.06) !important;
@@ -1281,8 +1268,8 @@ body.app-body.sidebar-v2.module-cobranza .custom-side-menu .sidebar-nav-depth-1 
     transform: none !important;
 }
 
-body.app-body.sidebar-v2.module-cobranza .custom-side-menu .sidebar-nav-link:hover .sidebar-nav-icon,
-body.app-body.sidebar-v2.module-cobranza .custom-side-menu .sidebar-nav-item.is-current > .sidebar-nav-link .sidebar-nav-icon {
+body.app-body.sidebar-v2 .app-sidebar .custom-side-menu .sidebar-nav-link:hover .sidebar-nav-icon,
+body.app-body.sidebar-v2 .app-sidebar .custom-side-menu .sidebar-nav-item.is-current > .sidebar-nav-link .sidebar-nav-icon {
     border: 0 !important;
     background: transparent !important;
     background-image: none !important;
@@ -1290,9 +1277,9 @@ body.app-body.sidebar-v2.module-cobranza .custom-side-menu .sidebar-nav-item.is-
     color: #ffffff !important;
 }
 
-body.app-body.sidebar-v2.module-cobranza .custom-side-menu .sidebar-nav-item.is-current > .sidebar-nav-link,
-body.app-body.sidebar-v2.module-cobranza .custom-side-menu .sidebar-nav-depth-1.is-current > .sidebar-nav-link,
-body.app-body.sidebar-v2.module-cobranza .custom-side-menu .sidebar-nav-panel .sidebar-nav-item.is-current > .sidebar-nav-link {
+body.app-body.sidebar-v2 .app-sidebar .custom-side-menu .sidebar-nav-item.is-current > .sidebar-nav-link,
+body.app-body.sidebar-v2 .app-sidebar .custom-side-menu .sidebar-nav-depth-1.is-current > .sidebar-nav-link,
+body.app-body.sidebar-v2 .app-sidebar .custom-side-menu .sidebar-nav-panel .sidebar-nav-item.is-current > .sidebar-nav-link {
     border: 1px solid transparent !important;
     border-left: 3px solid #60a5fa !important;
     background: rgba(255, 255, 255, 0.11) !important;
@@ -1303,14 +1290,14 @@ body.app-body.sidebar-v2.module-cobranza .custom-side-menu .sidebar-nav-panel .s
     transform: none !important;
 }
 
-body.app-body.sidebar-v2.module-cobranza .custom-side-menu .sidebar-nav-item.is-current > .sidebar-nav-link .rmText,
-body.app-body.sidebar-v2.module-cobranza .custom-side-menu .sidebar-nav-depth-1.is-current > .sidebar-nav-link .rmText {
+body.app-body.sidebar-v2 .app-sidebar .custom-side-menu .sidebar-nav-item.is-current > .sidebar-nav-link .rmText,
+body.app-body.sidebar-v2 .app-sidebar .custom-side-menu .sidebar-nav-depth-1.is-current > .sidebar-nav-link .rmText {
     color: #ffffff !important;
     text-shadow: none !important;
 }
 
-body.app-body.sidebar-v2.module-cobranza .custom-side-menu .sidebar-nav-depth-1.is-current > .sidebar-nav-link::after,
-body.app-body.sidebar-v2.module-cobranza .custom-side-menu .sidebar-nav-panel .sidebar-nav-item.is-current > .sidebar-nav-link::after {
+body.app-body.sidebar-v2 .app-sidebar .custom-side-menu .sidebar-nav-depth-1.is-current > .sidebar-nav-link::after,
+body.app-body.sidebar-v2 .app-sidebar .custom-side-menu .sidebar-nav-panel .sidebar-nav-item.is-current > .sidebar-nav-link::after {
     display: none !important;
     content: none !important;
 }

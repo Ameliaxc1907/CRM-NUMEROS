@@ -1096,55 +1096,42 @@ WHERE d.OrigenDocumento='GTCLIENTESSERVICIOS' AND d.IdOrigen=@VentaId;", cn, tx)
 
         public DataTable ObtenerResumenOperativoCartera()
         {
-            DataTable tabla = new DataTable();
-            tabla.Columns.Add("ClientesRecordatoriosVencidos", typeof(int));
-            tabla.Columns.Add("TotalRecordatoriosVencidos", typeof(int));
-            tabla.Columns.Add("EscritosEnviadosTotal", typeof(int));
-            tabla.Columns.Add("ClientesConEscritos", typeof(int));
-
             if (!EsquemaCobranzaDisponible())
-            {
-                tabla.Rows.Add(0, 0, 0, 0);
-                return tabla;
-            }
+                return new DataTable();
 
-            string sql = @"
+            const string sql = @"
                 WITH ClientesActivos AS
                 (
                     SELECT DISTINCT IdCliente
                     FROM dbo.CobranzaDocumento
-                    WHERE Activo = 1
-                      AND SaldoPendiente > 0
+                    WHERE Activo = 1 AND SaldoPendiente > 0
+                ),
+                Agenda AS
+                (
+                    SELECT r.IdCliente,
+                           SUM(CASE WHEN r.FechaRecordatorio < GETDATE() THEN 1 ELSE 0 END) AS Vencidos
+                    FROM dbo.CobranzaRecordatorio r
+                    INNER JOIN ClientesActivos ca ON ca.IdCliente = r.IdCliente
+                    WHERE r.Activo = 1 AND r.Estado = 'PENDIENTE'
+                    GROUP BY r.IdCliente
+                ),
+                Escritos AS
+                (
+                    SELECT g.IdCliente, COUNT(*) AS Total
+                    FROM dbo.CobranzaGestion g
+                    INNER JOIN ClientesActivos ca ON ca.IdCliente = g.IdCliente
+                    WHERE UPPER(LTRIM(RTRIM(ISNULL(g.TipoGestion, '')))) IN ('WHATSAPP', 'CORREO', 'ESTADO_CUENTA')
+                    GROUP BY g.IdCliente
                 )
-                SELECT
-                    ISNULL((
-                        SELECT COUNT(DISTINCT r.IdCliente)
-                        FROM dbo.CobranzaRecordatorio r
-                        INNER JOIN ClientesActivos ca ON ca.IdCliente = r.IdCliente
-                        WHERE r.Activo = 1
-                          AND r.Estado = 'PENDIENTE'
-                          AND r.FechaRecordatorio < GETDATE()
-                    ), 0) AS ClientesRecordatoriosVencidos,
-                    ISNULL((
-                        SELECT COUNT(*)
-                        FROM dbo.CobranzaRecordatorio r
-                        INNER JOIN ClientesActivos ca ON ca.IdCliente = r.IdCliente
-                        WHERE r.Activo = 1
-                          AND r.Estado = 'PENDIENTE'
-                          AND r.FechaRecordatorio < GETDATE()
-                    ), 0) AS TotalRecordatoriosVencidos,
-                    ISNULL((
-                        SELECT COUNT(*)
-                        FROM dbo.CobranzaGestion g
-                        INNER JOIN ClientesActivos ca ON ca.IdCliente = g.IdCliente
-                        WHERE UPPER(LTRIM(RTRIM(ISNULL(g.TipoGestion, '')))) IN ('WHATSAPP', 'CORREO', 'ESTADO_CUENTA')
-                    ), 0) AS EscritosEnviadosTotal,
-                    ISNULL((
-                        SELECT COUNT(DISTINCT g.IdCliente)
-                        FROM dbo.CobranzaGestion g
-                        INNER JOIN ClientesActivos ca ON ca.IdCliente = g.IdCliente
-                        WHERE UPPER(LTRIM(RTRIM(ISNULL(g.TipoGestion, '')))) IN ('WHATSAPP', 'CORREO', 'ESTADO_CUENTA')
-                    ), 0) AS ClientesConEscritos";
+                SELECT COUNT(a.IdCliente) AS ClientesRecordatoriosActivos,
+                       COUNT(CASE WHEN a.Vencidos > 0 THEN 1 END) AS ClientesRecordatoriosVencidos,
+                       ISNULL(SUM(a.Vencidos), 0) AS TotalRecordatoriosVencidos,
+                       ISNULL(SUM(e.Total), 0) AS EscritosEnviadosTotal,
+                       COUNT(e.IdCliente) AS ClientesConEscritos,
+                       COUNT(*) - COUNT(e.IdCliente) AS ClientesSinEscritos
+                FROM ClientesActivos ca
+                LEFT JOIN Agenda a ON a.IdCliente = ca.IdCliente
+                LEFT JOIN Escritos e ON e.IdCliente = ca.IdCliente";
 
             return EjecutarTabla(sql, null);
         }
@@ -1336,38 +1323,26 @@ WHERE d.OrigenDocumento='GTCLIENTESSERVICIOS' AND d.IdOrigen=@VentaId;", cn, tx)
                 if (!string.IsNullOrWhiteSpace(filtro.FiltroAgenda))
                 {
                     string agenda = filtro.FiltroAgenda.Trim().ToUpperInvariant();
-                    if (agenda == "VENCIDOS")
+                    if (agenda == "VENCIDOS" || agenda == "HOY" || agenda == "PROGRAMADOS" || agenda == "ACTIVOS")
                     {
                         sql.Append(@" AND EXISTS (
                             SELECT 1 FROM dbo.CobranzaRecordatorio rec
                             WHERE rec.IdCliente = cartera.IdCliente
                               AND rec.Activo = 1
-                              AND rec.Estado = 'PENDIENTE'
-                              AND rec.FechaRecordatorio < GETDATE())");
-                    }
-                    else if (agenda == "HOY")
-                    {
-                        sql.Append(@" AND EXISTS (
-                            SELECT 1 FROM dbo.CobranzaRecordatorio rec
-                            WHERE rec.IdCliente = cartera.IdCliente
-                              AND rec.Activo = 1
-                              AND rec.Estado = 'PENDIENTE'
-                              AND CAST(rec.FechaRecordatorio AS DATE) = CAST(GETDATE() AS DATE))");
-                    }
-                    else if (agenda == "PROGRAMADOS")
-                    {
-                        sql.Append(@" AND EXISTS (
-                            SELECT 1 FROM dbo.CobranzaRecordatorio rec
-                            WHERE rec.IdCliente = cartera.IdCliente
-                              AND rec.Activo = 1
-                              AND rec.Estado = 'PENDIENTE'
-                              AND rec.FechaRecordatorio >= GETDATE())");
+                              AND rec.Estado = 'PENDIENTE'");
+                        if (agenda == "VENCIDOS")
+                            sql.Append(" AND rec.FechaRecordatorio < GETDATE()");
+                        else if (agenda == "HOY")
+                            sql.Append(" AND CAST(rec.FechaRecordatorio AS DATE) = CAST(GETDATE() AS DATE)");
+                        else if (agenda == "PROGRAMADOS")
+                            sql.Append(" AND rec.FechaRecordatorio >= GETDATE()");
+                        sql.Append(")");
                     }
                 }
-                if (filtro.SoloConEscritos)
+                if (filtro.SoloConEscritos || filtro.SoloSinEscritos)
                 {
-                    sql.Append(@" AND EXISTS (
-                        SELECT 1 FROM dbo.CobranzaGestion g
+                    sql.Append(filtro.SoloSinEscritos ? " AND NOT EXISTS (" : " AND EXISTS (");
+                    sql.Append(@"SELECT 1 FROM dbo.CobranzaGestion g
                         WHERE g.IdCliente = cartera.IdCliente
                           AND UPPER(LTRIM(RTRIM(ISNULL(g.TipoGestion, '')))) IN ('WHATSAPP', 'CORREO', 'ESTADO_CUENTA'))");
                 }
@@ -6046,6 +6021,7 @@ WHERE IdDocumentoCartera=@id AND IdCliente=@cliente AND Activo=1;", connection, 
         public int IdServicio { get; set; }
         public string FiltroAgenda { get; set; }
         public bool SoloConEscritos { get; set; }
+        public bool SoloSinEscritos { get; set; }
         public string EstadoCobranza { get; set; }
         public string RangoAntiguedad { get; set; }
         public string EstadoMorosidad { get; set; }

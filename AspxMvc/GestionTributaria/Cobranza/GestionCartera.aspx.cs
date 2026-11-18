@@ -43,6 +43,14 @@ namespace AspxMvc.GestionTributaria.Cobranza
         protected DropDownList ddlServicio;
         protected DropDownList ddlAgenda;
         protected DropDownList ddlRangoSaldo;
+        protected HyperLink hlAccesoPdf;
+        protected LinkButton btnFichaWhatsapp;
+        protected LinkButton btnFichaNota;
+        protected LinkButton btnFichaAgenda;
+        protected LinkButton btnCopiarRegistrar;
+        protected Label lblKpiSinEscritos;
+        protected Label lblKpiRecActivos;
+        protected DropDownList ddlUltimoDigito;
         protected HyperLink hlAccesoEstadoCuenta;
         protected HyperLink hlAccesoRegistrarPago;
 
@@ -226,7 +234,8 @@ namespace AspxMvc.GestionTributaria.Cobranza
                 TipoCliente = ddlTipoCliente.SelectedValue,
                 IdServicio = LeerEntero(ddlServicio.SelectedValue),
                 FiltroAgenda = ddlAgenda.SelectedValue,
-                SoloConEscritos = string.Equals(hfFiltroKpi.Value, "ESCRITOS", StringComparison.OrdinalIgnoreCase),
+                SoloConEscritos = hfFiltroKpi.Value == "ESCRITOS",
+                SoloSinEscritos = hfFiltroKpi.Value == "SIN_ESCRITOS",
                 FechaDesde = LeerFecha(txtFechaDesde.Text),
                 FechaHasta = LeerFecha(txtFechaHasta.Text),
                 ConPromesaActiva = chkConPromesa.Checked,
@@ -268,6 +277,8 @@ namespace AspxMvc.GestionTributaria.Cobranza
                 int clientesEscritos = EnteroSeguro(op, "ClientesConEscritos");
                 lblKpiEscritos.Text = escritosTotal.ToString();
                 lblKpiEscritosSub.Text = FormatearClientes(clientesEscritos);
+                lblKpiSinEscritos.Text = EnteroSeguro(op, "ClientesSinEscritos").ToString();
+                lblKpiRecActivos.Text = EnteroSeguro(op, "ClientesRecordatoriosActivos").ToString();
             }
         }
 
@@ -279,7 +290,10 @@ namespace AspxMvc.GestionTributaria.Cobranza
                 : _dataAccess.ObtenerCartera(CrearFiltro());
             DataTable seguimiento = _dataAccess.ObtenerSeguimientoClientesCartera();
             decimal? saldoMinimo = LeerDecimalRango(ddlRangoSaldo.SelectedValue);
-            DataTable clientes = CrearBandejaClientes(documentos, seguimiento, saldoMinimo);
+            int ultimoDigito = string.IsNullOrEmpty(ddlUltimoDigito.SelectedValue)
+                ? -1
+                : LeerEntero(ddlUltimoDigito.SelectedValue);
+            DataTable clientes = CrearBandejaClientes(documentos, seguimiento, saldoMinimo, ultimoDigito);
 
             int pageSize = gvCartera.PageSize > 0 ? gvCartera.PageSize : 1;
             int totalPaginas = Math.Max(1, (int)Math.Ceiling(clientes.Rows.Count / (double)pageSize));
@@ -297,7 +311,7 @@ namespace AspxMvc.GestionTributaria.Cobranza
             }
         }
 
-        private static DataTable CrearBandejaClientes(DataTable documentos, DataTable seguimiento, decimal? saldoMinimo)
+        private static DataTable CrearBandejaClientes(DataTable documentos, DataTable seguimiento, decimal? saldoMinimo, int ultimoDigito)
         {
             DataTable clientes = new DataTable();
             clientes.Columns.Add("IdCliente", typeof(int));
@@ -337,7 +351,7 @@ namespace AspxMvc.GestionTributaria.Cobranza
             foreach (DataRow documento in documentos.Rows)
             {
                 int idCliente = LeerEntero(documento["IdCliente"]);
-                if (idCliente <= 0)
+                if (idCliente <= 0 || (ultimoDigito >= 0 && idCliente % 10 != ultimoDigito))
                     continue;
 
                 DataRow cliente;
@@ -476,6 +490,8 @@ namespace AspxMvc.GestionTributaria.Cobranza
                 ddlAntiguedad.SelectedValue = filtro;
             else if (filtro == "REC_VENCIDOS")
                 ddlAgenda.SelectedValue = "VENCIDOS";
+            else if (filtro == "REC_ACTIVOS")
+                ddlAgenda.SelectedValue = "ACTIVOS";
 
             gvCartera.PageIndex = 0;
             LimpiarDetalleSeleccionado();
@@ -491,6 +507,7 @@ namespace AspxMvc.GestionTributaria.Cobranza
             ddlResponsable.SelectedIndex = 0;
             ddlServicio.SelectedIndex = 0;
             ddlAgenda.SelectedIndex = 0;
+            ddlUltimoDigito.SelectedIndex = 0;
             ddlRangoSaldo.SelectedIndex = 0;
             ddlEstado.SelectedIndex = 0;
             ddlAntiguedad.SelectedIndex = 0;
@@ -518,7 +535,9 @@ namespace AspxMvc.GestionTributaria.Cobranza
                 case "90+": return "más de 90 días";
                 case "COBRADO": return "cobrado pendiente de facturar";
                 case "REC_VENCIDOS": return "con recordatorios vencidos";
-                case "ESCRITOS": return "con escritos enviados";
+                case "REC_ACTIVOS": return "con seguimientos activos";
+                case "SIN_ESCRITOS": return "por contactar por escrito";
+                case "ESCRITOS": return "con escritos registrados";
                 default: return "total por cobrar";
             }
         }
@@ -556,6 +575,7 @@ namespace AspxMvc.GestionTributaria.Cobranza
                 return;
             }
 
+            pnlActionModal.Visible = false;
             MostrarMensaje("Ficha actualizada: " + HttpUtility.HtmlEncode(lblCliente.Text) + " (Cód. " + idCliente + ").");
             NotificarDetalleActualizado();
         }
@@ -622,6 +642,7 @@ namespace AspxMvc.GestionTributaria.Cobranza
             ConfigurarEnlace(hlEstadoCuenta, urlEstadoCuenta, true, string.Empty, false);
             ConfigurarEnlace(hlRegistrarPago, urlRegistrarPago, puedePagar, "No tiene permisos para registrar pagos.", false);
             ConfigurarEnlaceConClaseBase(hlAccesoEstadoCuenta, urlEstadoCuenta, true, string.Empty, "quick-link-btn");
+            ConfigurarEnlaceConClaseBase(hlAccesoPdf, urlEstadoCuenta + "&pdf=1", true, string.Empty, "quick-link-btn");
             ConfigurarEnlaceConClaseBase(hlAccesoRegistrarPago, urlRegistrarPago, puedePagar, "No tiene permisos para registrar pagos.", "quick-link-btn");
 
             DataTable servicios = _dataAccess.ObtenerDocumentosSelector(idCliente);
@@ -764,6 +785,7 @@ namespace AspxMvc.GestionTributaria.Cobranza
             RenovarTokenFase3();
             pnlSeleccionAccion.Visible = true;
             pnlRegistroAccion.Visible = false;
+            pnlActionModal.CssClass = "modal-mask";
             pnlActionModal.Visible = true;
         }
 
@@ -783,12 +805,19 @@ namespace AspxMvc.GestionTributaria.Cobranza
             pnlRecordatorioRapidoModal.Visible = false;
             pnlSeleccionAccion.Visible = true;
             pnlRegistroAccion.Visible = false;
+            pnlActionModal.CssClass = "modal-mask";
             pnlActionModal.Visible = true;
         }
 
         protected void Accion_Command(object sender, CommandEventArgs e)
         {
             string tipo = Convert.ToString(e.CommandArgument).Trim().ToUpperInvariant();
+            if (!CobranzaAuthorization.PuedeGestionar(Session) || LeerEntero(hfClienteSeleccionado.Value) <= 0)
+            {
+                MostrarMensaje("Seleccione un cliente y verifique que tenga permisos para gestionar su cartera.");
+                return;
+            }
+
             if (tipo == "SUSPENSION" && !UsuarioPuedeSuspender())
             {
                 MostrarMensaje("No tiene permisos para suspender servicios.");
@@ -818,7 +847,17 @@ namespace AspxMvc.GestionTributaria.Cobranza
             RenovarTokenFase3();
             pnlSeleccionAccion.Visible = false;
             pnlRegistroAccion.Visible = true;
+            bool desdeFicha = sender == btnFichaWhatsapp || sender == btnFichaNota || sender == btnFichaAgenda;
+            pnlActionModal.CssClass = desdeFicha ? "ficha-accion" : "modal-mask";
             pnlActionModal.Visible = true;
+            if (desdeFicha)
+                Page.SetFocus("modalActionTitle");
+        }
+
+        protected void btnCopiarRegistrar_Click(object sender, EventArgs e)
+        {
+            if (pnlWhatsappModal.Visible && hfAccionSeleccionada.Value == "WHATSAPP")
+                btnGuardarAccion_Click(sender, e);
         }
 
         protected void btnGuardarAccion_Click(object sender, EventArgs e)
@@ -854,14 +893,14 @@ namespace AspxMvc.GestionTributaria.Cobranza
             {
                 bool esIndividual = ddlAlcanceWhatsapp != null && string.Equals(ddlAlcanceWhatsapp.SelectedValue, "INDIVIDUAL", StringComparison.OrdinalIgnoreCase);
                 string mensajeWa = (txtMensajeWhatsapp.Text ?? string.Empty).Trim();
-                if (esIndividual && (idDocumento <= 0 || string.IsNullOrWhiteSpace(mensajeWa)))
+                if (string.IsNullOrWhiteSpace(mensajeWa))
                 {
                     pnlActionModal.Visible = true;
                     pnlRegistroAccion.Visible = true;
-                    MostrarMensaje("Seleccione un servicio relacionado con saldo pendiente y verifique el mensaje antes de guardar.");
+                    MostrarMensaje("Escriba un mensaje de WhatsApp antes de guardar.");
                     return;
                 }
-                if (string.IsNullOrWhiteSpace(observacion) && !string.IsNullOrWhiteSpace(mensajeWa))
+                if (string.IsNullOrWhiteSpace(observacion))
                 {
                     string nombrePlantilla = ddlPlantillaWhatsapp.SelectedItem != null
                         ? ddlPlantillaWhatsapp.SelectedItem.Text
@@ -1023,6 +1062,9 @@ namespace AspxMvc.GestionTributaria.Cobranza
         {
             bool puedeGestionar = hayClienteSeleccionado && CobranzaAuthorization.PuedeGestionar(Session);
             btnAbrirAcciones.Enabled = puedeGestionar;
+            btnFichaWhatsapp.Enabled = puedeGestionar;
+            btnFichaNota.Enabled = puedeGestionar;
+            btnFichaAgenda.Enabled = puedeGestionar;
             ddlPlantillaWhatsapp.Enabled = hayClienteSeleccionado;
             txtMensajeWhatsapp.Enabled = hayClienteSeleccionado;
             btnTimer2h.Enabled = puedeGestionar;
@@ -1038,6 +1080,7 @@ namespace AspxMvc.GestionTributaria.Cobranza
             ConfigurarEnlace(hlEstadoCuenta, string.Empty, false, "Seleccione un cliente para consultar su estado de cuenta.", false);
             ConfigurarEnlace(hlRegistrarPago, string.Empty, false, "Seleccione un cliente para registrar un pago.", false);
             ConfigurarEnlaceConClaseBase(hlAccesoEstadoCuenta, string.Empty, false, "Seleccione un cliente para consultar su estado de cuenta.", "quick-link-btn");
+            ConfigurarEnlaceConClaseBase(hlAccesoPdf, string.Empty, false, "Seleccione un cliente para descargar su estado de cuenta.", "quick-link-btn");
             ConfigurarEnlaceConClaseBase(hlAccesoRegistrarPago, string.Empty, false, "Seleccione un cliente para registrar un pago.", "quick-link-btn");
         }
 

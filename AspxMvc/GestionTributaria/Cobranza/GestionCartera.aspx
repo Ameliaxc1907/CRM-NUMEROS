@@ -23,7 +23,7 @@
         .transfer-action.return { background:#b35b14; }
 
         .kpi-grid { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:12px; margin-bottom:12px; }
-        .kpi-ops-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin-bottom:15px; }
+        .kpi-ops-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr)); gap:12px; margin-bottom:15px; }
         .kpi-card { min-height:108px; padding:16px; border:1px solid var(--cartera-border); border-top:5px solid currentColor; border-radius:12px; background:#fff; box-shadow:0 6px 16px rgba(15,43,84,.08); position:relative; overflow:hidden; cursor:pointer; transition:transform .18s ease,box-shadow .18s ease; }
         .kpi-ops-grid .kpi-card { min-height:82px; padding:12px 16px; display:flex; align-items:center; justify-content:space-between; gap:12px; }
         .kpi-ops-grid .kpi-title { min-height:0; margin-bottom:2px; }
@@ -118,6 +118,7 @@
         .cartera-pager span { background:var(--cartera-blue); color:#fff; border-color:var(--cartera-blue); }
 
         .detail-card { position:sticky; top:12px; overflow:hidden; }
+        .detail-card.accion-abierta { position:static; overflow:visible; }
         .detail-head { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; padding:17px 17px 13px; }
         .detail-avatar { width:42px; height:42px; border-radius:9px; background:#eaf2ff; color:#155fbf; display:flex; align-items:center; justify-content:center; font-size:20px; }
         .detail-client { flex:1; min-width:0; }
@@ -150,7 +151,7 @@
         .empty-detail { color:#71839b; font-size:13px; line-height:1.5; text-align:center; padding:22px 8px; }
         .detail-action-block { margin-top:16px; padding:15px; border:1px solid #ccdcf0; border-radius:10px; background:linear-gradient(180deg,#f5f9ff 0%,#eef5ff 100%); }
         .detail-action-block strong { display:block; color:#173c70; font-size:14px; }
-        .detail-action-block p { margin:6px 0 12px; color:#60738e; font-size:12px; line-height:1.45; }
+        .detail-action-block .quick-links-grid { margin-top:10px; }
         .contact-links-hidden { display:none !important; }
         .call-number-card { margin:2px 0 18px; padding:20px; border:2px solid #2d73ff; border-radius:12px; background:linear-gradient(145deg,#eef5ff 0%,#ffffff 100%); text-align:center; box-shadow:0 8px 22px rgba(13,87,242,.13); }
         .call-number-card span { display:block; color:#54708f; font-size:12px; font-weight:900; text-transform:uppercase; letter-spacing:.04em; }
@@ -158,6 +159,12 @@
         .call-number-card small { display:block; color:#657993; font-size:13px; line-height:1.4; }
         .call-number-card.no-phone { border-color:#d69e2e; background:#fff9e8; }
 
+        .ficha-accion { margin:14px 0; }
+        .ficha-accion .action-modal { width:100%; max-height:none; border:1px solid var(--cartera-border); border-radius:10px; box-shadow:none; }
+        .ficha-accion .modal-head { padding:12px 14px; }
+        .ficha-accion .modal-head h2 { font-size:16px; }
+        .ficha-accion .modal-head p { display:none; }
+        .ficha-accion .cartera-modal-body { padding:14px !important; }
         .modal-mask { position:fixed; inset:0; z-index:10050; display:flex; align-items:center; justify-content:center; padding:18px; background:rgba(10,25,48,.48); }
         .action-modal { width:min(960px,96vw); max-height:92vh; overflow:auto; border-radius:16px; background:#fff; box-shadow:0 24px 70px rgba(5,22,50,.28); }
         .modal-head { display:flex; justify-content:space-between; gap:18px; padding:24px 26px 18px; border-bottom:1px solid #e5ebf4; }
@@ -186,6 +193,7 @@
         .comm-preview-hint { color:#64748b; font-size:11px; font-weight:600; }
         .comm-textarea { width:100%; min-height:175px; max-height:260px; overflow-y:auto; padding:10px 12px; border:1px solid #bfd1e6; border-radius:8px; background:#fff; color:#1e293b; font-size:12.5px; line-height:1.5; box-sizing:border-box; resize:vertical; font-family:inherit; }
         .comm-note-textarea { min-height:66px; }
+        .comm-copy-status.copy-warning { background:#fff8db; border-color:#ecd46b; color:#6b5a09; }
         .comm-wa-actions { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-top:10px; }
         .comm-btn-row { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin-top:8px; }
         .comm-btn-sm { display:inline-flex; align-items:center; justify-content:center; min-height:36px; padding:7px 14px; border:1px solid #b8cde6; border-radius:8px; background:#fff; color:#124b96; font-size:12.5px; font-weight:800; cursor:pointer; text-align:center; text-decoration:none !important; box-sizing:border-box; }
@@ -229,39 +237,47 @@
             document.getElementById(panelId).classList.add('active');
         }
 
-        function copiarMensajeWhatsappCartera() {
+        function copiarMensajeWhatsappCartera(botonRegistro, registrar) {
             var caja = document.getElementById('<%= txtMensajeWhatsapp.ClientID %>');
             var estado = document.getElementById('spCopyStatus');
+            function mostrar(texto, correcto) {
+                estado.classList.toggle('copy-warning', !correcto);
+                estado.style.display = 'block';
+                estado.textContent = texto;
+            }
             if (!caja || !caja.value.trim()) {
-                if (estado) {
-                    estado.style.display = 'block';
-                    estado.style.background = '#fff8db';
-                    estado.style.borderColor = '#ecd46b';
-                    estado.style.color = '#6b5a09';
-                    estado.textContent = 'No hay texto para copiar.';
-                }
+                mostrar('Escribe un mensaje antes de copiar.', false);
                 return false;
             }
+            if (registrar) {
+                if (botonRegistro.dataset.enviando === '1') return false;
+                botonRegistro.dataset.enviando = '1';
+            }
             var texto = caja.value;
-            var mostrarOk = function () {
-                if (estado) {
-                    estado.style.display = 'block';
-                    estado.style.background = '#ecfdf3';
-                    estado.style.borderColor = '#a7e1bd';
-                    estado.style.color = '#17633c';
-                    estado.textContent = 'Mensaje copiado. Pulsa "Guardar gestión" cuando confirmes el envío.';
+
+            function copiarAlternativo() {
+                caja.select();
+                try { return document.execCommand('copy'); } catch (e) { return false; }
+            }
+            function terminar(copiado) {
+                if (!copiado) {
+                    if (registrar) botonRegistro.dataset.enviando = '0';
+                    mostrar('No se pudo copiar. Selecciona y copia el texto manualmente.', false);
+                    return;
                 }
-            };
+                mostrar('Mensaje copiado.', true);
+                if (registrar) {
+                    <%= Page.ClientScript.GetPostBackEventReference(btnCopiarRegistrar, string.Empty) %>;
+                }
+            }
             if (navigator.clipboard && navigator.clipboard.writeText) {
-                navigator.clipboard.writeText(texto).then(mostrarOk, function () {
-                    caja.select();
-                    try { document.execCommand('copy'); } catch (e) { }
-                    mostrarOk();
+                navigator.clipboard.writeText(texto).then(function () {
+                    terminar(true);
+                }, function () {
+                    terminar(copiarAlternativo());
                 });
             } else {
-                caja.select();
-                try { document.execCommand('copy'); } catch (e) { }
-                mostrarOk();
+                terminar(copiarAlternativo());
             }
             return false;
         }
@@ -325,13 +341,29 @@
                 <div class="kpi-value"><asp:Label ID="lblKpiRecVencidos" runat="server" Text="0 clientes" /></div>
             </div>
             <div class='kpi-card kpi-cyan <%= CssKpiActivo("ESCRITOS") %>'>
-                <asp:LinkButton ID="btnKpiEscritos" runat="server" Text="Filtrar clientes con escritos enviados" CssClass="kpi-filter-hit" CommandArgument="ESCRITOS" OnCommand="KpiFiltro_Command" aria-label="Filtrar clientes con escritos enviados" />
+                <asp:LinkButton ID="btnKpiEscritos" runat="server" Text="Filtrar clientes con escritos registrados" CssClass="kpi-filter-hit" CommandArgument="ESCRITOS" OnCommand="KpiFiltro_Command" aria-label="Filtrar clientes con escritos registrados" />
                 <div>
-                    <div class="kpi-title">Escritos enviados</div>
+                    <div class="kpi-title">Escritos registrados</div>
                     <div class="kpi-count"><asp:Label ID="lblKpiEscritosSub" runat="server" Text="0 clientes contactados por escrito" /></div>
                 </div>
                 <div class="kpi-value"><asp:Label ID="lblKpiEscritos" runat="server" Text="0" /></div>
             </div>
+            <div class='kpi-card kpi-total <%= CssKpiActivo("SIN_ESCRITOS") %>'>
+                <asp:LinkButton ID="btnKpiSinEscritos" runat="server" Text="Filtrar clientes sin contacto escrito" CssClass="kpi-filter-hit" CommandArgument="SIN_ESCRITOS" OnCommand="KpiFiltro_Command" CausesValidation="false" />
+                <div><div class="kpi-title">Por contactar por escrito</div><div class="kpi-count">Clientes con saldo pendiente</div></div>
+                <div class="kpi-value"><asp:Label ID="lblKpiSinEscritos" runat="server" Text="0" /></div>
+            </div>
+            <div class='kpi-card kpi-purple <%= CssKpiActivo("REC_ACTIVOS") %>'>
+                <asp:LinkButton ID="btnKpiRecActivos" runat="server" Text="Filtrar clientes con seguimientos activos" CssClass="kpi-filter-hit" CommandArgument="REC_ACTIVOS" OnCommand="KpiFiltro_Command" CausesValidation="false" />
+                <div><div class="kpi-title">Seguimientos activos</div><div class="kpi-count">Programados y vencidos</div></div>
+                <div class="kpi-value"><asp:Label ID="lblKpiRecActivos" runat="server" Text="0" /></div>
+            </div>
+            <% if (AspxMvc.Clases.CobranzaAuthorization.PuedeVer(Session, "~/GestionTributaria/Cobranza/ResumenPagos.aspx")) { %>
+                <div class="kpi-card kpi-green">
+                    <a href="<%= ResolveUrl("~/GestionTributaria/Cobranza/ResumenPagos.aspx") %>" class="kpi-filter-hit">Consultar pagos aprobados</a>
+                    <div><div class="kpi-title">Pagos aprobados</div><div class="kpi-count">Consultar en Resumen de pagos</div></div>
+                </div>
+            <% } %>
         </section>
 
         <section class="cartera-card filter-card" aria-label="Filtros de cartera" data-filtros-auto="1">
@@ -339,7 +371,7 @@
                 <div><label class="cartera-label" for="<%= txtCliente.ClientID %>">Buscar cliente / proceso / servicio</label><asp:TextBox ID="txtCliente" runat="server" CssClass="cartera-input" placeholder="Nombre, RUC/cédula, código, proceso o servicio" /><asp:Literal ID="litClientesDatalist" runat="server" /></div>
                 <div><label class="cartera-label" for="<%= txtIdentificacion.ClientID %>">Identificación</label><asp:TextBox ID="txtIdentificacion" runat="server" CssClass="cartera-input" /></div>
                 <div><label class="cartera-label" for="<%= ddlServicio.ClientID %>">Servicio</label><asp:DropDownList ID="ddlServicio" runat="server" CssClass="cartera-input" /></div>
-                <div><label class="cartera-label" for="<%= ddlAgenda.ClientID %>">Agenda</label><asp:DropDownList ID="ddlAgenda" runat="server" CssClass="cartera-input"><asp:ListItem Value="">Todas</asp:ListItem><asp:ListItem Value="VENCIDOS">Recordatorios vencidos</asp:ListItem><asp:ListItem Value="HOY">Recordatorios de hoy</asp:ListItem><asp:ListItem Value="PROGRAMADOS">Programados</asp:ListItem></asp:DropDownList></div>
+                <div><label class="cartera-label" for="<%= ddlAgenda.ClientID %>">Agenda</label><asp:DropDownList ID="ddlAgenda" runat="server" CssClass="cartera-input"><asp:ListItem Value="">Todas</asp:ListItem><asp:ListItem Value="VENCIDOS">Recordatorios vencidos</asp:ListItem><asp:ListItem Value="HOY">Recordatorios de hoy</asp:ListItem><asp:ListItem Value="PROGRAMADOS">Programados</asp:ListItem><asp:ListItem Value="ACTIVOS">Todos los activos</asp:ListItem></asp:DropDownList></div>
                 <div><label class="cartera-label" for="<%= ddlRangoSaldo.ClientID %>">Rango de saldo</label><asp:DropDownList ID="ddlRangoSaldo" runat="server" CssClass="cartera-input"><asp:ListItem Value="">Todos</asp:ListItem><asp:ListItem Value="50">Mayor a $ 50</asp:ListItem><asp:ListItem Value="100">Mayor a $ 100</asp:ListItem><asp:ListItem Value="500">Mayor a $ 500</asp:ListItem></asp:DropDownList></div>
                 <div><label class="cartera-label" for="<%= ddlEstado.ClientID %>">Estado</label><asp:DropDownList ID="ddlEstado" runat="server" CssClass="cartera-input"><asp:ListItem Value="">Todos</asp:ListItem><asp:ListItem>PENDIENTE</asp:ListItem><asp:ListItem>EN_GESTION</asp:ListItem><asp:ListItem>PROMESA_ACTIVA</asp:ListItem><asp:ListItem>PROMESA_INCUMPLIDA</asp:ListItem><asp:ListItem>ACUERDO_ACTIVO</asp:ListItem><asp:ListItem>ACUERDO_INCUMPLIDO</asp:ListItem><asp:ListItem>SUSPENDIDO</asp:ListItem><asp:ListItem>COBRADO_PARCIAL</asp:ListItem><asp:ListItem>DISPUTA</asp:ListItem></asp:DropDownList></div>
             </div>
@@ -353,6 +385,14 @@
             </div>
             <div class="filter-tertiary">
                 <div class="filter-checks"><asp:CheckBox ID="chkConPromesa" runat="server" Text="Con promesa" /><asp:CheckBox ID="chkConAcuerdo" runat="server" Text="Con acuerdo" /><asp:CheckBox ID="chkSinGestion" runat="server" Text="Sin gestión reciente" /></div>
+                <div>
+                    <label class="cartera-label" for="<%= ddlUltimoDigito.ClientID %>">Último dígito del código</label>
+                    <asp:DropDownList ID="ddlUltimoDigito" runat="server" CssClass="cartera-input">
+                        <asp:ListItem Value="">Todos</asp:ListItem>
+                        <asp:ListItem>0</asp:ListItem><asp:ListItem>1</asp:ListItem><asp:ListItem>2</asp:ListItem><asp:ListItem>3</asp:ListItem><asp:ListItem>4</asp:ListItem>
+                        <asp:ListItem>5</asp:ListItem><asp:ListItem>6</asp:ListItem><asp:ListItem>7</asp:ListItem><asp:ListItem>8</asp:ListItem><asp:ListItem>9</asp:ListItem>
+                    </asp:DropDownList>
+                </div>
                 <div class="filter-actions"><asp:Button ID="btnLimpiarFiltros" runat="server" Text="Limpiar" CssClass="cartera-btn secondary" OnClick="btnLimpiarFiltros_Click" /><asp:Button ID="btnFiltrar" runat="server" Text="Aplicar filtros" CssClass="cartera-btn" OnClick="btnFiltrar_Click" data-consultar-auto="1" CausesValidation="false" /></div>
             </div>
         </section>
@@ -379,7 +419,7 @@
                             <asp:TemplateField HeaderText="Prioridad"><ItemTemplate><span class='priority <%# Eval("NivelPrioridad") %>'><%# Eval("NivelPrioridad") %></span></ItemTemplate></asp:TemplateField>
                             <asp:TemplateField HeaderText="Cliente / Seguimiento">
                                 <ItemTemplate>
-                                    <asp:LinkButton ID="lnkSeleccionarCliente" runat="server" CssClass="client-name-link" CommandName="SeleccionarCliente" CommandArgument='<%# Eval("IdCliente") + "|" + Eval("IdDocumentoCartera") %>' CausesValidation="false" ToolTip="Ver ficha lateral del cliente"><%# System.Web.HttpUtility.HtmlEncode(Convert.ToString(Eval("Cliente"))) %></asp:LinkButton>
+                                    <asp:LinkButton ID="lnkSeleccionarCliente" runat="server" CssClass="client-name-link" CommandName="SeleccionarCliente" CommandArgument='<%# Eval("IdCliente") + "|" + Eval("IdDocumentoCartera") %>' CausesValidation="false" ToolTip="Ver ficha de gestión del cliente"><%# System.Web.HttpUtility.HtmlEncode(Convert.ToString(Eval("Cliente"))) %></asp:LinkButton>
                                     <span class="client-id">Cód. <%# Eval("IdCliente") %> · <%# System.Web.HttpUtility.HtmlEncode(Convert.ToString(Eval("Identificacion"))) %></span>
                                     <%# FormatearUltimaNota(Eval("UltimaGestionTexto")) %>
                                     <%# FormatearBadgeRecordatorio(Eval("RecordatoriosVencidos"), Eval("ProximoRecordatorioFecha"), Eval("ProximoRecordatorioAsunto")) %>
@@ -400,6 +440,11 @@
                                 <ItemTemplate>
                                     <span class="services-summary"><%# System.Web.HttpUtility.HtmlEncode(Convert.ToString(Eval("ServiciosResumen"))) %></span>
                                     <span class="services-count-pill"><%# Eval("ServiciosPendientes") %> pend.</span>
+                                </ItemTemplate>
+                            </asp:TemplateField>
+                            <asp:TemplateField HeaderText="Acciones">
+                                <ItemTemplate>
+                                    <asp:LinkButton ID="lnkGestionarCliente" runat="server" CssClass="quick-link-btn" CommandName="SeleccionarCliente" CommandArgument='<%# Eval("IdCliente") + "|" + Eval("IdDocumentoCartera") %>' CausesValidation="false">Gestionar</asp:LinkButton>
                                 </ItemTemplate>
                             </asp:TemplateField>
                         </Columns>
@@ -435,12 +480,11 @@
                 </asp:Panel>
             </section>
 
-            <aside class="cartera-card detail-card">
+            <aside class="cartera-card detail-card<%= pnlActionModal.Visible ? " accion-abierta" : string.Empty %>">
                 <asp:HiddenField ID="hfDocumentoSeleccionado" runat="server" /><asp:HiddenField ID="hfClienteSeleccionado" runat="server" /><asp:HiddenField ID="hfAccionSeleccionada" runat="server" /><asp:HiddenField ID="hfTelefonoCliente" runat="server" />
                 <div class="detail-head"><div class="detail-avatar" aria-hidden="true"><svg class="cartera-svg" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg></div><div class="detail-client"><strong><asp:Label ID="lblCliente" runat="server" Text="Seleccione un cliente" /></strong><small>RUC / Cédula: <asp:Label ID="lblIdentificacion" runat="server" Text="-" /></small></div></div>
                 <div class="detail-tabs">
                     <button type="button" class="detail-tab active" onclick="carteraTab(this,'carteraResumen')">Resumen</button>
-                    <button type="button" class="detail-tab" onclick="carteraTab(this,'carteraServicios')">Servicios</button>
                     <button type="button" class="detail-tab" onclick="carteraTab(this,'carteraHistorial')">Historial</button>
                 </div>
                 <div id="carteraResumen" class="detail-panel active">
@@ -456,19 +500,88 @@
                     </div>
                     <div class="contact-links-hidden" aria-hidden="true"><asp:HyperLink ID="hlTelefono" runat="server" Text="Llamar" Target="_blank" /><asp:HyperLink ID="hlWhatsapp" runat="server" Text="WhatsApp" Target="_blank" /><asp:HyperLink ID="hlCorreo" runat="server" Text="Correo" Target="_blank" /><asp:HyperLink ID="hlEstadoCuenta" runat="server" Text="Estado de cuenta" /><asp:HyperLink ID="hlRegistrarPago" runat="server" Text="Registrar pago" /></div>
                     <div class="detail-action-block">
-                        <strong>Accesos rápidos y acciones</strong>
-                        <p>Consulta el estado de cuenta, registra pagos o gestiona acuerdos y recordatorios sin perder contexto.</p>
+                        <strong>Gestionar cliente</strong>
                         <div class="quick-links-grid">
-                            <asp:HyperLink ID="hlAccesoEstadoCuenta" runat="server" Text="Estado de cuenta" CssClass="quick-link-btn" />
+                            <asp:HyperLink ID="hlAccesoEstadoCuenta" runat="server" Text="Ver estado completo" CssClass="quick-link-btn" />
+                            <asp:HyperLink ID="hlAccesoPdf" runat="server" download="" Text="Descargar PDF" CssClass="quick-link-btn" />
                             <asp:HyperLink ID="hlAccesoRegistrarPago" runat="server" Text="Registrar pago" CssClass="quick-link-btn" />
+                            <asp:LinkButton ID="btnFichaWhatsapp" runat="server" Text="Mensaje WhatsApp" CssClass="quick-link-btn" CommandArgument="WHATSAPP" OnCommand="Accion_Command" CausesValidation="false" />
+                            <asp:LinkButton ID="btnFichaNota" runat="server" Text="Nota interna" CssClass="quick-link-btn" CommandArgument="NOTA_INTERNA" OnCommand="Accion_Command" CausesValidation="false" />
+                            <asp:LinkButton ID="btnFichaAgenda" runat="server" Text="Seguimiento" CssClass="quick-link-btn" CommandArgument="RECORDATORIO" OnCommand="Accion_Command" CausesValidation="false" />
                         </div>
                         <asp:HiddenField ID="hfTokenFase3" runat="server" />
                         <asp:Label ID="lblSeguimientoResumen" runat="server" CssClass="comm-status-line" Text="Sin cliente seleccionado" />
-                        <asp:Button ID="btnAbrirAcciones" runat="server" Text="Ir a acciones  →" CssClass="cartera-btn full" OnClick="btnAbrirAcciones_Click" />
+                        <asp:Button ID="btnAbrirAcciones" runat="server" Text="Más acciones" CssClass="cartera-btn full" OnClick="btnAbrirAcciones_Click" />
                     </div>
-                </div>
-                <div id="carteraServicios" class="detail-panel">
-                    <div class="detail-section-title">Servicios a cobrar</div>
+                    <asp:Panel ID="pnlActionModal" runat="server" Visible="false" CssClass="modal-mask">
+                        <div class="action-modal" role="<%= pnlActionModal.CssClass == "ficha-accion" ? "region" : "dialog" %>" aria-modal="<%= pnlActionModal.CssClass == "ficha-accion" ? "false" : "true" %>" aria-labelledby="modalActionTitle">
+                            <div class="modal-head"><div><h2 id="modalActionTitle" tabindex="-1">Acciones para: <asp:Label ID="lblClienteAccion" runat="server" /></h2><p>Selecciona una acción y registra el resultado de la gestión.</p></div><asp:Button ID="btnCerrarAcciones" runat="server" Text="×" CssClass="modal-close" OnClick="btnCerrarAcciones_Click" CausesValidation="false" /></div>
+                            <div class="cartera-modal-body">
+                                <asp:Panel ID="pnlSeleccionAccion" runat="server">
+                                    <div class="detail-section-title">Seleccionar acción</div>
+                                    <div class="action-options">
+                                        <asp:LinkButton runat="server" CssClass="action-option" CommandArgument="LLAMADA" OnCommand="Accion_Command" ToolTip="Registrar llamada telefónica"><span class="action-icon" aria-hidden="true"><svg class="cartera-svg" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.81.31 1.6.57 2.35a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.75.26 1.54.45 2.35.57A2 2 0 0 1 22 16.92z"></path></svg></span>Llamar</asp:LinkButton>
+                                        <asp:LinkButton runat="server" CssClass="action-option" CommandArgument="WHATSAPP" OnCommand="Accion_Command" ToolTip="Preparar y registrar mensaje de WhatsApp"><span class="action-icon" aria-hidden="true"><svg class="cartera-svg" viewBox="0 0 24 24"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"></path></svg></span>Mensaje WhatsApp</asp:LinkButton>
+                                        <asp:LinkButton runat="server" CssClass="action-option" CommandArgument="CORREO" OnCommand="Accion_Command" ToolTip="Registrar gestión por correo electrónico"><span class="action-icon" aria-hidden="true"><svg class="cartera-svg" viewBox="0 0 24 24"><rect width="20" height="16" x="2" y="4" rx="2"></rect><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path></svg></span>Enviar correo</asp:LinkButton>
+                                        <asp:LinkButton ID="btnAccionSuspension" runat="server" CssClass="action-option" CommandArgument="SUSPENSION" OnCommand="Accion_Command" ToolTip="Suspender servicio por mora"><span class="action-icon" aria-hidden="true"><svg class="cartera-svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><line x1="10" x2="10" y1="15" y2="9"></line><line x1="14" x2="14" y1="15" y2="9"></line></svg></span>Suspender servicio</asp:LinkButton>
+                                        <asp:LinkButton runat="server" CssClass="action-option" CommandArgument="ACUERDO" OnCommand="Accion_Command" ToolTip="Registrar acuerdo de pago en cuotas"><span class="action-icon" aria-hidden="true"><svg class="cartera-svg" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><path d="m9 15 2 2 4-4"></path></svg></span>Acuerdo de pago</asp:LinkButton>
+                                        <asp:LinkButton runat="server" CssClass="action-option" CommandArgument="RECORDATORIO" OnCommand="Accion_Command" ToolTip="Programar recordatorio rápido o personalizado"><span class="action-icon" aria-hidden="true"><svg class="cartera-svg" viewBox="0 0 24 24"><path d="M21 7.5V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3.5"></path><path d="M16 2v4"></path><path d="M8 2v4"></path><path d="M3 10h5"></path><circle cx="17.5" cy="17.5" r="4.5"></circle><path d="M17.5 15.5v2l1.5 1"></path></svg></span>Generar recordatorio</asp:LinkButton>
+                                        <asp:LinkButton runat="server" CssClass="action-option" CommandArgument="ESTADO_CUENTA" OnCommand="Accion_Command" ToolTip="Registrar envío de estado de cuenta"><span class="action-icon" aria-hidden="true"><svg class="cartera-svg" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" x2="8" y1="13" y2="13"></line><line x1="16" x2="8" y1="17" y2="17"></line></svg></span>Enviar estado de cuenta</asp:LinkButton>
+                                        <asp:LinkButton ID="btnAccionFacturar" runat="server" CssClass="action-option" CommandArgument="REGISTRAR_PAGO" OnCommand="Accion_Command" ToolTip="Ir a registro de pago del servicio"><span class="action-icon" aria-hidden="true"><svg class="cartera-svg" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="5" rx="2"></rect><line x1="2" x2="22" y1="10" y2="10"></line></svg></span>Facturar cobro / registrar pago</asp:LinkButton>
+                                        <asp:LinkButton runat="server" CssClass="action-option" CommandArgument="NOTA_INTERNA" OnCommand="Accion_Command" ToolTip="Registrar nota interna en el historial"><span class="action-icon" aria-hidden="true"><svg class="cartera-svg" viewBox="0 0 24 24"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"></path><path d="m15 5 4 4"></path></svg></span>Nota interna</asp:LinkButton>
+                                    </div>
+                                </asp:Panel>
+                                <asp:Panel ID="pnlRegistroAccion" runat="server" Visible="false">
+                                    <div class="selected-action"><span>Acción seleccionada: <asp:Label ID="lblAccionSeleccionada" runat="server" /></span><asp:LinkButton ID="btnCambiarAccion" runat="server" Text="Cambiar" OnClick="btnCambiarAccion_Click" ToolTip="Elegir otra acción" /></div>
+                                    <div class="modal-document"><label class="cartera-label" for="<%= ddlDocumentoAccion.ClientID %>">Servicio relacionado</label><asp:DropDownList ID="ddlDocumentoAccion" runat="server" CssClass="cartera-input" AutoPostBack="true" OnSelectedIndexChanged="ddlDocumentoAccion_SelectedIndexChanged" /></div>
+                                    <asp:Panel ID="pnlNumeroLlamada" runat="server" Visible="false" CssClass="call-number-card">
+                                        <span>Número telefónico del cliente</span>
+                                        <strong><asp:Label ID="lblNumeroLlamada" runat="server" /></strong>
+                                        <small>Márcalo manualmente desde tu celular personal. El sistema no intentará abrir ninguna aplicación de llamadas.</small>
+                                    </asp:Panel>
+                                    <asp:Panel ID="pnlWhatsappModal" runat="server" Visible="false" CssClass="comm-quick-block">
+                                        <div class="comm-quick-head">
+                                            <strong>Mensaje de cobranza</strong>
+                                            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                                                <asp:DropDownList ID="ddlAlcanceWhatsapp" runat="server" CssClass="comm-select" AutoPostBack="true" OnSelectedIndexChanged="ddlAlcanceWhatsapp_SelectedIndexChanged" aria-label="Alcance del cobro" ToolTip="Seleccionar alcance del mensaje">
+                                                    <asp:ListItem Value="TODOS" Selected="True">Alcance: Todos los pendientes</asp:ListItem>
+                                                    <asp:ListItem Value="INDIVIDUAL">Alcance: Solo servicio seleccionado</asp:ListItem>
+                                                </asp:DropDownList>
+                                                <asp:DropDownList ID="ddlPlantillaWhatsapp" runat="server" CssClass="comm-select" AutoPostBack="true" OnSelectedIndexChanged="ddlPlantillaWhatsapp_SelectedIndexChanged" aria-label="Plantilla WhatsApp" ToolTip="Seleccionar plantilla de WhatsApp" />
+                                            </div>
+                                        </div>
+                                        <asp:Label ID="lblAvisoAlcanceWhatsapp" runat="server" CssClass="comm-scope-note" Visible="false" />
+                                        <div class="comm-preview-head">
+                                            <label class="comm-field-label" for="<%= txtMensajeWhatsapp.ClientID %>">Vista previa editable del mensaje</label>
+                                            <span class="comm-preview-hint">Puedes editar el texto antes de copiar o guardar</span>
+                                        </div>
+                                        <asp:TextBox ID="txtMensajeWhatsapp" runat="server" TextMode="MultiLine" CssClass="comm-textarea" />
+                                        <div class="comm-wa-actions">
+                                            <button type="button" id="btnCopiarWhatsapp" class="comm-btn-sm" title="Copiar mensaje al portapapeles sin registrar gestión" onclick="return copiarMensajeWhatsappCartera(null, false);">Solo copiar</button>
+                                            <asp:LinkButton ID="btnCopiarRegistrar" runat="server" CssClass="comm-btn-sm primary" OnClick="btnCopiarRegistrar_Click" OnClientClick="return copiarMensajeWhatsappCartera(this, true);" CausesValidation="false">Copiar y registrar escrito</asp:LinkButton>
+                                            <asp:HyperLink ID="hlAbrirWhatsapp" runat="server" CssClass="comm-btn-sm wa-link" Visible="false" Target="_blank" ToolTip="Abrir chat de WhatsApp en nueva pestaña" />
+                                        </div>
+                                        <span id="spCopyStatus" class="comm-copy-status" role="status"></span>
+                                    </asp:Panel>
+                                    <asp:Panel ID="pnlRecordatorioRapidoModal" runat="server" Visible="false" CssClass="comm-quick-block">
+                                        <div class="comm-quick-head">
+                                            <strong>Recordatorios rápidos (Ecuador UTC-5)</strong>
+                                        </div>
+                                        <div class="comm-timers-grid">
+                                            <asp:Button ID="btnTimer2h" runat="server" Text="+2 horas" ToolTip="Programar recordatorio en 2 horas" CssClass="comm-timer-btn" OnClick="btnTimer2h_Click" CausesValidation="false" OnClientClick="return carteraEvitarDobleClic(this);" />
+                                            <asp:Button ID="btnTimerManana" runat="server" Text="Mañana" ToolTip="Programar recordatorio para mañana a las 09:00" CssClass="comm-timer-btn" OnClick="btnTimerManana_Click" CausesValidation="false" OnClientClick="return carteraEvitarDobleClic(this);" />
+                                            <asp:Button ID="btnTimer3d" runat="server" Text="+3 días" ToolTip="Programar recordatorio en 3 días a las 09:00" CssClass="comm-timer-btn" OnClick="btnTimer3d_Click" CausesValidation="false" OnClientClick="return carteraEvitarDobleClic(this);" />
+                                            <asp:Button ID="btnTimerQuitar" runat="server" Text="Quitar pendientes" ToolTip="Cancelar recordatorios pendientes activos del cliente" CssClass="comm-timer-btn remove" OnClick="btnTimerQuitar_Click" CausesValidation="false" OnClientClick="return carteraConfirmarAccion(this, '¿Confirmas cancelar los recordatorios pendientes activos de este cliente? Se conservará el historial y la bitácora.');" />
+                                        </div>
+                                    </asp:Panel>
+                                    <asp:HyperLink ID="hlEjecutarCanal" runat="server" CssClass="channel-link" Visible="false" Target="_blank" />
+                                    <uc:AccionesCobranza ID="accionesCobranza" runat="server" />
+                                    <div class="modal-actions"><asp:Button ID="btnCancelarAccion" runat="server" Text="Cancelar" CssClass="cartera-btn secondary" OnClick="btnCerrarAcciones_Click" CausesValidation="false" /><asp:Button ID="btnGuardarAccion" runat="server" Text="Guardar gestión" CssClass="cartera-btn" OnClick="btnGuardarAccion_Click" CausesValidation="false" OnClientClick="return carteraConfirmarGuardarModal(this);" /></div>
+                                </asp:Panel>
+                            </div>
+                        </div>
+                    </asp:Panel>
+                    <div class="detail-section-title">Estado de cuenta · Pendientes</div>
                     <div class="mini-grid-wrap">
                         <asp:GridView ID="gvDocumentosCliente" runat="server" AutoGenerateColumns="False" CssClass="mini-grid" EmptyDataText="No hay servicios pendientes." OnRowDataBound="gvDocumentosCliente_RowDataBound">
                             <Columns>
@@ -495,73 +608,6 @@
             </aside>
         </div>
 
-        </asp:Panel>
-        <asp:Panel ID="pnlActionModal" runat="server" Visible="false" CssClass="modal-mask">
-            <div class="action-modal" role="dialog" aria-modal="true" aria-labelledby="modalActionTitle">
-                <div class="modal-head"><div><h2 id="modalActionTitle">Acciones para: <asp:Label ID="lblClienteAccion" runat="server" /></h2><p>Selecciona una acción y registra el resultado de la gestión.</p></div><asp:Button ID="btnCerrarAcciones" runat="server" Text="×" CssClass="modal-close" OnClick="btnCerrarAcciones_Click" CausesValidation="false" /></div>
-                <div class="cartera-modal-body">
-                    <asp:Panel ID="pnlSeleccionAccion" runat="server">
-                        <div class="detail-section-title">Seleccionar acción</div>
-                        <div class="action-options">
-                            <asp:LinkButton runat="server" CssClass="action-option" CommandArgument="LLAMADA" OnCommand="Accion_Command" ToolTip="Registrar llamada telefónica"><span class="action-icon" aria-hidden="true"><svg class="cartera-svg" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.81.31 1.6.57 2.35a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.75.26 1.54.45 2.35.57A2 2 0 0 1 22 16.92z"></path></svg></span>Llamar</asp:LinkButton>
-                            <asp:LinkButton runat="server" CssClass="action-option" CommandArgument="WHATSAPP" OnCommand="Accion_Command" ToolTip="Preparar y registrar mensaje de WhatsApp"><span class="action-icon" aria-hidden="true"><svg class="cartera-svg" viewBox="0 0 24 24"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"></path></svg></span>Mensaje WhatsApp</asp:LinkButton>
-                            <asp:LinkButton runat="server" CssClass="action-option" CommandArgument="CORREO" OnCommand="Accion_Command" ToolTip="Registrar gestión por correo electrónico"><span class="action-icon" aria-hidden="true"><svg class="cartera-svg" viewBox="0 0 24 24"><rect width="20" height="16" x="2" y="4" rx="2"></rect><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path></svg></span>Enviar correo</asp:LinkButton>
-                            <asp:LinkButton ID="btnAccionSuspension" runat="server" CssClass="action-option" CommandArgument="SUSPENSION" OnCommand="Accion_Command" ToolTip="Suspender servicio por mora"><span class="action-icon" aria-hidden="true"><svg class="cartera-svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><line x1="10" x2="10" y1="15" y2="9"></line><line x1="14" x2="14" y1="15" y2="9"></line></svg></span>Suspender servicio</asp:LinkButton>
-                            <asp:LinkButton runat="server" CssClass="action-option" CommandArgument="ACUERDO" OnCommand="Accion_Command" ToolTip="Registrar acuerdo de pago en cuotas"><span class="action-icon" aria-hidden="true"><svg class="cartera-svg" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><path d="m9 15 2 2 4-4"></path></svg></span>Acuerdo de pago</asp:LinkButton>
-                            <asp:LinkButton runat="server" CssClass="action-option" CommandArgument="RECORDATORIO" OnCommand="Accion_Command" ToolTip="Programar recordatorio rápido o personalizado"><span class="action-icon" aria-hidden="true"><svg class="cartera-svg" viewBox="0 0 24 24"><path d="M21 7.5V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3.5"></path><path d="M16 2v4"></path><path d="M8 2v4"></path><path d="M3 10h5"></path><circle cx="17.5" cy="17.5" r="4.5"></circle><path d="M17.5 15.5v2l1.5 1"></path></svg></span>Generar recordatorio</asp:LinkButton>
-                            <asp:LinkButton runat="server" CssClass="action-option" CommandArgument="ESTADO_CUENTA" OnCommand="Accion_Command" ToolTip="Registrar envío de estado de cuenta"><span class="action-icon" aria-hidden="true"><svg class="cartera-svg" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" x2="8" y1="13" y2="13"></line><line x1="16" x2="8" y1="17" y2="17"></line></svg></span>Enviar estado de cuenta</asp:LinkButton>
-                            <asp:LinkButton ID="btnAccionFacturar" runat="server" CssClass="action-option" CommandArgument="REGISTRAR_PAGO" OnCommand="Accion_Command" ToolTip="Ir a registro de pago del servicio"><span class="action-icon" aria-hidden="true"><svg class="cartera-svg" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="5" rx="2"></rect><line x1="2" x2="22" y1="10" y2="10"></line></svg></span>Facturar cobro / registrar pago</asp:LinkButton>
-                            <asp:LinkButton runat="server" CssClass="action-option" CommandArgument="NOTA_INTERNA" OnCommand="Accion_Command" ToolTip="Registrar nota interna en el historial"><span class="action-icon" aria-hidden="true"><svg class="cartera-svg" viewBox="0 0 24 24"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"></path><path d="m15 5 4 4"></path></svg></span>Nota interna</asp:LinkButton>
-                        </div>
-                    </asp:Panel>
-                    <asp:Panel ID="pnlRegistroAccion" runat="server" Visible="false">
-                        <div class="selected-action"><span>Acción seleccionada: <asp:Label ID="lblAccionSeleccionada" runat="server" /></span><asp:LinkButton ID="btnCambiarAccion" runat="server" Text="Cambiar" OnClick="btnCambiarAccion_Click" ToolTip="Elegir otra acción" /></div>
-                        <div class="modal-document"><label class="cartera-label" for="<%= ddlDocumentoAccion.ClientID %>">Servicio relacionado</label><asp:DropDownList ID="ddlDocumentoAccion" runat="server" CssClass="cartera-input" AutoPostBack="true" OnSelectedIndexChanged="ddlDocumentoAccion_SelectedIndexChanged" /></div>
-                        <asp:Panel ID="pnlNumeroLlamada" runat="server" Visible="false" CssClass="call-number-card">
-                            <span>Número telefónico del cliente</span>
-                            <strong><asp:Label ID="lblNumeroLlamada" runat="server" /></strong>
-                            <small>Márcalo manualmente desde tu celular personal. El sistema no intentará abrir ninguna aplicación de llamadas.</small>
-                        </asp:Panel>
-                        <asp:Panel ID="pnlWhatsappModal" runat="server" Visible="false" CssClass="comm-quick-block">
-                            <div class="comm-quick-head">
-                                <strong>Mensaje de cobranza</strong>
-                                <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-                                    <asp:DropDownList ID="ddlAlcanceWhatsapp" runat="server" CssClass="comm-select" AutoPostBack="true" OnSelectedIndexChanged="ddlAlcanceWhatsapp_SelectedIndexChanged" aria-label="Alcance del cobro" ToolTip="Seleccionar alcance del mensaje">
-                                        <asp:ListItem Value="TODOS" Selected="True">Alcance: Todos los pendientes</asp:ListItem>
-                                        <asp:ListItem Value="INDIVIDUAL">Alcance: Solo servicio seleccionado</asp:ListItem>
-                                    </asp:DropDownList>
-                                    <asp:DropDownList ID="ddlPlantillaWhatsapp" runat="server" CssClass="comm-select" AutoPostBack="true" OnSelectedIndexChanged="ddlPlantillaWhatsapp_SelectedIndexChanged" aria-label="Plantilla WhatsApp" ToolTip="Seleccionar plantilla de WhatsApp" />
-                                </div>
-                            </div>
-                            <asp:Label ID="lblAvisoAlcanceWhatsapp" runat="server" CssClass="comm-scope-note" Visible="false" />
-                            <div class="comm-preview-head">
-                                <label class="comm-field-label" for="<%= txtMensajeWhatsapp.ClientID %>">Vista previa editable del mensaje</label>
-                                <span class="comm-preview-hint">Puedes editar el texto antes de copiar o guardar</span>
-                            </div>
-                            <asp:TextBox ID="txtMensajeWhatsapp" runat="server" TextMode="MultiLine" CssClass="comm-textarea" />
-                            <div class="comm-wa-actions">
-                                <button type="button" id="btnCopiarWhatsapp" class="comm-btn-sm" title="Copiar mensaje al portapapeles sin registrar gestión" onclick="return copiarMensajeWhatsappCartera();">Copiar mensaje</button>
-                                <asp:HyperLink ID="hlAbrirWhatsapp" runat="server" CssClass="comm-btn-sm wa-link" Visible="false" Target="_blank" ToolTip="Abrir chat de WhatsApp en nueva pestaña" />
-                            </div>
-                            <span id="spCopyStatus" class="comm-copy-status"></span>
-                        </asp:Panel>
-                        <asp:Panel ID="pnlRecordatorioRapidoModal" runat="server" Visible="false" CssClass="comm-quick-block">
-                            <div class="comm-quick-head">
-                                <strong>Recordatorios rápidos (Ecuador UTC-5)</strong>
-                            </div>
-                            <div class="comm-timers-grid">
-                                <asp:Button ID="btnTimer2h" runat="server" Text="+2 horas" ToolTip="Programar recordatorio en 2 horas" CssClass="comm-timer-btn" OnClick="btnTimer2h_Click" CausesValidation="false" OnClientClick="return carteraEvitarDobleClic(this);" />
-                                <asp:Button ID="btnTimerManana" runat="server" Text="Mañana" ToolTip="Programar recordatorio para mañana a las 09:00" CssClass="comm-timer-btn" OnClick="btnTimerManana_Click" CausesValidation="false" OnClientClick="return carteraEvitarDobleClic(this);" />
-                                <asp:Button ID="btnTimer3d" runat="server" Text="+3 días" ToolTip="Programar recordatorio en 3 días a las 09:00" CssClass="comm-timer-btn" OnClick="btnTimer3d_Click" CausesValidation="false" OnClientClick="return carteraEvitarDobleClic(this);" />
-                                <asp:Button ID="btnTimerQuitar" runat="server" Text="Quitar pendientes" ToolTip="Cancelar recordatorios pendientes activos del cliente" CssClass="comm-timer-btn remove" OnClick="btnTimerQuitar_Click" CausesValidation="false" OnClientClick="return carteraConfirmarAccion(this, '¿Confirmas cancelar los recordatorios pendientes activos de este cliente? Se conservará el historial y la bitácora.');" />
-                            </div>
-                        </asp:Panel>
-                        <asp:HyperLink ID="hlEjecutarCanal" runat="server" CssClass="channel-link" Visible="false" Target="_blank" />
-                        <uc:AccionesCobranza ID="accionesCobranza" runat="server" />
-                        <div class="modal-actions"><asp:Button ID="btnCancelarAccion" runat="server" Text="Cancelar" CssClass="cartera-btn secondary" OnClick="btnCerrarAcciones_Click" CausesValidation="false" /><asp:Button ID="btnGuardarAccion" runat="server" Text="Guardar gestión" CssClass="cartera-btn" OnClick="btnGuardarAccion_Click" CausesValidation="false" OnClientClick="return carteraConfirmarGuardarModal(this);" /></div>
-                    </asp:Panel>
-                </div>
-            </div>
         </asp:Panel>
         <style type="text/css">
             /* Se declara al final para prevalecer sobre Bootstrap, Telerik y los temas globales del master. */

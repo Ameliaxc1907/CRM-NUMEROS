@@ -53,6 +53,11 @@ namespace AspxMvc.GestionTributaria.Cobranza
                             idCli,
                             Convert.ToString(datosCliente["Cliente"]),
                             Convert.ToString(datosCliente["Identificacion"]));
+                        if (Request.QueryString["pdf"] == "1")
+                        {
+                            DescargarPdf(idCli, false);
+                            return;
+                        }
                     }
                 }
                 ConsultarEstadoCuenta();
@@ -100,7 +105,11 @@ namespace AspxMvc.GestionTributaria.Cobranza
                 return;
             }
 
-            bool incluirPagados = chkIncluirPagados != null && chkIncluirPagados.Checked;
+            DescargarPdf(idCliente, chkIncluirPagados != null && chkIncluirPagados.Checked);
+        }
+
+        private void DescargarPdf(int idCliente, bool incluirPagados)
+        {
             DataTable datos = _dataAccess.ObtenerEstadoCuenta(idCliente, incluirPagados);
             AsegurarColumnasEstadoCuenta(datos);
 
@@ -127,6 +136,7 @@ namespace AspxMvc.GestionTributaria.Cobranza
             Response.AddHeader("Content-Length", pdfBytes.Length.ToString(CultureInfo.InvariantCulture));
             Response.BinaryWrite(pdfBytes);
             Response.Flush();
+            Response.SuppressContent = true;
             HttpContext.Current.ApplicationInstance.CompleteRequest();
         }
 
