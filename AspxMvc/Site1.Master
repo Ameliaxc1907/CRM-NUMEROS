@@ -5,6 +5,7 @@
 <head runat="server">
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>(function(){try{if(window.self!==window.top){document.documentElement.setAttribute('data-in-iframe','1');}var t=localStorage.getItem('crm-theme');if(t!=='dark'&&t!=='light'&&window.top&&window.top!==window){try{t=window.top.document.documentElement.getAttribute('data-theme');}catch(e){}}t=(t==='dark')?'dark':'light';document.documentElement.setAttribute('data-theme',t);document.documentElement.style.colorScheme=t;}catch(e){document.documentElement.setAttribute('data-theme','light');}})();</script>
     <asp:ContentPlaceHolder ID="head" runat="server">
     </asp:ContentPlaceHolder>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
@@ -827,7 +828,9 @@
             box-sizing: border-box !important;
         }
     </style>
+    <link href="~/Content/crm-dark-theme.css?v=20261118-v2" rel="stylesheet" runat="server" />
     <telerik:RadCodeBlock ID="renovacionesScriptBlock" runat="server">
+        <script src="<%= ResolveUrl("~/Scripts/crm-theme.js?v=20261118-v2") %>"></script>
         <script src="<%= ResolveUrl("~/Scripts/renovaciones.js?v=20261020-norecordar") %>"></script>
         <script src="<%= ResolveUrl("~/Scripts/legal-flags.js?v=20261110-v3") %>"></script>
     </telerik:RadCodeBlock>
@@ -844,6 +847,30 @@
         <telerik:RadSkinManager ID="RadSkinManager1" runat="server" Skin="Silk"></telerik:RadSkinManager>
         <telerik:RadFormDecorator ID="RadFormDecorator1" runat="server" Skin="Silk" RenderMode="Lightweight" DecoratedControls="All" ControlsToSkip="Scrollbars" EnableRoundedCorners="true"></telerik:RadFormDecorator>
         <div class="app-shell">
+            <header class="app-topbar">
+                <div class="app-topbar-inner">
+                    <div class="app-topbar-left">
+                        <a href="<%= ResolveUrl(GetPortalHomeUrl()) %>" class="app-brand">
+                            <img src="<%= ResolveUrl("~/imagenes/LogoOneee.jpeg") %>" alt="Logo" class="app-logo" />
+                            <span class="app-title-block">
+                                <span class="app-title">N&uacute;meros One</span>
+                                <span class="app-subtitle"><%= GetModuleDisplayName() %></span>
+                            </span>
+                        </a>
+                    </div>
+                    <div class="app-topbar-actions" style="display:flex; align-items:center; gap:12px;">
+                        <a href="<%= ResolveUrl("~/Comercial/Index") %>" class="app-header-btn module" data-modulo="CONFIG" title="Configuraci&oacute;n">&#9881;&#65039;</a>
+                        <button id="btnThemeToggle" type="button" class="app-header-btn crm-theme-toggle" data-theme-toggle title="Activar modo oscuro" aria-label="Activar modo oscuro" aria-pressed="false">
+                            <svg class="theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z" /></svg>
+                            <svg class="theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" /></svg>
+                        </button>
+                        <span class="app-topbar-divider"></span>
+                        <a href="<%= ResolveUrl(GetPortalHomeUrl()) %>" class="app-topbar-link">Inicio</a>
+                        <span class="app-user-chip"><%= GetUserDisplayName() %></span>
+                        <a href="<%= ResolveUrl("~/Cuenta/Salir") %>" class="app-topbar-link app-topbar-link-danger">Cerrar sesi&oacute;n</a>
+                    </div>
+                </div>
+            </header>
             <div class="app-workspace">
                 <aside class="app-sidebar" aria-label="Men&uacute; principal" data-active-menu-url="<%= HttpUtility.HtmlAttributeEncode(GetCanonicalMenuUrl()) %>">
                     <div class="app-sidebar-panel">

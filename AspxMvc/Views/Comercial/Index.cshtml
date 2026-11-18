@@ -23,6 +23,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>NumAs - Sistema de Gestión</title>
+    <script>(function(){try{var t=localStorage.getItem('crm-theme');t=(t==='dark')?'dark':'light';document.documentElement.setAttribute('data-theme',t);document.documentElement.style.colorScheme=t;}catch(e){document.documentElement.setAttribute('data-theme','light');}})();</script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="preconnect" href="https://code.jquery.com">
@@ -1117,6 +1118,8 @@
             }
         }
     </style>
+    <link rel="stylesheet" href="@Url.Content("~/Content/crm-dark-theme.css?v=20261118-v2")" />
+    <script src="@Url.Content("~/Scripts/crm-theme.js?v=20261118-v2")"></script>
 </head>
 <body class="commercial-shell">
     <header class="home-topbar">
@@ -1142,6 +1145,10 @@
             <a href="@Url.Action("Index", "Comercial")" class="toolbar-action module" data-modulo="CONFIG" title="Configuración" aria-label="Abrir configuración">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.8 1.8 0 0 0 .36 1.98l.06.06-2.78 2.78-.06-.06A1.8 1.8 0 0 0 15 19.4a1.8 1.8 0 0 0-1.09 1.65V21H10v-.09A1.8 1.8 0 0 0 9 19.4a1.8 1.8 0 0 0-1.98.36l-.06.06-2.78-2.78.06-.06A1.8 1.8 0 0 0 4.6 15a1.8 1.8 0 0 0-1.65-1.09H3V10h.09A1.8 1.8 0 0 0 4.6 9 1.8 1.8 0 0 0 4.24 7l-.06-.06 2.78-2.78.06.06A1.8 1.8 0 0 0 9 4.6a1.8 1.8 0 0 0 1.09-1.65V3H14v.09A1.8 1.8 0 0 0 15 4.6a1.8 1.8 0 0 0 1.98-.36l.06-.06 2.78 2.78-.06.06A1.8 1.8 0 0 0 19.4 9a1.8 1.8 0 0 0 1.65 1.09H21V14h-.09A1.8 1.8 0 0 0 19.4 15Z" /></svg>
             </a>
+            <button id="btnThemeToggle" type="button" class="toolbar-action crm-theme-toggle" data-theme-toggle title="Activar modo oscuro" aria-label="Activar modo oscuro" aria-pressed="false">
+                <svg class="theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z" /></svg>
+                <svg class="theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" /></svg>
+            </button>
             <span class="toolbar-divider" aria-hidden="true"></span>
             <a href="@Url.Action("Index", "MiEspacio")" class="home-user" title="Abrir Mi Espacio" aria-label="Abrir Mi Espacio">
                     <div class="home-user-meta">

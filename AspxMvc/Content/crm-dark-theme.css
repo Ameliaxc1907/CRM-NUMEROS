@@ -1,0 +1,2563 @@
+/* ==========================================================================
+   CRM NÚMEROS — SISTEMA CENTRALIZADO DE TEMAS (CLARO / OSCURO)
+   Archivo: Content/crm-dark-theme.css
+   Compatible con ASP.NET WebForms, MVC, Bootstrap 5, jQuery UI y Telerik UI
+   ========================================================================== */
+
+:root,
+html[data-theme="light"] {
+    --crm-bg-main: #eef3f7;
+    --crm-bg-content: #f8fbfd;
+    --crm-bg-card: #ffffff;
+    --crm-bg-surface-2: #f1f5f9;
+    --crm-bg-elevated: #ffffff;
+    --crm-bg-input: #ffffff;
+    --crm-border: #d5e0ea;
+    --crm-border-strong: #9fb3c3;
+    --crm-text-primary: #102033;
+    --crm-text-secondary: #5d6d80;
+    --crm-text-disabled: #7a8795;
+    --crm-brand-blue: #0e6687;
+    --crm-brand-blue-hover: #0a354d;
+    --crm-brand-blue-soft: #e8f2ff;
+    --crm-success: #1f7a4d;
+    --crm-success-soft: #e9f7ef;
+    --crm-warning: #b46f14;
+    --crm-warning-soft: #fff4e3;
+    --crm-danger: #b42318;
+    --crm-danger-soft: #fff1f0;
+    --crm-info: #0284c7;
+    --crm-info-soft: #e0f2fe;
+    color-scheme: light;
+}
+
+/* ==========================================================================
+   1. PALETA OFICIAL MODO OSCURO Y REMAPEO DE VARIABLES POR MÓDULO
+   ========================================================================== */
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) {
+    --crm-bg-main: #121820;
+    --crm-bg-content: #1A2330;
+    --crm-bg-card: #202C3A;
+    --crm-bg-surface-2: #273547;
+    --crm-bg-elevated: #2C3C50;
+    --crm-bg-input: #16202C;
+    --crm-border: #3A4859;
+    --crm-border-strong: #52657C;
+    --crm-text-primary: #F1F5F9;
+    --crm-text-secondary: #B8C4D3;
+    --crm-text-disabled: #8291A3;
+    --crm-brand-blue: #4D9BE8;
+    --crm-brand-blue-hover: #70B1F0;
+    --crm-brand-blue-soft: rgba(77, 155, 232, 0.18);
+    --crm-success: #43B581;
+    --crm-success-soft: rgba(67, 181, 129, 0.18);
+    --crm-warning: #E9B44C;
+    --crm-warning-soft: rgba(233, 180, 76, 0.18);
+    --crm-danger: #E66B73;
+    --crm-danger-soft: rgba(230, 107, 115, 0.18);
+    --crm-info: #65A9E8;
+    --crm-info-soft: rgba(101, 169, 232, 0.18);
+
+    --corp-bg: #121820;
+    --corp-bg-deep: #0E141B;
+    --corp-surface: #202C3A;
+    --corp-surface-soft: #273547;
+    --corp-border: #3A4859;
+    --corp-border-strong: #52657C;
+    --corp-text: #F1F5F9;
+    --corp-muted: #B8C4D3;
+    --corp-primary: #4D9BE8;
+    --corp-primary-dark: #70B1F0;
+    --corp-primary-soft: rgba(77, 155, 232, 0.18);
+    --corp-accent: #43B581;
+    --corp-accent-soft: rgba(67, 181, 129, 0.18);
+    --corp-warning: #E9B44C;
+    --corp-warning-soft: rgba(233, 180, 76, 0.18);
+    --corp-danger: #E66B73;
+    --corp-success: #43B581;
+    --corp-shadow: 0 18px 46px rgba(0, 0, 0, 0.45);
+    --corp-shadow-soft: 0 10px 26px rgba(0, 0, 0, 0.32);
+    --corp-focus: 0 0 0 3px rgba(77, 155, 232, 0.35);
+
+    --field-border: #52657C;
+    --field-border-hover: #70B1F0;
+    --field-bg: #16202C;
+    --field-bg-soft: #1A2330;
+    --field-focus: rgba(77, 155, 232, 0.28);
+    --field-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.25);
+    --field-shadow-hover: 0 6px 14px rgba(0, 0, 0, 0.25);
+    --field-shadow-focus: 0 0 0 3px rgba(77, 155, 232, 0.28);
+
+    --home-navy: #F1F5F9;
+    --home-blue: #4D9BE8;
+    --home-blue-strong: #70B1F0;
+    --home-surface: #202C3A;
+    --home-background: #121820;
+    --home-border: #3A4859;
+    --home-text: #F1F5F9;
+    --home-muted: #B8C4D3;
+    --home-success: #43B581;
+    --home-danger: #E66B73;
+    --home-shadow: 0 14px 34px rgba(0, 0, 0, 0.4);
+
+    --primary: #4D9BE8;
+    --primary-dark: #70B1F0;
+    --accent: #43B581;
+    --danger: #E66B73;
+    --danger-hover: #F0858C;
+    --danger-light: rgba(230, 107, 115, 0.18);
+    --success: #43B581;
+    --success-hover: #5AC493;
+    --success-light: rgba(67, 181, 129, 0.18);
+    --warning: #E9B44C;
+    --warning-light: rgba(233, 180, 76, 0.18);
+    --ink: #F1F5F9;
+    --muted: #B8C4D3;
+    --line: #3A4859;
+    --panel: #202C3A;
+    --bg-gray: #121820;
+    --surface: #202C3A;
+    --bg: #121820;
+    --page: #121820;
+    --navy: #F1F5F9;
+    --blue: #4D9BE8;
+    --blue-soft: rgba(77, 155, 232, 0.18);
+    --blue-900: #F1F5F9;
+    --blue-800: #93C5FD;
+    --blue-700: #4D9BE8;
+    --blue-100: rgba(77, 155, 232, 0.18);
+    --blue-050: #273547;
+    --green: #43B581;
+    --green-soft: rgba(67, 181, 129, 0.18);
+    --amber: #E9B44C;
+    --amber-soft: rgba(233, 180, 76, 0.18);
+    --red: #E66B73;
+    --red-soft: rgba(230, 107, 115, 0.18);
+    --violet: #A78BFA;
+    --violet-soft: rgba(167, 139, 250, 0.18);
+    --border-color: #3A4859;
+    --shadow: 0 18px 46px rgba(0, 0, 0, 0.42);
+
+    --fa-navy: #F1F5F9;
+    --fa-navy-2: #CBD5E1;
+    --fa-blue: #4D9BE8;
+    --fa-blue-strong: #70B1F0;
+    --fa-blue-soft: rgba(77, 155, 232, 0.18);
+    --fa-sky: #1A2330;
+    --fa-gold: #E9B44C;
+    --fa-gold-soft: rgba(233, 180, 76, 0.18);
+    --fa-ink: #F1F5F9;
+    --fa-muted: #B8C4D3;
+    --fa-border: #3A4859;
+    --fa-border-strong: #52657C;
+    --fa-white: #202C3A;
+    --fa-danger: #E66B73;
+
+    --cob-blue: #4D9BE8;
+    --cob-navy: #F1F5F9;
+    --cob-border: #3A4859;
+    --cob-muted: #B8C4D3;
+    --cob-bg: #1A2330;
+    --cartera-blue: #4D9BE8;
+    --cartera-navy: #F1F5F9;
+    --cartera-border: #3A4859;
+    --cartera-muted: #B8C4D3;
+    --cartera-bg: #1A2330;
+    --kpi-navy: #F1F5F9;
+    --kpi-blue: #4D9BE8;
+    --kpi-blue-soft: rgba(77, 155, 232, 0.18);
+    --kpi-border: #3A4859;
+    --kpi-muted: #B8C4D3;
+
+    --sales-blue: #4D9BE8;
+    --sales-blue-dark: #70B1F0;
+    --sales-blue-soft: rgba(77, 155, 232, 0.18);
+    --sales-line: #3A4859;
+    --sales-ink: #F1F5F9;
+    --sales-muted: #B8C4D3;
+
+    --rrhh-navy: #F1F5F9;
+    --rrhh-blue: #4D9BE8;
+    --rrhh-border: #3A4859;
+    --rrhh-soft: #273547;
+    --rrhh-muted: #B8C4D3;
+    --corp-navy: #F1F5F9;
+    --corp-blue: #4D9BE8;
+    --corp-blue-dark: #70B1F0;
+    --corp-blue-hover: #93C5FD;
+    --corp-soft: rgba(77, 155, 232, 0.18);
+    --corp-soft-2: #273547;
+
+    color-scheme: dark;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) body.module-comercial .app-content,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) body.module-comercial.crm-reference-active .app-content,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .crm-reference-layout,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) #client-create-shell {
+    --crm-primary: #4D9BE8;
+    --crm-primary-dark: #70B1F0;
+    --crm-accent: #43B581;
+    --crm-text: #F1F5F9;
+    --crm-muted: #B8C4D3;
+    --crm-border: #3A4859;
+    --crm-border-strong: #52657C;
+    --crm-surface: #202C3A;
+    --crm-surface-soft: #273547;
+    --crm-primary-soft: rgba(77, 155, 232, 0.18);
+    --crm-accent-soft: rgba(67, 181, 129, 0.18);
+    --crm-warning-soft: rgba(233, 180, 76, 0.18);
+    --crm-danger: #E66B73;
+    --crm-card-border: #3A4859;
+    --crm-card-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+
+    --ref-primary: #4D9BE8;
+    --ref-primary-dark: #70B1F0;
+    --ref-primary-soft: rgba(77, 155, 232, 0.18);
+    --ref-blue-soft: #273547;
+    --ref-ink: #F1F5F9;
+    --ref-muted: #B8C4D3;
+    --ref-line: #3A4859;
+    --ref-line-strong: #52657C;
+    --ref-warning: rgba(233, 180, 76, 0.18);
+    --ref-danger: #E66B73;
+
+    --client-navy: #F1F5F9;
+    --client-blue: #4D9BE8;
+    --client-blue-dark: #70B1F0;
+    --client-blue-soft: rgba(77, 155, 232, 0.18);
+    --client-surface: #273547;
+    --client-border: #3A4859;
+    --client-border-strong: #52657C;
+    --client-ink: #F1F5F9;
+    --client-muted: #B8C4D3;
+}
+
+/* Cuando una MasterPage WebForms corre dentro del iframe contenedor MVC, ocultar cabecera duplicada */
+html[data-in-iframe="1"] .app-topbar,
+body.embedded-shell .app-topbar,
+body.crm-popup-mode .app-topbar {
+    display: none !important;
+}
+
+/* ==========================================================================
+   2. SELECTOR DE TEMA EN LA BARRA SUPERIOR (LUNA / SOL)
+   ========================================================================== */
+.crm-theme-toggle {
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+    cursor: pointer;
+    user-select: none;
+    flex-shrink: 0;
+}
+
+.crm-theme-toggle svg {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.85;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+.app-header-btn.crm-theme-toggle svg {
+    width: 18px;
+    height: 18px;
+}
+
+html:not([data-theme="dark"]) .crm-theme-toggle .theme-icon-sun {
+    display: none !important;
+}
+
+html:not([data-theme="dark"]) .crm-theme-toggle .theme-icon-moon {
+    display: block !important;
+}
+
+html[data-theme="dark"] .crm-theme-toggle .theme-icon-moon {
+    display: none !important;
+}
+
+html[data-theme="dark"] .crm-theme-toggle .theme-icon-sun {
+    display: block !important;
+    color: #E9B44C;
+}
+
+.crm-theme-toggle:focus-visible {
+    outline: 2px solid var(--crm-brand-blue) !important;
+    outline-offset: 2px !important;
+}
+
+/* ==========================================================================
+   3. FONDOS GENERALES, CONTENEDORES Y TIPOGRAFÍA BASE
+   ========================================================================== */
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_),
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) body,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) body.app-body,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) body.commercial-shell,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) body.crm-popup-mode,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) body.flow-embedded-page,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) body.flow-report-page,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) body.flow-declaration-page,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) body.flow-report-content,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .modern-app-body {
+    background: var(--crm-bg-main) !important;
+    background-image:
+        radial-gradient(circle at 8% 0%, rgba(77, 155, 232, 0.08), transparent 30%),
+        radial-gradient(circle at 100% 8%, rgba(67, 181, 129, 0.06), transparent 28%),
+        linear-gradient(180deg, #121820 0%, #151D27 100%) !important;
+    color: var(--crm-text-primary) !important;
+    scrollbar-color: #4A5A70 #161F2A;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-shell,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .home-shell,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .system-frame-shell,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-workspace,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-main-panel,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .config-content,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-content,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) body.module-comercial .app-content,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) body.module-comercial.crm-reference-active .app-content,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .crm-reference-layout,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .flow-analysis-shell,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x-dashboard-container {
+    background: transparent !important;
+    color: var(--crm-text-primary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .system-frame-card {
+    background: var(--crm-bg-content) !important;
+    border-color: var(--crm-border) !important;
+    box-shadow: 0 18px 46px rgba(0, 0, 0, 0.45) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .system-frame-card iframe,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) #iframeTodosMensajes,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) #x360AllMessagesFrame,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) #modalTodo iframe,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .todo-frame,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .todo-frame iframe,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .flow-analysis-shell iframe {
+    background: var(--crm-bg-main) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) h1,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) h2,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) h3,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) h4,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) h5,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) h6,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .dashboard-title,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .portal-title,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .main-title,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .tw-admin-title,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .flow-title {
+    color: var(--crm-text-primary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-content h2,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-content h2.bottom-border,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .bottom-border {
+    border-bottom-color: var(--crm-border) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) p,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .text-secondary,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .text-muted,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .text-help,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .summary-help,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .kpi-help,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cob-help,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cob-page-subtitle,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cob-card-subtitle,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .crm-page-description,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .header-description,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .commercial-page-description,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .home-footer,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-footer,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) footer {
+    color: var(--crm-text-secondary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) footer {
+    background: transparent !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) a:not(.btn):not(.button):not(.toolbar-action):not(.app-header-btn):not(.app-topbar-link):not(.home-logout):not(.logout-link):not(.back-link):not(.sidebar-nav-link):not(.rmLink):not(.rmRootLink):not(.module-card):not(.home-brand):not(.app-brand):not(.home-user):not(.quick-action-link):not(.nav-link):not(.tab) {
+    color: var(--crm-brand-blue-hover);
+}
+
+/* ==========================================================================
+   4. BARRA SUPERIOR Y NAVEGACIÓN (MVC + WEBFORMS)
+   ========================================================================== */
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .home-topbar,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-topbar,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .topbar,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .portal-header,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .system-header,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) header:not(.my-3):not(.ingresos-header):not(.cob-page-header):not(.x360-documents-head):not(.crm-page-header):not(.crm-section-header):not(.patrimonial-header):not(.patrimonial-modal-header):not(.flow-stage-header):not(.flow-card-header) {
+    background: rgba(26, 35, 48, 0.95) !important;
+    border-bottom: 1px solid var(--crm-border) !important;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .home-brand-copy strong,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-title,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .brand-copy strong,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .brand-title {
+    color: var(--crm-text-primary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .home-brand-copy span,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-subtitle,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .brand-copy span,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .brand-subtitle {
+    color: var(--crm-text-secondary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .home-brand img,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-logo,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .brand img,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .header-logo {
+    background: #ffffff !important;
+    border-color: var(--crm-border) !important;
+    filter: none !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .toolbar-action,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-header-btn,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .icon-action,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .module.icon-action,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-sidebar-toggle {
+    background: var(--crm-bg-surface-2) !important;
+    border-color: var(--crm-border) !important;
+    color: var(--crm-text-primary) !important;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .toolbar-action:hover,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .toolbar-action:focus-visible,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-header-btn:hover,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-header-btn:focus-visible,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .icon-action:hover {
+    background: var(--crm-bg-elevated) !important;
+    border-color: var(--crm-brand-blue) !important;
+    color: var(--crm-brand-blue-hover) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-header-btn.attendance-btn,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .icon-action.attendance-btn {
+    background: rgba(77, 155, 232, 0.2) !important;
+    border-color: rgba(77, 155, 232, 0.45) !important;
+    color: var(--crm-brand-blue-hover) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .toolbar-divider,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-topbar-divider {
+    background: var(--crm-border) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .home-user {
+    color: var(--crm-text-primary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .home-user:hover,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .home-user:focus-visible {
+    background: var(--crm-bg-surface-2) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .home-user-meta strong,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .user-name {
+    color: var(--crm-text-primary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .home-user-meta span {
+    color: var(--crm-text-secondary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .home-user-avatar {
+    border-color: var(--crm-brand-blue) !important;
+    background: #ffffff !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .notification-badge {
+    border-color: var(--crm-bg-content) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-user-chip,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-topbar-link,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .back-link {
+    background: var(--crm-bg-surface-2) !important;
+    border-color: var(--crm-border) !important;
+    color: var(--crm-text-primary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-topbar-link:hover,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .back-link:hover {
+    background: var(--crm-bg-elevated) !important;
+    border-color: var(--crm-brand-blue) !important;
+    color: var(--crm-brand-blue-hover) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .home-logout,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .logout-link,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-topbar-link-danger {
+    background: rgba(230, 107, 115, 0.12) !important;
+    border-color: rgba(230, 107, 115, 0.48) !important;
+    color: #F28B92 !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .home-logout:hover,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .home-logout:focus-visible,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .logout-link:hover,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-topbar-link-danger:hover {
+    background: rgba(230, 107, 115, 0.24) !important;
+    border-color: var(--crm-danger) !important;
+    color: #FFE4E6 !important;
+}
+
+/* ==========================================================================
+   5. MENÚ LATERAL Y SUBMENÚS (SIDEBAR V2 & TELERIK RADMENU)
+   ========================================================================== */
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) body.sidebar-v2 .app-sidebar-panel,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) body.app-body .app-sidebar-panel,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-sidebar-panel,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .admin-modules {
+    background:
+        radial-gradient(circle at 85% 0%, rgba(77, 155, 232, 0.16), transparent 36%),
+        linear-gradient(180deg, #162130 0%, #111924 100%) !important;
+    border-color: var(--crm-border) !important;
+    box-shadow: 0 20px 42px rgba(0, 0, 0, 0.45) !important;
+}
+
+/* ==========================================================================
+   6. PORTAL INICIO (HOME/INDEX) Y PANEL DE INFORMACIÓN COMERCIAL (PRINCIPAL.ASPX)
+   ========================================================================== */
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .metric-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .module-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x-panel,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x-priority-panel,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x-placeholder-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .dashboard-chart-panel,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .commercial-summary-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .dashboard-kpi,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .dashboard-panel {
+    background: var(--crm-bg-card) !important;
+    border-color: var(--crm-border) !important;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35) !important;
+    color: var(--crm-text-primary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x-dashboard-hero,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .dashboard-header,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ops-header {
+    background: linear-gradient(135deg, #162840 0%, #1E3859 60%, #192F4B 100%) !important;
+    border: 1px solid var(--crm-border) !important;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35) !important;
+    color: #F1F5F9 !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x-hero-pill {
+    background: var(--crm-bg-surface-2) !important;
+    border: 1px solid var(--crm-border-strong) !important;
+    color: #F1F5F9 !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x-hero-pill:hover {
+    background: var(--crm-brand-blue) !important;
+    border-color: var(--crm-brand-blue) !important;
+    color: #FFFFFF !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x-panel-title,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .dashboard-chart-title,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x-placeholder-title {
+    color: var(--crm-text-primary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x-panel-subtitle,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .dashboard-chart-subtitle,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x-placeholder-desc,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x-mini-note {
+    color: var(--crm-text-secondary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x-panel-link,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x-panel-link:visited {
+    background: var(--crm-bg-surface-2) !important;
+    border: 1px solid var(--crm-border) !important;
+    color: var(--crm-brand-blue-hover) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x-panel-link:hover {
+    background: var(--crm-brand-blue) !important;
+    border-color: var(--crm-brand-blue) !important;
+    color: #FFFFFF !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .metric-icon,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .module-icon,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .card-icon {
+    background: var(--crm-bg-surface-2) !important;
+    border-color: var(--crm-border) !important;
+    color: var(--crm-brand-blue-hover) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .metric-copy small {
+    color: var(--crm-text-secondary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .metric-copy strong,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .module-card h2,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .section-heading h1 {
+    color: var(--crm-text-primary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .module-card p {
+    color: var(--crm-text-secondary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .module-arrow {
+    background: var(--crm-bg-surface-2) !important;
+    color: var(--crm-text-secondary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .module-card:hover {
+    border-color: var(--crm-brand-blue) !important;
+    background: #243242 !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .module-card:hover .module-arrow {
+    background: var(--crm-brand-blue) !important;
+    color: #ffffff !important;
+}
+
+/* ==========================================================================
+   7. MÓDULO COMERCIAL, REGISTRO Y EDICIÓN DE VENTAS, CLIENTES Y CONSULTAS
+      (GTVENTAS.aspx, GTVENTASEDICION.aspx, GTCLIENTESEDICION.aspx, Clientes.aspx,
+       VentasConsultas.aspx, ClientesReporte.aspx, Ordenes.aspx, Renovacion.aspx)
+   ========================================================================== */
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .crm-page-header,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .header-minimalist,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .tw-admin-header,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .page-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ops-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .stat-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .dashboard-topbar,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .portal-toolbar,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .config-hero,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .main-card-service,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .commercial-section-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .crm-section,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .crm-filter-panel,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .crm-table-panel,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .crm-summary-panel,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .commercial-summary-panel,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [id$="pnlResumenCliente"],
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .summary-container-modern,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .form-section,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .panel,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .panel-body,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .panel-section,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .todo-panel,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .calendar-section,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .todo-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ingresos-panel,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .glass-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .glass-card1,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .window-content-wrapper,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .my-advanced-form,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .distribution-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .service-page-wrapper,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .client-selector-box,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .edit-mode-panel {
+    background: var(--crm-bg-card) !important;
+    border-color: var(--crm-border) !important;
+    color: var(--crm-text-primary) !important;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.32) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .main-container-modern,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .tw-admin-shell,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .crm-page-body,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) body.page-renovacion .crm-reference-layout {
+    background: var(--crm-bg-content) !important;
+    border-color: var(--crm-border) !important;
+    color: var(--crm-text-primary) !important;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.28) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .crm-page-kicker,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .header-subtitle,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .commercial-breadcrumb {
+    color: var(--crm-brand-blue-hover) !important;
+}
+
+/* Indicadores de pasos (.crm-stepper / .crm-stage-flow / .crm-stage-item) */
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .crm-stepper,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .crm-stage-flow {
+    background: var(--crm-bg-card) !important;
+    border-color: var(--crm-border) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .crm-step,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .crm-stage-item,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .commercial-step {
+    background: var(--crm-bg-card) !important;
+    border-color: var(--crm-border) !important;
+    color: var(--crm-text-secondary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .crm-step::before,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .crm-stage-item::before {
+    background: var(--crm-bg-surface-2) !important;
+    border-color: var(--crm-border-strong) !important;
+    color: var(--crm-text-secondary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .crm-step strong,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .crm-stage-item strong {
+    color: var(--crm-text-primary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .crm-step span,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .crm-stage-item span {
+    color: var(--crm-text-secondary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .crm-step.is-active,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .crm-stage-item.is-active {
+    background: rgba(77, 155, 232, 0.18) !important;
+    border-color: var(--crm-brand-blue) !important;
+    box-shadow: inset 0 -3px 0 var(--crm-brand-blue) !important;
+    color: var(--crm-text-primary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .crm-step.is-active::before,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .crm-stage-item.is-active::before {
+    background: var(--crm-brand-blue) !important;
+    border-color: var(--crm-brand-blue) !important;
+    color: #FFFFFF !important;
+}
+
+/* Cabeceras de secciones (#salesClientHeader, #salesServiceHeader, .crm-section-header, etc.) */
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) #salesClientHeader,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) #salesAssignmentHeader,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) #salesServiceHeader,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) #salesSummaryHeader,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .crm-section-header,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .section-header-modern,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .sales-section-heading,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) #divDetalleHeaderEdicion,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .sales-edit-price-heading {
+    background: linear-gradient(135deg, #192A3D 0%, #213750 100%) !important;
+    border-color: var(--crm-border) !important;
+    border-bottom: 1px solid var(--crm-border) !important;
+    color: var(--crm-text-primary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) #salesClientHeader h2,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) #salesClientHeader h3,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) #salesAssignmentHeader h2,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) #salesAssignmentHeader h3,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) #salesServiceHeader h2,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) #salesServiceHeader h3,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) #salesSummaryHeader h2,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) #salesSummaryHeader h3,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .crm-section-header h2,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .crm-section-header h3,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .section-header-modern h2,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .section-header-modern h3,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .sales-section-heading h3 {
+    color: #70B1F0 !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) #salesClientHeader p,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) #salesAssignmentHeader p,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) #salesServiceHeader p,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) #salesSummaryHeader p,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .crm-section-header p,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .section-header-modern p,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .sales-section-heading p {
+    color: var(--crm-text-secondary) !important;
+}
+
+/* Barras de acciones superiores/inferiores y filas de cliente/servicio */
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .record-actions-top,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .record-actions-sticky,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .crm-action-bar,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .actions-footer,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .client-search-row,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .sales-client-row,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .service-period-row,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .search-section-modern,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .client-summary-strip,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .client-summary-item,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .client-report-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .crm-reference-tabs,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .crm-tabs,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .nav-tabs,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .crm-help-panel,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .crm-info-banner,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .crm-empty-state {
+    background: var(--crm-bg-surface-2) !important;
+    border-color: var(--crm-border) !important;
+    color: var(--crm-text-primary) !important;
+}
+
+/* Subpaneles de configuración de servicio, valores, requisitos, IVA, Renta, Patrimonial, e-fact, Firma Electrónica */
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .service-parameter-panel,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .service-period-panel,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .patrimonial-period-panel,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .relation-dependency-config,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .relation-dependency-info,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .declaration-iva-config,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .declaration-iva-period-panel,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .declaration-income-tax-config,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .declaration-income-tax-period-panel,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .service-values-panel,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .price-summary-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .sales-service-details,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .requirements-panel,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .requirements-confirmation-wrap,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .contract-requirement,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .negociacion-numeros,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .obligacion-contable-iva,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .legal-service-panel,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .legal-priority-summary,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .asesoria-contable-panel,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .contabilidad-ventas-panel,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .tributaria-asesoria-panel,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .contabilidad-period-panel,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .renovacion-confirmacion,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .opportunity-value-reference,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .opportunity-value-metric,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .devolucion-period-info,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .crm-devolucion-docs,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .crm-devolucion-docs__empty,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .crm-devolucion-docs__item,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .crm-devolucion-docs__pending-row,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .pending-services-panel,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .efact-config,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .efact-custom-panel,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .efact-note,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .patrimonial-panel,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .patrimonial-grid-section,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .patrimonial-dimm-panel,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .patrimonial-dimm-summary-box,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .patrimonial-conyugal-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .patrimonial-conyuge-body,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .report-filters,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .table-search-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .grid-filter-toolbar,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .advanced-filters-wrapper,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .patrimonial-consulta-panel {
+    background: var(--crm-bg-surface-2) !important;
+    border-color: var(--crm-border) !important;
+    color: var(--crm-text-primary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .requirements-panel .req-title,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .pending-services-header,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .patrimonial-grid-toolbar,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .patrimonial-dimm-panel-header,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .patrimonial-dimm-summary-header,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .patrimonial-dimm-table-footer,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .patrimonial-conyugal-header {
+    background: #18222F !important;
+    border-color: var(--crm-border) !important;
+    color: var(--crm-text-primary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .price-row,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .declaration-iva-movements,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .declaration-iva-badge,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .declaration-income-tax-badge,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .declaration-income-tax-note,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .income-tax-field,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .income-tax-field-icon,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .efact-selection-summary,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .efact-values-inline,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .efact-amount-cell,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .efact-custom-rate,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .efact-badge,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .efact-custom-bulk,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .patrimonial-meta-item,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .patrimonial-meta-chip,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .patrimonial-pasivos-summary-badge,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .patrimonial-progress-label,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .patrimonial-dimm-total-box,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .report-checkbox-line,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [id$="lblTipoCliente"] {
+    background: var(--crm-bg-card) !important;
+    border-color: var(--crm-border) !important;
+    color: var(--crm-text-primary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .price-row.total-row,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .price-row.saldo,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .efact-amount-total,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .efact-values-inline > .efact-amount-cell:last-child,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .patrimonial-dimm-total-row td {
+    background: rgba(77, 155, 232, 0.18) !important;
+    border-color: var(--crm-brand-blue) !important;
+    color: var(--crm-text-primary) !important;
+}
+
+/* Tarjetas interactivas de selección (Opciones IVA, Patrimonial A-J, Planes e-fact, Asesoría, Chips) */
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .iva-periodicity-options td,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) button.patrimonial-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .efact-plan-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .asesoria-contable-option,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .contabilidad-ventas-option,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .tributaria-asesoria-option,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .choice-chip,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .choice-option,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) button.choice-chip,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) button.choice-option,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .btn-add-another-service {
+    background: var(--crm-bg-card) !important;
+    border-color: var(--crm-border) !important;
+    color: var(--crm-text-primary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .iva-periodicity-options td::before,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) button.patrimonial-card .patrimonial-card-letter,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .efact-plan-icon,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .efact-summary-icon {
+    background: var(--crm-bg-surface-2) !important;
+    color: var(--crm-brand-blue-hover) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .iva-periodicity-options td label,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .iva-periodicity-options input[type="radio"] + label,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .asesoria-contable-option-title,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .contabilidad-ventas-title,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .tributaria-asesoria-title,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .income-tax-field-title,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .efact-summary-value,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .efact-amounts label,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .efact-values-inline > .efact-amount-cell .input-price,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .efact-values-inline > .efact-amount-cell .text-bold-blue,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .efact-values-inline > .efact-amount-cell > span + span {
+    color: var(--crm-text-primary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .iva-periodicity-options td::after,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) button.patrimonial-card .patrimonial-card-count,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) button.patrimonial-card .patrimonial-card-amount,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .asesoria-contable-option-text,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .contabilidad-ventas-text,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .tributaria-asesoria-text,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .income-tax-field-help {
+    color: var(--crm-text-secondary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .iva-periodicity-options td:has(input:checked),
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) button.patrimonial-card.is-active,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .efact-plan-card.is-selected,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .asesoria-contable-option:has(input:checked),
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .contabilidad-ventas-option:has(input:checked),
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .tributaria-asesoria-option:has(input:checked),
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .negociacion-numeros:has(input:checked),
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .choice-chip.is-active,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .choice-option.is-active {
+    background: rgba(77, 155, 232, 0.24) !important;
+    border-color: var(--crm-brand-blue) !important;
+    color: #FFFFFF !important;
+}
+
+/* ==========================================================================
+   8. FORMULARIOS, INPUTS, SELECTS, TEXTAREAS Y ESTADOS
+   ========================================================================== */
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) label,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .label-modern,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .label-modern-bold,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .tw-erp-label,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .field-label,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .control-label,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .form-label,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .label-mini,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cob-label,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .form-group > label,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .form-item > label,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .form-group > span:first-child,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .form-item > span:first-child {
+    color: var(--crm-text-secondary) !important;
+    text-shadow: none !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) input[type="text"],
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) input[type="password"],
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) input[type="number"],
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) input[type="email"],
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) input[type="date"],
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) input[type="time"],
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) input[type="month"],
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) input[type="search"],
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) input[type="tel"],
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) input[type="url"],
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) input[type="datetime-local"],
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) select,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) textarea,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .form-control,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .form-select,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .controlPersonalizado,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .input-modern,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .input-modern-full,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .input-modern-mid,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .input-modern-form,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .grid-select,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .grid-textarea,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .grid-textarea-light,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .modern-input,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cob-input,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cartera-input,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .kpi-input,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cob-report-input,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .baja-input,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .nn-input,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-input,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .fe-input,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .fe-select,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .fe-input-group,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .fe-input-prefix,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .op-input,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .op-select,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .op-textarea,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .rt-input,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .od-control,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .od-select,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ta-input,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ta-observacion,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ta-sri-input,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .pg-input,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .aa-input,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .aa-cell-input,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .patrimonial-calc-input,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cli-input,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cli-search,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .sol-input,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .sol-search,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .tar-input,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .tar-search,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .resp-input,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .filter-select,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .clean-select,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ctr-select,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .select-filter,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .search-input-field,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .table-search-input,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .report-filter-input,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .flow-control-select,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .riTextBox,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadInput input,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadComboBox .rcbInput,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadPicker input,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadDatePicker input,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadDateTimePicker input,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadAutoCompleteBox input {
+    background: var(--crm-bg-input) !important;
+    background-image: none !important;
+    border-color: var(--crm-border-strong) !important;
+    color: var(--crm-text-primary) !important;
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.25) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .fe-control-inner {
+    background: transparent !important;
+    color: var(--crm-text-primary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) input::placeholder,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) textarea::placeholder {
+    color: var(--crm-text-disabled) !important;
+    opacity: 1;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) select option {
+    background: var(--crm-bg-card);
+    color: var(--crm-text-primary);
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) input:hover:not(:disabled):not([type="submit"]):not([type="button"]),
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) select:hover:not(:disabled),
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) textarea:hover:not(:disabled) {
+    border-color: #6B829E !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) input:focus:not([type="submit"]):not([type="button"]),
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) select:focus,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) textarea:focus,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .riTextBox:focus {
+    background: #1B2736 !important;
+    border-color: var(--crm-brand-blue) !important;
+    box-shadow: 0 0 0 3px rgba(77, 155, 232, 0.28) !important;
+    outline: none !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) input[disabled],
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) select[disabled],
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) textarea[disabled],
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) input[readonly],
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) textarea[readonly],
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .aspNetDisabled,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadForm_Silk .rfdInputDisabled,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [class*="RadInput_"] .riDisabled,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [class*="RadComboBox_"] .rcbDisabled,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cob-input-readonly,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .val-readonly,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .op-readonly,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ctrl-readonly,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .patrimonial-calc-input.is-readonly {
+    background: #18212C !important;
+    border-color: #2E3B4A !important;
+    color: var(--crm-text-disabled) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadForm_Silk .rfdCheckboxUnchecked,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadForm_Silk .rfdRadioUnchecked,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .form-check-input,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .grid-requisitos input[type="radio"],
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .patrimonial-radio-item input[type="radio"] {
+    background-color: var(--crm-bg-input) !important;
+    border-color: var(--crm-border-strong) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadForm_Silk .rfdCheckboxChecked,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadForm_Silk .rfdRadioChecked,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .form-check-input:checked,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .grid-requisitos input[type="radio"]:checked,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .patrimonial-radio-item input[type="radio"]:checked {
+    background-color: var(--crm-brand-blue) !important;
+    border-color: var(--crm-brand-blue) !important;
+}
+
+/* ==========================================================================
+   9. BOTONES Y ACCIONES
+   ========================================================================== */
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .btn-primary,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .btn-info,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .btn-modern,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .btn-flow,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .primary-button,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .button.primary,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .quick-action-link.primary,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadForm_Silk .rfdSkinnedButton,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadForm_Silk.rfdButton input[type="button"],
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadForm_Silk.rfdButton input[type="submit"],
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadForm_Silk.rfdButton button:not(.crm-theme-toggle):not(.toolbar-action):not(.app-header-btn):not(.sidebar-toggle-btn),
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadButton_Silk,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadButton_Silk.rbButton,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ve-boton,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .firma-opcion-boton,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .timbre-toast-btn.primary {
+    background: #1F4E78 !important;
+    border-color: #3B7CB8 !important;
+    color: #F1F5F9 !important;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .btn-primary:hover,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .btn-info:hover,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .btn-modern:hover,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .btn-flow:hover,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .primary-button:hover,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .button.primary:hover,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadForm_Silk .rfdSkinnedButton:hover,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadForm_Silk.rfdButton input[type="button"]:hover,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadForm_Silk.rfdButton input[type="submit"]:hover,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadButton_Silk:hover {
+    background: #28649A !important;
+    border-color: var(--crm-brand-blue-hover) !important;
+    color: #FFFFFF !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .btn-default,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .btn-secondary,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .btn-outline,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .btn-outline-primary,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .btn-view-all,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .btn-modal-secondary,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .secondary-button,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .button:not(.primary):not(.danger),
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .quick-action-link:not(.primary),
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .record-actions-top input,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .record-actions-top a,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .crm-action-bar input:not(.btn-primary):not(.btn-flow),
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .crm-action-bar a:not(.btn-primary):not(.btn-flow),
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cob-btn-secondary,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cartera-btn.secondary,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .kpi-btn,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cob-report-btn:not(.excel):not(.pdf),
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .baja-btn-secondary,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .nn-btn-secondary,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .nn-btn-outline,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .st-btn-secondary,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .st-btn,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .st-btn-soft,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .sf-btn--secondary,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .fe-btn--secondary,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .h-btn-secondary,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ld-btn--secondary,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .nm-btn--secondary,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .pg-btn.secondary,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ta-btn-secondary,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .rt-btn-secondary,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .aa-btn-secondary,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .op-btn-light,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .op-btn-later,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .od-btn,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .hist-btn,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .table-search-button.secondary,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .btn-action-secondary,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .btn-specs-trigger,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .btn-popover-trigger,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .btn-claves-trigger,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) button.patrimonial-secondary-button,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) button.patrimonial-icon-button,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) button.patrimonial-modal-close,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .flow-toolbar .btn-help-link,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .flow-soft-action,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-btn:not(.x360-btn-primary),
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-icon-button,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-btn-mini,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .pill-item:not(.active),
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .btn-more-dots,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .pag-btn:not(.active),
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .btn-back-link,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .btn-secondary-action,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .btn-card-action,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .btn-filter-action,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .btn-outline-doc,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .btn-cancel-legal,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .btn-cli-cancel,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .btn-sol-cancel,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .btn-tar-cancel,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .no-btn-secondary,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .no-btn-mini,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .btn-ic,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .btn-row-edit,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .btn-row-del,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .link-btn-row,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .icon-action-button,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .icon-save-button,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-content input[type="image"] {
+    background: var(--crm-bg-surface-2) !important;
+    border-color: var(--crm-border-strong) !important;
+    color: var(--crm-text-primary) !important;
+    box-shadow: none !important;
+}
+
+/* ==========================================================================
+   10. CONTROLES TELERIK (RADGRID, RADCOMBOBOX, RADPICKER, RADWINDOW, RADTABSTRIP, ETC.)
+   ========================================================================== */
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadGrid,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .modern-radgrid,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [class*="RadGrid_"],
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .modern-grid-wrapper,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .tw-erp-grid-wrap,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .table-condensed {
+    background: var(--crm-bg-card) !important;
+    border-color: var(--crm-border) !important;
+    color: var(--crm-text-primary) !important;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.32) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadGrid .rgMasterTable,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [class*="RadGrid_"] .rgMasterTable,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .modern-radgrid .rgMasterTable {
+    background: var(--crm-bg-card) !important;
+    color: var(--crm-text-primary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadGrid .rgHeader,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadGrid th.rgHeader,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadGrid th,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [class*="RadGrid_"] .rgHeader,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [class*="RadGrid_"] th,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .modern-radgrid .rgHeader,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .modern-radgrid th {
+    background: #18222F !important;
+    background-image: none !important;
+    border-color: var(--crm-border) !important;
+    color: var(--crm-brand-blue-hover) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadGrid .rgHeader a,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [class*="RadGrid_"] .rgHeader a,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .modern-radgrid .rgHeader a {
+    color: var(--crm-brand-blue-hover) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadGrid .rgRow,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadGrid .rgRow td,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [class*="RadGrid_"] .rgRow,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [class*="RadGrid_"] .rgRow td,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .modern-radgrid .rgRow td {
+    background: var(--crm-bg-card) !important;
+    border-color: var(--crm-border) !important;
+    color: var(--crm-text-primary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadGrid .rgAltRow,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadGrid .rgAltRow td,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [class*="RadGrid_"] .rgAltRow,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [class*="RadGrid_"] .rgAltRow td,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .modern-radgrid .rgAltRow td {
+    background: #1C2735 !important;
+    border-color: var(--crm-border) !important;
+    color: var(--crm-text-primary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadGrid .rgHoveredRow td,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [class*="RadGrid_"] .rgHoveredRow td,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .modern-radgrid .rgHoveredRow td,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadGrid tbody tr.rgRow:hover td,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadGrid tbody tr.rgAltRow:hover td {
+    background: var(--crm-bg-surface-2) !important;
+    color: #FFFFFF !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadGrid .rgSelectedRow td,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [class*="RadGrid_"] .rgSelectedRow td,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .modern-radgrid .rgSelectedRow td {
+    background: rgba(77, 155, 232, 0.24) !important;
+    color: #FFFFFF !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadGrid .rgFilterRow,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadGrid .rgFilterRow td,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [class*="RadGrid_"] .rgFilterRow td,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadGrid .rgCommandRow,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadGrid .rgCommandRow td,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadGrid .rgCommandCell,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadGrid .rgFooter,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadGrid .rgFooter td,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadGrid .rgGroupHeader,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadGrid .rgGroupHeader td,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadGrid .rgPager,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadGrid .rgPager td,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [class*="RadGrid_"] .rgPager,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [class*="RadGrid_"] .rgPager td,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .modern-radgrid .rgPager {
+    background: #18222F !important;
+    border-color: var(--crm-border) !important;
+    color: var(--crm-text-secondary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadComboBox,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [class*="RadComboBox_"],
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadComboBox .rcbInner,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadComboBox .rcbReadOnly,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadComboBox .rcbInputCell,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [class*="RadComboBox_"] .rcbInputCell,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadAutoCompleteBox,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadAutoCompleteBox .racTokenList,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [class*="RadAutoCompleteBox_"] .racTokenList {
+    background: var(--crm-bg-input) !important;
+    background-image: none !important;
+    border-color: var(--crm-border-strong) !important;
+    color: var(--crm-text-primary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadAutoCompleteBox .racInput {
+    background: transparent !important;
+    color: var(--crm-text-primary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadComboBox .rcbArrowCell,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [class*="RadComboBox_"] .rcbArrowCell,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadComboBox .rcbActionButton,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadPicker .rcCalPopup,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadDatePicker .rcCalPopup,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadDateTimePicker .rcCalPopup,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [class*="RadPicker_"] .rcCalPopup {
+    background-color: var(--crm-bg-surface-2) !important;
+    border-color: var(--crm-border-strong) !important;
+    color: var(--crm-text-primary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadComboBoxDropDown,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [class*="RadComboBoxDropDown_"],
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .racSlide,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .racList,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadCalendar,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [class*="RadCalendar_"],
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadCalendar .rcMain,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadCalendar .rcMainTable,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadWindow,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [class*="RadWindow_"],
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadWindow .rwWindowContent,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadWindow .rwContent {
+    background: var(--crm-bg-card) !important;
+    border-color: var(--crm-border-strong) !important;
+    color: var(--crm-text-primary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadTabStrip,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .flow-report-tabs,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .section-top-tabs {
+    background: var(--crm-bg-card) !important;
+    border-color: var(--crm-border) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadTabStrip .rtsLink,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [class*="RadTabStrip_"] .rtsLink {
+    background: var(--crm-bg-surface-2) !important;
+    border-color: var(--crm-border) !important;
+    color: var(--crm-text-secondary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadTabStrip .rtsSelected .rtsLink,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [class*="RadTabStrip_"] .rtsSelected .rtsLink {
+    background: rgba(77, 155, 232, 0.24) !important;
+    border-color: var(--crm-brand-blue) !important;
+    color: #FFFFFF !important;
+}
+
+/* ==========================================================================
+   11. TABLAS NATIVAS, GRIDVIEW Y PAGINACIÓN (TODOS LOS MÓDULOS)
+   ========================================================================== */
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) table.table,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .data-table,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ingresos-tabla,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .table-custom,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cob-grid,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cartera-grid,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ec-grid,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .mini-grid,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .top-table,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .asuntos-table,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .clean-table,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .resp-table,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cli-table,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .sol-table,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .tar-table,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .no-table,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .pending-table,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .docs-table,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .tasks-table,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-table,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-documents-table table,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .fe-grid,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .fe-invoice-grid,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .fe-requirements-table,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .sf-table,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .st-grid,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .quote-table,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .hist-table,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .od-grid,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .nn-grid,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .table-cartera,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .op-new-table,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .rt-table,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ta-table,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ta-obs-grid,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .pg-table,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .patrimonial-grid,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .patrimonial-table,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .patrimonial-dimm-summary-table,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .aa-excel-table,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .aa-matriz-table,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .dimm-grid-table,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .nm-sheet,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .nm-rol-table,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .nm-sri-table,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .h-liq-table,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .sri-table,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .tbl-agregar-form,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .observaciones-grid,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .movement-table,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .admin-table,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .rrhh-table,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) #messageListContainer table {
+    background: var(--crm-bg-card) !important;
+    border-color: var(--crm-border) !important;
+    color: var(--crm-text-primary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) table th {
+    background: #18222F !important;
+    border-color: var(--crm-border) !important;
+    color: var(--crm-brand-blue-hover) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) table td {
+    border-color: var(--crm-border) !important;
+    color: var(--crm-text-primary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .patrimonial-dimm-summary-table tbody tr:nth-child(odd) td,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .fe-invoice-grid tr td,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .fe-requirements-table tbody tr td,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .aa-col-sticky {
+    background: var(--crm-bg-card) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .patrimonial-dimm-summary-table tbody tr:nth-child(even) td,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .fe-invoice-grid tr:nth-child(even) td,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .fe-requirements-table tbody tr:nth-child(even) td,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .nm-sri-table tbody tr:nth-child(even) td,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cob-grid tr:nth-child(even) td,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .aa-row-total td,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .aa-row-ret617 td,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) table tfoot td {
+    background: #1C2735 !important;
+    color: var(--crm-text-primary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) table tbody tr:hover td {
+    background-color: var(--crm-bg-surface-2) !important;
+    color: #FFFFFF !important;
+}
+
+/* ==========================================================================
+   12. MODALES, VENTANAS EMERGENTES, POPOVERS Y DROPDOWNS
+   ========================================================================== */
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-modal-content,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .modal-dialog,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .modal-content,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .modal-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .modal-box,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .baja-modal-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .patrimonial-modal-dialog,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .fe-invoice-dialog,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .fe-return-dialog,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .fe-mail-dialog,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .crm-return-modal-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .crm-return-loading-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .crm-history-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-message-dialog,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-modal-content,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-document-preview,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .sc-modal-window,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cob-master-cierre-dialog,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .action-modal,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ta-modal,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .od-return-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .flujo-modal-dialog,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gestion-popover-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gestion-popover-dialog,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .rdep-modal-dialog,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ld-dialog,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .pg-dialog,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) dialog,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .modal-saldo-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .modal-exito-content,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .resp-modal,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cli-modal,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .sol-modal,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .tar-modal,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .legal-modal-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .legal-modal-dialog,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .legal-profile-modal,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .legal-popover,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .rrhh-modal-content,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .module-menu,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .toast-alert,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .timbre-toast,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ui-widget-content,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ui-autocomplete,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ui-menu,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .dropdown-menu,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .legal-cselect-list,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cli-cselect-list,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .sol-cselect-list,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .tar-cselect-list {
+    background: var(--crm-bg-card) !important;
+    border-color: var(--crm-border-strong) !important;
+    color: var(--crm-text-primary) !important;
+    box-shadow: 0 25px 50px rgba(0, 0, 0, 0.55) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-modal-header,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .modal-header,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .modal-head,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .baja-modal-head,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .patrimonial-modal-header,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .fe-invoice-modal-header,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .fe-return-header,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .crm-return-modal-header,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-message-head,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-modal-top,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cob-master-cierre-alert-head,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ta-modal-head,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .od-return-header,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .flujo-modal-header,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gestion-popover-header,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .rdep-modal-header,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ld-dialog-head,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .pg-dialog-head,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .legal-modal-header,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .legal-modal-head,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .legal-popover-head,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .rrhh-modal-header,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-modal-footer,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .modal-footer,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .modal-foot,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .baja-modal-foot,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .patrimonial-modal-footer,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .fe-invoice-modal-footer,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .fe-return-actions,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .crm-return-modal-footer,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .od-return-footer,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .flujo-modal-footer,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gestion-popover-actions,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .rdep-modal-footer,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ld-dialog-footer,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .legal-modal-footer,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .legal-modal-foot,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .rrhh-modal-footer,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .modal-saldo-footer,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .toast-footer {
+    background: #18222F !important;
+    border-color: var(--crm-border) !important;
+    color: var(--crm-text-primary) !important;
+}
+
+/* ==========================================================================
+   13. MÓDULOS ESPECÍFICOS (COBRANZA, CLIENTE 360, SERVICIO CLIENTE, FACTURACIÓN,
+       ANÁLISIS/TRIBUTARIO, CONTABILIDAD, LEGAL, RRHH, MI ESPACIO)
+   ========================================================================== */
+
+/* --- A. Cobranza --- */
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cob-simple-page,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cartera-page,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .kpi-page,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cob-report-page,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ops-dashboard {
+    background: var(--crm-bg-content) !important;
+    color: var(--crm-text-primary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cob-simple-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cob-detail-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cob-search-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cob-kpi-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cob-summary-box,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cob-preview-box,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cob-empty-state,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cob-report-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cob-report-filters,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cob-report-summary,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cartera-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .kpi-filter-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .kpi-panel,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .kpi-stat,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .kpi-quick-nav,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ec-sheet,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ops-panel,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ops-grid-wrap,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ops-kpi {
+    background: var(--crm-bg-card) !important;
+    border-color: var(--crm-border) !important;
+    color: var(--crm-text-primary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cob-field,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cob-check-field,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cob-detail-item,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cob-mode-switch .cob-tab-btn,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cob-mode-switch button,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ec-logo-box,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ec-client-meta,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ec-total-bar,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ec-footer-box,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .detail-action-block,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .call-number-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .action-option,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .selected-action,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .comm-quick-block,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .management-primary,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .commitment-box {
+    background: var(--crm-bg-surface-2) !important;
+    border-color: var(--crm-border) !important;
+    color: var(--crm-text-primary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .aging-donut::after,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .op-donut:after,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-finance-donut:after {
+    background: var(--crm-bg-card) !important;
+}
+
+/* --- B. Servicio al Cliente, Cliente 360, Facturación Electrónica, Renovaciones, Saldo a Favor, Devoluciones --- */
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) #scPage,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) #fePage,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) #saldoFavorPage,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) #odPage,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .sc-renovaciones,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .baja-shell,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .st-page,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .hist-page,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .op-page,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .rt-page,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .quotes-page,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .nn-container,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .liq-container {
+    background: transparent !important;
+    color: var(--crm-text-primary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .sc-header,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .sc-search-panel,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .h-kpi-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .h-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .h-actions-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .fe-header,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .fe-panel,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .fe-metric,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .fe-evidence-section,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .fe-evidence-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .fe-invoice-section,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .sf-header,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .sf-filter-bar,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .sf-card-table,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ren-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .baja-header,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .baja-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .st-header,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .st-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .detail,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .hist-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .od-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .od-filters,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .quote-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .nn-header,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .nn-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .nn-filters,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .liq-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .rt-header,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .rt-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .op-filter,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .op-metric,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .op-stage,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .op-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .op-analytics-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .op-form,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .op-source-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .op-new-leads,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .op-stage-detail,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .op-left,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .op-center,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .hub-content,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .crm-timeline-container,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .crm-filter-bar,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-header,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-search-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-client-command,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-client-compact,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-metric,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-summary-kpi,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-summary-panel,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-dashboard-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-documents-view,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-services-view,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-quotes-view,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-payments-view,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-payment-summary-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-portal-tabs {
+    background: var(--crm-bg-card) !important;
+    border-color: var(--crm-border) !important;
+    color: var(--crm-text-primary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .h-card-header,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .h-gest-row,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .h-gest-msg,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .h-agenda-item,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .h-client-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .h-area-metric,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .h-empty-state,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .h-empty-compact,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .h-tab-btn:not(.is-active),
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .fe-system,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .fe-panel-title,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .fe-panel-heading,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .fe-requirements-head,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .fe-requirements-footer,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .fe-mail-option,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .fe-mail-footer-auto,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .fe-invoice-empty,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .fe-evidence-placeholder,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .fe-evidence-manual-box,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .sf-pill:not(.active),
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ren-heading,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ren-history-header,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .baja-tab-btn:not(.is-active),
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .filters,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .active-toggle,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .detail-head,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ditem,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .modal-context,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .od-table-title,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .nn-section-box,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .rt-card-head,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .op-new-leads-head,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .hub-tabs,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .crm-timeline-header,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-search-field,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-search-bar,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-info,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-stat,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-finance-row,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-finance-item,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-editor-wrap,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-editor-toolbar,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-client,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-contact-item,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-form-group,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-summary-followup,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-gestion-actions,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-gestion-actions button,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-payments-head,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-quotes-head,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-services-head,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-change-item,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-change-box,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-task-chip,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-doc-chip,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-docs-picker,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-readonly-field,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-venta-meta {
+    background: var(--crm-bg-surface-2) !important;
+    border-color: var(--crm-border) !important;
+    color: var(--crm-text-primary) !important;
+}
+
+/* --- C. Flujo de Análisis, Declaración IVA, Renta, Arrastre, Patrimonial, RDEP, Nómina, Décimos, Herencia, Gastos, Trámites --- */
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) #arrastrePage,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) #herenciaPage,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) #ldPage,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) #nominaPage,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) #pgPage,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .rdep-page-container,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .flujo-page-container,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ta-page,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .coord-repository {
+    background: transparent !important;
+    color: var(--crm-text-primary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .flow-hero,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .flow-stage-header,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .step-wizard-container,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .flow-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .sri-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .content-panel,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .flow-col,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .tramites-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .patrimonial-workflow-tracker,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .patrimonial-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .pat-metric-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .summary-box,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .aa-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .aa-ficha-bar,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .aa-mayor-mes-bloque,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .aa-kpi-box,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .aa-workflow-guide,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .rdep-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .dimm-search-bar,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .worker-form-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .dimm-sheet-panel,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .nm-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .nm-document,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .nm-rol-box,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .nm-sri-table-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ld-header,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ld-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .h-header,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .h-stepper,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .h-cat-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .h-data-block,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .h-resumen-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .h-sri-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .pg-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .pg-section,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .pg-metric,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ta-header,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ta-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ta-section,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .coord-header,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .coord-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .medical-container,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .card-actividad-economica,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .card-agregar-container,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .info-box,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .grid-container,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .total-panel,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .declaracion-tabla-contenedor {
+    background: var(--crm-bg-card) !important;
+    border-color: var(--crm-border) !important;
+    color: var(--crm-text-primary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .flow-card-header,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .flow-info-field,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .flow-balance-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .flow-money-input,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .flow-money-input > span,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .flow-save-panel,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .flow-grid-toolbar,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .flow-filter-pills,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .sri-doc-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .sri-doc-head-cell,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .sri-doc-line-label,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .sri-doc-value-cell,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) button.analysis-step,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .analysis-step-number,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .analysis-state-guide,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .analysis-state-grid span,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .spec-detail-block,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .solicitud-modal-meta > div,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .solicitud-modal-message,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .patrimonial-card-header,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .patrimonial-reference-box,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .patrimonial-workflow-pill,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .pat-edit-val-wrap,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .aa-excel-tabs,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .aa-tab-btn,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .aa-toolbar,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .aa-step-item,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .rdep-card-header,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .worker-form-header,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .worker-form-footer,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .rdep-nav-tabs,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .rdep-nav-tab,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .dimm-field-row,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .rdep-modal-worker-info,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .rdep-modal-table-box,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .rdep-modal-result-box,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .nm-section-head,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .nm-tab,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .nm-subtab,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) details.nm-details,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .nm-context,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .nm-group-head,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .nm-note,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .nm-total,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ld-card-head,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ld-value,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) button.ld-tab,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ld-summary-item,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .h-client-value,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .h-step-item,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .h-step-num,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .h-cat-header,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .h-cat-subtotal,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .h-multi-picker,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .h-choice-list,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .h-summary-banner,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .h-resumen-card-header,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .pg-head,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .pg-tabs,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) button.pg-tab,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ta-card-head,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ta-section-head,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ta-final-box,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ta-check-box,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ta-modal-actions,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .coord-card-header,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .coord-pending,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .coord-info,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .card-actividad-header,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .actividad-content-box,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .card-agregar-toolbar {
+    background: var(--crm-bg-surface-2) !important;
+    border-color: var(--crm-border) !important;
+    color: var(--crm-text-primary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) button.analysis-step.is-active,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .patrimonial-workflow-pill.is-active,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) button.patrimonial-main-tab.is-active,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .aa-tab-btn.active,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .rdep-nav-tab.active,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .nm-subtab--active,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .h-step-item.active,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .h-tab-btn.is-active,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .baja-tab-btn.is-active,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .nn-tab-btn.active,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .od-tab.active,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .hub-tab.active {
+    background: rgba(77, 155, 232, 0.24) !important;
+    border-color: var(--crm-brand-blue) !important;
+    color: #FFFFFF !important;
+}
+
+/* --- D. Contabilidad, Legal y Recursos Humanos --- */
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .conta-wrapper,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .legal-container,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .legal-page-container,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .legal-page-wrap,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .asuntos-container,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cli-container,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .tar-container,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .sol-container,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .paises-wrap {
+    background: transparent !important;
+    color: var(--crm-text-primary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .header-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cuadre-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .panel-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .asuntos-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .clean-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .resp-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ctr-card-main,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ctr-card-sub,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ctr-extra-section,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cli-kpi,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cli-filters,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cli-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .tar-kpi,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .tar-filters,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .tar-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .eq-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .no-table-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .sol-kpi,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .sol-filters,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .sol-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .holding-banner,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .holding-soc-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .soc-ficha-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .prof-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .oblig-kpi-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .timeline-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .new-entry-box,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .client-report-sheet,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .admin-hero,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .admin-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .kpi-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .compact-kpi,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ficha-selector-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ficha-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .horarios-page-head,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .horarios-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .alert-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .table-wrap,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .profile-hero,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .section-nav,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .editor-block {
+    background: var(--crm-bg-card) !important;
+    border-color: var(--crm-border) !important;
+    color: var(--crm-text-primary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .panel-card-footer,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .table-footer-bar,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .asuntos-footer,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .nav-pills-group,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .soc-kpi-strip,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .stepper-schedule,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .oblig-info-banner-saas,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .escalonado-chip,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .validation-switch-box,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .latest-version-box,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ctr-extra-header,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .diff-pane,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .contact-card-item,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .privacy-toggle-label,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .tipo-act-chip,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .client-report-date-box,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .client-datos-grid,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .client-act-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cli-fpill,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .sol-fpill,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .tar-fpill,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .tar-tab,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .md-toolbar,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .md-item,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .eq-stat,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .no-segmented,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cli-cselect-btn,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .sol-cselect-btn,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .tar-cselect-btn,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .legal-cselect-btn,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cli-toggle-box,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .resp-toggle-box,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .stats-item,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .summary-block,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .sheet-box,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .sheet-inline-check,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .vestimenta-users-panel,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .horarios-users-panel,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .people-check-panel,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .rich-item,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .calendar-box,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .horarios-calendar-box,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .horarios-selected-panel,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .horarios-subtabs,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .horarios-subtabs button:not(.active),
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .horarios-kpi,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .horarios-summary-row,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .horarios-inline-note,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .horarios-toggle-line,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .horarios-check-line,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ficha-family-item,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ficha-savebar,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .toolbar,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .admin-menu-section,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) button.module-trigger,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) button.module-direct,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .dashboard-alert-main,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .alert-list-row,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .note-box,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .empty-box,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .rrhh-empty,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .hero-stat,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .content-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .data-item,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .vacation-summary,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .vacation-fact,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .feed-item,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .learning-panel,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .compact-item,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .upload-box,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .metric,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ingresos-resumen,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .task-create-panel {
+    background: var(--crm-bg-surface-2) !important;
+    border-color: var(--crm-border) !important;
+    color: var(--crm-text-primary) !important;
+}
+
+/* ==========================================================================
+   14. ELEMENTOS CON ESTILOS INLINE CLAROS RESIDUALES
+   ========================================================================== */
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) div[style*="background:white"],
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) div[style*="background: white"],
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) div[style*="background:#fff"],
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) div[style*="background: #fff"],
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) div[style*="background-color:#fff"],
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) div[style*="background-color: #fff"],
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) div[style*="background-color:white"],
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) div[style*="background-color: white"],
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) section[style*="background:white"],
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) section[style*="background:#fff"],
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) table[style*="background-color: white"],
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) table[style*="background:#fff"] {
+    background: var(--crm-bg-card) !important;
+    border-color: var(--crm-border) !important;
+    color: var(--crm-text-primary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) div[style*="background:#f8fafc"],
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) div[style*="background: #f8fafc"],
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) div[style*="background-color:#f8fafc"],
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) div[style*="background-color: #f8fafc"],
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) div[style*="background:#f1f5f9"],
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) div[style*="background: #f1f5f9"],
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) div[style*="background-color: #e2e8f0"],
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) div[style*="background-color: #e3f2fd"] {
+    background: var(--crm-bg-surface-2) !important;
+    border-color: var(--crm-border) !important;
+    color: var(--crm-text-primary) !important;
+}
+
+/* ==========================================================================
+   15. PROTECCIÓN DE IMPRESIÓN Y REPORTES (@media print)
+   ========================================================================== */
+@media print {
+    html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_),
+    html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) body {
+        background: #ffffff !important;
+        color: #000000 !important;
+    }
+
+    .crm-theme-toggle {
+        display: none !important;
+    }
+}
+
+/* ==========================================================================
+   16. NORMALIZACIÓN DE COMPONENTES COMPLEMENTARIOS, ESTADOS Y TEXTO
+   ========================================================================== */
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .section-divider span,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .section-divider-center span,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .centerLocal,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .innerMultiPage,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .iframe-scroll-container,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .auto-style4,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .margin-bottom-10,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .nav-justified,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .paquete-requisito,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .firma-opcion,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .fe-credentials-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .fe-credentials-dialog,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .fe-observation-dialog,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ve-modal,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .paquete-ventana,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .review-panel,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .review-bar,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .context-strip,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .sale-context,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .history-switch,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .op-client-suggestions,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .op-client-suggestion,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .summary-item,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .detail-total,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .management-return-note,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .flow-col.col-completed,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .flow-col.col-step-2.col-completed,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .flow-col.col-step-3.col-completed,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .flow-col.col-step-4.col-completed,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .flow-col.col-step-5.col-completed,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .sri-doc-line-value,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .sri-doc-value-cell.selector,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-modal-comment,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-modal-file,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-message-recipient,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-message-text,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .sc-modal-body,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ta-modal-body,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ta-obs-wrap,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .rdep-modal-body,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .legal-modal-body,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .flujo-specs-content,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .claves-modal-wrapper,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .modal-saldo-monto-box,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .modal-saldo-info-box,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .crm-return-modal-guidance,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .crm-return-modal-banner,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cob-master-cierre-alert-body,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .attendance-comment-box,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .btn-clock,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .btn-option,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .pending-message,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .message-item,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .thread-message,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) #conversationThread,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .recipient-box,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .recipient-tag,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .legal-notif-item,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .legal-notif-actions,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .workload-bar-wrap,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .state-track,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .management-track,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .no-progress-track,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .tar-bar-bg {
+    background: var(--crm-bg-surface-2) !important;
+    border-color: var(--crm-border) !important;
+    color: var(--crm-text-primary) !important;
+}
+
+/* Inputs con clases compuestas o decoradores Telerik / jQuery UI */
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadForm_Silk.rfdTextbox input,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadForm_Silk.rfdTextarea textarea,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadForm_Silk.rfdSelect select,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) input.ui-has-value,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) select.ui-has-value,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) textarea.ui-has-value,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) input.ui-focus,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) select.ui-focus,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) textarea.ui-focus,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .patrimonial-field input,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .patrimonial-field select,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .patrimonial-field textarea,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .patrimonial-conyuge-field select,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .patrimonial-conyuge-field input,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .legal-field input,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .legal-field select,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .legal-field textarea,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ld-field input,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ld-field select,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ld-field textarea,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .nm-field input,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .nm-field select,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .nm-field textarea,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .nm-select,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ctrl-input,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .comm-select,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .comm-textarea,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .management-response-input,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .rgFilterBox,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .rgEditRow input[type="text"],
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .quotes-filters select,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .quotes-filters input[type="text"],
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .hist-filters input:not([type="submit"]),
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .hist-filters select,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .input-box,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .input {
+    background: var(--crm-bg-input) !important;
+    background-image: none !important;
+    border-color: var(--crm-border-strong) !important;
+    color: var(--crm-text-primary) !important;
+}
+
+/* Botones de acción secundarios adicionales y cierres de diálogo */
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .btn-modern-action,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .crm-return-btn-dismiss,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cob-master-cierre-alert-dismiss,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .fe-row-action,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .sale-grid-action,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .detail-action,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .filter-clear,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .quick-link-btn,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .comm-btn-sm,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .comm-timer-btn,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .management-return-action,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .grid-actions-inline a,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .grid-actions-inline input,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .contract-requirement-download,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .crm-devolucion-docs__remove,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .btn-cerrar-patrimonial,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .modal-close,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .legal-modal-close,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .fe-invoice-close,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-modal-close,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .od-return-close,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .od-return-cancel,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .flujo-modal-close,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gestion-popover-close,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .btn-close-modal,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-dialog-close,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .crm-return-close,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .rrhh-close,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .btn-snooze,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .btn-saldo-secondary,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .legal-pm-btn--cancel,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .legal-notif-footer-btn,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .btn-ver-todos,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .timeline-action-btn,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ctr-btn-dots,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .btn-action-icon,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .btn-copy-mini,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .btn-pass-toggle,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .btn-copy-cred,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-editor-btn {
+    background: var(--crm-bg-surface-2) !important;
+    border-color: var(--crm-border-strong) !important;
+    color: var(--crm-text-primary) !important;
+}
+
+/* Badges, estados y alertas */
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .status-badge,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .crm-status-badge,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .status-pill,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .status-chip,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .badge,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .chip,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .status,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .meta-chip,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .doc-chip,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ficha-chip,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .selected-chip,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .flow-status-chip,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .flow-card-status,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .flow-stage-badge,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .flow-grid-hint,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .patrimonial-dimm-hint,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .dimm-count-badge,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .patrimonial-main-tab-badge,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .patrimonial-main-tab-num,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .patrimonial-service-badge,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .sf-pill-count,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .baja-tab-badge,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .fe-count,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .horarios-badge,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .op-source-tag,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .op-stage-tag,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-tag,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-context-badge,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-nature-badge,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .sc-scope-badge,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ld-badge,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .nm-badge,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .pg-badge,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .od-badge,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .nn-badge-admin {
+    background: rgba(77, 155, 232, 0.18) !important;
+    border-color: rgba(77, 155, 232, 0.4) !important;
+    color: var(--crm-brand-blue-hover) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cob-message,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cob-success,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cartera-message,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .pagos-message,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .alert-success,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .alert.success,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .nn-alert-success,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .aa-alert-success,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .sf-alert-msg--success,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .fe-message--ok,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ld-alert--ok,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .nm-alert--ok,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .rt-message.ok,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .od-message.ok,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ta-message.ok,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-message-ok,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .patrimonial-balance-alert.is-ok {
+    background: var(--crm-success-soft) !important;
+    border-color: rgba(67, 181, 129, 0.45) !important;
+    color: #6EE7B7 !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cob-note,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cartera-note,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .kpi-warning,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .pg-warning,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .aa-alert-warn,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .patrimonial-balance-alert.is-warning,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .sc-alert,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .sc-alert-saldo-favor {
+    background: var(--crm-warning-soft) !important;
+    border-color: rgba(233, 180, 76, 0.45) !important;
+    color: #FCD34D !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cob-error,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .pagos-error,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .alert-error,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .alert.error,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .nn-alert-error,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .aa-alert-error,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .sf-alert-msg--error,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .fe-message--error,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .fe-invoice-error,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .fe-return-alert,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ld-alert--error,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .nm-alert--error,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .pg-error,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .op-error,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .rt-message.error,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .od-message.error,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ta-message.error,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-message-error,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .patrimonial-status,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .patrimonial-modal-validation,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cli-err-banner,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .sol-err-banner,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .tar-err-banner,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cuadre-error,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-content .crm-return-alert {
+    background: var(--crm-danger-soft) !important;
+    border-color: rgba(230, 107, 115, 0.45) !important;
+    color: #FDA4AF !important;
+}
+
+/* Textos, valores, títulos de tarjeta y enlaces de alta legibilidad */
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .total-amount,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .text-bold-blue,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .select-link,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .flujo-servicio-link,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .crm-history-link {
+    color: var(--crm-brand-blue-hover) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .text-bold,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .summary-value,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ops-value,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .card-value,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .kpi-value,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .kpi-stat-value,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .pat-metric-val,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .aa-kpi-box-val,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .aa-ficha-val,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .flow-field-value,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .flow-balance-title,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .patrimonial-card-title,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .patrimonial-dimm-summary-title,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .patrimonial-cat-name-cell,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .patrimonial-val-cell,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .patrimonial-meta-val,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .patrimonial-pasivos-summary-val,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .patrimonial-conyugal-title,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .patrimonial-consulta-title,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cob-card-title,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-panel-title,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-client-name,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-user-name,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-dashboard-title,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-summary-service-row,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-summary-service-row strong,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-management-row strong,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-payment-row strong,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-quotes-row strong,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-services-row strong,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .h-kpi-value,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .h-card-title,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .h-client-name,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .h-client-title,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .fe-metric-value,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .sf-client-name,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .sf-amount,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .nn-card-title,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .op-section-title,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .step-title,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .analysis-step-title,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .h-step-title,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .aa-step-title,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .aa-sheet-title,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .nm-document-title,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ficha-title,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .asunto-title,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cli-nom,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .sol-tit,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .tar-tit,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .no-task-title,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cli-kpi-num,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .sol-kpi-num,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .tar-kpi-num,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .eq-stat-n,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .summary-block .big-value,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .rich-item .name,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .rich-item .value {
+    color: var(--crm-text-primary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .summary-label,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ops-label,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .card-label,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .kpi-label,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .kpi-title,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .kpi-stat-label,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .pat-metric-label,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .aa-kpi-box-lbl,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .aa-ficha-lbl,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .flow-field-label,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .flow-balance-row label,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .patrimonial-meta-label,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .patrimonial-pasivos-summary-label,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .dimm-field-label,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .modal-field-label,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-subtitle,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-muted,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-date,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-comment,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-rich-editor,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .h-kpi-title,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .fe-metric-label,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .fe-subtitle,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .h-subtitle,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ld-muted,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .nm-muted,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ren-muted,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .analysis-step-subtitle,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .h-step-desc,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .aa-step-sub,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .aa-sheet-desc,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cli-kpi-lbl,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cli-kpi-sub,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .sol-kpi-lbl,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .sol-kpi-sub,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .tar-kpi-lbl,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .tar-kpi-sub,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .eq-stat-l,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .summary-block .small-label,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .summary-block .muted-copy,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .label-like,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .vestimenta-users-list label,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .horarios-users-list label,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .people-check-list label {
+    color: var(--crm-text-secondary) !important;
+}

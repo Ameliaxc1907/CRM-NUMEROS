@@ -696,6 +696,7 @@
     <Content Include="Mantenimientos\Clientes.aspx" />
     <Content Include="Content\modern-style.css" />
     <Content Include="Content\theme-polish.css" />
+    <Content Include="Content\crm-dark-theme.css" />
     <Content Include="Content\ventas-servicios.css" />
     <Content Include="Content\sidebar-navigation.css" />
     <None Include="package-lock.json" />
@@ -727,6 +728,7 @@
     <Content Include="Scripts\bootstrap.js" />
     <Content Include="Scripts\bootstrap.min.js" />
     <Content Include="Scripts\app-loader.js" />
+    <Content Include="Scripts\crm-theme.js" />
     <Content Include="Scripts\worker-finalizacion.js" />
     <Content Include="Scripts\seguimiento-worker.js" />
     <Content Include="Scripts\sidebar-navigation.js" />

@@ -15,6 +15,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Mi Espacio | Números One</title>
+    <script>(function(){try{var t=localStorage.getItem('crm-theme');t=(t==='dark')?'dark':'light';document.documentElement.setAttribute('data-theme',t);document.documentElement.style.colorScheme=t;}catch(e){document.documentElement.setAttribute('data-theme','light');}})();</script>
     <style>
         :root {
             --blue-900: #0d3265;
@@ -550,6 +551,8 @@
             .vacation-facts { grid-template-columns: 1fr; }
         }
     </style>
+    <link rel="stylesheet" href="@Url.Content("~/Content/crm-dark-theme.css?v=20261118-v2")" />
+    <script src="@Url.Content("~/Scripts/crm-theme.js?v=20261118-v2")"></script>
 </head>
 <body>
     <header class="topbar">
@@ -561,6 +564,10 @@
             </span>
         </a>
         <nav class="topbar-actions" aria-label="Acciones">
+            <button id="btnThemeToggle" type="button" class="back-link crm-theme-toggle" data-theme-toggle title="Activar modo oscuro" aria-label="Activar modo oscuro" aria-pressed="false" style="width:40px;padding:0;justify-content:center;">
+                <svg class="theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z" /></svg>
+                <svg class="theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" /></svg>
+            </button>
             <a href="@Url.Action("Index", "Home")" class="back-link">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
                 <span>Volver al inicio</span>

@@ -28,6 +28,9 @@
         .btn-action { background-color: white; border: 1px solid #cbd5e1; padding: 8px 20px; border-radius: 4px; color: #0f172a; font-weight: bold; cursor: pointer; transition: all 0.2s; }
         .btn-action:hover { background-color: #f1f5f9; }
     </style>
+    <script>(function(){try{var t=localStorage.getItem('crm-theme');if(t!=='dark'&&t!=='light'&&window.top&&window.top!==window){try{t=window.top.document.documentElement.getAttribute('data-theme');}catch(e){}}t=(t==='dark')?'dark':'light';document.documentElement.setAttribute('data-theme',t);document.documentElement.style.colorScheme=t;}catch(e){document.documentElement.setAttribute('data-theme','light');}})();</script>
+    <link rel="stylesheet" href="../Content/crm-dark-theme.css?v=20261118-v2" />
+    <script src="../Scripts/crm-theme.js?v=20261118-v2"></script>
 </head>
 <body>
     <form id="form1" runat="server">

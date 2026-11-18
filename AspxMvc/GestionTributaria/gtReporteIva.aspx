@@ -42,6 +42,9 @@ select {
   }
     </style>
     <link rel="stylesheet" href="../Content/flujo-analisis.css?v=20260820" />
+    <script>(function(){try{var t=localStorage.getItem('crm-theme');if(t!=='dark'&&t!=='light'&&window.top&&window.top!==window){try{t=window.top.document.documentElement.getAttribute('data-theme');}catch(e){}}t=(t==='dark')?'dark':'light';document.documentElement.setAttribute('data-theme',t);document.documentElement.style.colorScheme=t;}catch(e){document.documentElement.setAttribute('data-theme','light');}})();</script>
+    <link rel="stylesheet" href="../Content/crm-dark-theme.css?v=20261118-v2" />
+    <script src="../Scripts/crm-theme.js?v=20261118-v2"></script>
 </head>
 <body class="flow-report-page flow-report-content">
     <form id="form1" runat="server">

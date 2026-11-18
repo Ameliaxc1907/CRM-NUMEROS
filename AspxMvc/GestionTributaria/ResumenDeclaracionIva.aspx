@@ -32,6 +32,9 @@
         .total-panel { background-color: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 4px; margin-bottom: 10px; padding: 10px 15px; display: flex; justify-content: space-between; align-items: center; font-weight: bold; color: #1e3a8a; font-size: 1.1em; max-width: 400px; }
         .total-panel .input-box { width: 200px; text-align: right; }
     </style>
+    <script>(function(){try{var t=localStorage.getItem('crm-theme');if(t!=='dark'&&t!=='light'&&window.top&&window.top!==window){try{t=window.top.document.documentElement.getAttribute('data-theme');}catch(e){}}t=(t==='dark')?'dark':'light';document.documentElement.setAttribute('data-theme',t);document.documentElement.style.colorScheme=t;}catch(e){document.documentElement.setAttribute('data-theme','light');}})();</script>
+    <link rel="stylesheet" href="../Content/crm-dark-theme.css?v=20261118-v2" />
+    <script src="../Scripts/crm-theme.js?v=20261118-v2"></script>
 </head>
 <body>
     <form id="form1" runat="server">

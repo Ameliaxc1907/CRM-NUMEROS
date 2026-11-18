@@ -6,7 +6,9 @@
 <head runat="server">
     <meta name="viewport" content="width=device-width" />
     <title><%: string.IsNullOrWhiteSpace(Page.Title) ? "Números Asesores" : Page.Title %></title>
+    <script>(function(){try{var t=localStorage.getItem('crm-theme');t=(t==='dark')?'dark':'light';document.documentElement.setAttribute('data-theme',t);document.documentElement.style.colorScheme=t;}catch(e){document.documentElement.setAttribute('data-theme','light');}})();</script>
     <link href="~/Content/app-loader.css?v=20260518a" rel="stylesheet" runat="server" />
+    <link href="~/Content/crm-dark-theme.css?v=20261118-v2" rel="stylesheet" runat="server" />
     <asp:ContentPlaceHolder runat="server" ID="HeadContent" />
 </head>
 <body>
@@ -20,6 +22,7 @@
         <friendlyUrls:ViewSwitcher runat="server" />
     </div>
     </form>
+    <script src="<%= ResolveUrl("~/Scripts/crm-theme.js?v=20261118-v2") %>"></script>
     <script src="<%= ResolveUrl("~/Scripts/app-loader.js?v=20261006b") %>" defer></script>
 </body>
 </html>

@@ -15,6 +15,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Configurar Espacio | Números One</title>
+    <script>(function(){try{var t=localStorage.getItem('crm-theme');t=(t==='dark')?'dark':'light';document.documentElement.setAttribute('data-theme',t);document.documentElement.style.colorScheme=t;}catch(e){document.documentElement.setAttribute('data-theme','light');}})();</script>
     <style>
         :root {
             --navy: #102f55;
@@ -151,6 +152,8 @@
             .panel { padding: 14px; }
         }
     </style>
+    <link rel="stylesheet" href="@Url.Content("~/Content/crm-dark-theme.css?v=20261118-v2")" />
+    <script src="@Url.Content("~/Scripts/crm-theme.js?v=20261118-v2")"></script>
 </head>
 <body>
     <header class="topbar">
@@ -159,6 +162,10 @@
             <div class="brand-copy"><strong>Configurar Espacio</strong><span>Administración de la experiencia del colaborador</span></div>
         </div>
         <div class="top-actions">
+            <button id="btnThemeToggle" type="button" class="button crm-theme-toggle" data-theme-toggle title="Activar modo oscuro" aria-label="Activar modo oscuro" aria-pressed="false" style="width:40px;padding:0;">
+                <svg class="theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z" /></svg>
+                <svg class="theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" /></svg>
+            </button>
             <a class="button" href="@Url.Content("~/rrhh/AsistenciaAdmin.aspx")">Volver a RR. HH.</a>
             <a class="button primary" href="@Url.Action("Index", "MiEspacio")">Ver Mi Espacio</a>
         </div>
