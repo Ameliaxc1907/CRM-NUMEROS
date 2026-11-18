@@ -44,15 +44,18 @@
         .cob-empty-state { padding: 40px 20px; text-align: center; color: #64748b; background: #f8fafc; border-radius: 8px; border: 1px dashed #cbd5e1; margin-top: 10px; }
         .cob-empty-state svg { width: 42px; height: 42px; fill: #94a3b8; margin-bottom: 10px; display: block; margin-left: auto; margin-right: auto; }
     </style>
-    <link rel="stylesheet" type="text/css" href="<%= ResolveUrl("~/Content/cobranza-operaciones.css") %>" />
+    <link rel="stylesheet" type="text/css" href="<%= ResolveUrl("~/Content/cobranza-operaciones.css?v=20261118c") %>" />
 </asp:Content>
 
 <asp:Content ID="Content2" ContentPlaceHolderID="MainContent" runat="server">
     <div class="cob-simple-page">
-        <div class="cob-page-head" style="margin-bottom:16px;">
-            <div class="cob-breadcrumb">Cobranzas / Validaciones</div>
-            <h1>Asignaci&oacute;n de pagos</h1>
-            <p class="cob-page-subtitle" style="color:#627d98; margin:0;">Valida el comprobante y aprueba el débito de los pagos registrados en el sistema.</p>
+        <div class="cob-page-head">
+            <div class="cob-page-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3 4 7l4 4" fill="none"></path><path d="M4 7h16" fill="none"></path><path d="m16 21 4-4-4-4" fill="none"></path><path d="M20 17H4" fill="none"></path></svg></div>
+            <div>
+                <div class="cob-breadcrumb">Cobranzas / Validaciones</div>
+                <h1>Asignaci&oacute;n de pagos</h1>
+                <p class="cob-page-subtitle">Valida el comprobante y aprueba el débito de los pagos registrados en el sistema.</p>
+            </div>
         </div>
 
         <asp:Label ID="lblMensaje" runat="server" Visible="false" EnableViewState="false"></asp:Label>
@@ -91,7 +94,7 @@
 
             <!-- Estado Inicial Vacío: Solo se muestra si NO se ha seleccionado ningún pago -->
             <div id="pnlSinSeleccion" runat="server" class="cob-empty-state">
-                <div style="font-size: 26px; margin-bottom: 6px;">🔍</div>
+                <svg viewBox="0 0 24 24" aria-hidden="true" style="width:34px;height:34px;stroke:#64748b;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;margin:0 auto 8px;display:block;"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
                 <div style="font-weight: 700; color: #334155; font-size: 15px; margin-bottom: 4px;">Ningún pago seleccionado</div>
                 <div style="font-size: 13px; color: #64748b;">Escriba un nombre en el buscador o elija un registro de la lista de pagos para desplegar los detalles.</div>
             </div>

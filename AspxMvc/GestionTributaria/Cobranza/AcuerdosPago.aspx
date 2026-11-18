@@ -18,13 +18,13 @@
         .cob-grid th { background: #f5f9fc; color: #365062; text-align: left; font-size: 11px; text-transform: uppercase; }
         @media (max-width: 900px) { .cob-form-grid { grid-template-columns: 1fr; } }
     </style>
-    <link rel="stylesheet" type="text/css" href="<%= ResolveUrl("~/Content/cobranza-operaciones.css") %>" />
+    <link rel="stylesheet" type="text/css" href="<%= ResolveUrl("~/Content/cobranza-operaciones.css?v=20261118c") %>" />
 </asp:Content>
 
 <asp:Content ID="Content2" ContentPlaceHolderID="MainContent" runat="server">
     <div class="cob-simple-page">
         <div class="cob-page-head">
-            <div class="cob-page-icon">%</div>
+            <div class="cob-page-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" fill="none"></path><polyline points="14 2 14 8 20 8" fill="none"></polyline><path d="m9 15 2 2 4-4" fill="none"></path></svg></div>
             <div><div class="cob-breadcrumb">Cobranzas / Compromisos</div><h1>Acuerdos de pago</h1><p class="cob-page-subtitle">Organiza convenios, cuotas y condiciones de pago con cada cliente.</p></div>
         </div>
         <asp:Label ID="lblSchemaWarning" runat="server" CssClass="cob-note" Visible="false"></asp:Label>

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Configuration;
 using System.Data;
 using System.Data.SqlClient;
+using System.Globalization;
 using System.Linq;
 using System.Text;
 using System.Threading;
@@ -205,15 +206,61 @@ namespace AspxMvc.Clases
 
             lock (SyncLock)
             {
-                EjecutarNonQuery("EXEC dbo.usp_Cobranza_SincronizarDocumentos", null);
-                DesactivarCotizacionesEnCobranza(true);
-                AplicarIdentificadorProcesoVentas();
-                AplicarFechaCobranzaVentasFinalizadas();
-                RecalcularSaldosPagosCobranza();
-                AplicarDisponibilidadVentasFinalizadas();
-                AplicarDisponibilidadOrdenesDevoluciones();
-                AplicarBloqueoContratosPendientes();
-                AplicarEstadosOperativosCobranza();
+                bool esquemaPagos = ExisteObjeto("dbo.CobranzaPago", "U")
+                    && ExisteObjeto("dbo.GTCLIENTESSERVICIOS", "U");
+                bool ordenesGestionadas = esquemaPagos && ExisteObjeto("dbo.GTOrdenDevolucionGestion", "U");
+                bool tieneComercialSolicitud = ExisteObjeto("dbo.ComercialSolicitudCobranza", "U");
+                bool tieneGrupoTerceraEdad = ordenesGestionadas && ExisteObjeto("dbo.GTCLIENTEGRUPOTERCERAEDAD", "U");
+
+                // Preparar consultas dependientes de esquema fuera de la transaccion para evitar conexiones anidadas.
+                string sqlRecalculo = esquemaPagos ? ConsultaRecalculoCartera(ordenesGestionadas, false) : string.Empty;
+                string sqlDisponibilidadVentas = ConstruirSqlDisponibilidadVentasFinalizadas(tieneComercialSolicitud);
+
+                if (ordenesGestionadas)
+                {
+                    using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+                        GestionTributaria.OrdenesDevolucionesGestionService.CrearCarterasAceptadas(db);
+                }
+
+                using (SqlConnection connection = new SqlConnection(_connectionString))
+                {
+                    connection.Open();
+                    using (SqlTransaction transaction = connection.BeginTransaction(IsolationLevel.ReadCommitted))
+                    {
+                        try
+                        {
+                            EjecutarNonQuery(connection, transaction, "EXEC dbo.usp_Cobranza_SincronizarDocumentos", null);
+                            DesactivarCotizacionesEnCobranza(connection, transaction, true);
+                            AplicarIdentificadorProcesoVentas(connection, transaction);
+                            AplicarFechaCobranzaVentasFinalizadas(connection, transaction);
+
+                            if (esquemaPagos)
+                                EjecutarNonQuery(connection, transaction, sqlRecalculo, null);
+
+                            EjecutarNonQuery(connection, transaction, sqlDisponibilidadVentas, null);
+
+                            if (ordenesGestionadas)
+                                AplicarDisponibilidadOrdenesDevoluciones(connection, transaction, tieneGrupoTerceraEdad);
+
+                            AplicarBloqueoContratosPendientes(connection, transaction);
+                            AplicarEstadosOperativosCobranza(connection, transaction);
+
+                            transaction.Commit();
+                        }
+                        catch
+                        {
+                            try { transaction.Rollback(); } catch { }
+                            throw;
+                        }
+                    }
+                }
+
+                if (ordenesGestionadas)
+                {
+                    using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+                        VentasFlujoService.ActualizarEstadosPagoOrdenes(db);
+                }
+
                 HttpRuntime.Cache.Insert(SyncCacheKey, DateTime.UtcNow.ToString("o"));
                 HttpRuntime.Cache.Remove(SyncScheduledKey);
             }
@@ -225,9 +272,9 @@ namespace AspxMvc.Clases
             }
         }
 
-        private void AplicarFechaCobranzaVentasFinalizadas()
+        private void AplicarFechaCobranzaVentasFinalizadas(SqlConnection connection, SqlTransaction transaction)
         {
-            EjecutarNonQuery(@"
+            EjecutarNonQuery(connection, transaction, @"
                 IF COL_LENGTH('dbo.GTCLIENTESSERVICIOS', 'FechaLimiteCobroComercial') IS NOT NULL
                 BEGIN
                     UPDATE documento
@@ -252,9 +299,9 @@ namespace AspxMvc.Clases
                 END", null);
         }
 
-        private void AplicarIdentificadorProcesoVentas()
+        private void AplicarIdentificadorProcesoVentas(SqlConnection connection, SqlTransaction transaction)
         {
-            EjecutarNonQuery(@"
+            EjecutarNonQuery(connection, transaction, @"
                 UPDATE documento
                    SET documento.NumeroDocumento = COALESCE(
                            NULLIF(LTRIM(RTRIM(venta.proceso)), ''),
@@ -268,9 +315,9 @@ namespace AspxMvc.Clases
                   AND ISNULL(venta.estado, '') <> 'ELIMINADO';", null);
         }
 
-        private void AplicarDisponibilidadVentasFinalizadas()
+        private static string ConstruirSqlDisponibilidadVentasFinalizadas(bool tieneComercialSolicitud)
         {
-            string condicionSolicitudAceptada = ExisteObjeto("dbo.ComercialSolicitudCobranza", "U")
+            string condicionSolicitudAceptada = tieneComercialSolicitud
                 ? @"EXISTS
                                 (
                                     SELECT 1
@@ -279,7 +326,7 @@ namespace AspxMvc.Clases
                                       AND solicitud.Estado = 'ACEPTADA'
                                 )"
                 : "1 = 0";
-            EjecutarNonQuery(@"
+            return @"
                 UPDATE documento
                    SET documento.Activo = CASE
                            WHEN documento.SaldoPendiente > 0
@@ -305,7 +352,7 @@ namespace AspxMvc.Clases
                 FROM dbo.CobranzaDocumento documento
                 INNER JOIN dbo.GTCLIENTESSERVICIOS venta
                         ON documento.OrigenDocumento = 'GTCLIENTESSERVICIOS'
-                       AND documento.IdOrigen = venta.sec;", null);
+                       AND documento.IdOrigen = venta.sec;";
         }
 
         public static void InvalidarSincronizacionOrdenes()
@@ -313,29 +360,28 @@ namespace AspxMvc.Clases
             HttpRuntime.Cache.Remove(SyncCacheKey);
         }
 
-        private void AplicarDisponibilidadOrdenesDevoluciones()
+        private void AplicarDisponibilidadOrdenesDevoluciones(SqlConnection connection, SqlTransaction transaction, bool tieneGrupoTerceraEdad)
         {
-            if (!ExisteObjeto("dbo.GTOrdenDevolucionGestion", "U")) return;
-            // En la finalización se conserva la habilitación por solicitud/acuerdo calculada antes.
-            EjecutarNonQuery(@"UPDATE D SET Activo=CASE WHEN G.Aceptacion='ACEPTADA'
+            string condicionCobro = GestionTributaria.OrdenesDevolucionesGestionService.CobroDevolucionHabilitadoSql;
+            string sql = @"UPDATE D SET Activo=CASE WHEN G.Aceptacion='ACEPTADA'
                     AND D.SaldoPendiente>0
                     AND ((G.Etapa IN ('EN_COBRANZA','ORDENES_ACEPTADAS','EN_SEGUIMIENTO') AND O.Estado IN ('PREANALISIS','PROCESAR'))
                         OR (G.Etapa='FINALIZADA' AND O.Estado='FINALIZADO'))
                     AND ISNULL(V.estado,'') NOT IN ('ELIMINADO','COTIZACION') AND ISNULL(V.estadoEliminado,'NO')<>'SI'
                     AND (LTRIM(RTRIM(ISNULL(V.condicionesPago,'')))<>'3'
                         OR UPPER(LTRIM(RTRIM(ISNULL(V.aprobacion,'')))) LIKE 'AUTORIZADO%')
-                    AND " + GestionTributaria.OrdenesDevolucionesGestionService.CobroDevolucionHabilitadoSql + @"
+                    AND " + condicionCobro + @"
                     THEN 1 ELSE 0 END
                 FROM dbo.CobranzaDocumento D JOIN dbo.GTCLIENTESSERVICIOS V ON V.sec=D.IdOrigen
                 JOIN dbo.GTORDENESDEVOLUCIONES O ON O.VentaId=V.sec
                 JOIN dbo.GTOrdenDevolucionGestion G ON G.OrdenId=O.Id
                 JOIN dbo.GTSERVICIOS S ON S.idServicio=V.idServicio
-                LEFT JOIN dbo.GTCLIENTEGRUPOTERCERAEDAD C ON C.ClienteId=V.idCliente
+                " + (tieneGrupoTerceraEdad ? "LEFT JOIN dbo.GTCLIENTEGRUPOTERCERAEDAD C ON C.ClienteId=V.idCliente" : string.Empty) + @"
                 WHERE D.OrigenDocumento='GTCLIENTESSERVICIOS';
                 UPDATE D SET Activo=0 FROM dbo.CobranzaDocumento D
                 JOIN dbo.GTCLIENTESSERVICIOS V ON V.sec=D.IdOrigen
-                WHERE D.OrigenDocumento='GTCLIENTESSERVICIOS' AND NOT "
-                    + GestionTributaria.OrdenesDevolucionesGestionService.CobroDevolucionHabilitadoSql + ";", null);
+                WHERE D.OrigenDocumento='GTCLIENTESSERVICIOS' AND NOT " + condicionCobro + ";";
+            EjecutarNonQuery(connection, transaction, sql, null);
         }
 
         private void DesactivarCotizacionesEnCobranza(bool forzar = false)
@@ -347,28 +393,43 @@ namespace AspxMvc.Clases
             if (!ExisteObjeto("dbo.GTCLIENTESSERVICIOS", "U"))
                 return;
 
-            EjecutarNonQuery(
-                @"UPDATE documento
-                  SET documento.Activo = 0,
-                      documento.FechaActualizacion = GETDATE()
-                  FROM dbo.CobranzaDocumento documento
-                  INNER JOIN dbo.GTCLIENTESSERVICIOS servicio
-                      ON servicio.sec = documento.IdOrigen
-                  WHERE documento.OrigenDocumento = 'GTCLIENTESSERVICIOS'
-                    AND documento.Activo = 1
-                    AND UPPER(LTRIM(RTRIM(ISNULL(servicio.estado, '')))) = 'COTIZACION'",
-                null);
+            EjecutarNonQuery(ConsultaDesactivarCotizaciones, null);
 
             if (contexto != null)
                 contexto.Items[CotizacionCleanupRequestKey] = true;
         }
 
-        private void AplicarBloqueoContratosPendientes()
+        private static void DesactivarCotizacionesEnCobranza(SqlConnection connection, SqlTransaction transaction, bool forzar)
+        {
+            HttpContext contexto = HttpContext.Current;
+            if (!forzar && contexto != null && contexto.Items[CotizacionCleanupRequestKey] != null)
+                return;
+
+            EjecutarNonQuery(connection, transaction, ConsultaDesactivarCotizaciones, null);
+
+            if (contexto != null)
+                contexto.Items[CotizacionCleanupRequestKey] = true;
+        }
+
+        private const string ConsultaDesactivarCotizaciones = @"
+            UPDATE documento
+              SET documento.Activo = 0,
+                  documento.FechaActualizacion = GETDATE()
+              FROM dbo.CobranzaDocumento documento
+              INNER JOIN dbo.GTCLIENTESSERVICIOS servicio
+                  ON servicio.sec = documento.IdOrigen
+              WHERE documento.OrigenDocumento = 'GTCLIENTESSERVICIOS'
+                AND documento.Activo = 1
+                AND UPPER(LTRIM(RTRIM(ISNULL(servicio.estado, '')))) = 'COTIZACION'";
+
+        private static void AplicarBloqueoContratosPendientes(SqlConnection connection, SqlTransaction transaction)
         {
             string filtroContratoTemporal = AspxMvc.ContratoServicios.DesactivarContratoTributariaTemporalmente
                 ? @" AND UPPER(LTRIM(RTRIM(ISNULL(clienteServicio.lineaServicio, '')))) COLLATE Latin1_General_100_CI_AI <> 'TRIBUTARIA'"
                 : string.Empty;
             EjecutarNonQuery(
+                connection,
+                transaction,
                 @"IF COL_LENGTH('dbo.GTCLIENTESSERVICIOS', 'ContratoFirmado') IS NULL
                       RETURN;
 
@@ -432,29 +493,6 @@ namespace AspxMvc.Clases
                 }
             });
         }
-
-        private void RecalcularSaldosPagosCobranza()
-        {
-            if (!ExisteObjeto("dbo.CobranzaPago", "U")
-                || !ExisteObjeto("dbo.GTCLIENTESSERVICIOS", "U"))
-            {
-                return;
-            }
-
-            bool ordenesGestionadas = ExisteObjeto("dbo.GTOrdenDevolucionGestion", "U");
-            if (ordenesGestionadas)
-            {
-                using (var db = new Datos.DB_9AE444_facturacionAvEntities())
-                    GestionTributaria.OrdenesDevolucionesGestionService.CrearCarterasAceptadas(db);
-            }
-            EjecutarNonQuery(ConsultaRecalculoCartera(ordenesGestionadas, false), null);
-            if (ordenesGestionadas)
-            {
-                using (var db = new Datos.DB_9AE444_facturacionAvEntities())
-                    VentasFlujoService.ActualizarEstadosPagoOrdenes(db);
-            }
-        }
-
 
         private string ConsultaRecalculoCartera(bool ordenesGestionadas, bool soloVenta)
         {
@@ -696,7 +734,7 @@ WHERE d.OrigenDocumento='GTCLIENTESSERVICIOS' AND d.IdOrigen=@VentaId;", cn, tx)
         public DataTable ObtenerClientesCobranza(string filtroCliente)
         {
             return EjecutarTabla(
-                "SELECT codCliente AS IdCliente, nombreRazonSocial AS Cliente FROM CLIENTES WHERE estado = 'A' AND (@FiltroCliente = '' OR nombreRazonSocial LIKE @FiltroCliente) ORDER BY nombreRazonSocial",
+                "SELECT codCliente AS IdCliente, nombreRazonSocial AS Cliente, ISNULL(numeroIdentificacion, '') AS Identificacion FROM CLIENTES WHERE estado = 'A' AND (@FiltroCliente = '' OR nombreRazonSocial LIKE @FiltroCliente) ORDER BY nombreRazonSocial",
                 CrearParametros(new SqlParameter("@FiltroCliente", "%" + (filtroCliente ?? string.Empty).Trim() + "%")));
         }
 
@@ -710,6 +748,91 @@ WHERE d.OrigenDocumento='GTCLIENTESSERVICIOS' AND d.IdOrigen=@VentaId;", cn, tx)
 
             return Convert.ToString(EjecutarEscalar(ConsultaNombreClienteCobranza,
                 CrearParametros(new SqlParameter("@IdCliente", idCliente))));
+        }
+
+        public DataRow ObtenerDatosBasicosClienteCobranza(int idCliente)
+        {
+            if (idCliente <= 0)
+                return null;
+
+            DataTable tabla = EjecutarTabla(
+                "SELECT TOP 1 codCliente AS IdCliente, LTRIM(RTRIM(ISNULL(nombreRazonSocial, ''))) AS Cliente, LTRIM(RTRIM(ISNULL(numeroIdentificacion, ''))) AS Identificacion FROM CLIENTES WHERE codCliente = @IdCliente AND estado = 'A'",
+                CrearParametros(new SqlParameter("@IdCliente", idCliente)));
+
+            return tabla.Rows.Count > 0 ? tabla.Rows[0] : null;
+        }
+
+        public int BuscarIdClienteEstadoCuenta(string criterio)
+        {
+            string texto = (criterio ?? string.Empty).Trim();
+            if (string.IsNullOrWhiteSpace(texto))
+                return 0;
+
+            int sep = texto.IndexOf(" | ", StringComparison.Ordinal);
+            if (sep > 0)
+            {
+                int idFormato;
+                string prefijo = texto.Substring(0, sep).Trim();
+                if (int.TryParse(prefijo, NumberStyles.None, CultureInfo.InvariantCulture, out idFormato) && idFormato > 0)
+                {
+                    string resto = texto.Substring(sep + 3);
+                    int sep2 = resto.IndexOf(" | ", StringComparison.Ordinal);
+                    string nombreEtiqueta = (sep2 >= 0 ? resto.Substring(0, sep2) : resto).Trim();
+
+                    DataRow datos = ObtenerDatosBasicosClienteCobranza(idFormato);
+                    if (datos != null && string.Equals(Convert.ToString(datos["Cliente"]).Trim(), nombreEtiqueta, StringComparison.OrdinalIgnoreCase))
+                        return idFormato;
+                }
+            }
+
+            int codigoNumerico;
+            if (int.TryParse(texto, NumberStyles.None, CultureInfo.InvariantCulture, out codigoNumerico) && codigoNumerico > 0)
+            {
+                DataTable porCodigoOId = EjecutarTabla(
+                    @"SELECT TOP 2 codCliente AS IdCliente
+                      FROM CLIENTES
+                      WHERE estado = 'A'
+                        AND (codCliente = @Codigo OR LTRIM(RTRIM(ISNULL(numeroIdentificacion, ''))) = @Texto)
+                      ORDER BY codCliente",
+                    CrearParametros(
+                        new SqlParameter("@Codigo", codigoNumerico),
+                        new SqlParameter("@Texto", texto)));
+
+                if (porCodigoOId.Rows.Count == 1)
+                    return Convert.ToInt32(porCodigoOId.Rows[0]["IdCliente"]);
+
+                if (porCodigoOId.Rows.Count > 1)
+                    return 0;
+            }
+            else
+            {
+                DataTable porIdentificacion = EjecutarTabla(
+                    @"SELECT TOP 2 codCliente AS IdCliente
+                      FROM CLIENTES
+                      WHERE estado = 'A'
+                        AND LTRIM(RTRIM(ISNULL(numeroIdentificacion, ''))) = @Texto
+                      ORDER BY codCliente",
+                    CrearParametros(new SqlParameter("@Texto", texto)));
+
+                if (porIdentificacion.Rows.Count == 1)
+                    return Convert.ToInt32(porIdentificacion.Rows[0]["IdCliente"]);
+
+                if (porIdentificacion.Rows.Count > 1)
+                    return 0;
+            }
+
+            DataTable porNombre = EjecutarTabla(
+                @"SELECT TOP 2 codCliente AS IdCliente
+                  FROM CLIENTES
+                  WHERE estado = 'A'
+                    AND LTRIM(RTRIM(ISNULL(nombreRazonSocial, ''))) = @Texto
+                  ORDER BY codCliente",
+                CrearParametros(new SqlParameter("@Texto", texto)));
+
+            if (porNombre.Rows.Count == 1)
+                return Convert.ToInt32(porNombre.Rows[0]["IdCliente"]);
+
+            return 0;
         }
 
         public int ObtenerIdClienteCobranza(string nombreCliente)
@@ -945,6 +1068,202 @@ WHERE d.OrigenDocumento='GTCLIENTESSERVICIOS' AND d.IdOrigen=@VentaId;", cn, tx)
                 CrearParametros(new SqlParameter("@IdCliente", idCliente)));
         }
 
+        public DataTable ObtenerServiciosCartera()
+        {
+            DataTable tabla = new DataTable();
+            tabla.Columns.Add("IdServicio", typeof(int));
+            tabla.Columns.Add("Descripcion", typeof(string));
+
+            if (!EsquemaCobranzaDisponible() || !ExisteObjeto("dbo.GTSERVICIOS", "U") || !ExisteObjeto("dbo.GTCLIENTESSERVICIOS", "U"))
+                return tabla;
+
+            return EjecutarTabla(
+                @"SELECT DISTINCT
+                        servicio.idServicio AS IdServicio,
+                        LTRIM(RTRIM(servicio.descripcion)) AS Descripcion
+                  FROM dbo.CobranzaDocumento documento
+                  INNER JOIN dbo.GTCLIENTESSERVICIOS clienteServicio
+                          ON clienteServicio.sec = documento.IdOrigen
+                         AND documento.OrigenDocumento = 'GTCLIENTESSERVICIOS'
+                  INNER JOIN dbo.GTSERVICIOS servicio
+                          ON servicio.idServicio = clienteServicio.idServicio
+                  WHERE documento.Activo = 1
+                    AND documento.SaldoPendiente > 0
+                    AND NULLIF(LTRIM(RTRIM(servicio.descripcion)), '') IS NOT NULL
+                  ORDER BY LTRIM(RTRIM(servicio.descripcion))",
+                null);
+        }
+
+        public DataTable ObtenerResumenOperativoCartera()
+        {
+            DataTable tabla = new DataTable();
+            tabla.Columns.Add("ClientesRecordatoriosVencidos", typeof(int));
+            tabla.Columns.Add("TotalRecordatoriosVencidos", typeof(int));
+            tabla.Columns.Add("EscritosEnviadosTotal", typeof(int));
+            tabla.Columns.Add("ClientesConEscritos", typeof(int));
+
+            if (!EsquemaCobranzaDisponible())
+            {
+                tabla.Rows.Add(0, 0, 0, 0);
+                return tabla;
+            }
+
+            string sql = @"
+                WITH ClientesActivos AS
+                (
+                    SELECT DISTINCT IdCliente
+                    FROM dbo.CobranzaDocumento
+                    WHERE Activo = 1
+                      AND SaldoPendiente > 0
+                )
+                SELECT
+                    ISNULL((
+                        SELECT COUNT(DISTINCT r.IdCliente)
+                        FROM dbo.CobranzaRecordatorio r
+                        INNER JOIN ClientesActivos ca ON ca.IdCliente = r.IdCliente
+                        WHERE r.Activo = 1
+                          AND r.Estado = 'PENDIENTE'
+                          AND r.FechaRecordatorio < GETDATE()
+                    ), 0) AS ClientesRecordatoriosVencidos,
+                    ISNULL((
+                        SELECT COUNT(*)
+                        FROM dbo.CobranzaRecordatorio r
+                        INNER JOIN ClientesActivos ca ON ca.IdCliente = r.IdCliente
+                        WHERE r.Activo = 1
+                          AND r.Estado = 'PENDIENTE'
+                          AND r.FechaRecordatorio < GETDATE()
+                    ), 0) AS TotalRecordatoriosVencidos,
+                    ISNULL((
+                        SELECT COUNT(*)
+                        FROM dbo.CobranzaGestion g
+                        INNER JOIN ClientesActivos ca ON ca.IdCliente = g.IdCliente
+                        WHERE UPPER(LTRIM(RTRIM(ISNULL(g.TipoGestion, '')))) IN ('WHATSAPP', 'CORREO', 'ESTADO_CUENTA')
+                    ), 0) AS EscritosEnviadosTotal,
+                    ISNULL((
+                        SELECT COUNT(DISTINCT g.IdCliente)
+                        FROM dbo.CobranzaGestion g
+                        INNER JOIN ClientesActivos ca ON ca.IdCliente = g.IdCliente
+                        WHERE UPPER(LTRIM(RTRIM(ISNULL(g.TipoGestion, '')))) IN ('WHATSAPP', 'CORREO', 'ESTADO_CUENTA')
+                    ), 0) AS ClientesConEscritos";
+
+            return EjecutarTabla(sql, null);
+        }
+
+        public DataTable ObtenerSeguimientoClientesCartera()
+        {
+            DataTable tabla = new DataTable();
+            tabla.Columns.Add("IdCliente", typeof(int));
+            tabla.Columns.Add("EscritosEnviados", typeof(int));
+            tabla.Columns.Add("UltimaGestionTexto", typeof(string));
+            tabla.Columns.Add("UltimaGestionFecha", typeof(DateTime));
+            tabla.Columns.Add("RecordatoriosVencidos", typeof(int));
+            tabla.Columns.Add("ProximoRecordatorioFecha", typeof(DateTime));
+            tabla.Columns.Add("ProximoRecordatorioAsunto", typeof(string));
+
+            if (!EsquemaCobranzaDisponible())
+                return tabla;
+
+            string sql = @"
+                ;WITH ClientesActivos AS
+                (
+                    SELECT DISTINCT IdCliente
+                    FROM dbo.CobranzaDocumento
+                    WHERE Activo = 1
+                      AND SaldoPendiente > 0
+                ),
+                Escritos AS
+                (
+                    SELECT g.IdCliente, COUNT(*) AS EscritosEnviados
+                    FROM dbo.CobranzaGestion g
+                    INNER JOIN ClientesActivos ca ON ca.IdCliente = g.IdCliente
+                    WHERE UPPER(LTRIM(RTRIM(ISNULL(g.TipoGestion, '')))) IN ('WHATSAPP', 'CORREO', 'ESTADO_CUENTA')
+                    GROUP BY g.IdCliente
+                ),
+                UltimaGestion AS
+                (
+                    SELECT
+                        g.IdCliente,
+                        COALESCE(
+                            NULLIF(LTRIM(RTRIM(g.Observacion)), ''),
+                            CONCAT(g.TipoGestion, ' · ', g.Resultado)) AS UltimaGestionTexto,
+                        g.FechaGestion AS UltimaGestionFecha,
+                        ROW_NUMBER() OVER (PARTITION BY g.IdCliente ORDER BY g.FechaGestion DESC, g.IdGestion DESC) AS rn
+                    FROM dbo.CobranzaGestion g
+                    INNER JOIN ClientesActivos ca ON ca.IdCliente = g.IdCliente
+                ),
+                ResumenRecordatorios AS
+                (
+                    SELECT
+                        r.IdCliente,
+                        SUM(CASE WHEN r.FechaRecordatorio < GETDATE() THEN 1 ELSE 0 END) AS RecordatoriosVencidos
+                    FROM dbo.CobranzaRecordatorio r
+                    INNER JOIN ClientesActivos ca ON ca.IdCliente = r.IdCliente
+                    WHERE r.Activo = 1
+                      AND r.Estado = 'PENDIENTE'
+                    GROUP BY r.IdCliente
+                ),
+                RecordatorioPrioritario AS
+                (
+                    SELECT
+                        r.IdCliente,
+                        r.FechaRecordatorio AS ProximoRecordatorioFecha,
+                        r.Asunto AS ProximoRecordatorioAsunto,
+                        ROW_NUMBER() OVER (
+                            PARTITION BY r.IdCliente
+                            ORDER BY CASE WHEN r.FechaRecordatorio < GETDATE() THEN 0 ELSE 1 END,
+                                     r.FechaRecordatorio ASC,
+                                     r.IdRecordatorio DESC
+                        ) AS rn
+                    FROM dbo.CobranzaRecordatorio r
+                    INNER JOIN ClientesActivos ca ON ca.IdCliente = r.IdCliente
+                    WHERE r.Activo = 1
+                      AND r.Estado = 'PENDIENTE'
+                )
+                SELECT
+                    ca.IdCliente,
+                    ISNULL(e.EscritosEnviados, 0) AS EscritosEnviados,
+                    ISNULL(ug.UltimaGestionTexto, '') AS UltimaGestionTexto,
+                    ug.UltimaGestionFecha,
+                    ISNULL(rr.RecordatoriosVencidos, 0) AS RecordatoriosVencidos,
+                    rp.ProximoRecordatorioFecha,
+                    ISNULL(rp.ProximoRecordatorioAsunto, '') AS ProximoRecordatorioAsunto
+                FROM ClientesActivos ca
+                LEFT JOIN Escritos e ON e.IdCliente = ca.IdCliente
+                LEFT JOIN UltimaGestion ug ON ug.IdCliente = ca.IdCliente AND ug.rn = 1
+                LEFT JOIN ResumenRecordatorios rr ON rr.IdCliente = ca.IdCliente
+                LEFT JOIN RecordatorioPrioritario rp ON rp.IdCliente = ca.IdCliente AND rp.rn = 1";
+
+            return EjecutarTabla(sql, null);
+        }
+
+        internal DataTable ObtenerDetallesDocumentosCliente(int idCliente)
+        {
+            DataTable tabla = new DataTable();
+            tabla.Columns.Add("IdDocumentoCartera", typeof(int));
+            tabla.Columns.Add("Detalle", typeof(string));
+
+            if (idCliente <= 0 || !EsquemaCobranzaDisponible())
+                return tabla;
+
+            return EjecutarTabla(
+                @"SELECT
+                    documento.IdDocumentoCartera,
+                    COALESCE(
+                        NULLIF(LTRIM(RTRIM(clienteServicio.Detalle)), ''),
+                        NULLIF(LTRIM(RTRIM(clienteServicio.Especificaciones)), ''),
+                        NULLIF(LTRIM(RTRIM(clienteServicio.observacion)), ''),
+                        NULLIF(LTRIM(RTRIM(documento.ObservacionGeneral)), ''),
+                        '') AS Detalle
+                  FROM dbo.CobranzaDocumento documento
+                  LEFT JOIN dbo.GTCLIENTESSERVICIOS clienteServicio
+                         ON clienteServicio.sec = documento.IdOrigen
+                        AND documento.OrigenDocumento = 'GTCLIENTESSERVICIOS'
+                  WHERE documento.IdCliente = @IdCliente
+                    AND documento.Activo = 1
+                    AND documento.SaldoPendiente > 0",
+                CrearParametros(new SqlParameter("@IdCliente", idCliente)));
+        }
+
         public DataTable ObtenerCartera(CobranzaFiltro filtro)
         {
             if (filtro == null)
@@ -956,10 +1275,24 @@ WHERE d.OrigenDocumento='GTCLIENTESSERVICIOS' AND d.IdOrigen=@VentaId;", cn, tx)
                 SincronizarDocumentos(true);
 
                 StringBuilder sql = new StringBuilder();
-                sql.Append(@"SELECT cartera.*, documento.SaldoPendiente AS SaldoPendienteReal
+                sql.Append(@"SELECT cartera.*,
+                        documento.SaldoPendiente AS SaldoPendienteReal,
+                        ISNULL(clienteServicio.idServicio, 0) AS IdServicio,
+                        ISNULL(NULLIF(LTRIM(RTRIM(servicio.descripcion)), ''), 'Servicio sin registrar') AS Servicio,
+                        COALESCE(
+                            NULLIF(LTRIM(RTRIM(clienteServicio.Detalle)), ''),
+                            NULLIF(LTRIM(RTRIM(clienteServicio.Especificaciones)), ''),
+                            NULLIF(LTRIM(RTRIM(clienteServicio.observacion)), ''),
+                            NULLIF(LTRIM(RTRIM(documento.ObservacionGeneral)), ''),
+                            '') AS Detalle
                     FROM dbo.vw_CobranzaCartera cartera
                     INNER JOIN dbo.CobranzaDocumento documento
                         ON documento.IdDocumentoCartera = cartera.IdDocumentoCartera
+                    LEFT JOIN dbo.GTCLIENTESSERVICIOS clienteServicio
+                        ON clienteServicio.sec = documento.IdOrigen
+                       AND documento.OrigenDocumento = 'GTCLIENTESSERVICIOS'
+                    LEFT JOIN dbo.GTSERVICIOS servicio
+                        ON servicio.idServicio = clienteServicio.idServicio
                     WHERE documento.Activo = 1
                       AND documento.SaldoPendiente > 0");
 
@@ -968,6 +1301,22 @@ WHERE d.OrigenDocumento='GTCLIENTESSERVICIOS' AND d.IdOrigen=@VentaId;", cn, tx)
                 {
                     sql.Append(" AND cartera.IdCliente = @IdCliente");
                     parameters.Add(new SqlParameter("@IdCliente", filtro.IdCliente));
+                }
+                if (!string.IsNullOrWhiteSpace(filtro.BusquedaGeneral))
+                {
+                    string textoBusqueda = filtro.BusquedaGeneral.Trim();
+                    sql.Append(@" AND (
+                            cartera.Cliente LIKE @BusquedaGeneral
+                            OR ISNULL(cartera.Identificacion, '') LIKE @BusquedaGeneral
+                            OR CONVERT(NVARCHAR(20), cartera.IdCliente) = @BusquedaGeneralExacta
+                            OR ISNULL(cartera.NumeroDocumento, '') LIKE @BusquedaGeneral
+                            OR ISNULL(servicio.descripcion, '') LIKE @BusquedaGeneral
+                            OR ISNULL(clienteServicio.Detalle, '') LIKE @BusquedaGeneral
+                            OR ISNULL(clienteServicio.observacion, '') LIKE @BusquedaGeneral
+                            OR ISNULL(documento.ObservacionGeneral, '') LIKE @BusquedaGeneral
+                        )");
+                    parameters.Add(new SqlParameter("@BusquedaGeneral", "%" + textoBusqueda + "%"));
+                    parameters.Add(new SqlParameter("@BusquedaGeneralExacta", textoBusqueda));
                 }
                 if (!string.IsNullOrWhiteSpace(filtro.Cliente))
                 {
@@ -978,6 +1327,49 @@ WHERE d.OrigenDocumento='GTCLIENTESSERVICIOS' AND d.IdOrigen=@VentaId;", cn, tx)
                 {
                     sql.Append(" AND cartera.Identificacion LIKE @Identificacion");
                     parameters.Add(new SqlParameter("@Identificacion", "%" + filtro.Identificacion.Trim() + "%"));
+                }
+                if (filtro.IdServicio > 0)
+                {
+                    sql.Append(" AND clienteServicio.idServicio = @IdServicio");
+                    parameters.Add(new SqlParameter("@IdServicio", filtro.IdServicio));
+                }
+                if (!string.IsNullOrWhiteSpace(filtro.FiltroAgenda))
+                {
+                    string agenda = filtro.FiltroAgenda.Trim().ToUpperInvariant();
+                    if (agenda == "VENCIDOS")
+                    {
+                        sql.Append(@" AND EXISTS (
+                            SELECT 1 FROM dbo.CobranzaRecordatorio rec
+                            WHERE rec.IdCliente = cartera.IdCliente
+                              AND rec.Activo = 1
+                              AND rec.Estado = 'PENDIENTE'
+                              AND rec.FechaRecordatorio < GETDATE())");
+                    }
+                    else if (agenda == "HOY")
+                    {
+                        sql.Append(@" AND EXISTS (
+                            SELECT 1 FROM dbo.CobranzaRecordatorio rec
+                            WHERE rec.IdCliente = cartera.IdCliente
+                              AND rec.Activo = 1
+                              AND rec.Estado = 'PENDIENTE'
+                              AND CAST(rec.FechaRecordatorio AS DATE) = CAST(GETDATE() AS DATE))");
+                    }
+                    else if (agenda == "PROGRAMADOS")
+                    {
+                        sql.Append(@" AND EXISTS (
+                            SELECT 1 FROM dbo.CobranzaRecordatorio rec
+                            WHERE rec.IdCliente = cartera.IdCliente
+                              AND rec.Activo = 1
+                              AND rec.Estado = 'PENDIENTE'
+                              AND rec.FechaRecordatorio >= GETDATE())");
+                    }
+                }
+                if (filtro.SoloConEscritos)
+                {
+                    sql.Append(@" AND EXISTS (
+                        SELECT 1 FROM dbo.CobranzaGestion g
+                        WHERE g.IdCliente = cartera.IdCliente
+                          AND UPPER(LTRIM(RTRIM(ISNULL(g.TipoGestion, '')))) IN ('WHATSAPP', 'CORREO', 'ESTADO_CUENTA'))");
                 }
                 if (!string.IsNullOrWhiteSpace(filtro.EstadoCobranza))
                 {
@@ -2051,28 +2443,99 @@ WHERE d.OrigenDocumento='GTCLIENTESSERVICIOS' AND d.IdOrigen=@VentaId;", cn, tx)
 
         public DataTable ObtenerEstadoCuenta(int idCliente)
         {
+            return ObtenerEstadoCuenta(idCliente, false);
+        }
+
+        public DataTable ObtenerEstadoCuenta(int idCliente, bool incluirPagados)
+        {
+            if (idCliente <= 0)
+                return new DataTable();
+
             if (VistaCobranzaDisponible())
             {
                 SincronizarDocumentos();
-                return EjecutarTabla(
-                    @"SELECT
-                        cartera.Cliente,
-                        cartera.Identificacion,
-                        cartera.NumeroDocumento,
-                        cartera.FechaEmision,
-                        cartera.FechaVencimiento,
-                        documento.SaldoPendiente,
-                        cartera.EstadoCobranza,
-                        cartera.DiasMora,
-                        cartera.NivelPrioridad
-                      FROM dbo.vw_CobranzaCartera cartera
-                      INNER JOIN dbo.CobranzaDocumento documento
-                          ON documento.IdDocumentoCartera = cartera.IdDocumentoCartera
-                      WHERE cartera.IdCliente = @IdCliente
-                        AND documento.Activo = 1
-                        AND documento.SaldoPendiente > 0
-                      ORDER BY cartera.FechaVencimiento, cartera.NumeroDocumento",
-                    CrearParametros(new SqlParameter("@IdCliente", idCliente)));
+
+                bool tieneDetalleCondonacion = ExisteObjeto("dbo.GTLiquidacionDevolucionDetalleDeuda", "U")
+                    && ExisteObjeto("dbo.GTLiquidacionDevolucion", "U");
+
+                string joinCondonacion = tieneDetalleCondonacion
+                    ? @"LEFT JOIN (
+                            SELECT detalle.IdDocumentoCartera,
+                                   SUM(ISNULL(detalle.MontoCondonado, 0)) AS MontoCondonado
+                            FROM dbo.GTLiquidacionDevolucionDetalleDeuda detalle
+                            INNER JOIN dbo.GTLiquidacionDevolucion liquidacion
+                                    ON liquidacion.Id = detalle.LiquidacionId
+                            WHERE liquidacion.Estado = 'PAGADA'
+                            GROUP BY detalle.IdDocumentoCartera
+                        ) condonacion ON condonacion.IdDocumentoCartera = documento.IdDocumentoCartera"
+                    : string.Empty;
+
+                string selectCondonacion = tieneDetalleCondonacion
+                    ? "CAST(ISNULL(condonacion.MontoCondonado, 0) AS DECIMAL(18, 2)) AS MontoCondonado,"
+                    : "CAST(0 AS DECIMAL(18, 2)) AS MontoCondonado,";
+
+                string filtroEstadoDocumentos = incluirPagados
+                    ? @"(
+                            (documento.Activo = 1 AND documento.SaldoPendiente > 0)
+                            OR (
+                                documento.SaldoPendiente <= 0
+                                AND UPPER(LTRIM(RTRIM(ISNULL(documento.EstadoCobranza, '')))) = 'COBRADO_TOTAL'
+                                AND (
+                                    clienteServicio.sec IS NULL
+                                    OR (
+                                        UPPER(LTRIM(RTRIM(ISNULL(clienteServicio.estado, '')))) NOT IN ('ELIMINADO', 'COTIZACION')
+                                        AND UPPER(LTRIM(RTRIM(ISNULL(clienteServicio.estadoEliminado, 'NO')))) <> 'SI'
+                                    )
+                                )
+                            )
+                        )"
+                    : "documento.Activo = 1 AND documento.SaldoPendiente > 0";
+
+                string sql = @"SELECT
+                        documento.IdDocumentoCartera,
+                        documento.IdCliente,
+                        cli.nombreRazonSocial AS Cliente,
+                        cli.numeroIdentificacion AS Identificacion,
+                        documento.NumeroDocumento,
+                        documento.FechaEmision,
+                        documento.FechaVencimiento,
+                        ISNULL(NULLIF(LTRIM(RTRIM(servicio.descripcion)), ''), 'Servicio sin registrar') AS Servicio,
+                        COALESCE(
+                            NULLIF(LTRIM(RTRIM(clienteServicio.Detalle)), ''),
+                            NULLIF(LTRIM(RTRIM(clienteServicio.Especificaciones)), ''),
+                            NULLIF(LTRIM(RTRIM(clienteServicio.observacion)), ''),
+                            NULLIF(LTRIM(RTRIM(documento.ObservacionGeneral)), ''),
+                            '') AS Detalle,
+                        CAST(ISNULL(documento.MontoOriginal, 0) AS DECIMAL(18, 2)) AS MontoOriginal,
+                        CAST(ISNULL(documento.MontoPagado, 0) AS DECIMAL(18, 2)) AS MontoPagado,
+                        CAST(ISNULL(clienteServicio.anticipo, 0) AS DECIMAL(18, 2)) AS Anticipo,
+                        " + selectCondonacion + @"
+                        CAST(ISNULL(documento.SaldoPendiente, 0) AS DECIMAL(18, 2)) AS SaldoPendiente,
+                        documento.EstadoCobranza,
+                        CASE
+                            WHEN ISNULL(documento.SaldoPendiente, 0) <= 0 THEN 0
+                            WHEN documento.FechaVencimiento IS NULL OR documento.FechaVencimiento > CAST(GETDATE() AS DATE) THEN 0
+                            ELSE DATEDIFF(DAY, documento.FechaVencimiento, CAST(GETDATE() AS DATE))
+                        END AS DiasMora,
+                        ISNULL(cartera.NivelPrioridad, CASE WHEN ISNULL(documento.SaldoPendiente, 0) <= 0 THEN 'AL_DIA' ELSE 'BAJO' END) AS NivelPrioridad
+                      FROM dbo.CobranzaDocumento documento
+                      INNER JOIN dbo.CLIENTES cli
+                              ON cli.codCliente = documento.IdCliente
+                      LEFT JOIN dbo.vw_CobranzaCartera cartera
+                             ON cartera.IdDocumentoCartera = documento.IdDocumentoCartera
+                      LEFT JOIN dbo.GTCLIENTESSERVICIOS clienteServicio
+                             ON clienteServicio.sec = documento.IdOrigen
+                            AND documento.OrigenDocumento = 'GTCLIENTESSERVICIOS'
+                      LEFT JOIN dbo.GTSERVICIOS servicio
+                             ON servicio.idServicio = clienteServicio.idServicio
+                      " + joinCondonacion + @"
+                      WHERE documento.IdCliente = @IdCliente
+                        AND " + filtroEstadoDocumentos + @"
+                      ORDER BY CASE WHEN ISNULL(documento.SaldoPendiente, 0) > 0 THEN 0 ELSE 1 END,
+                               documento.FechaVencimiento,
+                               documento.NumeroDocumento";
+
+                return EjecutarTabla(sql, CrearParametros(new SqlParameter("@IdCliente", idCliente)));
             }
 
             return ObtenerDocumentosCliente(idCliente);
@@ -3591,7 +4054,8 @@ VALUES (@fecha, @nombre, 'COBRANZA_GLOBAL', @numComprobante, @idUser, 'CREADO', 
 
             ActualizarDocumentoDespuesGestion(input);
             ActualizarEstadoServicioPorCobranza(input);
-            RegistrarBitacora("CobranzaGestion", idGestion, "CREAR", null, input.TipoGestion + " - " + input.Resultado, input.UsuarioGestion, input.Observacion);
+            RegistrarBitacora("CobranzaGestion", idGestion, "CREAR", null, input.TipoGestion + " - " + input.Resultado, input.UsuarioGestion, input.Observacion, string.Empty, true);
+            RegistrarInteraccionGestionCliente360(idGestion, input);
 
             if (string.Equals(input.Resultado, "PROMESA_REGISTRADA", StringComparison.OrdinalIgnoreCase)
                 && input.FechaPromesa.HasValue
@@ -3638,7 +4102,8 @@ VALUES (@fecha, @nombre, 'COBRANZA_GLOBAL', @numComprobante, @idUser, 'CREADO', 
                     Descripcion = input.Observacion,
                     Estado = "PENDIENTE",
                     UsuarioAsignado = input.UsuarioGestion,
-                    UsuarioRegistro = input.UsuarioGestion
+                    UsuarioRegistro = input.UsuarioGestion,
+                    OmitirInteraccionCliente360 = true
                 });
             }
 
@@ -3903,7 +4368,10 @@ WHERE IdDocumentoCartera=@id AND IdCliente=@cliente AND Activo=1;", connection, 
                         new SqlParameter("@EntidadOrigen", ValorNullable(input.EntidadOrigen)),
                         new SqlParameter("@IdEntidadOrigen", ValorNullable(input.IdEntidadOrigen))));
 
-                RegistrarBitacora("CobranzaRecordatorio", idRecordatorioAutomatico, "CREAR", null, input.Asunto, input.UsuarioRegistro, input.Descripcion);
+                bool omitirActividad = input.OmitirInteraccionCliente360 || !input.EsAutomatico;
+                RegistrarBitacora("CobranzaRecordatorio", idRecordatorioAutomatico, "CREAR", null, input.Asunto, input.UsuarioRegistro, input.Descripcion, string.Empty, omitirActividad);
+                if (!input.OmitirInteraccionCliente360 && !input.EsAutomatico)
+                    RegistrarInteraccionRecordatorioCliente360(idRecordatorioAutomatico, input);
                 return idRecordatorioAutomatico;
             }
 
@@ -3923,7 +4391,10 @@ WHERE IdDocumentoCartera=@id AND IdCliente=@cliente AND Activo=1;", connection, 
                     new SqlParameter("@UsuarioAsignado", ValorNullable(input.UsuarioAsignado)),
                     new SqlParameter("@UsuarioRegistro", ValorNullable(input.UsuarioRegistro))));
 
-            RegistrarBitacora("CobranzaRecordatorio", idRecordatorio, "CREAR", null, input.Asunto, input.UsuarioRegistro, input.Descripcion);
+            bool omitirActividadLegacy = input.OmitirInteraccionCliente360 || !input.EsAutomatico;
+            RegistrarBitacora("CobranzaRecordatorio", idRecordatorio, "CREAR", null, input.Asunto, input.UsuarioRegistro, input.Descripcion, string.Empty, omitirActividadLegacy);
+            if (!input.OmitirInteraccionCliente360 && !input.EsAutomatico)
+                RegistrarInteraccionRecordatorioCliente360(idRecordatorio, input);
             return idRecordatorio;
         }
 
@@ -4405,9 +4876,11 @@ WHERE IdDocumentoCartera=@id AND IdCliente=@cliente AND Activo=1;", connection, 
             RegistrarBitacora("GTCLIENTESSERVICIOS", idOrigen, "CAMBIO_ESTADO", null, estadoServicio, input.UsuarioGestion, input.Observacion);
         }
 
-        private void AplicarEstadosOperativosCobranza()
+        private static void AplicarEstadosOperativosCobranza(SqlConnection connection, SqlTransaction transaction)
         {
             EjecutarNonQuery(
+                connection,
+                transaction,
                 @"UPDATE doc
                   SET doc.EstadoCobranza =
                         CASE
@@ -4504,7 +4977,7 @@ WHERE IdDocumentoCartera=@id AND IdCliente=@cliente AND Activo=1;", connection, 
             }
         }
 
-        private void RegistrarBitacora(string entidad, int idEntidad, string accion, string valorAnterior, string valorNuevo, int usuarioId, string observacion, string detalleCliente360 = "")
+        private void RegistrarBitacora(string entidad, int idEntidad, string accion, string valorAnterior, string valorNuevo, int usuarioId, string observacion, string detalleCliente360 = "", bool omitirActividadCliente360 = false)
         {
             if (!EsquemaCobranzaDisponible())
                 return;
@@ -4522,6 +4995,8 @@ WHERE IdDocumentoCartera=@id AND IdCliente=@cliente AND Activo=1;", connection, 
                     new SqlParameter("@ValorNuevo", ValorNullable(valorNuevo)),
                     new SqlParameter("@UsuarioId", ValorNullable(usuarioId)),
                     new SqlParameter("@Observacion", ValorNullable(observacion))));
+            if (omitirActividadCliente360)
+                return;
             try
             {
                 using (var conexion = new SqlConnection(_connectionString))
@@ -4534,6 +5009,164 @@ WHERE IdDocumentoCartera=@id AND IdCliente=@cliente AND Activo=1;", connection, 
             catch (Exception ex)
             {
                 System.Diagnostics.Trace.TraceWarning("Cliente 360: no se pudo registrar la actividad de cobranza ({0}).", ex.GetType().Name);
+            }
+        }
+
+        private void RegistrarInteraccionGestionCliente360(int idGestion, CobranzaGestionInput input)
+        {
+            if (idGestion <= 0 || input == null || input.IdCliente <= 0)
+                return;
+
+            string tipo = (input.TipoGestion ?? string.Empty).Trim().ToUpperInvariant();
+            string canal = "OTRO";
+            string canalOtro = tipo;
+            string titulo = "Gestión Cobranza: " + tipo;
+
+            switch (tipo)
+            {
+                case "WHATSAPP":
+                    canal = "WHATSAPP";
+                    canalOtro = null;
+                    titulo = "Gestión Cobranza: Mensaje WhatsApp";
+                    break;
+                case "LLAMADA":
+                    canal = "LLAMADA";
+                    canalOtro = null;
+                    titulo = "Gestión Cobranza: Llamada";
+                    break;
+                case "CORREO":
+                    canal = "CORREO";
+                    canalOtro = null;
+                    titulo = "Gestión Cobranza: Correo electrónico";
+                    break;
+                case "NOTA_INTERNA":
+                    canal = "OTRO";
+                    canalOtro = "Nota interna";
+                    titulo = "Gestión Cobranza: Nota interna";
+                    break;
+                case "RECORDATORIO":
+                    canal = "OTRO";
+                    canalOtro = "Recordatorio";
+                    titulo = "Gestión Cobranza: Recordatorio";
+                    break;
+                case "ACUERDO":
+                    canal = "OTRO";
+                    canalOtro = "Acuerdo de pago";
+                    titulo = "Gestión Cobranza: Acuerdo de pago";
+                    break;
+                case "ESTADO_CUENTA":
+                    canal = "OTRO";
+                    canalOtro = "Estado de cuenta";
+                    titulo = "Gestión Cobranza: Estado de cuenta";
+                    break;
+                case "SUSPENSION":
+                    canal = "OTRO";
+                    canalOtro = "Suspensión de servicio";
+                    titulo = "Gestión Cobranza: Suspensión de servicio";
+                    break;
+            }
+
+            string resultado = (input.Resultado ?? string.Empty).Trim();
+            string obs = (input.Observacion ?? string.Empty).Trim();
+            string resumen = string.IsNullOrWhiteSpace(obs)
+                ? ("Gestión #" + idGestion + " (" + titulo + ") - Resultado: " + resultado)
+                : (obs + " [Resultado: " + resultado + "]");
+
+            string acuerdos = null;
+            if (input.FechaPromesa.HasValue && input.MontoPrometido > 0)
+                acuerdos = "Promesa de pago: " + input.FechaPromesa.Value.ToString("dd/MM/yyyy") + " (" + FormatearMonedaEcuador(input.MontoPrometido) + ")";
+            else if (input.FechaRecordatorio.HasValue && !string.IsNullOrWhiteSpace(input.AsuntoRecordatorio))
+                acuerdos = "Recordatorio: " + input.FechaRecordatorio.Value.ToString("dd/MM/yyyy HH:mm") + " - " + input.AsuntoRecordatorio.Trim();
+            else if (input.ProximaFechaGestion.HasValue)
+                acuerdos = "Próxima acción: " + input.ProximaFechaGestion.Value.ToString("dd/MM/yyyy HH:mm");
+
+            string estado = acuerdos != null ? "EN_SEGUIMIENTO" : "RESUELTO";
+            try
+            {
+                using (var conexion = new SqlConnection(_connectionString))
+                {
+                    conexion.Open();
+                    int? ventaId = ObtenerVentaIdDocumento(conexion, input.IdDocumentoCartera, input.IdCliente);
+                    global::AspxMvc.Cliente360ActividadService.RegistrarInteraccionCobranza(
+                        conexion,
+                        input.IdCliente,
+                        input.UsuarioGestion,
+                        ventaId,
+                        canal,
+                        canalOtro,
+                        titulo,
+                        resumen,
+                        acuerdos,
+                        estado,
+                        CrearOperacionGuidCliente360("CobranzaGestion", idGestion));
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceWarning("Cliente 360: no se pudo registrar la interacción de gestión ({0}).", ex.GetType().Name);
+            }
+        }
+
+        private void RegistrarInteraccionRecordatorioCliente360(int idRecordatorio, CobranzaRecordatorioInput input)
+        {
+            if (idRecordatorio <= 0 || input == null || input.IdCliente <= 0)
+                return;
+
+            string asunto = (input.Asunto ?? "Seguimiento de cobranza").Trim();
+            string desc = (input.Descripcion ?? string.Empty).Trim();
+            string resumen = string.IsNullOrWhiteSpace(desc) ? asunto : (asunto + " — " + desc);
+            string acuerdos = "Recordatorio programado para " + input.FechaRecordatorio.ToString("dd/MM/yyyy HH:mm") + " (hora Ecuador)";
+
+            try
+            {
+                using (var conexion = new SqlConnection(_connectionString))
+                {
+                    conexion.Open();
+                    int? ventaId = ObtenerVentaIdDocumento(conexion, input.IdDocumentoCartera, input.IdCliente);
+                    global::AspxMvc.Cliente360ActividadService.RegistrarInteraccionCobranza(
+                        conexion,
+                        input.IdCliente,
+                        input.UsuarioRegistro,
+                        ventaId,
+                        "OTRO",
+                        "Recordatorio",
+                        "Gestión Cobranza: Recordatorio",
+                        resumen,
+                        acuerdos,
+                        "EN_SEGUIMIENTO",
+                        CrearOperacionGuidCliente360("CobranzaRecordatorio", idRecordatorio));
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceWarning("Cliente 360: no se pudo registrar el recordatorio ({0}).", ex.GetType().Name);
+            }
+        }
+
+        private static int? ObtenerVentaIdDocumento(SqlConnection conexion, int idDocumentoCartera, int idCliente)
+        {
+            if (conexion == null || idDocumentoCartera <= 0 || idCliente <= 0)
+                return null;
+            using (var cmd = new SqlCommand("SELECT TOP(1) IdOrigen FROM dbo.CobranzaDocumento WHERE IdDocumentoCartera=@doc AND IdCliente=@cli AND OrigenDocumento='GTCLIENTESSERVICIOS'", conexion))
+            {
+                cmd.Parameters.Add("@doc", SqlDbType.Int).Value = idDocumentoCartera;
+                cmd.Parameters.Add("@cli", SqlDbType.Int).Value = idCliente;
+                object res = cmd.ExecuteScalar();
+                if (res != null && res != DBNull.Value)
+                {
+                    int ventaId = Convert.ToInt32(res, CultureInfo.InvariantCulture);
+                    if (ventaId > 0) return ventaId;
+                }
+            }
+            return null;
+        }
+
+        private static Guid CrearOperacionGuidCliente360(string entidad, int idEntidad)
+        {
+            using (var md5 = System.Security.Cryptography.MD5.Create())
+            {
+                byte[] hash = md5.ComputeHash(Encoding.UTF8.GetBytes("AspxMvc.Cobranza." + entidad + ":" + idEntidad.ToString(CultureInfo.InvariantCulture)));
+                return new Guid(hash);
             }
         }
 
@@ -5080,6 +5713,17 @@ WHERE IdDocumentoCartera=@id AND IdCliente=@cliente AND Activo=1;", connection, 
                 if (filtro.IdCliente > 0 && Convert.ToInt32(row["IdCliente"]) != filtro.IdCliente)
                     continue;
 
+                if (!string.IsNullOrWhiteSpace(filtro.BusquedaGeneral))
+                {
+                    string q = filtro.BusquedaGeneral.Trim();
+                    bool coincide = Convert.ToString(row["Cliente"]).IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0
+                        || Convert.ToString(row["Identificacion"]).IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0
+                        || string.Equals(Convert.ToString(row["IdCliente"]), q, StringComparison.OrdinalIgnoreCase)
+                        || Convert.ToString(row["NumeroDocumento"]).IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0;
+                    if (!coincide)
+                        continue;
+                }
+
                 if (!string.IsNullOrWhiteSpace(filtro.Cliente) &&
                     Convert.ToString(row["Cliente"]).IndexOf(filtro.Cliente.Trim(), StringComparison.OrdinalIgnoreCase) < 0)
                     continue;
@@ -5123,14 +5767,285 @@ WHERE IdDocumentoCartera=@id AND IdCliente=@cliente AND Activo=1;", connection, 
 
             return filtered;
         }
+
+        internal static DateTime ObtenerFechaHoraEcuador()
+        {
+            try
+            {
+                TimeZoneInfo tz = TimeZoneInfo.FindSystemTimeZoneById("SA Pacific Standard Time");
+                return TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, tz);
+            }
+            catch
+            {
+                return DateTime.UtcNow.AddHours(-5);
+            }
+        }
+
+        internal static string FormatearMonedaEcuador(decimal monto)
+        {
+            CultureInfo culturaEcuador = CultureInfo.GetCultureInfo("es-EC");
+            return "$ " + monto.ToString("N2", culturaEcuador);
+        }
+
+        internal static string ObtenerDatosBancariosOficiales()
+        {
+            return "• Empresa: NÚMEROS ASESORÍA LEGAL Y TRIBUTARIA S.A.S.\n"
+                 + "• RUC: 1793225825001\n"
+                 + "• Banco Pichincha – Cuenta Corriente N.º 2100332918\n"
+                 + "• Correo: administrativo@numerosasesores.com\n"
+                 + "• WhatsApp: 098-458-2615";
+        }
+
+        internal static IList<CobranzaPlantillaWhatsapp> ObtenerPlantillasWhatsapp()
+        {
+            return new List<CobranzaPlantillaWhatsapp>
+            {
+                new CobranzaPlantillaWhatsapp
+                {
+                    Codigo = "PAGO_PENDIENTE",
+                    Nombre = "1. Recordatorio de pago pendiente",
+                    Cuerpo = "Estimado/a {CLIENTE}, le saludamos de Cobranzas de Números Asesoría Legal y Tributaria.\n\n"
+                           + "Le informamos que su cuenta (Cód. {CODIGO}) registra un saldo pendiente de {SALDO}, correspondiente a:\n"
+                           + "{DETALLE_SERVICIOS}\n\n"
+                           + "Para facilitar su pago, le compartimos nuestros datos bancarios oficiales:\n"
+                           + "{DATOS_BANCARIOS}\n\n"
+                           + "Agradecemos remitir su comprobante o confirmarnos cualquier consulta."
+                },
+                new CobranzaPlantillaWhatsapp
+                {
+                    Codigo = "DOCUMENTO_VENCIDO",
+                    Nombre = "2. Recordatorio de documento vencido",
+                    Cuerpo = "Estimado/a {CLIENTE}, le saludamos de Cobranzas de Números Asesoría Legal y Tributaria.\n\n"
+                           + "Le recordamos que su cuenta (Cód. {CODIGO}) mantiene valores vencidos por {SALDO}:\n"
+                           + "{DETALLE_SERVICIOS}\n\n"
+                           + "Le solicitamos regularizar su pago a la brevedad para mantener activos sus servicios. Puede realizar la transferencia a:\n"
+                           + "{DATOS_BANCARIOS}\n\n"
+                           + "Por favor confírmenos su fecha de pago o envíenos el comprobante."
+                },
+                new CobranzaPlantillaWhatsapp
+                {
+                    Codigo = "SEGUIMIENTO_COMPROMISO",
+                    Nombre = "3. Seguimiento de compromiso de pago",
+                    Cuerpo = "Estimado/a {CLIENTE}, le saludamos cordialmente de Números Asesoría Legal y Tributaria.\n\n"
+                           + "Damos seguimiento al compromiso de pago registrado en su cuenta (Cód. {CODIGO}) por un saldo total de {SALDO}:\n"
+                           + "{DETALLE_SERVICIOS}\n\n"
+                           + "Quedamos atentos a su comprobante de transferencia a:\n"
+                           + "{DATOS_BANCARIOS}"
+                },
+                new CobranzaPlantillaWhatsapp
+                {
+                    Codigo = "ENVIO_ESTADO_CUENTA",
+                    Nombre = "4. Envío de estado de cuenta",
+                    Cuerpo = "Estimado/a {CLIENTE}, le compartimos el resumen actualizado de su estado de cuenta (Cód. {CODIGO}) con un saldo pendiente de {SALDO}:\n"
+                           + "{DETALLE_SERVICIOS}\n\n"
+                           + "Datos bancarios para su pago:\n"
+                           + "{DATOS_BANCARIOS}\n\n"
+                           + "Quedamos atentos a su confirmación."
+                },
+                new CobranzaPlantillaWhatsapp
+                {
+                    Codigo = "SEGUIMIENTO_GENERAL",
+                    Nombre = "5. Mensaje de seguimiento general",
+                    Cuerpo = "Buenos días, estimado/a {CLIENTE}. Le saluda el área de Cobranzas de Números Asesoría Legal y Tributaria.\n\n"
+                           + "Nos comunicamos respecto a su cuenta (Cód. {CODIGO}) con saldo pendiente de {SALDO}:\n"
+                           + "{DETALLE_SERVICIOS}\n\n"
+                           + "Si ya realizó el pago o requiere coordinar una fecha, por favor escríbanos por este medio. Datos de pago:\n"
+                           + "{DATOS_BANCARIOS}"
+                }
+            };
+        }
+
+        internal static string GenerarMensajeWhatsapp(string codigoPlantilla, int idCliente, string nombreCliente, decimal saldoTotal, DataTable documentos)
+        {
+            return GenerarMensajeWhatsapp(codigoPlantilla, idCliente, nombreCliente, saldoTotal, documentos, false, 0);
+        }
+
+        internal static string GenerarMensajeWhatsapp(string codigoPlantilla, int idCliente, string nombreCliente, decimal saldoTotal, DataTable documentos, bool esIndividual, int idDocumentoSeleccionado)
+        {
+            IList<CobranzaPlantillaWhatsapp> catalogo = ObtenerPlantillasWhatsapp();
+            CobranzaPlantillaWhatsapp plantilla = catalogo.FirstOrDefault(p => string.Equals(p.Codigo, codigoPlantilla, StringComparison.OrdinalIgnoreCase))
+                ?? catalogo[0];
+
+            DataTable tablaAlcance = documentos != null ? documentos.Clone() : null;
+            decimal saldoAlcance = 0m;
+            string numeroDocIndividual = string.Empty;
+
+            if (esIndividual)
+            {
+                if (documentos == null || idDocumentoSeleccionado <= 0)
+                    return string.Empty;
+
+                foreach (DataRow row in documentos.Rows)
+                {
+                    int idDoc = row.Table.Columns.Contains("IdDocumentoCartera") && row["IdDocumentoCartera"] != DBNull.Value
+                        ? Convert.ToInt32(row["IdDocumentoCartera"], CultureInfo.InvariantCulture)
+                        : 0;
+                    if (idDoc != idDocumentoSeleccionado)
+                        continue;
+
+                    decimal saldoFila = row.Table.Columns.Contains("SaldoPendiente") && row["SaldoPendiente"] != DBNull.Value
+                        ? Convert.ToDecimal(row["SaldoPendiente"], CultureInfo.InvariantCulture)
+                        : 0m;
+                    if (saldoFila <= 0m)
+                        return string.Empty;
+
+                    tablaAlcance.ImportRow(row);
+                    saldoAlcance = saldoFila;
+                    if (row.Table.Columns.Contains("NumeroDocumento") && row["NumeroDocumento"] != DBNull.Value)
+                        numeroDocIndividual = Convert.ToString(row["NumeroDocumento"], CultureInfo.InvariantCulture).Trim();
+                    break;
+                }
+
+                if (tablaAlcance == null || tablaAlcance.Rows.Count == 0)
+                    return string.Empty;
+            }
+            else if (documentos != null && documentos.Rows.Count > 0)
+            {
+                foreach (DataRow row in documentos.Rows)
+                {
+                    decimal saldoFila = row.Table.Columns.Contains("SaldoPendiente") && row["SaldoPendiente"] != DBNull.Value
+                        ? Convert.ToDecimal(row["SaldoPendiente"], CultureInfo.InvariantCulture)
+                        : 0m;
+                    if (saldoFila <= 0m)
+                        continue;
+
+                    tablaAlcance.ImportRow(row);
+                    saldoAlcance += saldoFila;
+                }
+            }
+            else
+            {
+                saldoAlcance = saldoTotal < 0m ? 0m : saldoTotal;
+            }
+
+            string clienteSeguro = string.IsNullOrWhiteSpace(nombreCliente) ? "Estimado cliente" : nombreCliente.Trim();
+            string codigoSeguro = idCliente > 0 ? idCliente.ToString(CultureInfo.InvariantCulture) : "S/C";
+            if (esIndividual && !string.IsNullOrWhiteSpace(numeroDocIndividual))
+                codigoSeguro += " · Doc. " + numeroDocIndividual;
+
+            string saldoSeguro = FormatearMonedaEcuador(saldoAlcance < 0m ? 0m : saldoAlcance);
+            string detalleServicios = ConstruirDetalleServiciosWhatsapp(tablaAlcance);
+            string datosBancarios = ObtenerDatosBancariosOficiales();
+
+            string mensaje = (plantilla.Cuerpo ?? string.Empty)
+                .Replace("{CLIENTE}", clienteSeguro)
+                .Replace("{CODIGO}", codigoSeguro)
+                .Replace("{SALDO}", saldoSeguro)
+                .Replace("{DETALLE_SERVICIOS}", detalleServicios)
+                .Replace("{DATOS_BANCARIOS}", datosBancarios);
+
+            return System.Text.RegularExpressions.Regex.Replace(mensaje, @"\{[A-Z0-9_]+\}", string.Empty).Trim();
+        }
+
+        private static string ConstruirDetalleServiciosWhatsapp(DataTable documentos)
+        {
+            if (documentos == null || documentos.Rows.Count == 0)
+                return "• Obligación pendiente de cobranza";
+
+            StringBuilder sb = new StringBuilder();
+            int agregados = 0;
+            foreach (DataRow row in documentos.Rows)
+            {
+                decimal saldo = row.Table.Columns.Contains("SaldoPendiente") && row["SaldoPendiente"] != DBNull.Value
+                    ? Convert.ToDecimal(row["SaldoPendiente"])
+                    : 0m;
+                if (saldo <= 0m)
+                    continue;
+
+                string servicio = row.Table.Columns.Contains("Servicio") && row["Servicio"] != DBNull.Value
+                    ? Convert.ToString(row["Servicio"]).Trim()
+                    : string.Empty;
+                string numero = row.Table.Columns.Contains("NumeroDocumento") && row["NumeroDocumento"] != DBNull.Value
+                    ? Convert.ToString(row["NumeroDocumento"]).Trim()
+                    : string.Empty;
+
+                if (sb.Length > 0)
+                    sb.Append("\n");
+
+                string etiqueta = !string.IsNullOrWhiteSpace(servicio) && !string.IsNullOrWhiteSpace(numero)
+                    ? servicio + " (" + numero + ")"
+                    : (!string.IsNullOrWhiteSpace(servicio) ? servicio : (!string.IsNullOrWhiteSpace(numero) ? numero : "Servicio pendiente"));
+
+                sb.Append("• ").Append(etiqueta).Append(": ").Append(FormatearMonedaEcuador(saldo));
+                agregados++;
+            }
+
+            return agregados > 0 ? sb.ToString() : "• Obligación pendiente de cobranza";
+        }
+
+        internal int CancelarRecordatoriosPendientesCliente(int idCliente, int usuarioId, string motivo)
+        {
+            ValidarEsquema();
+            if (idCliente <= 0)
+                throw new InvalidOperationException("Seleccione un cliente valido.");
+
+            DataTable pendientes = EjecutarTabla(
+                @"SELECT IdRecordatorio
+                  FROM dbo.CobranzaRecordatorio
+                  WHERE IdCliente = @IdCliente
+                    AND Activo = 1
+                    AND Estado = 'PENDIENTE'",
+                CrearParametros(new SqlParameter("@IdCliente", idCliente)));
+
+            if (pendientes.Rows.Count == 0)
+                return 0;
+
+            string observacion = string.IsNullOrWhiteSpace(motivo) ? "Cancelado desde ficha rapida de cartera" : motivo.Trim();
+            using (SqlConnection connection = new SqlConnection(_connectionString))
+            {
+                connection.Open();
+                using (SqlTransaction transaction = connection.BeginTransaction())
+                {
+                    try
+                    {
+                        foreach (DataRow row in pendientes.Rows)
+                        {
+                            int idRecordatorio = Convert.ToInt32(row["IdRecordatorio"]);
+                            EjecutarNonQuery(
+                                connection,
+                                transaction,
+                                @"UPDATE dbo.CobranzaRecordatorio
+                                  SET Estado = 'CANCELADO'
+                                  WHERE IdRecordatorio = @IdRecordatorio
+                                    AND Activo = 1
+                                    AND Estado = 'PENDIENTE'",
+                                CrearParametros(new SqlParameter("@IdRecordatorio", idRecordatorio)));
+
+                            RegistrarBitacora(
+                                connection,
+                                transaction,
+                                "CobranzaRecordatorio",
+                                idRecordatorio,
+                                "CAMBIO_ESTADO",
+                                "PENDIENTE",
+                                "CANCELADO",
+                                usuarioId,
+                                observacion);
+                        }
+
+                        transaction.Commit();
+                        return pendientes.Rows.Count;
+                    }
+                    catch
+                    {
+                        transaction.Rollback();
+                        throw;
+                    }
+                }
+            }
+        }
     }
 
     public class CobranzaFiltro
     {
         public int IdCliente { get; set; }
         public int ResponsableCobranzaId { get; set; }
+        public string BusquedaGeneral { get; set; }
         public string Cliente { get; set; }
         public string Identificacion { get; set; }
+        public int IdServicio { get; set; }
+        public string FiltroAgenda { get; set; }
+        public bool SoloConEscritos { get; set; }
         public string EstadoCobranza { get; set; }
         public string RangoAntiguedad { get; set; }
         public string EstadoMorosidad { get; set; }
@@ -5213,6 +6128,7 @@ WHERE IdDocumentoCartera=@id AND IdCliente=@cliente AND Activo=1;", connection, 
         public string Prioridad { get; set; }
         public string EntidadOrigen { get; set; }
         public int IdEntidadOrigen { get; set; }
+        public bool OmitirInteraccionCliente360 { get; set; }
     }
 
     public class CobranzaPagoInput
@@ -5235,6 +6151,13 @@ WHERE IdDocumentoCartera=@id AND IdCliente=@cliente AND Activo=1;", connection, 
     internal class PlantillaRecordatorio
     {
         public string Asunto { get; set; }
+        public string Cuerpo { get; set; }
+    }
+
+    internal class CobranzaPlantillaWhatsapp
+    {
+        public string Codigo { get; set; }
+        public string Nombre { get; set; }
         public string Cuerpo { get; set; }
     }
 }

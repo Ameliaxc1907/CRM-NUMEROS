@@ -14,14 +14,16 @@
     font-size: 14px;
 }
 
-.cob-page-head { display: flex; align-items: center; gap: 14px; margin: 0 0 16px; }
-.cob-page-icon { display: flex; width: 48px; height: 48px; align-items: center; justify-content: center; border-radius: 13px; background: linear-gradient(145deg, #0e62d7, #0a3c91); color: #fff; font-size: 23px; box-shadow: 0 8px 18px rgba(7, 92, 207, .23); }
-.cob-breadcrumb { margin-bottom: 4px; color: #5d7190; font-size: 12px; font-weight: 800; }
-.cob-simple-page h1 { margin: 0; color: #102b58; font-size: 28px; line-height: 1.15; font-weight: 900; }
-.cob-page-subtitle { margin: 5px 0 0; color: #73839a; font-size: 13px; }
+.cob-page-head { display: flex; align-items: center; gap: 13px; margin: 0 0 16px; }
+.cob-page-icon { display: flex; width: 42px; height: 42px; align-items: center; justify-content: center; border-radius: 10px; border: 1px solid #c9dcf8; background: #eaf2ff; color: #075ccf; font-size: 20px; box-shadow: none; flex-shrink: 0; }
+.cob-page-icon svg, .cob-page-icon svg * { width: 20px; height: 20px; stroke: currentColor !important; fill: none !important; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.cob-breadcrumb { margin-bottom: 3px; color: #5d7190; font-size: 11.5px; font-weight: 800; }
+.cob-simple-page h1 { margin: 0; color: #102b58; font-size: 24px; line-height: 1.15; font-weight: 900; }
+.cob-page-subtitle { margin: 4px 0 0; color: #64748b; font-size: 12.5px; }
 
-.cob-simple-card { position: relative; overflow: hidden; margin-bottom: 16px; padding: 18px; border: 1px solid var(--cob-border); border-radius: 12px; background: #fff; box-shadow: 0 5px 18px rgba(16, 43, 88, .06); }
-.cob-simple-card:before { position: absolute; top: 0; right: 0; left: 0; height: 4px; background: linear-gradient(90deg, #075ccf, #5b95ee); content: ""; }
+.cob-simple-card { position: relative; overflow: hidden; margin-bottom: 14px; padding: 16px 18px; border: 1px solid var(--cob-border); border-radius: 10px; background: #fff; box-shadow: 0 2px 10px rgba(16, 43, 88, .04); }
+.cob-simple-card:before { display: none; }
+.cob-accent-blue:before { background: linear-gradient(90deg, #075ccf, #4b8bec); }
 .cob-accent-green:before { background: linear-gradient(90deg, #159957, #64c98a); }
 .cob-accent-orange:before { background: linear-gradient(90deg, #ed8a18, #f6bd60); }
 .cob-accent-purple:before { background: linear-gradient(90deg, #7951c6, #af93e4); }
@@ -48,6 +50,8 @@ input[type=file].cob-input { padding: 7px; background: #f9fbff; }
 .cob-btn:hover { filter: brightness(1.05); transform: translateY(-1px); box-shadow: 0 8px 16px rgba(7, 92, 207, .24); }
 .cob-btn-secondary { border-color: #cbd9ea; background: #fff; color: #355675; box-shadow: none; }
 .cob-btn-secondary:hover { background: #f2f7ff; }
+.cob-btn-danger { border-color: #c62828; background: linear-gradient(180deg, #dc3545, #b91c1c); color: #fff; box-shadow: 0 5px 11px rgba(185, 28, 28, .18); }
+.cob-btn-danger:hover { filter: brightness(1.05); transform: translateY(-1px); box-shadow: 0 8px 16px rgba(185, 28, 28, .25); }
 
 .cob-detail-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .cob-detail-item { min-height: 70px; padding: 12px; border: 1px solid #dfe8f3; border-radius: 9px; background: linear-gradient(145deg, #fbfcfe, #f3f7fc); box-sizing: border-box; }
@@ -63,6 +67,23 @@ input[type=file].cob-input { padding: 7px; background: #f9fbff; }
 .cob-grid input[type=submit], .cob-grid a { display: inline-block; padding: 6px 9px; border: 1px solid #cbd9ea; border-radius: 6px; background: #fff; color: #185eb7; font-size: 11px; font-weight: 800; text-decoration: none; cursor: pointer; }
 .cob-grid input[type=submit]:hover, .cob-grid a:hover { border-color: #85afe4; background: #f1f6ff; }
 .cob-grid tr:nth-child(even) td { background-color: #fcfdff; }
+.cob-pager td { padding: 12px 10px; border-top: 1px solid #e3ebf4; background: #f8fbff !important; }
+.cob-pager table { margin: 0 auto; border-collapse: separate; border-spacing: 5px; }
+.cob-pager a, .cob-pager span { display: inline-flex; align-items: center; justify-content: center; min-width: 30px; height: 30px; padding: 0 8px; border: 1px solid #cbd9ea; border-radius: 7px; background: #fff; color: #1d4ed8; font-size: 12px; font-weight: 800; text-decoration: none; }
+.cob-pager span { background: #075ccf; border-color: #075ccf; color: #fff; }
+
+/* Blindaje frente a theme-polish.css y RadForm_Silk en Site1.Master */
+html body .app-content .cob-simple-page h1 { margin: 0 !important; color: #102b58 !important; font-size: 28px !important; line-height: 1.15 !important; font-weight: 900 !important; }
+html body .app-content .cob-simple-page h2.cob-card-title { margin: 0 !important; color: #17365f !important; font-size: 16px !important; font-weight: 900 !important; }
+html body .RadForm_Silk.rfdButton .app-content .cob-simple-page input.cob-btn,
+html body .app-content .cob-simple-page .cob-btn { min-height: 42px !important; padding: 9px 16px !important; border: 1px solid #075ccf !important; border-radius: 8px !important; background: linear-gradient(180deg, #176be1, #0754c0) !important; color: #fff !important; font-size: 13px !important; font-weight: 900 !important; }
+html body .RadForm_Silk.rfdButton .app-content .cob-simple-page input.cob-btn-secondary,
+html body .app-content .cob-simple-page .cob-btn-secondary { border-color: #cbd9ea !important; background: #fff !important; color: #355675 !important; box-shadow: none !important; }
+html body .RadForm_Silk.rfdButton .app-content .cob-simple-page input.cob-btn-danger,
+html body .app-content .cob-simple-page .cob-btn-danger { border-color: #c62828 !important; background: linear-gradient(180deg, #dc3545, #b91c1c) !important; color: #fff !important; }
+html body .RadForm_Silk.rfdButton .app-content .cob-simple-page .cob-grid input[type="submit"],
+html body .app-content .cob-simple-page .cob-grid input[type="submit"] { padding: 6px 10px !important; min-height: 30px !important; border: 1px solid #cbd9ea !important; border-radius: 6px !important; background: #fff !important; color: #185eb7 !important; font-size: 11px !important; font-weight: 800 !important; box-shadow: none !important; }
+html body .RadForm_Silk.rfdButton .app-content .cob-simple-page .cob-grid input.cob-btn-danger { border-color: #c62828 !important; background: linear-gradient(180deg, #dc3545, #b91c1c) !important; color: #fff !important; }
 
 @media (max-width: 980px) { .cob-form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .cob-detail-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 640px) { .cob-simple-page { padding: 12px; } .cob-page-icon { width: 42px; height: 42px; font-size: 20px; } .cob-simple-page h1 { font-size: 23px; } .cob-form-grid, .cob-detail-grid { grid-template-columns: 1fr; } .cob-half { grid-column: span 1; } .cob-card-head { align-items: flex-start; flex-direction: column; } }

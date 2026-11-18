@@ -18,13 +18,13 @@
         .cob-grid th { background: #f5f9fc; color: #365062; text-align: left; font-size: 11px; text-transform: uppercase; }
         @media (max-width: 900px) { .cob-form-grid { grid-template-columns: 1fr; } }
     </style>
-    <link rel="stylesheet" type="text/css" href="<%= ResolveUrl("~/Content/cobranza-operaciones.css") %>" />
+    <link rel="stylesheet" type="text/css" href="<%= ResolveUrl("~/Content/cobranza-operaciones.css?v=20261118c") %>" />
 </asp:Content>
 
 <asp:Content ID="Content2" ContentPlaceHolderID="MainContent" runat="server">
     <div class="cob-simple-page">
         <div class="cob-page-head">
-            <div class="cob-page-icon">&#10003;</div>
+            <div class="cob-page-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2" fill="none"></rect><line x1="16" x2="16" y1="2" y2="6"></line><line x1="8" x2="8" y1="2" y2="6"></line><line x1="3" x2="21" y1="10" y2="10"></line><path d="m9 16 2 2 4-4" fill="none"></path></svg></div>
             <div><div class="cob-breadcrumb">Cobranzas / Compromisos</div><h1>Promesas de pago</h1><p class="cob-page-subtitle">Registra compromisos de pago y mantén su cumplimiento bajo control.</p></div>
         </div>
         <asp:Label ID="lblSchemaWarning" runat="server" CssClass="cob-note" Visible="false"></asp:Label>

@@ -1,28 +1,25 @@
 <%@ Page Title="Bitacora de cobranza" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="BitacoraCobranza.aspx.cs" Inherits="AspxMvc.GestionTributaria.Cobranza.BitacoraCobranza" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
+    <link rel="stylesheet" type="text/css" href="<%= ResolveUrl("~/Content/cobranza-operaciones.css?v=20261118c") %>" />
     <style>
-        .cob-simple-page { padding: 18px; }
-        .cob-simple-card { border: 1px solid #d6e2ea; border-radius: 10px; background: #fff; padding: 16px; margin-bottom: 16px; }
-        .cob-simple-page h1 { margin: 0 0 16px; color: #163447; font-size: 24px; font-weight: 900; }
-        .cob-form-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-        .cob-label { display: block; margin-bottom: 4px; color: #4e6473; font-size: 12px; font-weight: 700; text-transform: uppercase; }
-        .cob-input { width: 100%; min-height: 34px; border: 1px solid #cfdce5; border-radius: 6px; padding: 7px 9px; box-sizing: border-box; }
-        .cob-btn { min-height: 36px; padding: 8px 14px; border: 0; border-radius: 8px; background: #176087; color: #fff; font-weight: 700; cursor: pointer; }
-        .cob-note { padding: 10px 12px; border-radius: 8px; margin-bottom: 14px; font-size: 13px; background: #fff8db; color: #6b5a09; border: 1px solid #ecd46b; }
-        .cob-grid { width: 100%; border-collapse: collapse; }
-        .cob-grid th, .cob-grid td { padding: 8px 7px; border-bottom: 1px solid #e8eff4; font-size: 12px; vertical-align: top; }
-        .cob-grid th { background: #f5f9fc; color: #365062; text-align: left; font-size: 11px; text-transform: uppercase; }
-        @media (max-width: 900px) { .cob-form-grid { grid-template-columns: 1fr; } }
+        .cob-grid td:last-child { max-width: 340px; overflow-wrap: anywhere; word-break: break-word; }
     </style>
 </asp:Content>
 
 <asp:Content ID="Content2" ContentPlaceHolderID="MainContent" runat="server">
     <div class="cob-simple-page">
-        <h1>Bitacora de cobranza</h1>
+        <div class="cob-page-head">
+            <div class="cob-page-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="8" height="4" x="8" y="2" rx="1" ry="1" fill="none"></rect><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" fill="none"></path><path d="M12 11h4" fill="none"></path><path d="M12 16h4" fill="none"></path><path d="M8 11h.01" fill="none"></path><path d="M8 16h.01" fill="none"></path></svg></div>
+            <div>
+                <div class="cob-breadcrumb">Cobranzas / Auditoría</div>
+                <h1>Bitácora de cobranza</h1>
+                <p class="cob-page-subtitle">Trazabilidad histórica de eventos, cambios de estado y operaciones registradas en el módulo.</p>
+            </div>
+        </div>
         <asp:Label ID="lblSchemaWarning" runat="server" CssClass="cob-note" Visible="false"></asp:Label>
 
-        <div class="cob-simple-card">
+        <div class="cob-simple-card cob-accent-blue">
             <div class="cob-form-grid" data-filtros-auto="1">
                 <div>
                     <label class="cob-label" for="<%= ddlEntidad.ClientID %>">Entidad</label>
@@ -37,16 +34,27 @@
                 </div>
                 <div>
                     <label class="cob-label" for="<%= txtIdEntidad.ClientID %>">Id entidad</label>
-                    <asp:TextBox ID="txtIdEntidad" runat="server" CssClass="cob-input"></asp:TextBox>
+                    <asp:TextBox ID="txtIdEntidad" runat="server" CssClass="cob-input" placeholder="Ej. 2978"></asp:TextBox>
                 </div>
-                <div style="padding-top: 18px;">
-                    <asp:Button ID="btnConsultar" runat="server" Text="Consultar" CssClass="cob-btn" OnClick="btnConsultar_Click"  data-consultar-auto="1" CausesValidation="false"/>
+                <div>
+                    <asp:Button ID="btnConsultar" runat="server" Text="Consultar" CssClass="cob-btn" OnClick="btnConsultar_Click" data-consultar-auto="1" CausesValidation="false" />
                 </div>
             </div>
         </div>
 
-        <div class="cob-simple-card">
-            <asp:GridView ID="gvBitacora" runat="server" AutoGenerateColumns="True" CssClass="cob-grid" AllowPaging="True" PageSize="10" OnPageIndexChanging="gvBitacora_PageIndexChanging"></asp:GridView>
+        <div class="cob-simple-card cob-accent-purple">
+            <div class="cob-card-head">
+                <div>
+                    <h2 class="cob-card-title">Registro de auditoría</h2>
+                    <p class="cob-card-subtitle">Últimos eventos ordenados del más reciente al más antiguo.</p>
+                </div>
+                <span class="cob-card-tag">Solo lectura</span>
+            </div>
+            <div class="cob-table-wrap">
+                <asp:GridView ID="gvBitacora" runat="server" AutoGenerateColumns="True" CssClass="cob-grid" AllowPaging="True" PageSize="10" OnPageIndexChanging="gvBitacora_PageIndexChanging">
+                    <PagerStyle CssClass="cob-pager" HorizontalAlign="Center" />
+                </asp:GridView>
+            </div>
         </div>
     </div>
 </asp:Content>

@@ -35,13 +35,13 @@
             .cob-half { grid-column: span 1; }
         }
     </style>
-    <link rel="stylesheet" type="text/css" href="<%= ResolveUrl("~/Content/cobranza-operaciones.css") %>" />
+    <link rel="stylesheet" type="text/css" href="<%= ResolveUrl("~/Content/cobranza-operaciones.css?v=20261118c") %>" />
 </asp:Content>
 
 <asp:Content ID="Content2" ContentPlaceHolderID="MainContent" runat="server">
     <div class="cob-simple-page">
         <div class="cob-page-head">
-            <div class="cob-page-icon">$</div>
+            <div class="cob-page-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="5" rx="2" fill="none"></rect><line x1="2" x2="22" y1="10" y2="10"></line></svg></div>
             <div>
                 <div class="cob-breadcrumb">
                     <% if (DesdePendientes) { %>

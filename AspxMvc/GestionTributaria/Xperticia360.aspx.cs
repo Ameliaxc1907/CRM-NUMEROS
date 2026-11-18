@@ -937,12 +937,15 @@ ORDER BY Nombre;", new SqlParameter("@cliente", clienteId));
             bool tieneCrmCom;
             bool tieneServCom;
             Cliente360ComunicacionesService.DetectarModulos(out tieneCrmCom, out tieneServCom);
+            bool tieneCobranzaGes = TablaCobranzaGestionExiste();
             string colResumenHtml = (conInteracciones && ColumnaResumenHtmlExiste()) ? "i.ResumenHtml" : "CAST(NULL AS nvarchar(max)) AS ResumenHtml";
             string filtroDeduplicacion = String.Empty;
             if (tieneCrmCom)
                 filtroDeduplicacion += " AND NOT (a.TipoAtencion LIKE N'Interacción registrada:%' AND a.Comentario LIKE N'Oportunidad #%')";
             if (tieneServCom)
                 filtroDeduplicacion += " AND NOT (a.TipoAtencion LIKE N'Interacción registrada:%' AND a.Comentario LIKE N'Seguimiento #%')";
+            if (tieneCobranzaGes)
+                filtroDeduplicacion += " AND NOT (a.TipoAtencion = N'Actividad automática' AND (a.Comentario LIKE N'Acción automática: Cobranza:%Gestion #%' OR a.Comentario LIKE N'Acción automática: Cobranza:%Recordatorio #%'))";
 
             string baseSql = conInteracciones
                 ? @"SELECT a.Id, a.UsuarioId, a.FechaAtencion, a.TipoAtencion, a.Comentario,
@@ -1075,6 +1078,114 @@ ORDER BY Nombre;", new SqlParameter("@cliente", clienteId));
                 LEFT JOIN Administrativo_FichaPersonal fp ON fp.UsuarioId = u.usu_secuencial
                 LEFT JOIN USUARIOTIPO t ON t.idTipoUsuario = u.tipoUsuario
                 WHERE s.ClienteId = @clienteId";
+                }
+                if (tieneCobranzaGes)
+                {
+                    string filtroNoDuplicarInteraccionGes = conInteracciones
+                        ? @" AND NOT EXISTS (SELECT 1 FROM dbo.Xperticia360Interaccion ix
+                             WHERE ix.ClienteId = @clienteId
+                               AND ix.OperacionId = CONVERT(uniqueidentifier, HASHBYTES('MD5', 'AspxMvc.Cobranza.CobranzaGestion:' + CONVERT(varchar(20), cg.IdGestion))))"
+                        : String.Empty;
+                    string filtroNoDuplicarInteraccionRec = conInteracciones
+                        ? @" AND NOT EXISTS (SELECT 1 FROM dbo.Xperticia360Interaccion ix
+                             WHERE ix.ClienteId = @clienteId
+                               AND ix.OperacionId = CONVERT(uniqueidentifier, HASHBYTES('MD5', 'AspxMvc.Cobranza.CobranzaRecordatorio:' + CONVERT(varchar(20), cr.IdRecordatorio))))"
+                        : String.Empty;
+
+                    baseSql += @"
+                UNION ALL
+                SELECT (-20000000 - cg.IdGestion) AS Id, ISNULL(cg.UsuarioGestion, 0) AS UsuarioId, cg.FechaGestion AS FechaAtencion,
+                    N'Interacción' AS TipoAtencion,
+                    CASE WHEN NULLIF(LTRIM(RTRIM(cg.Observacion)), N'') IS NOT NULL
+                         THEN LTRIM(RTRIM(cg.Observacion)) + N' [Resultado: ' + ISNULL(cg.Resultado, N'REGISTRADA') + N']'
+                         ELSE N'Gestión #' + CONVERT(nvarchar(20), cg.IdGestion) + N' - Resultado: ' + ISNULL(cg.Resultado, N'REGISTRADA') END AS Comentario,
+                    CAST(NULL AS nvarchar(255)) AS ArchivoNombre,
+                    CAST(NULL AS nvarchar(500)) AS ArchivoRuta,
+                    CASE WHEN cg.ProximaFechaGestion IS NOT NULL THEN N'EN_SEGUIMIENTO' ELSE N'RESUELTO' END AS Estado,
+                    ISNULL(NULLIF(u.usu_nombre, ''), 'Cobranza') AS UsuarioNombre,
+                    N'Cobranza' AS UsuarioArea,
+                    CASE UPPER(LTRIM(RTRIM(ISNULL(cg.TipoGestion, ''))))
+                        WHEN 'WHATSAPP' THEN N'Gestión Cobranza: Mensaje WhatsApp'
+                        WHEN 'LLAMADA' THEN N'Gestión Cobranza: Llamada'
+                        WHEN 'CORREO' THEN N'Gestión Cobranza: Correo electrónico'
+                        WHEN 'NOTA_INTERNA' THEN N'Gestión Cobranza: Nota interna'
+                        WHEN 'RECORDATORIO' THEN N'Gestión Cobranza: Recordatorio'
+                        WHEN 'ACUERDO' THEN N'Gestión Cobranza: Acuerdo de pago'
+                        WHEN 'ESTADO_CUENTA' THEN N'Gestión Cobranza: Estado de cuenta'
+                        WHEN 'SUSPENSION' THEN N'Gestión Cobranza: Suspensión de servicio'
+                        ELSE LEFT(N'Gestión Cobranza: ' + ISNULL(cg.TipoGestion, N'Seguimiento'), 120) END AS Titulo,
+                    CASE WHEN cg.ProximaFechaGestion IS NOT NULL
+                         THEN N'Próxima acción: ' + CONVERT(nvarchar(16), cg.ProximaFechaGestion, 103) + N' ' + CONVERT(nvarchar(5), cg.ProximaFechaGestion, 108)
+                         ELSE NULL END AS Acuerdos,
+                    CASE UPPER(LTRIM(RTRIM(ISNULL(cg.TipoGestion, ''))))
+                        WHEN 'WHATSAPP' THEN 'WHATSAPP'
+                        WHEN 'LLAMADA' THEN 'LLAMADA'
+                        WHEN 'CORREO' THEN 'CORREO'
+                        ELSE 'OTRO' END AS Canal,
+                    CASE UPPER(LTRIM(RTRIM(ISNULL(cg.TipoGestion, ''))))
+                        WHEN 'WHATSAPP' THEN NULL
+                        WHEN 'LLAMADA' THEN NULL
+                        WHEN 'CORREO' THEN NULL
+                        WHEN 'NOTA_INTERNA' THEN N'Nota interna'
+                        WHEN 'RECORDATORIO' THEN N'Recordatorio'
+                        WHEN 'ACUERDO' THEN N'Acuerdo de pago'
+                        WHEN 'ESTADO_CUENTA' THEN N'Estado de cuenta'
+                        WHEN 'SUSPENSION' THEN N'Suspensión de servicio'
+                        ELSE LEFT(ISNULL(NULLIF(LTRIM(RTRIM(cg.TipoGestion)), N''), N'Cobranza'), 100) END AS CanalOtro,
+                    'COBRANZA' AS Motivo, CAST(NULL AS nvarchar(200)) AS MotivoOtro,
+                    CASE WHEN cd.OrigenDocumento = 'GTCLIENTESSERVICIOS' THEN cd.IdOrigen ELSE NULL END AS VentaId, CAST(NULL AS int) AS ContactoId,
+                    CAST(NULL AS nvarchar(max)) AS ResumenHtml,
+                    'COBRANZA' AS ModuloOrigen, CAST(cg.IdGestion AS bigint) AS OrigenId,
+                    CASE WHEN NULLIF(LTRIM(RTRIM(cd.NumeroDocumento)), '') IS NOT NULL
+                         THEN N'Documento ' + LTRIM(RTRIM(cd.NumeroDocumento))
+                         ELSE N'Gestión de cobranza #' + CONVERT(nvarchar(20), cg.IdGestion) END AS ContextoModulo,
+                    0 AS TieneExtension, 0 AS CantidadCambios,
+                    CASE WHEN cs.sec IS NOT NULL THEN 1 ELSE 0 END AS VentaVigente,
+                    ISNULL(NULLIF(LTRIM(RTRIM(cs.proceso)), ''), '') AS NumeroProceso,
+                    ISNULL(NULLIF(LTRIM(RTRIM(gs.descripcion)), ''), '') AS ServicioNombre,
+                    0 AS ContactoVigente, CAST('' AS nvarchar(200)) AS ContactoNombre,
+                    cg.FechaGestion AS FechaOrden, 'CONVERSACION' AS NaturalezaCodigo
+                FROM dbo.CobranzaGestion cg
+                LEFT JOIN dbo.CobranzaDocumento cd ON cd.IdDocumentoCartera = cg.IdDocumentoCartera AND cd.IdCliente = cg.IdCliente
+                LEFT JOIN dbo.GTCLIENTESSERVICIOS cs ON cs.sec = cd.IdOrigen AND cd.OrigenDocumento = 'GTCLIENTESSERVICIOS' AND cs.idCliente = cg.IdCliente
+                LEFT JOIN dbo.GTSERVICIOS gs ON gs.idServicio = cs.idServicio
+                LEFT JOIN Usuario u ON u.usu_secuencial = cg.UsuarioGestion
+                WHERE cg.IdCliente = @clienteId" + filtroNoDuplicarInteraccionGes + @"
+                UNION ALL
+                SELECT (-30000000 - cr.IdRecordatorio) AS Id, ISNULL(cr.UsuarioRegistro, 0) AS UsuarioId, cr.FechaRegistro AS FechaAtencion,
+                    N'Interacción' AS TipoAtencion,
+                    ISNULL(NULLIF(LTRIM(RTRIM(cr.Asunto)), N''), N'Recordatorio de cobranza')
+                        + CASE WHEN NULLIF(LTRIM(RTRIM(cr.Descripcion)), N'') IS NOT NULL THEN N' — ' + LTRIM(RTRIM(cr.Descripcion)) ELSE N'' END AS Comentario,
+                    CAST(NULL AS nvarchar(255)) AS ArchivoNombre,
+                    CAST(NULL AS nvarchar(500)) AS ArchivoRuta,
+                    CASE WHEN UPPER(LTRIM(RTRIM(ISNULL(cr.Estado, '')))) = 'PENDIENTE' THEN N'EN_SEGUIMIENTO' ELSE N'RESUELTO' END AS Estado,
+                    ISNULL(NULLIF(u.usu_nombre, ''), 'Cobranza') AS UsuarioNombre,
+                    N'Cobranza' AS UsuarioArea,
+                    N'Gestión Cobranza: Recordatorio' AS Titulo,
+                    N'Recordatorio programado para ' + CONVERT(nvarchar(10), cr.FechaRecordatorio, 103) + N' ' + CONVERT(nvarchar(5), cr.FechaRecordatorio, 108) + N' (' + ISNULL(cr.Estado, N'PENDIENTE') + N')' AS Acuerdos,
+                    'OTRO' AS Canal,
+                    N'Recordatorio' AS CanalOtro,
+                    'COBRANZA' AS Motivo, CAST(NULL AS nvarchar(200)) AS MotivoOtro,
+                    CASE WHEN cd.OrigenDocumento = 'GTCLIENTESSERVICIOS' THEN cd.IdOrigen ELSE NULL END AS VentaId, CAST(NULL AS int) AS ContactoId,
+                    CAST(NULL AS nvarchar(max)) AS ResumenHtml,
+                    'COBRANZA' AS ModuloOrigen, CAST(cr.IdRecordatorio AS bigint) AS OrigenId,
+                    CASE WHEN NULLIF(LTRIM(RTRIM(cd.NumeroDocumento)), '') IS NOT NULL
+                         THEN N'Documento ' + LTRIM(RTRIM(cd.NumeroDocumento))
+                         ELSE N'Recordatorio de cobranza #' + CONVERT(nvarchar(20), cr.IdRecordatorio) END AS ContextoModulo,
+                    0 AS TieneExtension, 0 AS CantidadCambios,
+                    CASE WHEN cs.sec IS NOT NULL THEN 1 ELSE 0 END AS VentaVigente,
+                    ISNULL(NULLIF(LTRIM(RTRIM(cs.proceso)), ''), '') AS NumeroProceso,
+                    ISNULL(NULLIF(LTRIM(RTRIM(gs.descripcion)), ''), '') AS ServicioNombre,
+                    0 AS ContactoVigente, CAST('' AS nvarchar(200)) AS ContactoNombre,
+                    cr.FechaRegistro AS FechaOrden, 'CONVERSACION' AS NaturalezaCodigo
+                FROM dbo.CobranzaRecordatorio cr
+                LEFT JOIN dbo.CobranzaDocumento cd ON cd.IdDocumentoCartera = cr.IdDocumentoCartera AND cd.IdCliente = cr.IdCliente
+                LEFT JOIN dbo.GTCLIENTESSERVICIOS cs ON cs.sec = cd.IdOrigen AND cd.OrigenDocumento = 'GTCLIENTESSERVICIOS' AND cs.idCliente = cr.IdCliente
+                LEFT JOIN dbo.GTSERVICIOS gs ON gs.idServicio = cs.idServicio
+                LEFT JOIN Usuario u ON u.usu_secuencial = cr.UsuarioRegistro
+                WHERE cr.IdCliente = @clienteId
+                  AND ISNULL(cr.EsAutomatico, 0) = 0
+                  AND ISNULL(cr.Descripcion, N'') LIKE N'%Gestión de Cartera%'" + filtroNoDuplicarInteraccionRec;
                 }
             }
 
@@ -1221,9 +1332,12 @@ ORDER BY Nombre;", new SqlParameter("@cliente", clienteId));
                 }
                 else
                 {
-                    row["ContextoVentaVisible"] = nat == "CONVERSACION"
-                        ? (esEstructurada ? "Conversación general (sin venta)" : "Histórico (sin venta vinculada)")
-                        : String.Empty;
+                    string ctxMod = Convert.ToString(row["ContextoModulo"]);
+                    row["ContextoVentaVisible"] = !String.IsNullOrWhiteSpace(ctxMod)
+                        ? ctxMod
+                        : (nat == "CONVERSACION"
+                            ? (esEstructurada ? "Conversación general (sin venta)" : "Histórico (sin venta vinculada)")
+                            : String.Empty);
                 }
 
                 if (row["ContactoId"] != DBNull.Value)
@@ -1314,6 +1428,12 @@ ORDER BY E.Nombre ASC", new SqlParameter("@clienteId", ClienteActual));
         private bool TablaInteraccionTareasExiste()
         {
             DataTable resultado = Consultar("SELECT CASE WHEN OBJECT_ID('dbo.Xperticia360InteraccionTarea', 'U') IS NOT NULL THEN 1 ELSE 0 END AS Listo");
+            return resultado.Rows.Count > 0 && Convert.ToInt32(resultado.Rows[0]["Listo"]) == 1;
+        }
+
+        private bool TablaCobranzaGestionExiste()
+        {
+            DataTable resultado = Consultar("SELECT CASE WHEN OBJECT_ID('dbo.CobranzaGestion', 'U') IS NOT NULL AND OBJECT_ID('dbo.CobranzaRecordatorio', 'U') IS NOT NULL THEN 1 ELSE 0 END AS Listo");
             return resultado.Rows.Count > 0 && Convert.ToInt32(resultado.Rows[0]["Listo"]) == 1;
         }
 

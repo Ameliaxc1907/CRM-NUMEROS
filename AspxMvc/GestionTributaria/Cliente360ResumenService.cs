@@ -41,11 +41,14 @@ namespace AspxMvc.GestionTributaria
             {
                 cn.Open();
 
+                bool tieneCobranza = ExisteTabla(cn, "CobranzaGestion") && ExisteTabla(cn, "CobranzaRecordatorio");
                 string filtroDedup = "";
                 if (tieneCrm)
                     filtroDedup += " AND NOT (a.TipoAtencion LIKE N'Interacción registrada:%' AND a.Comentario LIKE N'Oportunidad #%')";
                 if (tieneServ)
                     filtroDedup += " AND NOT (a.TipoAtencion LIKE N'Interacción registrada:%' AND a.Comentario LIKE N'Seguimiento #%')";
+                if (tieneCobranza)
+                    filtroDedup += " AND NOT (a.TipoAtencion = N'Actividad automática' AND (a.Comentario LIKE N'Acción automática: Cobranza:%Gestion #%' OR a.Comentario LIKE N'Acción automática: Cobranza:%Recordatorio #%'))";
 
                 bool tieneInteraccion = ExisteTabla(cn, "Xperticia360Interaccion");
                 string exprNat = tieneInteraccion
@@ -105,6 +108,23 @@ namespace AspxMvc.GestionTributaria
                         FROM dbo.ServicioClienteInteracciones sc
                         JOIN dbo.ServicioClienteSeguimiento s ON s.Id = sc.IdSeguimiento
                         WHERE s.ClienteId = @cliente", cn))
+                    {
+                        cmd.Parameters.Add("@cliente", SqlDbType.Int).Value = clienteId;
+                        res.Conversaciones += Convert.ToInt32(cmd.ExecuteScalar(), CultureInfo.InvariantCulture);
+                    }
+                }
+
+                if (tieneCobranza)
+                {
+                    string filtroNoDupGes = tieneInteraccion
+                        ? " AND NOT EXISTS (SELECT 1 FROM dbo.Xperticia360Interaccion ix WHERE ix.ClienteId = @cliente AND ix.OperacionId = CONVERT(uniqueidentifier, HASHBYTES('MD5', 'AspxMvc.Cobranza.CobranzaGestion:' + CONVERT(varchar(20), cg.IdGestion))))"
+                        : "";
+                    string filtroNoDupRec = tieneInteraccion
+                        ? " AND NOT EXISTS (SELECT 1 FROM dbo.Xperticia360Interaccion ix WHERE ix.ClienteId = @cliente AND ix.OperacionId = CONVERT(uniqueidentifier, HASHBYTES('MD5', 'AspxMvc.Cobranza.CobranzaRecordatorio:' + CONVERT(varchar(20), cr.IdRecordatorio))))"
+                        : "";
+                    using (var cmd = new SqlCommand(@"SELECT
+                        (SELECT COUNT(1) FROM dbo.CobranzaGestion cg WHERE cg.IdCliente = @cliente" + filtroNoDupGes + @")
+                      + (SELECT COUNT(1) FROM dbo.CobranzaRecordatorio cr WHERE cr.IdCliente = @cliente AND ISNULL(cr.EsAutomatico, 0) = 0 AND ISNULL(cr.Descripcion, N'') LIKE N'%Gestión de Cartera%'" + filtroNoDupRec + ")", cn))
                     {
                         cmd.Parameters.Add("@cliente", SqlDbType.Int).Value = clienteId;
                         res.Conversaciones += Convert.ToInt32(cmd.ExecuteScalar(), CultureInfo.InvariantCulture);

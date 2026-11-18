@@ -18,13 +18,13 @@
         .cob-grid th { background: #f5f9fc; color: #365062; text-align: left; font-size: 11px; text-transform: uppercase; }
         @media (max-width: 900px) { .cob-form-grid { grid-template-columns: 1fr; } }
     </style>
-    <link rel="stylesheet" type="text/css" href="<%= ResolveUrl("~/Content/cobranza-operaciones.css") %>" />
+    <link rel="stylesheet" type="text/css" href="<%= ResolveUrl("~/Content/cobranza-operaciones.css?v=20261118c") %>" />
 </asp:Content>
 
 <asp:Content ID="Content2" ContentPlaceHolderID="MainContent" runat="server">
     <div class="cob-simple-page">
         <div class="cob-page-head">
-            <div class="cob-page-icon">&#9200;</div>
+            <div class="cob-page-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 7.5V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3.5" fill="none"></path><path d="M16 2v4" fill="none"></path><path d="M8 2v4" fill="none"></path><path d="M3 10h5" fill="none"></path><circle cx="17.5" cy="17.5" r="4.5" fill="none"></circle><path d="M17.5 15.5v2l1.5 1" fill="none"></path></svg></div>
             <div><div class="cob-breadcrumb">Cobranzas / Seguimiento</div><h1>Recordatorios</h1><p class="cob-page-subtitle">Programa seguimientos, administra alertas y mantén la cartera en movimiento.</p></div>
         </div>
         <asp:Label ID="lblSchemaWarning" runat="server" CssClass="cob-note" Visible="false"></asp:Label>

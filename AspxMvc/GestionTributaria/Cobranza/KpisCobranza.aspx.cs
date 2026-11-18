@@ -264,16 +264,17 @@ namespace AspxMvc.GestionTributaria.Cobranza
             rptEstadoCartera.DataSource = estados;
             rptEstadoCartera.DataBind();
 
-            List<TopClienteKpi> topClientes = top.Values
-                .OrderByDescending(x => x.Saldo)
-                .ThenByDescending(x => x.DiasMora)
+            List<TopClienteKpi> topClientes = top
+                .OrderByDescending(x => x.Value.Saldo)
+                .ThenByDescending(x => x.Value.DiasMora)
                 .Take(8)
                 .Select(x => new TopClienteKpi
                 {
-                    Cliente = x.Cliente,
-                    Identificacion = x.Identificacion,
-                    MontoTexto = FormatearMoneda(x.Saldo),
-                    DiasTexto = x.DiasMora.ToString(CultureInfo.InvariantCulture) + " días"
+                    IdCliente = x.Key,
+                    Cliente = x.Value.Cliente,
+                    Identificacion = x.Value.Identificacion,
+                    MontoTexto = FormatearMoneda(x.Value.Saldo),
+                    DiasTexto = x.Value.DiasMora.ToString(CultureInfo.InvariantCulture) + " días"
                 }).ToList();
             rptTopClientes.DataSource = topClientes;
             rptTopClientes.DataBind();
@@ -533,6 +534,7 @@ namespace AspxMvc.GestionTributaria.Cobranza
 
         private sealed class TopClienteKpi
         {
+            public int IdCliente { get; set; }
             public string Cliente { get; set; }
             public string Identificacion { get; set; }
             public string MontoTexto { get; set; }

@@ -2,25 +2,55 @@
 
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
     <style>
-        .cob-report-page { max-width:1420px;margin:0 auto;padding:30px;background:radial-gradient(circle at 94% 0,#d9f2fc 0,transparent 28%),linear-gradient(145deg,#f7fcfe,#eaf3f7);color:#163447; }
-        .cob-report-header { position:relative;display:flex;align-items:center;gap:18px;margin:0 0 22px;padding:26px 28px;overflow:hidden;border:0;border-radius:20px;background:linear-gradient(120deg,#123a52,#176087 58%,#2b91bb);box-shadow:0 16px 30px rgba(15,59,83,.22); }.cob-report-header:before { content:'';position:absolute;right:125px;top:-88px;width:190px;height:190px;border:32px solid rgba(255,255,255,.09);border-radius:50%; }.cob-report-header:after { content:'PANEL DE ANÁLISIS';position:absolute;right:26px;bottom:23px;padding:7px 10px;border:1px solid rgba(255,255,255,.28);border-radius:99px;color:#fff;font-size:10px;font-weight:800;letter-spacing:.08em; }.cob-report-icon { position:relative;z-index:1;width:56px;height:56px;display:flex;align-items:center;justify-content:center;border-radius:16px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.26);color:#fff;font-size:25px;box-shadow:0 9px 18px rgba(4,34,52,.20); }.cob-report-page h1 { position:relative;z-index:1;margin:0;color:#fff;font-size:29px;font-weight:900;letter-spacing:-.5px; }.cob-report-header p { position:relative;z-index:1;margin:5px 0 0;color:#dff2fa;font-size:13px; }
-        .cob-report-filters { position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;padding:16px 20px 20px;margin-bottom:20px;overflow:hidden;background:#fff;border:1px solid #d7e5ec;border-radius:17px;box-shadow:0 12px 24px rgba(28,74,99,.09); }.cob-report-filter-heading { position:relative;z-index:1;grid-column:1 / -1;display:flex;align-items:center;gap:10px;margin:-16px -20px 4px;padding:15px 20px;color:#fff;background:linear-gradient(90deg,#143d55,#1d7297);font-size:16px;font-weight:850; }.cob-report-filter-heading:after { content:'Configura los criterios antes de generar el reporte';margin-left:auto;color:#d5f0fa;font-size:11px;font-weight:normal; }.cob-report-filter-heading i { width:31px;height:31px;display:inline-flex;align-items:center;justify-content:center;border-radius:9px;background:rgba(255,255,255,.14);color:#fff; }.cob-report-field { position:relative;z-index:1;padding:12px;border:1px solid #dce9ef;border-radius:12px;background:linear-gradient(145deg,#fff,#f7fbfc);box-shadow:0 4px 10px rgba(28,74,99,.035); }.cob-report-field.report-type { grid-column:span 2; }
-        .cob-report-label { display:block;margin-bottom:6px;color:#476375;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.04em; }.cob-report-input { width:100%;min-height:42px;padding:8px 11px;box-sizing:border-box;border:1px solid #c8d9e3;border-radius:9px;background:#fbfdfe;color:#163447;transition:border-color .18s,box-shadow .18s; }.cob-report-input:focus { outline:0;border-color:#4d97bb;box-shadow:0 0 0 3px rgba(23,96,135,.10); }
-        .cob-report-actions { position:relative;z-index:1;grid-column:1 / -1;display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-top:4px;padding:15px 0 0;border-top:1px solid #e5eef3; }.cob-report-actions-label { margin-right:auto;color:#607a8b;font-size:12px;font-weight:700; }.cob-report-btn { min-height:44px;padding:9px 18px;border:1px solid #b9d3e2;border-radius:10px;background:#f4fafc;color:#176087;font-weight:800;cursor:pointer;box-shadow:none;transition:transform .18s,box-shadow .18s; }.cob-report-btn:hover { transform:translateY(-2px);box-shadow:0 8px 16px rgba(23,96,135,.16); }.cob-report-btn.primary { background:linear-gradient(135deg,#176087,#267fa6);border-color:#176087;color:#fff;box-shadow:0 6px 13px rgba(23,96,135,.20); }.cob-report-btn.excel { color: #1e527a;background: #e8f2ff;border-color: #b7d3f2; }.cob-report-btn.pdf { color:#b64444;background:#fff4f3;border-color:#f0c7c4; }
-        .cob-report-card { position:relative;padding:0;overflow:auto;background:#fff;border:1px solid #d7e5ec;border-radius:17px;box-shadow:0 12px 24px rgba(28,74,99,.09); }.cob-report-result-heading { position:relative;z-index:1;display:flex;align-items:center;gap:10px;padding:16px 20px;color:#fff;background:linear-gradient(90deg,#143d55,#1d7297);font-size:16px;font-weight:850; }.cob-report-result-heading i { width:29px;height:29px;display:inline-flex;align-items:center;justify-content:center;border-radius:8px;background:rgba(255,255,255,.14);color:#fff;font-size:16px; }.cob-report-summary { position:relative;z-index:1;display:block;margin:0;padding:14px 20px;color:#456779;font-size:13px;background:#f6fbfd;border-bottom:1px solid #dfeaf0; }.cob-report-summary:before { content:'Registros obtenidos';display:inline-block;margin-right:10px;padding:4px 8px;border-radius:99px;background:#dceff7;color:#176087;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.04em; }.cob-report-card .RadGrid { position:relative;z-index:1;border:0 !important;background:transparent !important; }.cob-report-card .rgHeader,.cob-report-card .rgHeader a { background:#e9f4f8 !important;color:#244f65 !important;font-size:10px !important;font-weight:800 !important;text-transform:uppercase;letter-spacing:.04em; }.cob-report-card .rgHeader,.cob-report-card .rgRow td,.cob-report-card .rgAltRow td { border-color:#e2edf2 !important;padding:12px 14px !important;font-size:12px !important; }.cob-report-card .rgAltRow td { background:#fbfdfe !important; }.cob-report-card .rgRow:hover td,.cob-report-card .rgAltRow:hover td { background:#edf8fc !important; }.cob-report-card .rgPager { background:#f4fafc !important;border-color:#dfeaf0 !important;padding:10px 14px !important; }.cob-note { display:block;padding:11px 13px;border-radius:9px;margin-bottom:14px;background:#fff8db;color:#6b5a09;border:1px solid #ecd46b; }
-        /* Paleta azul principal y contraste reforzado. */
-        .cob-report-header { background:linear-gradient(115deg,#fff,#f5f8ff 70%,#eaf0ff) !important;border:1px solid #d9e3fb;box-shadow:0 10px 22px rgba(30,64,145,.08); }.cob-report-header:before { border-color:rgba(18,55,232,.07); }.cob-report-header:after { color:#173f98;background:#eef3ff;border-color:#c9d8ff; }.cob-report-page .cob-report-header h1 { color:#092b72 !important;text-shadow:none; }.cob-report-header p { color:#526b9f !important; }.cob-report-icon { background:#e6edff;color:#1237e8;border-color:#d3defe;box-shadow:none; }.cob-report-icon i,.cob-report-filter-heading i,.cob-report-result-heading i { display:none; }.cob-report-icon:after { content:'▦';font-size:25px;line-height:1;color:#1237e8; }.cob-report-filter-heading { background:linear-gradient(90deg,#eaf0ff,#f5f7ff) !important;color:#102f80; }.cob-report-filter-heading:after { color:#6279ae; }.cob-report-filter-heading:before { content:'⌕';width:31px;height:31px;display:inline-flex;align-items:center;justify-content:center;border-radius:9px;background:#dce6ff;color:#1237e8;font-size:20px; }.cob-report-result-heading { background:linear-gradient(90deg,#eaf0ff,#f5f7ff) !important;color:#102f80; }.cob-report-result-heading:before { content:'☷';width:29px;height:29px;display:inline-flex;align-items:center;justify-content:center;border-radius:8px;background:#dce6ff;color:#1237e8;font-size:17px; }.cob-report-btn.primary { background:linear-gradient(135deg,#1237e8,#2453dc);border-color:#1237e8; }.cob-report-btn { color:#1237a5;border-color:#adc0ee; }.cob-report-summary:before { background:#e5edff;color:#1237b8; }
-        @media (max-width:960px) { .cob-report-filters { grid-template-columns:repeat(2,minmax(0,1fr)); }.cob-report-field.report-type { grid-column:span 1; } }.@media (max-width:620px) { .cob-report-page { padding:14px; }.cob-report-header { padding:17px; }.cob-report-header:after { display:none; }.cob-report-filter-heading:after { display:none; }.cob-report-icon { width:40px;height:40px; }.cob-report-page h1 { font-size:22px; }.cob-report-filters { grid-template-columns:1fr; }.cob-report-btn { width:100%; }.cob-report-actions-label { width:100%; }.cob-report-card { border-radius:12px; } }
+        .cob-report-page { min-height:calc(100vh - 130px);padding:20px;background:#f5f8fc;color:#13233b; }
+        .cob-report-header { display:flex;align-items:center;gap:13px;margin:0 0 16px;padding:0;border:0;background:transparent;box-shadow:none; }
+        .cob-report-icon { width:42px;height:42px;display:flex;align-items:center;justify-content:center;border-radius:10px;background:#eaf2ff;border:1px solid #c9dcf8;color:#075ccf;flex-shrink:0; }
+        .cob-report-icon svg { width:20px;height:20px;stroke:currentColor !important;fill:none !important;stroke-width:2;stroke-linecap:round;stroke-linejoin:round; }
+        .cob-report-breadcrumb { margin-bottom:3px;color:#5d7190;font-size:11.5px;font-weight:800; }
+        .cob-report-page h1 { margin:0;color:#102b58 !important;font-size:24px;line-height:1.15;font-weight:900; }
+        .cob-report-header p { margin:4px 0 0;color:#64748b;font-size:12.5px; }
+        .cob-report-filters { display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding:16px 18px;margin-bottom:14px;background:#fff;border:1px solid #dce6f2;border-radius:10px;box-shadow:0 2px 10px rgba(16,43,88,.04); }
+        .cob-report-filter-heading { grid-column:1 / -1;display:flex;align-items:center;gap:8px;margin:0 0 4px;padding-bottom:10px;border-bottom:1px solid #e6edf6;color:#17365f;font-size:15px;font-weight:900; }
+        .cob-report-filter-heading svg, .cob-report-result-heading svg { width:17px;height:17px;stroke:#075ccf !important;fill:none !important;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0; }
+        .cob-report-field { padding:0;border:0;background:transparent;box-shadow:none; }
+        .cob-report-field.report-type { grid-column:span 2; }
+        .cob-report-label { display:block;margin-bottom:5px;color:#516782;font-size:11px;font-weight:900;text-transform:uppercase;letter-spacing:.02em; }
+        .cob-report-input { width:100%;min-height:38px;padding:7px 11px;box-sizing:border-box;border:1px solid #c5d4e6;border-radius:8px;background:#fff;color:#21324a;font-size:13px; }
+        .cob-report-input:focus { outline:0;border-color:#6ca4ed;box-shadow:0 0 0 3px rgba(7,92,207,.10); }
+        .cob-report-actions { grid-column:1 / -1;display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:4px;padding:12px 0 0;border-top:1px solid #e6edf6; }
+        .cob-report-actions-label { margin-right:auto;color:#64748b;font-size:12px;font-weight:600; }
+        .cob-report-btn { min-height:38px;padding:8px 15px;border:1px solid #cbd9ea;border-radius:8px;background:#fff;color:#355675;font-size:12.5px;font-weight:800;cursor:pointer;box-shadow:none; }
+        .cob-report-btn:hover { background:#f2f7ff;border-color:#9dbbe0; }
+        .cob-report-btn.primary { background:linear-gradient(180deg,#176be1,#0754c0);border-color:#075ccf;color:#fff; }
+        .cob-report-btn.excel { color:#166534;background:#f0fdf4;border-color:#bbf7d0; }
+        .cob-report-btn.pdf { color:#991b1b;background:#fef2f2;border-color:#fecaca; }
+        .cob-report-card { padding:0;overflow:hidden;background:#fff;border:1px solid #dce6f2;border-radius:10px;box-shadow:0 2px 10px rgba(16,43,88,.04); }
+        .cob-report-grid-wrap { width:100%;overflow-x:auto; }
+        .cob-report-result-heading { display:flex;align-items:center;gap:8px;padding:14px 18px;color:#17365f;background:#fff;border-bottom:1px solid #e6edf6;font-size:15px;font-weight:900; }
+        .cob-report-summary { display:block;margin:0;padding:10px 18px;color:#475569;font-size:12.5px;background:#f8fbff;border-bottom:1px solid #e6edf6; }
+        .cob-report-card .RadGrid { border:0 !important;background:transparent !important;min-width:100%;width:max-content !important; }
+        .cob-report-card .rgMasterTable { width:auto !important;min-width:100%; }
+        .cob-report-card .rgHeader,.cob-report-card .rgHeader a { background:#f6f9fd !important;color:#5e718b !important;font-size:10px !important;font-weight:900 !important;text-transform:uppercase;letter-spacing:.02em; }
+        .cob-report-card .rgHeader,.cob-report-card .rgRow td,.cob-report-card .rgAltRow td { border-color:#e3ebf4 !important;padding:10px 12px !important;font-size:12px !important; }
+        .cob-report-card .rgAltRow td { background:#fcfdff !important; }
+        .cob-report-card .rgRow:hover td,.cob-report-card .rgAltRow:hover td { background:#f8fbff !important; }
+        .cob-report-card .rgPager { background:#f8fbff !important;border-color:#e3ebf4 !important;padding:10px 14px !important; }
+        .cob-note { display:block;padding:11px 13px;border-radius:9px;margin-bottom:14px;background:#fff8db;color:#6b5a09;border:1px solid #ecd46b;font-size:12px;font-weight:700; }
+        @media (max-width:960px) { .cob-report-filters { grid-template-columns:repeat(2,minmax(0,1fr)); }.cob-report-field.report-type { grid-column:span 1; } }
+        @media (max-width:620px) { .cob-report-page { padding:12px; }.cob-report-filters { grid-template-columns:1fr; }.cob-report-btn { width:100%; }.cob-report-actions-label { width:100%; } }
     </style>
 </asp:Content>
 
 <asp:Content ID="Content2" ContentPlaceHolderID="MainContent" runat="server">
     <div class="cob-report-page">
-        <div class="cob-report-header"><div class="cob-report-icon"><i class="fa fa-bar-chart"></i></div><div><h1>Reportes de cobranza</h1><p>Consulta y exporta la información clave de la cartera y su gestión.</p></div></div>
+        <div class="cob-report-header">
+            <div class="cob-report-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v16a2 2 0 0 0 2 2h16" fill="none"></path><path d="M18 17V9" fill="none"></path><path d="M13 17V5" fill="none"></path><path d="M8 17v-3" fill="none"></path></svg></div>
+            <div><div class="cob-report-breadcrumb">Cobranzas / Análisis</div><h1>Reportes de cobranza</h1><p>Consulta y exporta la información clave de la cartera y su gestión.</p></div>
+        </div>
         <asp:Label ID="lblMensaje" runat="server" CssClass="cob-note" Visible="false"></asp:Label>
 
         <div class="cob-report-filters" data-filtros-auto="1">
-            <div class="cob-report-filter-heading"><i class="fa fa-filter"></i>Filtros del reporte</div>
+            <div class="cob-report-filter-heading"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" fill="none"></polygon></svg>Filtros del reporte</div>
             <div class="cob-report-field report-type">
                 <label class="cob-report-label" for="<%= ddlTipoReporte.ClientID %>">Reporte</label>
                 <asp:DropDownList ID="ddlTipoReporte" runat="server" CssClass="cob-report-input">
@@ -63,14 +93,16 @@
         </div>
 
         <div class="cob-report-card">
-            <div class="cob-report-result-heading"><i class="fa fa-list-alt"></i>Resultado del reporte</div>
+            <div class="cob-report-result-heading"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="8" height="4" x="8" y="2" rx="1" ry="1" fill="none"></rect><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" fill="none"></path><path d="M12 11h4" fill="none"></path><path d="M12 16h4" fill="none"></path><path d="M8 11h.01" fill="none"></path><path d="M8 16h.01" fill="none"></path></svg>Resultado del reporte</div>
             <asp:Label ID="lblResumen" runat="server" CssClass="cob-report-summary"></asp:Label>
+            <div class="cob-report-grid-wrap">
             <telerik:RadGrid ID="rgReporte" runat="server" RenderMode="Lightweight" AllowPaging="true" AllowSorting="true" PageSize="30" OnPageIndexChanged="rgReporte_PageIndexChanged" OnPageSizeChanged="rgReporte_PageSizeChanged" OnSortCommand="rgReporte_SortCommand">
                 <ExportSettings ExportOnlyData="true" IgnorePaging="true" OpenInNewWindow="true" FileName="ReporteCobranza">
                     <Pdf PageHeight="297mm" PageWidth="420mm" PageTopMargin="8mm" PageBottomMargin="8mm" PageLeftMargin="8mm" PageRightMargin="8mm" DefaultFontFamily="Arial" ForceTextWrap="true" />
                 </ExportSettings>
                 <MasterTableView AutoGenerateColumns="true" />
             </telerik:RadGrid>
+            </div>
         </div>
     </div>
 </asp:Content>

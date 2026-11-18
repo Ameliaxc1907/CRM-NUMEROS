@@ -12,16 +12,27 @@
             --kpi-purple: #7a4de8;
             --kpi-border: #d9e5f2;
             --kpi-muted: #6d7f9c;
-            padding: 22px 4px 42px;
+            min-height: calc(100vh - 130px);
+            padding: 22px 18px 42px;
+            background: #f5f8fc;
             color: #173154;
             font-family: Inter, "Segoe UI", Arial, sans-serif;
         }
         .kpi-page *, .kpi-page *::before, .kpi-page *::after { box-sizing: border-box; }
-        .kpi-head { display: flex; justify-content: space-between; gap: 18px; align-items: flex-start; margin-bottom: 18px; }
-        .kpi-breadcrumb { margin: 0 0 6px; color: #60779a; font-size: 12px; font-weight: 750; }
-        .kpi-head h1 { margin: 0; color: #092f69; font-size: clamp(26px, 2.3vw, 36px); line-height: 1.1; font-weight: 900; letter-spacing: -.035em; }
-        .kpi-head p { margin: 7px 0 0; color: var(--kpi-muted); font-size: 13px; }
+        .kpi-head { display: flex; justify-content: space-between; gap: 18px; align-items: center; margin-bottom: 16px; }
+        .kpi-head-title { display: flex; align-items: center; gap: 13px; }
+        .kpi-page-icon { display: flex; width: 42px; height: 42px; align-items: center; justify-content: center; border-radius: 10px; border: 1px solid #c9dcf8; background: #eaf2ff; color: #075ccf; flex-shrink: 0; }
+        .kpi-page-icon svg { width: 20px; height: 20px; stroke: currentColor !important; fill: none !important; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+        .kpi-breadcrumb { margin: 0 0 3px; color: #5d7190; font-size: 11.5px; font-weight: 800; }
+        .kpi-head h1 { margin: 0; color: #102b58; font-size: 24px; line-height: 1.15; font-weight: 900; }
+        .kpi-head p { margin: 4px 0 0; color: var(--kpi-muted); font-size: 12.5px; }
         .kpi-actions { display: flex; gap: 9px; flex-wrap: wrap; }
+        .kpi-quick-nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; padding: 10px 12px; border: 1px solid var(--kpi-border); border-radius: 12px; background: #fff; box-shadow: 0 6px 18px rgba(25, 62, 103, .04); }
+        .kpi-quick-link { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border: 1px solid #d5e3f3; border-radius: 8px; background: #f8fbff; color: #154079; font-size: 12px; font-weight: 800; text-decoration: none; transition: background .15s ease, border-color .15s ease; }
+        .kpi-quick-link:hover { background: #eaf2ff; border-color: #7ea9de; color: #0a3c91; }
+        .kpi-svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+        .top-client-link { color: #16365f; text-decoration: none; font-weight: 800; }
+        .top-client-link:hover { color: #0d57f2; text-decoration: underline; }
         .kpi-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 9px 15px; border: 1px solid #bed0e5; border-radius: 10px; background: #fff; color: #173b6e; font-size: 12px; font-weight: 800; text-decoration: none; cursor: pointer; box-shadow: 0 6px 16px rgba(22, 62, 110, .07); }
         .kpi-btn:hover { border-color: #7ea9de; background: #f5f9ff; }
         .kpi-btn-primary { border-color: #0d57f2; background: linear-gradient(180deg, #2471ff, #0d57f2); color: #fff; box-shadow: 0 8px 18px rgba(13, 87, 242, .22); }
@@ -36,8 +47,8 @@
         .kpi-filter-actions { display: flex; gap: 8px; }
 
         .kpi-stat-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 11px; margin-bottom: 14px; }
-        .kpi-stat { position: relative; min-height: 122px; padding: 16px 15px 14px; border-radius: 14px; overflow: hidden; border-top: 4px solid var(--card-color); }
-        .kpi-stat::after { content: ""; position: absolute; right: -24px; bottom: -28px; width: 82px; height: 82px; border-radius: 50%; background: var(--card-soft); }
+        .kpi-stat { position: relative; min-height: 108px; padding: 14px 15px; border-radius: 11px; overflow: hidden; border-top: 3.5px solid var(--card-color); }
+        .kpi-stat::after { display: none; }
         .kpi-stat-label { position: relative; z-index: 1; display: block; min-height: 31px; color: #526785; font-size: 10.5px; font-weight: 850; line-height: 1.35; }
         .kpi-stat-value { position: relative; z-index: 1; display: block; margin-top: 7px; color: #082f70; font-size: clamp(18px, 1.35vw, 25px); font-weight: 900; letter-spacing: -.025em; }
         .kpi-stat-count { position: relative; z-index: 1; display: block; margin-top: 4px; color: #667b98; font-size: 10.5px; font-weight: 700; }
@@ -146,14 +157,17 @@
 <asp:Content ID="Content2" ContentPlaceHolderID="MainContent" runat="server">
     <div class="kpi-page">
         <header class="kpi-head">
-            <div>
-                <div class="kpi-breadcrumb">Cobranzas&nbsp;&nbsp;/&nbsp;&nbsp;KPIs de cobranza</div>
-                <h1>Indicadores de cobranza</h1>
-                <p>Supervisa la cartera, su evolución y la actividad operativa con información actual del sistema.</p>
+            <div class="kpi-head-title">
+                <div class="kpi-page-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16v5" fill="none"></path><path d="M16 14v7" fill="none"></path><path d="M20 10v11" fill="none"></path><path d="m22 3-8.646 8.646a.5.5 0 0 1-.708 0L9.354 8.354a.5.5 0 0 0-.707 0L2 15" fill="none"></path><path d="M4 18v3" fill="none"></path><path d="M8 14v7" fill="none"></path></svg></div>
+                <div>
+                    <div class="kpi-breadcrumb">Cobranzas&nbsp;&nbsp;/&nbsp;&nbsp;KPIs de cobranza</div>
+                    <h1>Indicadores de cobranza</h1>
+                    <p>Supervisa la cartera, su evolución y la actividad operativa con información actual del sistema.</p>
+                </div>
             </div>
             <div class="kpi-actions">
-                <button type="button" class="kpi-btn" onclick="window.print(); return false;">Exportar pantalla a PDF</button>
-                <a class="kpi-btn kpi-btn-primary" href="<%= ResolveUrl("~/GestionTributaria/Cobranza/GestionCartera.aspx") %>">Ir a gestión de cartera</a>
+                <button type="button" class="kpi-btn" title="Exportar o imprimir el panel de indicadores" onclick="window.print(); return false;"><svg class="kpi-svg" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="margin-right:6px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" fill="none"></path><polyline points="7 10 12 15 17 10" fill="none"></polyline><line x1="12" x2="12" y1="15" y2="3"></line></svg>Exportar pantalla a PDF</button>
+                <a class="kpi-btn kpi-btn-primary" title="Abrir bandeja operativa de Gestión de Cartera" href="<%= ResolveUrl("~/GestionTributaria/Cobranza/GestionCartera.aspx") %>"><svg class="kpi-svg" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="margin-right:6px;"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4" fill="none"></path><path d="M3 5v14a2 2 0 0 0 2 2h16v-5" fill="none"></path><path d="M18 12a2 2 0 0 0 0 4h4v-4Z" fill="none"></path></svg>Ir a gestión de cartera</a>
             </div>
         </header>
 
@@ -210,7 +224,7 @@
 
             <article class="kpi-panel">
                 <div class="kpi-panel-head"><div><h2>Top clientes con montos vencidos</h2><p>Clientes de mayor impacto económico para priorizar contacto.</p></div><a class="kpi-link" href="<%= ResolveUrl("~/GestionTributaria/Cobranza/GestionCartera.aspx") %>">Ver todos</a></div>
-                <div class="kpi-panel-body" style="padding-top:10px"><asp:Repeater ID="rptTopClientes" runat="server"><HeaderTemplate><table class="top-table"><thead><tr><th>Cliente</th><th>Saldo vencido</th><th>Días mora</th></tr></thead><tbody></HeaderTemplate><ItemTemplate><tr><td><span class="top-client"><%# Eval("Cliente") %></span><span class="top-id"><%# Eval("Identificacion") %></span></td><td><span class="top-amount"><%# Eval("MontoTexto") %></span></td><td><span class="top-days"><%# Eval("DiasTexto") %></span></td></tr></ItemTemplate><FooterTemplate></tbody></table></FooterTemplate></asp:Repeater><asp:Panel ID="pnlTopVacio" runat="server" CssClass="empty-state" Visible="false">No hay clientes vencidos para los filtros seleccionados.</asp:Panel></div>
+                <div class="kpi-panel-body" style="padding-top:10px"><asp:Repeater ID="rptTopClientes" runat="server"><HeaderTemplate><table class="top-table"><thead><tr><th>Cliente</th><th>Saldo vencido</th><th>Días mora</th></tr></thead><tbody></HeaderTemplate><ItemTemplate><tr><td><span class="top-client"><a class="top-client-link" href='<%# ResolveUrl("~/GestionTributaria/Cobranza/GestionCartera.aspx?idCli=" + Eval("IdCliente")) %>'><%# Eval("Cliente") %></a></span><span class="top-id"><%# Eval("Identificacion") %></span></td><td><span class="top-amount"><%# Eval("MontoTexto") %></span></td><td><span class="top-days"><%# Eval("DiasTexto") %></span></td></tr></ItemTemplate><FooterTemplate></tbody></table></FooterTemplate></asp:Repeater><asp:Panel ID="pnlTopVacio" runat="server" CssClass="empty-state" Visible="false">No hay clientes vencidos para los filtros seleccionados.</asp:Panel></div>
             </article>
 
             <article class="kpi-panel commitments-panel">

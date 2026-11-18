@@ -2,6 +2,7 @@ using AspxMvc.Clases;
 using System;
 using System.Collections.Generic;
 using System.Data;
+using System.Globalization;
 using System.Text;
 using System.Web;
 using System.Web.UI;
@@ -12,6 +13,34 @@ namespace AspxMvc.GestionTributaria.Cobranza
     public partial class GestionCartera : System.Web.UI.Page
     {
         private readonly CobranzaDataAccess _dataAccess = new CobranzaDataAccess();
+
+        // Controles Fase 2 declarados aquí para no modificar GestionCartera.aspx.designer.cs
+        protected LinkButton btnKpiRecVencidos;
+        protected Label lblKpiRecVencidos;
+        protected Label lblKpiRecVencidosSub;
+        protected LinkButton btnKpiEscritos;
+        protected Label lblKpiEscritos;
+        protected Label lblKpiEscritosSub;
+        protected DropDownList ddlServicio;
+        protected DropDownList ddlAgenda;
+        protected DropDownList ddlRangoSaldo;
+        protected HyperLink hlAccesoEstadoCuenta;
+        protected HyperLink hlAccesoRegistrarPago;
+
+        // Controles Fase 3 declarados aquí para no modificar GestionCartera.aspx.designer.cs
+        protected HiddenField hfTokenFase3;
+        protected Label lblSeguimientoResumen;
+        protected Panel pnlWhatsappModal;
+        protected DropDownList ddlAlcanceWhatsapp;
+        protected DropDownList ddlPlantillaWhatsapp;
+        protected Label lblAvisoAlcanceWhatsapp;
+        protected TextBox txtMensajeWhatsapp;
+        protected HyperLink hlAbrirWhatsapp;
+        protected Panel pnlRecordatorioRapidoModal;
+        protected Button btnTimer2h;
+        protected Button btnTimerManana;
+        protected Button btnTimer3d;
+        protected Button btnTimerQuitar;
 
         protected void Page_Load(object sender, EventArgs e)
         {
@@ -30,7 +59,9 @@ namespace AspxMvc.GestionTributaria.Cobranza
             if (!IsPostBack)
             {
                 CargarResponsables();
+                CargarServicios();
                 CargarEstadosMorosidad();
+                CargarPlantillasWhatsapp();
                 MostrarEstadoEsquema();
                 LimpiarDetalleSeleccionado();
                 hfFiltroKpi.Value = "TOTAL";
@@ -140,6 +171,15 @@ namespace AspxMvc.GestionTributaria.Cobranza
             ddlResponsable.Items.Insert(0, new ListItem("Todos", "0"));
         }
 
+        private void CargarServicios()
+        {
+            ddlServicio.DataSource = _dataAccess.ObtenerServiciosCartera();
+            ddlServicio.DataTextField = "Descripcion";
+            ddlServicio.DataValueField = "IdServicio";
+            ddlServicio.DataBind();
+            ddlServicio.Items.Insert(0, new ListItem("Todos", "0"));
+        }
+
         private void CargarEstadosMorosidad()
         {
             ddlMorosidad.DataSource = _dataAccess.ObtenerEstadosMorosidad();
@@ -153,13 +193,16 @@ namespace AspxMvc.GestionTributaria.Cobranza
         {
             return new CobranzaFiltro
             {
-                Cliente = txtCliente.Text.Trim(),
+                BusquedaGeneral = txtCliente.Text.Trim(),
                 ResponsableCobranzaId = LeerEntero(ddlResponsable.SelectedValue),
                 Identificacion = txtIdentificacion.Text.Trim(),
                 EstadoCobranza = ddlEstado.SelectedValue,
                 RangoAntiguedad = ddlAntiguedad.SelectedValue,
                 EstadoMorosidad = ddlMorosidad.SelectedValue,
                 TipoCliente = ddlTipoCliente.SelectedValue,
+                IdServicio = LeerEntero(ddlServicio.SelectedValue),
+                FiltroAgenda = ddlAgenda.SelectedValue,
+                SoloConEscritos = string.Equals(hfFiltroKpi.Value, "ESCRITOS", StringComparison.OrdinalIgnoreCase),
                 FechaDesde = LeerFecha(txtFechaDesde.Text),
                 FechaHasta = LeerFecha(txtFechaHasta.Text),
                 ConPromesaActiva = chkConPromesa.Checked,
@@ -171,22 +214,37 @@ namespace AspxMvc.GestionTributaria.Cobranza
         private void CargarIndicadores()
         {
             DataTable tabla = _dataAccess.ObtenerResumenGestionCartera();
-            if (tabla.Rows.Count == 0)
-                return;
+            if (tabla.Rows.Count > 0)
+            {
+                DataRow row = tabla.Rows[0];
+                lblKpiTotal.Text = FormatearDinero(row["TotalPorCobrar"]);
+                lblKpiTotalClientes.Text = FormatearClientes(row["ClientesTotal"]);
+                lblKpi30.Text = FormatearDinero(row["Vencido30"]);
+                lblKpi30Clientes.Text = FormatearClientes(row["Clientes30"]);
+                lblKpi60.Text = FormatearDinero(row["Vencido60"]);
+                lblKpi60Clientes.Text = FormatearClientes(row["Clientes60"]);
+                lblKpi90.Text = FormatearDinero(row["Vencido90"]);
+                lblKpi90Clientes.Text = FormatearClientes(row["Clientes90"]);
+                lblKpiOlder.Text = FormatearDinero(row["VencidoMas90"]);
+                lblKpiOlderClientes.Text = FormatearClientes(row["ClientesMas90"]);
+                lblKpiCollected.Text = FormatearDinero(row["CobradoPendienteFacturar"]);
+                lblKpiCollectedClientes.Text = FormatearClientes(row["ClientesCobradoPendienteFacturar"]);
+            }
 
-            DataRow row = tabla.Rows[0];
-            lblKpiTotal.Text = FormatearDinero(row["TotalPorCobrar"]);
-            lblKpiTotalClientes.Text = FormatearClientes(row["ClientesTotal"]);
-            lblKpi30.Text = FormatearDinero(row["Vencido30"]);
-            lblKpi30Clientes.Text = FormatearClientes(row["Clientes30"]);
-            lblKpi60.Text = FormatearDinero(row["Vencido60"]);
-            lblKpi60Clientes.Text = FormatearClientes(row["Clientes60"]);
-            lblKpi90.Text = FormatearDinero(row["Vencido90"]);
-            lblKpi90Clientes.Text = FormatearClientes(row["Clientes90"]);
-            lblKpiOlder.Text = FormatearDinero(row["VencidoMas90"]);
-            lblKpiOlderClientes.Text = FormatearClientes(row["ClientesMas90"]);
-            lblKpiCollected.Text = FormatearDinero(row["CobradoPendienteFacturar"]);
-            lblKpiCollectedClientes.Text = FormatearClientes(row["ClientesCobradoPendienteFacturar"]);
+            DataTable operativo = _dataAccess.ObtenerResumenOperativoCartera();
+            if (operativo.Rows.Count > 0)
+            {
+                DataRow op = operativo.Rows[0];
+                int clientesVencidos = EnteroSeguro(op, "ClientesRecordatoriosVencidos");
+                int totalVencidos = EnteroSeguro(op, "TotalRecordatoriosVencidos");
+                lblKpiRecVencidos.Text = clientesVencidos.ToString();
+                lblKpiRecVencidosSub.Text = totalVencidos == 1 ? "1 recordatorio vencido" : totalVencidos + " recordatorios vencidos";
+
+                int escritosTotal = EnteroSeguro(op, "EscritosEnviadosTotal");
+                int clientesEscritos = EnteroSeguro(op, "ClientesConEscritos");
+                lblKpiEscritos.Text = escritosTotal.ToString();
+                lblKpiEscritosSub.Text = FormatearClientes(clientesEscritos);
+            }
         }
 
         private void CargarCartera()
@@ -194,7 +252,15 @@ namespace AspxMvc.GestionTributaria.Cobranza
             DataTable documentos = string.Equals(hfFiltroKpi.Value, "COBRADO", StringComparison.OrdinalIgnoreCase)
                 ? _dataAccess.ObtenerCarteraCobradoPendienteFacturar()
                 : _dataAccess.ObtenerCartera(CrearFiltro());
-            DataTable clientes = CrearBandejaClientes(documentos);
+            DataTable seguimiento = _dataAccess.ObtenerSeguimientoClientesCartera();
+            decimal? saldoMinimo = LeerDecimalRango(ddlRangoSaldo.SelectedValue);
+            DataTable clientes = CrearBandejaClientes(documentos, seguimiento, saldoMinimo);
+
+            int pageSize = gvCartera.PageSize > 0 ? gvCartera.PageSize : 1;
+            int totalPaginas = Math.Max(1, (int)Math.Ceiling(clientes.Rows.Count / (double)pageSize));
+            if (gvCartera.PageIndex >= totalPaginas)
+                gvCartera.PageIndex = 0;
+
             gvCartera.DataSource = clientes;
             gvCartera.DataBind();
             lblResultados.Text = clientes.Rows.Count == 1 ? "1 cliente" : clientes.Rows.Count + " clientes";
@@ -206,7 +272,7 @@ namespace AspxMvc.GestionTributaria.Cobranza
             }
         }
 
-        private static DataTable CrearBandejaClientes(DataTable documentos)
+        private static DataTable CrearBandejaClientes(DataTable documentos, DataTable seguimiento, decimal? saldoMinimo)
         {
             DataTable clientes = new DataTable();
             clientes.Columns.Add("IdCliente", typeof(int));
@@ -223,8 +289,26 @@ namespace AspxMvc.GestionTributaria.Cobranza
             clientes.Columns.Add("ServiciosPendientes", typeof(int));
             clientes.Columns.Add("PuntajePrioridad", typeof(decimal));
             clientes.Columns.Add("NivelPrioridad", typeof(string));
+            clientes.Columns.Add("ServiciosResumen", typeof(string));
+            clientes.Columns.Add("UltimaGestionTexto", typeof(string));
+            clientes.Columns.Add("RecordatoriosVencidos", typeof(int));
+            clientes.Columns.Add("ProximoRecordatorioFecha", typeof(DateTime));
+            clientes.Columns.Add("ProximoRecordatorioAsunto", typeof(string));
+            clientes.Columns.Add("EscritosEnviados", typeof(int));
+
+            Dictionary<int, DataRow> seguimientoPorCliente = new Dictionary<int, DataRow>();
+            if (seguimiento != null)
+            {
+                foreach (DataRow rowSeg in seguimiento.Rows)
+                {
+                    int idCliSeg = LeerEntero(rowSeg["IdCliente"]);
+                    if (idCliSeg > 0 && !seguimientoPorCliente.ContainsKey(idCliSeg))
+                        seguimientoPorCliente.Add(idCliSeg, rowSeg);
+                }
+            }
 
             Dictionary<int, DataRow> agrupados = new Dictionary<int, DataRow>();
+            Dictionary<int, List<string>> serviciosPorCliente = new Dictionary<int, List<string>>();
             foreach (DataRow documento in documentos.Rows)
             {
                 int idCliente = LeerEntero(documento["IdCliente"]);
@@ -250,6 +334,14 @@ namespace AspxMvc.GestionTributaria.Cobranza
                     cliente["NivelPrioridad"] = "BAJO";
                     clientes.Rows.Add(cliente);
                     agrupados.Add(idCliente, cliente);
+                    serviciosPorCliente.Add(idCliente, new List<string>());
+                }
+
+                string nombreServicio = Texto(documento, "Servicio").Trim();
+                if (!string.IsNullOrWhiteSpace(nombreServicio)
+                    && !serviciosPorCliente[idCliente].Contains(nombreServicio))
+                {
+                    serviciosPorCliente[idCliente].Add(nombreServicio);
                 }
 
                 cliente["SaldoActual"] = DecimalSeguro(cliente["SaldoActual"]) + DecimalSeguro(documento, "SaldoPendiente");
@@ -275,12 +367,58 @@ namespace AspxMvc.GestionTributaria.Cobranza
                 }
             }
 
-            foreach (DataRow cliente in clientes.Rows)
+            for (int i = clientes.Rows.Count - 1; i >= 0; i--)
+            {
+                DataRow cliente = clientes.Rows[i];
+                if (saldoMinimo.HasValue && DecimalSeguro(cliente["SaldoActual"]) <= saldoMinimo.Value)
+                {
+                    clientes.Rows.RemoveAt(i);
+                    continue;
+                }
+
+                int idCli = LeerEntero(cliente["IdCliente"]);
                 cliente["RangoAntiguedad"] = CalcularRango(LeerEntero(cliente["DiasMora"]));
+                cliente["ServiciosResumen"] = ConstruirResumenServicios(serviciosPorCliente, idCli);
+
+                DataRow seg;
+                if (seguimientoPorCliente.TryGetValue(idCli, out seg))
+                {
+                    cliente["UltimaGestionTexto"] = Texto(seg, "UltimaGestionTexto");
+                    cliente["RecordatoriosVencidos"] = EnteroSeguro(seg, "RecordatoriosVencidos");
+                    cliente["ProximoRecordatorioFecha"] = seg.Table.Columns.Contains("ProximoRecordatorioFecha") && seg["ProximoRecordatorioFecha"] != DBNull.Value
+                        ? seg["ProximoRecordatorioFecha"]
+                        : DBNull.Value;
+                    cliente["ProximoRecordatorioAsunto"] = Texto(seg, "ProximoRecordatorioAsunto");
+                    cliente["EscritosEnviados"] = EnteroSeguro(seg, "EscritosEnviados");
+                }
+                else
+                {
+                    cliente["UltimaGestionTexto"] = string.Empty;
+                    cliente["RecordatoriosVencidos"] = 0;
+                    cliente["ProximoRecordatorioFecha"] = DBNull.Value;
+                    cliente["ProximoRecordatorioAsunto"] = string.Empty;
+                    cliente["EscritosEnviados"] = 0;
+                }
+            }
 
             DataView vista = clientes.DefaultView;
             vista.Sort = "PuntajePrioridad DESC, DiasMora DESC, SaldoActual DESC, Cliente ASC";
             return vista.ToTable();
+        }
+
+        private static string ConstruirResumenServicios(Dictionary<int, List<string>> serviciosPorCliente, int idCliente)
+        {
+            List<string> lista;
+            if (!serviciosPorCliente.TryGetValue(idCliente, out lista) || lista.Count == 0)
+                return "Sin servicio asignado";
+
+            if (lista.Count == 1)
+                return lista[0];
+
+            if (lista.Count == 2)
+                return lista[0] + ", " + lista[1];
+
+            return lista[0] + ", " + lista[1] + " (+" + (lista.Count - 2) + ")";
         }
 
         protected void btnFiltrar_Click(object sender, EventArgs e)
@@ -311,6 +449,8 @@ namespace AspxMvc.GestionTributaria.Cobranza
 
             if (filtro == "1-30" || filtro == "31-60" || filtro == "61-90" || filtro == "90+")
                 ddlAntiguedad.SelectedValue = filtro;
+            else if (filtro == "REC_VENCIDOS")
+                ddlAgenda.SelectedValue = "VENCIDOS";
 
             gvCartera.PageIndex = 0;
             LimpiarDetalleSeleccionado();
@@ -324,6 +464,9 @@ namespace AspxMvc.GestionTributaria.Cobranza
             txtCliente.Text = string.Empty;
             txtIdentificacion.Text = string.Empty;
             ddlResponsable.SelectedIndex = 0;
+            ddlServicio.SelectedIndex = 0;
+            ddlAgenda.SelectedIndex = 0;
+            ddlRangoSaldo.SelectedIndex = 0;
             ddlEstado.SelectedIndex = 0;
             ddlAntiguedad.SelectedIndex = 0;
             ddlMorosidad.SelectedIndex = 0;
@@ -349,6 +492,8 @@ namespace AspxMvc.GestionTributaria.Cobranza
                 case "61-90": return "vencido de 61 a 90 días";
                 case "90+": return "más de 90 días";
                 case "COBRADO": return "cobrado pendiente de facturar";
+                case "REC_VENCIDOS": return "con recordatorios vencidos";
+                case "ESCRITOS": return "con escritos enviados";
                 default: return "total por cobrar";
             }
         }
@@ -359,6 +504,16 @@ namespace AspxMvc.GestionTributaria.Cobranza
             CargarCartera();
         }
 
+        protected void gvCartera_RowDataBound(object sender, GridViewRowEventArgs e)
+        {
+            if (e.Row.RowType != DataControlRowType.DataRow)
+                return;
+
+            int idSeleccionado = LeerEntero(hfClienteSeleccionado.Value);
+            int idFila = idSeleccionado > 0 ? LeerEntero(gvCartera.DataKeys[e.Row.RowIndex].Value) : 0;
+            AplicarEstiloSeleccionFila(e.Row, idSeleccionado > 0 && idFila == idSeleccionado);
+        }
+
         protected void gvCartera_RowCommand(object sender, GridViewCommandEventArgs e)
         {
             if (e.CommandName != "SeleccionarCliente")
@@ -367,15 +522,24 @@ namespace AspxMvc.GestionTributaria.Cobranza
             string[] valores = Convert.ToString(e.CommandArgument).Split('|');
             int idCliente = valores.Length > 0 ? LeerEntero(valores[0]) : 0;
             int idDocumento = valores.Length > 1 ? LeerEntero(valores[1]) : 0;
-            if (idCliente > 0)
-                CargarDetalleCliente(idCliente, idDocumento);
+            if (idCliente <= 0)
+                return;
+
+            if (!CargarDetalleCliente(idCliente, idDocumento))
+            {
+                MostrarMensaje("No se encontraron documentos activos con saldo pendiente para el cliente Cód. " + idCliente + ".");
+                return;
+            }
+
+            MostrarMensaje("Ficha actualizada: " + HttpUtility.HtmlEncode(lblCliente.Text) + " (Cód. " + idCliente + ").");
+            NotificarDetalleActualizado();
         }
 
-        private void CargarDetalleCliente(int idCliente, int idDocumentoPreferido)
+        private bool CargarDetalleCliente(int idCliente, int idDocumentoPreferido)
         {
             DataTable documentos = _dataAccess.ObtenerDocumentosCliente(idCliente);
             if (documentos.Rows.Count == 0)
-                return;
+                return false;
 
             int idDocumento = idDocumentoPreferido;
             if (idDocumento <= 0)
@@ -388,7 +552,7 @@ namespace AspxMvc.GestionTributaria.Cobranza
                 detalle = _dataAccess.ObtenerDetalleDocumento(idDocumento);
             }
             if (detalle == null)
-                return;
+                return false;
 
             hfDocumentoSeleccionado.Value = idDocumento.ToString();
             hfClienteSeleccionado.Value = idCliente.ToString();
@@ -427,10 +591,16 @@ namespace AspxMvc.GestionTributaria.Cobranza
             ConfigurarEnlace(hlTelefono, string.Empty, false, "Las llamadas se marcan manualmente desde un celular personal.", false);
             ConfigurarEnlace(hlWhatsapp, "https://wa.me/" + numeroWhatsapp, !string.IsNullOrWhiteSpace(numeroWhatsapp), "El cliente no tiene teléfono registrado.", true);
             ConfigurarEnlace(hlCorreo, "mailto:" + correo, !string.IsNullOrWhiteSpace(correo), "El cliente no tiene correo registrado.", true);
-            ConfigurarEnlace(hlEstadoCuenta, "~/GestionTributaria/Cobranza/EstadoCuenta.aspx?idCli=" + idCliente, true, string.Empty, false);
-            ConfigurarEnlace(hlRegistrarPago, "~/GestionTributaria/Cobranza/RegistroPago.aspx?idCli=" + idCliente + "&idDoc=" + idDocumento, UsuarioPuedeRegistrarPago(), "No tiene permisos para registrar pagos.", false);
+            string urlEstadoCuenta = "~/GestionTributaria/Cobranza/EstadoCuenta.aspx?idCli=" + idCliente;
+            string urlRegistrarPago = "~/GestionTributaria/Cobranza/RegistroPago.aspx?idCli=" + idCliente + "&idDoc=" + idDocumento;
+            bool puedePagar = UsuarioPuedeRegistrarPago();
+            ConfigurarEnlace(hlEstadoCuenta, urlEstadoCuenta, true, string.Empty, false);
+            ConfigurarEnlace(hlRegistrarPago, urlRegistrarPago, puedePagar, "No tiene permisos para registrar pagos.", false);
+            ConfigurarEnlaceConClaseBase(hlAccesoEstadoCuenta, urlEstadoCuenta, true, string.Empty, "quick-link-btn");
+            ConfigurarEnlaceConClaseBase(hlAccesoRegistrarPago, urlRegistrarPago, puedePagar, "No tiene permisos para registrar pagos.", "quick-link-btn");
 
             DataTable servicios = _dataAccess.ObtenerDocumentosSelector(idCliente);
+            EnriquecerDetallesServicios(servicios, idCliente);
             gvDocumentosCliente.DataSource = servicios;
             gvDocumentosCliente.DataBind();
             CargarDocumentosAccion(documentos, idDocumento);
@@ -443,7 +613,45 @@ namespace AspxMvc.GestionTributaria.Cobranza
                 ? "Sin gestiones"
                 : Texto(historial.Rows[0], "TipoGestion") + " · " + Texto(historial.Rows[0], "Resultado");
 
+            ActualizarSeguimientoYPlantillaDetalle(idCliente, Texto(detalle, "Cliente"), saldo, servicios);
+            RenovarTokenFase3();
             ConfigurarAccionesCliente(true);
+            MarcarFilaSeleccionadaCartera();
+            return true;
+        }
+
+        private void MarcarFilaSeleccionadaCartera()
+        {
+            int idSeleccionado = LeerEntero(hfClienteSeleccionado.Value);
+            foreach (GridViewRow row in gvCartera.Rows)
+            {
+                if (row.RowType != DataControlRowType.DataRow)
+                    continue;
+
+                int idFila = LeerEntero(gvCartera.DataKeys[row.RowIndex].Value);
+                AplicarEstiloSeleccionFila(row, idSeleccionado > 0 && idFila == idSeleccionado);
+            }
+        }
+
+        private static void AplicarEstiloSeleccionFila(GridViewRow row, bool seleccionada)
+        {
+            row.CssClass = seleccionada ? "cartera-row-selected" : string.Empty;
+        }
+
+        private void NotificarDetalleActualizado()
+        {
+            string script = @"(function(){
+                var card = document.querySelector('.cartera-page .detail-card');
+                if (!card) return;
+                card.classList.remove('detail-updated');
+                void card.offsetWidth;
+                card.classList.add('detail-updated');
+                var rect = card.getBoundingClientRect();
+                if (rect.top < 0 || rect.top > (window.innerHeight || document.documentElement.clientHeight) * 0.75) {
+                    card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                }
+            })();";
+            ScriptManager.RegisterStartupScript(this, GetType(), "detalleActualizado", script, true);
         }
 
         protected void gvDocumentosCliente_RowDataBound(object sender, GridViewRowEventArgs e)
@@ -526,6 +734,9 @@ namespace AspxMvc.GestionTributaria.Cobranza
 
             accionesCobranza.Limpiar();
             hfAccionSeleccionada.Value = string.Empty;
+            pnlWhatsappModal.Visible = false;
+            pnlRecordatorioRapidoModal.Visible = false;
+            RenovarTokenFase3();
             pnlSeleccionAccion.Visible = true;
             pnlRegistroAccion.Visible = false;
             pnlActionModal.Visible = true;
@@ -535,12 +746,16 @@ namespace AspxMvc.GestionTributaria.Cobranza
         {
             pnlActionModal.Visible = false;
             pnlRegistroAccion.Visible = false;
+            pnlWhatsappModal.Visible = false;
+            pnlRecordatorioRapidoModal.Visible = false;
             pnlSeleccionAccion.Visible = true;
         }
 
         protected void btnCambiarAccion_Click(object sender, EventArgs e)
         {
             hfAccionSeleccionada.Value = string.Empty;
+            pnlWhatsappModal.Visible = false;
+            pnlRecordatorioRapidoModal.Visible = false;
             pnlSeleccionAccion.Visible = true;
             pnlRegistroAccion.Visible = false;
             pnlActionModal.Visible = true;
@@ -569,6 +784,13 @@ namespace AspxMvc.GestionTributaria.Cobranza
             hfAccionSeleccionada.Value = tipo;
             lblAccionSeleccionada.Text = NombreAccion(tipo);
             ConfigurarCanalAccion(tipo);
+            pnlWhatsappModal.Visible = (tipo == "WHATSAPP");
+            pnlRecordatorioRapidoModal.Visible = (tipo == "RECORDATORIO");
+            if (tipo == "WHATSAPP")
+            {
+                ddlPlantillaWhatsapp_SelectedIndexChanged(ddlPlantillaWhatsapp, EventArgs.Empty);
+            }
+            RenovarTokenFase3();
             pnlSeleccionAccion.Visible = false;
             pnlRegistroAccion.Visible = true;
             pnlActionModal.Visible = true;
@@ -590,17 +812,58 @@ namespace AspxMvc.GestionTributaria.Cobranza
                 return;
             }
 
+            string tipoAccion = !string.IsNullOrWhiteSpace(hfAccionSeleccionada.Value)
+                ? hfAccionSeleccionada.Value.Trim().ToUpperInvariant()
+                : accionesCobranza.TipoGestion;
+
+            string observacion = (accionesCobranza.Observacion ?? string.Empty).Trim();
+            if (tipoAccion == "NOTA_INTERNA" && string.IsNullOrWhiteSpace(observacion))
+            {
+                pnlActionModal.Visible = true;
+                pnlRegistroAccion.Visible = true;
+                MostrarMensaje("Ingrese el detalle de la nota interna antes de guardar.");
+                return;
+            }
+
+            if (tipoAccion == "WHATSAPP")
+            {
+                bool esIndividual = ddlAlcanceWhatsapp != null && string.Equals(ddlAlcanceWhatsapp.SelectedValue, "INDIVIDUAL", StringComparison.OrdinalIgnoreCase);
+                string mensajeWa = (txtMensajeWhatsapp.Text ?? string.Empty).Trim();
+                if (esIndividual && (idDocumento <= 0 || string.IsNullOrWhiteSpace(mensajeWa)))
+                {
+                    pnlActionModal.Visible = true;
+                    pnlRegistroAccion.Visible = true;
+                    MostrarMensaje("Seleccione un servicio relacionado con saldo pendiente y verifique el mensaje antes de guardar.");
+                    return;
+                }
+                if (string.IsNullOrWhiteSpace(observacion) && !string.IsNullOrWhiteSpace(mensajeWa))
+                {
+                    string nombrePlantilla = ddlPlantillaWhatsapp.SelectedItem != null
+                        ? ddlPlantillaWhatsapp.SelectedItem.Text
+                        : "WhatsApp";
+                    string etiquetaAlcance = esIndividual ? "Individual" : "Todos los pendientes";
+                    string extracto = mensajeWa.Length > 340 ? mensajeWa.Substring(0, 340).TrimEnd() + "..." : mensajeWa;
+                    observacion = "WhatsApp [" + nombrePlantilla + " · " + etiquetaAlcance + "]: " + extracto;
+                }
+            }
+
+            if (!ValidarYConsumirTokenFase3())
+            {
+                MostrarMensaje("La gestión ya fue procesada. Se evitó un registro duplicado.");
+                return;
+            }
+
             try
             {
                 _dataAccess.GuardarGestion(new CobranzaGestionInput
                 {
                     IdDocumentoCartera = idDocumento,
                     IdCliente = idCliente,
-                    TipoGestion = accionesCobranza.TipoGestion,
-                    Resultado = accionesCobranza.Resultado,
-                    Observacion = accionesCobranza.Observacion,
-                    ProximaFechaGestion = accionesCobranza.ProximaFechaGestion,
-                    EvidenciaUrl = accionesCobranza.EvidenciaUrl,
+                    TipoGestion = tipoAccion,
+                    Resultado = tipoAccion == "NOTA_INTERNA" ? "REGISTRADA" : accionesCobranza.Resultado,
+                    Observacion = observacion,
+                    ProximaFechaGestion = tipoAccion == "NOTA_INTERNA" ? (DateTime?)null : accionesCobranza.ProximaFechaGestion,
+                    EvidenciaUrl = tipoAccion == "NOTA_INTERNA" ? string.Empty : accionesCobranza.EvidenciaUrl,
                     UsuarioGestion = LeerEntero(Session["userId"]),
                     FechaPromesa = accionesCobranza.FechaPromesa,
                     MontoPrometido = accionesCobranza.MontoPrometido,
@@ -613,13 +876,15 @@ namespace AspxMvc.GestionTributaria.Cobranza
 
                 accionesCobranza.Limpiar();
                 pnlActionModal.Visible = false;
-                CargarIndicadores();
-                CargarCartera();
-                CargarDetalleCliente(idCliente, idDocumento);
+                pnlRegistroAccion.Visible = false;
+                pnlWhatsappModal.Visible = false;
+                pnlRecordatorioRapidoModal.Visible = false;
+                RefrescarCarteraManteniendoSeleccion(idCliente, idDocumento);
                 MostrarMensaje("La gestión se guardó y ya aparece en el historial del cliente.");
             }
             catch (Exception ex)
             {
+                RenovarTokenFase3();
                 pnlActionModal.Visible = true;
                 pnlRegistroAccion.Visible = true;
                 MostrarMensaje(ex.Message);
@@ -629,6 +894,7 @@ namespace AspxMvc.GestionTributaria.Cobranza
         private void ConfigurarCanalAccion(string tipo)
         {
             hlEjecutarCanal.Visible = false;
+            hlAbrirWhatsapp.Visible = false;
             pnlNumeroLlamada.Visible = false;
             pnlNumeroLlamada.CssClass = "call-number-card";
             lblNumeroLlamada.Text = string.Empty;
@@ -643,10 +909,21 @@ namespace AspxMvc.GestionTributaria.Cobranza
                 return;
             }
 
+            if (tipo == "WHATSAPP")
+            {
+                if (hlWhatsapp != null && hlWhatsapp.Enabled && !string.IsNullOrWhiteSpace(hlWhatsapp.NavigateUrl))
+                {
+                    hlAbrirWhatsapp.NavigateUrl = hlWhatsapp.NavigateUrl;
+                    hlAbrirWhatsapp.Target = hlWhatsapp.Target;
+                    hlAbrirWhatsapp.Text = "Abrir WhatsApp ↗";
+                    hlAbrirWhatsapp.Visible = true;
+                }
+                return;
+            }
+
             HyperLink origen = null;
             string texto = string.Empty;
-            if (tipo == "WHATSAPP") { origen = hlWhatsapp; texto = "Abrir WhatsApp"; }
-            else if (tipo == "CORREO") { origen = hlCorreo; texto = "Redactar correo"; }
+            if (tipo == "CORREO") { origen = hlCorreo; texto = "Redactar correo"; }
             else if (tipo == "ESTADO_CUENTA") { origen = hlEstadoCuenta; texto = "Abrir estado de cuenta"; }
 
             if (origen != null && origen.Enabled && !string.IsNullOrWhiteSpace(origen.NavigateUrl))
@@ -664,6 +941,7 @@ namespace AspxMvc.GestionTributaria.Cobranza
             {
                 case "SUSPENSION": return "SUSPENDIDO_SERVICIO";
                 case "RECORDATORIO": return "RECONTACTAR";
+                case "NOTA_INTERNA": return "REGISTRADA";
                 default: return "CONTACTADO";
             }
         }
@@ -679,6 +957,7 @@ namespace AspxMvc.GestionTributaria.Cobranza
                 case "ACUERDO": return "Acuerdo de pago";
                 case "RECORDATORIO": return "Generar recordatorio";
                 case "ESTADO_CUENTA": return "Enviar estado de cuenta";
+                case "NOTA_INTERNA": return "Nota interna";
                 default: return tipo;
             }
         }
@@ -717,7 +996,14 @@ namespace AspxMvc.GestionTributaria.Cobranza
 
         private void ConfigurarAccionesCliente(bool hayClienteSeleccionado)
         {
-            btnAbrirAcciones.Enabled = hayClienteSeleccionado && CobranzaAuthorization.PuedeGestionar(Session);
+            bool puedeGestionar = hayClienteSeleccionado && CobranzaAuthorization.PuedeGestionar(Session);
+            btnAbrirAcciones.Enabled = puedeGestionar;
+            ddlPlantillaWhatsapp.Enabled = hayClienteSeleccionado;
+            txtMensajeWhatsapp.Enabled = hayClienteSeleccionado;
+            btnTimer2h.Enabled = puedeGestionar;
+            btnTimerManana.Enabled = puedeGestionar;
+            btnTimer3d.Enabled = puedeGestionar;
+            btnTimerQuitar.Enabled = puedeGestionar;
             if (hayClienteSeleccionado)
                 return;
 
@@ -726,6 +1012,8 @@ namespace AspxMvc.GestionTributaria.Cobranza
             ConfigurarEnlace(hlCorreo, string.Empty, false, "Seleccione un cliente para enviar correo.", true);
             ConfigurarEnlace(hlEstadoCuenta, string.Empty, false, "Seleccione un cliente para consultar su estado de cuenta.", false);
             ConfigurarEnlace(hlRegistrarPago, string.Empty, false, "Seleccione un cliente para registrar un pago.", false);
+            ConfigurarEnlaceConClaseBase(hlAccesoEstadoCuenta, string.Empty, false, "Seleccione un cliente para consultar su estado de cuenta.", "quick-link-btn");
+            ConfigurarEnlaceConClaseBase(hlAccesoRegistrarPago, string.Empty, false, "Seleccione un cliente para registrar un pago.", "quick-link-btn");
         }
 
         private void LimpiarDetalleSeleccionado()
@@ -745,6 +1033,8 @@ namespace AspxMvc.GestionTributaria.Cobranza
             lblTotalServicios.Text = "0";
             lblResponsableDetalle.Text = "-";
             lblUltimaGestion.Text = "-";
+            lblSeguimientoResumen.Text = "Sin cliente seleccionado";
+            txtMensajeWhatsapp.Text = string.Empty;
             gvDocumentosCliente.DataSource = null;
             gvDocumentosCliente.DataBind();
             rpHistorial.DataSource = null;
@@ -767,6 +1057,242 @@ namespace AspxMvc.GestionTributaria.Cobranza
             return CobranzaAuthorization.PuedeGestionar(Session);
         }
 
+        private void CargarPlantillasWhatsapp()
+        {
+            ddlPlantillaWhatsapp.DataSource = CobranzaDataAccess.ObtenerPlantillasWhatsapp();
+            ddlPlantillaWhatsapp.DataTextField = "Nombre";
+            ddlPlantillaWhatsapp.DataValueField = "Codigo";
+            ddlPlantillaWhatsapp.DataBind();
+        }
+
+        private void ActualizarSeguimientoYPlantillaDetalle(int idCliente, string nombreCliente, decimal saldoTotal, DataTable servicios)
+        {
+            txtMensajeWhatsapp.Text = CobranzaDataAccess.GenerarMensajeWhatsapp(
+                ddlPlantillaWhatsapp.SelectedValue,
+                idCliente,
+                nombreCliente,
+                saldoTotal,
+                servicios);
+
+            DataTable seguimiento = _dataAccess.ObtenerSeguimientoClientesCartera();
+            DataRow segCliente = null;
+            foreach (DataRow row in seguimiento.Rows)
+            {
+                if (LeerEntero(row["IdCliente"]) == idCliente)
+                {
+                    segCliente = row;
+                    break;
+                }
+            }
+
+            int escritos = segCliente != null ? EnteroSeguro(segCliente, "EscritosEnviados") : 0;
+            int vencidos = segCliente != null ? EnteroSeguro(segCliente, "RecordatoriosVencidos") : 0;
+            string textoEscritos = escritos == 1 ? "1 escrito" : escritos + " escritos";
+
+            string textoAgenda = "Sin recordatorio pendiente";
+            if (vencidos > 0)
+            {
+                textoAgenda = vencidos == 1 ? "1 recordatorio vencido" : vencidos + " recordatorios vencidos";
+            }
+            else if (segCliente != null && segCliente["ProximoRecordatorioFecha"] != DBNull.Value)
+            {
+                DateTime prox;
+                if (DateTime.TryParse(Convert.ToString(segCliente["ProximoRecordatorioFecha"]), out prox))
+                    textoAgenda = "Próx. recordatorio: " + prox.ToString("dd/MM/yyyy HH:mm");
+            }
+
+            lblSeguimientoResumen.Text = textoEscritos + " · " + textoAgenda;
+        }
+
+        protected void ddlPlantillaWhatsapp_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            RegenerarMensajeWhatsappModal();
+        }
+
+        protected void ddlAlcanceWhatsapp_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            RegenerarMensajeWhatsappModal();
+        }
+
+        protected void ddlDocumentoAccion_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            int idDoc = LeerEntero(ddlDocumentoAccion.SelectedValue);
+            if (idDoc > 0)
+                hfDocumentoSeleccionado.Value = idDoc.ToString(CultureInfo.InvariantCulture);
+
+            if (pnlWhatsappModal != null && pnlWhatsappModal.Visible)
+                RegenerarMensajeWhatsappModal();
+        }
+
+        private void RegenerarMensajeWhatsappModal()
+        {
+            int idCliente = LeerEntero(hfClienteSeleccionado.Value);
+            if (idCliente <= 0)
+                return;
+
+            DataTable servicios = _dataAccess.ObtenerDocumentosSelector(idCliente);
+            decimal saldoTotal = 0m;
+            foreach (DataRow row in servicios.Rows)
+            {
+                decimal s = DecimalSeguro(row, "SaldoPendiente");
+                if (s > 0m) saldoTotal += s;
+            }
+
+            bool esIndividual = ddlAlcanceWhatsapp != null
+                && string.Equals(ddlAlcanceWhatsapp.SelectedValue, "INDIVIDUAL", StringComparison.OrdinalIgnoreCase);
+            int idDocSeleccionado = LeerEntero(ddlDocumentoAccion != null ? ddlDocumentoAccion.SelectedValue : hfDocumentoSeleccionado.Value);
+
+            string generado = CobranzaDataAccess.GenerarMensajeWhatsapp(
+                ddlPlantillaWhatsapp.SelectedValue,
+                idCliente,
+                lblCliente.Text,
+                saldoTotal,
+                servicios,
+                esIndividual,
+                idDocSeleccionado);
+
+            if (esIndividual && string.IsNullOrWhiteSpace(generado))
+            {
+                txtMensajeWhatsapp.Text = string.Empty;
+                if (lblAvisoAlcanceWhatsapp != null)
+                {
+                    lblAvisoAlcanceWhatsapp.Text = "Seleccione un servicio relacionado válido con saldo pendiente para generar el mensaje individual.";
+                    lblAvisoAlcanceWhatsapp.Visible = true;
+                }
+                return;
+            }
+
+            if (lblAvisoAlcanceWhatsapp != null)
+            {
+                lblAvisoAlcanceWhatsapp.Visible = false;
+                lblAvisoAlcanceWhatsapp.Text = string.Empty;
+            }
+            txtMensajeWhatsapp.Text = generado;
+        }
+
+        protected void btnTimer2h_Click(object sender, EventArgs e)
+        {
+            DateTime ahora = CobranzaDataAccess.ObtenerFechaHoraEcuador();
+            ProgramarRecordatorioRapido(ahora.AddHours(2), "+2 horas");
+        }
+
+        protected void btnTimerManana_Click(object sender, EventArgs e)
+        {
+            DateTime ahora = CobranzaDataAccess.ObtenerFechaHoraEcuador();
+            ProgramarRecordatorioRapido(ahora.Date.AddDays(1).AddHours(9), "Mañana 09:00");
+        }
+
+        protected void btnTimer3d_Click(object sender, EventArgs e)
+        {
+            DateTime ahora = CobranzaDataAccess.ObtenerFechaHoraEcuador();
+            ProgramarRecordatorioRapido(ahora.Date.AddDays(3).AddHours(9), "+3 días 09:00");
+        }
+
+        protected void btnTimerQuitar_Click(object sender, EventArgs e)
+        {
+            if (!CobranzaAuthorization.PuedeGestionar(Session))
+            {
+                MostrarMensaje("No tiene permisos para cancelar recordatorios.");
+                return;
+            }
+
+            int idCliente = LeerEntero(hfClienteSeleccionado.Value);
+            int idDocumento = LeerEntero(hfDocumentoSeleccionado.Value);
+            if (idCliente <= 0)
+            {
+                MostrarMensaje("Seleccione primero un cliente.");
+                return;
+            }
+
+            if (!ValidarYConsumirTokenFase3())
+            {
+                MostrarMensaje("La cancelación ya fue procesada. Se evitó un reenvío.");
+                return;
+            }
+
+            int cancelados = _dataAccess.CancelarRecordatoriosPendientesCliente(
+                idCliente,
+                LeerEntero(Session["userId"]),
+                "Cancelado desde recordatorios rápidos de Gestión de Cartera");
+
+            pnlActionModal.Visible = false;
+            pnlRegistroAccion.Visible = false;
+            pnlRecordatorioRapidoModal.Visible = false;
+            RefrescarCarteraManteniendoSeleccion(idCliente, idDocumento);
+            MostrarMensaje(cancelados == 0
+                ? "El cliente no tenía recordatorios pendientes activos."
+                : (cancelados == 1
+                    ? "Se canceló 1 recordatorio pendiente del cliente."
+                    : "Se cancelaron " + cancelados + " recordatorios pendientes del cliente."));
+        }
+
+        private void ProgramarRecordatorioRapido(DateTime fechaObjetivo, string etiqueta)
+        {
+            if (!CobranzaAuthorization.PuedeGestionar(Session))
+            {
+                MostrarMensaje("No tiene permisos para programar recordatorios.");
+                return;
+            }
+
+            int idCliente = LeerEntero(hfClienteSeleccionado.Value);
+            int idDocumento = LeerEntero(hfDocumentoSeleccionado.Value);
+            if (idCliente <= 0)
+            {
+                MostrarMensaje("Seleccione primero un cliente.");
+                return;
+            }
+
+            if (!ValidarYConsumirTokenFase3())
+            {
+                MostrarMensaje("El recordatorio ya fue programado. Se evitó un registro duplicado.");
+                return;
+            }
+
+            int usuarioId = LeerEntero(Session["userId"]);
+            _dataAccess.GuardarRecordatorio(new CobranzaRecordatorioInput
+            {
+                IdDocumentoCartera = idDocumento,
+                IdCliente = idCliente,
+                FechaRecordatorio = fechaObjetivo,
+                Asunto = "Seguimiento rápido (" + etiqueta + ") - " + lblCliente.Text,
+                Descripcion = "Programado desde modal de acciones de Gestión de Cartera (" + etiqueta + ")",
+                Estado = "PENDIENTE",
+                UsuarioAsignado = usuarioId,
+                UsuarioRegistro = usuarioId
+            });
+
+            pnlActionModal.Visible = false;
+            pnlRegistroAccion.Visible = false;
+            pnlRecordatorioRapidoModal.Visible = false;
+            RefrescarCarteraManteniendoSeleccion(idCliente, idDocumento);
+            MostrarMensaje("Recordatorio programado para " + fechaObjetivo.ToString("dd/MM/yyyy HH:mm") + " (hora Ecuador).");
+        }
+
+        private void RefrescarCarteraManteniendoSeleccion(int idCliente, int idDocumento)
+        {
+            CargarIndicadores();
+            CargarCartera();
+            CargarDetalleCliente(idCliente, idDocumento);
+        }
+
+        private void RenovarTokenFase3()
+        {
+            string nuevoToken = Guid.NewGuid().ToString("N");
+            ViewState["TokenFase3"] = nuevoToken;
+            hfTokenFase3.Value = nuevoToken;
+        }
+
+        private bool ValidarYConsumirTokenFase3()
+        {
+            string esperado = Convert.ToString(ViewState["TokenFase3"]);
+            string recibido = hfTokenFase3 != null ? Convert.ToString(hfTokenFase3.Value) : string.Empty;
+            if (string.IsNullOrEmpty(esperado) || !string.Equals(esperado, recibido, StringComparison.Ordinal))
+                return false;
+
+            RenovarTokenFase3();
+            return true;
+        }
+
         private static void ConfigurarEnlace(HyperLink enlace, string url, bool habilitado, string mensajeNoDisponible, bool abrirNuevaVentana)
         {
             enlace.Enabled = habilitado;
@@ -774,6 +1300,110 @@ namespace AspxMvc.GestionTributaria.Cobranza
             enlace.Target = habilitado && abrirNuevaVentana ? "_blank" : string.Empty;
             enlace.CssClass = habilitado ? string.Empty : "cob-link-disabled";
             enlace.ToolTip = habilitado ? string.Empty : mensajeNoDisponible;
+        }
+
+        private static void ConfigurarEnlaceConClaseBase(HyperLink enlace, string url, bool habilitado, string mensajeNoDisponible, string claseBase)
+        {
+            enlace.Enabled = habilitado;
+            enlace.NavigateUrl = habilitado ? url : string.Empty;
+            enlace.Target = string.Empty;
+            enlace.CssClass = habilitado ? claseBase : claseBase + " cob-link-disabled";
+            enlace.ToolTip = habilitado ? string.Empty : mensajeNoDisponible;
+        }
+
+        private void EnriquecerDetallesServicios(DataTable servicios, int idCliente)
+        {
+            if (servicios == null)
+                return;
+
+            if (!servicios.Columns.Contains("Detalle"))
+                servicios.Columns.Add("Detalle", typeof(string));
+
+            if (servicios.Rows.Count == 0 || idCliente <= 0)
+                return;
+
+            DataTable detalles = _dataAccess.ObtenerDetallesDocumentosCliente(idCliente);
+            Dictionary<int, string> detallePorDocumento = new Dictionary<int, string>();
+            foreach (DataRow row in detalles.Rows)
+            {
+                int idDoc = LeerEntero(row["IdDocumentoCartera"]);
+                if (idDoc > 0 && !detallePorDocumento.ContainsKey(idDoc))
+                    detallePorDocumento.Add(idDoc, Texto(row, "Detalle"));
+            }
+
+            foreach (DataRow row in servicios.Rows)
+            {
+                int idDoc = LeerEntero(row["IdDocumentoCartera"]);
+                string detalle;
+                row["Detalle"] = detallePorDocumento.TryGetValue(idDoc, out detalle) ? detalle : string.Empty;
+            }
+        }
+
+        private static decimal? LeerDecimalRango(string valor)
+        {
+            if (string.IsNullOrWhiteSpace(valor))
+                return null;
+
+            decimal resultado;
+            return decimal.TryParse(valor, NumberStyles.Any, CultureInfo.InvariantCulture, out resultado) && resultado > 0m
+                ? resultado
+                : (decimal?)null;
+        }
+
+        protected static string FormatearUltimaNota(object textoObj)
+        {
+            string nota = Convert.ToString(textoObj).Trim();
+            if (string.IsNullOrWhiteSpace(nota))
+                return string.Empty;
+
+            string completa = nota;
+            if (nota.Length > 86)
+                nota = nota.Substring(0, 86).TrimEnd() + "...";
+
+            return "<span class=\"client-note\" title=\"" + HttpUtility.HtmlEncode(completa) + "\">Última nota: " + HttpUtility.HtmlEncode(nota) + "</span>";
+        }
+
+        protected static string FormatearBadgeRecordatorio(object vencidosObj, object fechaObj, object asuntoObj)
+        {
+            int vencidos = LeerEntero(vencidosObj);
+            string asunto = Convert.ToString(asuntoObj).Trim();
+            string sufijoAsunto = string.IsNullOrWhiteSpace(asunto) ? string.Empty : " · " + asunto;
+
+            if (vencidos > 0)
+            {
+                string texto = vencidos == 1 ? "1 recordatorio vencido" : vencidos + " recordatorios vencidos";
+                return "<span class=\"timer-pill timer-due\" title=\"" + HttpUtility.HtmlEncode(texto + sufijoAsunto) + "\">" + HttpUtility.HtmlEncode(texto) + "</span>";
+            }
+
+            DateTime fecha;
+            if (fechaObj != null && fechaObj != DBNull.Value && DateTime.TryParse(Convert.ToString(fechaObj), out fecha))
+            {
+                string etiqueta = fecha.Date == DateTime.Today
+                    ? "Hoy " + fecha.ToString("HH:mm")
+                    : "Próx. " + fecha.ToString("dd/MM HH:mm");
+                return "<span class=\"timer-pill timer-upcoming\" title=\"" + HttpUtility.HtmlEncode(etiqueta + sufijoAsunto) + "\">" + HttpUtility.HtmlEncode(etiqueta) + "</span>";
+            }
+
+            return string.Empty;
+        }
+
+        protected static string FormatearBadgeEscritos(object escritosObj)
+        {
+            int escritos = LeerEntero(escritosObj);
+            if (escritos <= 0)
+                return "<span class=\"writes-pill zero\">0 escritos</span>";
+
+            string texto = escritos == 1 ? "1 escrito" : escritos + " escritos";
+            return "<span class=\"writes-pill\">" + HttpUtility.HtmlEncode(texto) + "</span>";
+        }
+
+        protected static string FormatearDetalleServicio(object detalleObj)
+        {
+            string detalle = Convert.ToString(detalleObj).Trim();
+            if (string.IsNullOrWhiteSpace(detalle))
+                return string.Empty;
+
+            return "<span class=\"mini-svc-det\">" + HttpUtility.HtmlEncode(detalle) + "</span>";
         }
 
         private static int LeerEntero(object valor)

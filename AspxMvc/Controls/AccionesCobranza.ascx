@@ -19,10 +19,10 @@
         <div class="gestion-hidden">
             <label class="gestion-label" for="<%= ddlTipoGestion.ClientID %>">Acción</label>
             <asp:DropDownList ID="ddlTipoGestion" runat="server" CssClass="gestion-input">
-                <asp:ListItem Value="LLAMADA">Llamar</asp:ListItem><asp:ListItem Value="WHATSAPP">Mensaje WhatsApp</asp:ListItem><asp:ListItem Value="CORREO">Enviar correo</asp:ListItem><asp:ListItem Value="SUSPENSION">Suspender servicio</asp:ListItem><asp:ListItem Value="ACUERDO">Acuerdo de pago</asp:ListItem><asp:ListItem Value="RECORDATORIO">Generar recordatorio</asp:ListItem><asp:ListItem Value="ESTADO_CUENTA">Enviar estado de cuenta</asp:ListItem><asp:ListItem Value="REGISTRAR_PAGO">Facturar cobro / registrar pago</asp:ListItem>
+                <asp:ListItem Value="LLAMADA">Llamar</asp:ListItem><asp:ListItem Value="WHATSAPP">Mensaje WhatsApp</asp:ListItem><asp:ListItem Value="CORREO">Enviar correo</asp:ListItem><asp:ListItem Value="SUSPENSION">Suspender servicio</asp:ListItem><asp:ListItem Value="ACUERDO">Acuerdo de pago</asp:ListItem><asp:ListItem Value="RECORDATORIO">Generar recordatorio</asp:ListItem><asp:ListItem Value="ESTADO_CUENTA">Enviar estado de cuenta</asp:ListItem><asp:ListItem Value="REGISTRAR_PAGO">Facturar cobro / registrar pago</asp:ListItem><asp:ListItem Value="NOTA_INTERNA">Nota interna</asp:ListItem>
             </asp:DropDownList>
         </div>
-        <div>
+        <div class="js-hide-on-note">
             <label class="gestion-label" for="<%= ddlResultado.ClientID %>">Resultado / ¿respondió?</label>
             <asp:DropDownList ID="ddlResultado" runat="server" CssClass="gestion-input" onchange="actualizarCamposGestionCobranza()">
                 <asp:ListItem Value="CONTACTADO">Respondió / contactado</asp:ListItem>
@@ -35,9 +35,10 @@
                 <asp:ListItem Value="PAGO_CONFIRMADO">Pago confirmado</asp:ListItem>
                 <asp:ListItem Value="SUSPENDIDO_SERVICIO">Servicio suspendido</asp:ListItem>
                 <asp:ListItem Value="CANCELADO_SERVICIO">Servicio cancelado</asp:ListItem>
+                <asp:ListItem Value="REGISTRADA">Registrada</asp:ListItem>
             </asp:DropDownList>
         </div>
-        <div>
+        <div class="js-hide-on-note">
             <label class="gestion-label" for="<%= txtProximaFecha.ClientID %>">Fecha de la siguiente acción</label>
             <asp:TextBox ID="txtProximaFecha" runat="server" TextMode="DateTimeLocal" CssClass="gestion-input" />
         </div>
@@ -45,7 +46,7 @@
             <label class="gestion-label" for="<%= txtObservacion.ClientID %>">Detalle de lo realizado</label>
             <asp:TextBox ID="txtObservacion" runat="server" TextMode="MultiLine" CssClass="gestion-input gestion-textarea" placeholder="Qué se conversó, respuesta del cliente, compromiso y cualquier dato relevante." />
         </div>
-        <div>
+        <div class="js-hide-on-note">
             <label class="gestion-label" for="<%= txtEvidenciaUrl.ClientID %>">Evidencia o enlace (opcional)</label>
             <asp:TextBox ID="txtEvidenciaUrl" runat="server" CssClass="gestion-input" placeholder="URL de soporte o evidencia" />
         </div>
@@ -87,7 +88,9 @@
         if (!tipo || !resultado) return;
         var condicionales = document.querySelectorAll('.gestion-conditional');
         for (var i=0;i<condicionales.length;i++) condicionales[i].style.display='none';
-        if (resultado.value === 'PROMESA_REGISTRADA') mostrarGestion('.js-promesa');
+        var ocultables = document.querySelectorAll('.js-hide-on-note');
+        for (var j=0;j<ocultables.length;j++) ocultables[j].style.display = (tipo.value === 'NOTA_INTERNA') ? 'none' : '';
+        if (resultado.value === 'PROMESA_REGISTRADA' && tipo.value !== 'NOTA_INTERNA') mostrarGestion('.js-promesa');
         if (tipo.value === 'ACUERDO') mostrarGestion('.js-acuerdo');
         if (tipo.value === 'RECORDATORIO') mostrarGestion('.js-recordatorio');
     }

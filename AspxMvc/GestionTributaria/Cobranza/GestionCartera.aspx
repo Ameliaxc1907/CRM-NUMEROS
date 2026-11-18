@@ -6,10 +6,12 @@
     <style>
         :root { --cartera-blue:#075ccf; --cartera-navy:#0b2c5f; --cartera-border:#dce6f2; --cartera-muted:#667892; --cartera-bg:#f5f8fc; }
         .cartera-page { padding:20px; color:#13233b; background:var(--cartera-bg); min-height:calc(100vh - 130px); font-size:14px; }
-        .cartera-head { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; margin-bottom:14px; }
-        .cartera-breadcrumb { color:#5d7190; font-size:14px; font-weight:700; margin-bottom:5px; }
-        .cartera-head h1 { margin:0; color:#102b58; font-size:30px; line-height:1.15; font-weight:900; }
-        .cartera-head p { margin:7px 0 0; color:#73839a; font-size:14px; }
+        .cartera-head { display:flex; align-items:center; gap:13px; margin-bottom:14px; }
+        .cartera-page-icon { display:flex; width:42px; height:42px; align-items:center; justify-content:center; border-radius:10px; border:1px solid #c9dcf8; background:#eaf2ff; color:#075ccf; flex-shrink:0; }
+        .cartera-page-icon svg, .cartera-page-icon svg * { width:20px; height:20px; stroke:currentColor !important; fill:none !important; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+        .cartera-breadcrumb { color:#5d7190; font-size:11.5px; font-weight:800; margin-bottom:3px; }
+        .cartera-head h1 { margin:0; color:#102b58; font-size:24px; line-height:1.15; font-weight:900; }
+        .cartera-head p { margin:4px 0 0; color:#64748b; font-size:12.5px; }
         .cartera-note,.cartera-message { display:block; padding:10px 12px; border-radius:8px; margin-bottom:12px; font-size:12px; }
         .cartera-note { background:#fff8db; color:#6b5a09; border:1px solid #ecd46b; }
         .cartera-message { background:#ecfdf3; color:#17633c; border:1px solid #a7e1bd; }
@@ -19,25 +21,33 @@
         .transfer-action { display:inline-block; padding:8px 11px; border-radius:6px; background:#168454; color:#fff !important; font-weight:900; text-decoration:none !important; }
         .transfer-action.return { background:#b35b14; }
 
-        .kpi-grid { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:12px; margin-bottom:15px; }
+        .kpi-grid { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:12px; margin-bottom:12px; }
+        .kpi-ops-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin-bottom:15px; }
         .kpi-card { min-height:108px; padding:16px; border:1px solid var(--cartera-border); border-top:5px solid currentColor; border-radius:12px; background:#fff; box-shadow:0 6px 16px rgba(15,43,84,.08); position:relative; overflow:hidden; cursor:pointer; transition:transform .18s ease,box-shadow .18s ease; }
+        .kpi-ops-grid .kpi-card { min-height:82px; padding:12px 16px; display:flex; align-items:center; justify-content:space-between; gap:12px; }
+        .kpi-ops-grid .kpi-title { min-height:0; margin-bottom:2px; }
+        .kpi-ops-grid .kpi-value { font-size:20px; margin-top:0; }
+        .kpi-ops-grid .kpi-count { margin-top:2px; }
         .kpi-card:hover { transform:translateY(-3px); box-shadow:0 12px 24px rgba(15,43,84,.15); }
         .kpi-card.kpi-active { outline:3px solid currentColor; outline-offset:2px; box-shadow:0 13px 28px rgba(15,43,84,.18); }
         .kpi-filter-hit { position:absolute; inset:0; z-index:5; display:block; overflow:hidden; border-radius:10px; color:transparent !important; font-size:0 !important; text-decoration:none !important; }
         .kpi-filter-hit:focus { outline:3px solid #102b58; outline-offset:-5px; }
         .kpi-card:before { content:""; position:absolute; left:0; top:0; bottom:0; width:5px; background:currentColor; opacity:.8; }
-        .kpi-card:after { content:""; position:absolute; width:82px; height:82px; border-radius:50%; right:-25px; bottom:-34px; background:currentColor; opacity:.15; }
+        .kpi-card:after { display:none; }
         .kpi-title { font-size:12px; line-height:1.3; font-weight:800; color:#5e708a; min-height:31px; }
         .kpi-value { margin-top:4px; font-size:23px; line-height:1.1; font-weight:900; color:#102b58; }
         .kpi-count { margin-top:8px; font-size:12px; color:#7888a0; font-weight:700; }
         .kpi-total { color:#2563eb; background:linear-gradient(145deg,#ffffff 58%,#eaf2ff 100%); } .kpi-green { color:#1f9d55; background:linear-gradient(145deg,#ffffff 58%,#e7f8ee 100%); } .kpi-orange { color:#ed8a18; background:linear-gradient(145deg,#ffffff 58%,#fff1df 100%); }
         .kpi-red { color:#e5484d; background:linear-gradient(145deg,#ffffff 58%,#ffe8e9 100%); } .kpi-purple { color:#7c4dcc; background:linear-gradient(145deg,#ffffff 58%,#f1eaff 100%); } .kpi-blue { color:#4169d8; background:linear-gradient(145deg,#ffffff 58%,#e8edff 100%); }
+        .kpi-cyan { color:#0284c7; background:linear-gradient(145deg,#ffffff 58%,#e0f2fe 100%); }
+        .kpi-rose { color:#be123c; background:linear-gradient(145deg,#ffffff 58%,#ffe4e6 100%); }
         .kpi-card .kpi-title { color:currentColor; }
 
         .cartera-card { border:1px solid var(--cartera-border); border-radius:10px; background:#fff; box-shadow:0 4px 16px rgba(16,43,88,.045); }
         .filter-card { padding:16px; margin-bottom:15px; }
         .filter-grid { display:grid; grid-template-columns:2fr repeat(5,minmax(120px,1fr)); gap:12px; align-items:end; }
-        .filter-secondary { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)) 2fr auto; gap:12px; align-items:end; margin-top:12px; }
+        .filter-secondary { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:12px; align-items:end; margin-top:12px; }
+        .filter-tertiary { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; margin-top:12px; padding-top:10px; border-top:1px solid #edf2f8; }
         .cartera-label { display:block; margin-bottom:6px; color:#516782; font-size:12px; font-weight:900; text-transform:uppercase; letter-spacing:.02em; }
         .cartera-input { width:100%; min-height:42px; border:1px solid #c5d4e6; border-radius:8px; padding:9px 12px; background:#fff; color:#21324a; box-sizing:border-box; font-size:14px; }
         .cartera-input:focus { outline:0; border-color:#6ca4ed; box-shadow:0 0 0 3px rgba(7,92,207,.09); }
@@ -48,7 +58,7 @@
         .cartera-btn.secondary { border-color:#cbd9ea; background:#fff; color:#49617f; }
         .cartera-btn.full { width:100%; min-height:48px; font-size:14px; }
 
-        .work-layout { display:grid; grid-template-columns:minmax(0,1fr) minmax(360px,390px); gap:15px; align-items:start; }
+        .work-layout { display:grid; grid-template-columns:minmax(0,1fr) minmax(400px,440px); gap:15px; align-items:start; }
         .work-layout.vista-solicitudes { grid-template-columns:minmax(0,1fr); }
         .work-layout.vista-solicitudes .detail-card,
         .work-layout.vista-solicitudes #carteraListaClientes,
@@ -68,8 +78,26 @@
         .cartera-grid th,.cartera-grid td { padding:12px 10px; border-bottom:1px solid #e3ebf4; vertical-align:middle; font-size:13px; line-height:1.35; }
         .cartera-grid th { padding-top:11px; padding-bottom:11px; background:#f6f9fd; color:#5e718b; text-align:left; font-size:11px; font-weight:900; text-transform:uppercase; white-space:nowrap; }
         .cartera-grid tr:hover td { background:#f8fbff; }
-        .client-name { display:block; min-width:205px; max-width:260px; color:#17365f; font-size:13px; line-height:1.35; font-weight:900; }
-        .client-id { display:block; margin-top:4px; color:#75879f; font-size:11px; }
+        .cartera-grid tr.cartera-row-selected td { background:#eef5ff; border-bottom-color:#bfd6f6; }
+        .cartera-grid tr.cartera-row-selected td:first-child { box-shadow:inset 4px 0 0 #075ccf; }
+        .client-name { display:block; min-width:205px; max-width:270px; color:#17365f; font-size:13px; line-height:1.35; font-weight:900; }
+        .client-id { display:block; margin-top:3px; color:#64748b; font-size:11px; }
+        .client-note { display:block; margin-top:4px; color:#0284c7; font-size:11px; line-height:1.3; max-width:265px; }
+        .timer-pill { display:inline-flex; align-items:center; gap:4px; margin-top:4px; padding:2px 7px; border-radius:6px; font-size:10.5px; font-weight:800; }
+        .timer-pill.timer-due { background:#fee2e2; color:#b91c1c; border:1px solid #fecaca; }
+        .timer-pill.timer-upcoming { background:#dbeafe; color:#1d4ed8; border:1px solid #bfdbfe; }
+        .services-summary { display:block; max-width:230px; color:#334155; font-size:11.5px; line-height:1.35; font-weight:600; }
+        .services-count-pill { display:inline-block; margin-top:4px; padding:2px 7px; border-radius:999px; background:#eff6ff; color:#1d4ed8; font-size:10.5px; font-weight:800; }
+        .writes-pill { display:inline-block; margin-top:4px; padding:2px 7px; border-radius:999px; background:#e0f2fe; color:#0369a1; font-size:10.5px; font-weight:800; white-space:nowrap; }
+        .writes-pill.zero { background:#f1f5f9; color:#64748b; }
+        .quick-links-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin-bottom:10px; }
+        .quick-link-btn { display:inline-flex; align-items:center; justify-content:center; min-height:38px; padding:7px 10px; border:1px solid #b8d2ef; border-radius:8px; background:#fff; color:#0d51b8 !important; font-size:12px; font-weight:900; text-decoration:none !important; text-align:center; }
+        .quick-link-btn:hover { background:#eef5ff; border-color:#78acec; }
+        .quick-link-btn.cob-link-disabled { opacity:.5; pointer-events:none; cursor:not-allowed; }
+        .mini-grid-wrap { overflow-x:auto; max-width:100%; }
+        .mini-svc-name { display:block; font-weight:800; color:#17365f; font-size:11.5px; }
+        .mini-svc-doc { display:block; color:#64748b; font-size:10.5px; }
+        .mini-svc-det { display:block; color:#475569; font-size:10.5px; margin-top:2px; }
         .money { color:#153963; font-weight:900; white-space:nowrap; }
         .days { color:#e04d55; font-weight:900; }
         .priority { display:inline-flex; align-items:center; padding:5px 9px; border-radius:999px; font-size:11px; font-weight:900; }
@@ -80,8 +108,10 @@
         .bucket.bucket-60 { background:#fff1df; color:#d47712; } .bucket.bucket-90 { background:#ffe9e7; color:#d24b43; }
         .bucket.bucket-older { background:#efe8ff; color:#7650bd; }
         .type-pill { display:inline-block; padding:5px 8px; border-radius:5px; background:#f0ecff; color:#6b4eae; font-size:11px; font-weight:900; }
-        .dots-btn { display:inline-flex; align-items:center; justify-content:center; width:36px; height:34px; padding:0; border:1px solid #cbd9e9; border-radius:7px; background:#fff; color:#365575; font-size:22px; line-height:20px; text-decoration:none; cursor:pointer; }
-        .dots-btn:hover { color:#075ccf; border-color:#83ace1; background:#f3f8ff; }
+        .client-name-link { display:block; font-size:15px; font-weight:900; color:#152c4a; text-decoration:none; cursor:pointer; }
+        .client-name-link:hover { color:#075ccf; text-decoration:underline; }
+        .detail-card.detail-updated { animation:carteraDetailFlash .95s ease; }
+        @keyframes carteraDetailFlash { 0% { box-shadow:0 0 0 3px rgba(7,92,207,.38),0 10px 26px rgba(16,43,88,.14); } 100% { box-shadow:0 4px 16px rgba(16,43,88,.045); } }
         .cartera-pager { padding:10px; text-align:center; }
         .cartera-pager a,.cartera-pager span { display:inline-block; min-width:28px; margin:0 2px; padding:6px; border:1px solid #d4dfed; border-radius:5px; color:#2560ac; font-size:12px; text-decoration:none; }
         .cartera-pager span { background:var(--cartera-blue); color:#fff; border-color:var(--cartera-blue); }
@@ -104,8 +134,11 @@
         .summary-item strong { display:block; margin-top:6px; color:#193a63; font-size:13px; line-height:1.3; word-break:break-word; }
         .detail-section-title { margin:16px 0 9px; color:#3b5270; font-size:12px; font-weight:900; text-transform:uppercase; }
         .mini-grid { width:100%; border-collapse:collapse; }
-        .mini-grid th,.mini-grid td { padding:10px 7px; border-bottom:1px solid #e6edf5; text-align:left; font-size:12px; line-height:1.35; }
-        .mini-grid th { color:#697d96; font-size:11px; text-transform:uppercase; }
+        .mini-grid th,.mini-grid td { padding:8px 5px; border-bottom:1px solid #e6edf5; text-align:left; font-size:11.5px; line-height:1.3; }
+        .mini-grid th { color:#697d96; font-size:10.5px; text-transform:uppercase; }
+        .mini-grid th:nth-child(2),.mini-grid th:nth-child(3),.mini-grid th:nth-child(4),
+        .mini-grid td:nth-child(2),.mini-grid td:nth-child(3),.mini-grid td:nth-child(4) { text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; }
+        .mini-grid td:last-child { font-size:10.5px; word-break:break-word; min-width:72px; }
         .mini-grid tr.service-paid td { background:#e9f8ef; color:#177245; font-weight:800; }
         .mini-grid tr.service-partial td { background:#fff3df; color:#a85f00; font-weight:800; }
         .mini-grid tr.service-overdue td { background:#fff0f1; color:#c63d46; font-weight:800; }
@@ -134,15 +167,46 @@
         .action-option { display:flex; align-items:center; width:100%; min-height:62px; padding:12px 15px; border:1px solid #d6e1ef; border-radius:10px; background:#fff; color:#294563; text-align:left; font-size:14px; font-weight:900; text-decoration:none; box-sizing:border-box; cursor:pointer; }
         .action-option:hover { border-color:#77a7e7; background:#f4f8ff; color:#075ccf; }
         .action-icon { display:inline-flex; flex:0 0 36px; width:36px; height:36px; margin-right:12px; align-items:center; justify-content:center; border-radius:8px; background:#edf4ff; color:#075ccf; font-size:17px; }
+        .cartera-svg, .cartera-svg * { width:17px; height:17px; stroke:currentColor !important; fill:none !important; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; flex-shrink:0; }
+        .comm-scope-note { display:block; margin:6px 0 4px; padding:6px 9px; border-radius:6px; background:#fff8db; border:1px solid #ecd46b; color:#6b5a09; font-size:11.5px; font-weight:700; }
         .selected-action { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 16px; margin-bottom:16px; border-radius:9px; background:#eef5ff; color:#154f9a; font-size:14px; font-weight:900; }
         .selected-action a { color:#075ccf; font-size:13px; }
         .modal-document { margin-bottom:16px; }
         .channel-link { display:inline-block; padding:11px 15px; margin-bottom:16px; border-radius:8px; background:#eaf3ff; color:#075ccf; font-size:13px; font-weight:900; text-decoration:none; }
         .modal-actions { display:flex; justify-content:flex-end; gap:10px; margin-top:18px; }
 
+        .comm-quick-block { margin-top:14px; padding:14px 16px; border:1px solid #d5e2f1; border-radius:10px; background:#f8fbff; }
+        .comm-quick-head { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:10px; }
+        .comm-quick-head strong { color:#163963; font-size:12.5px; text-transform:uppercase; letter-spacing:.03em; }
+        .comm-select { width:auto; min-width:250px; max-width:100%; min-height:36px; height:36px; padding:6px 10px; border:1px solid #b8cde6; border-radius:8px; background:#fff; color:#163963; font-size:12.5px; font-weight:700; box-sizing:border-box; }
+        .comm-status-line { display:block; margin-bottom:10px; padding:7px 9px; border-radius:7px; background:#edf4ff; color:#154f9a; font-size:11.5px; font-weight:800; line-height:1.35; }
+        .comm-preview-head { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:8px 0 6px; }
+        .comm-field-label { display:block; margin:0; color:#49617f; font-size:11px; font-weight:900; text-transform:uppercase; letter-spacing:.02em; }
+        .comm-preview-hint { color:#64748b; font-size:11px; font-weight:600; }
+        .comm-textarea { width:100%; min-height:175px; max-height:260px; overflow-y:auto; padding:10px 12px; border:1px solid #bfd1e6; border-radius:8px; background:#fff; color:#1e293b; font-size:12.5px; line-height:1.5; box-sizing:border-box; resize:vertical; font-family:inherit; }
+        .comm-note-textarea { min-height:66px; }
+        .comm-wa-actions { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-top:10px; }
+        .comm-btn-row { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin-top:8px; }
+        .comm-btn-sm { display:inline-flex; align-items:center; justify-content:center; min-height:36px; padding:7px 14px; border:1px solid #b8cde6; border-radius:8px; background:#fff; color:#124b96; font-size:12.5px; font-weight:800; cursor:pointer; text-align:center; text-decoration:none !important; box-sizing:border-box; }
+        .comm-btn-sm:hover:not(:disabled) { background:#eef5ff; border-color:#78acec; }
+        .comm-btn-sm.wa-link { background:#ecfdf5; border-color:#86efac; color:#166534 !important; }
+        .comm-btn-sm.wa-link:hover { background:#dcfce7; border-color:#4ade80; }
+        .comm-btn-sm.primary { background:var(--cartera-blue); border-color:var(--cartera-blue); color:#fff; }
+        .comm-btn-sm.primary:hover:not(:disabled) { background:#064eae; }
+        .comm-btn-sm.danger { background:#fff5f5; border-color:#f3bcbc; color:#b91c1c; }
+        .comm-btn-sm.danger:hover:not(:disabled) { background:#fee2e2; }
+        .comm-btn-sm:disabled { opacity:.55; cursor:not-allowed; }
+        .comm-copy-status { display:none; margin-top:6px; padding:6px 8px; border-radius:6px; background:#ecfdf3; border:1px solid #a7e1bd; color:#17633c; font-size:11.5px; font-weight:700; }
+        .comm-timers-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; margin-top:6px; }
+        .comm-timer-btn { min-height:34px; padding:5px 6px; border:1px solid #c5d6ea; border-radius:7px; background:#fff; color:#1e3a5f; font-size:11px; font-weight:800; cursor:pointer; }
+        .comm-timer-btn:hover:not(:disabled) { background:#eef5ff; border-color:#78acec; color:#075ccf; }
+        .comm-timer-btn.remove { background:#fff5f5; border-color:#f3c4c4; color:#b91c1c; }
+        .comm-timer-btn.remove:hover:not(:disabled) { background:#fee2e2; }
+        .comm-timer-btn:disabled { opacity:.55; cursor:not-allowed; }
+
         @media(max-width:1280px){ .kpi-grid{grid-template-columns:repeat(3,1fr)} .filter-grid{grid-template-columns:repeat(3,1fr)} .filter-secondary{grid-template-columns:repeat(3,1fr)} }
         @media(max-width:980px){ .work-layout{grid-template-columns:1fr} .detail-card{position:static} .filter-secondary{grid-template-columns:repeat(2,1fr)} }
-        @media(max-width:680px){ .cartera-page{padding:10px} .kpi-grid{grid-template-columns:repeat(2,1fr)} .filter-grid,.filter-secondary{grid-template-columns:1fr} .filter-checks{white-space:normal;flex-wrap:wrap} .cartera-modal-body{padding:20px 16px 22px !important} .action-options{grid-template-columns:1fr;padding:0} .call-number-card strong{font-size:26px} }
+        @media(max-width:680px){ .cartera-page{padding:10px} .kpi-grid{grid-template-columns:repeat(2,1fr)} .kpi-ops-grid{grid-template-columns:1fr} .quick-links-grid,.comm-btn-row{grid-template-columns:1fr} .comm-timers-grid{grid-template-columns:repeat(2,1fr)} .filter-grid,.filter-secondary{grid-template-columns:1fr} .filter-checks{white-space:normal;flex-wrap:wrap} .cartera-modal-body{padding:20px 16px 22px !important} .action-options{grid-template-columns:1fr;padding:0} .call-number-card strong{font-size:26px} }
     </style>
     <script type="text/javascript">
         function carteraVista(enlace, vista) {
@@ -163,6 +227,66 @@
             button.classList.add('active');
             document.getElementById(panelId).classList.add('active');
         }
+
+        function copiarMensajeWhatsappCartera() {
+            var caja = document.getElementById('<%= txtMensajeWhatsapp.ClientID %>');
+            var estado = document.getElementById('spCopyStatus');
+            if (!caja || !caja.value.trim()) {
+                if (estado) {
+                    estado.style.display = 'block';
+                    estado.style.background = '#fff8db';
+                    estado.style.borderColor = '#ecd46b';
+                    estado.style.color = '#6b5a09';
+                    estado.textContent = 'No hay texto para copiar.';
+                }
+                return false;
+            }
+            var texto = caja.value;
+            var mostrarOk = function () {
+                if (estado) {
+                    estado.style.display = 'block';
+                    estado.style.background = '#ecfdf3';
+                    estado.style.borderColor = '#a7e1bd';
+                    estado.style.color = '#17633c';
+                    estado.textContent = 'Mensaje copiado. Pulsa "Guardar gestión" cuando confirmes el envío.';
+                }
+            };
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(texto).then(mostrarOk, function () {
+                    caja.select();
+                    try { document.execCommand('copy'); } catch (e) { }
+                    mostrarOk();
+                });
+            } else {
+                caja.select();
+                try { document.execCommand('copy'); } catch (e) { }
+                mostrarOk();
+            }
+            return false;
+        }
+
+        function carteraEvitarDobleClic(boton) {
+            if (!boton) return true;
+            if (boton.dataset.enviando === '1') return false;
+            boton.dataset.enviando = '1';
+            window.setTimeout(function () { if (boton) boton.dataset.enviando = '0'; }, 4000);
+            return true;
+        }
+
+        function carteraConfirmarAccion(boton, mensaje) {
+            if (boton && boton.dataset.enviando === '1') return false;
+            if (!window.confirm(mensaje)) return false;
+            return carteraEvitarDobleClic(boton);
+        }
+
+        function carteraConfirmarGuardarModal(boton) {
+            if (boton && boton.dataset.enviando === '1') return false;
+            var hf = document.getElementById('<%= hfAccionSeleccionada.ClientID %>');
+            if (hf && hf.value === 'WHATSAPP') {
+                return carteraConfirmarAccion(boton, '¿Confirmas guardar esta gestión de WhatsApp en el historial del cliente?');
+            }
+            return carteraEvitarDobleClic(boton);
+        }
     </script>
 </asp:Content>
 
@@ -170,6 +294,7 @@
     <od:Gestion ID="gestionOrdenes" runat="server" Bandeja="COBRANZA" Area="COBRANZA" />
     <div class="cartera-page">
         <div class="cartera-head">
+            <div class="cartera-page-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4" fill="none"></path><path d="M3 5v14a2 2 0 0 0 2 2h16v-5" fill="none"></path><path d="M18 12a2 2 0 0 0 0 4h4v-4Z" fill="none"></path></svg></div>
             <div>
                 <div class="cartera-breadcrumb">Cobranzas&nbsp;&nbsp;/&nbsp;&nbsp;Gestión de cartera</div>
                 <h1>Gestión de cartera</h1>
@@ -189,21 +314,44 @@
             <div class='kpi-card kpi-blue <%= CssKpiActivo("COBRADO") %>'><asp:LinkButton ID="btnKpiCollected" runat="server" Text="Filtrar cobros pendientes de facturar" CssClass="kpi-filter-hit" CommandArgument="COBRADO" OnCommand="KpiFiltro_Command" aria-label="Filtrar cobros pendientes de facturar" /><div class="kpi-title">Cobrado pendiente de facturar</div><div class="kpi-value"><asp:Label ID="lblKpiCollected" runat="server" Text="$ 0,00" /></div><div class="kpi-count"><asp:Label ID="lblKpiCollectedClientes" runat="server" Text="0 clientes" /></div></div>
         </section>
 
+        <section class="kpi-ops-grid" aria-label="Indicadores operativos de seguimiento y comunicaciones">
+            <div class='kpi-card kpi-rose <%= CssKpiActivo("REC_VENCIDOS") %>'>
+                <asp:LinkButton ID="btnKpiRecVencidos" runat="server" Text="Filtrar clientes con recordatorios vencidos" CssClass="kpi-filter-hit" CommandArgument="REC_VENCIDOS" OnCommand="KpiFiltro_Command" aria-label="Filtrar clientes con recordatorios vencidos" />
+                <div>
+                    <div class="kpi-title">Recordatorios vencidos</div>
+                    <div class="kpi-count"><asp:Label ID="lblKpiRecVencidosSub" runat="server" Text="0 recordatorios pendientes" /></div>
+                </div>
+                <div class="kpi-value"><asp:Label ID="lblKpiRecVencidos" runat="server" Text="0 clientes" /></div>
+            </div>
+            <div class='kpi-card kpi-cyan <%= CssKpiActivo("ESCRITOS") %>'>
+                <asp:LinkButton ID="btnKpiEscritos" runat="server" Text="Filtrar clientes con escritos enviados" CssClass="kpi-filter-hit" CommandArgument="ESCRITOS" OnCommand="KpiFiltro_Command" aria-label="Filtrar clientes con escritos enviados" />
+                <div>
+                    <div class="kpi-title">Escritos enviados</div>
+                    <div class="kpi-count"><asp:Label ID="lblKpiEscritosSub" runat="server" Text="0 clientes contactados por escrito" /></div>
+                </div>
+                <div class="kpi-value"><asp:Label ID="lblKpiEscritos" runat="server" Text="0" /></div>
+            </div>
+        </section>
+
         <section class="cartera-card filter-card" aria-label="Filtros de cartera" data-filtros-auto="1">
             <div class="filter-grid">
-                <div><label class="cartera-label" for="<%= txtCliente.ClientID %>">Buscar cliente</label><asp:TextBox ID="txtCliente" runat="server" CssClass="cartera-input" placeholder="Cliente, RUC o cédula" /><asp:Literal ID="litClientesDatalist" runat="server" /></div>
+                <div><label class="cartera-label" for="<%= txtCliente.ClientID %>">Buscar cliente / proceso / servicio</label><asp:TextBox ID="txtCliente" runat="server" CssClass="cartera-input" placeholder="Nombre, RUC/cédula, código, proceso o servicio" /><asp:Literal ID="litClientesDatalist" runat="server" /></div>
                 <div><label class="cartera-label" for="<%= txtIdentificacion.ClientID %>">Identificación</label><asp:TextBox ID="txtIdentificacion" runat="server" CssClass="cartera-input" /></div>
-                <div><label class="cartera-label" for="<%= ddlAntiguedad.ClientID %>">Antigüedad</label><asp:DropDownList ID="ddlAntiguedad" runat="server" CssClass="cartera-input"><asp:ListItem Value="">Todas</asp:ListItem><asp:ListItem Value="VIGENTE">Vigente</asp:ListItem><asp:ListItem Value="1-30">0 - 30 días</asp:ListItem><asp:ListItem Value="31-60">31 - 60 días</asp:ListItem><asp:ListItem Value="61-90">61 - 90 días</asp:ListItem><asp:ListItem Value="90+">Más de 90 días</asp:ListItem></asp:DropDownList></div>
+                <div><label class="cartera-label" for="<%= ddlServicio.ClientID %>">Servicio</label><asp:DropDownList ID="ddlServicio" runat="server" CssClass="cartera-input" /></div>
+                <div><label class="cartera-label" for="<%= ddlAgenda.ClientID %>">Agenda</label><asp:DropDownList ID="ddlAgenda" runat="server" CssClass="cartera-input"><asp:ListItem Value="">Todas</asp:ListItem><asp:ListItem Value="VENCIDOS">Recordatorios vencidos</asp:ListItem><asp:ListItem Value="HOY">Recordatorios de hoy</asp:ListItem><asp:ListItem Value="PROGRAMADOS">Programados</asp:ListItem></asp:DropDownList></div>
+                <div><label class="cartera-label" for="<%= ddlRangoSaldo.ClientID %>">Rango de saldo</label><asp:DropDownList ID="ddlRangoSaldo" runat="server" CssClass="cartera-input"><asp:ListItem Value="">Todos</asp:ListItem><asp:ListItem Value="50">Mayor a $ 50</asp:ListItem><asp:ListItem Value="100">Mayor a $ 100</asp:ListItem><asp:ListItem Value="500">Mayor a $ 500</asp:ListItem></asp:DropDownList></div>
                 <div><label class="cartera-label" for="<%= ddlEstado.ClientID %>">Estado</label><asp:DropDownList ID="ddlEstado" runat="server" CssClass="cartera-input"><asp:ListItem Value="">Todos</asp:ListItem><asp:ListItem>PENDIENTE</asp:ListItem><asp:ListItem>EN_GESTION</asp:ListItem><asp:ListItem>PROMESA_ACTIVA</asp:ListItem><asp:ListItem>PROMESA_INCUMPLIDA</asp:ListItem><asp:ListItem>ACUERDO_ACTIVO</asp:ListItem><asp:ListItem>ACUERDO_INCUMPLIDO</asp:ListItem><asp:ListItem>SUSPENDIDO</asp:ListItem><asp:ListItem>COBRADO_PARCIAL</asp:ListItem><asp:ListItem>DISPUTA</asp:ListItem></asp:DropDownList></div>
-                <div><label class="cartera-label" for="<%= ddlTipoCliente.ClientID %>">Tipo de cliente</label><asp:DropDownList ID="ddlTipoCliente" runat="server" CssClass="cartera-input"><asp:ListItem Value="">Todos</asp:ListItem><asp:ListItem Value="NATURAL">Natural</asp:ListItem><asp:ListItem Value="JURIDICA">Jurídica</asp:ListItem></asp:DropDownList></div>
-                <div><label class="cartera-label" for="<%= ddlResponsable.ClientID %>">Asesor comercial</label><asp:DropDownList ID="ddlResponsable" runat="server" CssClass="cartera-input" /></div>
             </div>
             <div class="filter-secondary">
+                <div><label class="cartera-label" for="<%= ddlAntiguedad.ClientID %>">Antigüedad</label><asp:DropDownList ID="ddlAntiguedad" runat="server" CssClass="cartera-input"><asp:ListItem Value="">Todas</asp:ListItem><asp:ListItem Value="VIGENTE">Vigente</asp:ListItem><asp:ListItem Value="1-30">0 - 30 días</asp:ListItem><asp:ListItem Value="31-60">31 - 60 días</asp:ListItem><asp:ListItem Value="61-90">61 - 90 días</asp:ListItem><asp:ListItem Value="90+">Más de 90 días</asp:ListItem></asp:DropDownList></div>
+                <div><label class="cartera-label" for="<%= ddlTipoCliente.ClientID %>">Tipo de cliente</label><asp:DropDownList ID="ddlTipoCliente" runat="server" CssClass="cartera-input"><asp:ListItem Value="">Todos</asp:ListItem><asp:ListItem Value="NATURAL">Natural</asp:ListItem><asp:ListItem Value="JURIDICA">Jurídica</asp:ListItem></asp:DropDownList></div>
+                <div><label class="cartera-label" for="<%= ddlResponsable.ClientID %>">Asesor comercial</label><asp:DropDownList ID="ddlResponsable" runat="server" CssClass="cartera-input" /></div>
                 <div><label class="cartera-label" for="<%= ddlMorosidad.ClientID %>">Morosidad</label><asp:DropDownList ID="ddlMorosidad" runat="server" CssClass="cartera-input" /></div>
                 <div><label class="cartera-label" for="<%= txtFechaDesde.ClientID %>">Vence desde</label><asp:TextBox ID="txtFechaDesde" runat="server" TextMode="Date" CssClass="cartera-input" /></div>
                 <div><label class="cartera-label" for="<%= txtFechaHasta.ClientID %>">Vence hasta</label><asp:TextBox ID="txtFechaHasta" runat="server" TextMode="Date" CssClass="cartera-input" /></div>
+            </div>
+            <div class="filter-tertiary">
                 <div class="filter-checks"><asp:CheckBox ID="chkConPromesa" runat="server" Text="Con promesa" /><asp:CheckBox ID="chkConAcuerdo" runat="server" Text="Con acuerdo" /><asp:CheckBox ID="chkSinGestion" runat="server" Text="Sin gestión reciente" /></div>
-                <div></div>
                 <div class="filter-actions"><asp:Button ID="btnLimpiarFiltros" runat="server" Text="Limpiar" CssClass="cartera-btn secondary" OnClick="btnLimpiarFiltros_Click" /><asp:Button ID="btnFiltrar" runat="server" Text="Aplicar filtros" CssClass="cartera-btn" OnClick="btnFiltrar_Click" data-consultar-auto="1" CausesValidation="false" /></div>
             </div>
         </section>
@@ -222,19 +370,35 @@
                     <asp:Label ID="lblTotalSolicitudes" runat="server" CssClass="list-count list-count-solicitudes" />
                 </div>
                 <div id="carteraListaClientes" class="grid-wrap">
-                    <asp:GridView ID="gvCartera" runat="server" AutoGenerateColumns="False" DataKeyNames="IdCliente" CssClass="cartera-grid" AllowPaging="true" PageSize="12" EmptyDataText="No se encontraron clientes con los filtros seleccionados." OnRowCommand="gvCartera_RowCommand" OnPageIndexChanging="gvCartera_PageIndexChanging">
+                    <asp:GridView ID="gvCartera" runat="server" AutoGenerateColumns="False" DataKeyNames="IdCliente" CssClass="cartera-grid" AllowPaging="true" PageSize="12" EmptyDataText="No se encontraron clientes con los filtros seleccionados." OnRowCommand="gvCartera_RowCommand" OnRowDataBound="gvCartera_RowDataBound" OnPageIndexChanging="gvCartera_PageIndexChanging">
                         <PagerSettings Mode="NumericFirstLast" FirstPageText="‹" LastPageText="›" PageButtonCount="4" /><PagerStyle CssClass="cartera-pager" HorizontalAlign="Center" />
                         <Columns>
                             <asp:TemplateField HeaderText="Prioridad"><ItemTemplate><span class='priority <%# Eval("NivelPrioridad") %>'><%# Eval("NivelPrioridad") %></span></ItemTemplate></asp:TemplateField>
-                            <asp:TemplateField HeaderText="Cliente"><ItemTemplate><span class="client-name"><%# System.Web.HttpUtility.HtmlEncode(Convert.ToString(Eval("Cliente"))) %></span><span class="client-id"><%# System.Web.HttpUtility.HtmlEncode(Convert.ToString(Eval("Identificacion"))) %></span></ItemTemplate></asp:TemplateField>
+                            <asp:TemplateField HeaderText="Cliente / Seguimiento">
+                                <ItemTemplate>
+                                    <asp:LinkButton ID="lnkSeleccionarCliente" runat="server" CssClass="client-name-link" CommandName="SeleccionarCliente" CommandArgument='<%# Eval("IdCliente") + "|" + Eval("IdDocumentoCartera") %>' CausesValidation="false" ToolTip="Ver ficha lateral del cliente"><%# System.Web.HttpUtility.HtmlEncode(Convert.ToString(Eval("Cliente"))) %></asp:LinkButton>
+                                    <span class="client-id">Cód. <%# Eval("IdCliente") %> · <%# System.Web.HttpUtility.HtmlEncode(Convert.ToString(Eval("Identificacion"))) %></span>
+                                    <%# FormatearUltimaNota(Eval("UltimaGestionTexto")) %>
+                                    <%# FormatearBadgeRecordatorio(Eval("RecordatoriosVencidos"), Eval("ProximoRecordatorioFecha"), Eval("ProximoRecordatorioAsunto")) %>
+                                </ItemTemplate>
+                            </asp:TemplateField>
                             <asp:TemplateField HeaderText="Tipo"><ItemTemplate><span class="type-pill"><%# System.Web.HttpUtility.HtmlEncode(Convert.ToString(Eval("TipoCliente"))) %></span></ItemTemplate></asp:TemplateField>
                             <asp:BoundField DataField="SaldoActual" HeaderText="Saldo actual" DataFormatString="{0:C2}" ItemStyle-CssClass="money" />
                             <asp:BoundField DataField="FechaVencimiento" HeaderText="Vencimiento" DataFormatString="{0:dd/MM/yyyy}" NullDisplayText="-" />
                             <asp:BoundField DataField="DiasMora" HeaderText="Días mora" ItemStyle-CssClass="days" />
-                            <asp:TemplateField HeaderText="Estado"><ItemTemplate><span class='bucket <%# CssRango(Eval("RangoAntiguedad")) %>'><%# TextoRango(Eval("RangoAntiguedad")) %></span></ItemTemplate></asp:TemplateField>
+                            <asp:TemplateField HeaderText="Estado / Escritos">
+                                <ItemTemplate>
+                                    <span class='bucket <%# CssRango(Eval("RangoAntiguedad")) %>'><%# TextoRango(Eval("RangoAntiguedad")) %></span>
+                                    <%# FormatearBadgeEscritos(Eval("EscritosEnviados")) %>
+                                </ItemTemplate>
+                            </asp:TemplateField>
                             <asp:BoundField DataField="ResponsableCobranza" HeaderText="Asesor" />
-                            <asp:BoundField DataField="ServiciosPendientes" HeaderText="Servicios" />
-                            <asp:TemplateField HeaderText="Detalle"><ItemTemplate><asp:LinkButton ID="btnDetalle" runat="server" Text="⋯" ToolTip="Ver detalle del cliente" CommandName="SeleccionarCliente" CommandArgument='<%# Eval("IdCliente") + "|" + Eval("IdDocumentoCartera") %>' CssClass="dots-btn" /></ItemTemplate></asp:TemplateField>
+                            <asp:TemplateField HeaderText="Servicios">
+                                <ItemTemplate>
+                                    <span class="services-summary"><%# System.Web.HttpUtility.HtmlEncode(Convert.ToString(Eval("ServiciosResumen"))) %></span>
+                                    <span class="services-count-pill"><%# Eval("ServiciosPendientes") %> pend.</span>
+                                </ItemTemplate>
+                            </asp:TemplateField>
                         </Columns>
                     </asp:GridView>
                 </div>
@@ -270,7 +434,7 @@
 
             <aside class="cartera-card detail-card">
                 <asp:HiddenField ID="hfDocumentoSeleccionado" runat="server" /><asp:HiddenField ID="hfClienteSeleccionado" runat="server" /><asp:HiddenField ID="hfAccionSeleccionada" runat="server" /><asp:HiddenField ID="hfTelefonoCliente" runat="server" />
-                <div class="detail-head"><div class="detail-avatar">▦</div><div class="detail-client"><strong><asp:Label ID="lblCliente" runat="server" Text="Seleccione un cliente" /></strong><small>RUC / Cédula: <asp:Label ID="lblIdentificacion" runat="server" Text="-" /></small></div></div>
+                <div class="detail-head"><div class="detail-avatar" aria-hidden="true"><svg class="cartera-svg" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg></div><div class="detail-client"><strong><asp:Label ID="lblCliente" runat="server" Text="Seleccione un cliente" /></strong><small>RUC / Cédula: <asp:Label ID="lblIdentificacion" runat="server" Text="-" /></small></div></div>
                 <div class="detail-tabs">
                     <button type="button" class="detail-tab active" onclick="carteraTab(this,'carteraResumen')">Resumen</button>
                     <button type="button" class="detail-tab" onclick="carteraTab(this,'carteraServicios')">Servicios</button>
@@ -289,14 +453,36 @@
                     </div>
                     <div class="contact-links-hidden" aria-hidden="true"><asp:HyperLink ID="hlTelefono" runat="server" Text="Llamar" Target="_blank" /><asp:HyperLink ID="hlWhatsapp" runat="server" Text="WhatsApp" Target="_blank" /><asp:HyperLink ID="hlCorreo" runat="server" Text="Correo" Target="_blank" /><asp:HyperLink ID="hlEstadoCuenta" runat="server" Text="Estado de cuenta" /><asp:HyperLink ID="hlRegistrarPago" runat="server" Text="Registrar pago" /></div>
                     <div class="detail-action-block">
-                        <strong>Acciones de cobranza</strong>
-                        <p>Llama, escribe, registra acuerdos, programa recordatorios o procesa un cobro desde un solo flujo.</p>
+                        <strong>Accesos rápidos y acciones</strong>
+                        <p>Consulta el estado de cuenta, registra pagos o gestiona acuerdos y recordatorios sin perder contexto.</p>
+                        <div class="quick-links-grid">
+                            <asp:HyperLink ID="hlAccesoEstadoCuenta" runat="server" Text="Estado de cuenta" CssClass="quick-link-btn" />
+                            <asp:HyperLink ID="hlAccesoRegistrarPago" runat="server" Text="Registrar pago" CssClass="quick-link-btn" />
+                        </div>
+                        <asp:HiddenField ID="hfTokenFase3" runat="server" />
+                        <asp:Label ID="lblSeguimientoResumen" runat="server" CssClass="comm-status-line" Text="Sin cliente seleccionado" />
                         <asp:Button ID="btnAbrirAcciones" runat="server" Text="Ir a acciones  →" CssClass="cartera-btn full" OnClick="btnAbrirAcciones_Click" />
                     </div>
                 </div>
                 <div id="carteraServicios" class="detail-panel">
                     <div class="detail-section-title">Servicios a cobrar</div>
-                    <asp:GridView ID="gvDocumentosCliente" runat="server" AutoGenerateColumns="False" CssClass="mini-grid" EmptyDataText="No hay servicios pendientes." OnRowDataBound="gvDocumentosCliente_RowDataBound"><Columns><asp:BoundField DataField="NumeroDocumento" HeaderText="Servicio" /><asp:BoundField DataField="MontoOriginal" HeaderText="Valor" DataFormatString="{0:C2}" /><asp:BoundField DataField="SaldoPendiente" HeaderText="Restante" DataFormatString="{0:C2}" /><asp:BoundField DataField="FechaVencimiento" HeaderText="Vence" DataFormatString="{0:dd/MM/yyyy}" /></Columns></asp:GridView>
+                    <div class="mini-grid-wrap">
+                        <asp:GridView ID="gvDocumentosCliente" runat="server" AutoGenerateColumns="False" CssClass="mini-grid" EmptyDataText="No hay servicios pendientes." OnRowDataBound="gvDocumentosCliente_RowDataBound">
+                            <Columns>
+                                <asp:TemplateField HeaderText="Servicio / Proceso">
+                                    <ItemTemplate>
+                                        <span class="mini-svc-name"><%# System.Web.HttpUtility.HtmlEncode(Convert.ToString(Eval("Servicio"))) %></span>
+                                        <span class="mini-svc-doc"><%# System.Web.HttpUtility.HtmlEncode(Convert.ToString(Eval("NumeroDocumento"))) %> · Vence <%# Eval("FechaVencimiento", "{0:dd/MM/yyyy}") %></span>
+                                        <%# FormatearDetalleServicio(Eval("Detalle")) %>
+                                    </ItemTemplate>
+                                </asp:TemplateField>
+                                <asp:BoundField DataField="MontoOriginal" HeaderText="Deuda" DataFormatString="{0:C2}" />
+                                <asp:BoundField DataField="MontoPagado" HeaderText="Abono" DataFormatString="{0:C2}" />
+                                <asp:BoundField DataField="SaldoPendiente" HeaderText="Saldo" DataFormatString="{0:C2}" />
+                                <asp:BoundField DataField="EstadoCobranza" HeaderText="Estado" />
+                            </Columns>
+                        </asp:GridView>
+                    </div>
                 </div>
                 <div id="carteraHistorial" class="detail-panel">
                     <div class="detail-section-title">Historial de gestiones</div>
@@ -313,27 +499,62 @@
                     <asp:Panel ID="pnlSeleccionAccion" runat="server">
                         <div class="detail-section-title">Seleccionar acción</div>
                         <div class="action-options">
-                            <asp:LinkButton runat="server" CssClass="action-option" CommandArgument="LLAMADA" OnCommand="Accion_Command"><span class="action-icon">☎</span>Llamar</asp:LinkButton>
-                            <asp:LinkButton runat="server" CssClass="action-option" CommandArgument="WHATSAPP" OnCommand="Accion_Command"><span class="action-icon">◉</span>Mensaje WhatsApp</asp:LinkButton>
-                            <asp:LinkButton runat="server" CssClass="action-option" CommandArgument="CORREO" OnCommand="Accion_Command"><span class="action-icon">✉</span>Enviar correo</asp:LinkButton>
-                            <asp:LinkButton ID="btnAccionSuspension" runat="server" CssClass="action-option" CommandArgument="SUSPENSION" OnCommand="Accion_Command"><span class="action-icon">Ⅱ</span>Suspender servicio</asp:LinkButton>
-                            <asp:LinkButton runat="server" CssClass="action-option" CommandArgument="ACUERDO" OnCommand="Accion_Command"><span class="action-icon">◇</span>Acuerdo de pago</asp:LinkButton>
-                            <asp:LinkButton runat="server" CssClass="action-option" CommandArgument="RECORDATORIO" OnCommand="Accion_Command"><span class="action-icon">♧</span>Generar recordatorio</asp:LinkButton>
-                            <asp:LinkButton runat="server" CssClass="action-option" CommandArgument="ESTADO_CUENTA" OnCommand="Accion_Command"><span class="action-icon">▤</span>Enviar estado de cuenta</asp:LinkButton>
-                            <asp:LinkButton ID="btnAccionFacturar" runat="server" CssClass="action-option" CommandArgument="REGISTRAR_PAGO" OnCommand="Accion_Command"><span class="action-icon">▣</span>Facturar cobro / registrar pago</asp:LinkButton>
+                            <asp:LinkButton runat="server" CssClass="action-option" CommandArgument="LLAMADA" OnCommand="Accion_Command" ToolTip="Registrar llamada telefónica"><span class="action-icon" aria-hidden="true"><svg class="cartera-svg" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.81.31 1.6.57 2.35a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.75.26 1.54.45 2.35.57A2 2 0 0 1 22 16.92z"></path></svg></span>Llamar</asp:LinkButton>
+                            <asp:LinkButton runat="server" CssClass="action-option" CommandArgument="WHATSAPP" OnCommand="Accion_Command" ToolTip="Preparar y registrar mensaje de WhatsApp"><span class="action-icon" aria-hidden="true"><svg class="cartera-svg" viewBox="0 0 24 24"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"></path></svg></span>Mensaje WhatsApp</asp:LinkButton>
+                            <asp:LinkButton runat="server" CssClass="action-option" CommandArgument="CORREO" OnCommand="Accion_Command" ToolTip="Registrar gestión por correo electrónico"><span class="action-icon" aria-hidden="true"><svg class="cartera-svg" viewBox="0 0 24 24"><rect width="20" height="16" x="2" y="4" rx="2"></rect><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path></svg></span>Enviar correo</asp:LinkButton>
+                            <asp:LinkButton ID="btnAccionSuspension" runat="server" CssClass="action-option" CommandArgument="SUSPENSION" OnCommand="Accion_Command" ToolTip="Suspender servicio por mora"><span class="action-icon" aria-hidden="true"><svg class="cartera-svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><line x1="10" x2="10" y1="15" y2="9"></line><line x1="14" x2="14" y1="15" y2="9"></line></svg></span>Suspender servicio</asp:LinkButton>
+                            <asp:LinkButton runat="server" CssClass="action-option" CommandArgument="ACUERDO" OnCommand="Accion_Command" ToolTip="Registrar acuerdo de pago en cuotas"><span class="action-icon" aria-hidden="true"><svg class="cartera-svg" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><path d="m9 15 2 2 4-4"></path></svg></span>Acuerdo de pago</asp:LinkButton>
+                            <asp:LinkButton runat="server" CssClass="action-option" CommandArgument="RECORDATORIO" OnCommand="Accion_Command" ToolTip="Programar recordatorio rápido o personalizado"><span class="action-icon" aria-hidden="true"><svg class="cartera-svg" viewBox="0 0 24 24"><path d="M21 7.5V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3.5"></path><path d="M16 2v4"></path><path d="M8 2v4"></path><path d="M3 10h5"></path><circle cx="17.5" cy="17.5" r="4.5"></circle><path d="M17.5 15.5v2l1.5 1"></path></svg></span>Generar recordatorio</asp:LinkButton>
+                            <asp:LinkButton runat="server" CssClass="action-option" CommandArgument="ESTADO_CUENTA" OnCommand="Accion_Command" ToolTip="Registrar envío de estado de cuenta"><span class="action-icon" aria-hidden="true"><svg class="cartera-svg" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" x2="8" y1="13" y2="13"></line><line x1="16" x2="8" y1="17" y2="17"></line></svg></span>Enviar estado de cuenta</asp:LinkButton>
+                            <asp:LinkButton ID="btnAccionFacturar" runat="server" CssClass="action-option" CommandArgument="REGISTRAR_PAGO" OnCommand="Accion_Command" ToolTip="Ir a registro de pago del servicio"><span class="action-icon" aria-hidden="true"><svg class="cartera-svg" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="5" rx="2"></rect><line x1="2" x2="22" y1="10" y2="10"></line></svg></span>Facturar cobro / registrar pago</asp:LinkButton>
+                            <asp:LinkButton runat="server" CssClass="action-option" CommandArgument="NOTA_INTERNA" OnCommand="Accion_Command" ToolTip="Registrar nota interna en el historial"><span class="action-icon" aria-hidden="true"><svg class="cartera-svg" viewBox="0 0 24 24"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"></path><path d="m15 5 4 4"></path></svg></span>Nota interna</asp:LinkButton>
                         </div>
                     </asp:Panel>
                     <asp:Panel ID="pnlRegistroAccion" runat="server" Visible="false">
-                        <div class="selected-action"><span>Acción seleccionada: <asp:Label ID="lblAccionSeleccionada" runat="server" /></span><asp:LinkButton ID="btnCambiarAccion" runat="server" Text="Cambiar" OnClick="btnCambiarAccion_Click" /></div>
-                        <div class="modal-document"><label class="cartera-label" for="<%= ddlDocumentoAccion.ClientID %>">Servicio relacionado</label><asp:DropDownList ID="ddlDocumentoAccion" runat="server" CssClass="cartera-input" /></div>
+                        <div class="selected-action"><span>Acción seleccionada: <asp:Label ID="lblAccionSeleccionada" runat="server" /></span><asp:LinkButton ID="btnCambiarAccion" runat="server" Text="Cambiar" OnClick="btnCambiarAccion_Click" ToolTip="Elegir otra acción" /></div>
+                        <div class="modal-document"><label class="cartera-label" for="<%= ddlDocumentoAccion.ClientID %>">Servicio relacionado</label><asp:DropDownList ID="ddlDocumentoAccion" runat="server" CssClass="cartera-input" AutoPostBack="true" OnSelectedIndexChanged="ddlDocumentoAccion_SelectedIndexChanged" /></div>
                         <asp:Panel ID="pnlNumeroLlamada" runat="server" Visible="false" CssClass="call-number-card">
                             <span>Número telefónico del cliente</span>
                             <strong><asp:Label ID="lblNumeroLlamada" runat="server" /></strong>
                             <small>Márcalo manualmente desde tu celular personal. El sistema no intentará abrir ninguna aplicación de llamadas.</small>
                         </asp:Panel>
+                        <asp:Panel ID="pnlWhatsappModal" runat="server" Visible="false" CssClass="comm-quick-block">
+                            <div class="comm-quick-head">
+                                <strong>Mensaje de cobranza</strong>
+                                <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                                    <asp:DropDownList ID="ddlAlcanceWhatsapp" runat="server" CssClass="comm-select" AutoPostBack="true" OnSelectedIndexChanged="ddlAlcanceWhatsapp_SelectedIndexChanged" aria-label="Alcance del cobro" ToolTip="Seleccionar alcance del mensaje">
+                                        <asp:ListItem Value="TODOS" Selected="True">Alcance: Todos los pendientes</asp:ListItem>
+                                        <asp:ListItem Value="INDIVIDUAL">Alcance: Solo servicio seleccionado</asp:ListItem>
+                                    </asp:DropDownList>
+                                    <asp:DropDownList ID="ddlPlantillaWhatsapp" runat="server" CssClass="comm-select" AutoPostBack="true" OnSelectedIndexChanged="ddlPlantillaWhatsapp_SelectedIndexChanged" aria-label="Plantilla WhatsApp" ToolTip="Seleccionar plantilla de WhatsApp" />
+                                </div>
+                            </div>
+                            <asp:Label ID="lblAvisoAlcanceWhatsapp" runat="server" CssClass="comm-scope-note" Visible="false" />
+                            <div class="comm-preview-head">
+                                <label class="comm-field-label" for="<%= txtMensajeWhatsapp.ClientID %>">Vista previa editable del mensaje</label>
+                                <span class="comm-preview-hint">Puedes editar el texto antes de copiar o guardar</span>
+                            </div>
+                            <asp:TextBox ID="txtMensajeWhatsapp" runat="server" TextMode="MultiLine" CssClass="comm-textarea" />
+                            <div class="comm-wa-actions">
+                                <button type="button" id="btnCopiarWhatsapp" class="comm-btn-sm" title="Copiar mensaje al portapapeles sin registrar gestión" onclick="return copiarMensajeWhatsappCartera();">Copiar mensaje</button>
+                                <asp:HyperLink ID="hlAbrirWhatsapp" runat="server" CssClass="comm-btn-sm wa-link" Visible="false" Target="_blank" ToolTip="Abrir chat de WhatsApp en nueva pestaña" />
+                            </div>
+                            <span id="spCopyStatus" class="comm-copy-status"></span>
+                        </asp:Panel>
+                        <asp:Panel ID="pnlRecordatorioRapidoModal" runat="server" Visible="false" CssClass="comm-quick-block">
+                            <div class="comm-quick-head">
+                                <strong>Recordatorios rápidos (Ecuador UTC-5)</strong>
+                            </div>
+                            <div class="comm-timers-grid">
+                                <asp:Button ID="btnTimer2h" runat="server" Text="+2 horas" ToolTip="Programar recordatorio en 2 horas" CssClass="comm-timer-btn" OnClick="btnTimer2h_Click" CausesValidation="false" OnClientClick="return carteraEvitarDobleClic(this);" />
+                                <asp:Button ID="btnTimerManana" runat="server" Text="Mañana" ToolTip="Programar recordatorio para mañana a las 09:00" CssClass="comm-timer-btn" OnClick="btnTimerManana_Click" CausesValidation="false" OnClientClick="return carteraEvitarDobleClic(this);" />
+                                <asp:Button ID="btnTimer3d" runat="server" Text="+3 días" ToolTip="Programar recordatorio en 3 días a las 09:00" CssClass="comm-timer-btn" OnClick="btnTimer3d_Click" CausesValidation="false" OnClientClick="return carteraEvitarDobleClic(this);" />
+                                <asp:Button ID="btnTimerQuitar" runat="server" Text="Quitar pendientes" ToolTip="Cancelar recordatorios pendientes activos del cliente" CssClass="comm-timer-btn remove" OnClick="btnTimerQuitar_Click" CausesValidation="false" OnClientClick="return carteraConfirmarAccion(this, '¿Confirmas cancelar los recordatorios pendientes activos de este cliente? Se conservará el historial y la bitácora.');" />
+                            </div>
+                        </asp:Panel>
                         <asp:HyperLink ID="hlEjecutarCanal" runat="server" CssClass="channel-link" Visible="false" Target="_blank" />
                         <uc:AccionesCobranza ID="accionesCobranza" runat="server" />
-                        <div class="modal-actions"><asp:Button ID="btnCancelarAccion" runat="server" Text="Cancelar" CssClass="cartera-btn secondary" OnClick="btnCerrarAcciones_Click" CausesValidation="false" /><asp:Button ID="btnGuardarAccion" runat="server" Text="Guardar gestión" CssClass="cartera-btn" OnClick="btnGuardarAccion_Click" /></div>
+                        <div class="modal-actions"><asp:Button ID="btnCancelarAccion" runat="server" Text="Cancelar" CssClass="cartera-btn secondary" OnClick="btnCerrarAcciones_Click" CausesValidation="false" /><asp:Button ID="btnGuardarAccion" runat="server" Text="Guardar gestión" CssClass="cartera-btn" OnClick="btnGuardarAccion_Click" CausesValidation="false" OnClientClick="return carteraConfirmarGuardarModal(this);" /></div>
                     </asp:Panel>
                 </div>
             </div>
@@ -366,6 +587,21 @@
                 background-color: #0d57f2 !important;
                 background-image: linear-gradient(180deg,#2d73ff 0%,#0d57f2 100%) !important;
                 color: #ffffff !important;
+            }
+            html body .cartera-page .action-modal select.comm-select {
+                width: auto !important;
+                min-width: 250px !important;
+                max-width: 100% !important;
+                height: 36px !important;
+                min-height: 36px !important;
+                padding: 6px 10px !important;
+                border-radius: 8px !important;
+                border: 1px solid #b8cde6 !important;
+                background-color: #ffffff !important;
+                color: #163963 !important;
+                font-size: 12.5px !important;
+                font-weight: 700 !important;
+                margin: 0 !important;
             }
         </style>
     </div>
