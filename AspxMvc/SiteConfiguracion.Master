@@ -14,7 +14,7 @@
     <link href="~/Content/theme-polish.css?v=20261015-soft-blue-buttons" rel="stylesheet" runat="server" />
     <link href="~/Content/tailwind.generated.css?v=20260601" rel="stylesheet" runat="server" />
     <link href="~/Content/app-loader.css?v=20260518a" rel="stylesheet" runat="server" />
-    <link href="~/Content/sidebar-navigation.css?v=20260910-sidebar-v8" rel="stylesheet" runat="server" />
+    <link href="~/Content/sidebar-navigation.css?v=20261118-unified" rel="stylesheet" runat="server" />
     <link href="~/Content/crm-dark-theme.css?v=20261118-v2" rel="stylesheet" runat="server" />
 </head>
 <body class="app-body sidebar-v2 module-config<%= Request.QueryString["embedded"] == "1" ? " embedded-shell" : string.Empty %>">
@@ -58,9 +58,9 @@
                 <aside class="app-sidebar" aria-label="Men&uacute; de configuracion">
                     <div class="app-sidebar-panel">
                         <div class="app-sidebar-heading">
-                            <span class="app-sidebar-eyebrow">M&oacute;dulos y acciones</span>
+                            <span class="app-sidebar-eyebrow">Navegaci&oacute;n</span>
                             <strong class="app-sidebar-module"><%= GetModuleDisplayName() %></strong>
-                            <span class="app-sidebar-hint">Administraci&oacute;n organizada por categor&iacute;as</span>
+                            <span class="app-sidebar-hint">Accesos y herramientas del m&oacute;dulo</span>
                         </div>
                         <div class="menu-container-wrapper">
                             <div class="menu-inner">
@@ -173,7 +173,7 @@
             })();
         </script>
         <script src="<%= ResolveUrl("~/Scripts/crm-theme.js?v=20261118-v2") %>"></script>
-        <script src="<%= ResolveUrl("~/Scripts/sidebar-navigation.js?v=20260910-sidebar-v7") %>" defer></script>
+        <script src="<%= ResolveUrl("~/Scripts/sidebar-navigation.js?v=20261118-unified") %>" defer></script>
         <script src="<%= ResolveUrl("~/Scripts/app-loader.js?v=20261006b") %>" defer></script>
         <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" defer></script>
     </form>
