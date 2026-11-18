@@ -376,6 +376,7 @@ namespace AspxMvc.GestionTributaria
             {
                 var errores = ProyeccionGastosStore.ValidarFinalizacion(CasoId, UsuarioId, Perfil);
                 if (errores.Count > 0) { Mostrar(string.Join(" · ", errores), true); hfTab.Value = "calculo"; return; }
+                ServicioArchivos.Generar(CasoId);
                 if (!VentasFlujoService.FinalizarVenta(CasoId, UsuarioId))
                     throw new InvalidOperationException("No se pudo finalizar el caso en el flujo de Análisis.");
                 Response.Redirect("~/GestionTributaria/PrincipalFlujo.aspx", false);

@@ -684,7 +684,7 @@ namespace AspxMvc.GestionTributaria
                 return;
             }
 
-            GuardarDatos(false);
+            if (!GuardarDatos(false)) return;
             hfGestionTerminada.Value = "1";
             pnlCierreServicio.Visible = true;
             if (btnFinalizarTop != null) btnFinalizarTop.Visible = true;
@@ -733,6 +733,8 @@ namespace AspxMvc.GestionTributaria
                     }
                     zipBytes = memoryStream.ToArray();
                 }
+
+                ServicioArchivos.Guardar(IdClienteServicio, "RDEP_DIMM.zip", zipBytes);
 
                 // Guardar en sesión para la descarga inmediata por iframe invisible
                 Session["RdepZip_" + IdClienteServicio] = zipBytes;
@@ -1405,9 +1407,16 @@ namespace AspxMvc.GestionTributaria
                 return;
             }
 
-            GuardarDatos(false);
+            if (!GuardarDatos(false)) return;
 
             int userId = Convert.ToInt32(Session["userId"]);
+            try { ServicioArchivos.Generar(IdClienteServicio); }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceError("Archivo del servicio {0}: {1}", IdClienteServicio, ex.GetType().Name);
+                MostrarMensaje("No fue posible archivar los documentos. Intente nuevamente antes de finalizar.", "danger");
+                return;
+            }
             if (VentasFlujoService.FinalizarVenta(IdClienteServicio, userId))
             {
                 MostrarMensaje("✓ Servicio RDEP finalizado exitosamente. Redirigiendo a la bandeja de análisis...", "success");

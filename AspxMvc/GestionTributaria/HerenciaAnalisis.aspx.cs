@@ -9,7 +9,7 @@ namespace AspxMvc.GestionTributaria
     {
         private bool puedeEditar;
         private string beneficiarioNombre = "", beneficiarioId = "";
-        private int IdClienteServicio
+        protected int IdClienteServicio
         {
             get { int id; return int.TryParse(Request.QueryString["idServicio"] ?? Convert.ToString(Session["IdServicio"]), out id) ? id : 0; }
         }
@@ -108,6 +108,7 @@ namespace AspxMvc.GestionTributaria
                 hfDocumento.Value = HerenciaStore.Serializador().Serialize(doc);
                 if (finalizar)
                 {
+                    ServicioArchivos.Generar(IdClienteServicio);
                     if (!VentasFlujoService.FinalizarVenta(IdClienteServicio, UsuarioId))
                     { Mensaje("El avance quedó guardado, pero no fue posible finalizar el proceso.", false); return; }
                     btnGuardar.Enabled = btnFinalizar.Enabled = false; hfSoloLectura.Value = "1";

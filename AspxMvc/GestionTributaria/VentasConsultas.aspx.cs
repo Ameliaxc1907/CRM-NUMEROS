@@ -126,7 +126,7 @@ namespace AspxMvc.GestionTributaria
                 "CONVERT(varchar, fechaEntrega, 103) AS fechaEntrega, " +
                 "DATEDIFF(DAY, fechaVenta, fechaEntrega) AS DIASTRANSCURRIDOS, " +
                 "GTCLIENTESSERVICIOS.SEC AS COD, CLIENTES.nombreRazonSocial AS CLIENTE, " +
-                "CLIENTES.codCliente AS codcliente, GTSERVICIOS.descripcion AS SERVICIO, " +
+                "CLIENTES.codCliente AS codcliente, GTSERVICIOS.descripcion AS SERVICIO, GTCLIENTESSERVICIOS.idServicio AS ServicioId, " +
                 "DETALLE, ESPECIFICACIONES, OBSERVACION, gtserviciotipo.descripcion AS serviciotipo, " +
                 "gtivaperiodicidad.descripcion AS periodicidad, ESTADOAPROBADO, " +
                 "GTCLIENTESSERVICIOS.anio + '  ' + ISNULL(GTCLIENTESSERVICIOS.mes,'') + '  ' + " +
@@ -239,6 +239,12 @@ namespace AspxMvc.GestionTributaria
         {
             RadGrid1.CurrentPageIndex = 0;
             RadGrid1.Rebind();
+        }
+
+        protected bool TieneArchivosServicio(object servicioId)
+        {
+            int id;
+            return int.TryParse(Convert.ToString(servicioId), out id) && ServicioArchivos.EsCompatible(id);
         }
 
         protected bool EsAnexoPatrimonial(object servicioObj)

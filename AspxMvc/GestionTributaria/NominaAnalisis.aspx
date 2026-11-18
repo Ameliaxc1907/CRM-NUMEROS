@@ -138,6 +138,12 @@
 </style>
 </asp:Content>
 <asp:Content ID="MainContent" ContentPlaceHolderID="MainContent" runat="server">
+    <section class="panel panel-default" style="margin:16px;padding:16px">
+        <h3>Archivos del servicio</h3>
+        <p>Consulte los documentos y sus versiones, descargue PDF individuales o todos los archivos en ZIP. Disponible también después de finalizar.</p>
+        <a class="btn btn-primary" target="_blank" rel="noopener" href='<%= ResolveUrl("~/GestionTributaria/ArchivosServicio.aspx?idServicio=" + IdVenta) %>'>Ver archivos PDF y ZIP</a>
+    </section>
+
 <section id="nominaPage" class="rfdIgnore" aria-label="Gestión de Nómina en Análisis">
  <div class="nm-card nm-header">
   <div><span class="nm-eyebrow">Flujo de Análisis · Servicios 85 / 86 / 87</span><h1>Nómina</h1>

@@ -1134,6 +1134,12 @@
 </asp:Content>
 
 <asp:Content ID="Content2" ContentPlaceHolderID="MainContent" runat="server">
+    <section class="panel panel-default" style="margin:16px;padding:16px">
+        <h3>Archivos del servicio</h3>
+        <p>Consulte los documentos y sus versiones, descargue PDF individuales o todos los archivos en ZIP. Disponible también después de finalizar.</p>
+        <a class="btn btn-primary" target="_blank" rel="noopener" href='<%= ResolveUrl("~/GestionTributaria/ArchivosServicio.aspx?idServicio=" + IdClienteServicio) %>'>Ver archivos PDF y ZIP</a>
+    </section>
+
     <div class="rdep-page-container">
 
         <!-- ENCABEZADO CORPORATIVO CON BOTONES DE ACCIÓN DEL FLUJO -->

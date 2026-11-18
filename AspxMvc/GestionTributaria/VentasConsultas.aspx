@@ -1031,6 +1031,15 @@
                             </ItemTemplate>
                         </telerik:GridTemplateColumn>
 
+                        <telerik:GridTemplateColumn HeaderText="ARCHIVOS" UniqueName="ArchivosServicio" AllowFiltering="false">
+                            <HeaderStyle Width="110px" />
+                            <ItemTemplate>
+                                <asp:HyperLink runat="server" Text="PDF / ZIP" Target="_blank"
+                                    Visible='<%# TieneArchivosServicio(Eval("ServicioId")) %>'
+                                    NavigateUrl='<%# "~/GestionTributaria/ArchivosServicio.aspx?idServicio=" + Eval("COD") %>' />
+                            </ItemTemplate>
+                        </telerik:GridTemplateColumn>
+
                         <%-- Columnas Numéricas con Totales --%>
                         <telerik:GridBoundColumn DataField="cantidad" HeaderText="CANT." UniqueName="cantidad" Aggregate="Sum" FooterText="Tot: " AllowFiltering="false">
                             <HeaderStyle HorizontalAlign="Right" Width="70px" />

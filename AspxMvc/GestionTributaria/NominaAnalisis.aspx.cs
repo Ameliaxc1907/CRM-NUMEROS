@@ -18,7 +18,7 @@ namespace AspxMvc.GestionTributaria
         private static readonly string[] Meses = { "", "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
             "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre" };
 
-        private int IdVenta { get { int id; return int.TryParse(Request.QueryString["idServicio"], out id) ? id : 0; } }
+        protected int IdVenta { get { int id; return int.TryParse(Request.QueryString["idServicio"], out id) ? id : 0; } }
         private int UsuarioId { get { int id; return int.TryParse(Convert.ToString(Session["userId"]), out id) ? id : 0; } }
         private string Tab { get { return Convert.ToString(ViewState["NominaTab"]) ?? "empleados"; }
             set { ViewState["NominaTab"] = value; } }
@@ -972,6 +972,7 @@ namespace AspxMvc.GestionTributaria
                     throw new InvalidOperationException("Primero cierre el período de Nómina.");
                 if (venta.EstadoProceso != 2 && venta.EstadoProceso != 6)
                     throw new InvalidOperationException("Esta venta ya no está disponible para finalizar en Análisis.");
+                ServicioArchivos.Generar(IdVenta);
                 if (!VentasFlujoService.FinalizarVenta(IdVenta, UsuarioId))
                     throw new InvalidOperationException("El período está cerrado, pero no se pudo finalizar la venta. Puede reintentar sin cambiar el rol.");
                 Response.Redirect("~/GestionTributaria/PrincipalFlujo.aspx", false);

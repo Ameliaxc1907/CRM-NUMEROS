@@ -12,7 +12,7 @@ namespace AspxMvc.GestionTributaria
     {
         private bool puedeEditar;
         private string patrono = "", identificacion = "", representante = "", identificacionRep = "";
-        private int IdClienteServicio
+        protected int IdClienteServicio
         {
             get { int id; return int.TryParse(Request.QueryString["idServicio"], out id) ? id : 0; }
         }
@@ -286,6 +286,7 @@ namespace AspxMvc.GestionTributaria
                 hfNominaPendiente.Value = "0";
                 if (finalizar)
                 {
+                    ServicioArchivos.Generar(IdClienteServicio);
                     if (!VentasFlujoService.FinalizarVenta(IdClienteServicio, UsuarioId))
                     { Mensaje("El borrador quedó guardado, pero no se pudo finalizar el proceso.", false); return; }
                     btnGuardar.Enabled = btnFinalizar.Enabled = false;
