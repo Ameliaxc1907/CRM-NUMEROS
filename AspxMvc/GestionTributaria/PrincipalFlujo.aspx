@@ -2926,28 +2926,73 @@
     <script type="text/javascript">
         // Arreglar el cuadro feo del RadAutoCompleteBox después de que todo cargue
         function fixAutoCompleteStyle() {
-            // Buscar todos los inputs dentro del RadAutoCompleteBox
+            var isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+            var bg = isDark ? '#16202C' : '#fff';
+            var fg = isDark ? '#F1F5F9' : '#0f172a';
+            var border = isDark ? '#52657C' : '#cbd5e1';
+
             var containers = document.querySelectorAll('[id*=txtNombreC]');
             for (var i = 0; i < containers.length; i++) {
                 var el = containers[i];
+                if (!el || el.tagName === 'INPUT') continue;
+
                 // El contenedor externo
-                el.style.cssText += 'border: 1px solid #cbd5e1 !important; border-radius: 8px !important; background: #fff !important; min-height: 36px !important; box-shadow: none !important;';
+                el.style.setProperty('border', '1px solid ' + border, 'important');
+                el.style.setProperty('border-radius', '8px', 'important');
+                el.style.setProperty('background', bg, 'important');
+                el.style.setProperty('background-color', bg, 'important');
+                el.style.setProperty('color', fg, 'important');
+                el.style.setProperty('min-height', '36px', 'important');
+                el.style.setProperty('box-shadow', 'none', 'important');
+
+                if (!el.dataset.crmFocusBound) {
+                    el.dataset.crmFocusBound = '1';
+                    el.addEventListener('focusin', function () {
+                        var darkNow = document.documentElement.getAttribute('data-theme') === 'dark';
+                        this.style.setProperty('border-color', darkNow ? '#3B82F6' : '#0284c7', 'important');
+                        this.style.setProperty('box-shadow', darkNow ? '0 0 0 3px rgba(59, 130, 246, 0.25)' : '0 0 0 3px rgba(2, 132, 199, 0.14)', 'important');
+                    });
+                    el.addEventListener('focusout', function () {
+                        var darkNow = document.documentElement.getAttribute('data-theme') === 'dark';
+                        this.style.setProperty('border-color', darkNow ? '#52657C' : '#cbd5e1', 'important');
+                        this.style.setProperty('box-shadow', 'none', 'important');
+                    });
+                }
+
                 // Todos los hijos: quitar bordes
                 var children = el.querySelectorAll('*');
                 for (var j = 0; j < children.length; j++) {
-                    children[j].style.cssText += 'border: none !important; box-shadow: none !important; outline: none !important;';
+                    children[j].style.setProperty('border', 'none', 'important');
+                    children[j].style.setProperty('box-shadow', 'none', 'important');
+                    children[j].style.setProperty('outline', 'none', 'important');
+                }
+                // Contenedor interno de tokens
+                var tokenLists = el.querySelectorAll('.racTokenList');
+                for (var t = 0; t < tokenLists.length; t++) {
+                    tokenLists[t].style.setProperty('background', 'transparent', 'important');
+                    tokenLists[t].style.setProperty('background-color', 'transparent', 'important');
+                    tokenLists[t].style.setProperty('color', fg, 'important');
                 }
                 // Específicamente los inputs
                 var inputs = el.querySelectorAll('input');
                 for (var k = 0; k < inputs.length; k++) {
-                    inputs[k].style.cssText += 'border: none !important; background: transparent !important; box-shadow: none !important; outline: none !important;';
-                }
-                // Spans y divs internos
-                var spans = el.querySelectorAll('span, div');
-                for (var m = 0; m < spans.length; m++) {
-                    spans[m].style.cssText += 'border: none !important; box-shadow: none !important;';
+                    inputs[k].style.setProperty('border', 'none', 'important');
+                    inputs[k].style.setProperty('background', 'transparent', 'important');
+                    inputs[k].style.setProperty('background-color', 'transparent', 'important');
+                    inputs[k].style.setProperty('color', fg, 'important');
+                    inputs[k].style.setProperty('box-shadow', 'none', 'important');
+                    inputs[k].style.setProperty('outline', 'none', 'important');
                 }
             }
+        }
+        if (!window._crmFixAutoCompleteObserver && window.MutationObserver) {
+            window._crmFixAutoCompleteObserver = new MutationObserver(function () {
+                fixAutoCompleteStyle();
+            });
+            window._crmFixAutoCompleteObserver.observe(document.documentElement, {
+                attributes: true,
+                attributeFilter: ['data-theme']
+            });
         }
         // Ejecutar tras carga inicial y también tras cada AJAX postback
         Sys.Application.add_load(fixAutoCompleteStyle);

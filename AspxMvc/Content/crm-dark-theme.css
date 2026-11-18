@@ -45,6 +45,11 @@ html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) {
     --crm-border-strong: #52657C;
     --crm-text-primary: #F1F5F9;
     --crm-text-secondary: #B8C4D3;
+    --crm-text-aux: #AAB8C8;
+    --crm-text-table: #E2EAF3;
+    --crm-text-link: #70B1F0;
+    --crm-text-link-hover: #93C5FD;
+    --crm-text-placeholder: #8291A3;
     --crm-text-disabled: #8291A3;
     --crm-brand-blue: #4D9BE8;
     --crm-brand-blue-hover: #70B1F0;
@@ -1360,14 +1365,59 @@ html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadAutoCompleteBo
 html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadAutoCompleteBox .racTokenList,
 html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [class*="RadAutoCompleteBox_"] .racTokenList {
     background: var(--crm-bg-input) !important;
+    background-color: var(--crm-bg-input) !important;
     background-image: none !important;
     border-color: var(--crm-border-strong) !important;
     color: var(--crm-text-primary) !important;
 }
 
-html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadAutoCompleteBox .racInput {
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadAutoCompleteBox:focus-within,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadAutoCompleteBox:focus-within .racTokenList,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [class*="RadAutoCompleteBox_"]:focus-within .racTokenList {
+    border-color: #3B82F6 !important;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.25) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadAutoCompleteBox .racInput,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [class*="RadAutoCompleteBox_"] .racInput {
     background: transparent !important;
+    background-color: transparent !important;
     color: var(--crm-text-primary) !important;
+    caret-color: var(--crm-text-primary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadAutoCompleteBox .racInput::placeholder,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadAutoCompleteBox .racInput::-webkit-input-placeholder,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadAutoCompleteBox .racEmptyMessage,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [class*="RadAutoCompleteBox_"] .racEmptyMessage {
+    color: #B8C4D3 !important;
+    opacity: 1 !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadAutoCompleteBox .racInput::selection {
+    background: #2563EB !important;
+    color: #FFFFFF !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadAutoCompleteBox .racToken {
+    background: var(--crm-bg-surface-2) !important;
+    border-color: var(--crm-border-strong) !important;
+    color: var(--crm-text-primary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadAutoCompleteBox .racRemoveTokenLink {
+    color: #B8C4D3 !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .racSlide .racList .racItem {
+    color: var(--crm-text-primary) !important;
+    background: transparent !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .racSlide .racList .racHovered,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .racSlide .racList .racItem:hover {
+    background: var(--crm-bg-surface-2) !important;
+    color: #FFFFFF !important;
 }
 
 html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadComboBox .rcbArrowCell,
@@ -2560,4 +2610,492 @@ html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .vestimenta-users-
 html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .horarios-users-list label,
 html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .people-check-list label {
     color: var(--crm-text-secondary) !important;
+}
+
+/* ==========================================================================
+   17. NORMALIZACIÓN GLOBAL DE CONTRASTE TIPOGRÁFICO (WCAG 2.1 AA)
+   ========================================================================== */
+
+/* 17.1 Tablas, RadGrid (todos los skins) y Bandeja de Análisis */
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadGrid .rgRow td,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadGrid .rgAltRow td,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .modern-radgrid .rgRow td,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .modern-radgrid .rgAltRow td,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [class*="RadGrid_"] .rgRow td,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [class*="RadGrid_"] .rgAltRow td,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .crm-data-table td,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) table.table tbody td {
+    color: var(--crm-text-table) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadGrid .rgRow:hover td,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadGrid .rgAltRow:hover td,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .modern-radgrid .rgRow:hover td,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .modern-radgrid .rgAltRow:hover td,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [class*="RadGrid_"] .rgRow:hover td,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [class*="RadGrid_"] .rgAltRow:hover td {
+    color: var(--crm-text-primary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadGrid .rgHeader,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadGrid .rgHeader a,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [class*="RadGrid_"] .rgHeader,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [class*="RadGrid_"] .rgHeader a {
+    color: var(--crm-text-primary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadGrid .rgPager,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadGrid .rgPager a,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadGrid .rgPager span,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [class*="RadGrid_"] .rgPager,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [class*="RadGrid_"] .rgPager a,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cob-pager,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .rrhh-pager,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cartera-pager {
+    color: var(--crm-text-secondary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .flujo-cliente-name,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .flow-grid-heading,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .flow-grid-heading strong,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .flow-empty-state strong,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .options-popover-item {
+    color: var(--crm-text-table) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .flujo-telefono-cell,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .flow-section-copy,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .flow-grid-heading small,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .flow-empty-state,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .flow-empty-state span:last-child,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .management-request-date,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .btn-dots-trigger,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .options-popover-header {
+    color: var(--crm-text-secondary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .flujo-telefono-empty {
+    background: var(--crm-bg-surface-2) !important;
+    color: var(--crm-text-secondary) !important;
+    border: 1px solid var(--crm-border) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .flujo-servicio-link,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .flujo-telefono-link,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .analysis-lock-release,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .flow-action-link,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .flujo-sri-badge,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .sri-icon-svg,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .phone-icon-svg,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .flow-grid-heading-icon,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .flow-empty-state-icon {
+    color: var(--crm-text-link) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .sri-icon-svg rect {
+    fill: var(--crm-bg-surface-2) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .flujo-sri-day {
+    color: var(--crm-text-primary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .flujo-servicio-link:hover,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .flujo-telefono-link:hover,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .analysis-lock-release:hover,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .flow-action-link:hover {
+    color: var(--crm-text-link-hover) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .analysis-lock-status {
+    color: #FCD34D !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .options-popover-close {
+    color: #FCA5A5 !important;
+}
+
+/* 17.2 Facturación Electrónica, Ventas, Cobranza, Legal, RRHH, Principal, Master y MVC */
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .fe-client-heading,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .fe-observation-heading,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .fe-observation-body,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .fe-observation-editor,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .fe-observation-history,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .fe-observation-status,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .fe-credentials-title,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .fe-credential-value,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .fe-credentials-modal-heading,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .commercial-workflow,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .sales-service-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .crm-section--client,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .crm-section--assignment,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .service-view-pending__title,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .patrimonial-calc-item,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .patrimonial-num-cell,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .patrimonial-dimm-total-inline,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .patrimonial-top-select,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .relation-employee-input,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .service-year-select,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .declaration-iva-movements-input,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .income-tax-number-input,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .income-tax-select,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .efact-custom-heading,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .efact-custom-input,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .fe-venta-container,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .fe-modal-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .venta-electronica-datos,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ve-tabla,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .pat-input-valor-act,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cartera-head,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .kpi-head,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cob-search-heading,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cob-filter-heading,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .client-name,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .client-name-link,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .mini-svc-name,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .detail-client,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .history-item,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .aging-data,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .state-value,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .top-client,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .top-client-link,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .top-amount,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .commitment-head,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ec-total-val,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .money,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cob-global-summary,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .header-title,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .card-header,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .announcement-title,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .module-menu-link,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .admin-textarea,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .crm-return-modal-title,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .crm-loading-title,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .msg-sender,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .tar-cselect-opt,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .report-filters-heading,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .service-header,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .password-header,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-global-loader__panel,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .custom-rad-menu,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .rmGroup,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .custom-side-menu,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadComboBoxDropDown_Silk,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .rcbItem,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .rcbHovered,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .rcbSelected,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadTabStrip_Silk {
+    color: var(--crm-text-primary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .fe-observation-help,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .fe-observation-entry,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .fe-row-unavailable,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .fe-credential-label,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .fe-credentials-empty,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .fe-credentials-modal-subtitle,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .fe-credentials-close,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .service-view-pending__description,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .patrimonial-empty,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .patrimonial-pasivos-empty,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .service-parameter-help,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .income-tax-hours-control,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .pending-services-kicker,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .efact-plan-unit,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .efact-summary-label,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ve-campos,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .diff-zero,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .pat-currency-prefix,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cob-breadcrumb,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cartera-breadcrumb,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .kpi-breadcrumb,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .kpi-count,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cartera-label,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .filter-checks,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .list-tab,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .list-count,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .client-id,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .services-summary,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .zero,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .mini-svc-doc,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .mini-svc-det,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .detail-section-title,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .empty-detail,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .comm-field-label,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .comm-preview-hint,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .kpi-field,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .kpi-stat-count,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .aging-donut-center,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .aging-name,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .chart-legend,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .state-name,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .management-row-head,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .commitment-count,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ec-logo-sub,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ec-meta-item,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cob-row-paid,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ec-detail-cell,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .aa-guide-hint,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .aa-aut-subcol,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .report-filter-field,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .report-filter-hint,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .advanced-filters-summary,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .filter-category-title,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .announcement-meta,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .module-menu-title,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .vestimenta-users-help,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .muted-note,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .horarios-filter-field,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .horarios-users-head,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .chart-foot,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .msg-date,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .msg-preview,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .crm-loading-sub,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-message-empty,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-message-label,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .crm-return-order-data,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .crm-return-reason-label,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .tar-field,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .no-seg-btn,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .no-task-code,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .no-task-exp,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .edit-mode-text,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .side-menu-level-2,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .password-description,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .password-field,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .password-eye,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .password-logout,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .action-meta,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .communication-meta,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .communication-copy,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .communication-resource,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .close-btn {
+    color: var(--crm-text-secondary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .fe-observation-open,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .fe-btn-toggle-pass,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .fe-credential-link,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .fe-credentials-open,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .fe-credentials-modal-icon,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .fe-credentials-footer-close,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .module-link,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cob-page-icon,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cartera-page-icon,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .kpi-page-icon,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cob-card-tag,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .kpi-total,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .client-note,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .timer-upcoming,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .services-count-pill,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .writes-pill,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .detail-avatar,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .action-icon,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .channel-link,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .kpi-quick-link,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .kpi-link,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cob-info,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ec-subnote,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ec-pill-parc,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .aa-badge-info,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .aa-alert-info,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .aa-guide-title,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .aa-aut-cadena-col,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .patrimonial-icon-badge,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .badge-nuevo,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .badge-origen,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .baja-header-kicker,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .baja-status-aprob,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .service-view-pending__icon,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .patrimonial-dimm-bullet,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .patrimonial-grid-kicker,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .patrimonial-conyuge-kicker,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .service-parameter-heading,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .relation-dependency-info-icon,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .efact-plan-price,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .no-next-action,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .no-collab-badge,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .edit-mode-title,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-message-recipient-tag,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-message-all,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .reply-sender-link,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .password-icon,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .password-eyebrow {
+    color: var(--crm-text-link) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .is-complete,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .is-completed,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .has-prior,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .badge-continuacion,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .patrimonial-dimm-note,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .diff-zero.aa-dif-ok,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .aa-badge-success,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .step-status-badge,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .aa-dif-ok,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .badge-active,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .baja-status-ejec,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .kpi-green,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .service-paid,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .history-next,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .wa-link,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ec-pill-pag,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .st-fin,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .current-file,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .notice {
+    color: #6EE7B7 !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .contract-requirement-status,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .fe-field-group,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .fe-field-pending,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .fe-field-label,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .no-prior,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .diff-warn,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .aa-badge-state,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .aa-badge-warn,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .baja-status-pend,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .baja-status-resp,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .service-partial,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ec-pill-pend,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .comm-scope-note,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .comm-copy-status,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .copy-warning,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cob-master-cierre-alert-icon,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cob-master-cierre-alert-type,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .timbre-toast-title,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .timbre-toast-hora,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .progress-label,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .waiting-review,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .migration {
+    color: #FCD34D !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .is-danger,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .patrimonial-required-mark,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .badge-baja,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .diff-neg,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .diff-danger,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .aa-badge-danger,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .aa-dif-cell,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .aa-dif-alert,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .diff-unbalanced,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .badge-reversed,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .baja-status-rech,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .kpi-red,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .kpi-rose,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .timer-pill,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .timer-due,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .days,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .priority,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .CRITICO,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .service-overdue,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .remove,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .top-days,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ec-pill-alert,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .st-bloq,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .tar-field-err,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .no-blocked-box,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .crm-return-alert__badge,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .crm-return-modal-badge,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .crm-return-modal-icon,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .crm-return-modal-text-lead,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .crm-return-modal-text-desc,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .crm-devolucion-destino,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .crm-return-heading-icon,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .password-mismatch,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .password-error,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .has-pending {
+    color: #FCA5A5 !important;
+}
+
+/* 17.3 Remap jerárquico de estilos inline / ForeColor oscuros residuales */
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [style*="color:#000" i]:not(.btn):not([class*="btn-"]):not(button):not(input[type="submit"]):not(input[type="button"]),
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [style*="color: #000" i]:not(.btn):not([class*="btn-"]):not(button):not(input[type="submit"]):not(input[type="button"]),
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [style*="color:black" i]:not(.btn):not([class*="btn-"]):not(button):not(input[type="submit"]):not(input[type="button"]),
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [style*="color: black" i]:not(.btn):not([class*="btn-"]):not(button):not(input[type="submit"]):not(input[type="button"]),
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [style*="color:#111" i]:not(.btn):not([class*="btn-"]):not(button):not(input[type="submit"]):not(input[type="button"]),
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [style*="color: #111" i]:not(.btn):not([class*="btn-"]):not(button):not(input[type="submit"]):not(input[type="button"]),
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [style*="color:#333" i]:not(.btn):not([class*="btn-"]):not(button):not(input[type="submit"]):not(input[type="button"]),
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [style*="color: #333" i]:not(.btn):not([class*="btn-"]):not(button):not(input[type="submit"]):not(input[type="button"]),
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [style*="color:#0f172a" i]:not(.btn):not([class*="btn-"]):not(button):not(input[type="submit"]):not(input[type="button"]),
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [style*="color: #0f172a" i]:not(.btn):not([class*="btn-"]):not(button):not(input[type="submit"]):not(input[type="button"]),
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [style*="color:#1e293b" i]:not(.btn):not([class*="btn-"]):not(button):not(input[type="submit"]):not(input[type="button"]),
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [style*="color: #1e293b" i]:not(.btn):not([class*="btn-"]):not(button):not(input[type="submit"]):not(input[type="button"]),
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [style*="color:#1f2937" i]:not(.btn):not([class*="btn-"]):not(button):not(input[type="submit"]):not(input[type="button"]),
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [style*="color: #1f2937" i]:not(.btn):not([class*="btn-"]):not(button):not(input[type="submit"]):not(input[type="button"]),
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [style*="color:#334155" i]:not(.btn):not([class*="btn-"]):not(button):not(input[type="submit"]):not(input[type="button"]),
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [style*="color: #334155" i]:not(.btn):not([class*="btn-"]):not(button):not(input[type="submit"]):not(input[type="button"]),
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [style*="color:#374151" i]:not(.btn):not([class*="btn-"]):not(button):not(input[type="submit"]):not(input[type="button"]),
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [style*="color: #374151" i]:not(.btn):not([class*="btn-"]):not(button):not(input[type="submit"]):not(input[type="button"]),
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [style*="color:#2d3748" i]:not(.btn):not([class*="btn-"]):not(button):not(input[type="submit"]):not(input[type="button"]),
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [style*="color: #2d3748" i]:not(.btn):not([class*="btn-"]):not(button):not(input[type="submit"]):not(input[type="button"]),
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [style*="color:#183653" i]:not(.btn):not([class*="btn-"]):not(button):not(input[type="submit"]):not(input[type="button"]),
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [style*="color: #183653" i]:not(.btn):not([class*="btn-"]):not(button):not(input[type="submit"]):not(input[type="button"]),
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [style*="color:#1e527a" i]:not(.btn):not([class*="btn-"]):not(button):not(input[type="submit"]):not(input[type="button"]),
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [style*="color: #1e527a" i]:not(.btn):not([class*="btn-"]):not(button):not(input[type="submit"]):not(input[type="button"]),
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [style*="color:#0c4a6e" i]:not(.btn):not([class*="btn-"]):not(button):not(input[type="submit"]):not(input[type="button"]),
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [style*="color: #0c4a6e" i]:not(.btn):not([class*="btn-"]):not(button):not(input[type="submit"]):not(input[type="button"]),
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [style*="color:#17477f" i]:not(.btn):not([class*="btn-"]):not(button):not(input[type="submit"]):not(input[type="button"]),
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [style*="color: #17477f" i]:not(.btn):not([class*="btn-"]):not(button):not(input[type="submit"]):not(input[type="button"]) {
+    color: var(--crm-text-primary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [style*="color:#475569" i]:not(.btn):not([class*="btn-"]),
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [style*="color: #475569" i]:not(.btn):not([class*="btn-"]),
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [style*="color:#4a5568" i]:not(.btn):not([class*="btn-"]),
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [style*="color: #4a5568" i]:not(.btn):not([class*="btn-"]),
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [style*="color:#555" i]:not(.btn):not([class*="btn-"]),
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [style*="color: #555" i]:not(.btn):not([class*="btn-"]),
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [style*="color:#64748b" i]:not(.btn):not([class*="btn-"]),
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [style*="color: #64748b" i]:not(.btn):not([class*="btn-"]),
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [style*="color:#6b7280" i]:not(.btn):not([class*="btn-"]),
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [style*="color: #6b7280" i]:not(.btn):not([class*="btn-"]),
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [style*="color:#718096" i]:not(.btn):not([class*="btn-"]),
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [style*="color: #718096" i]:not(.btn):not([class*="btn-"]) {
+    color: var(--crm-text-secondary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [style*="color:#0284c7" i]:not(.btn):not([class*="btn-"]):not(button),
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [style*="color: #0284c7" i]:not(.btn):not([class*="btn-"]):not(button),
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [style*="color:#0369a1" i]:not(.btn):not([class*="btn-"]):not(button),
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [style*="color: #0369a1" i]:not(.btn):not([class*="btn-"]):not(button),
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [style*="color:#075985" i]:not(.btn):not([class*="btn-"]):not(button),
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [style*="color: #075985" i]:not(.btn):not([class*="btn-"]):not(button),
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [style*="color:#0a54a9" i]:not(.btn):not([class*="btn-"]):not(button),
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [style*="color: #0a54a9" i]:not(.btn):not([class*="btn-"]):not(button),
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [style*="color:#1d4ed8" i]:not(.btn):not([class*="btn-"]):not(button),
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [style*="color: #1d4ed8" i]:not(.btn):not([class*="btn-"]):not(button),
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [style*="color:#1e40af" i]:not(.btn):not([class*="btn-"]):not(button),
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [style*="color: #1e40af" i]:not(.btn):not([class*="btn-"]):not(button),
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [style*="color:#2563eb" i]:not(.btn):not([class*="btn-"]):not(button),
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [style*="color: #2563eb" i]:not(.btn):not([class*="btn-"]):not(button) {
+    color: var(--crm-text-link) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [style*="color:#166534" i]:not(.btn):not([class*="btn-"]),
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [style*="color: #166534" i]:not(.btn):not([class*="btn-"]),
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [style*="color:#15803d" i]:not(.btn):not([class*="btn-"]),
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [style*="color: #15803d" i]:not(.btn):not([class*="btn-"]),
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [style*="color:#047857" i]:not(.btn):not([class*="btn-"]),
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [style*="color: #047857" i]:not(.btn):not([class*="btn-"]) {
+    color: #6EE7B7 !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [style*="color:#92400e" i]:not(.btn):not([class*="btn-"]),
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [style*="color: #92400e" i]:not(.btn):not([class*="btn-"]),
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [style*="color:#b45309" i]:not(.btn):not([class*="btn-"]),
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [style*="color: #b45309" i]:not(.btn):not([class*="btn-"]) {
+    color: #FCD34D !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [style*="color:#991b1b" i]:not(.btn):not([class*="btn-"]),
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [style*="color: #991b1b" i]:not(.btn):not([class*="btn-"]),
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [style*="color:#b91c1c" i]:not(.btn):not([class*="btn-"]),
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [style*="color: #b91c1c" i]:not(.btn):not([class*="btn-"]),
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [style*="color:#be123c" i]:not(.btn):not([class*="btn-"]),
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [style*="color: #be123c" i]:not(.btn):not([class*="btn-"]),
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [style*="color:#dc2626" i]:not(.btn):not([class*="btn-"]),
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [style*="color: #dc2626" i]:not(.btn):not([class*="btn-"]) {
+    color: #FCA5A5 !important;
 }
