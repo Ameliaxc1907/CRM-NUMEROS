@@ -6,7 +6,7 @@
 <%@ Import Namespace="System.Web.Script.Serialization" %>
 <script runat="server">
     private static readonly string CadenaConexionLegal =
-        @"Data Source=68.178.204.190;Initial Catalog=SistemaJuridicoLocal;User ID=numericasoft;Password=numericaecuador;Connect Timeout=15;";
+        @"Data Source=68.178.204.190;Initial Catalog=SistemaJuridicoLocal;User ID=numericasoft;Password=NumericaEcuador2026$;Connect Timeout=15;";
 
     protected int TotalAsuntosCount = 0;
 
@@ -24,6 +24,12 @@
             using (SqlConnection con = new SqlConnection(CadenaConexionLegal))
             {
                 con.Open();
+                var respCorreos = new Dictionary<int, int>();
+                using (SqlCommand cmdC = new SqlCommand("IF OBJECT_ID('dbo.LegalCorreos','U') IS NOT NULL SELECT ExpedienteId, COUNT(*) AS Cnt FROM dbo.LegalCorreos WHERE Direccion = 'RECIBIDO' GROUP BY ExpedienteId", con))
+                using (SqlDataReader rc = cmdC.ExecuteReader())
+                {
+                    while (rc.Read()) respCorreos[Convert.ToInt32(rc["ExpedienteId"])] = Convert.ToInt32(rc["Cnt"]);
+                }
                 string sql = @"
                     SELECT
                         e.ExpedienteId,
@@ -71,9 +77,12 @@
                         else if (estadoNorm.Contains("AUDIEN")) { badgeCls = "audiencia"; dotCls = "dot-green"; }
                         else if (estadoNorm.Contains("TRAM")) { badgeCls = "tramite"; dotCls = "dot-green"; }
 
+                        string campanaHtml = (respCorreos.ContainsKey(expId) && respCorreos[expId] > 0)
+                            ? "<a href=\"FichaAsunto.aspx?id=EXP-" + expId + "&tab=correos\" onclick=\"event.stopPropagation();\" title=\"" + respCorreos[expId] + " respuesta(s) de correo recibida(s)\" style=\"margin-left:6px;display:inline-flex;align-items:center;gap:3px;background:#FEF3C7;color:#B45309;border:1px solid #FDE68A;border-radius:9999px;padding:1px 7px;font-size:11px;font-weight:800;text-decoration:none;\">&#128276; " + respCorreos[expId] + "</a>"
+                            : "";
                         sb.AppendFormat(
                             "<tr data-id=\"{0}\" data-scope=\"{1}\" data-pais=\"{2}\" data-cliente=\"{3}\" data-tipo=\"{4}\" data-estado=\"{5}\">" +
-                            "<td><span class=\"dot-circle {6}\"></span><strong>{7}</strong></td>" +
+                            "<td><span class=\"dot-circle {6}\"></span><strong>{7}</strong>" + campanaHtml + "</td>" +
                             "<td>{8}</td>" +
                             "<td>{3}</td>" +
                             "<td>{2}</td>" +
@@ -128,7 +137,14 @@
                     while (r.Read())
                         paises.Add(new { id = Convert.ToInt32(r["PaisId"]), nombre = Convert.ToString(r["Nombre"]) });
                 }
-                using (SqlCommand cmd = new SqlCommand("SELECT Nombre FROM dbo.LegalResponsables WHERE Activo = 1 ORDER BY Nombre", con))
+                using (SqlCommand cmd = new SqlCommand(@"
+                    SELECT Nombre FROM dbo.LegalResponsables WHERE Activo = 1
+                    UNION
+                    SELECT DISTINCT LTRIM(RTRIM(AbogadaResponsable)) AS Nombre
+                    FROM dbo.LegalExpedientes
+                    WHERE ISNULL(LTRIM(RTRIM(AbogadaResponsable)), '') <> ''
+                      AND LTRIM(RTRIM(AbogadaResponsable)) NOT IN (SELECT Nombre FROM dbo.LegalResponsables WHERE Activo = 0)
+                    ORDER BY Nombre", con))
                 using (SqlDataReader r = cmd.ExecuteReader())
                 {
                     while (r.Read())

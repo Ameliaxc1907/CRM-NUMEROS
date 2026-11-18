@@ -1,0 +1,553 @@
+<%@ WebHandler Language="C#" Class="ContratoOperacion" %>
+
+using System;
+using System.Collections.Generic;
+using System.Data.SqlClient;
+using System.IO;
+using System.IO.Compression;
+using System.Text;
+using System.Web;
+using System.Web.Script.Serialization;
+using System.Web.SessionState;
+using System.Xml;
+
+public class ContratoOperacion : IHttpHandler, IRequiresSessionState
+{
+    private static readonly string CadenaConexionLegal =
+        @"Data Source=68.178.204.190;Initial Catalog=SistemaJuridicoLocal;User ID=numericasoft;Password=NumericaEcuador2026$;Connect Timeout=15;";
+
+    public bool IsReusable { get { return false; } }
+
+    private static string UsuarioActual(HttpContext c)
+    {
+        if (c.Session != null)
+        {
+            if (c.Session["userName"] != null) return Convert.ToString(c.Session["userName"]);
+            if (c.Session["usuario"] != null) return Convert.ToString(c.Session["usuario"]);
+        }
+        if (c.User != null && c.User.Identity != null && c.User.Identity.IsAuthenticated) return c.User.Identity.Name;
+        return "Sistema";
+    }
+
+    private static void AsegurarTablas(SqlConnection con)
+    {
+        using (SqlCommand cmd = new SqlCommand(@"
+            IF OBJECT_ID('dbo.LegalContratos', 'U') IS NULL
+            BEGIN
+                CREATE TABLE dbo.LegalContratos (
+                    ContratoId               INT IDENTITY(1,1) PRIMARY KEY,
+                    CodigoContrato           NVARCHAR(30) NOT NULL,
+                    Titulo                   NVARCHAR(250) NOT NULL,
+                    ExpedienteId             INT NULL,
+                    ClienteNombre            NVARCHAR(200) NULL,
+                    Ambito                   NVARCHAR(30) NOT NULL DEFAULT 'LOCAL',
+                    Pais                     NVARCHAR(80) NOT NULL DEFAULT 'Ecuador',
+                    EtapaActual              NVARCHAR(40) NOT NULL DEFAULT 'ELABORACION',
+                    QuienLoTiene             NVARCHAR(150) NOT NULL DEFAULT 'Área Legal',
+                    DesdeCuando              DATETIME NOT NULL DEFAULT DATEADD(hour, -5, GETUTCDATE()),
+                    AbogadaResponsable       NVARCHAR(120) NULL,
+                    AprobadoPorPrincipal     NVARCHAR(120) NULL,
+                    FechaAprobacionPrincipal DATETIME NULL,
+                    AprobacionGerencia       NVARCHAR(200) NULL,
+                    TipoFirma                NVARCHAR(30) NULL,
+                    ValidacionFirma          NVARCHAR(250) NULL,
+                    FechaFirma               DATETIME NULL,
+                    FechaVencimiento         DATE NULL,
+                    FechaRenovacion          DATE NULL,
+                    ContratoPadreId          INT NULL,
+                    GrupoContrata            NVARCHAR(150) NULL,
+                    LeyAplicable             NVARCHAR(150) NULL,
+                    JurisdiccionArbitraje    NVARCHAR(150) NULL,
+                    IdiomaPrevalece          NVARCHAR(80) NULL,
+                    Moneda                   NVARCHAR(40) NULL,
+                    ImpuestosRetenciones     NVARCHAR(250) NULL,
+                    RequisitosFirma          NVARCHAR(250) NULL,
+                    FechaCreacion            DATETIME NOT NULL DEFAULT DATEADD(hour, -5, GETUTCDATE())
+                );
+            END
+            IF OBJECT_ID('dbo.LegalContratoVersiones', 'U') IS NULL
+            BEGIN
+                CREATE TABLE dbo.LegalContratoVersiones (
+                    VersionId      INT IDENTITY(1,1) PRIMARY KEY,
+                    ContratoId     INT NOT NULL,
+                    NumeroVersion  NVARCHAR(20) NOT NULL,
+                    NombreArchivo  NVARCHAR(260) NOT NULL,
+                    ContentType    NVARCHAR(120) NOT NULL,
+                    TamanoBytes    BIGINT NOT NULL,
+                    Contenido      VARBINARY(MAX) NULL,
+                    TextoComparar  NVARCHAR(MAX) NULL,
+                    Observaciones  NVARCHAR(1000) NULL,
+                    RevisadoPor    NVARCHAR(150) NULL,
+                    EnviadoA       NVARCHAR(250) NULL,
+                    FechaEnvio     DATETIME NULL,
+                    EsFinalFirmada BIT NOT NULL DEFAULT 0,
+                    Bloqueada      BIT NOT NULL DEFAULT 0,
+                    SubidoPor      NVARCHAR(120) NOT NULL,
+                    FechaSubida    DATETIME NOT NULL DEFAULT DATEADD(hour, -5, GETUTCDATE())
+                );
+                CREATE INDEX IX_LegalContratoVersiones_ContratoId ON dbo.LegalContratoVersiones (ContratoId);
+            END
+            IF COL_LENGTH('dbo.LegalContratoVersiones','MetodoExtraccion') IS NULL
+                ALTER TABLE dbo.LegalContratoVersiones ADD MetodoExtraccion NVARCHAR(40) NULL;", con))
+        {
+            cmd.ExecuteNonQuery();
+        }
+    }
+
+    private static void RegistrarAuditoria(SqlConnection con, HttpContext ctx, string usr, string acc, int regId, string det)
+    {
+        try
+        {
+            string ip = ctx.Request.ServerVariables["HTTP_X_FORWARDED_FOR"] ?? ctx.Request.UserHostAddress ?? "";
+            using (SqlCommand cmd = new SqlCommand(
+                "INSERT INTO dbo.LegalAuditoria (Usuario, Accion, Entidad, RegistroId, Detalle, IpCliente, FechaEvento) VALUES (@U, @A, 'LegalContratos', @R, @D, @I, DATEADD(hour, -5, GETUTCDATE()))", con))
+            {
+                cmd.Parameters.AddWithValue("@U", usr);
+                cmd.Parameters.AddWithValue("@A", acc);
+                cmd.Parameters.AddWithValue("@R", regId);
+                cmd.Parameters.AddWithValue("@D", det ?? "");
+                cmd.Parameters.AddWithValue("@I", ip);
+                cmd.ExecuteNonQuery();
+            }
+        }
+        catch { }
+    }
+
+    private static string ExtraerTextoDocx(byte[] bytes, string nombreArchivo)
+    {
+        if (bytes == null || bytes.Length == 0) return "";
+        string ext = Path.GetExtension(nombreArchivo ?? "").ToLowerInvariant();
+        if (ext == ".txt" || ext == ".csv" || ext == ".md")
+            return Encoding.UTF8.GetString(bytes);
+        if (ext != ".docx") return "";
+        try
+        {
+            using (var ms = new MemoryStream(bytes))
+            using (var zip = new ZipArchive(ms, ZipArchiveMode.Read))
+            {
+                var entry = zip.GetEntry("word/document.xml");
+                if (entry == null) return "";
+                using (var s = entry.Open())
+                {
+                    var doc = new XmlDocument();
+                    doc.Load(s);
+                    var nsmgr = new XmlNamespaceManager(doc.NameTable);
+                    nsmgr.AddNamespace("w", "http://schemas.openxmlformats.org/wordprocessingml/2006/main");
+                    var sb = new StringBuilder();
+                    var paras = doc.SelectNodes("//w:p", nsmgr);
+                    if (paras != null)
+                    {
+                        foreach (XmlNode p in paras)
+                        {
+                            var line = new StringBuilder();
+                            var ts = p.SelectNodes(".//w:t", nsmgr);
+                            if (ts != null) foreach (XmlNode t in ts) line.Append(t.InnerText);
+                            if (line.Length > 0) sb.AppendLine(line.ToString());
+                        }
+                    }
+                    return sb.ToString();
+                }
+            }
+        }
+        catch { return ""; }
+    }
+
+    private static string Str(Dictionary<string, object> d, string k, string def = "")
+    {
+        return (d != null && d.ContainsKey(k) && d[k] != null) ? Convert.ToString(d[k]).Trim() : def;
+    }
+
+    public void ProcessRequest(HttpContext context)
+    {
+        var js = new JavaScriptSerializer();
+        js.MaxJsonLength = 10485760;
+
+        bool autenticado = (context.User != null && context.User.Identity != null && context.User.Identity.IsAuthenticated) ||
+                           (context.Session != null && (context.Session["userName"] != null || context.Session["usuario"] != null));
+        if (!autenticado)
+        {
+            context.Response.StatusCode = 401;
+            context.Response.ContentType = "application/json; charset=utf-8";
+            context.Response.Write(js.Serialize(new { success = false, error = "Sesión no iniciada o expirada." }));
+            return;
+        }
+
+        string qAcc = (context.Request.QueryString["accion"] ?? "").Trim().ToLowerInvariant();
+        if (qAcc == "descargar")
+        {
+            int vid = 0;
+            int.TryParse(context.Request.QueryString["versionId"], out vid);
+            if (vid <= 0) { context.Response.StatusCode = 400; return; }
+            using (SqlConnection con = new SqlConnection(CadenaConexionLegal))
+            {
+                con.Open();
+                AsegurarTablas(con);
+                using (SqlCommand cmd = new SqlCommand("SELECT NombreArchivo, ContentType, Contenido FROM dbo.LegalContratoVersiones WHERE VersionId = @Id", con))
+                {
+                    cmd.Parameters.AddWithValue("@Id", vid);
+                    using (SqlDataReader r = cmd.ExecuteReader())
+                    {
+                        if (!r.Read() || r["Contenido"] == DBNull.Value) { context.Response.StatusCode = 404; return; }
+                        string nom = Convert.ToString(r["NombreArchivo"]);
+                        string ct = Convert.ToString(r["ContentType"]);
+                        byte[] bytes = (byte[])r["Contenido"];
+                        context.Response.Clear();
+                        context.Response.ContentType = string.IsNullOrEmpty(ct) ? "application/octet-stream" : ct;
+                        context.Response.AddHeader("Content-Disposition", "attachment; filename=\"" + nom.Replace("\"", "") + "\"");
+                        context.Response.BinaryWrite(bytes);
+                        return;
+                    }
+                }
+            }
+        }
+
+        context.Response.ContentType = "application/json; charset=utf-8";
+        try
+        {
+            using (SqlConnection con = new SqlConnection(CadenaConexionLegal))
+            {
+                con.Open();
+                AsegurarTablas(con);
+
+                if (qAcc == "listar")
+                {
+                    var versionesMap = new Dictionary<int, List<object>>();
+                    using (SqlCommand cmdV = new SqlCommand(
+                        "SELECT VersionId, ContratoId, NumeroVersion, NombreArchivo, TamanoBytes, ISNULL(TextoComparar,'') AS TextoComparar, ISNULL(MetodoExtraccion,'') AS MetodoExtraccion, ISNULL(Observaciones,'') AS Observaciones, ISNULL(RevisadoPor,'') AS RevisadoPor, ISNULL(EnviadoA,'') AS EnviadoA, FechaEnvio, EsFinalFirmada, Bloqueada, SubidoPor, FechaSubida FROM dbo.LegalContratoVersiones ORDER BY VersionId DESC", con))
+                    using (SqlDataReader rv = cmdV.ExecuteReader())
+                    {
+                        while (rv.Read())
+                        {
+                            int cid = Convert.ToInt32(rv["ContratoId"]);
+                            if (!versionesMap.ContainsKey(cid)) versionesMap[cid] = new List<object>();
+                            long b = Convert.ToInt64(rv["TamanoBytes"]);
+                            versionesMap[cid].Add(new
+                            {
+                                versionId = Convert.ToInt32(rv["VersionId"]),
+                                numero = Convert.ToString(rv["NumeroVersion"]),
+                                archivo = Convert.ToString(rv["NombreArchivo"]),
+                                tamano = b >= 1048576 ? (b / 1048576.0).ToString("0.0") + " MB" : (b / 1024.0).ToString("0") + " KB",
+                                textoComparar = Convert.ToString(rv["TextoComparar"]),
+                                metodoExtraccion = Convert.ToString(rv["MetodoExtraccion"]),
+                                observaciones = Convert.ToString(rv["Observaciones"]),
+                                revisadoPor = Convert.ToString(rv["RevisadoPor"]),
+                                enviadoA = Convert.ToString(rv["EnviadoA"]),
+                                fechaEnvio = rv["FechaEnvio"] != DBNull.Value ? Convert.ToDateTime(rv["FechaEnvio"]).ToString("dd/MM/yyyy HH:mm") : "",
+                                esFinalFirmada = Convert.ToBoolean(rv["EsFinalFirmada"]),
+                                bloqueada = Convert.ToBoolean(rv["Bloqueada"]),
+                                subidoPor = Convert.ToString(rv["SubidoPor"]),
+                                fechaSubida = Convert.ToDateTime(rv["FechaSubida"]).ToString("dd/MM/yyyy HH:mm")
+                            });
+                        }
+                    }
+
+                    var contratos = new List<object>();
+                    DateTime ahoraEc = DateTime.UtcNow.AddHours(-5);
+                    using (SqlCommand cmdC = new SqlCommand("SELECT * FROM dbo.LegalContratos ORDER BY ContratoId DESC", con))
+                    using (SqlDataReader rc = cmdC.ExecuteReader())
+                    {
+                        while (rc.Read())
+                        {
+                            int cid = Convert.ToInt32(rc["ContratoId"]);
+                            DateTime desde = Convert.ToDateTime(rc["DesdeCuando"]);
+                            int dias = Math.Max(0, (int)Math.Floor((ahoraEc - desde).TotalDays));
+                            contratos.Add(new
+                            {
+                                id = cid,
+                                codigo = Convert.ToString(rc["CodigoContrato"]),
+                                titulo = Convert.ToString(rc["Titulo"]),
+                                cliente = Convert.ToString(rc["ClienteNombre"] ?? ""),
+                                ambito = Convert.ToString(rc["Ambito"]),
+                                pais = Convert.ToString(rc["Pais"]),
+                                etapa = Convert.ToString(rc["EtapaActual"]),
+                                quienLoTiene = Convert.ToString(rc["QuienLoTiene"]),
+                                diasConActual = dias,
+                                responsable = Convert.ToString(rc["AbogadaResponsable"] ?? ""),
+                                aprobadoPor = Convert.ToString(rc["AprobadoPorPrincipal"] ?? ""),
+                                aprobacionGerencia = Convert.ToString(rc["AprobacionGerencia"] ?? ""),
+                                tipoFirma = Convert.ToString(rc["TipoFirma"] ?? ""),
+                                validacionFirma = Convert.ToString(rc["ValidacionFirma"] ?? ""),
+                                fechaVencimiento = rc["FechaVencimiento"] != DBNull.Value ? Convert.ToDateTime(rc["FechaVencimiento"]).ToString("yyyy-MM-dd") : "",
+                                fechaRenovacion = rc["FechaRenovacion"] != DBNull.Value ? Convert.ToDateTime(rc["FechaRenovacion"]).ToString("yyyy-MM-dd") : "",
+                                contratoPadreId = rc["ContratoPadreId"] != DBNull.Value ? Convert.ToInt32(rc["ContratoPadreId"]) : 0,
+                                grupoContrata = Convert.ToString(rc["GrupoContrata"] ?? ""),
+                                leyAplicable = Convert.ToString(rc["LeyAplicable"] ?? ""),
+                                jurisdiccion = Convert.ToString(rc["JurisdiccionArbitraje"] ?? ""),
+                                idioma = Convert.ToString(rc["IdiomaPrevalece"] ?? ""),
+                                moneda = Convert.ToString(rc["Moneda"] ?? ""),
+                                impuestos = Convert.ToString(rc["ImpuestosRetenciones"] ?? ""),
+                                requisitosFirma = Convert.ToString(rc["RequisitosFirma"] ?? ""),
+                                versiones = versionesMap.ContainsKey(cid) ? versionesMap[cid] : new List<object>()
+                            });
+                        }
+                    }
+                    context.Response.Write(js.Serialize(new { success = true, items = contratos }));
+                    return;
+                }
+
+                // Subida de archivo multipart (crear contrato o subir nueva versión)
+                if (context.Request.ContentType != null && context.Request.ContentType.IndexOf("multipart/form-data", StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    string actF = (context.Request.Form["accion"] ?? "version").Trim().ToLowerInvariant();
+                    int contratoId = 0;
+                    int.TryParse(context.Request.Form["contratoId"], out contratoId);
+                    string usr = UsuarioActual(context);
+
+                    if (actF == "crear")
+                    {
+                        string titulo = (context.Request.Form["titulo"] ?? "").Trim();
+                        if (string.IsNullOrWhiteSpace(titulo)) throw new InvalidOperationException("El título del contrato es obligatorio.");
+                        string ambito = (context.Request.Form["ambito"] ?? "LOCAL").Trim().ToUpperInvariant();
+                        string pais = (context.Request.Form["pais"] ?? "Ecuador").Trim();
+                        string cliente = (context.Request.Form["cliente"] ?? "").Trim();
+                        string resp = (context.Request.Form["responsable"] ?? usr).Trim();
+                        int padreId = 0; int.TryParse(context.Request.Form["contratoPadreId"], out padreId);
+
+                        int nextSeq = Convert.ToInt32(new SqlCommand("SELECT ISNULL(MAX(ContratoId), 0) + 1 FROM dbo.LegalContratos", con).ExecuteScalar());
+                        string cod = (padreId > 0 ? "ADD-" : "CTR-") + DateTime.UtcNow.AddHours(-5).Year + "-" + nextSeq.ToString("D3");
+
+                        using (SqlCommand cmd = new SqlCommand(@"
+                            INSERT INTO dbo.LegalContratos
+                                (CodigoContrato, Titulo, ClienteNombre, Ambito, Pais, EtapaActual, QuienLoTiene, AbogadaResponsable, ContratoPadreId,
+                                 GrupoContrata, LeyAplicable, JurisdiccionArbitraje, IdiomaPrevalece, Moneda, ImpuestosRetenciones, RequisitosFirma)
+                            OUTPUT INSERTED.ContratoId
+                            VALUES (@Cod, @Tit, @Cli, @Amb, @Pais, 'ELABORACION', @Quien, @Resp, @Pad, @Grp, @Ley, @Jur, @Idi, @Mon, @Imp, @Req)", con))
+                        {
+                            cmd.Parameters.AddWithValue("@Cod", cod);
+                            cmd.Parameters.AddWithValue("@Tit", titulo);
+                            cmd.Parameters.AddWithValue("@Cli", cliente);
+                            cmd.Parameters.AddWithValue("@Amb", ambito);
+                            cmd.Parameters.AddWithValue("@Pais", pais);
+                            cmd.Parameters.AddWithValue("@Quien", resp);
+                            cmd.Parameters.AddWithValue("@Resp", resp);
+                            cmd.Parameters.AddWithValue("@Pad", padreId > 0 ? (object)padreId : DBNull.Value);
+                            cmd.Parameters.AddWithValue("@Grp", (context.Request.Form["grupoContrata"] ?? "").Trim());
+                            cmd.Parameters.AddWithValue("@Ley", (context.Request.Form["leyAplicable"] ?? "").Trim());
+                            cmd.Parameters.AddWithValue("@Jur", (context.Request.Form["jurisdiccion"] ?? "").Trim());
+                            cmd.Parameters.AddWithValue("@Idi", (context.Request.Form["idioma"] ?? "").Trim());
+                            cmd.Parameters.AddWithValue("@Mon", (context.Request.Form["moneda"] ?? "").Trim());
+                            cmd.Parameters.AddWithValue("@Imp", (context.Request.Form["impuestos"] ?? "").Trim());
+                            cmd.Parameters.AddWithValue("@Req", (context.Request.Form["requisitosFirma"] ?? "").Trim());
+                            contratoId = Convert.ToInt32(cmd.ExecuteScalar());
+                        }
+                        RegistrarAuditoria(con, context, usr, "CREAR", contratoId, cod + " · " + titulo);
+                    }
+
+                    if (contratoId <= 0) throw new InvalidOperationException("Contrato inválido.");
+
+                    bool tieneFinal = Convert.ToInt32(new SqlCommand("SELECT COUNT(*) FROM dbo.LegalContratoVersiones WHERE ContratoId = " + contratoId + " AND EsFinalFirmada = 1", con).ExecuteScalar()) > 0;
+                    if (tieneFinal) throw new InvalidOperationException("Este contrato ya tiene una versión final firmada y protegida contra cambios. Crea una Adenda.");
+
+                    if (context.Request.Files != null && context.Request.Files.Count > 0 && context.Request.Files[0].ContentLength > 0)
+                    {
+                        HttpPostedFile f = context.Request.Files[0];
+                        if (f.ContentLength > 15 * 1024 * 1024) throw new InvalidOperationException("El archivo supera 15 MB.");
+                        byte[] bytes;
+                        using (var ms = new MemoryStream()) { f.InputStream.CopyTo(ms); bytes = ms.ToArray(); }
+
+                        int cntVer = Convert.ToInt32(new SqlCommand("SELECT COUNT(*) FROM dbo.LegalContratoVersiones WHERE ContratoId = " + contratoId, con).ExecuteScalar());
+                        string numVer = (context.Request.Form["numeroVersion"] ?? "").Trim();
+                        if (string.IsNullOrWhiteSpace(numVer)) numVer = "v" + (cntVer + 1) + ".0";
+
+                        using (SqlCommand cmdV = new SqlCommand(@"
+                            INSERT INTO dbo.LegalContratoVersiones (ContratoId, NumeroVersion, NombreArchivo, ContentType, TamanoBytes, Contenido, TextoComparar, MetodoExtraccion, Observaciones, RevisadoPor, SubidoPor)
+                            VALUES (@C, @Num, @Nom, @Ct, @Tam, @Bin, @Txt, @Met, @Obs, @Rev, @Usr)", con))
+                        {
+                            cmdV.Parameters.AddWithValue("@C", contratoId);
+                            cmdV.Parameters.AddWithValue("@Num", numVer);
+                            cmdV.Parameters.AddWithValue("@Nom", Path.GetFileName(f.FileName));
+                            cmdV.Parameters.AddWithValue("@Ct", f.ContentType ?? "application/octet-stream");
+                            cmdV.Parameters.AddWithValue("@Tam", bytes.Length);
+                            cmdV.Parameters.AddWithValue("@Bin", bytes);
+                            string txtComp = (context.Request.Form["textoComparar"] ?? "").Trim();
+                            string metExt = (context.Request.Form["metodoExtraccion"] ?? "").Trim();
+                            if (string.IsNullOrEmpty(txtComp))
+                            {
+                                txtComp = ExtraerTextoDocx(bytes, f.FileName);
+                                if (!string.IsNullOrEmpty(txtComp) && string.IsNullOrEmpty(metExt))
+                                    metExt = Path.GetExtension(f.FileName).Equals(".docx", StringComparison.OrdinalIgnoreCase) ? "DOCX" : "TXT";
+                            }
+                            cmdV.Parameters.AddWithValue("@Txt", txtComp);
+                            cmdV.Parameters.AddWithValue("@Met", metExt);
+                            cmdV.Parameters.AddWithValue("@Obs", (context.Request.Form["observaciones"] ?? "").Trim());
+                            cmdV.Parameters.AddWithValue("@Rev", (context.Request.Form["revisadoPor"] ?? "").Trim());
+                            cmdV.Parameters.AddWithValue("@Usr", usr);
+                            cmdV.ExecuteNonQuery();
+                        }
+                        RegistrarAuditoria(con, context, usr, "NUEVA_VERSION", contratoId, numVer + " · " + Path.GetFileName(f.FileName));
+                    }
+                    context.Response.Write(js.Serialize(new { success = true, contratoId = contratoId }));
+                    return;
+                }
+
+                // Operaciones JSON: avanzarEtapa, firmar
+                string body;
+                using (var sr = new StreamReader(context.Request.InputStream)) body = sr.ReadToEnd();
+                var data = js.Deserialize<Dictionary<string, object>>(body);
+                string accion = Str(data, "accion").ToLowerInvariant();
+                int cidJson = 0; int.TryParse(Str(data, "contratoId"), out cidJson);
+                string usuario = UsuarioActual(context);
+                if (cidJson <= 0) throw new InvalidOperationException("Contrato inválido.");
+
+                if (accion == "editarficha")
+                {
+                    using (SqlCommand cmd = new SqlCommand(@"
+                        UPDATE dbo.LegalContratos
+                        SET GrupoContrata = @Grp, LeyAplicable = @Ley, JurisdiccionArbitraje = @Jur,
+                            IdiomaPrevalece = @Idi, Moneda = @Mon, ImpuestosRetenciones = @Imp, RequisitosFirma = @Req
+                        WHERE ContratoId = @Id", con))
+                    {
+                        cmd.Parameters.AddWithValue("@Grp", Str(data, "grupoContrata"));
+                        cmd.Parameters.AddWithValue("@Ley", Str(data, "leyAplicable"));
+                        cmd.Parameters.AddWithValue("@Jur", Str(data, "jurisdiccion"));
+                        cmd.Parameters.AddWithValue("@Idi", Str(data, "idioma"));
+                        cmd.Parameters.AddWithValue("@Mon", Str(data, "moneda"));
+                        cmd.Parameters.AddWithValue("@Imp", Str(data, "impuestos"));
+                        cmd.Parameters.AddWithValue("@Req", Str(data, "requisitosFirma"));
+                        cmd.Parameters.AddWithValue("@Id", cidJson);
+                        cmd.ExecuteNonQuery();
+                    }
+                    RegistrarAuditoria(con, context, usuario, "EDITAR_FICHA_INTL", cidJson, Str(data, "leyAplicable"));
+                    context.Response.Write(js.Serialize(new { success = true }));
+                    return;
+                }
+
+                if (accion == "recuperar")
+                {
+                    int verId = 0; int.TryParse(Str(data, "versionId"), out verId);
+                    if (verId <= 0) throw new InvalidOperationException("Versión inválida.");
+                    bool tieneFinal = Convert.ToInt32(new SqlCommand("SELECT COUNT(*) FROM dbo.LegalContratoVersiones WHERE ContratoId = " + cidJson + " AND EsFinalFirmada = 1", con).ExecuteScalar()) > 0;
+                    if (tieneFinal) throw new InvalidOperationException("El contrato ya tiene una versión final firmada y protegida.");
+
+                    int cntVer = Convert.ToInt32(new SqlCommand("SELECT COUNT(*) FROM dbo.LegalContratoVersiones WHERE ContratoId = " + cidJson, con).ExecuteScalar());
+                    string nuevaVer = "v" + (cntVer + 1) + ".0";
+                    using (SqlCommand cmdRec = new SqlCommand(@"
+                        INSERT INTO dbo.LegalContratoVersiones (ContratoId, NumeroVersion, NombreArchivo, ContentType, TamanoBytes, Contenido, TextoComparar, MetodoExtraccion, Observaciones, SubidoPor)
+                        SELECT ContratoId, @Num, NombreArchivo, ContentType, TamanoBytes, Contenido, TextoComparar, MetodoExtraccion, N'Recuperada desde ' + NumeroVersion, @Usr
+                        FROM dbo.LegalContratoVersiones WHERE VersionId = @V AND ContratoId = @C", con))
+                    {
+                        cmdRec.Parameters.AddWithValue("@Num", nuevaVer);
+                        cmdRec.Parameters.AddWithValue("@Usr", usuario);
+                        cmdRec.Parameters.AddWithValue("@V", verId);
+                        cmdRec.Parameters.AddWithValue("@C", cidJson);
+                        if (cmdRec.ExecuteNonQuery() == 0) throw new InvalidOperationException("No se encontró la versión a recuperar.");
+                    }
+                    RegistrarAuditoria(con, context, usuario, "RECUPERAR_VERSION", cidJson, "Nueva " + nuevaVer + " desde versión #" + verId);
+                    context.Response.Write(js.Serialize(new { success = true, numero = nuevaVer }));
+                    return;
+                }
+
+                if (accion == "avanzaretapa")
+                {
+                    string etapa = Str(data, "etapa", "REVISION_INTERNA").ToUpperInvariant();
+                    string quien = Str(data, "quienLoTiene", usuario);
+                    string enviadoA = Str(data, "enviadoA", "");
+                    int verId = 0; int.TryParse(Str(data, "versionId"), out verId);
+
+                    if (etapa == "ENVIADO")
+                    {
+                        bool aprob = Convert.ToInt32(new SqlCommand("SELECT COUNT(*) FROM dbo.LegalContratos WHERE ContratoId = " + cidJson + " AND AprobadoPorPrincipal IS NOT NULL AND LTRIM(RTRIM(AprobadoPorPrincipal)) <> ''", con).ExecuteScalar()) > 0;
+                        if (!aprob && Str(data, "aprobarPrincipal") != "1")
+                            throw new InvalidOperationException("Requiere aprobación de la abogada principal antes de enviarlo fuera de la firma.");
+                    }
+
+                    string extraSql = "";
+                    if (Str(data, "aprobarPrincipal") == "1")
+                        extraSql += ", AprobadoPorPrincipal = @Usr, FechaAprobacionPrincipal = DATEADD(hour, -5, GETUTCDATE())";
+                    if (!string.IsNullOrWhiteSpace(Str(data, "aprobacionGerencia")))
+                        extraSql += ", AprobacionGerencia = @Ger";
+
+                    using (SqlCommand cmd = new SqlCommand(
+                        "UPDATE dbo.LegalContratos SET EtapaActual = @Et, QuienLoTiene = @Qu, DesdeCuando = DATEADD(hour, -5, GETUTCDATE())" + extraSql + " WHERE ContratoId = @Id", con))
+                    {
+                        cmd.Parameters.AddWithValue("@Et", etapa);
+                        cmd.Parameters.AddWithValue("@Qu", quien);
+                        cmd.Parameters.AddWithValue("@Usr", usuario);
+                        cmd.Parameters.AddWithValue("@Ger", Str(data, "aprobacionGerencia"));
+                        cmd.Parameters.AddWithValue("@Id", cidJson);
+                        cmd.ExecuteNonQuery();
+                    }
+                    if (!string.IsNullOrWhiteSpace(enviadoA) && verId > 0)
+                    {
+                        using (SqlCommand cmdE = new SqlCommand("UPDATE dbo.LegalContratoVersiones SET EnviadoA = @Env, FechaEnvio = DATEADD(hour, -5, GETUTCDATE()) WHERE VersionId = @V", con))
+                        {
+                            cmdE.Parameters.AddWithValue("@Env", enviadoA);
+                            cmdE.Parameters.AddWithValue("@V", verId);
+                            cmdE.ExecuteNonQuery();
+                        }
+                    }
+                    RegistrarAuditoria(con, context, usuario, "ETAPA_CONTRATO", cidJson, etapa + " · " + quien);
+                    context.Response.Write(js.Serialize(new { success = true }));
+                    return;
+                }
+
+                if (accion == "firmar")
+                {
+                    int verId = 0; int.TryParse(Str(data, "versionId"), out verId);
+                    string tipoFirma = Str(data, "tipoFirma", "ELECTRONICA").ToUpperInvariant();
+                    string validacion = Str(data, "validacionFirma", "");
+                    string fVenc = Str(data, "fechaVencimiento", "");
+                    string fRenov = Str(data, "fechaRenovacion", "");
+                    if (verId <= 0) throw new InvalidOperationException("Selecciona la versión final a firmar.");
+                    if (tipoFirma == "ELECTRONICA" && string.IsNullOrWhiteSpace(validacion))
+                        throw new InvalidOperationException("Registra la validación de firma electrónica (ej. FirmaEC).");
+
+                    using (SqlCommand cmdU1 = new SqlCommand("UPDATE dbo.LegalContratoVersiones SET EsFinalFirmada = 1, Bloqueada = 1 WHERE VersionId = @V AND ContratoId = @C", con))
+                    {
+                        cmdU1.Parameters.AddWithValue("@V", verId);
+                        cmdU1.Parameters.AddWithValue("@C", cidJson);
+                        cmdU1.ExecuteNonQuery();
+                    }
+                    using (SqlCommand cmdU2 = new SqlCommand(@"
+                        UPDATE dbo.LegalContratos
+                        SET EtapaActual = 'VIGENTE', QuienLoTiene = 'Archivo Firmado', DesdeCuando = DATEADD(hour, -5, GETUTCDATE()),
+                            TipoFirma = @Tf, ValidacionFirma = @Val, FechaFirma = DATEADD(hour, -5, GETUTCDATE()),
+                            FechaVencimiento = @Fv, FechaRenovacion = @Fr
+                        WHERE ContratoId = @C", con))
+                    {
+                        cmdU2.Parameters.AddWithValue("@Tf", tipoFirma);
+                        cmdU2.Parameters.AddWithValue("@Val", validacion);
+                        DateTime dv; cmdU2.Parameters.AddWithValue("@Fv", DateTime.TryParse(fVenc, out dv) ? (object)dv : DBNull.Value);
+                        DateTime dr; cmdU2.Parameters.AddWithValue("@Fr", DateTime.TryParse(fRenov, out dr) ? (object)dr : DBNull.Value);
+                        cmdU2.Parameters.AddWithValue("@C", cidJson);
+                        cmdU2.ExecuteNonQuery();
+                    }
+                    RegistrarAuditoria(con, context, usuario, "FIRMAR_CONTRATO", cidJson, tipoFirma + (string.IsNullOrEmpty(validacion) ? "" : " · " + validacion));
+                    DateTime dvCal;
+                    if (DateTime.TryParse(fVenc, out dvCal))
+                    {
+                        try
+                        {
+                            using (SqlCommand cmdT = new SqlCommand(@"
+                                IF OBJECT_ID('dbo.LegalTareas','U') IS NOT NULL
+                                INSERT INTO dbo.LegalTareas (Titulo, Descripcion, Responsable, Prioridad, Estado, PorcentajeAvance, FechaLimite, SiguienteAccion, UsuarioRegistro)
+                                SELECT N'Renovación / Vencimiento: ' + CodigoContrato, Titulo, ISNULL(AbogadaResponsable, @U), 'ALTA', 'PENDIENTE', 0, @F, N'Revisar renovación o cierre de contrato', @U
+                                FROM dbo.LegalContratos WHERE ContratoId = @C", con))
+                            {
+                                cmdT.Parameters.AddWithValue("@U", usuario);
+                                cmdT.Parameters.AddWithValue("@F", dvCal);
+                                cmdT.Parameters.AddWithValue("@C", cidJson);
+                                cmdT.ExecuteNonQuery();
+                            }
+                        }
+                        catch { }
+                    }
+                    context.Response.Write(js.Serialize(new { success = true }));
+                    return;
+                }
+
+                throw new InvalidOperationException("Acción no reconocida.");
+            }
+        }
+        catch (InvalidOperationException ex)
+        {
+            context.Response.StatusCode = 400;
+            context.Response.Write(js.Serialize(new { success = false, error = ex.Message }));
+        }
+        catch (Exception)
+        {
+            context.Response.StatusCode = 500;
+            context.Response.Write(js.Serialize(new { success = false, error = "Ocurrió un error al procesar el contrato." }));
+        }
+    }
+}

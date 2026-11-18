@@ -11,7 +11,7 @@ using System.Web.SessionState;
 public class DocumentoExpediente : IHttpHandler, IRequiresSessionState
 {
     private static readonly string CadenaConexionLegal =
-        @"Data Source=68.178.204.190;Initial Catalog=SistemaJuridicoLocal;User ID=numericasoft;Password=numericaecuador;Connect Timeout=15;";
+        @"Data Source=68.178.204.190;Initial Catalog=SistemaJuridicoLocal;User ID=numericasoft;Password=NumericaEcuador2026$;Connect Timeout=15;";
 
     public bool IsReusable { get { return false; } }
 
@@ -57,7 +57,7 @@ public class DocumentoExpediente : IHttpHandler, IRequiresSessionState
             string ip = ctx.Request.ServerVariables["HTTP_X_FORWARDED_FOR"];
             if (string.IsNullOrEmpty(ip)) ip = ctx.Request.UserHostAddress ?? "";
             using (SqlCommand cmd = new SqlCommand(
-                "INSERT INTO dbo.LegalAuditoria (Usuario, Accion, Entidad, RegistroId, Detalle, IpCliente) VALUES (@U, @A, 'LegalDocumentos', @R, @D, @I)", con))
+                "INSERT INTO dbo.LegalAuditoria (Usuario, Accion, Entidad, RegistroId, Detalle, IpCliente, FechaEvento) VALUES (@U, @A, 'LegalDocumentos', @R, @D, @I, DATEADD(hour, -5, GETUTCDATE()))", con))
             {
                 cmd.Parameters.AddWithValue("@U", usr);
                 cmd.Parameters.AddWithValue("@A", acc);
@@ -178,7 +178,7 @@ public class DocumentoExpediente : IHttpHandler, IRequiresSessionState
                     AsegurarTabla(con);
                     int newId;
                     using (SqlCommand cmd = new SqlCommand(
-                        "INSERT INTO dbo.LegalDocumentos (ExpedienteId, NombreArchivo, TipoDocumento, Version, SubidoPor, TamanoBytes, ContentType, Contenido) OUTPUT INSERTED.DocumentoId VALUES (@E, @N, @T, @V, @S, @B, @C, @D)", con))
+                        "INSERT INTO dbo.LegalDocumentos (ExpedienteId, NombreArchivo, TipoDocumento, Version, SubidoPor, TamanoBytes, ContentType, Contenido, FechaSubida) OUTPUT INSERTED.DocumentoId VALUES (@E, @N, @T, @V, @S, @B, @C, @D, DATEADD(hour, -5, GETUTCDATE()))", con))
                     {
                         cmd.Parameters.AddWithValue("@E", expId);
                         cmd.Parameters.AddWithValue("@N", nom);

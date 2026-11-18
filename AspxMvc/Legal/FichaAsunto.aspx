@@ -6,7 +6,7 @@
 <%@ Import Namespace="System.Web.Script.Serialization" %>
 <script runat="server">
     private static readonly string CadenaConexionLegal =
-        @"Data Source=68.178.204.190;Initial Catalog=SistemaJuridicoLocal;User ID=numericasoft;Password=numericaecuador;Connect Timeout=15;";
+        @"Data Source=68.178.204.190;Initial Catalog=SistemaJuridicoLocal;User ID=numericasoft;Password=NumericaEcuador2026$;Connect Timeout=15;";
 
     protected string ObtenerResponsablesJson()
     {
@@ -59,7 +59,7 @@
 
             string sql = @"
                 INSERT INTO LegalBitacora (ExpedienteId, TipoActuacion, Descripcion, EsNotaInterna, UsuarioResponsable, FechaActuacion, FechaRegistro)
-                VALUES (@ExpedienteId, @TipoActuacion, @Descripcion, @EsNotaInterna, @UsuarioResponsable, GETDATE(), GETDATE())";
+                VALUES (@ExpedienteId, @TipoActuacion, @Descripcion, @EsNotaInterna, @UsuarioResponsable, DATEADD(hour, -5, GETUTCDATE()), DATEADD(hour, -5, GETUTCDATE()))";
 
             using (SqlConnection con = new SqlConnection(CadenaConexionLegal))
             {
@@ -1322,8 +1322,8 @@
     </style>
 <script>
     function obtenerExpIdDoc() {
-        var sp = new URLSearchParams(window.location.search || '');
-        return parseInt(String(sp.get('id') || '').replace(/\D+/g, ''), 10) || 0;
+        var cur = window.CURRENT_ASUNTO_ID || new URLSearchParams(window.location.search || '').get('id') || '';
+        return parseInt(String(cur).replace(/\D+/g, ''), 10) || 0;
     }
 
     function asegurarModalSubirDoc() {
@@ -1484,6 +1484,479 @@
             return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
         }
 
+        /* ===== MÓDULO 2.10: CORREOS DEL EXPEDIENTE (SMTP + ARCHIVAR EXTERNO) ===== */
+        var CORREOS_STATE = { items: [], filtro: 'ALL', bus: '', selId: 0, smtpOk: false, remCorreo: '', remNombre: 'Área Legal - Números One', docsExp: [] };
+
+        function estilosCorreos() {
+            if (document.getElementById('corV2Style')) return;
+            var s = document.createElement('style');
+            s.id = 'corV2Style';
+            s.textContent =
+                '.cor-bar{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px;}' +
+                '.cor-pills{display:flex;gap:6px;flex-wrap:wrap;align-items:center;}' +
+                '.cor-pill{padding:6px 13px;border-radius:9999px;font-size:12px;font-weight:700;cursor:pointer;border:1px solid #e2e8f0;background:#f8fafc;color:#475569;user-select:none;}' +
+                '.cor-pill.active{background:#0F315F;border-color:#0F315F;color:#fff;}' +
+                '.cor-search{border:1px solid #cbd5e1;border-radius:9999px;padding:6px 14px;font-size:12px;min-width:210px;outline:none;background:#f8fafc;}' +
+                '.cor-grid{display:grid;grid-template-columns:1fr 1.25fr;gap:14px;align-items:start;}' +
+                '@media(max-width:960px){.cor-grid{grid-template-columns:1fr;}}' +
+                '.cor-list-card,.cor-view-card{background:#fff;border:1px solid #e2e8f0;border-radius:16px;overflow:hidden;box-shadow:0 4px 16px rgba(15,23,42,.04);}' +
+                '.cor-list-head{padding:12px 16px;border-bottom:1px solid #f1f5f9;display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:800;color:#64748B;letter-spacing:.05em;text-transform:uppercase;}' +
+                '.cor-item{padding:13px 16px;border-bottom:1px solid #f1f5f9;cursor:pointer;transition:background .12s;border-left:3px solid transparent;}' +
+                '.cor-item:hover{background:#f8fafc;}' +
+                '.cor-item.active{background:#EFF6FF;border-left-color:#0A54A9;}' +
+                '.cor-b-env{background:#EFF6FF;color:#0A54A9;padding:2px 8px;border-radius:9999px;font-size:10.5px;font-weight:800;}' +
+                '.cor-b-rec{background:#ECFDF5;color:#047857;padding:2px 8px;border-radius:9999px;font-size:10.5px;font-weight:800;}' +
+                '.cor-b-bit{background:#F1F5F9;color:#475569;padding:2px 8px;border-radius:6px;font-size:10.5px;font-weight:700;}' +
+                '.cor-att-chip{display:inline-flex;align-items:center;gap:6px;background:#fff;border:1px solid #cbd5e1;border-radius:10px;padding:7px 11px;font-size:12px;font-weight:700;color:#0F172A;text-decoration:none;}' +
+                '.cor-att-chip:hover{border-color:#0A54A9;color:#0A54A9;}' +
+                '.cor-drw-bg{position:fixed;inset:0;background:rgba(15,23,42,.52);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);z-index:99999;opacity:0;pointer-events:none;transition:opacity .25s ease;}' +
+                '.cor-drw-bg.open{opacity:1;pointer-events:auto;}' +
+                '.cor-drw{position:absolute;top:0;right:0;height:100%;width:480px;max-width:100%;background:#fff;box-shadow:-12px 0 40px rgba(15,23,42,.28);transform:translateX(100%);transition:transform .28s ease;display:flex;flex-direction:column;font-family:"Segoe UI",system-ui,sans-serif;}' +
+                '.cor-drw-bg.open .cor-drw{transform:translateX(0);}' +
+                '.cor-drw-head{padding:18px 22px;border-bottom:1px solid #E2E8F0;display:flex;justify-content:space-between;align-items:center;gap:12px;}' +
+                '.cor-drw-body{flex:1;overflow-y:auto;padding:18px 22px;display:flex;flex-direction:column;gap:12px;}' +
+                '.cor-drw-foot{padding:14px 22px;border-top:1px solid #E2E8F0;display:flex;justify-content:space-between;align-items:center;background:#fff;}' +
+                '.chip-box{display:flex;flex-wrap:wrap;align-items:center;gap:6px;border:1px solid #cbd5e1;border-radius:10px;padding:6px 10px;background:#fff;min-height:38px;cursor:text;}' +
+                '.chip-box:focus-within{border-color:#0A54A9;}' +
+                '.mail-chip{display:inline-flex;align-items:center;gap:6px;background:#EFF6FF;border:1px solid #BFDBFE;color:#0F315F;font-size:12px;font-weight:700;padding:3px 9px;border-radius:8px;}' +
+                '.mail-chip-x{cursor:pointer;color:#64748B;font-weight:800;}' +
+                '.mail-chip-x:hover{color:#DC2626;}' +
+                '.chip-inp{border:none !important;border-radius:0 !important;outline:none !important;box-shadow:none !important;flex:1;min-width:140px;font-size:12.5px;padding:3px 2px !important;background:transparent !important;}';
+            document.head.appendChild(s);
+        }
+
+        function cargarCorreosExpediente() {
+            var tab = document.getElementById('tab-correos');
+            if (!tab) return;
+            estilosCorreos();
+            var expId = obtenerExpIdDoc();
+            if (!expId) return;
+            fetch('CorreoExpediente.ashx?accion=listar&expedienteId=' + expId + '&_=' + Date.now())
+                .then(function (r) { return r.json(); })
+                .then(function (res) {
+                    if (!res || !res.success) return;
+                    CORREOS_STATE.items = res.items || [];
+                    CORREOS_STATE.smtpOk = !!res.smtpOk;
+                    CORREOS_STATE.remCorreo = res.remitenteCorreo || '';
+                    CORREOS_STATE.remNombre = res.remitenteNombre || 'Área Legal - Números One';
+                    if (!CORREOS_STATE.selId && CORREOS_STATE.items.length) CORREOS_STATE.selId = CORREOS_STATE.items[0].id;
+                    var badge = document.getElementById('badgeCorreos');
+                    if (badge) badge.textContent = CORREOS_STATE.items.length;
+                    renderBandejaCorreos();
+                });
+        }
+
+        function renderBandejaCorreos() {
+            var tab = document.getElementById('tab-correos');
+            if (!tab) return;
+            var cur = window.CURRENT_ASUNTO_ID || new URLSearchParams(window.location.search).get('id');
+            var fk = Object.keys(ASUNTOS_DB)[0];
+            var asunto = ASUNTOS_DB[cur] || (fk ? ASUNTOS_DB[fk] : null);
+            var cod = asunto ? (asunto.codigo || asunto.id) : ('EXP-' + obtenerExpIdDoc());
+
+            var tot = CORREOS_STATE.items.length, env = 0, rec = 0;
+            for (var i = 0; i < tot; i++) {
+                if (CORREOS_STATE.items[i].direccion === 'ENVIADO') env++; else rec++;
+            }
+            var q = (CORREOS_STATE.bus || '').toLowerCase();
+            var filtrados = CORREOS_STATE.items.filter(function (c) {
+                if (CORREOS_STATE.filtro !== 'ALL' && c.direccion !== CORREOS_STATE.filtro) return false;
+                if (q && (c.asunto + ' ' + c.de + ' ' + c.para + ' ' + c.cuerpo).toLowerCase().indexOf(q) < 0) return false;
+                return true;
+            });
+
+            var selItem = null;
+            for (var j = 0; j < filtrados.length; j++) if (filtrados[j].id === CORREOS_STATE.selId) { selItem = filtrados[j]; break; }
+            if (!selItem && filtrados.length) { selItem = filtrados[0]; CORREOS_STATE.selId = selItem.id; }
+
+            var listHtml = '';
+            for (var k = 0; k < filtrados.length; k++) {
+                var c = filtrados[k];
+                var adjs = [];
+                try { adjs = JSON.parse(c.adjuntosJson || '[]'); } catch (e) { }
+                var esEnv = c.direccion === 'ENVIADO';
+                listHtml += '<div class="cor-item' + (selItem && selItem.id === c.id ? ' active' : '') + '" onclick="seleccionarCorreoExp(' + c.id + ')">' +
+                    '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">' +
+                    '<span class="' + (esEnv ? 'cor-b-env' : 'cor-b-rec') + '">' + (esEnv ? 'Enviado' : 'Recibido') + '</span>' +
+                    '<span style="font-size:11px;color:#64748B;">' + escH(c.fecha) + '</span></div>' +
+                    '<div style="font-size:12px;font-weight:700;color:#0F172A;">' + (esEnv ? 'Para: ' : 'De: ') + escH(esEnv ? c.para : c.de) + '</div>' +
+                    '<div style="font-size:12.5px;font-weight:800;color:#0F315F;margin:3px 0 6px;">' + escH(c.asunto) + '</div>' +
+                    '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">' +
+                    '<span class="cor-b-bit">' + escH(c.categoria) + '</span>' +
+                    (adjs.length ? '<span class="cor-b-bit">' + adjs.length + ' adjunto(s)</span>' : '') +
+                    (c.enBitacora ? '<span class="cor-b-bit" style="background:#EFF6FF;color:#0A54A9;">En Bitácora</span>' : '') +
+                    '</div></div>';
+            }
+
+            var viewHtml = '<div style="padding:48px 24px;text-align:center;color:#64748B;font-size:13px;">Selecciona un correo de la lista o haz clic en <strong>Redactar correo</strong> para enviar el primero.</div>';
+            if (selItem) {
+                var esEnvS = selItem.direccion === 'ENVIADO';
+                var adjsS = [];
+                try { adjsS = JSON.parse(selItem.adjuntosJson || '[]'); } catch (e) { }
+                var adjHtml = '';
+                for (var a = 0; a < adjsS.length; a++) {
+                    adjHtml += '<a class="cor-att-chip" href="DocumentoExpediente.ashx?accion=descargar&documentoId=' + adjsS[a].id + '" target="_blank">' + escH(adjsS[a].nombre) + ' <span style="color:#64748B;font-weight:500;">(' + escH(adjsS[a].tamano || '') + ')</span></a> ';
+                }
+                viewHtml =
+                    '<div style="padding:18px 22px;border-bottom:1px solid #f1f5f9;">' +
+                    '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">' +
+                    '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+                    '<span class="' + (esEnvS ? 'cor-b-env' : 'cor-b-rec') + '">' + (esEnvS ? 'Enviado · SMTP Corporativo' : 'Correo recibido') + '</span>' +
+                    (selItem.enBitacora ? '<span class="cor-b-rec">Sincronizado en Bitácora</span>' : '') +
+                    '</div><span style="font-size:11.5px;color:#64748B;font-weight:600;">' + escH(selItem.fecha) + '</span></div>' +
+                    '<h3 style="margin:0 0 12px;font-size:16px;font-weight:800;color:#0F172A;">' + escH(selItem.asunto) + '</h3>' +
+                    '<div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:12px;padding:12px 14px;display:grid;grid-template-columns:1fr 1fr;gap:12px;font-size:12px;">' +
+                    '<div><div style="font-size:10px;font-weight:800;color:#64748B;text-transform:uppercase;">De (Remitente)</div><div style="font-weight:700;color:#0F172A;margin-top:2px;">' + escH(selItem.de) + '</div></div>' +
+                    '<div><div style="font-size:10px;font-weight:800;color:#64748B;text-transform:uppercase;">Para (Destinatario)</div><div style="font-weight:700;color:#0F172A;margin-top:2px;">' + escH(selItem.para) + '</div></div>' +
+                    '</div></div>' +
+                    '<div style="padding:18px 22px;font-size:13px;color:#1E293B;line-height:1.6;white-space:pre-wrap;">' + escH(selItem.cuerpo) + '</div>' +
+                    (adjHtml ? '<div style="padding:0 22px 16px;"><div style="font-size:10.5px;font-weight:800;color:#64748B;text-transform:uppercase;margin-bottom:8px;">Documentos adjuntos vinculados (' + adjsS.length + ')</div><div style="display:flex;gap:8px;flex-wrap:wrap;">' + adjHtml + '</div></div>' : '') +
+                    '<div style="padding:12px 22px;border-top:1px solid #f1f5f9;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;background:#F8FAFC;">' +
+                    '<span style="font-size:11px;color:#64748B;">Trazabilidad vinculada al expediente [' + escH(cod) + ']</span>' +
+                    '<span role="button" tabindex="0" class="fmodal-btn-cancel" style="padding:6px 14px;font-size:12px;" onclick="responderHiloCorreo(' + selItem.id + ')">Responder correo</span></div>';
+            }
+
+            tab.innerHTML =
+                '<div class="cor-bar">' +
+                '<div class="cor-pills">' +
+                '<span role="button" tabindex="0" class="cor-pill' + (CORREOS_STATE.filtro === 'ALL' ? ' active' : '') + '" onclick="setFiltroCorreoExp(\'ALL\')">Todos (' + tot + ')</span>' +
+                '<span role="button" tabindex="0" class="cor-pill' + (CORREOS_STATE.filtro === 'ENVIADO' ? ' active' : '') + '" onclick="setFiltroCorreoExp(\'ENVIADO\')">Enviados SMTP (' + env + ')</span>' +
+                '<span role="button" tabindex="0" class="cor-pill' + (CORREOS_STATE.filtro === 'RECIBIDO' ? ' active' : '') + '" onclick="setFiltroCorreoExp(\'RECIBIDO\')">Recibidos / Registrados (' + rec + ')</span>' +
+                '<input type="text" class="cor-search" placeholder="Buscar por asunto, remitente..." value="' + escH(CORREOS_STATE.bus) + '" oninput="CORREOS_STATE.bus=this.value;renderBandejaCorreos();" />' +
+                '</div>' +
+                '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+                '<span role="button" tabindex="0" id="btnSyncImap" class="fmodal-btn-cancel" style="padding:7px 14px;font-size:12px;" onclick="sincronizarCorreosImap()">Sincronizar bandeja</span>' +
+                '<span role="button" tabindex="0" class="fmodal-btn-cancel" style="padding:7px 14px;font-size:12px;" onclick="abrirModalArchivarCorreo()">Archivar desde Outlook / Gmail</span>' +
+                '<span role="button" tabindex="0" class="fmodal-btn-save" style="padding:7px 16px;font-size:12px;" onclick="abrirModalRedactarCorreo()">Redactar correo</span>' +
+                '</div></div>' +
+                '<div class="cor-grid">' +
+                '<div class="cor-list-card"><div class="cor-list-head"><span>Correos vinculados a [' + escH(cod) + ']</span><span>' + filtrados.length + ' mensaje(s)</span></div>' +
+                (listHtml || '<div style="padding:28px;text-align:center;color:#94A3B8;font-size:12.5px;">No hay correos registrados aún.</div>') +
+                '</div>' +
+                '<div class="cor-view-card">' + viewHtml + '</div></div>';
+        }
+
+        window.setFiltroCorreoExp = function (f) { CORREOS_STATE.filtro = f; renderBandejaCorreos(); };
+
+        window.sincronizarCorreosImap = function () {
+            var expId = obtenerExpIdDoc();
+            var cur = window.CURRENT_ASUNTO_ID || new URLSearchParams(window.location.search).get('id');
+            var fk = Object.keys(ASUNTOS_DB)[0];
+            var asuntoObj = ASUNTOS_DB[cur] || (fk ? ASUNTOS_DB[fk] : null);
+            var cod = asuntoObj ? (asuntoObj.codigo || asuntoObj.id) : ('EXP-' + expId);
+            var btn = document.getElementById('btnSyncImap');
+            if (btn) { btn.textContent = 'Sincronizando...'; btn.style.pointerEvents = 'none'; }
+            fetch('CorreoExpediente.ashx', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json; charset=utf-8' },
+                body: JSON.stringify({ accion: 'sincronizar', expedienteId: expId, codigo: cod })
+            }).then(function (r) { return r.json(); }).then(function (res) {
+                if (btn) { btn.textContent = 'Sincronizar bandeja'; btn.style.pointerEvents = 'auto'; }
+                if (res && res.success) {
+                    cargarCorreosExpediente();
+                    cargarDocumentosExpediente();
+                    if (window.Swal) Swal.fire({ icon: 'success', title: res.nuevos > 0 ? (res.nuevos + ' correo(s) nuevo(s)') : 'Bandeja al día', text: res.nuevos > 0 ? 'Se importaron respuestas con [' + cod + '] y sus adjuntos.' : 'No hay respuestas nuevas con [' + cod + '] en la bandeja.', timer: 2000, showConfirmButton: false });
+                } else if (window.Swal) {
+                    Swal.fire({ icon: 'error', title: 'Error', text: (res && res.error) ? res.error : 'No se pudo sincronizar.' });
+                }
+            }).catch(function () {
+                if (btn) { btn.textContent = 'Sincronizar bandeja'; btn.style.pointerEvents = 'auto'; }
+                if (window.Swal) Swal.fire({ icon: 'error', title: 'Error de conexión', text: 'No se pudo conectar con el servidor.' });
+            });
+        };
+        window.seleccionarCorreoExp = function (id) { CORREOS_STATE.selId = id; renderBandejaCorreos(); };
+
+        window.responderHiloCorreo = function (id) {
+            var it = null;
+            for (var i = 0; i < CORREOS_STATE.items.length; i++) if (CORREOS_STATE.items[i].id === id) { it = CORREOS_STATE.items[i]; break; }
+            if (!it) return;
+            var dest = it.direccion === 'ENVIADO' ? it.para : it.de;
+            var asu = it.asunto.indexOf('RE:') === 0 ? it.asunto : ('RE: ' + it.asunto);
+            abrirModalRedactarCorreo(dest, asu);
+        };
+
+        window.abrirModalRedactarCorreo = function (paraPrefill, asuntoPrefill) {
+            var expId = obtenerExpIdDoc();
+            var cur = window.CURRENT_ASUNTO_ID || new URLSearchParams(window.location.search).get('id');
+            var fk = Object.keys(ASUNTOS_DB)[0];
+            var asuntoObj = ASUNTOS_DB[cur] || (fk ? ASUNTOS_DB[fk] : null);
+            var cod = asuntoObj ? (asuntoObj.codigo || asuntoObj.id) : ('EXP-' + expId);
+            var cliMail = '', contraMail = '';
+            if (asuntoObj && asuntoObj.contactos) {
+                for (var cx = 0; cx < asuntoObj.contactos.length; cx++) {
+                    var cItem = asuntoObj.contactos[cx];
+                    var m = String(cItem.email || '').match(/[^\s·]+@[^\s·]+/);
+                    if (!m) continue;
+                    if (cItem.rol && cItem.rol.indexOf('Cliente') === 0 && !cliMail) cliMail = m[0];
+                    else if (!contraMail) contraMail = m[0];
+                }
+            }
+            var paraDef = paraPrefill || cliMail;
+            var asuDef = asuntoPrefill || ('[' + cod + '] ' + (asuntoObj ? asuntoObj.titulo : 'Comunicación del expediente'));
+
+            fetch('DocumentoExpediente.ashx?accion=listar&expedienteId=' + expId)
+                .then(function (r) { return r.json(); })
+                .then(function (docRes) {
+                    var docs = (docRes && docRes.success && docRes.items) ? docRes.items : [];
+                    var old = document.getElementById('modalRedCorBg');
+                    if (old && old.parentNode) old.parentNode.removeChild(old);
+
+                    var docsHtml = '';
+                    for (var i = 0; i < docs.length; i++) {
+                        docsHtml += '<label style="display:flex;align-items:center;gap:8px;padding:7px 10px;border:1px solid #E2E8F0;border-radius:10px;background:#fff;cursor:pointer;font-size:12px;">' +
+                            '<input type="checkbox" class="chk-doc-mail" value="' + docs[i].id + '" />' +
+                            '<div style="min-width:0;flex:1;"><div style="font-weight:700;color:#0F172A;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + escH(docs[i].nombre) + '</div>' +
+                            '<div style="font-size:10.5px;color:#64748B;">' + escH(docs[i].tipo) + ' · ' + escH(docs[i].tamano) + '</div></div></label>';
+                    }
+
+                    var bg = document.createElement('div');
+                    bg.id = 'modalRedCorBg';
+                    bg.className = 'cor-drw-bg';
+                    bg.innerHTML =
+                        '<aside class="cor-drw">' +
+                        '<div class="cor-drw-head">' +
+                        '<div style="display:flex;align-items:center;gap:10px;">' +
+                        '<span style="width:36px;height:36px;border-radius:10px;background:#0F315F;color:#fff;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><polyline points="22 6 12 13 2 6"/></svg></span>' +
+                        '<div><div style="display:flex;align-items:center;gap:8px;"><strong style="font-size:15.5px;color:#0F172A;">Redactar Correo</strong>' +
+                        '<span style="font-family:monospace;font-size:11px;font-weight:700;background:#EFF6FF;color:#0A54A9;padding:2px 8px;border-radius:9999px;">' + escH(cod) + '</span></div>' +
+                        '<div style="font-size:11.5px;color:#64748B;margin-top:2px;">Remitente: ' + escH(CORREOS_STATE.remCorreo || 'Sin configurar') + '</div></div></div>' +
+                        '<span role="button" tabindex="0" class="fmodal-close" id="btnRedClose">&#10005;</span></div>' +
+                        '<div class="cor-drw-body">' +
+                        '<div><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;"><label class="fmodal-lbl" style="margin:0;">PARA (DESTINATARIOS) *</label>' +
+                        (contraMail ? '<span role="button" tabindex="0" id="btnAddContraChip" style="font-size:11.5px;font-weight:700;color:#0A54A9;cursor:pointer;">+ Contraparte</span>' : '') +
+                        '</div><div id="paraChipsBox" class="chip-box" onclick="document.getElementById(\'mailParaInp\').focus()"><input id="mailParaInp" class="chip-inp" placeholder="Agregar correo y presionar Enter..." /></div><div id="errParaChip" style="display:none;color:#DC2626;font-size:11.5px;font-weight:600;margin-top:4px;"></div></div>' +
+                        '<div><label class="fmodal-lbl">COPIA (CC)</label><input id="mailCc" class="fmodal-inp" placeholder="Copia (CC) opcional · ej. coordinacion@numerosone.com" /></div>' +
+                        '<div><label class="fmodal-lbl">ASUNTO DEL CORREO *</label><input id="mailAsunto" class="fmodal-inp" value="' + escH(asuDef) + '" /></div>' +
+                        '<div><label class="fmodal-lbl">MENSAJE *</label><textarea id="mailCuerpo" class="fmodal-inp" rows="7" style="width:100% !important;min-height:145px;resize:vertical;" placeholder="Estimado equipo..."></textarea></div>' +
+                        '<div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:12px;padding:12px;">' +
+                        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">' +
+                        '<span style="font-size:11px;font-weight:800;color:#334155;">Documentos adjuntos (<span id="lblCntDocsMail">' + docs.length + '</span>)</span>' +
+                        '<input type="file" id="inpAdjNuevoMail" style="display:none;" />' +
+                        '<span role="button" tabindex="0" id="btnAdjNuevoMail" style="font-size:11.5px;font-weight:700;color:#0A54A9;cursor:pointer;">+ Agregar archivo</span></div>' +
+                        '<div id="listaDocsMail" style="display:flex;flex-direction:column;gap:6px;max-height:130px;overflow-y:auto;">' + (docsHtml || '<div id="lblSinDocsMail" style="font-size:11.5px;color:#94A3B8;">Sin documentos en el expediente.</div>') + '</div></div>' +
+                        '<label style="display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;color:#334155;cursor:pointer;">' +
+                        '<input type="checkbox" id="mailEnBitacora" checked="checked" /> Guardar constancia automática en la Bitácora del expediente</label>' +
+                        '</div>' +
+                        '<div class="cor-drw-foot"><span role="button" tabindex="0" class="fmodal-btn-cancel" id="btnRedCancel">Cancelar</span>' +
+                        '<span role="button" tabindex="0" class="fmodal-btn-save" id="btnRedEnviar">Enviar Correo</span></div></aside>';
+                    document.body.appendChild(bg);
+                    setTimeout(function () { bg.classList.add('open'); }, 10);
+
+                    function cerrar() { bg.classList.remove('open'); setTimeout(function () { if (bg && bg.parentNode) bg.parentNode.removeChild(bg); }, 220); }
+                    bg.addEventListener('click', function (e) { if (e.target === bg) cerrar(); });
+                    document.getElementById('btnRedClose').onclick = cerrar;
+                    document.getElementById('btnRedCancel').onclick = cerrar;
+                    document.getElementById('btnAdjNuevoMail').onclick = function () { document.getElementById('inpAdjNuevoMail').click(); };
+                    document.getElementById('inpAdjNuevoMail').onchange = function () {
+                        var file = this.files && this.files[0];
+                        if (!file) return;
+                        var fd = new FormData();
+                        fd.append('expedienteId', expId);
+                        fd.append('tipoDocumento', 'Adjunto Correo');
+                        fd.append('version', 'v1.0');
+                        fd.append('archivo', file);
+                        var btnA = document.getElementById('btnAdjNuevoMail');
+                        btnA.textContent = 'Subiendo...';
+                        fetch('DocumentoExpediente.ashx', { method: 'POST', body: fd })
+                            .then(function (r) { return r.json(); })
+                            .then(function (res) {
+                                btnA.textContent = '+ Agregar';
+                                if (!res || !res.success) { Swal.fire({ icon: 'error', title: 'Error', text: (res && res.error) ? res.error : 'No se pudo subir.' }); return; }
+                                var sin = document.getElementById('lblSinDocsMail');
+                                if (sin && sin.parentNode) sin.parentNode.removeChild(sin);
+                                var lista = document.getElementById('listaDocsMail');
+                                var tam = file.size >= 1048576 ? (file.size / 1048576).toFixed(1) + ' MB' : Math.round(file.size / 1024) + ' KB';
+                                var lbl = document.createElement('label');
+                                lbl.style.cssText = 'display:flex;align-items:center;gap:8px;padding:7px 10px;border:1px solid #BFDBFE;border-radius:10px;background:#EFF6FF;cursor:pointer;font-size:12px;';
+                                lbl.innerHTML = '<input type="checkbox" class="chk-doc-mail" value="' + res.documentoId + '" checked="checked" />' +
+                                    '<div style="min-width:0;flex:1;"><div style="font-weight:700;color:#0F172A;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + escH(file.name) + '</div>' +
+                                    '<div style="font-size:10.5px;color:#0A54A9;">Adjunto Correo · ' + tam + '</div></div>';
+                                lista.insertBefore(lbl, lista.firstChild);
+                                var cnt = document.getElementById('lblCntDocsMail');
+                                if (cnt) cnt.textContent = parseInt(cnt.textContent || '0', 10) + 1;
+                                cargarDocumentosExpediente();
+                            });
+                        this.value = '';
+                    };
+                    var paraChipsArr = [];
+                    var rxMail = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+                    function mostrarErrPara(msg) {
+                        var err = document.getElementById('errParaChip');
+                        var box = document.getElementById('paraChipsBox');
+                        if (err) { err.textContent = msg || ''; err.style.display = msg ? 'block' : 'none'; }
+                        if (box) box.style.borderColor = msg ? '#DC2626' : '#cbd5e1';
+                    }
+                    function agregarChipPara(email, etq) {
+                        var em = String(email || '').trim();
+                        if (!em) { mostrarErrPara(''); return true; }
+                        if (!rxMail.test(em)) {
+                            mostrarErrPara('"' + em + '" no es un correo válido (ej. nombre@dominio.com).');
+                            return false;
+                        }
+                        for (var i = 0; i < paraChipsArr.length; i++) {
+                            if (paraChipsArr[i].email.toLowerCase() === em.toLowerCase()) {
+                                mostrarErrPara('El correo "' + em + '" ya fue agregado.');
+                                return false;
+                            }
+                        }
+                        mostrarErrPara('');
+                        paraChipsArr.push({ email: em, etq: etq || '' });
+                        renderParaChips();
+                        return true;
+                    }
+                    function renderParaChips() {
+                        var box = document.getElementById('paraChipsBox');
+                        var inp = document.getElementById('mailParaInp');
+                        if (!box || !inp) return;
+                        var viejos = box.querySelectorAll('.mail-chip');
+                        for (var i = 0; i < viejos.length; i++) box.removeChild(viejos[i]);
+                        for (var j = 0; j < paraChipsArr.length; j++) {
+                            (function (idx) {
+                                var ch = document.createElement('span');
+                                ch.className = 'mail-chip';
+                                ch.innerHTML = escH(paraChipsArr[idx].email + (paraChipsArr[idx].etq ? ' (' + paraChipsArr[idx].etq + ')' : '')) +
+                                    ' <span class="mail-chip-x">&#10005;</span>';
+                                ch.querySelector('.mail-chip-x').onclick = function (ev) { ev.stopPropagation(); paraChipsArr.splice(idx, 1); renderParaChips(); };
+                                box.insertBefore(ch, inp);
+                            })(j);
+                        }
+                    }
+                    if (paraDef) {
+                        paraDef.split(/[,;]+/).forEach(function (p) { agregarChipPara(p, p.trim() === cliMail ? 'Cliente' : ''); });
+                    }
+                    var inpPara = document.getElementById('mailParaInp');
+                    if (inpPara) {
+                        inpPara.oninput = function () { mostrarErrPara(''); };
+                        inpPara.onkeydown = function (e) {
+                            if (e.key === 'Enter' || e.key === ',' || e.key === ';') {
+                                e.preventDefault();
+                                if (agregarChipPara(this.value.replace(/[,;]/g, ''), '')) this.value = '';
+                            } else if (e.key === 'Backspace' && !this.value && paraChipsArr.length) {
+                                paraChipsArr.pop();
+                                renderParaChips();
+                            }
+                        };
+                        inpPara.onblur = function () { if (this.value.trim() && agregarChipPara(this.value.replace(/[,;]/g, ''), '')) this.value = ''; };
+                    }
+                    var btnContra = document.getElementById('btnAddContraChip');
+                    if (btnContra && contraMail) btnContra.onclick = function () { agregarChipPara(contraMail, 'Contraparte'); };
+
+                    document.getElementById('btnRedEnviar').onclick = function () {
+                        var inpP = document.getElementById('mailParaInp');
+                        if (inpP && inpP.value.trim()) {
+                            if (!agregarChipPara(inpP.value.replace(/[,;]/g, ''), '')) { inpP.focus(); return; }
+                            inpP.value = '';
+                        }
+                        var para = paraChipsArr.map(function (c) { return c.email; }).join(', ');
+                        var cc = document.getElementById('mailCc').value.trim();
+                        var asu = document.getElementById('mailAsunto').value.trim();
+                        var cue = document.getElementById('mailCuerpo').value.trim();
+                        if (!para) { mostrarErrPara('Agrega al menos un destinatario válido.'); if (inpP) inpP.focus(); return; }
+                        if (cc) {
+                            var ccArr = cc.split(/[,;]+/);
+                            for (var ci = 0; ci < ccArr.length; ci++) {
+                                var cEm = ccArr[ci].trim();
+                                if (cEm && !rxMail.test(cEm)) {
+                                    Swal.fire({ icon: 'warning', title: 'Copia (CC) inválida', text: 'El correo "' + cEm + '" en CC no tiene formato válido.' });
+                                    return;
+                                }
+                            }
+                        }
+                        if (!asu || !cue) {
+                            Swal.fire({ icon: 'warning', title: 'Campos requeridos', text: 'Completa el Asunto y Contenido del mensaje.' });
+                            return;
+                        }
+                        var cc = document.getElementById('mailCc').value.trim();
+                        var asu = document.getElementById('mailAsunto').value.trim();
+                        var cue = document.getElementById('mailCuerpo').value.trim();
+                        if (!para || !asu || !cue) {
+                            Swal.fire({ icon: 'warning', title: 'Campos requeridos', text: 'Completa Para, Asunto y Contenido.' });
+                            return;
+                        }
+                        var docIds = [];
+                        var chks = bg.querySelectorAll('.chk-doc-mail:checked');
+                        for (var c = 0; c < chks.length; c++) docIds.push(parseInt(chks[c].value, 10));
+                        var btnE = document.getElementById('btnRedEnviar');
+                        btnE.textContent = 'Enviando...';
+                        btnE.style.pointerEvents = 'none';
+                        fetch('CorreoExpediente.ashx', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json; charset=utf-8' },
+                            body: JSON.stringify({ accion: 'enviar', expedienteId: expId, para: para, cc: cc, asunto: asu, cuerpo: cue, documentoIds: docIds, enBitacora: document.getElementById('mailEnBitacora').checked })
+                        }).then(function (r) { return r.json(); }).then(function (res) {
+                            btnE.textContent = 'Enviar Correo';
+                            btnE.style.pointerEvents = 'auto';
+                            if (res && res.success) {
+                                cerrar();
+                                CORREOS_STATE.selId = res.correoId;
+                                cargarCorreosExpediente();
+                                Swal.fire({ icon: 'success', title: 'Correo enviado', text: 'Enviado por SMTP y registrado en el expediente.', timer: 1600, showConfirmButton: false });
+                            } else {
+                                Swal.fire({ icon: 'error', title: 'Error', text: (res && res.error) ? res.error : 'No se pudo enviar.' });
+                            }
+                        }).catch(function () {
+                            btnE.textContent = 'Enviar Correo';
+                            btnE.style.pointerEvents = 'auto';
+                            Swal.fire({ icon: 'error', title: 'Error de conexión', text: 'No se pudo conectar con el servidor.' });
+                        });
+                    };
+                });
+        };
+
+        window.abrirModalArchivarCorreo = function () {
+            var expId = obtenerExpIdDoc();
+            var old = document.getElementById('modalArcCorBg');
+            if (old && old.parentNode) old.parentNode.removeChild(old);
+            var bg = document.createElement('div');
+            bg.id = 'modalArcCorBg';
+            bg.className = 'legal-modal-overlay is-active';
+            bg.style.zIndex = '99999';
+            bg.innerHTML =
+                '<div class="fmodal-card">' +
+                '<div class="fmodal-head"><h3>Archivar Correo Externo (Outlook / Gmail)</h3><button type="button" class="fmodal-close" id="btnArcClose">&times;</button></div>' +
+                '<div class="fmodal-body">' +
+                '<div><label class="fmodal-lbl">Categoría</label><select id="arcCat" class="fmodal-inp">' +
+                '<option value="Notificación Judicial">Notificación Judicial</option><option value="Avance Corresponsal">Avance Corresponsal</option><option value="Comunicación Cliente">Comunicación Cliente</option></select></div>' +
+                '<div><label class="fmodal-lbl">De (Remitente externo) *</label><input id="arcDe" class="fmodal-inp" placeholder="Ej. notificaciones@funcionjudicial.gob.ec" /></div>' +
+                '<div><label class="fmodal-lbl">Asunto *</label><input id="arcAsu" class="fmodal-inp" placeholder="Asunto del correo recibido" /></div>' +
+                '<div><label class="fmodal-lbl">Contenido / Resumen del correo *</label><textarea id="arcCue" class="fmodal-inp" rows="4" placeholder="Pega aquí el contenido del correo recibido..."></textarea></div>' +
+                '<label style="display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;cursor:pointer;"><input type="checkbox" id="arcBit" checked="checked" /> Registrar también en Bitácora</label>' +
+                '</div>' +
+                '<div class="fmodal-foot"><span role="button" tabindex="0" class="fmodal-btn-cancel" id="btnArcCancel">Cancelar</span>' +
+                '<span role="button" tabindex="0" class="fmodal-btn-save" id="btnArcSave">Archivar correo</span></div></div>';
+            document.body.appendChild(bg);
+            function cerrar() { if (bg && bg.parentNode) bg.parentNode.removeChild(bg); }
+            bg.addEventListener('click', function (e) { if (e.target === bg) cerrar(); });
+            document.getElementById('btnArcClose').onclick = cerrar;
+            document.getElementById('btnArcCancel').onclick = cerrar;
+            document.getElementById('btnArcSave').onclick = function () {
+                var de = document.getElementById('arcDe').value.trim();
+                var asu = document.getElementById('arcAsu').value.trim();
+                var cue = document.getElementById('arcCue').value.trim();
+                if (!de || !asu || !cue) { Swal.fire({ icon: 'warning', title: 'Campos requeridos', text: 'Completa Remitente, Asunto y Contenido.' }); return; }
+                fetch('CorreoExpediente.ashx', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json; charset=utf-8' },
+                    body: JSON.stringify({ accion: 'registrar', expedienteId: expId, de: de, categoria: document.getElementById('arcCat').value, asunto: asu, cuerpo: cue, enBitacora: document.getElementById('arcBit').checked })
+                }).then(function (r) { return r.json(); }).then(function (res) {
+                    if (res && res.success) {
+                        cerrar();
+                        CORREOS_STATE.selId = res.correoId;
+                        cargarCorreosExpediente();
+                        Swal.fire({ icon: 'success', title: 'Correo archivado', timer: 1400, showConfirmButton: false });
+                    } else { Swal.fire({ icon: 'error', title: 'Error', text: (res && res.error) ? res.error : 'No se pudo archivar.' }); }
+                });
+            };
+        };
+
+        setTimeout(cargarCorreosExpediente, 300);
+        setTimeout(function () {
+            if ((new URLSearchParams(window.location.search || '')).get('tab') === 'correos') {
+                var bt = document.querySelector('.ficha-tab-btn[data-tab="tab-correos"]');
+                if (bt) bt.click();
+            }
+        }, 150);
+
         window.irAPestanaBitacora = function () {
             var btn = document.querySelector('.ficha-tab-btn[data-tab="tab-bitacora"]');
             if (btn) btn.click();
@@ -1582,6 +2055,10 @@
                     var fk = Object.keys(ASUNTOS_DB)[0];
                     var a = ASUNTOS_DB[id] || (fk ? ASUNTOS_DB[fk] : null);
                     enriquecerVistaResumen(a);
+                    CORREOS_STATE.selId = 0;
+                    CORREOS_STATE.items = [];
+                    cargarCorreosExpediente();
+                    cargarDocumentosExpediente();
                 };
                 var cur = window.CURRENT_ASUNTO_ID || new URLSearchParams(window.location.search).get('id');
                 var fk0 = Object.keys(ASUNTOS_DB)[0];
@@ -3370,8 +3847,8 @@
 </script>
 <script>
     function obtenerExpIdDoc() {
-        var sp = new URLSearchParams(window.location.search || '');
-        return parseInt(String(sp.get('id') || '').replace(/\D+/g, ''), 10) || 0;
+        var cur = window.CURRENT_ASUNTO_ID || new URLSearchParams(window.location.search || '').get('id') || '';
+        return parseInt(String(cur).replace(/\D+/g, ''), 10) || 0;
     }
 
     function asegurarModalSubirDoc() {
@@ -3532,6 +4009,479 @@
             return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
         }
 
+        /* ===== MÓDULO 2.10: CORREOS DEL EXPEDIENTE (SMTP + ARCHIVAR EXTERNO) ===== */
+        var CORREOS_STATE = { items: [], filtro: 'ALL', bus: '', selId: 0, smtpOk: false, remCorreo: '', remNombre: 'Área Legal - Números One', docsExp: [] };
+
+        function estilosCorreos() {
+            if (document.getElementById('corV2Style')) return;
+            var s = document.createElement('style');
+            s.id = 'corV2Style';
+            s.textContent =
+                '.cor-bar{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px;}' +
+                '.cor-pills{display:flex;gap:6px;flex-wrap:wrap;align-items:center;}' +
+                '.cor-pill{padding:6px 13px;border-radius:9999px;font-size:12px;font-weight:700;cursor:pointer;border:1px solid #e2e8f0;background:#f8fafc;color:#475569;user-select:none;}' +
+                '.cor-pill.active{background:#0F315F;border-color:#0F315F;color:#fff;}' +
+                '.cor-search{border:1px solid #cbd5e1;border-radius:9999px;padding:6px 14px;font-size:12px;min-width:210px;outline:none;background:#f8fafc;}' +
+                '.cor-grid{display:grid;grid-template-columns:1fr 1.25fr;gap:14px;align-items:start;}' +
+                '@media(max-width:960px){.cor-grid{grid-template-columns:1fr;}}' +
+                '.cor-list-card,.cor-view-card{background:#fff;border:1px solid #e2e8f0;border-radius:16px;overflow:hidden;box-shadow:0 4px 16px rgba(15,23,42,.04);}' +
+                '.cor-list-head{padding:12px 16px;border-bottom:1px solid #f1f5f9;display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:800;color:#64748B;letter-spacing:.05em;text-transform:uppercase;}' +
+                '.cor-item{padding:13px 16px;border-bottom:1px solid #f1f5f9;cursor:pointer;transition:background .12s;border-left:3px solid transparent;}' +
+                '.cor-item:hover{background:#f8fafc;}' +
+                '.cor-item.active{background:#EFF6FF;border-left-color:#0A54A9;}' +
+                '.cor-b-env{background:#EFF6FF;color:#0A54A9;padding:2px 8px;border-radius:9999px;font-size:10.5px;font-weight:800;}' +
+                '.cor-b-rec{background:#ECFDF5;color:#047857;padding:2px 8px;border-radius:9999px;font-size:10.5px;font-weight:800;}' +
+                '.cor-b-bit{background:#F1F5F9;color:#475569;padding:2px 8px;border-radius:6px;font-size:10.5px;font-weight:700;}' +
+                '.cor-att-chip{display:inline-flex;align-items:center;gap:6px;background:#fff;border:1px solid #cbd5e1;border-radius:10px;padding:7px 11px;font-size:12px;font-weight:700;color:#0F172A;text-decoration:none;}' +
+                '.cor-att-chip:hover{border-color:#0A54A9;color:#0A54A9;}' +
+                '.cor-drw-bg{position:fixed;inset:0;background:rgba(15,23,42,.52);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);z-index:99999;opacity:0;pointer-events:none;transition:opacity .25s ease;}' +
+                '.cor-drw-bg.open{opacity:1;pointer-events:auto;}' +
+                '.cor-drw{position:absolute;top:0;right:0;height:100%;width:480px;max-width:100%;background:#fff;box-shadow:-12px 0 40px rgba(15,23,42,.28);transform:translateX(100%);transition:transform .28s ease;display:flex;flex-direction:column;font-family:"Segoe UI",system-ui,sans-serif;}' +
+                '.cor-drw-bg.open .cor-drw{transform:translateX(0);}' +
+                '.cor-drw-head{padding:18px 22px;border-bottom:1px solid #E2E8F0;display:flex;justify-content:space-between;align-items:center;gap:12px;}' +
+                '.cor-drw-body{flex:1;overflow-y:auto;padding:18px 22px;display:flex;flex-direction:column;gap:12px;}' +
+                '.cor-drw-foot{padding:14px 22px;border-top:1px solid #E2E8F0;display:flex;justify-content:space-between;align-items:center;background:#fff;}' +
+                '.chip-box{display:flex;flex-wrap:wrap;align-items:center;gap:6px;border:1px solid #cbd5e1;border-radius:10px;padding:6px 10px;background:#fff;min-height:38px;cursor:text;}' +
+                '.chip-box:focus-within{border-color:#0A54A9;}' +
+                '.mail-chip{display:inline-flex;align-items:center;gap:6px;background:#EFF6FF;border:1px solid #BFDBFE;color:#0F315F;font-size:12px;font-weight:700;padding:3px 9px;border-radius:8px;}' +
+                '.mail-chip-x{cursor:pointer;color:#64748B;font-weight:800;}' +
+                '.mail-chip-x:hover{color:#DC2626;}' +
+                '.chip-inp{border:none !important;border-radius:0 !important;outline:none !important;box-shadow:none !important;flex:1;min-width:140px;font-size:12.5px;padding:3px 2px !important;background:transparent !important;}';
+            document.head.appendChild(s);
+        }
+
+        function cargarCorreosExpediente() {
+            var tab = document.getElementById('tab-correos');
+            if (!tab) return;
+            estilosCorreos();
+            var expId = obtenerExpIdDoc();
+            if (!expId) return;
+            fetch('CorreoExpediente.ashx?accion=listar&expedienteId=' + expId + '&_=' + Date.now())
+                .then(function (r) { return r.json(); })
+                .then(function (res) {
+                    if (!res || !res.success) return;
+                    CORREOS_STATE.items = res.items || [];
+                    CORREOS_STATE.smtpOk = !!res.smtpOk;
+                    CORREOS_STATE.remCorreo = res.remitenteCorreo || '';
+                    CORREOS_STATE.remNombre = res.remitenteNombre || 'Área Legal - Números One';
+                    if (!CORREOS_STATE.selId && CORREOS_STATE.items.length) CORREOS_STATE.selId = CORREOS_STATE.items[0].id;
+                    var badge = document.getElementById('badgeCorreos');
+                    if (badge) badge.textContent = CORREOS_STATE.items.length;
+                    renderBandejaCorreos();
+                });
+        }
+
+        function renderBandejaCorreos() {
+            var tab = document.getElementById('tab-correos');
+            if (!tab) return;
+            var cur = window.CURRENT_ASUNTO_ID || new URLSearchParams(window.location.search).get('id');
+            var fk = Object.keys(ASUNTOS_DB)[0];
+            var asunto = ASUNTOS_DB[cur] || (fk ? ASUNTOS_DB[fk] : null);
+            var cod = asunto ? (asunto.codigo || asunto.id) : ('EXP-' + obtenerExpIdDoc());
+
+            var tot = CORREOS_STATE.items.length, env = 0, rec = 0;
+            for (var i = 0; i < tot; i++) {
+                if (CORREOS_STATE.items[i].direccion === 'ENVIADO') env++; else rec++;
+            }
+            var q = (CORREOS_STATE.bus || '').toLowerCase();
+            var filtrados = CORREOS_STATE.items.filter(function (c) {
+                if (CORREOS_STATE.filtro !== 'ALL' && c.direccion !== CORREOS_STATE.filtro) return false;
+                if (q && (c.asunto + ' ' + c.de + ' ' + c.para + ' ' + c.cuerpo).toLowerCase().indexOf(q) < 0) return false;
+                return true;
+            });
+
+            var selItem = null;
+            for (var j = 0; j < filtrados.length; j++) if (filtrados[j].id === CORREOS_STATE.selId) { selItem = filtrados[j]; break; }
+            if (!selItem && filtrados.length) { selItem = filtrados[0]; CORREOS_STATE.selId = selItem.id; }
+
+            var listHtml = '';
+            for (var k = 0; k < filtrados.length; k++) {
+                var c = filtrados[k];
+                var adjs = [];
+                try { adjs = JSON.parse(c.adjuntosJson || '[]'); } catch (e) { }
+                var esEnv = c.direccion === 'ENVIADO';
+                listHtml += '<div class="cor-item' + (selItem && selItem.id === c.id ? ' active' : '') + '" onclick="seleccionarCorreoExp(' + c.id + ')">' +
+                    '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">' +
+                    '<span class="' + (esEnv ? 'cor-b-env' : 'cor-b-rec') + '">' + (esEnv ? 'Enviado' : 'Recibido') + '</span>' +
+                    '<span style="font-size:11px;color:#64748B;">' + escH(c.fecha) + '</span></div>' +
+                    '<div style="font-size:12px;font-weight:700;color:#0F172A;">' + (esEnv ? 'Para: ' : 'De: ') + escH(esEnv ? c.para : c.de) + '</div>' +
+                    '<div style="font-size:12.5px;font-weight:800;color:#0F315F;margin:3px 0 6px;">' + escH(c.asunto) + '</div>' +
+                    '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">' +
+                    '<span class="cor-b-bit">' + escH(c.categoria) + '</span>' +
+                    (adjs.length ? '<span class="cor-b-bit">' + adjs.length + ' adjunto(s)</span>' : '') +
+                    (c.enBitacora ? '<span class="cor-b-bit" style="background:#EFF6FF;color:#0A54A9;">En Bitácora</span>' : '') +
+                    '</div></div>';
+            }
+
+            var viewHtml = '<div style="padding:48px 24px;text-align:center;color:#64748B;font-size:13px;">Selecciona un correo de la lista o haz clic en <strong>Redactar correo</strong> para enviar el primero.</div>';
+            if (selItem) {
+                var esEnvS = selItem.direccion === 'ENVIADO';
+                var adjsS = [];
+                try { adjsS = JSON.parse(selItem.adjuntosJson || '[]'); } catch (e) { }
+                var adjHtml = '';
+                for (var a = 0; a < adjsS.length; a++) {
+                    adjHtml += '<a class="cor-att-chip" href="DocumentoExpediente.ashx?accion=descargar&documentoId=' + adjsS[a].id + '" target="_blank">' + escH(adjsS[a].nombre) + ' <span style="color:#64748B;font-weight:500;">(' + escH(adjsS[a].tamano || '') + ')</span></a> ';
+                }
+                viewHtml =
+                    '<div style="padding:18px 22px;border-bottom:1px solid #f1f5f9;">' +
+                    '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">' +
+                    '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+                    '<span class="' + (esEnvS ? 'cor-b-env' : 'cor-b-rec') + '">' + (esEnvS ? 'Enviado · SMTP Corporativo' : 'Correo recibido') + '</span>' +
+                    (selItem.enBitacora ? '<span class="cor-b-rec">Sincronizado en Bitácora</span>' : '') +
+                    '</div><span style="font-size:11.5px;color:#64748B;font-weight:600;">' + escH(selItem.fecha) + '</span></div>' +
+                    '<h3 style="margin:0 0 12px;font-size:16px;font-weight:800;color:#0F172A;">' + escH(selItem.asunto) + '</h3>' +
+                    '<div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:12px;padding:12px 14px;display:grid;grid-template-columns:1fr 1fr;gap:12px;font-size:12px;">' +
+                    '<div><div style="font-size:10px;font-weight:800;color:#64748B;text-transform:uppercase;">De (Remitente)</div><div style="font-weight:700;color:#0F172A;margin-top:2px;">' + escH(selItem.de) + '</div></div>' +
+                    '<div><div style="font-size:10px;font-weight:800;color:#64748B;text-transform:uppercase;">Para (Destinatario)</div><div style="font-weight:700;color:#0F172A;margin-top:2px;">' + escH(selItem.para) + '</div></div>' +
+                    '</div></div>' +
+                    '<div style="padding:18px 22px;font-size:13px;color:#1E293B;line-height:1.6;white-space:pre-wrap;">' + escH(selItem.cuerpo) + '</div>' +
+                    (adjHtml ? '<div style="padding:0 22px 16px;"><div style="font-size:10.5px;font-weight:800;color:#64748B;text-transform:uppercase;margin-bottom:8px;">Documentos adjuntos vinculados (' + adjsS.length + ')</div><div style="display:flex;gap:8px;flex-wrap:wrap;">' + adjHtml + '</div></div>' : '') +
+                    '<div style="padding:12px 22px;border-top:1px solid #f1f5f9;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;background:#F8FAFC;">' +
+                    '<span style="font-size:11px;color:#64748B;">Trazabilidad vinculada al expediente [' + escH(cod) + ']</span>' +
+                    '<span role="button" tabindex="0" class="fmodal-btn-cancel" style="padding:6px 14px;font-size:12px;" onclick="responderHiloCorreo(' + selItem.id + ')">Responder correo</span></div>';
+            }
+
+            tab.innerHTML =
+                '<div class="cor-bar">' +
+                '<div class="cor-pills">' +
+                '<span role="button" tabindex="0" class="cor-pill' + (CORREOS_STATE.filtro === 'ALL' ? ' active' : '') + '" onclick="setFiltroCorreoExp(\'ALL\')">Todos (' + tot + ')</span>' +
+                '<span role="button" tabindex="0" class="cor-pill' + (CORREOS_STATE.filtro === 'ENVIADO' ? ' active' : '') + '" onclick="setFiltroCorreoExp(\'ENVIADO\')">Enviados SMTP (' + env + ')</span>' +
+                '<span role="button" tabindex="0" class="cor-pill' + (CORREOS_STATE.filtro === 'RECIBIDO' ? ' active' : '') + '" onclick="setFiltroCorreoExp(\'RECIBIDO\')">Recibidos / Registrados (' + rec + ')</span>' +
+                '<input type="text" class="cor-search" placeholder="Buscar por asunto, remitente..." value="' + escH(CORREOS_STATE.bus) + '" oninput="CORREOS_STATE.bus=this.value;renderBandejaCorreos();" />' +
+                '</div>' +
+                '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+                '<span role="button" tabindex="0" id="btnSyncImap" class="fmodal-btn-cancel" style="padding:7px 14px;font-size:12px;" onclick="sincronizarCorreosImap()">Sincronizar bandeja</span>' +
+                '<span role="button" tabindex="0" class="fmodal-btn-cancel" style="padding:7px 14px;font-size:12px;" onclick="abrirModalArchivarCorreo()">Archivar desde Outlook / Gmail</span>' +
+                '<span role="button" tabindex="0" class="fmodal-btn-save" style="padding:7px 16px;font-size:12px;" onclick="abrirModalRedactarCorreo()">Redactar correo</span>' +
+                '</div></div>' +
+                '<div class="cor-grid">' +
+                '<div class="cor-list-card"><div class="cor-list-head"><span>Correos vinculados a [' + escH(cod) + ']</span><span>' + filtrados.length + ' mensaje(s)</span></div>' +
+                (listHtml || '<div style="padding:28px;text-align:center;color:#94A3B8;font-size:12.5px;">No hay correos registrados aún.</div>') +
+                '</div>' +
+                '<div class="cor-view-card">' + viewHtml + '</div></div>';
+        }
+
+        window.setFiltroCorreoExp = function (f) { CORREOS_STATE.filtro = f; renderBandejaCorreos(); };
+
+        window.sincronizarCorreosImap = function () {
+            var expId = obtenerExpIdDoc();
+            var cur = window.CURRENT_ASUNTO_ID || new URLSearchParams(window.location.search).get('id');
+            var fk = Object.keys(ASUNTOS_DB)[0];
+            var asuntoObj = ASUNTOS_DB[cur] || (fk ? ASUNTOS_DB[fk] : null);
+            var cod = asuntoObj ? (asuntoObj.codigo || asuntoObj.id) : ('EXP-' + expId);
+            var btn = document.getElementById('btnSyncImap');
+            if (btn) { btn.textContent = 'Sincronizando...'; btn.style.pointerEvents = 'none'; }
+            fetch('CorreoExpediente.ashx', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json; charset=utf-8' },
+                body: JSON.stringify({ accion: 'sincronizar', expedienteId: expId, codigo: cod })
+            }).then(function (r) { return r.json(); }).then(function (res) {
+                if (btn) { btn.textContent = 'Sincronizar bandeja'; btn.style.pointerEvents = 'auto'; }
+                if (res && res.success) {
+                    cargarCorreosExpediente();
+                    cargarDocumentosExpediente();
+                    if (window.Swal) Swal.fire({ icon: 'success', title: res.nuevos > 0 ? (res.nuevos + ' correo(s) nuevo(s)') : 'Bandeja al día', text: res.nuevos > 0 ? 'Se importaron respuestas con [' + cod + '] y sus adjuntos.' : 'No hay respuestas nuevas con [' + cod + '] en la bandeja.', timer: 2000, showConfirmButton: false });
+                } else if (window.Swal) {
+                    Swal.fire({ icon: 'error', title: 'Error', text: (res && res.error) ? res.error : 'No se pudo sincronizar.' });
+                }
+            }).catch(function () {
+                if (btn) { btn.textContent = 'Sincronizar bandeja'; btn.style.pointerEvents = 'auto'; }
+                if (window.Swal) Swal.fire({ icon: 'error', title: 'Error de conexión', text: 'No se pudo conectar con el servidor.' });
+            });
+        };
+        window.seleccionarCorreoExp = function (id) { CORREOS_STATE.selId = id; renderBandejaCorreos(); };
+
+        window.responderHiloCorreo = function (id) {
+            var it = null;
+            for (var i = 0; i < CORREOS_STATE.items.length; i++) if (CORREOS_STATE.items[i].id === id) { it = CORREOS_STATE.items[i]; break; }
+            if (!it) return;
+            var dest = it.direccion === 'ENVIADO' ? it.para : it.de;
+            var asu = it.asunto.indexOf('RE:') === 0 ? it.asunto : ('RE: ' + it.asunto);
+            abrirModalRedactarCorreo(dest, asu);
+        };
+
+        window.abrirModalRedactarCorreo = function (paraPrefill, asuntoPrefill) {
+            var expId = obtenerExpIdDoc();
+            var cur = window.CURRENT_ASUNTO_ID || new URLSearchParams(window.location.search).get('id');
+            var fk = Object.keys(ASUNTOS_DB)[0];
+            var asuntoObj = ASUNTOS_DB[cur] || (fk ? ASUNTOS_DB[fk] : null);
+            var cod = asuntoObj ? (asuntoObj.codigo || asuntoObj.id) : ('EXP-' + expId);
+            var cliMail = '', contraMail = '';
+            if (asuntoObj && asuntoObj.contactos) {
+                for (var cx = 0; cx < asuntoObj.contactos.length; cx++) {
+                    var cItem = asuntoObj.contactos[cx];
+                    var m = String(cItem.email || '').match(/[^\s·]+@[^\s·]+/);
+                    if (!m) continue;
+                    if (cItem.rol && cItem.rol.indexOf('Cliente') === 0 && !cliMail) cliMail = m[0];
+                    else if (!contraMail) contraMail = m[0];
+                }
+            }
+            var paraDef = paraPrefill || cliMail;
+            var asuDef = asuntoPrefill || ('[' + cod + '] ' + (asuntoObj ? asuntoObj.titulo : 'Comunicación del expediente'));
+
+            fetch('DocumentoExpediente.ashx?accion=listar&expedienteId=' + expId)
+                .then(function (r) { return r.json(); })
+                .then(function (docRes) {
+                    var docs = (docRes && docRes.success && docRes.items) ? docRes.items : [];
+                    var old = document.getElementById('modalRedCorBg');
+                    if (old && old.parentNode) old.parentNode.removeChild(old);
+
+                    var docsHtml = '';
+                    for (var i = 0; i < docs.length; i++) {
+                        docsHtml += '<label style="display:flex;align-items:center;gap:8px;padding:7px 10px;border:1px solid #E2E8F0;border-radius:10px;background:#fff;cursor:pointer;font-size:12px;">' +
+                            '<input type="checkbox" class="chk-doc-mail" value="' + docs[i].id + '" />' +
+                            '<div style="min-width:0;flex:1;"><div style="font-weight:700;color:#0F172A;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + escH(docs[i].nombre) + '</div>' +
+                            '<div style="font-size:10.5px;color:#64748B;">' + escH(docs[i].tipo) + ' · ' + escH(docs[i].tamano) + '</div></div></label>';
+                    }
+
+                    var bg = document.createElement('div');
+                    bg.id = 'modalRedCorBg';
+                    bg.className = 'cor-drw-bg';
+                    bg.innerHTML =
+                        '<aside class="cor-drw">' +
+                        '<div class="cor-drw-head">' +
+                        '<div style="display:flex;align-items:center;gap:10px;">' +
+                        '<span style="width:36px;height:36px;border-radius:10px;background:#0F315F;color:#fff;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><polyline points="22 6 12 13 2 6"/></svg></span>' +
+                        '<div><div style="display:flex;align-items:center;gap:8px;"><strong style="font-size:15.5px;color:#0F172A;">Redactar Correo</strong>' +
+                        '<span style="font-family:monospace;font-size:11px;font-weight:700;background:#EFF6FF;color:#0A54A9;padding:2px 8px;border-radius:9999px;">' + escH(cod) + '</span></div>' +
+                        '<div style="font-size:11.5px;color:#64748B;margin-top:2px;">Remitente: ' + escH(CORREOS_STATE.remCorreo || 'Sin configurar') + '</div></div></div>' +
+                        '<span role="button" tabindex="0" class="fmodal-close" id="btnRedClose">&#10005;</span></div>' +
+                        '<div class="cor-drw-body">' +
+                        '<div><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;"><label class="fmodal-lbl" style="margin:0;">PARA (DESTINATARIOS) *</label>' +
+                        (contraMail ? '<span role="button" tabindex="0" id="btnAddContraChip" style="font-size:11.5px;font-weight:700;color:#0A54A9;cursor:pointer;">+ Contraparte</span>' : '') +
+                        '</div><div id="paraChipsBox" class="chip-box" onclick="document.getElementById(\'mailParaInp\').focus()"><input id="mailParaInp" class="chip-inp" placeholder="Agregar correo y presionar Enter..." /></div><div id="errParaChip" style="display:none;color:#DC2626;font-size:11.5px;font-weight:600;margin-top:4px;"></div></div>' +
+                        '<div><label class="fmodal-lbl">COPIA (CC)</label><input id="mailCc" class="fmodal-inp" placeholder="Copia (CC) opcional · ej. coordinacion@numerosone.com" /></div>' +
+                        '<div><label class="fmodal-lbl">ASUNTO DEL CORREO *</label><input id="mailAsunto" class="fmodal-inp" value="' + escH(asuDef) + '" /></div>' +
+                        '<div><label class="fmodal-lbl">MENSAJE *</label><textarea id="mailCuerpo" class="fmodal-inp" rows="7" style="width:100% !important;min-height:145px;resize:vertical;" placeholder="Estimado equipo..."></textarea></div>' +
+                        '<div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:12px;padding:12px;">' +
+                        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">' +
+                        '<span style="font-size:11px;font-weight:800;color:#334155;">Documentos adjuntos (<span id="lblCntDocsMail">' + docs.length + '</span>)</span>' +
+                        '<input type="file" id="inpAdjNuevoMail" style="display:none;" />' +
+                        '<span role="button" tabindex="0" id="btnAdjNuevoMail" style="font-size:11.5px;font-weight:700;color:#0A54A9;cursor:pointer;">+ Agregar archivo</span></div>' +
+                        '<div id="listaDocsMail" style="display:flex;flex-direction:column;gap:6px;max-height:130px;overflow-y:auto;">' + (docsHtml || '<div id="lblSinDocsMail" style="font-size:11.5px;color:#94A3B8;">Sin documentos en el expediente.</div>') + '</div></div>' +
+                        '<label style="display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;color:#334155;cursor:pointer;">' +
+                        '<input type="checkbox" id="mailEnBitacora" checked="checked" /> Guardar constancia automática en la Bitácora del expediente</label>' +
+                        '</div>' +
+                        '<div class="cor-drw-foot"><span role="button" tabindex="0" class="fmodal-btn-cancel" id="btnRedCancel">Cancelar</span>' +
+                        '<span role="button" tabindex="0" class="fmodal-btn-save" id="btnRedEnviar">Enviar Correo</span></div></aside>';
+                    document.body.appendChild(bg);
+                    setTimeout(function () { bg.classList.add('open'); }, 10);
+
+                    function cerrar() { bg.classList.remove('open'); setTimeout(function () { if (bg && bg.parentNode) bg.parentNode.removeChild(bg); }, 220); }
+                    bg.addEventListener('click', function (e) { if (e.target === bg) cerrar(); });
+                    document.getElementById('btnRedClose').onclick = cerrar;
+                    document.getElementById('btnRedCancel').onclick = cerrar;
+                    document.getElementById('btnAdjNuevoMail').onclick = function () { document.getElementById('inpAdjNuevoMail').click(); };
+                    document.getElementById('inpAdjNuevoMail').onchange = function () {
+                        var file = this.files && this.files[0];
+                        if (!file) return;
+                        var fd = new FormData();
+                        fd.append('expedienteId', expId);
+                        fd.append('tipoDocumento', 'Adjunto Correo');
+                        fd.append('version', 'v1.0');
+                        fd.append('archivo', file);
+                        var btnA = document.getElementById('btnAdjNuevoMail');
+                        btnA.textContent = 'Subiendo...';
+                        fetch('DocumentoExpediente.ashx', { method: 'POST', body: fd })
+                            .then(function (r) { return r.json(); })
+                            .then(function (res) {
+                                btnA.textContent = '+ Agregar';
+                                if (!res || !res.success) { Swal.fire({ icon: 'error', title: 'Error', text: (res && res.error) ? res.error : 'No se pudo subir.' }); return; }
+                                var sin = document.getElementById('lblSinDocsMail');
+                                if (sin && sin.parentNode) sin.parentNode.removeChild(sin);
+                                var lista = document.getElementById('listaDocsMail');
+                                var tam = file.size >= 1048576 ? (file.size / 1048576).toFixed(1) + ' MB' : Math.round(file.size / 1024) + ' KB';
+                                var lbl = document.createElement('label');
+                                lbl.style.cssText = 'display:flex;align-items:center;gap:8px;padding:7px 10px;border:1px solid #BFDBFE;border-radius:10px;background:#EFF6FF;cursor:pointer;font-size:12px;';
+                                lbl.innerHTML = '<input type="checkbox" class="chk-doc-mail" value="' + res.documentoId + '" checked="checked" />' +
+                                    '<div style="min-width:0;flex:1;"><div style="font-weight:700;color:#0F172A;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + escH(file.name) + '</div>' +
+                                    '<div style="font-size:10.5px;color:#0A54A9;">Adjunto Correo · ' + tam + '</div></div>';
+                                lista.insertBefore(lbl, lista.firstChild);
+                                var cnt = document.getElementById('lblCntDocsMail');
+                                if (cnt) cnt.textContent = parseInt(cnt.textContent || '0', 10) + 1;
+                                cargarDocumentosExpediente();
+                            });
+                        this.value = '';
+                    };
+                    var paraChipsArr = [];
+                    var rxMail = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+                    function mostrarErrPara(msg) {
+                        var err = document.getElementById('errParaChip');
+                        var box = document.getElementById('paraChipsBox');
+                        if (err) { err.textContent = msg || ''; err.style.display = msg ? 'block' : 'none'; }
+                        if (box) box.style.borderColor = msg ? '#DC2626' : '#cbd5e1';
+                    }
+                    function agregarChipPara(email, etq) {
+                        var em = String(email || '').trim();
+                        if (!em) { mostrarErrPara(''); return true; }
+                        if (!rxMail.test(em)) {
+                            mostrarErrPara('"' + em + '" no es un correo válido (ej. nombre@dominio.com).');
+                            return false;
+                        }
+                        for (var i = 0; i < paraChipsArr.length; i++) {
+                            if (paraChipsArr[i].email.toLowerCase() === em.toLowerCase()) {
+                                mostrarErrPara('El correo "' + em + '" ya fue agregado.');
+                                return false;
+                            }
+                        }
+                        mostrarErrPara('');
+                        paraChipsArr.push({ email: em, etq: etq || '' });
+                        renderParaChips();
+                        return true;
+                    }
+                    function renderParaChips() {
+                        var box = document.getElementById('paraChipsBox');
+                        var inp = document.getElementById('mailParaInp');
+                        if (!box || !inp) return;
+                        var viejos = box.querySelectorAll('.mail-chip');
+                        for (var i = 0; i < viejos.length; i++) box.removeChild(viejos[i]);
+                        for (var j = 0; j < paraChipsArr.length; j++) {
+                            (function (idx) {
+                                var ch = document.createElement('span');
+                                ch.className = 'mail-chip';
+                                ch.innerHTML = escH(paraChipsArr[idx].email + (paraChipsArr[idx].etq ? ' (' + paraChipsArr[idx].etq + ')' : '')) +
+                                    ' <span class="mail-chip-x">&#10005;</span>';
+                                ch.querySelector('.mail-chip-x').onclick = function (ev) { ev.stopPropagation(); paraChipsArr.splice(idx, 1); renderParaChips(); };
+                                box.insertBefore(ch, inp);
+                            })(j);
+                        }
+                    }
+                    if (paraDef) {
+                        paraDef.split(/[,;]+/).forEach(function (p) { agregarChipPara(p, p.trim() === cliMail ? 'Cliente' : ''); });
+                    }
+                    var inpPara = document.getElementById('mailParaInp');
+                    if (inpPara) {
+                        inpPara.oninput = function () { mostrarErrPara(''); };
+                        inpPara.onkeydown = function (e) {
+                            if (e.key === 'Enter' || e.key === ',' || e.key === ';') {
+                                e.preventDefault();
+                                if (agregarChipPara(this.value.replace(/[,;]/g, ''), '')) this.value = '';
+                            } else if (e.key === 'Backspace' && !this.value && paraChipsArr.length) {
+                                paraChipsArr.pop();
+                                renderParaChips();
+                            }
+                        };
+                        inpPara.onblur = function () { if (this.value.trim() && agregarChipPara(this.value.replace(/[,;]/g, ''), '')) this.value = ''; };
+                    }
+                    var btnContra = document.getElementById('btnAddContraChip');
+                    if (btnContra && contraMail) btnContra.onclick = function () { agregarChipPara(contraMail, 'Contraparte'); };
+
+                    document.getElementById('btnRedEnviar').onclick = function () {
+                        var inpP = document.getElementById('mailParaInp');
+                        if (inpP && inpP.value.trim()) {
+                            if (!agregarChipPara(inpP.value.replace(/[,;]/g, ''), '')) { inpP.focus(); return; }
+                            inpP.value = '';
+                        }
+                        var para = paraChipsArr.map(function (c) { return c.email; }).join(', ');
+                        var cc = document.getElementById('mailCc').value.trim();
+                        var asu = document.getElementById('mailAsunto').value.trim();
+                        var cue = document.getElementById('mailCuerpo').value.trim();
+                        if (!para) { mostrarErrPara('Agrega al menos un destinatario válido.'); if (inpP) inpP.focus(); return; }
+                        if (cc) {
+                            var ccArr = cc.split(/[,;]+/);
+                            for (var ci = 0; ci < ccArr.length; ci++) {
+                                var cEm = ccArr[ci].trim();
+                                if (cEm && !rxMail.test(cEm)) {
+                                    Swal.fire({ icon: 'warning', title: 'Copia (CC) inválida', text: 'El correo "' + cEm + '" en CC no tiene formato válido.' });
+                                    return;
+                                }
+                            }
+                        }
+                        if (!asu || !cue) {
+                            Swal.fire({ icon: 'warning', title: 'Campos requeridos', text: 'Completa el Asunto y Contenido del mensaje.' });
+                            return;
+                        }
+                        var cc = document.getElementById('mailCc').value.trim();
+                        var asu = document.getElementById('mailAsunto').value.trim();
+                        var cue = document.getElementById('mailCuerpo').value.trim();
+                        if (!para || !asu || !cue) {
+                            Swal.fire({ icon: 'warning', title: 'Campos requeridos', text: 'Completa Para, Asunto y Contenido.' });
+                            return;
+                        }
+                        var docIds = [];
+                        var chks = bg.querySelectorAll('.chk-doc-mail:checked');
+                        for (var c = 0; c < chks.length; c++) docIds.push(parseInt(chks[c].value, 10));
+                        var btnE = document.getElementById('btnRedEnviar');
+                        btnE.textContent = 'Enviando...';
+                        btnE.style.pointerEvents = 'none';
+                        fetch('CorreoExpediente.ashx', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json; charset=utf-8' },
+                            body: JSON.stringify({ accion: 'enviar', expedienteId: expId, para: para, cc: cc, asunto: asu, cuerpo: cue, documentoIds: docIds, enBitacora: document.getElementById('mailEnBitacora').checked })
+                        }).then(function (r) { return r.json(); }).then(function (res) {
+                            btnE.textContent = 'Enviar Correo';
+                            btnE.style.pointerEvents = 'auto';
+                            if (res && res.success) {
+                                cerrar();
+                                CORREOS_STATE.selId = res.correoId;
+                                cargarCorreosExpediente();
+                                Swal.fire({ icon: 'success', title: 'Correo enviado', text: 'Enviado por SMTP y registrado en el expediente.', timer: 1600, showConfirmButton: false });
+                            } else {
+                                Swal.fire({ icon: 'error', title: 'Error', text: (res && res.error) ? res.error : 'No se pudo enviar.' });
+                            }
+                        }).catch(function () {
+                            btnE.textContent = 'Enviar Correo';
+                            btnE.style.pointerEvents = 'auto';
+                            Swal.fire({ icon: 'error', title: 'Error de conexión', text: 'No se pudo conectar con el servidor.' });
+                        });
+                    };
+                });
+        };
+
+        window.abrirModalArchivarCorreo = function () {
+            var expId = obtenerExpIdDoc();
+            var old = document.getElementById('modalArcCorBg');
+            if (old && old.parentNode) old.parentNode.removeChild(old);
+            var bg = document.createElement('div');
+            bg.id = 'modalArcCorBg';
+            bg.className = 'legal-modal-overlay is-active';
+            bg.style.zIndex = '99999';
+            bg.innerHTML =
+                '<div class="fmodal-card">' +
+                '<div class="fmodal-head"><h3>Archivar Correo Externo (Outlook / Gmail)</h3><button type="button" class="fmodal-close" id="btnArcClose">&times;</button></div>' +
+                '<div class="fmodal-body">' +
+                '<div><label class="fmodal-lbl">Categoría</label><select id="arcCat" class="fmodal-inp">' +
+                '<option value="Notificación Judicial">Notificación Judicial</option><option value="Avance Corresponsal">Avance Corresponsal</option><option value="Comunicación Cliente">Comunicación Cliente</option></select></div>' +
+                '<div><label class="fmodal-lbl">De (Remitente externo) *</label><input id="arcDe" class="fmodal-inp" placeholder="Ej. notificaciones@funcionjudicial.gob.ec" /></div>' +
+                '<div><label class="fmodal-lbl">Asunto *</label><input id="arcAsu" class="fmodal-inp" placeholder="Asunto del correo recibido" /></div>' +
+                '<div><label class="fmodal-lbl">Contenido / Resumen del correo *</label><textarea id="arcCue" class="fmodal-inp" rows="4" placeholder="Pega aquí el contenido del correo recibido..."></textarea></div>' +
+                '<label style="display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;cursor:pointer;"><input type="checkbox" id="arcBit" checked="checked" /> Registrar también en Bitácora</label>' +
+                '</div>' +
+                '<div class="fmodal-foot"><span role="button" tabindex="0" class="fmodal-btn-cancel" id="btnArcCancel">Cancelar</span>' +
+                '<span role="button" tabindex="0" class="fmodal-btn-save" id="btnArcSave">Archivar correo</span></div></div>';
+            document.body.appendChild(bg);
+            function cerrar() { if (bg && bg.parentNode) bg.parentNode.removeChild(bg); }
+            bg.addEventListener('click', function (e) { if (e.target === bg) cerrar(); });
+            document.getElementById('btnArcClose').onclick = cerrar;
+            document.getElementById('btnArcCancel').onclick = cerrar;
+            document.getElementById('btnArcSave').onclick = function () {
+                var de = document.getElementById('arcDe').value.trim();
+                var asu = document.getElementById('arcAsu').value.trim();
+                var cue = document.getElementById('arcCue').value.trim();
+                if (!de || !asu || !cue) { Swal.fire({ icon: 'warning', title: 'Campos requeridos', text: 'Completa Remitente, Asunto y Contenido.' }); return; }
+                fetch('CorreoExpediente.ashx', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json; charset=utf-8' },
+                    body: JSON.stringify({ accion: 'registrar', expedienteId: expId, de: de, categoria: document.getElementById('arcCat').value, asunto: asu, cuerpo: cue, enBitacora: document.getElementById('arcBit').checked })
+                }).then(function (r) { return r.json(); }).then(function (res) {
+                    if (res && res.success) {
+                        cerrar();
+                        CORREOS_STATE.selId = res.correoId;
+                        cargarCorreosExpediente();
+                        Swal.fire({ icon: 'success', title: 'Correo archivado', timer: 1400, showConfirmButton: false });
+                    } else { Swal.fire({ icon: 'error', title: 'Error', text: (res && res.error) ? res.error : 'No se pudo archivar.' }); }
+                });
+            };
+        };
+
+        setTimeout(cargarCorreosExpediente, 300);
+        setTimeout(function () {
+            if ((new URLSearchParams(window.location.search || '')).get('tab') === 'correos') {
+                var bt = document.querySelector('.ficha-tab-btn[data-tab="tab-correos"]');
+                if (bt) bt.click();
+            }
+        }, 150);
+
         window.irAPestanaBitacora = function () {
             var btn = document.querySelector('.ficha-tab-btn[data-tab="tab-bitacora"]');
             if (btn) btn.click();
@@ -3630,6 +4580,10 @@
                     var fk = Object.keys(ASUNTOS_DB)[0];
                     var a = ASUNTOS_DB[id] || (fk ? ASUNTOS_DB[fk] : null);
                     enriquecerVistaResumen(a);
+                    CORREOS_STATE.selId = 0;
+                    CORREOS_STATE.items = [];
+                    cargarCorreosExpediente();
+                    cargarDocumentosExpediente();
                 };
                 var cur = window.CURRENT_ASUNTO_ID || new URLSearchParams(window.location.search).get('id');
                 var fk0 = Object.keys(ASUNTOS_DB)[0];

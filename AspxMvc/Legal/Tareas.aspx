@@ -5,7 +5,7 @@
 <%@ Import Namespace="System.Web.Script.Serialization" %>
 <script runat="server">
     private static readonly string CadenaConexionLegal =
-        @"Data Source=68.178.204.190;Initial Catalog=SistemaJuridicoLocal;User ID=numericasoft;Password=numericaecuador;Connect Timeout=15;";
+        @"Data Source=68.178.204.190;Initial Catalog=SistemaJuridicoLocal;User ID=numericasoft;Password=NumericaEcuador2026$;Connect Timeout=15;";
 
     protected int TotalTareas = 0;
     protected int TotalPendientes = 0;
@@ -128,7 +128,14 @@
                         expedientes.Add(new { id = Convert.ToInt32(re["ExpedienteId"]), texto = Convert.ToString(re["CodigoIdentificador"]) + " · " + Convert.ToString(re["Titulo"]) });
                 }
 
-                using (SqlCommand cmdR = new SqlCommand("SELECT Nombre, Activo, ISNULL(FotoBase64,'') AS FotoBase64 FROM dbo.LegalResponsables ORDER BY Nombre", con))
+                using (SqlCommand cmdR = new SqlCommand(@"
+                    SELECT Nombre, Activo, ISNULL(FotoBase64,'') AS FotoBase64 FROM dbo.LegalResponsables
+                    UNION
+                    SELECT DISTINCT LTRIM(RTRIM(AbogadaResponsable)) AS Nombre, CAST(1 AS BIT) AS Activo, '' AS FotoBase64
+                    FROM dbo.LegalExpedientes
+                    WHERE ISNULL(LTRIM(RTRIM(AbogadaResponsable)), '') <> ''
+                      AND LTRIM(RTRIM(AbogadaResponsable)) NOT IN (SELECT Nombre FROM dbo.LegalResponsables)
+                    ORDER BY Nombre", con))
                 using (SqlDataReader rr = cmdR.ExecuteReader())
                 {
                     while (rr.Read())

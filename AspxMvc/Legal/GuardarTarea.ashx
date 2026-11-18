@@ -11,7 +11,7 @@ using System.Web.SessionState;
 public class GuardarTareaHandler : IHttpHandler, IRequiresSessionState
 {
     private static readonly string CadenaConexionLegal =
-        @"Data Source=68.178.204.190;Initial Catalog=SistemaJuridicoLocal;User ID=numericasoft;Password=numericaecuador;Connect Timeout=15;";
+        @"Data Source=68.178.204.190;Initial Catalog=SistemaJuridicoLocal;User ID=numericasoft;Password=NumericaEcuador2026$;Connect Timeout=15;";
 
     private static string Str(Dictionary<string, object> d, string key, string def = "")
     {
@@ -48,8 +48,8 @@ public class GuardarTareaHandler : IHttpHandler, IRequiresSessionState
         {
             string ip = ctx != null && ctx.Request != null ? (ctx.Request.UserHostAddress ?? "") : "";
             using (SqlCommand cmd = new SqlCommand(
-                "INSERT INTO dbo.LegalAuditoria (Usuario, Modulo, Accion, Entidad, RegistroId, Detalle, IpCliente) " +
-                "VALUES (@U, 'LEGAL', @A, 'LegalTareas', @R, @D, @IP)", con))
+                "INSERT INTO dbo.LegalAuditoria (Usuario, Modulo, Accion, Entidad, RegistroId, Detalle, IpCliente, FechaEvento) " +
+                "VALUES (@U, 'LEGAL', @A, 'LegalTareas', @R, @D, @IP, DATEADD(hour, -5, GETUTCDATE()))", con))
             {
                 cmd.Parameters.AddWithValue("@U", usuario);
                 cmd.Parameters.AddWithValue("@A", accion);

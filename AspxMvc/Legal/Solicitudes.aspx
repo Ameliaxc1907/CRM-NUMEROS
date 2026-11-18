@@ -5,7 +5,7 @@
 <%@ Import Namespace="System.Web.Script.Serialization" %>
 <script runat="server">
     private static readonly string CadenaConexionLegal =
-        @"Data Source=68.178.204.190;Initial Catalog=SistemaJuridicoLocal;User ID=numericasoft;Password=numericaecuador;Connect Timeout=15;";
+        @"Data Source=68.178.204.190;Initial Catalog=SistemaJuridicoLocal;User ID=numericasoft;Password=NumericaEcuador2026$;Connect Timeout=15;";
 
     protected int CntRecibida = 0;
     protected int CntRevision = 0;

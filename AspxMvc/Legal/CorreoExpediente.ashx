@@ -1,0 +1,477 @@
+<%@ WebHandler Language="C#" Class="CorreoExpediente" %>
+
+using System;
+using System.Collections.Generic;
+using System.Data.SqlClient;
+using System.IO;
+using System.Net;
+using System.Net.Mail;
+using System.Web;
+using System.Web.Script.Serialization;
+using System.Web.SessionState;
+using MailKit;
+using MailKit.Net.Imap;
+using MailKit.Search;
+using MailKit.Security;
+using MimeKit;
+
+public class CorreoExpediente : IHttpHandler, IRequiresSessionState
+{
+    private static readonly string CadenaConexionLegal =
+        @"Data Source=68.178.204.190;Initial Catalog=SistemaJuridicoLocal;User ID=numericasoft;Password=NumericaEcuador2026$;Connect Timeout=15;";
+
+    public bool IsReusable { get { return false; } }
+
+    private static string UsuarioActual(HttpContext c)
+    {
+        if (c.Session != null)
+        {
+            if (c.Session["userName"] != null) return Convert.ToString(c.Session["userName"]);
+            if (c.Session["usuario"] != null) return Convert.ToString(c.Session["usuario"]);
+        }
+        if (c.User != null && c.User.Identity != null && c.User.Identity.IsAuthenticated) return c.User.Identity.Name;
+        return "Sistema";
+    }
+
+    private static void AsegurarTabla(SqlConnection con)
+    {
+        using (SqlCommand cmd = new SqlCommand(@"
+            IF OBJECT_ID('dbo.LegalConfigSmtp', 'U') IS NULL
+            CREATE TABLE dbo.LegalConfigSmtp (
+                ConfigId           INT PRIMARY KEY DEFAULT 1,
+                Host               NVARCHAR(150) NOT NULL,
+                Puerto             INT NOT NULL DEFAULT 587,
+                CorreoRemitente    NVARCHAR(150) NOT NULL,
+                NombreRemitente    NVARCHAR(150) NOT NULL DEFAULT 'Área Legal - Números One',
+                ClaveApp           NVARCHAR(250) NOT NULL,
+                UsarSsl            BIT NOT NULL DEFAULT 1,
+                FechaActualizacion DATETIME NOT NULL DEFAULT GETDATE()
+            );
+            IF NOT EXISTS (SELECT 1 FROM dbo.LegalConfigSmtp WHERE ConfigId = 1)
+                INSERT INTO dbo.LegalConfigSmtp (ConfigId, Host, Puerto, CorreoRemitente, NombreRemitente, ClaveApp, UsarSsl)
+                VALUES (1, 'smtp.gmail.com', 587, 'abgnumber7@gmail.com', N'Área Legal - Números One', 'jdxawdrxgqbrwhzu', 1);
+            IF OBJECT_ID('dbo.LegalCorreos', 'U') IS NULL
+            BEGIN
+                CREATE TABLE dbo.LegalCorreos (
+                    CorreoId     INT IDENTITY(1,1) PRIMARY KEY,
+                    ExpedienteId INT NOT NULL,
+                    Direccion    NVARCHAR(20) NOT NULL,
+                    Categoria    NVARCHAR(80) NOT NULL DEFAULT 'Comunicación Cliente',
+                    De           NVARCHAR(250) NOT NULL,
+                    Para         NVARCHAR(500) NOT NULL,
+                    Cc           NVARCHAR(500) NULL,
+                    Asunto       NVARCHAR(300) NOT NULL,
+                    Cuerpo       NVARCHAR(MAX) NOT NULL,
+                    AdjuntosJson NVARCHAR(MAX) NULL,
+                    EnBitacora   BIT NOT NULL DEFAULT 1,
+                    FechaEvento  DATETIME NOT NULL DEFAULT GETDATE()
+                );
+                CREATE INDEX IX_LegalCorreos_ExpedienteId ON dbo.LegalCorreos (ExpedienteId);
+            END
+            IF COL_LENGTH('dbo.LegalCorreos','MensajeUid') IS NULL
+                ALTER TABLE dbo.LegalCorreos ADD MensajeUid NVARCHAR(250) NULL;
+            IF OBJECT_ID('dbo.LegalDocumentos', 'U') IS NULL
+            BEGIN
+                CREATE TABLE dbo.LegalDocumentos (
+                    DocumentoId   INT IDENTITY(1,1) PRIMARY KEY,
+                    ExpedienteId  INT NOT NULL,
+                    NombreArchivo NVARCHAR(260) NOT NULL,
+                    TipoDocumento NVARCHAR(80) NOT NULL,
+                    Version       NVARCHAR(20) NOT NULL DEFAULT 'v1.0',
+                    SubidoPor     NVARCHAR(120) NOT NULL,
+                    TamanoBytes   BIGINT NOT NULL,
+                    ContentType   NVARCHAR(120) NOT NULL,
+                    Contenido     VARBINARY(MAX) NOT NULL,
+                    FechaSubida   DATETIME NOT NULL DEFAULT GETDATE()
+                );
+            END", con))
+        {
+            cmd.ExecuteNonQuery();
+        }
+    }
+
+    private static void RegistrarAuditoria(SqlConnection con, HttpContext ctx, string usr, string acc, int regId, string det)
+    {
+        try
+        {
+            string ip = ctx.Request.ServerVariables["HTTP_X_FORWARDED_FOR"] ?? ctx.Request.UserHostAddress ?? "";
+            using (SqlCommand cmd = new SqlCommand(
+                "INSERT INTO dbo.LegalAuditoria (Usuario, Accion, Entidad, RegistroId, Detalle, IpCliente, FechaEvento) VALUES (@U, @A, 'LegalCorreos', @R, @D, @I, DATEADD(hour, -5, GETUTCDATE()))", con))
+            {
+                cmd.Parameters.AddWithValue("@U", usr);
+                cmd.Parameters.AddWithValue("@A", acc);
+                cmd.Parameters.AddWithValue("@R", regId);
+                cmd.Parameters.AddWithValue("@D", det ?? "");
+                cmd.Parameters.AddWithValue("@I", ip);
+                cmd.ExecuteNonQuery();
+            }
+        }
+        catch { }
+    }
+
+    public void ProcessRequest(HttpContext context)
+    {
+        context.Response.ContentType = "application/json; charset=utf-8";
+        var js = new JavaScriptSerializer();
+
+        bool autenticado = (context.User != null && context.User.Identity != null && context.User.Identity.IsAuthenticated) ||
+                           (context.Session != null && (context.Session["userName"] != null || context.Session["usuario"] != null));
+        if (!autenticado)
+        {
+            context.Response.StatusCode = 401;
+            context.Response.Write(js.Serialize(new { success = false, error = "Sesión no iniciada o expirada." }));
+            return;
+        }
+
+        try
+        {
+            using (SqlConnection con = new SqlConnection(CadenaConexionLegal))
+            {
+                con.Open();
+                AsegurarTabla(con);
+
+                string qAcc = (context.Request.QueryString["accion"] ?? "").Trim().ToLowerInvariant();
+                if (qAcc == "listar")
+                {
+                    int expId = 0;
+                    int.TryParse(context.Request.QueryString["expedienteId"], out expId);
+
+                    string remCorreo = "", remNombre = "Área Legal - Números One";
+                    bool smtpOk = false;
+                    if (new SqlCommand("SELECT OBJECT_ID('dbo.LegalConfigSmtp','U')", con).ExecuteScalar() != DBNull.Value)
+                    {
+                        using (SqlCommand cmdS = new SqlCommand("SELECT TOP 1 CorreoRemitente, NombreRemitente, ClaveApp FROM dbo.LegalConfigSmtp WHERE ConfigId = 1", con))
+                        using (SqlDataReader rs = cmdS.ExecuteReader())
+                        {
+                            if (rs.Read())
+                            {
+                                remCorreo = Convert.ToString(rs["CorreoRemitente"]);
+                                remNombre = Convert.ToString(rs["NombreRemitente"]);
+                                smtpOk = !string.IsNullOrWhiteSpace(remCorreo) && !string.IsNullOrWhiteSpace(Convert.ToString(rs["ClaveApp"]));
+                            }
+                        }
+                    }
+
+                    var items = new List<object>();
+                    using (SqlCommand cmd = new SqlCommand(
+                        "SELECT CorreoId, Direccion, Categoria, De, Para, ISNULL(Cc,'') AS Cc, Asunto, Cuerpo, ISNULL(AdjuntosJson,'[]') AS AdjuntosJson, EnBitacora, FechaEvento FROM dbo.LegalCorreos WHERE ExpedienteId = @E ORDER BY FechaEvento DESC, CorreoId DESC", con))
+                    {
+                        cmd.Parameters.AddWithValue("@E", expId);
+                        using (SqlDataReader r = cmd.ExecuteReader())
+                        {
+                            while (r.Read())
+                            {
+                                items.Add(new
+                                {
+                                    id = Convert.ToInt32(r["CorreoId"]),
+                                    direccion = Convert.ToString(r["Direccion"]),
+                                    categoria = Convert.ToString(r["Categoria"]),
+                                    de = Convert.ToString(r["De"]),
+                                    para = Convert.ToString(r["Para"]),
+                                    cc = Convert.ToString(r["Cc"]),
+                                    asunto = Convert.ToString(r["Asunto"]),
+                                    cuerpo = Convert.ToString(r["Cuerpo"]),
+                                    adjuntosJson = Convert.ToString(r["AdjuntosJson"]),
+                                    enBitacora = Convert.ToBoolean(r["EnBitacora"]),
+                                    fecha = Convert.ToDateTime(r["FechaEvento"]).ToString("dd/MM/yyyy · HH:mm")
+                                });
+                            }
+                        }
+                    }
+                    context.Response.Write(js.Serialize(new { success = true, items = items, smtpOk = smtpOk, remitenteCorreo = remCorreo, remitenteNombre = remNombre }));
+                    return;
+                }
+
+                string body;
+                using (var sr = new StreamReader(context.Request.InputStream)) body = sr.ReadToEnd();
+                var data = js.Deserialize<Dictionary<string, object>>(body);
+
+                string accion = data != null && data.ContainsKey("accion") ? Convert.ToString(data["accion"] ?? "").Trim().ToLowerInvariant() : "enviar";
+                int expedienteId = data != null && data.ContainsKey("expedienteId") && data["expedienteId"] != null ? Convert.ToInt32(data["expedienteId"]) : 0;
+                if (expedienteId <= 0) throw new InvalidOperationException("Expediente inválido.");
+
+                if (accion == "sincronizar")
+                {
+                    string codigoExp = data != null && data.ContainsKey("codigo") ? Convert.ToString(data["codigo"] ?? "").Trim() : "";
+                    if (string.IsNullOrWhiteSpace(codigoExp)) codigoExp = "EXP-" + expedienteId;
+
+                    string smtpHost = "", remCorreo = "", clave = "";
+                    using (SqlCommand cmdS = new SqlCommand("SELECT TOP 1 Host, CorreoRemitente, ClaveApp FROM dbo.LegalConfigSmtp WHERE ConfigId = 1", con))
+                    using (SqlDataReader rs = cmdS.ExecuteReader())
+                    {
+                        if (rs.Read())
+                        {
+                            smtpHost = Convert.ToString(rs["Host"]);
+                            remCorreo = Convert.ToString(rs["CorreoRemitente"]);
+                            clave = Convert.ToString(rs["ClaveApp"]);
+                        }
+                    }
+                    if (string.IsNullOrWhiteSpace(remCorreo) || string.IsNullOrWhiteSpace(clave))
+                        throw new InvalidOperationException("No hay cuenta configurada para sincronizar.");
+
+                    string imapHost = smtpHost.IndexOf("gmail", StringComparison.OrdinalIgnoreCase) >= 0 ? "imap.gmail.com" : smtpHost.Replace("smtp.", "imap.");
+                    int nuevos = 0;
+
+                    ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12 | SecurityProtocolType.Tls11 | SecurityProtocolType.Tls;
+                    using (var imap = new ImapClient())
+                    {
+                        imap.ServerCertificateValidationCallback = (s, c, ch, err) => true;
+                        imap.Connect(imapHost, 993, SecureSocketOptions.SslOnConnect);
+                        imap.Authenticate(remCorreo, clave);
+
+                        var inbox = imap.Inbox;
+                        inbox.Open(FolderAccess.ReadOnly);
+                        var uids = inbox.Search(SearchQuery.SubjectContains(codigoExp));
+                        int start = Math.Max(0, uids.Count - 20);
+                        for (int i = uids.Count - 1; i >= start; i--)
+                        {
+                            var msg = inbox.GetMessage(uids[i]);
+                            string msgId = !string.IsNullOrEmpty(msg.MessageId) ? msg.MessageId : ("UID-" + uids[i].Id);
+
+                            // Saltar los que nosotros mismos enviamos desde el correo institucional si no son respuestas externas
+                            string deAddr = msg.From != null ? msg.From.ToString() : "";
+                            if (deAddr.IndexOf(remCorreo, StringComparison.OrdinalIgnoreCase) >= 0) continue;
+
+                            bool yaExiste = false;
+                            using (SqlCommand cmdEx = new SqlCommand("SELECT COUNT(*) FROM dbo.LegalCorreos WHERE ExpedienteId = @E AND MensajeUid = @U", con))
+                            {
+                                cmdEx.Parameters.AddWithValue("@E", expedienteId);
+                                cmdEx.Parameters.AddWithValue("@U", msgId);
+                                yaExiste = Convert.ToInt32(cmdEx.ExecuteScalar()) > 0;
+                            }
+                            if (yaExiste) continue;
+
+                            var adjList = new List<object>();
+                            foreach (var att in msg.Attachments)
+                            {
+                                var part = att as MimePart;
+                                if (part == null) continue;
+                                string fn = string.IsNullOrWhiteSpace(part.FileName) ? "adjunto.bin" : part.FileName;
+                                using (var ms = new MemoryStream())
+                                {
+                                    part.Content.DecodeTo(ms);
+                                    byte[] bytes = ms.ToArray();
+                                    int docIdNew;
+                                    using (SqlCommand cmdDoc = new SqlCommand(
+                                        "INSERT INTO dbo.LegalDocumentos (ExpedienteId, NombreArchivo, TipoDocumento, Version, SubidoPor, TamanoBytes, ContentType, Contenido) OUTPUT INSERTED.DocumentoId VALUES (@E, @N, 'Adjunto Correo', 'v1.0', @S, @B, @C, @D)", con))
+                                    {
+                                        cmdDoc.Parameters.AddWithValue("@E", expedienteId);
+                                        cmdDoc.Parameters.AddWithValue("@N", fn);
+                                        cmdDoc.Parameters.AddWithValue("@S", deAddr);
+                                        cmdDoc.Parameters.AddWithValue("@B", bytes.Length);
+                                        cmdDoc.Parameters.AddWithValue("@C", part.ContentType != null ? part.ContentType.MimeType : "application/octet-stream");
+                                        cmdDoc.Parameters.AddWithValue("@D", bytes);
+                                        docIdNew = Convert.ToInt32(cmdDoc.ExecuteScalar());
+                                    }
+                                    adjList.Add(new { id = docIdNew, nombre = fn, tamano = bytes.Length >= 1048576 ? (bytes.Length / 1048576.0).ToString("0.0") + " MB" : (bytes.Length / 1024.0).ToString("0") + " KB" });
+                                }
+                            }
+
+                            string cuerpoTxt = !string.IsNullOrWhiteSpace(msg.TextBody) ? msg.TextBody : "(Mensaje HTML recibido)";
+                            string asuTxt = msg.Subject ?? "(Sin asunto)";
+                            DateTime fEnv = msg.Date != DateTimeOffset.MinValue ? msg.Date.UtcDateTime.AddHours(-5) : DateTime.UtcNow.AddHours(-5);
+
+                            int newMailId;
+                            using (SqlCommand cmdIns = new SqlCommand(@"
+                                INSERT INTO dbo.LegalCorreos (ExpedienteId, Direccion, Categoria, De, Para, Cc, Asunto, Cuerpo, AdjuntosJson, EnBitacora, FechaEvento, MensajeUid)
+                                OUTPUT INSERTED.CorreoId
+                                VALUES (@E, 'RECIBIDO', 'Respuesta / Entrante', @De, @Para, '', @Asu, @Cue, @Adj, 1, @Fec, @Uid)", con))
+                            {
+                                cmdIns.Parameters.AddWithValue("@E", expedienteId);
+                                cmdIns.Parameters.AddWithValue("@De", deAddr);
+                                cmdIns.Parameters.AddWithValue("@Para", remCorreo);
+                                cmdIns.Parameters.AddWithValue("@Asu", asuTxt);
+                                cmdIns.Parameters.AddWithValue("@Cue", cuerpoTxt);
+                                cmdIns.Parameters.AddWithValue("@Adj", js.Serialize(adjList));
+                                cmdIns.Parameters.AddWithValue("@Fec", fEnv);
+                                cmdIns.Parameters.AddWithValue("@Uid", msgId);
+                                newMailId = Convert.ToInt32(cmdIns.ExecuteScalar());
+                            }
+                            RegistrarAuditoria(con, context, UsuarioActual(context), "SINCRONIZAR_CORREO", newMailId, asuTxt);
+                            nuevos++;
+                        }
+                        imap.Disconnect(true);
+                    }
+                    context.Response.Write(js.Serialize(new { success = true, nuevos = nuevos }));
+                    return;
+                }
+
+                string para = data != null && data.ContainsKey("para") ? Convert.ToString(data["para"] ?? "").Trim() : "";
+                string cc = data != null && data.ContainsKey("cc") ? Convert.ToString(data["cc"] ?? "").Trim() : "";
+                string deExt = data != null && data.ContainsKey("de") ? Convert.ToString(data["de"] ?? "").Trim() : "";
+                string categoria = data != null && data.ContainsKey("categoria") ? Convert.ToString(data["categoria"] ?? "").Trim() : "Comunicación Cliente";
+                string asunto = data != null && data.ContainsKey("asunto") ? Convert.ToString(data["asunto"] ?? "").Trim() : "";
+                string cuerpo = data != null && data.ContainsKey("cuerpo") ? Convert.ToString(data["cuerpo"] ?? "").Trim() : "";
+                bool enBitacora = data == null || !data.ContainsKey("enBitacora") || data["enBitacora"] == null || Convert.ToBoolean(data["enBitacora"]);
+
+                if (string.IsNullOrWhiteSpace(asunto) || string.IsNullOrWhiteSpace(cuerpo))
+                    throw new InvalidOperationException("Asunto y contenido del mensaje son obligatorios.");
+
+                string deFinal = deExt;
+                string direccion = accion == "registrar" ? "RECIBIDO" : "ENVIADO";
+                var adjuntosMeta = new List<object>();
+
+                if (direccion == "ENVIADO")
+                {
+                    if (string.IsNullOrWhiteSpace(para)) throw new InvalidOperationException("Ingresa al menos un destinatario.");
+
+                    string host = "", remCorreo = "", remNombre = "Área Legal - Números One", clave = "";
+                    int puerto = 587;
+                    bool usarSsl = true;
+
+                    if (new SqlCommand("SELECT OBJECT_ID('dbo.LegalConfigSmtp','U')", con).ExecuteScalar() != DBNull.Value)
+                    {
+                        using (SqlCommand cmdS = new SqlCommand("SELECT TOP 1 Host, Puerto, CorreoRemitente, NombreRemitente, ClaveApp, UsarSsl FROM dbo.LegalConfigSmtp WHERE ConfigId = 1", con))
+                        using (SqlDataReader rs = cmdS.ExecuteReader())
+                        {
+                            if (rs.Read())
+                            {
+                                host = Convert.ToString(rs["Host"]);
+                                puerto = Convert.ToInt32(rs["Puerto"]);
+                                remCorreo = Convert.ToString(rs["CorreoRemitente"]);
+                                remNombre = Convert.ToString(rs["NombreRemitente"]);
+                                clave = Convert.ToString(rs["ClaveApp"]);
+                                usarSsl = Convert.ToBoolean(rs["UsarSsl"]);
+                            }
+                        }
+                    }
+                    if (string.IsNullOrWhiteSpace(host) || string.IsNullOrWhiteSpace(remCorreo) || string.IsNullOrWhiteSpace(clave))
+                        throw new InvalidOperationException("Configura primero el correo SMTP en Configuración Legal.");
+
+                    deFinal = remNombre + " <" + remCorreo + ">";
+
+                    var docIds = new List<int>();
+                    if (data != null && data.ContainsKey("documentoIds") && data["documentoIds"] is System.Collections.ArrayList)
+                    {
+                        foreach (var obj in (System.Collections.ArrayList)data["documentoIds"])
+                        {
+                            int did;
+                            if (int.TryParse(Convert.ToString(obj), out did) && did > 0) docIds.Add(did);
+                        }
+                    }
+
+                    ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12 | SecurityProtocolType.Tls11 | SecurityProtocolType.Tls;
+                    using (var mail = new MailMessage())
+                    {
+                        mail.From = new MailAddress(remCorreo, remNombre);
+                        var rxEmail = new System.Text.RegularExpressions.Regex(@"^[^\s@]+@[^\s@]+\.[^\s@]{2,}$");
+                        try
+                        {
+                            foreach (string addr in para.Split(new[] { ',', ';' }, StringSplitOptions.RemoveEmptyEntries))
+                            {
+                                string em = addr.Trim();
+                                if (!rxEmail.IsMatch(em)) throw new InvalidOperationException("El correo '" + em + "' no es válido.");
+                                mail.To.Add(em);
+                            }
+                            if (!string.IsNullOrWhiteSpace(cc))
+                            {
+                                foreach (string addr in cc.Split(new[] { ',', ';' }, StringSplitOptions.RemoveEmptyEntries))
+                                {
+                                    string em = addr.Trim();
+                                    if (!rxEmail.IsMatch(em)) throw new InvalidOperationException("El correo en CC '" + em + "' no es válido.");
+                                    mail.CC.Add(em);
+                                }
+                            }
+                        }
+                        catch (FormatException)
+                        {
+                            throw new InvalidOperationException("Uno de los correos en Para o CC no tiene un formato válido.");
+                        }
+                        mail.Subject = asunto;
+                        mail.Body = cuerpo;
+                        mail.IsBodyHtml = false;
+
+                        foreach (int did in docIds)
+                        {
+                            using (SqlCommand cmdD = new SqlCommand("SELECT NombreArchivo, ContentType, TamanoBytes, Contenido FROM dbo.LegalDocumentos WHERE DocumentoId = @D AND ExpedienteId = @E", con))
+                            {
+                                cmdD.Parameters.AddWithValue("@D", did);
+                                cmdD.Parameters.AddWithValue("@E", expedienteId);
+                                using (SqlDataReader rd = cmdD.ExecuteReader())
+                                {
+                                    if (rd.Read())
+                                    {
+                                        string nom = Convert.ToString(rd["NombreArchivo"]);
+                                        string ct = Convert.ToString(rd["ContentType"]);
+                                        long bytesLen = Convert.ToInt64(rd["TamanoBytes"]);
+                                        byte[] bytes = (byte[])rd["Contenido"];
+                                        mail.Attachments.Add(new Attachment(new MemoryStream(bytes), nom, string.IsNullOrEmpty(ct) ? "application/octet-stream" : ct));
+                                        adjuntosMeta.Add(new { id = did, nombre = nom, tamano = bytesLen >= 1048576 ? (bytesLen / 1048576.0).ToString("0.0") + " MB" : (bytesLen / 1024.0).ToString("0") + " KB" });
+                                    }
+                                }
+                            }
+                        }
+
+                        using (var smtp = new SmtpClient(host, puerto))
+                        {
+                            smtp.EnableSsl = usarSsl;
+                            smtp.UseDefaultCredentials = false;
+                            smtp.Credentials = new NetworkCredential(remCorreo, clave);
+                            smtp.Timeout = 20000;
+                            smtp.Send(mail);
+                        }
+                    }
+                }
+                else
+                {
+                    if (string.IsNullOrWhiteSpace(deFinal)) throw new InvalidOperationException("Ingresa el remitente del correo recibido.");
+                    if (string.IsNullOrWhiteSpace(para)) para = "Área Legal - Números One";
+                }
+
+                int newId;
+                using (SqlCommand cmdIns = new SqlCommand(@"
+                    INSERT INTO dbo.LegalCorreos (ExpedienteId, Direccion, Categoria, De, Para, Cc, Asunto, Cuerpo, AdjuntosJson, EnBitacora, FechaEvento)
+                    OUTPUT INSERTED.CorreoId
+                    VALUES (@E, @Dir, @Cat, @De, @Para, @Cc, @Asu, @Cue, @Adj, @Bit, DATEADD(hour, -5, GETUTCDATE()))", con))
+                {
+                    cmdIns.Parameters.AddWithValue("@E", expedienteId);
+                    cmdIns.Parameters.AddWithValue("@Dir", direccion);
+                    cmdIns.Parameters.AddWithValue("@Cat", string.IsNullOrWhiteSpace(categoria) ? "Comunicación Cliente" : categoria);
+                    cmdIns.Parameters.AddWithValue("@De", deFinal);
+                    cmdIns.Parameters.AddWithValue("@Para", para);
+                    cmdIns.Parameters.AddWithValue("@Cc", cc);
+                    cmdIns.Parameters.AddWithValue("@Asu", asunto);
+                    cmdIns.Parameters.AddWithValue("@Cue", cuerpo);
+                    cmdIns.Parameters.AddWithValue("@Adj", js.Serialize(adjuntosMeta));
+                    cmdIns.Parameters.AddWithValue("@Bit", enBitacora);
+                    newId = Convert.ToInt32(cmdIns.ExecuteScalar());
+                }
+
+                if (enBitacora)
+                {
+                    try
+                    {
+                        string descBit = (direccion == "ENVIADO" ? "Correo enviado a " + para : "Correo recibido de " + deFinal) + " · Asunto: " + asunto;
+                        using (SqlCommand cmdB = new SqlCommand(
+                            "INSERT INTO dbo.LegalBitacora (ExpedienteId, TipoActuacion, Descripcion, EsNotaInterna, UsuarioResponsable, FechaActuacion, FechaRegistro) VALUES (@E, 'CORREO', @D, 0, @U, DATEADD(hour, -5, GETUTCDATE()), DATEADD(hour, -5, GETUTCDATE()))", con))
+                        {
+                            cmdB.Parameters.AddWithValue("@E", expedienteId);
+                            cmdB.Parameters.AddWithValue("@D", descBit);
+                            cmdB.Parameters.AddWithValue("@U", UsuarioActual(context));
+                            cmdB.ExecuteNonQuery();
+                        }
+                    }
+                    catch { }
+                }
+
+                RegistrarAuditoria(con, context, UsuarioActual(context), direccion == "ENVIADO" ? "ENVIAR_CORREO" : "ARCHIVAR_CORREO", newId, asunto);
+                context.Response.Write(js.Serialize(new { success = true, correoId = newId }));
+            }
+        }
+        catch (InvalidOperationException ex)
+        {
+            context.Response.StatusCode = 400;
+            context.Response.Write(js.Serialize(new { success = false, error = ex.Message }));
+        }
+        catch (SmtpException ex)
+        {
+            context.Response.StatusCode = 500;
+            context.Response.Write(js.Serialize(new { success = false, error = "Error SMTP: " + ex.Message }));
+        }
+        catch (Exception)
+        {
+            context.Response.StatusCode = 500;
+            context.Response.Write(js.Serialize(new { success = false, error = "Ocurrió un error al procesar el correo." }));
+        }
+    }
+}
