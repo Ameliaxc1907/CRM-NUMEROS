@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="12.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <Import Project="..\packages\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.2.0.1\build\net46\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.props" Condition="Exists('..\packages\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.2.0.1\build\net46\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.props')" />
   <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
@@ -414,6 +414,7 @@
     <Content Include="GestionTributaria\ReportesCliente.aspx" />
     <Content Include="GestionTributaria\RepositorioCotizaciones.aspx" />
     <Content Include="GestionTributaria\BajaServiciosSolicitudes.aspx" />
+    <Content Include="GestionTributaria\VentasBaja.ascx" />
     <Content Include="GestionTributaria\VentasConsultas.aspx" />
     <Content Include="Global.asax" />
     <Content Include="fonts\glyphicons-halflings-regular.woff2" />
@@ -1896,6 +1897,13 @@
       <DependentUpon>LegalizacionDecimosAnalisis.aspx</DependentUpon>
     </Compile>
     <Compile Include="GestionTributaria\NominaStore.cs" />
+    <Compile Include="GestionTributaria\ServicioArchivos.cs" />
+    <Compile Include="GestionTributaria\ServicioPdfTexto.cs" />
+    <Compile Include="GestionTributaria\ArchivosServicio.aspx.cs">
+      <DependentUpon>ArchivosServicio.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Content Include="GestionTributaria\ArchivosServicio.aspx" />
     <Compile Include="GestionTributaria\NominaMotor.cs" />
     <Compile Include="GestionTributaria\NominaAnalisis.aspx.cs">
       <DependentUpon>NominaAnalisis.aspx</DependentUpon>
@@ -1963,6 +1971,10 @@
     </Compile>
     <Compile Include="GestionTributaria\ContratoServicios.cs" />
     <Compile Include="GestionTributaria\BajaServicioAutorizacionService.cs" />
+    <Compile Include="GestionTributaria\VentasBaja.ascx.cs">
+      <DependentUpon>VentasBaja.ascx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
     <Compile Include="GestionTributaria\VentasFlujoService.cs" />
     <Compile Include="GestionTributaria\Cliente360ActividadService.cs" />
     <Compile Include="GestionTributaria\Cliente360ActividadService.Entidades.cs" />

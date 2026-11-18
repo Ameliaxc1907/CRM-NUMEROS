@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
-using System.IO.Compression;
 using System.Linq;
 using System.Text;
 using System.Web;
@@ -684,7 +683,7 @@ namespace AspxMvc.GestionTributaria
                 return;
             }
 
-            GuardarDatos(false);
+            if (!GuardarDatos(false)) return;
             hfGestionTerminada.Value = "1";
             pnlCierreServicio.Visible = true;
             if (btnFinalizarTop != null) btnFinalizarTop.Visible = true;
@@ -692,10 +691,6 @@ namespace AspxMvc.GestionTributaria
 
             try
             {
-                string xmlContent = RdepStore.GenerarXmlRdep(cab, ListaTrabajadores);
-                string rucSafe = string.IsNullOrWhiteSpace(cab.numRuc) ? "EMPLEADOR" : cab.numRuc.Trim();
-                string nombreXmlInterno = string.Format("RDEP_{0}_{1}.xml", rucSafe, cab.anio);
-
                 // Obtener razón social del cliente para el nombre del archivo ZIP
                 string razonSocial = (txtRazonSocial != null && !string.IsNullOrWhiteSpace(txtRazonSocial.Text))
                     ? txtRazonSocial.Text.Trim()
@@ -718,21 +713,9 @@ namespace AspxMvc.GestionTributaria
                 string nombreLimpio = SanitizarNombreArchivo(razonSocial);
                 string nombreArchivoZip = nombreLimpio + ".zip";
 
-                // Empaquetar el XML generado dentro del archivo ZIP
-                byte[] zipBytes;
-                using (var memoryStream = new MemoryStream())
-                {
-                    using (var archive = new ZipArchive(memoryStream, ZipArchiveMode.Create, true))
-                    {
-                        var entry = archive.CreateEntry(nombreXmlInterno, CompressionLevel.Optimal);
-                        using (var entryStream = entry.Open())
-                        using (var writer = new StreamWriter(entryStream, new UTF8Encoding(false)))
-                        {
-                            writer.Write(xmlContent);
-                        }
-                    }
-                    zipBytes = memoryStream.ToArray();
-                }
+                byte[] zipBytes = RdepStore.GenerarZipRdep(cab, ListaTrabajadores);
+
+                ServicioArchivos.Guardar(IdClienteServicio, "RDEP_DIMM.zip", zipBytes);
 
                 // Guardar en sesión para la descarga inmediata por iframe invisible
                 Session["RdepZip_" + IdClienteServicio] = zipBytes;
@@ -1405,9 +1388,16 @@ namespace AspxMvc.GestionTributaria
                 return;
             }
 
-            GuardarDatos(false);
+            if (!GuardarDatos(false)) return;
 
             int userId = Convert.ToInt32(Session["userId"]);
+            try { ServicioArchivos.Generar(IdClienteServicio); }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceError("Archivo del servicio {0}: {1}", IdClienteServicio, ex.GetType().Name);
+                MostrarMensaje("No fue posible archivar los documentos. Intente nuevamente antes de finalizar.", "danger");
+                return;
+            }
             if (VentasFlujoService.FinalizarVenta(IdClienteServicio, userId))
             {
                 MostrarMensaje("✓ Servicio RDEP finalizado exitosamente. Redirigiendo a la bandeja de análisis...", "success");

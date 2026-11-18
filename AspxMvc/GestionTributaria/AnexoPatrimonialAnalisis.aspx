@@ -484,6 +484,7 @@
 </asp:Content>
 
 <asp:Content ID="Content2" ContentPlaceHolderID="MainContent" runat="server">
+
     <div class="main-container-modern">
         
         <!-- ENCABEZADO MINIMALISTA CORPORATIVO -->
@@ -500,7 +501,8 @@
                     <span class="status-badge" style="background-color: #e0f2fe; color: #0284c7; border-color: #bae6fd;">ESTADO: <strong>EN ANÁLISIS</strong></span>
                 </div>
             </div>
-            <div>
+            <div style="display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap">
+                <a class="btn-action-secondary" title="Consultar y descargar los archivos del servicio" target="_blank" rel="noopener" href='<%= ResolveUrl("~/GestionTributaria/ArchivosServicio.aspx?idServicio=" + SecServicio) %>'>Archivos PDF / ZIP</a>
                 <asp:HyperLink ID="lnkVolverFlujo" runat="server" NavigateUrl="~/GestionTributaria/PrincipalFlujo.aspx" CssClass="btn-action-secondary">
                     &larr; Volver a Bandeja de Análisis
                 </asp:HyperLink>

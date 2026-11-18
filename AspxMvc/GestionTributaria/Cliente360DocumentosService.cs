@@ -39,7 +39,13 @@ namespace AspxMvc.GestionTributaria
             return tabla.Rows[0];
         }
 
-        private static DataTable Consultar(int cliente, int usuario, string origen, long id, int desde, int cantidad)
+        internal static DataTable ListarParaVenta(int cliente, int usuario, int venta)
+        {
+            if (venta <= 0) throw new ArgumentOutOfRangeException("venta");
+            return Consultar(cliente, usuario, "", 0, 0, int.MaxValue, venta);
+        }
+
+        private static DataTable Consultar(int cliente, int usuario, string origen, long id, int desde, int cantidad, int? venta = null)
         {
             if (cliente <= 0 || usuario <= 0) throw new InvalidOperationException("Seleccione un cliente e inicie sesión.");
             using (var cn = new SqlConnection(Cadena))
@@ -63,6 +69,7 @@ LEFT JOIN dbo.GTCLIENTESSERVICIOS V ON V.sec=D.VentaId AND V.idCliente=@cliente
 LEFT JOIN dbo.GTSERVICIOS S ON S.idServicio=V.idServicio
 LEFT JOIN dbo.Usuario U ON U.usu_secuencial=D.UsuarioId
 WHERE (@origen='' OR D.Origen=@origen) AND (@id=0 OR D.DocumentoId=@id)
+ AND (@venta IS NULL OR D.VentaId=@venta)
 ORDER BY D.Fecha DESC,D.Origen,D.DocumentoId DESC,D.VentaId
 OFFSET @desde ROWS FETCH NEXT @cantidad ROWS ONLY;";
                 using (var cmd = new SqlCommand(sql, cn))
@@ -72,6 +79,7 @@ OFFSET @desde ROWS FETCH NEXT @cantidad ROWS ONLY;";
                     cmd.Parameters.Add("@usuario", SqlDbType.Int).Value = usuario;
                     cmd.Parameters.Add("@origen", SqlDbType.VarChar, 30).Value = origen;
                     cmd.Parameters.Add("@id", SqlDbType.BigInt).Value = id;
+                    cmd.Parameters.Add("@venta", SqlDbType.Int).Value = (object)venta ?? DBNull.Value;
                     cmd.Parameters.Add("@desde", SqlDbType.Int).Value = desde;
                     cmd.Parameters.Add("@cantidad", SqlDbType.Int).Value = cantidad;
                     var tabla = new DataTable();

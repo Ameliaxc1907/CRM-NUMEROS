@@ -138,6 +138,7 @@
 </style>
 </asp:Content>
 <asp:Content ID="MainContent" ContentPlaceHolderID="MainContent" runat="server">
+
 <section id="nominaPage" class="rfdIgnore" aria-label="Gestión de Nómina en Análisis">
  <div class="nm-card nm-header">
   <div><span class="nm-eyebrow">Flujo de Análisis · Servicios 85 / 86 / 87</span><h1>Nómina</h1>
@@ -149,6 +150,7 @@
     <span><strong>Caso actual:</strong> <asp:Label ID="lblVenta" runat="server" /></span>
     <span><strong>Estado del período:</strong> <asp:Label ID="lblEstado" runat="server" /></span></div>
   </div>
+  <a class="nm-btn nm-btn--secondary" title="Consultar y descargar los archivos del servicio" target="_blank" rel="noopener" href='<%= ResolveUrl("~/GestionTributaria/ArchivosServicio.aspx?idServicio=" + IdVenta) %>'>Archivos PDF / ZIP</a>
  </div>
  <asp:Label ID="lblMensaje" runat="server" EnableViewState="false" />
  <div class="nm-card"><div class="nm-section-head"><h2>Ventas del año</h2><span class="nm-muted">Cada mes conserva su propio caso de venta.</span></div>

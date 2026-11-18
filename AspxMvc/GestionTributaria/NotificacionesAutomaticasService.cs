@@ -8,6 +8,7 @@ namespace AspxMvc
     {
         internal const string Origen = "AUTO_FLUJO";
         internal const string VentaRegistrada = "VENTA_REGISTRADA";
+        internal const string VentaDadaDeBaja = "VENTA_DADA_DE_BAJA";
         internal const string CotizacionRegistrada = "COTIZACION_REGISTRADA";
         internal const string RegistroEditado = "REGISTRO_EDITADO";
         internal const string ContratoAceptado = "CONTRATO_ACEPTADO";
@@ -28,6 +29,51 @@ namespace AspxMvc
                 || GestionTributaria.RepositorioTramitesService.EsVentaDeTramite(idVenta))
                 return;
             NotificarPerfiles(idVenta, emisorId, evento, accion, new[] { 4, 10 }, unica);
+        }
+
+        internal static void NotificarBajaAnalisis(System.Data.SqlClient.SqlConnection conexion,
+            System.Data.SqlClient.SqlTransaction transaccion,
+            GestionTributaria.BajaServicioAutorizacionService.ResumenVentaParaBaja venta,
+            int solicitudId, int emisorId)
+        {
+            NotificarEstadoVentaAnalisis(conexion, transaccion, venta, solicitudId, emisorId,
+                VentaDadaDeBaja, "Venta dada de baja", "No continuar con la gestión de esta venta.");
+        }
+
+        internal static void NotificarReactivacionAnalisis(System.Data.SqlClient.SqlConnection conexion,
+            System.Data.SqlClient.SqlTransaction transaccion,
+            GestionTributaria.BajaServicioAutorizacionService.ResumenVentaParaBaja venta,
+            int solicitudId, int emisorId)
+        {
+            NotificarEstadoVentaAnalisis(conexion, transaccion, venta, solicitudId, emisorId,
+                "VENTA_REACTIVADA", "Venta reactivada", "La venta vuelve a estar activa.");
+        }
+
+        private static void NotificarEstadoVentaAnalisis(System.Data.SqlClient.SqlConnection conexion,
+            System.Data.SqlClient.SqlTransaction transaccion,
+            GestionTributaria.BajaServicioAutorizacionService.ResumenVentaParaBaja venta,
+            int solicitudId, int emisorId, string evento, string accion, string indicacion)
+        {
+            string mensaje = accion + (solicitudId > 0 ? ". Solicitud de baja #" + solicitudId : string.Empty)
+                + ". Proceso: " + (string.IsNullOrWhiteSpace(venta.Proceso) ? venta.VentaId.ToString() : venta.Proceso.Trim())
+                + ". Cliente: " + venta.ClienteNombre + ". Servicio: " + venta.ServicioNombre
+                + ". " + indicacion;
+
+            // Usar la transacción de la baja: si falla el aviso, tampoco se desactiva la venta.
+            using (var cmd = new System.Data.SqlClient.SqlCommand(@"
+                INSERT INTO dbo.Mensajes
+                    (RemitenteID, DestinatarioID, Mensaje, FechaEnvio, Leido, origen, estado, idServicio)
+                SELECT @emisor, U.usu_secuencial, @mensaje, GETDATE(), 0, @origen, @evento, @venta
+                FROM dbo.Usuario U
+                WHERE U.usu_estado = 'A' AND U.tipoUsuario IN (4, 10)", conexion, transaccion))
+            {
+                cmd.Parameters.AddWithValue("@emisor", emisorId);
+                cmd.Parameters.AddWithValue("@mensaje", mensaje);
+                cmd.Parameters.AddWithValue("@origen", Origen);
+                cmd.Parameters.AddWithValue("@evento", evento);
+                cmd.Parameters.AddWithValue("@venta", venta.VentaId);
+                cmd.ExecuteNonQuery();
+            }
         }
 
         internal static void NotificarFacturacionElectronica(int idVenta, int emisorId)

@@ -985,6 +985,14 @@ namespace AspxMvc.GestionTributaria
                 return;
             }
 
+            try { ServicioArchivos.Guardar(SecServicio, "Anexo_patrimonial_DIMM.zip", zipBytes); }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceError("Archivo patrimonial {0}: {1}", SecServicio, ex.GetType().Name);
+                MostrarMensaje("No fue posible archivar el ZIP. Intente nuevamente.", false);
+                return;
+            }
+
             // Marcar como generado y análisis confirmado
             estado.ArchivoGenerado = true;
             estado.FechaArchivo = DateTime.Now.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture);
@@ -1044,6 +1052,13 @@ namespace AspxMvc.GestionTributaria
                 return;
             }
 
+            try { ServicioArchivos.Generar(SecServicio); }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceError("Archivo del servicio {0}: {1}", SecServicio, ex.GetType().Name);
+                MostrarMensaje("No fue posible archivar los documentos. Intente nuevamente antes de finalizar.", false);
+                return;
+            }
             if (VentasFlujoService.FinalizarVenta(SecServicio, UsuarioActualId))
             {
                 using (var db = new Datos.DB_9AE444_facturacionAvEntities())

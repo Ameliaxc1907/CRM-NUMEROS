@@ -5,6 +5,7 @@ using System.Data;
 using System.Data.SqlClient;
 using System.Globalization;
 using System.IO;
+using System.IO.Compression;
 using System.Linq;
 using System.Text;
 using System.Web.Script.Serialization;
@@ -210,6 +211,16 @@ END";
 
         public static bool Cargar(int idClienteServicio, out RdepCabecera cabecera, out List<RdepRegistro> empleados, out string error)
         {
+            return Cargar(idClienteServicio, out cabecera, out empleados, out error, true);
+        }
+
+        internal static bool CargarExistente(int idClienteServicio, out RdepCabecera cabecera, out List<RdepRegistro> empleados, out string error)
+        {
+            return Cargar(idClienteServicio, out cabecera, out empleados, out error, false);
+        }
+
+        private static bool Cargar(int idClienteServicio, out RdepCabecera cabecera, out List<RdepRegistro> empleados, out string error, bool asegurarTabla)
+        {
             cabecera = new RdepCabecera();
             empleados = new List<RdepRegistro>();
             error = string.Empty;
@@ -217,7 +228,7 @@ END";
             if (idClienteServicio <= 0)
                 return true;
 
-            if (!AsegurarTabla(out error))
+            if (asegurarTabla && !AsegurarTabla(out error))
                 return false;
 
             try
@@ -717,6 +728,23 @@ END";
             }
 
             return System.Text.RegularExpressions.Regex.Replace(sb.ToString().Trim(), @"\s+", " ");
+        }
+
+        public static byte[] GenerarZipRdep(RdepCabecera cab, List<RdepRegistro> empleados)
+        {
+            string xml = GenerarXmlRdep(cab, empleados);
+            string ruc = string.IsNullOrWhiteSpace(cab.numRuc) ? "EMPLEADOR" : cab.numRuc.Trim();
+            using (var salida = new MemoryStream())
+            {
+                using (var zip = new ZipArchive(salida, ZipArchiveMode.Create, true))
+                {
+                    var entry = zip.CreateEntry(string.Format("RDEP_{0}_{1}.xml", ruc, cab.anio), CompressionLevel.Optimal);
+                    // El mismo XML produce el mismo ZIP; no crea versiones por la hora de descarga.
+                    entry.LastWriteTime = new DateTimeOffset(2000, 1, 1, 0, 0, 0, TimeSpan.Zero);
+                    using (var writer = new StreamWriter(entry.Open(), new UTF8Encoding(false))) writer.Write(xml);
+                }
+                return salida.ToArray();
+            }
         }
 
         public static string GenerarXmlRdep(RdepCabecera cab, List<RdepRegistro> empleados)

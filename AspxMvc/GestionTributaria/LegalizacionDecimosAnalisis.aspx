@@ -131,6 +131,7 @@
     </style>
 </asp:Content>
 <asp:Content ID="MainContent" ContentPlaceHolderID="MainContent" runat="server">
+
     <asp:HiddenField ID="hfDocumento" runat="server" />
     <asp:HiddenField ID="hfConfiguracion" runat="server" />
     <asp:HiddenField ID="hfPestana" runat="server" />
@@ -150,7 +151,10 @@
                     <span><strong>Venta:</strong> <asp:Label ID="lblServicio" runat="server" /></span>
                 </div>
             </div>
-            <span class="ld-badge"><asp:Label ID="lblEstado" runat="server" Text="Pendiente" /></span>
+            <div style="display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap">
+                <a class="ld-btn ld-btn--secondary" title="Consultar y descargar los archivos del servicio" target="_blank" rel="noopener" href='<%= ResolveUrl("~/GestionTributaria/ArchivosServicio.aspx?idServicio=" + IdClienteServicio) %>'>Archivos PDF / ZIP</a>
+                <span class="ld-badge"><asp:Label ID="lblEstado" runat="server" Text="Pendiente" /></span>
+            </div>
         </div>
 
         <asp:Label ID="lblMensaje" runat="server" CssClass="ld-alert" role="alert" />
