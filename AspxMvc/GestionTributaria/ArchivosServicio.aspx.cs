@@ -15,6 +15,8 @@ namespace AspxMvc.GestionTributaria
         protected Button generar;
         protected HyperLink zip;
         protected GridView archivos;
+        protected FileUpload adjunto;
+        protected Button subir;
         private int Id { get { int id; return int.TryParse(Request.QueryString["idServicio"], out id) ? id : 0; } }
 
         protected override void OnInit(EventArgs e)
@@ -25,7 +27,7 @@ namespace AspxMvc.GestionTributaria
 
         protected void Page_Load(object sender, EventArgs e)
         {
-            generar.Enabled = zip.Visible = false;
+            generar.Enabled = subir.Enabled = zip.Visible = false;
             try
             {
                 var caso = ServicioArchivos.ValidarAcceso(Id);
@@ -34,12 +36,17 @@ namespace AspxMvc.GestionTributaria
                 if (Request.QueryString["descargar"] != null)
                 {
                     string nombre = Request.QueryString["descargar"];
-                    byte[] bytes = nombre == "todos" ? ServicioArchivos.CrearZip(Id) : ServicioArchivos.Leer(Id, nombre);
+                    byte[] bytes = nombre == "todos" ? ServicioArchivos.CrearZip(Id) : ServicioArchivos.Leer(Id, nombre, out nombre);
                     Enviar(bytes, nombre == "todos" ? "Archivos_servicio_" + Id + ".zip" : nombre);
                     return;
                 }
-                generar.Enabled = true;
-                if (!IsPostBack) Cargar();
+                generar.Enabled = subir.Enabled = true;
+                if (!IsPostBack)
+                {
+                    try { ServicioArchivos.Generar(Id); }
+                    catch (InvalidOperationException ex) { MostrarError("Se muestran los archivos disponibles. " + ex.Message); }
+                    Cargar();
+                }
             }
             catch (InvalidOperationException ex) { MostrarError(ex.Message); }
             catch (Exception ex)
@@ -47,6 +54,29 @@ namespace AspxMvc.GestionTributaria
                 System.Diagnostics.Trace.TraceError("Archivos del servicio {0}: {1}", Id, ex.GetType().Name);
                 MostrarError("No se pudieron consultar los archivos del servicio. Intente nuevamente.");
             }
+        }
+
+        protected void Subir_Click(object sender, EventArgs e)
+        {
+            if (!subir.Enabled) return;
+            try
+            {
+                if (!adjunto.HasFile || adjunto.PostedFile.ContentLength > 8 * 1024 * 1024)
+                    throw new InvalidOperationException("Seleccione un archivo de hasta 8 MB.");
+                using (var contenido = new MemoryStream())
+                {
+                    adjunto.PostedFile.InputStream.CopyTo(contenido);
+                    ServicioArchivos.Adjuntar(Id, adjunto.FileName, contenido.ToArray());
+                }
+                mensaje.Text = "Archivo adjuntado. Ya está disponible individualmente y dentro del ZIP.";
+            }
+            catch (InvalidOperationException ex) { MostrarError(ex.Message); }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceError("Adjunto del servicio {0}: {1}", Id, ex.GetType().Name);
+                MostrarError("No fue posible guardar el adjunto. Los archivos anteriores se conservan.");
+            }
+            Cargar();
         }
 
         protected void Generar_Click(object sender, EventArgs e)
@@ -70,10 +100,10 @@ namespace AspxMvc.GestionTributaria
         {
             var lista = ServicioArchivos.Listar(Id);
             archivos.DataSource = lista.Select(f => new {
-                Documento = Path.GetFileNameWithoutExtension(f.Name).Substring(0, Path.GetFileNameWithoutExtension(f.Name).Length - 65).Replace('_', ' '),
-                Formato = f.Extension.TrimStart('.').ToUpperInvariant(),
-                Fecha = f.CreationTimeUtc.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) + " UTC",
-                Tamano = (f.Length / 1024m).ToString("N1") + " KB", Url = Url(f.Name)
+                Documento = f.Nombre, f.Origen, f.Estado,
+                Formato = Path.GetExtension(f.Nombre).TrimStart('.').ToUpperInvariant(),
+                Fecha = f.FechaUtc.HasValue ? f.FechaUtc.Value.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) + " UTC" : "—",
+                Tamano = f.Tamano.HasValue ? (f.Tamano.Value / 1024m).ToString("N1") + " KB" : "—", Url = f.Disponible ? Url(f.Id) : null
             });
             archivos.DataBind();
             zip.Visible = lista.Count > 0;
@@ -89,11 +119,11 @@ namespace AspxMvc.GestionTributaria
         private void Enviar(byte[] bytes, string nombre)
         {
             Response.Clear();
-            Response.ContentType = nombre.EndsWith(".zip", StringComparison.Ordinal) ? "application/zip" :
-                nombre.EndsWith(".pdf", StringComparison.Ordinal) ? "application/pdf" : "application/xml";
+            Response.ContentType = MimeMapping.GetMimeMapping(nombre);
             Response.Cache.SetCacheability(HttpCacheability.NoCache);
             Response.Cache.SetNoStore();
-            Response.AddHeader("Content-Disposition", "attachment; filename=\"" + nombre + "\"");
+            string seguro = System.Text.RegularExpressions.Regex.Replace(Path.GetFileName(nombre), "[^a-zA-Z0-9._ -]", "_");
+            Response.AddHeader("Content-Disposition", "attachment; filename=\"" + seguro + "\"; filename*=UTF-8''" + Uri.EscapeDataString(Path.GetFileName(nombre)));
             Response.AddHeader("X-Content-Type-Options", "nosniff");
             Response.BinaryWrite(bytes);
             Context.ApplicationInstance.CompleteRequest();

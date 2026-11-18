@@ -58,6 +58,7 @@ namespace AspxMvc.GestionTributaria
             public string EstadoEliminado { get; set; }
             public string EstadoAprobado { get; set; }
             public int EstadoProceso { get; set; }
+            public bool TieneAnalistaAsignado { get; set; }
             public int CantidadPagos { get; set; }
         }
 
@@ -303,6 +304,158 @@ namespace AspxMvc.GestionTributaria
             }
         }
 
+        public static bool PuedeGestionarVentasBaja(int usuarioId)
+        {
+            using (var conn = new SqlConnection(ObtenerConnectionString()))
+            {
+                conn.Open();
+                return PuedeGestionarVentasBaja(ObtenerUsuario(conn, null, usuarioId));
+            }
+        }
+
+        private static bool PuedeGestionarVentasBaja(UsuarioInfo usuario)
+        {
+            return usuario != null && usuario.EsActivo && (usuario.TipoUsuario == 1 || usuario.TipoUsuario == 13);
+        }
+
+        public static DataTable ListarVentasBaja(int usuarioId, string cliente, string proceso, int servicioId,
+            DateTime? fechaDesde, DateTime? fechaHasta, int pagina, int tamano, out int total,
+            int clienteId, string servicio, bool usarFechaRegistro)
+        {
+            total = 0;
+            var tabla = new DataTable();
+            using (var conn = new SqlConnection(ObtenerConnectionString()))
+            {
+                conn.Open();
+                if (!PuedeGestionarVentasBaja(ObtenerUsuario(conn, null, usuarioId)))
+                    return tabla;
+
+                string campoFecha = usarFechaRegistro ? "V.fechaRegistro" : "V.fechaVenta";
+                using (var cmd = new SqlCommand(@"
+                    SELECT V.sec AS VentaId, V.proceso AS Proceso, C.nombreRazonSocial AS Cliente,
+                           S.descripcion AS Servicio, V.fechaVenta AS FechaVenta,
+                           COUNT(*) OVER() AS Total
+                    FROM dbo.GTCLIENTESSERVICIOS V
+                    LEFT JOIN dbo.CLIENTES C ON C.codCliente = V.idCliente
+                    LEFT JOIN dbo.GTSERVICIOS S ON S.idServicio = V.idServicio
+                    WHERE (V.estado = 'ELIMINADO' OR V.estadoEliminado = 'SI')
+                      AND ((@clienteId > 0 AND V.idCliente = @clienteId)
+                           OR (@clienteId = 0 AND (@cliente = '' OR C.nombreRazonSocial LIKE @patronCliente
+                               OR C.numeroIdentificacion LIKE @patronCliente)))
+                      AND (@proceso = '' OR V.proceso LIKE @patronProceso)
+                      AND (@servicio = 0 OR V.idServicio = @servicio)
+                      AND (@nombreServicio = '' OR S.descripcion LIKE @patronServicio)
+                      AND (@desde IS NULL OR " + campoFecha + @" >= @desde)
+                      AND (@hasta IS NULL OR " + campoFecha + @" < @hasta)
+                    ORDER BY V.sec DESC OFFSET @offset ROWS FETCH NEXT @tamano ROWS ONLY", conn))
+                {
+                    cmd.Parameters.AddWithValue("@clienteId", clienteId);
+                    cmd.Parameters.AddWithValue("@cliente", (cliente ?? string.Empty).Trim());
+                    cmd.Parameters.AddWithValue("@patronCliente", "%" + (cliente ?? string.Empty).Trim() + "%");
+                    cmd.Parameters.AddWithValue("@proceso", (proceso ?? string.Empty).Trim());
+                    cmd.Parameters.AddWithValue("@patronProceso", "%" + (proceso ?? string.Empty).Trim() + "%");
+                    cmd.Parameters.AddWithValue("@servicio", servicioId);
+                    cmd.Parameters.AddWithValue("@nombreServicio", (servicio ?? string.Empty).Trim());
+                    cmd.Parameters.AddWithValue("@patronServicio", "%" + (servicio ?? string.Empty).Trim() + "%");
+                    cmd.Parameters.Add("@desde", SqlDbType.DateTime).Value = (object)fechaDesde ?? DBNull.Value;
+                    cmd.Parameters.Add("@hasta", SqlDbType.DateTime).Value = fechaHasta.HasValue ? (object)fechaHasta.Value.Date.AddDays(1) : DBNull.Value;
+                    int limite = Math.Max(1, Math.Min(tamano, 100));
+                    cmd.Parameters.AddWithValue("@offset", Math.Max(0, pagina) * limite);
+                    cmd.Parameters.AddWithValue("@tamano", limite);
+                    using (var adapter = new SqlDataAdapter(cmd))
+                        adapter.Fill(tabla);
+                    if (tabla.Rows.Count > 0)
+                        total = Convert.ToInt32(tabla.Rows[0]["Total"]);
+                }
+            }
+            return tabla;
+        }
+
+        public static ResultadoOperacionBaja ReactivarVenta(int ventaId, int usuarioId)
+        {
+            using (var conn = new SqlConnection(ObtenerConnectionString()))
+            {
+                conn.Open();
+                using (var tx = conn.BeginTransaction(IsolationLevel.Serializable))
+                {
+                    try
+                    {
+                        if (!PuedeGestionarVentasBaja(ObtenerUsuario(conn, tx, usuarioId)))
+                            return new ResultadoOperacionBaja { Mensaje = "Solo Administrador y Gerencia General pueden reactivar ventas." };
+                        if (!EsquemaDisponible(conn, tx))
+                            return new ResultadoOperacionBaja { Mensaje = "La estructura de autorización de bajas no está disponible." };
+
+                        int solicitudId = 0;
+                        using (var cmd = new SqlCommand(@"SELECT TOP (1) IdSolicitud
+                            FROM dbo.BajaServicioSolicitud WITH (UPDLOCK, HOLDLOCK)
+                            WHERE VentaId = @venta AND Estado = 'EJECUTADA' ORDER BY IdSolicitud DESC", conn, tx))
+                        {
+                            cmd.Parameters.AddWithValue("@venta", ventaId);
+                            object id = cmd.ExecuteScalar();
+                            if (id != null) solicitudId = Convert.ToInt32(id);
+                        }
+                        var venta = ObtenerResumenVenta(conn, tx, ventaId, true);
+                        if (venta == null || !EstaVentaDesactivada(venta))
+                            return new ResultadoOperacionBaja { Mensaje = "La venta no existe o ya está activa." };
+
+                        string estadoPrevioBaja = null;
+                        if (solicitudId > 0)
+                        {
+                            using (var cmd = new SqlCommand(@"SELECT TOP (1)
+                                CASE WHEN Accion = 'ESTADO_PREVIO_BAJA' THEN Comentario END
+                                FROM dbo.BajaServicioHistorial
+                                WHERE SolicitudId = @solicitud AND Accion IN ('ESTADO_PREVIO_BAJA', 'REACTIVACION')
+                                ORDER BY IdHistorial DESC", conn, tx))
+                            {
+                                cmd.Parameters.AddWithValue("@solicitud", solicitudId);
+                                estadoPrevioBaja = Convert.ToString(cmd.ExecuteScalar());
+                            }
+                        }
+                        string estadoAnterior = ResolverEstadoReactivacion(venta, estadoPrevioBaja);
+                        if (estadoAnterior == null)
+                            return new ResultadoOperacionBaja
+                            {
+                                Mensaje = "La baja antigua no registró el estado previo de esta venta incompleta. No se puede determinar la bandeja a la que debe volver."
+                            };
+
+                        // La baja solo cambia estado y estadoEliminado. El proceso y su asignación definen la bandeja.
+                        using (var cmd = new SqlCommand(@"UPDATE dbo.GTCLIENTESSERVICIOS
+                            SET estado = @estado, estadoEliminado = 'NO' WHERE sec = @venta", conn, tx))
+                        {
+                            cmd.Parameters.AddWithValue("@estado", estadoAnterior);
+                            cmd.Parameters.AddWithValue("@venta", ventaId);
+                            cmd.ExecuteNonQuery();
+                        }
+                        if (solicitudId > 0)
+                            InsertarHistorial(conn, tx, solicitudId, EstadoEjecutada, EstadoEjecutada,
+                                "REACTIVACION", usuarioId, "Venta reactivada. Estado restaurado: " + estadoAnterior);
+                        NotificacionesAutomaticasService.NotificarReactivacionAnalisis(conn, tx, venta, solicitudId, usuarioId);
+                        tx.Commit();
+                        return new ResultadoOperacionBaja { Exito = true, Mensaje = "Venta reactivada correctamente." };
+                    }
+                    catch (Exception ex)
+                    {
+                        tx.Rollback();
+                        return new ResultadoOperacionBaja { Mensaje = "No se pudo reactivar la venta: " + ex.Message };
+                    }
+                }
+            }
+        }
+
+        private static string ResolverEstadoReactivacion(ResumenVentaParaBaja venta, string estadoPrevioBaja)
+        {
+            string estadoActual = (venta.EstadoVenta ?? string.Empty).Trim();
+            if (estadoActual.Length > 0 && !string.Equals(estadoActual, "ELIMINADO", StringComparison.OrdinalIgnoreCase))
+                return estadoActual;
+
+            if (!string.IsNullOrWhiteSpace(estadoPrevioBaja))
+                return estadoPrevioBaja;
+
+            // Los estados comerciales de autorización y contrato no se pueden distinguir a partir de INCOMPLETA.
+            return string.Equals((venta.EstadoAprobado ?? string.Empty).Trim(), VentasFlujoService.EstadoIncompleta,
+                StringComparison.OrdinalIgnoreCase) ? null : "PROCESADO";
+        }
+
         private static ResumenVentaParaBaja ObtenerResumenVenta(SqlConnection conn, SqlTransaction tx, int ventaId, bool bloquearFila)
         {
             string hint = bloquearFila ? " WITH (UPDLOCK, HOLDLOCK)" : string.Empty;
@@ -312,6 +465,9 @@ namespace AspxMvc.GestionTributaria
                          v.lineaServicio, s.linea AS lineaCatalogo,
                          v.estado, v.estadoEliminado, v.estadoAprobado,
                          ISNULL(v.estadoProceso, 0) AS estadoProceso,
+                         CASE WHEN EXISTS (SELECT 1 FROM dbo.Usuario u
+                             WHERE u.usu_secuencial = v.asignacionUsuario AND u.tipoUsuario IN (4, 10))
+                             THEN 1 ELSE 0 END AS tieneAnalistaAsignado,
                          (SELECT COUNT(*) FROM dbo.GTPAGOSERVICIOS p WHERE p.idServicio = v.sec AND ISNULL(p.estado, '') <> 'ELIMINADO') AS cantidadPagos
                   FROM dbo.GTCLIENTESSERVICIOS v" + hint + @"
                   LEFT JOIN dbo.CLIENTES c ON c.codCliente = v.idCliente
@@ -345,11 +501,20 @@ namespace AspxMvc.GestionTributaria
                         EstadoEliminado = Convert.ToString(rd["estadoEliminado"] ?? string.Empty),
                         EstadoAprobado = Convert.ToString(rd["estadoAprobado"] ?? string.Empty),
                         EstadoProceso = Convert.ToInt32(rd["estadoProceso"]),
+                        TieneAnalistaAsignado = Convert.ToBoolean(rd["tieneAnalistaAsignado"]),
                         CantidadPagos = Convert.ToInt32(rd["cantidadPagos"])
                     };
                 }
             }
         }
+
+        private static bool AnalisisEstaTrabajando(ResumenVentaParaBaja venta)
+        {
+            return venta.TieneAnalistaAsignado
+                || string.Equals((venta.EstadoAprobado ?? string.Empty).Trim(), "APROBADO", StringComparison.OrdinalIgnoreCase);
+        }
+
+        private const string MensajeBloqueoAnalisis = "No se puede dar de baja la venta porque Análisis ya inició su gestión.";
 
         private static bool EstaVentaDesactivada(ResumenVentaParaBaja venta)
         {
@@ -653,6 +818,12 @@ namespace AspxMvc.GestionTributaria
                             return new ResultadoOperacionBaja { Exito = false, Mensaje = "El servicio ya se encuentra desactivado." };
                         }
 
+                        if (AnalisisEstaTrabajando(venta))
+                        {
+                            tx.Rollback();
+                            return new ResultadoOperacionBaja { Exito = false, Mensaje = MensajeBloqueoAnalisis };
+                        }
+
                         // Evitar duplicados (pendiente o aprobada sin ejecutar)
                         using (SqlCommand cmdDup = new SqlCommand(
                             @"SELECT TOP (1) IdSolicitud, Estado
@@ -946,6 +1117,12 @@ namespace AspxMvc.GestionTributaria
                             return new ResultadoOperacionBaja { Exito = false, Mensaje = "La venta cambió de cliente o servicio y no coincide con la solicitud." };
                         }
 
+                        if (AnalisisEstaTrabajando(venta))
+                        {
+                            tx.Rollback();
+                            return new ResultadoOperacionBaja { Exito = false, Mensaje = MensajeBloqueoAnalisis };
+                        }
+
                         using (SqlCommand cmdUpd = new SqlCommand(
                             @"UPDATE dbo.BajaServicioSolicitud
                               SET Estado = 'APROBADA',
@@ -1073,6 +1250,20 @@ namespace AspxMvc.GestionTributaria
                             };
                         }
 
+                        if (AnalisisEstaTrabajando(venta))
+                        {
+                            tx.Rollback();
+                            return new ResultadoOperacionBaja
+                            {
+                                Exito = false,
+                                Estado = sol.Estado,
+                                Mensaje = MensajeBloqueoAnalisis
+                            };
+                        }
+
+                        InsertarHistorial(conn, tx, solicitudId, EstadoAprobada, EstadoAprobada,
+                            "ESTADO_PREVIO_BAJA", usuarioEjecutorId, venta.EstadoVenta);
+
                         using (SqlCommand cmdBaja = new SqlCommand(
                             @"UPDATE dbo.GTCLIENTESSERVICIOS
                               SET estado = 'ELIMINADO', estadoEliminado = 'SI'
@@ -1115,6 +1306,7 @@ namespace AspxMvc.GestionTributaria
                         }
 
                         InsertarHistorial(conn, tx, solicitudId, EstadoAprobada, EstadoEjecutada, "EJECUCION_BAJA", usuarioEjecutorId, "Baja ejecutada en GTCLIENTESSERVICIOS.");
+                        NotificacionesAutomaticasService.NotificarBajaAnalisis(conn, tx, venta, solicitudId, usuarioEjecutorId);
                         tx.Commit();
 
                         return new ResultadoOperacionBaja

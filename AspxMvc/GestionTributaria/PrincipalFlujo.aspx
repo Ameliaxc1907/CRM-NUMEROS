@@ -1,4 +1,5 @@
 <%@ Page Language="C#" Title="" AutoEventWireup="true" MasterPageFile="~/Site1.Master" CodeBehind="PrincipalFlujo.aspx.cs" Inherits="AspxMvc.GestionTributaria.PrincipalFlujo" %>
+<%@ Register Src="~/GestionTributaria/VentasBaja.ascx" TagPrefix="uc" TagName="VentasBaja" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
 
@@ -2087,6 +2088,7 @@
                     </h3>
                 </div>
                 <div class="flow-grid-shell" style="padding: 6px 8px; overflow-x: auto; width: 100%;">
+                    <uc:VentasBaja ID="bandejaBajas" runat="server" Visible="false" />
                     <telerik:RadGrid ID="RadGrid1" runat="server" AllowPaging="True"
                         AllowSorting="True"
                         Culture="es-ES"

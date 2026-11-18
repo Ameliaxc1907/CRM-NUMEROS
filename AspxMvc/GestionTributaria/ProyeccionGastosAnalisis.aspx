@@ -72,17 +72,15 @@
 </style>
 </asp:Content>
 <asp:Content ID="MainContent" ContentPlaceHolderID="MainContent" runat="server">
-    <section class="panel panel-default" style="margin:16px;padding:16px">
-        <h3>Archivos del servicio</h3>
-        <p>Consulte los documentos y sus versiones, descargue PDF individuales o todos los archivos en ZIP. Disponible también después de finalizar.</p>
-        <a class="btn btn-primary" target="_blank" rel="noopener" href='<%= ResolveUrl("~/GestionTributaria/ArchivosServicio.aspx?idServicio=" + CasoId) %>'>Ver archivos PDF y ZIP</a>
-    </section>
 
 <div id="pgPage">
     <asp:HiddenField ID="hfTab" runat="server" Value="trabajadores" />
     <asp:HiddenField ID="hfTrabajador" runat="server" Value="0" />
     <section class="pg-card pg-head">
-        <div class="pg-kicker">ANÁLISIS · SERVICIO 97</div>
+        <div class="pg-toolbar">
+            <div class="pg-kicker">ANÁLISIS · SERVICIO 97</div>
+            <a class="pg-btn secondary" title="Consultar y descargar los archivos del servicio" target="_blank" rel="noopener" href='<%= ResolveUrl("~/GestionTributaria/ArchivosServicio.aspx?idServicio=" + CasoId) %>'>Archivos PDF / ZIP</a>
+        </div>
         <h1>Proyección de Gastos Personales</h1>
         <div class="pg-meta"><div><span>Cliente / empleador</span><br/><strong><asp:Literal ID="litCliente" runat="server" /></strong></div>
             <div><span>RUC</span><br/><strong><asp:Literal ID="litRuc" runat="server" /></strong></div>

@@ -1,5 +1,6 @@
 <%@ Page Title="Gestión de cartera" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="GestionCartera.aspx.cs" Inherits="AspxMvc.GestionTributaria.Cobranza.GestionCartera" %>
 <%@ Register Src="~/Controls/AccionesCobranza.ascx" TagPrefix="uc" TagName="AccionesCobranza" %>
+<%@ Register Src="~/GestionTributaria/VentasBaja.ascx" TagPrefix="uc" TagName="VentasBaja" %>
 <%@ Register Src="~/GestionTributaria/OrdenesDevolucionesGestion.ascx" TagPrefix="od" TagName="Gestion" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
@@ -209,6 +210,8 @@
         </section>
 
         <asp:HiddenField ID="hfVistaCartera" runat="server" ClientIDMode="Static" Value="clientes" />
+        <uc:VentasBaja ID="bandejaBajas" runat="server" Visible="false" />
+        <asp:Panel ID="pnlCarteraActiva" runat="server">
         <div class="work-layout<%= VerSolicitudes ? " vista-solicitudes" : string.Empty %>">
             <section class="cartera-card list-card">
                 <div class="list-toolbar">
@@ -306,6 +309,7 @@
             </aside>
         </div>
 
+        </asp:Panel>
         <asp:Panel ID="pnlActionModal" runat="server" Visible="false" CssClass="modal-mask">
             <div class="action-modal" role="dialog" aria-modal="true" aria-labelledby="modalActionTitle">
                 <div class="modal-head"><div><h2 id="modalActionTitle">Acciones para: <asp:Label ID="lblClienteAccion" runat="server" /></h2><p>Selecciona una acción y registra el resultado de la gestión.</p></div><asp:Button ID="btnCerrarAcciones" runat="server" Text="×" CssClass="modal-close" OnClick="btnCerrarAcciones_Click" CausesValidation="false" /></div>

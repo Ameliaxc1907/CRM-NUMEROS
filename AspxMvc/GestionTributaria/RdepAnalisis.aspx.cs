@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
-using System.IO.Compression;
 using System.Linq;
 using System.Text;
 using System.Web;
@@ -692,10 +691,6 @@ namespace AspxMvc.GestionTributaria
 
             try
             {
-                string xmlContent = RdepStore.GenerarXmlRdep(cab, ListaTrabajadores);
-                string rucSafe = string.IsNullOrWhiteSpace(cab.numRuc) ? "EMPLEADOR" : cab.numRuc.Trim();
-                string nombreXmlInterno = string.Format("RDEP_{0}_{1}.xml", rucSafe, cab.anio);
-
                 // Obtener razón social del cliente para el nombre del archivo ZIP
                 string razonSocial = (txtRazonSocial != null && !string.IsNullOrWhiteSpace(txtRazonSocial.Text))
                     ? txtRazonSocial.Text.Trim()
@@ -718,21 +713,7 @@ namespace AspxMvc.GestionTributaria
                 string nombreLimpio = SanitizarNombreArchivo(razonSocial);
                 string nombreArchivoZip = nombreLimpio + ".zip";
 
-                // Empaquetar el XML generado dentro del archivo ZIP
-                byte[] zipBytes;
-                using (var memoryStream = new MemoryStream())
-                {
-                    using (var archive = new ZipArchive(memoryStream, ZipArchiveMode.Create, true))
-                    {
-                        var entry = archive.CreateEntry(nombreXmlInterno, CompressionLevel.Optimal);
-                        using (var entryStream = entry.Open())
-                        using (var writer = new StreamWriter(entryStream, new UTF8Encoding(false)))
-                        {
-                            writer.Write(xmlContent);
-                        }
-                    }
-                    zipBytes = memoryStream.ToArray();
-                }
+                byte[] zipBytes = RdepStore.GenerarZipRdep(cab, ListaTrabajadores);
 
                 ServicioArchivos.Guardar(IdClienteServicio, "RDEP_DIMM.zip", zipBytes);
 

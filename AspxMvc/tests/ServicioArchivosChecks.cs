@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.IO.Compression;
 using System.Linq;
 using System.Reflection;
 using System.Text;
@@ -19,6 +20,18 @@ internal static class ServicioArchivosChecks
     }
     private static void Check(bool condicion, string mensaje)
     { if (!condicion) throw new Exception(mensaje); Console.WriteLine("OK: " + mensaje); }
+
+    private static object Archivo(string nombre, string ruta, string estado = "Disponible", string hash = "")
+    {
+        Type tipo = servicio.GetNestedType("Archivo", BindingFlags.NonPublic);
+        object archivo = Activator.CreateInstance(tipo, true);
+        tipo.GetProperty("Nombre").SetValue(archivo, nombre, null);
+        tipo.GetProperty("Estado").SetValue(archivo, estado, null);
+        tipo.GetProperty("Origen").SetValue(archivo, "Prueba", null);
+        tipo.GetField("Ruta", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(archivo, ruta);
+        tipo.GetField("Hash", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(archivo, hash);
+        return archivo;
+    }
 
     public static int Main(string[] args)
     {
@@ -61,6 +74,58 @@ internal static class ServicioArchivosChecks
             string textoPdf = Encoding.GetEncoding(1252).GetString(pdf);
             Check(textoPdf.StartsWith("%PDF-1.4") && textoPdf.Contains("/Count 3") && textoPdf.Contains("Muñoz \\(prueba\\)"), "PDF multipágina con acentos y caracteres escapados");
             File.WriteAllBytes(args[1], pdf);
+
+            Invocar("ValidarAdjunto", "comprobante.pdf", pdf);
+            Invocar("ValidarAdjunto", "anexo.xml", Encoding.UTF8.GetBytes("<anexo><valor>1</valor></anexo>"));
+            Invocar("ValidarAdjunto", "detalle.csv", Encoding.UTF8.GetBytes("concepto,valor\nprueba,1"));
+            Check(true, "Adjuntos PDF, XML y CSV válidos aceptados");
+            foreach (var invalido in new[] {
+                new { Nombre = "falso.pdf", Bytes = datos },
+                new { Nombre = "falso.xlsx", Bytes = datos },
+                new { Nombre = "externo.xml", Bytes = Encoding.UTF8.GetBytes("<!DOCTYPE x [<!ENTITY f SYSTEM 'file:///no-leer'>]><x>&f;</x>") },
+                new { Nombre = "archivo.aspx", Bytes = datos } })
+            {
+                try { Invocar("ValidarAdjunto", invalido.Nombre, invalido.Bytes); throw new Exception("Adjunto inválido aceptado: " + invalido.Nombre); }
+                catch (InvalidOperationException) { Console.WriteLine("OK: Rechazado adjunto inválido " + invalido.Nombre); }
+            }
+            var tipoArchivo = servicio.GetNestedType("Archivo", BindingFlags.NonPublic);
+            var inventario = (System.Collections.IList)Activator.CreateInstance(typeof(List<>).MakeGenericType(tipoArchivo));
+            inventario.Add(Archivo("reporte.pdf", args[1]));
+            inventario.Add(Archivo("reporte.pdf", args[1]));
+            inventario.Add(Archivo("anexo.xml", Path.Combine(temporal, nombre)));
+            inventario.Add(Archivo("comprobante-faltante.pdf", "", "Archivo no encontrado"));
+            byte[] paquete = (byte[])Invocar("Empaquetar", inventario);
+            using (var stream = new MemoryStream(paquete))
+            using (var zip = new ZipArchive(stream, ZipArchiveMode.Read))
+            {
+                Check(zip.Entries.Count == 4 && zip.Entries.Select(e => e.FullName).Distinct().Count() == 4,
+                    "ZIP incluye todos los disponibles, conserva nombres repetidos y agrega aviso de faltantes");
+                using (var texto = new StreamReader(zip.GetEntry("Archivos_no_disponibles.txt").Open()))
+                    Check(texto.ReadToEnd().Contains("comprobante-faltante.pdf"), "ZIP identifica la referencia cuyo original falta");
+                using (var entrada = zip.GetEntry("0003_anexo.xml").Open())
+                using (var bytes = new MemoryStream())
+                { entrada.CopyTo(bytes); Check(bytes.ToArray().SequenceEqual(datos), "ZIP conserva los bytes originales de adjuntos vinculados"); }
+            }
+            try { Invocar("AbrirArchivo", Archivo("alterado.pdf", args[1], "Disponible", new string('0', 64))); throw new Exception("Integridad alterada aceptada"); }
+            catch (InvalidOperationException) { Console.WriteLine("OK: Se rechaza un documento que no coincide con el hash registrado"); }
+            string legible = (string)Invocar("NombreDocumento", nombre);
+            Check(!legible.Contains(new string('A', 64)) && legible.EndsWith(".pdf"), "Listado conserva la extensión del documento");
+
+            var cabType = assembly.GetType("AspxMvc.GestionTributaria.RdepCabecera", true);
+            var cab = Activator.CreateInstance(cabType);
+            cabType.GetProperty("numRuc").SetValue(cab, "1790000000001", null);
+            cabType.GetProperty("anio").SetValue(cab, 2026, null);
+            var trabajadores = Activator.CreateInstance(typeof(List<>).MakeGenericType(assembly.GetType("AspxMvc.GestionTributaria.RdepRegistro", true)));
+            var rdep = assembly.GetType("AspxMvc.GestionTributaria.RdepStore", true);
+            var argumentosRdep = new[] { cab, trabajadores };
+            byte[] zipRdep = (byte[])rdep.GetMethod("GenerarZipRdep").Invoke(null, argumentosRdep);
+            byte[] zipRdep2 = (byte[])rdep.GetMethod("GenerarZipRdep").Invoke(null, argumentosRdep);
+            Check(zipRdep.SequenceEqual(zipRdep2), "RDEP no duplica versiones por la hora de descarga");
+            using (var stream = new MemoryStream(zipRdep))
+            using (var zip = new ZipArchive(stream, ZipArchiveMode.Read))
+            using (var xml = new StreamReader(zip.GetEntry("RDEP_1790000000001_2026.xml").Open(), Encoding.UTF8))
+                Check(xml.ReadToEnd() == (string)rdep.GetMethod("GenerarXmlRdep").Invoke(null, argumentosRdep),
+                    "ZIP de RDEP conserva exactamente el XML del generador original");
 
             HttpContext.Current = new HttpContext(new HttpRequest("", "http://localhost/", ""), new HttpResponse(new StringWriter()));
             foreach (string metodo in new[] { "ValidarAcceso", "Listar" })

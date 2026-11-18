@@ -13,6 +13,15 @@ namespace AspxMvc.GestionTributaria
     public partial class PrincipalFlujo : System.Web.UI.Page
     {
         Clases.valida v = new Clases.valida();
+        protected VentasBaja bandejaBajas;
+        private bool? permisoBajas;
+        private bool PuedeConsultarBajas()
+        {
+            if (!permisoBajas.HasValue)
+                permisoBajas = BajaServicioAutorizacionService.PuedeGestionarVentasBaja(
+                    v.validaNumInt(Convert.ToString(Session["userId"])));
+            return permisoBajas.Value;
+        }
         protected void Page_Load(object sender, EventArgs e)
         {
             if (Session["userName"] == null)
@@ -32,8 +41,19 @@ namespace AspxMvc.GestionTributaria
                 if (!IsPostBack)
                 {
                     CargarFiltrosBusqueda();
+                    if (PuedeConsultarBajas())
+                        ddlFiltroEstado.Items.Add(new ListItem("Servicios dados de baja", "BAJAS"));
                     RestaurarFiltrosDesdeSesion();
                 }
+                if (PuedeConsultarBajas() && ddlFiltroEstado.Items.FindByValue("BAJAS") == null)
+                    ddlFiltroEstado.Items.Add(new ListItem("Servicios dados de baja", "BAJAS"));
+                if (PuedeConsultarBajas() && EsModoGestiones())
+                {
+                    foreach (ListItem estado in ddlFiltroEstado.Items.Cast<ListItem>().ToList())
+                        if (estado.Value != "0" && estado.Value != "BAJAS") ddlFiltroEstado.Items.Remove(estado);
+                }
+                if (!PuedeConsultarBajas())
+                    ddlFiltroEstado.Items.Remove(ddlFiltroEstado.Items.FindByValue("BAJAS"));
             }
             catch
             {
@@ -140,6 +160,15 @@ namespace AspxMvc.GestionTributaria
 
         protected override void OnPreRender(EventArgs e)
         {
+            bool bajas = PuedeConsultarBajas() && ddlFiltroEstado.SelectedValue == "BAJAS";
+            bandejaBajas.Visible = bajas;
+            RadGrid1.Visible = !bajas;
+            if (PuedeConsultarBajas()) filtroEstadoContainer.Visible = true;
+            bandejaBajas.Cliente = txtNombreC.Entries.Count > 0 ? txtNombreC.Entries[0].Text : txtNombreC.Text;
+            bandejaBajas.Proceso = txtFiltroProceso.Text;
+            bandejaBajas.ServicioId = v.validaNumInt(ddlFiltroServicio.SelectedValue);
+            bandejaBajas.FechaDesde = dtpFechaDesde.SelectedDate;
+            bandejaBajas.FechaHasta = dtpFechaHasta.SelectedDate;
             base.OnPreRender(e);
             var colAsig = RadGrid1.MasterTableView.GetColumnSafe("ASIGNACION");
             if (colAsig != null) colAsig.Display = PuedeAsignarVentasAnalisis() && !EsModoGestiones();
@@ -446,6 +475,7 @@ namespace AspxMvc.GestionTributaria
 + " OUTER APPLY (SELECT TOP(1) H.Motivo, H.UsuarioNombre, H.PerfilNombre, H.Fecha"
 + " FROM VentasDevueltasHistorial H WHERE H.VentaId = GTCLIENTESSERVICIOS.sec AND H.Movimiento IN ('DEVOLUCION','RETORNO') ORDER BY H.Id DESC) UltHist"
  + " WHERE UPPER(LTRIM(RTRIM(ISNULL(GTCLIENTESSERVICIOS.estado,'')))) = 'PROCESADO'"
+ + " AND ISNULL(GTCLIENTESSERVICIOS.estadoEliminado,'NO') <> 'SI'"
   + " AND " + OrdenesDevolucionesGestionService.VentaArrastreEnFlujoSql.Replace("V.", "GTCLIENTESSERVICIOS.")
   + " " + cond
   + " ORDER BY GTCLIENTESSERVICIOS.sec DESC";
@@ -453,6 +483,12 @@ namespace AspxMvc.GestionTributaria
         }
         protected void RadGrid1_NeedDataSource(object sender, GridNeedDataSourceEventArgs e)
         {
+            if (ddlFiltroEstado.SelectedValue == "BAJAS")
+            {
+                RadGrid1.DataSource = new DataTable();
+                GuardarFiltrosEnSesion();
+                return;
+            }
             try
             {
                 int idCli = 0;

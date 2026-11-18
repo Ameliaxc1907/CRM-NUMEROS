@@ -156,11 +156,6 @@
     </style>
 </asp:Content>
 <asp:Content ID="Content2" ContentPlaceHolderID="MainContent" runat="server">
-    <section class="panel panel-default" style="margin:16px;padding:16px">
-        <h3>Archivos del servicio</h3>
-        <p>Consulte los documentos y sus versiones, descargue PDF individuales o todos los archivos en ZIP. Disponible también después de finalizar.</p>
-        <a class="btn btn-primary" target="_blank" rel="noopener" href='<%= ResolveUrl("~/GestionTributaria/ArchivosServicio.aspx?idServicio=" + IdClienteServicio) %>'>Ver archivos PDF y ZIP</a>
-    </section>
 
     <div class="herencia-page" id="herenciaPage">
         <asp:HiddenField ID="hfDocumento" runat="server" />
@@ -175,7 +170,8 @@
                 <h1>Declaraci&oacute;n de Herencias y Donaciones</h1>
                 <div class="h-note">Estructura oficial Formulario 108 SRI &middot; Período, preguntas, formulario, revisión / pago y confirmación SRI.</div>
             </div>
-            <div class="h-actions" style="display:flex;gap:8px;align-items:center;">
+            <div class="h-actions" style="display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap">
+                <a class="h-btn h-btn-secondary" title="Consultar y descargar los archivos del servicio" target="_blank" rel="noopener" href='<%= ResolveUrl("~/GestionTributaria/ArchivosServicio.aspx?idServicio=" + IdClienteServicio) %>'>Archivos PDF / ZIP</a>
                 <a class="h-btn h-btn-secondary" href="PrincipalFlujo.aspx">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5m7 7-7-7 7-7"/></svg>Volver a Bandeja
                 </a>

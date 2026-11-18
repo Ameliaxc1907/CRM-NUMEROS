@@ -414,6 +414,7 @@
     <Content Include="GestionTributaria\ReportesCliente.aspx" />
     <Content Include="GestionTributaria\RepositorioCotizaciones.aspx" />
     <Content Include="GestionTributaria\BajaServiciosSolicitudes.aspx" />
+    <Content Include="GestionTributaria\VentasBaja.ascx" />
     <Content Include="GestionTributaria\VentasConsultas.aspx" />
     <Content Include="Global.asax" />
     <Content Include="fonts\glyphicons-halflings-regular.woff2" />
@@ -1970,6 +1971,10 @@
     </Compile>
     <Compile Include="GestionTributaria\ContratoServicios.cs" />
     <Compile Include="GestionTributaria\BajaServicioAutorizacionService.cs" />
+    <Compile Include="GestionTributaria\VentasBaja.ascx.cs">
+      <DependentUpon>VentasBaja.ascx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
     <Compile Include="GestionTributaria\VentasFlujoService.cs" />
     <Compile Include="GestionTributaria\Cliente360ActividadService.cs" />
     <Compile Include="GestionTributaria\Cliente360ActividadService.Entidades.cs" />

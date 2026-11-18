@@ -1,4 +1,5 @@
 <%@ Page Title="" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="VentasConsultas.aspx.cs" Inherits="AspxMvc.GestionTributaria.VentasConsultas" %>
+<%@ Register Src="~/GestionTributaria/VentasBaja.ascx" TagPrefix="uc" TagName="VentasBaja" %>
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
     <style>
         .header-minimalist {
@@ -952,9 +953,10 @@
         </div>
         <div class="report-filter-field">
             <label>Estado</label>
-            <asp:DropDownList ID="ddlFiltroEstadoVenta" runat="server" CssClass="report-filter-input">
+            <asp:DropDownList ID="ddlFiltroEstadoVenta" runat="server" CssClass="report-filter-input"
+                AutoPostBack="true" OnSelectedIndexChanged="ddlFiltroEstadoVenta_SelectedIndexChanged">
                 <asp:ListItem Value="ACTIVAS" Selected="True">Ventas activas</asp:ListItem>
-                <asp:ListItem Value="DESACTIVADAS">Ventas desactivadas</asp:ListItem>
+                <asp:ListItem Value="DESACTIVADAS">Servicios dados de baja</asp:ListItem>
                 <asp:ListItem Value="TODAS">Todas las ventas</asp:ListItem>
             </asp:DropDownList>
         </div>
@@ -979,7 +981,8 @@
             <span id="crmConsultaResultadosTitulo">Resultados de Venta</span>
         </div>
         
-        <div class="grid-box crm-section-body crm-scroll-region" role="region" aria-label="Resultados de la consulta de ventas">
+        <uc:VentasBaja ID="bandejaBajas" runat="server" Visible="false" />
+        <div id="resultadosVentas" runat="server" class="grid-box crm-section-body crm-scroll-region" role="region" aria-label="Resultados de la consulta de ventas">
             <div class="grid-filter-toolbar">
                 <span>Use filtros por columna para una búsqueda más específica.</span>
                 <button type="button" class="grid-filter-toggle" style="background: #0056b3 !important; background-color: #0056b3 !important; background-image: none !important; border-color: #004494 !important; color: #ffffff !important;" aria-expanded="false" onclick="toggleGridFilters(this)"><i class="fas fa-filter" aria-hidden="true" style="color: #ffffff !important;"></i><span style="color: #ffffff !important;">Mostrar filtros</span></button>
@@ -1068,7 +1071,7 @@
                                 <asp:LinkButton ID="btnReactivarVenta" runat="server"
                                     CommandName="ReactivarVenta" Text="Reactivar"
                                     CssClass="sale-grid-action sale-grid-action-reactivate"
-                                    Visible='<%# esAdministrador() && EsVentaDesactivada(Eval("ESTADO_VENTA")) %>'
+                                    Visible='<%# PuedeConsultarBajas() && EsVentaDesactivada(Eval("ESTADO_VENTA")) %>'
                                     OnClientClick="return confirm('¿Reactivar esta venta?');"></asp:LinkButton>
                             </ItemTemplate>
                         </telerik:GridTemplateColumn>

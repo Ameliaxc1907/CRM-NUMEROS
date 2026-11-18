@@ -12,6 +12,25 @@ namespace AspxMvc.GestionTributaria.Cobranza
     public partial class GestionCartera : System.Web.UI.Page
     {
         private readonly CobranzaDataAccess _dataAccess = new CobranzaDataAccess();
+        protected VentasBaja bandejaBajas;
+        protected Panel pnlCarteraActiva;
+        private bool? permisoBajas;
+        private bool PuedeConsultarBajas()
+        {
+            if (!permisoBajas.HasValue)
+                permisoBajas = BajaServicioAutorizacionService.PuedeGestionarVentasBaja(LeerEntero(Session["userId"]));
+            return permisoBajas.Value;
+        }
+
+        protected override void OnPreRender(EventArgs e)
+        {
+            bool bajas = PuedeConsultarBajas() && ddlEstado.SelectedValue == "BAJAS";
+            bandejaBajas.Visible = bajas;
+            pnlCarteraActiva.Visible = !bajas;
+            if (bajas) pnlActionModal.Visible = false;
+            bandejaBajas.Cliente = string.IsNullOrWhiteSpace(txtCliente.Text) ? txtIdentificacion.Text : txtCliente.Text;
+            base.OnPreRender(e);
+        }
 
         protected void Page_Load(object sender, EventArgs e)
         {
@@ -21,11 +40,16 @@ namespace AspxMvc.GestionTributaria.Cobranza
                 return;
             }
 
-            if (!CobranzaAuthorization.PuedeVer(Session, "~/GestionTributaria/Cobranza/GestionCartera.aspx"))
+            if (!PuedeConsultarBajas() && !CobranzaAuthorization.PuedeVer(Session, "~/GestionTributaria/Cobranza/GestionCartera.aspx"))
             {
                 Response.Redirect("~/Principal.aspx");
                 return;
             }
+
+            if (PuedeConsultarBajas() && ddlEstado.Items.FindByValue("BAJAS") == null)
+                ddlEstado.Items.Add(new ListItem("Servicios dados de baja", "BAJAS"));
+            if (!PuedeConsultarBajas())
+                ddlEstado.Items.Remove(ddlEstado.Items.FindByValue("BAJAS"));
 
             if (!IsPostBack)
             {
@@ -191,6 +215,7 @@ namespace AspxMvc.GestionTributaria.Cobranza
 
         private void CargarCartera()
         {
+            if (ddlEstado.SelectedValue == "BAJAS") return;
             DataTable documentos = string.Equals(hfFiltroKpi.Value, "COBRADO", StringComparison.OrdinalIgnoreCase)
                 ? _dataAccess.ObtenerCarteraCobradoPendienteFacturar()
                 : _dataAccess.ObtenerCartera(CrearFiltro());

@@ -131,11 +131,6 @@
     </style>
 </asp:Content>
 <asp:Content ID="MainContent" ContentPlaceHolderID="MainContent" runat="server">
-    <section class="panel panel-default" style="margin:16px;padding:16px">
-        <h3>Archivos del servicio</h3>
-        <p>Consulte los documentos y sus versiones, descargue PDF individuales o todos los archivos en ZIP. Disponible también después de finalizar.</p>
-        <a class="btn btn-primary" target="_blank" rel="noopener" href='<%= ResolveUrl("~/GestionTributaria/ArchivosServicio.aspx?idServicio=" + IdClienteServicio) %>'>Ver archivos PDF y ZIP</a>
-    </section>
 
     <asp:HiddenField ID="hfDocumento" runat="server" />
     <asp:HiddenField ID="hfConfiguracion" runat="server" />
@@ -156,7 +151,10 @@
                     <span><strong>Venta:</strong> <asp:Label ID="lblServicio" runat="server" /></span>
                 </div>
             </div>
-            <span class="ld-badge"><asp:Label ID="lblEstado" runat="server" Text="Pendiente" /></span>
+            <div style="display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap">
+                <a class="ld-btn ld-btn--secondary" title="Consultar y descargar los archivos del servicio" target="_blank" rel="noopener" href='<%= ResolveUrl("~/GestionTributaria/ArchivosServicio.aspx?idServicio=" + IdClienteServicio) %>'>Archivos PDF / ZIP</a>
+                <span class="ld-badge"><asp:Label ID="lblEstado" runat="server" Text="Pendiente" /></span>
+            </div>
         </div>
 
         <asp:Label ID="lblMensaje" runat="server" CssClass="ld-alert" role="alert" />

@@ -1683,6 +1683,7 @@ namespace AspxMvc.GestionTributaria
                     using (var archive = new ZipArchive(memoryStream, ZipArchiveMode.Create, true))
                     {
                         var entry = archive.CreateEntry(nombreXmlInterno, CompressionLevel.Optimal);
+                        entry.LastWriteTime = new DateTimeOffset(2000, 1, 1, 0, 0, 0, TimeSpan.Zero);
                         using (var entryStream = entry.Open())
                         using (var writer = new StreamWriter(entryStream, Encoding.UTF8))
                         {

@@ -1134,11 +1134,6 @@
 </asp:Content>
 
 <asp:Content ID="Content2" ContentPlaceHolderID="MainContent" runat="server">
-    <section class="panel panel-default" style="margin:16px;padding:16px">
-        <h3>Archivos del servicio</h3>
-        <p>Consulte los documentos y sus versiones, descargue PDF individuales o todos los archivos en ZIP. Disponible también después de finalizar.</p>
-        <a class="btn btn-primary" target="_blank" rel="noopener" href='<%= ResolveUrl("~/GestionTributaria/ArchivosServicio.aspx?idServicio=" + IdClienteServicio) %>'>Ver archivos PDF y ZIP</a>
-    </section>
 
     <div class="rdep-page-container">
 
@@ -1152,6 +1147,7 @@
                 </div>
             </div>
             <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                <a class="btn-action-secondary" title="Consultar y descargar los archivos del servicio" target="_blank" rel="noopener" href='<%= ResolveUrl("~/GestionTributaria/ArchivosServicio.aspx?idServicio=" + IdClienteServicio) %>'>Archivos PDF / ZIP</a>
                 <asp:LinkButton ID="btnVolverFlujo" runat="server" CssClass="btn-action-secondary" OnClick="btnVolverFlujo_Click" Style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; font-weight: 600;">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
                     <span>Volver a Bandeja</span>
