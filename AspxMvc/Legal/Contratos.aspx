@@ -76,14 +76,7 @@
                 using (SqlDataReader r = cmd.ExecuteReader())
                     while (r.Read()) clientes.Add(Convert.ToString(r["NombreRazonSocial"]));
 
-                using (SqlCommand cmd = new SqlCommand(@"
-                    SELECT Nombre FROM dbo.LegalResponsables WHERE Activo = 1
-                    UNION
-                    SELECT DISTINCT LTRIM(RTRIM(AbogadaResponsable)) AS Nombre
-                    FROM dbo.LegalExpedientes
-                    WHERE ISNULL(LTRIM(RTRIM(AbogadaResponsable)), '') <> ''
-                      AND LTRIM(RTRIM(AbogadaResponsable)) NOT IN (SELECT Nombre FROM dbo.LegalResponsables WHERE Activo = 0)
-                    ORDER BY Nombre", con))
+                using (SqlCommand cmd = new SqlCommand("SELECT Nombre FROM dbo.LegalResponsables WHERE Activo = 1 ORDER BY Nombre", con))
                 using (SqlDataReader r = cmd.ExecuteReader())
                     while (r.Read()) responsables.Add(Convert.ToString(r["Nombre"]));
 
