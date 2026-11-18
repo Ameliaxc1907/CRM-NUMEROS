@@ -170,3 +170,97 @@ BEGIN
     );
     CREATE INDEX IX_LegalDocumentos_ExpedienteId ON dbo.LegalDocumentos (ExpedienteId);
 END
+
+-- Configuración SMTP aislada para el módulo Legal (Gmail hoy, correo empresarial luego)
+IF OBJECT_ID('dbo.LegalConfigSmtp', 'U') IS NULL
+CREATE TABLE dbo.LegalConfigSmtp (
+    ConfigId           INT PRIMARY KEY DEFAULT 1,
+    Host               NVARCHAR(150) NOT NULL,
+    Puerto             INT NOT NULL DEFAULT 587,
+    CorreoRemitente    NVARCHAR(150) NOT NULL,
+    NombreRemitente    NVARCHAR(150) NOT NULL DEFAULT 'Área Legal - Números One',
+    ClaveApp           NVARCHAR(250) NOT NULL,
+    UsarSsl            BIT NOT NULL DEFAULT 1,
+    FechaActualizacion DATETIME NOT NULL DEFAULT GETDATE()
+);
+
+-- Bandeja de correos enviados (SMTP) y recibidos/archivados por expediente
+IF OBJECT_ID('dbo.LegalCorreos', 'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.LegalCorreos (
+        CorreoId     INT IDENTITY(1,1) PRIMARY KEY,
+        ExpedienteId INT NOT NULL,
+        Direccion    NVARCHAR(20) NOT NULL,
+        Categoria    NVARCHAR(80) NOT NULL DEFAULT 'Comunicación Cliente',
+        De           NVARCHAR(250) NOT NULL,
+        Para         NVARCHAR(500) NOT NULL,
+        Cc           NVARCHAR(500) NULL,
+        Asunto       NVARCHAR(300) NOT NULL,
+        Cuerpo       NVARCHAR(MAX) NOT NULL,
+        AdjuntosJson NVARCHAR(MAX) NULL,
+        EnBitacora   BIT NOT NULL DEFAULT 1,
+        FechaEvento  DATETIME NOT NULL DEFAULT GETDATE()
+    );
+    CREATE INDEX IX_LegalCorreos_ExpedienteId ON dbo.LegalCorreos (ExpedienteId);
+END
+IF COL_LENGTH('dbo.LegalCorreos','MensajeUid') IS NULL
+    ALTER TABLE dbo.LegalCorreos ADD MensajeUid NVARCHAR(250) NULL;
+
+-- Contratos: flujo de 9 etapas, ficha internacional, firma digital y adendas
+IF OBJECT_ID('dbo.LegalContratos', 'U') IS NULL
+CREATE TABLE dbo.LegalContratos (
+    ContratoId               INT IDENTITY(1,1) PRIMARY KEY,
+    CodigoContrato           NVARCHAR(30) NOT NULL,
+    Titulo                   NVARCHAR(250) NOT NULL,
+    ExpedienteId             INT NULL,
+    ClienteNombre            NVARCHAR(200) NULL,
+    Ambito                   NVARCHAR(30) NOT NULL DEFAULT 'LOCAL',
+    Pais                     NVARCHAR(80) NOT NULL DEFAULT 'Ecuador',
+    EtapaActual              NVARCHAR(40) NOT NULL DEFAULT 'ELABORACION',
+    QuienLoTiene             NVARCHAR(150) NOT NULL DEFAULT 'Área Legal',
+    DesdeCuando              DATETIME NOT NULL DEFAULT DATEADD(hour, -5, GETUTCDATE()),
+    AbogadaResponsable       NVARCHAR(120) NULL,
+    AprobadoPorPrincipal     NVARCHAR(120) NULL,
+    FechaAprobacionPrincipal DATETIME NULL,
+    AprobacionGerencia       NVARCHAR(200) NULL,
+    TipoFirma                NVARCHAR(30) NULL,
+    ValidacionFirma          NVARCHAR(250) NULL,
+    FechaFirma               DATETIME NULL,
+    FechaVencimiento         DATE NULL,
+    FechaRenovacion          DATE NULL,
+    ContratoPadreId          INT NULL,
+    GrupoContrata            NVARCHAR(150) NULL,
+    LeyAplicable             NVARCHAR(150) NULL,
+    JurisdiccionArbitraje    NVARCHAR(150) NULL,
+    IdiomaPrevalece          NVARCHAR(80) NULL,
+    Moneda                   NVARCHAR(40) NULL,
+    ImpuestosRetenciones     NVARCHAR(250) NULL,
+    RequisitosFirma          NVARCHAR(250) NULL,
+    FechaCreacion            DATETIME NOT NULL DEFAULT DATEADD(hour, -5, GETUTCDATE())
+);
+
+-- Versiones inmutables de contratos (sin sobrescribir ni borrar anteriores)
+IF OBJECT_ID('dbo.LegalContratoVersiones', 'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.LegalContratoVersiones (
+        VersionId      INT IDENTITY(1,1) PRIMARY KEY,
+        ContratoId     INT NOT NULL,
+        NumeroVersion  NVARCHAR(20) NOT NULL,
+        NombreArchivo  NVARCHAR(260) NOT NULL,
+        ContentType    NVARCHAR(120) NOT NULL,
+        TamanoBytes    BIGINT NOT NULL,
+        Contenido      VARBINARY(MAX) NULL,
+        TextoComparar  NVARCHAR(MAX) NULL,
+        Observaciones  NVARCHAR(1000) NULL,
+        RevisadoPor    NVARCHAR(150) NULL,
+        EnviadoA       NVARCHAR(250) NULL,
+        FechaEnvio     DATETIME NULL,
+        EsFinalFirmada BIT NOT NULL DEFAULT 0,
+        Bloqueada      BIT NOT NULL DEFAULT 0,
+        SubidoPor      NVARCHAR(120) NOT NULL,
+        FechaSubida    DATETIME NOT NULL DEFAULT DATEADD(hour, -5, GETUTCDATE())
+    );
+    CREATE INDEX IX_LegalContratoVersiones_ContratoId ON dbo.LegalContratoVersiones (ContratoId);
+END
+IF COL_LENGTH('dbo.LegalContratoVersiones','MetodoExtraccion') IS NULL
+    ALTER TABLE dbo.LegalContratoVersiones ADD MetodoExtraccion NVARCHAR(40) NULL;

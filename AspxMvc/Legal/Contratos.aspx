@@ -1,1147 +1,863 @@
-<%@ Page Title="Contratos y Flujo Real - Área Legal" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" %>
+<%@ Page Title="Contratos y Control de Versiones - Área Legal" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" %>
+<%@ Import Namespace="System.Data.SqlClient" %>
+<%@ Import Namespace="System.Collections.Generic" %>
+<%@ Import Namespace="System.Web.Script.Serialization" %>
 <script runat="server">
+    private static readonly string CadenaConexionLegal =
+        @"Data Source=68.178.204.190;Initial Catalog=SistemaJuridicoLocal;User ID=numericasoft;Password=NumericaEcuador2026$;Connect Timeout=15;";
+
+    protected string JsonCatalogosCtr = "{}";
+
     protected override void OnPreInit(EventArgs e)
     {
         Session["modulo"] = "LEGAL";
         base.OnPreInit(e);
     }
+
+    protected void Page_Load(object sender, EventArgs e)
+    {
+        var clientes = new List<string>();
+        var responsables = new List<string>();
+        var paises = new List<string>();
+        var paisesParams = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase);
+        try
+        {
+            using (SqlConnection con = new SqlConnection(CadenaConexionLegal))
+            {
+                con.Open();
+                using (SqlCommand cmdCol = new SqlCommand(@"
+                    IF COL_LENGTH('dbo.LegalPaises','LeyAplicableDefault') IS NULL ALTER TABLE dbo.LegalPaises ADD LeyAplicableDefault NVARCHAR(150) NULL;
+                    IF COL_LENGTH('dbo.LegalPaises','JurisdiccionDefault') IS NULL ALTER TABLE dbo.LegalPaises ADD JurisdiccionDefault NVARCHAR(150) NULL;
+                    IF COL_LENGTH('dbo.LegalPaises','IdiomaDefault') IS NULL ALTER TABLE dbo.LegalPaises ADD IdiomaDefault NVARCHAR(80) NULL;
+                    IF COL_LENGTH('dbo.LegalPaises','MonedaDefault') IS NULL ALTER TABLE dbo.LegalPaises ADD MonedaDefault NVARCHAR(40) NULL;
+                    IF COL_LENGTH('dbo.LegalPaises','ImpuestosDefault') IS NULL ALTER TABLE dbo.LegalPaises ADD ImpuestosDefault NVARCHAR(250) NULL;
+                    IF COL_LENGTH('dbo.LegalPaises','RequisitosFirmaDefault') IS NULL ALTER TABLE dbo.LegalPaises ADD RequisitosFirmaDefault NVARCHAR(250) NULL;", con))
+                {
+                    cmdCol.ExecuteNonQuery();
+                }
+
+                string[,] seedPaises = new string[,] {
+                    { "Ecuador", "EC", "Código Civil / Ley de Compañías (Ecuador)", "Jueces de Quito / Arbitraje CCQ", "Español", "USD ($)", "IVA 15% · Ret. Fuente SRI", "FirmaEC o firma física ante Notario" },
+                    { "Argentina", "AR", "Código Civil y Comercial de la Nación (Argentina)", "Tribunales Comerciales de Buenos Aires / Arbitraje CEMA", "Español", "ARS / USD", "IVA 21% · Retención Ganancias AFIP", "Firma Digital Argentina (Ley 25.506) / Apostilla de La Haya" },
+                    { "Perú", "PE", "Código Civil del Perú / Ley General de Sociedades", "Centro de Arbitraje Cámara de Comercio de Lima", "Español", "PEN / USD", "IGV 18% · WHT 30% no domiciliados", "Protocolización notarial / Firma Digital Indecopi" },
+                    { "Colombia", "CO", "Código de Comercio / Código Civil (Colombia)", "Centro de Arbitraje Cámara de Comercio de Bogotá", "Español", "COP / USD", "IVA 19% · Retefuente DIAN", "Firma electrónica / Apostilla de La Haya" },
+                    { "Chile", "CL", "Código Civil / Código de Comercio de Chile", "CAM Santiago (Cámara de Comercio de Santiago)", "Español", "CLP / USD", "IVA 19% · Impuesto Adicional SII", "Firma Electrónica Avanzada (FEA) / Notario" },
+                    { "Costa Rica", "CR", "Código Civil y de Comercio (Costa Rica)", "CICA / Tribunales de San José", "Español", "CRC / USD", "IVA 13% · Impuesto Remesas al Exterior", "Firma Digital BCCR / Protocolización + Apostilla" },
+                    { "México", "MX", "Código Civil Federal / Código de Comercio (México)", "CANACO / Tribunales CDMX", "Español", "MXN / USD", "IVA 16% · Retención ISR residentes extranjero", "e.firma (FIEL) o ratificación ante Fedatario" },
+                    { "Paraguay", "PY", "Código Civil Paraguayo (Ley 1183/85)", "CAMP / Tribunales de Asunción", "Español", "PYG / USD", "IVA 10% · INR no residentes", "Firma Electrónica Cualificada (Ley 6822) / Apostilla" },
+                    { "Brasil", "BR", "Código Civil Brasileiro (Lei 10.406/2002)", "CAM-CCBC São Paulo / Foro Central", "Portugués", "BRL / USD", "ISS / IRRF / CIDE remesas exterior", "ICP-Brasil / Firma electrónica + Apostilla" },
+                    { "Portugal", "PT", "Código Civil Português", "Centro de Arbitragem Comercial (Lisboa)", "Portugués", "EUR (€)", "IVA 23% · Retenção na Fonte IRC", "Assinatura Digital Qualificada (eIDAS) / Apostila" },
+                    { "Japón", "JP", "Minpō (Código Civil de Japón)", "JCAA (Japan Commercial Arbitration) / Tokio", "Japonés / Inglés", "JPY (¥) / USD", "Consumption Tax 10% · WHT 20.42%", "Hanko / Firma electrónica certificada + Apostilla" }
+                };
+                for (int i = 0; i < seedPaises.GetLength(0); i++)
+                {
+                    using (SqlCommand cmdP = new SqlCommand(@"
+                        IF EXISTS (SELECT 1 FROM dbo.LegalPaises WHERE Nombre = @N)
+                            UPDATE dbo.LegalPaises SET LeyAplicableDefault = ISNULL(NULLIF(LeyAplicableDefault,''), @L), JurisdiccionDefault = ISNULL(NULLIF(JurisdiccionDefault,''), @J),
+                            IdiomaDefault = ISNULL(NULLIF(IdiomaDefault,''), @I), MonedaDefault = ISNULL(NULLIF(MonedaDefault,''), @M),
+                            ImpuestosDefault = ISNULL(NULLIF(ImpuestosDefault,''), @Im), RequisitosFirmaDefault = ISNULL(NULLIF(RequisitosFirmaDefault,''), @R) WHERE Nombre = @N;
+                        ELSE
+                            INSERT INTO dbo.LegalPaises (Nombre, CodigoISO, EsLocal, LeyAplicableDefault, JurisdiccionDefault, IdiomaDefault, MonedaDefault, ImpuestosDefault, RequisitosFirmaDefault)
+                            VALUES (@N, @ISO, CASE WHEN @N = 'Ecuador' THEN 1 ELSE 0 END, @L, @J, @I, @M, @Im, @R);", con))
+                    {
+                        cmdP.Parameters.AddWithValue("@N", seedPaises[i, 0]);
+                        cmdP.Parameters.AddWithValue("@ISO", seedPaises[i, 1]);
+                        cmdP.Parameters.AddWithValue("@L", seedPaises[i, 2]);
+                        cmdP.Parameters.AddWithValue("@J", seedPaises[i, 3]);
+                        cmdP.Parameters.AddWithValue("@I", seedPaises[i, 4]);
+                        cmdP.Parameters.AddWithValue("@M", seedPaises[i, 5]);
+                        cmdP.Parameters.AddWithValue("@Im", seedPaises[i, 6]);
+                        cmdP.Parameters.AddWithValue("@R", seedPaises[i, 7]);
+                        cmdP.ExecuteNonQuery();
+                    }
+                }
+
+                using (SqlCommand cmd = new SqlCommand("SELECT NombreRazonSocial FROM dbo.LegalClientes WHERE Activo = 1 ORDER BY NombreRazonSocial", con))
+                using (SqlDataReader r = cmd.ExecuteReader())
+                    while (r.Read()) clientes.Add(Convert.ToString(r["NombreRazonSocial"]));
+
+                using (SqlCommand cmd = new SqlCommand("SELECT Nombre FROM dbo.LegalResponsables WHERE Activo = 1 ORDER BY Nombre", con))
+                using (SqlDataReader r = cmd.ExecuteReader())
+                    while (r.Read()) responsables.Add(Convert.ToString(r["Nombre"]));
+
+                using (SqlCommand cmd = new SqlCommand("SELECT Nombre, ISNULL(LeyAplicableDefault,'') AS Ley, ISNULL(JurisdiccionDefault,'') AS Jur, ISNULL(IdiomaDefault,'') AS Idi, ISNULL(MonedaDefault,'') AS Mon, ISNULL(ImpuestosDefault,'') AS Imp, ISNULL(RequisitosFirmaDefault,'') AS Req FROM dbo.LegalPaises ORDER BY Nombre", con))
+                using (SqlDataReader r = cmd.ExecuteReader())
+                {
+                    while (r.Read())
+                    {
+                        string np = Convert.ToString(r["Nombre"]);
+                        paises.Add(np);
+                        paisesParams[np] = new { ley = Convert.ToString(r["Ley"]), jur = Convert.ToString(r["Jur"]), idi = Convert.ToString(r["Idi"]), mon = Convert.ToString(r["Mon"]), imp = Convert.ToString(r["Imp"]), req = Convert.ToString(r["Req"]) };
+                    }
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            JsonCatalogosCtr = new JavaScriptSerializer().Serialize(new { clientes = clientes, responsables = responsables, paises = paises, paisesParams = paisesParams, error = ex.Message });
+            return;
+        }
+        JsonCatalogosCtr = new JavaScriptSerializer().Serialize(new { clientes = clientes, responsables = responsables, paises = paises, paisesParams = paisesParams });
+    }
 </script>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
     <style>
-        /* ===== ESTILOS BASE Y CONTENEDOR ===== */
-        .legal-page-wrap {
-            padding: 20px 24px 32px;
-            max-width: 100%;
-            margin: 0 auto;
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-            color: #1e293b;
-        }
+        .ctr-wrap { width: 100%; background: #F8FAFC; padding: 18px 22px 28px; box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; color: #0F172A; }
+        .ctr-header { display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 16px; }
+        .ctr-header h1 { margin: 0; font-size: 1.55rem; font-weight: 800; color: #0F315F; letter-spacing: -.02em; }
+        .ctr-header p { margin: 3px 0 0; font-size: 12.5px; color: #64748B; }
+        .ctr-btn-hero { display: inline-flex; align-items: center; gap: 6px; padding: 9px 18px; border-radius: 9999px; background: linear-gradient(135deg, #0F315F 0%, #0A54A9 100%); color: #fff; font-size: 12.5px; font-weight: 700; cursor: pointer; user-select: none; box-shadow: 0 4px 12px rgba(10,84,169,.24); }
+        .ctr-btn-sec { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 9999px; background: #fff; border: 1px solid #CBD5E1; color: #1E293B; font-size: 12px; font-weight: 700; cursor: pointer; user-select: none; text-decoration: none; }
+        .ctr-btn-sec:hover { border-color: #0A54A9; color: #0A54A9; background: #EFF6FF; }
 
-        .legal-page-wrap select {
-            width: auto !important;
-            display: inline-flex !important;
-        }
+        .ctr-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 16px; }
+        .ctr-kpi { background: #fff; border: 1.5px solid #E2E8F0; border-radius: 16px; padding: 14px 18px; display: flex; justify-content: space-between; align-items: flex-start; }
+        .ctr-kpi--hero { background: linear-gradient(135deg, #0F315F 0%, #0A54A9 100%); border-color: #0A54A9; color: #fff; }
+        .ctr-kpi-lbl { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: #64748B; }
+        .ctr-kpi--hero .ctr-kpi-lbl { color: #BAE6FD; }
+        .ctr-kpi-num { font-size: 28px; font-weight: 800; margin-top: 4px; line-height: 1.1; }
+        .ctr-kpi-sub { font-size: 11px; color: #64748B; margin-top: 3px; }
+        .ctr-kpi--hero .ctr-kpi-sub { color: #E0F2FE; }
 
-        /* ===== BARRA DE FILTROS SUPERIOR ===== */
-        .ctr-filter-strip {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 16px;
-            flex-wrap: wrap;
-            gap: 12px;
-        }
-        .ctr-filter-group {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            flex-wrap: wrap;
-        }
-        .ctr-select {
-            background: #ffffff;
-            border: 1px solid #d1d5db;
-            border-radius: 8px;
-            padding: 6px 12px;
-            font-size: 0.83rem;
-            color: #374151;
-            font-weight: 500;
-            outline: none;
-            transition: border-color 0.15s;
-        }
-        .ctr-select:focus {
-            border-color: #2563eb;
-            box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.1);
-        }
-        .btn-filter-action {
-            background: #ffffff;
-            border: 1px solid #d1d5db;
-            border-radius: 8px;
-            padding: 6px 14px;
-            font-size: 0.82rem;
-            color: #374151;
-            font-weight: 600;
-            cursor: pointer;
-            transition: all 0.15s;
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-        }
-        .btn-filter-action:hover {
-            background: #f9fafb;
-            border-color: #9ca3af;
-        }
-        .btn-primary-action {
-            background: #0284c7;
-            border: 1px solid #0284c7;
-            color: #ffffff !important;
-            border-radius: 8px;
-            padding: 6px 14px;
-            font-size: 0.82rem;
-            font-weight: 600;
-            cursor: pointer;
-            text-decoration: none;
-            transition: all 0.15s;
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-        }
-        .btn-primary-action:hover {
-            background: #0369a1;
-            text-decoration: none;
-        }
+        .ctr-layout { display: grid; grid-template-columns: 340px 1fr; gap: 16px; align-items: start; }
+        @media (max-width: 1020px) { .ctr-layout { grid-template-columns: 1fr; } .ctr-kpis { grid-template-columns: repeat(2, 1fr); } }
+        .ctr-card { background: #fff; border: 1.5px solid rgba(15,49,95,.12); border-radius: 16px; box-shadow: 0 8px 24px rgba(15,49,95,.05); overflow: hidden; margin-bottom: 16px; }
+        .ctr-card-head { padding: 14px 18px; border-bottom: 1px solid #F1F5F9; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .ctr-card-head h2 { margin: 0; font-size: 14.5px; font-weight: 800; color: #0F315F; }
 
-        /* ===== TARJETA PRINCIPAL DEL CONTRATO ) ===== */
-        .ctr-card-main {
-            background: #ffffff;
-            border: 1px solid #e5e7eb;
-            border-radius: 14px;
-            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
-            padding: 24px 28px;
-            margin-bottom: 22px;
-        }
+        .ctr-list-item { padding: 13px 16px; border-bottom: 1px solid #F1F5F9; cursor: pointer; border-left: 3.5px solid transparent; transition: background .12s; }
+        .ctr-list-item:hover { background: #F8FAFC; }
+        .ctr-list-item.active { background: #EFF6FF; border-left-color: #0A54A9; }
+        .ctr-pill { display: inline-block; padding: 2px 9px; border-radius: 9999px; font-size: 10.5px; font-weight: 800; }
+        .ctr-pill--blue { background: #DBEAFE; color: #0A54A9; }
+        .ctr-pill--amber { background: #FEF3C7; color: #B45309; }
+        .ctr-pill--green { background: #DCFCE7; color: #047857; }
+        .ctr-pill--rose { background: #FFE4E6; color: #BE123C; }
 
-        /* Cabecera del contrato */
-        .ctr-header-row {
-            display: flex;
-            justify-content: space-between;
-            align-items: flex-start;
-            margin-bottom: 24px;
-            flex-wrap: wrap;
-            gap: 14px;
-        }
-        .ctr-title-box h1 {
-            font-size: 1.35rem;
-            font-weight: 800;
-            color: #0b2341;
-            margin: 0 0 4px 0;
-            letter-spacing: -0.015em;
-        }
-        .ctr-meta-line {
-            font-size: 0.85rem;
-            color: #4b5563;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-        .ctr-meta-dot {
-            width: 4px;
-            height: 4px;
-            border-radius: 50%;
-            background: #9ca3af;
-            display: inline-block;
-        }
+        .ctr-stepper { display: grid; grid-template-columns: repeat(9, 1fr); gap: 6px; padding: 14px 18px; background: #F8FAFC; border-bottom: 1px solid #E2E8F0; overflow-x: auto; }
+        .ctr-step { padding: 8px 6px; border-radius: 10px; border: 1px solid #E2E8F0; background: #fff; text-align: center; font-size: 11px; font-weight: 700; color: #64748B; cursor: pointer; }
+        .ctr-step.done { background: #ECFDF5; border-color: #A7F3D0; color: #047857; }
+        .ctr-step.current { background: #0F315F; border-color: #0F315F; color: #fff; box-shadow: 0 4px 10px rgba(15,49,95,.2); }
 
-        .ctr-status-badge-red {
-            background: #fff1f2;
-            border: 1px solid #fecdd3;
-            color: #be123c;
-            font-size: 0.84rem;
-            font-weight: 600;
-            padding: 6px 16px;
-            border-radius: 8px;
-            white-space: nowrap;
-        }
-        .ctr-btn-dots {
-            width: 34px;
-            height: 34px;
-            border-radius: 8px;
-            border: 1px solid #e5e7eb;
-            background: #ffffff;
-            color: #6b7280;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            font-size: 1.15rem;
-            line-height: 1;
-            transition: all 0.15s;
-        }
-        .ctr-btn-dots:hover {
-            background: #f9fafb;
-            color: #111827;
-        }
+        .ctr-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+        .ctr-table th { text-align: left; padding: 11px 16px; font-size: 10.5px; text-transform: uppercase; letter-spacing: .05em; color: #64748B; background: #F8FAFC; border-bottom: 1px solid #E2E8F0; }
+        .ctr-table td { padding: 12px 16px; border-bottom: 1px solid #F1F5F9; vertical-align: middle; }
 
-        /* ===== STEPPER DE 9 PASOS  ===== */
-        .ctr-stepper-wrap {
-            margin: 10px 0 28px 0;
-            padding: 10px 0 16px 0;
-            border-bottom: 1px solid #f3f4f6;
-            overflow-x: auto;
-        }
-        .ctr-stepper-track {
-            display: flex;
-            align-items: flex-start;
-            min-width: 860px;
-            position: relative;
-        }
-        .ctr-step {
-            flex: 1;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            position: relative;
-            text-align: center;
-            cursor: pointer;
-            padding: 0 4px;
-        }
-
-        /* Línea conectora entre nodos */
-        .ctr-step:not(:last-child)::after {
-            content: '';
-            position: absolute;
-            top: 20px;
-            left: 50%;
-            width: 100%;
-            height: 2px;
-            background: #cbd5e1;
-            z-index: 1;
-        }
-
-        .step-indicator-bar {
-            width: 32px;
-            height: 3px;
-            background: transparent;
-            border-radius: 2px;
-            margin-bottom: 6px;
-        }
-        .ctr-step.is-active .step-indicator-bar {
-            background: #0284c7;
-        }
-
-        /* Círculo numerado */
-        .step-circle {
-            width: 28px;
-            height: 28px;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 0.76rem;
-            font-weight: 700;
-            color: #ffffff;
-            background: #64748b;
-            position: relative;
-            z-index: 2;
-            transition: all 0.2s;
-        }
-        .ctr-step.is-passed .step-circle {
-            background: #64748b;
-        }
-        .ctr-step.is-active .step-circle {
-            background: #0284c7;
-            box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.25);
-        }
-        .ctr-step.is-future .step-circle {
-            background: #94a3b8;
-        }
-
-        /* Textos del paso */
-        .step-title {
-            font-size: 0.78rem;
-            font-weight: 700;
-            color: #1e293b;
-            margin-top: 10px;
-            line-height: 1.25;
-            white-space: nowrap;
-        }
-        .ctr-step.is-active .step-title {
-            color: #0284c7;
-        }
-        .step-desc {
-            font-size: 0.71rem;
-            color: #64748b;
-            margin-top: 3px;
-            line-height: 1.25;
-            white-space: nowrap;
-        }
-
-        /* ===== BLOQUES INFERIORES: ÚLTIMA VERSIÓN + HISTORIAL ===== */
-        .ctr-grid-two {
-            display: grid;
-            grid-template-columns: 1fr 1.32fr;
-            gap: 22px;
-        }
-
-        .ctr-card-sub {
-            background: #ffffff;
-            border: 1px solid #e5e7eb;
-            border-radius: 12px;
-            padding: 20px 22px;
-        }
-        .ctr-card-sub-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 16px;
-        }
-        .ctr-card-sub-title {
-            font-size: 0.96rem;
-            font-weight: 800;
-            color: #0f172a;
-            margin: 0;
-        }
-        .btn-link-action {
-            background: transparent;
-            border: 1px solid #bfdbfe;
-            border-radius: 7px;
-            padding: 5px 11px;
-            font-size: 0.77rem;
-            color: #0284c7;
-            font-weight: 700;
-            cursor: pointer;
-            display: inline-flex;
-            align-items: center;
-            gap: 5px;
-            transition: all 0.15s;
-        }
-        .btn-link-action:hover {
-            background: #eff6ff;
-            border-color: #93c5fd;
-        }
-
-        /* Tarjeta de última versión */
-        .latest-version-box {
-            display: flex;
-            align-items: center;
-            gap: 14px;
-            padding: 14px 16px;
-            background: #f8fafc;
-            border: 1px solid #e2e8f0;
-            border-radius: 10px;
-            margin-bottom: 20px;
-        }
-        .doc-icon-svg {
-            width: 36px;
-            height: 36px;
-            flex-shrink: 0;
-        }
-        .doc-meta h4 {
-            margin: 0 0 3px 0;
-            font-size: 0.87rem;
-            font-weight: 700;
-            color: #0f172a;
-        }
-        .doc-meta p {
-            margin: 0;
-            font-size: 0.78rem;
-            color: #64748b;
-        }
-
-        .latest-btn-row {
-            display: flex;
-            gap: 12px;
-            flex-wrap: wrap;
-        }
-        .btn-outline-doc {
-            border: 1px solid #bfdbfe;
-            background: #ffffff;
-            color: #0284c7;
-            font-size: 0.82rem;
-            font-weight: 700;
-            padding: 8px 18px;
-            border-radius: 8px;
-            cursor: pointer;
-            display: inline-flex;
-            align-items: center;
-            gap: 7px;
-            transition: all 0.15s;
-        }
-        .btn-outline-doc:hover {
-            background: #eff6ff;
-            border-color: #93c5fd;
-        }
-
-        /* Tabla de historial de versiones */
-        .history-list {
-            display: flex;
-            flex-direction: column;
-        }
-        .history-item {
-            display: flex;
-            align-items: center;
-            padding: 11px 0;
-            border-bottom: 1px solid #f1f5f9;
-            font-size: 0.82rem;
-        }
-        .history-item:last-child {
-            border-bottom: none;
-        }
-        .history-badge {
-            background: #e0f2fe;
-            color: #0284c7;
-            font-weight: 800;
-            font-size: 0.76rem;
-            padding: 3px 8px;
-            border-radius: 6px;
-            width: 30px;
-            text-align: center;
-            margin-right: 14px;
-            flex-shrink: 0;
-        }
-        .history-date {
-            color: #64748b;
-            width: 88px;
-            flex-shrink: 0;
-        }
-        .history-desc {
-            color: #334155;
-            flex: 1;
-            padding-right: 12px;
-        }
-        .history-author {
-            color: #64748b;
-            width: 105px;
-            text-align: right;
-            padding-right: 14px;
-            flex-shrink: 0;
-        }
-        .history-actions {
-            color: #94a3b8;
-            cursor: pointer;
-            font-size: 1.1rem;
-            line-height: 1;
-            padding: 2px 6px;
-            border-radius: 4px;
-        }
-        .history-actions:hover {
-            color: #1e293b;
-            background: #f1f5f9;
-        }
-
-        /* ===== SECCIONES COMPLEMENTARIAS (FICHA INTERNACIONAL, VIGENCIA, FIRMA) ===== */
-        .ctr-extra-section {
-            background: #ffffff;
-            border: 1px solid #e5e7eb;
-            border-radius: 12px;
-            margin-top: 20px;
-            overflow: hidden;
-        }
-        .ctr-extra-header {
-            padding: 14px 20px;
-            background: #f9fafb;
-            border-bottom: 1px solid #e5e7eb;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            cursor: pointer;
-        }
-        .ctr-extra-header h3 {
-            margin: 0;
-            font-size: 0.88rem;
-            font-weight: 700;
-            color: #1f2937;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-        .ctr-extra-body {
-            padding: 18px 22px;
-        }
-        .spec-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-            gap: 12px 20px;
-            font-size: 0.83rem;
-        }
-        .spec-item {
-            display: flex;
-            flex-direction: column;
-            gap: 2px;
-        }
-        .spec-label {
-            font-size: 0.74rem;
-            color: #6b7280;
-            font-weight: 600;
-            text-transform: uppercase;
-            letter-spacing: 0.03em;
-        }
-        .spec-value {
-            color: #111827;
-            font-weight: 600;
-        }
-
-        /* ===== MODAL DE COMPARACIÓN DE VERSIONES (DIFF) ===== */
-        .modal-overlay {
-            position: fixed;
-            top: 0; left: 0; right: 0; bottom: 0;
-            background: rgba(15, 23, 42, 0.6);
-            backdrop-filter: blur(3px);
-            z-index: 99999;
-            display: none;
-            align-items: center;
-            justify-content: center;
-            padding: 20px;
-        }
-        .modal-overlay.active { display: flex; }
-        .modal-box {
-            background: #ffffff;
-            border-radius: 14px;
-            max-width: 960px;
-            width: 100%;
-            max-height: 88vh;
-            display: flex;
-            flex-direction: column;
-            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2);
-            overflow: hidden;
-        }
-        .modal-head {
-            padding: 16px 22px;
-            border-bottom: 1px solid #e5e7eb;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            background: #f9fafb;
-        }
-        .modal-head h3 { margin: 0; font-size: 1rem; font-weight: 800; color: #111827; }
-        .modal-body { padding: 20px 22px; overflow-y: auto; flex: 1; }
-        .modal-foot {
-            padding: 12px 22px;
-            border-top: 1px solid #e5e7eb;
-            display: flex;
-            justify-content: flex-end;
-            gap: 10px;
-            background: #f9fafb;
-        }
-
-        .diff-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 16px;
-            margin-top: 14px;
-        }
-        .diff-pane {
-            background: #f8fafc;
-            border: 1px solid #e2e8f0;
-            border-radius: 8px;
-            padding: 12px 14px;
-            font-size: 0.81rem;
-            line-height: 1.5;
-        }
-        .diff-pane-title {
-            font-weight: 700;
-            color: #0f172a;
-            padding-bottom: 8px;
-            margin-bottom: 8px;
-            border-bottom: 1px solid #cbd5e1;
-        }
-        .diff-added {
-            background: #dcfce7;
-            color: #166534;
-            font-weight: 700;
-            padding: 1px 3px;
-            border-radius: 3px;
-        }
-        .diff-removed {
-            background: #fee2e2;
-            color: #991b1b;
-            text-decoration: line-through;
-            padding: 1px 3px;
-            border-radius: 3px;
-        }
-
-        @media (max-width: 900px) {
-            .ctr-grid-two, .diff-grid { grid-template-columns: 1fr; }
-        }
+        .ctr-drw-bg { position: fixed; inset: 0; background: rgba(15,23,42,.5); -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); z-index: 99999; opacity: 0; pointer-events: none; transition: opacity .22s ease; }
+        .ctr-drw-bg.open { opacity: 1; pointer-events: auto; }
+        .ctr-drw { position: absolute; top: 0; right: 0; height: 100%; width: 520px; max-width: 100%; background: #fff; box-shadow: -12px 0 40px rgba(15,23,42,.26); transform: translateX(100%); transition: transform .25s ease; display: flex; flex-direction: column; }
+        .ctr-drw-bg.open .ctr-drw { transform: translateX(0); }
+        .ctr-drw-head { padding: 18px 22px; border-bottom: 1px solid #E2E8F0; display: flex; justify-content: space-between; align-items: center; }
+        .ctr-drw--wide { width: 720px; }
+        .ctr-drw-head--hero { background: linear-gradient(135deg, #0F315F 0%, #0A54A9 100%); color: #fff; border-bottom: none; }
+        .ctr-drw-head--hero h3 { color: #FFFFFF !important; }
+        .cmp-sel-box { background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 12px; padding: 14px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .cmp-block { border: 1px solid #E2E8F0; border-radius: 12px; padding: 12px 14px; margin-bottom: 12px; background: #fff; }
+        .cmp-block-hd { font-size: 10.5px; font-weight: 800; color: #0F315F; letter-spacing: .05em; text-transform: uppercase; margin-bottom: 8px; }
+        .cmp-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        @media (max-width: 640px) { .cmp-cols, .cmp-sel-box { grid-template-columns: 1fr; } }
+        .cmp-card-old { background: #FEF2F2; border: 1px solid #FECACA; border-radius: 10px; padding: 10px 12px; font-size: 12.5px; color: #7F1D1D; }
+        .cmp-card-new { background: #ECFDF5; border: 1px solid #A7F3D0; border-radius: 10px; padding: 10px 12px; font-size: 12.5px; color: #064E3B; }
+        .cmp-card-tit { font-size: 11px; font-weight: 800; margin-bottom: 4px; }
+        .ctr-drw-body { flex: 1; overflow-y: auto; padding: 18px 22px; display: flex; flex-direction: column; gap: 12px; }
+        .ctr-drw-foot { padding: 14px 22px; border-top: 1px solid #E2E8F0; display: flex; justify-content: flex-end; gap: 8px; }
+        .ctr-lbl { display: block; font-size: 11.5px; font-weight: 700; color: #334155; margin-bottom: 4px; }
+        .ctr-inp { width: 100%; box-sizing: border-box; padding: 8px 11px; border: 1px solid #CBD5E1; border-radius: 9px; font-size: 13px; color: #0F172A; background: #fff; }
+        .diff-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .diff-line { padding: 6px 8px; border-radius: 6px; font-size: 12px; margin-bottom: 4px; border: 1px solid #E2E8F0; }
+        .diff-del { background: #FFF1F2; border-color: #FECDD3; color: #BE123C; }
+        .diff-add { background: #ECFDF5; border-color: #A7F3D0; color: #047857; }
+        .swal2-container { z-index: 200000 !important; }
+        #appGlobalLoader, .app-global-loader { display: none !important; }
     </style>
 </asp:Content>
 
 <asp:Content ID="Content2" ContentPlaceHolderID="MainContent" runat="server">
-<div class="legal-page-wrap">
-
-    <!-- ================= FILTROS Y SELECTOR RÁPIDO ================= -->
-    <div class="ctr-filter-strip">
-        <div class="ctr-filter-group">
-            <span style="font-size:0.83rem; font-weight:700; color:#374151;">Contrato:</span>
-            <select id="selContratoActivo" class="ctr-select" style="font-weight:600;" onchange="cambiarContrato(this.value)">
-                <option value="CTR-001" selected>Arrendamiento Oficina Lima (Nipponflex - Perú)</option>
-                <option value="CTR-002">Distribución Regional (Proveedor Global - Colombia)</option>
-                <option value="CTR-003">Prestación de Servicios S.A.S. (Grupo Andino - Ecuador)</option>
-                <option value="CTR-004">Acuerdo de Confidencialidad NDA (Pérez &amp; Asociados - Ecuador)</option>
-            </select>
-
-            <select id="fltTipoAmbito" class="ctr-select" onchange="filtrarPorAmbito(this.value)">
-                <option value="">Ámbito: Todos</option>
-                <option value="Internacional">Internacionales</option>
-                <option value="Local">Locales (Ecuador)</option>
-            </select>
-        </div>
-
-        <div class="ctr-filter-group">
-            <button type="button" class="btn-filter-action" onclick="abrirModalDiff()">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>
-                Comparar versiones
-            </button>
-            <button type="button" class="btn-primary-action" onclick="crearNuevaVersion()">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-                Nueva versión
-            </button>
-        </div>
-    </div>
-    <div class="ctr-card-main">
-
-        <!-- CABECERA DE CONTRATO Y ALERTA DE SITUACIÓN ACTUAL -->
-        <div class="ctr-header-row">
-            <div class="ctr-title-box">
-                <h1 id="lblNombreContrato">Contrato: Arrendamiento Oficina Lima</h1>
-                <div class="ctr-meta-line">
-                    <span id="lblCliente">Cliente: Nipponflex</span>
-                    <span class="ctr-meta-dot"></span>
-                    <span id="lblPais">País: Perú</span>
-                    <span class="ctr-meta-dot"></span>
-                    <span id="lblAmbitoTag" style="color:#0284c7; font-weight:600;">Internacional</span>
-                </div>
+    <div class="ctr-wrap">
+        <div class="ctr-header">
+            <div>
+                <h1>Contratos y Control de Versiones</h1>
+                <p>Flujo real de 9 etapas, custodia actual, versionamiento inmutable, comparador de cambios y firma digital (FirmaEC)</p>
             </div>
-
-            <div style="display:flex; align-items:center; gap:10px;">
-                <div class="ctr-status-badge-red" id="lblAlertaSituacion">
-                    Está con la contraparte desde hace 9 días
-                </div>
-                <button type="button" class="ctr-btn-dots" onclick="abrirMenuOpciones()" title="Más opciones">⋮</button>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <span role="button" tabindex="0" class="ctr-btn-hero" onclick="abrirDrawerNuevoContrato(0)">+ Nuevo Contrato</span>
             </div>
         </div>
 
-       
-        <div class="ctr-stepper-wrap">
-            <div class="ctr-stepper-track" id="stepperContainer">
-
-                <!-- 1. Elaboración -->
-                <div class="ctr-step is-passed" onclick="seleccionarPaso(1)">
-                    <div class="step-indicator-bar"></div>
-                    <div class="step-circle">1</div>
-                    <div class="step-title">Elaboración</div>
-                    <div class="step-desc">Modelo de la firma</div>
-                </div>
-
-                <!-- 2. Revisión interna -->
-                <div class="ctr-step is-passed" onclick="seleccionarPaso(2)">
-                    <div class="step-indicator-bar"></div>
-                    <div class="step-circle">2</div>
-                    <div class="step-title">Revisión interna</div>
-                    <div class="step-desc">Observaciones</div>
-                </div>
-
-                <!-- 3. Revisión país -->
-                <div class="ctr-step is-passed" onclick="seleccionarPaso(3)">
-                    <div class="step-indicator-bar"></div>
-                    <div class="step-circle">3</div>
-                    <div class="step-title">Revisión país</div>
-                    <div class="step-desc">Profesional local</div>
-                </div>
-
-                <!-- 4. Aprobación -->
-                <div class="ctr-step is-passed" onclick="seleccionarPaso(4)">
-                    <div class="step-indicator-bar"></div>
-                    <div class="step-circle">4</div>
-                    <div class="step-title">Aprobación</div>
-                    <div class="step-desc">Abogada principal</div>
-                </div>
-
-                <!-- 5. Envío (ACTIVO SEGÚN CAPTURA) -->
-                <div class="ctr-step is-active" onclick="seleccionarPaso(5)">
-                    <div class="step-indicator-bar"></div>
-                    <div class="step-circle">5</div>
-                    <div class="step-title">Envío</div>
-                    <div class="step-desc">Cliente / contraparte</div>
-                </div>
-
-                <!-- 6. Respuesta -->
-                <div class="ctr-step is-future" onclick="seleccionarPaso(6)">
-                    <div class="step-indicator-bar"></div>
-                    <div class="step-circle">6</div>
-                    <div class="step-title">Respuesta</div>
-                    <div class="step-desc">Observaciones</div>
-                </div>
-
-                <!-- 7. Nuevas versiones -->
-                <div class="ctr-step is-future" onclick="seleccionarPaso(7)">
-                    <div class="step-indicator-bar"></div>
-                    <div class="step-circle">7</div>
-                    <div class="step-title">Nuevas versiones</div>
-                    <div class="step-desc">Hasta acuerdo</div>
-                </div>
-
-                <!-- 8. Firma -->
-                <div class="ctr-step is-future" onclick="seleccionarPaso(8)">
-                    <div class="step-indicator-bar"></div>
-                    <div class="step-circle">8</div>
-                    <div class="step-title">Firma</div>
-                    <div class="step-desc">Física o electrónica</div>
-                </div>
-
-                <!-- 9. Archivo -->
-                <div class="ctr-step is-future" onclick="seleccionarPaso(9)">
-                    <div class="step-indicator-bar"></div>
-                    <div class="step-circle">9</div>
-                    <div class="step-title">Archivo</div>
-                    <div class="step-desc">Seguimiento</div>
-                </div>
-
+        <div class="ctr-kpis">
+            <div class="ctr-kpi ctr-kpi--hero">
+                <div><div class="ctr-kpi-lbl">Total Contratos</div><div class="ctr-kpi-num" id="kpiCtrTotal">0</div><div class="ctr-kpi-sub">En seguimiento real</div></div>
+            </div>
+            <div class="ctr-kpi" style="border-color:#FDE68A;">
+                <div><div class="ctr-kpi-lbl">En Revisión / Envío</div><div class="ctr-kpi-num" id="kpiCtrRev" style="color:#B45309;">0</div><div class="ctr-kpi-sub">Con cliente, contraparte o país</div></div>
+            </div>
+            <div class="ctr-kpi" style="border-color:#BFDBFE;">
+                <div><div class="ctr-kpi-lbl">Por Aprobar / Firmar</div><div class="ctr-kpi-num" id="kpiCtrAprob" style="color:#0A54A9;">0</div><div class="ctr-kpi-sub">Pendientes de firma final</div></div>
+            </div>
+            <div class="ctr-kpi" style="border-color:#A7F3D0;">
+                <div><div class="ctr-kpi-lbl">Firmados y Vigentes</div><div class="ctr-kpi-num" id="kpiCtrVig" style="color:#047857;">0</div><div class="ctr-kpi-sub">Protegidos contra cambios</div></div>
             </div>
         </div>
 
-        <!-- BLOQUE INFERIOR: ÚLTIMA VERSIÓN Y HISTORIAL DE VERSIONES -->
-        <div class="ctr-grid-two">
-
-            <!-- IZQUIERDA: ÚLTIMA VERSIÓN -->
-            <div class="ctr-card-sub">
-                <div class="ctr-card-sub-header">
-                    <h2 class="ctr-card-sub-title">Última versión</h2>
-                </div>
-
-                <div class="latest-version-box">
-                    <!-- Icono azul de documento estilo Google Docs / Word -->
-                    <svg class="doc-icon-svg" viewBox="0 0 40 40" fill="none">
-                        <rect width="40" height="40" rx="8" fill="#e0f2fe"/>
-                        <path d="M12 10C12 8.89543 12.8954 8 14 8H22L28 14V30C28 31.1046 27.1046 32 26 32H14C12.8954 32 12 31.1046 12 30V10Z" fill="#0284c7"/>
-                        <path d="M22 8V14H28L22 8Z" fill="#bae6fd"/>
-                        <rect x="15" y="18" width="10" height="1.6" rx="0.8" fill="#ffffff"/>
-                        <rect x="15" y="22" width="10" height="1.6" rx="0.8" fill="#ffffff"/>
-                        <rect x="15" y="26" width="6" height="1.6" rx="0.8" fill="#ffffff"/>
-                    </svg>
-
-                    <div class="doc-meta">
-                        <h4 id="lblDocNombre">Contrato_Oficina_Lima_v4.docx</h4>
-                        <p id="lblDocSubinfo">Enviado el 20/10/2026 a Inmobiliaria Andina S.A.</p>
-                    </div>
-                </div>
-
-                <div class="latest-btn-row">
-                    <button type="button" class="btn-outline-doc" onclick="verDocumento()">
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
-                        Ver documento
-                    </button>
-                    <button type="button" class="btn-outline-doc" onclick="abrirModalDiff('v4')">
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>
-                        Comparar versiones
-                    </button>
-                </div>
-            </div>
-
-            <!-- DERECHA: HISTORIAL DE VERSIONES -->
-            <div class="ctr-card-sub">
-                <div class="ctr-card-sub-header">
-                    <h2 class="ctr-card-sub-title">Historial de versiones</h2>
-                    <button type="button" class="btn-link-action" onclick="abrirModalDiff()">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>
-                        Comparar versiones
-                    </button>
-                </div>
-
-                <div class="history-list" id="listaHistorialVersiones">
-                    <!-- Filas dinámicas -->
-                </div>
-            </div>
-
+        <div id="ctrEmptyState" class="ctr-card" style="display:none;padding:48px 24px;text-align:center;">
+            <div style="font-size:16px;font-weight:800;color:#0F315F;margin-bottom:6px;">No hay contratos registrados en la firma todavía</div>
+            <div style="font-size:13px;color:#64748B;margin-bottom:16px;">Crea el primer contrato desde un modelo institucional o sube su versión inicial v1.0.</div>
+            <span role="button" tabindex="0" class="ctr-btn-hero" onclick="abrirDrawerNuevoContrato(0)">+ Nuevo Contrato</span>
         </div>
 
-    </div>
-
-    <!-- ================= DETALLES CONTRACTUALES Y OBLIGACIONES ================= -->
-    <div class="ctr-extra-section">
-        <div class="ctr-extra-header" onclick="toggleDetalles()">
-            <h3>
-                <span>Ficha Internacional, Ley Aplicable y Matriz de Obligaciones</span>
-            </h3>
-            <span id="lblToggleDetalles" style="font-size:0.8rem; color:#6b7280; font-weight:700;">▼ Mostrar detalles</span>
-        </div>
-        <div class="ctr-extra-body" id="bodyDetalles" style="display:none;">
-            <div class="spec-grid">
-                <div class="spec-item">
-                    <span class="spec-label">Grupo Contratante:</span>
-                    <span class="spec-value" id="detGrupo">Nipponflex Do Brasil Ltda. / Filial Perú</span>
+        <div id="ctrMainLayout" class="ctr-layout" style="display:none;">
+            <div class="ctr-card">
+                <div class="ctr-card-head">
+                    <h2>Contratos (<span id="lblCtrCount">0</span>)</h2>
+                    <input type="text" id="txtBuscarCtr" class="ctr-inp" style="padding:5px 10px;font-size:12px;" placeholder="Buscar código, título o país..." oninput="renderListaContratos()" />
                 </div>
-                <div class="spec-item">
-                    <span class="spec-label">Ley Aplicable:</span>
-                    <span class="spec-value" id="detLey">Leyes de la República del Perú (Código Civil)</span>
-                </div>
-                <div class="spec-item">
-                    <span class="spec-label">Jurisdicción / Arbitraje:</span>
-                    <span class="spec-value" id="detArbitraje">Centro de Arbitraje de la Cámara de Comercio de Lima</span>
-                </div>
-                <div class="spec-item">
-                    <span class="spec-label">Idioma que Prevalece:</span>
-                    <span class="spec-value" id="detIdioma">Español</span>
-                </div>
-                <div class="spec-item">
-                    <span class="spec-label">Moneda:</span>
-                    <span class="spec-value" id="detMoneda">USD ($ Dólares Americanos)</span>
-                </div>
-                <div class="spec-item">
-                    <span class="spec-label">Régimen Tributario / WHT:</span>
-                    <span class="spec-value" id="detImpuestos">WHT 30% asistencia técnica no domiciliada · IGV 18%</span>
-                </div>
-                <div class="spec-item">
-                    <span class="spec-label">Requisitos de Firma:</span>
-                    <span class="spec-value" id="detRequisitos">Protocolización notarial Lima · Firma electrónica admitida (FirmaEC / PKI)</span>
-                </div>
-                <div class="spec-item">
-                    <span class="spec-label">Vigencia y Preaviso:</span>
-                    <span class="spec-value" id="detVigencia">01/11/2026 al 31/10/2028 · Preaviso de no renovación: 60 días</span>
-                </div>
+                <div id="listaContratos" style="max-height:640px;overflow-y:auto;"></div>
             </div>
 
-            <!-- Botones de acción rápida -->
-            <div style="display:flex; gap:10px; margin-top:20px; padding-top:14px; border-top:1px solid #f3f4f6; flex-wrap:wrap;">
-                <button type="button" class="btn-filter-action" onclick="alert('✅ Fechas de vencimiento y renovación agendadas en Calendario con alertas a 60, 30 y 15 días.');">
-                    📅 Sincronizar recordatorios en Calendario
-                </button>
-                <button type="button" class="btn-filter-action" onclick="alert('✅ Certificado de firma electrónica validado conforme a la Ley de Comercio Electrónico y FirmaEC.');">
-                    🛡️ Validar Firma Electrónica (FirmaEC)
-                </button>
-                <button type="button" class="btn-filter-action" onclick="crearAdenda()">
-                    📎 Redactar adenda vinculada
-                </button>
-            </div>
+            <div id="detalleContratoPanel"></div>
         </div>
     </div>
 
-</div>
-
-<!-- ================= MODAL COMPARADOR DE VERSIONES (DIFF) ================= -->
-<div id="modalDiff" class="modal-overlay">
-    <div class="modal-box">
-        <div class="modal-head">
-            <h3>Comparador de Versiones (Detección Cláusula por Cláusula)</h3>
-            <button type="button" style="background:none; border:none; font-size:1.3rem; cursor:pointer;" onclick="cerrarModalDiff()">&times;</button>
-        </div>
-        <div class="modal-body">
-            <div style="display:flex; gap:14px; align-items:center; background:#f8fafc; padding:12px; border-radius:8px; margin-bottom:14px;">
-                <div style="flex:1;">
-                    <label style="font-size:0.75rem; font-weight:700; color:#475569;">Versión Anterior (Base):</label>
-                    <select id="selDiffA" class="ctr-select" style="width:100% !important; margin-top:4px;" onchange="renderizarDiff()">
-                        <option value="v1">v1 · 10/10/2026 (Elaboración inicial)</option>
-                        <option value="v2">v2 · 12/10/2026 (Revisión interna)</option>
-                        <option value="v3" selected>v3 · 15/10/2026 (Revisión profesional Perú)</option>
-                    </select>
+    <div id="ctrDrawerBg" class="ctr-drw-bg" onclick="if(event.target===this)cerrarCtrDrawer()">
+        <aside id="ctrDrawerPanel" class="ctr-drw">
+            <div id="ctrDrawerHead" class="ctr-drw-head">
+                <div>
+                    <h3 id="ctrDrawerTit" style="margin:0;font-size:16px;font-weight:800;color:#0F172A;"></h3>
+                    <div id="ctrDrawerSub" style="display:none;font-size:12px;color:#E0F2FE;margin-top:3px;"></div>
                 </div>
-                <div style="font-size:1.2rem; color:#94a3b8; padding-top:14px;">➔</div>
-                <div style="flex:1;">
-                    <label style="font-size:0.75rem; font-weight:700; color:#475569;">Versión a Contrastar:</label>
-                    <select id="selDiffB" class="ctr-select" style="width:100% !important; margin-top:4px;" onchange="renderizarDiff()">
-                        <option value="v3">v3 · 15/10/2026 (Revisión profesional Perú)</option>
-                        <option value="v4" selected>v4 · 20/10/2026 (Enviada a contraparte)</option>
-                    </select>
-                </div>
+                <span id="ctrDrawerCloseBtn" role="button" tabindex="0" onclick="cerrarCtrDrawer()" style="width:28px;height:28px;border-radius:9999px;border:1px solid #E2E8F0;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;font-weight:700;flex-shrink:0;">&#10005;</span>
             </div>
-
-            <div class="diff-grid">
-                <div class="diff-pane">
-                    <div class="diff-pane-title" id="lblDiffColA">Versión v3 (Estudio Torres - Perú)</div>
-                    <p><strong>Cláusula Quinta (Plazo):</strong> El plazo del arrendamiento será de 24 meses forzosos.</p>
-                    <p><strong>Cláusula Octava (Penalidad):</strong> En caso de mora, se aplicará una penalidad de <span class="diff-removed">US$ 150 diarios</span> hasta la regularización.</p>
-                    <p><strong>Cláusula Doce (Jurisdicción):</strong> Sometimiento arbitral ante la Cámara de Comercio de Lima.</p>
-                </div>
-                <div class="diff-pane">
-                    <div class="diff-pane-title" id="lblDiffColB">Versión v4 (Aprobada y enviada a contraparte)</div>
-                    <p><strong>Cláusula Quinta (Plazo):</strong> El plazo del arrendamiento será de <span class="diff-added">36 meses con opción a renovación</span>.</p>
-                    <p><strong>Cláusula Octava (Penalidad):</strong> En caso de mora, se aplicará una penalidad de <span class="diff-added">0.5% del canon mensual insoluto (tope legal Art. 1341 C.C.)</span>.</p>
-                    <p><strong>Cláusula Doce (Jurisdicción):</strong> Sometimiento arbitral ante la Cámara de Comercio de Lima <span class="diff-added">mediante árbitro único</span>.</p>
-                </div>
-            </div>
-        </div>
-        <div class="modal-foot">
-            <button type="button" class="btn-filter-action" onclick="cerrarModalDiff()">Cerrar</button>
-            <button type="button" class="btn-primary-action" onclick="alert('Exportando resumen de diferencias a PDF.');">Descargar informe de cambios</button>
-        </div>
+            <div id="ctrDrawerBody" class="ctr-drw-body"></div>
+            <div id="ctrDrawerFoot" class="ctr-drw-foot"></div>
+        </aside>
     </div>
-</div>
 
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        window.AppGlobalLoader = { show: function () {}, hide: function () {} };
+        var CTR_CAT = <%= JsonCatalogosCtr %> || { clientes: [], responsables: [], paises: [] };
+        var CTR_LIST = [];
+        var CTR_SEL_ID = 0;
 
-<script>
-    var DATA_CONTRATOS = {
-        "CTR-001": {
-            id: "CTR-001",
-            titulo: "Contrato: Arrendamiento Oficina Lima",
-            cliente: "Cliente: Nipponflex",
-            pais: "País: Perú",
-            ambito: "Internacional",
-            pasoActual: 5,
-            alerta: "Está con la contraparte desde hace 9 días",
-            ultimaVersionDoc: "Contrato_Oficina_Lima_v4.docx",
-            ultimaVersionMeta: "Enviado el 20/10/2026 a Inmobiliaria Andina S.A.",
-            versiones: [
-                { v: "v4", fecha: "20/10/2026", desc: "Enviada a contraparte", autor: "Abogada 1" },
-                { v: "v3", fecha: "15/10/2026", desc: "Revisión profesional Perú", autor: "Estudio Torres" },
-                { v: "v2", fecha: "12/10/2026", desc: "Revisión interna", autor: "Abogada 2" },
-                { v: "v1", fecha: "10/10/2026", desc: "Elaboración inicial", autor: "Abogada 1" }
-            ],
-            detalles: {
-                grupo: "Nipponflex Do Brasil Ltda. / Filial Perú",
-                ley: "Leyes de la República del Perú (Código Civil)",
-                arbitraje: "Centro de Arbitraje de la Cámara de Comercio de Lima",
-                idioma: "Español",
-                moneda: "USD ($ Dólares Americanos)",
-                impuestos: "WHT 30% asistencia técnica no domiciliada · IGV 18%",
-                requisitos: "Protocolización notarial Lima · Firma electrónica admitida (FirmaEC / PKI)",
-                vigencia: "01/11/2026 al 31/10/2028 · Preaviso: 60 días"
-            }
-        },
-        "CTR-002": {
-            id: "CTR-002",
-            titulo: "Contrato: Distribución Regional Mayorista",
-            cliente: "Cliente: Proveedor Global",
-            pais: "País: Colombia",
-            ambito: "Internacional",
-            pasoActual: 3,
-            alerta: "Lo está revisando el profesional de Colombia desde hace 4 días",
-            ultimaVersionDoc: "Distribucion_Regional_v2.docx",
-            ultimaVersionMeta: "Remitido el 26/10/2026 a Dr. Felipe Restrepo (Bogotá)",
-            versiones: [
-                { v: "v2", fecha: "26/10/2026", desc: "Revisión profesional Colombia", autor: "Dr. Restrepo" },
-                { v: "v1", fecha: "18/10/2026", desc: "Elaboración inicial", autor: "Abogada 2" }
-            ],
-            detalles: {
-                grupo: "Proveedor Global Holding S.A.",
-                ley: "Código de Comercio de Colombia",
-                arbitraje: "Cámara de Comercio de Bogotá",
-                idioma: "Español",
-                moneda: "USD",
-                impuestos: "Retención en la fuente 2.5% · IVA 19%",
-                requisitos: "Firma electrónica certificada",
-                vigencia: "01/12/2026 al 30/11/2027 · Preaviso: 90 días"
-            }
-        },
-        "CTR-003": {
-            id: "CTR-003",
-            titulo: "Contrato: Prestación de Servicios Societarios S.A.S.",
-            cliente: "Cliente: Grupo Andino",
-            pais: "País: Ecuador",
-            ambito: "Local",
-            pasoActual: 8,
-            alerta: "En proceso de firma electrónica FirmaEC con Banco Central",
-            ultimaVersionDoc: "Servicios_Societarios_vFinal.pdf",
-            ultimaVersionMeta: "Protegida para firma electrónica",
-            versiones: [
-                { v: "vFinal", fecha: "02/11/2026", desc: "Versión final para firma", autor: "Abogada 1" },
-                { v: "v2", fecha: "25/10/2026", desc: "Aprobación de directorio", autor: "Grupo Andino" },
-                { v: "v1", fecha: "15/10/2026", desc: "Elaboración inicial", autor: "Abogada 1" }
-            ],
-            detalles: {
-                grupo: "Grupo Andino S.A.",
-                ley: "Ley de Compañías del Ecuador",
-                arbitraje: "Cámara de Comercio de Guayaquil",
-                idioma: "Español",
-                moneda: "USD",
-                impuestos: "Retención en la fuente 10% · IVA 15%",
-                requisitos: "FirmaEC Banco Central del Ecuador",
-                vigencia: "01/11/2026 al 31/10/2027 · Preaviso: 30 días"
-            }
-        },
-        "CTR-004": {
-            id: "CTR-004",
-            titulo: "Contrato: Acuerdo de Confidencialidad NDA",
-            cliente: "Cliente: Pérez & Asociados",
-            pais: "País: Ecuador",
-            ambito: "Local",
-            pasoActual: 9,
-            alerta: "Firmado y archivado · Vigencia activa por 5 años",
-            ultimaVersionDoc: "NDA_Perez_Firmado.pdf",
-            ultimaVersionMeta: "Archivado el 25/10/2026 en repositorio",
-            versiones: [
-                { v: "vFinal", fecha: "25/10/2026", desc: "Firmado por ambas partes", autor: "Partes" },
-                { v: "v1", fecha: "18/10/2026", desc: "Elaboración inicial", autor: "Abogada 1" }
-            ],
-            detalles: {
-                grupo: "Pérez & Asociados",
-                ley: "Leyes de la República del Ecuador",
-                arbitraje: "Cámara de Comercio de Quito",
-                idioma: "Español",
-                moneda: "USD",
-                impuestos: "No aplica",
-                requisitos: "Firma electrónica de ambas partes",
-                vigencia: "25/10/2026 al 25/10/2031 (5 años)"
-            }
-        }
-    };
+        var ETAPAS = [
+            { k: 'ELABORACION', n: '1. Elaboración' },
+            { k: 'REVISION_INTERNA', n: '2. Rev. Interna / IA' },
+            { k: 'REVISION_PAIS', n: '3. Rev. País' },
+            { k: 'APROBACION', n: '4. Aprobación' },
+            { k: 'ENVIADO', n: '5. Enviado' },
+            { k: 'RESPUESTA', n: '6. Respuesta' },
+            { k: 'ACUERDO', n: '7. Acuerdo' },
+            { k: 'FIRMA', n: '8. Firma' },
+            { k: 'VIGENTE', n: '9. Archivo / Vigente' }
+        ];
 
-    function renderizarContrato(key) {
-        var c = DATA_CONTRATOS[key] || DATA_CONTRATOS["CTR-001"];
+        var PAIS_PARAMS = {
+            'Ecuador': { ley: 'Código Civil / Ley de Compañías (Ecuador)', jur: 'Jueces de Quito / Arbitraje CCQ', idi: 'Español', mon: 'USD ($)', imp: 'IVA 15% · Ret. Fuente según tabla SRI', req: 'FirmaEC o firma física ante Notario' },
+            'Perú': { ley: 'Código Civil del Perú', jur: 'CCL Lima / Tribunales de Lima', idi: 'Español', mon: 'PEN (S/) / USD', imp: 'IGV 18% · Ret. No Domiciliados 30%', req: 'Firma digital INDECOPI o legalización notarial + Apostilla' },
+            'Colombia': { ley: 'Código de Comercio de Colombia', jur: 'CCB Bogotá / Jueces de Bogotá', idi: 'Español', mon: 'COP ($) / USD', imp: 'IVA 19% · Retefuente servicios exterior', req: 'Firma electrónica Ley 527 o Apostilla' },
+            'Costa Rica': { ley: 'Código Civil y Comercio de Costa Rica', jur: 'CICA / Tribunales de San José', idi: 'Español', mon: 'CRC / USD', imp: 'IVA 13% · Remesas al exterior', req: 'Firma Digital BCCR o protocolización + Apostilla' },
+            'Chile': { ley: 'Código Civil de Chile', jur: 'CAM Santiago / Tribunales de Santiago', idi: 'Español', mon: 'CLP / UF / USD', imp: 'IVA 19% · Impuesto Adicional', req: 'Firma Electrónica Avanzada (FEA) o Notario' },
+            'México': { ley: 'Código Civil Federal (México)', jur: 'CANACO / Tribunales CDMX', idi: 'Español', mon: 'MXN / USD', imp: 'IVA 16% · Retención ISR residentes extranjero', req: 'e.firma / FIEL o ratificación ante Fedatario' }
+        };
 
-        document.getElementById('lblNombreContrato').textContent = c.titulo;
-        document.getElementById('lblCliente').textContent = c.cliente;
-        document.getElementById('lblPais').textContent = c.pais;
-        document.getElementById('lblAmbitoTag').textContent = c.ambito;
-        document.getElementById('lblAlertaSituacion').textContent = c.alerta;
+        function escC(s) { return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 
-        if (c.pasoActual === 9) {
-            document.getElementById('lblAlertaSituacion').style.background = "#f0fdf4";
-            document.getElementById('lblAlertaSituacion').style.borderColor = "#bbf7d0";
-            document.getElementById('lblAlertaSituacion').style.color = "#15803d";
-        } else if (c.pasoActual === 8) {
-            document.getElementById('lblAlertaSituacion').style.background = "#eff6ff";
-            document.getElementById('lblAlertaSituacion').style.borderColor = "#bfdbfe";
-            document.getElementById('lblAlertaSituacion').style.color = "#1d4ed8";
-        } else {
-            document.getElementById('lblAlertaSituacion').style.background = "#fff1f2";
-            document.getElementById('lblAlertaSituacion').style.borderColor = "#fecdd3";
-            document.getElementById('lblAlertaSituacion').style.color = "#be123c";
+        function cargarContratos() {
+            fetch('ContratoOperacion.ashx?accion=listar&_=' + Date.now())
+                .then(function (r) { return r.json(); })
+                .then(function (res) {
+                    if (!res || !res.success) return;
+                    CTR_LIST = res.items || [];
+                    actualizarKpisCtr();
+                    if (!CTR_LIST.length) {
+                        document.getElementById('ctrEmptyState').style.display = 'block';
+                        document.getElementById('ctrMainLayout').style.display = 'none';
+                        return;
+                    }
+                    document.getElementById('ctrEmptyState').style.display = 'none';
+                    document.getElementById('ctrMainLayout').style.display = 'grid';
+                    if (!CTR_SEL_ID) CTR_SEL_ID = CTR_LIST[0].id;
+                    renderListaContratos();
+                    renderDetalleContrato();
+                });
         }
 
-        // Stepper
-        actualizarStepper(c.pasoActual);
-
-        // Última versión
-        document.getElementById('lblDocNombre').textContent = c.ultimaVersionDoc;
-        document.getElementById('lblDocSubinfo').textContent = c.ultimaVersionMeta;
-
-        // Historial
-        var histContainer = document.getElementById('listaHistorialVersiones');
-        histContainer.innerHTML = '';
-        for (var i = 0; i < c.versiones.length; i++) {
-            var row = c.versiones[i];
-            histContainer.innerHTML +=
-                '<div class="history-item">' +
-                '  <span class="history-badge">' + row.v + '</span>' +
-                '  <span class="history-date">' + row.fecha + '</span>' +
-                '  <span class="history-desc">' + row.desc + '</span>' +
-                '  <span class="history-author">' + row.autor + '</span>' +
-                '  <span class="history-actions" onclick="abrirOpcionesFila(\'' + row.v + '\')">⋮</span>' +
-                '</div>';
+        function actualizarKpisCtr() {
+            var rev = 0, ap = 0, vig = 0;
+            for (var i = 0; i < CTR_LIST.length; i++) {
+                var e = CTR_LIST[i].etapa;
+                if (e === 'VIGENTE') vig++;
+                else if (e === 'APROBACION' || e === 'FIRMA' || e === 'ACUERDO') ap++;
+                else rev++;
+            }
+            document.getElementById('kpiCtrTotal').textContent = CTR_LIST.length;
+            document.getElementById('kpiCtrRev').textContent = rev;
+            document.getElementById('kpiCtrAprob').textContent = ap;
+            document.getElementById('kpiCtrVig').textContent = vig;
         }
 
-        // Detalles
-        document.getElementById('detGrupo').textContent = c.detalles.grupo;
-        document.getElementById('detLey').textContent = c.detalles.ley;
-        document.getElementById('detArbitraje').textContent = c.detalles.arbitraje;
-        document.getElementById('detIdioma').textContent = c.detalles.idioma;
-        document.getElementById('detMoneda').textContent = c.detalles.moneda;
-        document.getElementById('detImpuestos').textContent = c.detalles.impuestos;
-        document.getElementById('detRequisitos').textContent = c.detalles.requisitos;
-        document.getElementById('detVigencia').textContent = c.detalles.vigencia;
-    }
+        function renderListaContratos() {
+            var q = (document.getElementById('txtBuscarCtr').value || '').trim().toLowerCase();
+            var filt = CTR_LIST.filter(function (c) {
+                return !q || (c.codigo + ' ' + c.titulo + ' ' + c.pais + ' ' + c.cliente).toLowerCase().indexOf(q) >= 0;
+            });
+            document.getElementById('lblCtrCount').textContent = filt.length;
+            var h = '';
+            for (var i = 0; i < filt.length; i++) {
+                var c = filt[i];
+                var pillCls = c.etapa === 'VIGENTE' ? 'ctr-pill--green' : (c.etapa === 'ENVIADO' || c.etapa === 'RESPUESTA' ? 'ctr-pill--amber' : 'ctr-pill--blue');
+                h += '<div class="ctr-list-item' + (c.id === CTR_SEL_ID ? ' active' : '') + '" onclick="seleccionarContrato(' + c.id + ')">' +
+                    '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">' +
+                    '<span style="font-family:monospace;font-size:11px;font-weight:800;color:#64748B;">' + escC(c.codigo) + '</span>' +
+                    '<span class="ctr-pill ' + pillCls + '">' + escC(c.etapa.replace(/_/g, ' ')) + '</span></div>' +
+                    '<div style="font-weight:800;font-size:13.5px;color:#0F172A;margin-bottom:3px;">' + escC(c.titulo) + '</div>' +
+                    '<div style="font-size:11.5px;color:#64748B;">' + escC(c.cliente || 'Sin cliente') + ' · ' + escC(c.pais) + '</div>' +
+                    '<div style="font-size:11px;color:#0A54A9;font-weight:700;margin-top:5px;">Con: ' + escC(c.quienLoTiene) + ' (hace ' + c.diasConActual + ' día(s))</div>' +
+                    '</div>';
+            }
+            document.getElementById('listaContratos').innerHTML = h || '<div style="padding:24px;text-align:center;color:#94A3B8;">Sin coincidencias.</div>';
+        }
 
-    function actualizarStepper(pasoActivo) {
-        var steps = document.querySelectorAll('#stepperContainer .ctr-step');
-        for (var i = 0; i < steps.length; i++) {
-            var idx = i + 1;
-            steps[i].className = 'ctr-step';
-            if (idx < pasoActivo) {
-                steps[i].classList.add('is-passed');
-            } else if (idx === pasoActivo) {
-                steps[i].classList.add('is-active');
+        function seleccionarContrato(id) { CTR_SEL_ID = id; renderListaContratos(); renderDetalleContrato(); }
+
+        function buscarContratoSel() {
+            for (var i = 0; i < CTR_LIST.length; i++) if (CTR_LIST[i].id === CTR_SEL_ID) return CTR_LIST[i];
+            return CTR_LIST[0] || null;
+        }
+
+        function renderDetalleContrato() {
+            var c = buscarContratoSel();
+            var pan = document.getElementById('detalleContratoPanel');
+            if (!c || !pan) return;
+
+            var idxEt = 0;
+            for (var i = 0; i < ETAPAS.length; i++) if (ETAPAS[i].k === c.etapa) { idxEt = i; break; }
+            var stepHtml = '';
+            for (var s = 0; s < ETAPAS.length; s++) {
+                var cls = s < idxEt ? ' done' : (s === idxEt ? ' current' : '');
+                stepHtml += '<div class="ctr-step' + cls + '" onclick="abrirDrawerAvanzarEtapa(\'' + ETAPAS[s].k + '\')">' + ETAPAS[s].n + '</div>';
+            }
+
+            var verRows = '';
+            var vs = c.versiones || [];
+            var hayFinal = false;
+            for (var v = 0; v < vs.length; v++) {
+                var vr = vs[v];
+                if (vr.esFinalFirmada) hayFinal = true;
+                verRows += '<tr>' +
+                    '<td><strong>' + escC(vr.numero) + '</strong> ' + (vr.esFinalFirmada ? '<span class="ctr-pill ctr-pill--green">FINAL FIRMADA · PROTEGIDA</span>' : '') + '</td>' +
+                    '<td>' + escC(vr.archivo) + ' <span style="color:#64748B;">(' + escC(vr.tamano) + ')</span>' + (vr.observaciones ? '<div style="font-size:11px;color:#475569;margin-top:2px;">Obs: ' + escC(vr.observaciones) + '</div>' : '') + '</td>' +
+                    '<td>' + (vr.enviadoA ? '<span class="ctr-pill ctr-pill--blue">Enviada a ' + escC(vr.enviadoA) + '</span><div style="font-size:11px;color:#64748B;">' + escC(vr.fechaEnvio) + '</div>' : '<span style="color:#94A3B8;">Sin envío</span>') + '</td>' +
+                    '<td>' + escC(vr.subidoPor) + '<div style="font-size:11px;color:#64748B;">' + escC(vr.fechaSubida) + '</div></td>' +
+                    '<td style="text-align:right;white-space:nowrap;">' +
+                    '<a class="ctr-btn-sec" style="padding:4px 10px;font-size:11px;" href="ContratoOperacion.ashx?accion=descargar&versionId=' + vr.versionId + '" target="_blank">Descargar</a> ' +
+                    (!hayFinal ? '<span role="button" tabindex="0" class="ctr-btn-sec" style="padding:4px 10px;font-size:11px;" onclick="recuperarVersion(' + c.id + ',' + vr.versionId + ',\'' + escC(vr.numero) + '\')">Recuperar</span>' : '') +
+                    '</td></tr>';
+            }
+
+            var intlHtml = c.ambito === 'INTERNACIONAL'
+                ? '<div class="ctr-card"><div class="ctr-card-head"><h2>Ficha Internacional (' + escC(c.pais) + ')</h2>' +
+                  '<span role="button" tabindex="0" class="ctr-btn-sec" style="padding:4px 12px;font-size:11.5px;" onclick="abrirDrawerEditarFicha(' + c.id + ')">Editar Ficha</span></div>' +
+                  '<div style="padding:14px 18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;font-size:12.5px;">' +
+                  '<div><span class="ctr-lbl">Grupo que contrata</span>' + escC(c.grupoContrata || '-') + '</div>' +
+                  '<div><span class="ctr-lbl">Ley aplicable</span>' + escC(c.leyAplicable || '-') + '</div>' +
+                  '<div><span class="ctr-lbl">Jurisdicción / Arbitraje</span>' + escC(c.jurisdiccion || '-') + '</div>' +
+                  '<div><span class="ctr-lbl">Idioma / Moneda</span>' + escC((c.idioma || '-') + ' · ' + (c.moneda || '-')) + '</div>' +
+                  '<div><span class="ctr-lbl">Impuestos / Retenciones</span>' + escC(c.impuestos || '-') + '</div>' +
+                  '<div><span class="ctr-lbl">Requisitos de firma</span>' + escC(c.requisitosFirma || '-') + '</div></div></div>'
+                : '';
+
+            var adendas = CTR_LIST.filter(function (x) { return x.contratoPadreId === c.id; });
+            var adendasHtml = adendas.length
+                ? adendas.map(function (ad) {
+                    return '<div style="padding:6px 8px;border:1px solid #E2E8F0;border-radius:8px;margin-bottom:6px;cursor:pointer;font-size:12px;" onclick="seleccionarContrato(' + ad.id + ')">' +
+                        '<strong style="color:#0A54A9;">' + escC(ad.codigo) + '</strong> · ' + escC(ad.titulo) + '</div>';
+                }).join('')
+                : '<div style="font-size:12px;color:#94A3B8;margin-bottom:8px;">Sin adendas vinculadas aún.</div>';
+
+            var cierreHtml = '<div class="ctr-card"><div class="ctr-card-head"><h2>Cierre Contractual, Adendas y Vigencia</h2></div>' +
+                '<div style="padding:16px 18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;">' +
+                '<div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:12px;padding:12px 14px;">' +
+                '<div style="font-size:11px;font-weight:800;color:#0F315F;text-transform:uppercase;margin-bottom:6px;">Aprobaciones Internas</div>' +
+                '<div style="font-size:12px;margin-bottom:8px;">' + (c.aprobacionGerencia ? '<span class="ctr-pill ctr-pill--green">' + escC(c.aprobacionGerencia) + '</span>' : '<span style="color:#64748B;">Pendiente Gerencia / Directorio</span>') + '</div>' +
+                '<span role="button" tabindex="0" class="ctr-btn-sec" style="padding:4px 10px;font-size:11px;" onclick="abrirDrawerAvanzarEtapa(\'\')">Registrar aprobación</span></div>' +
+                '<div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:12px;padding:12px 14px;">' +
+                '<div style="font-size:11px;font-weight:800;color:#0F315F;text-transform:uppercase;margin-bottom:6px;">Adendas Vinculadas (' + adendas.length + ')</div>' +
+                adendasHtml +
+                '<span role="button" tabindex="0" class="ctr-btn-sec" style="padding:4px 10px;font-size:11px;" onclick="abrirDrawerNuevoContrato(' + c.id + ')">+ Nueva Adenda</span></div>' +
+                '<div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:12px;padding:12px 14px;">' +
+                '<div style="font-size:11px;font-weight:800;color:#0F315F;text-transform:uppercase;margin-bottom:6px;">FirmaEC y Vigencia (Calendario)</div>' +
+                '<div style="font-size:12px;color:#334155;margin-bottom:4px;">Firma: <strong>' + escC(c.validacionFirma || 'Pendiente') + '</strong></div>' +
+                '<div style="font-size:12px;color:#334155;margin-bottom:8px;">Vence: <strong>' + escC(c.fechaVencimiento || 'Por definir') + '</strong></div>' +
+                (!hayFinal ? '<span role="button" tabindex="0" class="ctr-btn-sec" style="padding:4px 10px;font-size:11px;" onclick="abrirDrawerFirmar(' + c.id + ')">Registrar Firma / Vigencia</span>' : '<span class="ctr-pill ctr-pill--green">Recordatorio sincronizado</span>') +
+                '</div></div></div>';
+
+            pan.innerHTML =
+                '<div class="ctr-card">' +
+                '<div class="ctr-card-head"><div><span style="font-family:monospace;font-size:11.5px;color:#64748B;font-weight:800;">' + escC(c.codigo) + '</span>' +
+                '<h2 style="font-size:17px;margin-top:2px;">' + escC(c.titulo) + '</h2></div>' +
+                '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+                (!hayFinal ? '<span role="button" tabindex="0" class="ctr-btn-sec" onclick="abrirDrawerSubirVersion(' + c.id + ')">+ Subir versión</span>' : '<span role="button" tabindex="0" class="ctr-btn-sec" onclick="abrirDrawerNuevoContrato(' + c.id + ')">+ Crear Adenda</span>') +
+                (!hayFinal ? '<span role="button" tabindex="0" class="ctr-btn-hero" style="padding:7px 14px;font-size:12px;" onclick="abrirDrawerFirmar(' + c.id + ')">Firmar y Proteger Final</span>' : '') +
+                '</div></div>' +
+                '<div class="ctr-stepper">' + stepHtml + '</div>' +
+                '<div style="padding:14px 18px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;background:#fff;">' +
+                '<div style="font-size:12.5px;"><strong>Custodia actual:</strong> <span style="color:#0A54A9;font-weight:700;">' + escC(c.quienLoTiene) + '</span> (hace ' + c.diasConActual + ' día(s)) · ' +
+                (c.aprobadoPor ? '<span class="ctr-pill ctr-pill--green">Aprobado por ' + escC(c.aprobadoPor) + '</span>' : '<span class="ctr-pill ctr-pill--amber">Sin aprobación principal</span>') +
+                (c.validacionFirma ? ' · <span class="ctr-pill ctr-pill--green">' + escC(c.tipoFirma + ': ' + c.validacionFirma) + '</span>' : '') +
+                '</div>' +
+                '<span role="button" tabindex="0" class="ctr-btn-sec" onclick="abrirDrawerAvanzarEtapa(\'\')">Cambiar etapa / Enviar</span></div></div>' +
+                intlHtml +
+                '<div class="ctr-card"><div class="ctr-card-head"><h2>Historial de versiones (' + vs.length + ')</h2>' +
+                (vs.length >= 2 ? '<span role="button" tabindex="0" class="ctr-btn-sec" onclick="abrirDrawerComparar(' + c.id + ')">Comparar versiones</span>' : '') +
+                '</div><table class="ctr-table"><thead><tr><th>Versión</th><th>Archivo / Observaciones</th><th>Envío</th><th>Autor / Fecha</th><th style="text-align:right;">Acciones</th></tr></thead><tbody>' +
+                (verRows || '<tr><td colspan="5" style="text-align:center;color:#94A3B8;padding:24px;">No hay versiones subidas aún. Usa <strong>+ Subir versión</strong>.</td></tr>') +
+                '</tbody></table></div>' + cierreHtml;
+        }
+
+        function abrirCtrDrawer(titulo, bodyHtml, footHtml, subtituloHero) {
+            var pan = document.getElementById('ctrDrawerPanel');
+            var hd = document.getElementById('ctrDrawerHead');
+            var tit = document.getElementById('ctrDrawerTit');
+            var sub = document.getElementById('ctrDrawerSub');
+            var clsBtn = document.getElementById('ctrDrawerCloseBtn');
+            if (subtituloHero) {
+                pan.classList.add('ctr-drw--wide');
+                hd.classList.add('ctr-drw-head--hero');
+                tit.style.color = '#FFFFFF';
+                sub.textContent = subtituloHero;
+                sub.style.display = 'block';
+                clsBtn.style.background = 'rgba(255,255,255,0.16)';
+                clsBtn.style.borderColor = 'rgba(255,255,255,0.35)';
+                clsBtn.style.color = '#FFFFFF';
             } else {
-                steps[i].classList.add('is-future');
+                pan.classList.remove('ctr-drw--wide');
+                hd.classList.remove('ctr-drw-head--hero');
+                tit.style.color = '#0F172A';
+                sub.style.display = 'none';
+                clsBtn.style.background = '#FFFFFF';
+                clsBtn.style.borderColor = '#E2E8F0';
+                clsBtn.style.color = '#0F172A';
             }
+            tit.textContent = titulo;
+            document.getElementById('ctrDrawerBody').innerHTML = bodyHtml;
+            document.getElementById('ctrDrawerFoot').innerHTML = footHtml;
+            document.getElementById('ctrDrawerBg').classList.add('open');
         }
-    }
+        function cerrarCtrDrawer() { document.getElementById('ctrDrawerBg').classList.remove('open'); }
 
-    function seleccionarPaso(paso) {
-        var sel = document.getElementById('selContratoActivo').value;
-        var c = DATA_CONTRATOS[sel];
-        if (c) {
-            c.pasoActual = paso;
-            var nombresPasos = [
-                "En etapa de elaboración desde modelo oficial de la firma",
-                "En revisión interna y validación de observaciones",
-                "En revisión por el profesional del país extranjero",
-                "Aprobado por abogada principal · Listo para despacho",
-                "Está con la contraparte desde hace 9 días",
-                "Recibida respuesta y contrapropuesta de la contraparte",
-                "Negociando nuevas versiones de cláusulas",
-                "En proceso de firma física o electrónica (FirmaEC)",
-                "Firmado, archivado y en seguimiento de obligaciones"
-            ];
-            c.alerta = nombresPasos[paso - 1];
-            renderizarContrato(sel);
+        function abrirDrawerNuevoContrato(padreId) {
+            var cliOpts = '<option value="">-- Seleccionar cliente --</option>' + (CTR_CAT.clientes || []).map(function (x) { return '<option value="' + escC(x) + '">' + escC(x) + '</option>'; }).join('');
+            var respOpts = '<option value="">-- Seleccionar responsable --</option>' + (CTR_CAT.responsables || []).map(function (x) { return '<option value="' + escC(x) + '">' + escC(x) + '</option>'; }).join('');
+            var paisOpts = (CTR_CAT.paises && CTR_CAT.paises.length ? CTR_CAT.paises : ['Ecuador', 'Perú', 'Colombia', 'Costa Rica', 'Chile', 'México']).map(function (x) { return '<option value="' + escC(x) + '">' + escC(x) + '</option>'; }).join('');
+
+            abrirCtrDrawer(padreId > 0 ? 'Nueva Adenda Vinculada' : 'Nuevo Contrato',
+                '<div><label class="ctr-lbl">Título del contrato / adenda *</label><input id="ncTit" class="ctr-inp" placeholder="Ej. Contrato de Distribución Perú" /></div>' +
+                '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">' +
+                '<div><label class="ctr-lbl">Cliente</label><select id="ncCli" class="ctr-inp">' + cliOpts + '</select></div>' +
+                '<div><label class="ctr-lbl">Abogada responsable</label><select id="ncResp" class="ctr-inp">' + respOpts + '</select></div></div>' +
+                '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">' +
+                '<div><label class="ctr-lbl">Ámbito</label><select id="ncAmb" class="ctr-inp"><option value="LOCAL">Local (Ecuador)</option><option value="INTERNACIONAL">Internacional</option></select></div>' +
+                '<div><label class="ctr-lbl">País (autocompleta ficha)</label><select id="ncPais" class="ctr-inp" onchange="autocompletarPaisCtr(this.value)">' + paisOpts + '</select></div></div>' +
+                '<div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;">' +
+                '<div style="font-size:11px;font-weight:800;color:#0F315F;">FICHA INTERNACIONAL / PARÁMETROS LEGALES</div>' +
+                '<input id="ncGrp" class="ctr-inp" placeholder="Grupo que contrata (ej. Nipponflex)" />' +
+                '<input id="ncLey" class="ctr-inp" placeholder="Ley aplicable" />' +
+                '<input id="ncJur" class="ctr-inp" placeholder="Jurisdicción o arbitraje" />' +
+                '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><input id="ncIdi" class="ctr-inp" placeholder="Idioma" /><input id="ncMon" class="ctr-inp" placeholder="Moneda" /></div>' +
+                '<input id="ncImp" class="ctr-inp" placeholder="Impuestos / Retenciones" />' +
+                '<input id="ncReq" class="ctr-inp" placeholder="Requisitos de firma (Apostilla / FirmaEC)" /></div>' +
+                '<div><label class="ctr-lbl">Modelo inicial v1.0 (.docx / .pdf opcional)</label><input type="file" id="ncFile" class="ctr-inp" /></div>',
+                '<span role="button" class="ctr-btn-sec" onclick="cerrarCtrDrawer()">Cancelar</span>' +
+                '<span role="button" class="ctr-btn-hero" onclick="guardarNuevoContrato(' + padreId + ')">Crear contrato</span>');
+            autocompletarPaisCtr(document.getElementById('ncPais').value);
         }
-    }
 
-    function cambiarContrato(val) {
-        renderizarContrato(val);
-    }
+        function autocompletarPaisCtr(pais) {
+            var p = (CTR_CAT.paisesParams && CTR_CAT.paisesParams[pais]) || PAIS_PARAMS[pais] || PAIS_PARAMS['Ecuador'];
+            document.getElementById('ncAmb').value = (pais === 'Ecuador') ? 'LOCAL' : 'INTERNACIONAL';
+            document.getElementById('ncLey').value = p.ley || '';
+            document.getElementById('ncJur').value = p.jur || '';
+            document.getElementById('ncIdi').value = p.idi || '';
+            document.getElementById('ncMon').value = p.mon || '';
+            document.getElementById('ncImp').value = p.imp || '';
+            document.getElementById('ncReq').value = p.req || '';
+        }
 
-    function filtrarPorAmbito(ambito) {
-        var sel = document.getElementById('selContratoActivo');
-        for (var i = 0; i < sel.options.length; i++) {
-            var key = sel.options[i].value;
-            var c = DATA_CONTRATOS[key];
-            if (!ambito || c.ambito === ambito) {
-                sel.options[i].style.display = "";
-            } else {
-                sel.options[i].style.display = "none";
+        function abrirDrawerEditarFicha(cid) {
+            var c = buscarContratoSel();
+            if (!c) return;
+            abrirCtrDrawer('Editar Ficha Internacional (' + c.pais + ')',
+                '<div><label class="ctr-lbl">Grupo que contrata</label><input id="efGrp" class="ctr-inp" value="' + escC(c.grupoContrata) + '" /></div>' +
+                '<div><label class="ctr-lbl">Ley aplicable</label><input id="efLey" class="ctr-inp" value="' + escC(c.leyAplicable) + '" /></div>' +
+                '<div><label class="ctr-lbl">Jurisdicción / Arbitraje</label><input id="efJur" class="ctr-inp" value="' + escC(c.jurisdiccion) + '" /></div>' +
+                '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;"><div><label class="ctr-lbl">Idioma</label><input id="efIdi" class="ctr-inp" value="' + escC(c.idioma) + '" /></div>' +
+                '<div><label class="ctr-lbl">Moneda</label><input id="efMon" class="ctr-inp" value="' + escC(c.moneda) + '" /></div></div>' +
+                '<div><label class="ctr-lbl">Impuestos / Retenciones</label><input id="efImp" class="ctr-inp" value="' + escC(c.impuestos) + '" /></div>' +
+                '<div><label class="ctr-lbl">Requisitos de firma</label><input id="efReq" class="ctr-inp" value="' + escC(c.requisitosFirma) + '" /></div>',
+                '<span role="button" class="ctr-btn-sec" onclick="cerrarCtrDrawer()">Cancelar</span>' +
+                '<span role="button" class="ctr-btn-hero" onclick="guardarFichaIntl(' + cid + ')">Guardar ficha</span>');
+        }
+
+        function guardarFichaIntl(cid) {
+            fetch('ContratoOperacion.ashx', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    accion: 'editarficha', contratoId: cid,
+                    grupoContrata: document.getElementById('efGrp').value,
+                    leyAplicable: document.getElementById('efLey').value,
+                    jurisdiccion: document.getElementById('efJur').value,
+                    idioma: document.getElementById('efIdi').value,
+                    moneda: document.getElementById('efMon').value,
+                    impuestos: document.getElementById('efImp').value,
+                    requisitosFirma: document.getElementById('efReq').value
+                })
+            }).then(function (r) { return r.json(); }).then(function (res) {
+                if (res && res.success) { cerrarCtrDrawer(); cargarContratos(); Swal.fire({ icon: 'success', title: 'Ficha actualizada', timer: 1200, showConfirmButton: false }); }
+                else Swal.fire({ icon: 'error', title: 'Error', text: (res && res.error) ? res.error : 'No se pudo actualizar.' });
+            });
+        }
+
+        function cargarScriptOnce(url, checkFn) {
+            return new Promise(function (resolve, reject) {
+                if (checkFn()) { resolve(); return; }
+                var s = document.createElement('script');
+                s.src = url;
+                s.onload = function () { resolve(); };
+                s.onerror = function () { reject(new Error('No se pudo cargar ' + url)); };
+                document.head.appendChild(s);
+            });
+        }
+
+        function extraerTextoArchivoCliente(file) {
+            if (!file) return Promise.resolve({ texto: '', metodo: '' });
+            var nom = (file.name || '').toLowerCase();
+            if (/\.(docx|txt|csv|md)$/i.test(nom)) return Promise.resolve({ texto: '', metodo: '' });
+
+            if (/\.pdf$/i.test(nom)) {
+                return cargarScriptOnce('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js', function () { return !!window.pdfjsLib; })
+                    .then(function () {
+                        window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+                        return file.arrayBuffer();
+                    })
+                    .then(function (buf) { return window.pdfjsLib.getDocument({ data: buf }).promise; })
+                    .then(function (pdf) {
+                        var paginas = [], maxP = Math.min(pdf.numPages, 15);
+                        var chain = Promise.resolve();
+                        for (var p = 1; p <= maxP; p++) {
+                            (function (pn) {
+                                chain = chain.then(function () { return pdf.getPage(pn); }).then(function (pg) {
+                                    return pg.getTextContent().then(function (tc) {
+                                        var tx = tc.items.map(function (it) { return it.str; }).join(' ').trim();
+                                        if (tx) paginas.push(tx);
+                                    });
+                                });
+                            })(p);
+                        }
+                        return chain.then(function () {
+                            var full = paginas.join('\n').trim();
+                            if (full.length >= 20) return { texto: full, metodo: 'PDF-Texto' };
+                            // PDF escaneado sin texto: renderizar primera(s) página(s) y aplicar OCR
+                            return cargarScriptOnce('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js', function () { return !!window.Tesseract; })
+                                .then(function () {
+                                    var ocrTexts = [], ocrChain = Promise.resolve(), maxOcr = Math.min(pdf.numPages, 4);
+                                    for (var op = 1; op <= maxOcr; op++) {
+                                        (function (opn) {
+                                            ocrChain = ocrChain.then(function () { return pdf.getPage(opn); }).then(function (pg) {
+                                                var vp = pg.getViewport({ scale: 1.6 });
+                                                var cv = document.createElement('canvas');
+                                                cv.width = vp.width; cv.height = vp.height;
+                                                return pg.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise.then(function () {
+                                                    return window.Tesseract.recognize(cv, 'spa');
+                                                }).then(function (r) { if (r && r.data && r.data.text) ocrTexts.push(r.data.text.trim()); });
+                                            });
+                                        })(op);
+                                    }
+                                    return ocrChain.then(function () { return { texto: ocrTexts.join('\n').trim(), metodo: 'OCR-Escaneo' }; });
+                                });
+                        });
+                    })
+                    .catch(function () { return { texto: '', metodo: '' }; });
             }
+
+            if (/\.(png|jpe?g|bmp|webp)$/i.test(nom)) {
+                return cargarScriptOnce('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js', function () { return !!window.Tesseract; })
+                    .then(function () { return window.Tesseract.recognize(file, 'spa'); })
+                    .then(function (r) { return { texto: (r && r.data && r.data.text) ? r.data.text.trim() : '', metodo: 'OCR-Escaneo' }; })
+                    .catch(function () { return { texto: '', metodo: '' }; });
+            }
+            return Promise.resolve({ texto: '', metodo: '' });
         }
-        // Seleccionar el primer visible si el actual quedó oculto
-        if (sel.selectedOptions.length > 0 && sel.selectedOptions[0].style.display === "none") {
-            for (var j = 0; j < sel.options.length; j++) {
-                if (sel.options[j].style.display !== "none") {
-                    sel.selectedIndex = j;
-                    renderizarContrato(sel.options[j].value);
-                    break;
+
+        function guardarNuevoContrato(padreId) {
+            var tit = document.getElementById('ncTit').value.trim();
+            if (!tit) { Swal.fire({ icon: 'warning', title: 'Título requerido' }); return; }
+            var fd = new FormData();
+            fd.append('accion', 'crear');
+            fd.append('contratoPadreId', padreId || 0);
+            fd.append('titulo', tit);
+            fd.append('cliente', document.getElementById('ncCli').value);
+            fd.append('responsable', document.getElementById('ncResp').value);
+            fd.append('ambito', document.getElementById('ncAmb').value);
+            fd.append('pais', document.getElementById('ncPais').value);
+            fd.append('grupoContrata', document.getElementById('ncGrp').value);
+            fd.append('leyAplicable', document.getElementById('ncLey').value);
+            fd.append('jurisdiccion', document.getElementById('ncJur').value);
+            fd.append('idioma', document.getElementById('ncIdi').value);
+            fd.append('moneda', document.getElementById('ncMon').value);
+            fd.append('impuestos', document.getElementById('ncImp').value);
+            fd.append('requisitosFirma', document.getElementById('ncReq').value);
+            var f = document.getElementById('ncFile').files[0];
+            if (f) fd.append('archivo', f);
+            Swal.fire({ title: 'Analizando documento...', allowOutsideClick: false, didOpen: function () { Swal.showLoading(); } });
+            extraerTextoArchivoCliente(f).then(function (ext) {
+                if (ext && ext.texto) fd.append('textoComparar', ext.texto);
+                if (ext && ext.metodo) fd.append('metodoExtraccion', ext.metodo);
+                return fetch('ContratoOperacion.ashx', { method: 'POST', body: fd });
+            }).then(function (r) { return r.json(); }).then(function (res) {
+                if (res && res.success) { CTR_SEL_ID = res.contratoId; cerrarCtrDrawer(); cargarContratos(); Swal.fire({ icon: 'success', title: 'Contrato registrado', timer: 1300, showConfirmButton: false }); }
+                else Swal.fire({ icon: 'error', title: 'Error', text: (res && res.error) ? res.error : 'No se pudo crear.' });
+            });
+        }
+
+        function abrirDrawerSubirVersion(cid) {
+            abrirCtrDrawer('Subir Nueva Versión (Inmutable)',
+                '<div><label class="ctr-lbl">Archivo (.docx / .pdf) *</label><input type="file" id="nvFile" class="ctr-inp" /></div>' +
+                '<div><label class="ctr-lbl">Revisado por (Interna / IA / Profesional país)</label><input id="nvRev" class="ctr-inp" placeholder="Ej. Profesional Perú / Revisión Interna" /></div>' +
+                '<div><label class="ctr-lbl">Observaciones / Resumen de cambios</label><textarea id="nvObs" class="ctr-inp" rows="3"></textarea></div>',
+                '<span role="button" class="ctr-btn-sec" onclick="cerrarCtrDrawer()">Cancelar</span>' +
+                '<span role="button" class="ctr-btn-hero" onclick="guardarNuevaVersion(' + cid + ')">Guardar versión</span>');
+        }
+
+        function guardarNuevaVersion(cid) {
+            var f = document.getElementById('nvFile').files[0];
+            if (!f) { Swal.fire({ icon: 'warning', title: 'Selecciona un archivo' }); return; }
+            var fd = new FormData();
+            fd.append('accion', 'version');
+            fd.append('contratoId', cid);
+            fd.append('revisadoPor', document.getElementById('nvRev').value);
+            fd.append('observaciones', document.getElementById('nvObs').value);
+            fd.append('archivo', f);
+            Swal.fire({ title: 'Analizando documento...', allowOutsideClick: false, didOpen: function () { Swal.showLoading(); } });
+            extraerTextoArchivoCliente(f).then(function (ext) {
+                if (ext && ext.texto) fd.append('textoComparar', ext.texto);
+                if (ext && ext.metodo) fd.append('metodoExtraccion', ext.metodo);
+                return fetch('ContratoOperacion.ashx', { method: 'POST', body: fd });
+            }).then(function (r) { return r.json(); }).then(function (res) {
+                if (res && res.success) { cerrarCtrDrawer(); cargarContratos(); Swal.fire({ icon: 'success', title: 'Nueva versión guardada', timer: 1200, showConfirmButton: false }); }
+                else Swal.fire({ icon: 'error', title: 'Error', text: (res && res.error) ? res.error : 'No se pudo subir.' });
+            });
+        }
+
+        function recuperarVersion(cid, vid, num) {
+            Swal.fire({ icon: 'question', title: '¿Recuperar ' + num + '?', text: 'Se creará una nueva versión con el contenido de ' + num + ' sin borrar las posteriores.', showCancelButton: true, confirmButtonText: 'Sí, recuperar', cancelButtonText: 'Cancelar', confirmButtonColor: '#0A54A9' })
+                .then(function (r) {
+                    if (!r.isConfirmed) return;
+                    fetch('ContratoOperacion.ashx', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ accion: 'recuperar', contratoId: cid, versionId: vid }) })
+                        .then(function (x) { return x.json(); }).then(function (res) {
+                            if (res && res.success) { cargarContratos(); Swal.fire({ icon: 'success', title: 'Creada ' + res.numero, timer: 1300, showConfirmButton: false }); }
+                            else Swal.fire({ icon: 'error', title: 'Error', text: (res && res.error) ? res.error : 'No se pudo recuperar.' });
+                        });
+                });
+        }
+
+        function abrirDrawerAvanzarEtapa(etapaPre) {
+            var c = buscarContratoSel();
+            if (!c) return;
+            var etOpts = ETAPAS.map(function (e) { return '<option value="' + e.k + '"' + ((etapaPre || c.etapa) === e.k ? ' selected' : '') + '>' + e.n + '</option>'; }).join('');
+            var vOpts = (c.versiones || []).map(function (v) { return '<option value="' + v.versionId + '">' + escC(v.numero + ' · ' + v.archivo) + '</option>'; }).join('');
+            abrirCtrDrawer('Cambiar Etapa y Custodia',
+                '<div><label class="ctr-lbl">Etapa</label><select id="avEtapa" class="ctr-inp">' + etOpts + '</select></div>' +
+                '<div><label class="ctr-lbl">¿Quién lo tiene ahora?</label><input id="avQuien" class="ctr-inp" value="' + escC(c.quienLoTiene) + '" placeholder="Ej. Contraparte / Profesional de Perú / Abogada Principal" /></div>' +
+                '<div><label class="ctr-lbl">Enviado a (si sale de la firma)</label><input id="avEnv" class="ctr-inp" placeholder="Correo o destinatario" /></div>' +
+                (vOpts ? '<div><label class="ctr-lbl">Versión enviada</label><select id="avVer" class="ctr-inp">' + vOpts + '</select></div>' : '') +
+                '<label style="display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;"><input type="checkbox" id="avAprob" /> Registrar aprobación de Abogada Principal</label>' +
+                '<div><label class="ctr-lbl">Aprobación Gerencia / Directorio (si aplica)</label><input id="avGer" class="ctr-inp" value="' + escC(c.aprobacionGerencia) + '" placeholder="Ej. Acta Gerencia 18/11/2026" /></div>',
+                '<span role="button" class="ctr-btn-sec" onclick="cerrarCtrDrawer()">Cancelar</span>' +
+                '<span role="button" class="ctr-btn-hero" onclick="guardarEtapaCtr(' + c.id + ')">Guardar etapa</span>');
+        }
+
+        function guardarEtapaCtr(cid) {
+            fetch('ContratoOperacion.ashx', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    accion: 'avanzaretapa', contratoId: cid,
+                    etapa: document.getElementById('avEtapa').value,
+                    quienLoTiene: document.getElementById('avQuien').value,
+                    enviadoA: document.getElementById('avEnv').value,
+                    versionId: (document.getElementById('avVer') || {}).value || 0,
+                    aprobarPrincipal: document.getElementById('avAprob').checked ? '1' : '0',
+                    aprobacionGerencia: document.getElementById('avGer').value
+                })
+            }).then(function (r) { return r.json(); }).then(function (res) {
+                if (res && res.success) { cerrarCtrDrawer(); cargarContratos(); Swal.fire({ icon: 'success', title: 'Etapa actualizada', timer: 1200, showConfirmButton: false }); }
+                else Swal.fire({ icon: 'error', title: 'Error', text: (res && res.error) ? res.error : 'No se pudo actualizar.' });
+            });
+        }
+
+        function abrirDrawerFirmar(cid) {
+            var c = buscarContratoSel();
+            if (!c || !c.versiones || !c.versiones.length) { Swal.fire({ icon: 'warning', title: 'Sube primero al menos una versión' }); return; }
+            var vOpts = c.versiones.map(function (v) { return '<option value="' + v.versionId + '">' + escC(v.numero + ' · ' + v.archivo) + '</option>'; }).join('');
+            abrirCtrDrawer('Firmar y Proteger Versión Final',
+                '<div><label class="ctr-lbl">Versión Final Definitiva *</label><select id="fmVer" class="ctr-inp">' + vOpts + '</select></div>' +
+                '<div><label class="ctr-lbl">Tipo de firma *</label><select id="fmTipo" class="ctr-inp"><option value="ELECTRONICA">Electrónica (FirmaEC / PKI)</option><option value="NOTARIAL">Ante Notario</option><option value="FISICA">Física</option></select></div>' +
+                '<div><label class="ctr-lbl">Validación FirmaEC / Certificado / Notaría *</label><input id="fmVal" class="ctr-inp" placeholder="Ej. Validado FirmaEC · Cert. Banco Central" /></div>' +
+                '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">' +
+                '<div><label class="ctr-lbl">Fecha vencimiento (Calendario)</label><input type="date" id="fmVenc" class="ctr-inp" /></div>' +
+                '<div><label class="ctr-lbl">Fecha renovación</label><input type="date" id="fmRenov" class="ctr-inp" /></div></div>',
+                '<span role="button" class="ctr-btn-sec" onclick="cerrarCtrDrawer()">Cancelar</span>' +
+                '<span role="button" class="ctr-btn-hero" onclick="confirmarFirmaCtr(' + cid + ')">Proteger y Firmar</span>');
+        }
+
+        function confirmarFirmaCtr(cid) {
+            fetch('ContratoOperacion.ashx', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    accion: 'firmar', contratoId: cid,
+                    versionId: document.getElementById('fmVer').value,
+                    tipoFirma: document.getElementById('fmTipo').value,
+                    validacionFirma: document.getElementById('fmVal').value,
+                    fechaVencimiento: document.getElementById('fmVenc').value,
+                    fechaRenovacion: document.getElementById('fmRenov').value
+                })
+            }).then(function (r) { return r.json(); }).then(function (res) {
+                if (res && res.success) { cerrarCtrDrawer(); cargarContratos(); Swal.fire({ icon: 'success', title: 'Contrato firmado y protegido', timer: 1500, showConfirmButton: false }); }
+                else Swal.fire({ icon: 'error', title: 'Error', text: (res && res.error) ? res.error : 'No se pudo firmar.' });
+            });
+        }
+
+        function abrirDrawerComparar(cid) {
+            var c = buscarContratoSel();
+            if (!c || !c.versiones || c.versiones.length < 2) return;
+            var opts = c.versiones.map(function (v, idx) { return '<option value="' + idx + '">' + escC(v.numero + ' · ' + v.archivo) + '</option>'; }).join('');
+            abrirCtrDrawer('Comparar Versiones del Contrato',
+                '<div class="cmp-sel-box">' +
+                '<div><label class="ctr-lbl">Versión Base (Anterior)</label><select id="cmpA" class="ctr-inp" style="border-radius:9999px;" onchange="ejecutarDiffCtr()">' + opts + '</select></div>' +
+                '<div><label class="ctr-lbl">Versión Comparada (Nueva)</label><select id="cmpB" class="ctr-inp" style="border-radius:9999px;" onchange="ejecutarDiffCtr()">' + opts + '</select></div></div>' +
+                '<div id="cmpResultado" style="margin-top:6px;"></div>',
+                '<span role="button" class="ctr-btn-hero" style="background:#0F315F;" onclick="cerrarCtrDrawer()">Cerrar comparador</span>',
+                'Detecta cambios automáticamente aunque la contraparte no haya usado control de cambios.');
+            document.getElementById('cmpA').selectedIndex = 1;
+            document.getElementById('cmpB').selectedIndex = 0;
+            ejecutarDiffCtr();
+        }
+
+        function esImagenArchivo(nombre) { return /\.(png|jpe?g|gif|webp|bmp)$/i.test(nombre || ''); }
+
+        function dividirClausulas(texto) {
+            var s = String(texto || '').replace(/\r/g, '');
+            s = s.replace(/\s+(?=\bCL[ÁA]USULA\s+)/gi, '\n');
+            s = s.replace(/(?<!CL[ÁA]USULA)\s+(?=\b(?:PRIMERA|SEGUNDA|TERCERA|CUARTA|QUINTA|SEXTA|S[ÉE]PTIMA|OCTAVA|NOVENA|D[ÉE]CIMA)(?:\s+BIS)?\s*[\.\-:])/gi, '\n');
+            return s.split(/\n+/).map(function (x) { return x.replace(/\s+/g, ' ').trim(); }).filter(function (x) { return x.length > 0; });
+        }
+
+        function claveClausula(bloque) {
+            var m = String(bloque || '').match(/^(?:CL[ÁA]USULA\s+)?(PRIMERA|SEGUNDA|TERCERA|CUARTA|QUINTA|SEXTA|S[ÉE]PTIMA|OCTAVA|NOVENA|D[ÉE]CIMA)(?:\s+BIS)?/i);
+            if (m) return m[0].toUpperCase().replace(/[Á]/g, 'A').replace(/[É]/g, 'E').replace(/\s+/g, ' ').trim();
+            return String(bloque || '').toLowerCase().replace(/\s+/g, ' ').trim();
+        }
+
+        function alinearClausulas(la, lb) {
+            var m = la.length, n = lb.length;
+            var ka = la.map(claveClausula), kb = lb.map(claveClausula);
+            var dp = [];
+            for (var i = 0; i <= m; i++) { dp[i] = new Array(n + 1); for (var j = 0; j <= n; j++) dp[i][j] = 0; }
+            for (var i1 = m - 1; i1 >= 0; i1--) {
+                for (var j1 = n - 1; j1 >= 0; j1--) {
+                    dp[i1][j1] = (ka[i1] === kb[j1]) ? (1 + dp[i1 + 1][j1 + 1]) : Math.max(dp[i1 + 1][j1], dp[i1][j1 + 1]);
                 }
             }
+            var pares = [], p = 0, q = 0;
+            while (p < m && q < n) {
+                if (ka[p] === kb[q]) { pares.push({ a: la[p], b: lb[q] }); p++; q++; }
+                else if (dp[p + 1][q] >= dp[p][q + 1]) { pares.push({ a: la[p], b: '' }); p++; }
+                else { pares.push({ a: '', b: lb[q] }); q++; }
+            }
+            while (p < m) pares.push({ a: la[p++], b: '' });
+            while (q < n) pares.push({ a: '', b: lb[q++] });
+            return pares;
         }
-    }
 
-    function toggleDetalles() {
-        var body = document.getElementById('bodyDetalles');
-        var lbl = document.getElementById('lblToggleDetalles');
-        if (body.style.display === 'none') {
-            body.style.display = 'block';
-            lbl.textContent = '▲ Ocultar detalles';
-        } else {
-            body.style.display = 'none';
-            lbl.textContent = '▼ Mostrar detalles';
+        function resaltarDiffPalabras(txtA, txtB) {
+            var wa = txtA ? txtA.split(/\s+/) : [], wb = txtB ? txtB.split(/\s+/) : [];
+            var m = wa.length, n = wb.length;
+            if (m * n > 25000) {
+                return {
+                    htmlA: txtA ? '<del style="background:#FECACA;font-weight:700;padding:1px 3px;border-radius:4px;">' + escC(txtA) + '</del>' : '',
+                    htmlB: txtB ? '<ins style="background:#A7F3D0;font-weight:700;text-decoration:underline;padding:1px 3px;border-radius:4px;">' + escC(txtB) + '</ins>' : ''
+                };
+            }
+            var dp = [];
+            for (var i = 0; i <= m; i++) {
+                dp[i] = new Array(n + 1);
+                for (var j = 0; j <= n; j++) dp[i][j] = 0;
+            }
+            for (var i1 = m - 1; i1 >= 0; i1--) {
+                for (var j1 = n - 1; j1 >= 0; j1--) {
+                    dp[i1][j1] = (wa[i1] === wb[j1]) ? (1 + dp[i1 + 1][j1 + 1]) : Math.max(dp[i1 + 1][j1], dp[i1][j1 + 1]);
+                }
+            }
+            var outA = [], outB = [], p = 0, q = 0;
+            while (p < m && q < n) {
+                if (wa[p] === wb[q]) {
+                    var ok = escC(wa[p]);
+                    outA.push(ok); outB.push(ok); p++; q++;
+                } else if (dp[p + 1][q] >= dp[p][q + 1]) {
+                    outA.push('<del style="background:#FECACA;font-weight:700;padding:1px 3px;border-radius:4px;">' + escC(wa[p]) + '</del>');
+                    p++;
+                } else {
+                    outB.push('<ins style="background:#A7F3D0;font-weight:700;text-decoration:underline;padding:1px 3px;border-radius:4px;">' + escC(wb[q]) + '</ins>');
+                    q++;
+                }
+            }
+            while (p < m) outA.push('<del style="background:#FECACA;font-weight:700;padding:1px 3px;border-radius:4px;">' + escC(wa[p++]) + '</del>');
+            while (q < n) outB.push('<ins style="background:#A7F3D0;font-weight:700;text-decoration:underline;padding:1px 3px;border-radius:4px;">' + escC(wb[q++]) + '</ins>');
+            return { htmlA: outA.join(' '), htmlB: outB.join(' ') };
         }
-    }
 
-    function verDocumento() {
-        alert("Abriendo visor protegido del documento: Contrato_Oficina_Lima_v4.docx");
-    }
-
-    function abrirModalDiff(vTarget) {
-        document.getElementById('modalDiff').classList.add('active');
-    }
-
-    function cerrarModalDiff() {
-        document.getElementById('modalDiff').classList.remove('active');
-    }
-
-    function renderizarDiff() {
-        var vA = document.getElementById('selDiffA').value;
-        var vB = document.getElementById('selDiffB').value;
-        document.getElementById('lblDiffColA').textContent = "Versión " + vA;
-        document.getElementById('lblDiffColB').textContent = "Versión " + vB;
-    }
-
-    function crearNuevaVersion() {
-        var nota = prompt("Ingrese descripción de la nueva versión (ninguna versión previa será borrada ni sobrescrita):", "Ajuste de cláusula de arbitraje según sugerencia del cliente");
-        if (nota) {
-            var sel = document.getElementById('selContratoActivo').value;
-            var c = DATA_CONTRATOS[sel];
-            var num = "v" + (c.versiones.length + 1);
-            c.versiones.unshift({
-                v: num,
-                fecha: new Date().toLocaleDateString('es-EC'),
-                desc: nota,
-                autor: "Abogada 1"
-            });
-            c.ultimaVersionDoc = "Contrato_Oficina_Lima_" + num + ".docx";
-            c.ultimaVersionMeta = "Generada hoy por Abogada 1";
-            renderizarContrato(sel);
-            alert("Versión " + num + " generada exitosamente. El historial completo se mantiene inalterado.");
+        function ejecutarDiffCtr() {
+            var c = buscarContratoSel();
+            var va = c.versiones[parseInt(document.getElementById('cmpA').value, 10)];
+            var vb = c.versiones[parseInt(document.getElementById('cmpB').value, 10)];
+            var resEl = document.getElementById('cmpResultado');
+            var la = dividirClausulas(va.textoComparar);
+            var lb = dividirClausulas(vb.textoComparar);
+            if (!la.length && !lb.length && (esImagenArchivo(va.archivo) || esImagenArchivo(vb.archivo))) {
+                resEl.innerHTML = '<div style="background:#FFFBEB;border:1px solid #FDE68A;color:#B45309;border-radius:12px;padding:12px 14px;font-size:12.5px;font-weight:600;">Esta versión se subió antes del motor de lectura. Vuelve a subir la imagen o PDF escaneado para extraer el texto automáticamente.</div>';
+                return;
+            }
+            var max = Math.max(la.length, lb.length);
+            if (!max) {
+                resEl.innerHTML = '<div style="background:#F8FAFC;border:1px solid #E2E8F0;color:#64748B;border-radius:12px;padding:14px;font-size:12.5px;">No hay texto extraíble en estas versiones. Sube archivos .docx, .txt, .pdf o imágenes escaneadas.</div>';
+                return;
+            }
+            var infoMet = '';
+            if (va.metodoExtraccion === 'OCR-Escaneo' || vb.metodoExtraccion === 'OCR-Escaneo') {
+                infoMet = '<div style="background:#EFF6FF;border:1px solid #BFDBFE;color:#0A54A9;border-radius:10px;padding:8px 12px;font-size:11.5px;font-weight:700;margin-bottom:10px;">Texto extraído automáticamente de documento escaneado</div>';
+            }
+            var pares = alinearClausulas(la, lb);
+            var out = infoMet, difs = 0;
+            for (var i = 0; i < pares.length; i++) {
+                var a = pares[i].a, b = pares[i].b;
+                if (a.toLowerCase() === b.toLowerCase()) continue;
+                difs++;
+                var diff = resaltarDiffPalabras(a, b);
+                var tituloBloque = !a ? ('Cláusula nueva agregada en ' + escC(vb.numero)) : (!b ? ('Cláusula eliminada de ' + escC(va.numero)) : ('Diferencia detectada · Bloque #' + difs));
+                out += '<div class="cmp-block">' +
+                    '<div class="cmp-block-hd">' + tituloBloque + '</div>' +
+                    '<div class="cmp-cols">' +
+                    '<div class="cmp-card-old"><div class="cmp-card-tit" style="color:#9F1239;">' + escC(va.numero) + ' · ' + escC(va.fechaSubida) + '</div><div style="line-height:1.55;">' + (diff.htmlA || '<em style="opacity:.7;">(Cláusula no presente en versión base)</em>') + '</div></div>' +
+                    '<div class="cmp-card-new"><div class="cmp-card-tit" style="color:#065F46;">' + escC(vb.numero) + ' · ' + escC(vb.fechaSubida) + '</div><div style="line-height:1.55;">' + (diff.htmlB || '<em style="opacity:.7;">(Cláusula eliminada en versión comparada)</em>') + '</div></div>' +
+                    '</div></div>';
+            }
+            if (!difs) {
+                out = '<div style="background:#ECFDF5;border:1px solid #A7F3D0;color:#065F46;border-radius:12px;padding:14px;font-size:13px;font-weight:700;text-align:center;">Sin diferencias textuales entre estas dos versiones</div>';
+            }
+            resEl.innerHTML = out;
         }
-    }
 
-    function crearAdenda() {
-        var desc = prompt("Describa el objeto de la adenda a vincular con el contrato principal:", "Adenda N° 1: Prórroga de plazo de adecuación de oficinas (60 días adicionales)");
-        if (desc) {
-            alert("Adenda vinculada con éxito al expediente del contrato principal.");
-        }
-    }
-
-    function abrirMenuOpciones() {
-        alert("Opciones de contrato:\n1. Descargar expediente completo en ZIP\n2. Reasignar abogada responsable\n3. Exportar bitácora de versiones para cliente");
-    }
-
-    function abrirOpcionesFila(ver) {
-        alert("Opciones para " + ver + ":\n- Ver documento\n- Comparar con última versión\n- Descargar copia inalterable\n- Crear nueva rama basada en esta");
-    }
-
-   
-    (function () {
-        renderizarContrato("CTR-001");
-    })();
-</script>
+        cargarContratos();
+    </script>
 </asp:Content>

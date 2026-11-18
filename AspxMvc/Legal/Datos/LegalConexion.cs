@@ -13,7 +13,7 @@ namespace AspxMvc.Legal.Datos
     {
         // Conexión real al servidor SQL Server donde creaste SistemaJuridicoLocal
         private static readonly string CadenaLocal =
-            @"Data Source=68.178.204.190;Initial Catalog=SistemaJuridicoLocal;User ID=numericasoft;Password=numericaecuador;Connect Timeout=30;";
+            @"Data Source=68.178.204.190;Initial Catalog=SistemaJuridicoLocal;User ID=numericasoft;Password=NumericaEcuador2026$;Connect Timeout=30;";
 
         public static SqlConnection ObtenerConexion()
         {

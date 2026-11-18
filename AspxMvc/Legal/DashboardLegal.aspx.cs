@@ -17,7 +17,7 @@ namespace AspxMvc.Legal
     {
         // Conexión directa encapsulada exclusivamente en este módulo
         private static readonly string CadenaConexionLegal =
-            @"Data Source=68.178.204.190;Initial Catalog=SistemaJuridicoLocal;User ID=numericasoft;Password=numericaecuador;Connect Timeout=30;";
+            @"Data Source=68.178.204.190;Initial Catalog=SistemaJuridicoLocal;User ID=numericasoft;Password=NumericaEcuador2026$;Connect Timeout=30;";
 
         protected void Page_Load(object sender, EventArgs e)
         {

@@ -11,7 +11,7 @@ using System.Web.SessionState;
 public class GuardarComentario : IHttpHandler, IRequiresSessionState
 {
     private static readonly string CadenaConexionLegal =
-        @"Data Source=68.178.204.190;Initial Catalog=SistemaJuridicoLocal;User ID=numericasoft;Password=numericaecuador;Connect Timeout=15;";
+        @"Data Source=68.178.204.190;Initial Catalog=SistemaJuridicoLocal;User ID=numericasoft;Password=NumericaEcuador2026$;Connect Timeout=15;";
 
     public bool IsReusable { get { return false; } }
 
@@ -74,7 +74,7 @@ public class GuardarComentario : IHttpHandler, IRequiresSessionState
                 {
                     if (string.IsNullOrWhiteSpace(texto)) throw new InvalidOperationException("Escribe un comentario.");
                     if (texto.Length > 1000) texto = texto.Substring(0, 1000);
-                    using (SqlCommand cmd = new SqlCommand("INSERT INTO dbo.LegalTareaComentarios (TareaId, Usuario, Texto) VALUES (@T, @U, @X)", con))
+                    using (SqlCommand cmd = new SqlCommand("INSERT INTO dbo.LegalTareaComentarios (TareaId, Usuario, Texto, FechaCreacion) VALUES (@T, @U, @X, DATEADD(hour, -5, GETUTCDATE()))", con))
                     {
                         cmd.Parameters.AddWithValue("@T", tareaId);
                         cmd.Parameters.AddWithValue("@U", UsuarioActual(context));

@@ -3,7 +3,7 @@
 <%@ Import Namespace="System.Text" %>
 <script runat="server">
     private static readonly string CadenaConexionLegal =
-        @"Data Source=68.178.204.190;Initial Catalog=SistemaJuridicoLocal;User ID=numericasoft;Password=numericaecuador;Connect Timeout=15;";
+        @"Data Source=68.178.204.190;Initial Catalog=SistemaJuridicoLocal;User ID=numericasoft;Password=NumericaEcuador2026$;Connect Timeout=15;";
 
     protected string HtmlFilasResponsables = "";
     protected string HtmlFilasAuditoria = "";
