@@ -68,17 +68,20 @@ namespace AspxMvc.GestionTributaria.Cobranza
 
         protected void txtCliente_TextChanged(object sender, EventArgs e)
         {
+            gvEstadoCuenta.EditIndex = -1;
             ResolverClienteSeleccionado();
             ConsultarEstadoCuenta();
         }
 
         protected void btnConsultar_Click(object sender, EventArgs e)
         {
+            gvEstadoCuenta.EditIndex = -1;
             ConsultarEstadoCuenta();
         }
 
         protected void chkIncluirPagados_CheckedChanged(object sender, EventArgs e)
         {
+            gvEstadoCuenta.EditIndex = -1;
             ConsultarEstadoCuenta();
         }
 
@@ -140,6 +143,94 @@ namespace AspxMvc.GestionTributaria.Cobranza
             HttpContext.Current.ApplicationInstance.CompleteRequest();
         }
 
+        protected void gvEstadoCuenta_RowEditing(object sender, GridViewEditEventArgs e)
+        {
+            if (Session["userName"] == null)
+            {
+                Response.Redirect("~/PaginasUsuarios/IngresoSistema.aspx");
+                return;
+            }
+            if (!CobranzaAuthorization.PuedeGestionar(Session))
+            {
+                lblInfoEstadoCuenta.Text = "No tiene permisos para editar deuda o abonos.";
+                lblInfoEstadoCuenta.Visible = true;
+                return;
+            }
+
+            gvEstadoCuenta.EditIndex = e.NewEditIndex;
+            ConsultarEstadoCuenta();
+        }
+
+        protected void gvEstadoCuenta_RowCancelingEdit(object sender, GridViewCancelEditEventArgs e)
+        {
+            gvEstadoCuenta.EditIndex = -1;
+            ConsultarEstadoCuenta();
+        }
+
+        protected void gvEstadoCuenta_RowUpdating(object sender, GridViewUpdateEventArgs e)
+        {
+            if (Session["userName"] == null)
+            {
+                Response.Redirect("~/PaginasUsuarios/IngresoSistema.aspx");
+                return;
+            }
+            if (!CobranzaAuthorization.PuedeGestionar(Session))
+            {
+                lblInfoEstadoCuenta.Text = "No tiene permisos para editar deuda o abonos.";
+                lblInfoEstadoCuenta.Visible = true;
+                return;
+            }
+
+            int idDocumento = Convert.ToInt32(gvEstadoCuenta.DataKeys[e.RowIndex].Value, CultureInfo.InvariantCulture);
+            GridViewRow row = gvEstadoCuenta.Rows[e.RowIndex];
+            TextBox txtDeuda = row.FindControl("txtEditDeuda") as TextBox;
+            TextBox txtAbono = row.FindControl("txtEditAbono") as TextBox;
+
+            decimal nuevaDeuda;
+            decimal nuevoAbono;
+            if (!TryParseMonto(txtDeuda != null ? txtDeuda.Text : string.Empty, out nuevaDeuda)
+                || !TryParseMonto(txtAbono != null ? txtAbono.Text : string.Empty, out nuevoAbono)
+                || nuevaDeuda < 0m
+                || nuevoAbono < 0m)
+            {
+                lblInfoEstadoCuenta.Text = "Ingrese valores numéricos válidos (mayores o iguales a cero) para Deuda y Abono.";
+                lblInfoEstadoCuenta.Visible = true;
+                return;
+            }
+
+            int usuarioId = 0;
+            if (Session["userId"] != null)
+                int.TryParse(Convert.ToString(Session["userId"]), NumberStyles.Integer, CultureInfo.InvariantCulture, out usuarioId);
+
+            string mensaje;
+            bool ok = _dataAccess.ActualizarDeudaYAbonoDocumento(idDocumento, nuevaDeuda, nuevoAbono, usuarioId, out mensaje);
+            if (!ok)
+            {
+                lblInfoEstadoCuenta.Text = string.IsNullOrWhiteSpace(mensaje) ? "No fue posible actualizar los valores." : mensaje;
+                lblInfoEstadoCuenta.Visible = true;
+                return;
+            }
+
+            gvEstadoCuenta.EditIndex = -1;
+            ConsultarEstadoCuenta();
+            lblInfoEstadoCuenta.Text = mensaje;
+            lblInfoEstadoCuenta.Visible = true;
+        }
+
+        private static bool TryParseMonto(string texto, out decimal valor)
+        {
+            valor = 0m;
+            string limpio = (texto ?? string.Empty).Trim().Replace("$", string.Empty).Replace(" ", string.Empty);
+            if (string.IsNullOrEmpty(limpio))
+                return false;
+
+            if (decimal.TryParse(limpio, NumberStyles.Number, CultureInfo.InvariantCulture, out valor))
+                return true;
+
+            string conPunto = limpio.Replace(',', '.');
+            return decimal.TryParse(conPunto, NumberStyles.Number, CultureInfo.InvariantCulture, out valor);
+        }
+
         protected void gvEstadoCuenta_RowDataBound(object sender, GridViewRowEventArgs e)
         {
             if (e.Row.RowType != DataControlRowType.DataRow)
@@ -184,6 +275,9 @@ namespace AspxMvc.GestionTributaria.Cobranza
             bool incluirPagados = chkIncluirPagados != null && chkIncluirPagados.Checked;
             DataTable datos = _dataAccess.ObtenerEstadoCuenta(idCliente, incluirPagados);
             AsegurarColumnasEstadoCuenta(datos);
+
+            if (gvEstadoCuenta.Columns.Count > 0)
+                gvEstadoCuenta.Columns[gvEstadoCuenta.Columns.Count - 1].Visible = CobranzaAuthorization.PuedeGestionar(Session);
 
             gvEstadoCuenta.DataSource = datos;
             gvEstadoCuenta.DataBind();
@@ -289,6 +383,11 @@ namespace AspxMvc.GestionTributaria.Cobranza
         protected static string FormatearMonto(object valor)
         {
             return LeerDecimal(valor).ToString("N2");
+        }
+
+        protected static string FormatearMontoEdicion(object valor)
+        {
+            return LeerDecimal(valor).ToString("0.00", CultureInfo.InvariantCulture);
         }
 
         protected static string FormatearAbono(object montoPagadoObj)

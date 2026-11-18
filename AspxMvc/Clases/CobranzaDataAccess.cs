@@ -6009,6 +6009,757 @@ WHERE IdDocumentoCartera=@id AND IdCliente=@cliente AND Activo=1;", connection, 
                 }
             }
         }
+
+        public bool ActualizarDeudaYAbonoDocumento(int idDocumentoCartera, decimal nuevaDeuda, decimal nuevoAbono, int usuarioId, out string mensaje)
+        {
+            mensaje = string.Empty;
+            nuevaDeuda = Math.Round(nuevaDeuda, 2, MidpointRounding.AwayFromZero);
+            nuevoAbono = Math.Round(nuevoAbono, 2, MidpointRounding.AwayFromZero);
+
+            if (idDocumentoCartera <= 0 || nuevaDeuda < 0m || nuevoAbono < 0m)
+            {
+                mensaje = "Los valores de deuda y abono deben ser mayores o iguales a cero.";
+                return false;
+            }
+
+            if (!EsquemaCobranzaDisponible())
+            {
+                mensaje = "El esquema de cobranza no está disponible.";
+                return false;
+            }
+
+            bool tienePagosSistema = ExisteObjeto("dbo.GTPAGOSERVICIOS", "U");
+            bool tieneCondonacion = ExisteObjeto("dbo.GTLiquidacionDevolucionDetalleDeuda", "U")
+                && ExisteObjeto("dbo.GTLiquidacionDevolucion", "U");
+
+            using (SqlConnection connection = new SqlConnection(_connectionString))
+            {
+                connection.Open();
+                using (SqlTransaction transaction = connection.BeginTransaction(IsolationLevel.ReadCommitted))
+                {
+                    try
+                    {
+                        int idCliente = 0;
+                        string origenDocumento = string.Empty;
+                        int idOrigen = 0;
+                        string estadoActual = string.Empty;
+
+                        using (SqlCommand cmdDoc = new SqlCommand(
+                            @"SELECT IdCliente, ISNULL(OrigenDocumento, '') AS OrigenDocumento, ISNULL(IdOrigen, 0) AS IdOrigen, ISNULL(EstadoCobranza, 'PENDIENTE') AS EstadoCobranza
+                              FROM dbo.CobranzaDocumento
+                              WHERE IdDocumentoCartera = @IdDoc", connection, transaction))
+                        {
+                            cmdDoc.Parameters.AddWithValue("@IdDoc", idDocumentoCartera);
+                            using (SqlDataReader reader = cmdDoc.ExecuteReader())
+                            {
+                                if (!reader.Read())
+                                {
+                                    transaction.Rollback();
+                                    mensaje = "No se encontró el documento seleccionado.";
+                                    return false;
+                                }
+                                idCliente = Convert.ToInt32(reader["IdCliente"]);
+                                origenDocumento = Convert.ToString(reader["OrigenDocumento"]).Trim().ToUpperInvariant();
+                                idOrigen = Convert.ToInt32(reader["IdOrigen"]);
+                                estadoActual = Convert.ToString(reader["EstadoCobranza"]).Trim().ToUpperInvariant();
+                            }
+                        }
+
+                        decimal anticipo = 0m;
+                        decimal montoPagadoSistema = 0m;
+                        if (origenDocumento == "GTCLIENTESSERVICIOS" && idOrigen > 0)
+                        {
+                            using (SqlCommand cmdUpdVenta = new SqlCommand(
+                                @"UPDATE dbo.GTCLIENTESSERVICIOS SET total = @NuevaDeuda WHERE sec = @IdOrigen",
+                                connection, transaction))
+                            {
+                                cmdUpdVenta.Parameters.AddWithValue("@NuevaDeuda", nuevaDeuda);
+                                cmdUpdVenta.Parameters.AddWithValue("@IdOrigen", idOrigen);
+                                cmdUpdVenta.ExecuteNonQuery();
+                            }
+
+                            using (SqlCommand cmdAnt = new SqlCommand(
+                                @"IF COL_LENGTH('dbo.GTCLIENTESSERVICIOS', 'anticipo') IS NOT NULL
+                                      SELECT CAST(ISNULL(anticipo, 0) AS DECIMAL(18,2)) FROM dbo.GTCLIENTESSERVICIOS WHERE sec = @IdOrigen
+                                  ELSE
+                                      SELECT CAST(0 AS DECIMAL(18,2))",
+                                connection, transaction))
+                            {
+                                cmdAnt.Parameters.AddWithValue("@IdOrigen", idOrigen);
+                                object valAnt = cmdAnt.ExecuteScalar();
+                                if (valAnt != null && valAnt != DBNull.Value)
+                                    anticipo = Convert.ToDecimal(valAnt);
+                            }
+
+                            if (tienePagosSistema)
+                            {
+                                using (SqlCommand cmdSys = new SqlCommand(
+                                    @"SELECT CAST(ISNULL(SUM(ISNULL(pago, 0)), 0) AS DECIMAL(18,2))
+                                      FROM dbo.GTPAGOSERVICIOS
+                                      WHERE idServicio = @IdOrigen AND ISNULL(estado, '') <> 'ELIMINADO'",
+                                    connection, transaction))
+                                {
+                                    cmdSys.Parameters.AddWithValue("@IdOrigen", idOrigen);
+                                    object valSys = cmdSys.ExecuteScalar();
+                                    if (valSys != null && valSys != DBNull.Value)
+                                        montoPagadoSistema = Convert.ToDecimal(valSys);
+                                }
+                            }
+                        }
+
+                        decimal montoPagadoCobranza = 0m;
+                        using (SqlCommand cmdCob = new SqlCommand(
+                            @"SELECT CAST(ISNULL(SUM(ISNULL(MontoPagado, 0)), 0) AS DECIMAL(18,2))
+                              FROM dbo.CobranzaPago
+                              WHERE IdDocumentoCartera = @IdDoc AND ISNULL(Estado, 'REGISTRADO') NOT IN ('ANULADO', 'ELIMINADO')",
+                            connection, transaction))
+                        {
+                            cmdCob.Parameters.AddWithValue("@IdDoc", idDocumentoCartera);
+                            object valCob = cmdCob.ExecuteScalar();
+                            if (valCob != null && valCob != DBNull.Value)
+                                montoPagadoCobranza = Convert.ToDecimal(valCob);
+                        }
+
+                        decimal montoCondonado = 0m;
+                        if (tieneCondonacion)
+                        {
+                            using (SqlCommand cmdCond = new SqlCommand(
+                                @"SELECT CAST(ISNULL(SUM(ISNULL(detalle.MontoCondonado, 0)), 0) AS DECIMAL(18,2))
+                                  FROM dbo.GTLiquidacionDevolucionDetalleDeuda detalle
+                                  INNER JOIN dbo.GTLiquidacionDevolucion liquidacion ON liquidacion.Id = detalle.LiquidacionId
+                                  WHERE detalle.IdDocumentoCartera = @IdDoc AND liquidacion.Estado = 'PAGADA'",
+                                connection, transaction))
+                            {
+                                cmdCond.Parameters.AddWithValue("@IdDoc", idDocumentoCartera);
+                                object valCond = cmdCond.ExecuteScalar();
+                                if (valCond != null && valCond != DBNull.Value)
+                                    montoCondonado = Convert.ToDecimal(valCond);
+                            }
+                        }
+
+                        decimal montoPagadoCobranzaObjetivo = nuevoAbono - montoPagadoSistema;
+                        if (montoPagadoCobranzaObjetivo < 0m)
+                        {
+                            transaction.Rollback();
+                            mensaje = "El abono no puede ser menor a los pagos registrados en el sistema ($" + montoPagadoSistema.ToString("N2") + ").";
+                            return false;
+                        }
+
+                        decimal diferenciaCobranza = montoPagadoCobranzaObjetivo - montoPagadoCobranza;
+                        if (diferenciaCobranza > 0m)
+                        {
+                            using (SqlCommand cmdInsPago = new SqlCommand(
+                                @"INSERT INTO dbo.CobranzaPago
+                                    (IdDocumentoCartera, IdCliente, FechaPago, MontoPagado, MetodoPago, Referencia, Observacion, Estado, UsuarioRegistro, FechaRegistro)
+                                  VALUES
+                                    (@IdDocumentoCartera, @IdCliente, GETDATE(), @MontoPagado, 'AJUSTE', @Referencia, 'Ajuste de abono desde Estado de Cuenta.', 'REGISTRADO', @UsuarioRegistro, GETDATE())",
+                                connection, transaction))
+                            {
+                                cmdInsPago.Parameters.AddWithValue("@IdDocumentoCartera", idDocumentoCartera);
+                                cmdInsPago.Parameters.AddWithValue("@IdCliente", idCliente);
+                                cmdInsPago.Parameters.AddWithValue("@MontoPagado", diferenciaCobranza);
+                                cmdInsPago.Parameters.AddWithValue("@Referencia", "EC-" + idDocumentoCartera);
+                                cmdInsPago.Parameters.AddWithValue("@UsuarioRegistro", usuarioId > 0 ? (object)usuarioId : DBNull.Value);
+                                cmdInsPago.ExecuteNonQuery();
+                            }
+                        }
+                        else if (diferenciaCobranza < 0m)
+                        {
+                            decimal porReducir = -diferenciaCobranza;
+                            var pagos = new List<KeyValuePair<int, decimal>>();
+                            using (SqlCommand cmdPagos = new SqlCommand(
+                                @"SELECT IdPago, CAST(ISNULL(MontoPagado, 0) AS DECIMAL(18,2)) AS MontoPagado
+                                  FROM dbo.CobranzaPago
+                                  WHERE IdDocumentoCartera = @IdDoc
+                                    AND ISNULL(Estado, 'REGISTRADO') NOT IN ('ANULADO', 'ELIMINADO')
+                                  ORDER BY CASE WHEN MetodoPago = 'AJUSTE' THEN 0 ELSE 1 END, IdPago DESC",
+                                connection, transaction))
+                            {
+                                cmdPagos.Parameters.AddWithValue("@IdDoc", idDocumentoCartera);
+                                using (SqlDataReader r = cmdPagos.ExecuteReader())
+                                {
+                                    while (r.Read())
+                                        pagos.Add(new KeyValuePair<int, decimal>(Convert.ToInt32(r["IdPago"]), Convert.ToDecimal(r["MontoPagado"])));
+                                }
+                            }
+
+                            foreach (var pago in pagos)
+                            {
+                                if (porReducir <= 0m)
+                                    break;
+
+                                if (pago.Value <= porReducir)
+                                {
+                                    using (SqlCommand cmdAnu = new SqlCommand(
+                                        @"UPDATE dbo.CobranzaPago
+                                          SET Estado = 'ANULADO',
+                                              Observacion = LEFT(ISNULL(Observacion, '') + ' [Anulado por ajuste en Estado de Cuenta]', 500)
+                                          WHERE IdPago = @IdPago",
+                                        connection, transaction))
+                                    {
+                                        cmdAnu.Parameters.AddWithValue("@IdPago", pago.Key);
+                                        cmdAnu.ExecuteNonQuery();
+                                    }
+                                    porReducir -= pago.Value;
+                                }
+                                else
+                                {
+                                    decimal restante = pago.Value - porReducir;
+                                    using (SqlCommand cmdRed = new SqlCommand(
+                                        @"UPDATE dbo.CobranzaPago
+                                          SET MontoPagado = @Monto,
+                                              Observacion = LEFT(ISNULL(Observacion, '') + ' [Ajustado desde Estado de Cuenta]', 500)
+                                          WHERE IdPago = @IdPago",
+                                        connection, transaction))
+                                    {
+                                        cmdRed.Parameters.AddWithValue("@Monto", restante);
+                                        cmdRed.Parameters.AddWithValue("@IdPago", pago.Key);
+                                        cmdRed.ExecuteNonQuery();
+                                    }
+                                    porReducir = 0m;
+                                }
+                            }
+                        }
+
+                        decimal saldoBase = Math.Max(0m, nuevaDeuda - anticipo - montoPagadoSistema);
+                        decimal nuevoSaldo = Math.Max(0m, saldoBase - montoPagadoCobranzaObjetivo - montoCondonado);
+
+                        string nuevoEstado;
+                        if (nuevoSaldo <= 0m)
+                            nuevoEstado = "COBRADO_TOTAL";
+                        else if (estadoActual == "ACUERDO_INCUMPLIDO" || estadoActual == "ACUERDO_ACTIVO"
+                            || estadoActual == "PROMESA_INCUMPLIDA" || estadoActual == "PROMESA_ACTIVA"
+                            || estadoActual == "SUSPENDIDO" || estadoActual == "CANCELADO")
+                            nuevoEstado = estadoActual;
+                        else if (nuevoAbono > 0m)
+                            nuevoEstado = "COBRADO_PARCIAL";
+                        else
+                            nuevoEstado = "PENDIENTE";
+
+                        using (SqlCommand cmdDocUpd = new SqlCommand(
+                            @"UPDATE dbo.CobranzaDocumento
+                              SET MontoOriginal = @NuevaDeuda,
+                                  MontoPagado = @NuevoAbono,
+                                  SaldoPendiente = @NuevoSaldo,
+                                  EstadoCobranza = @NuevoEstado,
+                                  FechaActualizacion = GETDATE()
+                              WHERE IdDocumentoCartera = @IdDoc",
+                            connection, transaction))
+                        {
+                            cmdDocUpd.Parameters.AddWithValue("@NuevaDeuda", nuevaDeuda);
+                            cmdDocUpd.Parameters.AddWithValue("@NuevoAbono", nuevoAbono);
+                            cmdDocUpd.Parameters.AddWithValue("@NuevoSaldo", nuevoSaldo);
+                            cmdDocUpd.Parameters.AddWithValue("@NuevoEstado", nuevoEstado);
+                            cmdDocUpd.Parameters.AddWithValue("@IdDoc", idDocumentoCartera);
+                            cmdDocUpd.ExecuteNonQuery();
+                        }
+
+                        transaction.Commit();
+                    }
+                    catch
+                    {
+                        try { transaction.Rollback(); } catch { }
+                        throw;
+                    }
+                }
+            }
+
+            RecalcularCuotasDocumento(idDocumentoCartera);
+            mensaje = "Deuda y abono actualizados correctamente.";
+            return true;
+        }
+
+        public CobranzaAnalisisResult ObtenerAnalisisGestionYRecuperacion(CobranzaFiltro filtro, DateTime desde, DateTime hasta, DateTime hoyEcuador)
+        {
+            CobranzaAnalisisResult resultado = new CobranzaAnalisisResult
+            {
+                Desde = desde.Date,
+                Hasta = hasta.Date
+            };
+
+            if (!VistaCobranzaDisponible())
+                return resultado;
+
+            SincronizarDocumentos();
+
+            bool tienePagos = ExisteObjeto("dbo.CobranzaPago", "U");
+            bool tieneValidacion = ExisteObjeto("dbo.CobranzaPagoValidacion", "U");
+            bool tieneGestiones = ExisteObjeto("dbo.CobranzaGestion", "U");
+            bool tieneRecordatorios = ExisteObjeto("dbo.CobranzaRecordatorio", "U");
+            bool tienePromesas = ExisteObjeto("dbo.CobranzaPromesaPago", "U");
+            bool tieneAcuerdos = ExisteObjeto("dbo.CobranzaAcuerdoPago", "U");
+
+            DateTime fechaDesde = desde.Date;
+            DateTime fechaHastaExcl = hasta.Date.AddDays(1);
+            DateTime hoyEc = hoyEcuador.Date;
+
+            // 1. Cartera pendiente actual y clientes con saldo pendiente (respetando filtros universales)
+            {
+                StringBuilder sql = new StringBuilder(@"
+                    SELECT
+                        CAST(ISNULL(SUM(CASE WHEN c.SaldoPendiente > 0 THEN c.SaldoPendiente ELSE 0 END), 0) AS DECIMAL(18,2)) AS CarteraPendiente,
+                        COUNT(DISTINCT CASE WHEN c.SaldoPendiente > 0 THEN c.IdCliente ELSE NULL END) AS ClientesConSaldo
+                    FROM dbo.vw_CobranzaCartera c
+                    WHERE 1 = 1");
+                List<SqlParameter> p = new List<SqlParameter>();
+                AgregarFiltrosKpiSinFecha(sql, p, filtro, "c");
+                DataTable dt = EjecutarTabla(sql.ToString(), p);
+                if (dt.Rows.Count > 0)
+                {
+                    resultado.CarteraPendienteActual = Convert.ToDecimal(dt.Rows[0]["CarteraPendiente"]);
+                    resultado.ClientesConSaldoPendiente = Convert.ToInt32(dt.Rows[0]["ClientesConSaldo"]);
+                }
+            }
+
+            // 2. Recuperacion efectiva en CobranzaPago (FechaPago en rango, excluyendo ANULADO/ELIMINADO)
+            if (tienePagos)
+            {
+                StringBuilder sql = new StringBuilder(@"
+                    SELECT
+                        COUNT(*) AS CantAplicados,
+                        CAST(ISNULL(SUM(ISNULL(p.MontoPagado, 0)), 0) AS DECIMAL(18,2)) AS MontoRecuperado,
+                        COUNT(DISTINCT p.IdCliente) AS ClientesRecuperados
+                    FROM dbo.CobranzaPago p
+                    INNER JOIN dbo.vw_CobranzaCartera c ON c.IdDocumentoCartera = p.IdDocumentoCartera
+                    WHERE ISNULL(p.Estado, 'REGISTRADO') NOT IN ('ANULADO', 'ELIMINADO')
+                      AND p.FechaPago >= @Desde
+                      AND p.FechaPago < @HastaExcl");
+                List<SqlParameter> p = CrearParametros(
+                    new SqlParameter("@Desde", fechaDesde),
+                    new SqlParameter("@HastaExcl", fechaHastaExcl));
+                AgregarFiltrosKpiSinFecha(sql, p, filtro, "c");
+                DataTable dt = EjecutarTabla(sql.ToString(), p);
+                if (dt.Rows.Count > 0)
+                {
+                    resultado.PagosAplicadosDirectosCantidad = Convert.ToInt32(dt.Rows[0]["CantAplicados"]);
+                    resultado.MontoRecuperado = Convert.ToDecimal(dt.Rows[0]["MontoRecuperado"]);
+                    resultado.ClientesRecuperados = Convert.ToInt32(dt.Rows[0]["ClientesRecuperados"]);
+                }
+
+                // Serie de evolucion de cobros (agrupada por dia)
+                StringBuilder sqlSerie = new StringBuilder(@"
+                    SELECT
+                        CAST(p.FechaPago AS DATE) AS Fecha,
+                        COUNT(*) AS Cantidad,
+                        CAST(ISNULL(SUM(ISNULL(p.MontoPagado, 0)), 0) AS DECIMAL(18,2)) AS Monto
+                    FROM dbo.CobranzaPago p
+                    INNER JOIN dbo.vw_CobranzaCartera c ON c.IdDocumentoCartera = p.IdDocumentoCartera
+                    WHERE ISNULL(p.Estado, 'REGISTRADO') NOT IN ('ANULADO', 'ELIMINADO')
+                      AND p.FechaPago >= @Desde
+                      AND p.FechaPago < @HastaExcl");
+                List<SqlParameter> pSerie = CrearParametros(
+                    new SqlParameter("@Desde", fechaDesde),
+                    new SqlParameter("@HastaExcl", fechaHastaExcl));
+                AgregarFiltrosKpiSinFecha(sqlSerie, pSerie, filtro, "c");
+                sqlSerie.Append(" GROUP BY CAST(p.FechaPago AS DATE) ORDER BY CAST(p.FechaPago AS DATE)");
+                DataTable dtSerie = EjecutarTabla(sqlSerie.ToString(), pSerie);
+                foreach (DataRow row in dtSerie.Rows)
+                {
+                    resultado.SerieCobros.Add(new CobranzaAnalisisPuntoSerie
+                    {
+                        Fecha = Convert.ToDateTime(row["Fecha"]),
+                        Cantidad = Convert.ToInt32(row["Cantidad"]),
+                        Monto = Convert.ToDecimal(row["Monto"])
+                    });
+                }
+
+                // Serie historica de obligaciones emitidas en el periodo (para comparar flujo neto)
+                StringBuilder sqlEmi = new StringBuilder(@"
+                    SELECT
+                        CAST(c.FechaEmision AS DATE) AS Fecha,
+                        COUNT(*) AS Cantidad,
+                        CAST(ISNULL(SUM(ISNULL(c.MontoOriginal, 0)), 0) AS DECIMAL(18,2)) AS Monto
+                    FROM dbo.vw_CobranzaCartera c
+                    WHERE c.FechaEmision >= @Desde
+                      AND c.FechaEmision < @HastaExcl");
+                List<SqlParameter> pEmi = CrearParametros(
+                    new SqlParameter("@Desde", fechaDesde),
+                    new SqlParameter("@HastaExcl", fechaHastaExcl));
+                AgregarFiltrosKpiSinFecha(sqlEmi, pEmi, filtro, "c");
+                sqlEmi.Append(" GROUP BY CAST(c.FechaEmision AS DATE) ORDER BY CAST(c.FechaEmision AS DATE)");
+                DataTable dtEmi = EjecutarTabla(sqlEmi.ToString(), pEmi);
+                foreach (DataRow row in dtEmi.Rows)
+                {
+                    resultado.SerieObligacionesEmitidas.Add(new CobranzaAnalisisPuntoSerie
+                    {
+                        Fecha = Convert.ToDateTime(row["Fecha"]),
+                        Cantidad = Convert.ToInt32(row["Cantidad"]),
+                        Monto = Convert.ToDecimal(row["Monto"])
+                    });
+                }
+            }
+
+            // 3. Pagos registrados vs aprobados vs stand-by vs eliminados en CobranzaPagoValidacion
+            if (tieneValidacion)
+            {
+                bool tieneFiltroCartera = TieneFiltroCartera(filtro);
+                List<SqlParameter> pValCli = new List<SqlParameter>();
+                string joinCarteraVal = string.Empty;
+                if (tieneFiltroCartera)
+                {
+                    joinCarteraVal = @"INNER JOIN (
+                            SELECT DISTINCT c.IdCliente
+                            FROM dbo.vw_CobranzaCartera c
+                            WHERE 1 = 1" + ConstruirClausulaFiltroCliente(filtro, out pValCli) + @"
+                        ) cf ON cf.IdCliente = v.IdCliente";
+                }
+                List<SqlParameter> pVal = new List<SqlParameter>();
+
+                // Registrados por FechaRegistro en el periodo
+                string sqlValReg = @"
+                    SELECT
+                        UPPER(LTRIM(RTRIM(ISNULL(v.Estado, 'STAND_BY')))) AS Estado,
+                        COUNT(*) AS Cantidad,
+                        CAST(ISNULL(SUM(ISNULL(v.MontoPagado, 0)), 0) AS DECIMAL(18,2)) AS Monto
+                    FROM dbo.CobranzaPagoValidacion v
+                    " + joinCarteraVal + @"
+                    WHERE v.FechaRegistro >= @Desde
+                      AND v.FechaRegistro < @HastaExcl
+                    GROUP BY UPPER(LTRIM(RTRIM(ISNULL(v.Estado, 'STAND_BY'))))";
+                pVal.Add(new SqlParameter("@Desde", fechaDesde));
+                pVal.Add(new SqlParameter("@HastaExcl", fechaHastaExcl));
+                pVal.AddRange(pValCli);
+                DataTable dtValReg = EjecutarTabla(sqlValReg, pVal);
+                foreach (DataRow row in dtValReg.Rows)
+                {
+                    string est = Convert.ToString(row["Estado"]);
+                    int cant = Convert.ToInt32(row["Cantidad"]);
+                    decimal mto = Convert.ToDecimal(row["Monto"]);
+                    resultado.PagosRegistradosCantidad += cant;
+                    resultado.PagosRegistradosMonto += mto;
+                    if (est == "STAND_BY")
+                    {
+                        resultado.PagosStandByPeriodoCantidad += cant;
+                        resultado.PagosStandByPeriodoMonto += mto;
+                    }
+                    else if (est == "ELIMINADO")
+                    {
+                        resultado.PagosEliminadosPeriodoCantidad += cant;
+                        resultado.PagosEliminadosPeriodoMonto += mto;
+                    }
+                }
+
+                // Aprobados por FechaValidacion en el periodo (Estado = 'ASIGNADO')
+                List<SqlParameter> pValApr = new List<SqlParameter>
+                {
+                    new SqlParameter("@Desde", fechaDesde),
+                    new SqlParameter("@HastaExcl", fechaHastaExcl)
+                };
+                if (tieneFiltroCartera)
+                {
+                    ConstruirClausulaFiltroCliente(filtro, out List<SqlParameter> pTmp);
+                    pValApr.AddRange(pTmp);
+                }
+                string sqlValApr = @"
+                    SELECT
+                        COUNT(*) AS Cantidad,
+                        CAST(ISNULL(SUM(ISNULL(v.MontoPagado, 0)), 0) AS DECIMAL(18,2)) AS Monto
+                    FROM dbo.CobranzaPagoValidacion v
+                    " + joinCarteraVal + @"
+                    WHERE UPPER(LTRIM(RTRIM(ISNULL(v.Estado, '')))) = 'ASIGNADO'
+                      AND v.FechaValidacion >= @Desde
+                      AND v.FechaValidacion < @HastaExcl";
+                DataTable dtValApr = EjecutarTabla(sqlValApr, pValApr);
+                if (dtValApr.Rows.Count > 0)
+                {
+                    resultado.PagosAprobadosCantidad = Convert.ToInt32(dtValApr.Rows[0]["Cantidad"]);
+                    resultado.PagosAprobadosMonto = Convert.ToDecimal(dtValApr.Rows[0]["Monto"]);
+                }
+
+                // Stand-by actuales pendientes de aprobacion (sin corte de fecha, estado operativo)
+                List<SqlParameter> pStandNow = new List<SqlParameter>();
+                if (tieneFiltroCartera)
+                {
+                    ConstruirClausulaFiltroCliente(filtro, out List<SqlParameter> pTmpNow);
+                    pStandNow.AddRange(pTmpNow);
+                }
+                string sqlStandNow = @"
+                    SELECT
+                        COUNT(*) AS Cantidad,
+                        CAST(ISNULL(SUM(ISNULL(v.MontoPagado, 0)), 0) AS DECIMAL(18,2)) AS Monto
+                    FROM dbo.CobranzaPagoValidacion v
+                    " + joinCarteraVal + @"
+                    WHERE UPPER(LTRIM(RTRIM(ISNULL(v.Estado, 'STAND_BY')))) = 'STAND_BY'";
+                DataTable dtStandNow = EjecutarTabla(sqlStandNow, pStandNow);
+                if (dtStandNow.Rows.Count > 0)
+                {
+                    resultado.PagosPendientesAprobacionActualCantidad = Convert.ToInt32(dtStandNow.Rows[0]["Cantidad"]);
+                    resultado.PagosPendientesAprobacionActualMonto = Convert.ToDecimal(dtStandNow.Rows[0]["Monto"]);
+                }
+            }
+
+            // 4. Estadisticas de gestion en CobranzaGestion (por FechaGestion en el periodo)
+            if (tieneGestiones)
+            {
+                string joinPagosCliente = tienePagos
+                    ? @"LEFT JOIN (
+                            SELECT DISTINCT p.IdCliente
+                            FROM dbo.CobranzaPago p
+                            WHERE ISNULL(p.Estado, 'REGISTRADO') NOT IN ('ANULADO', 'ELIMINADO')
+                              AND p.FechaPago >= @Desde
+                              AND p.FechaPago < @HastaExcl
+                        ) pg ON pg.IdCliente = g.IdCliente"
+                    : "LEFT JOIN (SELECT CAST(NULL AS INT) AS IdCliente WHERE 1 = 0) pg ON 1 = 0";
+
+                StringBuilder sqlG = new StringBuilder(@"
+                    SELECT
+                        UPPER(LTRIM(RTRIM(ISNULL(g.TipoGestion, 'OTRO')))) AS TipoGestion,
+                        COUNT(*) AS Total,
+                        SUM(CASE WHEN pg.IdCliente IS NULL THEN 1 ELSE 0 END) AS SinRecuperacion
+                    FROM dbo.CobranzaGestion g
+                    LEFT JOIN dbo.vw_CobranzaCartera c ON c.IdDocumentoCartera = g.IdDocumentoCartera
+                    " + joinPagosCliente + @"
+                    WHERE g.FechaGestion >= @Desde
+                      AND g.FechaGestion < @HastaExcl");
+                List<SqlParameter> pG = CrearParametros(
+                    new SqlParameter("@Desde", fechaDesde),
+                    new SqlParameter("@HastaExcl", fechaHastaExcl));
+                AgregarFiltrosKpiSinFecha(sqlG, pG, filtro, "c");
+                sqlG.Append(" GROUP BY UPPER(LTRIM(RTRIM(ISNULL(g.TipoGestion, 'OTRO'))))");
+                DataTable dtG = EjecutarTabla(sqlG.ToString(), pG);
+                foreach (DataRow row in dtG.Rows)
+                {
+                    string tipo = Convert.ToString(row["TipoGestion"]);
+                    int tot = Convert.ToInt32(row["Total"]);
+                    int sinRec = Convert.ToInt32(row["SinRecuperacion"]);
+                    resultado.GestionesRealizadas += tot;
+                    resultado.GestionesSinRecuperacion += sinRec;
+
+                    if (tipo == "WHATSAPP")
+                    {
+                        resultado.WhatsAppRegistrados += tot;
+                        resultado.ComunicacionesRegistradas += tot;
+                    }
+                    else if (tipo == "CORREO")
+                    {
+                        resultado.CorreosRegistrados += tot;
+                        resultado.ComunicacionesRegistradas += tot;
+                    }
+                    else if (tipo == "LLAMADA")
+                    {
+                        resultado.LlamadasRegistradas += tot;
+                        resultado.ComunicacionesRegistradas += tot;
+                    }
+                    else if (tipo == "ESTADO_CUENTA")
+                    {
+                        resultado.ComunicacionesRegistradas += tot;
+                    }
+                    else if (tipo == "NOTA_INTERNA")
+                    {
+                        resultado.NotasInternas += tot;
+                    }
+                }
+            }
+
+            // 5. Recordatorios
+            if (tieneRecordatorios)
+            {
+                StringBuilder sqlR = new StringBuilder(@"
+                    SELECT
+                        SUM(CASE WHEN r.FechaRegistro >= @Desde AND r.FechaRegistro < @HastaExcl THEN 1 ELSE 0 END) AS CreadosPeriodo,
+                        SUM(CASE WHEN UPPER(LTRIM(RTRIM(ISNULL(r.Estado, 'PENDIENTE')))) = 'PENDIENTE' THEN 1 ELSE 0 END) AS PendientesActuales
+                    FROM dbo.CobranzaRecordatorio r
+                    LEFT JOIN dbo.vw_CobranzaCartera c ON c.IdDocumentoCartera = r.IdDocumentoCartera
+                    WHERE r.Activo = 1");
+                List<SqlParameter> pR = CrearParametros(
+                    new SqlParameter("@Desde", fechaDesde),
+                    new SqlParameter("@HastaExcl", fechaHastaExcl));
+                AgregarFiltrosKpiSinFecha(sqlR, pR, filtro, "c");
+                DataTable dtR = EjecutarTabla(sqlR.ToString(), pR);
+                if (dtR.Rows.Count > 0)
+                {
+                    resultado.RecordatoriosCreados = dtR.Rows[0]["CreadosPeriodo"] == DBNull.Value ? 0 : Convert.ToInt32(dtR.Rows[0]["CreadosPeriodo"]);
+                    resultado.RecordatoriosPendientes = dtR.Rows[0]["PendientesActuales"] == DBNull.Value ? 0 : Convert.ToInt32(dtR.Rows[0]["PendientesActuales"]);
+                }
+            }
+
+            // 6. Promesas y Acuerdos
+            if (tienePromesas)
+            {
+                StringBuilder sqlP = new StringBuilder(@"
+                    SELECT
+                        SUM(CASE WHEN UPPER(LTRIM(RTRIM(ISNULL(pr.Estado, '')))) = 'CUMPLIDA'
+                                  AND ISNULL(pr.FechaCumplimiento, pr.FechaPromesa) >= @Desde
+                                  AND ISNULL(pr.FechaCumplimiento, pr.FechaPromesa) < @HastaExcl THEN 1 ELSE 0 END) AS CumplidasPeriodo,
+                        SUM(CASE WHEN UPPER(LTRIM(RTRIM(ISNULL(pr.Estado, '')))) = 'INCUMPLIDA'
+                                  AND pr.FechaPromesa >= @Desde
+                                  AND pr.FechaPromesa < @HastaExcl THEN 1 ELSE 0 END) AS IncumplidasPeriodo,
+                        SUM(CASE WHEN UPPER(LTRIM(RTRIM(ISNULL(pr.Estado, '')))) IN ('VIGENTE', 'PENDIENTE')
+                                  AND CAST(pr.FechaPromesa AS DATE) >= @HoyEc
+                                  AND CAST(pr.FechaPromesa AS DATE) <= DATEADD(DAY, 3, @HoyEc) THEN 1 ELSE 0 END) AS ProximasVencer3D
+                    FROM dbo.CobranzaPromesaPago pr
+                    LEFT JOIN dbo.vw_CobranzaCartera c ON c.IdDocumentoCartera = pr.IdDocumentoCartera
+                    WHERE pr.Activo = 1");
+                List<SqlParameter> pP = CrearParametros(
+                    new SqlParameter("@Desde", fechaDesde),
+                    new SqlParameter("@HastaExcl", fechaHastaExcl),
+                    new SqlParameter("@HoyEc", hoyEc));
+                AgregarFiltrosKpiSinFecha(sqlP, pP, filtro, "c");
+                DataTable dtP = EjecutarTabla(sqlP.ToString(), pP);
+                if (dtP.Rows.Count > 0)
+                {
+                    resultado.CompromisosCumplidos += dtP.Rows[0]["CumplidasPeriodo"] == DBNull.Value ? 0 : Convert.ToInt32(dtP.Rows[0]["CumplidasPeriodo"]);
+                    resultado.PromesasIncumplidas = dtP.Rows[0]["IncumplidasPeriodo"] == DBNull.Value ? 0 : Convert.ToInt32(dtP.Rows[0]["IncumplidasPeriodo"]);
+                    resultado.PromesasProximasVencer = dtP.Rows[0]["ProximasVencer3D"] == DBNull.Value ? 0 : Convert.ToInt32(dtP.Rows[0]["ProximasVencer3D"]);
+                }
+            }
+
+            if (tieneAcuerdos)
+            {
+                StringBuilder sqlA = new StringBuilder(@"
+                    SELECT
+                        SUM(CASE WHEN UPPER(LTRIM(RTRIM(ISNULL(a.Estado, '')))) = 'ACTIVO' THEN 1 ELSE 0 END) AS Activos,
+                        SUM(CASE WHEN UPPER(LTRIM(RTRIM(ISNULL(a.Estado, '')))) = 'CUMPLIDO'
+                                  AND a.FechaRegistro >= @Desde
+                                  AND a.FechaRegistro < @HastaExcl THEN 1 ELSE 0 END) AS CumplidosPeriodo
+                    FROM dbo.CobranzaAcuerdoPago a
+                    LEFT JOIN dbo.vw_CobranzaCartera c ON c.IdDocumentoCartera = a.IdDocumentoCartera
+                    WHERE a.Activo = 1");
+                List<SqlParameter> pA = CrearParametros(
+                    new SqlParameter("@Desde", fechaDesde),
+                    new SqlParameter("@HastaExcl", fechaHastaExcl));
+                AgregarFiltrosKpiSinFecha(sqlA, pA, filtro, "c");
+                DataTable dtA = EjecutarTabla(sqlA.ToString(), pA);
+                if (dtA.Rows.Count > 0)
+                {
+                    resultado.AcuerdosActivos = dtA.Rows[0]["Activos"] == DBNull.Value ? 0 : Convert.ToInt32(dtA.Rows[0]["Activos"]);
+                    resultado.CompromisosCumplidos += dtA.Rows[0]["CumplidosPeriodo"] == DBNull.Value ? 0 : Convert.ToInt32(dtA.Rows[0]["CumplidosPeriodo"]);
+                }
+            }
+
+            // 7. Tabla agregada de seguimiento por cliente (Top 25, cero N+1)
+            {
+                StringBuilder sqlCli = new StringBuilder(@"
+                    ;WITH CarteraCli AS
+                    (
+                        SELECT
+                            c.IdCliente,
+                            MAX(c.Cliente) AS Cliente,
+                            MAX(c.Identificacion) AS Identificacion,
+                            CAST(ISNULL(SUM(CASE WHEN c.SaldoPendiente > 0 THEN c.SaldoPendiente ELSE 0 END), 0) AS DECIMAL(18,2)) AS SaldoPendiente
+                        FROM dbo.vw_CobranzaCartera c
+                        WHERE 1 = 1");
+                List<SqlParameter> pCli = CrearParametros(
+                    new SqlParameter("@Desde", fechaDesde),
+                    new SqlParameter("@HastaExcl", fechaHastaExcl));
+                AgregarFiltrosKpiSinFecha(sqlCli, pCli, filtro, "c");
+                sqlCli.Append(@"
+                        GROUP BY c.IdCliente
+                    )
+                    SELECT TOP 25
+                        cc.IdCliente,
+                        cc.Cliente,
+                        cc.Identificacion,
+                        cc.SaldoPendiente,
+                        " + (tienePagos ? @"CAST(ISNULL((SELECT SUM(ISNULL(p.MontoPagado, 0)) FROM dbo.CobranzaPago p WHERE p.IdCliente = cc.IdCliente AND ISNULL(p.Estado, 'REGISTRADO') NOT IN ('ANULADO', 'ELIMINADO') AND p.FechaPago >= @Desde AND p.FechaPago < @HastaExcl), 0) AS DECIMAL(18,2))" : "CAST(0 AS DECIMAL(18,2))") + @" AS MontoRecuperado,
+                        " + (tieneGestiones ? @"(SELECT TOP 1 g.FechaGestion FROM dbo.CobranzaGestion g WHERE g.IdCliente = cc.IdCliente ORDER BY g.FechaGestion DESC)" : "CAST(NULL AS DATETIME)") + @" AS UltimaGestionFecha,
+                        " + (tieneGestiones ? @"(SELECT TOP 1 g.TipoGestion FROM dbo.CobranzaGestion g WHERE g.IdCliente = cc.IdCliente ORDER BY g.FechaGestion DESC)" : "CAST(NULL AS NVARCHAR(60))") + @" AS UltimaGestionTipo,
+                        " + (tieneValidacion ? @"(SELECT TOP 1 v.FechaRegistro FROM dbo.CobranzaPagoValidacion v WHERE v.IdCliente = cc.IdCliente ORDER BY v.FechaRegistro DESC)" : "CAST(NULL AS DATETIME)") + @" AS UltimoPagoFecha,
+                        " + (tieneValidacion ? @"(SELECT TOP 1 v.Estado FROM dbo.CobranzaPagoValidacion v WHERE v.IdCliente = cc.IdCliente ORDER BY v.FechaRegistro DESC)" : "CAST(NULL AS NVARCHAR(30))") + @" AS UltimoPagoEstado,
+                        " + (tieneGestiones ? @"(SELECT TOP 1 g.ProximaFechaGestion FROM dbo.CobranzaGestion g WHERE g.IdCliente = cc.IdCliente AND g.ProximaFechaGestion IS NOT NULL ORDER BY g.FechaGestion DESC)" : "CAST(NULL AS DATETIME)") + @" AS ProximaAccionFecha
+                    FROM CarteraCli cc
+                    WHERE cc.SaldoPendiente > 0
+                       " + (tienePagos ? " OR EXISTS (SELECT 1 FROM dbo.CobranzaPago p WHERE p.IdCliente = cc.IdCliente AND ISNULL(p.Estado, 'REGISTRADO') NOT IN ('ANULADO', 'ELIMINADO') AND p.FechaPago >= @Desde AND p.FechaPago < @HastaExcl)" : string.Empty) + @"
+                    ORDER BY MontoRecuperado DESC, cc.SaldoPendiente DESC");
+
+                DataTable dtCli = EjecutarTabla(sqlCli.ToString(), pCli);
+                foreach (DataRow row in dtCli.Rows)
+                {
+                    resultado.SeguimientoClientes.Add(new CobranzaAnalisisClienteRow
+                    {
+                        IdCliente = Convert.ToInt32(row["IdCliente"]),
+                        Cliente = Convert.ToString(row["Cliente"]),
+                        Identificacion = Convert.ToString(row["Identificacion"]),
+                        MontoRecuperado = Convert.ToDecimal(row["MontoRecuperado"]),
+                        SaldoPendiente = Convert.ToDecimal(row["SaldoPendiente"]),
+                        UltimaGestionFecha = row["UltimaGestionFecha"] == DBNull.Value ? (DateTime?)null : Convert.ToDateTime(row["UltimaGestionFecha"]),
+                        UltimaGestionTipo = row["UltimaGestionTipo"] == DBNull.Value ? string.Empty : Convert.ToString(row["UltimaGestionTipo"]),
+                        UltimoPagoFecha = row["UltimoPagoFecha"] == DBNull.Value ? (DateTime?)null : Convert.ToDateTime(row["UltimoPagoFecha"]),
+                        UltimoPagoEstado = row["UltimoPagoEstado"] == DBNull.Value ? string.Empty : Convert.ToString(row["UltimoPagoEstado"]),
+                        ProximaAccionFecha = row["ProximaAccionFecha"] == DBNull.Value ? (DateTime?)null : Convert.ToDateTime(row["ProximaAccionFecha"])
+                    });
+                }
+            }
+
+            return resultado;
+        }
+
+        private static bool TieneFiltroCartera(CobranzaFiltro filtro)
+        {
+            if (filtro == null)
+                return false;
+            return filtro.IdCliente > 0
+                || filtro.ResponsableCobranzaId > 0
+                || !string.IsNullOrWhiteSpace(filtro.Cliente)
+                || !string.IsNullOrWhiteSpace(filtro.Identificacion)
+                || !string.IsNullOrWhiteSpace(filtro.TipoCliente);
+        }
+
+        private static string ConstruirClausulaFiltroCliente(CobranzaFiltro filtro, out List<SqlParameter> parameters)
+        {
+            StringBuilder sb = new StringBuilder();
+            parameters = new List<SqlParameter>();
+            AgregarFiltrosKpiSinFecha(sb, parameters, filtro, "c");
+            return sb.ToString();
+        }
+    }
+
+    public class CobranzaAnalisisResult
+    {
+        public DateTime Desde { get; set; }
+        public DateTime Hasta { get; set; }
+        public decimal MontoRecuperado { get; set; }
+        public decimal CarteraPendienteActual { get; set; }
+        public int ClientesRecuperados { get; set; }
+        public int ClientesConSaldoPendiente { get; set; }
+        public int PagosAplicadosDirectosCantidad { get; set; }
+        public int PagosRegistradosCantidad { get; set; }
+        public decimal PagosRegistradosMonto { get; set; }
+        public int PagosAprobadosCantidad { get; set; }
+        public decimal PagosAprobadosMonto { get; set; }
+        public int PagosStandByPeriodoCantidad { get; set; }
+        public decimal PagosStandByPeriodoMonto { get; set; }
+        public int PagosEliminadosPeriodoCantidad { get; set; }
+        public decimal PagosEliminadosPeriodoMonto { get; set; }
+        public int PagosPendientesAprobacionActualCantidad { get; set; }
+        public decimal PagosPendientesAprobacionActualMonto { get; set; }
+        public int GestionesRealizadas { get; set; }
+        public int GestionesSinRecuperacion { get; set; }
+        public int ComunicacionesRegistradas { get; set; }
+        public int WhatsAppRegistrados { get; set; }
+        public int CorreosRegistrados { get; set; }
+        public int LlamadasRegistradas { get; set; }
+        public int NotasInternas { get; set; }
+        public int RecordatoriosCreados { get; set; }
+        public int RecordatoriosPendientes { get; set; }
+        public int CompromisosCumplidos { get; set; }
+        public int PromesasProximasVencer { get; set; }
+        public int PromesasIncumplidas { get; set; }
+        public int AcuerdosActivos { get; set; }
+        public List<CobranzaAnalisisPuntoSerie> SerieCobros { get; set; } = new List<CobranzaAnalisisPuntoSerie>();
+        public List<CobranzaAnalisisPuntoSerie> SerieObligacionesEmitidas { get; set; } = new List<CobranzaAnalisisPuntoSerie>();
+        public List<CobranzaAnalisisClienteRow> SeguimientoClientes { get; set; } = new List<CobranzaAnalisisClienteRow>();
+    }
+
+    public class CobranzaAnalisisPuntoSerie
+    {
+        public DateTime Fecha { get; set; }
+        public int Cantidad { get; set; }
+        public decimal Monto { get; set; }
+    }
+
+    public class CobranzaAnalisisClienteRow
+    {
+        public int IdCliente { get; set; }
+        public string Cliente { get; set; }
+        public string Identificacion { get; set; }
+        public decimal MontoRecuperado { get; set; }
+        public decimal SaldoPendiente { get; set; }
+        public DateTime? UltimaGestionFecha { get; set; }
+        public string UltimaGestionTipo { get; set; }
+        public DateTime? UltimoPagoFecha { get; set; }
+        public string UltimoPagoEstado { get; set; }
+        public DateTime? ProximaAccionFecha { get; set; }
     }
 
     public class CobranzaFiltro

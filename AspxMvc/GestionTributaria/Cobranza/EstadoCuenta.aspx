@@ -78,6 +78,20 @@
 
         .ec-footer-box { margin:14px 20px 18px;border:1px solid #94a3b8;border-radius:8px;padding:11px 14px;text-align:center;font-size:11.5px;line-height:1.5;color:#0f172a;background:#fff; }
 
+        .ec-edit-input { width:86px;padding:4px 6px;border:1px solid #94a3b8;border-radius:6px;text-align:right;font-size:12px;font-weight:700;color:#0f172a;background:#fff;font-variant-numeric:tabular-nums; }
+        .ec-row-actions { display:inline-flex;gap:6px;align-items:center;white-space:nowrap; }
+        .ec-act-link { display:inline-block;padding:3px 8px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;color:#0284c7 !important;font-size:11px;font-weight:800;text-decoration:none !important;cursor:pointer; }
+        .ec-act-link:hover { border-color:#0ea5e9;background:#f0f9ff; }
+        .ec-act-link.save { border-color:#16a34a;background:#f0fdf4;color:#15803d !important; }
+        .ec-act-link.cancel { border-color:#cbd5e1;color:#475569 !important; }
+        html[data-theme="dark"] .ec-total-bar { background:var(--crm-bg-surface-2,#273547);border-top-color:var(--crm-border,#3A4859); }
+        html[data-theme="dark"] .ec-total-bar strong { color:var(--crm-text-secondary,#B8C4D3); }
+        html[data-theme="dark"] .ec-total-val { color:var(--crm-text-primary,#F1F5F9); }
+        html[data-theme="dark"] .ec-edit-input { background:var(--crm-bg-input,#16202C);color:var(--crm-text-primary,#F1F5F9);border-color:var(--crm-border,#3A4859); }
+        html[data-theme="dark"] .ec-act-link { background:var(--crm-bg-surface-2,#273547);border-color:var(--crm-border,#3A4859);color:var(--crm-text-link,#70B1F0) !important; }
+        html[data-theme="dark"] .ec-act-link.save { background:rgba(67,181,129,.18);border-color:rgba(67,181,129,.5);color:#6ee7b7 !important; }
+        html[data-theme="dark"] .ec-act-link.cancel { color:var(--crm-text-secondary,#B8C4D3) !important; }
+
         @media (max-width:1024px) {
             .cob-form-grid { grid-template-columns:1fr 1fr; }
             .cob-field { grid-column:1 / -1; }
@@ -173,25 +187,22 @@
 
         <div class="cob-simple-card cob-search-card no-print">
             <div class="cob-search-heading"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:#0284c7;"><circle cx="11" cy="11" r="8" fill="none"></circle><path d="m21 21-4.3-4.3" fill="none"></path></svg>Buscar cliente</div>
-            <div class="cob-form-grid" data-filtros-auto="1">
+            <div class="cob-form-grid">
                 <div class="cob-field">
                     <label class="cob-label" for="<%= txtCliente.ClientID %>">Cliente</label>
                     <asp:TextBox ID="txtCliente" runat="server" CssClass="cob-input" AutoPostBack="true" OnTextChanged="txtCliente_TextChanged" placeholder="Buscar por código, nombre, razón social, RUC o cédula"></asp:TextBox>
                     <asp:HiddenField ID="hfClienteId" runat="server" />
                     <asp:Literal ID="litClientesDatalist" runat="server"></asp:Literal>
-                    <div class="cob-help">Escriba el código interno, nombre o RUC/cédula y seleccione una sugerencia.</div>
+                    <div class="cob-help">Escriba el código interno, nombre o RUC/cédula y seleccione una sugerencia o presione Consultar.</div>
                 </div>
                 <div class="cob-check-field">
                     <asp:CheckBox ID="chkIncluirPagados" runat="server" Text="Incluir documentos pagados" AutoPostBack="true" OnCheckedChanged="chkIncluirPagados_CheckedChanged" />
                 </div>
                 <div class="cob-form-action">
-                    <asp:Button ID="btnConsultar" runat="server" Text="Consultar" CssClass="cob-btn" OnClick="btnConsultar_Click" data-consultar-auto="1" CausesValidation="false" />
+                    <asp:Button ID="btnConsultar" runat="server" Text="Consultar" CssClass="cob-btn" OnClick="btnConsultar_Click" CausesValidation="false" />
                 </div>
                 <div class="cob-form-action">
                     <asp:Button ID="btnDescargarPdf" runat="server" Text="Descargar PDF" CssClass="cob-btn cob-btn-secondary" OnClick="btnDescargarPdf_Click" CausesValidation="false" />
-                </div>
-                <div class="cob-form-action">
-                    <asp:Button ID="btnImprimir" runat="server" Text="Imprimir" CssClass="cob-btn cob-btn-secondary" OnClientClick="return imprimirEstadoCuenta();" UseSubmitBehavior="false" />
                 </div>
             </div>
         </div>
@@ -220,20 +231,37 @@
 
                 <div class="ec-table-wrap">
                     <asp:GridView ID="gvEstadoCuenta" runat="server" AutoGenerateColumns="False" CssClass="ec-grid"
+                        DataKeyNames="IdDocumentoCartera"
                         EmptyDataText="No existen documentos para mostrar con el filtro actual."
-                        OnRowDataBound="gvEstadoCuenta_RowDataBound">
+                        OnRowDataBound="gvEstadoCuenta_RowDataBound"
+                        OnRowEditing="gvEstadoCuenta_RowEditing"
+                        OnRowUpdating="gvEstadoCuenta_RowUpdating"
+                        OnRowCancelingEdit="gvEstadoCuenta_RowCancelingEdit">
                         <Columns>
-                            <asp:BoundField DataField="NumeroDocumento" HeaderText="Proceso" />
-                            <asp:BoundField DataField="FechaEmision" HeaderText="Emisión" DataFormatString="{0:dd/MM/yyyy}" HtmlEncode="false" NullDisplayText="-" />
-                            <asp:BoundField DataField="FechaVencimiento" HeaderText="Vence" DataFormatString="{0:dd/MM/yyyy}" HtmlEncode="false" NullDisplayText="-" />
-                            <asp:BoundField DataField="Servicio" HeaderText="Servicio" ItemStyle-CssClass="ec-service-cell" />
-                            <asp:BoundField DataField="Detalle" HeaderText="Detalle" ItemStyle-CssClass="ec-detail-cell" />
-                            <asp:BoundField DataField="MontoOriginal" HeaderText="Deuda" DataFormatString="{0:N2}" HtmlEncode="false" HeaderStyle-CssClass="num" ItemStyle-CssClass="num" />
+                            <asp:BoundField DataField="NumeroDocumento" HeaderText="Proceso" ReadOnly="true" />
+                            <asp:BoundField DataField="FechaEmision" HeaderText="Emisión" DataFormatString="{0:dd/MM/yyyy}" HtmlEncode="false" NullDisplayText="-" ReadOnly="true" />
+                            <asp:BoundField DataField="FechaVencimiento" HeaderText="Vence" DataFormatString="{0:dd/MM/yyyy}" HtmlEncode="false" NullDisplayText="-" ReadOnly="true" />
+                            <asp:BoundField DataField="Servicio" HeaderText="Servicio" ItemStyle-CssClass="ec-service-cell" ReadOnly="true" />
+                            <asp:BoundField DataField="Detalle" HeaderText="Detalle" ItemStyle-CssClass="ec-detail-cell" ReadOnly="true" />
+                            <asp:TemplateField HeaderText="Deuda" HeaderStyle-CssClass="num" ItemStyle-CssClass="num">
+                                <ItemTemplate>
+                                    <%# FormatearMonto(Eval("MontoOriginal")) %>
+                                </ItemTemplate>
+                                <EditItemTemplate>
+                                    <asp:TextBox ID="txtEditDeuda" runat="server" CssClass="ec-edit-input"
+                                        Text='<%# FormatearMontoEdicion(Eval("MontoOriginal")) %>' />
+                                </EditItemTemplate>
+                            </asp:TemplateField>
                             <asp:TemplateField HeaderText="Abono" HeaderStyle-CssClass="num" ItemStyle-CssClass="num">
                                 <ItemTemplate>
                                     <%# FormatearAbono(Eval("MontoPagado")) %>
                                     <%# FormatearAjustes(Eval("Anticipo"), Eval("MontoCondonado")) %>
                                 </ItemTemplate>
+                                <EditItemTemplate>
+                                    <asp:TextBox ID="txtEditAbono" runat="server" CssClass="ec-edit-input"
+                                        Text='<%# FormatearMontoEdicion(Eval("MontoPagado")) %>' />
+                                    <%# FormatearAjustes(Eval("Anticipo"), Eval("MontoCondonado")) %>
+                                </EditItemTemplate>
                             </asp:TemplateField>
                             <asp:TemplateField HeaderText="Saldo" HeaderStyle-CssClass="num" ItemStyle-CssClass="num">
                                 <ItemTemplate>
@@ -251,6 +279,19 @@
                                 <ItemTemplate>
                                     <%# Convert.ToString(Eval("DiasMora")) %> d
                                 </ItemTemplate>
+                            </asp:TemplateField>
+                            <asp:TemplateField HeaderText="Acción">
+                                <ItemTemplate>
+                                    <span class="ec-row-actions">
+                                        <asp:LinkButton ID="lnkEditarFila" runat="server" CommandName="Edit" CausesValidation="false" CssClass="ec-act-link">Editar</asp:LinkButton>
+                                    </span>
+                                </ItemTemplate>
+                                <EditItemTemplate>
+                                    <span class="ec-row-actions">
+                                        <asp:LinkButton ID="lnkGuardarFila" runat="server" CommandName="Update" CausesValidation="false" CssClass="ec-act-link save">Guardar</asp:LinkButton>
+                                        <asp:LinkButton ID="lnkCancelarFila" runat="server" CommandName="Cancel" CausesValidation="false" CssClass="ec-act-link cancel">Cancelar</asp:LinkButton>
+                                    </span>
+                                </EditItemTemplate>
                             </asp:TemplateField>
                         </Columns>
                     </asp:GridView>

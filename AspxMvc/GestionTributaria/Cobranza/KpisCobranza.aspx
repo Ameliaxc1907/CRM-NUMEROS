@@ -122,6 +122,94 @@
         .commitment-count span { display: block; margin-top: 2px; color: #71819a; font-size: 8px; font-weight: 850; line-height: 1.25; text-transform: uppercase; }
         .empty-state { padding: 24px 10px; color: #8190a5; font-size: 11px; text-align: center; }
 
+        /* Analisis de gestion y recuperacion */
+        .an-section { margin-bottom: 16px; padding: 16px; border: 1px solid var(--kpi-border); border-radius: 15px; background: #fff; box-shadow: 0 10px 28px rgba(25, 62, 103, .06); }
+        .an-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px; padding-bottom: 13px; margin-bottom: 14px; border-bottom: 1px solid #edf2f8; }
+        .an-head-title { display: flex; align-items: center; gap: 10px; }
+        .an-head-icon { display: inline-flex; width: 34px; height: 34px; align-items: center; justify-content: center; border-radius: 9px; background: #eaf2ff; border: 1px solid #c9dcf8; color: #075ccf; flex-shrink: 0; }
+        .an-head h2 { margin: 0; color: #102b58; font-size: 16px; font-weight: 900; letter-spacing: .01em; }
+        .an-head p { margin: 3px 0 0; color: #64748b; font-size: 11.5px; }
+        .an-period-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
+        .an-period-field label { display: block; margin: 0 0 4px; color: #536986; font-size: 9.5px; font-weight: 900; text-transform: uppercase; letter-spacing: .03em; }
+        .an-period-meta { margin-bottom: 12px; padding: 8px 11px; border: 1px solid #e2ebf5; border-radius: 9px; background: #f8fbff; color: #475569; font-size: 11px; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+        .an-stat-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+        .an-card { padding: 12px 14px; border: 1px solid #dce6f2; border-top: 3.5px solid var(--an-color, #0d57f2); border-radius: 10px; background: #fff; }
+        .an-card-lbl { display: block; color: #526785; font-size: 10.5px; font-weight: 850; text-transform: uppercase; letter-spacing: .02em; }
+        .an-card-val { display: block; margin-top: 5px; color: #082f70; font-size: 21px; font-weight: 900; line-height: 1.15; }
+        .an-card-sub { display: block; margin-top: 4px; color: #64748b; font-size: 10.5px; font-weight: 700; line-height: 1.3; }
+        .an-mgmt-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
+        .an-mini { padding: 9px 10px; border: 1px solid #e2ebf5; border-radius: 9px; background: #f9fbff; }
+        .an-mini span { display: block; color: #64748b; font-size: 9.5px; font-weight: 800; text-transform: uppercase; line-height: 1.25; }
+        .an-mini strong { display: block; margin-top: 4px; color: #102b58; font-size: 16px; font-weight: 900; }
+        .an-charts-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
+        .an-chart-box { padding: 13px 14px; border: 1px solid #e1e9f3; border-radius: 11px; background: #fcfdff; }
+        .an-chart-box h3 { margin: 0; color: #17365f; font-size: 13px; font-weight: 900; }
+        .an-chart-box p.an-chart-desc { margin: 3px 0 10px; color: #64748b; font-size: 10.5px; }
+        .an-limit-note { margin: 8px 0 0; padding: 7px 9px; border-radius: 7px; background: #fffbeb; border: 1px solid #fde68a; color: #92400e; font-size: 10px; line-height: 1.35; }
+        .an-bar-list { display: grid; gap: 8px; }
+        .an-bar-row-head { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; font-weight: 800; color: #334155; margin-bottom: 3px; }
+        .an-bar-track { height: 8px; border-radius: 99px; background: #e8eff8; overflow: hidden; }
+        .an-bar-fill { height: 100%; border-radius: inherit; }
+        .an-results-strip { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+        .an-pill { padding: 6px 10px; border: 1px solid #dbe7f5; border-radius: 999px; background: #f8fbff; color: #1e3a5f; font-size: 11px; font-weight: 800; }
+        .an-pill strong { color: #075ccf; font-weight: 900; }
+        .an-table-wrap { overflow-x: auto; border: 1px solid #e1e9f3; border-radius: 10px; }
+        .an-table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+        .an-table th { padding: 9px 10px; background: #f6f9fd; color: #5e718b; font-size: 10px; font-weight: 900; text-transform: uppercase; text-align: left; border-bottom: 1px solid #e3ebf4; white-space: nowrap; }
+        .an-table td { padding: 9px 10px; border-bottom: 1px solid #e8eff7; color: #334155; vertical-align: middle; }
+        .an-table tr:last-child td { border-bottom: 0; }
+        .an-badge { display: inline-block; padding: 3px 7px; border-radius: 6px; font-size: 10px; font-weight: 850; background: #eef2ff; color: #3730a3; white-space: nowrap; }
+        .an-badge.ok { background: #dcfce7; color: #166534; }
+        .an-badge.warn { background: #fef3c7; color: #92400e; }
+        .an-badge.bad { background: #fee2e2; color: #991b1b; }
+
+        .an-pct-bar { display: flex; height: 7px; border-radius: 99px; overflow: hidden; background: #fee2e2; margin-top: 7px; }
+        .an-pct-fill { height: 100%; background: #22a66f; }
+        .an-pct-pend { height: 100%; background: #ff941f; }
+        html[data-theme="dark"] .kpi-page .an-pct-bar { background: var(--crm-bg-input, #16202C); }
+
+        @media (max-width: 1180px) { .an-stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .an-charts-grid { grid-template-columns: 1fr; } }
+        @media (max-width: 850px) { .an-charts-grid, .an-stat-grid { grid-template-columns: 1fr; } }
+
+        /* Dark mode fixes para tarjetas originales y nueva seccion */
+        html[data-theme="dark"] .kpi-page .kpi-stat { border-top-color: var(--card-color) !important; }
+        html[data-theme="dark"] .kpi-page .aging-data strong,
+        html[data-theme="dark"] .kpi-page .top-amount,
+        html[data-theme="dark"] .kpi-page .top-client-link,
+        html[data-theme="dark"] .kpi-page .kpi-panel-head h2,
+        html[data-theme="dark"] .kpi-page .commitment-head strong,
+        html[data-theme="dark"] .kpi-page .management-primary strong,
+        html[data-theme="dark"] .kpi-page .management-title { color: var(--crm-text-primary, #F1F5F9) !important; }
+        html[data-theme="dark"] .kpi-page .an-section { background: var(--crm-bg-card, #202C3A); border-color: var(--crm-border, #3A4859); }
+        html[data-theme="dark"] .kpi-page .an-head { border-bottom-color: var(--crm-border, #3A4859); }
+        html[data-theme="dark"] .kpi-page .an-head-icon { background: var(--crm-bg-surface-2, #273547); border-color: var(--crm-border-strong, #52657C); color: var(--crm-text-link, #70B1F0); }
+        html[data-theme="dark"] .kpi-page .an-head h2,
+        html[data-theme="dark"] .kpi-page .an-card-val,
+        html[data-theme="dark"] .kpi-page .an-mini strong,
+        html[data-theme="dark"] .kpi-page .an-chart-box h3 { color: var(--crm-text-primary, #F1F5F9); }
+        html[data-theme="dark"] .kpi-page .an-head p,
+        html[data-theme="dark"] .kpi-page .an-card-lbl,
+        html[data-theme="dark"] .kpi-page .an-card-sub,
+        html[data-theme="dark"] .kpi-page .an-mini span,
+        html[data-theme="dark"] .kpi-page .an-chart-box p.an-chart-desc,
+        html[data-theme="dark"] .kpi-page .an-period-field label { color: var(--crm-text-secondary, #B8C4D3); }
+        html[data-theme="dark"] .kpi-page .an-period-meta { background: var(--crm-bg-surface-2, #273547); border-color: var(--crm-border, #3A4859); color: var(--crm-text-secondary, #B8C4D3); }
+        html[data-theme="dark"] .kpi-page .an-card { background: var(--crm-bg-surface-2, #273547); border-right-color: var(--crm-border, #3A4859); border-bottom-color: var(--crm-border, #3A4859); border-left-color: var(--crm-border, #3A4859); border-top-color: var(--an-color, #4D9BE8); }
+        html[data-theme="dark"] .kpi-page .an-mini,
+        html[data-theme="dark"] .kpi-page .an-chart-box,
+        html[data-theme="dark"] .kpi-page .an-pill { background: var(--crm-bg-surface-2, #273547); border-color: var(--crm-border, #3A4859); color: var(--crm-text-primary, #F1F5F9); }
+        html[data-theme="dark"] .kpi-page .an-pill strong { color: var(--crm-text-link, #70B1F0); }
+        html[data-theme="dark"] .kpi-page .an-bar-row-head { color: var(--crm-text-secondary, #B8C4D3); }
+        html[data-theme="dark"] .kpi-page .an-bar-track { background: var(--crm-bg-input, #16202C); }
+        html[data-theme="dark"] .kpi-page .an-limit-note { background: rgba(233, 180, 76, .14); border-color: rgba(233, 180, 76, .4); color: #FDE68A; }
+        html[data-theme="dark"] .kpi-page .an-table-wrap { border-color: var(--crm-border, #3A4859); }
+        html[data-theme="dark"] .kpi-page .an-table th { background: var(--crm-bg-surface-2, #273547); color: var(--crm-text-secondary, #B8C4D3); border-bottom-color: var(--crm-border, #3A4859); }
+        html[data-theme="dark"] .kpi-page .an-table td { color: var(--crm-text-table, #E2EAF3); border-bottom-color: var(--crm-border, #3A4859); }
+        html[data-theme="dark"] .kpi-page .an-badge { background: rgba(77, 155, 232, .2); color: #93C5FD; }
+        html[data-theme="dark"] .kpi-page .an-badge.ok { background: rgba(67, 181, 129, .2); color: #6EE7B7; }
+        html[data-theme="dark"] .kpi-page .an-badge.warn { background: rgba(233, 180, 76, .2); color: #FDE68A; }
+        html[data-theme="dark"] .kpi-page .an-badge.bad { background: rgba(230, 107, 115, .2); color: #FCA5A5; }
+
         @media (max-width: 1280px) {
             .kpi-stat-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
             .kpi-filter-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -193,6 +281,126 @@
             <article class="kpi-stat stat-invoice"><span class="kpi-stat-label">Cobrado pendiente de facturar</span><asp:Label ID="lblCobradoPendiente" runat="server" CssClass="kpi-stat-value" /><asp:Label ID="lblClientesCobrado" runat="server" CssClass="kpi-stat-count" /></article>
         </section>
 
+        <section class="an-section" aria-label="Análisis de gestión y recuperación">
+            <div class="an-head">
+                <div class="an-head-title">
+                    <span class="an-head-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"></path><path d="m19 9-5 5-4-4-3 3"></path></svg>
+                    </span>
+                    <div>
+                        <h2>ANÁLISIS DE GESTIÓN Y RECUPERACIÓN</h2>
+                        <p>Rendimiento real de cobros, pagos registrados vs. aplicados, gestiones y seguimiento por período (hora Ecuador UTC-05:00).</p>
+                    </div>
+                </div>
+                <div class="an-period-bar">
+                    <div class="an-period-field">
+                        <label for="<%= ddlPeriodoAnalisis.ClientID %>">Período</label>
+                        <asp:DropDownList ID="ddlPeriodoAnalisis" runat="server" CssClass="kpi-input" AutoPostBack="true" OnSelectedIndexChanged="ddlPeriodoAnalisis_SelectedIndexChanged">
+                            <asp:ListItem Value="HOY">Hoy</asp:ListItem>
+                            <asp:ListItem Value="7D">Últimos 7 días</asp:ListItem>
+                            <asp:ListItem Value="30D" Selected="True">Últimos 30 días</asp:ListItem>
+                            <asp:ListItem Value="MES_ACTUAL">Mes actual</asp:ListItem>
+                            <asp:ListItem Value="MES_ANTERIOR">Mes anterior</asp:ListItem>
+                            <asp:ListItem Value="PERSONALIZADO">Rango personalizado</asp:ListItem>
+                        </asp:DropDownList>
+                    </div>
+                    <div class="an-period-field">
+                        <label for="<%= txtAnalisisDesde.ClientID %>">Desde</label>
+                        <asp:TextBox ID="txtAnalisisDesde" runat="server" TextMode="Date" CssClass="kpi-input" />
+                    </div>
+                    <div class="an-period-field">
+                        <label for="<%= txtAnalisisHasta.ClientID %>">Hasta</label>
+                        <asp:TextBox ID="txtAnalisisHasta" runat="server" TextMode="Date" CssClass="kpi-input" />
+                    </div>
+                    <asp:Button ID="btnAplicarAnalisis" runat="server" Text="Actualizar análisis" CssClass="kpi-btn kpi-btn-primary" OnClick="btnAplicarAnalisis_Click" CausesValidation="false" />
+                </div>
+            </div>
+
+            <div class="an-period-meta">
+                <span><strong>Rango activo:</strong> <asp:Label ID="lblAnRangoActivo" runat="server" Text="-" /></span>
+                <span><strong>Criterio de fechas:</strong> Cobros por <em>FechaPago</em>; Pagos registrados por <em>FechaRegistro</em>; Aprobados por <em>FechaValidacion</em>; Gestiones por <em>FechaGestion</em>.</span>
+            </div>
+
+            <div class="an-stat-grid">
+                <div class="an-card" style="--an-color:#22a66f;">
+                    <span class="an-card-lbl">Monto recuperado</span>
+                    <asp:Label ID="lblAnMontoRecuperado" runat="server" CssClass="an-card-val" Text="$ 0,00" />
+                    <asp:Label ID="lblAnMontoRecuperadoDetalle" runat="server" CssClass="an-card-sub" Text="0 pagos · 0 clientes" />
+                </div>
+                <div class="an-card" style="--an-color:#0d57f2;">
+                    <span class="an-card-lbl">Cartera pendiente</span>
+                    <asp:Label ID="lblAnCarteraPendiente" runat="server" CssClass="an-card-val" Text="$ 0,00" />
+                    <asp:Label ID="lblAnCarteraPendienteDetalle" runat="server" CssClass="an-card-sub" Text="0 clientes con saldo" />
+                </div>
+                <div class="an-card" style="--an-color:#159957;">
+                    <span class="an-card-lbl">Recuperado vs. pendiente</span>
+                    <asp:Label ID="lblAnPctRecuperacion" runat="server" CssClass="an-card-val" Text="0,0% / 0,0%" />
+                    <div class="an-pct-bar" aria-hidden="true"><asp:Literal ID="litAnBarraPct" runat="server" /></div>
+                    <asp:Label ID="lblAnBaseComparable" runat="server" CssClass="an-card-sub" Text="Base comparable: Cobrado + Pendiente" />
+                </div>
+                <div class="an-card" style="--an-color:#446ce7;">
+                    <span class="an-card-lbl">Pagos: registrados / aprobados</span>
+                    <asp:Label ID="lblAnPagosRegistrados" runat="server" CssClass="an-card-val" Text="0 / 0" />
+                    <asp:Label ID="lblAnPagosRegistradosDetalle" runat="server" CssClass="an-card-sub" Text="Stand-By actual: 0 ($ 0,00)" />
+                </div>
+            </div>
+
+            <div class="an-charts-grid">
+                <div class="an-chart-box">
+                    <h3>Evolución de cobros</h3>
+                    <p class="an-chart-desc">Dinero efectivamente recuperado por fecha de pago.</p>
+                    <asp:Literal ID="litAnEvolucionCobros" runat="server" />
+                </div>
+                <div class="an-chart-box">
+                    <h3>Pagos y flujo del período</h3>
+                    <p class="an-chart-desc">Registrados vs. aprobados/aplicados y emisión vs. cobro.</p>
+                    <asp:Literal ID="litAnPagosComparativo" runat="server" />
+                    <div class="an-limit-note">Sin instantáneas diarias de saldo: se compara emisión vs. cobro real del período.</div>
+                </div>
+                <div class="an-chart-box">
+                    <h3>Gestión y compromisos</h3>
+                    <p class="an-chart-desc">Actividad de contacto, recordatorios y compromisos en barras.</p>
+                    <asp:Literal ID="litAnGestionCategorias" runat="server" />
+                </div>
+            </div>
+
+            <div class="an-table-wrap">
+                <asp:Repeater ID="rptSeguimientoAnalisis" runat="server">
+                    <HeaderTemplate>
+                        <table class="an-table">
+                            <thead>
+                                <tr>
+                                    <th>Cliente</th>
+                                    <th>Monto recuperado</th>
+                                    <th>Saldo pendiente</th>
+                                    <th>Última gestión</th>
+                                    <th>Último pago registrado</th>
+                                    <th>Estado de seguimiento</th>
+                                    <th>Próxima acción</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                    </HeaderTemplate>
+                    <ItemTemplate>
+                        <tr>
+                            <td>
+                                <a class="top-client-link" href='<%# ResolveUrl("~/GestionTributaria/Cobranza/GestionCartera.aspx?idCli=" + Eval("IdCliente")) %>'><%# System.Web.HttpUtility.HtmlEncode(Convert.ToString(Eval("Cliente"))) %></a>
+                                <span class="top-id"><%# System.Web.HttpUtility.HtmlEncode(Convert.ToString(Eval("Identificacion"))) %></span>
+                            </td>
+                            <td><strong><%# Eval("MontoRecuperadoTexto") %></strong></td>
+                            <td><%# Eval("SaldoPendienteTexto") %></td>
+                            <td><%# System.Web.HttpUtility.HtmlEncode(Convert.ToString(Eval("UltimaGestionTexto"))) %></td>
+                            <td><%# System.Web.HttpUtility.HtmlEncode(Convert.ToString(Eval("UltimoPagoTexto"))) %></td>
+                            <td><span class='<%# Eval("EstadoClase") %>'><%# System.Web.HttpUtility.HtmlEncode(Convert.ToString(Eval("EstadoSeguimiento"))) %></span></td>
+                            <td><%# System.Web.HttpUtility.HtmlEncode(Convert.ToString(Eval("ProximaAccionTexto"))) %></td>
+                        </tr>
+                    </ItemTemplate>
+                    <FooterTemplate></tbody></table></FooterTemplate>
+                </asp:Repeater>
+                <asp:Panel ID="pnlAnSeguimientoVacio" runat="server" CssClass="empty-state" Visible="false">No existen registros de seguimiento para los filtros y período seleccionados.</asp:Panel>
+            </div>
+        </section>
+
         <section class="kpi-dashboard">
             <article class="kpi-panel">
                 <div class="kpi-panel-head"><div><h2>Distribución por antigüedad</h2><p>Participación de la cartera vencida.</p></div></div>
@@ -230,7 +438,7 @@
             <article class="kpi-panel commitments-panel">
                 <div class="kpi-panel-head"><div><h2>Compromisos de pago</h2><p>Seguimiento de acuerdos y promesas registrados.</p></div></div>
                 <div class="kpi-panel-body commitments">
-                    <div class="commitment-box"><div class="commitment-head"><strong>Acuerdos de pago</strong><a class="kpi-link" href="<%= ResolveUrl("~/GestionTributaria/Cobranza/AcuerdosPago.aspx") %>">Ver todos</a></div><div class="commitment-counts"><div class="commitment-count" style="--count-color:#25a66f"><asp:Label ID="lblAcuerdosAlDia" runat="server" /><span>Al día</span></div><div class="commitment-count" style="--count-color:#0d57f2"><asp:Label ID="lblAcuerdosCurso" runat="server" /><span>En curso</span></div><div class="commitment-count" style="--count-color:#ef4d55"><asp:Label ID="lblAcuerdosIncumplidos" runat="server" /><span>Incumplidos</span></div></div></div>
+                    <div class="commitment-box"><div class="commitment-head"><strong>Acuerdos de pago</strong><a class="kpi-link" href="<%= ResolveUrl("~/GestionTributaria/Cobranza/PromesasPago.aspx?vista=ACUERDOS") %>">Ver todos</a></div><div class="commitment-counts"><div class="commitment-count" style="--count-color:#25a66f"><asp:Label ID="lblAcuerdosAlDia" runat="server" /><span>Al día</span></div><div class="commitment-count" style="--count-color:#0d57f2"><asp:Label ID="lblAcuerdosCurso" runat="server" /><span>En curso</span></div><div class="commitment-count" style="--count-color:#ef4d55"><asp:Label ID="lblAcuerdosIncumplidos" runat="server" /><span>Incumplidos</span></div></div></div>
                     <div class="commitment-box"><div class="commitment-head"><strong>Promesas de pago</strong><a class="kpi-link" href="<%= ResolveUrl("~/GestionTributaria/Cobranza/PromesasPago.aspx") %>">Ver todas</a></div><div class="commitment-counts"><div class="commitment-count" style="--count-color:#25a66f"><asp:Label ID="lblPromesasAlDia" runat="server" /><span>Al día</span></div><div class="commitment-count" style="--count-color:#0d57f2"><asp:Label ID="lblPromesasCurso" runat="server" /><span>En curso</span></div><div class="commitment-count" style="--count-color:#ef4d55"><asp:Label ID="lblPromesasIncumplidas" runat="server" /><span>Incumplidas</span></div></div></div>
                 </div>
             </article>

@@ -7,7 +7,6 @@ namespace AspxMvc.GestionTributaria.Cobranza
         protected global::System.Web.UI.WebControls.HiddenField hfClienteId;
         protected global::System.Web.UI.WebControls.Literal litClientesDatalist;
         protected global::System.Web.UI.WebControls.Button btnConsultar;
-        protected global::System.Web.UI.WebControls.Button btnImprimir;
         protected global::System.Web.UI.WebControls.Label lblCliente;
         protected global::System.Web.UI.WebControls.Label lblTotalPendiente;
         protected global::System.Web.UI.WebControls.Label lblVencidos;

@@ -25,22 +25,15 @@ namespace AspxMvc.GestionTributaria.Cobranza
                 return;
             }
 
-            if (!IsPostBack)
-            {
-                lblSchemaWarning.Visible = !_dataAccess.EsquemaCobranzaDisponible();
-                lblSchemaWarning.Text = _dataAccess.ObtenerMensajeEsquema();
-                int idCli = LeerEntero(Request.QueryString["idCli"]);
-                if (idCli > 0)
-                {
-                    hfClienteId.Value = idCli.ToString();
-                    txtCliente.Text = _dataAccess.ObtenerNombreClienteCobranza(idCli);
-                }
-                CargarDocumentos();
-                CargarAcuerdos();
-                txtFechaInicio.Text = DateTime.Today.ToString("yyyy-MM-dd");
-            }
-
-            ConfigurarAutocompleteClientes();
+            string destino = "~/GestionTributaria/Cobranza/PromesasPago.aspx?vista=ACUERDOS";
+            int idCli = LeerEntero(Request.QueryString["idCli"]);
+            if (idCli > 0)
+                destino += "&idCli=" + idCli;
+            int idDoc = LeerEntero(Request.QueryString["idDoc"]);
+            if (idDoc > 0)
+                destino += "&idDoc=" + idDoc;
+            Response.Redirect(destino);
+            return;
         }
 
         private void CargarDocumentos()

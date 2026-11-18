@@ -167,6 +167,8 @@ namespace AspxMvc
                     Clases.SidebarOrden.Aplicar(RadMenu1.Items, Convert.ToInt32(Session["tipouser"]));
                     AsegurarPosicionNotasNegociaciones();
                     AsegurarPosicionLiquidacionesCobranza();
+                    OrdenarMenuCobranza();
+                    OrdenarMenuComercial();
                     
                     if (ObtenerModuloActual().ToUpperInvariant().Contains("COMERCIAL"))
                     {
@@ -338,6 +340,7 @@ namespace AspxMvc
             OcultarCierreDiaCobranza();
             OcultarServiciosComercial(ObtenerModuloActual());
             ConfigurarPendientesComercial();
+            OrdenarMenuComercial();
             Clases.SidebarOrden.OrdenarRenovaciones(RadMenu1.Items, ObtenerModuloActual());
             MostrarTramitesDevueltos();
             MostrarAlertasFirmaElectronica();
@@ -710,6 +713,8 @@ namespace AspxMvc
                 {
                     CompletarGestionesCobranza(moduloCobranza);
                     AgregarItemSiNoExiste(moduloCobranza.Items, "LIQUIDACIONES", "~/GestionTributaria/Liquidaciones.aspx");
+                    EliminarItemPorUrl(moduloCobranza.Items, "~/GestionTributaria/Cobranza/AcuerdosPago.aspx");
+                    EliminarItemPorTexto(moduloCobranza.Items, "Acuerdos de pago");
                 }
                 return;
             }
@@ -727,7 +732,8 @@ namespace AspxMvc
             AgregarItemSiNoExiste(moduloCobranza.Items, "Dashboard", "~/Principal.aspx");
             AgregarItemSiNoExiste(moduloCobranza.Items, "Gestion de cartera", "~/GestionTributaria/Cobranza/GestionCartera.aspx");
             AgregarItemSiNoExiste(moduloCobranza.Items, "Promesas de pago", "~/GestionTributaria/Cobranza/PromesasPago.aspx");
-            AgregarItemSiNoExiste(moduloCobranza.Items, "Acuerdos de pago", "~/GestionTributaria/Cobranza/AcuerdosPago.aspx");
+            EliminarItemPorUrl(moduloCobranza.Items, "~/GestionTributaria/Cobranza/AcuerdosPago.aspx");
+            EliminarItemPorTexto(moduloCobranza.Items, "Acuerdos de pago");
             AgregarItemSiNoExiste(moduloCobranza.Items, "Recordatorios", "~/GestionTributaria/Cobranza/Recordatorios.aspx");
             CompletarGestionesCobranza(moduloCobranza);
             AgregarItemSiNoExiste(moduloCobranza.Items, "Reportes de cobranza", "~/GestionTributaria/Cobranza/ReportesCobranza.aspx");
@@ -1043,8 +1049,9 @@ namespace AspxMvc
             if (liq == null)
             {
                 liq = new RadMenuItem("LIQUIDACIONES", targetUrl);
-                if (moduloCobranza != null)
-                    moduloCobranza.Items.Add(liq);
+                int idxCobranza = moduloCobranza == null ? -1 : RadMenu1.Items.IndexOf(moduloCobranza);
+                if (idxCobranza >= 0)
+                    RadMenu1.Items.Insert(idxCobranza + 1, liq);
                 else
                     RadMenu1.Items.Add(liq);
             }
@@ -1052,14 +1059,116 @@ namespace AspxMvc
             {
                 liq.Text = "LIQUIDACIONES";
                 liq.NavigateUrl = targetUrl;
-                if (moduloCobranza != null && liq.Owner == RadMenu1.Items)
+                if (moduloCobranza != null)
                 {
-                    RadMenu1.Items.Remove(liq);
-                    moduloCobranza.Items.Add(liq);
+                    ExtraerItem(RadMenu1.Items, liq);
+                    int idxCobranza = RadMenu1.Items.IndexOf(moduloCobranza);
+                    if (idxCobranza >= 0)
+                        RadMenu1.Items.Insert(idxCobranza + 1, liq);
+                    else
+                        RadMenu1.Items.Add(liq);
                 }
             }
             liq.ToolTip = "Liquidaciones y Transferencias";
             liq.CssClass = "side-menu-leaf";
+        }
+
+        private void OrdenarMenuCobranza()
+        {
+            if (!ObtenerModuloActual().ToUpperInvariant().Contains("COBRANZA"))
+                return;
+
+            RadMenuItem moduloCobranza = BuscarItemPorTexto(RadMenu1.Items, "Modulo Cobranza")
+                ?? BuscarItemPorTexto(RadMenu1.Items, "Modulo de Cobranza")
+                ?? BuscarItemPorTexto(RadMenu1.Items, "Módulo de Cobranza")
+                ?? BuscarItemPorTexto(RadMenu1.Items, "MODULO COBRANZA")
+                ?? BuscarItemPorTexto(RadMenu1.Items, "COBRANZA");
+            RadMenuItem liquidaciones = BuscarItemPorUrl(RadMenu1.Items, "~/GestionTributaria/Liquidaciones.aspx")
+                ?? BuscarItemPorTexto(RadMenu1.Items, "LIQUIDACIONES");
+            RadMenuItem ventasDevueltas = BuscarItemPorTexto(RadMenu1.Items, "VENTAS DEVUELTAS");
+            RadMenuItem historialDevueltas = BuscarItemPorTexto(RadMenu1.Items, "HISTORIAL DEVUELTAS");
+            RadMenuItem cliente360 = BuscarItemPorUrl(RadMenu1.Items, "~/GestionTributaria/Xperticia360.aspx")
+                ?? BuscarItemPorTexto(RadMenu1.Items, "CLIENTE 360")
+                ?? BuscarItemPorTexto(RadMenu1.Items, "XPERTICIA 360");
+            RadMenuItem solicitudesBaja = BuscarItemPorUrl(RadMenu1.Items, "~/GestionTributaria/BajaServiciosSolicitudes.aspx")
+                ?? BuscarItemPorTexto(RadMenu1.Items, "SOLICITUDES DE BAJA");
+
+            RadMenuItem[] primeros = { moduloCobranza, liquidaciones, ventasDevueltas, historialDevueltas, cliente360 };
+            var ordenados = new System.Collections.Generic.List<RadMenuItem>();
+
+            foreach (RadMenuItem item in primeros)
+            {
+                if (item != null && !ordenados.Contains(item))
+                {
+                    ExtraerItem(RadMenu1.Items, item);
+                    ordenados.Add(item);
+                }
+            }
+
+            foreach (RadMenuItem restante in RadMenu1.Items.Cast<RadMenuItem>().ToList())
+            {
+                if (!object.ReferenceEquals(restante, solicitudesBaja) && !ordenados.Contains(restante))
+                    ordenados.Add(restante);
+            }
+
+            if (solicitudesBaja != null && !ordenados.Contains(solicitudesBaja))
+            {
+                ExtraerItem(RadMenu1.Items, solicitudesBaja);
+                ordenados.Add(solicitudesBaja);
+            }
+
+            RadMenu1.Items.Clear();
+            foreach (RadMenuItem item in ordenados)
+                RadMenu1.Items.Add(item);
+        }
+
+        private void OrdenarMenuComercial()
+        {
+            if (!string.Equals(ObtenerModuloActual(), "COMERCIAL", StringComparison.OrdinalIgnoreCase))
+                return;
+
+            RadMenuItem ventas = BuscarItemPorTexto(RadMenu1.Items, "VENTAS");
+            RadMenuItem clientes = BuscarItemPorTexto(RadMenu1.Items, "CLIENTES");
+            RadMenuItem cotizaciones = BuscarItemPorTexto(RadMenu1.Items, "COTIZACIONES");
+            RadMenuItem crm = BuscarItemPorTexto(RadMenu1.Items, "CRM");
+            RadMenuItem pendientes = BuscarItemPorUrl(RadMenu1.Items, "~/GestionTributaria/InicioCoordinador.aspx")
+                ?? BuscarItemPorTexto(RadMenu1.Items, "PENDIENTES")
+                ?? BuscarItemPorTexto(RadMenu1.Items, "PENDIENTES COORDINADOR");
+            RadMenuItem ventasDevueltas = BuscarItemPorTexto(RadMenu1.Items, "VENTAS DEVUELTAS");
+            RadMenuItem historialDevueltas = BuscarItemPorTexto(RadMenu1.Items, "HISTORIAL DEVUELTAS");
+            RadMenuItem cliente360 = BuscarItemPorUrl(RadMenu1.Items, "~/GestionTributaria/Xperticia360.aspx")
+                ?? BuscarItemPorTexto(RadMenu1.Items, "CLIENTE 360")
+                ?? BuscarItemPorTexto(RadMenu1.Items, "XPERTICIA 360");
+            RadMenuItem solicitudesBaja = BuscarItemPorUrl(RadMenu1.Items, "~/GestionTributaria/BajaServiciosSolicitudes.aspx")
+                ?? BuscarItemPorTexto(RadMenu1.Items, "SOLICITUDES DE BAJA");
+
+            RadMenuItem[] primeros = { ventas, clientes, cotizaciones, crm, pendientes, ventasDevueltas, historialDevueltas, cliente360 };
+            var ordenados = new System.Collections.Generic.List<RadMenuItem>();
+
+            foreach (RadMenuItem item in primeros)
+            {
+                if (item != null && !ordenados.Contains(item))
+                {
+                    ExtraerItem(RadMenu1.Items, item);
+                    ordenados.Add(item);
+                }
+            }
+
+            foreach (RadMenuItem restante in RadMenu1.Items.Cast<RadMenuItem>().ToList())
+            {
+                if (!object.ReferenceEquals(restante, solicitudesBaja) && !ordenados.Contains(restante))
+                    ordenados.Add(restante);
+            }
+
+            if (solicitudesBaja != null && !ordenados.Contains(solicitudesBaja))
+            {
+                ExtraerItem(RadMenu1.Items, solicitudesBaja);
+                ordenados.Add(solicitudesBaja);
+            }
+
+            RadMenu1.Items.Clear();
+            foreach (RadMenuItem item in ordenados)
+                RadMenu1.Items.Add(item);
         }
 
         private void CompletarMenusOrdenesDevoluciones()
