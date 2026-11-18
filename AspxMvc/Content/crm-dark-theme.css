@@ -3099,3 +3099,382 @@ html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [style*="color:#dc
 html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [style*="color: #dc2626" i]:not(.btn):not([class*="btn-"]) {
     color: #FCA5A5 !important;
 }
+
+/* ==========================================================================
+   18. NORMALIZACIÓN DE COBRANZA, CONTROLES .ASCX Y FONDOS BLANCOS RESIDUALES
+   ========================================================================== */
+
+/* 18.1 Cobranza: Promesas de pago, Gestión de cartera y KPIs */
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cob-page-icon,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cartera-page-icon,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .kpi-page-icon {
+    background: var(--crm-bg-surface-2) !important;
+    border-color: var(--crm-border-strong) !important;
+    color: var(--crm-text-link) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cob-card-tag {
+    background: var(--crm-brand-blue-soft) !important;
+    border: 1px solid var(--crm-border-strong) !important;
+    color: var(--crm-text-link) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-content .cob-simple-page .cob-btn,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cob-btn:not(.cob-btn-secondary):not(.cob-btn-danger) {
+    background: #1F4E78 !important;
+    background-image: none !important;
+    border: 1px solid #3B7CB8 !important;
+    color: #F1F5F9 !important;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-content .cob-simple-page .cob-btn:hover,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cob-btn:not(.cob-btn-secondary):not(.cob-btn-danger):hover {
+    background: #28649A !important;
+    border-color: var(--crm-brand-blue-hover) !important;
+    color: #FFFFFF !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-content .cob-simple-page .cob-grid input[type="button"],
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-content .cob-simple-page .cob-grid input[type="submit"],
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cob-grid input[type="button"],
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cob-grid input[type="submit"],
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cob-grid a {
+    background: var(--crm-bg-surface-2) !important;
+    background-image: none !important;
+    border: 1px solid var(--crm-border-strong) !important;
+    color: var(--crm-text-primary) !important;
+    box-shadow: none !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cob-grid input[type="button"]:hover,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cob-grid input[type="submit"]:hover,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cob-grid a:hover {
+    background: var(--crm-bg-elevated) !important;
+    border-color: var(--crm-brand-blue) !important;
+    color: #FFFFFF !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cob-grid tr:hover td {
+    background: var(--crm-bg-surface-2) !important;
+    color: var(--crm-text-primary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .kpi-card.kpi-total,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .kpi-card.kpi-blue {
+    background: var(--crm-bg-card) !important;
+    color: #60A5FA !important;
+}
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .kpi-card.kpi-green {
+    background: var(--crm-bg-card) !important;
+    color: #43B581 !important;
+}
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .kpi-card.kpi-orange {
+    background: var(--crm-bg-card) !important;
+    color: #F59E0B !important;
+}
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .kpi-card.kpi-red {
+    background: var(--crm-bg-card) !important;
+    color: #F87171 !important;
+}
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .kpi-card.kpi-purple {
+    background: var(--crm-bg-card) !important;
+    color: #A78BFA !important;
+}
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .kpi-card.kpi-cyan {
+    background: var(--crm-bg-card) !important;
+    color: #38BDF8 !important;
+}
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .kpi-card.kpi-rose {
+    background: var(--crm-bg-card) !important;
+    color: #FB7185 !important;
+}
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .kpi-card .kpi-value,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .kpi-card .kpi-amount {
+    color: var(--crm-text-primary) !important;
+}
+
+/* GestionCartera: fila seleccionada, panel detalle, resumen seguimiento y botones */
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cartera-grid tr.cartera-row-selected td {
+    background: rgba(77, 155, 232, 0.16) !important;
+    border-bottom-color: var(--crm-border-strong) !important;
+    color: var(--crm-text-primary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cartera-grid tr.cartera-row-selected td:first-child {
+    box-shadow: inset 4px 0 0 var(--crm-brand-blue) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .detail-avatar {
+    background: var(--crm-bg-surface-2) !important;
+    border: 1px solid var(--crm-border-strong) !important;
+    color: var(--crm-text-link) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .detail-client strong,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .detail-action-block strong {
+    color: var(--crm-text-primary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .detail-client small {
+    color: var(--crm-text-secondary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .comm-status-line {
+    background: var(--crm-bg-surface-2) !important;
+    border-color: var(--crm-border-strong) !important;
+    color: var(--crm-text-link) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .writes-pill.zero {
+    background: var(--crm-bg-surface-2) !important;
+    color: var(--crm-text-secondary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cartera-btn:not(.secondary) {
+    background: #1F4E78 !important;
+    background-image: none !important;
+    border: 1px solid #3B7CB8 !important;
+    color: #F1F5F9 !important;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cartera-btn:not(.secondary):hover {
+    background: #28649A !important;
+    border-color: var(--crm-brand-blue-hover) !important;
+    color: #FFFFFF !important;
+}
+
+/* EstadoCuenta: tarjetas resumen, metadatos e icono de búsqueda */
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cob-summary-box strong,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ec-meta-item strong {
+    color: var(--crm-text-secondary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cob-summary-box span,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ec-meta-item span {
+    color: var(--crm-text-primary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cob-search-heading i {
+    background: var(--crm-bg-surface-2) !important;
+    color: var(--crm-text-link) !important;
+}
+
+/* ReportesCobranza: encabezados, barra de resultado, th/a y botones Excel/PDF */
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cob-report-filter-heading {
+    color: var(--crm-text-primary) !important;
+    border-bottom-color: var(--crm-border) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cob-report-result-heading {
+    background: var(--crm-bg-surface-2) !important;
+    color: var(--crm-text-primary) !important;
+    border-bottom-color: var(--crm-border) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cob-report-filter-heading svg,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cob-report-result-heading svg {
+    stroke: var(--crm-text-link) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cob-report-card .rgHeader {
+    background: var(--crm-bg-surface-2) !important;
+    color: var(--crm-text-primary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cob-report-card .rgHeader a {
+    background: transparent !important;
+    color: var(--crm-text-primary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cob-report-btn.excel {
+    background: var(--crm-success-soft) !important;
+    border-color: var(--crm-success) !important;
+    color: #6EE7B7 !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cob-report-btn.pdf {
+    background: var(--crm-danger-soft) !important;
+    border-color: var(--crm-danger) !important;
+    color: #FCA5A5 !important;
+}
+
+/* 18.2 Control compartido OrdenesDevolucionesGestion.ascx (.odg) */
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .odg {
+    color: var(--crm-text-primary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .odg-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .odg-modal {
+    background: var(--crm-bg-card) !important;
+    border-color: var(--crm-border) !important;
+    color: var(--crm-text-primary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .odg h2,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .odg-modal h3 {
+    background: var(--crm-bg-surface-2) !important;
+    color: var(--crm-text-primary) !important;
+    border-bottom: 1px solid var(--crm-border) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .odg-toolbar,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .odg-actions,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .odg th,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .odg .odg-payment-notice,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .odg-payment-summary,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .odg [id*="pnlExpediente"] {
+    background: var(--crm-bg-surface-2) !important;
+    border-color: var(--crm-border) !important;
+    color: var(--crm-text-primary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .odg td {
+    background: transparent !important;
+    border-color: var(--crm-border) !important;
+    color: var(--crm-text-table) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .odg tr:hover td {
+    background: var(--crm-bg-surface-2) !important;
+    color: var(--crm-text-primary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .odg .odg-input {
+    background: var(--crm-bg-input) !important;
+    border-color: var(--crm-border-strong) !important;
+    color: var(--crm-text-primary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .odg .odg-input:focus {
+    border-color: #3B82F6 !important;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.25) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .odg .odg-btn {
+    background: var(--crm-bg-surface-2) !important;
+    border-color: var(--crm-border-strong) !important;
+    color: var(--crm-text-primary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .odg .odg-btn.primary {
+    background: #1F4E78 !important;
+    border-color: #3B7CB8 !important;
+    color: #F1F5F9 !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .odg label,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .odg-body p,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .odg-note {
+    color: var(--crm-text-secondary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .odg-payment-summary strong {
+    color: var(--crm-text-primary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .odg-badge {
+    background: var(--crm-brand-blue-soft) !important;
+    border: 1px solid var(--crm-border-strong) !important;
+    color: var(--crm-text-link) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .odg a {
+    color: var(--crm-text-link) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .odg-msg-ok {
+    background: var(--crm-success-soft) !important;
+    border-color: var(--crm-success) !important;
+    color: #6EE7B7 !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .odg-msg-err,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .odg [id*="pnlRechazoMotivo"] {
+    background: var(--crm-danger-soft) !important;
+    border-color: var(--crm-danger) !important;
+    color: #FCA5A5 !important;
+}
+
+/* 18.3 Otros controles .ascx y contenedores blancos residuales globales */
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .hc-section,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .hc-dialog,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .periodicidad-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gestion-form,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .options-popover-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gestion-popover-actions,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .aa-table-wrap,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .aa-matriz-scroll-hoja3,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .pat-metric-card--anterior,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .fe-invoice-actions,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .fe-invoice-total,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .sales-service-config,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .legal-contract-requirements,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .crm-client-type-option,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .nm-info-box,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-summary-filters,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-services-filter,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ficha-card-basicos,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .priority-grid,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .password-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .url-box,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .actions-section {
+    background: var(--crm-bg-card) !important;
+    border-color: var(--crm-border) !important;
+    color: var(--crm-text-primary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .hc-heading,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .hc-table th,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .coord-tab,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ficha-tab-btn,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .baja-modal-meta,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .patrimonial-card-header--slate,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .fe-badge--neutral,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .sc-badge--muted,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .contact-icon-box,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .related-tag,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .new-entry-box-header,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .privacy-box {
+    background: var(--crm-bg-surface-2) !important;
+    border-color: var(--crm-border) !important;
+    color: var(--crm-text-primary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .crm-devolucion-docs__select,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .crm-devolucion-docs__file,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .sc-search-input,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .sc-control,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .nm-month-select,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .dimm-field-control,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .modal-field-control,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .liq-field,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ficha-user-field,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .horarios-users-field,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .horarios-users-wide,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gestion-popover-body .flow-control-select {
+    background: var(--crm-bg-input) !important;
+    border-color: var(--crm-border-strong) !important;
+    color: var(--crm-text-primary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .quote-approval-action.reject,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .management-return-action,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .hc-pager a,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .hc-pager span {
+    background: var(--crm-bg-surface-2) !important;
+    border-color: var(--crm-border-strong) !important;
+    color: var(--crm-text-primary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .rmRootGroup,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .rmItem,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .side-menu-leaf,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .legal-menu-item,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .legal-cselect-opt,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .cli-cselect-opt,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .sol-cselect-opt {
+    background: var(--crm-bg-card) !important;
+    color: var(--crm-text-primary) !important;
+}
