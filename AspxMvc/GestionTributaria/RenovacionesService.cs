@@ -34,6 +34,7 @@ namespace AspxMvc.GestionTributaria
         public int Version { get; set; }
         public int? VentaNuevaId { get; set; }
         public string Categoria { get; set; }
+        public bool EsClienteAntiguoTerceraEdad { get; set; }
         public bool Devolucion { get { return OrdenesDevolucionesService.EsServicioDevolucionId(ServicioId); } }
         public bool Elegible { get { return Activa && Estado == "CONFIRMADA" && Aceptada && TieneBorrador && !VentaNuevaId.HasValue; } }
         public string EstadoVisible { get { return Estado == "INACTIVA" || !Activa ? "INACTIVO" : Estado == "CONFIRMADA" ? "GESTIONADO" : Estado == "PENDIENTE" && TieneBorrador ? "BORRADOR" : Estado; } }
@@ -159,6 +160,7 @@ namespace AspxMvc.GestionTributaria
                 ISNULL(U.usu_nombre,'Sin responsable') AS Responsable,ISNULL(U.usu_secuencial,0) AS ResponsableId,R.Estado,E.Activa,R.Aceptada,"
                 + (incluirBorrador ? "R.Borrador" : "CAST(NULL AS nvarchar(max))") + @" AS Borrador,R.AccionVenta,R.Version,R.VentaNuevaId,
                 CONVERT(bit,CASE WHEN NULLIF(R.Borrador,'') IS NULL THEN 0 ELSE 1 END) AS TieneBorrador,
+                CONVERT(bit,CASE WHEN E.ServicioId=61 AND EXISTS(SELECT 1 FROM dbo.GTCLIENTEGRUPOTERCERAEDAD GT WHERE GT.ClienteId=E.ClienteId AND GT.Grupo=1) THEN 1 ELSE 0 END) AS EsClienteAntiguoTerceraEdad,
                 " + CategoriaSql + @" AS Categoria FROM dbo.SC_Renovacion R
                 JOIN dbo.SC_RenovacionSerie E ON E.Id=R.SerieId
                 JOIN dbo.GTCLIENTESSERVICIOS V ON V.sec=E.VentaOriginalId

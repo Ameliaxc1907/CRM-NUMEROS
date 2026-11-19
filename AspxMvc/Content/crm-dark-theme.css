@@ -3478,3 +3478,186 @@ html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .sol-cselect-opt {
     background: var(--crm-bg-card) !important;
     color: var(--crm-text-primary) !important;
 }
+
+/* ==========================================================================
+   19. CORRECCIÓN DE CELDAS CON FONDO CLARO RESIDUAL Y ETIQUETAS DE KPI
+   ========================================================================== */
+
+/* 19.1 Órdenes de devoluciones (control OrdenesDevolucionesGestion.ascx) */
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .odg table,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .odg thead,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .odg tbody,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .odg tr,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .odg .odg-scroll {
+    background: transparent !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .odg td {
+    background-color: var(--crm-bg-card) !important;
+    color: var(--crm-text-table) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .odg tr:hover td {
+    background-color: var(--crm-bg-surface-2) !important;
+    color: var(--crm-text-primary) !important;
+}
+
+/* 19.2 Seguimiento de trámites: tabla de observaciones y métricas */
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ta-obs-grid td {
+    background-color: var(--crm-bg-card) !important;
+    color: var(--crm-text-table) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ta-obs-grid tbody tr:hover td {
+    background-color: var(--crm-bg-surface-2) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ta-obs-text {
+    color: var(--crm-text-table) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .metric > span {
+    color: var(--crm-text-secondary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .metric strong,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .metric strong span {
+    color: var(--crm-text-primary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .metric.metric-alert strong,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .metric.metric-alert strong span {
+    color: #FCA5A5 !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .metric:before {
+    background: var(--crm-border-strong) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .metric.metric-alert:before {
+    background: #E66B73 !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .metric:after {
+    background: var(--crm-bg-surface-2) !important;
+}
+
+/* 19.3 Celdas con fondo claro fijo en grillas de módulos */
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .nm-sheet td:first-child {
+    background-color: var(--crm-bg-card) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .efact-historial-table td.efact-td {
+    background-color: var(--crm-bg-card) !important;
+    color: var(--crm-text-table) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .efact-historial-table tr:hover td.efact-td {
+    background-color: var(--crm-bg-surface-2) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .hc-table > tbody > tr:nth-child(odd) > td,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .hc-table > tbody > tr:nth-child(even) > td {
+    background-color: var(--crm-bg-card) !important;
+    color: var(--crm-text-table) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .hc-table > tbody > tr:hover > td {
+    background-color: var(--crm-bg-surface-2) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .sc-renovaciones .ren-inactive td {
+    background-color: var(--crm-bg-surface-2) !important;
+    color: var(--crm-text-secondary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ec-grid tr.cob-row-paid td {
+    background-color: var(--crm-bg-card) !important;
+    color: var(--crm-text-secondary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .mini-grid tr.service-paid td {
+    background-color: var(--crm-success-soft) !important;
+    color: #6EE7B7 !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .mini-grid tr.service-partial td {
+    background-color: var(--crm-warning-soft) !important;
+    color: #FCD34D !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .mini-grid tr.service-overdue td {
+    background-color: var(--crm-danger-soft) !important;
+    color: #FCA5A5 !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .nn-liquidacion-resumen tr:last-child td {
+    background-color: var(--crm-bg-surface-2) !important;
+    color: var(--crm-text-primary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .rdg-meses-horizontal tbody tr,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .rdg-meses-horizontal tbody td {
+    background-color: var(--crm-bg-card) !important;
+    color: var(--crm-text-table) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .tbl-agregar-form tbody td {
+    background-color: var(--crm-bg-card) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .movement-table td:first-child {
+    background-color: var(--crm-bg-surface-2) !important;
+    color: var(--crm-text-primary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .movement-table tr:first-child td {
+    background-color: var(--crm-bg-surface-2) !important;
+    color: var(--crm-text-primary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .modern-radgrid td a[id*="tramiteCol"],
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .modern-radgrid td:last-child a {
+    background: var(--crm-bg-surface-2) !important;
+    border: 1px solid var(--crm-border-strong) !important;
+    color: var(--crm-text-link) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-content .modern-radgrid {
+    background-color: transparent !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) #RadAjaxPanel1 .modern-radgrid .rgRow td,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) #RadAjaxPanel1 .modern-radgrid .rgAltRow td {
+    background-color: var(--crm-bg-card) !important;
+    color: var(--crm-text-table) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) #RadAjaxPanel1 .modern-radgrid .rgRow:hover td,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) #RadAjaxPanel1 .modern-radgrid .rgAltRow:hover td {
+    background-color: var(--crm-bg-surface-2) !important;
+    color: var(--crm-text-primary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .fe-invoice-grid tr.fe-invoice-selected td {
+    background-color: var(--crm-brand-blue-soft) !important;
+    color: var(--crm-text-primary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) #fePage .fe-requirements-table td,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) #fePage .fe-requirements-table tbody tr:nth-child(even) td {
+    background-color: var(--crm-bg-card) !important;
+    color: var(--crm-text-table) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) #fePage .fe-requirements-table tbody tr:hover td {
+    background-color: var(--crm-bg-surface-2) !important;
+    color: var(--crm-text-primary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .table-custom .group-header td,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .group-header td {
+    background-color: var(--crm-bg-surface-2) !important;
+    color: var(--crm-text-primary) !important;
+}
+

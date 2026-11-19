@@ -42,7 +42,7 @@
         .modern-radgrid td { padding: 12px; border-bottom: 1px solid #f1f5f9; color: #1e293b; }
     </style>
     <script>(function(){try{var t=localStorage.getItem('crm-theme');if(t!=='dark'&&t!=='light'&&window.top&&window.top!==window){try{t=window.top.document.documentElement.getAttribute('data-theme');}catch(e){}}t=(t==='dark')?'dark':'light';document.documentElement.setAttribute('data-theme',t);document.documentElement.style.colorScheme=t;}catch(e){document.documentElement.setAttribute('data-theme','light');}})();</script>
-    <link rel="stylesheet" href="../Content/crm-dark-theme.css?v=20261118-v2" />
+    <link rel="stylesheet" href="../Content/crm-dark-theme.css?v=20261119-darkfix" />
     <script src="../Scripts/crm-theme.js?v=20261118-v2"></script>
 </head>
 <body class="module-comercial">

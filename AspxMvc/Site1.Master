@@ -828,7 +828,7 @@
             box-sizing: border-box !important;
         }
     </style>
-    <link href="~/Content/crm-dark-theme.css?v=20261118-v2" rel="stylesheet" runat="server" />
+    <link href="~/Content/crm-dark-theme.css?v=20261119-darkfix" rel="stylesheet" runat="server" />
     <telerik:RadCodeBlock ID="renovacionesScriptBlock" runat="server">
         <script src="<%= ResolveUrl("~/Scripts/crm-theme.js?v=20261118-v2") %>"></script>
         <script src="<%= ResolveUrl("~/Scripts/renovaciones.js?v=20261020-norecordar") %>"></script>

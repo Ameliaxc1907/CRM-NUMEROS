@@ -153,7 +153,7 @@ namespace AspxMvc.GestionTributaria
                 if (estado == 6 && etapa == "EN_ANALISIS")
                     return "~/GestionTributaria/TramitesAnalisis.aspx";
                 if (estado == 6 && etapa == "ORDENES_ACEPTADAS")
-                    return "~/GestionTributaria/OrdenesDevueltas.aspx?bandeja=ACEPTADAS&area=ANALISIS";
+                    return "~/GestionTributaria/ordenesdevoluciones.aspx?tab=aceptadas&venta=" + venta;
                 if ((estado == 3 || estado == 7) && (etapa == "PENDIENTE_ACEPTACION" || etapa == "RECHAZADA" || etapa == "ACEPTADA"))
                     return "~/GestionTributaria/OrdenesDevueltas.aspx?area=" + (estado == 3 ? "SERVICIO_CLIENTE" : "COMERCIAL");
                 if (estado == 11 && etapa == "EN_COBRANZA")

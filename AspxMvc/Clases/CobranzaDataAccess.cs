@@ -3625,7 +3625,7 @@ WHERE d.OrigenDocumento='GTCLIENTESSERVICIOS' AND d.IdOrigen=@VentaId;", cn, tx)
                 }
             }
 
-            ActualizarVentasDePagos(ventasAfectadas);
+            ActualizarVentasDePagos(ventasAfectadas, idUsuarioValidador);
         }
 
         private static CobranzaPagoInput LeerPagoStandBy(SqlConnection connection, SqlTransaction transaction, int idValidacion, out bool esGlobal)
@@ -3745,7 +3745,7 @@ AND ISNULL(Estado, 'REGISTRADO') NOT IN ('ANULADO', 'ELIMINADO');", connection, 
                 }
             }
 
-            ActualizarVentasDePagos(ventasAfectadas);
+            ActualizarVentasDePagos(ventasAfectadas, pagoGlobalBase == null ? 0 : pagoGlobalBase.UsuarioRegistro);
         }
 
         private void RegistrarPagoGlobal(SqlConnection connection, SqlTransaction transaction, CobranzaPagoInput pagoGlobalBase,
@@ -3834,7 +3834,7 @@ VALUES (@fecha, @nombre, 'COBRANZA_GLOBAL', @numComprobante, @idUser, 'CREADO', 
             return idPago;
         }
 
-        private static void ActualizarVentasDePagos(IEnumerable<int> ventasAfectadas)
+        private static void ActualizarVentasDePagos(IEnumerable<int> ventasAfectadas, int idUsuarioValidador = 0)
         {
             try { HttpRuntime.Cache.Remove(SyncCacheKey); } catch { }
             foreach (int ventaId in ventasAfectadas)
@@ -3842,6 +3842,7 @@ VALUES (@fecha, @nombre, 'COBRANZA_GLOBAL', @numComprobante, @idUser, 'CREADO', 
                 try
                 {
                     AspxMvc.VentasFlujoService.ActualizarEstadoPago(ventaId);
+                    GestionTributaria.OrdenesDevolucionesGestionService.AvanzarDesdeCobranzaSiPagada(ventaId, idUsuarioValidador);
                 }
                 catch { }
             }

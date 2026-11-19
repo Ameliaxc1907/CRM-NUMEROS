@@ -70,8 +70,6 @@ namespace AspxMvc.Clases
                 rutasPermitidas = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
                 {
                     "gestiontributaria/principalflujo.aspx",
-                    "gestiontributaria/oportunidadtramite.aspx",
-                    "gestiontributaria/tramitesanalisis.aspx",
                     "gestiontributaria/seguimiento.aspx",
                     "gestiontributaria/ordenesdevoluciones.aspx",
                     "gestiontributaria/xperticia360.aspx",

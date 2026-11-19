@@ -15,7 +15,7 @@
     <link href="~/Content/tailwind.generated.css?v=20260601" rel="stylesheet" runat="server" />
     <link href="~/Content/app-loader.css?v=20260518a" rel="stylesheet" runat="server" />
     <link href="~/Content/sidebar-navigation.css?v=20261118-unified" rel="stylesheet" runat="server" />
-    <link href="~/Content/crm-dark-theme.css?v=20261118-v2" rel="stylesheet" runat="server" />
+    <link href="~/Content/crm-dark-theme.css?v=20261119-darkfix" rel="stylesheet" runat="server" />
 </head>
 <body class="app-body sidebar-v2 module-config<%= Request.QueryString["embedded"] == "1" ? " embedded-shell" : string.Empty %>">
 

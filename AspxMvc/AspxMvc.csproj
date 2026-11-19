@@ -3101,7 +3101,8 @@
     <Service Include="{C0C07587-41A7-46C8-8FBD-3F9C8EBE2DDC}" />
   </ItemGroup>
   <ItemGroup>
-    <EmbeddedResource Include="Properties\licenses.licx" />
+    <!-- LC falla en este equipo al cargar Telerik (0x80131515). Compilar con /p:TelerikLicenseCompilerEnabled=true para volver a generar las licencias de diseño. -->
+    <EmbeddedResource Include="Properties\licenses.licx" Condition="'$(TelerikLicenseCompilerEnabled)' == 'true'" />
     <EmbeddedResource Include="Reportes\abonoDetInd.rpt">
       <Generator>CrystalDecisions.VSDesigner.CodeGen.ReportCodeGenerator</Generator>
       <LastGenOutput>abonoDetInd1.cs</LastGenOutput>

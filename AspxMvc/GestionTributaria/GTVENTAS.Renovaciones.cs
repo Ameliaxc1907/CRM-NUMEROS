@@ -100,12 +100,23 @@ namespace AspxMvc
                     CargarFormularioRenovacion(renovacionActual);
                     ViewState["VersionRenovacion"] = renovacionActual.Version;
                     chkRenovacionAceptada.Checked = renovacionActual.Aceptada;
-                    ddlAccionRenovacion.SelectedValue = renovacionActual.Devolucion ? renovacionActual.AccionVenta == "PROCESAR" ? "PROCESAR" : "PREANALISIS" : "NORMAL";
+                    bool esTerceraEdad = renovacionActual.ServicioId == 61;
+                    bool esTerceraEdadNuevo = esTerceraEdad && !renovacionActual.EsClienteAntiguoTerceraEdad;
+                    ddlAccionRenovacion.SelectedValue = renovacionActual.Devolucion
+                        ? (!esTerceraEdadNuevo && renovacionActual.AccionVenta == "PROCESAR" ? "PROCESAR" : "PREANALISIS")
+                        : "NORMAL";
                 }
                 renovacionActual.Version = Convert.ToInt32(ViewState["VersionRenovacion"]);
-                lblRenovacion.Text = HttpUtility.HtmlEncode("Renovación " + renovacionActual.Periodo.ToString("MM/yyyy") + " · Proceso original " + renovacionActual.Proceso + ". Guarde el borrador para conservar los cambios. La venta se generará desde Gestionar, después de seleccionarla y confirmar la aceptación del cliente.");
+                string notaGrupo61 = renovacionActual.ServicioId == 61
+                    ? (renovacionActual.EsClienteAntiguoTerceraEdad
+                        ? " · Cliente antiguo Tercera Edad (preanálisis y cobro posterior a resolución/acreditación)."
+                        : " · Cliente nuevo Tercera Edad (requiere preanálisis, aceptación y cobro en Cobranza previo al paso 3).")
+                    : string.Empty;
+                lblRenovacion.Text = HttpUtility.HtmlEncode("Renovación " + renovacionActual.Periodo.ToString("MM/yyyy") + " · Proceso original " + renovacionActual.Proceso + notaGrupo61 + " Guarde el borrador para conservar los cambios. La venta se generará desde Gestionar, después de seleccionarla y confirmar la aceptación del cliente.");
                 ddlAccionRenovacion.Visible = renovacionActual.Devolucion;
                 ddlAccionRenovacion.Items.FindByValue("NORMAL").Enabled = !renovacionActual.Devolucion;
+                if (ddlAccionRenovacion.Items.FindByValue("PROCESAR") != null)
+                    ddlAccionRenovacion.Items.FindByValue("PROCESAR").Enabled = !(renovacionActual.ServicioId == 61 && !renovacionActual.EsClienteAntiguoTerceraEdad);
                 Button1.Visible = Button2.Visible = Button3.Visible = Button4.Visible = nuevo.Visible = btnAgregarOtroServicio.Visible = false;
                 btnPreanalisisDevolucion.Visible = btnProcesarDevolucion.Visible = false;
                 txtNombreC.Enabled = ddlServicios.Enabled = ddlServicioLinea.Enabled = false;

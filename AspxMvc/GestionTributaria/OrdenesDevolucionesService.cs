@@ -37,6 +37,107 @@ IF NOT EXISTS (SELECT 1 FROM GTCLIENTEGRUPOTERCERAEDAD WITH (UPDLOCK, HOLDLOCK) 
                 new SqlParameter("@cliente", clienteId), new SqlParameter("@usuario", usuarioId));
         }
 
+        internal sealed class ResultadoSincronizacionGrupoTerceraEdad
+        {
+            public int TotalRecibidos { get; set; }
+            public int DuplicadosEnLista { get; set; }
+            public int InsertadosGrupo1 { get; set; }
+            public int ActualizadosAGrupo1 { get; set; }
+            public int YaEranGrupo1 { get; set; }
+            public List<string> NoEncontrados { get; private set; }
+            public List<string> Inconsistencias { get; private set; }
+
+            public ResultadoSincronizacionGrupoTerceraEdad()
+            {
+                NoEncontrados = new List<string>();
+                Inconsistencias = new List<string>();
+            }
+        }
+
+        // Preparado para incorporar la lista oficial de clientes antiguos (Grupo 1) del servicio 61.
+        // No se invoca automáticamente; requiere confirmación/carga explícita de la lista oficial.
+        internal static ResultadoSincronizacionGrupoTerceraEdad SincronizarListaOficialTerceraEdad(
+            IEnumerable<string> identificaciones, int usuarioId, bool soloValidar = false)
+        {
+            var resultado = new ResultadoSincronizacionGrupoTerceraEdad();
+            if (identificaciones == null) return resultado;
+
+            var unicos = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (string raw in identificaciones)
+            {
+                resultado.TotalRecibidos++;
+                string valor = (raw ?? string.Empty).Trim();
+                if (string.IsNullOrEmpty(valor))
+                {
+                    resultado.Inconsistencias.Add("Identificación vacía en la lista oficial.");
+                    continue;
+                }
+                if (!unicos.Add(valor))
+                    resultado.DuplicadosEnLista++;
+            }
+
+            if (unicos.Count == 0) return resultado;
+
+            using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+            using (var tx = db.Database.BeginTransaction(IsolationLevel.Serializable))
+            {
+                foreach (string ident in unicos)
+                {
+                    var clientes = db.CLIENTES
+                        .Where(c => c.numeroIdentificacion != null && c.numeroIdentificacion.Trim() == ident)
+                        .Select(c => new { c.codCliente, c.estado })
+                        .ToList();
+
+                    if (clientes.Count == 0)
+                    {
+                        resultado.NoEncontrados.Add(ident);
+                        continue;
+                    }
+                    if (clientes.Count > 1)
+                    {
+                        resultado.Inconsistencias.Add("Identificación duplicada en CLIENTES: " + ident + " (" + clientes.Count + " registros).");
+                        continue;
+                    }
+
+                    int clienteId = clientes[0].codCliente;
+                    if (!string.Equals((clientes[0].estado ?? string.Empty).Trim(), "A", StringComparison.OrdinalIgnoreCase))
+                        resultado.Inconsistencias.Add("Cliente inactivo en CLIENTES: " + ident + " (codCliente=" + clienteId + ").");
+
+                    var grupoActual = db.Database.SqlQuery<byte?>(
+                        "SELECT CAST(Grupo AS tinyint) FROM dbo.GTCLIENTEGRUPOTERCERAEDAD WITH (UPDLOCK, HOLDLOCK) WHERE ClienteId=@cliente",
+                        new SqlParameter("@cliente", clienteId)).FirstOrDefault();
+
+                    if (!grupoActual.HasValue)
+                    {
+                        resultado.InsertadosGrupo1++;
+                        if (!soloValidar)
+                            db.Database.ExecuteSqlCommand(
+                                "INSERT INTO dbo.GTCLIENTEGRUPOTERCERAEDAD (ClienteId, Grupo, FechaAsignacion, AsignadoPor) VALUES (@cliente, 1, GETDATE(), @usuario)",
+                                new SqlParameter("@cliente", clienteId),
+                                new SqlParameter("@usuario", usuarioId > 0 ? (object)usuarioId : DBNull.Value));
+                    }
+                    else if (grupoActual.Value != 1)
+                    {
+                        resultado.ActualizadosAGrupo1++;
+                        if (!soloValidar)
+                            db.Database.ExecuteSqlCommand(
+                                "UPDATE dbo.GTCLIENTEGRUPOTERCERAEDAD SET Grupo = 1, FechaAsignacion = GETDATE(), AsignadoPor = @usuario WHERE ClienteId = @cliente",
+                                new SqlParameter("@cliente", clienteId),
+                                new SqlParameter("@usuario", usuarioId > 0 ? (object)usuarioId : DBNull.Value));
+                    }
+                    else
+                    {
+                        resultado.YaEranGrupo1++;
+                    }
+                }
+
+                if (!soloValidar)
+                    tx.Commit();
+            }
+
+            return resultado;
+        }
+
         private static string CadenaConexion
         {
             get

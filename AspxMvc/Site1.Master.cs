@@ -1173,9 +1173,6 @@ namespace AspxMvc
 
         private void CompletarMenusOrdenesDevoluciones()
         {
-            RadMenuItem analisis = BuscarItemPorTexto(RadMenu1.Items, "ANÁLISIS") ?? BuscarItemPorTexto(RadMenu1.Items, "ANALISIS");
-            if (analisis != null)
-                AgregarItemAlGrupoSiNoExiste(analisis, "ÓRDENES ACEPTADAS", "~/GestionTributaria/OrdenesDevueltas.aspx?bandeja=ACEPTADAS&area=ANALISIS");
             RadMenuItem ventas = BuscarItemPorTexto(RadMenu1.Items, "VENTAS");
             if (ventas != null)
                 AgregarItemAlGrupoSiNoExiste(ventas, "ÓRDENES DEVUELTAS", "~/GestionTributaria/OrdenesDevueltas.aspx?area=COMERCIAL");

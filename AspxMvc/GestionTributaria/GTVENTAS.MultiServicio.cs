@@ -611,7 +611,7 @@ namespace AspxMvc
                     && servicios.Any(item => GestionTributaria.OrdenesDevolucionesService.EsTerceraEdad(item.Servicio)
                         && GestionTributaria.OrdenesDevolucionesService.ObtenerGrupoTerceraEdad(item.IdCliente) != 1))
                 {
-                    mostrarMensaje("TERCERA EDAD GRUPO 2 REQUIERE PREANÁLISIS Y ACEPTACIÓN DEL CLIENTE ANTES DE PROCESAR; EL COBRO ES POSTERIOR A LA ACREDITACIÓN DEL SRI");
+                    mostrarMensaje("TERCERA EDAD CLIENTE NUEVO (GRUPO 2) REQUIERE PREANÁLISIS, ACEPTACIÓN DEL CLIENTE Y COBRO EN COBRANZA ANTES DE PROCESAR");
                     return;
                 }
             }
