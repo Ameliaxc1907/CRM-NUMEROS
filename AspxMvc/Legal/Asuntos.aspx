@@ -78,7 +78,7 @@
                         else if (estadoNorm.Contains("TRAM")) { badgeCls = "tramite"; dotCls = "dot-green"; }
 
                         string campanaHtml = (respCorreos.ContainsKey(expId) && respCorreos[expId] > 0)
-                            ? "<a href=\"FichaAsunto.aspx?id=EXP-" + expId + "&tab=correos\" onclick=\"event.stopPropagation();\" title=\"" + respCorreos[expId] + " respuesta(s) de correo recibida(s)\" style=\"margin-left:6px;display:inline-flex;align-items:center;gap:3px;background:#FEF3C7;color:#B45309;border:1px solid #FDE68A;border-radius:9999px;padding:1px 7px;font-size:11px;font-weight:800;text-decoration:none;\">&#128276; " + respCorreos[expId] + "</a>"
+                            ? "<a href=\"FichaAsunto.aspx?id=EXP-" + expId + "&tab=correos\" onclick=\"event.stopPropagation();\" title=\"Ver correos recibidos del expediente\" style=\"margin-left:6px;display:inline-flex;align-items:center;gap:4px;background:#EFF6FF;color:#0A54A9;border:1px solid #BFDBFE;border-radius:9999px;padding:1px 7px;font-size:11px;font-weight:800;text-decoration:none;\"><svg width=\"11\" height=\"11\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\"><rect x=\"2\" y=\"4\" width=\"20\" height=\"16\" rx=\"2\"/><polyline points=\"22 6 12 13 2 6\"/></svg> " + respCorreos[expId] + "</a>"
                             : "";
                         sb.AppendFormat(
                             "<tr data-id=\"{0}\" data-scope=\"{1}\" data-pais=\"{2}\" data-cliente=\"{3}\" data-tipo=\"{4}\" data-estado=\"{5}\">" +
@@ -163,6 +163,8 @@
 </script>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
+    <link href="LegalTypography.css" rel="stylesheet" />
+    <script src="LegalSwalFix.js"></script>
     <style>
        
         .asuntos-container, .asuntos-container * {

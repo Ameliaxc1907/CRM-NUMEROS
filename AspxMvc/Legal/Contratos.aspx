@@ -102,6 +102,8 @@
 </script>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
+    <link href="LegalTypography.css" rel="stylesheet" />
+    <script src="LegalSwalFix.js"></script>
     <style>
         .ctr-wrap { width: 100%; background: #F8FAFC; padding: 18px 22px 28px; box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; color: #0F172A; }
         .ctr-header { display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 16px; }
@@ -112,12 +114,17 @@
         .ctr-btn-sec:hover { border-color: #0A54A9; color: #0A54A9; background: #EFF6FF; }
 
         .ctr-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 16px; }
-        .ctr-kpi { background: #fff; border: 1.5px solid #E2E8F0; border-radius: 16px; padding: 14px 18px; display: flex; justify-content: space-between; align-items: flex-start; }
-        .ctr-kpi--hero { background: linear-gradient(135deg, #0F315F 0%, #0A54A9 100%); border-color: #0A54A9; color: #fff; }
+        .ctr-kpi { background: #fff; border: 1.5px solid #E2E8F0; border-radius: 16px; padding: 14px 18px; display: flex; justify-content: space-between; align-items: flex-start; cursor: pointer; transition: all .16s ease; user-select: none; }
+        .ctr-kpi:hover { transform: translateY(-1px); box-shadow: 0 6px 18px rgba(15,49,95,.08); }
+        .ctr-kpi.active { background: #0A3D82 !important; border-color: #0A3D82 !important; color: #fff; box-shadow: 0 8px 22px rgba(10,61,130,.24); }
         .ctr-kpi-lbl { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: #64748B; }
-        .ctr-kpi--hero .ctr-kpi-lbl { color: #BAE6FD; }
+        .ctr-kpi.active .ctr-kpi-lbl { color: #BAE6FD; }
         .ctr-kpi-num { font-size: 28px; font-weight: 800; margin-top: 4px; line-height: 1.1; }
+        .ctr-kpi.active .ctr-kpi-num { color: #FFFFFF !important; }
         .ctr-kpi-sub { font-size: 11px; color: #64748B; margin-top: 3px; }
+        .ctr-kpi.active .ctr-kpi-sub { color: #E0F2FE; }
+        .ctr-kpi-ic { width: 32px; height: 32px; border-radius: 9999px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+        .ctr-kpi.active .ctr-kpi-ic { background: rgba(255,255,255,.15) !important; color: #FFFFFF !important; }
         .ctr-kpi--hero .ctr-kpi-sub { color: #E0F2FE; }
 
         .ctr-layout { display: grid; grid-template-columns: 340px 1fr; gap: 16px; align-items: start; }
@@ -186,17 +193,21 @@
         </div>
 
         <div class="ctr-kpis">
-            <div class="ctr-kpi ctr-kpi--hero">
-                <div><div class="ctr-kpi-lbl">Total Contratos</div><div class="ctr-kpi-num" id="kpiCtrTotal">0</div><div class="ctr-kpi-sub">En seguimiento real</div></div>
+            <div class="ctr-kpi active" data-kf="ALL" onclick="setFiltroKpiCtr('ALL', this)">
+                <div><div class="ctr-kpi-lbl">Total Contratos</div><div class="ctr-kpi-num" id="kpiCtrTotal" style="color:#0F172A;">0</div><div class="ctr-kpi-sub">En seguimiento real</div></div>
+                <span class="ctr-kpi-ic" style="background:#EFF6FF;color:#0A54A9;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></span>
             </div>
-            <div class="ctr-kpi" style="border-color:#FDE68A;">
+            <div class="ctr-kpi" data-kf="REV" style="border-color:#FDE68A;" onclick="setFiltroKpiCtr('REV', this)">
                 <div><div class="ctr-kpi-lbl">En Revisión / Envío</div><div class="ctr-kpi-num" id="kpiCtrRev" style="color:#B45309;">0</div><div class="ctr-kpi-sub">Con cliente, contraparte o país</div></div>
+                <span class="ctr-kpi-ic" style="background:#FFFBEB;color:#D97706;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></span>
             </div>
-            <div class="ctr-kpi" style="border-color:#BFDBFE;">
-                <div><div class="ctr-kpi-lbl">Por Aprobar / Firmar</div><div class="ctr-kpi-num" id="kpiCtrAprob" style="color:#0A54A9;">0</div><div class="ctr-kpi-sub">Pendientes de firma final</div></div>
+            <div class="ctr-kpi" data-kf="APROB" style="border-color:#C7D2FE;" onclick="setFiltroKpiCtr('APROB', this)">
+                <div><div class="ctr-kpi-lbl">Por Aprobar / Firmar</div><div class="ctr-kpi-num" id="kpiCtrAprob" style="color:#4F46E5;">0</div><div class="ctr-kpi-sub">Pendientes de firma final</div></div>
+                <span class="ctr-kpi-ic" style="background:#EEF2FF;color:#4F46E5;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/><path d="M2 2l7.586 7.586"/></svg></span>
             </div>
-            <div class="ctr-kpi" style="border-color:#A7F3D0;">
+            <div class="ctr-kpi" data-kf="VIG" style="border-color:#A7F3D0;" onclick="setFiltroKpiCtr('VIG', this)">
                 <div><div class="ctr-kpi-lbl">Firmados y Vigentes</div><div class="ctr-kpi-num" id="kpiCtrVig" style="color:#047857;">0</div><div class="ctr-kpi-sub">Protegidos contra cambios</div></div>
+                <span class="ctr-kpi-ic" style="background:#ECFDF5;color:#059669;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg></span>
             </div>
         </div>
 
@@ -239,6 +250,15 @@
         var CTR_CAT = <%= JsonCatalogosCtr %> || { clientes: [], responsables: [], paises: [] };
         var CTR_LIST = [];
         var CTR_SEL_ID = 0;
+        var CTR_KPI_FILTRO = 'ALL';
+
+        function setFiltroKpiCtr(kf, el) {
+            CTR_KPI_FILTRO = kf || 'ALL';
+            var cards = document.querySelectorAll('.ctr-kpi');
+            for (var i = 0; i < cards.length; i++) cards[i].classList.remove('active');
+            if (el) el.classList.add('active');
+            renderListaContratos();
+        }
 
         var ETAPAS = [
             { k: 'ELABORACION', n: '1. Elaboración' },
@@ -300,6 +320,10 @@
         function renderListaContratos() {
             var q = (document.getElementById('txtBuscarCtr').value || '').trim().toLowerCase();
             var filt = CTR_LIST.filter(function (c) {
+                var e = c.etapa;
+                if (CTR_KPI_FILTRO === 'VIG' && e !== 'VIGENTE') return false;
+                if (CTR_KPI_FILTRO === 'APROB' && e !== 'APROBACION' && e !== 'FIRMA' && e !== 'ACUERDO') return false;
+                if (CTR_KPI_FILTRO === 'REV' && (e === 'VIGENTE' || e === 'APROBACION' || e === 'FIRMA' || e === 'ACUERDO')) return false;
                 return !q || (c.codigo + ' ' + c.titulo + ' ' + c.pais + ' ' + c.cliente).toLowerCase().indexOf(q) >= 0;
             });
             document.getElementById('lblCtrCount').textContent = filt.length;
@@ -309,7 +333,7 @@
                 var pillCls = c.etapa === 'VIGENTE' ? 'ctr-pill--green' : (c.etapa === 'ENVIADO' || c.etapa === 'RESPUESTA' ? 'ctr-pill--amber' : 'ctr-pill--blue');
                 h += '<div class="ctr-list-item' + (c.id === CTR_SEL_ID ? ' active' : '') + '" onclick="seleccionarContrato(' + c.id + ')">' +
                     '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">' +
-                    '<span style="font-family:monospace;font-size:11px;font-weight:800;color:#64748B;">' + escC(c.codigo) + '</span>' +
+                    '<span class="font-code" style="font-size:11px;font-weight:800;color:#64748B;">' + escC(c.codigo) + '</span>' +
                     '<span class="ctr-pill ' + pillCls + '">' + escC(c.etapa.replace(/_/g, ' ')) + '</span></div>' +
                     '<div style="font-weight:800;font-size:13.5px;color:#0F172A;margin-bottom:3px;">' + escC(c.titulo) + '</div>' +
                     '<div style="font-size:11.5px;color:#64748B;">' + escC(c.cliente || 'Sin cliente') + ' · ' + escC(c.pais) + '</div>' +
@@ -346,7 +370,7 @@
                 var vr = vs[v];
                 if (vr.esFinalFirmada) hayFinal = true;
                 verRows += '<tr>' +
-                    '<td><strong>' + escC(vr.numero) + '</strong> ' + (vr.esFinalFirmada ? '<span class="ctr-pill ctr-pill--green">FINAL FIRMADA · PROTEGIDA</span>' : '') + '</td>' +
+                    '<td><strong class="font-code">' + escC(vr.numero) + '</strong> ' + (vr.esFinalFirmada ? '<span class="ctr-pill ctr-pill--green">FINAL FIRMADA · PROTEGIDA</span>' : '') + '</td>' +
                     '<td>' + escC(vr.archivo) + ' <span style="color:#64748B;">(' + escC(vr.tamano) + ')</span>' + (vr.observaciones ? '<div style="font-size:11px;color:#475569;margin-top:2px;">Obs: ' + escC(vr.observaciones) + '</div>' : '') + '</td>' +
                     '<td>' + (vr.enviadoA ? '<span class="ctr-pill ctr-pill--blue">Enviada a ' + escC(vr.enviadoA) + '</span><div style="font-size:11px;color:#64748B;">' + escC(vr.fechaEnvio) + '</div>' : '<span style="color:#94A3B8;">Sin envío</span>') + '</td>' +
                     '<td>' + escC(vr.subidoPor) + '<div style="font-size:11px;color:#64748B;">' + escC(vr.fechaSubida) + '</div></td>' +
@@ -387,15 +411,18 @@
                 adendasHtml +
                 '<span role="button" tabindex="0" class="ctr-btn-sec" style="padding:4px 10px;font-size:11px;" onclick="abrirDrawerNuevoContrato(' + c.id + ')">+ Nueva Adenda</span></div>' +
                 '<div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:12px;padding:12px 14px;">' +
-                '<div style="font-size:11px;font-weight:800;color:#0F315F;text-transform:uppercase;margin-bottom:6px;">FirmaEC y Vigencia (Calendario)</div>' +
+                '<div style="font-size:11px;font-weight:800;color:#0F315F;text-transform:uppercase;margin-bottom:6px;">FirmaEC, Vigencia y Seguimiento</div>' +
                 '<div style="font-size:12px;color:#334155;margin-bottom:4px;">Firma: <strong>' + escC(c.validacionFirma || 'Pendiente') + '</strong></div>' +
-                '<div style="font-size:12px;color:#334155;margin-bottom:8px;">Vence: <strong>' + escC(c.fechaVencimiento || 'Por definir') + '</strong></div>' +
-                (!hayFinal ? '<span role="button" tabindex="0" class="ctr-btn-sec" style="padding:4px 10px;font-size:11px;" onclick="abrirDrawerFirmar(' + c.id + ')">Registrar Firma / Vigencia</span>' : '<span class="ctr-pill ctr-pill--green">Recordatorio sincronizado</span>') +
+                '<div style="font-size:12px;color:#334155;margin-bottom:4px;">Vigencia: <strong>' + escC(c.vigencia || 'Por definir') + '</strong> · Vence: <strong>' + escC(c.fechaVencimiento || 'Por definir') + '</strong>' + (c.fechaRenovacion ? ' · Renueva: <strong>' + escC(c.fechaRenovacion) + '</strong>' : '') + '</div>' +
+                (c.responsableSeguimiento ? '<div style="font-size:12px;color:#334155;margin-bottom:4px;">Seguimiento: <strong>' + escC(c.responsableSeguimiento) + '</strong></div>' : '') +
+                (c.respaldoFirmaRuta ? '<div style="font-size:12px;color:#334155;margin-bottom:4px;">Respaldo PDF: <a href="' + escC(c.respaldoFirmaRuta) + '" target="_blank" style="color:#0A54A9;font-weight:700;text-decoration:underline;">' + escC(c.respaldoFirmaArchivo || c.respaldoFirmaRuta) + '</a></div>' : '') +
+                (c.obligaciones ? '<div style="font-size:11.5px;color:#475569;margin-bottom:8px;">Obligaciones: ' + escC(c.obligaciones) + '</div>' : '<div style="margin-bottom:6px;"></div>') +
+                (!hayFinal ? '<span role="button" tabindex="0" class="ctr-btn-sec" style="padding:4px 10px;font-size:11px;" onclick="abrirDrawerFirmar(' + c.id + ')">Registrar Firma / Vigencia</span>' : '<span class="ctr-pill ctr-pill--green">Seguimiento programado</span>') +
                 '</div></div></div>';
 
             pan.innerHTML =
                 '<div class="ctr-card">' +
-                '<div class="ctr-card-head"><div><span style="font-family:monospace;font-size:11.5px;color:#64748B;font-weight:800;">' + escC(c.codigo) + '</span>' +
+                '<div class="ctr-card-head"><div><span class="font-code" style="font-size:11.5px;color:#64748B;font-weight:800;">' + escC(c.codigo) + '</span>' +
                 '<h2 style="font-size:17px;margin-top:2px;">' + escC(c.titulo) + '</h2></div>' +
                 '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
                 (!hayFinal ? '<span role="button" tabindex="0" class="ctr-btn-sec" onclick="abrirDrawerSubirVersion(' + c.id + ')">+ Subir versión</span>' : '<span role="button" tabindex="0" class="ctr-btn-sec" onclick="abrirDrawerNuevoContrato(' + c.id + ')">+ Crear Adenda</span>') +
@@ -700,32 +727,76 @@
             var c = buscarContratoSel();
             if (!c || !c.versiones || !c.versiones.length) { Swal.fire({ icon: 'warning', title: 'Sube primero al menos una versión' }); return; }
             var vOpts = c.versiones.map(function (v) { return '<option value="' + v.versionId + '">' + escC(v.numero + ' · ' + v.archivo) + '</option>'; }).join('');
+            var rOpts = '<option value="">-- Seleccionar responsable --</option>' + (CTR_CAT.responsables || []).map(function (x) {
+                return '<option value="' + escC(x) + '"' + (x === c.responsable ? ' selected' : '') + '>' + escC(x) + '</option>';
+            }).join('');
             abrirCtrDrawer('Firmar y Proteger Versión Final',
                 '<div><label class="ctr-lbl">Versión Final Definitiva *</label><select id="fmVer" class="ctr-inp">' + vOpts + '</select></div>' +
                 '<div><label class="ctr-lbl">Tipo de firma *</label><select id="fmTipo" class="ctr-inp"><option value="ELECTRONICA">Electrónica (FirmaEC / PKI)</option><option value="NOTARIAL">Ante Notario</option><option value="FISICA">Física</option></select></div>' +
                 '<div><label class="ctr-lbl">Validación FirmaEC / Certificado / Notaría *</label><input id="fmVal" class="ctr-inp" placeholder="Ej. Validado FirmaEC · Cert. Banco Central" /></div>' +
                 '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">' +
+                '<div><label class="ctr-lbl">Vigencia del contrato *</label><input id="fmVig" class="ctr-inp" placeholder="Ej. 12 meses / Indefinida" /></div>' +
+                '<div><label class="ctr-lbl">Responsable de seguimiento *</label><select id="fmRespSeg" class="ctr-inp">' + rOpts + '</select></div></div>' +
+                '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">' +
                 '<div><label class="ctr-lbl">Fecha vencimiento (Calendario)</label><input type="date" id="fmVenc" class="ctr-inp" /></div>' +
-                '<div><label class="ctr-lbl">Fecha renovación</label><input type="date" id="fmRenov" class="ctr-inp" /></div></div>',
+                '<div><label class="ctr-lbl">Fecha renovación</label><input type="date" id="fmRenov" class="ctr-inp" /></div></div>' +
+                '<div><label class="ctr-lbl">Obligaciones / Entregables post-firma</label><textarea id="fmOblig" class="ctr-inp" rows="2" placeholder="Ej. Reporte trimestral, póliza de fiel cumplimiento, aviso previo de 30 días..."></textarea></div>' +
+                '<div><label class="ctr-lbl">Documento final firmado / Comprobante de validación FirmaEC (.pdf)</label><input type="file" id="fmFile" accept=".pdf,application/pdf" class="ctr-inp" /></div>',
                 '<span role="button" class="ctr-btn-sec" onclick="cerrarCtrDrawer()">Cancelar</span>' +
                 '<span role="button" class="ctr-btn-hero" onclick="confirmarFirmaCtr(' + cid + ')">Proteger y Firmar</span>');
         }
 
         function confirmarFirmaCtr(cid) {
-            fetch('ContratoOperacion.ashx', {
-                method: 'POST', headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    accion: 'firmar', contratoId: cid,
-                    versionId: document.getElementById('fmVer').value,
-                    tipoFirma: document.getElementById('fmTipo').value,
-                    validacionFirma: document.getElementById('fmVal').value,
-                    fechaVencimiento: document.getElementById('fmVenc').value,
-                    fechaRenovacion: document.getElementById('fmRenov').value
-                })
-            }).then(function (r) { return r.json(); }).then(function (res) {
-                if (res && res.success) { cerrarCtrDrawer(); cargarContratos(); Swal.fire({ icon: 'success', title: 'Contrato firmado y protegido', timer: 1500, showConfirmButton: false }); }
-                else Swal.fire({ icon: 'error', title: 'Error', text: (res && res.error) ? res.error : 'No se pudo firmar.' });
-            });
+            var verId = document.getElementById('fmVer').value;
+            var tipo = (document.getElementById('fmTipo').value || '').trim();
+            var val = (document.getElementById('fmVal').value || '').trim();
+            var vig = (document.getElementById('fmVig').value || '').trim();
+            var respSeg = (document.getElementById('fmRespSeg').value || '').trim();
+            var venc = (document.getElementById('fmVenc').value || '').trim();
+            var renov = (document.getElementById('fmRenov').value || '').trim();
+            var oblig = (document.getElementById('fmOblig').value || '').trim();
+            var f = document.getElementById('fmFile').files[0];
+
+            if (!verId) { Swal.fire({ icon: 'warning', title: 'Campo obligatorio', text: 'Selecciona la versión final definitiva.' }); return; }
+            if (!tipo) { Swal.fire({ icon: 'warning', title: 'Campo obligatorio', text: 'Selecciona el tipo de firma.' }); return; }
+            if (!vig) { Swal.fire({ icon: 'warning', title: 'Campo obligatorio', text: 'Ingresa la vigencia del contrato (ej. 12 meses o Indefinida).' }); return; }
+            if (!respSeg) { Swal.fire({ icon: 'warning', title: 'Campo obligatorio', text: 'Selecciona el responsable de seguimiento.' }); return; }
+            if (tipo === 'ELECTRONICA' && !val && !f) {
+                Swal.fire({ icon: 'warning', title: 'Validación requerida', text: 'Para firma electrónica debes adjuntar el .pdf firmado/FirmaEC o completar el campo de validación.' });
+                return;
+            }
+
+            var esIndef = /indefinida/i.test(vig);
+            var hoy = new Date();
+            var hoyIso = hoy.getFullYear() + '-' + String(hoy.getMonth() + 1).padStart(2, '0') + '-' + String(hoy.getDate()).padStart(2, '0');
+            if (!esIndef) {
+                if (!venc || venc <= hoyIso) {
+                    Swal.fire({ icon: 'warning', title: 'Fecha de vencimiento inválida', text: 'Si la vigencia no es Indefinida, la fecha de vencimiento es obligatoria y debe ser posterior a hoy.' });
+                    return;
+                }
+            }
+            if (renov && venc && renov > venc) {
+                Swal.fire({ icon: 'warning', title: 'Fechas incoherentes', text: 'El preaviso / fecha de renovación debe ser anterior o igual a la fecha de vencimiento.' });
+                return;
+            }
+
+            var fd = new FormData();
+            fd.append('accion', 'firmar');
+            fd.append('contratoId', cid);
+            fd.append('versionId', verId);
+            fd.append('tipoFirma', tipo);
+            fd.append('validacionFirma', val);
+            fd.append('vigencia', vig);
+            fd.append('responsableSeguimiento', respSeg);
+            fd.append('fechaVencimiento', venc);
+            fd.append('fechaRenovacion', renov);
+            fd.append('obligaciones', oblig);
+            if (f) fd.append('archivo', f);
+            fetch('ContratoOperacion.ashx', { method: 'POST', body: fd })
+                .then(function (r) { return r.json(); }).then(function (res) {
+                    if (res && res.success) { cerrarCtrDrawer(); cargarContratos(); Swal.fire({ icon: 'success', title: 'Contrato firmado y seguimiento programado', timer: 1500, showConfirmButton: false }); }
+                    else Swal.fire({ icon: 'error', title: 'Error', text: (res && res.error) ? res.error : 'No se pudo firmar.' });
+                });
         }
 
         function abrirDrawerComparar(cid) {

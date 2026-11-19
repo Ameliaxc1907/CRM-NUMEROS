@@ -8,6 +8,8 @@
 </script>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
+    <link href="LegalTypography.css" rel="stylesheet" />
+    <script src="LegalSwalFix.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
         .legal-container {
@@ -452,20 +454,17 @@
         .legal-main-grid {
             display: grid;
             grid-template-columns: 1.55fr 1fr;
-            gap: 18px;
+            gap: 16px;
             align-items: stretch;
         }
         .legal-right-stack {
             display: flex;
             flex-direction: column;
-            gap: 18px;
-        }
-        .legal-right-stack > .panel-card:last-child {
-            flex: 1;
+            gap: 14px;
         }
         .legal-right-stack > .panel-card .panel-card-body {
             justify-content: center;
-            padding: 14px 20px 18px;
+            padding: 10px 18px 14px;
         }
         .panel-card-pending {
             display: flex;
@@ -531,7 +530,7 @@
         .panel-card-body { padding: 8px 20px 18px; flex: 1; display: flex; flex-direction: column; }
 
         /* ===== TABLA PENDIENTES DE ESTA SEMANA ===== */
-        .pending-table { width: 100%; border-collapse: collapse; height: 100%; }
+        .pending-table { width: 100%; border-collapse: collapse; height: auto; }
         .pending-table tbody tr { cursor: pointer; transition: background 0.14s; }
         .pending-table tbody tr:hover td { background: #F4F8FF; }
         .pending-table th {
@@ -540,12 +539,12 @@
             text-transform: uppercase;
             letter-spacing: .04em;
             color: #64748b;
-            padding: 10px 8px 10px 0;
+            padding: 9px 8px 9px 0;
             text-align: left;
             border-bottom: 1px solid #e2e8f0;
         }
         .pending-table td {
-            padding: 16px 8px 16px 0;
+            padding: 10px 8px 10px 0;
             font-size: 0.83rem;
             color: #1e293b;
             border-bottom: 1px solid #f1f5f9;
@@ -814,29 +813,34 @@
     <div class="legal-main-grid">
 
         <!-- PENDIENTES DE ESTA SEMANA -->
-        <div class="panel-card panel-card-pending">
-            <div class="panel-card-header">
-                <h2>Pendientes · <%= HttpUtility.HtmlEncode(PeriodoEtiqueta) %></h2>
-                <a href="Tareas.aspx" class="btn-ver-todos">Ver todos</a>
+        <div class="panel-card panel-card-pending flex flex-col justify-between h-full" style="display:flex;flex-direction:column;justify-content:space-between;height:100%;">
+            <div>
+                <div class="panel-card-header">
+                    <h2>Pendientes · <%= HttpUtility.HtmlEncode(PeriodoEtiqueta) %></h2>
+                    <a href="Tareas.aspx" class="btn-ver-todos">Ver todos</a>
+                </div>
+                <div class="panel-card-body">
+                    <table class="pending-table">
+                        <thead>
+                            <tr>
+                                <th>Fecha</th>
+                                <th>Asunto</th>
+                                <th>Cliente</th>
+                                <th>Estado</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <asp:Literal ID="ltFilasPendientes" runat="server"></asp:Literal>
+                        </tbody>
+                    </table>
+                </div>
             </div>
-            <div class="panel-card-body">
-                <table class="pending-table">
-                    <thead>
-                        <tr>
-                            <th>Fecha</th>
-                            <th>Asunto</th>
-                            <th>Cliente</th>
-                            <th>Estado</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <asp:Literal ID="ltFilasPendientes" runat="server"></asp:Literal>
-                    </tbody>
-                </table>
-            </div>
-            <div class="panel-card-footer">
+            <div class="panel-card-footer mt-auto" style="margin-top:auto;">
                 <span>Haz clic en cualquier expediente para abrir su ficha completa</span>
-                <a href="Asuntos.aspx">Ver catálogo completo →</a>
+                <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+                    <span id="lblPendConteoFooter" style="color:#64748B;font-weight:600;">Mostrando <strong id="lblPendMostrando">0</strong> de <strong><%= TotalExpedientes %></strong> asuntos · Activos y pendientes</span>
+                    <a href="Asuntos.aspx">Ver catálogo completo →</a>
+                </div>
             </div>
         </div>
 
@@ -849,17 +853,9 @@
                     <span style="font-size: 0.75rem; color: #2563eb; font-weight: 600;">Ver matriz →</span>
                 </div>
                 <div class="panel-card-body">
-                    <div class="country-panel-flex">
-                        <div class="chart-donut-wrap">
-                            <canvas id="chartPaises"></canvas>
-                            <div class="chart-donut-center">
-                                <div class="num"><%= TotalExpedientes %></div>
-                                <div class="lbl">asuntos</div>
-                            </div>
-                        </div>
-                        <div class="country-legend">
-                            <%= HtmlPaisesLeyenda %>
-                        </div>
+                    <div id="svgPaisesWrap" style="width:100%;display:flex;justify-content:center;"></div>
+                    <div id="legendPaisesCols" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(78px,1fr));gap:12px;margin-top:12px;padding-top:12px;border-top:1px solid #F1F5F9;">
+                        <%= HtmlPaisesLeyenda %>
                     </div>
                 </div>
             </div>
@@ -869,7 +865,7 @@
                 <div class="panel-card-header">
                     <h2>Carga de trabajo por abogada</h2>
                 </div>
-                <div class="panel-card-body">
+                <div class="panel-card-body" id="cargaAbogadasWrap">
                     <%= HtmlCargaAbogadas %>
                 </div>
                 <div class="panel-card-footer">
@@ -886,27 +882,109 @@
 
 <script>
     (function () {
-        var ctx = document.getElementById('chartPaises').getContext('2d');
-        new Chart(ctx, {
-            type: 'doughnut',
-            data: {
-                labels: <%= JsonPaisesLabels %>,
-                datasets: [{
-                    data: <%= JsonPaisesData %>,
-                    backgroundColor: <%= JsonPaisesColors %>,
-                    borderWidth: 2,
-                    borderColor: '#fff'
-                }]
-            },
-            options: {
-                cutout: '70%',
-                plugins: { legend: { display: false } },
-                animation: { animateRotate: true }
-               
+        var labels = <%= JsonPaisesLabels %> || [];
+        var data = <%= JsonPaisesData %> || [];
+        var palette = ['#1D63DC', '#0EA5E9', '#F59E0B', '#10B981'];
+        var isoMap = { 'ecuador':'ec','colombia':'co','perú':'pe','peru':'pe','chile':'cl','méxico':'mx','mexico':'mx','argentina':'ar','costa rica':'cr','paraguay':'py','brasil':'br','portugal':'pt','japón':'jp','japon':'jp','españa':'es','estados unidos':'us' };
+        var wrap = document.getElementById('svgPaisesWrap');
+        if (wrap) {
+            var total = 0;
+            for (var i = 0; i < data.length; i++) total += (Number(data[i]) || 0);
+            if (!total) {
+                wrap.innerHTML = '<div style="padding:20px;color:#64748B;font-size:12.5px;">Sin expedientes registrados</div>';
+            } else {
+                var cx = 180, cy = 78, r = 48, sw = 13;
+                var segs = [], dots = [], calls = [];
+                var ang = -Math.PI / 2;
+                for (var j = 0; j < data.length; j++) {
+                    var val = Number(data[j]) || 0;
+                    if (!val) continue;
+                    var frac = val / total;
+                    var sweep = frac * Math.PI * 2;
+                    var end = ang + sweep;
+                    var col = palette[j % palette.length];
+                    var x1 = cx + r * Math.cos(ang), y1 = cy + r * Math.sin(ang);
+                    var x2 = cx + r * Math.cos(end), y2 = cy + r * Math.sin(end);
+                    var large = sweep > Math.PI ? 1 : 0;
+                    if (frac >= 0.999) {
+                        segs.push('<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="none" stroke="' + col + '" stroke-width="' + sw + '" />');
+                    } else {
+                        segs.push('<path d="M ' + x1.toFixed(2) + ' ' + y1.toFixed(2) + ' A ' + r + ' ' + r + ' 0 ' + large + ' 1 ' + x2.toFixed(2) + ' ' + y2.toFixed(2) + '" fill="none" stroke="' + col + '" stroke-width="' + sw + '" stroke-linecap="round" />');
+                    }
+                    dots.push('<circle cx="' + x1.toFixed(2) + '" cy="' + y1.toFixed(2) + '" r="3.2" fill="#FFFFFF" />');
+                    var mid = ang + sweep / 2;
+                    var px1 = cx + (r + 9) * Math.cos(mid), py1 = cy + (r + 9) * Math.sin(mid);
+                    var px2 = cx + (r + 20) * Math.cos(mid), py2 = cy + (r + 20) * Math.sin(mid);
+                    var dir = Math.cos(mid) >= 0 ? 1 : -1;
+                    var px3 = px2 + dir * 14;
+                    var pct = Math.round(frac * 100);
+                    var pTxt = String(labels[j] || 'Otros') + ' · ' + pct + '%';
+                    calls.push('<polyline points="' + px1.toFixed(1) + ',' + py1.toFixed(1) + ' ' + px2.toFixed(1) + ',' + py2.toFixed(1) + ' ' + px3.toFixed(1) + ',' + py2.toFixed(1) + '" fill="none" stroke="#CBD5E1" stroke-width="1.2" />');
+                    calls.push('<text x="' + (px3 + dir * 4).toFixed(1) + '" y="' + (py2 + 3.5).toFixed(1) + '" text-anchor="' + (dir > 0 ? 'start' : 'end') + '" fill="#0F172A" font-size="10.5" font-weight="700">' + pTxt + '</text>');
+                    ang = end;
+                }
+                wrap.innerHTML = '<svg viewBox="0 0 360 156" style="width:100%;max-width:360px;height:auto;overflow:visible;">' +
+                    segs.join('') + dots.join('') + calls.join('') +
+                    '<text x="' + cx + '" y="' + (cy + 4) + '" text-anchor="middle" fill="#0F172A" font-size="20" font-weight="800" style="font-family:\'Plus Jakarta Sans\',sans-serif;">' + total + '</text>' +
+                    '<text x="' + cx + '" y="' + (cy + 17) + '" text-anchor="middle" fill="#64748B" font-size="9.5" font-weight="600">asuntos</text>' +
+                    '</svg>';
             }
-        });
+            var leg = document.getElementById('legendPaisesCols');
+            if (leg && leg.querySelector('.country-row')) {
+                var htmlLeg = '';
+                for (var k = 0; k < labels.length; k++) {
+                    var iso = isoMap[String(labels[k] || '').toLowerCase()] || '';
+                    var flagEl = iso
+                        ? '<img src="https://flagcdn.com/w20/' + iso + '.png" alt="" style="width:16px;height:12px;border-radius:2px;object-fit:cover;box-shadow:0 0 0 1px rgba(15,23,42,.08);flex-shrink:0;" />'
+                        : '<span style="width:8px;height:8px;border-radius:9999px;background:' + palette[k % palette.length] + ';display:inline-block;"></span>';
+                    htmlLeg += '<div style="display:flex;flex-direction:column;gap:3px;">' +
+                        '<div style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:#475569;font-weight:600;">' + flagEl + '<span>' + labels[k] + '</span></div>' +
+                        '<div style="font-family:\'Plus Jakarta Sans\',sans-serif;font-size:20px;font-weight:800;color:#0F172A;">' + (data[k] || 0) + '</div></div>';
+                }
+                leg.innerHTML = htmlLeg;
+            }
+        }
+
+        var cw = document.getElementById('cargaAbogadasWrap');
+        if (cw && cw.querySelector('.workload-row')) {
+            var rows = cw.querySelectorAll('.workload-row');
+            var itemsC = [], maxC = 1;
+            for (var rIdx = 0; rIdx < rows.length && rIdx < 6; rIdx++) {
+                var nm = (rows[rIdx].querySelector('.workload-name') || {}).textContent || '';
+                var num = parseInt((rows[rIdx].querySelector('.workload-num') || {}).textContent || '0', 10) || 0;
+                if (num > maxC) maxC = num;
+                itemsC.push({ name: nm.trim(), val: num });
+            }
+            if (itemsC.length) {
+                var w = 320, h = 148, topY = 20, botY = 98, ch = botY - topY, step = (w - 24) / itemsC.length;
+                var s = '<svg viewBox="0 0 ' + w + ' ' + h + '" style="width:100%;max-height:152px;height:auto;display:block;overflow:visible;">' +
+                    '<defs><linearGradient id="barBlueGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#38BDF8"/><stop offset="100%" stop-color="#2563EB"/></linearGradient></defs>';
+                for (var g = 0; g < 3; g++) {
+                    var gy = Math.round(topY + ch * (g / 2));
+                    s += '<line x1="8" y1="' + gy + '" x2="' + (w - 8) + '" y2="' + gy + '" stroke="#E2E8F0" stroke-width="1" stroke-dasharray="4 4" />';
+                }
+                for (var idx = 0; idx < itemsC.length; idx++) {
+                    var it = itemsC[idx], alerta = it.val >= 6, fillBar = alerta ? '#F43F5E' : 'url(#barBlueGrad)';
+                    var bh = Math.max(12, Math.round((it.val / maxC) * (ch - 10)));
+                    var cxC = Math.round(12 + step * idx + step / 2), by = botY - bh;
+                    var cleanName = it.name.replace(/^(dra?|abg)\.?\s+/i, '').trim();
+                    var pts = cleanName.split(/\s+/).filter(Boolean);
+                    var sn = pts.slice(0, 2).join(' ') || it.name;
+                    if (sn.length > 14) sn = sn.substring(0, 13) + '…';
+                    var ini = pts.length >= 2 ? (pts[0][0] + pts[1][0]).toUpperCase() : sn.substring(0, 2).toUpperCase();
+                    s += '<text x="' + cxC + '" y="' + (by - 6) + '" text-anchor="middle" fill="#0F172A" font-size="11" font-weight="700" style="font-family:\'JetBrains Mono\',monospace;">' + it.val + '</text>';
+                    s += '<rect x="' + (cxC - 7) + '" y="' + by + '" width="14" height="' + bh + '" rx="7" ry="7" fill="' + fillBar + '" />';
+                    s += '<circle cx="' + cxC + '" cy="' + (botY + 15) + '" r="9" fill="' + (alerta ? '#FFE4E6' : '#EFF6FF') + '" stroke="' + (alerta ? '#FECDD3' : '#BFDBFE') + '" stroke-width="1" />';
+                    s += '<text x="' + cxC + '" y="' + (botY + 18) + '" text-anchor="middle" fill="' + (alerta ? '#BE123C' : '#1D4ED8') + '" font-size="7.5" font-weight="800">' + ini + '</text>';
+                    s += '<text x="' + cxC + '" y="' + (botY + 35) + '" text-anchor="middle" fill="#475569" font-size="9.5" font-weight="600">' + sn + '</text>';
+                }
+                cw.innerHTML = s + '</svg>';
+            }
+        }
 
         var pendingRows = document.querySelectorAll('.pending-table tbody tr');
+        var elPendMost = document.getElementById('lblPendMostrando');
+        if (elPendMost) elPendMost.textContent = document.querySelectorAll('.pending-table tbody tr[data-id]').length || pendingRows.length;
         for (var i = 0; i < pendingRows.length; i++) {
             pendingRows[i].addEventListener('click', function (e) {
                 var row = this.closest ? this.closest('tr') : this;

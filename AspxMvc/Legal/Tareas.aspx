@@ -258,6 +258,8 @@
 </script>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
+    <link href="LegalTypography.css" rel="stylesheet" />
+    <script src="LegalSwalFix.js"></script>
     <style>
         .tar-container { width: 100%; background: #F8FAFC; padding: 16px 20px 24px; box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; color: #0f172a; }
         .tar-header { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
@@ -557,6 +559,14 @@
             <div id="gridPlantillas" class="eq-grid"></div>
         </div>
 
+        <div id="widgetPapelesInsistir" style="display:none;background:#FFFBEB;border:1px solid #FDE68A;border-radius:14px;padding:12px 16px;margin-bottom:14px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px;">
+                <strong style="font-size:13px;color:#92400E;">Papeles pendientes de terceros por insistir hoy / próximos (<span id="cntPapelesInsistir">0</span>)</strong>
+                <span style="font-size:11.5px;color:#B45309;">Haz clic en un expediente para registrar insistencia o adjuntar el documento recibido</span>
+            </div>
+            <div id="listaPapelesInsistir" style="display:flex;flex-wrap:wrap;gap:8px;"></div>
+        </div>
+
         <div id="vistaTodasWrap">
         <div class="tar-filters">
             <span role="button" tabindex="0" class="tar-fpill active" onclick="setFiltroTar('ALL', this)">Todas</span>
@@ -604,7 +614,7 @@
                     <div id="csTarExp" class="tar-cselect"></div>
                 </div>
                 <div class="tar-field">
-                    <label>Responsable</label>
+                    <label>Responsable *</label>
                     <div id="csTarResp" class="tar-cselect"></div>
                 </div>
                 <div class="tar-field">
@@ -621,10 +631,10 @@
                 </div>
                 <div class="tar-field">
                     <label>Avance (%)</label>
-                    <input type="number" id="txtTarAvance" class="tar-input" min="0" max="100" value="0" />
+                    <input type="number" id="txtTarAvance" class="tar-input" min="0" max="100" value="0" oninput="syncEstadoPorAvance(this.value)" />
                 </div>
                 <div class="tar-field">
-                    <label>Fecha límite</label>
+                    <label>Fecha límite *</label>
                     <input type="date" id="txtTarLimite" class="tar-input" />
                 </div>
                 <div class="tar-field tar-full">
@@ -708,14 +718,14 @@
                         <select id="selReasigResp" class="tar-input"></select>
                     </div>
                     <div class="tar-field" style="margin:0;">
-                        <label style="font-size:10.5px;">MOTIVO:</label>
-                        <select id="selReasigMotivoTipo" class="tar-input">
-                            <option value="Ausencia médica / permiso">Ausencia médica / permiso</option>
-                            <option value="Vacaciones">Vacaciones</option>
-                            <option value="Redistribución de carga procesal">Redistribución de carga procesal</option>
-                            <option value="Salida de la firma">Salida de la firma</option>
-                            <option value="Otro">Otro</option>
-                        </select>
+                        <label style="font-size:10.5px;">MOTIVO: *</label>
+                        <input type="text" id="selReasigMotivoTipo" list="dlReasigMotivos" class="tar-input" placeholder="Ej. Ausencia médica, vacaciones o redistribución" />
+                        <datalist id="dlReasigMotivos">
+                            <option value="Ausencia médica / permiso"></option>
+                            <option value="Vacaciones"></option>
+                            <option value="Redistribución de carga procesal"></option>
+                            <option value="Salida de la firma"></option>
+                        </datalist>
                     </div>
                 </div>
                 <input type="text" id="txtReasigMotivo" class="tar-input" style="margin-bottom:12px;" placeholder="Nota de entrega (ej. Todo el expediente está al día)..." />
@@ -730,6 +740,7 @@
             var m = document.getElementById('modalReasignarBg');
             if (!m) return;
             document.getElementById('hdReasigTarId').value = id;
+            document.getElementById('selReasigMotivoTipo').value = '';
             document.getElementById('txtReasigMotivo').value = '';
             var tList = window.TAREAS_DATA || [];
             var t = null;
@@ -851,26 +862,38 @@
             ban.classList.remove('show'); ban.textContent = '';
         }
 
-        function abrirModalTarea(id) {
+        function syncEstadoPorAvance(val) {
+            var n = parseInt(val, 10);
+            if (n === 100) {
+                renderTarSelect('csTarEst', [
+                    { val: 'PENDIENTE', text: 'Pendiente' },
+                    { val: 'EN_PROGRESO', text: 'En progreso' },
+                    { val: 'BLOQUEADA', text: 'Bloqueada' },
+                    { val: 'COMPLETADA', text: 'Completada' }
+                ], 'COMPLETADA');
+            }
+        }
+
+        function abrirModalTarea(id, prefill) {
             limpiarErrTar();
             var t = null;
             for (var i = 0; i < TAR_LIST.length; i++) { if (TAR_LIST[i].id === id) { t = TAR_LIST[i]; break; } }
             document.getElementById('hdTarId').value = id || 0;
             document.getElementById('lblModalTarTit').textContent = t ? 'Editar tarea' : 'Nueva tarea';
-            document.getElementById('txtTarTitulo').value = t ? t.titulo : '';
+            document.getElementById('txtTarTitulo').value = t ? t.titulo : (prefill && prefill.titulo ? prefill.titulo : '');
             document.getElementById('txtTarColab').value = t ? (t.colaboradoras || '') : '';
             document.getElementById('txtTarAvance').value = t ? t.avance : 0;
-            document.getElementById('txtTarLimite').value = t ? (t.fechaLimite || '') : '';
+            document.getElementById('txtTarLimite').value = t ? (t.fechaLimite || '') : (prefill && prefill.fechaLimite ? prefill.fechaLimite : '');
             document.getElementById('txtTarDep').value = t ? (t.dependencia || '') : '';
             document.getElementById('txtTarSig').value = t ? (t.siguienteAccion || '') : '';
 
             var expOpts = [{ val: '0', text: '-- Sin expediente --' }];
             (TAR_CAT.expedientes || []).forEach(function (e) { expOpts.push({ val: e.id, text: e.texto }); });
-            renderTarSelect('csTarExp', expOpts, t ? t.expedienteId : 0);
+            renderTarSelect('csTarExp', expOpts, t ? t.expedienteId : (prefill && prefill.expedienteId ? prefill.expedienteId : 0));
 
             var respOpts = [{ val: '', text: '-- Por asignar --' }];
             (TAR_CAT.responsables || []).forEach(function (r) { respOpts.push({ val: r, text: r }); });
-            renderTarSelect('csTarResp', respOpts, t ? t.responsable : '');
+            renderTarSelect('csTarResp', respOpts, t ? t.responsable : (prefill && prefill.responsable ? prefill.responsable : ''));
 
             renderTarSelect('csTarPrio', [
                 { val: 'NORMAL', text: 'Normal' },
@@ -896,12 +919,36 @@
             var id = parseInt(document.getElementById('hdTarId').value, 10) || 0;
             var inp = document.getElementById('txtTarTitulo');
             var titulo = (inp.value || '').trim();
+            var resp = (csTarVals['csTarResp'] || '').trim();
+            var fLim = (document.getElementById('txtTarLimite').value || '').trim();
+            var avRaw = (document.getElementById('txtTarAvance').value || '').trim();
+            var avance = avRaw === '' ? 0 : parseInt(avRaw, 10);
+            var ban = document.getElementById('errTarGeneral');
+
             if (!titulo) {
                 inp.classList.add('tar-input--err');
                 document.getElementById('errTarTitulo').classList.add('show');
                 inp.focus();
                 return;
             }
+            if (!resp) {
+                ban.textContent = 'Selecciona una abogada o responsable obligatoriamente.';
+                ban.classList.add('show');
+                return;
+            }
+            if (!fLim) {
+                ban.textContent = 'Selecciona la fecha límite de la tarea.';
+                ban.classList.add('show');
+                document.getElementById('txtTarLimite').focus();
+                return;
+            }
+            if (isNaN(avance) || avance < 0 || avance > 100) {
+                ban.textContent = 'El avance (%) debe estar entre 0 y 100.';
+                ban.classList.add('show');
+                document.getElementById('txtTarAvance').focus();
+                return;
+            }
+            var estFinal = avance === 100 ? 'COMPLETADA' : (csTarVals['csTarEst'] || 'PENDIENTE');
             fetch('GuardarTarea.ashx', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json; charset=utf-8' },
@@ -910,12 +957,12 @@
                     tareaId: id,
                     titulo: titulo,
                     expedienteId: csTarVals['csTarExp'] || 0,
-                    responsable: csTarVals['csTarResp'] || '',
+                    responsable: resp,
                     colaboradoras: (document.getElementById('txtTarColab').value || '').trim(),
                     prioridad: csTarVals['csTarPrio'] || 'NORMAL',
-                    estado: csTarVals['csTarEst'] || 'PENDIENTE',
-                    avance: parseInt(document.getElementById('txtTarAvance').value, 10) || 0,
-                    fechaLimite: document.getElementById('txtTarLimite').value || '',
+                    estado: estFinal,
+                    avance: avance,
+                    fechaLimite: fLim,
                     dependencia: (document.getElementById('txtTarDep').value || '').trim(),
                     siguienteAccion: (document.getElementById('txtTarSig').value || '').trim(),
                 pasosJson: JSON.stringify(pasosTareaActual)
@@ -950,7 +997,10 @@
                     avance: completar ? 100 : 0
                 })
             }).then(function (r) { return r.json(); }).then(function (res) {
-                if (res && res.success) window.location.reload();
+                if (res && res.success) {
+                    if (completar) preguntarSiguienteActividad(id);
+                    else window.location.reload();
+                }
             });
         }
 
@@ -1724,6 +1774,10 @@
             cont.style.cssText = 'width:260px;max-width:100%;';
             cont.appendChild(crearBuscadorPlantillas('Buscar y aplicar plantilla...', '', -1,
                 function (i) { aplicarPlantillaATarea(PLANTILLAS_DATA[i].id); }, true));
+            var aux = document.createElement('div');
+            aux.style.cssText = 'font-size:11px;color:#64748B;margin-top:4px;';
+            aux.textContent = 'Selecciona una plantilla de pasos o gestiónalas desde Plantillas de Pasos y Requisitos.';
+            cont.appendChild(aux);
             sel.parentNode.insertBefore(cont, sel);
         }
 
@@ -1757,12 +1811,36 @@
                 .then(function (r) { return r.isConfirmed; });
         }
 
+        function preguntarSiguienteActividad(tareaId) {
+            var t = buscarTareaPorId(tareaId);
+            if (!t || !window.Swal) { window.location.reload(); return; }
+            Swal.fire({
+                icon: 'success',
+                title: 'Tarea completada',
+                text: '¿Deseas agendar automáticamente la siguiente actividad relacionada a este expediente?',
+                showCancelButton: true,
+                confirmButtonText: 'Sí, agendar siguiente',
+                cancelButtonText: 'No, solo finalizar',
+                confirmButtonColor: '#0A54A9'
+            }).then(function (r) {
+                if (r.isConfirmed) {
+                    abrirModalTarea(0, { expedienteId: t.expedienteId || 0, responsable: t.responsable || '' });
+                } else {
+                    window.location.reload();
+                }
+            });
+        }
+
         function postTarea(payload, msgOk) {
             return fetch('GuardarTarea.ashx', { method: 'POST', headers: { 'Content-Type': 'application/json; charset=utf-8' }, body: JSON.stringify(payload) })
                 .then(function (r) { return r.json(); })
                 .then(function (res) {
                     if (res && res.success) {
-                        Swal.fire({ icon: 'success', title: msgOk, timer: 1200, showConfirmButton: false }).then(function () { window.location.reload(); });
+                        if (payload && payload.estado === 'COMPLETADA' && payload.tareaId) {
+                            preguntarSiguienteActividad(payload.tareaId);
+                        } else {
+                            Swal.fire({ icon: 'success', title: msgOk, timer: 1200, showConfirmButton: false }).then(function () { window.location.reload(); });
+                        }
                     } else {
                         Swal.fire({ icon: 'error', title: 'Error', text: (res && res.error) ? res.error : 'No se pudo completar la acción.' });
                     }
@@ -2108,6 +2186,7 @@
 
         function abrirModalReasignar(id) {
             document.getElementById('hdReasigTarId').value = id;
+            document.getElementById('selReasigMotivoTipo').value = '';
             document.getElementById('txtReasigMotivo').value = '';
             var t = null;
             for (var x = 0; x < TAREAS_DATA.length; x++) { if (TAREAS_DATA[x].id === id) { t = TAREAS_DATA[x]; break; } }
@@ -2149,7 +2228,13 @@
         function confirmarReasignar() {
             var id = parseInt(document.getElementById('hdReasigTarId').value, 10) || 0;
             var resp = document.getElementById('selReasigResp').value || '';
-            var tipoMot = (document.getElementById('selReasigMotivoTipo') || {}).value || '';
+            var inpMot = document.getElementById('selReasigMotivoTipo');
+            var tipoMot = (inpMot ? inpMot.value : '').trim();
+            if (!tipoMot) {
+                if (window.Swal) Swal.fire({ icon: 'warning', title: 'Motivo requerido', text: 'Ingresa el motivo de la reasignación.' });
+                if (inpMot) inpMot.focus();
+                return;
+            }
             var notaMot = (document.getElementById('txtReasigMotivo').value || '').trim();
             var motivo = tipoMot + (notaMot ? ' - ' + notaMot : '');
             fetch('GuardarTarea.ashx', {
@@ -2166,5 +2251,27 @@
                 }
             });
         }
+        function cargarPapelesInsistirHoy() {
+            var box = document.getElementById('widgetPapelesInsistir');
+            var list = document.getElementById('listaPapelesInsistir');
+            var cnt = document.getElementById('cntPapelesInsistir');
+            if (!box || !list) return;
+            fetch('DocumentoPendiente.ashx?accion=insistirhoy&_=' + Date.now())
+                .then(function (r) { return r.json(); })
+                .then(function (res) {
+                    if (!res || !res.success || !res.items || !res.items.length) { box.style.display = 'none'; return; }
+                    if (cnt) cnt.textContent = res.items.length;
+                    list.innerHTML = res.items.map(function (p) {
+                        var bg = p.vencido ? '#FEF2F2' : '#FFFFFF';
+                        var bd = p.vencido ? '#FECACA' : '#FDE68A';
+                        var col = p.vencido ? '#DC2626' : '#B45309';
+                        return '<a href="FichaAsunto.aspx?id=EXP-' + p.asuntoId + '&tab=documentos" style="text-decoration:none;display:inline-flex;align-items:center;gap:8px;background:' + bg + ';border:1px solid ' + bd + ';border-radius:10px;padding:7px 11px;font-size:12px;color:#0F172A;">' +
+                            '<span style="font-weight:800;color:' + col + ';">' + escHtml(p.codigo) + '</span>' +
+                            '<span><strong>' + escHtml(p.documento) + '</strong> (' + escHtml(p.tercero) + ') · ' + escHtml(p.fechaInsistir) + '</span></a>';
+                    }).join('');
+                    box.style.display = 'block';
+                });
+        }
+        setTimeout(cargarPapelesInsistirHoy, 200);
     </script>
 </asp:Content>

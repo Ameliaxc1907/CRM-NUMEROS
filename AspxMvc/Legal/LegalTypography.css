@@ -1,0 +1,53 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap');
+
+body,
+.legal-page-container,
+.ctr-wrap,
+.tar-wrap,
+.sol-wrap,
+.ficha-wrap,
+.dash-wrap,
+.legal-content,
+table,
+input,
+select,
+textarea,
+button,
+.swal2-popup {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+h1, h2, h3,
+.ctr-header h1,
+.ctr-card-head h2,
+.panel-card-header h2,
+.resp-card-header h2,
+.ctr-kpi-num,
+.tar-kpi-num,
+.sol-kpi-num,
+.kpi-num,
+.kpi-value,
+.x-dashboard-hero h1 {
+    font-family: 'Plus Jakarta Sans', 'Inter', sans-serif !important;
+    letter-spacing: -0.02em;
+}
+
+.font-code {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace !important;
+    font-variant-numeric: tabular-nums;
+}
+
+.swal2-container {
+    z-index: 100000 !important;
+}
+
+#appGlobalLoader,
+.app-global-loader {
+    z-index: 9000 !important;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
