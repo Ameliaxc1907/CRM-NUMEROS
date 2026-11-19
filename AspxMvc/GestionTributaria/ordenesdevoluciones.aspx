@@ -108,7 +108,6 @@
                                         <div class="od-return-footer"><asp:LinkButton ID="btnEnviarProcesar" runat="server" CssClass="od-btn primary" Text="Ingresar a Tr&aacute;mite SRI" CommandArgument='<%# Eval("VentaId") %>' OnClick="btnEnviarProcesar_Click" /><button type="button" class="od-return-cancel" onclick="this.closest('details').open=false">Cancelar</button></div>
                                     </section>
                                 </details></asp:Panel>
-                                <a href="#" class="crm-history-link" data-crm-historial='<%# Eval("VentaId") %>'>Historial</a>
                             </ItemTemplate></asp:TemplateField>
                         </Columns>
                         <EmptyDataRowStyle CssClass="od-empty" />

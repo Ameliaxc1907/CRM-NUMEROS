@@ -199,9 +199,22 @@ WHERE O.Id=@orden AND ISNULL(V.estadoEliminado,'NO')<>'SI' AND ISNULL(V.estado,'
                 : bandeja == "ACEPTADAS" ? "'ORDENES_ACEPTADAS','EN_SEGUIMIENTO'"
                 : bandeja == "COBRANZA" ? "'EN_COBRANZA'" : "'PENDIENTE_ACEPTACION','RECHAZADA','ACEPTADA'";
             string sql = @"SELECT O.Id AS OrdenId,V.sec AS VentaId,V.idCliente AS ClienteId,V.proceso AS Proceso,C.nombreRazonSocial AS Cliente,
+                ISNULL(COALESCE(NULLIF(LTRIM(RTRIM(C.celular)), ''),
+                    (SELECT TOP 1 NULLIF(LTRIM(RTRIM(T.descripcion)), '')
+                       FROM GTTELEFONOSPARAM T
+                      WHERE T.idCliente = C.codCliente AND T.estado = 'true' AND T.tipo = 'movil'
+                      ORDER BY T.sec DESC),
+                    NULLIF(LTRIM(RTRIM(C.telefonoConvencional)), ''),
+                    NULLIF(LTRIM(RTRIM(C.telefonoOfi)), '')), '') AS Telefono,
+                ISNULL(COALESCE(NULLIF(LTRIM(RTRIM(C.correo)), ''),
+                    (SELECT TOP 1 NULLIF(LTRIM(RTRIM(E.descripcion)), '')
+                       FROM GTEMAILPARAM E
+                      WHERE E.idCliente = C.codCliente AND E.estado = 'true'
+                      ORDER BY E.sec DESC),
+                    NULLIF(LTRIM(RTRIM(C.emailOfi)), '')), '') AS Correo,
                 S.descripcion AS Servicio,CONVERT(varchar(10),O.FechaDesde,103)+' a '+CONVERT(varchar(10),O.FechaHasta,103) AS Periodo,
                 O.ValorRecuperable,O.ValorServicioPropuesto,G.Etapa,G.Aceptacion,G.Observaciones,G.Evidencia,G.FechaActualizacion,
-                ISNULL(U.usu_nombre,'') AS Responsable,ISNULL(V.total,0) AS TotalVenta,
+                ISNULL(U.usu_nombre,'') AS Responsable,ISNULL(V.total,0) AS TotalVenta,ISNULL(V.valorReclamo,0) AS ValorSolicitado,
                 CASE WHEN " + ServicioDevolucionLiquidacionSql + @" THEN 1 ELSE 0 END AS ServicioDevolucionLiquidacionSql,
                 (SELECT TOP 1 seguimiento.sec FROM dbo.GTSEGUIMIENTOTRAMITES seguimiento
                     JOIN dbo.AnalisisOportunidadTramite oportunidad ON oportunidad.Id=seguimiento.idOportunidad

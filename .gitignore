@@ -366,3 +366,6 @@ FodyWeavers.xsd
 AspxMvc/App_Data/CrmWorkerFinalizacion.json
 /_WEB_SCRAPER_API.rar
 /_WEB_SCRAPER_API.rar
+
+# Configuracion con credenciales (no versionar)
+/AspxMvc/Web.config
