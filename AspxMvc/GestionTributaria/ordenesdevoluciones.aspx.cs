@@ -191,7 +191,11 @@ namespace AspxMvc.GestionTributaria
             }
 
             if (analista != null)
-                analista.Enabled = puedeGestionar;
+            {
+                bool puedeAsignar = perfilActual == 1 || perfilActual == 4 || perfilActual == 7 || perfilActual == 13;
+                analista.Visible = puedeAsignar;
+                analista.Enabled = puedeGestionar && puedeAsignar;
+            }
 
             LinkButton btnGestionar = (LinkButton)e.Row.FindControl("btnGestionarOrden");
             if (btnGestionar != null)
@@ -383,7 +387,7 @@ namespace AspxMvc.GestionTributaria
             int servicioId = int.TryParse(ddlServicio.SelectedValue, out servicio) ? servicio : 0;
             int clienteId;
             int.TryParse(txtCliente.SelectedValue, out clienteId);
-            DataTable tabla = OrdenesDevolucionesService.ConsultarOrdenes(txtCliente.Text, txtProceso.Text, ddlEstado.SelectedValue, servicioId, desde, hasta, clienteId);
+            DataTable tabla = OrdenesDevolucionesService.ConsultarOrdenes(txtCliente.Text, txtProceso.Text, ddlEstado.SelectedValue, servicioId, desde, hasta, clienteId, perfilActual, UsuarioActual);
             gvOrdenes.DataSource = tabla;
             gvOrdenes.DataBind();
             lblCantidad.Text = tabla.Rows.Count.ToString(CultureInfo.InvariantCulture) + (tabla.Rows.Count == 1 ? " orden" : " órdenes");

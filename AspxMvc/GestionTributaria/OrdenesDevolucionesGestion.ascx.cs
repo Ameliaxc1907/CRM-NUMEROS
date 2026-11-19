@@ -12,7 +12,7 @@ namespace AspxMvc.GestionTributaria
     {
         public string Bandeja { get; set; }
         public string Area { get; set; }
-        protected Label lblTitulo, lblMensaje, lblMensajeModal, lblMensajeModalBottom, lblCaso, lblImporteVenta, lblImporte, lblMensajeExpediente, lblAceptacionReclamo, lblPagoRegistrado, lblSaldoPendiente;
+        protected Label lblTitulo, lblMensaje, lblMensajeModal, lblMensajeModalBottom, lblCaso, lblContacto, lblImporteVenta, lblImporte, lblMensajeExpediente, lblAceptacionReclamo, lblPagoRegistrado, lblSaldoPendiente;
         protected TextBox txtFiltro, txtImporte, txtObservacion, txtNumero, txtMotivoRechazo;
         protected GridView gvOrdenes, gvHistorial, gvExpediente;
         protected Panel pnlContenido, pnlModal, pnlImporte, pnlPreanalisis, pnlDecision, pnlTramite, pnlDestino, pnlExpediente, pnlRechazoMotivo, pnlVisorModal, pnlResumenPago, pnlCargaDocumentoExpediente;
@@ -123,6 +123,15 @@ namespace AspxMvc.GestionTributaria
                 hfVenta.Value = venta.ToString();
                 lblCaso.Text = Server.HtmlEncode(Convert.ToString(fila["Cliente"]) + " · " + fila["Proceso"] + " · " + fila["Servicio"] + " · " + fila["Periodo"]);
                 if (Bandeja == "ANALISIS") lblCaso.Text += Server.HtmlEncode(" · Responsable: " + Convert.ToString(Session["userName"]) + " · " + DateTime.Now.ToString("dd/MM/yyyy HH:mm"));
+                string telefono = Convert.ToString(fila["Telefono"]);
+                string correo = Convert.ToString(fila["Correo"]);
+                var lblContactoCtrl = FindControl("lblContacto") as Label;
+                if (lblContactoCtrl != null)
+                {
+                    lblContactoCtrl.Text = "Contacto del cliente: " + (string.IsNullOrWhiteSpace(telefono) ? "sin teléfono" : telefono)
+                        + (string.IsNullOrWhiteSpace(correo) ? "" : " · " + correo);
+                    lblContactoCtrl.Visible = true;
+                }
                 ConfigurarImportes(fila);
                 string obs = Convert.ToString(fila["Observaciones"]);
                 if (!string.IsNullOrEmpty(obs))
@@ -144,6 +153,12 @@ namespace AspxMvc.GestionTributaria
                 ddlDecision.SelectedValue = fila["Aceptacion"] == DBNull.Value ? "" : Convert.ToString(fila["Aceptacion"]);
                 ddlDestino.SelectedIndex = 0;
                 ConfigurarAcciones(fila);
+                if (Area == "COMERCIAL" || Area == "SERVICIO_CLIENTE")
+                {
+                    var itemPendiente = ddlDecision.Items.FindByValue("PENDIENTE");
+                    if (itemPendiente != null) ddlDecision.Items.Remove(itemPendiente);
+                }
+
                 lnkEvidencia.NavigateUrl = Convert.ToString(fila["Evidencia"]);
                 lnkEvidencia.Visible = !string.IsNullOrWhiteSpace(lnkEvidencia.NavigateUrl);
                 lnkHistorial.NavigateUrl = "~/GestionTributaria/HistorialDevueltas.aspx?venta=" + venta;
@@ -167,6 +182,7 @@ namespace AspxMvc.GestionTributaria
             bool preanalisis = Bandeja == "ANALISIS";
             lblImporte.Text = preanalisis ? "Valor recuperable estimado (USD)" : "Valor total del servicio propuesto (USD)";
             lblImporteVenta.Text = "Total de la venta: USD " + Convert.ToDecimal(fila["TotalVenta"]).ToString("N2")
+                + " · Valor a solicitar: USD " + Convert.ToDecimal(fila["ValorSolicitado"]).ToString("N2")
                 + (fila["ValorRecuperable"] == DBNull.Value ? "" : " · Recuperable estimado: USD " + Convert.ToDecimal(fila["ValorRecuperable"]).ToString("N2"));
             txtImporte.Text = preanalisis ? (fila["ValorRecuperable"] == DBNull.Value ? "" : Convert.ToDecimal(fila["ValorRecuperable"]).ToString("0.00"))
                 : (fila["ValorServicioPropuesto"] == DBNull.Value ? Convert.ToDecimal(fila["TotalVenta"]).ToString("0.00") : Convert.ToDecimal(fila["ValorServicioPropuesto"]).ToString("0.00"));
@@ -547,6 +563,12 @@ namespace AspxMvc.GestionTributaria
                 case "FINALIZADA": return "Finalizada";
                 default: return Convert.ToString(etapa);
             }
+        }
+
+        protected void btnContacto_Click(object sender, EventArgs e)
+        {
+            var pnl = FindControl("pnlContacto") as Panel;
+            if (pnl != null) pnl.Visible = !pnl.Visible;
         }
     }
 }

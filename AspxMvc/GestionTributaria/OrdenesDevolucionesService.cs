@@ -1107,10 +1107,17 @@ END",
             }
         }
         internal static DataTable ConsultarOrdenes(string cliente, string proceso, string estado, int servicioId,
-            DateTime? desde, DateTime? hasta, int clienteId = 0)
+            DateTime? desde, DateTime? hasta, int clienteId = 0, int perfil = 0, int usuario = 0)
         {
             List<SqlParameter> parametros = new List<SqlParameter>();
             string filtro = string.Empty;
+            // Solo el coordinador de Análisis (y administradores) ven todas las ventas devueltas;
+            // los analistas solo ven las que tienen asignadas, como en Flujo.
+            if (perfil == 10 && usuario > 0)
+            {
+                filtro += " AND V.asignacionUsuario=@usuarioActual";
+                parametros.Add(new SqlParameter("@usuarioActual", usuario));
+            }
             if (clienteId > 0)
             {
                 filtro += " AND V.idCliente=@clienteId";
