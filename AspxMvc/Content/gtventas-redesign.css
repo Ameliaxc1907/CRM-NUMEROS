@@ -397,10 +397,10 @@ html body .app-content .gtv-redesign .crm-section-body {
     box-sizing: border-box !important;
 }
 
-/* Etiquetas y controles uniformes con mayor comodidad visual */
-html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign label,
+/* Etiquetas y controles uniformes con mayor comodidad visual (sin romper decoradores Telerik ni checkboxes de requisitos) */
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign label:not(.rfdCheckboxChecked):not(.rfdCheckboxUnchecked):not(.rfdRadioChecked):not(.rfdRadioUnchecked),
 html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .label-modern,
-html body .app-content .gtv-redesign label,
+html body .app-content .gtv-redesign label:not(.rfdCheckboxChecked):not(.rfdCheckboxUnchecked):not(.rfdRadioChecked):not(.rfdRadioUnchecked),
 html body .app-content .gtv-redesign .label-modern {
     display: block !important;
     margin: 0 0 7px !important;
@@ -410,6 +410,16 @@ html body .app-content .gtv-redesign .label-modern {
     letter-spacing: 0.015em !important;
     text-transform: none !important;
     line-height: 1.35 !important;
+}
+
+/* Preservar oculto el label de RadFormDecorator del checkbox de confirmacion de requisitos */
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .requirements-confirmation-wrap label[for$='chkConfirmarRequisitosSociedad'],
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .requirements-confirmation-wrap .rfdCheckboxUnchecked,
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .requirements-confirmation-wrap .rfdCheckboxChecked,
+html body .app-content .gtv-redesign .requirements-confirmation-wrap label[for$='chkConfirmarRequisitosSociedad'],
+html body .app-content .gtv-redesign .requirements-confirmation-wrap .rfdCheckboxUnchecked,
+html body .app-content .gtv-redesign .requirements-confirmation-wrap .rfdCheckboxChecked {
+    display: none !important;
 }
 
 html body .app-content .gtv-redesign .gtv-label-help {
@@ -867,12 +877,52 @@ html body .app-content .gtv-redesign .RadDatePicker a.rcCalPopup:hover {
     border-color: var(--gtv-blue) !important;
 }
 
-/* Periodo contenedor dentro de Detalle del Servicio si se activa */
+/* Periodo contenedor dentro de Detalle del Servicio: distribucion compacta sin selectores extendidos */
 html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .sales-service-details #asesoria-inputs-container > [id$="pnlPeriodosContenedor"],
 html body .app-content .gtv-redesign .sales-service-details #asesoria-inputs-container > [id$="pnlPeriodosContenedor"] {
     grid-column: 1 / -1 !important;
     width: 100% !important;
     max-width: none !important;
+    padding: 16px 20px !important;
+    border: 1px solid var(--gtv-border) !important;
+    border-radius: var(--gtv-radius-sm) !important;
+    background: #ffffff !important;
+    box-sizing: border-box !important;
+}
+
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign [id$="pnlPeriodosContenedor"] > div[style*="grid-template-columns"],
+html body .app-content .gtv-redesign [id$="pnlPeriodosContenedor"] > div[style*="grid-template-columns"] {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(220px, 340px)) !important;
+    gap: 16px 28px !important;
+    justify-content: start !important;
+    max-width: 720px !important;
+}
+
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign [id$="pnlPeriodosContenedor"] select,
+html body .app-content .gtv-redesign [id$="pnlPeriodosContenedor"] select {
+    max-width: 240px !important;
+}
+
+/* Institucion informativa de solo lectura en Ventas Devoluciones */
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign select.gtv-institucion-readonly,
+html body .app-content .gtv-redesign select.gtv-institucion-readonly {
+    pointer-events: none !important;
+    appearance: none !important;
+    -webkit-appearance: none !important;
+    background-image: none !important;
+    background-color: var(--gtv-surface-soft) !important;
+    border-left: 3.5px solid var(--gtv-blue) !important;
+    color: var(--gtv-navy) !important;
+    font-weight: 700 !important;
+    max-width: 420px !important;
+    cursor: default !important;
+}
+
+/* Detalle en devoluciones ocupa todo el ancho cuando no hay Especificaciones al lado */
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign #asesoria-inputs-container > .devolucion-detalle,
+html body .app-content .gtv-redesign #asesoria-inputs-container > .devolucion-detalle {
+    grid-column: 1 / -1 !important;
 }
 
 /* 3C. Segunda fila: Detalle del Servicio y Especificaciones del caso en 2 columnas equilibradas (6 + 6 de 12) */
@@ -1330,9 +1380,21 @@ html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gtv-redesign .crm
 }
 
 /* Etiquetas y campos de entrada en modo oscuro */
-html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gtv-redesign label,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gtv-redesign label:not(.rfdCheckboxChecked):not(.rfdCheckboxUnchecked):not(.rfdRadioChecked):not(.rfdRadioUnchecked),
 html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gtv-redesign .label-modern {
     color: #c9d5e3 !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gtv-redesign [id$="pnlPeriodosContenedor"] {
+    background: #202c3a !important;
+    border-color: #3a4859 !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gtv-redesign select.gtv-institucion-readonly {
+    background-color: #16202c !important;
+    border-color: #52657c !important;
+    border-left: 3.5px solid #3b82f6 !important;
+    color: #f1f5f9 !important;
 }
 
 html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gtv-redesign input[type="text"],

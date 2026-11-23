@@ -3894,6 +3894,21 @@ namespace AspxMvc
             pnlInstitucionTramite.Visible = requiereInstitucion;
             ddlBancoPago.Enabled = txtBancoPago.Enabled = txtNumeroComprobante.Enabled = requiereComprobante;
             ddlInstitucionTramite.Enabled = requiereInstitucion;
+            if (requiereInstitucion && EsModoDevoluciones())
+            {
+                const string institucionSri = "Servicio de Rentas Internas (SRI)";
+                if (ddlInstitucionTramite.Items.FindByValue(institucionSri) != null)
+                    ddlInstitucionTramite.SelectedValue = institucionSri;
+                ddlInstitucionTramite.CssClass = "input-modern-full gtv-institucion-readonly";
+                ddlInstitucionTramite.Attributes["tabindex"] = "-1";
+                ddlInstitucionTramite.Attributes["aria-readonly"] = "true";
+            }
+            else
+            {
+                ddlInstitucionTramite.CssClass = "input-modern-full";
+                ddlInstitucionTramite.Attributes.Remove("tabindex");
+                ddlInstitucionTramite.Attributes.Remove("aria-readonly");
+            }
 
             txtAnticipo.Enabled = true;
             if (esGrupo1Credito || anticipoPosterior)

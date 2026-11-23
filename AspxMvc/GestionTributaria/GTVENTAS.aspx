@@ -2129,7 +2129,7 @@
     </script>
 </asp:Content>
 <asp:Content ID="Content2" ContentPlaceHolderID="MainContent" runat="server">
-    <link rel="stylesheet" href="<%= ResolveUrl("~/Content/gtventas-redesign.css?v=20261123-redesign-v9") %>" />
+    <link rel="stylesheet" href="<%= ResolveUrl("~/Content/gtventas-redesign.css?v=20261123-redesign-v10") %>" />
     <asp:UpdatePanel ID="UpdatePanel1" runat="server" UpdateMode="Conditional" ChildrenAsTriggers="true">
         <ContentTemplate>
             <div class='commercial-workflow crm-reference-layout commercial-workflow--sales commercial-workflow--no-sidebar gtv-redesign<%= EsSolicitudRenovacion ? " commercial-workflow--renovacion" : "" %>' style="margin: 0 auto; background-color: white">
