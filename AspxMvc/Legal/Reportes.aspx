@@ -8,6 +8,8 @@
 </script>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
+    <link href="LegalTypography.css" rel="stylesheet" />
+    <script src="LegalSwalFix.js"></script>
     <style>
         .legal-page-container {
             width: 100%;

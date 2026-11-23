@@ -127,6 +127,8 @@
 </script>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
+    <link href="LegalTypography.css" rel="stylesheet" />
+    <script src="LegalSwalFix.js"></script>
     <style>
         .legal-page-container { width: 100%; margin: 0; padding: 18px 22px 26px; box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
         .x-dashboard-hero {

@@ -88,7 +88,17 @@ public class ContratoOperacion : IHttpHandler, IRequiresSessionState
                 CREATE INDEX IX_LegalContratoVersiones_ContratoId ON dbo.LegalContratoVersiones (ContratoId);
             END
             IF COL_LENGTH('dbo.LegalContratoVersiones','MetodoExtraccion') IS NULL
-                ALTER TABLE dbo.LegalContratoVersiones ADD MetodoExtraccion NVARCHAR(40) NULL;", con))
+                ALTER TABLE dbo.LegalContratoVersiones ADD MetodoExtraccion NVARCHAR(40) NULL;
+            IF COL_LENGTH('dbo.LegalContratos','Vigencia') IS NULL
+                ALTER TABLE dbo.LegalContratos ADD Vigencia NVARCHAR(120) NULL;
+            IF COL_LENGTH('dbo.LegalContratos','Obligaciones') IS NULL
+                ALTER TABLE dbo.LegalContratos ADD Obligaciones NVARCHAR(1000) NULL;
+            IF COL_LENGTH('dbo.LegalContratos','ResponsableSeguimiento') IS NULL
+                ALTER TABLE dbo.LegalContratos ADD ResponsableSeguimiento NVARCHAR(150) NULL;
+            IF COL_LENGTH('dbo.LegalContratos','RespaldoFirmaArchivo') IS NULL
+                ALTER TABLE dbo.LegalContratos ADD RespaldoFirmaArchivo NVARCHAR(260) NULL;
+            IF COL_LENGTH('dbo.LegalContratos','RespaldoFirmaRuta') IS NULL
+                ALTER TABLE dbo.LegalContratos ADD RespaldoFirmaRuta NVARCHAR(500) NULL;", con))
         {
             cmd.ExecuteNonQuery();
         }
@@ -269,6 +279,11 @@ public class ContratoOperacion : IHttpHandler, IRequiresSessionState
                                 validacionFirma = Convert.ToString(rc["ValidacionFirma"] ?? ""),
                                 fechaVencimiento = rc["FechaVencimiento"] != DBNull.Value ? Convert.ToDateTime(rc["FechaVencimiento"]).ToString("yyyy-MM-dd") : "",
                                 fechaRenovacion = rc["FechaRenovacion"] != DBNull.Value ? Convert.ToDateTime(rc["FechaRenovacion"]).ToString("yyyy-MM-dd") : "",
+                                vigencia = Convert.ToString(rc["Vigencia"] ?? ""),
+                                obligaciones = Convert.ToString(rc["Obligaciones"] ?? ""),
+                                responsableSeguimiento = Convert.ToString(rc["ResponsableSeguimiento"] ?? ""),
+                                respaldoFirmaArchivo = Convert.ToString(rc["RespaldoFirmaArchivo"] ?? ""),
+                                respaldoFirmaRuta = Convert.ToString(rc["RespaldoFirmaRuta"] ?? ""),
                                 contratoPadreId = rc["ContratoPadreId"] != DBNull.Value ? Convert.ToInt32(rc["ContratoPadreId"]) : 0,
                                 grupoContrata = Convert.ToString(rc["GrupoContrata"] ?? ""),
                                 leyAplicable = Convert.ToString(rc["LeyAplicable"] ?? ""),
@@ -292,6 +307,65 @@ public class ContratoOperacion : IHttpHandler, IRequiresSessionState
                     int contratoId = 0;
                     int.TryParse(context.Request.Form["contratoId"], out contratoId);
                     string usr = UsuarioActual(context);
+
+                    if (actF == "firmar")
+                    {
+                        if (contratoId <= 0) throw new InvalidOperationException("Contrato inválido.");
+                        int verId = 0; int.TryParse(context.Request.Form["versionId"], out verId);
+                        string tipoFirma = (context.Request.Form["tipoFirma"] ?? "ELECTRONICA").Trim().ToUpperInvariant();
+                        string validacion = (context.Request.Form["validacionFirma"] ?? "").Trim();
+                        string fVenc = (context.Request.Form["fechaVencimiento"] ?? "").Trim();
+                        string fRenov = (context.Request.Form["fechaRenovacion"] ?? "").Trim();
+                        string vigencia = (context.Request.Form["vigencia"] ?? "").Trim();
+                        string obligaciones = (context.Request.Form["obligaciones"] ?? "").Trim();
+                        string respSeg = (context.Request.Form["responsableSeguimiento"] ?? "").Trim();
+                        string respaldoNombre = "";
+                        string respaldoRuta = "";
+
+                        HttpPostedFile fileFirma = context.Request.Files["archivo"];
+                        if (fileFirma != null && fileFirma.ContentLength > 0)
+                        {
+                            string ext = Path.GetExtension(fileFirma.FileName ?? "").ToLowerInvariant();
+                            if (ext != ".pdf") throw new InvalidOperationException("El respaldo de firma debe estar en formato .pdf.");
+                            string dirRel = "~/Legal/RespaldosFirma";
+                            string dirFis = context.Server.MapPath(dirRel);
+                            if (!Directory.Exists(dirFis)) Directory.CreateDirectory(dirFis);
+                            string safeName = Path.GetFileName(fileFirma.FileName);
+                            string diskName = "CTR-" + contratoId + "-" + DateTime.UtcNow.AddHours(-5).ToString("yyyyMMddHHmmss") + "_" + safeName;
+                            string fullPath = Path.Combine(dirFis, diskName);
+                            byte[] bytes;
+                            using (var ms = new MemoryStream()) { fileFirma.InputStream.CopyTo(ms); bytes = ms.ToArray(); }
+                            File.WriteAllBytes(fullPath, bytes);
+                            respaldoNombre = safeName;
+                            respaldoRuta = "RespaldosFirma/" + diskName;
+
+                            try
+                            {
+                                object expObj = new SqlCommand("SELECT ExpedienteId FROM dbo.LegalContratos WHERE ContratoId = " + contratoId, con).ExecuteScalar();
+                                int expId = (expObj != null && expObj != DBNull.Value) ? Convert.ToInt32(expObj) : 0;
+                                if (expId > 0)
+                                {
+                                    using (SqlCommand cmdDoc = new SqlCommand(@"
+                                        IF OBJECT_ID('dbo.LegalDocumentos','U') IS NOT NULL
+                                        INSERT INTO dbo.LegalDocumentos (ExpedienteId, NombreArchivo, ContentType, TamanoBytes, Contenido, SubidoPor, FechaSubida)
+                                        VALUES (@E, @N, 'application/pdf', @T, @C, @U, DATEADD(hour, -5, GETUTCDATE()))", con))
+                                    {
+                                        cmdDoc.Parameters.AddWithValue("@E", expId);
+                                        cmdDoc.Parameters.AddWithValue("@N", safeName);
+                                        cmdDoc.Parameters.AddWithValue("@T", bytes.LongLength);
+                                        cmdDoc.Parameters.AddWithValue("@C", bytes);
+                                        cmdDoc.Parameters.AddWithValue("@U", usr);
+                                        cmdDoc.ExecuteNonQuery();
+                                    }
+                                }
+                            }
+                            catch { }
+                        }
+
+                        FirmarContrato(con, context, usr, contratoId, verId, tipoFirma, validacion, fVenc, fRenov, vigencia, obligaciones, respSeg, respaldoNombre, respaldoRuta);
+                        context.Response.Write(js.Serialize(new { success = true, contratoId = contratoId, respaldoFirmaRuta = respaldoRuta }));
+                        return;
+                    }
 
                     if (actF == "crear")
                     {
@@ -484,54 +558,11 @@ public class ContratoOperacion : IHttpHandler, IRequiresSessionState
                 if (accion == "firmar")
                 {
                     int verId = 0; int.TryParse(Str(data, "versionId"), out verId);
-                    string tipoFirma = Str(data, "tipoFirma", "ELECTRONICA").ToUpperInvariant();
-                    string validacion = Str(data, "validacionFirma", "");
-                    string fVenc = Str(data, "fechaVencimiento", "");
-                    string fRenov = Str(data, "fechaRenovacion", "");
-                    if (verId <= 0) throw new InvalidOperationException("Selecciona la versión final a firmar.");
-                    if (tipoFirma == "ELECTRONICA" && string.IsNullOrWhiteSpace(validacion))
-                        throw new InvalidOperationException("Registra la validación de firma electrónica (ej. FirmaEC).");
-
-                    using (SqlCommand cmdU1 = new SqlCommand("UPDATE dbo.LegalContratoVersiones SET EsFinalFirmada = 1, Bloqueada = 1 WHERE VersionId = @V AND ContratoId = @C", con))
-                    {
-                        cmdU1.Parameters.AddWithValue("@V", verId);
-                        cmdU1.Parameters.AddWithValue("@C", cidJson);
-                        cmdU1.ExecuteNonQuery();
-                    }
-                    using (SqlCommand cmdU2 = new SqlCommand(@"
-                        UPDATE dbo.LegalContratos
-                        SET EtapaActual = 'VIGENTE', QuienLoTiene = 'Archivo Firmado', DesdeCuando = DATEADD(hour, -5, GETUTCDATE()),
-                            TipoFirma = @Tf, ValidacionFirma = @Val, FechaFirma = DATEADD(hour, -5, GETUTCDATE()),
-                            FechaVencimiento = @Fv, FechaRenovacion = @Fr
-                        WHERE ContratoId = @C", con))
-                    {
-                        cmdU2.Parameters.AddWithValue("@Tf", tipoFirma);
-                        cmdU2.Parameters.AddWithValue("@Val", validacion);
-                        DateTime dv; cmdU2.Parameters.AddWithValue("@Fv", DateTime.TryParse(fVenc, out dv) ? (object)dv : DBNull.Value);
-                        DateTime dr; cmdU2.Parameters.AddWithValue("@Fr", DateTime.TryParse(fRenov, out dr) ? (object)dr : DBNull.Value);
-                        cmdU2.Parameters.AddWithValue("@C", cidJson);
-                        cmdU2.ExecuteNonQuery();
-                    }
-                    RegistrarAuditoria(con, context, usuario, "FIRMAR_CONTRATO", cidJson, tipoFirma + (string.IsNullOrEmpty(validacion) ? "" : " · " + validacion));
-                    DateTime dvCal;
-                    if (DateTime.TryParse(fVenc, out dvCal))
-                    {
-                        try
-                        {
-                            using (SqlCommand cmdT = new SqlCommand(@"
-                                IF OBJECT_ID('dbo.LegalTareas','U') IS NOT NULL
-                                INSERT INTO dbo.LegalTareas (Titulo, Descripcion, Responsable, Prioridad, Estado, PorcentajeAvance, FechaLimite, SiguienteAccion, UsuarioRegistro)
-                                SELECT N'Renovación / Vencimiento: ' + CodigoContrato, Titulo, ISNULL(AbogadaResponsable, @U), 'ALTA', 'PENDIENTE', 0, @F, N'Revisar renovación o cierre de contrato', @U
-                                FROM dbo.LegalContratos WHERE ContratoId = @C", con))
-                            {
-                                cmdT.Parameters.AddWithValue("@U", usuario);
-                                cmdT.Parameters.AddWithValue("@F", dvCal);
-                                cmdT.Parameters.AddWithValue("@C", cidJson);
-                                cmdT.ExecuteNonQuery();
-                            }
-                        }
-                        catch { }
-                    }
+                    FirmarContrato(con, context, usuario, cidJson, verId,
+                        Str(data, "tipoFirma", "ELECTRONICA").ToUpperInvariant(),
+                        Str(data, "validacionFirma", ""), Str(data, "fechaVencimiento", ""),
+                        Str(data, "fechaRenovacion", ""), Str(data, "vigencia", ""),
+                        Str(data, "obligaciones", ""), Str(data, "responsableSeguimiento", ""), "", "");
                     context.Response.Write(js.Serialize(new { success = true }));
                     return;
                 }
@@ -548,6 +579,91 @@ public class ContratoOperacion : IHttpHandler, IRequiresSessionState
         {
             context.Response.StatusCode = 500;
             context.Response.Write(js.Serialize(new { success = false, error = "Ocurrió un error al procesar el contrato." }));
+        }
+    }
+
+    private static void FirmarContrato(SqlConnection con, HttpContext context, string usuario, int cidJson, int verId,
+        string tipoFirma, string validacion, string fVenc, string fRenov, string vigencia, string obligaciones, string respSeg,
+        string respaldoNombre, string respaldoRuta)
+    {
+        if (verId <= 0) throw new InvalidOperationException("Selecciona la versión final definitiva a firmar.");
+        if (string.IsNullOrWhiteSpace(tipoFirma)) throw new InvalidOperationException("Selecciona el tipo de firma.");
+        if (string.IsNullOrWhiteSpace(vigencia)) throw new InvalidOperationException("Ingresa la vigencia del contrato (ej. 12 meses o Indefinida).");
+        if (string.IsNullOrWhiteSpace(respSeg)) throw new InvalidOperationException("Selecciona el responsable de seguimiento.");
+        if (tipoFirma == "ELECTRONICA" && string.IsNullOrWhiteSpace(validacion) && string.IsNullOrWhiteSpace(respaldoRuta))
+            throw new InvalidOperationException("Para firma electrónica adjunta el .pdf firmado/comprobante FirmaEC o ingresa la validación.");
+
+        DateTime hoyEc = DateTime.UtcNow.AddHours(-5).Date;
+        bool esIndefinida = vigencia.IndexOf("indefinida", StringComparison.OrdinalIgnoreCase) >= 0;
+        DateTime dvParsed = default(DateTime);
+        bool hasFv = DateTime.TryParse(fVenc, out dvParsed);
+        if (!esIndefinida)
+        {
+            if (!hasFv || dvParsed.Date <= hoyEc)
+                throw new InvalidOperationException("Para contratos con vigencia definida, la fecha de vencimiento es obligatoria y debe ser posterior a hoy.");
+        }
+        DateTime drParsed = default(DateTime);
+        bool hasFr = !string.IsNullOrWhiteSpace(fRenov) && DateTime.TryParse(fRenov, out drParsed);
+        if (!string.IsNullOrWhiteSpace(fRenov) && !hasFr)
+            throw new InvalidOperationException("La fecha de renovación / preaviso no es válida.");
+        if (hasFr && hasFv && drParsed.Date > dvParsed.Date)
+            throw new InvalidOperationException("La fecha de renovación / preaviso debe ser anterior o igual a la fecha de vencimiento.");
+
+        using (SqlCommand cmdU1 = new SqlCommand("UPDATE dbo.LegalContratoVersiones SET EsFinalFirmada = 1, Bloqueada = 1 WHERE VersionId = @V AND ContratoId = @C", con))
+        {
+            cmdU1.Parameters.AddWithValue("@V", verId);
+            cmdU1.Parameters.AddWithValue("@C", cidJson);
+            cmdU1.ExecuteNonQuery();
+        }
+        using (SqlCommand cmdU2 = new SqlCommand(@"
+            UPDATE dbo.LegalContratos
+            SET EtapaActual = 'VIGENTE', QuienLoTiene = 'Archivo Firmado', DesdeCuando = DATEADD(hour, -5, GETUTCDATE()),
+                TipoFirma = @Tf, ValidacionFirma = @Val, FechaFirma = DATEADD(hour, -5, GETUTCDATE()),
+                FechaVencimiento = @Fv, FechaRenovacion = @Fr,
+                Vigencia = @Vig, Obligaciones = @Obl, ResponsableSeguimiento = @Rseg,
+                RespaldoFirmaArchivo = COALESCE(NULLIF(@Rfa,''), RespaldoFirmaArchivo),
+                RespaldoFirmaRuta = COALESCE(NULLIF(@Rfr,''), RespaldoFirmaRuta)
+            WHERE ContratoId = @C", con))
+        {
+            cmdU2.Parameters.AddWithValue("@Tf", tipoFirma);
+            cmdU2.Parameters.AddWithValue("@Val", validacion);
+            DateTime dv; cmdU2.Parameters.AddWithValue("@Fv", DateTime.TryParse(fVenc, out dv) ? (object)dv : DBNull.Value);
+            DateTime dr; cmdU2.Parameters.AddWithValue("@Fr", DateTime.TryParse(fRenov, out dr) ? (object)dr : DBNull.Value);
+            cmdU2.Parameters.AddWithValue("@Vig", string.IsNullOrEmpty(vigencia) ? (object)DBNull.Value : vigencia);
+            cmdU2.Parameters.AddWithValue("@Obl", string.IsNullOrEmpty(obligaciones) ? (object)DBNull.Value : obligaciones);
+            cmdU2.Parameters.AddWithValue("@Rseg", string.IsNullOrEmpty(respSeg) ? (object)DBNull.Value : respSeg);
+            cmdU2.Parameters.AddWithValue("@Rfa", respaldoNombre ?? "");
+            cmdU2.Parameters.AddWithValue("@Rfr", respaldoRuta ?? "");
+            cmdU2.Parameters.AddWithValue("@C", cidJson);
+            cmdU2.ExecuteNonQuery();
+        }
+        RegistrarAuditoria(con, context, usuario, "FIRMAR_CONTRATO", cidJson, tipoFirma + (string.IsNullOrEmpty(validacion) ? "" : " · " + validacion));
+        DateTime dvCal;
+        bool hasFecha = DateTime.TryParse(fVenc, out dvCal);
+        if (!hasFecha) DateTime.TryParse(fRenov, out dvCal);
+        if (hasFecha || !string.IsNullOrWhiteSpace(obligaciones) || !string.IsNullOrWhiteSpace(respSeg))
+        {
+            try
+            {
+                DateTime fechaTarea = (dvCal != default(DateTime)) ? dvCal : DateTime.UtcNow.AddHours(-5).Date.AddDays(30);
+                string descTarea = string.IsNullOrWhiteSpace(obligaciones) ? "" : ("Obligaciones: " + obligaciones);
+                using (SqlCommand cmdT = new SqlCommand(@"
+                    IF OBJECT_ID('dbo.LegalTareas','U') IS NOT NULL
+                    INSERT INTO dbo.LegalTareas (Titulo, Descripcion, Responsable, Prioridad, Estado, PorcentajeAvance, FechaLimite, SiguienteAccion, UsuarioRegistro)
+                    SELECT N'Seguimiento contrato: ' + CodigoContrato, LTRIM(RTRIM(Titulo + CASE WHEN @Desc <> '' THEN CHAR(10) + @Desc ELSE '' END)),
+                           COALESCE(NULLIF(@Rseg,''), NULLIF(AbogadaResponsable,''), @U), 'ALTA', 'PENDIENTE', 0, @F,
+                           N'Verificar vigencia, renovación y obligaciones del contrato', @U
+                    FROM dbo.LegalContratos WHERE ContratoId = @C", con))
+                {
+                    cmdT.Parameters.AddWithValue("@U", usuario);
+                    cmdT.Parameters.AddWithValue("@Rseg", respSeg ?? "");
+                    cmdT.Parameters.AddWithValue("@Desc", descTarea);
+                    cmdT.Parameters.AddWithValue("@F", fechaTarea);
+                    cmdT.Parameters.AddWithValue("@C", cidJson);
+                    cmdT.ExecuteNonQuery();
+                }
+            }
+            catch { }
         }
     }
 }

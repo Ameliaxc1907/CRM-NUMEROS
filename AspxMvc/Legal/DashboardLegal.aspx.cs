@@ -176,7 +176,14 @@ namespace AspxMvc.Legal
                         paises.Add(new System.Collections.Generic.KeyValuePair<string, int>("Otros", otrosTotal));
                     }
 
-                    string[] paleta = { "#3b82f6", "#2563eb", "#f59e0b", "#10b981", "#64748b" };
+                    string[] paleta = { "#1D63DC", "#0EA5E9", "#F59E0B", "#10B981" };
+                    var isoMap = new System.Collections.Generic.Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+                    {
+                        { "Ecuador", "ec" }, { "Colombia", "co" }, { "Perú", "pe" }, { "Peru", "pe" },
+                        { "Chile", "cl" }, { "México", "mx" }, { "Mexico", "mx" }, { "Argentina", "ar" },
+                        { "Costa Rica", "cr" }, { "Paraguay", "py" }, { "Brasil", "br" }, { "Portugal", "pt" },
+                        { "Japón", "jp" }, { "Japon", "jp" }, { "España", "es" }, { "Estados Unidos", "us" }
+                    };
                     if (paises.Count > 0)
                     {
                         var sbLeg = new StringBuilder();
@@ -186,13 +193,17 @@ namespace AspxMvc.Legal
 
                         for (int i = 0; i < paises.Count; i++)
                         {
-                            string color = i < paleta.Length ? paleta[i] : "#64748b";
+                            string color = i < paleta.Length ? paleta[i] : "#CBD5E1";
                             string pName = paises[i].Key;
                             int pCount = paises[i].Value;
+                            string iso2 = isoMap.ContainsKey(pName) ? isoMap[pName] : "";
+                            string flagHtml = !string.IsNullOrEmpty(iso2)
+                                ? "<img src='https://flagcdn.com/w20/" + iso2 + ".png' alt='' style='width:16px;height:12px;border-radius:2px;object-fit:cover;box-shadow:0 0 0 1px rgba(15,23,42,.08);flex-shrink:0;' />"
+                                : "<span style='width:8px;height:8px;border-radius:9999px;background:" + color + ";display:inline-block;flex-shrink:0;'></span>";
 
-                            sbLeg.Append("<div class='country-row'>")
-                                 .Append("<span class='country-name'><span class='cc' style='background:" + color + "'></span> " + HttpUtility.HtmlEncode(pName) + "</span>")
-                                 .Append("<span class='country-num'>" + pCount + "</span>")
+                            sbLeg.Append("<div style='display:flex;flex-direction:column;gap:3px;'>")
+                                 .Append("<div style='display:flex;align-items:center;gap:6px;font-size:11.5px;color:#475569;font-weight:600;'>" + flagHtml + "<span>" + HttpUtility.HtmlEncode(pName) + "</span></div>")
+                                 .Append("<div style='font-family:\"Plus Jakarta Sans\",sans-serif;font-size:20px;font-weight:800;color:#0F172A;letter-spacing:-.02em;'>" + pCount + "</div>")
                                  .Append("</div>");
 
                             if (i > 0) { sbLabels.Append(","); sbData.Append(","); sbColors.Append(","); }
@@ -212,62 +223,77 @@ namespace AspxMvc.Legal
                     }
                     else
                     {
-                        HtmlPaisesLeyenda = "<div class='country-row'><span class='country-name'>Sin expedientes</span><span class='country-num'>0</span></div>";
+                        HtmlPaisesLeyenda = "<div style='color:#64748B;font-size:12px;'>Sin expedientes</div>";
                     }
 
-                    // 3. Carga de trabajo por abogada
+                    // 3. Carga de trabajo por abogada (expedientes + tareas activas y alertas)
                     string queryCarga = @"
-                        SELECT ISNULL(NULLIF(LTRIM(RTRIM(AbogadaResponsable)), ''), 'Sin asignar') AS Abogada, COUNT(*) AS Total
-                        FROM LegalExpedientes
-                        WHERE " + condFecha + @"
-                        GROUP BY ISNULL(NULLIF(LTRIM(RTRIM(AbogadaResponsable)), ''), 'Sin asignar')
+                        ;WITH Base AS (
+                            SELECT ISNULL(NULLIF(LTRIM(RTRIM(AbogadaResponsable)), ''), 'Sin asignar') AS Abogada, 1 AS Peso, 0 AS Alerta
+                            FROM dbo.LegalExpedientes
+                            WHERE " + condFecha + @"
+                            UNION ALL
+                            SELECT ISNULL(NULLIF(LTRIM(RTRIM(Responsable)), ''), 'Sin asignar') AS Abogada, 1 AS Peso,
+                                   CASE WHEN Prioridad = 'URGENTE' OR (FechaLimite IS NOT NULL AND FechaLimite < CAST(DATEADD(hour,-5,GETUTCDATE()) AS DATE)) THEN 1 ELSE 0 END AS Alerta
+                            FROM dbo.LegalTareas
+                            WHERE Estado <> 'COMPLETADA'
+                        )
+                        SELECT TOP 6 Abogada, SUM(Peso) AS Total, MAX(Alerta) AS TieneAlerta
+                        FROM Base
+                        GROUP BY Abogada
                         ORDER BY Total DESC, Abogada ASC";
 
-                    var cargas = new System.Collections.Generic.List<System.Collections.Generic.KeyValuePair<string, int>>();
+                    var cargas = new System.Collections.Generic.List<Tuple<string, int, bool>>();
                     using (SqlCommand cmd = new SqlCommand(queryCarga, con))
                     using (SqlDataReader r = cmd.ExecuteReader())
                     {
                         while (r.Read())
                         {
-                            cargas.Add(new System.Collections.Generic.KeyValuePair<string, int>(
+                            cargas.Add(Tuple.Create(
                                 r["Abogada"].ToString(),
-                                Convert.ToInt32(r["Total"])
+                                Convert.ToInt32(r["Total"]),
+                                Convert.ToInt32(r["TieneAlerta"]) > 0
                             ));
-                        }
-                    }
-
-                    var fotosResp = new System.Collections.Generic.Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-                    using (SqlCommand cmdF = new SqlCommand("SELECT Nombre, ISNULL(FotoBase64,'') AS FotoBase64 FROM dbo.LegalResponsables", con))
-                    using (SqlDataReader rf = cmdF.ExecuteReader())
-                    {
-                        while (rf.Read())
-                        {
-                            string fn = Convert.ToString(rf["Nombre"]);
-                            string fb = Convert.ToString(rf["FotoBase64"]);
-                            if (!string.IsNullOrEmpty(fn) && !string.IsNullOrEmpty(fb)) fotosResp[fn] = fb;
                         }
                     }
 
                     if (cargas.Count > 0)
                     {
-                        int maxCarga = cargas[0].Value;
-                        var sbCarga = new StringBuilder();
+                        int maxCarga = 1;
+                        foreach (var cItem in cargas) if (cItem.Item2 > maxCarga) maxCarga = cItem.Item2;
+                        int svgW = 320, svgH = 148, topY = 20, botY = 98, chartH = botY - topY;
+                        var sbSvg = new StringBuilder();
+                        sbSvg.Append("<svg viewBox='0 0 " + svgW + " " + svgH + "' style='width:100%;max-height:152px;height:auto;display:block;overflow:visible;'>");
+                        sbSvg.Append("<defs><linearGradient id='barBlueGrad' x1='0' y1='0' x2='0' y2='1'><stop offset='0%' stop-color='#38BDF8'/><stop offset='100%' stop-color='#2563EB'/></linearGradient></defs>");
+                        for (int g = 0; g < 3; g++)
+                        {
+                            int gy = topY + (int)Math.Round(chartH * (g / 2.0));
+                            sbSvg.Append("<line x1='8' y1='" + gy + "' x2='" + (svgW - 8) + "' y2='" + gy + "' stroke='#E2E8F0' stroke-width='1' stroke-dasharray='4 4' />");
+                        }
+                        double step = (double)(svgW - 24) / cargas.Count;
                         for (int i = 0; i < cargas.Count; i++)
                         {
-                            string abogada = cargas[i].Key;
-                            int cant = cargas[i].Value;
-                            int pct = maxCarga > 0 ? (int)Math.Round(cant * 100.0 / maxCarga) : 0;
-                            string avClass = "av" + ((i % 3) + 1);
-                            string iniciales = ObtenerInicialesAbogada(abogada);
+                            string ab = cargas[i].Item1;
+                            int cant = cargas[i].Item2;
+                            bool alerta = cargas[i].Item3 || cant >= 6;
+                            string fillBar = alerta ? "#F43F5E" : "url(#barBlueGrad)";
+                            int barH = Math.Max(12, (int)Math.Round((cant * 1.0 / maxCarga) * (chartH - 10)));
+                            int cx = (int)Math.Round(12 + step * i + step / 2.0);
+                            int by = botY - barH;
+                            string ini = ObtenerInicialesAbogada(ab);
+                            string clean = System.Text.RegularExpressions.Regex.Replace(ab, @"^(dra?|abg)\.?\s+", "", System.Text.RegularExpressions.RegexOptions.IgnoreCase).Trim();
+                            string[] pts = clean.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+                            string shortName = pts.Length >= 2 ? (pts[0] + " " + pts[1]) : (pts.Length == 1 ? pts[0] : ab);
+                            if (shortName.Length > 14) shortName = shortName.Substring(0, 13) + "…";
 
-                            sbCarga.Append("<div class='workload-row'>")
-                                   .Append(fotosResp.ContainsKey(abogada) ? "<img src='" + HttpUtility.HtmlAttributeEncode(fotosResp[abogada]) + "' alt='' class='workload-avatar' style='object-fit:cover;padding:0;border:1.5px solid #cbd5e1;' />" : "<div class='workload-avatar " + avClass + "'>" + HttpUtility.HtmlEncode(iniciales) + "</div>")
-                                   .Append("<div class='workload-name'>" + HttpUtility.HtmlEncode(abogada) + "</div>")
-                                   .Append("<div class='workload-bar-wrap'><div class='workload-bar' style='width:" + pct + "%'></div></div>")
-                                   .Append("<div class='workload-num'>" + cant + "</div>")
-                                   .Append("</div>");
+                            sbSvg.Append("<text x='" + cx + "' y='" + (by - 6) + "' text-anchor='middle' fill='#0F172A' font-size='11' font-weight='700' style=\"font-family:'JetBrains Mono',monospace;\">" + cant + "</text>");
+                            sbSvg.Append("<rect x='" + (cx - 7) + "' y='" + by + "' width='14' height='" + barH + "' rx='7' ry='7' fill='" + fillBar + "' />");
+                            sbSvg.Append("<circle cx='" + cx + "' cy='" + (botY + 15) + "' r='9' fill='" + (alerta ? "#FFE4E6" : "#EFF6FF") + "' stroke='" + (alerta ? "#FECDD3" : "#BFDBFE") + "' stroke-width='1' />");
+                            sbSvg.Append("<text x='" + cx + "' y='" + (botY + 18) + "' text-anchor='middle' fill='" + (alerta ? "#BE123C" : "#1D4ED8") + "' font-size='7.5' font-weight='800'>" + HttpUtility.HtmlEncode(ini) + "</text>");
+                            sbSvg.Append("<text x='" + cx + "' y='" + (botY + 35) + "' text-anchor='middle' fill='#475569' font-size='9.5' font-weight='600'>" + HttpUtility.HtmlEncode(shortName) + "</text>");
                         }
-                        HtmlCargaAbogadas = sbCarga.ToString();
+                        sbSvg.Append("</svg>");
+                        HtmlCargaAbogadas = sbSvg.ToString();
                     }
                     else
                     {
