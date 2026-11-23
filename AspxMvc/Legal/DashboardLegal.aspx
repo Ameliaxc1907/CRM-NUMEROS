@@ -861,15 +861,16 @@
             </div>
 
             <!-- CARGA DE TRABAJO POR ABOGADA -->
-            <div class="panel-card">
-                <div class="panel-card-header">
+            <div class="panel-card" title="Conteo combinado de Asuntos + Tareas asignadas en el período seleccionado">
+                <div class="panel-card-header" style="display:flex;flex-direction:column;align-items:flex-start;gap:2px;">
                     <h2>Carga de trabajo por abogada</h2>
+                    <span style="font-size:11.5px;color:#64748B;font-weight:500;">Suma de Asuntos + Tareas asignadas (<%= HttpUtility.HtmlEncode(PeriodoEtiqueta) %>)</span>
                 </div>
                 <div class="panel-card-body" id="cargaAbogadasWrap">
                     <%= HtmlCargaAbogadas %>
                 </div>
                 <div class="panel-card-footer">
-                    <span>Distribución · <%= HttpUtility.HtmlEncode(PeriodoEtiqueta) %></span>
+                    <span>Solo responsables activos · <%= HttpUtility.HtmlEncode(PeriodoEtiqueta) %></span>
                     <a href="Configuracion.aspx">Gestionar responsables →</a>
                 </div>
             </div>
@@ -884,8 +885,8 @@
     (function () {
         var labels = <%= JsonPaisesLabels %> || [];
         var data = <%= JsonPaisesData %> || [];
-        var palette = ['#1D63DC', '#0EA5E9', '#F59E0B', '#10B981'];
-        var isoMap = { 'ecuador':'ec','colombia':'co','perú':'pe','peru':'pe','chile':'cl','méxico':'mx','mexico':'mx','argentina':'ar','costa rica':'cr','paraguay':'py','brasil':'br','portugal':'pt','japón':'jp','japon':'jp','españa':'es','estados unidos':'us' };
+        var palette = ['#1D63DC', '#0EA5E9', '#F59E0B', '#10B981', '#8B5CF6', '#EC4899', '#14B8A6', '#F97316'];
+        var isoMap = { 'ecuador':'ec','colombia':'co','perú':'pe','peru':'pe','chile':'cl','méxico':'mx','mexico':'mx','argentina':'ar','costa rica':'cr','paraguay':'py','brasil':'br','portugal':'pt','japón':'jp','japon':'jp','españa':'es','estados unidos':'us','panamá':'pa','panama':'pa','uruguay':'uy','bolivia':'bo','venezuela':'ve','canadá':'ca','canada':'ca','reino unido':'gb','francia':'fr','alemania':'de','italia':'it','suiza':'ch','china':'cn' };
         var wrap = document.getElementById('svgPaisesWrap');
         if (wrap) {
             var total = 0;

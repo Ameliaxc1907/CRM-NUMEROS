@@ -63,9 +63,9 @@
                 }
             }
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-            sb.Append("<tr><td colspan='4' style='color:#dc2626;'>Error cargando responsables: " + Server.HtmlEncode(ex.Message) + "</td></tr>");
+            sb.Append("<tr><td colspan='4' style='color:#dc2626;'>No se pudieron cargar los responsables. Inténtalo nuevamente.</td></tr>");
         }
 
         if (sb.Length == 0)
@@ -114,9 +114,9 @@
                 }
             }
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-            sb.Append("<tr><td colspan='6' style='color:#dc2626;'>Error cargando auditoría: " + Server.HtmlEncode(ex.Message) + "</td></tr>");
+            sb.Append("<tr><td colspan='6' style='color:#dc2626;'>No se pudo cargar la auditoría. Inténtalo nuevamente.</td></tr>");
         }
 
         if (sb.Length == 0)

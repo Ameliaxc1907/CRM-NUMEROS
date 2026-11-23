@@ -108,7 +108,10 @@ public class GuardarTareaHandler : IHttpHandler, IRequiresSessionState
                 {
                     if (tareaId <= 0) throw new InvalidOperationException("Tarea inválida.");
                     string nuevoEst = Str(data, "estado", "COMPLETADA").ToUpperInvariant();
-                    int nuevoAv = (nuevoEst == "COMPLETADA") ? 100 : IntVal(data, "avance");
+                    int nuevoAv = Math.Max(0, Math.Min(100, IntVal(data, "avance")));
+                    if (nuevoEst == "COMPLETADA") nuevoAv = 100;
+                    else if (nuevoAv >= 100 && (nuevoEst == "EN_PROGRESO" || nuevoEst == "PENDIENTE"))
+                        nuevoAv = (nuevoEst == "PENDIENTE") ? 0 : 85;
                     using (SqlCommand cmd = new SqlCommand(
                         "UPDATE dbo.LegalTareas SET Estado = @E, PorcentajeAvance = @A WHERE TareaId = @Id", con))
                     {
@@ -198,6 +201,8 @@ public class GuardarTareaHandler : IHttpHandler, IRequiresSessionState
                 if (avance < 0) avance = 0;
                 if (avance > 100) avance = 100;
                 if (est == "COMPLETADA") avance = 100;
+                else if (avance == 100) est = "COMPLETADA";
+                else if ((est == "EN_PROGRESO" || est == "PENDIENTE") && avance >= 100) avance = (est == "PENDIENTE" ? 0 : 85);
                 object fechaLim = FechaParam(Str(data, "fechaLimite"));
                 string dep = Str(data, "dependencia");
                 string sig = Str(data, "siguienteAccion");

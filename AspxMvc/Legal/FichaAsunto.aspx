@@ -25,12 +25,41 @@
             }
         }
         catch { }
-        if (lista.Count == 0)
-        {
-            lista.Add("Dra. Ana Lucía");
-            lista.Add("Dra. María Belén");
-        }
         return new JavaScriptSerializer().Serialize(lista);
+    }
+
+    protected string ObtenerCatalogosEdicionJson()
+    {
+        var clientes = new List<object>();
+        var paises = new List<object>();
+        var responsables = new List<string>();
+        try
+        {
+            using (SqlConnection con = new SqlConnection(CadenaConexionLegal))
+            {
+                con.Open();
+                using (SqlCommand cmd = new SqlCommand("SELECT ClienteId, NombreRazonSocial FROM dbo.LegalClientes WHERE ISNULL(Activo, 1) = 1 ORDER BY NombreRazonSocial", con))
+                using (SqlDataReader r = cmd.ExecuteReader())
+                {
+                    while (r.Read())
+                        clientes.Add(new { id = Convert.ToInt32(r["ClienteId"]), nombre = Convert.ToString(r["NombreRazonSocial"]) });
+                }
+                using (SqlCommand cmd = new SqlCommand("SELECT PaisId, Nombre FROM dbo.LegalPaises WHERE ISNULL(Activo, 1) = 1 ORDER BY Nombre", con))
+                using (SqlDataReader r = cmd.ExecuteReader())
+                {
+                    while (r.Read())
+                        paises.Add(new { id = Convert.ToInt32(r["PaisId"]), nombre = Convert.ToString(r["Nombre"]) });
+                }
+                using (SqlCommand cmd = new SqlCommand("SELECT Nombre FROM dbo.LegalResponsables WHERE Activo = 1 ORDER BY Nombre", con))
+                using (SqlDataReader r = cmd.ExecuteReader())
+                {
+                    while (r.Read())
+                        responsables.Add(Convert.ToString(r["Nombre"]));
+                }
+            }
+        }
+        catch { }
+        return new JavaScriptSerializer().Serialize(new { clientes = clientes, paises = paises, responsables = responsables });
     }
 
     [WebMethod]
@@ -102,6 +131,8 @@
                         e.ExpedienteId,
                         e.CodigoIdentificador,
                         e.Titulo,
+                        e.ClienteId,
+                        e.PaisId,
                         e.Ambito,
                         e.Materia,
                         e.EntidadJudicatura,
@@ -240,8 +271,10 @@
                             estado = estado,
                             estadoClass = estadoClass,
                             ambito = ambito,
+                            paisId = r["PaisId"] == DBNull.Value ? 1 : Convert.ToInt32(r["PaisId"]),
                             pais = pais,
                             bandera = "",
+                            clienteId = r["ClienteId"] == DBNull.Value ? 0 : Convert.ToInt32(r["ClienteId"]),
                             cliente = cliente,
                             contraparte = contraparte,
                             abogadoContra = abogadoContra,
@@ -3691,12 +3724,30 @@
             fechaIso = fp[2] + '-' + fp[1] + '-' + fp[0];
         }
 
-        var resps = <%= ObtenerResponsablesJson() %>;
-        if (a.responsable && resps.indexOf(a.responsable) < 0) resps.unshift(a.responsable);
+        var catEd = <%= ObtenerCatalogosEdicionJson() %>;
+        var resps = catEd.responsables || [];
         var optsResp = '';
         for (var i = 0; i < resps.length; i++) {
             optsResp += '<option value="' + resps[i] + '"' + (resps[i] === a.responsable ? ' selected' : '') + '>' + resps[i] + '</option>';
         }
+
+        var clientes = catEd.clientes || [];
+        var optsCli = '';
+        for (var cIdx = 0; cIdx < clientes.length; cIdx++) {
+            var cl = clientes[cIdx];
+            var selCl = (a.clienteId && cl.id === a.clienteId) || (!a.clienteId && cl.nombre === a.cliente);
+            optsCli += '<option value="' + cl.id + '"' + (selCl ? ' selected' : '') + '>' + cl.nombre + '</option>';
+        }
+
+        var paises = catEd.paises || [];
+        var optsPais = '';
+        for (var pIdx = 0; pIdx < paises.length; pIdx++) {
+            var ps = paises[pIdx];
+            var selPs = (a.paisId && ps.id === a.paisId) || (!a.paisId && ps.nombre === a.pais);
+            optsPais += '<option value="' + ps.id + '"' + (selPs ? ' selected' : '') + '>' + ps.nombre + '</option>';
+        }
+
+        var esIntl = ((a.ambito || '').toUpperCase().indexOf('INTER') >= 0);
 
         var estados = ['ACTIVO', 'En revisión', 'En proceso', 'Pendiente', 'Urgente'];
         if (a.estado && estados.indexOf(a.estado) < 0) estados.unshift(a.estado);
@@ -3714,11 +3765,19 @@
 
         Swal.fire({
             title: 'Editar asunto',
-            width: 580,
+            width: 600,
             html:
                 '<div style="text-align:left;display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px;">' +
                 '  <div style="grid-column:1 / -1;"><label style="font-size:0.78rem;font-weight:700;color:#334155;display:block;margin-bottom:4px;">Título del asunto *</label>' +
                 '    <input id="swalEdTitulo" class="swal2-input" style="width:100%;box-sizing:border-box;margin:0;height:38px;font-size:0.85rem;" value="' + (a.titulo || '').replace(/"/g, '&quot;') + '" /></div>' +
+                '  <div><label style="font-size:0.78rem;font-weight:700;color:#334155;display:block;margin-bottom:4px;">Cliente</label>' +
+                '    <select id="swalEdCliente" class="swal2-input" style="width:100%;box-sizing:border-box;margin:0;height:38px;font-size:0.84rem;padding:4px 8px;">' + optsCli + '</select></div>' +
+                '  <div><label style="font-size:0.78rem;font-weight:700;color:#334155;display:block;margin-bottom:4px;">País</label>' +
+                '    <select id="swalEdPais" class="swal2-input" style="width:100%;box-sizing:border-box;margin:0;height:38px;font-size:0.84rem;padding:4px 8px;">' + optsPais + '</select></div>' +
+                '  <div><label style="font-size:0.78rem;font-weight:700;color:#334155;display:block;margin-bottom:4px;">Ámbito</label>' +
+                '    <select id="swalEdAmbito" class="swal2-input" style="width:100%;box-sizing:border-box;margin:0;height:38px;font-size:0.84rem;padding:4px 8px;">' +
+                '      <option value="LOCAL"' + (!esIntl ? ' selected' : '') + '>Local (Ecuador)</option><option value="INTERNACIONAL"' + (esIntl ? ' selected' : '') + '>Internacional</option>' +
+                '    </select></div>' +
                 '  <div><label style="font-size:0.78rem;font-weight:700;color:#334155;display:block;margin-bottom:4px;">Tipo / Materia</label>' +
                 '    <select id="swalEdMateria" class="swal2-input" style="width:100%;box-sizing:border-box;margin:0;height:38px;font-size:0.84rem;padding:4px 8px;">' + optsMat + '</select></div>' +
                 '  <div><label style="font-size:0.78rem;font-weight:700;color:#334155;display:block;margin-bottom:4px;">Estado</label>' +
@@ -3729,13 +3788,36 @@
                 '    <input id="swalEdVence" type="date" class="swal2-input" style="width:100%;box-sizing:border-box;margin:0;height:38px;font-size:0.84rem;" value="' + fechaIso + '" /></div>' +
                 '  <div><label style="font-size:0.78rem;font-weight:700;color:#334155;display:block;margin-bottom:4px;">Entidad / Judicatura</label>' +
                 '    <input id="swalEdEntidad" class="swal2-input" style="width:100%;box-sizing:border-box;margin:0;height:38px;font-size:0.84rem;" value="' + (a.entidad && a.entidad !== 'Por definir' ? a.entidad : '').replace(/"/g, '&quot;') + '" placeholder="Ej. Unidad Judicial Civil" /></div>' +
-                '  <div><label style="font-size:0.78rem;font-weight:700;color:#334155;display:block;margin-bottom:4px;">N° Trámite / Proceso</label>' +
+                '  <div style="grid-column:1 / -1;"><label style="font-size:0.78rem;font-weight:700;color:#334155;display:block;margin-bottom:4px;">N° Trámite / Proceso</label>' +
                 '    <input id="swalEdProceso" class="swal2-input" style="width:100%;box-sizing:border-box;margin:0;height:38px;font-size:0.84rem;" value="' + (a.proceso || '').replace(/"/g, '&quot;') + '" /></div>' +
                 '</div>',
             showCancelButton: true,
             confirmButtonText: 'Guardar cambios',
             cancelButtonText: 'Cancelar',
             confirmButtonColor: '#2563eb',
+            didOpen: function () {
+                var selPais = document.getElementById('swalEdPais');
+                var selAmb = document.getElementById('swalEdAmbito');
+                function syncAmbitoEd() {
+                    if (!selPais || !selAmb || selPais.selectedIndex < 0) return;
+                    var pTxt = (selPais.options[selPais.selectedIndex].text || '').trim().toLowerCase();
+                    selAmb.value = (pTxt === 'ecuador') ? 'LOCAL' : 'INTERNACIONAL';
+                }
+                if (selPais && selAmb) {
+                    selPais.addEventListener('change', syncAmbitoEd);
+                    selAmb.addEventListener('change', function () {
+                        if (selAmb.value === 'LOCAL') {
+                            for (var p = 0; p < selPais.options.length; p++) {
+                                if ((selPais.options[p].text || '').trim().toLowerCase() === 'ecuador') {
+                                    selPais.selectedIndex = p;
+                                    break;
+                                }
+                            }
+                        }
+                    });
+                    syncAmbitoEd();
+                }
+            },
             preConfirm: function () {
                 var titulo = document.getElementById('swalEdTitulo').value.trim();
                 if (!titulo) {
@@ -3746,6 +3828,9 @@
                     accion: 'editar',
                     expedienteKey: currentExpKey,
                     titulo: titulo,
+                    clienteId: parseInt(document.getElementById('swalEdCliente').value, 10) || 1,
+                    paisId: parseInt(document.getElementById('swalEdPais').value, 10) || 1,
+                    ambito: document.getElementById('swalEdAmbito').value,
                     materia: document.getElementById('swalEdMateria').value,
                     estado: document.getElementById('swalEdEstado').value,
                     responsable: document.getElementById('swalEdResp').value,
@@ -3766,6 +3851,14 @@
                     return;
                 }
                 a.titulo = d.titulo;
+                if (d.clienteId) a.clienteId = d.clienteId;
+                if (d.cliente) a.cliente = d.cliente;
+                if (d.paisId) a.paisId = d.paisId;
+                if (d.pais) a.pais = d.pais;
+                if (d.ambito) {
+                    a.ambito = (d.ambito === 'INTERNACIONAL') ? 'Internacional' : 'Local';
+                    a.avatarColor = a.ambito === 'Internacional' ? '#1e3a8a' : '#0f766e';
+                }
                 a.materia = d.materia;
                 a.tipo = d.materia;
                 a.estado = d.estado;

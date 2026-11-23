@@ -110,6 +110,7 @@ public class DocumentoExpediente : IHttpHandler, IRequiresSessionState
                         string ct = Convert.ToString(r["ContentType"]);
                         byte[] bytes = (byte[])r["Contenido"];
                         context.Response.Clear();
+                        context.Response.AddHeader("X-Content-Type-Options", "nosniff");
                         context.Response.ContentType = string.IsNullOrEmpty(ct) ? "application/octet-stream" : ct;
                         context.Response.AddHeader("Content-Disposition", "attachment; filename=\"" + nom.Replace("\"", "") + "\"");
                         context.Response.BinaryWrite(bytes);
@@ -169,6 +170,9 @@ public class DocumentoExpediente : IHttpHandler, IRequiresSessionState
                 if (file.ContentLength > 15 * 1024 * 1024) throw new InvalidOperationException("El archivo supera el límite de 15 MB.");
 
                 string nom = Path.GetFileName(file.FileName);
+                string extArch = Path.GetExtension(nom ?? "").ToLowerInvariant();
+                if (extArch == ".exe" || extArch == ".bat" || extArch == ".cmd" || extArch == ".ps1" || extArch == ".vbs" || extArch == ".js" || extArch == ".aspx" || extArch == ".ashx" || extArch == ".ascx" || extArch == ".cs" || extArch == ".dll" || extArch == ".php" || extArch == ".html" || extArch == ".htm" || extArch == ".msi" || extArch == ".scr")
+                    throw new InvalidOperationException("Tipo de archivo no permitido por seguridad.");
                 byte[] bytes;
                 using (var ms = new MemoryStream()) { file.InputStream.CopyTo(ms); bytes = ms.ToArray(); }
 

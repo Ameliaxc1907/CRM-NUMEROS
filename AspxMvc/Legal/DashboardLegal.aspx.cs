@@ -141,8 +141,31 @@ namespace AspxMvc.Legal
                         ltTotalAsuntos.Text = KpiActivos.ToString();
                     }
 
-                    // 2. Asuntos por país
-                    string queryPaises = @"
+                    // 2. Asuntos por país (priorizando país del seguimiento internacional cuando existe)
+                    bool tieneSegPais = new SqlCommand("SELECT CASE WHEN OBJECT_ID('dbo.LegalSeguimientoPais','U') IS NOT NULL THEN 1 ELSE 0 END", con).ExecuteScalar().ToString() == "1";
+                    string queryPaises = tieneSegPais
+                        ? @"
+                        ;WITH AsuntosPais AS (
+                            SELECT COALESCE(NULLIF(LTRIM(RTRIM(s.Pais)), ''), ISNULL(p.Nombre, 'Otros')) AS Pais
+                            FROM dbo.LegalExpedientes e
+                            LEFT JOIN dbo.LegalPaises p ON e.PaisId = p.PaisId
+                            OUTER APPLY (
+                                SELECT TOP 1 Pais
+                                FROM dbo.LegalSeguimientoPais sp
+                                WHERE sp.ExpedienteId = e.ExpedienteId
+                                ORDER BY sp.SeguimientoId DESC
+                            ) s
+                            WHERE " + condFechaAlias + @"
+                            UNION ALL
+                            SELECT Pais
+                            FROM dbo.LegalSeguimientoPais
+                            WHERE ISNULL(ExpedienteId, 0) = 0 AND Estado <> 'Completado'
+                        )
+                        SELECT Pais, COUNT(*) AS Total
+                        FROM AsuntosPais
+                        GROUP BY Pais
+                        ORDER BY Total DESC, Pais ASC"
+                        : @"
                         SELECT ISNULL(p.Nombre, 'Otros') AS Pais, COUNT(*) AS Total
                         FROM LegalExpedientes e
                         LEFT JOIN LegalPaises p ON e.PaisId = p.PaisId
@@ -160,7 +183,7 @@ namespace AspxMvc.Legal
                         {
                             string nombrePais = r["Pais"].ToString();
                             int cant = Convert.ToInt32(r["Total"]);
-                            if (idx < 4 && !nombrePais.Equals("Otros", StringComparison.OrdinalIgnoreCase))
+                            if (idx < 8 && !nombrePais.Equals("Otros", StringComparison.OrdinalIgnoreCase))
                             {
                                 paises.Add(new System.Collections.Generic.KeyValuePair<string, int>(nombrePais, cant));
                                 idx++;
@@ -176,13 +199,26 @@ namespace AspxMvc.Legal
                         paises.Add(new System.Collections.Generic.KeyValuePair<string, int>("Otros", otrosTotal));
                     }
 
-                    string[] paleta = { "#1D63DC", "#0EA5E9", "#F59E0B", "#10B981" };
+                    string[] paleta = { "#1D63DC", "#0EA5E9", "#F59E0B", "#10B981", "#8B5CF6", "#EC4899", "#14B8A6", "#F97316" };
                     var isoMap = new System.Collections.Generic.Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
                     {
                         { "Ecuador", "ec" }, { "Colombia", "co" }, { "Perú", "pe" }, { "Peru", "pe" },
                         { "Chile", "cl" }, { "México", "mx" }, { "Mexico", "mx" }, { "Argentina", "ar" },
                         { "Costa Rica", "cr" }, { "Paraguay", "py" }, { "Brasil", "br" }, { "Portugal", "pt" },
-                        { "Japón", "jp" }, { "Japon", "jp" }, { "España", "es" }, { "Estados Unidos", "us" }
+                        { "Japón", "jp" }, { "Japon", "jp" }, { "España", "es" }, { "Estados Unidos", "us" },
+                        { "Panamá", "pa" }, { "Panama", "pa" }, { "Uruguay", "uy" }, { "Bolivia", "bo" },
+                        { "Venezuela", "ve" }, { "Canadá", "ca" }, { "Canada", "ca" }, { "Reino Unido", "gb" },
+                        { "Francia", "fr" }, { "Alemania", "de" }, { "Italia", "it" }, { "Suiza", "ch" }, { "China", "cn" }
+                    };
+                    var emojiMap = new System.Collections.Generic.Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+                    {
+                        { "Ecuador", "🇪🇨" }, { "Colombia", "🇨🇴" }, { "Perú", "🇵🇪" }, { "Peru", "🇵🇪" },
+                        { "Chile", "🇨🇱" }, { "México", "🇲🇽" }, { "Mexico", "🇲🇽" }, { "Argentina", "🇦🇷" },
+                        { "Costa Rica", "🇨🇷" }, { "Paraguay", "🇵🇾" }, { "Brasil", "🇧🇷" }, { "Portugal", "🇵🇹" },
+                        { "Japón", "🇯🇵" }, { "Japon", "🇯🇵" }, { "España", "🇪🇸" }, { "Estados Unidos", "🇺🇸" },
+                        { "Panamá", "🇵🇦" }, { "Panama", "🇵🇦" }, { "Uruguay", "🇺🇾" }, { "Bolivia", "🇧🇴" },
+                        { "Venezuela", "🇻🇪" }, { "Canadá", "🇨🇦" }, { "Canada", "🇨🇦" }, { "Reino Unido", "🇬🇧" },
+                        { "Francia", "🇫🇷" }, { "Alemania", "🇩🇪" }, { "Italia", "🇮🇹" }, { "Suiza", "🇨🇭" }, { "China", "🇨🇳" }
                     };
                     if (paises.Count > 0)
                     {
@@ -197,8 +233,9 @@ namespace AspxMvc.Legal
                             string pName = paises[i].Key;
                             int pCount = paises[i].Value;
                             string iso2 = isoMap.ContainsKey(pName) ? isoMap[pName] : "";
+                            string emoji = emojiMap.ContainsKey(pName) ? emojiMap[pName] : "";
                             string flagHtml = !string.IsNullOrEmpty(iso2)
-                                ? "<img src='https://flagcdn.com/w20/" + iso2 + ".png' alt='' style='width:16px;height:12px;border-radius:2px;object-fit:cover;box-shadow:0 0 0 1px rgba(15,23,42,.08);flex-shrink:0;' />"
+                                ? "<img src='https://flagcdn.com/w20/" + iso2 + ".png' alt='" + HttpUtility.HtmlAttributeEncode(emoji) + "' title='" + HttpUtility.HtmlAttributeEncode((emoji + " " + pName).Trim()) + "' onerror=\"this.outerHTML='<span>" + HttpUtility.JavaScriptStringEncode(emoji) + "</span>'\" style='width:16px;height:12px;border-radius:2px;object-fit:cover;box-shadow:0 0 0 1px rgba(15,23,42,.08);flex-shrink:0;' />"
                                 : "<span style='width:8px;height:8px;border-radius:9999px;background:" + color + ";display:inline-block;flex-shrink:0;'></span>";
 
                             sbLeg.Append("<div style='display:flex;flex-direction:column;gap:3px;'>")
@@ -226,22 +263,24 @@ namespace AspxMvc.Legal
                         HtmlPaisesLeyenda = "<div style='color:#64748B;font-size:12px;'>Sin expedientes</div>";
                     }
 
-                    // 3. Carga de trabajo por abogada (expedientes + tareas activas y alertas)
+                    // 3. Carga de trabajo por abogada (expedientes + tareas activas, filtrado por responsables activos)
+                    bool tieneResp = new SqlCommand("SELECT CASE WHEN OBJECT_ID('dbo.LegalResponsables','U') IS NOT NULL THEN 1 ELSE 0 END", con).ExecuteScalar().ToString() == "1";
                     string queryCarga = @"
                         ;WITH Base AS (
-                            SELECT ISNULL(NULLIF(LTRIM(RTRIM(AbogadaResponsable)), ''), 'Sin asignar') AS Abogada, 1 AS Peso, 0 AS Alerta
+                            SELECT LTRIM(RTRIM(AbogadaResponsable)) AS Abogada, 1 AS Peso, 0 AS Alerta
                             FROM dbo.LegalExpedientes
-                            WHERE " + condFecha + @"
+                            WHERE " + condFecha + @" AND NULLIF(LTRIM(RTRIM(AbogadaResponsable)), '') IS NOT NULL
                             UNION ALL
-                            SELECT ISNULL(NULLIF(LTRIM(RTRIM(Responsable)), ''), 'Sin asignar') AS Abogada, 1 AS Peso,
+                            SELECT LTRIM(RTRIM(Responsable)) AS Abogada, 1 AS Peso,
                                    CASE WHEN Prioridad = 'URGENTE' OR (FechaLimite IS NOT NULL AND FechaLimite < CAST(DATEADD(hour,-5,GETUTCDATE()) AS DATE)) THEN 1 ELSE 0 END AS Alerta
                             FROM dbo.LegalTareas
-                            WHERE Estado <> 'COMPLETADA'
+                            WHERE Estado <> 'COMPLETADA' AND NULLIF(LTRIM(RTRIM(Responsable)), '') IS NOT NULL
                         )
-                        SELECT TOP 6 Abogada, SUM(Peso) AS Total, MAX(Alerta) AS TieneAlerta
-                        FROM Base
-                        GROUP BY Abogada
-                        ORDER BY Total DESC, Abogada ASC";
+                        SELECT TOP 6 b.Abogada, SUM(b.Peso) AS Total, MAX(b.Alerta) AS TieneAlerta
+                        FROM Base b
+                        " + (tieneResp ? "INNER JOIN dbo.LegalResponsables r ON r.Activo = 1 AND LOWER(LTRIM(RTRIM(r.Nombre))) = LOWER(b.Abogada)" : "") + @"
+                        GROUP BY b.Abogada
+                        ORDER BY Total DESC, b.Abogada ASC";
 
                     var cargas = new System.Collections.Generic.List<Tuple<string, int, bool>>();
                     using (SqlCommand cmd = new SqlCommand(queryCarga, con))

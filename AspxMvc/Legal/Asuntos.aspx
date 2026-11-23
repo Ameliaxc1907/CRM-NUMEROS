@@ -131,20 +131,13 @@
                     while (r.Read())
                         clientes.Add(new { id = Convert.ToInt32(r["ClienteId"]), nombre = Convert.ToString(r["NombreRazonSocial"]) });
                 }
-                using (SqlCommand cmd = new SqlCommand("SELECT PaisId, Nombre FROM dbo.LegalPaises ORDER BY Nombre", con))
+                using (SqlCommand cmd = new SqlCommand("SELECT PaisId, Nombre FROM dbo.LegalPaises WHERE ISNULL(Activo, 1) = 1 ORDER BY Nombre", con))
                 using (SqlDataReader r = cmd.ExecuteReader())
                 {
                     while (r.Read())
                         paises.Add(new { id = Convert.ToInt32(r["PaisId"]), nombre = Convert.ToString(r["Nombre"]) });
                 }
-                using (SqlCommand cmd = new SqlCommand(@"
-                    SELECT Nombre FROM dbo.LegalResponsables WHERE Activo = 1
-                    UNION
-                    SELECT DISTINCT LTRIM(RTRIM(AbogadaResponsable)) AS Nombre
-                    FROM dbo.LegalExpedientes
-                    WHERE ISNULL(LTRIM(RTRIM(AbogadaResponsable)), '') <> ''
-                      AND LTRIM(RTRIM(AbogadaResponsable)) NOT IN (SELECT Nombre FROM dbo.LegalResponsables WHERE Activo = 0)
-                    ORDER BY Nombre", con))
+                using (SqlCommand cmd = new SqlCommand("SELECT Nombre FROM dbo.LegalResponsables WHERE Activo = 1 ORDER BY Nombre", con))
                 using (SqlDataReader r = cmd.ExecuteReader())
                 {
                     while (r.Read())
@@ -153,11 +146,6 @@
             }
         }
         catch { }
-        if (responsables.Count == 0)
-        {
-            responsables.Add("Dra. Ana Lucía");
-            responsables.Add("Dra. María Belén");
-        }
         return new JavaScriptSerializer().Serialize(new { clientes = clientes, paises = paises, responsables = responsables });
     }
 </script>
@@ -255,6 +243,38 @@
         .btn-more-dots:hover {
             background: #f9fafb;
         }
+        .more-menu-wrap { position: relative; display: inline-flex; }
+        .more-menu-dropdown {
+            display: none;
+            position: absolute;
+            right: 0;
+            top: calc(100% + 6px);
+            min-width: 270px;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
+            padding: 6px;
+            z-index: 60;
+        }
+        .more-menu-dropdown.open { display: flex; flex-direction: column; gap: 2px; }
+        .more-menu-item {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            width: 100%;
+            text-align: left;
+            background: transparent;
+            border: none;
+            border-radius: 7px;
+            padding: 9px 11px;
+            font-size: 0.83rem;
+            font-weight: 600;
+            color: #1e293b;
+            cursor: pointer;
+            transition: background 0.12s, color 0.12s;
+        }
+        .more-menu-item:hover { background: #eff6ff; color: #1d4ed8; }
 
         /* ===== TOOLBAR DE FILTROS  ===== */
         .asuntos-toolbar {
@@ -485,9 +505,22 @@
             <button type="button" class="btn-new-asunto" onclick="abrirModalNuevoAsunto()">
                 ＋ Nuevo asunto
             </button>
-            <button type="button" class="btn-more-dots" onclick="alert('Opciones generales:\n- Exportar catálogo completo de asuntos a Excel\n- Reasignación masiva de expedientes\n- Informe consolidado de carga procesal')">
-                ⋮
-            </button>
+            <div class="more-menu-wrap" id="wrapMoreAsuntos">
+                <button type="button" class="btn-more-dots" id="btnMoreAsuntos" aria-haspopup="true" aria-expanded="false" onclick="toggleMenuMoreAsuntos(event)">
+                    ⋮
+                </button>
+                <div id="menuMoreAsuntos" class="more-menu-dropdown" role="menu">
+                    <button type="button" class="more-menu-item" role="menuitem" onclick="cerrarMenuMoreAsuntos(); exportarAsuntosExcel();">
+                        <span>📊</span><span>Exportar catálogo de asuntos (Excel)</span>
+                    </button>
+                    <button type="button" class="more-menu-item" role="menuitem" onclick="cerrarMenuMoreAsuntos(); abrirModalReasignacionMasiva();">
+                        <span>🔄</span><span>Reasignación masiva de expedientes</span>
+                    </button>
+                    <button type="button" class="more-menu-item" role="menuitem" onclick="cerrarMenuMoreAsuntos(); window.location.href='Reportes.aspx';">
+                        <span>📈</span><span>Informe consolidado de carga procesal</span>
+                    </button>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -504,11 +537,6 @@
 
             <select id="fltPais" class="filter-select">
                 <option value="">País: Todos</option>
-                <option value="Perú">Perú</option>
-                <option value="Chile">Chile</option>
-                <option value="México">México</option>
-                <option value="Ecuador">Ecuador</option>
-                <option value="Colombia">Colombia</option>
             </select>
 
             <select id="fltCliente" class="filter-select">
@@ -744,6 +772,29 @@
             confirmButtonText: 'Guardar asunto',
             cancelButtonText: 'Cancelar',
             confirmButtonColor: '#2563eb',
+            didOpen: function () {
+                var selPais = document.getElementById('swalAsuntoPais');
+                var selAmb = document.getElementById('swalAsuntoAmbito');
+                function syncAmbitoDesdePais() {
+                    if (!selPais || !selAmb || selPais.selectedIndex < 0) return;
+                    var pTxt = (selPais.options[selPais.selectedIndex].text || '').trim().toLowerCase();
+                    selAmb.value = (pTxt === 'ecuador') ? 'LOCAL' : 'INTERNACIONAL';
+                }
+                if (selPais && selAmb) {
+                    selPais.addEventListener('change', syncAmbitoDesdePais);
+                    selAmb.addEventListener('change', function () {
+                        if (selAmb.value === 'LOCAL') {
+                            for (var i = 0; i < selPais.options.length; i++) {
+                                if ((selPais.options[i].text || '').trim().toLowerCase() === 'ecuador') {
+                                    selPais.selectedIndex = i;
+                                    break;
+                                }
+                            }
+                        }
+                    });
+                    syncAmbitoDesdePais();
+                }
+            },
             preConfirm: function () {
                 var titulo = document.getElementById('swalAsuntoTitulo').value.trim();
                 if (!titulo) {
@@ -795,6 +846,144 @@
                 tbody.insertBefore(tr, tbody.firstChild);
                 if (window.aplicarFiltrosAsuntos) window.aplicarFiltrosAsuntos();
                 Swal.fire({ icon: 'success', title: 'Guardado', text: 'Asunto ' + d.codigoIdentificador + ' agregado a la lista.', timer: 2000, showConfirmButton: false });
+            }).catch(function () {
+                Swal.fire({ icon: 'error', title: 'Error de conexión', text: 'No se pudo conectar con el servidor.' });
+            });
+        });
+    }
+
+    function toggleMenuMoreAsuntos(ev) {
+        if (ev) ev.stopPropagation();
+        var menu = document.getElementById('menuMoreAsuntos');
+        var btn = document.getElementById('btnMoreAsuntos');
+        if (!menu) return;
+        var open = !menu.classList.contains('open');
+        menu.classList.toggle('open', open);
+        if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+
+    function cerrarMenuMoreAsuntos() {
+        var menu = document.getElementById('menuMoreAsuntos');
+        var btn = document.getElementById('btnMoreAsuntos');
+        if (menu) menu.classList.remove('open');
+        if (btn) btn.setAttribute('aria-expanded', 'false');
+    }
+
+    document.addEventListener('click', function (ev) {
+        var wrap = document.getElementById('wrapMoreAsuntos');
+        if (wrap && !wrap.contains(ev.target)) cerrarMenuMoreAsuntos();
+    });
+
+    function exportarAsuntosExcel() {
+        var rows = document.querySelectorAll('#tbodyAsuntos tr[data-id]');
+        var ids = [];
+        for (var i = 0; i < rows.length; i++) {
+            if (rows[i].style.display !== 'none') {
+                var did = (rows[i].getAttribute('data-id') || '').replace('EXP-', '').trim();
+                if (did) ids.push(did);
+            }
+        }
+        if (ids.length === 0) {
+            Swal.fire({ icon: 'info', title: 'Sin registros', text: 'No hay asuntos visibles para exportar.' });
+            return;
+        }
+        var form = document.createElement('form');
+        form.method = 'POST';
+        form.action = 'GuardarAsunto.ashx';
+        form.style.display = 'none';
+        var inpAcc = document.createElement('input');
+        inpAcc.type = 'hidden'; inpAcc.name = 'accion'; inpAcc.value = 'exportar_excel';
+        var inpIds = document.createElement('input');
+        inpIds.type = 'hidden'; inpIds.name = 'ids'; inpIds.value = ids.join(',');
+        form.appendChild(inpAcc);
+        form.appendChild(inpIds);
+        document.body.appendChild(form);
+        form.submit();
+        document.body.removeChild(form);
+    }
+
+    function abrirModalReasignacionMasiva() {
+        var rows = document.querySelectorAll('#tbodyAsuntos tr[data-id]');
+        var conteo = {};
+        for (var i = 0; i < rows.length; i++) {
+            var c = rows[i].cells;
+            if (!c || c.length < 7) continue;
+            var resp = (c[6].textContent || '').trim();
+            if (resp) conteo[resp] = (conteo[resp] || 0) + 1;
+        }
+        var actuales = Object.keys(conteo).sort();
+        var activas = (LEGAL_CATALOGOS && LEGAL_CATALOGOS.responsables) ? LEGAL_CATALOGOS.responsables : [];
+
+        if (actuales.length === 0) {
+            Swal.fire({ icon: 'info', title: 'Sin asuntos', text: 'No hay expedientes registrados para reasignar.' });
+            return;
+        }
+        if (activas.length === 0) {
+            Swal.fire({ icon: 'warning', title: 'Sin responsables activas', text: 'Agrega al menos una abogada activa en Configuración Legal.' });
+            return;
+        }
+
+        function escHtml(s) {
+            return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+
+        var optsOrigen = actuales.map(function (r) {
+            return '<option value="' + escHtml(r) + '">' + escHtml(r) + ' (' + conteo[r] + ')</option>';
+        }).join('');
+        var optsDestino = activas.map(function (r) {
+            return '<option value="' + escHtml(r) + '">' + escHtml(r) + '</option>';
+        }).join('');
+
+        Swal.fire({
+            title: 'Reasignación masiva de expedientes',
+            width: 480,
+            html:
+                '<div style="text-align:left;display:flex;flex-direction:column;gap:12px;margin-top:6px;">' +
+                '  <div style="font-size:12.5px;color:#475569;">Transfiere todos los asuntos de un responsable actual a una abogada activa de Configuración Legal.</div>' +
+                '  <div><label style="font-size:0.78rem;font-weight:700;color:#334155;display:block;margin-bottom:4px;">Responsable actual</label>' +
+                '    <select id="swalReasigOrigen" class="swal2-input" style="width:100%;box-sizing:border-box;margin:0;height:38px;font-size:0.85rem;padding:4px 8px;">' + optsOrigen + '</select></div>' +
+                '  <div><label style="font-size:0.78rem;font-weight:700;color:#334155;display:block;margin-bottom:4px;">Nueva abogada responsable</label>' +
+                '    <select id="swalReasigDestino" class="swal2-input" style="width:100%;box-sizing:border-box;margin:0;height:38px;font-size:0.85rem;padding:4px 8px;">' + optsDestino + '</select></div>' +
+                '</div>',
+            showCancelButton: true,
+            confirmButtonText: 'Reasignar asuntos',
+            cancelButtonText: 'Cancelar',
+            confirmButtonColor: '#2563eb',
+            preConfirm: function () {
+                var origen = document.getElementById('swalReasigOrigen').value;
+                var destino = document.getElementById('swalReasigDestino').value;
+                if (!origen || !destino) {
+                    Swal.showValidationMessage('Selecciona ambos responsables.');
+                    return false;
+                }
+                if (origen.toLowerCase() === destino.toLowerCase()) {
+                    Swal.showValidationMessage('El responsable origen y destino deben ser distintos.');
+                    return false;
+                }
+                return { origen: origen, destino: destino };
+            }
+        }).then(function (res) {
+            if (!res.isConfirmed || !res.value) return;
+            fetch('GuardarAsunto.ashx', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json; charset=utf-8' },
+                body: JSON.stringify({
+                    accion: 'reasignar_masivo',
+                    origen: res.value.origen,
+                    destino: res.value.destino
+                })
+            }).then(function (r) { return r.json(); }).then(function (d) {
+                if (!d || !d.success) {
+                    Swal.fire({ icon: 'error', title: 'Error', text: (d && d.mensaje) || 'No se pudo completar la reasignación.' });
+                    return;
+                }
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Reasignación completada',
+                    text: 'Se reasignaron ' + (d.actualizados || 0) + ' expediente(s) a ' + res.value.destino + '.',
+                    timer: 1800,
+                    showConfirmButton: false
+                }).then(function () { window.location.reload(); });
             }).catch(function () {
                 Swal.fire({ icon: 'error', title: 'Error de conexión', text: 'No se pudo conectar con el servidor.' });
             });
