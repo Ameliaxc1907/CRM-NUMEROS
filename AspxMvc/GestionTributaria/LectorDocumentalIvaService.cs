@@ -55,6 +55,12 @@ namespace AspxMvc.GestionTributaria
         public string PeriodoDetectado { get; set; }
         public decimal? TotalIvaFacturado { get; set; }
         public decimal TotalIvaSolicitado { get; set; }
+        public decimal? TotalDeclarado { get; set; }
+        public decimal? DiferenciaTotal { get; set; }
+        public bool IdentificacionNoCoincide { get; set; }
+        public bool PeriodoNoCoincide { get; set; }
+        public bool TieneDiscrepanciaBloqueante { get; set; }
+        public int FilasNoLeidas { get; set; }
         public List<ComprobanteDocumentoIva> Comprobantes { get; private set; }
         public List<string> Advertencias { get; private set; }
         public List<string> Errores { get; private set; }
@@ -155,6 +161,7 @@ namespace AspxMvc.GestionTributaria
             }
 
             CalcularTotalesYDuplicados(res);
+            ValidarIdentificacionPeriodoYReconciliacion(res, identificacionClienteEsperada, periodoEsperado);
             if (res.Errores.Count == 0 && res.Comprobantes.Count == 0)
                 res.Advertencias.Add("No se identificaron comprobantes válidos en el documento.");
             res.LecturaExitosa = res.Errores.Count == 0;
@@ -418,30 +425,68 @@ namespace AspxMvc.GestionTributaria
             string idEsperada,
             string periodoEsperado)
         {
-            var mId = Regex.Match(texto ?? string.Empty, @"Identificaci[oó]n[^:]*:\s*(\d{10,13})", RegexOptions.IgnoreCase);
-            if (mId.Success && string.IsNullOrEmpty(res.IdentificacionDetectada))
+            string src = texto ?? string.Empty;
+            if (string.IsNullOrEmpty(res.IdentificacionDetectada))
             {
-                res.IdentificacionDetectada = mId.Groups[1].Value;
-                if (!string.IsNullOrWhiteSpace(idEsperada) && !IdentificacionCoincide(res.IdentificacionDetectada, idEsperada))
-                    res.Advertencias.Add("La identificación detectada (" + res.IdentificacionDetectada + ") no coincide con el cliente de la orden (" + idEsperada + ").");
+                var mId = Regex.Match(src, @"Identificaci[oó]n[^:\r\n]*:\s*(\d{10,13})\b", RegexOptions.IgnoreCase);
+                if (!mId.Success)
+                    mId = Regex.Match(src, @"Identificaci[oó]n[^\r\n]*[\r\n]+\s*(\d{10,13})\b", RegexOptions.IgnoreCase);
+                if (mId.Success)
+                    res.IdentificacionDetectada = mId.Groups[1].Value;
             }
-            var mPer = Regex.Match(texto ?? string.Empty, @"Per[ií]odo[^:]*:\s*([A-Za-záéíóúñ]+\s+\d{4})", RegexOptions.IgnoreCase);
-            if (mPer.Success && string.IsNullOrEmpty(res.PeriodoDetectado))
+            if (string.IsNullOrEmpty(res.PeriodoDetectado))
             {
-                res.PeriodoDetectado = mPer.Groups[1].Value.Trim();
-                if (!string.IsNullOrWhiteSpace(periodoEsperado) && !string.Equals(res.PeriodoDetectado, periodoEsperado, StringComparison.OrdinalIgnoreCase))
-                    res.Advertencias.Add("El período detectado (" + res.PeriodoDetectado + ") difiere del período de la orden (" + periodoEsperado + ").");
+                var mPer = Regex.Match(src, @"Per[ií]odo[^:\r\n]*:\s*([A-Za-záéíóúñ]+\s+\d{4})", RegexOptions.IgnoreCase);
+                if (mPer.Success)
+                    res.PeriodoDetectado = mPer.Groups[1].Value.Trim();
+            }
+            if (!res.TotalDeclarado.HasValue)
+            {
+                var mTot = Regex.Match(src, @"Total\s+solicitado[\s\r\n:]*?(?:USD|\$)?\s*(\d+(?:[.,]\d{1,2}))", RegexOptions.IgnoreCase | RegexOptions.Singleline);
+                if (mTot.Success)
+                {
+                    string advTot;
+                    decimal? totDecl = ParsearDecimal(null, mTot.Groups[1].Value, out advTot);
+                    if (totDecl.HasValue)
+                        res.TotalDeclarado = totDecl.Value;
+                }
             }
 
-            foreach (string rawLine in (texto ?? string.Empty).Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries))
+            foreach (string rawLine in src.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries))
             {
                 string line = rawLine.Trim();
-                var m = Regex.Match(line, @"(?<ruc>\d{13})\s+(?<comp>\d{3}-\d{3}-\d{6,9})\s+(?<fecha>\d{2}/\d{2}/\d{4})\s+\$?\s*(?<fact>[^\s]+)\s+\$?\s*(?<sol>[^\s]+)(?:\s+(?<gasto>.+))?");
+                if (string.IsNullOrWhiteSpace(line) || Regex.IsMatch(line, @"^\d+\s*/\s*\d+$"))
+                    continue;
+
+                var m = Regex.Match(
+                    line,
+                    @"^(?:\d+\s+)?(?<ruc>\d{13})\s+(?<comp>\d{3}-\d{3}-\d{1,9})\s+(?<fecha>(?:\d{2}/\d{2}/\d{4}|\d{4}-\d{2}-\d{2}))\s+\$?\s*(?<m1>[^\s]+)(?:\s+\$?\s*(?<m2>[^\s]+))?(?:\s+(?<gasto>.+))?$");
                 if (m.Success)
                 {
-                    string advF, advS;
-                    decimal? fact = ParsearDecimal(null, m.Groups["fact"].Value, out advF);
-                    decimal? sol = ParsearDecimal(null, m.Groups["sol"].Value, out advS);
+                    string m1Raw = m.Groups["m1"].Value;
+                    string m2Raw = m.Groups["m2"].Success ? m.Groups["m2"].Value : null;
+                    string gastoRest = m.Groups["gasto"].Success ? m.Groups["gasto"].Value.Trim() : string.Empty;
+                    bool m2EsImporte = !string.IsNullOrEmpty(m2Raw) &&
+                        (Regex.IsMatch(m2Raw, @"^[\$\d]") || string.Equals(m2Raw, "NaN", StringComparison.OrdinalIgnoreCase));
+
+                    string advF = null, advS = null;
+                    decimal? fact = null;
+                    decimal? sol;
+                    string tipoGasto;
+                    if (m2EsImporte)
+                    {
+                        fact = ParsearDecimal(null, m1Raw, out advF);
+                        sol = ParsearDecimal(null, m2Raw, out advS);
+                        tipoGasto = gastoRest;
+                    }
+                    else
+                    {
+                        sol = ParsearDecimal(null, m1Raw, out advS);
+                        tipoGasto = string.IsNullOrEmpty(m2Raw)
+                            ? gastoRest
+                            : (m2Raw + (string.IsNullOrEmpty(gastoRest) ? string.Empty : " " + gastoRest)).Trim();
+                    }
+
                     bool ambiguo = !string.IsNullOrEmpty(advF) || !string.IsNullOrEmpty(advS);
                     var obs = new List<string>();
                     if (!string.IsNullOrEmpty(advF)) obs.Add(advF);
@@ -457,7 +502,7 @@ namespace AspxMvc.GestionTributaria
                         Fecha = ParsearFecha(null, m.Groups["fecha"].Value),
                         IvaFacturado = fact,
                         IvaSolicitado = sol,
-                        TipoGasto = m.Groups["gasto"].Success ? m.Groups["gasto"].Value.Trim() : string.Empty,
+                        TipoGasto = tipoGasto,
                         ImporteAmbiguo = ambiguo,
                         Incompleto = ambiguo || !sol.HasValue,
                         Observacion = string.Join(" ", obs)
@@ -467,7 +512,127 @@ namespace AspxMvc.GestionTributaria
                 {
                     res.Advertencias.Add("Importe ambiguo detectado en " + origen + ": " + line);
                 }
+                else if (Regex.IsMatch(line, @"\b\d{13}\b") || Regex.IsMatch(line, @"\b\d{3}-\d{3}-\d{1,9}\b"))
+                {
+                    res.FilasNoLeidas++;
+                }
             }
+        }
+
+        private static void ValidarIdentificacionPeriodoYReconciliacion(
+            ResultadoLectorDocumentalIva res,
+            string idEsperada,
+            string periodoEsperado)
+        {
+            if (!string.IsNullOrWhiteSpace(res.IdentificacionDetectada) &&
+                !string.IsNullOrWhiteSpace(idEsperada) &&
+                !IdentificacionCoincide(res.IdentificacionDetectada, idEsperada))
+            {
+                res.IdentificacionNoCoincide = true;
+                res.Advertencias.Add("La identificación detectada (" + res.IdentificacionDetectada + ") no coincide con el cliente de la orden (" + idEsperada + ").");
+            }
+
+            var fechas = res.Comprobantes.Where(c => c.Fecha.HasValue).Select(c => c.Fecha.Value.Date).ToList();
+            if (string.IsNullOrWhiteSpace(res.PeriodoDetectado) && fechas.Count > 0)
+            {
+                DateTime minF = fechas.Min();
+                DateTime maxF = fechas.Max();
+                res.PeriodoDetectado = minF.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture) + " a " + maxF.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
+            }
+
+            if (!string.IsNullOrWhiteSpace(periodoEsperado))
+            {
+                DateTime expIni, expFin;
+                if (TryParsePeriodoEsperado(periodoEsperado, out expIni, out expFin))
+                {
+                    if (fechas.Count > 0 && fechas.Any(f => f < expIni || f > expFin))
+                    {
+                        res.PeriodoNoCoincide = true;
+                        res.Advertencias.Add("El período de los comprobantes (" + res.PeriodoDetectado + ") no coincide con el período de la orden (" + periodoEsperado + ").");
+                    }
+                    else if (fechas.Count == 0 && !string.IsNullOrWhiteSpace(res.PeriodoDetectado))
+                    {
+                        DateTime detIni, detFin;
+                        if (TryParsePeriodoEsperado(res.PeriodoDetectado, out detIni, out detFin))
+                        {
+                            if (detIni < expIni || detFin > expFin)
+                            {
+                                res.PeriodoNoCoincide = true;
+                                res.Advertencias.Add("El período detectado (" + res.PeriodoDetectado + ") difiere del período de la orden (" + periodoEsperado + ").");
+                            }
+                        }
+                        else if (!string.Equals(res.PeriodoDetectado, periodoEsperado, StringComparison.OrdinalIgnoreCase))
+                        {
+                            res.PeriodoNoCoincide = true;
+                            res.Advertencias.Add("El período detectado (" + res.PeriodoDetectado + ") difiere del período de la orden (" + periodoEsperado + ").");
+                        }
+                    }
+                }
+                else if (!string.IsNullOrWhiteSpace(res.PeriodoDetectado) &&
+                         !string.Equals(res.PeriodoDetectado, periodoEsperado, StringComparison.OrdinalIgnoreCase))
+                {
+                    res.PeriodoNoCoincide = true;
+                    res.Advertencias.Add("El período detectado (" + res.PeriodoDetectado + ") difiere del período de la orden (" + periodoEsperado + ").");
+                }
+            }
+
+            if (res.TotalDeclarado.HasValue)
+            {
+                decimal diff = decimal.Round(res.TotalDeclarado.Value - res.TotalIvaSolicitado, 2);
+                res.DiferenciaTotal = diff;
+                if (diff != 0m)
+                {
+                    res.Advertencias.Add("El total declarado en el documento (USD " + res.TotalDeclarado.Value.ToString("N2", CultureInfo.InvariantCulture) + ") no coincide con la suma de comprobantes extraídos (USD " + res.TotalIvaSolicitado.ToString("N2", CultureInfo.InvariantCulture) + "). Diferencia: USD " + Math.Abs(diff).ToString("N2", CultureInfo.InvariantCulture) + ".");
+                }
+            }
+
+            if (res.FilasNoLeidas > 0)
+            {
+                res.Advertencias.Add("Se detectaron " + res.FilasNoLeidas + " fila(s) con formato de comprobante que no pudieron leerse completamente.");
+            }
+
+            res.TieneDiscrepanciaBloqueante =
+                res.Errores.Count > 0 ||
+                res.Comprobantes.Count == 0 ||
+                res.IdentificacionNoCoincide ||
+                res.PeriodoNoCoincide ||
+                res.FilasNoLeidas > 0 ||
+                (res.DiferenciaTotal.HasValue && res.DiferenciaTotal.Value != 0m);
+        }
+
+        private static bool TryParsePeriodoEsperado(string texto, out DateTime inicio, out DateTime fin)
+        {
+            inicio = DateTime.MinValue;
+            fin = DateTime.MinValue;
+            string s = (texto ?? string.Empty).Trim();
+            if (string.IsNullOrEmpty(s)) return false;
+
+            var mRango = Regex.Match(s, @"(\d{2}/\d{2}/\d{4})\s*(?:a|al|-|–)\s*(\d{2}/\d{2}/\d{4})", RegexOptions.IgnoreCase);
+            if (mRango.Success &&
+                DateTime.TryParseExact(mRango.Groups[1].Value, "dd/MM/yyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out inicio) &&
+                DateTime.TryParseExact(mRango.Groups[2].Value, "dd/MM/yyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out fin))
+            {
+                return true;
+            }
+
+            var mMes = Regex.Match(s, @"^([A-Za-záéíóúñ]+)\s+(\d{4})$", RegexOptions.IgnoreCase);
+            if (mMes.Success)
+            {
+                int anio;
+                if (int.TryParse(mMes.Groups[2].Value, out anio))
+                {
+                    string mes = NormalizarEncabezado(mMes.Groups[1].Value);
+                    var meses = new[] { "", "ENERO", "FEBRERO", "MARZO", "ABRIL", "MAYO", "JUNIO", "JULIO", "AGOSTO", "SEPTIEMBRE", "OCTUBRE", "NOVIEMBRE", "DICIEMBRE" };
+                    int idx = Array.IndexOf(meses, mes);
+                    if (idx >= 1 && idx <= 12)
+                    {
+                        inicio = new DateTime(anio, idx, 1);
+                        fin = inicio.AddMonths(1).AddDays(-1);
+                        return true;
+                    }
+                }
+            }
+            return false;
         }
 
         private static bool IdentificacionCoincide(string detectada, string esperada)

@@ -729,6 +729,7 @@
     <Content Include="Content\theme-polish.css" />
     <Content Include="Content\crm-dark-theme.css" />
     <Content Include="Content\ventas-servicios.css" />
+    <Content Include="Content\gtventas-redesign.css" />
     <Content Include="Content\sidebar-navigation.css" />
     <None Include="package-lock.json" />
     <None Include="package.json" />

@@ -2129,15 +2129,16 @@
     </script>
 </asp:Content>
 <asp:Content ID="Content2" ContentPlaceHolderID="MainContent" runat="server">
+    <link rel="stylesheet" href="<%= ResolveUrl("~/Content/gtventas-redesign.css?v=20261123-redesign-v9") %>" />
     <asp:UpdatePanel ID="UpdatePanel1" runat="server" UpdateMode="Conditional" ChildrenAsTriggers="true">
         <ContentTemplate>
-            <div class='commercial-workflow crm-reference-layout commercial-workflow--sales commercial-workflow--no-sidebar<%= EsSolicitudRenovacion ? " commercial-workflow--renovacion" : "" %>' style="margin: 0 auto; background-color: white">
+            <div class='commercial-workflow crm-reference-layout commercial-workflow--sales commercial-workflow--no-sidebar gtv-redesign<%= EsSolicitudRenovacion ? " commercial-workflow--renovacion" : "" %>' style="margin: 0 auto; background-color: white">
                 <div class="header-minimalist crm-page-header">
                     <div class="header-content">
                         <span class="header-subtitle crm-page-kicker">Gesti&oacute;n de Operaciones</span>
                         <h2 class="main-title">
                             <asp:Label ID="lblTituloVenta" runat="server" Text="Registro de Ventas"></asp:Label></h2>
-                        <p class="crm-page-description">Complete la informaci&oacute;n del cliente, configure el servicio y revise los valores antes de enviar el registro al flujo.</p>
+                        <p class="crm-page-description">Complete los datos de la venta.</p>
                         <asp:Label ID="lblPago" runat="server" Visible="false" CssClass="status-badge"></asp:Label>
                         <asp:Label ID="lblModoVenta" runat="server" CssClass="status-badge"></asp:Label>
                     </div>
@@ -2166,11 +2167,11 @@
                         <div id="salesClientHeader" class="section-header-modern crm-section-header sales-section-heading">
                             <div>
                                 <h3 id="crmVentaClienteTitulo">CLIENTE Y REFERENCIA</h3>
-                                <p>SELECCIONE EL CLIENTE Y CONFIRME LOS IDENTIFICADORES ASOCIADOS A LA OPERACION.</p>
+                                <p>Datos del cliente y de la operaci&oacute;n.</p>
                             </div>
                         </div>
                         <div class="crm-section-body">
-                            <div class="row-flex crm-action-bar">
+                            <div class="gtv-hidden-legacy" style="display: none !important;" aria-hidden="true">
                                 <div class="col-20">
                                     <asp:LinkButton ID="LinkButton2" runat="server" OnClick="LinkButton2_Click" CssClass="btn-modern-action" aria-haspopup="dialog">Seleccionar Orden</asp:LinkButton>
                                 </div>
@@ -2178,7 +2179,7 @@
 
                             <div class="row-grid sales-client-row crm-form-grid">
                                 <div class="form-group col-main">
-                                    <label class="label-modern">Filtro de b&uacute;squeda por nombre:</label>
+                                    <label class="label-modern">Buscar cliente</label>
                                     <asp:LinkButton ID="LinkButton1" runat="server" OnClick="LinkButton1_Click" Visible="False" CssClass="link-small">Ver clientes sin servicio seleccionado en este mes</asp:LinkButton>
 
                                     <telerik:RadAutoCompleteBox ID="txtNombreC" runat="server" AutoPostBack="True" AllowCustomEntry="False" InputType="Token" OnClientEntryAdding="commercialSingleClientEntryAdding" Culture="es-ES" DataSourceID="SqlDataSource1" DataTextField="nombreRazonSocial" DataValueField="codCliente" EmptyMessage="Seleccione Cliente" OnDataSourceSelect="txtNombreC_DataSourceSelect1" OnEntryAdded="txtNombreC_EntryAdded1" Width="100%">
@@ -2194,11 +2195,11 @@
 
                                 <div class="form-group col-side">
                                     <div class="form-item">
-                                        <label class="label-modern">N&uacute;mero de cotizaci&oacute;n (opcional; si lo deja vac&iacute;o se genera autom&aacute;ticamente)</label>
-                                        <asp:TextBox ID="txtCotizacion" runat="server" CssClass="controlPersonalizado input-modern" aria-required="false"></asp:TextBox>
+                                        <label class="label-modern" title="Opcional; si lo deja vac&iacute;o se genera autom&aacute;ticamente">N.&ordm; de cotizaci&oacute;n <span class="gtv-label-help">(opcional)</span></label>
+                                        <asp:TextBox ID="txtCotizacion" runat="server" CssClass="controlPersonalizado input-modern" aria-required="false" placeholder="Autom&aacute;tico si se deja vac&iacute;o" ToolTip="Opcional; si lo deja vac&iacute;o se genera autom&aacute;ticamente"></asp:TextBox>
                                     </div>
                                     <div class="form-item">
-                                        <label class="label-modern">N&uacute;mero del proceso: *</label>
+                                        <label class="label-modern">N.&ordm; de proceso *</label>
                                         <asp:TextBox ID="lblNumProceso" runat="server" CssClass="controlPersonalizado input-modern" aria-required="true"></asp:TextBox>
                                     </div>
                                 </div>
@@ -2256,7 +2257,7 @@
                         <div id="salesServiceHeader" class="section-header-modern crm-section-header sales-section-heading">
                             <div>
                                 <h3 id="crmVentaServicioTitulo">SERVICIO, CONFIGURACI&Oacute;N Y VALORES</h3>
-                                <p>DEFINA EL ALCANCE DEL SERVICIO, SELECCIONE LA CONDICION DE PAGO Y VALIDE EL TOTAL Y EL SALDO.</p>
+                                <p>Configure el servicio y sus valores.</p>
                             </div>
                         </div>
 
@@ -2265,7 +2266,7 @@
 
                                 <div class="service-selection-grid">
                                     <div class="form-item">
-                                        <label class="label-modern">Seleccione l&iacute;nea de servicio</label>
+                                        <label class="label-modern">L&iacute;nea de servicio</label>
                                         <div class="flex-row">
                                             <asp:DropDownList ID="ddlServicioLinea" runat="server" AutoPostBack="True" OnSelectedIndexChanged="ddlServicio_SelectedIndexChanged" CssClass="input-modern-full">
                                             </asp:DropDownList>
@@ -2276,18 +2277,18 @@
                                     </div>
 
                                     <div class="form-item">
-                                        <label class="label-modern">Escoja el servicio a realizar</label>
+                                        <label class="label-modern">Servicio a realizar</label>
                                         <asp:DropDownList ID="ddlServicios" runat="server" OnSelectedIndexChanged="cbxServicios_SelectedIndexChanged" AutoPostBack="True" CssClass="input-modern-full">
                                         </asp:DropDownList>
                                         <asp:Label ID="lblMensaje" runat="server" ForeColor="Red" CssClass="msg-alert"></asp:Label>
                                     </div>
 
-                                    <div class="form-item" id="pnlFechaDeclaracionSRI" runat="server">
+                                    <div class="form-item gtv-hidden-legacy" id="pnlFechaDeclaracionSRI" runat="server" style="display: none !important;">
                                         <label class="label-modern">Fecha Declaracion SRI:</label>
                                         <asp:TextBox ID="txtFechaDeclaracionSRI" runat="server" CssClass="input-modern-full" ReadOnly="true"></asp:TextBox>
                                     </div>
 
-                                    <div class="form-item" id="pnlFechaDeclaracionMunicipio" runat="server">
+                                    <div class="form-item gtv-hidden-legacy" id="pnlFechaDeclaracionMunicipio" runat="server" style="display: none !important;">
                                         <label class="label-modern">Fecha Declaracion Municipio:</label>
                                         <asp:TextBox ID="txtFechaDeclaracionMunicipio" runat="server" CssClass="input-modern-full" ReadOnly="true"></asp:TextBox>
                                     </div>
@@ -2407,7 +2408,7 @@
                                 </asp:Panel>
 
                                 <asp:Panel ID="pnlCondicionesPago" runat="server" CssClass="form-item mt-3">
-                                    <label class="label-modern">Condiciones de Pago:</label>
+                                    <label class="label-modern">Condiciones de pago</label>
                                     <asp:DropDownList ID="ddlCondiciones" runat="server" AutoPostBack="True" OnSelectedIndexChanged="ddlCondiciones_SelectedIndexChanged" CssClass="input-modern-full"></asp:DropDownList>
                                     <asp:Label ID="lblEstado" runat="server" CssClass="payment-condition-status"></asp:Label>
                                     <asp:Label ID="lblPagoCoord" runat="server" ForeColor="Red" Visible="False"></asp:Label>
@@ -3351,7 +3352,7 @@
                                         <i class="fa fa-file-text-o" style="margin-right: 8px; font-size: 16px;"></i><span id="lblTituloDetalleRevision" runat="server">DETALLE DEL SERVICIO</span>
                                     </div>
                                     <div class="form-item sales-field-vendedor">
-                                        <label class="label-modern">Vendedor:</label>
+                                        <label class="label-modern">Vendedor</label>
                                         <asp:DropDownList ID="cbxVendedor" runat="server" Width="100%" Visible="False" CssClass="input-modern"></asp:DropDownList>
                                         <asp:Label ID="lblVendedor" runat="server" CssClass="text-data" Font-Size="Small"></asp:Label>
                                         <asp:Label ID="lblIdCliente" runat="server" Visible="False"></asp:Label>
@@ -3360,25 +3361,25 @@
                                         <asp:Label ID="lblIdVenta" runat="server" style="display:none;"></asp:Label>
                                     </div>
                                     <div class="form-item sales-field-fecha-venta">
-                                        <label class="label-modern">Fecha de venta:</label>
+                                        <label class="label-modern">Fecha de venta</label>
                                         <telerik:RadDatePicker ID="txtFechaVenta" runat="server" DateInput-DateFormat="dd/MM/yyyy" DateInput-DisplayDateFormat="dd/MM/yyyy" Width="100%"></telerik:RadDatePicker>
                                     </div>
                                     <div class="form-item sales-field-fecha-entrega">
-                                        <label class="label-modern" id="lblFechaEntregaTitle" runat="server">Fecha de entrega:</label>
+                                        <label class="label-modern" id="lblFechaEntregaTitle" runat="server">Fecha de entrega</label>
                                         <telerik:RadDatePicker ID="txtFechaEntrega" runat="server" Width="100%" Culture="es-EC" DateInput-DateFormat="dd/MM/yyyy" DateInput-DisplayDateFormat="dd/MM/yyyy"></telerik:RadDatePicker>
                                     </div>
                                     <asp:Panel ID="pnlVencimientoServicio" runat="server" CssClass="form-item" Visible="false">
-                                        <label for="<%= txtVencimientoServicio.ClientID %>">Fecha de vencimiento:</label>
+                                        <label for="<%= txtVencimientoServicio.ClientID %>">Fecha de vencimiento</label>
                                         <asp:TextBox ID="txtVencimientoServicio" runat="server" CssClass="input-modern-full" TextMode="Date" />
                                     </asp:Panel>
                                     <div class="form-item sales-field-detalle" id="divDetalleFacturacion" runat="server">
-                                        <label class="label-modern" id="lblDetalleTitle" runat="server">Detalle del Servicio:</label>
+                                        <label class="label-modern" id="lblDetalleTitle" runat="server">Detalle del servicio</label>
                                         <span id="lblDetalleHelp" runat="server" style="display: none; font-size: 12px; color: #555; margin-bottom: 5px;"></span>
                                         <asp:TextBox ID="txtDetalle" runat="server" CssClass="input-modern-full textarea-style" OnTextChanged="txtDetalle_TextChanged" TextMode="MultiLine" Rows="2"></asp:TextBox>
                                     </div>
 
                                     <div class="form-item sales-field-especificaciones" id="divEspecificaciones" runat="server">
-                                        <label class="label-modern">Especificaciones del caso:</label>
+                                        <label class="label-modern">Especificaciones</label>
                                         <asp:TextBox ID="txtEspecificaciones" runat="server" CssClass="input-modern-full textarea-style" TextMode="MultiLine" Rows="2"></asp:TextBox>
                                     </div>
                                 </div>
@@ -3447,36 +3448,36 @@
                                     </div>
                                     <div class="price-row">
                                         <label>
-                                            <asp:Label ID="lblValor" runat="server" Text="Precio:"></asp:Label></label>
+                                            <asp:Label ID="lblValor" runat="server" Text="Precio"></asp:Label></label>
                                         <asp:TextBox ID="txtValorSolicitar" runat="server" AutoPostBack="True" CssClass="input-price" OnTextChanged="txtValorSolicitar_TextChanged" oninput="filtrarNumeroDecimal(this)" onkeypress="return permitirNumeroDecimal(event,this)" inputmode="decimal"></asp:TextBox>
                                     </div>
                                     <div class="price-row" id="divAutorizacionPatente" runat="server" visible="false" style="grid-column: span 2;">
                                         <asp:CheckBox ID="chkAutorizacionPatente" runat="server" Text="¿Autorización para editar precio?" AutoPostBack="True" OnCheckedChanged="chkAutorizacionPatente_CheckedChanged" Style="color: #d32f2f; font-weight: bold;" />
                                     </div>
                                     <div class="price-row">
-                                        <label>Descuento (%):</label>
+                                        <label>Descuento (%)</label>
                                         <asp:TextBox ID="txtDescuento" runat="server" Text="0" AutoPostBack="True" CssClass="input-price" OnTextChanged="txtDescuento_TextChanged" oninput="filtrarNumeroDecimal(this)" onkeypress="return permitirNumeroDecimal(event,this)" inputmode="decimal"></asp:TextBox>
                                     </div>
                                     <div class="price-row">
-                                        <label>Cargo extra:</label>
+                                        <label>Cargo extra</label>
                                         <asp:TextBox ID="txtExtra" runat="server" AutoPostBack="True" CssClass="input-price" OnTextChanged="txtExtra_TextChanged" oninput="filtrarNumeroDecimal(this)" onkeypress="return permitirNumeroDecimal(event,this)" inputmode="decimal"></asp:TextBox>
                                     </div>
                                     <div class="price-row highlight-iva">
-                                        <label>IVA %:</label>
+                                        <label>IVA %</label>
                                         <asp:DropDownList ID="ddlIva" runat="server" AutoPostBack="True" OnSelectedIndexChanged="ddlIva_SelectedIndexChanged" CssClass="input-mini"></asp:DropDownList>
                                         <asp:Label ID="lblValorIva" runat="server" CssClass="text-bold" Style="display: none;"></asp:Label>
                                     </div>
                                     <div class="price-row total-row">
-                                        <label>Total:</label>
+                                        <label>Total</label>
                                         <asp:Label ID="lblTotal" runat="server" CssClass="total-amount"></asp:Label>
                                     </div>
                                     <asp:Panel ID="pnlAnticipo" runat="server" CssClass="price-row">
-                                        <label>Anticipo:</label>
+                                        <label>Anticipo</label>
                                         <asp:TextBox ID="txtAnticipo" runat="server" CssClass="input-price" AutoPostBack="True" OnTextChanged="txtAnticipo_TextChanged" oninput="filtrarNumeroDecimal(this)" onkeypress="return permitirNumeroDecimal(event,this)" inputmode="decimal"></asp:TextBox>
                                     </asp:Panel>
 
                                     <div class="price-row saldo">
-                                        <label>Saldo a pagar:</label>
+                                        <label>Saldo a pagar</label>
                                         <asp:Label ID="lblSaldo" runat="server" CssClass="text-bold-blue"></asp:Label>
                                     </div>
                                 </asp:Panel>
@@ -3957,7 +3958,7 @@
                     </div>
                     <details class="summary-container-modern crm-section crm-table-panel" aria-labelledby="crmVentaServiciosTitulo">
                         <summary class="section-divider-center crm-section-header" style="cursor:pointer;list-style:disclosure-closed">
-                            <span id="crmVentaServiciosTitulo">Resumen de Servicios Almacenados</span>
+                            <span id="crmVentaServiciosTitulo">Servicios almacenados</span>
                         </summary>
 
                         <div class="grids-layout crm-section-body">
@@ -5572,5 +5573,89 @@
                 alert('Error: ' + ex.message);
             }
         };
+
+        (function () {
+            function actualizarStepperVentaNuevo() {
+                var root = document.querySelector('.gtv-redesign');
+                if (!root) return;
+                var stepper = root.querySelector('.crm-stepper');
+                if (!stepper) return;
+                var items = stepper.querySelectorAll('.crm-stage-item');
+                if (items.length < 4) return;
+
+                var hasClient = !!root.querySelector('.RadAutoCompleteBox .racToken');
+                var ddlServ = document.getElementById('<%= ddlServicios.ClientID %>');
+                var hasService = !!(ddlServ && ddlServ.selectedIndex > 0 && ddlServ.value);
+                var txtPrecio = document.getElementById('<%= txtValorSolicitar.ClientID %>');
+                var precioVal = txtPrecio ? parseFloat((txtPrecio.value || '').replace(',', '.')) : 0;
+                var hasValues = !isNaN(precioVal) && precioVal > 0;
+                var ddlCond = document.getElementById('<%= ddlCondiciones.ClientID %>');
+                var hasCobranza = !!(ddlCond && ddlCond.selectedIndex > 0 && ddlCond.value);
+
+                var done = [hasClient, hasClient && hasService, hasClient && hasService && hasValues, hasClient && hasService && hasValues && hasCobranza];
+                var activeIndex = done.indexOf(false);
+                if (activeIndex === -1) activeIndex = 3;
+
+                stepper.classList.add('gtv-stepper-ready');
+                for (var i = 0; i < 4; i++) {
+                    items[i].classList.toggle('is-completed', done[i]);
+                    items[i].classList.toggle('is-active', !done[i] && i === activeIndex);
+                    if (i === activeIndex) items[i].setAttribute('aria-current', 'step');
+                    else items[i].removeAttribute('aria-current');
+                }
+            }
+
+            function asegurarCalendariosDetalleServicio() {
+                var ids = ['<%= txtFechaVenta.ClientID %>', '<%= txtFechaEntrega.ClientID %>'];
+                ids.forEach(function (id) {
+                    var picker = window.$find ? window.$find(id) : null;
+                    if (picker) {
+                        if (typeof picker.set_enabled === 'function') picker.set_enabled(true);
+                        var dateInput = typeof picker.get_dateInput === 'function' ? picker.get_dateInput() : null;
+                        if (dateInput) {
+                            if (typeof dateInput.set_enabled === 'function') dateInput.set_enabled(true);
+                            if (typeof dateInput.set_readOnly === 'function') dateInput.set_readOnly(false);
+                        }
+                        var popupBtn = typeof picker.get_popupButton === 'function' ? picker.get_popupButton() : null;
+                        if (popupBtn) {
+                            popupBtn.style.display = '';
+                            popupBtn.style.visibility = 'visible';
+                        }
+                    }
+
+                    var wrapper = document.getElementById(id + '_wrapper');
+                    if (!wrapper) return;
+                    var textInput = wrapper.querySelector('input.riTextBox');
+                    if (textInput) {
+                        textInput.removeAttribute('readonly');
+                        textInput.removeAttribute('disabled');
+                        if (!textInput.getAttribute('data-gtv-cal-bound')) {
+                            textInput.setAttribute('data-gtv-cal-bound', '1');
+                            textInput.addEventListener('click', function () {
+                                var p = window.$find ? window.$find(id) : null;
+                                if (p && typeof p.showPopup === 'function') {
+                                    var visible = typeof p.isPopupVisible === 'function' ? p.isPopupVisible() : false;
+                                    if (!visible) p.showPopup();
+                                }
+                            });
+                        }
+                    }
+                });
+            }
+
+            function inicializarMejorasVisualesVenta() {
+                actualizarStepperVentaNuevo();
+                asegurarCalendariosDetalleServicio();
+            }
+
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', inicializarMejorasVisualesVenta);
+            } else {
+                inicializarMejorasVisualesVenta();
+            }
+            if (window.Sys && Sys.Application) {
+                Sys.Application.add_load(inicializarMejorasVisualesVenta);
+            }
+        })();
     </script>
 </asp:Content>

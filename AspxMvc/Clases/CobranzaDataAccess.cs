@@ -6814,6 +6814,267 @@ WHERE IdDocumentoCartera=@id AND IdCliente=@cliente AND Activo=1;", connection, 
             AgregarFiltrosKpiSinFecha(sb, parameters, filtro, "c");
             return sb.ToString();
         }
+
+        public DataTable ObtenerCatalogoServiciosAnalisis()
+        {
+            DataTable tabla = new DataTable();
+            tabla.Columns.Add("IdServicio", typeof(int));
+            tabla.Columns.Add("Descripcion", typeof(string));
+
+            if (!EsquemaCobranzaDisponible() || !ExisteObjeto("dbo.GTSERVICIOS", "U") || !ExisteObjeto("dbo.GTCLIENTESSERVICIOS", "U"))
+                return tabla;
+
+            return EjecutarTabla(
+                @"SELECT DISTINCT
+                        s.idServicio AS IdServicio,
+                        LTRIM(RTRIM(s.descripcion)) AS Descripcion
+                  FROM dbo.CobranzaDocumento d
+                  INNER JOIN dbo.GTCLIENTESSERVICIOS cs
+                          ON cs.sec = d.IdOrigen
+                         AND d.OrigenDocumento = 'GTCLIENTESSERVICIOS'
+                  INNER JOIN dbo.GTSERVICIOS s
+                          ON s.idServicio = cs.idServicio
+                  WHERE (d.Activo = 1 OR d.MontoPagado > 0)
+                    AND NULLIF(LTRIM(RTRIM(s.descripcion)), '') IS NOT NULL
+                  ORDER BY LTRIM(RTRIM(s.descripcion))",
+                null);
+        }
+
+        public CobranzaComparativoResult ObtenerAnalisisComparativoServicios(
+            CobranzaFiltro filtro,
+            DateTime desde,
+            DateTime hasta,
+            int idServicio,
+            bool modoCohorte)
+        {
+            CobranzaComparativoResult res = new CobranzaComparativoResult
+            {
+                Desde = desde.Date,
+                Hasta = hasta.Date,
+                ModoCohorte = modoCohorte
+            };
+
+            if (!VistaCobranzaDisponible())
+                return res;
+
+            SincronizarDocumentos();
+
+            bool tienePagos = ExisteObjeto("dbo.CobranzaPago", "U");
+            bool tieneServicios = ExisteObjeto("dbo.GTCLIENTESSERVICIOS", "U") && ExisteObjeto("dbo.GTSERVICIOS", "U");
+            DateTime fechaDesde = desde.Date;
+            DateTime fechaHastaExcl = hasta.Date.AddDays(1);
+
+            string joinServicio = tieneServicios
+                ? @"LEFT JOIN dbo.GTCLIENTESSERVICIOS cs ON cs.sec = c.IdOrigen AND c.OrigenDocumento = 'GTCLIENTESSERVICIOS'
+                    LEFT JOIN dbo.GTSERVICIOS srv ON srv.idServicio = cs.idServicio"
+                : string.Empty;
+            string filtroServicioSql = (tieneServicios && idServicio > 0)
+                ? " AND cs.idServicio = @IdServicio"
+                : string.Empty;
+
+            // 1. Resumen de ventas (por FechaEmision en rango), pendiente y conversion de documentos
+            {
+                StringBuilder sql = new StringBuilder(@"
+                    SELECT
+                        SUM(CASE WHEN c.FechaEmision >= @Desde AND c.FechaEmision < @HastaExcl THEN 1 ELSE 0 END) AS VentasCantidad,
+                        CAST(ISNULL(SUM(CASE WHEN c.FechaEmision >= @Desde AND c.FechaEmision < @HastaExcl THEN ISNULL(c.MontoOriginal, 0) ELSE 0 END), 0) AS DECIMAL(18,2)) AS VentasMonto,
+                        SUM(CASE WHEN " + (modoCohorte ? "c.FechaEmision >= @Desde AND c.FechaEmision < @HastaExcl AND " : "") + @"c.SaldoPendiente > 0 THEN 1 ELSE 0 END) AS PendienteCantidad,
+                        CAST(ISNULL(SUM(CASE WHEN " + (modoCohorte ? "c.FechaEmision >= @Desde AND c.FechaEmision < @HastaExcl AND " : "") + @"c.SaldoPendiente > 0 THEN c.SaldoPendiente ELSE 0 END), 0) AS DECIMAL(18,2)) AS PendienteMonto,
+                        SUM(CASE WHEN c.FechaEmision >= @Desde AND c.FechaEmision < @HastaExcl AND c.SaldoPendiente <= 0 THEN 1 ELSE 0 END) AS DocsTotalCobrados,
+                        SUM(CASE WHEN c.FechaEmision >= @Desde AND c.FechaEmision < @HastaExcl AND c.SaldoPendiente > 0 AND ISNULL(c.MontoPagado, 0) > 0 THEN 1 ELSE 0 END) AS DocsPagoParcial,
+                        SUM(CASE WHEN c.FechaEmision >= @Desde AND c.FechaEmision < @HastaExcl AND c.SaldoPendiente > 0 AND ISNULL(c.MontoPagado, 0) <= 0 THEN 1 ELSE 0 END) AS DocsSinCobro
+                    FROM dbo.vw_CobranzaCartera c
+                    " + joinServicio + @"
+                    WHERE 1 = 1" + filtroServicioSql);
+                List<SqlParameter> p = CrearParametros(
+                    new SqlParameter("@Desde", fechaDesde),
+                    new SqlParameter("@HastaExcl", fechaHastaExcl));
+                if (tieneServicios && idServicio > 0)
+                    p.Add(new SqlParameter("@IdServicio", idServicio));
+                AgregarFiltrosKpiSinFecha(sql, p, filtro, "c");
+
+                DataTable dt = EjecutarTabla(sql.ToString(), p);
+                if (dt.Rows.Count > 0)
+                {
+                    DataRow r = dt.Rows[0];
+                    res.VentasCantidad = r["VentasCantidad"] == DBNull.Value ? 0 : Convert.ToInt32(r["VentasCantidad"]);
+                    res.VentasMonto = r["VentasMonto"] == DBNull.Value ? 0m : Convert.ToDecimal(r["VentasMonto"]);
+                    res.PendienteCantidad = r["PendienteCantidad"] == DBNull.Value ? 0 : Convert.ToInt32(r["PendienteCantidad"]);
+                    res.PendienteMonto = r["PendienteMonto"] == DBNull.Value ? 0m : Convert.ToDecimal(r["PendienteMonto"]);
+                    res.DocsTotalCobrados = r["DocsTotalCobrados"] == DBNull.Value ? 0 : Convert.ToInt32(r["DocsTotalCobrados"]);
+                    res.DocsPagoParcial = r["DocsPagoParcial"] == DBNull.Value ? 0 : Convert.ToInt32(r["DocsPagoParcial"]);
+                    res.DocsSinCobro = r["DocsSinCobro"] == DBNull.Value ? 0 : Convert.ToInt32(r["DocsSinCobro"]);
+                }
+            }
+
+            // 2. Serie diaria de ventas y saldo pendiente por FechaEmision
+            {
+                StringBuilder sql = new StringBuilder(@"
+                    SELECT
+                        CAST(c.FechaEmision AS DATE) AS Fecha,
+                        COUNT(*) AS Cantidad,
+                        CAST(ISNULL(SUM(ISNULL(c.MontoOriginal, 0)), 0) AS DECIMAL(18,2)) AS VentasMonto,
+                        CAST(ISNULL(SUM(CASE WHEN c.SaldoPendiente > 0 THEN c.SaldoPendiente ELSE 0 END), 0) AS DECIMAL(18,2)) AS PendienteMonto
+                    FROM dbo.vw_CobranzaCartera c
+                    " + joinServicio + @"
+                    WHERE c.FechaEmision >= @Desde
+                      AND c.FechaEmision < @HastaExcl" + filtroServicioSql);
+                List<SqlParameter> p = CrearParametros(
+                    new SqlParameter("@Desde", fechaDesde),
+                    new SqlParameter("@HastaExcl", fechaHastaExcl));
+                if (tieneServicios && idServicio > 0)
+                    p.Add(new SqlParameter("@IdServicio", idServicio));
+                AgregarFiltrosKpiSinFecha(sql, p, filtro, "c");
+                sql.Append(" GROUP BY CAST(c.FechaEmision AS DATE) ORDER BY CAST(c.FechaEmision AS DATE)");
+
+                DataTable dt = EjecutarTabla(sql.ToString(), p);
+                foreach (DataRow r in dt.Rows)
+                {
+                    DateTime f = Convert.ToDateTime(r["Fecha"]);
+                    int cant = Convert.ToInt32(r["Cantidad"]);
+                    res.SerieVentas.Add(new CobranzaAnalisisPuntoSerie
+                    {
+                        Fecha = f,
+                        Cantidad = cant,
+                        Monto = Convert.ToDecimal(r["VentasMonto"])
+                    });
+                    res.SeriePendiente.Add(new CobranzaAnalisisPuntoSerie
+                    {
+                        Fecha = f,
+                        Cantidad = cant,
+                        Monto = Convert.ToDecimal(r["PendienteMonto"])
+                    });
+                }
+            }
+
+            // 3. Cobros efectivos en CobranzaPago (Actividad por FechaPago vs Cohorte por FechaEmision)
+            if (tienePagos)
+            {
+                string filtroFechaCobro = modoCohorte
+                    ? " AND c.FechaEmision >= @Desde AND c.FechaEmision < @HastaExcl "
+                    : " AND p.FechaPago >= @Desde AND p.FechaPago < @HastaExcl ";
+                string grupoFecha = modoCohorte ? "CAST(c.FechaEmision AS DATE)" : "CAST(p.FechaPago AS DATE)";
+
+                StringBuilder sql = new StringBuilder(@"
+                    SELECT
+                        COUNT(DISTINCT p.IdDocumentoCartera) AS DocsConCobro,
+                        CAST(ISNULL(SUM(ISNULL(p.MontoPagado, 0)), 0) AS DECIMAL(18,2)) AS CobrosMonto
+                    FROM dbo.CobranzaPago p
+                    INNER JOIN dbo.vw_CobranzaCartera c ON c.IdDocumentoCartera = p.IdDocumentoCartera
+                    " + joinServicio + @"
+                    WHERE ISNULL(p.Estado, 'REGISTRADO') NOT IN ('ANULADO', 'ELIMINADO')"
+                    + filtroFechaCobro + filtroServicioSql);
+                List<SqlParameter> p = CrearParametros(
+                    new SqlParameter("@Desde", fechaDesde),
+                    new SqlParameter("@HastaExcl", fechaHastaExcl));
+                if (tieneServicios && idServicio > 0)
+                    p.Add(new SqlParameter("@IdServicio", idServicio));
+                AgregarFiltrosKpiSinFecha(sql, p, filtro, "c");
+
+                DataTable dt = EjecutarTabla(sql.ToString(), p);
+                if (dt.Rows.Count > 0)
+                {
+                    res.CobrosDocumentosCantidad = dt.Rows[0]["DocsConCobro"] == DBNull.Value ? 0 : Convert.ToInt32(dt.Rows[0]["DocsConCobro"]);
+                    res.CobrosMonto = dt.Rows[0]["CobrosMonto"] == DBNull.Value ? 0m : Convert.ToDecimal(dt.Rows[0]["CobrosMonto"]);
+                }
+
+                StringBuilder sqlSerie = new StringBuilder(@"
+                    SELECT
+                        " + grupoFecha + @" AS Fecha,
+                        COUNT(DISTINCT p.IdDocumentoCartera) AS Cantidad,
+                        CAST(ISNULL(SUM(ISNULL(p.MontoPagado, 0)), 0) AS DECIMAL(18,2)) AS Monto
+                    FROM dbo.CobranzaPago p
+                    INNER JOIN dbo.vw_CobranzaCartera c ON c.IdDocumentoCartera = p.IdDocumentoCartera
+                    " + joinServicio + @"
+                    WHERE ISNULL(p.Estado, 'REGISTRADO') NOT IN ('ANULADO', 'ELIMINADO')"
+                    + filtroFechaCobro + filtroServicioSql);
+                List<SqlParameter> ps = CrearParametros(
+                    new SqlParameter("@Desde", fechaDesde),
+                    new SqlParameter("@HastaExcl", fechaHastaExcl));
+                if (tieneServicios && idServicio > 0)
+                    ps.Add(new SqlParameter("@IdServicio", idServicio));
+                AgregarFiltrosKpiSinFecha(sqlSerie, ps, filtro, "c");
+                sqlSerie.Append(" GROUP BY " + grupoFecha + " ORDER BY " + grupoFecha);
+
+                DataTable dtSerie = EjecutarTabla(sqlSerie.ToString(), ps);
+                foreach (DataRow r in dtSerie.Rows)
+                {
+                    res.SerieCobros.Add(new CobranzaAnalisisPuntoSerie
+                    {
+                        Fecha = Convert.ToDateTime(r["Fecha"]),
+                        Cantidad = Convert.ToInt32(r["Cantidad"]),
+                        Monto = Convert.ToDecimal(r["Monto"])
+                    });
+                }
+            }
+
+            // 4. Desglose agregado por servicio (cero N+1)
+            if (tieneServicios)
+            {
+                string subPagos = tienePagos
+                    ? @"LEFT JOIN (
+                            SELECT
+                                ISNULL(cs2.idServicio, 0) AS IdServicio,
+                                COUNT(DISTINCT p2.IdDocumentoCartera) AS DocsConCobro,
+                                CAST(ISNULL(SUM(ISNULL(p2.MontoPagado, 0)), 0) AS DECIMAL(18,2)) AS CobrosMonto
+                            FROM dbo.CobranzaPago p2
+                            INNER JOIN dbo.vw_CobranzaCartera c2 ON c2.IdDocumentoCartera = p2.IdDocumentoCartera
+                            LEFT JOIN dbo.GTCLIENTESSERVICIOS cs2 ON cs2.sec = c2.IdOrigen AND c2.OrigenDocumento = 'GTCLIENTESSERVICIOS'
+                            WHERE ISNULL(p2.Estado, 'REGISTRADO') NOT IN ('ANULADO', 'ELIMINADO')
+                              AND " + (modoCohorte ? "c2.FechaEmision >= @Desde AND c2.FechaEmision < @HastaExcl" : "p2.FechaPago >= @Desde AND p2.FechaPago < @HastaExcl") + @"
+                            GROUP BY ISNULL(cs2.idServicio, 0)
+                        ) pag ON pag.IdServicio = ISNULL(cs.idServicio, 0)"
+                    : string.Empty;
+
+                StringBuilder sqlSrv = new StringBuilder(@"
+                    SELECT
+                        ISNULL(cs.idServicio, 0) AS IdServicio,
+                        ISNULL(NULLIF(LTRIM(RTRIM(MAX(srv.descripcion))), ''), 'Otros / Sin servicio') AS Servicio,
+                        SUM(CASE WHEN c.FechaEmision >= @Desde AND c.FechaEmision < @HastaExcl THEN 1 ELSE 0 END) AS VentasCantidad,
+                        CAST(ISNULL(SUM(CASE WHEN c.FechaEmision >= @Desde AND c.FechaEmision < @HastaExcl THEN ISNULL(c.MontoOriginal, 0) ELSE 0 END), 0) AS DECIMAL(18,2)) AS VentasMonto,
+                        " + (tienePagos ? "ISNULL(MAX(pag.DocsConCobro), 0)" : "0") + @" AS CobrosDocs,
+                        " + (tienePagos ? "ISNULL(MAX(pag.CobrosMonto), 0)" : "CAST(0 AS DECIMAL(18,2))") + @" AS CobrosMonto,
+                        CAST(ISNULL(SUM(CASE WHEN " + (modoCohorte ? "c.FechaEmision >= @Desde AND c.FechaEmision < @HastaExcl AND " : "") + @"c.SaldoPendiente > 0 THEN c.SaldoPendiente ELSE 0 END), 0) AS DECIMAL(18,2)) AS PendienteMonto,
+                        SUM(CASE WHEN c.FechaEmision >= @Desde AND c.FechaEmision < @HastaExcl AND c.SaldoPendiente <= 0 THEN 1 ELSE 0 END) AS DocsTotalCobrados,
+                        SUM(CASE WHEN c.FechaEmision >= @Desde AND c.FechaEmision < @HastaExcl AND c.SaldoPendiente > 0 AND ISNULL(c.MontoPagado, 0) > 0 THEN 1 ELSE 0 END) AS DocsPagoParcial,
+                        SUM(CASE WHEN c.FechaEmision >= @Desde AND c.FechaEmision < @HastaExcl AND c.SaldoPendiente > 0 AND ISNULL(c.MontoPagado, 0) <= 0 THEN 1 ELSE 0 END) AS DocsSinCobro
+                    FROM dbo.vw_CobranzaCartera c
+                    " + joinServicio + @"
+                    " + subPagos + @"
+                    WHERE 1 = 1" + filtroServicioSql);
+                List<SqlParameter> pSrv = CrearParametros(
+                    new SqlParameter("@Desde", fechaDesde),
+                    new SqlParameter("@HastaExcl", fechaHastaExcl));
+                if (idServicio > 0)
+                    pSrv.Add(new SqlParameter("@IdServicio", idServicio));
+                AgregarFiltrosKpiSinFecha(sqlSrv, pSrv, filtro, "c");
+                sqlSrv.Append(@"
+                    GROUP BY ISNULL(cs.idServicio, 0)
+                    HAVING SUM(CASE WHEN c.FechaEmision >= @Desde AND c.FechaEmision < @HastaExcl THEN 1 ELSE 0 END) > 0
+                        OR " + (tienePagos ? "ISNULL(MAX(pag.CobrosMonto), 0) > 0 OR " : "") + @"SUM(CASE WHEN c.SaldoPendiente > 0 THEN 1 ELSE 0 END) > 0
+                    ORDER BY VentasMonto DESC, PendienteMonto DESC");
+
+                DataTable dtSrv = EjecutarTabla(sqlSrv.ToString(), pSrv);
+                foreach (DataRow r in dtSrv.Rows)
+                {
+                    res.Servicios.Add(new CobranzaServicioComparativoRow
+                    {
+                        IdServicio = Convert.ToInt32(r["IdServicio"]),
+                        Servicio = Convert.ToString(r["Servicio"]),
+                        VentasCantidad = Convert.ToInt32(r["VentasCantidad"]),
+                        VentasMonto = Convert.ToDecimal(r["VentasMonto"]),
+                        CobrosDocumentosCantidad = Convert.ToInt32(r["CobrosDocs"]),
+                        CobrosMonto = Convert.ToDecimal(r["CobrosMonto"]),
+                        PendienteMonto = Convert.ToDecimal(r["PendienteMonto"]),
+                        DocsTotalCobrados = Convert.ToInt32(r["DocsTotalCobrados"]),
+                        DocsPagoParcial = Convert.ToInt32(r["DocsPagoParcial"]),
+                        DocsSinCobro = Convert.ToInt32(r["DocsSinCobro"])
+                    });
+                }
+            }
+
+            return res;
+        }
     }
 
     public class CobranzaAnalisisResult
@@ -6872,6 +7133,40 @@ WHERE IdDocumentoCartera=@id AND IdCliente=@cliente AND Activo=1;", connection, 
         public DateTime? UltimoPagoFecha { get; set; }
         public string UltimoPagoEstado { get; set; }
         public DateTime? ProximaAccionFecha { get; set; }
+    }
+
+    public class CobranzaComparativoResult
+    {
+        public DateTime Desde { get; set; }
+        public DateTime Hasta { get; set; }
+        public bool ModoCohorte { get; set; }
+        public int VentasCantidad { get; set; }
+        public decimal VentasMonto { get; set; }
+        public int CobrosDocumentosCantidad { get; set; }
+        public decimal CobrosMonto { get; set; }
+        public int PendienteCantidad { get; set; }
+        public decimal PendienteMonto { get; set; }
+        public int DocsTotalCobrados { get; set; }
+        public int DocsPagoParcial { get; set; }
+        public int DocsSinCobro { get; set; }
+        public List<CobranzaAnalisisPuntoSerie> SerieVentas { get; set; } = new List<CobranzaAnalisisPuntoSerie>();
+        public List<CobranzaAnalisisPuntoSerie> SerieCobros { get; set; } = new List<CobranzaAnalisisPuntoSerie>();
+        public List<CobranzaAnalisisPuntoSerie> SeriePendiente { get; set; } = new List<CobranzaAnalisisPuntoSerie>();
+        public List<CobranzaServicioComparativoRow> Servicios { get; set; } = new List<CobranzaServicioComparativoRow>();
+    }
+
+    public class CobranzaServicioComparativoRow
+    {
+        public int IdServicio { get; set; }
+        public string Servicio { get; set; }
+        public int VentasCantidad { get; set; }
+        public decimal VentasMonto { get; set; }
+        public int CobrosDocumentosCantidad { get; set; }
+        public decimal CobrosMonto { get; set; }
+        public decimal PendienteMonto { get; set; }
+        public int DocsTotalCobrados { get; set; }
+        public int DocsPagoParcial { get; set; }
+        public int DocsSinCobro { get; set; }
     }
 
     public class CobranzaFiltro

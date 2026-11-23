@@ -259,6 +259,7 @@ namespace AspxMvc.GestionTributaria
             ViewState["LectorDocIdCliente"] = fila.Table.Columns.Contains("ClienteIdentificacion") ? Convert.ToString(fila["ClienteIdentificacion"]) : string.Empty;
             ViewState["LectorDocPeriodo"] = Convert.ToString(fila["Periodo"]);
             ViewState.Remove("LectorDocTotalExtraido");
+            ViewState.Remove("LectorDocBloqueado");
             if (lblValorRecuperableCalcTitulo != null)
                 lblValorRecuperableCalcTitulo.Text = esGrupo1 ? "Valor a recuperar (USD)" : "Valor según preanálisis (USD)";
             pnlResumenCalculoReadOnly.Visible = esIvaEspecial && Bandeja == "DEVUELTAS";
@@ -458,11 +459,12 @@ namespace AspxMvc.GestionTributaria
                     throw new InvalidOperationException("Seleccione un archivo Excel (.xlsx) o PDF (.pdf) antes de analizar.");
 
                 string idCliente = Convert.ToString(ViewState["LectorDocIdCliente"]);
+                string periodoOrden = Convert.ToString(ViewState["LectorDocPeriodo"]);
                 var res = LectorDocumentalIvaService.Analizar(
                     fuLectorDocIva.PostedFile.InputStream,
                     fuLectorDocIva.FileName,
                     idCliente,
-                    null,
+                    periodoOrden,
                     Server != null ? Server.MapPath("~/App_Data/tessdata") : null);
 
                 if (!res.LecturaExitosa)
@@ -476,16 +478,26 @@ namespace AspxMvc.GestionTributaria
                     + " (" + res.NumeroHojasOPaginas + (res.FormatoDetectado == FormatoDocumentoIva.ExcelXlsx ? " hoja(s)" : " pág(s)") + ")"
                     + " · Comprobantes: " + res.Comprobantes.Count
                     + (res.TotalIvaFacturado.HasValue ? " · IVA Facturado: USD " + res.TotalIvaFacturado.Value.ToString("N2") : "")
-                    + " · IVA Solicitado: USD " + res.TotalIvaSolicitado.ToString("N2"));
+                    + " · IVA Solicitado: USD " + res.TotalIvaSolicitado.ToString("N2")
+                    + (res.TotalDeclarado.HasValue ? " · Total Declarado: USD " + res.TotalDeclarado.Value.ToString("N2") : ""));
 
                 lblAdvertenciasLectorDoc.Visible = res.Advertencias.Count > 0;
                 if (res.Advertencias.Count > 0)
                     lblAdvertenciasLectorDoc.Text = Server.HtmlEncode(string.Join(" · ", res.Advertencias));
 
+                bool bloqueado = res.TieneDiscrepanciaBloqueante || res.Comprobantes.Count == 0;
+                ViewState["LectorDocBloqueado"] = bloqueado;
+                btnConfirmarLectorDoc.Enabled = !bloqueado;
+                txtValorConfirmarLectorDoc.Enabled = !bloqueado;
+
                 txtValorConfirmarLectorDoc.Text = res.TotalIvaSolicitado.ToString("0.00", CultureInfo.InvariantCulture);
                 ViewState["LectorDocTotalExtraido"] = res.TotalIvaSolicitado;
                 pnlResultadoLectorDoc.Visible = true;
-                MostrarMensajeModal("Documento leído. Revise los comprobantes y pulse Confirmar valor para aplicarlo.", true);
+                MostrarMensajeModal(
+                    bloqueado
+                        ? "El documento presenta discrepancias o no tiene comprobantes válidos. Confirmar valor está bloqueado para proteger el valor actual."
+                        : "Documento leído. Revise los comprobantes y pulse Confirmar valor para aplicarlo.",
+                    !bloqueado);
             }
             catch (Exception ex)
             {
@@ -499,6 +511,8 @@ namespace AspxMvc.GestionTributaria
             pnlModal.Visible = true;
             try
             {
+                if (Convert.ToBoolean(ViewState["LectorDocBloqueado"]))
+                    throw new InvalidOperationException("No se puede confirmar un documento con discrepancias bloqueantes o sin comprobantes válidos.");
                 decimal confirmado = OrdenesDevolucionesGestionService.Importe(txtValorConfirmarLectorDoc.Text, false);
                 decimal? extraido = ViewState["LectorDocTotalExtraido"] as decimal?;
                 txtValorRecuperableCalc.Text = confirmado.ToString("0.00", CultureInfo.InvariantCulture);
@@ -522,6 +536,7 @@ namespace AspxMvc.GestionTributaria
             pnlResultadoLectorDoc.Visible = false;
             lblErrorLectorDoc.Visible = false;
             ViewState.Remove("LectorDocTotalExtraido");
+            ViewState.Remove("LectorDocBloqueado");
             MostrarMensajeModal("Lectura documental cancelada. Se conservó el valor anterior.", true);
         }
 

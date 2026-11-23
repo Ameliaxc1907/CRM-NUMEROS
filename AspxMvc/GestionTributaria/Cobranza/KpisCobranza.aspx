@@ -59,7 +59,7 @@
         .stat-purple { --card-color: #7a4de8; --card-soft: #f0eaff; }
         .stat-invoice { --card-color: #446ce7; --card-soft: #e9edff; }
 
-        .kpi-dashboard { display: grid; grid-template-columns: minmax(280px, .82fr) minmax(460px, 1.5fr) minmax(250px, .72fr); gap: 14px; margin-bottom: 14px; align-items: stretch; }
+        .kpi-dashboard { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-bottom: 14px; align-items: stretch; }
         .kpi-panel { border-radius: 15px; overflow: hidden; }
         .kpi-panel-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 16px 17px 12px; border-bottom: 1px solid #edf2f8; }
         .kpi-panel-head h2 { margin: 0; color: #17365f; font-size: 14px; font-weight: 900; }
@@ -166,10 +166,41 @@
         .an-pct-bar { display: flex; height: 7px; border-radius: 99px; overflow: hidden; background: #fee2e2; margin-top: 7px; }
         .an-pct-fill { height: 100%; background: #22a66f; }
         .an-pct-pend { height: 100%; background: #ff941f; }
+        .an-title-wrap { position: relative; }
+        .an-title-btn { display: inline-flex; align-items: center; gap: 8px; padding: 4px 10px 4px 4px; border: 1px solid transparent; border-radius: 9px; background: transparent; cursor: pointer; color: #102b58; font-size: 16px; font-weight: 900; text-align: left; transition: background .15s, border-color .15s; }
+        .an-title-btn:hover { background: #f1f6ff; border-color: #cbdcf2; }
+        .an-title-caret { font-size: 11px; color: #075ccf; font-weight: 900; }
+        .an-mode-menu { position: absolute; top: calc(100% + 4px); left: 0; z-index: 30; min-width: 240px; padding: 6px; border: 1px solid #cbd9ea; border-radius: 10px; background: #fff; box-shadow: 0 12px 28px rgba(15, 23, 42, .14); display: none; }
+        .an-mode-menu.is-open { display: grid; gap: 3px; }
+        .an-mode-opt { padding: 8px 10px; border: 0; border-radius: 7px; background: transparent; color: #1e3a5f; font-size: 12px; font-weight: 800; text-align: left; cursor: pointer; }
+        .an-mode-opt:hover { background: #eef5ff; color: #075ccf; }
+        .an-mode-opt.is-active { background: #075ccf; color: #fff; }
+        .an-toolbar { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)) auto; gap: 8px; align-items: end; margin-bottom: 12px; }
+        .an-series-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; padding: 8px 12px; border: 1px solid #e2ebf5; border-radius: 9px; background: #f8fbff; }
+        .an-series-checks { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+        .an-series-pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border: 1px solid #cbd9ea; border-radius: 999px; background: #fff; font-size: 11.5px; font-weight: 800; color: #64748b; cursor: pointer; user-select: none; transition: all .15s ease; }
+        .an-series-pill:hover { border-color: #94a3b8; color: #1e293b; }
+        .an-series-pill.is-active { border-color: var(--pill-color, #0d57f2); background: #eff6ff; color: #0f172a; }
+        .an-series-pill .an-pill-box { display: inline-flex; align-items: center; justify-content: center; width: 14px; height: 14px; border-radius: 4px; border: 1.5px solid #94a3b8; background: transparent; color: #fff; font-size: 10px; line-height: 1; }
+        .an-series-pill.is-active .an-pill-box { border-color: var(--pill-color, #0d57f2); background: var(--pill-color, #0d57f2); }
+        .an-series-pill.is-active .an-pill-box::after { content: "✓"; font-weight: 900; }
+        html[data-theme="dark"] .kpi-page .an-series-pill { background: var(--crm-bg-card, #202C3A); border-color: var(--crm-border, #3A4859); color: var(--crm-text-secondary, #B8C4D3); }
+        html[data-theme="dark"] .kpi-page .an-series-pill.is-active { background: rgba(77, 155, 232, .16); border-color: var(--pill-color, #4D9BE8); color: var(--crm-text-primary, #F1F5F9); }
+        .an-series-dot { width: 10px; height: 10px; border-radius: 99px; display: inline-block; }
+        .an-chart-stage { position: relative; width: 100%; min-height: 260px; padding: 12px 14px; border: 1px solid #e1e9f3; border-radius: 12px; background: #fcfdff; margin-bottom: 12px; }
+        .an-tooltip { position: absolute; pointer-events: none; z-index: 20; min-width: 170px; padding: 8px 10px; border-radius: 8px; background: rgba(15, 23, 42, .94); color: #f8fafc; font-size: 11px; line-height: 1.45; box-shadow: 0 8px 20px rgba(0,0,0,.22); display: none; }
         html[data-theme="dark"] .kpi-page .an-pct-bar { background: var(--crm-bg-input, #16202C); }
+        html[data-theme="dark"] .kpi-page .an-title-btn { color: var(--crm-text-primary, #F1F5F9); }
+        html[data-theme="dark"] .kpi-page .an-title-btn:hover { background: var(--crm-bg-surface-2, #273547); border-color: var(--crm-border, #3A4859); }
+        html[data-theme="dark"] .kpi-page .an-mode-menu { background: var(--crm-bg-elevated, #2C3C50); border-color: var(--crm-border-strong, #52657C); }
+        html[data-theme="dark"] .kpi-page .an-mode-opt { color: var(--crm-text-primary, #F1F5F9); }
+        html[data-theme="dark"] .kpi-page .an-mode-opt:hover { background: var(--crm-bg-surface-2, #273547); color: #93C5FD; }
+        html[data-theme="dark"] .kpi-page .an-series-bar,
+        html[data-theme="dark"] .kpi-page .an-chart-stage { background: var(--crm-bg-surface-2, #273547); border-color: var(--crm-border, #3A4859); }
+        html[data-theme="dark"] .kpi-page .an-series-chk { color: var(--crm-text-primary, #F1F5F9); }
 
-        @media (max-width: 1180px) { .an-stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .an-charts-grid { grid-template-columns: 1fr; } }
-        @media (max-width: 850px) { .an-charts-grid, .an-stat-grid { grid-template-columns: 1fr; } }
+        @media (max-width: 1180px) { .an-stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .an-toolbar { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+        @media (max-width: 850px) { .an-stat-grid, .an-toolbar { grid-template-columns: 1fr; } }
 
         /* Dark mode fixes para tarjetas originales y nueva seccion */
         html[data-theme="dark"] .kpi-page .kpi-stat { border-top-color: var(--card-color) !important; }
@@ -281,123 +312,108 @@
             <article class="kpi-stat stat-invoice"><span class="kpi-stat-label">Cobrado pendiente de facturar</span><asp:Label ID="lblCobradoPendiente" runat="server" CssClass="kpi-stat-value" /><asp:Label ID="lblClientesCobrado" runat="server" CssClass="kpi-stat-count" /></article>
         </section>
 
-        <section class="an-section" aria-label="Análisis de gestión y recuperación">
+        <section class="an-section" aria-label="Análisis comparativo de ventas, cobros y cartera">
             <div class="an-head">
                 <div class="an-head-title">
                     <span class="an-head-icon" aria-hidden="true">
                         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"></path><path d="m19 9-5 5-4-4-3 3"></path></svg>
                     </span>
-                    <div>
-                        <h2>ANÁLISIS DE GESTIÓN Y RECUPERACIÓN</h2>
-                        <p>Rendimiento real de cobros, pagos registrados vs. aplicados, gestiones y seguimiento por período (hora Ecuador UTC-05:00).</p>
+                    <div class="an-title-wrap">
+                        <button type="button" id="anTitleBtn" class="an-title-btn" onclick="anToggleModeMenu(event);" title="Haz clic para cambiar el tipo de análisis">
+                            <span id="anTitleText">Ventas vs. cobros</span>
+                            <span class="an-title-caret">▼</span>
+                        </button>
+                        <div id="anModeMenu" class="an-mode-menu" role="menu">
+                            <button type="button" class="an-mode-opt is-active" data-mode="VENTAS_COBROS" onclick="anSelectMode('VENTAS_COBROS');">1. Ventas vs. cobros</button>
+                            <button type="button" class="an-mode-opt" data-mode="RECUPERACION_META" onclick="anSelectMode('RECUPERACION_META');">2. Recuperación vs. meta</button>
+                            <button type="button" class="an-mode-opt" data-mode="CARTERA_PENDIENTE" onclick="anSelectMode('CARTERA_PENDIENTE');">3. Cartera pendiente</button>
+                            <button type="button" class="an-mode-opt" data-mode="RENDIMIENTO_SERVICIO" onclick="anSelectMode('RENDIMIENTO_SERVICIO');">4. Rendimiento por servicio</button>
+                            <button type="button" class="an-mode-opt" data-mode="CUMPLIMIENTO" onclick="anSelectMode('CUMPLIMIENTO');">5. Cumplimiento de cobranza</button>
+                            <button type="button" class="an-mode-opt" data-mode="EVOLUCION_PAGOS" onclick="anSelectMode('EVOLUCION_PAGOS');">6. Evolución de pagos</button>
+                        </div>
+                        <p id="anSubtitleText">Comparativo de obligaciones generadas, cobros aplicados, saldo pendiente y meta (hora Ecuador UTC-05:00).</p>
                     </div>
-                </div>
-                <div class="an-period-bar">
-                    <div class="an-period-field">
-                        <label for="<%= ddlPeriodoAnalisis.ClientID %>">Período</label>
-                        <asp:DropDownList ID="ddlPeriodoAnalisis" runat="server" CssClass="kpi-input" AutoPostBack="true" OnSelectedIndexChanged="ddlPeriodoAnalisis_SelectedIndexChanged">
-                            <asp:ListItem Value="HOY">Hoy</asp:ListItem>
-                            <asp:ListItem Value="7D">Últimos 7 días</asp:ListItem>
-                            <asp:ListItem Value="30D" Selected="True">Últimos 30 días</asp:ListItem>
-                            <asp:ListItem Value="MES_ACTUAL">Mes actual</asp:ListItem>
-                            <asp:ListItem Value="MES_ANTERIOR">Mes anterior</asp:ListItem>
-                            <asp:ListItem Value="PERSONALIZADO">Rango personalizado</asp:ListItem>
-                        </asp:DropDownList>
-                    </div>
-                    <div class="an-period-field">
-                        <label for="<%= txtAnalisisDesde.ClientID %>">Desde</label>
-                        <asp:TextBox ID="txtAnalisisDesde" runat="server" TextMode="Date" CssClass="kpi-input" />
-                    </div>
-                    <div class="an-period-field">
-                        <label for="<%= txtAnalisisHasta.ClientID %>">Hasta</label>
-                        <asp:TextBox ID="txtAnalisisHasta" runat="server" TextMode="Date" CssClass="kpi-input" />
-                    </div>
-                    <asp:Button ID="btnAplicarAnalisis" runat="server" Text="Actualizar análisis" CssClass="kpi-btn kpi-btn-primary" OnClick="btnAplicarAnalisis_Click" CausesValidation="false" />
                 </div>
             </div>
 
-            <div class="an-period-meta">
-                <span><strong>Rango activo:</strong> <asp:Label ID="lblAnRangoActivo" runat="server" Text="-" /></span>
-                <span><strong>Criterio de fechas:</strong> Cobros por <em>FechaPago</em>; Pagos registrados por <em>FechaRegistro</em>; Aprobados por <em>FechaValidacion</em>; Gestiones por <em>FechaGestion</em>.</span>
+            <div class="an-toolbar">
+                <div class="an-period-field">
+                    <label for="<%= ddlPeriodoAnalisis.ClientID %>">Período</label>
+                    <asp:DropDownList ID="ddlPeriodoAnalisis" runat="server" CssClass="kpi-input" AutoPostBack="true" OnSelectedIndexChanged="ddlPeriodoAnalisis_SelectedIndexChanged">
+                        <asp:ListItem Value="HOY">Hoy</asp:ListItem>
+                        <asp:ListItem Value="7D">Últimos 7 días</asp:ListItem>
+                        <asp:ListItem Value="30D" Selected="True">Últimos 30 días</asp:ListItem>
+                        <asp:ListItem Value="MES_ACTUAL">Mes actual</asp:ListItem>
+                        <asp:ListItem Value="MES_ANTERIOR">Mes anterior</asp:ListItem>
+                        <asp:ListItem Value="12M">Últimos 12 meses</asp:ListItem>
+                        <asp:ListItem Value="ANIO_ACTUAL">Año actual (Ene - Dic)</asp:ListItem>
+                        <asp:ListItem Value="PERSONALIZADO">Rango personalizado</asp:ListItem>
+                    </asp:DropDownList>
+                </div>
+                <div class="an-period-field">
+                    <label for="<%= txtAnalisisDesde.ClientID %>">Desde</label>
+                    <asp:TextBox ID="txtAnalisisDesde" runat="server" TextMode="Date" CssClass="kpi-input" />
+                </div>
+                <div class="an-period-field">
+                    <label for="<%= txtAnalisisHasta.ClientID %>">Hasta</label>
+                    <asp:TextBox ID="txtAnalisisHasta" runat="server" TextMode="Date" CssClass="kpi-input" />
+                </div>
+                <div class="an-period-field">
+                    <label for="<%= ddlServicioAnalisis.ClientID %>">Servicio</label>
+                    <asp:DropDownList ID="ddlServicioAnalisis" runat="server" CssClass="kpi-input" />
+                </div>
+                <div class="an-period-field">
+                    <label for="<%= ddlModoFechaAnalisis.ClientID %>">Tipo de análisis</label>
+                    <asp:DropDownList ID="ddlModoFechaAnalisis" runat="server" CssClass="kpi-input">
+                        <asp:ListItem Value="ACTIVIDAD" Selected="True">Actividad del período</asp:ListItem>
+                        <asp:ListItem Value="COHORTE">Recuperación de cohorte</asp:ListItem>
+                    </asp:DropDownList>
+                </div>
+                <div class="an-period-field">
+                    <label for="<%= txtMetaCobranza.ClientID %>">Meta ($)</label>
+                    <asp:TextBox ID="txtMetaCobranza" runat="server" CssClass="kpi-input" Text="0.00" placeholder="Ej. 10000" />
+                </div>
+                <asp:Button ID="btnAplicarAnalisis" runat="server" Text="Aplicar" CssClass="kpi-btn kpi-btn-primary" OnClick="btnAplicarAnalisis_Click" CausesValidation="false" />
             </div>
 
-            <div class="an-stat-grid">
-                <div class="an-card" style="--an-color:#22a66f;">
-                    <span class="an-card-lbl">Monto recuperado</span>
-                    <asp:Label ID="lblAnMontoRecuperado" runat="server" CssClass="an-card-val" Text="$ 0,00" />
-                    <asp:Label ID="lblAnMontoRecuperadoDetalle" runat="server" CssClass="an-card-sub" Text="0 pagos · 0 clientes" />
+            <div class="an-series-bar">
+                <div class="an-series-checks">
+                    <span id="pillSerieVentas" role="checkbox" aria-checked="true" tabindex="0" class="an-series-pill is-active" style="--pill-color:#0d57f2;" onclick="anToggleSeries(this);" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();anToggleSeries(this);}"><span class="an-pill-box" aria-hidden="true"></span>Ventas generadas</span>
+                    <span id="pillSerieCobros" role="checkbox" aria-checked="true" tabindex="0" class="an-series-pill is-active" style="--pill-color:#22a66f;" onclick="anToggleSeries(this);" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();anToggleSeries(this);}"><span class="an-pill-box" aria-hidden="true"></span>Cobros aplicados</span>
+                    <span id="pillSeriePendiente" role="checkbox" aria-checked="true" tabindex="0" class="an-series-pill is-active" style="--pill-color:#f59e0b;" onclick="anToggleSeries(this);" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();anToggleSeries(this);}"><span class="an-pill-box" aria-hidden="true"></span>Saldo pendiente</span>
+                    <span id="pillSerieMeta" role="checkbox" aria-checked="false" tabindex="0" class="an-series-pill" style="--pill-color:#7a4de8;" onclick="anToggleSeries(this);" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();anToggleSeries(this);}"><span class="an-pill-box" aria-hidden="true"></span>Meta de cobranza</span>
                 </div>
+                <span style="font-size:11px;color:#64748b;"><strong>Rango:</strong> <asp:Label ID="lblAnRangoActivo" runat="server" Text="-" /> · <asp:Label ID="lblAnCriterioFecha" runat="server" Text="" /></span>
+            </div>
+
+            <div class="an-chart-stage">
+                <div id="anChartHost"></div>
+                <div id="anChartTooltip" class="an-tooltip"></div>
+                <asp:Literal ID="litAnChartDataScript" runat="server" />
+            </div>
+
+            <div class="an-stat-grid" style="margin-bottom:0;">
                 <div class="an-card" style="--an-color:#0d57f2;">
-                    <span class="an-card-lbl">Cartera pendiente</span>
-                    <asp:Label ID="lblAnCarteraPendiente" runat="server" CssClass="an-card-val" Text="$ 0,00" />
-                    <asp:Label ID="lblAnCarteraPendienteDetalle" runat="server" CssClass="an-card-sub" Text="0 clientes con saldo" />
+                    <span class="an-card-lbl">Ventas generadas</span>
+                    <asp:Label ID="lblAnVentasMonto" runat="server" CssClass="an-card-val" Text="$ 0,00" />
+                    <asp:Label ID="lblAnVentasDetalle" runat="server" CssClass="an-card-sub" Text="0 documentos" />
                 </div>
-                <div class="an-card" style="--an-color:#159957;">
-                    <span class="an-card-lbl">Recuperado vs. pendiente</span>
+                <div class="an-card" style="--an-color:#22a66f;">
+                    <span class="an-card-lbl">Cobros aplicados</span>
+                    <asp:Label ID="lblAnMontoRecuperado" runat="server" CssClass="an-card-val" Text="$ 0,00" />
+                    <asp:Label ID="lblAnMontoRecuperadoDetalle" runat="server" CssClass="an-card-sub" Text="0 documentos" />
+                </div>
+                <div class="an-card" style="--an-color:#f59e0b;">
+                    <span class="an-card-lbl">Saldo pendiente</span>
+                    <asp:Label ID="lblAnCarteraPendiente" runat="server" CssClass="an-card-val" Text="$ 0,00" />
+                    <asp:Label ID="lblAnCarteraPendienteDetalle" runat="server" CssClass="an-card-sub" Text="0 documentos" />
+                </div>
+                <div class="an-card" style="--an-color:#7a4de8;">
+                    <span class="an-card-lbl">Recuperación / Meta</span>
                     <asp:Label ID="lblAnPctRecuperacion" runat="server" CssClass="an-card-val" Text="0,0% / 0,0%" />
                     <div class="an-pct-bar" aria-hidden="true"><asp:Literal ID="litAnBarraPct" runat="server" /></div>
-                    <asp:Label ID="lblAnBaseComparable" runat="server" CssClass="an-card-sub" Text="Base comparable: Cobrado + Pendiente" />
+                    <asp:Label ID="lblAnBaseComparable" runat="server" CssClass="an-card-sub" Text="Total: 0 | Parcial: 0 | Sin cobro: 0" />
                 </div>
-                <div class="an-card" style="--an-color:#446ce7;">
-                    <span class="an-card-lbl">Pagos: registrados / aprobados</span>
-                    <asp:Label ID="lblAnPagosRegistrados" runat="server" CssClass="an-card-val" Text="0 / 0" />
-                    <asp:Label ID="lblAnPagosRegistradosDetalle" runat="server" CssClass="an-card-sub" Text="Stand-By actual: 0 ($ 0,00)" />
-                </div>
-            </div>
-
-            <div class="an-charts-grid">
-                <div class="an-chart-box">
-                    <h3>Evolución de cobros</h3>
-                    <p class="an-chart-desc">Dinero efectivamente recuperado por fecha de pago.</p>
-                    <asp:Literal ID="litAnEvolucionCobros" runat="server" />
-                </div>
-                <div class="an-chart-box">
-                    <h3>Pagos y flujo del período</h3>
-                    <p class="an-chart-desc">Registrados vs. aprobados/aplicados y emisión vs. cobro.</p>
-                    <asp:Literal ID="litAnPagosComparativo" runat="server" />
-                    <div class="an-limit-note">Sin instantáneas diarias de saldo: se compara emisión vs. cobro real del período.</div>
-                </div>
-                <div class="an-chart-box">
-                    <h3>Gestión y compromisos</h3>
-                    <p class="an-chart-desc">Actividad de contacto, recordatorios y compromisos en barras.</p>
-                    <asp:Literal ID="litAnGestionCategorias" runat="server" />
-                </div>
-            </div>
-
-            <div class="an-table-wrap">
-                <asp:Repeater ID="rptSeguimientoAnalisis" runat="server">
-                    <HeaderTemplate>
-                        <table class="an-table">
-                            <thead>
-                                <tr>
-                                    <th>Cliente</th>
-                                    <th>Monto recuperado</th>
-                                    <th>Saldo pendiente</th>
-                                    <th>Última gestión</th>
-                                    <th>Último pago registrado</th>
-                                    <th>Estado de seguimiento</th>
-                                    <th>Próxima acción</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                    </HeaderTemplate>
-                    <ItemTemplate>
-                        <tr>
-                            <td>
-                                <a class="top-client-link" href='<%# ResolveUrl("~/GestionTributaria/Cobranza/GestionCartera.aspx?idCli=" + Eval("IdCliente")) %>'><%# System.Web.HttpUtility.HtmlEncode(Convert.ToString(Eval("Cliente"))) %></a>
-                                <span class="top-id"><%# System.Web.HttpUtility.HtmlEncode(Convert.ToString(Eval("Identificacion"))) %></span>
-                            </td>
-                            <td><strong><%# Eval("MontoRecuperadoTexto") %></strong></td>
-                            <td><%# Eval("SaldoPendienteTexto") %></td>
-                            <td><%# System.Web.HttpUtility.HtmlEncode(Convert.ToString(Eval("UltimaGestionTexto"))) %></td>
-                            <td><%# System.Web.HttpUtility.HtmlEncode(Convert.ToString(Eval("UltimoPagoTexto"))) %></td>
-                            <td><span class='<%# Eval("EstadoClase") %>'><%# System.Web.HttpUtility.HtmlEncode(Convert.ToString(Eval("EstadoSeguimiento"))) %></span></td>
-                            <td><%# System.Web.HttpUtility.HtmlEncode(Convert.ToString(Eval("ProximaAccionTexto"))) %></td>
-                        </tr>
-                    </ItemTemplate>
-                    <FooterTemplate></tbody></table></FooterTemplate>
-                </asp:Repeater>
-                <asp:Panel ID="pnlAnSeguimientoVacio" runat="server" CssClass="empty-state" Visible="false">No existen registros de seguimiento para los filtros y período seleccionados.</asp:Panel>
             </div>
         </section>
 
@@ -408,11 +424,6 @@
                     <div class="aging-donut" style="background:<%= DonutBackground %>"><div class="aging-donut-center">Cartera vencida<strong><%= TotalVencidoTexto %></strong></div></div>
                     <div class="aging-list"><asp:Repeater ID="rptAntiguedad" runat="server"><ItemTemplate><div class="aging-item"><span class="aging-dot" style='--dot:<%# Eval("Color") %>'></span><span class="aging-name"><%# Eval("Nombre") %></span><span class="aging-data"><strong><%# Eval("MontoTexto") %></strong><small><%# Eval("PorcentajeTexto") %></small></span></div></ItemTemplate></asp:Repeater></div>
                 </div>
-            </article>
-
-            <article class="kpi-panel">
-                <div class="kpi-panel-head"><div><h2>Evolución de cartera</h2><p>Saldo por mes de emisión y recuperación registrada en los últimos doce meses.</p></div></div>
-                <div class="kpi-panel-body evolution-wrap"><asp:Literal ID="litEvolucion" runat="server" /><div class="chart-legend"><span style="--legend:#0d57f2">Saldo de cartera</span><span style="--legend:#25a66f">Cobrado en el mes</span></div></div>
             </article>
 
             <article class="kpi-panel state-panel">
@@ -493,4 +504,205 @@
             box-shadow: 0 0 0 3px rgba(45, 115, 255, .12) !important;
         }
     </style>
+    <script>
+        (function () {
+            var anMode = 'VENTAS_COBROS';
+            var modeConfig = {
+                VENTAS_COBROS: { title: 'Ventas vs. cobros', sub: 'Comparativo de obligaciones generadas, cobros aplicados y saldo pendiente.', series: { v: true, c: true, p: true, m: false } },
+                RECUPERACION_META: { title: 'Recuperación vs. meta', sub: 'Comparación de cobros efectivamente aplicados frente a la meta configurable.', series: { v: false, c: true, p: false, m: true } },
+                CARTERA_PENDIENTE: { title: 'Cartera pendiente', sub: 'Saldo pendiente real frente a ventas generadas en el período.', series: { v: true, c: false, p: true, m: false } },
+                RENDIMIENTO_SERVICIO: { title: 'Rendimiento por servicio', sub: 'Comparativo horizontal de ventas, cobros y saldo pendiente por servicio.', series: { v: true, c: true, p: true, m: false } },
+                CUMPLIMIENTO: { title: 'Cumplimiento de cobranza', sub: 'Evolución conjunta de ventas, cobros aplicados y meta de cobranza.', series: { v: true, c: true, p: false, m: true } },
+                EVOLUCION_PAGOS: { title: 'Evolución de pagos', sub: 'Tendencia cronológica de cobros efectivamente aplicados.', series: { v: false, c: true, p: false, m: false } }
+            };
+
+            function fmtUsd(val) {
+                var n = Number(val || 0);
+                return '$ ' + n.toLocaleString('es-EC', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            }
+
+            function fmtShort(val) {
+                var n = Number(val || 0);
+                if (n >= 1000000) return '$' + (n / 1000000).toFixed(1) + 'M';
+                if (n >= 1000) return '$' + (n / 1000).toFixed(1) + 'K';
+                return '$' + Math.round(n);
+            }
+
+            function esc(s) {
+                return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            }
+
+            window.anToggleModeMenu = function (e) {
+                if (e && e.stopPropagation) e.stopPropagation();
+                var m = document.getElementById('anModeMenu');
+                if (m) m.classList.toggle('is-open');
+            };
+
+            function setPillState(id, active) {
+                var el = document.getElementById(id);
+                if (!el) return;
+                el.setAttribute('aria-checked', active ? 'true' : 'false');
+                el.classList.toggle('is-active', !!active);
+            }
+
+            function isPillActive(id) {
+                var el = document.getElementById(id);
+                return !!(el && el.getAttribute('aria-checked') === 'true');
+            }
+
+            window.anToggleSeries = function (el) {
+                if (!el) return;
+                var next = el.getAttribute('aria-checked') !== 'true';
+                el.setAttribute('aria-checked', next ? 'true' : 'false');
+                el.classList.toggle('is-active', next);
+                window.anRenderChart();
+            };
+
+            window.anSelectMode = function (mode) {
+                anMode = modeConfig[mode] ? mode : 'VENTAS_COBROS';
+                var cfg = modeConfig[anMode];
+                var t = document.getElementById('anTitleText');
+                var s = document.getElementById('anSubtitleText');
+                if (t) t.textContent = cfg.title;
+                if (s) s.textContent = cfg.sub;
+                setPillState('pillSerieVentas', cfg.series.v);
+                setPillState('pillSerieCobros', cfg.series.c);
+                setPillState('pillSeriePendiente', cfg.series.p);
+                setPillState('pillSerieMeta', cfg.series.m);
+                Array.prototype.forEach.call(document.querySelectorAll('#anModeMenu .an-mode-opt'), function (btn) {
+                    btn.classList.toggle('is-active', btn.getAttribute('data-mode') === anMode);
+                });
+                var m = document.getElementById('anModeMenu');
+                if (m) m.classList.remove('is-open');
+                window.anRenderChart();
+            };
+
+            window.anRenderChart = function () {
+                var host = document.getElementById('anChartHost');
+                var tip = document.getElementById('anChartTooltip');
+                var data = window.anChartPayload;
+                if (!host || !data) return;
+                if (tip) tip.style.display = 'none';
+
+                var showV = isPillActive('pillSerieVentas');
+                var showC = isPillActive('pillSerieCobros');
+                var showP = isPillActive('pillSeriePendiente');
+                var showM = isPillActive('pillSerieMeta');
+
+                if (anMode === 'RENDIMIENTO_SERVICIO') {
+                    var srvs = data.services || [];
+                    if (srvs.length === 0) {
+                        host.innerHTML = '<div class="empty-state">No existen datos por servicio en el período seleccionado.</div>';
+                        return;
+                    }
+                    var maxS = 1;
+                    srvs.forEach(function (r) { maxS = Math.max(maxS, showV ? r.v : 0, showC ? r.c : 0, showP ? r.p : 0); });
+                    var html = '<div class="an-bar-list">';
+                    srvs.slice(0, 8).forEach(function (r) {
+                        html += '<div><div class="an-bar-row-head"><span>' + esc(r.n) + '</span><span>V: ' + fmtUsd(r.v) + ' · C: ' + fmtUsd(r.c) + ' · P: ' + fmtUsd(r.p) + '</span></div>';
+                        if (showV) html += '<div class="an-bar-track" style="margin-bottom:3px;"><div class="an-bar-fill" style="width:' + Math.min(100, (r.v * 100 / maxS)).toFixed(1) + '%;background:#0d57f2;"></div></div>';
+                        if (showC) html += '<div class="an-bar-track" style="margin-bottom:3px;"><div class="an-bar-fill" style="width:' + Math.min(100, (r.c * 100 / maxS)).toFixed(1) + '%;background:#22a66f;"></div></div>';
+                        if (showP) html += '<div class="an-bar-track"><div class="an-bar-fill" style="width:' + Math.min(100, (r.p * 100 / maxS)).toFixed(1) + '%;background:#f59e0b;"></div></div>';
+                        html += '</div>';
+                    });
+                    html += '</div>';
+                    host.innerHTML = html;
+                    return;
+                }
+
+                var pts = data.points || [];
+                if (pts.length === 0) {
+                    host.innerHTML = '<div class="empty-state">No hay puntos de datos para el rango seleccionado.</div>';
+                    return;
+                }
+
+                var metaVal = Number(data.meta || 0);
+                var maxVal = 1;
+                pts.forEach(function (pt) {
+                    if (showV) maxVal = Math.max(maxVal, pt.v);
+                    if (showC) maxVal = Math.max(maxVal, pt.c);
+                    if (showP) maxVal = Math.max(maxVal, pt.p);
+                    if (showM) maxVal = Math.max(maxVal, metaVal);
+                });
+
+                var W = 960, H = 250, pL = 58, pR = 20, pT = 18, pB = 34;
+                var plotW = W - pL - pR, plotH = H - pT - pB;
+                var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto;display:block;" role="img">';
+                for (var g = 0; g <= 4; g++) {
+                    var gy = pT + (plotH * g / 4);
+                    var gVal = maxVal * (4 - g) / 4;
+                    svg += '<line x1="' + pL + '" y1="' + gy.toFixed(1) + '" x2="' + (W - pR) + '" y2="' + gy.toFixed(1) + '" stroke="rgba(148,163,184,0.22)" stroke-dasharray="3,3" />';
+                    svg += '<text x="' + (pL - 8) + '" y="' + (gy + 3.5).toFixed(1) + '" text-anchor="end" fill="currentColor" opacity="0.65" font-size="10">' + esc(fmtShort(gVal)) + '</text>';
+                }
+
+                var n = pts.length;
+                function xAt(i) { return n === 1 ? pL + plotW / 2 : pL + (plotW * i / (n - 1)); }
+                function yAt(v) { return pT + plotH - ((v / maxVal) * plotH); }
+
+                function buildLine(key, color, dashed) {
+                    var poly = '', dots = '';
+                    for (var i = 0; i < n; i++) {
+                        var val = key === 'm' ? metaVal : Number(pts[i][key] || 0);
+                        var x = xAt(i), y = yAt(val);
+                        poly += x.toFixed(1) + ',' + y.toFixed(1) + ' ';
+                        if (key !== 'm') dots += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="3.5" fill="' + color + '" />';
+                    }
+                    var dash = dashed ? ' stroke-dasharray="6,4"' : '';
+                    return '<polyline fill="none" stroke="' + color + '" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"' + dash + ' points="' + poly.trim() + '" />' + dots;
+                }
+
+                if (showV) svg += buildLine('v', '#0d57f2', false);
+                if (showC) svg += buildLine('c', '#22a66f', false);
+                if (showP) svg += buildLine('p', '#f59e0b', false);
+                if (showM) svg += buildLine('m', '#7a4de8', true);
+
+                var stepLbl = n <= 12 ? 1 : Math.ceil(n / 10);
+                for (var i = 0; i < n; i++) {
+                    var x = xAt(i);
+                    if (i === 0 || i === n - 1 || i % stepLbl === 0) {
+                        svg += '<text x="' + x.toFixed(1) + '" y="' + (H - 10) + '" text-anchor="middle" fill="currentColor" opacity="0.7" font-size="10">' + esc(pts[i].l) + '</text>';
+                    }
+                    var colW = n === 1 ? plotW : (plotW / n);
+                    svg += '<rect class="an-hover-col" data-idx="' + i + '" x="' + (x - colW / 2).toFixed(1) + '" y="' + pT + '" width="' + colW.toFixed(1) + '" height="' + plotH + '" fill="transparent" style="cursor:crosshair;" />';
+                }
+                svg += '</svg>';
+                host.innerHTML = svg;
+
+                Array.prototype.forEach.call(host.querySelectorAll('.an-hover-col'), function (rect) {
+                    rect.addEventListener('mousemove', function (ev) {
+                        if (!tip) return;
+                        var idx = parseInt(rect.getAttribute('data-idx'), 10);
+                        var pt = pts[idx];
+                        if (!pt) return;
+                        var lines = ['<strong>' + esc(pt.l) + '</strong>'];
+                        if (showV) lines.push('<span style="color:#60a5fa;">● Ventas:</span> ' + fmtUsd(pt.v));
+                        if (showC) lines.push('<span style="color:#34d399;">● Cobros:</span> ' + fmtUsd(pt.c));
+                        if (showP) lines.push('<span style="color:#fbbf24;">● Pendiente:</span> ' + fmtUsd(pt.p));
+                        if (showM) lines.push('<span style="color:#c4b5fd;">● Meta:</span> ' + fmtUsd(metaVal));
+                        tip.innerHTML = lines.join('<br/>');
+                        tip.style.display = 'block';
+                        var box = host.parentElement.getBoundingClientRect();
+                        var left = Math.min(box.width - 190, Math.max(8, ev.clientX - box.left + 12));
+                        var top = Math.max(8, ev.clientY - box.top - 18);
+                        tip.style.left = left + 'px';
+                        tip.style.top = top + 'px';
+                    });
+                    rect.addEventListener('mouseleave', function () {
+                        if (tip) tip.style.display = 'none';
+                    });
+                });
+            };
+
+            document.addEventListener('click', function () {
+                var m = document.getElementById('anModeMenu');
+                if (m) m.classList.remove('is-open');
+            });
+
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', window.anRenderChart);
+            } else {
+                window.anRenderChart();
+            }
+        })();
+    </script>
 </asp:Content>

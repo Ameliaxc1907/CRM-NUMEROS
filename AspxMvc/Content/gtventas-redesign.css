@@ -1,0 +1,1472 @@
+/* ==========================================================================
+   RENOVACION VISUAL INTEGRAL - REGISTRO DE VENTAS NUEVO (GTVENTAS.aspx)
+   Version v6: Optimizacion de ancho util, rediseño de Detalle del Servicio
+   y restauracion/mejora del selector de calendario en Fecha de entrega y venta.
+   Estrictamente aislado a .gtv-redesign.
+   ========================================================================== */
+
+.gtv-redesign {
+    --gtv-navy: #123f6d;
+    --gtv-blue: #1659c7;
+    --gtv-blue-hover: #1046a1;
+    --gtv-sky: #e4effb;
+    --gtv-blue-soft: #eef5fd;
+    --gtv-blue-mid: #3b82f6;
+    --gtv-text: #102438;
+    --gtv-muted: #536b82;
+    --gtv-border: #cfe0f2;
+    --gtv-border-strong: #b4cbe4;
+    --gtv-surface: #ffffff;
+    --gtv-surface-soft: #f5f9ff;
+    --gtv-radius: 12px;
+    --gtv-radius-sm: 8px;
+    --gtv-shadow: 0 2px 12px rgba(18, 63, 109, 0.06);
+    --gtv-control-h: 42px;
+}
+
+/* Elementos retirados visualmente preservando controles de servidor y eventos */
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .gtv-hidden-legacy,
+html body .app-content .gtv-redesign .gtv-hidden-legacy {
+    display: none !important;
+    visibility: hidden !important;
+    height: 0 !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    overflow: hidden !important;
+}
+
+/* ==========================================================================
+   ETAPA 2A. CONTENEDOR PRINCIPAL — MEJOR APROVECHAMIENTO DEL ESPACIO LATERAL
+   ========================================================================== */
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.commercial-workflow--sales.gtv-redesign,
+html body.module-comercial .app-content .gtv-redesign,
+html body .app-content .gtv-redesign {
+    width: 100% !important;
+    max-width: 1540px !important;
+    margin: 0 auto !important;
+    padding: 6px 8px 28px !important;
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    box-sizing: border-box !important;
+}
+
+/* ==========================================================================
+   A. ENCABEZADO PRINCIPAL COMPACTO Y CORPORATIVO
+   ========================================================================== */
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .header-minimalist.crm-page-header,
+html body.module-comercial .app-content .gtv-redesign .header-minimalist.crm-page-header,
+html body .app-content .gtv-redesign .header-minimalist.crm-page-header {
+    position: relative !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 0 16px !important;
+    padding: 16px 24px !important;
+    background: var(--gtv-surface) !important;
+    border: 1px solid var(--gtv-border) !important;
+    border-top: 0 !important;
+    border-radius: var(--gtv-radius) !important;
+    box-shadow: var(--gtv-shadow) !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+}
+
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .header-minimalist.crm-page-header::before,
+html body .app-content .gtv-redesign .header-minimalist.crm-page-header::before {
+    content: "" !important;
+    position: absolute !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    height: 3.5px !important;
+    background: linear-gradient(90deg, var(--gtv-navy) 0%, var(--gtv-blue) 55%, #60a5fa 100%) !important;
+    display: block !important;
+}
+
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .header-minimalist.crm-page-header::after,
+html body .app-content .gtv-redesign .header-minimalist.crm-page-header::after {
+    display: none !important;
+    content: none !important;
+}
+
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .header-minimalist .header-content,
+html body .app-content .gtv-redesign .header-minimalist .header-content {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) auto !important;
+    column-gap: 18px !important;
+    row-gap: 3px !important;
+    align-items: center !important;
+    width: 100% !important;
+    text-align: left !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .header-minimalist .header-subtitle,
+html body .app-content .gtv-redesign .header-minimalist .header-subtitle {
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+    margin: 0 !important;
+    color: var(--gtv-blue) !important;
+    font-size: 11px !important;
+    font-weight: 800 !important;
+    letter-spacing: 0.09em !important;
+    text-transform: uppercase !important;
+    line-height: 1.2 !important;
+}
+
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .header-minimalist .main-title,
+html body .app-content .gtv-redesign .header-minimalist .main-title {
+    grid-column: 1 !important;
+    grid-row: 2 !important;
+    margin: 0 !important;
+    color: var(--gtv-navy) !important;
+    font-size: 21px !important;
+    font-weight: 800 !important;
+    line-height: 1.2 !important;
+    letter-spacing: -0.015em !important;
+}
+
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .header-minimalist .crm-page-description,
+html body .app-content .gtv-redesign .header-minimalist .crm-page-description {
+    grid-column: 1 !important;
+    grid-row: 3 !important;
+    margin: 2px 0 0 !important;
+    color: var(--gtv-muted) !important;
+    font-size: 12.5px !important;
+    font-weight: 500 !important;
+    line-height: 1.35 !important;
+    max-width: 780px !important;
+}
+
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .header-minimalist .status-badge,
+html body .app-content .gtv-redesign .header-minimalist .status-badge {
+    grid-column: 2 !important;
+    grid-row: 1 / span 3 !important;
+    justify-self: end !important;
+    align-self: center !important;
+    margin: 0 !important;
+    padding: 6px 15px !important;
+    min-height: 30px !important;
+    border-radius: 999px !important;
+    border: 1px solid #b7d2f4 !important;
+    background: var(--gtv-sky) !important;
+    color: var(--gtv-navy) !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    white-space: nowrap !important;
+}
+
+/* ==========================================================================
+   CONTENEDOR DE CUERPO
+   ========================================================================== */
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.commercial-workflow--sales.gtv-redesign .main-container-modern,
+html body.module-comercial .app-content .gtv-redesign .main-container-modern,
+html body .app-content .gtv-redesign .main-container-modern {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 16px !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    box-sizing: border-box !important;
+}
+
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.commercial-workflow--sales.gtv-redesign .main-container-modern::before,
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.commercial-workflow--sales.gtv-redesign .main-container-modern::after,
+html body .app-content .gtv-redesign .main-container-modern::before,
+html body .app-content .gtv-redesign .main-container-modern::after {
+    display: none !important;
+    content: none !important;
+}
+
+/* ==========================================================================
+   B. INDICADOR DE PROGRESO (4 PASOS MODERNOS Y COMPACTOS)
+   ========================================================================== */
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .crm-stage-flow.crm-stepper,
+html body .app-content .gtv-redesign .crm-stage-flow.crm-stepper {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    width: 100% !important;
+    max-width: none !important;
+    gap: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: var(--gtv-surface) !important;
+    border: 1px solid var(--gtv-border) !important;
+    border-radius: var(--gtv-radius) !important;
+    box-shadow: var(--gtv-shadow) !important;
+    overflow: hidden !important;
+    counter-reset: crm-step !important;
+    box-sizing: border-box !important;
+}
+
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .crm-stepper .crm-stage-item,
+html body .app-content .gtv-redesign .crm-stepper .crm-stage-item {
+    position: relative !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: center !important;
+    min-height: 52px !important;
+    padding: 9px 14px 9px 48px !important;
+    border: 0 !important;
+    border-right: 1px solid var(--gtv-border) !important;
+    background: var(--gtv-surface) !important;
+    box-shadow: none !important;
+    counter-increment: crm-step !important;
+}
+
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .crm-stepper .crm-stage-item:last-child,
+html body .app-content .gtv-redesign .crm-stepper .crm-stage-item:last-child {
+    border-right: 0 !important;
+}
+
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .crm-stepper .crm-stage-item::before,
+html body .app-content .gtv-redesign .crm-stepper .crm-stage-item::before {
+    content: counter(crm-step) !important;
+    position: absolute !important;
+    top: 50% !important;
+    left: 14px !important;
+    transform: translateY(-50%) !important;
+    width: 25px !important;
+    height: 25px !important;
+    border-radius: 50% !important;
+    display: grid !important;
+    place-items: center !important;
+    background: #eef3f7 !important;
+    border: 1.5px solid #c5d4e0 !important;
+    color: var(--gtv-muted) !important;
+    font-size: 11.5px !important;
+    font-weight: 800 !important;
+}
+
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .crm-stepper .crm-stage-item strong,
+html body .app-content .gtv-redesign .crm-stepper .crm-stage-item strong {
+    display: block !important;
+    color: var(--gtv-navy) !important;
+    font-size: 12px !important;
+    font-weight: 800 !important;
+    line-height: 1.2 !important;
+    letter-spacing: 0.02em !important;
+    text-transform: uppercase !important;
+}
+
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .crm-stepper .crm-stage-item span,
+html body .app-content .gtv-redesign .crm-stepper .crm-stage-item span {
+    display: block !important;
+    color: var(--gtv-muted) !important;
+    font-size: 11px !important;
+    font-weight: 500 !important;
+    line-height: 1.25 !important;
+    margin-top: 1px !important;
+}
+
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .crm-stepper.gtv-stepper-ready .crm-stage-item:first-child:not(.is-active):not(.is-completed),
+html body .app-content .gtv-redesign .crm-stepper.gtv-stepper-ready .crm-stage-item:first-child:not(.is-active):not(.is-completed) {
+    background: var(--gtv-surface) !important;
+    box-shadow: none !important;
+}
+
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .crm-stepper.gtv-stepper-ready .crm-stage-item:first-child:not(.is-active):not(.is-completed)::before,
+html body .app-content .gtv-redesign .crm-stepper.gtv-stepper-ready .crm-stage-item:first-child:not(.is-active):not(.is-completed)::before {
+    background: #eef3f7 !important;
+    color: var(--gtv-muted) !important;
+    border-color: #c5d4e0 !important;
+}
+
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .crm-stepper .crm-stage-item.is-active,
+html body .app-content .gtv-redesign .crm-stepper .crm-stage-item.is-active {
+    background: linear-gradient(180deg, #f3f8ff 0%, var(--gtv-sky) 100%) !important;
+    box-shadow: inset 0 -3px 0 var(--gtv-blue) !important;
+}
+
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .crm-stepper .crm-stage-item.is-active::before,
+html body .app-content .gtv-redesign .crm-stepper .crm-stage-item.is-active::before {
+    background: var(--gtv-blue) !important;
+    border-color: var(--gtv-blue) !important;
+    color: #ffffff !important;
+    box-shadow: 0 0 0 3px rgba(22, 89, 199, 0.16) !important;
+}
+
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .crm-stepper .crm-stage-item.is-completed,
+html body .app-content .gtv-redesign .crm-stepper .crm-stage-item.is-completed {
+    background: linear-gradient(180deg, #f5faff 0%, #e6f1fe 100%) !important;
+    box-shadow: inset 0 -3px 0 var(--gtv-navy) !important;
+}
+
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .crm-stepper .crm-stage-item.is-completed::before,
+html body .app-content .gtv-redesign .crm-stepper .crm-stage-item.is-completed::before {
+    content: "\2713" !important;
+    background: var(--gtv-navy) !important;
+    border-color: var(--gtv-navy) !important;
+    color: #ffffff !important;
+    font-size: 12px !important;
+}
+
+/* ==========================================================================
+   TARJETAS Y CABECERAS DE SECCION
+   ========================================================================== */
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .crm-section,
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .main-card-service.sales-service-card,
+html body .app-content .gtv-redesign .crm-section,
+html body .app-content .gtv-redesign .main-card-service.sales-service-card {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: var(--gtv-surface) !important;
+    border: 1px solid var(--gtv-border) !important;
+    border-radius: var(--gtv-radius) !important;
+    box-shadow: var(--gtv-shadow) !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+}
+
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign #salesClientHeader,
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign #salesAssignmentHeader,
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign #salesServiceHeader,
+html body .app-content .gtv-redesign #salesClientHeader,
+html body .app-content .gtv-redesign #salesAssignmentHeader,
+html body .app-content .gtv-redesign #salesServiceHeader {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    min-height: 0 !important;
+    padding: 13px 24px !important;
+    background: linear-gradient(90deg, var(--gtv-sky) 0%, #eff6fe 100%) !important;
+    border-bottom: 1px solid #b7cae0 !important;
+    border-radius: 0 !important;
+    gap: 12px !important;
+}
+
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign #salesClientHeader::before,
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign #salesAssignmentHeader::before,
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign #salesServiceHeader::before,
+html body .app-content .gtv-redesign #salesClientHeader::before,
+html body .app-content .gtv-redesign #salesAssignmentHeader::before,
+html body .app-content .gtv-redesign #salesServiceHeader::before {
+    content: "" !important;
+    display: block !important;
+    width: 4px !important;
+    height: 28px !important;
+    flex: 0 0 4px !important;
+    border-radius: 4px !important;
+    background: linear-gradient(180deg, var(--gtv-blue) 0%, #60a5fa 100%) !important;
+}
+
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign #salesClientHeader h3,
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign #salesAssignmentHeader h3,
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign #salesServiceHeader h3,
+html body .app-content .gtv-redesign #salesClientHeader h3,
+html body .app-content .gtv-redesign #salesAssignmentHeader h3,
+html body .app-content .gtv-redesign #salesServiceHeader h3 {
+    margin: 0 !important;
+    color: var(--gtv-navy) !important;
+    font-size: 13.5px !important;
+    font-weight: 800 !important;
+    letter-spacing: 0.04em !important;
+    text-transform: uppercase !important;
+    line-height: 1.25 !important;
+}
+
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign #salesClientHeader p,
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign #salesAssignmentHeader p,
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign #salesServiceHeader p,
+html body .app-content .gtv-redesign #salesClientHeader p,
+html body .app-content .gtv-redesign #salesAssignmentHeader p,
+html body .app-content .gtv-redesign #salesServiceHeader p {
+    margin: 2px 0 0 !important;
+    color: var(--gtv-muted) !important;
+    font-size: 11.5px !important;
+    font-weight: 500 !important;
+    text-transform: none !important;
+    line-height: 1.35 !important;
+}
+
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .crm-section-body,
+html body .app-content .gtv-redesign .crm-section-body {
+    padding: 20px 24px !important;
+    background: var(--gtv-surface) !important;
+    box-sizing: border-box !important;
+}
+
+/* Etiquetas y controles uniformes con mayor comodidad visual */
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign label,
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .label-modern,
+html body .app-content .gtv-redesign label,
+html body .app-content .gtv-redesign .label-modern {
+    display: block !important;
+    margin: 0 0 7px !important;
+    color: #264158 !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.015em !important;
+    text-transform: none !important;
+    line-height: 1.35 !important;
+}
+
+html body .app-content .gtv-redesign .gtv-label-help {
+    font-weight: 500 !important;
+    font-size: 11px !important;
+    color: var(--gtv-muted) !important;
+}
+
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign input[type="text"],
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign input[type="number"],
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign input[type="date"],
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign select,
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .input-modern,
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .input-modern-full,
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .controlPersonalizado,
+html body .app-content .gtv-redesign input[type="text"],
+html body .app-content .gtv-redesign input[type="number"],
+html body .app-content .gtv-redesign input[type="date"],
+html body .app-content .gtv-redesign select,
+html body .app-content .gtv-redesign .input-modern,
+html body .app-content .gtv-redesign .input-modern-full,
+html body .app-content .gtv-redesign .controlPersonalizado {
+    min-height: var(--gtv-control-h) !important;
+    height: var(--gtv-control-h) !important;
+    padding: 8px 13px !important;
+    border: 1px solid var(--gtv-border-strong) !important;
+    border-radius: var(--gtv-radius-sm) !important;
+    background-color: #ffffff !important;
+    color: var(--gtv-text) !important;
+    font-size: 13.5px !important;
+    line-height: 1.4 !important;
+    box-sizing: border-box !important;
+}
+
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign textarea,
+html body .app-content .gtv-redesign textarea {
+    min-height: 92px !important;
+    height: 92px !important;
+    padding: 10px 14px !important;
+    border: 1px solid var(--gtv-border-strong) !important;
+    border-radius: var(--gtv-radius-sm) !important;
+    font-size: 13.5px !important;
+    line-height: 1.45 !important;
+    box-sizing: border-box !important;
+}
+
+/* ==========================================================================
+   C. CLIENTE Y REFERENCIA (UNA SOLA FILA AMPLIA Y PROPORCIONADA)
+   ========================================================================== */
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.commercial-workflow--sales.gtv-redesign .crm-section--client .sales-client-row,
+html body .app-content .gtv-redesign .crm-section--client .sales-client-row {
+    display: grid !important;
+    grid-template-columns: minmax(320px, 1.15fr) minmax(380px, 1fr) !important;
+    gap: 20px 24px !important;
+    align-items: stretch !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+}
+
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .crm-section--client .sales-client-row .col-main,
+html body .app-content .gtv-redesign .crm-section--client .sales-client-row .col-main {
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: flex-end !important;
+    height: 100% !important;
+    margin: 0 !important;
+    min-width: 0 !important;
+}
+
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.commercial-workflow--sales.gtv-redesign .crm-section--client .sales-client-row .col-side,
+html body .app-content .gtv-redesign .crm-section--client .sales-client-row .col-side {
+    display: grid !important;
+    grid-template-columns: minmax(190px, 1.2fr) minmax(140px, 0.8fr) !important;
+    gap: 18px !important;
+    align-items: stretch !important;
+    height: 100% !important;
+    margin: 0 !important;
+    min-width: 0 !important;
+}
+
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .crm-section--client .sales-client-row .form-item,
+html body .app-content .gtv-redesign .crm-section--client .sales-client-row .form-item {
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: flex-end !important;
+    height: 100% !important;
+    margin: 0 !important;
+    min-width: 0 !important;
+}
+
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .crm-section--client .sales-client-row .col-side input[type="text"],
+html body .app-content .gtv-redesign .crm-section--client .sales-client-row .col-side input[type="text"] {
+    width: 100% !important;
+}
+
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .RadAutoCompleteBox,
+html body .app-content .gtv-redesign .RadAutoCompleteBox {
+    width: 100% !important;
+    min-height: var(--gtv-control-h) !important;
+}
+
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .RadAutoCompleteBox .racTokenList,
+html body .app-content .gtv-redesign .RadAutoCompleteBox .racTokenList {
+    min-height: var(--gtv-control-h) !important;
+    padding: 5px 12px !important;
+    border: 1px solid var(--gtv-border-strong) !important;
+    border-radius: var(--gtv-radius-sm) !important;
+    background: #ffffff !important;
+    display: flex !important;
+    align-items: center !important;
+    flex-wrap: wrap !important;
+    box-sizing: border-box !important;
+}
+
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .RadAutoCompleteBox .racInput,
+html body .app-content .gtv-redesign .RadAutoCompleteBox .racInput {
+    min-height: 28px !important;
+    padding: 3px 4px !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    font-size: 13.5px !important;
+}
+
+/* ==========================================================================
+   D. SERVICIO, CONFIGURACION Y CONDICIONES DE PAGO
+   ========================================================================== */
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .sales-service-card .sales-service-layout,
+html body .app-content .gtv-redesign .sales-service-card .sales-service-layout {
+    padding: 20px 24px !important;
+    gap: 18px !important;
+}
+
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .sales-service-card .sales-service-layout + .sales-service-layout,
+html body .app-content .gtv-redesign .sales-service-card .sales-service-layout + .sales-service-layout {
+    padding-top: 4px !important;
+}
+
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .sales-service-card .sales-service-config,
+html body .app-content .gtv-redesign .sales-service-card .sales-service-config {
+    gap: 18px 22px !important;
+}
+
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .sales-service-card .service-selection-grid,
+html body .app-content .gtv-redesign .sales-service-card .service-selection-grid {
+    grid-column: 1 / -1 !important;
+    display: grid !important;
+    grid-template-columns: minmax(260px, 0.9fr) minmax(320px, 1.1fr) !important;
+    gap: 18px 24px !important;
+    align-items: start !important;
+}
+
+/* Condiciones de pago: alineado a la izquierda (nunca centrado) */
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign [id$="pnlCondicionesPago"],
+html body .app-content .gtv-redesign [id$="pnlCondicionesPago"] {
+    grid-column: 1 / -1 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    justify-content: flex-start !important;
+    text-align: left !important;
+    gap: 10px !important;
+    margin: 2px 0 0 !important;
+    padding: 14px 18px !important;
+    background: var(--gtv-surface-soft) !important;
+    border: 1px solid var(--gtv-border) !important;
+    border-radius: var(--gtv-radius-sm) !important;
+    box-sizing: border-box !important;
+}
+
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign [id$="pnlCondicionesPago"] > label,
+html body .app-content .gtv-redesign [id$="pnlCondicionesPago"] > label {
+    width: auto !important;
+    margin: 0 !important;
+    text-align: left !important;
+    align-self: flex-start !important;
+}
+
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .sales-condiciones-choices.choice-chip-row,
+html body .app-content .gtv-redesign .sales-condiciones-choices.choice-chip-row {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    align-self: flex-start !important;
+    gap: 10px !important;
+    margin: 0 !important;
+    width: auto !important;
+}
+
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .sales-condiciones-choices .choice-chip,
+html body .app-content .gtv-redesign .sales-condiciones-choices .choice-chip {
+    min-height: 38px !important;
+    padding: 7px 18px !important;
+    border: 1px solid var(--gtv-border-strong) !important;
+    border-radius: 999px !important;
+    background: #ffffff !important;
+    color: var(--gtv-navy) !important;
+    font-size: 12.5px !important;
+    font-weight: 700 !important;
+    cursor: pointer !important;
+}
+
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .sales-condiciones-choices .choice-chip.is-active,
+html body .app-content .gtv-redesign .sales-condiciones-choices .choice-chip.is-active {
+    background: var(--gtv-blue) !important;
+    border-color: var(--gtv-blue) !important;
+    color: #ffffff !important;
+    box-shadow: 0 2px 8px rgba(22, 89, 199, 0.24) !important;
+}
+
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .payment-condition-status,
+html body .app-content .gtv-redesign .payment-condition-status {
+    margin: 2px 0 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    color: var(--gtv-muted) !important;
+    font-size: 12px !important;
+    font-weight: 500 !important;
+    line-height: 1.4 !important;
+}
+
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .payment-condition-status:empty,
+html body .app-content .gtv-redesign .payment-condition-status:empty {
+    display: none !important;
+}
+
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .sales-payment-details,
+html body .app-content .gtv-redesign .sales-payment-details {
+    grid-column: 1 / -1 !important;
+    display: grid !important;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)) !important;
+    gap: 16px 20px !important;
+    padding: 15px 18px !important;
+    background: #f9fcfe !important;
+    border: 1px solid var(--gtv-border) !important;
+    border-radius: var(--gtv-radius-sm) !important;
+}
+
+/* ==========================================================================
+   ETAPA 3. REDISEÑO DEL APARTADO DETALLE DEL SERVICIO Y CALENDARIOS
+   ========================================================================== */
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .sales-service-card .sales-service-details,
+html body .app-content .gtv-redesign .sales-service-card .sales-service-details {
+    grid-column: 1 / -1 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    width: 100% !important;
+    max-width: none !important;
+    gap: 16px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    box-sizing: border-box !important;
+}
+
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .sales-service-details #asesoria-inputs-container,
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign #asesoria-inputs-container,
+html body .app-content .gtv-redesign .sales-service-details #asesoria-inputs-container,
+html body .app-content .gtv-redesign #asesoria-inputs-container {
+    grid-column: 1 / -1 !important;
+    display: grid !important;
+    width: 100% !important;
+    max-width: none !important;
+    grid-template-columns: repeat(12, minmax(0, 1fr)) !important;
+    grid-template-rows: auto !important;
+    gap: 18px 22px !important;
+    padding: 18px 22px 20px !important;
+    background: linear-gradient(180deg, #f8fbff 0%, #f3f8fe 100%) !important;
+    border: 1px solid var(--gtv-border) !important;
+    border-radius: var(--gtv-radius) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;
+    box-sizing: border-box !important;
+}
+
+/* 3A. Encabezado DETALLE DEL SERVICIO con jerarquia azul corporativa */
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign #asesoria-inputs-container > [id$="divDetalleHeaderDevolucion"],
+html body .app-content .gtv-redesign #asesoria-inputs-container > [id$="divDetalleHeaderDevolucion"] {
+    grid-column: 1 / -1 !important;
+    position: relative !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 10px !important;
+    margin: 0 !important;
+    padding: 0 0 11px 12px !important;
+    color: var(--gtv-navy) !important;
+    font-size: 13px !important;
+    font-weight: 800 !important;
+    letter-spacing: 0.04em !important;
+    text-transform: uppercase !important;
+    border-bottom: 1px solid #c9dcf0 !important;
+}
+
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign #asesoria-inputs-container > [id$="divDetalleHeaderDevolucion"]::before,
+html body .app-content .gtv-redesign #asesoria-inputs-container > [id$="divDetalleHeaderDevolucion"]::before {
+    content: "" !important;
+    position: absolute !important;
+    left: 0 !important;
+    top: 1px !important;
+    width: 4px !important;
+    height: 18px !important;
+    border-radius: 3px !important;
+    background: var(--gtv-blue) !important;
+}
+
+/* 3B. Primera fila: Vendedor, Fecha de venta y Fecha de entrega equilibrados */
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .sales-service-details #asesoria-inputs-container > .form-item,
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign #asesoria-inputs-container > .form-item,
+html body .app-content .gtv-redesign .sales-service-details #asesoria-inputs-container > .form-item,
+html body .app-content .gtv-redesign #asesoria-inputs-container > .form-item {
+    grid-column: span 4 !important;
+    grid-row: auto !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: flex-end !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    min-width: 0 !important;
+}
+
+/* Vendedor proporcional con tarjeta informativa limpia */
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign #asesoria-inputs-container > .sales-field-vendedor .text-data,
+html body .app-content .gtv-redesign #asesoria-inputs-container > .sales-field-vendedor .text-data {
+    display: flex !important;
+    align-items: center !important;
+    width: 100% !important;
+    min-height: var(--gtv-control-h) !important;
+    height: var(--gtv-control-h) !important;
+    padding: 8px 14px !important;
+    background: #ffffff !important;
+    border: 1px solid var(--gtv-border-strong) !important;
+    border-left: 3.5px solid var(--gtv-blue) !important;
+    border-radius: var(--gtv-radius-sm) !important;
+    color: var(--gtv-navy) !important;
+    font-size: 13.5px !important;
+    font-weight: 700 !important;
+    box-sizing: border-box !important;
+}
+
+/* 3D. Selectores de Fecha de venta y Fecha de entrega (Telerik RadDatePicker con icono de calendario visible y funcional) */
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .RadPicker,
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .RadDatePicker,
+html body .app-content .gtv-redesign .RadPicker,
+html body .app-content .gtv-redesign .RadDatePicker {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-height: var(--gtv-control-h) !important;
+    display: block !important;
+    box-sizing: border-box !important;
+}
+
+/* CRITICO: table-layout: auto para que la celda del icono de calendario (td:last-child) NUNCA colapse a 0px */
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .RadPicker table.rcTable,
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .RadDatePicker table.rcTable,
+html body .app-content .gtv-redesign .RadPicker table.rcTable,
+html body .app-content .gtv-redesign .RadDatePicker table.rcTable {
+    width: 100% !important;
+    max-width: 100% !important;
+    table-layout: auto !important;
+    border-collapse: separate !important;
+    border-spacing: 0 !important;
+    margin: 0 !important;
+    box-sizing: border-box !important;
+}
+
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .RadPicker td.rcInputCell,
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .RadDatePicker td.rcInputCell,
+html body .app-content .gtv-redesign .RadPicker td.rcInputCell,
+html body .app-content .gtv-redesign .RadDatePicker td.rcInputCell {
+    width: 100% !important;
+    padding: 0 !important;
+    vertical-align: middle !important;
+}
+
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .RadPicker .riSingle,
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .RadDatePicker .riSingle,
+html body .app-content .gtv-redesign .RadPicker .riSingle,
+html body .app-content .gtv-redesign .RadDatePicker .riSingle {
+    width: 100% !important;
+    display: block !important;
+    box-sizing: border-box !important;
+}
+
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .RadPicker .riTextBox,
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .RadDatePicker .riTextBox,
+html body .app-content .gtv-redesign .RadPicker .riTextBox,
+html body .app-content .gtv-redesign .RadDatePicker .riTextBox {
+    width: 100% !important;
+    min-height: var(--gtv-control-h) !important;
+    height: var(--gtv-control-h) !important;
+    padding: 8px 13px !important;
+    font-size: 13.5px !important;
+    font-weight: 600 !important;
+    color: var(--gtv-text) !important;
+    background-color: #ffffff !important;
+    border: 1px solid var(--gtv-border-strong) !important;
+    border-right: 0 !important;
+    border-radius: var(--gtv-radius-sm) 0 0 var(--gtv-radius-sm) !important;
+    box-sizing: border-box !important;
+}
+
+/* Celda del boton de calendario siempre visible de 42px */
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .RadPicker table.rcTable td:last-child,
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .RadDatePicker table.rcTable td:last-child,
+html body .app-content .gtv-redesign .RadPicker table.rcTable td:last-child,
+html body .app-content .gtv-redesign .RadDatePicker table.rcTable td:last-child {
+    width: 42px !important;
+    min-width: 42px !important;
+    max-width: 42px !important;
+    padding: 0 !important;
+    vertical-align: middle !important;
+}
+
+/* Icono de calendario Telerik (.rcCalPopup) visible, nitido y clickeable en Fecha de venta y Fecha de entrega */
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .RadPicker a.rcCalPopup,
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .RadDatePicker a.rcCalPopup,
+html body .app-content .gtv-redesign .RadPicker a.rcCalPopup,
+html body .app-content .gtv-redesign .RadDatePicker a.rcCalPopup {
+    display: inline-block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    pointer-events: auto !important;
+    width: 42px !important;
+    min-width: 42px !important;
+    height: var(--gtv-control-h) !important;
+    min-height: var(--gtv-control-h) !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 1px solid var(--gtv-border-strong) !important;
+    border-radius: 0 var(--gtv-radius-sm) var(--gtv-radius-sm) 0 !important;
+    background-color: var(--gtv-sky) !important;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='17' height='17' viewBox='0 0 24 24' fill='none' stroke='%23123f6d' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='18' rx='2' ry='2'%3E%3C/rect%3E%3Cline x1='16' y1='2' x2='16' y2='6'%3E%3C/line%3E%3Cline x1='8' y1='2' x2='8' y2='6'%3E%3C/line%3E%3Cline x1='3' y1='10' x2='21' y2='10'%3E%3C/line%3E%3C/svg%3E") !important;
+    background-position: center !important;
+    background-repeat: no-repeat !important;
+    background-size: 17px 17px !important;
+    text-indent: -9999px !important;
+    overflow: hidden !important;
+    cursor: pointer !important;
+    box-sizing: border-box !important;
+    transition: background-color 0.15s ease, border-color 0.15s ease !important;
+}
+
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .RadPicker a.rcCalPopup:hover,
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .RadDatePicker a.rcCalPopup:hover,
+html body .app-content .gtv-redesign .RadPicker a.rcCalPopup:hover,
+html body .app-content .gtv-redesign .RadDatePicker a.rcCalPopup:hover {
+    background-color: #d2e5fa !important;
+    border-color: var(--gtv-blue) !important;
+}
+
+/* Periodo contenedor dentro de Detalle del Servicio si se activa */
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .sales-service-details #asesoria-inputs-container > [id$="pnlPeriodosContenedor"],
+html body .app-content .gtv-redesign .sales-service-details #asesoria-inputs-container > [id$="pnlPeriodosContenedor"] {
+    grid-column: 1 / -1 !important;
+    width: 100% !important;
+    max-width: none !important;
+}
+
+/* 3C. Segunda fila: Detalle del Servicio y Especificaciones del caso en 2 columnas equilibradas (6 + 6 de 12) */
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .sales-service-details #asesoria-inputs-container > .sales-field-detalle,
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .sales-service-details #asesoria-inputs-container > .sales-field-especificaciones,
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign #asesoria-inputs-container > .sales-field-detalle,
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign #asesoria-inputs-container > .sales-field-especificaciones,
+html body .app-content .gtv-redesign .sales-service-details #asesoria-inputs-container > .sales-field-detalle,
+html body .app-content .gtv-redesign .sales-service-details #asesoria-inputs-container > .sales-field-especificaciones,
+html body .app-content .gtv-redesign #asesoria-inputs-container > .sales-field-detalle,
+html body .app-content .gtv-redesign #asesoria-inputs-container > .sales-field-especificaciones {
+    grid-column: span 6 !important;
+    grid-row: auto !important;
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0 !important;
+}
+
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .sales-service-card .sales-service-details textarea,
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign #asesoria-inputs-container textarea,
+html body .app-content .gtv-redesign .sales-service-card .sales-service-details textarea,
+html body .app-content .gtv-redesign #asesoria-inputs-container textarea {
+    width: 100% !important;
+    min-height: 92px !important;
+    height: 92px !important;
+    padding: 10px 14px !important;
+    font-size: 13.5px !important;
+    line-height: 1.45 !important;
+    background-color: #ffffff !important;
+    resize: vertical !important;
+    box-sizing: border-box !important;
+}
+
+/* ==========================================================================
+   ETAPA 4. TARJETAS DE VALORES (CONSERVADAS Y ALINEADAS CON DETALLE DEL SERVICIO)
+   ========================================================================== */
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.commercial-workflow--sales.gtv-redesign .sales-service-card .service-values-panel.price-summary-card,
+html body .app-content .gtv-redesign .sales-service-card .service-values-panel.price-summary-card {
+    grid-column: 1 / -1 !important;
+    display: grid !important;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)) !important;
+    gap: 14px !important;
+    width: 100% !important;
+    margin: 4px 0 0 !important;
+    padding: 18px 22px !important;
+    background: linear-gradient(180deg, #f5f9ff 0%, #eaf3fe 100%) !important;
+    border: 1px solid #bfd7f4 !important;
+    border-left: 4px solid var(--gtv-blue) !important;
+    border-radius: var(--gtv-radius) !important;
+    box-shadow: none !important;
+    box-sizing: border-box !important;
+}
+
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .sales-service-card .service-values-panel > .price-row:empty,
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .sales-service-card .service-values-panel > .price-row:not(:has(input, select, label, span)),
+html body .app-content .gtv-redesign .sales-service-card .service-values-panel > .price-row:empty,
+html body .app-content .gtv-redesign .sales-service-card .service-values-panel > .price-row:not(:has(input, select, label, span)) {
+    display: none !important;
+}
+
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .sales-service-card .service-values-panel > .price-row,
+html body .app-content .gtv-redesign .sales-service-card .service-values-panel > .price-row {
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: space-between !important;
+    align-items: stretch !important;
+    gap: 9px !important;
+    min-height: 92px !important;
+    margin: 0 !important;
+    padding: 13px 15px !important;
+    background: #ffffff !important;
+    border: 1px solid var(--gtv-border) !important;
+    border-radius: var(--gtv-radius-sm) !important;
+    box-shadow: 0 1px 4px rgba(18, 63, 109, 0.03) !important;
+    box-sizing: border-box !important;
+}
+
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .sales-service-card .service-values-panel > .price-row label,
+html body .app-content .gtv-redesign .sales-service-card .service-values-panel > .price-row label {
+    margin: 0 !important;
+    color: var(--gtv-muted) !important;
+    font-size: 11.5px !important;
+    font-weight: 800 !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.035em !important;
+    text-align: left !important;
+    line-height: 1.25 !important;
+}
+
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .sales-service-card .service-values-panel > .price-row input,
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .sales-service-card .service-values-panel > .price-row select,
+html body .app-content .gtv-redesign .sales-service-card .service-values-panel > .price-row input,
+html body .app-content .gtv-redesign .sales-service-card .service-values-panel > .price-row select {
+    width: 100% !important;
+    min-height: 40px !important;
+    height: 40px !important;
+    padding: 6px 12px !important;
+    text-align: right !important;
+    font-size: 14.5px !important;
+    font-weight: 700 !important;
+    font-variant-numeric: tabular-nums !important;
+}
+
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .sales-service-card .service-values-panel > .price-row.total-row,
+html body .app-content .gtv-redesign .sales-service-card .service-values-panel > .price-row.total-row {
+    background: linear-gradient(180deg, #eef6ff 0%, var(--gtv-sky) 100%) !important;
+    border: 1px solid #9ec2ed !important;
+    border-top: 4px solid var(--gtv-blue) !important;
+    box-shadow: 0 3px 10px rgba(22, 89, 199, 0.08) !important;
+}
+
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .sales-service-card .service-values-panel > .price-row.total-row label,
+html body .app-content .gtv-redesign .sales-service-card .service-values-panel > .price-row.total-row label {
+    color: var(--gtv-navy) !important;
+}
+
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .sales-service-card .service-values-panel .total-amount,
+html body .app-content .gtv-redesign .sales-service-card .service-values-panel .total-amount {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    color: var(--gtv-navy) !important;
+    font-size: 21px !important;
+    font-weight: 800 !important;
+    text-align: right !important;
+    font-variant-numeric: tabular-nums !important;
+    min-height: 40px !important;
+    line-height: 1.2 !important;
+}
+
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .sales-service-card .service-values-panel > .price-row.saldo,
+html body .app-content .gtv-redesign .sales-service-card .service-values-panel > .price-row.saldo {
+    background: linear-gradient(180deg, #ebf4ff 0%, #dcebfd 100%) !important;
+    border: 1px solid #8eb8ec !important;
+    border-top: 4px solid var(--gtv-navy) !important;
+    box-shadow: 0 3px 10px rgba(18, 63, 109, 0.09) !important;
+}
+
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .sales-service-card .service-values-panel > .price-row.saldo label,
+html body .app-content .gtv-redesign .sales-service-card .service-values-panel > .price-row.saldo label {
+    color: var(--gtv-navy) !important;
+}
+
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .sales-service-card .service-values-panel .text-bold-blue,
+html body .app-content .gtv-redesign .sales-service-card .service-values-panel .text-bold-blue {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    color: var(--gtv-blue) !important;
+    font-size: 21px !important;
+    font-weight: 800 !important;
+    text-align: right !important;
+    font-variant-numeric: tabular-nums !important;
+    min-height: 40px !important;
+    line-height: 1.2 !important;
+}
+
+/* Resumen colapsable de servicios almacenados */
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign details.summary-container-modern,
+html body .app-content .gtv-redesign details.summary-container-modern {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: var(--gtv-surface) !important;
+    border: 1px solid var(--gtv-border) !important;
+    border-radius: var(--gtv-radius) !important;
+    box-shadow: var(--gtv-shadow) !important;
+}
+
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign details.summary-container-modern > summary,
+html body .app-content .gtv-redesign details.summary-container-modern > summary {
+    padding: 13px 22px !important;
+    font-size: 12.5px !important;
+    font-weight: 800 !important;
+    color: var(--gtv-navy) !important;
+    letter-spacing: 0.035em !important;
+    text-transform: uppercase !important;
+    background: #f7fafc !important;
+    border-bottom: 0 !important;
+}
+
+/* Boton "+ Agregar otro servicio" */
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .btn-add-another-service,
+html body .app-content .gtv-redesign .btn-add-another-service {
+    width: auto !important;
+    align-self: flex-start !important;
+    min-height: 40px !important;
+    padding: 8px 18px !important;
+    margin: 0 !important;
+    border: 1.5px dashed var(--gtv-blue) !important;
+    border-radius: var(--gtv-radius-sm) !important;
+    background: #f5f9ff !important;
+    color: var(--gtv-blue) !important;
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    cursor: pointer !important;
+}
+
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .btn-add-another-service:hover,
+html body .app-content .gtv-redesign .btn-add-another-service:hover {
+    background: var(--gtv-sky) !important;
+    border-style: solid !important;
+}
+
+/* ==========================================================================
+   G. BARRA DE ACCIONES INFERIOR (ESTATICA, SIN TAPAR CAMPOS, JERARQUIA CLARA)
+   ========================================================================== */
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.commercial-workflow--sales.gtv-redesign .actions-footer,
+html body.module-comercial .app-content .gtv-redesign .actions-footer,
+html body .app-content .gtv-redesign .actions-footer {
+    position: static !important;
+    bottom: auto !important;
+    z-index: auto !important;
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    gap: 12px !important;
+    width: 100% !important;
+    margin: 4px 0 0 !important;
+    padding: 15px 24px !important;
+    background: var(--gtv-surface) !important;
+    border: 1px solid var(--gtv-border) !important;
+    border-radius: var(--gtv-radius) !important;
+    box-shadow: var(--gtv-shadow) !important;
+    box-sizing: border-box !important;
+}
+
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .actions-footer input[type="submit"],
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .actions-footer button,
+html body .app-content .gtv-redesign .actions-footer input[type="submit"],
+html body .app-content .gtv-redesign .actions-footer button {
+    width: auto !important;
+    min-height: 42px !important;
+    min-width: 136px !important;
+    padding: 9px 20px !important;
+    border-radius: var(--gtv-radius-sm) !important;
+    font-size: 13.5px !important;
+    font-weight: 700 !important;
+    cursor: pointer !important;
+    transition: all 0.15s ease !important;
+}
+
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .actions-footer .btn-wait,
+html body .app-content .gtv-redesign .actions-footer .btn-wait {
+    background: #ffffff !important;
+    color: var(--gtv-navy) !important;
+    border: 1px solid var(--gtv-border-strong) !important;
+    box-shadow: none !important;
+}
+
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .actions-footer .btn-wait:hover,
+html body .app-content .gtv-redesign .actions-footer .btn-wait:hover {
+    background: var(--gtv-surface-soft) !important;
+    border-color: var(--gtv-blue) !important;
+}
+
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .actions-footer .btn-flow,
+html body .app-content .gtv-redesign .actions-footer .btn-flow {
+    background: linear-gradient(135deg, #1b64db 0%, var(--gtv-blue) 100%) !important;
+    color: #ffffff !important;
+    border: 1px solid var(--gtv-blue-hover) !important;
+    box-shadow: 0 3px 10px rgba(22, 89, 199, 0.25) !important;
+    padding: 9px 26px !important;
+}
+
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .actions-footer .btn-flow:hover,
+html body .app-content .gtv-redesign .actions-footer .btn-flow:hover {
+    background: linear-gradient(135deg, var(--gtv-blue) 0%, var(--gtv-blue-hover) 100%) !important;
+}
+
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .actions-footer .btn-cancel,
+html body .app-content .gtv-redesign .actions-footer .btn-cancel {
+    background: #fff5f5 !important;
+    color: #b42318 !important;
+    border: 1px solid #f0c2be !important;
+    box-shadow: none !important;
+}
+
+html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .actions-footer .btn-cancel:hover,
+html body .app-content .gtv-redesign .actions-footer .btn-cancel:hover {
+    background: #fee4e2 !important;
+    border-color: #d92d20 !important;
+}
+
+/* ==========================================================================
+   RESPONSIVIDAD
+   ========================================================================== */
+@media (max-width: 960px) {
+    html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .sales-service-details #asesoria-inputs-container > .form-item,
+    html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign #asesoria-inputs-container > .form-item,
+    html body .app-content .gtv-redesign .sales-service-details #asesoria-inputs-container > .form-item,
+    html body .app-content .gtv-redesign #asesoria-inputs-container > .form-item {
+        grid-column: span 6 !important;
+    }
+}
+
+@media (max-width: 780px) {
+    html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.commercial-workflow--sales.gtv-redesign .crm-section--client .sales-client-row,
+    html body .app-content .gtv-redesign .crm-section--client .sales-client-row {
+        grid-template-columns: 1fr !important;
+    }
+
+    html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .header-minimalist .header-content,
+    html body .app-content .gtv-redesign .header-minimalist .header-content {
+        grid-template-columns: 1fr !important;
+    }
+
+    html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .header-minimalist .status-badge,
+    html body .app-content .gtv-redesign .header-minimalist .status-badge {
+        grid-column: 1 !important;
+        grid-row: auto !important;
+        justify-self: start !important;
+        margin-top: 6px !important;
+    }
+
+    html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .crm-stage-flow.crm-stepper,
+    html body .app-content .gtv-redesign .crm-stage-flow.crm-stepper {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    }
+
+    html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .sales-service-details #asesoria-inputs-container,
+    html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign #asesoria-inputs-container,
+    html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .sales-service-card .service-selection-grid,
+    html body .app-content .gtv-redesign .sales-service-details #asesoria-inputs-container,
+    html body .app-content .gtv-redesign #asesoria-inputs-container,
+    html body .app-content .gtv-redesign .sales-service-card .service-selection-grid {
+        grid-template-columns: 1fr !important;
+    }
+
+    html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .sales-service-details #asesoria-inputs-container > .form-item,
+    html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .sales-service-details #asesoria-inputs-container > .sales-field-detalle,
+    html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .sales-service-details #asesoria-inputs-container > .sales-field-especificaciones,
+    html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign #asesoria-inputs-container > .form-item,
+    html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign #asesoria-inputs-container > .sales-field-detalle,
+    html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign #asesoria-inputs-container > .sales-field-especificaciones,
+    html body .app-content .gtv-redesign .sales-service-details #asesoria-inputs-container > .form-item,
+    html body .app-content .gtv-redesign .sales-service-details #asesoria-inputs-container > .sales-field-detalle,
+    html body .app-content .gtv-redesign .sales-service-details #asesoria-inputs-container > .sales-field-especificaciones,
+    html body .app-content .gtv-redesign #asesoria-inputs-container > .form-item,
+    html body .app-content .gtv-redesign #asesoria-inputs-container > .sales-field-detalle,
+    html body .app-content .gtv-redesign #asesoria-inputs-container > .sales-field-especificaciones {
+        grid-column: span 1 !important;
+    }
+
+    html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.commercial-workflow--sales.gtv-redesign .actions-footer,
+    html body .app-content .gtv-redesign .actions-footer {
+        justify-content: stretch !important;
+    }
+
+    html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .actions-footer input[type="submit"],
+    html body.module-comercial.crm-reference-active .app-content .crm-reference-layout.gtv-redesign .actions-footer button,
+    html body .app-content .gtv-redesign .actions-footer input[type="submit"],
+    html body .app-content .gtv-redesign .actions-footer button {
+        flex: 1 1 auto !important;
+    }
+}
+
+/* ==========================================================================
+   COMPATIBILIDAD INTEGRAL CON MODO OSCURO (html[data-theme="dark"])
+   Usa el mismo selector de especificidad 3-ID de crm-dark-theme.css sin alterar modo claro.
+   ========================================================================== */
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gtv-redesign {
+    --gtv-navy: #e2eaf3;
+    --gtv-blue: #3b82f6;
+    --gtv-blue-hover: #2563eb;
+    --gtv-sky: #1e2f44;
+    --gtv-blue-soft: #1a2738;
+    --gtv-blue-mid: #60a5fa;
+    --gtv-text: #f1f5f9;
+    --gtv-muted: #b8c4d3;
+    --gtv-border: #3a4859;
+    --gtv-border-strong: #52657c;
+    --gtv-surface: #202c3a;
+    --gtv-surface-soft: #273547;
+    --gtv-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gtv-redesign .main-container-modern {
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+}
+
+/* Tarjetas principales y cuerpos de seccion en modo oscuro */
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gtv-redesign .header-minimalist.crm-page-header,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gtv-redesign .crm-section,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gtv-redesign .main-card-service.sales-service-card,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gtv-redesign .crm-section-body,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gtv-redesign .sales-service-layout,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gtv-redesign details.summary-container-modern,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gtv-redesign .actions-footer {
+    background: #202c3a !important;
+    border-color: #3a4859 !important;
+    color: #f1f5f9 !important;
+}
+
+/* Encabezado de seccion en modo oscuro */
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gtv-redesign #salesClientHeader,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gtv-redesign #salesAssignmentHeader,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gtv-redesign #salesServiceHeader {
+    background: linear-gradient(90deg, #192a3d 0%, #213750 100%) !important;
+    border-bottom: 1px solid #3a4859 !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gtv-redesign #salesClientHeader h3,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gtv-redesign #salesAssignmentHeader h3,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gtv-redesign #salesServiceHeader h3 {
+    color: #70b1f0 !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gtv-redesign #salesClientHeader p,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gtv-redesign #salesAssignmentHeader p,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gtv-redesign #salesServiceHeader p {
+    color: #b8c4d3 !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gtv-redesign .header-minimalist .status-badge {
+    background: #1e2f44 !important;
+    border-color: #3b5a7d !important;
+    color: #93c5fd !important;
+}
+
+/* Stepper en modo oscuro */
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gtv-redesign .crm-stage-flow.crm-stepper,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gtv-redesign .crm-stepper .crm-stage-item,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gtv-redesign .crm-stepper.gtv-stepper-ready .crm-stage-item:first-child:not(.is-active):not(.is-completed) {
+    background: #202c3a !important;
+    border-color: #3a4859 !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gtv-redesign .crm-stepper .crm-stage-item::before,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gtv-redesign .crm-stepper.gtv-stepper-ready .crm-stage-item:first-child:not(.is-active):not(.is-completed)::before {
+    background: #16202c !important;
+    border-color: #52657c !important;
+    color: #b8c4d3 !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gtv-redesign .crm-stepper .crm-stage-item.is-active {
+    background: linear-gradient(180deg, #233449 0%, #1d2c3f 100%) !important;
+    box-shadow: inset 0 -3px 0 #3b82f6 !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gtv-redesign .crm-stepper .crm-stage-item.is-completed {
+    background: linear-gradient(180deg, #1f3044 0%, #1a2839 100%) !important;
+    box-shadow: inset 0 -3px 0 #60a5fa !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gtv-redesign .crm-stepper .crm-stage-item.is-completed::before {
+    background: #2563eb !important;
+    border-color: #3b82f6 !important;
+    color: #ffffff !important;
+}
+
+/* Etiquetas y campos de entrada en modo oscuro */
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gtv-redesign label,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gtv-redesign .label-modern {
+    color: #c9d5e3 !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gtv-redesign input[type="text"],
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gtv-redesign input[type="number"],
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gtv-redesign input[type="date"],
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gtv-redesign select,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gtv-redesign textarea,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gtv-redesign .input-modern,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gtv-redesign .input-modern-full,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gtv-redesign .controlPersonalizado,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gtv-redesign .RadAutoCompleteBox .racTokenList,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gtv-redesign .RadPicker .riTextBox,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gtv-redesign .RadDatePicker .riTextBox,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gtv-redesign #asesoria-inputs-container textarea {
+    background-color: #16202c !important;
+    border-color: #52657c !important;
+    color: #f1f5f9 !important;
+}
+
+/* Subcontenedores y Chips de Condiciones de Pago en modo oscuro */
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gtv-redesign [id$="pnlCondicionesPago"],
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gtv-redesign .sales-payment-details {
+    background: #273547 !important;
+    border-color: #3a4859 !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gtv-redesign .sales-condiciones-choices .choice-chip {
+    background: #16202c !important;
+    border-color: #52657c !important;
+    color: #e2eaf3 !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gtv-redesign .sales-condiciones-choices .choice-chip.is-active {
+    background: #2563eb !important;
+    border-color: #60a5fa !important;
+    color: #ffffff !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gtv-redesign .payment-condition-status {
+    background: transparent !important;
+    border: 0 !important;
+    color: #b8c4d3 !important;
+}
+
+/* Detalle del Servicio, Vendedor y boton de calendario en modo oscuro */
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gtv-redesign .sales-service-details #asesoria-inputs-container,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gtv-redesign #asesoria-inputs-container {
+    background: #273547 !important;
+    border-color: #3a4859 !important;
+    box-shadow: none !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gtv-redesign #asesoria-inputs-container > [id$="divDetalleHeaderDevolucion"] {
+    color: #e2eaf3 !important;
+    border-bottom-color: #3a4859 !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gtv-redesign #asesoria-inputs-container > .sales-field-vendedor .text-data {
+    background: #16202c !important;
+    border-color: #52657c !important;
+    border-left: 3.5px solid #3b82f6 !important;
+    color: #f1f5f9 !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gtv-redesign .RadPicker a.rcCalPopup,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gtv-redesign .RadDatePicker a.rcCalPopup {
+    background-color: #1e2f44 !important;
+    border-color: #52657c !important;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='17' height='17' viewBox='0 0 24 24' fill='none' stroke='%2393c5fd' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='18' rx='2' ry='2'%3E%3C/rect%3E%3Cline x1='16' y1='2' x2='16' y2='6'%3E%3C/line%3E%3Cline x1='8' y1='2' x2='8' y2='6'%3E%3C/line%3E%3Cline x1='3' y1='10' x2='21' y2='10'%3E%3C/line%3E%3C/svg%3E") !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gtv-redesign .RadPicker a.rcCalPopup:hover,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gtv-redesign .RadDatePicker a.rcCalPopup:hover {
+    background-color: #28405c !important;
+    border-color: #60a5fa !important;
+}
+
+/* Tarjetas de valores en modo oscuro */
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gtv-redesign .sales-service-card .service-values-panel.price-summary-card {
+    background: #273547 !important;
+    border-color: #3a4859 !important;
+    border-left: 4px solid #3b82f6 !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gtv-redesign .sales-service-card .service-values-panel > .price-row {
+    background: #202c3a !important;
+    border-color: #3a4859 !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gtv-redesign .sales-service-card .service-values-panel > .price-row label {
+    color: #b8c4d3 !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gtv-redesign .sales-service-card .service-values-panel > .price-row.total-row {
+    background: linear-gradient(180deg, #1e2f44 0%, #192738 100%) !important;
+    border-color: #3b5a7d !important;
+    border-top: 4px solid #3b82f6 !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gtv-redesign .sales-service-card .service-values-panel > .price-row.saldo {
+    background: linear-gradient(180deg, #1b2c40 0%, #162334 100%) !important;
+    border-color: #3b5a7d !important;
+    border-top: 4px solid #60a5fa !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gtv-redesign .sales-service-card .service-values-panel .total-amount {
+    color: #f1f5f9 !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gtv-redesign .sales-service-card .service-values-panel .text-bold-blue {
+    color: #93c5fd !important;
+}
+
+/* Resumen colapsable y botones inferiores en modo oscuro */
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gtv-redesign details.summary-container-modern > summary {
+    background: #273547 !important;
+    color: #e2eaf3 !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gtv-redesign .btn-add-another-service {
+    background: #1e2f44 !important;
+    border-color: #60a5fa !important;
+    color: #93c5fd !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gtv-redesign .actions-footer .btn-wait {
+    background: #273547 !important;
+    border-color: #52657c !important;
+    color: #f1f5f9 !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gtv-redesign .actions-footer .btn-cancel {
+    background: rgba(230, 107, 115, 0.14) !important;
+    border-color: rgba(230, 107, 115, 0.45) !important;
+    color: #fca5a5 !important;
+}
+
