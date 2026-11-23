@@ -2561,7 +2561,7 @@
                                         <p class="tributaria-asesoria-description">Seleccione el tipo de asesor&iacute;a que requiere el cliente.</p>
                                         <div class="asesoria-options tributaria-asesoria-options">
                                             <label class="asesoria-option tributaria-asesoria-option" id="lblOptSimple">
-                                                <input class="tributaria-asesoria-radio" type="radio" name="asesoriaType" value="50" onclick="seleccionarAsesoria(this,'Simple')" onchange="seleccionarAsesoria(this,'Simple')" />
+                                                <input class="tributaria-asesoria-radio" type="radio" name="asesoriaType" value="50" onclick="seleccionarAsesoria(this,'Simple')" onchange="seleccionarAsesoria(this,'Simple')" id="asesoriaTypeSimple" runat="server" />
                                                 <div class="tributaria-asesoria-icon tributaria-asesoria-icon-simple">
                                                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="width: 24px; height: 24px;">
                                                         <polyline points="20 6 9 17 4 12"></polyline></svg>
@@ -2572,7 +2572,7 @@
                                                 </div>
                                             </label>
                                             <label class="asesoria-option tributaria-asesoria-option" id="lblOptIntermedia">
-                                                <input class="tributaria-asesoria-radio" type="radio" name="asesoriaType" value="100" onclick="seleccionarAsesoria(this,'Intermedia')" onchange="seleccionarAsesoria(this,'Intermedia')" />
+                                                <input class="tributaria-asesoria-radio" type="radio" name="asesoriaType" value="100" onclick="seleccionarAsesoria(this,'Intermedia')" onchange="seleccionarAsesoria(this,'Intermedia')" id="asesoriaTypeIntermedia" runat="server" />
                                                 <div class="tributaria-asesoria-icon tributaria-asesoria-icon-intermedia">
                                                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width: 24px; height: 24px;">
                                                         <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
@@ -2583,7 +2583,7 @@
                                                 </div>
                                             </label>
                                             <label class="asesoria-option tributaria-asesoria-option" id="lblOptAvanzada">
-                                                <input class="tributaria-asesoria-radio" type="radio" name="asesoriaType" value="200" onclick="seleccionarAsesoria(this,'Avanzada')" onchange="seleccionarAsesoria(this,'Avanzada')" />
+                                                <input class="tributaria-asesoria-radio" type="radio" name="asesoriaType" value="200" onclick="seleccionarAsesoria(this,'Avanzada')" onchange="seleccionarAsesoria(this,'Avanzada')" id="asesoriaTypeAvanzada" runat="server" />
                                                 <div class="tributaria-asesoria-icon tributaria-asesoria-icon-avanzada">
                                                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width: 24px; height: 24px;">
                                                         <path d="M12 3v18"></path><path d="M3 14l3-9 3 9h-6z"></path><path d="M15 14l3-9 3 9h-6z"></path><path d="M6 5h12"></path></svg>
@@ -2738,7 +2738,7 @@
 
                                     <div class="asesoria-contable-options">
                                         <label class="asesoria-option asesoria-contable-option" id="lblOptBasicoContable">
-                                            <input class="asesoria-contable-radio" type="radio" name="asesoriaContableType" value="0" onchange="seleccionarAsesoriaContable(this,'Basico')" />
+                                            <input class="asesoria-contable-radio" type="radio" name="asesoriaContableType" value="Basico" onchange="seleccionarAsesoriaContable(this,'Basico')" id="asesoriaContableTypeBasico" runat="server" />
                                             <div class="asesoria-contable-icon asesoria-contable-icon-basic" aria-hidden="true">
                                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
                                                     <circle cx="12" cy="12" r="8.5"></circle><path d="m8.5 12 2.3 2.3 4.8-5"></path></svg>
@@ -2750,7 +2750,7 @@
                                         </label>
 
                                         <label class="asesoria-option asesoria-contable-option" id="lblOptNormalContable">
-                                            <input class="asesoria-contable-radio" type="radio" name="asesoriaContableType" value="0" onclick="seleccionarAsesoriaContable(this,'Normal')" onchange="seleccionarAsesoriaContable(this,'Normal')" />
+                                            <input class="asesoria-contable-radio" type="radio" name="asesoriaContableType" value="Normal" onclick="seleccionarAsesoriaContable(this,'Normal')" onchange="seleccionarAsesoriaContable(this,'Normal')" id="asesoriaContableTypeNormal" runat="server" />
                                             <div class="asesoria-contable-icon asesoria-contable-icon-normal" aria-hidden="true">
                                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                                     <circle cx="9" cy="8" r="3"></circle><path d="M3.5 19c.5-3.1 2.4-5 5.5-5s5 1.9 5.5 5"></path><path d="M16 6.5a2.7 2.7 0 0 1 0 5.1"></path><path d="M17.5 14.3c1.7.8 2.7 2.3 3 4.7"></path></svg>
@@ -2762,7 +2762,7 @@
                                         </label>
 
                                         <label class="asesoria-option asesoria-contable-option" id="lblOptAvanzadoContable">
-                                            <input class="asesoria-contable-radio" type="radio" name="asesoriaContableType" value="0" onclick="seleccionarAsesoriaContable(this,'Avanzado')" onchange="seleccionarAsesoriaContable(this,'Avanzado')" />
+                                            <input class="asesoria-contable-radio" type="radio" name="asesoriaContableType" value="Avanzado" onclick="seleccionarAsesoriaContable(this,'Avanzado')" onchange="seleccionarAsesoriaContable(this,'Avanzado')" id="asesoriaContableTypeAvanzado" runat="server" />
                                             <div class="asesoria-contable-icon asesoria-contable-icon-advanced" aria-hidden="true">
                                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                                     <path d="M12 4v15"></path><path d="M7 7h10"></path><path d="m6 8-3 6h6l-3-6Z"></path><path d="m18 8-3 6h6l-3-6Z"></path><path d="M8 19h8"></path></svg>

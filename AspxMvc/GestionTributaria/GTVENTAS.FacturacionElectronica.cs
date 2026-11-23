@@ -108,15 +108,15 @@ namespace AspxMvc
             }
         }
 
-        private void CargarDatosRevisionVenta(int ventaId)
+        private bool CargarDatosRevisionVenta(int ventaId)
         {
-            if (EsServicioFacturacionSeleccionado()) datosElectronicos.CargarVenta(ventaId, EsPaqueteFacturacionSeleccionado());
             var datos = GestionTributaria.VentaRevisionService.Obtener(ventaId);
             txtFacturasEmitir.Text = datos.CantidadFacturasEmitir.HasValue ? datos.CantidadFacturasEmitir.Value.ToString() : "";
             ViewState["CantidadFacturasPrecioAutomatico"] = datos.CantidadFacturasEmitir;
             txtVencimientoServicio.Text = datos.FechaVencimientoServicio.HasValue
                 ? datos.FechaVencimientoServicio.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : "";
             ViewState["VencimientoAutomatico"] = null;
+            return datos.EsVentaDevoluciones;
         }
 
         private DateTime? LeerVencimientoRevision()

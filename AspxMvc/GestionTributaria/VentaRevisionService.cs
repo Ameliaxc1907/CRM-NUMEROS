@@ -5,6 +5,7 @@ using System.Globalization;
 using System.Linq;
 using System.Text.RegularExpressions;
 using System.Text;
+using System.Web.Script.Serialization;
 
 namespace AspxMvc.GestionTributaria
 {
@@ -18,6 +19,61 @@ namespace AspxMvc.GestionTributaria
     internal static class VentaRevisionService
     {
         internal const decimal PrecioFacturaElectronicaSinIva = 3.30m;
+        private const int ErrorColumnaSqlInexistente = 207;
+
+        internal static Dictionary<string, string> LeerConfiguracion(Datos.DB_9AE444_facturacionAvEntities db, int ventaId)
+        {
+            try
+            {
+                string json = db.Database.SqlQuery<string>(@"SELECT ConfiguracionServicio FROM dbo.GTCLIENTESSERVICIOS WHERE sec=@venta",
+                    new SqlParameter("@venta", ventaId)).SingleOrDefault();
+                return string.IsNullOrEmpty(json) ? new Dictionary<string, string>()
+                    : new JavaScriptSerializer().Deserialize<Dictionary<string, string>>(json);
+            }
+            catch (SqlException ex) when (ex.Number == ErrorColumnaSqlInexistente)
+            {
+                return new Dictionary<string, string>();
+            }
+        }
+
+        internal static void GuardarConfiguracion(Datos.DB_9AE444_facturacionAvEntities db, int ventaId, Dictionary<string, string> campos)
+        {
+            try
+            {
+                db.Database.ExecuteSqlCommand(@"UPDATE dbo.GTCLIENTESSERVICIOS SET ConfiguracionServicio=@datos WHERE sec=@venta",
+                    new SqlParameter("@venta", ventaId), new SqlParameter("@datos", System.Data.SqlDbType.NVarChar, -1)
+                    {
+                        Value = campos.Count == 0 ? (object)DBNull.Value : new JavaScriptSerializer().Serialize(campos)
+                    });
+            }
+            catch (SqlException ex) when (ex.Number == ErrorColumnaSqlInexistente)
+            {
+                if (campos.Count > 0)
+                    throw new InvalidOperationException("Falta aplicar la migración de configuración de servicios (20261123_001).", ex);
+            }
+        }
+
+        internal static Dictionary<int, bool> RequisitosGuardados(Datos.DB_9AE444_facturacionAvEntities db, int ventaId)
+        {
+            return db.GTSERVICIODEVREQ.Where(r => r.idClientesServicios == ventaId && r.idDevolucionRequisitos.HasValue && r.estado.HasValue)
+                .OrderByDescending(r => r.sec).ToList().GroupBy(r => r.idDevolucionRequisitos.Value)
+                .ToDictionary(g => g.Key, g => g.First().estado.Value);
+        }
+
+        internal static void GuardarRequisitos(Datos.DB_9AE444_facturacionAvEntities db, int ventaId,
+            IDictionary<int, bool> requisitos, bool reemplazar)
+        {
+            if (reemplazar)
+                db.Database.ExecuteSqlCommand("DELETE FROM dbo.GTSERVICIODEVREQ WHERE idClientesServicios=@venta",
+                    new SqlParameter("@venta", ventaId));
+
+            db.GTSERVICIODEVREQ.AddRange(requisitos.Select(requisito => new Datos.GTSERVICIODEVREQ
+            {
+                idClientesServicios = ventaId,
+                idDevolucionRequisitos = requisito.Key,
+                estado = requisito.Value
+            }));
+        }
 
         internal static string RequisitoDevolucion(string texto)
         {

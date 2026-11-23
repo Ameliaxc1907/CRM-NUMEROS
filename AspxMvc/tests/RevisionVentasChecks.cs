@@ -8,6 +8,8 @@ using System.Linq;
 using System.Reflection;
 using System.Web;
 using System.Web.SessionState;
+using System.Web.UI;
+using System.Web.UI.WebControls;
 using AspxMvc.Datos;
 using MailKit;
 using System.Collections.Generic;
@@ -33,6 +35,7 @@ public sealed class RevisionChecksRunner : MarshalByRefObject
     public int RunCoordinador(string connection, string projectRoot) { return RevisionVentasChecks.Main(new[] { connection, projectRoot, "COORDINADOR" }); }
     public int RunFormasPago(string connection, string projectRoot) { return RevisionVentasChecks.Main(new[] { connection, projectRoot, "FORMAS_PAGO" }); }
     public int RunDatosElectronicos(string connection, string projectRoot) { return RevisionVentasChecks.Main(new[] { connection, projectRoot, "DATOS_ELECTRONICOS" }); }
+    public int RunConfiguracionIncompleta(string connection, string projectRoot) { return RevisionVentasChecks.Main(new[] { connection, projectRoot, "CONFIGURACION_INCOMPLETA" }); }
     public int RunCliente360(string connection, string projectRoot) { return Cliente360Checks.Run(connection, projectRoot); }
 }
 
@@ -71,6 +74,85 @@ internal static class RevisionVentasChecks
     }
     private static void Field(object page, string name, object value)
     { page.GetType().GetField(name, BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance).SetValue(page, value); }
+    private static void ConfiguracionIncompletaChecks(string revision)
+    {
+        var panel = new Panel();
+        var fuentes = new TextBox { ID = "txtDeclaracionRentaFuentes", Text = "3" };
+        var exoneraciones = new DropDownList { ID = "ddlDeclaracionRentaExoneraciones" };
+        exoneraciones.Items.Add("NO");
+        exoneraciones.Items.Add("SI");
+        exoneraciones.SelectedValue = "SI";
+        panel.Controls.Add(fuentes);
+        panel.Controls.Add(exoneraciones);
+        panel.Controls.Add(new TextBox { ID = "txtOtroServicio", Visible = false, Text = "4" });
+
+        var campos = new Dictionary<string, string>();
+        Call("AspxMvc.GestionTributaria.FormularioVentaCampos", "CapturarConfiguracion", campos, new Control[] { panel });
+        using (var db = new DB_9AE444_facturacionAvEntities())
+        using (var tx = db.Database.BeginTransaction())
+        {
+            Check(((Dictionary<string, string>)Call(revision, "LeerConfiguracion", db, 1)).Count == 0,
+                "Venta anterior sin configuración abre con valores predeterminados");
+            Call(revision, "GuardarConfiguracion", db, 1, campos);
+            fuentes.Text = "1";
+            exoneraciones.SelectedValue = "NO";
+            var guardados = (Dictionary<string, string>)Call(revision, "LeerConfiguracion", db, 1);
+            Call("AspxMvc.GestionTributaria.FormularioVentaCampos", "RestaurarConfiguracion", guardados, new Control[] { panel });
+            Check(fuentes.Text == "3" && exoneraciones.SelectedValue == "SI" && guardados.Count == 2,
+                "Se recuperan las fuentes y las exoneraciones sin datos de otros servicios");
+
+            db.Database.ExecuteSqlCommand("INSERT GTSERVICIODEVREQ(idClientesServicios,idDevolucionRequisitos,estado) VALUES(1,1,1),(1,2,0),(1,1,0);");
+            var requisitos = (Dictionary<int, bool>)Call(revision, "RequisitosGuardados", db, 1);
+            Check(requisitos.Count == 2 && !requisitos[1] && !requisitos[2] && !requisitos.ContainsKey(3),
+                "La última respuesta prevalece y un requisito pendiente conserva la ausencia de respuesta");
+            tx.Rollback();
+        }
+
+        using (var db = new DB_9AE444_facturacionAvEntities())
+        using (var tx = db.Database.BeginTransaction())
+        {
+            db.Database.ExecuteSqlCommand("ALTER TABLE dbo.GTCLIENTESSERVICIOS DROP COLUMN ConfiguracionServicio");
+            var sinCampos = new Dictionary<string, string>();
+            Check(((Dictionary<string, string>)Call(revision, "LeerConfiguracion", db, 1)).Count == 0,
+                "La venta puede abrirse mientras la base aún no tiene la columna de configuración");
+            Call(revision, "GuardarConfiguracion", db, 1, sinCampos);
+            bool migracionRequerida = false;
+            try { Call(revision, "GuardarConfiguracion", db, 1, campos); }
+            catch (InvalidOperationException ex) { migracionRequerida = ex.Message.Contains("20261123_001"); }
+            Check(migracionRequerida, "Una base desactualizada identifica la migración requerida al guardar campos");
+            tx.Rollback();
+        }
+    }
+
+    private static void CatalogoDevolucionesIncompletasChecks()
+    {
+        Sql(@"UPDATE GTSERVICIOS SET linea='TRIBUTARIA' WHERE idServicio IN (54,60);
+              INSERT GTSERVICIOS(idServicio,descripcion,linea) VALUES
+              (61,'Tercera edad','TRIBUTARIA'),(66,'Devolución 66','TRIBUTARIA'),(67,'Devolución 67','TRIBUTARIA'),
+              (68,'Devolución 68','TRIBUTARIA'),(69,'Devolución 69','TRIBUTARIA');");
+        Context("COMERCIAL", 1, 1, "");
+        var esperados = new[] { 60, 61, 66, 67, 68, 69 };
+        var venta = new AspxMvc.GTVENTAS();
+        var edicion = new AspxMvc.GestionTributaria.GTVENTASEDICION();
+        var estado = (StateBag)typeof(Page).GetProperty("ViewState", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(venta, null);
+        estado["DevolucionIncompletaEditada"] = true;
+        foreach (var pagina in new Page[] { venta, edicion })
+        {
+            var linea = new DropDownList { Enabled = false };
+            linea.Items.Add("TRIBUTARIA");
+            var servicios = new DropDownList();
+            Field(pagina, "ddlServicioLinea", linea);
+            Field(pagina, "ddlServicios", servicios);
+            if (pagina == venta)
+            {
+                Field(venta, "lblIdVenta", new Label { Text = "1" });
+                Field(venta, "lblIdServicio", new Label { Text = "60" });
+            }
+            CallPage(pagina, "cargaServicios");
+            Check(servicios.Items.Cast<ListItem>().Skip(1).Select(i => int.Parse(i.Value)).OrderBy(i => i).SequenceEqual(esperados),
+                pagina.GetType().Name + " conserva el catálogo de seis devoluciones sin incluir otros servicios tributarios");
+        }
+    }
     private static void BillingControls()
     {
         var page = new AspxMvc.GTVENTAS();
@@ -183,6 +265,13 @@ internal static class RevisionVentasChecks
                       (3,1,60,'PRUEBA-3','COORDINADORC',2,2000,'2024','9','2025','9','3','NO',1,'20261005',NULL),
                       (4,1,60,'PRUEBA-4','PROCESADO',2,900,'2024','9','2025','9','1','NO',0,'20261005',NULL),
                       (5,1,55,'PRUEBA-5','PROCESADO',10,0,'','','','','1','NO',0,'20261005',2);");
+            ConfiguracionIncompletaChecks(revision);
+            if (args.Length > 2 && args[2] == "CONFIGURACION_INCOMPLETA")
+            {
+                CatalogoDevolucionesIncompletasChecks();
+                Console.WriteLine("COMPLETADO: " + checks + " comprobaciones en LocalDB aislada.");
+                return 0;
+            }
             if (args.Length > 2 && args[2] == "FORMAS_PAGO")
             {
                 Sql("INSERT Usuario(usu_secuencial,usu_nombre,usu_estado,tipoUsuario) VALUES(3,'Prueba Comercial','A',2),(4,'Prueba Servicio Dos','A',5);");

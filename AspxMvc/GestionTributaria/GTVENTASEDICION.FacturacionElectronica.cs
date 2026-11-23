@@ -68,7 +68,7 @@ namespace AspxMvc.GestionTributaria
             }
         }
 
-        private void CargarDatosRevisionVenta(int ventaId)
+        private bool CargarDatosRevisionVenta(int ventaId)
         {
             var datos = GestionTributaria.VentaRevisionService.Obtener(ventaId);
             txtFacturasEmitir.Text = datos.CantidadFacturasEmitir.HasValue ? datos.CantidadFacturasEmitir.Value.ToString() : "";
@@ -76,6 +76,7 @@ namespace AspxMvc.GestionTributaria
             txtVencimientoServicio.Text = datos.FechaVencimientoServicio.HasValue
                 ? datos.FechaVencimientoServicio.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : "";
             ViewState["VencimientoAutomatico"] = null;
+            return datos.EsVentaDevoluciones;
         }
 
         private DateTime? LeerVencimientoRevision()

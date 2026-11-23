@@ -55,6 +55,10 @@ namespace AspxMvc
             PrepararDatosElectronicos();
             ConfigurarNegociacionConNumeros();
             ConfigurarObligacionContableIva();
+            if (ConfiguracionVentaPorRestaurar != null)
+                GestionTributaria.FormularioVentaCampos.RestaurarConfiguracion(ConfiguracionVentaPorRestaurar, PanelesConfiguracionServicio());
+            if (Convert.ToInt32(ViewState["VentaIncompletaEditada"] ?? 0) > 0)
+                btnAgregarOtroServicio.Visible = false;
             base.OnPreRender(e);
         }
 
@@ -145,7 +149,7 @@ namespace AspxMvc
             int empleados = v.validaNumInt(txtRelacionDependenciaEmpleados.Text);
             if (empleados < 1)
                 empleados = v.validaNumInt(txtCotParam1.Text);
-            if (empleados <= 1 && v.validaNum(txtValorSolicitar.Text) > 20m)
+            if (empleados < 1 && v.validaNum(txtValorSolicitar.Text) > 20m)
                 empleados = Math.Max(1, ((int)Math.Ceiling((v.validaNum(txtValorSolicitar.Text) - 20m) / 10m)) + 1);
             if (empleados < 1)
                 empleados = 1;
@@ -212,7 +216,7 @@ namespace AspxMvc
 
             int movimientos = v.validaNumInt(txtDeclaracionIvaMovimientos.Text);
             int cantidadCompartida = v.validaNumInt(txtCantidad.Text);
-            if (v.validaNumInt(lblIdVenta.Text) > 0 && cantidadCompartida > 0)
+            if (v.validaNumInt(lblIdVenta.Text) > 0 && string.IsNullOrWhiteSpace(txtDeclaracionIvaMovimientos.Text) && cantidadCompartida > 0)
                 movimientos = cantidadCompartida;
             if (movimientos < 0)
                 movimientos = 0;
@@ -221,7 +225,8 @@ namespace AspxMvc
 
             txtDeclaracionIvaMovimientos.Text = movimientos.ToString();
             SincronizarDeclaracionIva();
-            CalcularCotizacionVariableSeleccionada();
+            if (v.validaNumInt(lblIdVenta.Text) <= 0)
+                CalcularCotizacionVariableSeleccionada();
 
             lblPeriodo.Text = "Período de declaración";
             lblMesInicio.Text = "Mes";

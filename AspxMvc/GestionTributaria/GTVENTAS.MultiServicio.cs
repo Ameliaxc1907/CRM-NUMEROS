@@ -12,13 +12,6 @@ namespace AspxMvc
     public partial class GTVENTAS
     {
         [Serializable]
-        private sealed class RequisitoVentaPendiente
-        {
-            public int Id { get; set; }
-            public bool SeleccionadoSi { get; set; }
-        }
-
-        [Serializable]
         private sealed class VentaServicioPendiente
         {
             public string Token { get; set; }
@@ -78,7 +71,8 @@ namespace AspxMvc
             public string OtroAbogadoLegal { get; set; }
             public DateTime? FechaLegal { get; set; }
             public string TipoCostoLegal { get; set; }
-            public List<RequisitoVentaPendiente> Requisitos { get; set; }
+            public Dictionary<int, bool> Requisitos { get; set; }
+            public Dictionary<string, string> ConfiguracionServicio { get; set; }
         }
 
         private sealed class VentaDuplicadaException : Exception
@@ -240,35 +234,8 @@ namespace AspxMvc
             AplicarCondicionPago(v.validaNum(lblTotal.Text));
         }
 
-        private List<RequisitoVentaPendiente> CapturarRequisitosPendientes(out bool completos)
-        {
-            completos = true;
-            List<RequisitoVentaPendiente> requisitos = new List<RequisitoVentaPendiente>();
-            if (!pnlRequisitos.Visible)
-                return requisitos;
-
-            for (int i = 0; i < rdgRequisitos.Items.Count; i++)
-            {
-                GridDataItem fila = rdgRequisitos.Items[i];
-                RadioButton si = fila.FindControl("rdgSI") as RadioButton;
-                RadioButton na = fila.FindControl("rdgNA") as RadioButton;
-                if (si == null || na == null || (!si.Checked && !na.Checked))
-                {
-                    completos = false;
-                    return requisitos;
-                }
-
-                requisitos.Add(new RequisitoVentaPendiente
-                {
-                    Id = v.validaNumInt(Convert.ToString(fila.GetDataKeyValue("Id"))),
-                    SeleccionadoSi = si.Checked
-                });
-            }
-            return requisitos;
-        }
-
         private bool CapturarServicioActual(out VentaServicioPendiente pendiente, bool validarFormulario,
-            bool preanalisisDevolucion = false)
+            bool preanalisisDevolucion = false, bool guardarIncompleta = false)
         {
             pendiente = null;
             if (!ValidarPeriodicidadComercial(false)) return false;
@@ -298,7 +265,7 @@ namespace AspxMvc
                 && GestionTributaria.OrdenesDevolucionesService.EsServicioIvaEspecialSinPrecioVenta(idServicio);
             SincronizarAnioFiscalDesdeFormulario();
             SincronizarValoresRentaDesdeFormulario();
-            if (validarFormulario && !validarVenta(0, false, preanalisisDevolucion || sinPrecioVentaIvaEspecial))
+            if (validarFormulario && !validarVenta(0, false, preanalisisDevolucion || sinPrecioVentaIvaEspecial, guardarIncompleta))
                 return false;
 
             if (EsServicioRentaSeleccionado() && validarFormulario)
@@ -309,14 +276,6 @@ namespace AspxMvc
                     mostrarMensaje("EL VALOR DEL SALDO A FAVOR ESTIMADO (CASILLA 869) DEBE SER MAYOR A CERO");
                     return false;
                 }
-            }
-
-            bool requisitosCompletos;
-            List<RequisitoVentaPendiente> requisitos = CapturarRequisitosPendientes(out requisitosCompletos);
-            if (!requisitosCompletos)
-            {
-                mostrarMensaje("POR FAVOR, COMPLETE LOS REQUISITOS DEL SERVICIO");
-                return false;
             }
 
             AplicarRestriccionesPagoServicio();
@@ -410,7 +369,8 @@ namespace AspxMvc
                 EstadoInterno = condicion == CondicionSinAnticipo ? "COORDINADORC" : "PROCESADO",
                 PayloadPatrimonial = EsAnexoPatrimonial(servicio.descripcion) ? hfPatrimonialData.Value : "",
                 DatosElectronicos = datosElectronicosPendientes,
-                Requisitos = requisitos,
+                Requisitos = GestionTributaria.FormularioVentaCampos.CapturarRequisitos(rdgRequisitos),
+                ConfiguracionServicio = CapturarConfiguracionServicio(),
                 TipoRequisitosFirma = ddlTipoRequisitosFirma.Visible ? ddlTipoRequisitosFirma.SelectedValue : null
             };
             CompletarDetalleLegal(pendiente);
@@ -419,6 +379,8 @@ namespace AspxMvc
 
         protected void btnAgregarOtroServicio_Click(object sender, EventArgs e)
         {
+            if (Convert.ToInt32(ViewState["VentaIncompletaEditada"] ?? 0) > 0)
+                return;
             VentaServicioPendiente pendiente;
             if (!CapturarServicioActual(out pendiente, true))
                 return;
@@ -519,12 +481,12 @@ namespace AspxMvc
 
         private static bool ExisteVentaGuardada(
             Datos.DB_9AE444_facturacionAvEntities contexto,
-            VentaServicioPendiente servicio)
+            VentaServicioPendiente servicio, int ventaExcluida = 0)
         {
             string proceso = (servicio.Proceso ?? string.Empty).Trim().ToUpperInvariant();
             string numero = (servicio.NumCotizacion ?? string.Empty).Trim().ToUpperInvariant();
             var ventas = contexto.GTCLIENTESSERVICIOS.Where(a =>
-                a.idCliente == servicio.IdCliente &&
+                a.sec != ventaExcluida && a.idCliente == servicio.IdCliente &&
                 a.idServicio == servicio.IdServicio &&
                 (a.estado ?? "") != "ELIMINADO" &&
                 (a.estado ?? "") != "COTIZACION");
@@ -586,6 +548,8 @@ namespace AspxMvc
             }
 
             bool esCotizacion = EsModoCotizacion();
+            bool guardarIncompleta = estadoAprobado == VentasFlujoService.EstadoIncompleta;
+            int idBorrador = Convert.ToInt32(ViewState["VentaIncompletaEditada"] ?? 0);
             int idCotizacionOrigen = esCotizacion ? 0 : ObtenerCotizacionOrigenId();
             if (idCotizacionOrigen > 0 && !CotizacionOrigenDisponibleParaVenta())
             {
@@ -598,9 +562,15 @@ namespace AspxMvc
             {
                 VentaServicioPendiente actual;
                 if (!CapturarServicioActual(out actual, true,
-                    EsModoDevoluciones() && estadoOrdenDevolucion == GestionTributaria.OrdenesDevolucionesService.EstadoPreanalisis))
+                    EsModoDevoluciones() && estadoOrdenDevolucion == GestionTributaria.OrdenesDevolucionesService.EstadoPreanalisis, guardarIncompleta))
                     return;
                 servicios.Add(actual);
+            }
+
+            if (idBorrador > 0 && (servicios.Count != 1 || v.validaNumInt(ddlServicios.SelectedValue) <= 0))
+            {
+                mostrarMensaje("COMPLETE EL SERVICIO DE LA VENTA INCOMPLETA");
+                return;
             }
 
             if (servicios.Count == 0)
@@ -721,7 +691,7 @@ namespace AspxMvc
                 }
             }
 
-            if (!esCotizacion && (EsModoDevoluciones() || servicios.Any(s => GestionTributaria.OrdenesDevolucionesService.EsServicioDevolucionId(s.IdServicio))))
+            if (!esCotizacion && !guardarIncompleta && (EsModoDevoluciones() || servicios.Any(s => GestionTributaria.OrdenesDevolucionesService.EsServicioDevolucionId(s.IdServicio))))
             {
                 bool tieneServicioRenta = servicios.Any(s => GestionTributaria.OrdenesDevolucionesService.EsServicioRentaId(s.IdServicio) || GestionTributaria.OrdenesDevolucionesService.EsServicioRentaPorDescripcion(s.Servicio));
                 if (tieneServicioRenta)
@@ -854,61 +824,74 @@ namespace AspxMvc
                             throw new CotizacionNoDisponibleException();
                     }
 
-                    if (!esCotizacion && servicios.Any(item => ExisteVentaGuardada(contexto, item)))
+                    Datos.GTCLIENTESSERVICIOS borrador = null;
+                    if (idBorrador > 0)
+                    {
+                        borrador = contexto.GTCLIENTESSERVICIOS.SqlQuery(
+                            @"SELECT * FROM dbo.GTCLIENTESSERVICIOS WITH (UPDLOCK, HOLDLOCK)
+                              WHERE sec=@venta AND estado='INCOMPLETA' AND estadoAprobado='INCOMPLETA'
+                                AND ISNULL(estadoEliminado,'NO')<>'SI'",
+                            new SqlParameter("@venta", idBorrador)).SingleOrDefault();
+                        if (borrador == null || borrador.idCliente != idCliente)
+                            throw new InvalidOperationException("La venta incompleta ya no está disponible para edición.");
+                    }
+
+                    if (!esCotizacion && servicios.Any(item => ExisteVentaGuardada(contexto, item, idBorrador)))
                         throw new VentaDuplicadaException();
 
                     foreach (VentaServicioPendiente item in servicios)
                     {
-                        Datos.GTCLIENTESSERVICIOS registro = new Datos.GTCLIENTESSERVICIOS
-                        {
-                            fechaRegistro = item.FechaVenta,
-                            FechaVenta = item.FechaVenta,
-                            NumCotizacion = esCotizacion ? numeroCotizacionLote : item.NumCotizacion,
-                            proceso = item.Proceso,
-                            total = item.Total,
-                            iva = item.Iva,
-                            anticipo = item.Anticipo,
-                            condicionesPago = item.CondicionPago,
-                            acuerdoPago = !esCotizacion && (item.CondicionPago == CondicionContado || item.CondicionPago == CondicionCredito)
+                        Datos.GTCLIENTESSERVICIOS registro = borrador ?? new Datos.GTCLIENTESSERVICIOS();
+                        registro.fechaRegistro = item.FechaVenta;
+                        registro.FechaVenta = item.FechaVenta;
+                        registro.NumCotizacion = esCotizacion ? numeroCotizacionLote : item.NumCotizacion;
+                        registro.proceso = item.Proceso;
+                        registro.total = item.Total;
+                        registro.iva = item.Iva;
+                        registro.anticipo = item.Anticipo;
+                        registro.condicionesPago = item.CondicionPago;
+                        registro.acuerdoPago = !esCotizacion && (item.CondicionPago == CondicionContado || item.CondicionPago == CondicionCredito)
                                 && (!string.IsNullOrWhiteSpace(item.BancoPago) || !string.IsNullOrWhiteSpace(item.NumeroComprobante))
-                                ? "Banco: " + item.BancoPago + " | No. de Comprobante: " + item.NumeroComprobante : null,
-                            institucion = item.Institucion,
-                            Especificaciones = item.Especificaciones,
-                            FechaEntrega = item.FechaEntrega,
-                            idCliente = item.IdCliente,
-                            idServicio = item.IdServicio,
-                            idVendedor1 = item.IdVendedor1,
-                            idVendedor2 = item.IdVendedor2,
-                            porcentajeIva = item.PorcentajeIva,
-                            aprobacion = esCotizacion ? "PENDIENTE ACEPTACION" :
+                                ? "Banco: " + item.BancoPago + " | No. de Comprobante: " + item.NumeroComprobante : null;
+                        registro.institucion = item.Institucion;
+                        registro.Especificaciones = item.Especificaciones;
+                        registro.FechaEntrega = item.FechaEntrega;
+                        registro.idCliente = item.IdCliente;
+                        registro.idServicio = item.IdServicio;
+                        registro.idVendedor1 = item.IdVendedor1;
+                        registro.idVendedor2 = item.IdVendedor2;
+                        registro.porcentajeIva = item.PorcentajeIva;
+                        registro.aprobacion = esCotizacion ? "PENDIENTE ACEPTACION" :
                                 (item.CondicionPago == CondicionSinAnticipo
                                     ? "PENDIENTE COORDINADOR COMERCIAL"
-                                    : "NO REQUIERE APROBACION"),
-                            estadoAprobado = estadoAprobado,
-                            estadoEliminado = "NO",
-                            valor = item.Precio,
-                            rebaja = item.DescuentoPorcentaje.ToString(CultureInfo.InvariantCulture),
-                            anio = item.Anio,
-                            mes = item.Mes,
-                            anioHasta = item.AnioHasta,
-                            mesHasta = item.MesHasta,
-                            Detalle = item.Detalle,
-                            cargoExtra = item.CargoExtra,
-                            lineaServicio = item.LineaServicio,
-                            idUser = idUsuario,
-                            estado = esCotizacion
+                                    : "NO REQUIERE APROBACION");
+                        registro.estadoAprobado = estadoAprobado;
+                        registro.estadoEliminado = "NO";
+                        registro.valor = item.Precio;
+                        registro.rebaja = item.DescuentoPorcentaje.ToString(CultureInfo.InvariantCulture);
+                        registro.anio = item.Anio;
+                        registro.mes = item.Mes;
+                        registro.anioHasta = item.AnioHasta;
+                        registro.mesHasta = item.MesHasta;
+                        registro.Detalle = item.Detalle;
+                        registro.cargoExtra = item.CargoExtra;
+                        registro.lineaServicio = item.LineaServicio;
+                        registro.idUser = idUsuario;
+                        registro.estado = esCotizacion
                                 ? "COTIZACION"
                                 : (string.Equals(estadoAprobado, VentasFlujoService.EstadoIncompleta, StringComparison.OrdinalIgnoreCase)
                                     ? "INCOMPLETA"
-                                    : item.EstadoInterno),
-                            periodicidad = item.Periodicidad,
-                            idEjecutivoCuenta = item.IdEjecutivoCuenta,
-                            TasaDevolucion = item.TasaDevolucion,
-                            valorReclamo = item.ValorReclamo,
-                            estadoProceso = 2,
-                            vendido = false
-                        };
-                        contexto.GTCLIENTESSERVICIOS.Add(registro);
+                                    : item.EstadoInterno);
+                        registro.periodicidad = item.Periodicidad;
+                        registro.idEjecutivoCuenta = item.IdEjecutivoCuenta;
+                        registro.TasaDevolucion = item.TasaDevolucion;
+                        registro.valorReclamo = item.ValorReclamo;
+                        registro.estadoProceso = 2;
+                        if (borrador == null)
+                        {
+                            registro.vendido = false;
+                            contexto.GTCLIENTESSERVICIOS.Add(registro);
+                        }
                         guardados.Add(new KeyValuePair<VentaServicioPendiente, Datos.GTCLIENTESSERVICIOS>(item, registro));
                     }
 
@@ -952,7 +935,7 @@ namespace AspxMvc
                         contexto.SaveChanges();
                     }
 
-                    if (puedeVincularOrigen)
+                    if (idBorrador == 0 && puedeVincularOrigen)
                     {
                         foreach (KeyValuePair<VentaServicioPendiente, Datos.GTCLIENTESSERVICIOS> guardado in guardados)
                         {
@@ -969,7 +952,7 @@ namespace AspxMvc
 
                     foreach (KeyValuePair<VentaServicioPendiente, Datos.GTCLIENTESSERVICIOS> guardado in guardados)
                     {
-                        if (!esCotizacion
+                        if (idBorrador == 0 && !esCotizacion
                             && ContratoServicios.RequiereContrato(guardado.Key.Servicio)
                             && !ContratoServicios.EstaTemporalmenteDesactivado(guardado.Key.LineaServicio, guardado.Key.Servicio))
                             contexto.Database.ExecuteSqlCommand("UPDATE GTCLIENTESSERVICIOS SET ContratoFirmado = 0 WHERE sec = @sec", new SqlParameter("@sec", guardado.Value.sec));
@@ -995,15 +978,10 @@ namespace AspxMvc
                             GestionTributaria.VentaRevisionService.GuardarTipoFirma(contexto, guardado.Value.sec, guardado.Key.TipoRequisitosFirma);
                         if (!string.IsNullOrEmpty(guardado.Key.DatosElectronicos))
                             GestionTributaria.VentaElectronicaDatosService.Guardar(contexto, guardado.Value.sec, idUsuario, guardado.Key.DatosElectronicos);
-                        foreach (RequisitoVentaPendiente requisito in guardado.Key.Requisitos)
-                        {
-                            contexto.GTSERVICIODEVREQ.Add(new Datos.GTSERVICIODEVREQ
-                            {
-                                idClientesServicios = guardado.Value.sec,
-                                idDevolucionRequisitos = requisito.Id,
-                                estado = requisito.SeleccionadoSi
-                            });
-                        }
+                        if (idBorrador > 0 || guardado.Key.ConfiguracionServicio.Count > 0)
+                            GestionTributaria.VentaRevisionService.GuardarConfiguracion(contexto, guardado.Value.sec, guardado.Key.ConfiguracionServicio);
+                        GestionTributaria.VentaRevisionService.GuardarRequisitos(contexto, guardado.Value.sec,
+                            guardado.Key.Requisitos, idBorrador > 0);
                     }
 
                     contexto.SaveChanges();
@@ -1070,7 +1048,7 @@ namespace AspxMvc
                     if (esCotizacion)
                         continue;
 
-                    if (string.Equals(estadoAprobado, VentasFlujoService.EstadoIncompleta, StringComparison.OrdinalIgnoreCase))
+                    if (guardarIncompleta)
                         continue;
 
                     VentasFlujoService.PrepararVentaNueva(idRegistro, idUsuario, estadoOrdenDevolucion, item.ValorSaldoFavorEstimado, item.OrdenOrigenId);
