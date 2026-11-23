@@ -3034,7 +3034,7 @@ namespace AspxMvc
                     return;
                 }
                 RegistrarPasoEfact(solicitud == null ? "SIN_SOLICITUD_EFACT" : "JSON_PREPARADO", solicitud);
-                if (solicitud == null && Session[RegistroEfactKey + ".Json"] != null)
+                if (Clases.EfactApiFabrica.IntegracionHabilitada && solicitud == null && Session[RegistroEfactKey + ".Json"] != null)
                 {
                     MostrarErrorRegistroEfact("El registro en Efact está pendiente. Utilice Reintentar registro en Efact.");
                     return;

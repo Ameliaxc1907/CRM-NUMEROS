@@ -15,10 +15,20 @@ namespace AspxMvc.Clases
             { "Fenix", "https://fenixcorp.fenixerp.com/web/login" }
         };
 
-        public static string Json { get { return Newtonsoft.Json.JsonConvert.SerializeObject(Enlaces); } }
+        public static string Json { get
+            {
+                if (EfactApiFabrica.IntegracionHabilitada)
+                    return Newtonsoft.Json.JsonConvert.SerializeObject(Enlaces);
+
+                var accesos = new Dictionary<string, string>(Enlaces, StringComparer.OrdinalIgnoreCase);
+                accesos.Remove("Efact");
+                return Newtonsoft.Json.JsonConvert.SerializeObject(accesos);
+            } }
 
         public static string Url(string proveedor)
         {
+            if (!EfactApiFabrica.IntegracionHabilitada && string.Equals((proveedor ?? "").Trim(), "Efact", StringComparison.OrdinalIgnoreCase))
+                return string.Empty;
             string url;
             return Enlaces.TryGetValue((proveedor ?? string.Empty).Trim(), out url) ? url : string.Empty;
         }

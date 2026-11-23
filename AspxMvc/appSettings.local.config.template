@@ -6,6 +6,7 @@
 <!-- ========================================================================================= -->
 <appSettings>
   <!-- 1. Entorno de consulta (PRODUCCION o PRUEBAS) -->
+  <add key="EfactIntegracionHabilitada" value="false" />
   <add key="EfactAmbiente" value="PRODUCCION" />
 
   <!-- 2. URL base esperada por la validación de seguridad de transporte -->

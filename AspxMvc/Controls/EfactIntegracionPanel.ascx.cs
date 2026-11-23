@@ -29,8 +29,9 @@ namespace AspxMvc.Controls
 
         public void Preparar(int clienteId, string modo, int ventaId)
         {
-            bool habilitar = clienteId > 0 && ventaId > 0 && (modo == "DOCUMENTOS" || modo == "FIRMA");
+            bool habilitar = EfactApiFabrica.IntegracionHabilitada && clienteId > 0 && ventaId > 0 && (modo == "DOCUMENTOS" || modo == "FIRMA");
             Visible = habilitar;
+            if (!EfactApiFabrica.IntegracionHabilitada) return;
             ViewState["ClienteEfact"] = clienteId; ViewState["ModoEfact"] = modo;
             ViewState["VentaEfact"] = ventaId;
             if (pnlPaqueteHistorial != null) pnlPaqueteHistorial.Visible = modo == "DOCUMENTOS";

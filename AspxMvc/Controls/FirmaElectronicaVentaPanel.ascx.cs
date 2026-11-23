@@ -150,6 +150,7 @@ namespace AspxMvc.Controls
 
         protected override void OnPreRender(EventArgs e)
         {
+            btnValidarPrepararEfact.Visible = EfactApiFabrica.IntegracionHabilitada;
             base.OnPreRender(e);
             ActualizarEstilosVigencia();
             ActualizarEstilosSolicitante();
@@ -1140,6 +1141,7 @@ namespace AspxMvc.Controls
 
         protected void ValidarPrepararEfact_Click(object sender, EventArgs e)
         {
+            if (!EfactApiFabrica.IntegracionHabilitada) return;
             hfPasoActivo.Value = "2";
             pnlEfactDocsError.Visible = false;
             pnlEfactDocsExito.Visible = false;

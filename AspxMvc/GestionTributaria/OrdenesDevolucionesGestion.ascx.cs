@@ -17,18 +17,18 @@ namespace AspxMvc.GestionTributaria
             lblDestinoCalculado, lblValorRecuperableCalcTitulo, lblEstadoOrigenValorCalc, lblErrorLectorDoc, lblResumenLectorDoc, lblAdvertenciasLectorDoc,
             lblPrecioCalc, lblValorIvaCalc, lblTotalCalc, lblSaldoCalc, lblEstadoTasaCalc,
             lblRoRecuperable, lblRoTasa, lblRoHonorariosBase, lblRoDetalleAjustes, lblRoTotalServicio, lblSaldoDisponiblePago;
-        protected TextBox txtFiltro, txtImporte, txtObservacion, txtNumero, txtMotivoRechazo,
+        protected TextBox txtFiltro, txtImporte, txtObservacion, txtNumero, txtMotivoRechazo, txtMotivoRecalculo,
             txtValorRecuperableCalc, txtValorConfirmarLectorDoc, txtTasaCalc, txtDescuentoCalc, txtCargoExtraCalc,
             txtMontoPago, txtFechaPago, txtReferenciaPago, txtObservacionPago;
         protected GridView gvOrdenes, gvHistorial, gvExpediente, gvComprobantesLectorDoc;
         protected Panel pnlContenido, pnlModal, pnlImporte, pnlPreanalisis, pnlDecision, pnlObservaciones, pnlTramite, pnlDestino, pnlExpediente, pnlRechazoMotivo, pnlVisorModal, pnlResumenPago, pnlCargaDocumentoExpediente,
-            pnlCuadroCalculo, pnlLectorDocIva, pnlResultadoLectorDoc, pnlTasa9ColaboradorCalc, pnlResumenCalculoReadOnly, pnlRegistroPagoCliente;
+            pnlCuadroCalculo, pnlLectorDocIva, pnlResultadoLectorDoc, pnlTasa9ColaboradorCalc, pnlResumenCalculoReadOnly, pnlRegistroPagoCliente, pnlMotivoRecalculo;
         protected HiddenField hfVenta, hfDocRechazoId, hfPagoToken;
         protected DropDownList ddlDecision, ddlTipoDocumento, ddlIvaCalc, ddlColaboradorTasa9Calc, ddlMetodoPago;
         protected FileUpload archivo, fuDocumentoExpediente, fuComprobanteSri, fuComprobantePago, fuLectorDocIva;
         protected HyperLink lnkEvidencia, lnkHistorial, lnkCartera, lnkLiquidacion;
         protected CheckBox chkEnLinea, chkSolicitarTasa9Calc;
-        protected Button btnGuardar, btnDevolver, btnGuardarCalculo, btnAplicarTasa9Calc, btnAnalizarLectorDoc, btnConfirmarLectorDoc, btnCancelarLectorDoc, btnCobranza, btnAnalisis, btnSeguimiento, btnSubirDocumento, btnConfirmarRechazo, btnCancelarRechazo, btnCerrarVisor;
+        protected Button btnGuardar, btnDevolver, btnRecalculo, btnGuardarCalculo, btnAplicarTasa9Calc, btnAnalizarLectorDoc, btnConfirmarLectorDoc, btnCancelarLectorDoc, btnCobranza, btnAnalisis, btnSeguimiento, btnSubirDocumento, btnConfirmarRechazo, btnCancelarRechazo, btnCerrarVisor;
         protected HtmlIframe ifrVisor;
         private int Usuario { get { int id; return int.TryParse(Convert.ToString(Session["userId"]), out id) ? id : 0; } }
 
@@ -69,7 +69,7 @@ namespace AspxMvc.GestionTributaria
             var manager = ScriptManager.GetCurrent(Page);
             if (manager != null)
             {
-                foreach (var boton in new[] { btnGuardar, btnDevolver, btnGuardarCalculo, btnAplicarTasa9Calc, btnAnalizarLectorDoc, btnConfirmarLectorDoc, btnCancelarLectorDoc, btnCobranza, btnAnalisis, btnSeguimiento, btnSubirDocumento, btnConfirmarRechazo, btnCancelarRechazo, btnCerrarVisor })
+                foreach (var boton in new[] { btnGuardar, btnDevolver, btnRecalculo, btnGuardarCalculo, btnAplicarTasa9Calc, btnAnalizarLectorDoc, btnConfirmarLectorDoc, btnCancelarLectorDoc, btnCobranza, btnAnalisis, btnSeguimiento, btnSubirDocumento, btnConfirmarRechazo, btnCancelarRechazo, btnCerrarVisor })
                 {
                     if (boton != null) manager.RegisterPostBackControl(boton);
                 }
@@ -157,6 +157,7 @@ namespace AspxMvc.GestionTributaria
                              .Replace("Aceptacin", "Aceptaci\u00f3n")
                              .Replace("\"rdenes", "\u00d3rdenes");
                 }
+                txtMotivoRecalculo.Text = "";
                 txtNumero.Text = "";
                 chkEnLinea.Checked = false;
                 ddlDecision.SelectedValue = fila["Aceptacion"] == DBNull.Value ? "" : Convert.ToString(fila["Aceptacion"]);
@@ -275,15 +276,26 @@ namespace AspxMvc.GestionTributaria
             btnGuardarCalculo.Visible = pnlCuadroCalculo.Visible;
             btnGuardarCalculo.Text = Bandeja == "ACEPTADAS" ? "Guardar valores de análisis" : "Guardar borrador";
             btnGuardar.Visible = Bandeja == "DEVUELTAS";
+            bool grupo2 = servicioId == OrdenesDevolucionesService.ServicioIvaTerceraEdadId && !esGrupo1;
+            bool valoresGrupo1 = Bandeja == "ACEPTADAS" && !seguimiento && esGrupo1;
+            bool permiteRecalculo = Bandeja == "DEVUELTAS" && grupo2 && (etapa == "PENDIENTE_ACEPTACION" || etapa == "RECHAZADA");
+            pnlMotivoRecalculo.Visible = btnRecalculo.Visible = permiteRecalculo;
             btnDevolver.Visible = Bandeja == "ANALISIS";
             btnDevolver.Text = esIvaEspecial ? "Confirmar y enviar preanálisis" : "Enviar preanálisis";
             btnCobranza.Visible = false;
             btnAnalisis.Visible = Bandeja == "COBRANZA" || aceptada;
-            btnAnalisis.Enabled = true;
-            btnAnalisis.ToolTip = "Continuar el análisis sin exigir un cobro previo a la acreditación del SRI.";
+            bool permiteAvance = !grupo2 || OrdenesDevolucionesGestionService.PagoOrdenCompleto(
+                Convert.ToDecimal(fila["TotalVenta"]), Convert.ToDecimal(fila["PagoRegistrado"]),
+                fila.Field<decimal?>("ValorServicioPropuesto"));
+            const string cobroPendiente = "Cobranza debe confirmar el pago completo antes de continuar.";
+            btnAnalisis.Enabled = permiteAvance;
+            btnAnalisis.ToolTip = permiteAvance ? "" : cobroPendiente;
             btnSeguimiento.Visible = Bandeja == "ACEPTADAS" && !seguimiento;
-            btnSeguimiento.Enabled = true;
-            btnSeguimiento.ToolTip = "";
+            bool faltaGuardarValores = valoresGrupo1 && (fila.Field<decimal?>("ValorRecuperable").GetValueOrDefault() <= 0m
+                || fila.Field<decimal?>("ValorServicioPropuesto").GetValueOrDefault() <= 0m);
+            btnSeguimiento.Enabled = permiteAvance && !faltaGuardarValores;
+            btnSeguimiento.ToolTip = !permiteAvance ? cobroPendiente
+                : faltaGuardarValores ? "Guarde los importes de la orden antes de enviar a Seguimiento." : "";
             lnkCartera.Visible = Bandeja == "COBRANZA" && Convert.ToDecimal(fila["PagoRegistrado"]) < Convert.ToDecimal(fila["TotalVenta"]);
             lnkCartera.NavigateUrl = "~/GestionTributaria/Cobranza/RegistroPago.aspx?idCli=" + Convert.ToInt32(fila["ClienteId"])
                 + "&proceso=" + System.Web.HttpUtility.UrlEncode(Convert.ToString(fila["Proceso"]));
@@ -760,7 +772,12 @@ namespace AspxMvc.GestionTributaria
 
                 var boton = (Button)sender;
                 string mensajeExito = "Gestión guardada correctamente. Consulte la bandeja de destino.";
-                if (boton == btnGuardar || boton == btnGuardarCalculo || boton == btnDevolver)
+                if (boton == btnRecalculo)
+                {
+                    OrdenesDevolucionesGestionService.SolicitarRecalculoPreanalisis(venta, txtMotivoRecalculo.Text, Usuario, Area);
+                    mensajeExito = "Orden devuelta a Preanálisis para recalcular.";
+                }
+                else if (boton == btnGuardar || boton == btnGuardarCalculo || boton == btnDevolver)
                 {
                     string evidencia = SubirEvidencia(out rutaNueva);
                     if (Bandeja == "ANALISIS")

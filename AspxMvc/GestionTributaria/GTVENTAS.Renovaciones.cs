@@ -117,8 +117,9 @@ namespace AspxMvc
                 ddlAccionRenovacion.Items.FindByValue("NORMAL").Enabled = !renovacionActual.Devolucion;
                 if (ddlAccionRenovacion.Items.FindByValue("PROCESAR") != null)
                     ddlAccionRenovacion.Items.FindByValue("PROCESAR").Enabled = !(renovacionActual.ServicioId == 61 && !renovacionActual.EsClienteAntiguoTerceraEdad);
-                if (ddlAccionRenovacion.Items.FindByValue("PREANALISIS") != null)
-                    ddlAccionRenovacion.Items.FindByValue("PREANALISIS").Enabled = !(renovacionActual.ServicioId == 61 && renovacionActual.EsClienteAntiguoTerceraEdad);
+                var preanalisisRenovacion = ddlAccionRenovacion.Items.FindByValue("PREANALISIS");
+                if (preanalisisRenovacion != null)
+                    preanalisisRenovacion.Enabled = renovacionActual.ServicioId != 61 || !renovacionActual.EsClienteAntiguoTerceraEdad;
                 Button1.Visible = Button2.Visible = Button3.Visible = Button4.Visible = nuevo.Visible = btnAgregarOtroServicio.Visible = false;
                 btnPreanalisisDevolucion.Visible = btnProcesarDevolucion.Visible = false;
                 txtNombreC.Enabled = ddlServicios.Enabled = ddlServicioLinea.Enabled = false;
@@ -349,7 +350,7 @@ namespace AspxMvc
                         ultimoMensajeRenovacion = null;
                         procesandoLoteRenovaciones = true;
                         GuardarLoteServicios(EstadoPendienteAprobacion, fila.Devolucion
-                            ? ((fila.ServicioId == 61 && fila.EsClienteAntiguoTerceraEdad) || fila.AccionVenta == "PROCESAR"
+                            ? ((fila.ServicioId == 61 ? fila.EsClienteAntiguoTerceraEdad : fila.AccionVenta == "PROCESAR")
                                 ? OrdenesDevolucionesService.EstadoProcesar : OrdenesDevolucionesService.EstadoPreanalisis)
                             : null);
                         if (!ventaRenovacionCreada) throw new InvalidOperationException(ultimoMensajeRenovacion ?? "No se generó la venta; revise los datos del formulario.");

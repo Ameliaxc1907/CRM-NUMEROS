@@ -131,9 +131,8 @@ namespace AspxMvc
         private decimal ObtenerBaseImponibleConDescuento()
         {
             decimal cantidadFacturable = EsDeclaracionIvaSeleccionada() ? 1m : ObtenerCantidadVenta();
-            decimal subtotal = (v.validaNum(txtValorSolicitar.Text) * cantidadFacturable) + v.validaNum(txtExtra.Text);
-            decimal descuento = subtotal * ObtenerDescuentoPorcentaje() / 100m;
-            return decimal.Round(Math.Max(0m, subtotal - descuento), 2);
+            return GestionTributaria.OrdenesDevolucionesGestionService.BaseVentaConDescuento(
+                v.validaNum(txtValorSolicitar.Text), cantidadFacturable, v.validaNum(txtExtra.Text), ObtenerDescuentoPorcentaje());
         }
 
         protected void txtDescuento_TextChanged(object sender, EventArgs e)
@@ -159,6 +158,19 @@ namespace AspxMvc
         {
             return ExigirDatosComprobanteVenta && !devoluciones && !cotizacion
                 && (condicion == CondicionContado || condicion == CondicionCredito);
+        }
+
+        private readonly Dictionary<int, int> gruposTerceraEdad = new Dictionary<int, int>();
+
+        private int GrupoTerceraEdadVenta(int clienteId)
+        {
+            int grupo;
+            if (!gruposTerceraEdad.TryGetValue(clienteId, out grupo))
+            {
+                grupo = GestionTributaria.OrdenesDevolucionesService.ObtenerGrupoTerceraEdad(clienteId);
+                gruposTerceraEdad.Add(clienteId, grupo);
+            }
+            return grupo;
         }
 
         private bool CobroPosteriorDevolucionSeleccionada()
@@ -636,7 +648,7 @@ namespace AspxMvc
                     if (estadoOrdenDevolucion == GestionTributaria.OrdenesDevolucionesService.EstadoProcesar
                         && servicios.Any(item => (item.IdServicio == GestionTributaria.OrdenesDevolucionesService.ServicioIvaTerceraEdadId
                             || GestionTributaria.OrdenesDevolucionesService.EsTerceraEdad(item.Servicio))
-                            && GestionTributaria.OrdenesDevolucionesService.ObtenerGrupoTerceraEdad(item.IdCliente) != 1))
+                            && GrupoTerceraEdadVenta(item.IdCliente) != 1))
                     {
                         mostrarMensaje("TERCERA EDAD CLIENTE NUEVO (GRUPO 2) REQUIERE PREANÁLISIS, ACEPTACIÓN DEL CLIENTE Y COBRO EN COBRANZA ANTES DE PROCESAR");
                         return;
@@ -644,7 +656,7 @@ namespace AspxMvc
                     if (estadoOrdenDevolucion == GestionTributaria.OrdenesDevolucionesService.EstadoPreanalisis
                         && servicios.Any(item => (item.IdServicio == GestionTributaria.OrdenesDevolucionesService.ServicioIvaTerceraEdadId
                             || GestionTributaria.OrdenesDevolucionesService.EsTerceraEdad(item.Servicio))
-                            && GestionTributaria.OrdenesDevolucionesService.ObtenerGrupoTerceraEdad(item.IdCliente) == 1))
+                            && GrupoTerceraEdadVenta(item.IdCliente) == 1))
                     {
                         mostrarMensaje("TERCERA EDAD CLIENTE ANTIGUO (GRUPO 1) DEBE ENVIARSE DIRECTAMENTE MEDIANTE PROCESAR");
                         return;
@@ -1064,7 +1076,7 @@ namespace AspxMvc
                     VentasFlujoService.PrepararVentaNueva(idRegistro, idUsuario, estadoOrdenDevolucion, item.ValorSaldoFavorEstimado, item.OrdenOrigenId);
                     if (estadoOrdenDevolucion == GestionTributaria.OrdenesDevolucionesService.EstadoProcesar
                         && item.IdServicio == GestionTributaria.OrdenesDevolucionesService.ServicioIvaTerceraEdadId
-                        && GestionTributaria.OrdenesDevolucionesService.ObtenerGrupoTerceraEdad(item.IdCliente) == 1)
+                        && GrupoTerceraEdadVenta(item.IdCliente) == 1)
                     {
                         GestionTributaria.OrdenesDevolucionesGestionService.DirigirGrupo1DirectoAAceptadas(idRegistro, idUsuario);
                     }

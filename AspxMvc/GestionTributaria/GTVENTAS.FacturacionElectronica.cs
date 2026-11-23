@@ -57,7 +57,7 @@ namespace AspxMvc
             pnlFacturasEmitir.Visible = facturacion;
             lblTituloDetalleRevision.InnerText = facturacion ? "Detalle" : EsServicioFacturacionSeleccionado() ? "Detalle" : "Detalle del servicio";
             pnlVencimientoServicio.Visible = EsServicioElectronicoRevision();
-            bool esEfactVenta = facturacion && EsProveedorEfactSeleccionado();
+            bool esEfactVenta = Clases.EfactApiFabrica.IntegracionHabilitada && facturacion && EsProveedorEfactSeleccionado();
             pnlConsultaSaldoEfact.Visible = esEfactVenta;
             if (esEfactVenta && string.IsNullOrWhiteSpace(txtIdUsuarioEfact.Text))
             {
@@ -156,7 +156,7 @@ namespace AspxMvc
         protected void txtFacturasEmitir_TextChanged(object sender, EventArgs e)
         {
             calculoTotal();
-            if (EsFacturacionElectronicaSeleccionada() && EsProveedorEfactSeleccionado())
+            if (Clases.EfactApiFabrica.IntegracionHabilitada && EsFacturacionElectronicaSeleccionada() && EsProveedorEfactSeleccionado())
             {
                 int facturas;
                 if (!int.TryParse(txtFacturasEmitir.Text, out facturas) || facturas <= 0) facturas = 0;
@@ -243,6 +243,8 @@ namespace AspxMvc
 
         private void CargarIdUsuarioEfactCliente(int clienteId)
         {
+            if (!Clases.EfactApiFabrica.IntegracionHabilitada) return;
+
             if (clienteId <= 0)
             {
                 txtIdUsuarioEfact.Text = string.Empty;
@@ -272,6 +274,7 @@ namespace AspxMvc
 
         private bool ConsultarSaldoEfactEnVenta(bool mostrarMensajeUI)
         {
+            if (!Clases.EfactApiFabrica.IntegracionHabilitada) return false;
             long idUsuario;
             if (!long.TryParse((txtIdUsuarioEfact.Text ?? string.Empty).Trim(), out idUsuario) || idUsuario <= 0)
             {
@@ -360,6 +363,7 @@ namespace AspxMvc
         private bool ValidarSaldoDocumentosEfactVenta(out string errorMensaje)
         {
             errorMensaje = null;
+            if (!Clases.EfactApiFabrica.IntegracionHabilitada) return true;
             if (!EsFacturacionElectronicaSeleccionada() || !EsProveedorEfactSeleccionado())
                 return true;
 
@@ -742,7 +746,7 @@ namespace AspxMvc
             lblEfactTotal.Text = string.Empty;
             lblEfactDescripcion.Text = string.Empty;
             lblEfactTarifa.Text = string.Empty;
-            if (pnlConsultaSaldoEfact != null) pnlConsultaSaldoEfact.Visible = EsFacturacionElectronicaSeleccionada() && EsProveedorEfactSeleccionado();
+            if (pnlConsultaSaldoEfact != null) pnlConsultaSaldoEfact.Visible = Clases.EfactApiFabrica.IntegracionHabilitada && EsFacturacionElectronicaSeleccionada() && EsProveedorEfactSeleccionado();
             if (!EsProveedorEfactSeleccionado())
             {
                 if (pnlAlertaSaldoEfact != null) pnlAlertaSaldoEfact.Visible = false;
@@ -866,7 +870,7 @@ namespace AspxMvc
             if (EsPaqueteFacturacionSeleccionado())
                 LimpiarConfiguracionEfact(teniaConfiguracionEfact || ObtenerPlanesProveedorFacturacion().Length > 0);
             if (pnlConsultaSaldoEfact != null)
-                pnlConsultaSaldoEfact.Visible = EsFacturacionElectronicaSeleccionada() && EsProveedorEfactSeleccionado();
+                pnlConsultaSaldoEfact.Visible = Clases.EfactApiFabrica.IntegracionHabilitada && EsFacturacionElectronicaSeleccionada() && EsProveedorEfactSeleccionado();
             if (!EsProveedorEfactSeleccionado())
             {
                 if (pnlAlertaSaldoEfact != null) pnlAlertaSaldoEfact.Visible = false;

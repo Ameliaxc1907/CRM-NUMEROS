@@ -97,6 +97,9 @@ internal static class EfactIntegracionChecks
                 try { TransportWithBase(client, url); } catch (ArgumentException) { rejected = true; }
             Check(rejected, "Base ajena, credenciales en URL, HTTP y puerto no permitido bloqueados");
         }
+        Check(!EfactApiFabrica.IntegracionHabilitada, "La integracion requiere habilitacion general explicita");
+        var operativo = EfactApiFabrica.CrearOperativo();
+        Check(!operativo.PermiteLecturas && !operativo.PermiteEscrituras, "La fabrica operativa bloquea toda lectura y escritura por defecto");
         var factory = EfactApiFabrica.CrearSoloLecturaLocal(null);
         Check(!factory.PermiteLecturas && !factory.PermiteEscrituras, "Fábrica local sin autorización permanece desactivada");
     }

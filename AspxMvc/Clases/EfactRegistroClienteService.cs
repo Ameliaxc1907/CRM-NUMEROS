@@ -150,17 +150,29 @@ namespace AspxMvc.Clases
 
         internal static Task<EfactRegistroResultado> RegistrarAsync(JObject solicitud)
         {
+            if (!EfactApiFabrica.IntegracionHabilitada) return IntegracionDesactivada();
             return RegistrarAsync(solicitud, Cliente);
         }
 
         internal static Task<EfactRegistroResultado> RegistrarAsync(JObject solicitud, string referencia, int clienteId)
         {
+            if (!EfactApiFabrica.IntegracionHabilitada) return IntegracionDesactivada();
             return RegistrarAsync(solicitud, Cliente, referencia, clienteId);
         }
 
         internal static Task<EfactRegistroResultado> BuscarUsuarioAsync(JObject solicitud)
         {
+            if (!EfactApiFabrica.IntegracionHabilitada) return IntegracionDesactivada();
             return BuscarUsuarioAsync(solicitud, ClienteBusqueda);
+        }
+
+        private static Task<EfactRegistroResultado> IntegracionDesactivada()
+        {
+            return Task.FromResult(new EfactRegistroResultado
+            {
+                Estado = EfactRegistroEstado.Error,
+                Mensaje = "La integración con Efact está desactivada."
+            });
         }
 
         internal static async Task<EfactRegistroResultado> BuscarUsuarioAsync(JObject solicitud, HttpClient cliente)

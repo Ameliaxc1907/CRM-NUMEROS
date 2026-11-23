@@ -3113,12 +3113,22 @@ WHERE d.OrigenDocumento='GTCLIENTESSERVICIOS' AND d.IdOrigen=@VentaId;", cn, tx)
         }
 
         private decimal ObtenerSaldoDisponibleParaRegistro(SqlConnection connection, SqlTransaction transaction,
-            int idDocumentoCartera, int idCliente, int idValidacionExcluir, string filtroPlazoComercial = "")
+            int idDocumentoCartera, int idCliente, int idValidacionExcluir, string filtroPlazoComercial = "", bool sinComprobante = false)
         {
             string ventaComercial = string.IsNullOrEmpty(filtroPlazoComercial) ? string.Empty : @"
                 INNER JOIN dbo.GTCLIENTESSERVICIOS clienteServicio ON clienteServicio.sec = documento.IdOrigen
                     AND documento.OrigenDocumento = 'GTCLIENTESSERVICIOS'";
             string sql = @"
+                IF @SinComprobante = 1 AND OBJECT_ID('dbo.GTCLIENTEGRUPOTERCERAEDAD','U') IS NOT NULL
+                BEGIN
+                    IF EXISTS(SELECT 1
+                        FROM dbo.CobranzaDocumento d
+                        JOIN dbo.GTCLIENTESSERVICIOS v ON d.OrigenDocumento='GTCLIENTESSERVICIOS' AND v.sec=d.IdOrigen
+                        LEFT JOIN dbo.GTCLIENTEGRUPOTERCERAEDAD g ON g.ClienteId=v.idCliente
+                        WHERE d.IdDocumentoCartera=@IdDocumentoCartera AND d.IdCliente=@IdCliente
+                            AND v.idServicio=61 AND ISNULL(g.Grupo,2)<>1)
+                        THROW 51182, 'Adjunte una imagen del comprobante de pago para Tercera Edad Grupo 2.', 1;
+                END;
                 SELECT CAST(
                     CASE
                         WHEN documento.SaldoPendiente - ISNULL(reserva.MontoReservado, 0) < 0 THEN 0
@@ -3155,6 +3165,7 @@ WHERE d.OrigenDocumento='GTCLIENTESSERVICIOS' AND d.IdOrigen=@VentaId;", cn, tx)
                 command.Parameters.Add(new SqlParameter("@IdDocumentoCartera", idDocumentoCartera));
                 command.Parameters.Add(new SqlParameter("@IdCliente", idCliente));
                 command.Parameters.Add(new SqlParameter("@IdValidacionExcluir", idValidacionExcluir));
+                command.Parameters.Add(new SqlParameter("@SinComprobante", sinComprobante));
                 object resultado = command.ExecuteScalar();
                 if (resultado == null || resultado == DBNull.Value)
                     throw new InvalidOperationException(string.IsNullOrEmpty(filtroPlazoComercial)
@@ -3162,6 +3173,11 @@ WHERE d.OrigenDocumento='GTCLIENTESSERVICIOS' AND d.IdOrigen=@VentaId;", cn, tx)
                         : "El documento ya no está habilitado para cobro desde Comercial. Actualice la bandeja de cobros.");
                 return Convert.ToDecimal(resultado);
             }
+        }
+
+        private static bool TieneComprobante(CobranzaPagoInput pago)
+        {
+            return pago.TamanoBytes > 0 && !string.IsNullOrWhiteSpace(pago.RutaArchivo);
         }
 
         public void RegistrarPagoStandBy(CobranzaPagoInput input)
@@ -3218,7 +3234,7 @@ WHERE d.OrigenDocumento='GTCLIENTESSERVICIOS' AND d.IdOrigen=@VentaId;", cn, tx)
             ValidarPagoStandByInput(input);
 
             decimal saldoDisponible = ObtenerSaldoDisponibleParaRegistro(
-                connection, transaction, input.IdDocumentoCartera, input.IdCliente, 0, filtroPlazoComercial);
+                connection, transaction, input.IdDocumentoCartera, input.IdCliente, 0, filtroPlazoComercial, !TieneComprobante(input));
             if (saldoDisponible <= 0)
                 throw new InvalidOperationException("El documento seleccionado ya tiene cubierto todo su saldo con pagos registrados o en Stand By.");
             if (input.MontoPagado > saldoDisponible)
@@ -3395,7 +3411,7 @@ WHERE d.OrigenDocumento='GTCLIENTESSERVICIOS' AND d.IdOrigen=@VentaId;", cn, tx)
                                     throw new InvalidOperationException("Todas las distribuciones deben tener un cliente y documento validos.");
 
                                 decimal saldoDisponible = ObtenerSaldoDisponibleParaRegistro(
-                                    connection, transaction, dist.IdDocumentoCartera, dist.IdCliente, 0, filtroPlazoComercial);
+                                    connection, transaction, dist.IdDocumentoCartera, dist.IdCliente, 0, filtroPlazoComercial, !TieneComprobante(pagoGlobalBase));
                                 if (dist.MontoPagado > saldoDisponible)
                                     throw new InvalidOperationException("La distribucion no puede superar el saldo disponible de " + saldoDisponible.ToString("N2") + ".");
 

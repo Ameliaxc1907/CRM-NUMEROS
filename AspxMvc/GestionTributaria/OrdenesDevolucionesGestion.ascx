@@ -172,6 +172,10 @@
                     </asp:Panel>
                 </asp:Panel>
                 <asp:Panel ID="pnlDestino" runat="server" Visible="false" CssClass="odg-dest-box"><label>Departamento que recibirá el preanálisis (asignación automática)</label><strong><asp:Label ID="lblDestinoCalculado" runat="server" /></strong></asp:Panel>
+                <asp:Panel ID="pnlMotivoRecalculo" runat="server" Visible="false">
+                    <asp:Label runat="server" AssociatedControlID="txtMotivoRecalculo" Text="Motivo para solicitar recálculo" />
+                    <asp:TextBox ID="txtMotivoRecalculo" runat="server" CssClass="odg-input" MaxLength="500" />
+                </asp:Panel>
                 <asp:Panel ID="pnlTramite" runat="server">
                     <label>Número de trámite SRI</label>
                     <asp:TextBox ID="txtNumero" runat="server" CssClass="odg-input" MaxLength="100" />
@@ -184,7 +188,7 @@
                 <asp:HyperLink ID="lnkLiquidacion" runat="server" CssClass="odg-payment-notice" Text="Gestionar liquidación, retención provisional y compensación de cartera →" Visible="false" />
             </div>
 
-            <div class="odg-actions"><asp:Button CausesValidation="false" UseSubmitBehavior="false" ID="btnGuardarCalculo" runat="server" Visible="false" Text="Guardar valores" CssClass="odg-btn" OnClick="Ejecutar" /><asp:Button CausesValidation="false" UseSubmitBehavior="false" ID="btnGuardar" runat="server" Text="Guardar" CssClass="odg-btn primary" OnClick="Ejecutar" /><asp:Button CausesValidation="false" UseSubmitBehavior="false" ID="btnDevolver" runat="server" Text="Devolver orden" CssClass="odg-btn" OnClick="Devolver" /><asp:Button CausesValidation="false" UseSubmitBehavior="false" ID="btnCobranza" runat="server" Text="Enviar a Cobranza" CssClass="odg-btn" OnClick="Ejecutar" /><asp:Button CausesValidation="false" UseSubmitBehavior="false" ID="btnAnalisis" runat="server" Text="Enviar a Análisis" CssClass="odg-btn" OnClick="Ejecutar" /><asp:Button CausesValidation="false" UseSubmitBehavior="false" ID="btnSeguimiento" runat="server" Text="Enviar a Seguimiento" CssClass="odg-btn primary" OnClick="Ejecutar" /></div>
+            <div class="odg-actions"><asp:Button CausesValidation="false" UseSubmitBehavior="false" ID="btnGuardarCalculo" runat="server" Visible="false" Text="Guardar valores" CssClass="odg-btn" OnClick="Ejecutar" /><asp:Button CausesValidation="false" UseSubmitBehavior="false" ID="btnGuardar" runat="server" Text="Guardar" CssClass="odg-btn primary" OnClick="Ejecutar" /><asp:Button CausesValidation="false" UseSubmitBehavior="false" ID="btnDevolver" runat="server" Text="Devolver orden" CssClass="odg-btn" OnClick="Devolver" /><asp:Button CausesValidation="false" UseSubmitBehavior="false" ID="btnRecalculo" runat="server" Text="Solicitar recálculo" CssClass="odg-btn" OnClick="Ejecutar" Visible="false" /><asp:Button CausesValidation="false" UseSubmitBehavior="false" ID="btnCobranza" runat="server" Text="Enviar a Cobranza" CssClass="odg-btn" OnClick="Ejecutar" /><asp:Button CausesValidation="false" UseSubmitBehavior="false" ID="btnAnalisis" runat="server" Text="Enviar a Análisis" CssClass="odg-btn" OnClick="Ejecutar" /><asp:Button CausesValidation="false" UseSubmitBehavior="false" ID="btnSeguimiento" runat="server" Text="Enviar a Seguimiento" CssClass="odg-btn primary" OnClick="Ejecutar" /></div>
         </section>
     </asp:Panel>
     <asp:Panel ID="pnlVisorModal" runat="server" Visible="false">

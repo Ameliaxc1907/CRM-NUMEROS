@@ -215,10 +215,21 @@ namespace AspxMvc.Clases
         }
     }
 
-    internal static class EfactApiFabrica
+    public static class EfactApiFabrica
     {
+        public static bool IntegracionHabilitada
+        {
+            get
+            {
+                bool habilitada;
+                return bool.TryParse(LeerConfiguracion("EfactIntegracionHabilitada"), out habilitada) && habilitada;
+            }
+        }
+
         static EfactApiFabrica()
         {
+            if (!IntegracionHabilitada) return;
+
             try
             {
                 System.Net.ServicePointManager.SecurityProtocol |= System.Net.SecurityProtocolType.Tls12 | System.Net.SecurityProtocolType.Tls11;
@@ -293,7 +304,7 @@ namespace AspxMvc.Clases
         {
             bool local = PuedeConsultarPersistenciaLocal(contexto);
             var funciones = new EfactActivacionFunciones(clave => LeerConfiguracion(clave), false);
-            bool lecturas = local && funciones.AlgunaLectura
+            bool lecturas = IntegracionHabilitada && local && funciones.AlgunaLectura
                 && LecturasProduccionAutorizadas(clave => LeerConfiguracion(clave));
             // Esta entrega no habilita escrituras reales, incluso si se agregan settings.
             return new EfactApiTransporte(Cliente, new Uri(EfactApiTransporte.BaseExistente), lecturas, false, funciones);
@@ -309,14 +320,14 @@ namespace AspxMvc.Clases
             bool local = contexto != null
                 ? (PuedeConsultarPersistenciaLocal(contexto) || (sesionValida && !string.IsNullOrWhiteSpace(ambiente)))
                 : (!string.IsNullOrWhiteSpace(ambiente));
-            bool permitirEscrituras = local && (
+            bool permitirEscrituras = IntegracionHabilitada && local && (
                 string.Equals(LeerConfiguracion("EfactCompraDocumentosLocalHabilitada"), "true", StringComparison.OrdinalIgnoreCase) ||
                 string.Equals(LeerConfiguracion("EfactEmisionFacturaLocalHabilitada"), "true", StringComparison.OrdinalIgnoreCase) ||
                 string.Equals(LeerConfiguracion("EfactRegistroLocalHabilitado"), "true", StringComparison.OrdinalIgnoreCase) ||
                 string.Equals(LeerConfiguracion("EfactCreacionFirmaLocalHabilitada"), "true", StringComparison.OrdinalIgnoreCase) ||
                 string.Equals(LeerConfiguracion("EfactPagoFirmaLocalHabilitado"), "true", StringComparison.OrdinalIgnoreCase));
             var funciones = new EfactActivacionFunciones(clave => LeerConfiguracion(clave), permitirEscrituras);
-            bool lecturas = local && funciones.AlgunaLectura
+            bool lecturas = IntegracionHabilitada && local && funciones.AlgunaLectura
                 && LecturasProduccionAutorizadas(clave => LeerConfiguracion(clave));
             return new EfactApiTransporte(Cliente, new Uri(EfactApiTransporte.BaseExistente), lecturas, permitirEscrituras, funciones);
         }
@@ -324,14 +335,14 @@ namespace AspxMvc.Clases
         internal static bool PuedeConsultarPersistenciaLocal(HttpContext contexto)
         {
             int usuario;
-            return contexto != null && contexto.Session != null
+            return IntegracionHabilitada && contexto != null && contexto.Session != null
                 && int.TryParse(Convert.ToString(contexto.Session["userId"]), out usuario) && usuario > 0
                 && !string.IsNullOrWhiteSpace(LeerConfiguracion("EfactAmbiente"));
         }
 
         internal static bool PuedeConsultar(HttpContext contexto)
         {
-            if (contexto == null) return false;
+            if (!IntegracionHabilitada || contexto == null) return false;
             int usuarioId;
             bool sesionValida = contexto.Session != null
                 && int.TryParse(Convert.ToString(contexto.Session["userId"]), out usuarioId) && usuarioId > 0;

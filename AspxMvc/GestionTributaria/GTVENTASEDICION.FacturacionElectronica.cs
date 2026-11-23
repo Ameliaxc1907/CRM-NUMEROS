@@ -24,7 +24,7 @@ namespace AspxMvc.GestionTributaria
             lblTituloDetalleRevision.InnerText = facturacion ? "Detalle" : EsServicioFacturacionSeleccionadoEdicion() ? "Detalle" : "Detalle del servicio";
             pnlVencimientoServicio.Visible = EsServicioElectronicoRevision();
             lblDetalleRevision.InnerText = facturacion ? "Detalle:" : EsServicioFacturacionSeleccionadoEdicion() ? "Detalle:" : "Detalle del Servicio:";
-            bool esEfactVenta = facturacion && EsProveedorEfactSeleccionado();
+            bool esEfactVenta = Clases.EfactApiFabrica.IntegracionHabilitada && facturacion && EsProveedorEfactSeleccionado();
             pnlConsultaSaldoEfact.Visible = esEfactVenta;
             if (esEfactVenta && string.IsNullOrWhiteSpace(txtIdUsuarioEfact.Text))
             {
@@ -114,7 +114,7 @@ namespace AspxMvc.GestionTributaria
         protected void txtFacturasEmitir_TextChanged(object sender, EventArgs e)
         {
             calculoTotal();
-            if (EsFacturacionElectronicaSeleccionadaEdicion() && EsProveedorEfactSeleccionado())
+            if (Clases.EfactApiFabrica.IntegracionHabilitada && EsFacturacionElectronicaSeleccionadaEdicion() && EsProveedorEfactSeleccionado())
             {
                 int facturas;
                 if (!int.TryParse(txtFacturasEmitir.Text, out facturas) || facturas <= 0) facturas = 0;
@@ -372,7 +372,7 @@ namespace AspxMvc.GestionTributaria
             lblEfactTotal.Text = string.Empty;
             lblEfactDescripcion.Text = string.Empty;
             lblEfactTarifa.Text = string.Empty;
-            if (pnlConsultaSaldoEfact != null) pnlConsultaSaldoEfact.Visible = EsFacturacionElectronicaSeleccionadaEdicion() && EsProveedorEfactSeleccionado();
+            if (pnlConsultaSaldoEfact != null) pnlConsultaSaldoEfact.Visible = Clases.EfactApiFabrica.IntegracionHabilitada && EsFacturacionElectronicaSeleccionadaEdicion() && EsProveedorEfactSeleccionado();
             if (!EsProveedorEfactSeleccionado())
             {
                 if (pnlAlertaSaldoEfact != null) pnlAlertaSaldoEfact.Visible = false;
@@ -516,7 +516,7 @@ namespace AspxMvc.GestionTributaria
                 || EsDetalleRecargaEfactEdicion(txtDetalle.Text);
             pnlOtroProveedorFacturacion.Visible = ddlProveedorFacturacionElectronica.SelectedValue == FacturacionElectronicaFlujoService.OtroProveedor;
             if (pnlConsultaSaldoEfact != null)
-                pnlConsultaSaldoEfact.Visible = EsFacturacionElectronicaSeleccionadaEdicion() && EsProveedorEfactSeleccionado();
+                pnlConsultaSaldoEfact.Visible = Clases.EfactApiFabrica.IntegracionHabilitada && EsFacturacionElectronicaSeleccionadaEdicion() && EsProveedorEfactSeleccionado();
             if (!EsProveedorEfactSeleccionado())
             {
                 if (pnlAlertaSaldoEfact != null) pnlAlertaSaldoEfact.Visible = false;
@@ -620,6 +620,8 @@ namespace AspxMvc.GestionTributaria
 
         private void CargarIdUsuarioEfactClienteEdicion(int clienteId)
         {
+            if (!Clases.EfactApiFabrica.IntegracionHabilitada) return;
+
             if (clienteId <= 0)
             {
                 txtIdUsuarioEfact.Text = string.Empty;
@@ -649,6 +651,7 @@ namespace AspxMvc.GestionTributaria
 
         private bool ConsultarSaldoEfactEnVenta(bool mostrarMensajeUI)
         {
+            if (!Clases.EfactApiFabrica.IntegracionHabilitada) return false;
             long idUsuario;
             if (!long.TryParse((txtIdUsuarioEfact.Text ?? string.Empty).Trim(), out idUsuario) || idUsuario <= 0)
             {
@@ -737,6 +740,7 @@ namespace AspxMvc.GestionTributaria
         private bool ValidarSaldoDocumentosEfactVentaEdicion(out string errorMensaje)
         {
             errorMensaje = null;
+            if (!Clases.EfactApiFabrica.IntegracionHabilitada) return true;
             if (!EsFacturacionElectronicaSeleccionadaEdicion() || !EsProveedorEfactSeleccionado())
                 return true;
 

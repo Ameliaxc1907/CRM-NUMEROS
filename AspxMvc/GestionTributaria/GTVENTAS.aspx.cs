@@ -116,7 +116,7 @@ namespace AspxMvc
             int idServicio = v.validaNumInt(ddlServicios.SelectedValue);
             if (idServicio != GestionTributaria.OrdenesDevolucionesService.ServicioIvaTerceraEdadId) return false;
             int idCli = ObtenerClienteIdSeleccionadoDevolucion();
-            return idCli > 0 && GestionTributaria.OrdenesDevolucionesService.ObtenerGrupoTerceraEdad(idCli) == 1;
+            return idCli > 0 && GrupoTerceraEdadVenta(idCli) == 1;
         }
 
         private string ObtenerMensajeSinPrecioIvaEspecial()
@@ -181,7 +181,7 @@ namespace AspxMvc
                 {
                     if (idCli > 0)
                     {
-                        bool esGrupo1 = GestionTributaria.OrdenesDevolucionesService.ObtenerGrupoTerceraEdad(idCli) == 1;
+                        bool esGrupo1 = GrupoTerceraEdadVenta(idCli) == 1;
                         btnPreanalisisDevolucion.Visible = !esGrupo1;
                         btnProcesarDevolucion.Visible = esGrupo1;
                         if (esGrupo1)
@@ -213,7 +213,7 @@ namespace AspxMvc
                 }
             }
             else if (EsSolicitudRenovacion && idServicio == GestionTributaria.OrdenesDevolucionesService.ServicioIvaTerceraEdadId
-                && idCli > 0 && GestionTributaria.OrdenesDevolucionesService.ObtenerGrupoTerceraEdad(idCli) == 1)
+                && idCli > 0 && GrupoTerceraEdadVenta(idCli) == 1)
             {
                 var infoRec = GestionTributaria.RenovacionesService.ConsultarRecurrenciaGrupo1(idCli, DateTime.Today);
                 if (pnlRecurrenciaGrupo1 != null && litRecurrenciaGrupo1 != null)
