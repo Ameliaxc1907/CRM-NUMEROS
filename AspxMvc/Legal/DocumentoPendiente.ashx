@@ -216,10 +216,13 @@ public class DocumentoPendiente : IHttpHandler, IRequiresSessionState
 
                     HttpPostedFile f = context.Request.Files["archivo"];
                     if (f == null || f.ContentLength <= 0) throw new InvalidOperationException("Adjunta el documento recibido.");
-
+                    if (f.ContentLength > 15 * 1024 * 1024) throw new InvalidOperationException("El archivo supera el límite de 15 MB.");
+                    string nomArch = Path.GetFileName(f.FileName);
+                    string extArch = Path.GetExtension(nomArch ?? "").ToLowerInvariant();
+                    if (extArch == ".exe" || extArch == ".bat" || extArch == ".cmd" || extArch == ".ps1" || extArch == ".vbs" || extArch == ".js" || extArch == ".aspx" || extArch == ".ashx" || extArch == ".ascx" || extArch == ".cs" || extArch == ".dll" || extArch == ".php" || extArch == ".html" || extArch == ".htm" || extArch == ".msi" || extArch == ".scr")
+                        throw new InvalidOperationException("Tipo de archivo no permitido por seguridad.");
                     byte[] bytes;
                     using (var ms = new MemoryStream()) { f.InputStream.CopyTo(ms); bytes = ms.ToArray(); }
-                    string nomArch = Path.GetFileName(f.FileName);
 
                     int docIdNew;
                     using (SqlCommand cmdDoc = new SqlCommand(

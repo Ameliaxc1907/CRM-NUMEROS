@@ -224,17 +224,21 @@
                         int nReasig = reasigMap.ContainsKey(id.ToString()) ? reasigMap[id.ToString()].Count : 0;
                         string icCom = "<svg width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2'><path d='M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z'/></svg>";
                         string icRea = "<svg width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2'><polyline points='17 1 21 5 17 9'/><path d='M3 11V9a4 4 0 0 1 4-4h14'/><polyline points='7 23 3 19 7 15'/><path d='M21 13v2a4 4 0 0 1-4 4H3'/></svg>";
-                        string barCol = av >= 100 ? "#059669" : (av >= 75 ? "#34D399" : (av >= 50 ? "#60A5FA" : (av >= 25 ? "#FBBF24" : "#FDBA74")));
+                        string barCol = est == "COMPLETADA" ? "#059669" : (est == "BLOQUEADA" ? "#FDA4AF" : (est == "EN_PROGRESO" ? "#0A54A9" : "#F59E0B"));
 
                         string icEdit = "<svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M12 20h9'/><path d='M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z'/></svg>";
                         string icDel = "<svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><polyline points='3 6 5 6 21 6'/><path d='M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2'/></svg>";
 
+                        bool bloq = (est == "BLOQUEADA");
+                        string barLockCls = bloq ? " tar-bar-locked" : "";
+                        string btnLockAttr = bloq ? " disabled='disabled'" : "";
+                        string btnLockCls = bloq ? " is-disabled" : "";
                         sb.Append("<tr data-estado='" + Server.HtmlEncode(est) + "' data-prio='" + Server.HtmlEncode(prio) + "' class='" + (done ? "tar-row-done" : "") + "'>")
                           .Append("<td><div><span class='no-task-code'>TR-" + DateTime.Now.Year + "-" + id.ToString("D3") + "</span> " + prioBadge + "</div><span class='no-task-title'>" + Server.HtmlEncode(tit) + "</span>" + (string.IsNullOrEmpty(origen) ? "" : "<span class='no-task-exp'>" + origen + "</span>") + (string.IsNullOrEmpty(sig) ? "" : (string.Equals(sig, "Todos los pasos completados", StringComparison.OrdinalIgnoreCase) ? "<div class='no-next-action' style='background:#ECFDF5;border-color:#A7F3D0;color:#047857;'>✓ Pasos completados</div>" : "<div class='no-next-action'>→ Siguiente acción: " + Server.HtmlEncode(sig) + "</div>")) + (string.IsNullOrEmpty(dep) ? "" : "<div class='no-blocked-box' style='cursor:pointer;flex-wrap:wrap;' onclick='toggleBloqueo(this)'><svg width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.2'><rect x='3' y='11' width='18' height='11' rx='2' ry='2'/><path d='M7 11V7a5 5 0 0 1 10 0v4'/></svg><span class='bq-head' style='flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;'>Bloqueada: " + Server.HtmlEncode(dep) + "</span><span class='bq-chev'>&#9662;</span><div class='bq-detail' style='display:none;width:100%;margin-top:8px;padding-top:8px;border-top:1px dashed #FECDD3;cursor:default;' onclick='event.stopPropagation()'><div style='font-size:10.5px;font-weight:800;color:#9F1239;letter-spacing:.04em;margin-bottom:4px;'>MOTIVO DEL BLOQUEO</div><div style='font-size:11.5px;color:#BE123C;font-weight:500;margin-bottom:8px;white-space:normal;'>" + Server.HtmlEncode(dep) + "</div><div style='display:flex;gap:6px;flex-wrap:wrap;'><span role='button' tabindex='0' class='no-btn-mini' onclick='resolverBloqueo(" + id + ")'>Marcar como resuelto</span><span role='button' tabindex='0' class='no-btn-mini' onclick='abrirModalTarea(" + id + ")'>Editar dependencia</span></div></div></div>") + "</td>")
 
                           .Append("<td><div style='display:flex;align-items:center;'>" + (fotosResp.ContainsKey(respShow) ? "<img src='" + HttpUtility.HtmlAttributeEncode(fotosResp[respShow]) + "' alt='' class='no-avatar' style='object-fit:cover;border:1.5px solid #cbd5e1;' />" : "<span class='no-avatar'>" + Server.HtmlEncode(Iniciales(respShow)) + "</span>") + "<strong>" + Server.HtmlEncode(respShow) + "</strong></div>" + (string.IsNullOrEmpty(colab) ? "" : "<div style='margin-top:6px;display:flex;align-items:center;gap:4px;'><span class='no-collab-badge' title='" + Server.HtmlEncode(colab) + "'>" + Server.HtmlEncode(Iniciales(colab)) + "</span><span style='font-size:11px;color:#64748B;'>" + Server.HtmlEncode(colab) + "</span></div>") + "</td>")
                           .Append("<td><strong style='font-variant-numeric:tabular-nums;color:#0F172A;'>" + Server.HtmlEncode(limTxt) + "</strong></td>")
-                          .Append("<td><span role='button' tabindex='0' class='no-status-select " + estCls + "' onclick='abrirMenuEstado(event, this, " + id + ")'>" + estLabel + "</span><div class='no-progress-wrap'><div class='tar-bar-bg tar-bar-drag' data-id='" + id + "' onmousedown='iniciarDragAvance(event, this)' ontouchstart='iniciarDragAvance(event, this)'><div class='tar-bar-fill' style='width:" + av + "%;background:" + barCol + ";'></div><div class='tar-bar-knob' style='left:" + av + "%;border-color:" + barCol + ";'></div></div><span class='tar-pct'>" + av + "%</span><span role='button' tabindex='0' class='no-btn-mini' style='padding:2px 7px;font-size:10.5px;' title='Sumar 15% de avance' onclick='sumarAvance(" + id + ")'>+15%</span></div></td>")
+                          .Append("<td><span role='button' tabindex='0' class='no-status-select " + estCls + "' onclick='abrirMenuEstado(event, this, " + id + ")'>" + estLabel + "</span><div class='no-progress-wrap'><div class='tar-bar-bg tar-bar-drag" + barLockCls + "' data-id='" + id + "' onmousedown='iniciarDragAvance(event, this)' ontouchstart='iniciarDragAvance(event, this)'><div class='tar-bar-fill' style='width:" + av + "%;background:" + (bloq ? "#FDA4AF" : barCol) + ";'></div><div class='tar-bar-knob' style='left:" + av + "%;border-color:" + (bloq ? "#E11D48" : barCol) + ";'></div></div><span class='tar-pct'>" + av + "%</span></div></td>")
 
                           .Append("<td style='white-space:nowrap;text-align:right;'><div style='display:inline-flex;flex-direction:column;align-items:flex-end;gap:6px;'><div style='display:inline-flex;gap:6px;'><span role='button' tabindex='0' class='no-btn-mini' title='Comentarios' onclick='abrirModalComentarios(" + id + ")'>" + icCom + "Comentarios (" + nCom + ")</span><span role='button' tabindex='0' class='no-btn-mini' title='Reasignar' onclick='abrirModalReasignar(" + id + ")'>" + icRea + "Reasignar</span></div><div style='display:inline-flex;gap:6px;align-items:center;'>" + (nReasig > 0 ? "<span role='button' tabindex='0' class='no-badge-reasig' title='Ver historial de reasignaciones' onclick='abrirModalReasignar(" + id + ")'>Reasignada (" + nReasig + ")</span>" : "") + "<span role='button' tabindex='0' class='no-btn-mini' title='Editar' onclick='abrirModalTarea(" + id + ")'>" + icEdit + "</span><span role='button' tabindex='0' class='no-btn-mini' style='color:#dc2626;' title='Eliminar' onclick='eliminarTarea(" + id + ", \"" + HttpUtility.JavaScriptStringEncode(tit) + "\")'>" + icDel + "</span></div></div></td>")
                           .Append("</tr>");
@@ -242,9 +246,9 @@
                 }
             }
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-            sb.Append("<tr><td colspan='7' style='color:#dc2626;padding:20px;'>Error cargando tareas: " + Server.HtmlEncode(ex.Message) + "</td></tr>");
+            sb.Append("<tr><td colspan='7' style='color:#dc2626;padding:20px;'>No se pudieron cargar las tareas. Inténtalo nuevamente.</td></tr>");
         }
 
         if (sb.Length == 0)
@@ -345,6 +349,8 @@
         .tar-bar-row { display: flex; align-items: center; gap: 8px; min-width: 110px; }
         .tar-bar-bg { flex: 1; height: 8px; background: #E2E8F0; border-radius: 9999px; position: relative; overflow: visible; }
         .tar-bar-drag { cursor: pointer; user-select: none; touch-action: none; }
+        .tar-bar-drag.tar-bar-locked { opacity: .55; cursor: not-allowed !important; background: #FEE2E2 !important; }
+        .no-btn-mini.is-disabled, .tar-btn-plus15:disabled { opacity: .48; cursor: not-allowed !important; pointer-events: none; background: #FFF1F2 !important; color: #BE123C !important; border-color: #FECDD3 !important; }
         .tar-bar-knob {
             position: absolute; top: 50%; transform: translate(-50%, -50%);
             width: 14px; height: 14px; border-radius: 9999px; background: #FFFFFF;
@@ -825,6 +831,48 @@
                 var all = wrap.querySelectorAll('.tar-cselect-opt');
                 for (var i = 0; i < all.length; i++) all[i].classList.toggle('active', all[i] === opt);
                 wrap.classList.remove('open');
+                if (id === 'csTarEst') syncAvancePorEstado(opt.getAttribute('data-val'));
+            }
+        }
+
+        function syncAvancePorEstado(est) {
+            var inpAv = document.getElementById('txtTarAvance');
+            var listaPasos = document.getElementById('listaPasosTarea');
+            if (!inpAv) return;
+            var bloq = (est === 'BLOQUEADA');
+            inpAv.disabled = bloq;
+            inpAv.style.background = bloq ? '#FFF1F2' : '';
+            inpAv.style.color = bloq ? '#BE123C' : '';
+            if (listaPasos) {
+                listaPasos.style.pointerEvents = bloq ? 'none' : 'auto';
+                listaPasos.style.opacity = bloq ? '0.55' : '1';
+            }
+            if (bloq) return;
+            var total = (pasosTareaActual || []).length;
+            if (est === 'COMPLETADA') {
+                inpAv.value = 100;
+                if (total) {
+                    for (var i = 0; i < total; i++) pasosTareaActual[i].hecho = true;
+                    if (typeof renderPasosModal === 'function') renderPasosModal();
+                    var sig = document.getElementById('txtTarSig');
+                    if (sig) sig.value = 'Todos los pasos completados';
+                }
+            } else if (est === 'EN_PROGRESO' || est === 'PENDIENTE') {
+                var curAv = parseInt(inpAv.value, 10) || 0;
+                if (total) {
+                    var done = 0;
+                    for (var j = 0; j < total; j++) if (pasosTareaActual[j].hecho) done++;
+                    if (done === total) {
+                        pasosTareaActual[total - 1].hecho = false;
+                        done = total - 1;
+                        if (typeof renderPasosModal === 'function') renderPasosModal();
+                        var sig2 = document.getElementById('txtTarSig');
+                        if (sig2) sig2.value = siguientePasoTarea() || '';
+                    }
+                    inpAv.value = Math.round(done * 100 / total);
+                } else if (curAv >= 100) {
+                    inpAv.value = (est === 'PENDIENTE') ? 0 : 85;
+                }
             }
         }
 
@@ -909,6 +957,7 @@
             ], t ? t.estado : 'PENDIENTE');
 
             cargarPasosModalTarea(t);
+            syncAvancePorEstado(t ? t.estado : 'PENDIENTE');
             document.getElementById('modalTarBg').classList.add('open');
         }
 
@@ -948,7 +997,22 @@
                 document.getElementById('txtTarAvance').focus();
                 return;
             }
-            var estFinal = avance === 100 ? 'COMPLETADA' : (csTarVals['csTarEst'] || 'PENDIENTE');
+            var estFinal = csTarVals['csTarEst'] || 'PENDIENTE';
+            if (pasosTareaActual && pasosTareaActual.length > 0) {
+                if (estFinal === 'COMPLETADA') {
+                    for (var pi = 0; pi < pasosTareaActual.length; pi++) pasosTareaActual[pi].hecho = true;
+                    avance = 100;
+                } else {
+                    var pDone = 0;
+                    for (var pj = 0; pj < pasosTareaActual.length; pj++) if (pasosTareaActual[pj].hecho) pDone++;
+                    avance = Math.round(pDone * 100 / pasosTareaActual.length);
+                    if (avance === 100) estFinal = 'COMPLETADA';
+                }
+            } else {
+                if (estFinal === 'COMPLETADA') avance = 100;
+                else if (avance === 100) estFinal = 'COMPLETADA';
+                else if ((estFinal === 'EN_PROGRESO' || estFinal === 'PENDIENTE') && avance >= 100) avance = (estFinal === 'PENDIENTE' ? 0 : 85);
+            }
             fetch('GuardarTarea.ashx', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json; charset=utf-8' },
@@ -1038,19 +1102,30 @@
                 ban.classList.add('show');
             });
         }
-        function aplicarAvanceVisual(bar, val) {
-            var col = val >= 100 ? '#059669' : (val >= 75 ? '#34D399' : (val >= 50 ? '#60A5FA' : (val >= 25 ? '#FBBF24' : '#FDBA74')));
+        function aplicarAvanceVisual(bar, val, est) {
+            var estado = est;
+            if (!estado && bar && bar.getAttribute) {
+                var tid = parseInt(bar.getAttribute('data-id'), 10) || 0;
+                var tObj = typeof buscarTareaPorId === 'function' ? buscarTareaPorId(tid) : null;
+                if (tObj && tObj.estado === 'BLOQUEADA') estado = 'BLOQUEADA';
+            }
+            if (!estado) estado = val >= 100 ? 'COMPLETADA' : (val > 0 ? 'EN_PROGRESO' : 'PENDIENTE');
+            var col = estado === 'COMPLETADA' ? '#059669' : (estado === 'BLOQUEADA' ? '#FDA4AF' : (val > 0 || estado === 'EN_PROGRESO' ? '#0A54A9' : '#F59E0B'));
+            var knobCol = estado === 'BLOQUEADA' ? '#E11D48' : col;
             var fill = bar.querySelector('.tar-bar-fill');
             var knob = bar.querySelector('.tar-bar-knob');
             var pct = bar.parentNode.querySelector('.tar-pct');
             if (fill) { fill.style.width = val + '%'; fill.style.background = col; }
-            if (knob) { knob.style.left = val + '%'; knob.style.borderColor = col; }
+            if (knob) { knob.style.left = val + '%'; knob.style.borderColor = knobCol; }
             if (pct) pct.textContent = val + '%';
         }
 
         function iniciarDragAvance(ev, bar) {
+            if (bar.classList.contains('tar-bar-locked')) return;
             ev.preventDefault();
             var id = parseInt(bar.getAttribute('data-id'), 10) || 0;
+            var tChk = typeof buscarTareaPorId === 'function' ? buscarTareaPorId(id) : null;
+            if (tChk && tChk.estado === 'BLOQUEADA') return;
             var ultimoVal = 0;
             function calc(e) {
                 var clientX = (e.touches && e.touches.length) ? e.touches[0].clientX : e.clientX;
@@ -1075,12 +1150,20 @@
         }
 
         function guardarAvanceTarea(id, el) {
-            var val = parseInt(el.value, 10) || 0;
-            var nuevoEst = val >= 100 ? 'COMPLETADA' : (val > 0 ? 'EN_PROGRESO' : 'PENDIENTE');
-            var payload = JSON.stringify({ accion: 'toggle', tareaId: id, estado: nuevoEst, avance: val });
-            if (navigator.sendBeacon) {
-                navigator.sendBeacon('GuardarTarea.ashx', new Blob([payload], { type: 'application/json; charset=utf-8' }));
+            var val = Math.max(0, Math.min(100, parseInt(el.value, 10) || 0));
+            var t = typeof buscarTareaPorId === 'function' ? buscarTareaPorId(id) : null;
+            var nuevoEst = val >= 100 ? 'COMPLETADA' : (val > 0 ? (t && t.estado === 'BLOQUEADA' ? 'BLOQUEADA' : 'EN_PROGRESO') : (t && t.estado === 'BLOQUEADA' ? 'BLOQUEADA' : 'PENDIENTE'));
+            if (t) {
+                t.avance = val;
+                t.estado = nuevoEst;
+                if (typeof actualizarFilaTarea === 'function') actualizarFilaTarea(id);
             }
+            if (typeof enviarSilencioso === 'function') {
+                enviarSilencioso('GuardarTarea.ashx', { accion: 'toggle', tareaId: id, estado: nuevoEst, avance: val });
+            } else if (navigator.sendBeacon) {
+                navigator.sendBeacon('GuardarTarea.ashx', new Blob([JSON.stringify({ accion: 'toggle', tareaId: id, estado: nuevoEst, avance: val })], { type: 'application/json; charset=utf-8' }));
+            }
+            if (nuevoEst === 'COMPLETADA' && typeof preguntarSiguienteActividad === 'function') preguntarSiguienteActividad(id);
         }
         var FOTOS_RESP = <%= JsonFotosResp %> || {};
 
@@ -1586,6 +1669,7 @@
         }
 
         function togglePasoTarea(idx) {
+            if (csTarVals['csTarEst'] === 'BLOQUEADA') return;
             if (!pasosTareaActual[idx]) return;
             pasosTareaActual[idx].hecho = !pasosTareaActual[idx].hecho;
             sincronizarDesdePasos();
@@ -1868,13 +1952,30 @@
 
         function cambiarEstadoTarea(id, est) {
             var t = buscarTareaPorId(id);
-            var av = (est === 'COMPLETADA') ? 100 : (t ? t.avance : 0);
+            var av = 0;
+            if (est === 'COMPLETADA') {
+                av = 100;
+            } else if (t) {
+                av = t.avance || 0;
+                if ((est === 'EN_PROGRESO' || est === 'PENDIENTE') && av >= 100) {
+                    var pasos = [];
+                    try { pasos = JSON.parse(t.pasosJson || '[]'); } catch (e) { }
+                    if (pasos.length > 0) {
+                        var d = 0;
+                        for (var i = 0; i < pasos.length; i++) if (pasos[i].hecho) d++;
+                        var pct = Math.round(d * 100 / pasos.length);
+                        av = pct < 100 ? pct : (est === 'PENDIENTE' ? 0 : 85);
+                    } else {
+                        av = (est === 'PENDIENTE') ? 0 : 85;
+                    }
+                }
+            }
             postTarea({ accion: 'toggle', tareaId: id, estado: est, avance: av }, 'Estado actualizado');
         }
 
         function sumarAvance(id) {
             var t = buscarTareaPorId(id);
-            if (!t) return;
+            if (!t || t.estado === 'BLOQUEADA') return;
             var nuevo = Math.min(100, (t.avance || 0) + 15);
             var est = t.estado;
             if (nuevo >= 100) est = 'COMPLETADA';
@@ -2005,6 +2106,7 @@
         }
 
         function togglePasoTarea(idx) {
+            if (csTarVals['csTarEst'] === 'BLOQUEADA') return;
             if (!pasosTareaActual[idx]) return;
             pasosTareaActual[idx].hecho = !pasosTareaActual[idx].hecho;
             sincronizarDesdePasos();
@@ -2089,12 +2191,16 @@
             var bar = null;
             for (var i = 0; i < bars.length; i++) { if (parseInt(bars[i].getAttribute('data-id'), 10) === id) { bar = bars[i]; break; } }
             if (!bar) return;
-            aplicarAvanceVisual(bar, t.avance);
+            var bloq = (t.estado === 'BLOQUEADA');
+            bar.classList.toggle('tar-bar-locked', bloq);
+            aplicarAvanceVisual(bar, t.avance, t.estado);
             var tr = bar;
             while (tr && tr.tagName !== 'TR') tr = tr.parentNode;
             if (!tr) return;
             tr.setAttribute('data-estado', t.estado);
             tr.classList.toggle('tar-row-done', t.estado === 'COMPLETADA');
+            var btn15 = tr.querySelector('.tar-btn-plus15');
+            if (btn15) { btn15.disabled = bloq; btn15.classList.toggle('is-disabled', bloq); }
             var pill = tr.querySelector('.no-status-select');
             for (var k = 0; k < ESTADOS_TAR.length; k++) {
                 if (ESTADOS_TAR[k].v === t.estado && pill) { pill.className = 'no-status-select ' + ESTADOS_TAR[k].c; pill.textContent = ESTADOS_TAR[k].l; }
@@ -2105,19 +2211,37 @@
             var t = buscarTareaPorId(id);
             if (!t) return;
             t.estado = est;
-            if (est === 'COMPLETADA') t.avance = 100;
+            if (est === 'COMPLETADA') {
+                t.avance = 100;
+            } else if (est === 'PENDIENTE') {
+                t.avance = 0;
+            } else if (est === 'EN_PROGRESO' && ((t.avance || 0) <= 0 || (t.avance || 0) >= 100)) {
+                var pasos = [];
+                try { pasos = JSON.parse(t.pasosJson || '[]'); } catch (e) { }
+                if (pasos.length > 0) {
+                    var done = 0;
+                    for (var i = 0; i < pasos.length; i++) if (pasos[i].hecho) done++;
+                    var pct = Math.round(done * 100 / pasos.length);
+                    t.avance = (pct > 0 && pct < 100) ? pct : 50;
+                } else {
+                    t.avance = 50;
+                }
+            }
             actualizarFilaTarea(id);
             enviarSilencioso('GuardarTarea.ashx', { accion: 'toggle', tareaId: id, estado: est, avance: t.avance });
+            if (est === 'COMPLETADA' && typeof preguntarSiguienteActividad === 'function') preguntarSiguienteActividad(id);
         }
 
         function sumarAvance(id) {
             var t = buscarTareaPorId(id);
-            if (!t) return;
+            if (!t || t.estado === 'BLOQUEADA') return;
             t.avance = Math.min(100, (t.avance || 0) + 15);
             if (t.avance >= 100) t.estado = 'COMPLETADA';
-            else if (t.estado === 'PENDIENTE') t.estado = 'EN_PROGRESO';
+            else if (t.avance > 0 && t.estado !== 'BLOQUEADA') t.estado = 'EN_PROGRESO';
+            else if (t.avance === 0 && t.estado !== 'BLOQUEADA') t.estado = 'PENDIENTE';
             actualizarFilaTarea(id);
             enviarSilencioso('GuardarTarea.ashx', { accion: 'toggle', tareaId: id, estado: t.estado, avance: t.avance });
+            if (t.estado === 'COMPLETADA' && typeof preguntarSiguienteActividad === 'function') preguntarSiguienteActividad(id);
         }
 
         function persistirPasosTarea() {
@@ -2134,6 +2258,7 @@
         }
 
         function togglePasoTarea(idx) {
+            if (csTarVals['csTarEst'] === 'BLOQUEADA') return;
             if (!pasosTareaActual[idx]) return;
             pasosTareaActual[idx].hecho = !pasosTareaActual[idx].hecho;
             sincronizarDesdePasos();

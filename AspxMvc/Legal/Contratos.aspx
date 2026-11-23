@@ -92,9 +92,9 @@
                 }
             }
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-            JsonCatalogosCtr = new JavaScriptSerializer().Serialize(new { clientes = clientes, responsables = responsables, paises = paises, paisesParams = paisesParams, error = ex.Message });
+            JsonCatalogosCtr = new JavaScriptSerializer().Serialize(new { clientes = clientes, responsables = responsables, paises = paises, paisesParams = paisesParams });
             return;
         }
         JsonCatalogosCtr = new JavaScriptSerializer().Serialize(new { clientes = clientes, responsables = responsables, paises = paises, paisesParams = paisesParams });
@@ -475,12 +475,33 @@
         function cerrarCtrDrawer() { document.getElementById('ctrDrawerBg').classList.remove('open'); }
 
         function abrirDrawerNuevoContrato(padreId) {
+            var esAdenda = (padreId || 0) > 0;
+            var padre = null;
+            if (esAdenda) {
+                for (var i = 0; i < CTR_LIST.length; i++) {
+                    if (CTR_LIST[i].id === padreId) { padre = CTR_LIST[i]; break; }
+                }
+            }
+            var numAdenda = esAdenda ? (CTR_LIST.filter(function (x) { return x.contratoPadreId === padreId; }).length + 1) : 1;
+
             var cliOpts = '<option value="">-- Seleccionar cliente --</option>' + (CTR_CAT.clientes || []).map(function (x) { return '<option value="' + escC(x) + '">' + escC(x) + '</option>'; }).join('');
             var respOpts = '<option value="">-- Seleccionar responsable --</option>' + (CTR_CAT.responsables || []).map(function (x) { return '<option value="' + escC(x) + '">' + escC(x) + '</option>'; }).join('');
             var paisOpts = (CTR_CAT.paises && CTR_CAT.paises.length ? CTR_CAT.paises : ['Ecuador', 'Perú', 'Colombia', 'Costa Rica', 'Chile', 'México']).map(function (x) { return '<option value="' + escC(x) + '">' + escC(x) + '</option>'; }).join('');
 
-            abrirCtrDrawer(padreId > 0 ? 'Nueva Adenda Vinculada' : 'Nuevo Contrato',
-                '<div><label class="ctr-lbl">Título del contrato / adenda *</label><input id="ncTit" class="ctr-inp" placeholder="Ej. Contrato de Distribución Perú" /></div>' +
+            var bannerHtml = (esAdenda && padre)
+                ? '<div style="background:#EFF6FF;border:1px solid #BFDBFE;border-left:4px solid #2563EB;border-radius:10px;padding:10px 12px;font-size:12.5px;color:#1E3A8A;display:flex;align-items:center;gap:8px;">' +
+                  '<span style="font-weight:800;">Vinculada a:</span> ' +
+                  '<span class="font-code" style="font-weight:700;background:#DBEAFE;padding:2px 6px;border-radius:5px;">' + escC(padre.codigo) + '</span>' +
+                  '<span style="font-weight:600;color:#0F172A;">· ' + escC(padre.titulo) + '</span></div>'
+                : '';
+
+            var titPlaceholder = esAdenda
+                ? 'Ej. Adenda N.° 1 - Modificación de plazo o condiciones'
+                : 'Ej. Contrato de Distribución Perú';
+
+            abrirCtrDrawer(esAdenda ? 'Nueva Adenda Vinculada' : 'Nuevo Contrato',
+                bannerHtml +
+                '<div><label class="ctr-lbl">Título del contrato / adenda *</label><input id="ncTit" class="ctr-inp" placeholder="' + titPlaceholder + '" /></div>' +
                 '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">' +
                 '<div><label class="ctr-lbl">Cliente</label><select id="ncCli" class="ctr-inp">' + cliOpts + '</select></div>' +
                 '<div><label class="ctr-lbl">Abogada responsable</label><select id="ncResp" class="ctr-inp">' + respOpts + '</select></div></div>' +
@@ -489,16 +510,46 @@
                 '<div><label class="ctr-lbl">País (autocompleta ficha)</label><select id="ncPais" class="ctr-inp" onchange="autocompletarPaisCtr(this.value)">' + paisOpts + '</select></div></div>' +
                 '<div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;">' +
                 '<div style="font-size:11px;font-weight:800;color:#0F315F;">FICHA INTERNACIONAL / PARÁMETROS LEGALES</div>' +
-                '<input id="ncGrp" class="ctr-inp" placeholder="Grupo que contrata (ej. Nipponflex)" />' +
-                '<input id="ncLey" class="ctr-inp" placeholder="Ley aplicable" />' +
-                '<input id="ncJur" class="ctr-inp" placeholder="Jurisdicción o arbitraje" />' +
-                '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><input id="ncIdi" class="ctr-inp" placeholder="Idioma" /><input id="ncMon" class="ctr-inp" placeholder="Moneda" /></div>' +
-                '<input id="ncImp" class="ctr-inp" placeholder="Impuestos / Retenciones" />' +
-                '<input id="ncReq" class="ctr-inp" placeholder="Requisitos de firma (Apostilla / FirmaEC)" /></div>' +
+                '<div><label class="ctr-lbl">Grupo que contrata</label><input id="ncGrp" class="ctr-inp" placeholder="Grupo que contrata (ej. Nipponflex)" /></div>' +
+                '<div><label class="ctr-lbl">Ley aplicable</label><input id="ncLey" class="ctr-inp" placeholder="Ley aplicable" /></div>' +
+                '<div><label class="ctr-lbl">Jurisdicción / Arbitraje</label><input id="ncJur" class="ctr-inp" placeholder="Jurisdicción o arbitraje" /></div>' +
+                '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">' +
+                '<div><label class="ctr-lbl">Idioma</label><input id="ncIdi" class="ctr-inp" placeholder="Idioma" /></div>' +
+                '<div><label class="ctr-lbl">Moneda</label><input id="ncMon" class="ctr-inp" placeholder="Moneda" /></div></div>' +
+                '<div><label class="ctr-lbl">Impuestos / Retenciones</label><input id="ncImp" class="ctr-inp" placeholder="Impuestos / Retenciones" /></div>' +
+                '<div><label class="ctr-lbl">Requisitos de firma</label><input id="ncReq" class="ctr-inp" placeholder="Requisitos de firma (Apostilla / FirmaEC)" /></div></div>' +
                 '<div><label class="ctr-lbl">Modelo inicial v1.0 (.docx / .pdf opcional)</label><input type="file" id="ncFile" class="ctr-inp" /></div>',
                 '<span role="button" class="ctr-btn-sec" onclick="cerrarCtrDrawer()">Cancelar</span>' +
-                '<span role="button" class="ctr-btn-hero" onclick="guardarNuevoContrato(' + padreId + ')">Crear contrato</span>');
-            autocompletarPaisCtr(document.getElementById('ncPais').value);
+                '<span role="button" class="ctr-btn-hero" onclick="guardarNuevoContrato(' + (padreId || 0) + ')">' + (esAdenda ? 'Crear adenda' : 'Crear contrato') + '</span>');
+
+            function setSelectVal(selId, val) {
+                var el = document.getElementById(selId);
+                if (!el || !val) return;
+                el.value = val;
+                if (el.value !== val) {
+                    var o = document.createElement('option');
+                    o.value = val; o.textContent = val;
+                    el.appendChild(o);
+                    el.value = val;
+                }
+            }
+
+            if (esAdenda && padre) {
+                document.getElementById('ncTit').value = 'Adenda N.° ' + numAdenda + ' - ' + (padre.titulo || '');
+                setSelectVal('ncCli', padre.cliente || '');
+                setSelectVal('ncResp', padre.responsable || '');
+                setSelectVal('ncPais', padre.pais || '');
+                document.getElementById('ncAmb').value = padre.ambito || (padre.pais === 'Ecuador' ? 'LOCAL' : 'INTERNACIONAL');
+                document.getElementById('ncGrp').value = padre.grupoContrata || '';
+                document.getElementById('ncLey').value = padre.leyAplicable || '';
+                document.getElementById('ncJur').value = padre.jurisdiccion || '';
+                document.getElementById('ncIdi').value = padre.idioma || '';
+                document.getElementById('ncMon').value = padre.moneda || '';
+                document.getElementById('ncImp').value = padre.impuestos || '';
+                document.getElementById('ncReq').value = padre.requisitosFirma || '';
+            } else {
+                autocompletarPaisCtr(document.getElementById('ncPais').value);
+            }
         }
 
         function autocompletarPaisCtr(pais) {

@@ -40,13 +40,19 @@
         .p-card { background: #fff; border: 1.5px solid rgba(15,49,95,.1); border-radius: 16px; box-shadow: 0 6px 20px rgba(15,49,95,.04); overflow: hidden; margin-bottom: 16px; }
         .p-card-head { padding: 13px 18px; border-bottom: 1px solid #F1F5F9; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
         .p-card-head h2 { margin: 0; font-size: 15px; font-weight: 800; color: #0F315F; }
-        .p-inp { padding: 7px 11px; border: 1px solid #CBD5E1; border-radius: 9px; font-size: 12.5px; color: #0F172A; background: #fff; box-sizing: border-box; }
+        .p-inp { padding: 7px 11px; border: 1px solid #CBD5E1 !important; border-radius: 9px; font-size: 12.5px; color: #0F172A; background: #fff !important; box-sizing: border-box; box-shadow: none !important; outline: none !important; appearance: none; -webkit-appearance: none; }
+        .p-inp:focus { border-color: #0A54A9 !important; }
+        .p-toolbar-inline { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+        .p-toolbar-inline .p-inp { width: auto !important; display: inline-block !important; min-width: 170px; }
 
         .p-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
         .p-table th { text-align: left; padding: 10px 14px; font-size: 10.5px; text-transform: uppercase; letter-spacing: .04em; color: #64748B; background: #F8FAFC; border-bottom: 1px solid #E2E8F0; }
         .p-table td { padding: 11px 14px; border-bottom: 1px solid #F1F5F9; vertical-align: middle; }
         .p-table tr:hover td { background: #F8FAFC; }
 
+        .p-wrap .rfdCheckbox, .p-wrap .rfdCheckboxChecked, .p-wrap .rfdCheckboxUnchecked { display: none !important; }
+        .p-alert-btn { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 9999px; font-size: 12px; font-weight: 700; cursor: pointer; user-select: none; background: #FEF2F2; color: #DC2626; border: 1px solid #FECACA; transition: all .15s; }
+        .p-alert-btn.active { background: #DC2626; color: #FFFFFF; border-color: #DC2626; }
         .p-pill { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 9999px; font-size: 10.5px; font-weight: 800; }
         .p-pill--blue { background: #EFF6FF; color: #0A54A9; border: 1px solid #BFDBFE; }
         .p-pill--amber { background: #FFFBEB; color: #B45309; border: 1px solid #FDE68A; }
@@ -99,21 +105,19 @@
         </div>
 
         <div class="p-tabs">
-            <span role="button" tabindex="0" class="p-tab active" data-t="SEG" onclick="cambiarTabPais('SEG', false)">Seguimiento por País (2.5)</span>
+            <span role="button" tabindex="0" class="p-tab active" data-t="SEG" onclick="cambiarTabPais('SEG', false)">Seguimiento por País </span>
             <span role="button" tabindex="0" class="p-tab" data-t="DIR" onclick="cambiarTabPais('DIR', false)">Directorio de Profesionales</span>
-            <span role="button" tabindex="0" class="p-tab" data-t="HON" onclick="cambiarTabPais('HON', false)">Honorarios y Presupuestos (4.5)</span>
+            <span role="button" tabindex="0" class="p-tab" data-t="HON" onclick="cambiarTabPais('HON', false)">Honorarios y Presupuestos </span>
         </div>
 
         <!-- TAB 1: SEGUIMIENTO POR PAÍS -->
         <div id="secSeg" class="p-card">
             <div class="p-card-head">
                 <h2>Tablero de Seguimiento Internacional (<span id="lblSegCnt">0</span>)</h2>
-                <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-                    <select id="filPaisSeg" class="p-inp" onchange="renderSeguimientos()"></select>
-                    <label style="display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;color:#DC2626;cursor:pointer;">
-                        <input type="checkbox" id="chkSoloAlertas" onchange="renderSeguimientos()" /> Solo alertas
-                    </label>
-                    <input type="text" id="txtBusSeg" class="p-inp" placeholder="Buscar asunto, profesional o avance..." oninput="renderSeguimientos()" />
+                <div class="p-toolbar-inline flex flex-wrap items-center gap-2">
+                    <select id="filPaisSeg" class="p-inp min-w-[170px] whitespace-nowrap shrink-0" onchange="renderSeguimientos()"><option value="">Todos los países</option></select>
+                    <span role="button" tabindex="0" id="btnSoloAlertas" class="p-alert-btn whitespace-nowrap shrink-0" style="white-space:nowrap;flex-shrink:0;" onclick="toggleSoloAlertas()">Solo alertas</span>
+                    <input type="text" id="txtBusSeg" class="p-inp" style="min-width:220px;" placeholder="Buscar asunto, profesional o avance..." oninput="renderSeguimientos()" />
                 </div>
             </div>
             <div style="overflow-x:auto;">
@@ -138,8 +142,8 @@
         <div id="secDir" class="p-card" style="display:none;">
             <div class="p-card-head">
                 <h2>Directorio de Profesionales y Corresponsales (<span id="lblDirCnt">0</span>)</h2>
-                <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                    <select id="filPaisDir" class="p-inp" onchange="renderCorresponsales()"></select>
+                <div class="p-toolbar-inline flex flex-wrap items-center gap-2">
+                    <select id="filPaisDir" class="p-inp min-w-[170px] whitespace-nowrap shrink-0" onchange="renderCorresponsales()"><option value="">Todos los países</option></select>
                     <input type="text" id="txtBusDir" class="p-inp" placeholder="Buscar nombre, firma o especialidad..." oninput="renderCorresponsales()" />
                 </div>
             </div>
@@ -166,8 +170,8 @@
             <div class="p-card">
                 <div class="p-card-head">
                     <h2>Honorarios y Presupuestos por Asunto (<span id="lblHonCnt">0</span>)</h2>
-                    <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                        <select id="filPaisHon" class="p-inp" onchange="renderHonorarios()"></select>
+                    <div class="p-toolbar-inline flex flex-wrap items-center gap-2">
+                        <select id="filPaisHon" class="p-inp min-w-[170px] whitespace-nowrap shrink-0" onchange="renderHonorarios()"><option value="">Todos los países</option></select>
                         <input type="text" id="txtBusHon" class="p-inp" placeholder="Buscar sociedad, asunto o profesional..." oninput="renderHonorarios()" />
                     </div>
                 </div>
@@ -217,7 +221,7 @@
     <div id="pDrawerBg" class="p-drw-bg" onclick="if(event.target===this)cerrarPDrawer()">
         <aside class="p-drw">
             <div class="p-drw-head">
-                <h3 id="pDrwTit"></h3>
+                <h3 id="pDrwTit" style="margin:0;font-size:16px;font-weight:800;color:#FFFFFF !important;"></h3>
                 <span role="button" tabindex="0" onclick="cerrarPDrawer()" style="width:28px;height:28px;border-radius:9999px;background:rgba(255,255,255,.16);color:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;font-weight:700;">&#10005;</span>
             </div>
             <div id="pDrwBody" class="p-drw-body"></div>
@@ -229,7 +233,45 @@
     <script>
         var P_DATA = { paises: [], expedientes: [], seguimientos: [], corresponsales: [], honorarios: [] };
         var P_TAB = 'SEG';
+        var P_SOLO_ALERTAS = false;
+        function toggleSoloAlertas() {
+            P_SOLO_ALERTAS = !P_SOLO_ALERTAS;
+            var b = document.getElementById('btnSoloAlertas');
+            if (b) b.classList.toggle('active', P_SOLO_ALERTAS);
+            renderSeguimientos();
+        }
         var ISO_MAP = { 'ecuador': 'ec', 'colombia': 'co', 'perú': 'pe', 'peru': 'pe', 'chile': 'cl', 'méxico': 'mx', 'mexico': 'mx', 'argentina': 'ar', 'costa rica': 'cr', 'paraguay': 'py', 'brasil': 'br', 'portugal': 'pt', 'japón': 'jp', 'japon': 'jp', 'españa': 'es', 'estados unidos': 'us' };
+        var MONEDA_PAIS = {
+            'ecuador':'USD','peru':'PEN','colombia':'COP','chile':'CLP','mexico':'MXN','argentina':'ARS',
+            'costa rica':'CRC','paraguay':'PYG','brasil':'BRL','portugal':'EUR','espana':'EUR','japon':'JPY',
+            'estados unidos':'USD','bolivia':'BOB','uruguay':'UYU','venezuela':'VES','panama':'PAB',
+            'guatemala':'GTQ','honduras':'HNL','el salvador':'USD','nicaragua':'NIO','republica dominicana':'DOP',
+            'puerto rico':'USD','canada':'CAD','reino unido':'GBP','francia':'EUR','alemania':'EUR','italia':'EUR',
+            'suiza':'CHF','china':'CNY','corea del sur':'KRW'
+        };
+        function normTxtP(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim(); }
+        function monedaDePais(pais) {
+            if (P_DATA.paisesMonedas && P_DATA.paisesMonedas[pais]) return P_DATA.paisesMonedas[pais];
+            return MONEDA_PAIS[normTxtP(pais)] || 'USD';
+        }
+        var PREFIJO_PAIS = {
+            'ecuador':'+593','colombia':'+57','peru':'+51','chile':'+56','mexico':'+52','argentina':'+54',
+            'costa rica':'+506','paraguay':'+595','brasil':'+55','portugal':'+351','espana':'+34','japon':'+81',
+            'estados unidos':'+1','canada':'+1','bolivia':'+591','uruguay':'+598','venezuela':'+58','panama':'+507',
+            'guatemala':'+502','honduras':'+504','el salvador':'+503','nicaragua':'+505','republica dominicana':'+1',
+            'puerto rico':'+1','reino unido':'+44','francia':'+33','alemania':'+49','italia':'+39',
+            'suiza':'+41','china':'+86','corea del sur':'+82'
+        };
+        function placeholderTelPais(pais) { return (PREFIJO_PAIS[normTxtP(pais)] || '+593') + ' 999 999 9999'; }
+        function actualizarTelPaisCor(pais) {
+            var el = document.getElementById('crTel');
+            if (el) el.placeholder = placeholderTelPais(pais);
+        }
+        function actualizarMonedaPaisHon(pais) {
+            var el = document.getElementById('hnMon');
+            if (el) el.value = monedaDePais(pais);
+            recalcularHonLive();
+        }
 
         function escP(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
         function fmtM(v, mon) { return (mon ? mon + ' ' : '$') + (Number(v) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
@@ -250,8 +292,9 @@
                 for (var k = 0; k < ks.length; k++) ks[k].classList.remove('active');
                 kpiEl.classList.add('active');
             }
-            var chk = document.getElementById('chkSoloAlertas');
-            if (chk) chk.checked = !!soloAlertas;
+            P_SOLO_ALERTAS = !!soloAlertas;
+            var bAl = document.getElementById('btnSoloAlertas');
+            if (bAl) bAl.classList.toggle('active', P_SOLO_ALERTAS);
             renderSeguimientos();
         }
 
@@ -289,7 +332,7 @@
 
         function renderSeguimientos() {
             var fp = (document.getElementById('filPaisSeg') || {}).value || '';
-            var soloAl = (document.getElementById('chkSoloAlertas') || {}).checked;
+            var soloAl = P_SOLO_ALERTAS;
             var q = ((document.getElementById('txtBusSeg') || {}).value || '').toLowerCase();
             var list = (P_DATA.seguimientos || []).filter(function (s) {
                 if (fp && s.pais !== fp) return false;
@@ -312,6 +355,7 @@
                     '<td>' + escP(s.profesional) + '</td>' +
                     '<td><div>' + escP(s.queHace) + '</div><span class="p-pill ' + estCls + '" style="margin-top:4px;">' + escP(s.estado) + '</span></td>' +
                     '<td><div><strong class="font-code" style="font-size:11px;color:#0F315F;">' + escP(s.fechaUltimoAvanceFmt) + ':</strong> ' + escP(s.ultimoAvance) + '</div>' +
+                    (s.documentoId > 0 ? '<div style="margin-top:4px;"><a href="DocumentoExpediente.ashx?accion=descargar&documentoId=' + s.documentoId + '" target="_blank" style="display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;color:#0A54A9;text-decoration:none;background:#EFF6FF;border:1px solid #BFDBFE;border-radius:6px;padding:2px 8px;">&#128206; ' + escP(s.documentoNombre || 'Descargar evidencia') + '</a></div>' : '') +
                     (s.alertaInactividad ? '<div style="margin-top:4px;"><span class="p-pill p-pill--red">' + escP(s.alertaMotivo) + '</span></div>' : '') + '</td>' +
                     '<td><div>' + escP(s.siguientePaso) + '</div><div style="font-size:11px;color:#64748B;">Compromiso: <strong class="font-code">' + escP(s.fechaComprometidaFmt) + '</strong></div></td>' +
                     '<td style="text-align:right;white-space:nowrap;">' +
@@ -446,32 +490,38 @@
                 '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">' +
                 '<div><label class="p-lbl">Fecha último avance</label><input type="date" id="sgFUlt" class="p-inp" style="width:100%;" value="' + escP(s ? s.fechaUltimoAvance : hoy) + '" /></div>' +
                 '<div><label class="p-lbl">Fecha comprometida</label><input type="date" id="sgFComp" class="p-inp" style="width:100%;" value="' + escP(s ? s.fechaComprometida : '') + '" /></div></div>' +
-                '<div><label class="p-lbl">Siguiente paso</label><input id="sgSig" class="p-inp" style="width:100%;" value="' + escP(s ? s.siguientePaso : '') + '" placeholder="Ej. Respuesta nuestra / Confirmar inscripción" /></div>',
+                '<div><label class="p-lbl">Siguiente paso</label><input id="sgSig" class="p-inp" style="width:100%;" value="' + escP(s ? s.siguientePaso : '') + '" placeholder="Ej. Respuesta nuestra / Confirmar inscripción" /></div>' +
+                '<div><label class="p-lbl">Evidencia / Documento enviado por corresponsal (opcional)</label><input type="file" id="sgFile" class="p-inp" style="width:100%;" /></div>',
                 '<span role="button" class="p-btn-sec" onclick="cerrarPDrawer()">Cancelar</span>' +
                 '<span role="button" class="p-btn-hero" onclick="guardarSeg(' + id + ')">Guardar seguimiento</span>');
         }
 
         function guardarSeg(id) {
-            fetch('PaisOperacion.ashx', {
-                method: 'POST', headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    accion: 'guardarseguimiento', id: id,
-                    pais: document.getElementById('sgPais').value,
-                    estado: document.getElementById('sgEst').value,
-                    expedienteId: document.getElementById('sgExp').value,
-                    corresponsalId: document.getElementById('sgCor').value,
-                    asunto: document.getElementById('sgAsu').value,
-                    profesional: document.getElementById('sgProf').value,
-                    queHace: document.getElementById('sgQue').value,
-                    ultimoAvance: document.getElementById('sgUlt').value,
-                    fechaUltimoAvance: document.getElementById('sgFUlt').value,
-                    fechaComprometida: document.getElementById('sgFComp').value,
-                    siguientePaso: document.getElementById('sgSig').value
-                })
-            }).then(function (r) { return r.json(); }).then(function (res) {
-                if (res && res.success) { cerrarPDrawer(); cargarDatosPaises(); Swal.fire({ icon: 'success', title: 'Registro guardado correctamente', timer: 1300, showConfirmButton: false }); }
-                else Swal.fire({ icon: 'error', title: 'Error', text: (res && res.error) ? res.error : 'No se pudo guardar.' });
-            });
+            var asu = (document.getElementById('sgAsu').value || '').trim();
+            var prof = (document.getElementById('sgProf').value || '').trim();
+            var que = (document.getElementById('sgQue').value || '').trim();
+            if (!asu || !prof || !que) { Swal.fire({ icon: 'warning', title: 'Campos obligatorios', text: 'Completa Asunto, Profesional a cargo y Qué está haciendo.' }); return; }
+            var fd = new FormData();
+            fd.append('accion', 'guardarseguimiento');
+            fd.append('id', id);
+            fd.append('pais', document.getElementById('sgPais').value);
+            fd.append('estado', document.getElementById('sgEst').value);
+            fd.append('expedienteId', document.getElementById('sgExp').value);
+            fd.append('corresponsalId', document.getElementById('sgCor').value);
+            fd.append('asunto', asu);
+            fd.append('profesional', prof);
+            fd.append('queHace', que);
+            fd.append('ultimoAvance', document.getElementById('sgUlt').value);
+            fd.append('fechaUltimoAvance', document.getElementById('sgFUlt').value);
+            fd.append('fechaComprometida', document.getElementById('sgFComp').value);
+            fd.append('siguientePaso', document.getElementById('sgSig').value);
+            var f = document.getElementById('sgFile') && document.getElementById('sgFile').files[0];
+            if (f) fd.append('archivo', f);
+            fetch('PaisOperacion.ashx', { method: 'POST', body: fd })
+                .then(function (r) { return r.json(); }).then(function (res) {
+                    if (res && res.success) { cerrarPDrawer(); cargarDatosPaises(); Swal.fire({ icon: 'success', title: 'Registro guardado correctamente', timer: 1300, showConfirmButton: false }); }
+                    else Swal.fire({ icon: 'error', title: 'Error', text: (res && res.error) ? res.error : 'No se pudo guardar.' });
+                });
         }
 
         function abrirDrawerAvance(id) {
@@ -493,6 +543,8 @@
         }
 
         function guardarAvance(id) {
+            var ult = (document.getElementById('avUlt').value || '').trim();
+            if (!ult) { Swal.fire({ icon: 'warning', title: 'Campo obligatorio', text: 'Ingresa el detalle del nuevo avance reportado.' }); return; }
             fetch('PaisOperacion.ashx', {
                 method: 'POST', headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
@@ -512,20 +564,27 @@
 
         function abrirDrawerCorresponsal(id) {
             var c = (P_DATA.corresponsales || []).filter(function (x) { return x.id === id; })[0] || null;
+            var paisInit = c ? c.pais : 'Perú';
             abrirPDrawer(c ? 'Editar Profesional Externo' : 'Nuevo Profesional por País',
-                '<div><label class="p-lbl">País *</label><select id="crPais" class="p-inp" style="width:100%;">' + optsPais(c ? c.pais : 'Perú') + '</select></div>' +
+                '<div><label class="p-lbl">País *</label><select id="crPais" class="p-inp" style="width:100%;" onchange="actualizarTelPaisCor(this.value)">' + optsPais(paisInit) + '</select></div>' +
                 '<div><label class="p-lbl">Nombre del profesional *</label><input id="crNom" class="p-inp" style="width:100%;" value="' + escP(c ? c.nombre : '') + '" placeholder="Ej. Dr. Carlos Mendoza" /></div>' +
                 '<div><label class="p-lbl">Firma / Estudio jurídico</label><input id="crFir" class="p-inp" style="width:100%;" value="' + escP(c ? c.firma : '') + '" /></div>' +
                 '<div><label class="p-lbl">Especialidad</label><input id="crEsp" class="p-inp" style="width:100%;" value="' + escP(c ? c.especialidad : '') + '" placeholder="Ej. Societario / Tributario / Laboral" /></div>' +
                 '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">' +
-                '<div><label class="p-lbl">Correo</label><input id="crCor" class="p-inp" style="width:100%;" value="' + escP(c ? c.correo : '') + '" /></div>' +
-                '<div><label class="p-lbl">Teléfono</label><input id="crTel" class="p-inp" style="width:100%;" value="' + escP(c ? c.telefono : '') + '" /></div></div>' +
+                '<div><label class="p-lbl">Correo</label><input type="email" id="crCor" class="p-inp" style="width:100%;" value="' + escP(c ? c.correo : '') + '" placeholder="abogado@estudio.com" /></div>' +
+                '<div><label class="p-lbl">Teléfono</label><input type="tel" id="crTel" class="p-inp" style="width:100%;" value="' + escP(c ? c.telefono : '') + '" placeholder="' + escP(placeholderTelPais(paisInit)) + '" /></div></div>' +
                 '<div><label class="p-lbl">Notas</label><textarea id="crNot" class="p-inp" rows="2" style="width:100%;">' + escP(c ? c.notas : '') + '</textarea></div>',
                 '<span role="button" class="p-btn-sec" onclick="cerrarPDrawer()">Cancelar</span>' +
                 '<span role="button" class="p-btn-hero" onclick="guardarCor(' + id + ')">Guardar profesional</span>');
         }
 
         function guardarCor(id) {
+            var nom = (document.getElementById('crNom').value || '').trim();
+            var cor = (document.getElementById('crCor').value || '').trim();
+            var tel = (document.getElementById('crTel').value || '').trim();
+            if (nom.length < 3) { Swal.fire({ icon: 'warning', title: 'Nombre inválido', text: 'Ingresa el nombre completo del profesional (mín. 3 caracteres).' }); return; }
+            if (cor && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(cor)) { Swal.fire({ icon: 'warning', title: 'Correo inválido', text: 'Ingresa un correo electrónico válido (ej. abogado@estudio.com).' }); return; }
+            if (tel && (!/^[\d\s+\-().]{7,20}$/.test(tel) || tel.replace(/\D/g, '').length < 7)) { Swal.fire({ icon: 'warning', title: 'Teléfono inválido', text: 'Ingresa un teléfono válido de al menos 7 dígitos (ej. +57 300 123 4567).' }); return; }
             fetch('PaisOperacion.ashx', {
                 method: 'POST', headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
@@ -546,29 +605,62 @@
 
         function abrirDrawerHonorario(id) {
             var h = (P_DATA.honorarios || []).filter(function (x) { return x.id === id; })[0] || null;
+            var paisInit = h ? h.pais : 'Perú';
+            var monInit = h ? h.moneda : monedaDePais(paisInit);
+            var monedas = ['USD', 'PEN', 'COP', 'CLP', 'MXN', 'ARS', 'CRC', 'PYG', 'BRL', 'EUR', 'JPY', 'BOB', 'UYU', 'PAB', 'GTQ', 'HNL', 'NIO', 'DOP', 'CAD', 'GBP', 'CHF', 'CNY'];
+            if (monedas.indexOf(monInit) < 0) monedas.unshift(monInit);
+            var monOpts = monedas.map(function (m) { return '<option value="' + m + '"' + (m === monInit ? ' selected' : '') + '>' + m + '</option>'; }).join('');
             abrirPDrawer(h ? 'Editar Honorario / Presupuesto' : 'Registrar Honorario Externo',
                 '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">' +
-                '<div><label class="p-lbl">País *</label><select id="hnPais" class="p-inp" style="width:100%;">' + optsPais(h ? h.pais : 'Perú') + '</select></div>' +
+                '<div><label class="p-lbl">País *</label><select id="hnPais" class="p-inp" style="width:100%;" onchange="actualizarMonedaPaisHon(this.value)">' + optsPais(paisInit) + '</select></div>' +
                 '<div><label class="p-lbl">Sociedad / Empresa *</label><input id="hnSoc" class="p-inp" style="width:100%;" value="' + escP(h ? h.sociedad : 'Nipponflex') + '" placeholder="Ej. Nipponflex Perú S.A.C." /></div></div>' +
                 '<div><label class="p-lbl">Expediente vinculado</label><select id="hnExp" class="p-inp" style="width:100%;">' + optsExp(h ? h.expedienteId : 0) + '</select></div>' +
                 '<div><label class="p-lbl">Asunto *</label><input id="hnAsu" class="p-inp" style="width:100%;" value="' + escP(h ? h.asunto : '') + '" placeholder="Ej. Renovación de poderes / Asesoría anual" /></div>' +
                 '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">' +
                 '<div><label class="p-lbl">Profesional del directorio</label><select id="hnCor" class="p-inp" style="width:100%;" onchange="if(this.selectedIndex>0){document.getElementById(\'hnProf\').value=this.options[this.selectedIndex].text.split(\' · \')[1];}">' + optsCor(h ? h.corresponsalId : 0) + '</select></div>' +
                 '<div><label class="p-lbl">Profesional externo *</label><input id="hnProf" class="p-inp" style="width:100%;" value="' + escP(h ? h.profesional : '') + '" /></div></div>' +
-                '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">' +
-                '<div><label class="p-lbl">Moneda</label><input id="hnMon" class="p-inp" style="width:100%;" value="' + escP(h ? h.moneda : 'USD') + '" /></div>' +
-                '<div><label class="p-lbl">Cotizado</label><input type="number" step="0.01" id="hnCot" class="p-inp" style="width:100%;" value="' + (h ? h.cotizado : 0) + '" /></div>' +
-                '<div><label class="p-lbl">Aprobado</label><input type="number" step="0.01" id="hnApr" class="p-inp" style="width:100%;" value="' + (h ? h.aprobado : 0) + '" /></div></div>' +
-                '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">' +
-                '<div><label class="p-lbl">Anticipos realizados</label><input type="number" step="0.01" id="hnAnt" class="p-inp" style="width:100%;" value="' + (h ? h.anticipos : 0) + '" /></div>' +
-                '<div><label class="p-lbl">Facturas recibidas</label><input type="number" step="0.01" id="hnFac" class="p-inp" style="width:100%;" value="' + (h ? h.facturado : 0) + '" /></div>' +
+                '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;align-items:end;">' +
+                '<div><label class="p-lbl">Moneda (auto)</label><select id="hnMon" class="p-inp" style="width:100%;font-weight:700;" onchange="recalcularHonLive()">' + monOpts + '</select></div>' +
+                '<div><label class="p-lbl">Cotizado</label><input type="number" step="0.01" min="0" id="hnCot" class="p-inp" style="width:100%;" value="' + (h ? h.cotizado : 0) + '" oninput="recalcularHonLive()" /></div>' +
+                '<div><label class="p-lbl">Aprobado</label><input type="number" step="0.01" min="0" id="hnApr" class="p-inp" style="width:100%;" value="' + (h ? h.aprobado : 0) + '" oninput="recalcularHonLive()" /></div></div>' +
+                '<div class="items-end" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;align-items:end;">' +
+                '<div><label class="p-lbl">Anticipos realizados</label><input type="number" step="0.01" min="0" id="hnAnt" class="p-inp" style="width:100%;" value="' + (h ? h.anticipos : 0) + '" oninput="recalcularHonLive()" /></div>' +
+                '<div><label class="p-lbl">Monto facturado</label><input type="number" step="0.01" min="0" id="hnFac" class="p-inp" style="width:100%;" value="' + (h ? h.facturado : 0) + '" oninput="recalcularHonLive()" /></div>' +
                 '<div><label class="p-lbl">N° Factura</label><input id="hnNFac" class="p-inp" style="width:100%;" value="' + escP(h ? h.numeroFactura : '') + '" /></div></div>' +
+                '<div id="hnCalcLive" style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:10px;padding:10px 12px;display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12px;"></div>' +
                 '<div><label class="p-lbl">Observaciones</label><textarea id="hnObs" class="p-inp" rows="2" style="width:100%;">' + escP(h ? h.observaciones : '') + '</textarea></div>',
                 '<span role="button" class="p-btn-sec" onclick="cerrarPDrawer()">Cancelar</span>' +
                 '<span role="button" class="p-btn-hero" onclick="guardarHon(' + id + ')">Guardar honorario</span>');
+            recalcularHonLive();
+        }
+
+        function recalcularHonLive() {
+            var box = document.getElementById('hnCalcLive');
+            if (!box) return;
+            var mon = (document.getElementById('hnMon') || {}).value || 'USD';
+            var cot = parseFloat((document.getElementById('hnCot') || {}).value || '0') || 0;
+            var apr = parseFloat((document.getElementById('hnApr') || {}).value || '0') || 0;
+            var ant = parseFloat((document.getElementById('hnAnt') || {}).value || '0') || 0;
+            var fac = parseFloat((document.getElementById('hnFac') || {}).value || '0') || 0;
+            var baseP = fac > 0 ? fac : apr;
+            var pend = Math.max(0, baseP - ant);
+            var dif = fac > 0 ? (fac - cot) : (apr - cot);
+            var difCol = dif > 0 ? '#DC2626' : '#047857';
+            box.innerHTML =
+                '<div><div style="font-size:10px;font-weight:800;color:#64748B;text-transform:uppercase;">Pendiente de pago</div><div class="font-code" style="font-size:14px;font-weight:800;color:' + (pend > 0 ? '#B45309' : '#047857') + ';">' + fmtM(pend, mon + ' ') + '</div></div>' +
+                '<div><div style="font-size:10px;font-weight:800;color:#64748B;text-transform:uppercase;">Dif. Cotiz. vs Fact.</div><div class="font-code" style="font-size:14px;font-weight:800;color:' + difCol + ';">' + (dif > 0 ? '+' : '') + fmtM(dif, mon + ' ') + '</div></div>';
         }
 
         function guardarHon(id) {
+            var soc = (document.getElementById('hnSoc').value || '').trim();
+            var asu = (document.getElementById('hnAsu').value || '').trim();
+            var prof = (document.getElementById('hnProf').value || '').trim();
+            var cot = parseFloat(document.getElementById('hnCot').value || '0');
+            var apr = parseFloat(document.getElementById('hnApr').value || '0');
+            var ant = parseFloat(document.getElementById('hnAnt').value || '0');
+            var fac = parseFloat(document.getElementById('hnFac').value || '0');
+            if (!soc || !asu || !prof) { Swal.fire({ icon: 'warning', title: 'Campos obligatorios', text: 'Completa Sociedad, Asunto y Profesional externo.' }); return; }
+            if (cot < 0 || apr < 0 || ant < 0 || fac < 0) { Swal.fire({ icon: 'warning', title: 'Montos inválidos', text: 'Los montos no pueden ser negativos.' }); return; }
             fetch('PaisOperacion.ashx', {
                 method: 'POST', headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({

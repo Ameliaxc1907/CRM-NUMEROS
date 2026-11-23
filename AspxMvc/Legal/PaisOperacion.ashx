@@ -88,6 +88,21 @@ public class PaisOperacion : IHttpHandler, IRequiresSessionState
                 );
                 CREATE INDEX IX_LegalSegPais_Pais ON dbo.LegalSeguimientoPais (Pais);
             END
+            IF COL_LENGTH('dbo.LegalSeguimientoPais','DocumentoId') IS NULL
+                ALTER TABLE dbo.LegalSeguimientoPais ADD DocumentoId INT NULL;
+            IF COL_LENGTH('dbo.LegalSeguimientoPais','DocumentoNombre') IS NULL
+                ALTER TABLE dbo.LegalSeguimientoPais ADD DocumentoNombre NVARCHAR(260) NULL;
+            UPDATE e
+            SET e.PaisId = p.PaisId,
+                e.Ambito = CASE WHEN UPPER(p.Nombre) = 'ECUADOR' THEN 'LOCAL' ELSE 'INTERNACIONAL' END
+            FROM dbo.LegalExpedientes e
+            INNER JOIN (
+                SELECT ExpedienteId, Pais, ROW_NUMBER() OVER (PARTITION BY ExpedienteId ORDER BY SeguimientoId DESC) AS rn
+                FROM dbo.LegalSeguimientoPais
+                WHERE ISNULL(ExpedienteId, 0) > 0
+            ) s ON s.ExpedienteId = e.ExpedienteId AND s.rn = 1
+            INNER JOIN dbo.LegalPaises p ON UPPER(p.Nombre) = UPPER(s.Pais)
+            WHERE e.PaisId <> p.PaisId;
             IF OBJECT_ID('dbo.LegalHonorarios', 'U') IS NULL
             BEGIN
                 CREATE TABLE dbo.LegalHonorarios (
@@ -112,6 +127,27 @@ public class PaisOperacion : IHttpHandler, IRequiresSessionState
         {
             cmd.ExecuteNonQuery();
         }
+    }
+
+    private static void SincronizarPaisExpediente(SqlConnection con, int expId, string pais)
+    {
+        if (expId <= 0 || string.IsNullOrWhiteSpace(pais)) return;
+        try
+        {
+            using (SqlCommand cmd = new SqlCommand(@"
+                UPDATE dbo.LegalExpedientes
+                SET PaisId = p.PaisId,
+                    Ambito = CASE WHEN UPPER(p.Nombre) = 'ECUADOR' THEN 'LOCAL' ELSE 'INTERNACIONAL' END
+                FROM dbo.LegalExpedientes e
+                INNER JOIN dbo.LegalPaises p ON UPPER(p.Nombre) = UPPER(@P)
+                WHERE e.ExpedienteId = @E", con))
+            {
+                cmd.Parameters.AddWithValue("@P", pais.Trim());
+                cmd.Parameters.AddWithValue("@E", expId);
+                cmd.ExecuteNonQuery();
+            }
+        }
+        catch { }
     }
 
     private static void RegistrarAuditoria(SqlConnection con, HttpContext ctx, string usr, string acc, string ent, int regId, string det)
@@ -161,9 +197,22 @@ public class PaisOperacion : IHttpHandler, IRequiresSessionState
                 if (qAcc == "listar")
                 {
                     var paises = new List<string>();
-                    using (SqlCommand cmdP = new SqlCommand("SELECT Nombre FROM dbo.LegalPaises ORDER BY Nombre", con))
+                    var paisesMonedas = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                    using (SqlCommand cmdP = new SqlCommand("SELECT Nombre, ISNULL(MonedaDefault,'') AS MonedaDefault FROM dbo.LegalPaises ORDER BY Nombre", con))
                     using (SqlDataReader rp = cmdP.ExecuteReader())
-                        while (rp.Read()) paises.Add(Convert.ToString(rp["Nombre"]));
+                    {
+                        while (rp.Read())
+                        {
+                            string np = Convert.ToString(rp["Nombre"]);
+                            paises.Add(np);
+                            string md = Convert.ToString(rp["MonedaDefault"]);
+                            if (!string.IsNullOrWhiteSpace(md))
+                            {
+                                var m = System.Text.RegularExpressions.Regex.Match(md, @"\b([A-Z]{3})\b");
+                                if (m.Success) paisesMonedas[np] = m.Groups[1].Value;
+                            }
+                        }
+                    }
 
                     var expedientes = new List<object>();
                     using (SqlCommand cmdE = new SqlCommand(@"
@@ -190,6 +239,7 @@ public class PaisOperacion : IHttpHandler, IRequiresSessionState
                         SELECT s.SeguimientoId, s.Pais, ISNULL(s.ExpedienteId,0) AS ExpedienteId, ISNULL(s.CorresponsalId,0) AS CorresponsalId,
                                s.AsuntoTitulo, s.ProfesionalACargo, s.QueEstaHaciendo, s.Estado, s.UltimoAvance,
                                s.FechaUltimoAvance, s.FechaComprometida, s.SiguientePaso,
+                               ISNULL(s.DocumentoId,0) AS DocumentoId, ISNULL(s.DocumentoNombre,'') AS DocumentoNombre,
                                ISNULL(e.CodigoIdentificador,'') AS ExpCodigo
                         FROM dbo.LegalSeguimientoPais s
                         LEFT JOIN dbo.LegalExpedientes e ON s.ExpedienteId = e.ExpedienteId
@@ -225,6 +275,8 @@ public class PaisOperacion : IHttpHandler, IRequiresSessionState
                                 fechaComprometida = fComp.HasValue ? fComp.Value.ToString("yyyy-MM-dd") : "",
                                 fechaComprometidaFmt = fComp.HasValue ? fComp.Value.ToString("dd/MM/yyyy") : "Por definir",
                                 siguientePaso = Convert.ToString(rs["SiguientePaso"]),
+                                documentoId = Convert.ToInt32(rs["DocumentoId"]),
+                                documentoNombre = Convert.ToString(rs["DocumentoNombre"]),
                                 diasSinNovedad = diasSinNov,
                                 alertaInactividad = vencidoComp || inactivo,
                                 vencidoComprometida = vencidoComp,
@@ -312,12 +364,122 @@ public class PaisOperacion : IHttpHandler, IRequiresSessionState
                     {
                         success = true,
                         paises = paises,
+                        paisesMonedas = paisesMonedas,
                         expedientes = expedientes,
                         seguimientos = seguimientos,
                         corresponsales = corresponsales,
                         honorarios = honorarios
                     }));
                     return;
+                }
+
+                if (context.Request.ContentType != null && context.Request.ContentType.IndexOf("multipart/form-data", StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    string actM = (context.Request.Form["accion"] ?? "").Trim().ToLowerInvariant();
+                    int idM = 0; int.TryParse(context.Request.Form["id"], out idM);
+                    int expIdM = 0; int.TryParse(context.Request.Form["expedienteId"], out expIdM);
+                    int docIdM = 0; string docNomM = "";
+                    HttpPostedFile fEv = context.Request.Files["archivo"];
+                    if (fEv != null && fEv.ContentLength > 0)
+                    {
+                        if (fEv.ContentLength > 15 * 1024 * 1024) throw new InvalidOperationException("El archivo supera el límite de 15 MB.");
+                        docNomM = Path.GetFileName(fEv.FileName);
+                        string extEv = Path.GetExtension(docNomM ?? "").ToLowerInvariant();
+                        if (extEv == ".exe" || extEv == ".bat" || extEv == ".cmd" || extEv == ".ps1" || extEv == ".vbs" || extEv == ".js" || extEv == ".aspx" || extEv == ".ashx" || extEv == ".ascx" || extEv == ".cs" || extEv == ".dll" || extEv == ".php" || extEv == ".html" || extEv == ".htm" || extEv == ".msi" || extEv == ".scr")
+                            throw new InvalidOperationException("Tipo de archivo no permitido por seguridad.");
+                        byte[] bytes;
+                        using (var ms = new MemoryStream()) { fEv.InputStream.CopyTo(ms); bytes = ms.ToArray(); }
+                        docNomM = Path.GetFileName(fEv.FileName);
+                        using (SqlCommand cmdDoc = new SqlCommand(@"
+                            IF OBJECT_ID('dbo.LegalDocumentos','U') IS NOT NULL
+                            INSERT INTO dbo.LegalDocumentos (ExpedienteId, NombreArchivo, TipoDocumento, Version, SubidoPor, TamanoBytes, ContentType, Contenido)
+                            OUTPUT INSERTED.DocumentoId
+                            VALUES (@E, @N, 'Evidencia Corresponsal', 'v1.0', @S, @B, @C, @D)", con))
+                        {
+                            cmdDoc.Parameters.AddWithValue("@E", expIdM);
+                            cmdDoc.Parameters.AddWithValue("@N", docNomM);
+                            cmdDoc.Parameters.AddWithValue("@S", usr);
+                            cmdDoc.Parameters.AddWithValue("@B", bytes.LongLength);
+                            cmdDoc.Parameters.AddWithValue("@C", fEv.ContentType ?? "application/octet-stream");
+                            cmdDoc.Parameters.AddWithValue("@D", bytes);
+                            object dObj = cmdDoc.ExecuteScalar();
+                            if (dObj != null && dObj != DBNull.Value) docIdM = Convert.ToInt32(dObj);
+                        }
+                    }
+
+                    if (actM == "guardarseguimiento")
+                    {
+                        string pais = (context.Request.Form["pais"] ?? "Ecuador").Trim();
+                        int corId = 0; int.TryParse(context.Request.Form["corresponsalId"], out corId);
+                        string asunto = (context.Request.Form["asunto"] ?? "").Trim();
+                        string prof = (context.Request.Form["profesional"] ?? "").Trim();
+                        string queHace = (context.Request.Form["queHace"] ?? "").Trim();
+                        string est = (context.Request.Form["estado"] ?? "En gestión").Trim();
+                        string ult = (context.Request.Form["ultimoAvance"] ?? "").Trim();
+                        string sig = (context.Request.Form["siguientePaso"] ?? "").Trim();
+                        DateTime fUlt; if (!DateTime.TryParse(context.Request.Form["fechaUltimoAvance"], out fUlt)) fUlt = hoyEc;
+                        DateTime fComp; bool hasComp = DateTime.TryParse(context.Request.Form["fechaComprometida"], out fComp);
+                        if (string.IsNullOrWhiteSpace(asunto) || string.IsNullOrWhiteSpace(prof) || string.IsNullOrWhiteSpace(queHace))
+                            throw new InvalidOperationException("Completa el asunto, profesional a cargo y actividad actual.");
+
+                        if (idM > 0)
+                        {
+                            using (SqlCommand cmd = new SqlCommand(@"
+                                UPDATE dbo.LegalSeguimientoPais
+                                SET Pais = @P, ExpedienteId = @E, CorresponsalId = @C, AsuntoTitulo = @A, ProfesionalACargo = @Pr,
+                                    QueEstaHaciendo = @Q, Estado = @Es, UltimoAvance = @U, FechaUltimoAvance = @FU,
+                                    FechaComprometida = @FC, SiguientePaso = @S,
+                                    DocumentoId = COALESCE(NULLIF(@DId,0), DocumentoId),
+                                    DocumentoNombre = COALESCE(NULLIF(@DNom,''), DocumentoNombre)
+                                WHERE SeguimientoId = @Id", con))
+                            {
+                                cmd.Parameters.AddWithValue("@P", pais);
+                                cmd.Parameters.AddWithValue("@E", expIdM > 0 ? (object)expIdM : DBNull.Value);
+                                cmd.Parameters.AddWithValue("@C", corId > 0 ? (object)corId : DBNull.Value);
+                                cmd.Parameters.AddWithValue("@A", asunto);
+                                cmd.Parameters.AddWithValue("@Pr", prof);
+                                cmd.Parameters.AddWithValue("@Q", queHace);
+                                cmd.Parameters.AddWithValue("@Es", est);
+                                cmd.Parameters.AddWithValue("@U", string.IsNullOrEmpty(ult) ? queHace : ult);
+                                cmd.Parameters.AddWithValue("@FU", fUlt.Date);
+                                cmd.Parameters.AddWithValue("@FC", hasComp ? (object)fComp.Date : DBNull.Value);
+                                cmd.Parameters.AddWithValue("@S", string.IsNullOrEmpty(sig) ? "Seguimiento con profesional local" : sig);
+                                cmd.Parameters.AddWithValue("@DId", docIdM);
+                                cmd.Parameters.AddWithValue("@DNom", docNomM);
+                                cmd.Parameters.AddWithValue("@Id", idM);
+                                cmd.ExecuteNonQuery();
+                            }
+                            RegistrarAuditoria(con, context, usr, "EDITAR_SEGUIMIENTO_PAIS", "LegalSeguimientoPais", idM, pais + " · " + asunto);
+                        }
+                        else
+                        {
+                            using (SqlCommand cmd = new SqlCommand(@"
+                                INSERT INTO dbo.LegalSeguimientoPais (Pais, ExpedienteId, CorresponsalId, AsuntoTitulo, ProfesionalACargo, QueEstaHaciendo, Estado, UltimoAvance, FechaUltimoAvance, FechaComprometida, SiguientePaso, DocumentoId, DocumentoNombre, UsuarioRegistro)
+                                OUTPUT INSERTED.SeguimientoId
+                                VALUES (@P, @E, @C, @A, @Pr, @Q, @Es, @U, @FU, @FC, @S, NULLIF(@DId,0), NULLIF(@DNom,''), @Usr)", con))
+                            {
+                                cmd.Parameters.AddWithValue("@P", pais);
+                                cmd.Parameters.AddWithValue("@E", expIdM > 0 ? (object)expIdM : DBNull.Value);
+                                cmd.Parameters.AddWithValue("@C", corId > 0 ? (object)corId : DBNull.Value);
+                                cmd.Parameters.AddWithValue("@A", asunto);
+                                cmd.Parameters.AddWithValue("@Pr", prof);
+                                cmd.Parameters.AddWithValue("@Q", queHace);
+                                cmd.Parameters.AddWithValue("@Es", est);
+                                cmd.Parameters.AddWithValue("@U", string.IsNullOrEmpty(ult) ? queHace : ult);
+                                cmd.Parameters.AddWithValue("@FU", fUlt.Date);
+                                cmd.Parameters.AddWithValue("@FC", hasComp ? (object)fComp.Date : DBNull.Value);
+                                cmd.Parameters.AddWithValue("@S", string.IsNullOrEmpty(sig) ? "Seguimiento con profesional local" : sig);
+                                cmd.Parameters.AddWithValue("@DId", docIdM);
+                                cmd.Parameters.AddWithValue("@DNom", docNomM);
+                                cmd.Parameters.AddWithValue("@Usr", usr);
+                                idM = Convert.ToInt32(cmd.ExecuteScalar());
+                            }
+                            RegistrarAuditoria(con, context, usr, "CREAR_SEGUIMIENTO_PAIS", "LegalSeguimientoPais", idM, pais + " · " + asunto);
+                        }
+                        SincronizarPaisExpediente(con, expIdM, pais);
+                        context.Response.Write(js.Serialize(new { success = true, id = idM }));
+                        return;
+                    }
                 }
 
                 string body;
@@ -390,6 +552,7 @@ public class PaisOperacion : IHttpHandler, IRequiresSessionState
                         }
                         RegistrarAuditoria(con, context, usr, "CREAR_SEGUIMIENTO_PAIS", "LegalSeguimientoPais", id, pais + " · " + asunto);
                     }
+                    SincronizarPaisExpediente(con, expId, pais);
                     context.Response.Write(js.Serialize(new { success = true, id = id }));
                     return;
                 }
@@ -477,7 +640,15 @@ public class PaisOperacion : IHttpHandler, IRequiresSessionState
                     string cor = Str(data, "correo");
                     string tel = Str(data, "telefono");
                     string notas = Str(data, "notas");
-                    if (string.IsNullOrWhiteSpace(nom)) throw new InvalidOperationException("El nombre del profesional es obligatorio.");
+                    if (string.IsNullOrWhiteSpace(nom) || nom.Length < 3) throw new InvalidOperationException("El nombre del profesional es obligatorio (mín. 3 caracteres).");
+                    if (!string.IsNullOrWhiteSpace(cor) && !System.Text.RegularExpressions.Regex.IsMatch(cor, @"^[^\s@]+@[^\s@]+\.[^\s@]{2,}$"))
+                        throw new InvalidOperationException("Ingresa un correo electrónico válido (ej. abogado@estudio.com).");
+                    if (!string.IsNullOrWhiteSpace(tel))
+                    {
+                        string soloDig = System.Text.RegularExpressions.Regex.Replace(tel, @"\D", "");
+                        if (!System.Text.RegularExpressions.Regex.IsMatch(tel, @"^[\d\s+\-().]{7,20}$") || soloDig.Length < 7)
+                            throw new InvalidOperationException("Ingresa un número de teléfono válido (mín. 7 dígitos, ej. +57 300 123 4567).");
+                    }
 
                     if (id > 0)
                     {
@@ -549,6 +720,8 @@ public class PaisOperacion : IHttpHandler, IRequiresSessionState
                     string obs = Str(data, "observaciones");
                     if (string.IsNullOrWhiteSpace(soc) || string.IsNullOrWhiteSpace(asunto) || string.IsNullOrWhiteSpace(prof))
                         throw new InvalidOperationException("Completa sociedad, asunto y profesional externo.");
+                    if (cot < 0 || apr < 0 || ant < 0 || fac < 0)
+                        throw new InvalidOperationException("Los montos de honorarios, anticipos y facturas no pueden ser negativos.");
 
                     if (id > 0)
                     {

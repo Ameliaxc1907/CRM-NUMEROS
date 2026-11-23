@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Data.SqlClient;
 using System.IO;
+using System.Text.RegularExpressions;
 using System.Web;
 using System.Web.Script.Serialization;
 using System.Web.SessionState;
@@ -121,6 +122,8 @@ public class GuardarClienteHandler : IHttpHandler, IRequiresSessionState
                 string direccion = Str(data, "direccion");
                 bool activo = data == null || !data.ContainsKey("activo") || data["activo"] == null || Convert.ToBoolean(data["activo"]);
 
+                ValidarDatosCliente(con, nombre, ident, tipo, paisId, email, telefono);
+
                 if (accion == "editar")
                 {
                     if (clienteId <= 0) throw new InvalidOperationException("Cliente inválido.");
@@ -182,6 +185,98 @@ public class GuardarClienteHandler : IHttpHandler, IRequiresSessionState
             context.Response.StatusCode = 500;
             context.Response.Write(js.Serialize(new { success = false, error = "Ocurrió un error al procesar la solicitud." }));
         }
+    }
+
+    private static bool EsCedulaEcuadorValida(string ced)
+    {
+        if (!Regex.IsMatch(ced ?? "", @"^\d{10}$")) return false;
+        int prov = int.Parse(ced.Substring(0, 2));
+        if (!((prov >= 1 && prov <= 24) || prov == 30)) return false;
+        int d3 = ced[2] - '0';
+        if (d3 >= 6) return false;
+        int[] coef = { 2, 1, 2, 1, 2, 1, 2, 1, 2 };
+        int sum = 0;
+        for (int i = 0; i < 9; i++)
+        {
+            int p = (ced[i] - '0') * coef[i];
+            if (p >= 10) p -= 9;
+            sum += p;
+        }
+        int verif = (10 - (sum % 10)) % 10;
+        return verif == (ced[9] - '0');
+    }
+
+    private static bool EsRucEcuadorValido(string ruc, bool soloNatural)
+    {
+        if (!Regex.IsMatch(ruc ?? "", @"^\d{13}$")) return false;
+        if (!ruc.EndsWith("001", StringComparison.Ordinal)) return false;
+        int prov = int.Parse(ruc.Substring(0, 2));
+        if (!((prov >= 1 && prov <= 24) || prov == 30)) return false;
+        int d3 = ruc[2] - '0';
+        if (d3 < 6) return EsCedulaEcuadorValida(ruc.Substring(0, 10));
+        if (soloNatural) return false;
+        if (d3 == 9)
+        {
+            int[] c9 = { 4, 3, 2, 7, 6, 5, 4, 3, 2 };
+            int s9 = 0;
+            for (int i = 0; i < 9; i++) s9 += (ruc[i] - '0') * c9[i];
+            int r9 = s9 % 11;
+            int v9 = r9 == 0 ? 0 : 11 - r9;
+            return v9 < 10 && v9 == (ruc[9] - '0');
+        }
+        if (d3 == 6)
+        {
+            int[] c6 = { 3, 2, 7, 6, 5, 4, 3, 2 };
+            int s6 = 0;
+            for (int i = 0; i < 8; i++) s6 += (ruc[i] - '0') * c6[i];
+            int r6 = s6 % 11;
+            int v6 = r6 == 0 ? 0 : 11 - r6;
+            return v6 < 10 && v6 == (ruc[8] - '0');
+        }
+        return false;
+    }
+
+    private static void ValidarDatosCliente(SqlConnection con, string nombre, string ident, string tipo, int paisId, string email, string telefono)
+    {
+        if (string.IsNullOrWhiteSpace(nombre))
+            throw new InvalidOperationException("El nombre o razón social es obligatorio.");
+
+        string paisNombre = "";
+        if (paisId > 0)
+        {
+            using (SqlCommand cmdP = new SqlCommand("SELECT TOP 1 Nombre FROM dbo.LegalPaises WHERE PaisId = @P", con))
+            {
+                cmdP.Parameters.AddWithValue("@P", paisId);
+                object o = cmdP.ExecuteScalar();
+                if (o != null && o != DBNull.Value) paisNombre = Convert.ToString(o).Trim();
+            }
+        }
+
+        bool esEcuador = paisNombre.Equals("Ecuador", StringComparison.OrdinalIgnoreCase);
+        if (esEcuador)
+        {
+            if (tipo == "EMPRESA")
+            {
+                if (!EsRucEcuadorValido(ident, false))
+                    throw new InvalidOperationException("Para Ecuador (Empresa), el RUC debe tener 13 dígitos válidos, terminar en 001 y cumplir el dígito verificador.");
+            }
+            else
+            {
+                if (!(EsCedulaEcuadorValida(ident) || EsRucEcuadorValido(ident, true)))
+                    throw new InvalidOperationException("Para Ecuador (Persona), ingresa una cédula válida de 10 dígitos o un RUC persona natural de 13 dígitos.");
+            }
+        }
+        else
+        {
+            if (!Regex.IsMatch(ident ?? "", @"^[A-Za-z0-9-]{5,20}$"))
+                throw new InvalidOperationException("Para clientes internacionales, la identificación debe tener entre 5 y 20 caracteres alfanuméricos o guiones.");
+        }
+
+        if (!string.IsNullOrEmpty(telefono) && !Regex.IsMatch(telefono, @"^\+?[0-9\s-]{6,25}$"))
+            throw new InvalidOperationException("El teléfono solo puede contener dígitos, espacios, guiones y un '+' inicial.");
+
+        if (!string.IsNullOrEmpty(email) && !Regex.IsMatch(email, @"^[^\s@]+@[^\s@]+\.[^\s@]+$"))
+            throw new InvalidOperationException("El correo electrónico no tiene un formato válido.");
     }
 
     public bool IsReusable { get { return false; } }

@@ -127,9 +127,9 @@
                 }
             }
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-            sb.Append("<tr><td colspan='7' style='color:#dc2626;padding:20px;'>Error cargando clientes: " + Server.HtmlEncode(ex.Message) + "</td></tr>");
+            sb.Append("<tr><td colspan='7' style='color:#dc2626;padding:20px;'>No se pudieron cargar los clientes. Inténtalo nuevamente.</td></tr>");
         }
 
         if (sb.Length == 0)
@@ -369,7 +369,7 @@
                 </div>
                 <div class="cli-field">
                     <label>RUC / Cédula / ID</label>
-                    <input type="text" id="txtCliIdent" class="cli-input" placeholder="Ej. 1790016919001" />
+                    <input type="text" id="txtCliIdent" class="cli-input" placeholder="Ej. 1790016919001" oninput="filtrarIdentCli(this)" />
                 </div>
                 <div class="cli-field">
                     <label>Tipo de cliente</label>
@@ -381,7 +381,7 @@
                 </div>
                 <div class="cli-field">
                     <label>Teléfono</label>
-                    <input type="text" id="txtCliTel" class="cli-input" placeholder="Ej. +593 99 123 4567" />
+                    <input type="text" id="txtCliTel" class="cli-input" placeholder="Ej. +593 999 999 9999" oninput="filtrarTelefonoCli(this)" />
                 </div>
                 <div class="cli-field cli-full">
                     <label>Correo electrónico</label>
@@ -465,6 +465,9 @@
                 for (var i = 0; i < all.length; i++) all[i].classList.toggle('active', all[i] === opt);
                 wrap.classList.remove('open');
             }
+            if (id === 'csCliPais' || id === 'csCliTipo') {
+                actualizarCamposPorPaisCli();
+            }
         }
 
         function cerrarCSelectsCli(target) {
@@ -505,8 +508,111 @@
 
         function toggleCliActivo() { cliActivoState = !cliActivoState; syncCliActivo(); }
 
+        var PREFIJO_PAIS_CLI = {
+            'ecuador': '+593', 'colombia': '+57', 'peru': '+51', 'perú': '+51',
+            'chile': '+56', 'argentina': '+54', 'brasil': '+55', 'mexico': '+52', 'méxico': '+52',
+            'estados unidos': '+1', 'usa': '+1', 'ee.uu.': '+1', 'canada': '+1', 'canadá': '+1',
+            'espana': '+34', 'españa': '+34', 'portugal': '+351', 'panama': '+507', 'panamá': '+507',
+            'costa rica': '+506', 'uruguay': '+598', 'paraguay': '+595', 'bolivia': '+591',
+            'venezuela': '+58', 'reino unido': '+44', 'francia': '+33', 'alemania': '+49',
+            'italia': '+39', 'suiza': '+41', 'china': '+86', 'japon': '+81', 'japón': '+81'
+        };
+
+        function getPaisNombreCli() {
+            var pid = String(csCliVals['csCliPais'] || '');
+            for (var i = 0; i < (CLI_PAISES || []).length; i++) {
+                if (String(CLI_PAISES[i].id) === pid) return String(CLI_PAISES[i].nombre || '');
+            }
+            return '';
+        }
+
+        function esEcuadorCli() {
+            return getPaisNombreCli().trim().toLowerCase() === 'ecuador';
+        }
+
+        function filtrarIdentCli(inp) {
+            if (!inp) return;
+            if (esEcuadorCli()) {
+                inp.value = (inp.value || '').replace(/\D+/g, '').slice(0, 13);
+            } else {
+                inp.value = (inp.value || '').replace(/[^A-Za-z0-9-]/g, '').slice(0, 20);
+            }
+            inp.classList.remove('cli-input--err');
+        }
+
+        function filtrarTelefonoCli(inp) {
+            if (!inp) return;
+            var v = inp.value || '';
+            var hasPlus = v.charAt(0) === '+';
+            var rest = v.replace(/[^0-9\s-]/g, '');
+            inp.value = (hasPlus ? '+' : '') + rest;
+            inp.classList.remove('cli-input--err');
+        }
+
+        function actualizarCamposPorPaisCli() {
+            var pais = getPaisNombreCli().trim().toLowerCase();
+            var pref = PREFIJO_PAIS_CLI[pais] || '+593';
+            var telInp = document.getElementById('txtCliTel');
+            if (telInp) telInp.placeholder = pref + ' 999 999 9999';
+
+            var idInp = document.getElementById('txtCliIdent');
+            if (idInp) {
+                var tipo = csCliVals['csCliTipo'] || 'EMPRESA';
+                if (esEcuadorCli()) {
+                    idInp.maxLength = 13;
+                    idInp.placeholder = tipo === 'EMPRESA' ? 'Ej. 1790016919001 (13 dígitos)' : 'Cédula (10) o RUC (13 dígitos)';
+                } else {
+                    idInp.maxLength = 20;
+                    idInp.placeholder = 'ID alfanumérico (5-20 caracteres)';
+                }
+                filtrarIdentCli(idInp);
+            }
+        }
+
+        function validarCedulaEcuador(ced) {
+            if (!/^\d{10}$/.test(ced)) return false;
+            var prov = parseInt(ced.substring(0, 2), 10);
+            if (!((prov >= 1 && prov <= 24) || prov === 30)) return false;
+            var d3 = parseInt(ced.charAt(2), 10);
+            if (d3 >= 6) return false;
+            var coef = [2, 1, 2, 1, 2, 1, 2, 1, 2], sum = 0;
+            for (var i = 0; i < 9; i++) {
+                var p = parseInt(ced.charAt(i), 10) * coef[i];
+                if (p >= 10) p -= 9;
+                sum += p;
+            }
+            var verif = (10 - (sum % 10)) % 10;
+            return verif === parseInt(ced.charAt(9), 10);
+        }
+
+        function validarRucEcuador(ruc, soloNatural) {
+            if (!/^\d{13}$/.test(ruc)) return false;
+            if (ruc.slice(-3) !== '001') return false;
+            var prov = parseInt(ruc.substring(0, 2), 10);
+            if (!((prov >= 1 && prov <= 24) || prov === 30)) return false;
+            var d3 = parseInt(ruc.charAt(2), 10);
+            if (d3 < 6) return validarCedulaEcuador(ruc.substring(0, 10));
+            if (soloNatural) return false;
+            if (d3 === 9) {
+                var coef9 = [4, 3, 2, 7, 6, 5, 4, 3, 2], s9 = 0;
+                for (var i = 0; i < 9; i++) s9 += parseInt(ruc.charAt(i), 10) * coef9[i];
+                var r9 = s9 % 11, v9 = r9 === 0 ? 0 : 11 - r9;
+                return v9 < 10 && v9 === parseInt(ruc.charAt(9), 10);
+            }
+            if (d3 === 6) {
+                var coef6 = [3, 2, 7, 6, 5, 4, 3, 2], s6 = 0;
+                for (var j = 0; j < 8; j++) s6 += parseInt(ruc.charAt(j), 10) * coef6[j];
+                var r6 = s6 % 11, v6 = r6 === 0 ? 0 : 11 - r6;
+                return v6 < 10 && v6 === parseInt(ruc.charAt(8), 10);
+            }
+            return false;
+        }
+
         function limpiarErrCli() {
-            document.getElementById('txtCliNombre').classList.remove('cli-input--err');
+            ['txtCliNombre', 'txtCliIdent', 'txtCliTel', 'txtCliEmail'].forEach(function (id) {
+                var el = document.getElementById(id);
+                if (el) el.classList.remove('cli-input--err');
+            });
             document.getElementById('errCliNombre').classList.remove('show');
             var ban = document.getElementById('errCliGeneral');
             ban.classList.remove('show'); ban.textContent = '';
@@ -533,6 +639,7 @@
 
             var pOpts = (CLI_PAISES || []).map(function (p) { return { val: p.id, text: p.nombre }; });
             renderCliSelect('csCliPais', pOpts, c ? c.paisId : (pOpts[0] ? pOpts[0].val : 1));
+            actualizarCamposPorPaisCli();
 
             document.getElementById('modalCliBg').classList.add('open');
         }
@@ -542,14 +649,80 @@
         function guardarCliente() {
             limpiarErrCli();
             var id = parseInt(document.getElementById('hdCliId').value, 10) || 0;
-            var inp = document.getElementById('txtCliNombre');
-            var nombre = (inp.value || '').trim();
+            var inpNom = document.getElementById('txtCliNombre');
+            var inpIdn = document.getElementById('txtCliIdent');
+            var inpTel = document.getElementById('txtCliTel');
+            var inpEml = document.getElementById('txtCliEmail');
+
+            var nombre = (inpNom.value || '').trim();
+            var ident = (inpIdn.value || '').trim();
+            var tipo = csCliVals['csCliTipo'] || 'EMPRESA';
+            var paisId = csCliVals['csCliPais'] || 1;
+            var telefono = (inpTel.value || '').trim();
+            var email = (inpEml.value || '').trim();
+
+            var errores = [];
+            var firstBad = null;
+
             if (!nombre) {
-                inp.classList.add('cli-input--err');
+                inpNom.classList.add('cli-input--err');
                 document.getElementById('errCliNombre').classList.add('show');
-                inp.focus();
+                errores.push('El <strong>Nombre o razón social</strong> es obligatorio.');
+                if (!firstBad) firstBad = inpNom;
+            }
+
+            if (esEcuadorCli()) {
+                if (tipo === 'EMPRESA') {
+                    if (!validarRucEcuador(ident, false)) {
+                        inpIdn.classList.add('cli-input--err');
+                        errores.push('Para <strong>Ecuador (Empresa)</strong>, el RUC debe tener 13 dígitos válidos, terminar en <strong>001</strong> y cumplir el dígito verificador.');
+                        if (!firstBad) firstBad = inpIdn;
+                    }
+                } else {
+                    if (!(validarCedulaEcuador(ident) || validarRucEcuador(ident, true))) {
+                        inpIdn.classList.add('cli-input--err');
+                        errores.push('Para <strong>Ecuador (Persona)</strong>, ingresa una cédula válida de 10 dígitos o un RUC persona natural de 13 dígitos.');
+                        if (!firstBad) firstBad = inpIdn;
+                    }
+                }
+            } else {
+                if (!/^[A-Za-z0-9-]{5,20}$/.test(ident)) {
+                    inpIdn.classList.add('cli-input--err');
+                    errores.push('Para clientes internacionales, el <strong>RUC / Cédula / ID</strong> debe tener entre 5 y 20 caracteres alfanuméricos o guiones.');
+                    if (!firstBad) firstBad = inpIdn;
+                }
+            }
+
+            if (telefono && !/^\+?[0-9\s-]{6,25}$/.test(telefono)) {
+                inpTel.classList.add('cli-input--err');
+                errores.push('El <strong>Teléfono</strong> solo puede contener dígitos, espacios, guiones y un <code>+</code> inicial.');
+                if (!firstBad) firstBad = inpTel;
+            }
+
+            if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+                inpEml.classList.add('cli-input--err');
+                errores.push('El <strong>Correo electrónico</strong> no tiene un formato válido.');
+                if (!firstBad) firstBad = inpEml;
+            }
+
+            if (errores.length > 0) {
+                if (window.Swal) {
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'Revisa los datos del cliente',
+                        html: '<ul style="text-align:left;margin:0;padding-left:18px;font-size:13.5px;line-height:1.5;"><li>' + errores.join('</li><li>') + '</li></ul>',
+                        confirmButtonText: 'Entendido',
+                        confirmButtonColor: '#2563eb'
+                    }).then(function () { if (firstBad) firstBad.focus(); });
+                } else {
+                    var ban = document.getElementById('errCliGeneral');
+                    ban.innerHTML = errores.join('<br/>');
+                    ban.classList.add('show');
+                    if (firstBad) firstBad.focus();
+                }
                 return;
             }
+
             fetch('GuardarCliente.ashx', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json; charset=utf-8' },
@@ -557,11 +730,11 @@
                     accion: id > 0 ? 'editar' : 'crear',
                     clienteId: id,
                     nombre: nombre,
-                    identificacion: (document.getElementById('txtCliIdent').value || '').trim(),
-                    tipo: csCliVals['csCliTipo'] || 'EMPRESA',
-                    paisId: csCliVals['csCliPais'] || 1,
-                    telefono: (document.getElementById('txtCliTel').value || '').trim(),
-                    email: (document.getElementById('txtCliEmail').value || '').trim(),
+                    identificacion: ident,
+                    tipo: tipo,
+                    paisId: paisId,
+                    telefono: telefono,
+                    email: email,
                     direccion: (document.getElementById('txtCliDir').value || '').trim(),
                     activo: cliActivoState
                 })

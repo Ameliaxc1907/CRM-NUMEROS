@@ -295,6 +295,16 @@ public class GuardarSolicitudHandler : IHttpHandler, IRequiresSessionState
                 string solTextVal = Str(data, "solicitante");
                 int paisVal = IntVal(data, "paisId");
                 string ambVal = Str(data, "ambito", "LOCAL").ToUpperInvariant();
+                if (paisVal > 0)
+                {
+                    using (SqlCommand cmdPais = new SqlCommand("SELECT TOP 1 Nombre FROM dbo.LegalPaises WHERE PaisId = @P", con))
+                    {
+                        cmdPais.Parameters.AddWithValue("@P", paisVal);
+                        object op = cmdPais.ExecuteScalar();
+                        if (op != null && op != DBNull.Value)
+                            ambVal = Convert.ToString(op).Trim().Equals("Ecuador", StringComparison.OrdinalIgnoreCase) ? "LOCAL" : "INTERNACIONAL";
+                    }
+                }
                 string matVal = Str(data, "materia", "Asesoría");
                 string prioVal = Str(data, "prioridad", "NORMAL").ToUpperInvariant();
                 string estVal = Str(data, "estado", "RECIBIDA").ToUpperInvariant();

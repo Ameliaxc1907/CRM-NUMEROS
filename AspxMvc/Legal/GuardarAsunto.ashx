@@ -29,6 +29,13 @@ public class GuardarAsuntoHandler : IHttpHandler, IRequiresSessionState
 
         try
         {
+            string qsAccion = (context.Request["accion"] ?? "").Trim().ToLowerInvariant();
+            if (qsAccion == "exportar_excel")
+            {
+                ExportarCatalogoExcel(context);
+                return;
+            }
+
             string body;
             using (var reader = new StreamReader(context.Request.InputStream))
                 body = reader.ReadToEnd();
@@ -38,6 +45,39 @@ public class GuardarAsuntoHandler : IHttpHandler, IRequiresSessionState
                 throw new Exception("Datos vacíos.");
 
             string accion = data.ContainsKey("accion") ? Convert.ToString(data["accion"]).Trim().ToLowerInvariant() : "crear";
+
+            if (accion == "reasignar_masivo")
+            {
+                string origen = data.ContainsKey("origen") && data["origen"] != null ? Convert.ToString(data["origen"]).Trim() : "";
+                string destino = data.ContainsKey("destino") && data["destino"] != null ? Convert.ToString(data["destino"]).Trim() : "";
+                if (string.IsNullOrWhiteSpace(origen) || string.IsNullOrWhiteSpace(destino))
+                    throw new Exception("Selecciona el responsable actual y la nueva abogada responsable.");
+                if (origen.Equals(destino, StringComparison.OrdinalIgnoreCase))
+                    throw new Exception("El responsable origen y destino deben ser distintos.");
+
+                int actualizados = 0;
+                using (SqlConnection con = new SqlConnection(CadenaConexionLegal))
+                {
+                    con.Open();
+                    using (SqlCommand cmdChk = new SqlCommand("SELECT COUNT(*) FROM dbo.LegalResponsables WHERE Activo = 1 AND LTRIM(RTRIM(Nombre)) = @Dest", con))
+                    {
+                        cmdChk.Parameters.AddWithValue("@Dest", destino);
+                        if (Convert.ToInt32(cmdChk.ExecuteScalar()) == 0)
+                            throw new Exception("La responsable de destino no está activa en Configuración Legal.");
+                    }
+                    using (SqlCommand cmdReasig = new SqlCommand(@"
+                        UPDATE dbo.LegalExpedientes
+                        SET AbogadaResponsable = @Dest
+                        WHERE LTRIM(RTRIM(ISNULL(AbogadaResponsable, ''))) = @Orig", con))
+                    {
+                        cmdReasig.Parameters.AddWithValue("@Dest", destino);
+                        cmdReasig.Parameters.AddWithValue("@Orig", origen);
+                        actualizados = cmdReasig.ExecuteNonQuery();
+                    }
+                }
+                context.Response.Write(js.Serialize(new { success = true, actualizados = actualizados }));
+                return;
+            }
 
             string titulo = data.ContainsKey("titulo") ? Convert.ToString(data["titulo"]).Trim() : "";
             if (string.IsNullOrWhiteSpace(titulo))
@@ -74,9 +114,28 @@ public class GuardarAsuntoHandler : IHttpHandler, IRequiresSessionState
                     if (!int.TryParse(cleanId, out expId) || expId <= 0)
                         throw new Exception("Expediente inválido.");
 
+                    string paisNombre = "Ecuador";
+                    using (SqlCommand cmdP = new SqlCommand("SELECT TOP 1 Nombre FROM dbo.LegalPaises WHERE PaisId = @P", con))
+                    {
+                        cmdP.Parameters.AddWithValue("@P", paisId);
+                        object op = cmdP.ExecuteScalar();
+                        if (op != null && op != DBNull.Value) paisNombre = Convert.ToString(op).Trim();
+                    }
+                    string clienteNombre = "";
+                    using (SqlCommand cmdC = new SqlCommand("SELECT TOP 1 NombreRazonSocial FROM dbo.LegalClientes WHERE ClienteId = @C", con))
+                    {
+                        cmdC.Parameters.AddWithValue("@C", clienteId);
+                        object oc = cmdC.ExecuteScalar();
+                        if (oc != null && oc != DBNull.Value) clienteNombre = Convert.ToString(oc).Trim();
+                    }
+                    ambito = paisNombre.Equals("Ecuador", StringComparison.OrdinalIgnoreCase) ? "LOCAL" : "INTERNACIONAL";
+
                     string sqlUpd = @"
                         UPDATE dbo.LegalExpedientes
                         SET Titulo = @Titulo,
+                            ClienteId = @ClienteId,
+                            PaisId = @PaisId,
+                            Ambito = @Ambito,
                             Materia = @Materia,
                             Estado = @Estado,
                             AbogadaResponsable = @Responsable,
@@ -89,6 +148,9 @@ public class GuardarAsuntoHandler : IHttpHandler, IRequiresSessionState
                     {
                         cmd.Parameters.AddWithValue("@ExpedienteId", expId);
                         cmd.Parameters.AddWithValue("@Titulo", titulo);
+                        cmd.Parameters.AddWithValue("@ClienteId", clienteId);
+                        cmd.Parameters.AddWithValue("@PaisId", paisId);
+                        cmd.Parameters.AddWithValue("@Ambito", ambito);
                         cmd.Parameters.AddWithValue("@Materia", materia);
                         cmd.Parameters.AddWithValue("@Estado", estado);
                         cmd.Parameters.AddWithValue("@Responsable", responsable);
@@ -104,6 +166,11 @@ public class GuardarAsuntoHandler : IHttpHandler, IRequiresSessionState
                         success = true,
                         expedienteId = expId,
                         titulo = titulo,
+                        clienteId = clienteId,
+                        cliente = clienteNombre,
+                        paisId = paisId,
+                        pais = paisNombre,
+                        ambito = ambito,
                         materia = materia,
                         estado = estado,
                         responsable = responsable,
@@ -185,6 +252,104 @@ public class GuardarAsuntoHandler : IHttpHandler, IRequiresSessionState
             context.Response.StatusCode = 500;
             context.Response.Write(js.Serialize(new { success = false, mensaje = "Ocurrió un error al procesar la solicitud." }));
         }
+    }
+
+    private static void ExportarCatalogoExcel(HttpContext context)
+    {
+        string rawIds = (context.Request["ids"] ?? "").Trim();
+        var idList = new List<int>();
+        if (!string.IsNullOrEmpty(rawIds))
+        {
+            foreach (string part in rawIds.Split(','))
+            {
+                int idVal;
+                if (int.TryParse(part.Replace("EXP-", "").Trim(), out idVal) && idVal > 0)
+                    idList.Add(idVal);
+            }
+        }
+
+        context.Response.Clear();
+        context.Response.ContentType = "application/vnd.ms-excel";
+        context.Response.ContentEncoding = System.Text.Encoding.UTF8;
+        context.Response.Charset = "utf-8";
+        context.Response.AddHeader("Content-Disposition", "attachment; filename=Catalogo_Asuntos_Legal.xls");
+
+        var sb = new System.Text.StringBuilder();
+        sb.AppendLine("<html><head><meta http-equiv=\"Content-Type\" content=\"text/html; charset=utf-8\" />");
+        sb.AppendLine("<style>");
+        sb.AppendLine("body{font-family:Calibri,Arial,sans-serif;font-size:11pt;color:#1E293B;}");
+        sb.AppendLine("table{border-collapse:collapse;width:100%;}");
+        sb.AppendLine("th{background-color:#0F294A;color:#FFFFFF;font-weight:bold;border:1px solid #D1D5DB;padding:8px 10px;text-align:left;font-size:10.5pt;}");
+        sb.AppendLine("td{border:1px solid #D1D5DB;padding:7px 10px;vertical-align:middle;font-size:10pt;}");
+        sb.AppendLine("</style></head><body>");
+
+        string fechaGen = DateTime.UtcNow.AddHours(-5).ToString("dd/MM/yyyy HH:mm");
+        sb.AppendLine("<table>");
+        sb.AppendLine("<tr><td colspan=\"8\" style=\"background:#0F294A;color:#FFFFFF;font-size:13pt;font-weight:bold;padding:12px 10px;border:1px solid #0F294A;\">CATÁLOGO DE ASUNTOS LEGALES — NÚMEROS ONE</td></tr>");
+        sb.AppendLine("<tr><td colspan=\"8\" style=\"background:#EFF6FF;color:#334155;font-size:9.5pt;padding:6px 10px;border:1px solid #D1D5DB;\">Generado el: " + HttpUtility.HtmlEncode(fechaGen) + "</td></tr>");
+        sb.AppendLine("<tr>");
+        sb.AppendLine("<th style=\"width:110px;\">Código</th>");
+        sb.AppendLine("<th style=\"width:280px;\">Asunto</th>");
+        sb.AppendLine("<th style=\"width:200px;\">Cliente</th>");
+        sb.AppendLine("<th style=\"width:110px;\">País</th>");
+        sb.AppendLine("<th style=\"width:130px;\">Tipo / Materia</th>");
+        sb.AppendLine("<th style=\"width:120px;\">Estado</th>");
+        sb.AppendLine("<th style=\"width:170px;\">Responsable</th>");
+        sb.AppendLine("<th style=\"width:130px;\">Fecha Vencimiento</th>");
+        sb.AppendLine("</tr>");
+
+        using (SqlConnection con = new SqlConnection(CadenaConexionLegal))
+        {
+            con.Open();
+            string whereClause = idList.Count > 0 ? "WHERE e.ExpedienteId IN (" + string.Join(",", idList) + ")" : "";
+            string sql = @"
+                SELECT e.ExpedienteId, e.CodigoIdentificador, e.Titulo,
+                       ISNULL(c.NombreRazonSocial, 'Sin cliente') AS Cliente,
+                       ISNULL(p.Nombre, 'Ecuador') AS Pais,
+                       ISNULL(e.Materia, 'General') AS Materia,
+                       ISNULL(e.Estado, 'ACTIVO') AS Estado,
+                       ISNULL(NULLIF(LTRIM(RTRIM(e.AbogadaResponsable)), ''), 'Sin asignar') AS Responsable,
+                       e.FechaCierre
+                FROM dbo.LegalExpedientes e
+                LEFT JOIN dbo.LegalClientes c ON e.ClienteId = c.ClienteId
+                LEFT JOIN dbo.LegalPaises p ON e.PaisId = p.PaisId
+                " + whereClause + @"
+                ORDER BY e.ExpedienteId DESC";
+
+            using (SqlCommand cmd = new SqlCommand(sql, con))
+            using (SqlDataReader r = cmd.ExecuteReader())
+            {
+                int idx = 0;
+                while (r.Read())
+                {
+                    string bg = (idx % 2 == 1) ? "#F8FAFC" : "#FFFFFF";
+                    idx++;
+                    string cod = Convert.ToString(r["CodigoIdentificador"] ?? "");
+                    if (string.IsNullOrWhiteSpace(cod)) cod = "EXP-" + r["ExpedienteId"];
+                    string tit = Convert.ToString(r["Titulo"] ?? "");
+                    string cli = Convert.ToString(r["Cliente"] ?? "");
+                    string pais = Convert.ToString(r["Pais"] ?? "");
+                    string mat = Convert.ToString(r["Materia"] ?? "");
+                    string est = Convert.ToString(r["Estado"] ?? "");
+                    string resp = Convert.ToString(r["Responsable"] ?? "");
+                    string vence = r["FechaCierre"] == DBNull.Value ? "Por definir" : Convert.ToDateTime(r["FechaCierre"]).ToString("dd/MM/yyyy");
+
+                    sb.Append("<tr style=\"background-color:").Append(bg).Append(";\">")
+                      .Append("<td style=\"font-weight:bold;\">").Append(HttpUtility.HtmlEncode(cod)).Append("</td>")
+                      .Append("<td>").Append(HttpUtility.HtmlEncode(tit)).Append("</td>")
+                      .Append("<td>").Append(HttpUtility.HtmlEncode(cli)).Append("</td>")
+                      .Append("<td>").Append(HttpUtility.HtmlEncode(pais)).Append("</td>")
+                      .Append("<td>").Append(HttpUtility.HtmlEncode(mat)).Append("</td>")
+                      .Append("<td>").Append(HttpUtility.HtmlEncode(est)).Append("</td>")
+                      .Append("<td>").Append(HttpUtility.HtmlEncode(resp)).Append("</td>")
+                      .Append("<td>").Append(HttpUtility.HtmlEncode(vence)).Append("</td>")
+                      .AppendLine("</tr>");
+                }
+            }
+        }
+
+        sb.AppendLine("</table></body></html>");
+        context.Response.Write(sb.ToString());
     }
 
     public bool IsReusable { get { return false; } }

@@ -99,7 +99,7 @@
                         clientes.Add(new { id = Convert.ToInt32(r["ClienteId"]), nombre = Convert.ToString(r["NombreRazonSocial"]) });
                 }
 
-                using (SqlCommand cmd = new SqlCommand("SELECT PaisId, Nombre FROM dbo.LegalPaises ORDER BY CASE WHEN Nombre='Ecuador' THEN 0 ELSE 1 END, Nombre", con))
+                using (SqlCommand cmd = new SqlCommand("SELECT PaisId, Nombre FROM dbo.LegalPaises WHERE ISNULL(Activo, 1) = 1 ORDER BY CASE WHEN Nombre='Ecuador' THEN 0 ELSE 1 END, Nombre", con))
                 using (SqlDataReader r = cmd.ExecuteReader())
                 {
                     while (r.Read())
@@ -107,13 +107,13 @@
                 }
 
                 var fotosResp = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-                using (SqlCommand cmd = new SqlCommand("SELECT Nombre, Activo, ISNULL(FotoBase64,'') AS FotoBase64 FROM dbo.LegalResponsables ORDER BY Nombre", con))
+                using (SqlCommand cmd = new SqlCommand("SELECT Nombre, ISNULL(FotoBase64,'') AS FotoBase64 FROM dbo.LegalResponsables WHERE Activo = 1 ORDER BY Nombre", con))
                 using (SqlDataReader r = cmd.ExecuteReader())
                 {
                     while (r.Read())
                     {
                         string n = Convert.ToString(r["Nombre"]);
-                        if (Convert.ToBoolean(r["Activo"])) responsables.Add(n);
+                        if (!string.IsNullOrWhiteSpace(n)) responsables.Add(n);
                         string f = Convert.ToString(r["FotoBase64"]);
                         if (!string.IsNullOrEmpty(n) && !string.IsNullOrEmpty(f)) fotosResp[n] = f;
                     }
@@ -151,7 +151,7 @@
                         string solTxt = Convert.ToString(r["SolicitanteTexto"]);
                         int paisId = r["PaisId"] != DBNull.Value ? Convert.ToInt32(r["PaisId"]) : 0;
                         string paisNom = Convert.ToString(r["PaisNombre"]);
-                        string amb = Convert.ToString(r["Ambito"]).ToUpperInvariant();
+                        string amb = paisNom.Equals("Ecuador", StringComparison.OrdinalIgnoreCase) ? "LOCAL" : "INTERNACIONAL";
                         string mat = Convert.ToString(r["Materia"]);
                         string prio = Convert.ToString(r["Prioridad"]).ToUpperInvariant();
                         string est = Convert.ToString(r["Estado"]).ToUpperInvariant();
@@ -235,9 +235,9 @@
                 }
             }
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-            sb.Append("<tr><td colspan='7' style='color:#dc2626;padding:20px;'>Error cargando solicitudes: " + Server.HtmlEncode(ex.Message) + "</td></tr>");
+            sb.Append("<tr><td colspan='7' style='color:#dc2626;padding:20px;'>No se pudieron cargar las solicitudes. Inténtalo nuevamente.</td></tr>");
         }
 
         if (sb.Length == 0)
@@ -706,6 +706,61 @@
                 for (var i = 0; i < all.length; i++) all[i].classList.toggle('active', all[i] === optEl);
                 wrap.classList.remove('open');
             }
+            if (id === 'csPais') {
+                syncAmbitoPorPaisSol(val);
+            } else if (id === 'csAmbito') {
+                syncPaisPorAmbitoSol(val);
+            }
+        }
+
+        function setCSelectValueSol(id, val) {
+            var wrap = document.getElementById(id);
+            if (!wrap) return;
+            var opts = wrap.querySelectorAll('.sol-cselect-opt');
+            for (var i = 0; i < opts.length; i++) {
+                if (String(opts[i].getAttribute('data-val')) === String(val)) {
+                    csValues[id] = String(val);
+                    wrap.querySelector('.cs-lbl').textContent = opts[i].textContent;
+                    for (var j = 0; j < opts.length; j++) opts[j].classList.toggle('active', j === i);
+                    break;
+                }
+            }
+        }
+
+        function getPaisNombreSol(pid) {
+            var list = (SOL_CAT && SOL_CAT.paises) ? SOL_CAT.paises : [];
+            for (var i = 0; i < list.length; i++) {
+                if (String(list[i].id) === String(pid)) return String(list[i].nombre || '');
+            }
+            return '';
+        }
+
+        function syncAmbitoPorPaisSol(paisId) {
+            var nom = getPaisNombreSol(paisId).trim().toLowerCase();
+            if (!nom) return;
+            setCSelectValueSol('csAmbito', nom === 'ecuador' ? 'LOCAL' : 'INTERNACIONAL');
+        }
+
+        function syncPaisPorAmbitoSol(amb) {
+            var list = (SOL_CAT && SOL_CAT.paises) ? SOL_CAT.paises : [];
+            if (amb === 'LOCAL') {
+                for (var i = 0; i < list.length; i++) {
+                    if (String(list[i].nombre || '').trim().toLowerCase() === 'ecuador') {
+                        setCSelectValueSol('csPais', list[i].id);
+                        break;
+                    }
+                }
+            } else if (amb === 'INTERNACIONAL') {
+                var curNom = getPaisNombreSol(csValues['csPais']).trim().toLowerCase();
+                if (curNom === 'ecuador') {
+                    for (var j = 0; j < list.length; j++) {
+                        if (String(list[j].nombre || '').trim().toLowerCase() !== 'ecuador') {
+                            setCSelectValueSol('csPais', list[j].id);
+                            break;
+                        }
+                    }
+                }
+            }
         }
 
         function cerrarCSelectsSol(target) {
@@ -806,6 +861,7 @@
             var paisOpts = [];
             (SOL_CAT.paises || []).forEach(function (p) { paisOpts.push({ val: p.id, text: p.nombre }); });
             renderCSelect('csPais', paisOpts, s ? s.paisId : (paisOpts[0] ? paisOpts[0].val : 1));
+            syncAmbitoPorPaisSol(csValues['csPais']);
 
             var respOpts = [{ val: '', text: '-- Por asignar --' }];
             (SOL_CAT.responsables || []).forEach(function (r) { respOpts.push({ val: r, text: r }); });
