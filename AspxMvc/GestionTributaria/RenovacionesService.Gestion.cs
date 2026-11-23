@@ -197,5 +197,394 @@ namespace AspxMvc.GestionTributaria
             public string ProcesoVenta { get; set; }
             public string Usuario { get; set; }
         }
+
+        internal sealed class RecurrenciaGrupo1Item
+        {
+            public int? SerieId { get; set; }
+            public int ServicioId { get; set; }
+            public string Servicio { get; set; }
+            public int PeriodicidadId { get; set; }
+            public string Periodicidad { get; set; }
+            public DateTime? FechaInicio { get; set; }
+            public DateTime? UltimoPeriodoAtendido { get; set; }
+            public int? UltimaVentaId { get; set; }
+            public string UltimaVentaProceso { get; set; }
+            public DateTime? ProximoPeriodoHabilitado { get; set; }
+            public int? RenovacionPendienteId { get; set; }
+            public string RenovacionesPendientesTexto { get; set; }
+            public bool Activa { get; set; }
+            public bool CorrespondeAtencion { get; set; }
+            public string EstadoTexto { get; set; }
+        }
+
+        internal sealed class RecurrenciaGrupo1Resumen
+        {
+            public List<RecurrenciaGrupo1Item> Items { get; private set; }
+            public bool TieneRecurrencias { get { return Items.Count > 0; } }
+            public bool PermiteProcesar { get; set; }
+            public string MensajeBloqueo { get; set; }
+            public int? RenovacionPendienteId { get; set; }
+
+            public RecurrenciaGrupo1Resumen()
+            {
+                Items = new List<RecurrenciaGrupo1Item>();
+                PermiteProcesar = true;
+            }
+        }
+
+        private sealed class SerieGrupo1Row
+        {
+            public SerieGrupo1Row() { }
+            public int SerieId { get; set; }
+            public int ServicioId { get; set; }
+            public string Servicio { get; set; }
+            public int PeriodicidadId { get; set; }
+            public string Periodicidad { get; set; }
+            public DateTime FechaInicio { get; set; }
+            public bool Activa { get; set; }
+            public int VentaOriginalId { get; set; }
+            public string ProcesoOriginal { get; set; }
+            public DateTime? UltimoPeriodoRenovado { get; set; }
+            public int? UltimaVentaRenovadaId { get; set; }
+            public string UltimoProcesoRenovado { get; set; }
+        }
+
+        private sealed class RenovacionPendienteRow
+        {
+            public RenovacionPendienteRow() { }
+            public int Id { get; set; }
+            public int SerieId { get; set; }
+            public DateTime Periodo { get; set; }
+            public string Estado { get; set; }
+            public int? VentaNuevaId { get; set; }
+        }
+
+        private sealed class LegacyPeriodServRow
+        {
+            public LegacyPeriodServRow() { }
+            public int ServicioId { get; set; }
+            public string Servicio { get; set; }
+            public int PeriodicidadId { get; set; }
+            public string Periodicidad { get; set; }
+            public string Estado { get; set; }
+            public int? UltimaVentaId { get; set; }
+            public string UltimoProceso { get; set; }
+            public DateTime? UltimaFechaVenta { get; set; }
+            public string UltimoAnio { get; set; }
+            public string UltimoMes { get; set; }
+        }
+
+        internal static RecurrenciaGrupo1Resumen ConsultarRecurrenciaGrupo1(int clienteId, DateTime hoy)
+        {
+            var resumen = new RecurrenciaGrupo1Resumen();
+            if (clienteId <= 0) return resumen;
+
+            DateTime mesActual = RenovacionesReglas.Mes(hoy);
+            using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+            {
+                bool tieneTablasRenovacion = Disponible();
+                var serviciosEnSerie = new HashSet<int>();
+
+                if (tieneTablasRenovacion)
+                {
+                    var series = db.Database.SqlQuery<SerieGrupo1Row>(@"
+                        SELECT E.Id AS SerieId, E.ServicioId, S.descripcion AS Servicio,
+                               E.Periodicidad AS PeriodicidadId, ISNULL(P.descripcion, '') AS Periodicidad,
+                               E.FechaInicio, E.Activa, E.VentaOriginalId, ISNULL(VO.proceso, '') AS ProcesoOriginal,
+                               Ult.Periodo AS UltimoPeriodoRenovado, Ult.VentaNuevaId AS UltimaVentaRenovadaId,
+                               ISNULL(Ult.Proceso, '') AS UltimoProcesoRenovado
+                        FROM dbo.SC_RenovacionSerie E
+                        JOIN dbo.GTSERVICIOS S ON S.idServicio = E.ServicioId
+                        LEFT JOIN dbo.GTIVAPERIODICIDAD P ON P.idPeriodicidad = E.Periodicidad
+                        LEFT JOIN dbo.GTCLIENTESSERVICIOS VO ON VO.sec = E.VentaOriginalId
+                        OUTER APPLY (
+                            SELECT TOP (1) R.Periodo, R.VentaNuevaId, VH.proceso AS Proceso
+                            FROM dbo.SC_Renovacion R
+                            LEFT JOIN dbo.GTCLIENTESSERVICIOS VH ON VH.sec = R.VentaNuevaId
+                            WHERE R.SerieId = E.Id AND R.Estado = 'RENOVADA'
+                              AND (VH.sec IS NULL OR (ISNULL(VH.estado,'') <> 'ELIMINADO' AND ISNULL(VH.estadoEliminado,'NO') <> 'SI'))
+                            ORDER BY R.Periodo DESC, R.Id DESC
+                        ) Ult
+                        WHERE E.ClienteId = @cliente
+                        ORDER BY CASE WHEN E.ServicioId = 61 THEN 0 ELSE 1 END, E.Activa DESC, E.Id DESC",
+                        new SqlParameter("@cliente", clienteId)).ToList();
+
+                    var serieIds = series.Select(s => s.SerieId).ToList();
+                    var pendientesPorSerie = new Dictionary<int, List<RenovacionPendienteRow>>();
+                    if (serieIds.Count > 0)
+                    {
+                        string inIds = string.Join(",", serieIds);
+                        var pendientes = db.Database.SqlQuery<RenovacionPendienteRow>(@"
+                            SELECT Id, SerieId, Periodo, Estado, VentaNuevaId
+                            FROM dbo.SC_Renovacion
+                            WHERE SerieId IN (" + inIds + @") AND Estado IN ('PENDIENTE','CONFIRMADA') AND VentaNuevaId IS NULL
+                            ORDER BY Periodo ASC, Id ASC").ToList();
+                        foreach (var p in pendientes)
+                        {
+                            List<RenovacionPendienteRow> lista;
+                            if (!pendientesPorSerie.TryGetValue(p.SerieId, out lista))
+                            {
+                                lista = new List<RenovacionPendienteRow>();
+                                pendientesPorSerie[p.SerieId] = lista;
+                            }
+                            lista.Add(p);
+                        }
+                    }
+
+                    foreach (var s in series)
+                    {
+                        serviciosEnSerie.Add(s.ServicioId);
+                        int meses = RenovacionesReglas.Meses(s.PeriodicidadId);
+                        DateTime basePeriodo = s.UltimoPeriodoRenovado ?? RenovacionesReglas.Mes(s.FechaInicio);
+                        DateTime? proximo = meses > 0 ? (DateTime?)basePeriodo.AddMonths(meses) : null;
+                        List<RenovacionPendienteRow> pendList;
+                        pendientesPorSerie.TryGetValue(s.SerieId, out pendList);
+                        pendList = pendList ?? new List<RenovacionPendienteRow>();
+
+                        bool corresponde = !s.Activa || pendList.Count > 0 || (proximo.HasValue && proximo.Value <= mesActual);
+                        string pendTexto = pendList.Count > 0
+                            ? string.Join(", ", pendList.Select(p => p.Periodo.ToString("MM/yyyy")))
+                            : "Ninguna";
+                        DateTime? proximoMostrado = pendList.Count > 0 ? pendList[0].Periodo : proximo;
+
+                        var item = new RecurrenciaGrupo1Item
+                        {
+                            SerieId = s.SerieId,
+                            ServicioId = s.ServicioId,
+                            Servicio = s.Servicio,
+                            PeriodicidadId = s.PeriodicidadId,
+                            Periodicidad = string.IsNullOrWhiteSpace(s.Periodicidad) ? AspxMvc.Clases.PeriodicidadComercialServicio.Nombre(s.PeriodicidadId) : s.Periodicidad,
+                            FechaInicio = s.FechaInicio,
+                            UltimoPeriodoAtendido = s.UltimoPeriodoRenovado ?? RenovacionesReglas.Mes(s.FechaInicio),
+                            UltimaVentaId = s.UltimaVentaRenovadaId ?? s.VentaOriginalId,
+                            UltimaVentaProceso = !string.IsNullOrWhiteSpace(s.UltimoProcesoRenovado) ? s.UltimoProcesoRenovado : s.ProcesoOriginal,
+                            ProximoPeriodoHabilitado = proximoMostrado,
+                            RenovacionPendienteId = pendList.Count > 0 ? (int?)pendList[0].Id : null,
+                            RenovacionesPendientesTexto = pendTexto,
+                            Activa = s.Activa,
+                            CorrespondeAtencion = corresponde,
+                            EstadoTexto = !s.Activa ? "Inactiva" : (pendList.Count > 0 ? "Pendiente (" + pendList.Count + ")" : (corresponde ? "Activa - Habilitada" : "Activa - En espera"))
+                        };
+                        resumen.Items.Add(item);
+
+                        if (s.ServicioId == OrdenesDevolucionesService.ServicioIvaTerceraEdadId && s.Activa)
+                        {
+                            if (item.RenovacionPendienteId.HasValue && !resumen.RenovacionPendienteId.HasValue)
+                                resumen.RenovacionPendienteId = item.RenovacionPendienteId;
+                            if (!corresponde)
+                            {
+                                resumen.PermiteProcesar = false;
+                                resumen.MensajeBloqueo = "Todavía no corresponde una nueva atención para " + item.Servicio
+                                    + " (" + item.Periodicidad + "). Último período atendido: "
+                                    + (item.UltimoPeriodoAtendido.HasValue ? item.UltimoPeriodoAtendido.Value.ToString("MM/yyyy") : "No registrado")
+                                    + ". Próximo período habilitado: "
+                                    + (item.ProximoPeriodoHabilitado.HasValue ? item.ProximoPeriodoHabilitado.Value.ToString("MM/yyyy") : "No registrado") + ".";
+                            }
+                        }
+                    }
+                }
+
+                // Complementar con configuraciones en dbo.GTCLIENTEPERIODSERV si no tienen serie registrada en SC_RenovacionSerie
+                bool tienePeriodServ = db.Database.SqlQuery<int>(
+                    "SELECT CASE WHEN OBJECT_ID('dbo.GTCLIENTEPERIODSERV','U') IS NOT NULL THEN 1 ELSE 0 END").Single() == 1;
+                if (tienePeriodServ)
+                {
+                    var legacy = db.Database.SqlQuery<LegacyPeriodServRow>(@"
+                        SELECT GP.idServicio AS ServicioId, S.descripcion AS Servicio,
+                               ISNULL(GP.idPeriodicidad, 0) AS PeriodicidadId, ISNULL(P.descripcion, '') AS Periodicidad,
+                               ISNULL(GP.estado, 'false') AS Estado,
+                               Ult.sec AS UltimaVentaId, ISNULL(Ult.proceso, '') AS UltimoProceso,
+                               Ult.FechaVenta AS UltimaFechaVenta, Ult.anio AS UltimoAnio, Ult.mes AS UltimoMes
+                        FROM dbo.GTCLIENTEPERIODSERV GP
+                        JOIN dbo.GTSERVICIOS S ON S.idServicio = GP.idServicio
+                        LEFT JOIN dbo.GTIVAPERIODICIDAD P ON P.idPeriodicidad = GP.idPeriodicidad
+                        OUTER APPLY (
+                            SELECT TOP (1) V.sec, V.proceso, V.FechaVenta, V.anio, V.mes
+                            FROM dbo.GTCLIENTESSERVICIOS V
+                            WHERE V.idCliente = GP.idCliente AND V.idServicio = GP.idServicio
+                              AND ISNULL(V.estado, '') NOT IN ('ELIMINADO','COTIZACION','INCOMPLETA')
+                              AND ISNULL(V.estadoEliminado, 'NO') <> 'SI'
+                            ORDER BY V.sec DESC
+                        ) Ult
+                        WHERE GP.idCliente = @cliente",
+                        new SqlParameter("@cliente", clienteId)).ToList();
+
+                    foreach (var l in legacy)
+                    {
+                        if (serviciosEnSerie.Contains(l.ServicioId)) continue;
+                        bool activa = string.Equals((l.Estado ?? "").Trim(), "true", StringComparison.OrdinalIgnoreCase);
+                        int meses = RenovacionesReglas.Meses(l.PeriodicidadId);
+                        DateTime? ultPeriodo = ResolverPeriodoVenta(l.UltimoAnio, l.UltimoMes, l.UltimaFechaVenta);
+                        DateTime? proximo = (activa && meses > 0 && ultPeriodo.HasValue) ? (DateTime?)ultPeriodo.Value.AddMonths(meses) : null;
+                        bool corresponde = !activa || meses == 0 || !proximo.HasValue || proximo.Value <= mesActual;
+
+                        var item = new RecurrenciaGrupo1Item
+                        {
+                            SerieId = null,
+                            ServicioId = l.ServicioId,
+                            Servicio = l.Servicio,
+                            PeriodicidadId = l.PeriodicidadId,
+                            Periodicidad = string.IsNullOrWhiteSpace(l.Periodicidad) ? AspxMvc.Clases.PeriodicidadComercialServicio.Nombre(l.PeriodicidadId) : l.Periodicidad,
+                            FechaInicio = null,
+                            UltimoPeriodoAtendido = ultPeriodo,
+                            UltimaVentaId = l.UltimaVentaId,
+                            UltimaVentaProceso = l.UltimoProceso,
+                            ProximoPeriodoHabilitado = proximo,
+                            RenovacionPendienteId = null,
+                            RenovacionesPendientesTexto = "No registrado",
+                            Activa = activa,
+                            CorrespondeAtencion = corresponde,
+                            EstadoTexto = !activa ? "Inactiva" : (corresponde ? "Activa - Habilitada" : "Activa - En espera")
+                        };
+                        resumen.Items.Add(item);
+
+                        if (l.ServicioId == OrdenesDevolucionesService.ServicioIvaTerceraEdadId && activa && !corresponde && resumen.PermiteProcesar)
+                        {
+                            resumen.PermiteProcesar = false;
+                            resumen.MensajeBloqueo = "Todavía no corresponde una nueva atención para " + item.Servicio
+                                + " (" + item.Periodicidad + "). Último período atendido: "
+                                + ultPeriodo.Value.ToString("MM/yyyy") + ". Próximo período habilitado: "
+                                + proximo.Value.ToString("MM/yyyy") + ".";
+                        }
+                    }
+                }
+            }
+            return resumen;
+        }
+
+        private static DateTime? ResolverPeriodoVenta(string anio, string mes, DateTime? fechaVenta)
+        {
+            int a;
+            if (int.TryParse((anio ?? "").Trim(), out a) && a >= 2000 && a <= 2100)
+            {
+                int m = OrdenesDevolucionesService.NumeroMes(mes);
+                if (m > 0) return new DateTime(a, m, 1);
+                if (fechaVenta.HasValue) return new DateTime(a, fechaVenta.Value.Month, 1);
+                return new DateTime(a, 1, 1);
+            }
+            return fechaVenta.HasValue ? (DateTime?)RenovacionesReglas.Mes(fechaVenta.Value) : null;
+        }
+
+        internal static int? ValidarRecurrenciaGrupo1EnTransaccion(Datos.DB_9AE444_facturacionAvEntities db,
+            int clienteId, int servicioId, string anio, string mes, DateTime fechaVenta, int? renovacionIdExplicita)
+        {
+            if (servicioId != OrdenesDevolucionesService.ServicioIvaTerceraEdadId) return null;
+            if (OrdenesDevolucionesService.ObtenerGrupoTerceraEdad(clienteId) != 1) return null;
+            if (!Disponible()) return null;
+
+            DateTime mesActual = RenovacionesReglas.Mes(DateTime.Today);
+            var seriesActivas = db.Database.SqlQuery<SerieGrupo1Row>(@"
+                SELECT E.Id AS SerieId, E.ServicioId, S.descripcion AS Servicio,
+                       E.Periodicidad AS PeriodicidadId, ISNULL(P.descripcion, '') AS Periodicidad,
+                       E.FechaInicio, E.Activa, E.VentaOriginalId, ISNULL(VO.proceso, '') AS ProcesoOriginal,
+                       Ult.Periodo AS UltimoPeriodoRenovado, Ult.VentaNuevaId AS UltimaVentaRenovadaId,
+                       ISNULL(Ult.Proceso, '') AS UltimoProcesoRenovado
+                FROM dbo.SC_RenovacionSerie E WITH (UPDLOCK, HOLDLOCK)
+                JOIN dbo.GTSERVICIOS S ON S.idServicio = E.ServicioId
+                LEFT JOIN dbo.GTIVAPERIODICIDAD P ON P.idPeriodicidad = E.Periodicidad
+                LEFT JOIN dbo.GTCLIENTESSERVICIOS VO ON VO.sec = E.VentaOriginalId
+                OUTER APPLY (
+                    SELECT TOP (1) R.Periodo, R.VentaNuevaId, VH.proceso AS Proceso
+                    FROM dbo.SC_Renovacion R WITH (UPDLOCK, HOLDLOCK)
+                    LEFT JOIN dbo.GTCLIENTESSERVICIOS VH ON VH.sec = R.VentaNuevaId
+                    WHERE R.SerieId = E.Id AND R.Estado = 'RENOVADA'
+                      AND (VH.sec IS NULL OR (ISNULL(VH.estado,'') <> 'ELIMINADO' AND ISNULL(VH.estadoEliminado,'NO') <> 'SI'))
+                    ORDER BY R.Periodo DESC, R.Id DESC
+                ) Ult
+                WHERE E.ClienteId = @cliente AND E.ServicioId = 61 AND E.Activa = 1
+                ORDER BY E.Id DESC",
+                new SqlParameter("@cliente", clienteId)).ToList();
+
+            if (seriesActivas.Count == 0)
+            {
+                var resumenLegacy = ConsultarRecurrenciaGrupo1(clienteId, DateTime.Today);
+                if (!resumenLegacy.PermiteProcesar)
+                    throw new InvalidOperationException(resumenLegacy.MensajeBloqueo);
+                return null;
+            }
+
+            var serie = seriesActivas[0];
+            var pendientes = db.Database.SqlQuery<RenovacionPendienteRow>(@"
+                SELECT Id, SerieId, Periodo, Estado, VentaNuevaId
+                FROM dbo.SC_Renovacion WITH (UPDLOCK, HOLDLOCK)
+                WHERE SerieId = @serie AND Estado IN ('PENDIENTE','CONFIRMADA') AND VentaNuevaId IS NULL
+                ORDER BY Periodo ASC, Id ASC",
+                new SqlParameter("@serie", serie.SerieId)).ToList();
+
+            int meses = RenovacionesReglas.Meses(serie.PeriodicidadId);
+            DateTime basePeriodo = serie.UltimoPeriodoRenovado ?? RenovacionesReglas.Mes(serie.FechaInicio);
+            DateTime? proximoHabilitado = meses > 0 ? (DateTime?)basePeriodo.AddMonths(meses) : null;
+
+            if (!renovacionIdExplicita.HasValue && pendientes.Count == 0 && proximoHabilitado.HasValue && proximoHabilitado.Value > mesActual)
+            {
+                throw new InvalidOperationException("Todavía no corresponde una nueva atención para Tercera Edad Grupo 1 ("
+                    + (string.IsNullOrWhiteSpace(serie.Periodicidad) ? AspxMvc.Clases.PeriodicidadComercialServicio.Nombre(serie.PeriodicidadId) : serie.Periodicidad)
+                    + "). Último período atendido: " + basePeriodo.ToString("MM/yyyy")
+                    + ". Próximo período habilitado: " + proximoHabilitado.Value.ToString("MM/yyyy") + ".");
+            }
+
+            if (renovacionIdExplicita.HasValue) return renovacionIdExplicita;
+
+            DateTime? periodoSolicitado = ResolverPeriodoVenta(anio, mes, fechaVenta);
+            if (periodoSolicitado.HasValue)
+            {
+                int yaRenovado = db.Database.SqlQuery<int>(@"
+                    SELECT COUNT(*) FROM dbo.SC_Renovacion WITH (UPDLOCK, HOLDLOCK)
+                    WHERE SerieId = @serie AND Estado = 'RENOVADA'
+                      AND (Periodo = @periodo OR (@anual = 1 AND YEAR(Periodo) = @anio))",
+                    new SqlParameter("@serie", serie.SerieId),
+                    new SqlParameter("@periodo", periodoSolicitado.Value),
+                    new SqlParameter("@anual", serie.PeriodicidadId == 7 ? 1 : 0),
+                    new SqlParameter("@anio", periodoSolicitado.Value.Year)).Single();
+                if (yaRenovado > 0)
+                    throw new InvalidOperationException("El período " + periodoSolicitado.Value.ToString("MM/yyyy") + " ya fue renovado/procesado para esta recurrencia.");
+
+                var coincidente = pendientes.FirstOrDefault(p => p.Periodo == periodoSolicitado.Value)
+                    ?? (serie.PeriodicidadId == 7 ? pendientes.FirstOrDefault(p => p.Periodo.Year == periodoSolicitado.Value.Year) : null);
+                if (coincidente != null) return coincidente.Id;
+            }
+
+            return pendientes.Count > 0 ? (int?)pendientes[0].Id : null;
+        }
+
+        internal static void VincularVentaManualGrupo1(int ventaId, int renovacionId, int usuario, int periodicidad)
+        {
+            if (ventaId <= 0 || renovacionId <= 0) return;
+            using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+            using (var tx = db.Database.BeginTransaction(IsolationLevel.Serializable))
+            {
+                int ordenExiste = db.Database.SqlQuery<int>(
+                    "SELECT COUNT(*) FROM dbo.GTORDENESDEVOLUCIONES WITH (UPDLOCK, HOLDLOCK) WHERE VentaId = @venta",
+                    new SqlParameter("@venta", ventaId)).Single();
+                if (ordenExiste == 0)
+                    throw new InvalidOperationException("No se encontró la orden generada para vincular la renovación.");
+
+                var fila = db.Database.SqlQuery<RenovacionPendiente>(Consulta() + " WHERE R.Id = @id",
+                    new SqlParameter("@id", renovacionId)).SingleOrDefault();
+                if (fila == null || fila.VentaNuevaId.HasValue || fila.Estado == "RENOVADA")
+                    throw new InvalidOperationException("La renovación #" + renovacionId + " ya fue procesada por otro movimiento.");
+
+                db.Database.ExecuteSqlCommand(@"
+                    UPDATE dbo.SC_Renovacion WITH (UPDLOCK, HOLDLOCK)
+                    SET Estado = 'CONFIRMADA', Aceptada = 1, RevisadoPor = COALESCE(RevisadoPor, @usuario),
+                        FechaRevision = COALESCE(FechaRevision, SYSUTCDATETIME()),
+                        ConfirmadoPor = @usuario, FechaConfirmacion = SYSUTCDATETIME(),
+                        AccionVenta = 'PROCESAR'
+                    WHERE Id = @id AND VentaNuevaId IS NULL AND Estado IN ('PENDIENTE','CONFIRMADA');",
+                    new SqlParameter("@usuario", usuario), new SqlParameter("@id", renovacionId));
+
+                Historial(db, fila.Id, usuario, "CONFIRMADA", "Confirmada automáticamente desde Venta Devoluciones (Grupo 1).");
+                db.Database.ExecuteSqlCommand(
+                    "UPDATE dbo.SC_Renovacion SET Estado='RENOVADA',VentaNuevaId=@venta,Version=Version+1 WHERE Id=@id AND VentaNuevaId IS NULL",
+                    new SqlParameter("@venta", ventaId), new SqlParameter("@id", fila.Id));
+                Historial(db, fila.Id, usuario, "RENOVADA", "Nueva venta #" + ventaId + "; venta original #" + fila.VentaOriginalId);
+                db.Database.ExecuteSqlCommand(
+                    "UPDATE dbo.SC_RenovacionSeleccion SET Seleccionada=0,FechaModificacion=SYSUTCDATETIME() WHERE RenovacionId=@id",
+                    new SqlParameter("@id", fila.Id));
+                if (periodicidad > 0 && periodicidad != fila.PeriodicidadId && RenovacionesReglas.Meses(periodicidad) > 0)
+                    ReprogramarCalendario(db, fila, usuario, periodicidad);
+                tx.Commit();
+            }
+        }
     }
 }

@@ -187,10 +187,11 @@ namespace AspxMvc
         private void AplicarRestriccionesPagoServicio()
         {
             bool pagoInmediato = EsServicioPagoInmediatoSeleccionado();
+            bool esGrupo1Credito = EsTerceraEdadGrupo1Seleccionado();
             bool anticipoPosterior = CobroPosteriorDevolucionSeleccionada();
             string seleccionAnterior = ddlCondiciones.SelectedValue;
 
-            if (!pagoInmediato && !anticipoPosterior && (ddlCondiciones.Items.FindByValue(CondicionCredito) == null
+            if (!pagoInmediato && (!anticipoPosterior || esGrupo1Credito) && (ddlCondiciones.Items.FindByValue(CondicionCredito) == null
                 || ddlCondiciones.Items.FindByValue(CondicionSinAnticipo) == null))
             {
                 cargaCondiciones();
@@ -201,7 +202,18 @@ namespace AspxMvc
                 }
             }
 
-            if (pagoInmediato || anticipoPosterior)
+            if (esGrupo1Credito)
+            {
+                ListItem contado = ddlCondiciones.Items.FindByValue(CondicionContado);
+                if (contado != null)
+                    ddlCondiciones.Items.Remove(contado);
+                ListItem sinAnticipo = ddlCondiciones.Items.FindByValue(CondicionSinAnticipo);
+                if (sinAnticipo != null)
+                    ddlCondiciones.Items.Remove(sinAnticipo);
+                if (ddlCondiciones.Items.FindByValue(CondicionCredito) != null)
+                    ddlCondiciones.SelectedValue = CondicionCredito;
+            }
+            else if (pagoInmediato || anticipoPosterior)
             {
                 ListItem credito = ddlCondiciones.Items.FindByValue(CondicionCredito);
                 if (credito != null)
@@ -270,9 +282,11 @@ namespace AspxMvc
             }
             catch (InvalidOperationException ex) { mostrarMensaje(ex.Message); return false; }
 
+            bool sinPrecioVentaIvaEspecial = !EsModoCotizacion()
+                && GestionTributaria.OrdenesDevolucionesService.EsServicioIvaEspecialSinPrecioVenta(idServicio);
             SincronizarAnioFiscalDesdeFormulario();
             SincronizarValoresRentaDesdeFormulario();
-            if (validarFormulario && !validarVenta(0, false, preanalisisDevolucion))
+            if (validarFormulario && !validarVenta(0, false, preanalisisDevolucion || sinPrecioVentaIvaEspecial))
                 return false;
 
             if (EsServicioRentaSeleccionado() && validarFormulario)
@@ -310,7 +324,12 @@ namespace AspxMvc
             }
             PrepararDetalleProveedorFacturacionElectronica();
 
-            string condicion = EsServicioPagoInmediato(servicio.descripcion) ? CondicionContado : ddlCondiciones.SelectedValue;
+            bool esGrupo1TerceraEdad = idServicio == GestionTributaria.OrdenesDevolucionesService.ServicioIvaTerceraEdadId
+                && txtNombreC.Entries.Count > 0
+                && GestionTributaria.OrdenesDevolucionesService.ObtenerGrupoTerceraEdad(v.validaNumInt(txtNombreC.Entries[0].Value)) == 1;
+            string condicion = EsServicioPagoInmediato(servicio.descripcion)
+                ? CondicionContado
+                : (esGrupo1TerceraEdad && !EsModoCotizacion() ? CondicionCredito : ddlCondiciones.SelectedValue);
             bool devolucion = EsModoDevoluciones() || GestionTributaria.OrdenesDevolucionesService.EsServicioDevolucionId(idServicio);
             bool contadoAlFinalizar = EsContadoAlFinalizar(condicion, devolucion, servicio.descripcion);
             if (validarFormulario && !preanalisisDevolucion && !contadoAlFinalizar && RequiereComprobanteVenta(devolucion, EsModoCotizacion(), condicion) &&
@@ -325,8 +344,8 @@ namespace AspxMvc
                 mostrarMensaje("SELECCIONE LA INSTITUCIÓN DEL TRÁMITE");
                 return false;
             }
-            decimal anticipo = contadoAlFinalizar ? 0m : v.validaNum(txtAnticipo.Text);
-            decimal total = v.validaNum(lblTotal.Text);
+            decimal anticipo = (contadoAlFinalizar || sinPrecioVentaIvaEspecial) ? 0m : v.validaNum(txtAnticipo.Text);
+            decimal total = sinPrecioVentaIvaEspecial ? 0m : v.validaNum(lblTotal.Text);
             var periodo = new Datos.GTCLIENTESSERVICIOS { idServicio = idServicio };
             AplicarPeriodoVenta(periodo);
 
@@ -349,14 +368,14 @@ namespace AspxMvc
                 ObligadoContabilidadIva = registraObligacionContable ? (bool?)chkObligadoContabilidadIva.Checked : null,
                 NegociacionConNumeros = GestionTributaria.OrdenesDevolucionesService.EsServicioReclamoId(idServicio) && chkNegociacionConNumeros.Checked,
                 AutorizacionFirmadaAtencionId = (GestionTributaria.AutorizacionNegociacionFirmadaService.EsServicioObligatorioAutorizacionFirmada(idServicio) && chkNegociacionConNumeros.Checked) ? AutorizacionFirmadaAtencionId : 0,
-                Precio = v.validaNum(txtValorSolicitar.Text),
-                DescuentoPorcentaje = ObtenerDescuentoPorcentaje(),
-                CargoExtra = v.validaNum(txtExtra.Text),
+                Precio = sinPrecioVentaIvaEspecial ? 0m : v.validaNum(txtValorSolicitar.Text),
+                DescuentoPorcentaje = sinPrecioVentaIvaEspecial ? 0m : ObtenerDescuentoPorcentaje(),
+                CargoExtra = sinPrecioVentaIvaEspecial ? 0m : v.validaNum(txtExtra.Text),
                 PorcentajeIva = PorcentajeIvaCotizacionActual(),
-                Iva = v.validaNum(lblValorIva.Text),
+                Iva = sinPrecioVentaIvaEspecial ? 0m : v.validaNum(lblValorIva.Text),
                 Total = total,
                 Anticipo = anticipo,
-                Saldo = decimal.Round(total - anticipo, 2),
+                Saldo = sinPrecioVentaIvaEspecial ? 0m : decimal.Round(total - anticipo, 2),
                 CondicionPago = condicion,
                 BancoPago = !contadoAlFinalizar && !EsModoCotizacion() && (condicion == CondicionContado || condicion == CondicionCredito) ? ObtenerBancoPago() : null,
                 NumeroComprobante = !contadoAlFinalizar && !EsModoCotizacion() && (condicion == CondicionContado || condicion == CondicionCredito) ? txtNumeroComprobante.Text.Trim() : null,
@@ -372,8 +391,8 @@ namespace AspxMvc
                 Mes = periodo.mes ?? "",
                 AnioHasta = periodo.anioHasta,
                 MesHasta = periodo.mesHasta ?? "",
-                TasaDevolucion = v.validaNum(txtTasa.Text),
-                ValorReclamo = v.validaNum(txtValorReclamo.Text),
+                TasaDevolucion = sinPrecioVentaIvaEspecial ? 0m : v.validaNum(txtTasa.Text),
+                ValorReclamo = sinPrecioVentaIvaEspecial ? 0m : v.validaNum(txtValorReclamo.Text),
                 ValorSaldoFavorEstimado = GestionTributaria.OrdenesDevolucionesService.EsServicioRentaPorDescripcion(servicio.descripcion) ? (decimal?)v.validaNum(txtValorSaldoFavorEstimado.Text) : null,
                 IdColaboradorSolicitudTasa9 = ObtenerColaboradorSolicitudTasa9(),
                 EstadoInterno = condicion == CondicionSinAnticipo ? "COORDINADORC" : "PROCESADO",
@@ -606,13 +625,30 @@ namespace AspxMvc
 
             try
             {
-                if (EsModoDevoluciones()
-                    && estadoOrdenDevolucion == GestionTributaria.OrdenesDevolucionesService.EstadoProcesar
-                    && servicios.Any(item => GestionTributaria.OrdenesDevolucionesService.EsTerceraEdad(item.Servicio)
-                        && GestionTributaria.OrdenesDevolucionesService.ObtenerGrupoTerceraEdad(item.IdCliente) != 1))
+                if (!esCotizacion && EsModoDevoluciones())
                 {
-                    mostrarMensaje("TERCERA EDAD CLIENTE NUEVO (GRUPO 2) REQUIERE PREANÁLISIS, ACEPTACIÓN DEL CLIENTE Y COBRO EN COBRANZA ANTES DE PROCESAR");
-                    return;
+                    if (estadoOrdenDevolucion == GestionTributaria.OrdenesDevolucionesService.EstadoProcesar
+                        && servicios.Any(item => item.IdServicio == GestionTributaria.OrdenesDevolucionesService.ServicioIvaDiscapacitadosId))
+                    {
+                        mostrarMensaje("DEVOLUCIÓN IVA DISCAPACITADOS REQUIERE PREANÁLISIS, ACEPTACIÓN DEL CLIENTE Y COBRO EN COBRANZA ANTES DE PROCESAR");
+                        return;
+                    }
+                    if (estadoOrdenDevolucion == GestionTributaria.OrdenesDevolucionesService.EstadoProcesar
+                        && servicios.Any(item => (item.IdServicio == GestionTributaria.OrdenesDevolucionesService.ServicioIvaTerceraEdadId
+                            || GestionTributaria.OrdenesDevolucionesService.EsTerceraEdad(item.Servicio))
+                            && GestionTributaria.OrdenesDevolucionesService.ObtenerGrupoTerceraEdad(item.IdCliente) != 1))
+                    {
+                        mostrarMensaje("TERCERA EDAD CLIENTE NUEVO (GRUPO 2) REQUIERE PREANÁLISIS, ACEPTACIÓN DEL CLIENTE Y COBRO EN COBRANZA ANTES DE PROCESAR");
+                        return;
+                    }
+                    if (estadoOrdenDevolucion == GestionTributaria.OrdenesDevolucionesService.EstadoPreanalisis
+                        && servicios.Any(item => (item.IdServicio == GestionTributaria.OrdenesDevolucionesService.ServicioIvaTerceraEdadId
+                            || GestionTributaria.OrdenesDevolucionesService.EsTerceraEdad(item.Servicio))
+                            && GestionTributaria.OrdenesDevolucionesService.ObtenerGrupoTerceraEdad(item.IdCliente) == 1))
+                    {
+                        mostrarMensaje("TERCERA EDAD CLIENTE ANTIGUO (GRUPO 1) DEBE ENVIARSE DIRECTAMENTE MEDIANTE PROCESAR");
+                        return;
+                    }
                 }
             }
             catch (SqlException)
@@ -766,6 +802,7 @@ namespace AspxMvc
                 : null;
             List<KeyValuePair<VentaServicioPendiente, Datos.GTCLIENTESSERVICIOS>> guardados =
                 new List<KeyValuePair<VentaServicioPendiente, Datos.GTCLIENTESSERVICIOS>>();
+            var renovacionesGrupo1PorItem = new Dictionary<VentaServicioPendiente, int>();
 
             try
             {
@@ -774,6 +811,17 @@ namespace AspxMvc
                 {
                     if (EsSolicitudRenovacion)
                         GestionTributaria.RenovacionesService.Bloquear(contexto, renovacionActual, idUsuario, servicios[0].Periodicidad);
+                    if (!esCotizacion)
+                    {
+                        foreach (var itemRec in servicios)
+                        {
+                            int? renVincular = GestionTributaria.RenovacionesService.ValidarRecurrenciaGrupo1EnTransaccion(
+                                contexto, itemRec.IdCliente, itemRec.IdServicio, itemRec.Anio, itemRec.Mes,
+                                itemRec.FechaVenta, EsSolicitudRenovacion ? (int?)renovacionActual.Id : null);
+                            if (renVincular.HasValue && !EsSolicitudRenovacion)
+                                renovacionesGrupo1PorItem[itemRec] = renVincular.Value;
+                        }
+                    }
                     // Los vínculos CRM/cotización son complementarios. Algunos respaldos locales
                     // aún no incluyen estas columnas, por lo que no deben impedir guardar la venta.
                     bool puedeVincularOrigen = TieneColumnasVinculoOrigen(contexto);
@@ -1014,6 +1062,17 @@ namespace AspxMvc
                         continue;
 
                     VentasFlujoService.PrepararVentaNueva(idRegistro, idUsuario, estadoOrdenDevolucion, item.ValorSaldoFavorEstimado, item.OrdenOrigenId);
+                    if (estadoOrdenDevolucion == GestionTributaria.OrdenesDevolucionesService.EstadoProcesar
+                        && item.IdServicio == GestionTributaria.OrdenesDevolucionesService.ServicioIvaTerceraEdadId
+                        && GestionTributaria.OrdenesDevolucionesService.ObtenerGrupoTerceraEdad(item.IdCliente) == 1)
+                    {
+                        GestionTributaria.OrdenesDevolucionesGestionService.DirigirGrupo1DirectoAAceptadas(idRegistro, idUsuario);
+                    }
+                    int renIdManual;
+                    if (!EsSolicitudRenovacion && renovacionesGrupo1PorItem.TryGetValue(item, out renIdManual) && renIdManual > 0)
+                    {
+                        GestionTributaria.RenovacionesService.VincularVentaManualGrupo1(idRegistro, renIdManual, idUsuario, item.Periodicidad);
+                    }
                 }
                 catch (Exception ex)
                 {

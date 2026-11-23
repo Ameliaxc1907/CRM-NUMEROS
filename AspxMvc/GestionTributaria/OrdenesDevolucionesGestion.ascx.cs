@@ -1,5 +1,6 @@
 using System;
 using System.Data;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Web.UI;
@@ -12,16 +13,22 @@ namespace AspxMvc.GestionTributaria
     {
         public string Bandeja { get; set; }
         public string Area { get; set; }
-        protected Label lblTitulo, lblMensaje, lblMensajeModal, lblMensajeModalBottom, lblCaso, lblContacto, lblImporteVenta, lblImporte, lblMensajeExpediente, lblAceptacionReclamo, lblPagoRegistrado, lblSaldoPendiente;
-        protected TextBox txtFiltro, txtImporte, txtObservacion, txtNumero, txtMotivoRechazo;
-        protected GridView gvOrdenes, gvHistorial, gvExpediente;
-        protected Panel pnlContenido, pnlModal, pnlImporte, pnlPreanalisis, pnlDecision, pnlTramite, pnlDestino, pnlExpediente, pnlRechazoMotivo, pnlVisorModal, pnlResumenPago, pnlCargaDocumentoExpediente;
-        protected HiddenField hfVenta, hfDocRechazoId;
-        protected DropDownList ddlDecision, ddlDestino, ddlTipoDocumento;
-        protected FileUpload archivo, fuDocumentoExpediente, fuComprobanteSri;
+        protected Label lblTitulo, lblMensaje, lblMensajeModal, lblMensajeModalBottom, lblCaso, lblContacto, lblImporteVenta, lblImporte, lblMensajeExpediente, lblAceptacionReclamo, lblPagoRegistrado, lblSaldoPendiente,
+            lblDestinoCalculado, lblValorRecuperableCalcTitulo, lblEstadoOrigenValorCalc, lblErrorLectorDoc, lblResumenLectorDoc, lblAdvertenciasLectorDoc,
+            lblPrecioCalc, lblValorIvaCalc, lblTotalCalc, lblSaldoCalc, lblEstadoTasaCalc,
+            lblRoRecuperable, lblRoTasa, lblRoHonorariosBase, lblRoDetalleAjustes, lblRoTotalServicio, lblSaldoDisponiblePago;
+        protected TextBox txtFiltro, txtImporte, txtObservacion, txtNumero, txtMotivoRechazo,
+            txtValorRecuperableCalc, txtValorConfirmarLectorDoc, txtTasaCalc, txtDescuentoCalc, txtCargoExtraCalc,
+            txtMontoPago, txtFechaPago, txtReferenciaPago, txtObservacionPago;
+        protected GridView gvOrdenes, gvHistorial, gvExpediente, gvComprobantesLectorDoc;
+        protected Panel pnlContenido, pnlModal, pnlImporte, pnlPreanalisis, pnlDecision, pnlObservaciones, pnlTramite, pnlDestino, pnlExpediente, pnlRechazoMotivo, pnlVisorModal, pnlResumenPago, pnlCargaDocumentoExpediente,
+            pnlCuadroCalculo, pnlLectorDocIva, pnlResultadoLectorDoc, pnlTasa9ColaboradorCalc, pnlResumenCalculoReadOnly, pnlRegistroPagoCliente;
+        protected HiddenField hfVenta, hfDocRechazoId, hfPagoToken;
+        protected DropDownList ddlDecision, ddlTipoDocumento, ddlIvaCalc, ddlColaboradorTasa9Calc, ddlMetodoPago;
+        protected FileUpload archivo, fuDocumentoExpediente, fuComprobanteSri, fuComprobantePago, fuLectorDocIva;
         protected HyperLink lnkEvidencia, lnkHistorial, lnkCartera, lnkLiquidacion;
-        protected CheckBox chkEnLinea;
-        protected Button btnGuardar, btnDevolver, btnEnviarDestino, btnCobranza, btnAnalisis, btnSeguimiento, btnSubirDocumento, btnConfirmarRechazo, btnCancelarRechazo, btnCerrarVisor;
+        protected CheckBox chkEnLinea, chkSolicitarTasa9Calc;
+        protected Button btnGuardar, btnDevolver, btnGuardarCalculo, btnAplicarTasa9Calc, btnAnalizarLectorDoc, btnConfirmarLectorDoc, btnCancelarLectorDoc, btnCobranza, btnAnalisis, btnSeguimiento, btnSubirDocumento, btnConfirmarRechazo, btnCancelarRechazo, btnCerrarVisor;
         protected HtmlIframe ifrVisor;
         private int Usuario { get { int id; return int.TryParse(Convert.ToString(Session["userId"]), out id) ? id : 0; } }
 
@@ -62,10 +69,17 @@ namespace AspxMvc.GestionTributaria
             var manager = ScriptManager.GetCurrent(Page);
             if (manager != null)
             {
-                foreach (var boton in new[] { btnGuardar, btnDevolver, btnEnviarDestino, btnCobranza, btnAnalisis, btnSeguimiento, btnSubirDocumento, btnConfirmarRechazo, btnCancelarRechazo, btnCerrarVisor })
+                foreach (var boton in new[] { btnGuardar, btnDevolver, btnGuardarCalculo, btnAplicarTasa9Calc, btnAnalizarLectorDoc, btnConfirmarLectorDoc, btnCancelarLectorDoc, btnCobranza, btnAnalisis, btnSeguimiento, btnSubirDocumento, btnConfirmarRechazo, btnCancelarRechazo, btnCerrarVisor })
                 {
                     if (boton != null) manager.RegisterPostBackControl(boton);
                 }
+            }
+            bool esDevueltas = Bandeja == "DEVUELTAS";
+            if (gvOrdenes.Columns.Count > 6)
+            {
+                gvOrdenes.Columns[4].Visible = !esDevueltas;
+                gvOrdenes.Columns[5].Visible = !esDevueltas;
+                gvOrdenes.Columns[6].Visible = esDevueltas;
             }
             if (!Page.IsPostBack) Cargar();
         }
@@ -73,11 +87,6 @@ namespace AspxMvc.GestionTributaria
         protected override void OnPreRender(EventArgs e)
         {
             base.OnPreRender(e);
-            if (Bandeja == "ANALISIS")
-            {
-                btnDevolver.Style["display"] = string.IsNullOrEmpty(ddlDestino.SelectedValue) ? "none" : "";
-                ddlDestino.Attributes["onchange"] = "document.getElementById('" + btnDevolver.ClientID + "').style.display=this.value?'':'none';";
-            }
             if (Page.IsPostBack)
                 ScriptManager.RegisterStartupScript(this, GetType(), "ordenesGestionRespuesta",
                     "if(window.AppGlobalLoader){window.AppGlobalLoader.hide();}", true);
@@ -132,6 +141,7 @@ namespace AspxMvc.GestionTributaria
                         + (string.IsNullOrWhiteSpace(correo) ? "" : " · " + correo);
                     lblContactoCtrl.Visible = true;
                 }
+                pnlModal.Visible = true;
                 ConfigurarImportes(fila);
                 string obs = Convert.ToString(fila["Observaciones"]);
                 if (!string.IsNullOrEmpty(obs))
@@ -147,12 +157,15 @@ namespace AspxMvc.GestionTributaria
                              .Replace("Aceptacin", "Aceptaci\u00f3n")
                              .Replace("\"rdenes", "\u00d3rdenes");
                 }
-                txtObservacion.Text = obs;
                 txtNumero.Text = "";
                 chkEnLinea.Checked = false;
                 ddlDecision.SelectedValue = fila["Aceptacion"] == DBNull.Value ? "" : Convert.ToString(fila["Aceptacion"]);
-                ddlDestino.SelectedIndex = 0;
                 ConfigurarAcciones(fila);
+                txtObservacion.Text = pnlObservaciones.Visible ? obs : string.Empty;
+                if (Bandeja == "ANALISIS" && lblDestinoCalculado != null)
+                    lblDestinoCalculado.Text = OrdenesDevolucionesGestionService.ResolverDestinoPreanalisis(venta).EtiquetaDestino;
+                ConfigurarCuadroCalculoYResumen(fila);
+                ConfigurarRegistroPago(fila);
                 if (Area == "COMERCIAL" || Area == "SERVICIO_CLIENTE")
                 {
                     var itemPendiente = ddlDecision.Items.FindByValue("PENDIENTE");
@@ -172,19 +185,54 @@ namespace AspxMvc.GestionTributaria
 
                 MostrarMensajeModal("", false);
                 MostrarMensajePagina("", false);
-                pnlModal.Visible = true;
             }
-            catch (Exception ex) { MostrarMensajePagina(ex.Message, false); Cargar(); }
+            catch (Exception ex) { pnlModal.Visible = false; MostrarMensajePagina(ex.Message, false); Cargar(); }
+        }
+
+        private static bool EsGrupo1SinPreanalisis(DataRow fila)
+        {
+            int servicioId = fila.Table.Columns.Contains("ServicioId") && fila["ServicioId"] != DBNull.Value
+                ? Convert.ToInt32(fila["ServicioId"]) : 0;
+            if (servicioId != OrdenesDevolucionesService.ServicioIvaTerceraEdadId)
+                return false;
+            int grupo = fila.Table.Columns.Contains("Grupo") && fila["Grupo"] != DBNull.Value
+                ? Convert.ToInt32(fila["Grupo"]) : 2;
+            string condPago = fila.Table.Columns.Contains("condicionesPago") && fila["condicionesPago"] != DBNull.Value
+                ? Convert.ToString(fila["condicionesPago"]).Trim() : string.Empty;
+            return grupo == 1 || condPago == "2";
         }
 
         private void ConfigurarImportes(DataRow fila)
         {
             bool preanalisis = Bandeja == "ANALISIS";
+            int servicioId = fila.Table.Columns.Contains("ServicioId") && fila["ServicioId"] != DBNull.Value ? Convert.ToInt32(fila["ServicioId"]) : 0;
+            bool esIvaEspecial = OrdenesDevolucionesService.EsServicioIvaEspecialSinPrecioVenta(servicioId);
+            bool esGrupo1 = EsGrupo1SinPreanalisis(fila);
+            decimal valSolicitado = fila["ValorSolicitado"] == DBNull.Value ? 0m : Convert.ToDecimal(fila["ValorSolicitado"]);
+            decimal valRecuperable = fila["ValorRecuperable"] == DBNull.Value ? 0m : Convert.ToDecimal(fila["ValorRecuperable"]);
+            decimal valPreanalisis = fila.Table.Columns.Contains("ValorSegunPreanalisis") && fila["ValorSegunPreanalisis"] != DBNull.Value
+                ? Convert.ToDecimal(fila["ValorSegunPreanalisis"])
+                : (valRecuperable > 0m ? valRecuperable : valSolicitado);
+
             lblImporte.Text = preanalisis ? "Valor recuperable estimado (USD)" : "Valor total del servicio propuesto (USD)";
-            lblImporteVenta.Text = "Total de la venta: USD " + Convert.ToDecimal(fila["TotalVenta"]).ToString("N2")
-                + " · Valor a solicitar: USD " + Convert.ToDecimal(fila["ValorSolicitado"]).ToString("N2")
-                + (fila["ValorRecuperable"] == DBNull.Value ? "" : " · Recuperable estimado: USD " + Convert.ToDecimal(fila["ValorRecuperable"]).ToString("N2"));
-            txtImporte.Text = preanalisis ? (fila["ValorRecuperable"] == DBNull.Value ? "" : Convert.ToDecimal(fila["ValorRecuperable"]).ToString("0.00"))
+            if (esGrupo1)
+            {
+                string recTexto = valRecuperable > 0m ? "USD " + valRecuperable.ToString("N2") : "Pendiente de ingreso";
+                lblImporteVenta.Text = "Total del servicio: USD " + Convert.ToDecimal(fila["TotalVenta"]).ToString("N2")
+                    + " · Valor a recuperar: " + recTexto;
+            }
+            else if (Bandeja == "DEVUELTAS" || esIvaEspecial)
+            {
+                lblImporteVenta.Text = "Total de la venta: USD " + Convert.ToDecimal(fila["TotalVenta"]).ToString("N2")
+                    + " · Valor según preanálisis: USD " + valPreanalisis.ToString("N2");
+            }
+            else
+            {
+                lblImporteVenta.Text = "Total de la venta: USD " + Convert.ToDecimal(fila["TotalVenta"]).ToString("N2")
+                    + " · Valor a solicitar: USD " + valSolicitado.ToString("N2")
+                    + (fila["ValorRecuperable"] == DBNull.Value ? "" : " · Recuperable estimado: USD " + valRecuperable.ToString("N2"));
+            }
+            txtImporte.Text = preanalisis ? (fila["ValorRecuperable"] == DBNull.Value ? "" : valRecuperable.ToString("0.00"))
                 : (fila["ValorServicioPropuesto"] == DBNull.Value ? Convert.ToDecimal(fila["TotalVenta"]).ToString("0.00") : Convert.ToDecimal(fila["ValorServicioPropuesto"]).ToString("0.00"));
             bool esRenta = OrdenesDevolucionesService.EsServicioRentaPorDescripcion(Convert.ToString(fila["Servicio"]));
             pnlResumenPago.Visible = !preanalisis && !esRenta && Bandeja != "ACEPTADAS";
@@ -195,19 +243,40 @@ namespace AspxMvc.GestionTributaria
         private void ConfigurarAcciones(DataRow fila)
         {
             // Visible devuelve false cuando el popup padre sigue cerrado; usar la etapa directamente.
-            bool editaImporte = Bandeja == "ANALISIS" || Bandeja == "DEVUELTAS";
-            bool aceptada = Bandeja == "DEVUELTAS" && Convert.ToString(fila["Etapa"]) == "ACEPTADA";
-            pnlImporte.Visible = editaImporte;
+            int servicioId = fila.Table.Columns.Contains("ServicioId") && fila["ServicioId"] != DBNull.Value ? Convert.ToInt32(fila["ServicioId"]) : 0;
+            bool esIvaEspecial = OrdenesDevolucionesService.EsServicioIvaEspecialSinPrecioVenta(servicioId);
+            bool esGrupo1 = EsGrupo1SinPreanalisis(fila);
+            string etapa = Convert.ToString(fila["Etapa"]);
+            bool aceptada = Bandeja == "DEVUELTAS" && etapa == "ACEPTADA";
+            bool seguimiento = etapa == "EN_SEGUIMIENTO";
+
+            pnlImporte.Visible = (Bandeja == "ANALISIS" && !esIvaEspecial) || (Bandeja == "DEVUELTAS" && !esIvaEspecial);
+            pnlCuadroCalculo.Visible = esIvaEspecial && ((Bandeja == "ANALISIS" && !esGrupo1) || (Bandeja == "ACEPTADAS" && esGrupo1 && !seguimiento));
+            pnlLectorDocIva.Visible = pnlCuadroCalculo.Visible && servicioId == OrdenesDevolucionesService.ServicioIvaTerceraEdadId;
+            pnlResultadoLectorDoc.Visible = false;
+            lblErrorLectorDoc.Visible = false;
+            lblEstadoOrigenValorCalc.Visible = false;
+            ViewState["LectorDocIdCliente"] = fila.Table.Columns.Contains("ClienteIdentificacion") ? Convert.ToString(fila["ClienteIdentificacion"]) : string.Empty;
+            ViewState["LectorDocPeriodo"] = Convert.ToString(fila["Periodo"]);
+            ViewState.Remove("LectorDocTotalExtraido");
+            if (lblValorRecuperableCalcTitulo != null)
+                lblValorRecuperableCalcTitulo.Text = esGrupo1 ? "Valor a recuperar (USD)" : "Valor según preanálisis (USD)";
+            pnlResumenCalculoReadOnly.Visible = esIvaEspecial && Bandeja == "DEVUELTAS";
             pnlPreanalisis.Visible = Bandeja == "ANALISIS";
             pnlDecision.Visible = Bandeja == "DEVUELTAS";
-            bool seguimiento = Convert.ToString(fila["Etapa"]) == "EN_SEGUIMIENTO";
+            pnlObservaciones.Visible = !(Bandeja == "DEVUELTAS" && esIvaEspecial);
+            pnlRegistroPagoCliente.Visible = Bandeja == "DEVUELTAS" && !esGrupo1
+                && (servicioId == OrdenesDevolucionesService.ServicioIvaDiscapacitadosId || servicioId == OrdenesDevolucionesService.ServicioIvaTerceraEdadId)
+                && (etapa == "PENDIENTE_ACEPTACION" || etapa == "RECHAZADA" || etapa == "ACEPTADA");
             pnlTramite.Visible = Bandeja == "ACEPTADAS" && !seguimiento;
             pnlExpediente.Visible = !seguimiento && PuedeGestionarExpedienteRenta(Bandeja)
                 && OrdenesDevolucionesService.EsServicioRentaPorDescripcion(Convert.ToString(fila["Servicio"]));
             pnlDestino.Visible = Bandeja == "ANALISIS";
+            btnGuardarCalculo.Visible = pnlCuadroCalculo.Visible;
+            btnGuardarCalculo.Text = Bandeja == "ACEPTADAS" ? "Guardar valores de análisis" : "Guardar borrador";
             btnGuardar.Visible = Bandeja == "DEVUELTAS";
             btnDevolver.Visible = Bandeja == "ANALISIS";
-            btnDevolver.Text = "Enviar preanálisis";
+            btnDevolver.Text = esIvaEspecial ? "Confirmar y enviar preanálisis" : "Enviar preanálisis";
             btnCobranza.Visible = false;
             btnAnalisis.Visible = Bandeja == "COBRANZA" || aceptada;
             btnAnalisis.Enabled = true;
@@ -221,6 +290,239 @@ namespace AspxMvc.GestionTributaria
             lnkLiquidacion.Visible = seguimiento && fila["TramiteLiquidacionId"] != DBNull.Value
                 && OrdenesDevolucionesService.EsServicioRentaPorDescripcion(Convert.ToString(fila["Servicio"]));
             lnkLiquidacion.NavigateUrl = "~/GestionTributaria/LiquidacionDevoluciones.aspx?idTramite=" + Convert.ToString(fila["TramiteLiquidacionId"]);
+        }
+
+        private void CargarCatalogosCalculo()
+        {
+            if (ddlIvaCalc.Items.Count == 0)
+            {
+                foreach (var iva in OrdenesDevolucionesGestionService.ObtenerPorcentajesIvaActivos())
+                    ddlIvaCalc.Items.Add(new ListItem(iva.Value, iva.Key));
+                if (ddlIvaCalc.Items.FindByValue("15") != null)
+                    ddlIvaCalc.SelectedValue = "15";
+            }
+            if (ddlColaboradorTasa9Calc.Items.Count == 0)
+            {
+                ddlColaboradorTasa9Calc.Items.Add(new ListItem("Seleccione un colaborador", "0"));
+                foreach (var col in OrdenesDevolucionesGestionService.ObtenerColaboradoresTasa9(Usuario))
+                    ddlColaboradorTasa9Calc.Items.Add(new ListItem(col.Value, col.Key));
+            }
+        }
+
+        private void ConfigurarCuadroCalculoYResumen(DataRow fila)
+        {
+            bool esGrupo1 = EsGrupo1SinPreanalisis(fila);
+            decimal valSolicitado = fila["ValorSolicitado"] == DBNull.Value ? 0m : Convert.ToDecimal(fila["ValorSolicitado"]);
+            decimal valRecuperable = fila["ValorRecuperable"] == DBNull.Value ? 0m : Convert.ToDecimal(fila["ValorRecuperable"]);
+            decimal valPreanalisis = esGrupo1 ? valRecuperable : (valRecuperable > 0m ? valRecuperable : valSolicitado);
+            decimal tasa = fila.Table.Columns.Contains("TasaDevolucion") && fila["TasaDevolucion"] != DBNull.Value ? Convert.ToDecimal(fila["TasaDevolucion"]) : 0m;
+            if (tasa > 0m && tasa <= 1m) tasa *= 100m;
+            if (tasa <= 0m && fila.Table.Columns.Contains("ServicioTasa") && fila["ServicioTasa"] != DBNull.Value)
+            {
+                tasa = Convert.ToDecimal(fila["ServicioTasa"]);
+                if (tasa > 0m && tasa <= 1m) tasa *= 100m;
+            }
+            if (tasa <= 0m) tasa = 10m;
+            decimal descuento = fila.Table.Columns.Contains("DescuentoPorcentaje") && fila["DescuentoPorcentaje"] != DBNull.Value ? Convert.ToDecimal(fila["DescuentoPorcentaje"]) : 0m;
+            decimal cargoExtra = fila.Table.Columns.Contains("CargoExtra") && fila["CargoExtra"] != DBNull.Value ? Convert.ToDecimal(fila["CargoExtra"]) : 0m;
+            decimal ivaPct = fila.Table.Columns.Contains("PorcentajeIva") && fila["PorcentajeIva"] != DBNull.Value ? Convert.ToDecimal(fila["PorcentajeIva"]) : 15m;
+            if (ivaPct < 0m) ivaPct = 15m;
+
+            if (pnlCuadroCalculo.Visible)
+            {
+                CargarCatalogosCalculo();
+                txtValorRecuperableCalc.Text = valPreanalisis > 0m ? valPreanalisis.ToString("0.00") : "";
+                txtTasaCalc.Text = decimal.Round(tasa, 2).ToString("0.##");
+                txtDescuentoCalc.Text = descuento.ToString("0.##");
+                txtCargoExtraCalc.Text = cargoExtra.ToString("0.00");
+                string ivaStr = decimal.Round(ivaPct, 0).ToString(CultureInfo.InvariantCulture);
+                if (ddlIvaCalc.Items.FindByValue(ivaStr) == null)
+                    ddlIvaCalc.Items.Add(new ListItem(ivaStr + "%", ivaStr));
+                ddlIvaCalc.SelectedValue = ivaStr;
+                ViewState["TasaBaseVentaCalc"] = tasa != 9m ? decimal.Round(tasa, 2) : 10m;
+                chkSolicitarTasa9Calc.Checked = tasa == 9m;
+                pnlTasa9ColaboradorCalc.Visible = tasa == 9m;
+                ViewState["Tasa9AplicadaCalc"] = tasa == 9m;
+                lblEstadoTasaCalc.Text = tasa == 9m ? "Tasa del 9% aplicada." : "Tasa estándar del " + txtTasaCalc.Text + "%.";
+                RecalcularCuadroUI();
+            }
+
+            if (pnlResumenCalculoReadOnly.Visible)
+            {
+                var resumen = OrdenesDevolucionesGestionService.CalcularResumenDevolucion(valPreanalisis, tasa, descuento, cargoExtra, ivaPct);
+                decimal totalMostrar = fila["ValorServicioPropuesto"] != DBNull.Value && Convert.ToDecimal(fila["ValorServicioPropuesto"]) > 0m
+                    ? Convert.ToDecimal(fila["ValorServicioPropuesto"])
+                    : (Convert.ToDecimal(fila["TotalVenta"]) > 0m ? Convert.ToDecimal(fila["TotalVenta"]) : resumen.Total);
+                lblRoRecuperable.Text = "USD " + valPreanalisis.ToString("N2");
+                lblRoTasa.Text = decimal.Round(tasa, 2).ToString("0.##") + "%";
+                lblRoHonorariosBase.Text = "USD " + resumen.PrecioBase.ToString("N2");
+                lblRoDetalleAjustes.Text = "Desc " + descuento.ToString("0.##") + "% · Extra $" + cargoExtra.ToString("N2") + " · IVA " + ivaPct.ToString("0.##") + "% ($" + resumen.ValorIva.ToString("N2") + ")";
+                lblRoTotalServicio.Text = "USD " + totalMostrar.ToString("N2");
+            }
+        }
+
+        private void ConfigurarRegistroPago(DataRow fila)
+        {
+            if (!pnlRegistroPagoCliente.Visible) return;
+            decimal saldoDisp = fila.Table.Columns.Contains("SaldoDisponiblePago") && fila["SaldoDisponiblePago"] != DBNull.Value
+                ? Convert.ToDecimal(fila["SaldoDisponiblePago"])
+                : Convert.ToDecimal(fila["SaldoPendiente"]);
+            lblSaldoDisponiblePago.Text = saldoDisp.ToString("N2");
+            txtMontoPago.Text = string.Empty;
+            txtFechaPago.Text = DateTime.Today.ToString("yyyy-MM-dd");
+            ddlMetodoPago.SelectedIndex = 0;
+            txtReferenciaPago.Text = string.Empty;
+            txtObservacionPago.Text = string.Empty;
+            string token = Guid.NewGuid().ToString("N");
+            hfPagoToken.Value = token;
+            ViewState["PagoTokenActivo"] = token;
+        }
+
+        private void RecalcularCuadroUI()
+        {
+            decimal rec = OrdenesDevolucionesGestionService.Importe(string.IsNullOrWhiteSpace(txtValorRecuperableCalc.Text) ? "0" : txtValorRecuperableCalc.Text, true);
+            decimal tasa = OrdenesDevolucionesGestionService.Importe(string.IsNullOrWhiteSpace(txtTasaCalc.Text) ? "10" : txtTasaCalc.Text, true);
+            if (tasa <= 0m) tasa = 10m;
+            decimal desc = OrdenesDevolucionesGestionService.Importe(string.IsNullOrWhiteSpace(txtDescuentoCalc.Text) ? "0" : txtDescuentoCalc.Text, true);
+            decimal extra = OrdenesDevolucionesGestionService.Importe(string.IsNullOrWhiteSpace(txtCargoExtraCalc.Text) ? "0" : txtCargoExtraCalc.Text, true);
+            decimal ivaPct = OrdenesDevolucionesGestionService.Importe(string.IsNullOrWhiteSpace(ddlIvaCalc.SelectedValue) ? "15" : ddlIvaCalc.SelectedValue, true);
+
+            var resumen = OrdenesDevolucionesGestionService.CalcularResumenDevolucion(rec, tasa, desc, extra, ivaPct);
+            lblPrecioCalc.Text = resumen.PrecioBase.ToString("N2");
+            lblValorIvaCalc.Text = resumen.ValorIva.ToString("N2");
+            lblTotalCalc.Text = resumen.Total.ToString("N2");
+            lblSaldoCalc.Text = resumen.Total.ToString("N2");
+        }
+
+        protected void RecalcularCuadro_Changed(object sender, EventArgs e)
+        {
+            try
+            {
+                RecalcularCuadroUI();
+                MostrarMensajeModal("", false);
+            }
+            catch (Exception ex)
+            {
+                MostrarMensajeModal(ex.Message, false);
+            }
+            pnlModal.Visible = true;
+        }
+
+        protected void chkSolicitarTasa9Calc_CheckedChanged(object sender, EventArgs e)
+        {
+            bool solicitar = chkSolicitarTasa9Calc.Checked;
+            pnlTasa9ColaboradorCalc.Visible = solicitar;
+            if (!solicitar)
+            {
+                decimal tasaBase = ViewState["TasaBaseVentaCalc"] != null ? Convert.ToDecimal(ViewState["TasaBaseVentaCalc"]) : 10m;
+                if (tasaBase <= 0m) tasaBase = 10m;
+                txtTasaCalc.Text = tasaBase.ToString("0.##");
+                ViewState["Tasa9AplicadaCalc"] = false;
+                lblEstadoTasaCalc.Text = "Tasa estándar del " + txtTasaCalc.Text + "%.";
+            }
+            else
+            {
+                lblEstadoTasaCalc.Text = "Seleccione un colaborador y pulse Aplicar tasa 9%.";
+            }
+            RecalcularCuadro_Changed(sender, e);
+        }
+
+        protected void btnAplicarTasa9Calc_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                int colId;
+                if (!chkSolicitarTasa9Calc.Checked || !int.TryParse(ddlColaboradorTasa9Calc.SelectedValue, out colId) || colId <= 0)
+                    throw new InvalidOperationException("Seleccione el colaborador que autoriza aplicar la tasa del 9%.");
+                txtTasaCalc.Text = "9";
+                ViewState["Tasa9AplicadaCalc"] = true;
+                lblEstadoTasaCalc.Text = "Tasa del 9% aplicada (se notificará la solicitud al guardar).";
+                RecalcularCuadroUI();
+                MostrarMensajeModal("", false);
+            }
+            catch (Exception ex)
+            {
+                MostrarMensajeModal(ex.Message, false);
+            }
+            pnlModal.Visible = true;
+        }
+
+        protected void btnAnalizarLectorDoc_Click(object sender, EventArgs e)
+        {
+            pnlModal.Visible = true;
+            lblErrorLectorDoc.Visible = false;
+            pnlResultadoLectorDoc.Visible = false;
+            try
+            {
+                if (fuLectorDocIva == null || !fuLectorDocIva.HasFile)
+                    throw new InvalidOperationException("Seleccione un archivo Excel (.xlsx) o PDF (.pdf) antes de analizar.");
+
+                string idCliente = Convert.ToString(ViewState["LectorDocIdCliente"]);
+                var res = LectorDocumentalIvaService.Analizar(
+                    fuLectorDocIva.PostedFile.InputStream,
+                    fuLectorDocIva.FileName,
+                    idCliente,
+                    null,
+                    Server != null ? Server.MapPath("~/App_Data/tessdata") : null);
+
+                if (!res.LecturaExitosa)
+                    throw new InvalidOperationException(string.Join(" ", res.Errores));
+
+                gvComprobantesLectorDoc.DataSource = res.Comprobantes;
+                gvComprobantesLectorDoc.DataBind();
+
+                lblResumenLectorDoc.Text = Server.HtmlEncode(
+                    res.ArchivoOriginal + " · " + res.EtiquetaFormato
+                    + " (" + res.NumeroHojasOPaginas + (res.FormatoDetectado == FormatoDocumentoIva.ExcelXlsx ? " hoja(s)" : " pág(s)") + ")"
+                    + " · Comprobantes: " + res.Comprobantes.Count
+                    + (res.TotalIvaFacturado.HasValue ? " · IVA Facturado: USD " + res.TotalIvaFacturado.Value.ToString("N2") : "")
+                    + " · IVA Solicitado: USD " + res.TotalIvaSolicitado.ToString("N2"));
+
+                lblAdvertenciasLectorDoc.Visible = res.Advertencias.Count > 0;
+                if (res.Advertencias.Count > 0)
+                    lblAdvertenciasLectorDoc.Text = Server.HtmlEncode(string.Join(" · ", res.Advertencias));
+
+                txtValorConfirmarLectorDoc.Text = res.TotalIvaSolicitado.ToString("0.00", CultureInfo.InvariantCulture);
+                ViewState["LectorDocTotalExtraido"] = res.TotalIvaSolicitado;
+                pnlResultadoLectorDoc.Visible = true;
+                MostrarMensajeModal("Documento leído. Revise los comprobantes y pulse Confirmar valor para aplicarlo.", true);
+            }
+            catch (Exception ex)
+            {
+                lblErrorLectorDoc.Text = Server.HtmlEncode(ex.Message);
+                lblErrorLectorDoc.Visible = true;
+            }
+        }
+
+        protected void btnConfirmarLectorDoc_Click(object sender, EventArgs e)
+        {
+            pnlModal.Visible = true;
+            try
+            {
+                decimal confirmado = OrdenesDevolucionesGestionService.Importe(txtValorConfirmarLectorDoc.Text, false);
+                decimal? extraido = ViewState["LectorDocTotalExtraido"] as decimal?;
+                txtValorRecuperableCalc.Text = confirmado.ToString("0.00", CultureInfo.InvariantCulture);
+                lblEstadoOrigenValorCalc.Visible = true;
+                lblEstadoOrigenValorCalc.Text = extraido.HasValue && extraido.Value != confirmado
+                    ? "Origen: lector documental (corregido manualmente de USD " + extraido.Value.ToString("N2") + " a USD " + confirmado.ToString("N2") + ")."
+                    : "Origen: extraído del documento (confirmado por el analista).";
+                pnlResultadoLectorDoc.Visible = false;
+                RecalcularCuadroUI();
+                MostrarMensajeModal("Valor confirmado en el cuadro económico. Guarde para persistir en la orden.", true);
+            }
+            catch (Exception ex)
+            {
+                MostrarMensajeModal(ex.Message, false);
+            }
+        }
+
+        protected void btnCancelarLectorDoc_Click(object sender, EventArgs e)
+        {
+            pnlModal.Visible = true;
+            pnlResultadoLectorDoc.Visible = false;
+            lblErrorLectorDoc.Visible = false;
+            ViewState.Remove("LectorDocTotalExtraido");
+            MostrarMensajeModal("Lectura documental cancelada. Se conservó el valor anterior.", true);
         }
 
         #region Expediente Documental (Fase 2 / Fase 3)
@@ -373,40 +675,150 @@ namespace AspxMvc.GestionTributaria
 
         #endregion
 
+        private void LeerCamposCalculo(out decimal valorSolicitado, out decimal valorRecuperable, out decimal tasa,
+            out decimal descuentoPct, out decimal cargoExtra, out decimal ivaPct, out int colaboradorTasa9Id)
+        {
+            valorRecuperable = OrdenesDevolucionesGestionService.Importe(string.IsNullOrWhiteSpace(txtValorRecuperableCalc.Text) ? "0" : txtValorRecuperableCalc.Text, true);
+            valorSolicitado = valorRecuperable;
+            tasa = OrdenesDevolucionesGestionService.Importe(string.IsNullOrWhiteSpace(txtTasaCalc.Text) ? "10" : txtTasaCalc.Text, true);
+            descuentoPct = OrdenesDevolucionesGestionService.Importe(string.IsNullOrWhiteSpace(txtDescuentoCalc.Text) ? "0" : txtDescuentoCalc.Text, true);
+            cargoExtra = OrdenesDevolucionesGestionService.Importe(string.IsNullOrWhiteSpace(txtCargoExtraCalc.Text) ? "0" : txtCargoExtraCalc.Text, true);
+            ivaPct = OrdenesDevolucionesGestionService.Importe(string.IsNullOrWhiteSpace(ddlIvaCalc.SelectedValue) ? "15" : ddlIvaCalc.SelectedValue, true);
+            int colId;
+            colaboradorTasa9Id = (chkSolicitarTasa9Calc.Checked && int.TryParse(ddlColaboradorTasa9Calc.SelectedValue, out colId) && colId > 0) ? colId : 0;
+        }
+
+        private OrdenesDevolucionesGestionService.DatosPagoClienteOrden LeerPagoClienteOpcional(out string rutaPagoFisica)
+        {
+            rutaPagoFisica = null;
+            if (!pnlRegistroPagoCliente.Visible) return null;
+
+            string montoTexto = (txtMontoPago.Text ?? string.Empty).Trim();
+            string metodo = (ddlMetodoPago.SelectedValue ?? string.Empty).Trim();
+            string referencia = (txtReferenciaPago.Text ?? string.Empty).Trim();
+            string obsPago = (txtObservacionPago.Text ?? string.Empty).Trim();
+            bool tieneArchivo = fuComprobantePago != null && fuComprobantePago.HasFile;
+
+            bool intentoRegistrarPago = !string.IsNullOrEmpty(montoTexto) || !string.IsNullOrEmpty(metodo)
+                || !string.IsNullOrEmpty(referencia) || !string.IsNullOrEmpty(obsPago) || tieneArchivo;
+            if (!intentoRegistrarPago) return null;
+
+            string tokenFormulario = hfPagoToken != null ? hfPagoToken.Value : string.Empty;
+            string tokenSesion = Convert.ToString(ViewState["PagoTokenActivo"]);
+            if (string.IsNullOrEmpty(tokenFormulario) || !string.Equals(tokenFormulario, tokenSesion, StringComparison.Ordinal))
+                throw new InvalidOperationException("Este registro de pago ya fue enviado o la ventana expiró. Recargue la bandeja antes de reintentar.");
+
+            decimal monto = OrdenesDevolucionesGestionService.Importe(montoTexto, false);
+            DateTime fechaPago;
+            if (!DateTime.TryParse((txtFechaPago.Text ?? string.Empty).Trim(), out fechaPago))
+                throw new InvalidOperationException("Ingrese una fecha de pago válida.");
+            if (string.IsNullOrEmpty(metodo))
+                throw new InvalidOperationException("Seleccione el método de pago del cliente.");
+
+            var datos = new OrdenesDevolucionesGestionService.DatosPagoClienteOrden
+            {
+                MontoPagado = monto,
+                FechaPago = fechaPago.Date,
+                MetodoPago = metodo,
+                Referencia = referencia,
+                Observacion = obsPago
+            };
+
+            if (tieneArchivo)
+            {
+                var cobranzaInput = new Clases.CobranzaPagoInput();
+                Clases.CobranzaDataAccess.PrepararComprobanteImagen(fuComprobantePago.PostedFile, Server, "cob_dev_", cobranzaInput, out rutaPagoFisica);
+                fuComprobantePago.SaveAs(rutaPagoFisica);
+                datos.NombreArchivo = cobranzaInput.NombreArchivo;
+                datos.RutaArchivo = cobranzaInput.RutaArchivo;
+                datos.TipoArchivo = cobranzaInput.TipoArchivo;
+                datos.TamanoBytes = cobranzaInput.TamanoBytes;
+            }
+            else if (string.Equals(metodo, "TRANSFERENCIA", StringComparison.OrdinalIgnoreCase))
+            {
+                throw new InvalidOperationException("Adjunte la imagen del comprobante de transferencia antes de guardar.");
+            }
+
+            return datos;
+        }
+
         protected void Ejecutar(object sender, EventArgs e)
         {
             string rutaNueva = null;
+            string rutaPagoFisica = null;
             try
             {
                 int venta;
                 if (!int.TryParse(hfVenta.Value, out venta)) throw new InvalidOperationException("Seleccione una orden.");
-                if (OrdenesDevolucionesGestionService.Consultar(Bandeja, Area, Usuario, "", venta).Rows.Count != 1)
+                DataTable ordenActualTabla = OrdenesDevolucionesGestionService.Consultar(Bandeja, Area, Usuario, "", venta);
+                if (ordenActualTabla.Rows.Count != 1)
                     throw new InvalidOperationException("La orden ya no está disponible en esta bandeja.");
+                DataRow filaActual = ordenActualTabla.Rows[0];
+                int servicioId = filaActual.Table.Columns.Contains("ServicioId") && filaActual["ServicioId"] != DBNull.Value
+                    ? Convert.ToInt32(filaActual["ServicioId"]) : 0;
+                bool esIvaEspecial = OrdenesDevolucionesService.EsServicioIvaEspecialSinPrecioVenta(servicioId);
+
                 var boton = (Button)sender;
                 string mensajeExito = "Gestión guardada correctamente. Consulte la bandeja de destino.";
-                if (boton == btnGuardar || boton == btnEnviarDestino || boton == btnDevolver)
+                if (boton == btnGuardar || boton == btnGuardarCalculo || boton == btnDevolver)
                 {
                     string evidencia = SubirEvidencia(out rutaNueva);
-                    decimal importe = OrdenesDevolucionesGestionService.Importe(txtImporte.Text, Bandeja == "ANALISIS");
                     if (Bandeja == "ANALISIS")
                     {
-                        if (boton != btnGuardar && ddlDestino.SelectedValue == "") throw new InvalidOperationException("Seleccione el departamento manualmente.");
-                        OrdenesDevolucionesGestionService.GuardarPreanalisis(venta, importe, txtObservacion.Text, evidencia, Usuario,
-                            boton != btnGuardar ? ddlDestino.SelectedValue : null);
-                        if (boton != btnGuardar)
+                        bool enviar = boton == btnDevolver;
+                        if (esIvaEspecial)
                         {
-                            string dpto = ddlDestino.SelectedValue == "COMERCIAL" ? "Comercial" : "Servicio al Cliente";
-                            mensajeExito = "Preanálisis completado. La venta se dirigió al departamento de " + dpto + ".";
+                            decimal vSol, vRec, tasa, desc, extra, ivaPct;
+                            int colTasa9;
+                            LeerCamposCalculo(out vSol, out vRec, out tasa, out desc, out extra, out ivaPct, out colTasa9);
+                            OrdenesDevolucionesGestionService.GuardarPreanalisisConCalculo(
+                                venta, vSol, vRec, tasa, desc, extra, ivaPct, colTasa9,
+                                txtObservacion.Text, evidencia, Usuario, enviar);
+                        }
+                        else
+                        {
+                            decimal importe = OrdenesDevolucionesGestionService.Importe(txtImporte.Text, true);
+                            OrdenesDevolucionesGestionService.GuardarPreanalisis(venta, importe, txtObservacion.Text, evidencia, Usuario,
+                                enviar ? "AUTO" : null);
+                        }
+                        if (enviar)
+                        {
+                            var destinoInfo = OrdenesDevolucionesGestionService.ResolverDestinoPreanalisis(venta);
+                            mensajeExito = "Preanálisis completado. La venta se dirigió a " + destinoInfo.EtiquetaDestino + ".";
                         }
                         else
                         {
                             mensajeExito = "Preanálisis guardado correctamente en Análisis.";
+                            AbrirGestion(venta);
+                            MostrarMensajeModal(mensajeExito, true);
+                            return;
                         }
+                    }
+                    else if (Bandeja == "ACEPTADAS" && boton == btnGuardarCalculo)
+                    {
+                        decimal vSol, vRec, tasa, desc, extra, ivaPct;
+                        int colTasa9;
+                        LeerCamposCalculo(out vSol, out vRec, out tasa, out desc, out extra, out ivaPct, out colTasa9);
+                        OrdenesDevolucionesGestionService.GuardarCalculoAnalisis(
+                            venta, vSol, vRec, tasa, desc, extra, ivaPct, colTasa9,
+                            txtObservacion.Text, evidencia, Usuario);
+                        AbrirGestion(venta);
+                        MostrarMensajeModal("Valores de análisis y honorarios guardados correctamente.", true);
+                        return;
                     }
                     else if (Bandeja == "DEVUELTAS")
                     {
                         string decision = ddlDecision.SelectedValue;
-                        string destino = OrdenesDevolucionesGestionService.Decidir(venta, decision, importe, txtObservacion.Text, evidencia, Usuario, Area);
+                        decimal importe = esIvaEspecial ? 0m : OrdenesDevolucionesGestionService.Importe(txtImporte.Text, false);
+                        var datosPago = LeerPagoClienteOpcional(out rutaPagoFisica);
+                        string obsGuardar = pnlObservaciones.Visible
+                            ? txtObservacion.Text
+                            : (datosPago != null && !string.IsNullOrWhiteSpace(datosPago.Observacion) ? datosPago.Observacion : string.Empty);
+                        string destino = OrdenesDevolucionesGestionService.DecidirConPago(
+                            venta, decision, importe, obsGuardar, evidencia, Usuario, Area, datosPago);
+                        if (datosPago != null)
+                            ViewState["PagoTokenActivo"] = null;
+
                         if (decision == "ACEPTADA")
                         {
                             if (destino == "FLUJO")
@@ -419,7 +831,9 @@ namespace AspxMvc.GestionTributaria
                             }
                             else if (destino == "COBRANZA")
                             {
-                                mensajeExito = "Orden marcada como aceptada. La venta se dirigió al departamento de Cobranza para la gestión del cobro.";
+                                mensajeExito = datosPago != null
+                                    ? "Orden aceptada y pago de USD " + datosPago.MontoPagado.ToString("N2") + " enviado automáticamente a Cobranza (STAND_BY) para validación."
+                                    : "Orden marcada como aceptada. La venta se dirigió al departamento de Cobranza para la gestión del cobro.";
                             }
                             else
                             {
@@ -472,6 +886,10 @@ namespace AspxMvc.GestionTributaria
             catch (Exception ex)
             {
                 if (rutaNueva != null && File.Exists(rutaNueva)) File.Delete(rutaNueva);
+                if (rutaPagoFisica != null && File.Exists(rutaPagoFisica))
+                {
+                    try { File.Delete(rutaPagoFisica); } catch { }
+                }
                 MostrarMensajeModal(ex.Message, false);
                 pnlModal.Visible = true;
             }

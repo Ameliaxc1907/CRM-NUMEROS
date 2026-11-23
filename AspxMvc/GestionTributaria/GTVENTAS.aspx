@@ -3422,7 +3422,11 @@
                                     </div>
                                 </asp:Panel>
 
-                                <div class="price-summary-card service-values-panel crm-summary-panel" aria-label="Resumen econ&oacute;mico del servicio">
+                                <asp:Panel ID="pnlRecurrenciaGrupo1" runat="server" Visible="false" CssClass="crm-summary-panel" style="margin-bottom:14px;padding:14px 16px;border:1px solid #bfdcf4;border-radius:10px;background:#f8fbfe;" aria-label="Servicios recurrentes del cliente">
+                                    <asp:Literal ID="litRecurrenciaGrupo1" runat="server" />
+                                </asp:Panel>
+
+                                <asp:Panel ID="pnlResumenEconomicoServicio" runat="server" CssClass="price-summary-card service-values-panel crm-summary-panel" aria-label="Resumen econ&oacute;mico del servicio">
                                     <asp:Panel ID="pnlFacturasEmitir" runat="server" CssClass="price-row" Visible="false">
                                         <label for="<%= txtFacturasEmitir.ClientID %>">Facturas por emitir:</label>
                                         <asp:TextBox ID="txtFacturasEmitir" runat="server" CssClass="input-price" TextMode="Number" min="1" step="1" AutoPostBack="True" OnTextChanged="txtFacturasEmitir_TextChanged" />
@@ -3475,7 +3479,7 @@
                                         <label>Saldo a pagar:</label>
                                         <asp:Label ID="lblSaldo" runat="server" CssClass="text-bold-blue"></asp:Label>
                                     </div>
-                                </div>
+                                </asp:Panel>
 
                             </div>
 
@@ -5109,7 +5113,7 @@
                     }
                 }
 
-                if (layout && config && details && priceCard) {
+                if (layout && config && details) {
                     var d1 = document.querySelector("[id$='divDevolucionFechaInicio']");
                     var d2 = document.querySelector("[id$='divDevolucionFechaFin']");
                     if (d1 && d2) {
@@ -5128,9 +5132,11 @@
                         reqPanel.style.width = "100%";
                     }
 
-                    layout.appendChild(priceCard);
-                    priceCard.style.marginTop = "20px";
-                    priceCard.style.width = "100%";
+                    if (priceCard) {
+                        layout.appendChild(priceCard);
+                        priceCard.style.marginTop = "20px";
+                        priceCard.style.width = "100%";
+                    }
                 }
             };
 

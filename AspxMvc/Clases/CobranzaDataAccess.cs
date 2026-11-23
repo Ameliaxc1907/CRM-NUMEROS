@@ -3172,14 +3172,7 @@ WHERE d.OrigenDocumento='GTCLIENTESSERVICIOS' AND d.IdOrigen=@VentaId;", cn, tx)
         internal void RegistrarPagoStandBy(CobranzaPagoInput input, bool soloPlazoComercial, bool soloVentasRegulares = false)
         {
             ValidarEsquema();
-            if (input == null)
-                throw new ArgumentNullException("input");
-            if (input.IdDocumentoCartera <= 0 || input.IdCliente <= 0)
-                throw new InvalidOperationException("Seleccione un cliente y documento validos para registrar el pago.");
-            if (input.MontoPagado <= 0)
-                throw new InvalidOperationException("El monto del pago debe ser mayor a cero.");
-            if (string.IsNullOrWhiteSpace(input.MetodoPago))
-                throw new InvalidOperationException("Seleccione un metodo de pago.");
+            ValidarPagoStandByInput(input);
 
             string filtroPlazoComercial = soloPlazoComercial ? FiltroPlazoCobroComercial(true, soloVentasRegulares) : string.Empty;
             using (SqlConnection connection = new SqlConnection(_connectionString))
@@ -3189,32 +3182,8 @@ WHERE d.OrigenDocumento='GTCLIENTESSERVICIOS' AND d.IdOrigen=@VentaId;", cn, tx)
                 {
                     try
                     {
-                        decimal saldoDisponible = ObtenerSaldoDisponibleParaRegistro(
-                            connection, transaction, input.IdDocumentoCartera, input.IdCliente, 0, filtroPlazoComercial);
-                        if (saldoDisponible <= 0)
-                            throw new InvalidOperationException("El documento seleccionado ya tiene cubierto todo su saldo con pagos registrados o en Stand By.");
-                        if (input.MontoPagado > saldoDisponible)
-                            throw new InvalidOperationException("El pago no puede superar el saldo disponible de " + saldoDisponible.ToString("N2") + ".");
-
-                        string sql = "INSERT INTO dbo.CobranzaPagoValidacion (EsGlobal, IdCliente, IdDocumentoCartera, FechaPago, MontoPagado, MetodoPago, Referencia, Observacion, NombreArchivo, RutaArchivo, TipoArchivo, TamanoBytes, UsuarioRegistro, Estado) VALUES (0, @IdCliente, @IdDocumentoCartera, @FechaPago, @MontoPagado, @MetodoPago, @Referencia, @Observacion, @NombreArchivo, @RutaArchivo, @TipoArchivo, @TamanoBytes, @UsuarioRegistro, 'STAND_BY')";
-                        using (SqlCommand cmd = new SqlCommand(sql, connection, transaction))
-                        {
-                            cmd.Parameters.AddWithValue("@IdCliente", input.IdCliente);
-                            cmd.Parameters.AddWithValue("@IdDocumentoCartera", input.IdDocumentoCartera);
-                            cmd.Parameters.AddWithValue("@FechaPago", input.FechaPago);
-                            cmd.Parameters.AddWithValue("@MontoPagado", input.MontoPagado);
-                            cmd.Parameters.AddWithValue("@MetodoPago", input.MetodoPago);
-                            cmd.Parameters.AddWithValue("@Referencia", ValorNullable(input.Referencia));
-                            cmd.Parameters.AddWithValue("@Observacion", ValorNullable(input.Observacion));
-                            cmd.Parameters.AddWithValue("@NombreArchivo", ValorNullable(input.NombreArchivo));
-                            cmd.Parameters.AddWithValue("@RutaArchivo", ValorNullable(input.RutaArchivo));
-                            cmd.Parameters.AddWithValue("@TipoArchivo", ValorNullable(input.TipoArchivo));
-                            cmd.Parameters.AddWithValue("@TamanoBytes", input.TamanoBytes);
-                            cmd.Parameters.AddWithValue("@UsuarioRegistro", input.UsuarioRegistro);
-                            cmd.ExecuteNonQuery();
-                        }
-
-                        global::AspxMvc.Cliente360ActividadService.Registrar(connection, transaction, input.IdCliente, input.UsuarioRegistro, "Pago en espera de validación registrado", "Pago pendiente de aprobación."); transaction.Commit();
+                        RegistrarPagoStandByEnTransaccion(connection, transaction, input, filtroPlazoComercial);
+                        transaction.Commit();
                     }
                     catch
                     {
@@ -3223,6 +3192,148 @@ WHERE d.OrigenDocumento='GTCLIENTESSERVICIOS' AND d.IdOrigen=@VentaId;", cn, tx)
                     }
                 }
             }
+        }
+
+        private static void ValidarPagoStandByInput(CobranzaPagoInput input)
+        {
+            if (input == null)
+                throw new ArgumentNullException("input");
+            if (input.IdDocumentoCartera <= 0 || input.IdCliente <= 0)
+                throw new InvalidOperationException("Seleccione un cliente y documento validos para registrar el pago.");
+            if (input.MontoPagado <= 0)
+                throw new InvalidOperationException("El monto del pago debe ser mayor a cero.");
+            if (string.IsNullOrWhiteSpace(input.MetodoPago))
+                throw new InvalidOperationException("Seleccione un metodo de pago.");
+        }
+
+        internal void RegistrarPagoStandByEnTransaccion(SqlConnection connection, SqlTransaction transaction,
+            CobranzaPagoInput input, string filtroPlazoComercial = "")
+        {
+            using (SqlCommand cmdEsquema = new SqlCommand(@"SELECT CASE WHEN OBJECT_ID('dbo.CobranzaDocumento','U') IS NOT NULL
+                AND OBJECT_ID('dbo.CobranzaPagoValidacion','U') IS NOT NULL THEN 1 ELSE 0 END;", connection, transaction))
+            {
+                if (Convert.ToInt32(cmdEsquema.ExecuteScalar()) != 1)
+                    throw new InvalidOperationException(ObtenerMensajeEsquema());
+            }
+            ValidarPagoStandByInput(input);
+
+            decimal saldoDisponible = ObtenerSaldoDisponibleParaRegistro(
+                connection, transaction, input.IdDocumentoCartera, input.IdCliente, 0, filtroPlazoComercial);
+            if (saldoDisponible <= 0)
+                throw new InvalidOperationException("El documento seleccionado ya tiene cubierto todo su saldo con pagos registrados o en Stand By.");
+            if (input.MontoPagado > saldoDisponible)
+                throw new InvalidOperationException("El pago no puede superar el saldo disponible de " + saldoDisponible.ToString("N2") + ".");
+
+            string referenciaNorm = (input.Referencia ?? string.Empty).Trim();
+            if (!string.IsNullOrEmpty(referenciaNorm))
+            {
+                using (SqlCommand cmdDup = new SqlCommand(@"
+                    SELECT COUNT(1)
+                    FROM dbo.CobranzaPagoValidacion WITH (UPDLOCK, HOLDLOCK)
+                    WHERE IdDocumentoCartera = @IdDocumentoCartera
+                      AND IdCliente = @IdCliente
+                      AND Estado IN ('STAND_BY', 'ASIGNADO')
+                      AND UPPER(LTRIM(RTRIM(ISNULL(Referencia, '')))) = UPPER(@Referencia)
+                      AND MontoPagado = @MontoPagado;", connection, transaction))
+                {
+                    cmdDup.Parameters.AddWithValue("@IdDocumentoCartera", input.IdDocumentoCartera);
+                    cmdDup.Parameters.AddWithValue("@IdCliente", input.IdCliente);
+                    cmdDup.Parameters.AddWithValue("@Referencia", referenciaNorm);
+                    cmdDup.Parameters.AddWithValue("@MontoPagado", input.MontoPagado);
+                    if (Convert.ToInt32(cmdDup.ExecuteScalar()) > 0)
+                        throw new InvalidOperationException("Ya existe un pago registrado o pendiente de validación con la misma referencia y monto para este documento.");
+                }
+            }
+
+            string sql = "INSERT INTO dbo.CobranzaPagoValidacion (EsGlobal, IdCliente, IdDocumentoCartera, FechaPago, MontoPagado, MetodoPago, Referencia, Observacion, NombreArchivo, RutaArchivo, TipoArchivo, TamanoBytes, UsuarioRegistro, Estado) VALUES (0, @IdCliente, @IdDocumentoCartera, @FechaPago, @MontoPagado, @MetodoPago, @Referencia, @Observacion, @NombreArchivo, @RutaArchivo, @TipoArchivo, @TamanoBytes, @UsuarioRegistro, 'STAND_BY')";
+            using (SqlCommand cmd = new SqlCommand(sql, connection, transaction))
+            {
+                cmd.Parameters.AddWithValue("@IdCliente", input.IdCliente);
+                cmd.Parameters.AddWithValue("@IdDocumentoCartera", input.IdDocumentoCartera);
+                cmd.Parameters.AddWithValue("@FechaPago", input.FechaPago);
+                cmd.Parameters.AddWithValue("@MontoPagado", input.MontoPagado);
+                cmd.Parameters.AddWithValue("@MetodoPago", input.MetodoPago);
+                cmd.Parameters.AddWithValue("@Referencia", ValorNullable(referenciaNorm));
+                cmd.Parameters.AddWithValue("@Observacion", ValorNullable(input.Observacion));
+                cmd.Parameters.AddWithValue("@NombreArchivo", ValorNullable(input.NombreArchivo));
+                cmd.Parameters.AddWithValue("@RutaArchivo", ValorNullable(input.RutaArchivo));
+                cmd.Parameters.AddWithValue("@TipoArchivo", ValorNullable(input.TipoArchivo));
+                cmd.Parameters.AddWithValue("@TamanoBytes", input.TamanoBytes);
+                cmd.Parameters.AddWithValue("@UsuarioRegistro", input.UsuarioRegistro);
+                cmd.ExecuteNonQuery();
+            }
+
+            global::AspxMvc.Cliente360ActividadService.Registrar(connection, transaction, input.IdCliente, input.UsuarioRegistro, "Pago en espera de validación registrado", "Pago pendiente de aprobación.");
+        }
+
+        internal static readonly string[] ExtensionesComprobantePermitidas = { ".jpg", ".jpeg", ".jpe", ".png", ".gif", ".bmp", ".webp", ".tif", ".tiff" };
+        internal const int TamanoMaximoComprobanteBytes = 8 * 1024 * 1024;
+
+        internal static void PrepararComprobanteImagen(HttpPostedFile archivo, HttpServerUtility server, string prefijo,
+            CobranzaPagoInput input, out string rutaFisica)
+        {
+            rutaFisica = string.Empty;
+            if (archivo == null || archivo.ContentLength <= 0)
+                throw new InvalidOperationException("El archivo del comprobante no contiene datos.");
+
+            string extension = System.IO.Path.GetExtension(archivo.FileName);
+            if (string.IsNullOrWhiteSpace(extension))
+                throw new InvalidOperationException("El comprobante debe tener una extension valida.");
+
+            extension = extension.ToLowerInvariant();
+            bool permitido = ExtensionesComprobantePermitidas.Any(item => item == extension);
+            if (!permitido)
+                throw new InvalidOperationException("Solo se permiten comprobantes en formato de imagen (JPG, JPEG, JPE, PNG, GIF, BMP, WEBP, TIF o TIFF).");
+
+            if (archivo.ContentLength > TamanoMaximoComprobanteBytes)
+                throw new InvalidOperationException("El comprobante supera el tamano maximo permitido de 8 MB.");
+
+            ValidarContenidoImagen(archivo, extension);
+
+            string carpetaRelativa = "~/archivosCobranza/comprobantes/" + DateTime.Today.ToString("yyyyMM") + "/";
+            string carpetaFisica = server.MapPath(carpetaRelativa);
+            if (!System.IO.Directory.Exists(carpetaFisica))
+                System.IO.Directory.CreateDirectory(carpetaFisica);
+
+            string nombreBase = (string.IsNullOrWhiteSpace(prefijo) ? "cob_" : prefijo)
+                + DateTime.Now.ToString("yyyyMMddHHmmssfff") + "_" + Guid.NewGuid().ToString("N").Substring(0, 8);
+            string nombreArchivo = nombreBase + extension;
+
+            rutaFisica = System.IO.Path.Combine(carpetaFisica, nombreArchivo);
+            input.NombreArchivo = nombreArchivo;
+            input.RutaArchivo = carpetaRelativa + nombreArchivo;
+            input.TipoArchivo = archivo.ContentType;
+            input.TamanoBytes = archivo.ContentLength;
+        }
+
+        internal static void ValidarContenidoImagen(HttpPostedFile archivo, string extension)
+        {
+            byte[] cabecera = new byte[12];
+            System.IO.Stream flujo = archivo.InputStream;
+            if (flujo.CanSeek)
+                flujo.Position = 0;
+
+            int leidos = flujo.Read(cabecera, 0, cabecera.Length);
+            if (flujo.CanSeek)
+                flujo.Position = 0;
+
+            bool esImagen = (extension == ".jpg" || extension == ".jpeg" || extension == ".jpe")
+                ? leidos >= 3 && cabecera[0] == 0xFF && cabecera[1] == 0xD8 && cabecera[2] == 0xFF
+                : extension == ".png"
+                    ? leidos >= 8 && cabecera[0] == 0x89 && cabecera[1] == 0x50 && cabecera[2] == 0x4E && cabecera[3] == 0x47 && cabecera[4] == 0x0D && cabecera[5] == 0x0A && cabecera[6] == 0x1A && cabecera[7] == 0x0A
+                    : extension == ".gif"
+                        ? leidos >= 6 && cabecera[0] == 0x47 && cabecera[1] == 0x49 && cabecera[2] == 0x46 && cabecera[3] == 0x38 && (cabecera[4] == 0x37 || cabecera[4] == 0x39) && cabecera[5] == 0x61
+                        : extension == ".bmp"
+                            ? leidos >= 2 && cabecera[0] == 0x42 && cabecera[1] == 0x4D
+                            : extension == ".webp"
+                                ? leidos >= 12 && cabecera[0] == 0x52 && cabecera[1] == 0x49 && cabecera[2] == 0x46 && cabecera[3] == 0x46 && cabecera[8] == 0x57 && cabecera[9] == 0x45 && cabecera[10] == 0x42 && cabecera[11] == 0x50
+                                : (extension == ".tif" || extension == ".tiff")
+                                    && leidos >= 4
+                                    && ((cabecera[0] == 0x49 && cabecera[1] == 0x49 && cabecera[2] == 0x2A && cabecera[3] == 0x00)
+                                        || (cabecera[0] == 0x4D && cabecera[1] == 0x4D && cabecera[2] == 0x00 && cabecera[3] == 0x2A));
+
+            if (!esImagen)
+                throw new InvalidOperationException("El archivo no corresponde a una imagen valida.");
         }
 
         public void RegistrarPagoGlobalStandBy(CobranzaPagoInput pagoGlobalBase, List<CobranzaPagoInput> distribuciones)

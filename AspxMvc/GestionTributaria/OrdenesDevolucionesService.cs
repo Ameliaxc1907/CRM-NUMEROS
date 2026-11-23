@@ -14,6 +14,13 @@ namespace AspxMvc.GestionTributaria
         internal const string EstadoProcesar = "PROCESAR";
         internal const string EstadoCancelar = "CANCELAR";
         internal const string EstadoFinalizado = "FINALIZADO";
+        internal const int ServicioIvaDiscapacitadosId = 60;
+        internal const int ServicioIvaTerceraEdadId = 61;
+
+        internal static bool EsServicioIvaEspecialSinPrecioVenta(int servicioId)
+        {
+            return servicioId == ServicioIvaDiscapacitadosId || servicioId == ServicioIvaTerceraEdadId;
+        }
 
         internal static bool EsTerceraEdad(string servicio)
         {
@@ -1530,7 +1537,11 @@ WHERE O.Id = @ordenOrigenId;", new SqlParameter("@ordenOrigenId", ordenOrigenId.
                         }
 
                         if (estadoOrden == EstadoProcesar)
+                        {
+                            if (idServicio == ServicioIvaDiscapacitadosId)
+                                throw new InvalidOperationException("Devolución IVA Discapacitados requiere preanálisis y aceptación del cliente antes de procesar.");
                             ExigirPreanalisisTerceraEdadGrupo2(conexion, transaccion, ventaId);
+                        }
 
                         decimal? vRecuperable = null;
                         decimal? vPropuesto = null;
@@ -1666,7 +1677,7 @@ WHERE V.sec=@venta AND V.idServicio=61 AND ISNULL(C.Grupo,2)=2
                 throw new InvalidOperationException("Tercera Edad Grupo 2 requiere preanálisis y aceptación del cliente antes de procesar. El cobro es posterior a la acreditación del SRI.");
         }
 
-        private static int NumeroMes(string mes)
+        internal static int NumeroMes(string mes)
         {
             if (string.IsNullOrWhiteSpace(mes)) return 0;
             string m = mes.Trim().ToUpperInvariant();

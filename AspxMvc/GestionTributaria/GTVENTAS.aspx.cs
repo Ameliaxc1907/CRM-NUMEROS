@@ -103,6 +103,184 @@ namespace AspxMvc
             return GestionTributaria.OrdenesDevolucionesService.EsServicioRentaPorDescripcion(ddlServicios.SelectedItem.Text);
         }
 
+        private bool EsServicioIvaEspecialSinPrecioVenta()
+        {
+            if (EsModoCotizacion() || ddlServicios == null) return false;
+            int idServicio = v.validaNumInt(ddlServicios.SelectedValue);
+            return GestionTributaria.OrdenesDevolucionesService.EsServicioIvaEspecialSinPrecioVenta(idServicio);
+        }
+
+        private bool EsTerceraEdadGrupo1Seleccionado()
+        {
+            if (EsModoCotizacion() || ddlServicios == null) return false;
+            int idServicio = v.validaNumInt(ddlServicios.SelectedValue);
+            if (idServicio != GestionTributaria.OrdenesDevolucionesService.ServicioIvaTerceraEdadId) return false;
+            int idCli = ObtenerClienteIdSeleccionadoDevolucion();
+            return idCli > 0 && GestionTributaria.OrdenesDevolucionesService.ObtenerGrupoTerceraEdad(idCli) == 1;
+        }
+
+        private string ObtenerMensajeSinPrecioIvaEspecial()
+        {
+            return EsTerceraEdadGrupo1Seleccionado()
+                ? "Cliente antiguo Tercera Edad (Grupo 1 \u2014 venta a cr\u00e9dito): el valor a recuperar y honorarios se determinan directamente en An\u00e1lisis (sin prean\u00e1lisis ni cobro previo)."
+                : "Los valores recuperables y honorarios de este servicio se determinan en Prean\u00e1lisis / An\u00e1lisis.";
+        }
+
+        private int ObtenerClienteIdSeleccionadoDevolucion()
+        {
+            int idCli = txtNombreC != null && txtNombreC.Entries.Count > 0 ? v.validaNumInt(txtNombreC.Entries[0].Value) : 0;
+            if (idCli <= 0 && lblIdCliente != null) idCli = v.validaNumInt(lblIdCliente.Text);
+            return idCli;
+        }
+
+        private void ConfigurarBotonesYPreciosDevolucion()
+        {
+            int idServicio = ddlServicios == null ? 0 : v.validaNumInt(ddlServicios.SelectedValue);
+            int idCli = ObtenerClienteIdSeleccionadoDevolucion();
+            bool sinPrecioVenta = !EsModoCotizacion() && GestionTributaria.OrdenesDevolucionesService.EsServicioIvaEspecialSinPrecioVenta(idServicio);
+
+            if (pnlResumenEconomicoServicio != null)
+                pnlResumenEconomicoServicio.Visible = !sinPrecioVenta;
+
+            if (sinPrecioVenta)
+            {
+                if (pnlSolicitudTasaDevolucion != null) pnlSolicitudTasaDevolucion.Visible = false;
+                if (pnlDatosComprobante != null) pnlDatosComprobante.Visible = false;
+                if (pnlAnticipo != null) pnlAnticipo.Visible = false;
+                SolicitudTasa9Preparada = false;
+                if (txtValorReclamo != null) txtValorReclamo.Text = "0";
+                if (txtTasa != null) txtTasa.Text = "0";
+                if (txtValorSolicitar != null) txtValorSolicitar.Text = "0";
+                if (txtDescuento != null) txtDescuento.Text = "0";
+                if (txtExtra != null) txtExtra.Text = "0";
+                if (lblValorIva != null) lblValorIva.Text = "0";
+                if (lblTotal != null) lblTotal.Text = "0";
+                if (txtAnticipo != null) txtAnticipo.Text = "0";
+                if (lblSaldo != null) lblSaldo.Text = "0";
+            }
+
+            if (pnlRecurrenciaGrupo1 != null)
+            {
+                pnlRecurrenciaGrupo1.Visible = false;
+                if (litRecurrenciaGrupo1 != null) litRecurrenciaGrupo1.Text = string.Empty;
+            }
+            if (btnProcesarDevolucion != null)
+            {
+                btnProcesarDevolucion.Enabled = true;
+                btnProcesarDevolucion.ToolTip = string.Empty;
+            }
+
+            if (EsModoDevoluciones() && !EsSolicitudRenovacion && btnPreanalisisDevolucion != null && btnProcesarDevolucion != null)
+            {
+                if (idServicio == GestionTributaria.OrdenesDevolucionesService.ServicioIvaDiscapacitadosId)
+                {
+                    btnPreanalisisDevolucion.Visible = true;
+                    btnProcesarDevolucion.Visible = false;
+                }
+                else if (idServicio == GestionTributaria.OrdenesDevolucionesService.ServicioIvaTerceraEdadId)
+                {
+                    if (idCli > 0)
+                    {
+                        bool esGrupo1 = GestionTributaria.OrdenesDevolucionesService.ObtenerGrupoTerceraEdad(idCli) == 1;
+                        btnPreanalisisDevolucion.Visible = !esGrupo1;
+                        btnProcesarDevolucion.Visible = esGrupo1;
+                        if (esGrupo1)
+                        {
+                            var infoRec = GestionTributaria.RenovacionesService.ConsultarRecurrenciaGrupo1(idCli, DateTime.Today);
+                            if (pnlRecurrenciaGrupo1 != null && litRecurrenciaGrupo1 != null)
+                            {
+                                pnlRecurrenciaGrupo1.Visible = true;
+                                litRecurrenciaGrupo1.Text = FormatearResumenRecurrenciaHtml(infoRec);
+                            }
+                            btnProcesarDevolucion.Enabled = infoRec.PermiteProcesar;
+                            if (!infoRec.PermiteProcesar)
+                            {
+                                btnProcesarDevolucion.ToolTip = infoRec.MensajeBloqueo;
+                                lblMensaje.Text = infoRec.MensajeBloqueo;
+                            }
+                        }
+                    }
+                    else
+                    {
+                        btnPreanalisisDevolucion.Visible = false;
+                        btnProcesarDevolucion.Visible = false;
+                    }
+                }
+                else
+                {
+                    btnPreanalisisDevolucion.Visible = true;
+                    btnProcesarDevolucion.Visible = true;
+                }
+            }
+            else if (EsSolicitudRenovacion && idServicio == GestionTributaria.OrdenesDevolucionesService.ServicioIvaTerceraEdadId
+                && idCli > 0 && GestionTributaria.OrdenesDevolucionesService.ObtenerGrupoTerceraEdad(idCli) == 1)
+            {
+                var infoRec = GestionTributaria.RenovacionesService.ConsultarRecurrenciaGrupo1(idCli, DateTime.Today);
+                if (pnlRecurrenciaGrupo1 != null && litRecurrenciaGrupo1 != null)
+                {
+                    pnlRecurrenciaGrupo1.Visible = true;
+                    litRecurrenciaGrupo1.Text = FormatearResumenRecurrenciaHtml(infoRec);
+                }
+            }
+        }
+
+        private string FormatearResumenRecurrenciaHtml(GestionTributaria.RenovacionesService.RecurrenciaGrupo1Resumen resumen)
+        {
+            var sb = new StringBuilder();
+            sb.Append("<div style=\"font-weight:700;color:#075985;font-size:13px;margin-bottom:8px;\">Servicios recurrentes del cliente (Grupo 1)</div>");
+            if (resumen == null || !resumen.TieneRecurrencias)
+            {
+                sb.Append("<div style=\"color:#334155;font-size:12.5px;\">Este cliente no tiene servicios recurrentes configurados. Puede continuar con el proceso de venta manual.</div>");
+                return sb.ToString();
+            }
+
+            if (!resumen.PermiteProcesar && !string.IsNullOrWhiteSpace(resumen.MensajeBloqueo))
+            {
+                sb.Append("<div style=\"padding:8px 10px;margin-bottom:10px;border:1px solid #fca5a5;border-radius:6px;background:#fef2f2;color:#991b1b;font-weight:600;font-size:12.5px;\">");
+                sb.Append(HttpUtility.HtmlEncode(resumen.MensajeBloqueo));
+                sb.Append("</div>");
+            }
+            else if (resumen.RenovacionPendienteId.HasValue)
+            {
+                string urlRen = ResolveUrl("~/GestionTributaria/GTVENTAS.aspx?renovacion=" + resumen.RenovacionPendienteId.Value.ToString(CultureInfo.InvariantCulture) + "&modo=DEVOLUCIONES");
+                sb.Append("<div style=\"padding:8px 10px;margin-bottom:10px;border:1px solid #93c5fd;border-radius:6px;background:#eff6ff;color:#1e3a8a;font-size:12.5px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;\">");
+                sb.Append("<span>Existe una renovación pendiente para este servicio. Puede gestionarla directamente o continuar con PROCESAR.</span>");
+                sb.Append("<a href=\"" + HttpUtility.HtmlAttributeEncode(urlRen) + "\" style=\"font-weight:700;color:#1d4ed8;text-decoration:underline;\">Gestionar renovación #" + resumen.RenovacionPendienteId.Value.ToString(CultureInfo.InvariantCulture) + "</a>");
+                sb.Append("</div>");
+            }
+
+            sb.Append("<div style=\"overflow-x:auto;\"><table style=\"width:100%;border-collapse:collapse;font-size:12px;background:#fff;\">");
+            sb.Append("<thead><tr style=\"background:#edf6fc;color:#075985;text-align:left;\">");
+            sb.Append("<th style=\"padding:6px 8px;border:1px solid #dbeafe;\">Servicio recurrente</th>");
+            sb.Append("<th style=\"padding:6px 8px;border:1px solid #dbeafe;\">Periodicidad</th>");
+            sb.Append("<th style=\"padding:6px 8px;border:1px solid #dbeafe;\">Fecha de inicio</th>");
+            sb.Append("<th style=\"padding:6px 8px;border:1px solid #dbeafe;\">Último período atendido</th>");
+            sb.Append("<th style=\"padding:6px 8px;border:1px solid #dbeafe;\">Última venta generada</th>");
+            sb.Append("<th style=\"padding:6px 8px;border:1px solid #dbeafe;\">Próximo período habilitado</th>");
+            sb.Append("<th style=\"padding:6px 8px;border:1px solid #dbeafe;\">Renovaciones pendientes</th>");
+            sb.Append("<th style=\"padding:6px 8px;border:1px solid #dbeafe;\">Estado</th>");
+            sb.Append("</tr></thead><tbody>");
+
+            foreach (var it in resumen.Items)
+            {
+                string ultVenta = it.UltimaVentaId.HasValue
+                    ? ("#" + it.UltimaVentaId.Value.ToString(CultureInfo.InvariantCulture) + (string.IsNullOrWhiteSpace(it.UltimaVentaProceso) ? "" : " (" + it.UltimaVentaProceso + ")"))
+                    : "No registrado";
+                sb.Append("<tr>");
+                sb.Append("<td style=\"padding:6px 8px;border:1px solid #e2e8f0;font-weight:600;\">" + HttpUtility.HtmlEncode(it.Servicio ?? "No registrado") + "</td>");
+                sb.Append("<td style=\"padding:6px 8px;border:1px solid #e2e8f0;\">" + HttpUtility.HtmlEncode(string.IsNullOrWhiteSpace(it.Periodicidad) ? "No registrado" : it.Periodicidad) + "</td>");
+                sb.Append("<td style=\"padding:6px 8px;border:1px solid #e2e8f0;\">" + HttpUtility.HtmlEncode(it.FechaInicio.HasValue ? it.FechaInicio.Value.ToString("dd/MM/yyyy") : "No registrado") + "</td>");
+                sb.Append("<td style=\"padding:6px 8px;border:1px solid #e2e8f0;\">" + HttpUtility.HtmlEncode(it.UltimoPeriodoAtendido.HasValue ? it.UltimoPeriodoAtendido.Value.ToString("MM/yyyy") : "No registrado") + "</td>");
+                sb.Append("<td style=\"padding:6px 8px;border:1px solid #e2e8f0;\">" + HttpUtility.HtmlEncode(ultVenta) + "</td>");
+                sb.Append("<td style=\"padding:6px 8px;border:1px solid #e2e8f0;\">" + HttpUtility.HtmlEncode(it.ProximoPeriodoHabilitado.HasValue ? it.ProximoPeriodoHabilitado.Value.ToString("MM/yyyy") : "No registrado") + "</td>");
+                sb.Append("<td style=\"padding:6px 8px;border:1px solid #e2e8f0;\">" + HttpUtility.HtmlEncode(string.IsNullOrWhiteSpace(it.RenovacionesPendientesTexto) ? "No registrado" : it.RenovacionesPendientesTexto) + "</td>");
+                sb.Append("<td style=\"padding:6px 8px;border:1px solid #e2e8f0;font-weight:600;\">" + HttpUtility.HtmlEncode(it.EstadoTexto ?? "No registrado") + "</td>");
+                sb.Append("</tr>");
+            }
+            sb.Append("</tbody></table></div>");
+            return sb.ToString();
+        }
+
         private bool EsServicioDevolucionSeleccionado()
         {
             if (ddlServicios == null || ddlServicios.SelectedItem == null) return false;
@@ -225,6 +403,8 @@ namespace AspxMvc
         Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities();
         Clases.valida v = new Clases.valida();
         protected TextBox txtCantidad;
+        protected Panel pnlResumenEconomicoServicio, pnlRecurrenciaGrupo1;
+        protected Literal litRecurrenciaGrupo1;
         protected Button btnPreanalisisDevolucion, btnProcesarDevolucion;
         private static bool? _gtClientesServiciosTieneCantidad;
         int contProceso = 0;
@@ -640,7 +820,6 @@ namespace AspxMvc
                 Button4.Text = "Generar venta";
                 Button2.Visible = true;
                 Button4.Visible = false;
-                btnPreanalisisDevolucion.Visible = btnProcesarDevolucion.Visible = true;
                 if (ddlServicioLinea.Items.FindByValue("TRIBUTARIA") != null)
                 {
                     ddlServicioLinea.ClearSelection();
@@ -648,6 +827,7 @@ namespace AspxMvc
                 }
                 ddlServicioLinea.Enabled = false;
                 cargaServicios();
+                ConfigurarBotonesYPreciosDevolucion();
                 if (divValorSaldoFavorEstimado != null) divValorSaldoFavorEstimado.Visible = false;
             }
             else if (esCotizacion)
@@ -687,6 +867,7 @@ namespace AspxMvc
                 cargaFechaDeclaracionSRI();
                 cargarPeriodicidadServ();
                 ActualizarResumenCliente();
+                ConfigurarBotonesYPreciosDevolucion();
                 if (pnlFirmaElectronicaVenta != null && pnlFirmaElectronicaVenta.Visible)
                     pnlFirmaElectronicaVenta.CargarCliente(idCli);
             }
@@ -1782,6 +1963,8 @@ namespace AspxMvc
 
             if (limpiarServicioSeleccionado && ddlServicios.Items.Count > 0)
                 ddlServicios.SelectedIndex = 0;
+
+            ConfigurarBotonesYPreciosDevolucion();
         }
 
         void OcultarAvisoServicioSinVista()
@@ -1831,6 +2014,19 @@ namespace AspxMvc
                 lblMensaje.Text = string.Empty;
                 OcultarParametrosCotizacion();
                 ConfigurarPanelLegal();
+                calculoTotal();
+                return;
+            }
+
+            if (!EsModoCotizacion() && GestionTributaria.OrdenesDevolucionesService.EsServicioIvaEspecialSinPrecioVenta(servicio.idServicio))
+            {
+                MostrarCamposPorcentajeCotizacion(false);
+                OcultarParametrosCotizacion();
+                if (pnlSolicitudTasaDevolucion != null) pnlSolicitudTasaDevolucion.Visible = false;
+                SolicitudTasa9Preparada = false;
+                lblMensaje.Text = ObtenerMensajeSinPrecioIvaEspecial();
+                AplicarRestriccionesPagoServicio();
+                ConfigurarBotonesYPreciosDevolucion();
                 calculoTotal();
                 return;
             }
@@ -3407,7 +3603,15 @@ namespace AspxMvc
                 lblPago.Text = c.sec.ToString();
 
                 ReglaCotizacion regla = ObtenerReglaCotizacion(servicio);
-                if (EsLineaLegalSeleccionada())
+                if (!EsModoCotizacion() && GestionTributaria.OrdenesDevolucionesService.EsServicioIvaEspecialSinPrecioVenta(servicio.idServicio))
+                {
+                    MostrarCamposPorcentajeCotizacion(false);
+                    OcultarParametrosCotizacion();
+                    if (pnlSolicitudTasaDevolucion != null) pnlSolicitudTasaDevolucion.Visible = false;
+                    SolicitudTasa9Preparada = false;
+                    lblMensaje.Text = ObtenerMensajeSinPrecioIvaEspecial();
+                }
+                else if (EsLineaLegalSeleccionada())
                 {
                     MostrarCamposPorcentajeCotizacion(false);
                     OcultarParametrosCotizacion();
@@ -3477,7 +3681,7 @@ namespace AspxMvc
                 string periodoGuardado = GestionTributaria.VentaRevisionService.DetallePeriodo(c.anio,c.mes,c.anioHasta,c.mesHasta);
                 ViewState["DetallePeriodoAutomatico"] = periodoGuardado;
                 ViewState["DetallePeriodoManual"] = !string.IsNullOrWhiteSpace(c.Detalle) && c.Detalle != periodoGuardado;
-
+                ConfigurarBotonesYPreciosDevolucion();
             }
         }
         protected void txtNombreC_DataSourceSelect1(object sender, AutoCompleteBoxDataSourceSelectEventArgs e)
@@ -3516,6 +3720,9 @@ namespace AspxMvc
             cargaFechaDeclaracionSRI();
             cargarPeriodicidadServ();
             ActualizarResumenCliente();
+            ConfigurarBotonesYPreciosDevolucion();
+            AplicarRestriccionesPagoServicio();
+            if (EsServicioIvaEspecialSinPrecioVenta()) lblMensaje.Text = ObtenerMensajeSinPrecioIvaEspecial();
             if (EsFacturacionElectronicaSeleccionada() && EsProveedorEfactSeleccionado())
                 CargarIdUsuarioEfactCliente(idCli);
             if (pnlFirmaElectronicaVenta != null && pnlFirmaElectronicaVenta.Visible)
@@ -3621,6 +3828,14 @@ namespace AspxMvc
         }
         void calculoTotal()
         {
+            if (EsServicioIvaEspecialSinPrecioVenta())
+            {
+                ConfigurarBotonesYPreciosDevolucion();
+                AplicarCondicionPago(0m);
+                ActualizarResumenCliente();
+                ActualizarResumenValorOportunidad();
+                return;
+            }
             ActualizarPrecioFacturasElectronicas();
             decimal precio = ObtenerBaseImponibleConDescuento();
             decimal iva = PorcentajeIvaCotizacionActual();
@@ -3644,8 +3859,11 @@ namespace AspxMvc
 
         decimal AplicarCondicionPago(decimal total)
         {
+            bool esGrupo1Credito = EsTerceraEdadGrupo1Seleccionado();
             bool anticipoPosterior = CobroPosteriorDevolucionSeleccionada();
-            if (anticipoPosterior && ddlCondiciones.Items.FindByValue(CondicionContado) != null)
+            if (esGrupo1Credito && ddlCondiciones.Items.FindByValue(CondicionCredito) != null)
+                ddlCondiciones.SelectedValue = CondicionCredito;
+            else if (anticipoPosterior && ddlCondiciones.Items.FindByValue(CondicionContado) != null)
                 ddlCondiciones.SelectedValue = CondicionContado;
             string condicion = ddlCondiciones.SelectedValue;
             decimal anticipo = v.validaNum(txtAnticipo.Text);
@@ -3664,13 +3882,17 @@ namespace AspxMvc
             ddlInstitucionTramite.Enabled = requiereInstitucion;
 
             txtAnticipo.Enabled = true;
-            if (anticipoPosterior)
+            if (esGrupo1Credito || anticipoPosterior)
             {
                 anticipo = 0m;
                 txtAnticipo.Text = "0";
                 txtAnticipo.Enabled = false;
                 pnlAnticipo.Visible = false;
-                lblEstado.Text = "El servicio no se cobra al registrar la venta. Cobranza gestiona el saldo después de la acreditación del SRI; con Negociación con Números se descuenta en la liquidación.";
+                lblEstado.Text = esGrupo1Credito
+                    ? "Venta a crédito (Grupo 1): procese directo a Órdenes Aceptadas. El valor a recuperar y honorarios se determinan en Análisis."
+                    : (EsServicioIvaEspecialSinPrecioVenta()
+                        ? "Los valores recuperables y honorarios de este servicio se determinan en Prean\u00e1lisis / An\u00e1lisis."
+                        : "El servicio no se cobra al registrar la venta. Cobranza gestiona el saldo después de la acreditación del SRI; con Negociación con Números se descuenta en la liquidación.");
                 lblPagoCoord.Text = "N";
             }
             else if (condicion == CondicionContado)
@@ -3987,7 +4209,8 @@ namespace AspxMvc
                 mostrarMensaje("INGRESE PERIODICIDAD");
                 return false;
             }
-            if (!preanalisisDevolucion && v.validaNum(txtValorSolicitar.Text) <= 0)
+            bool sinPrecioEnVenta = preanalisisDevolucion || EsServicioIvaEspecialSinPrecioVenta();
+            if (!sinPrecioEnVenta && v.validaNum(txtValorSolicitar.Text) <= 0)
             {
                 mostrarMensaje("INGRESE UN VALOR MAYOR A CERO");
                 return false;
@@ -3998,7 +4221,7 @@ namespace AspxMvc
                 return false;
             }
             calculoTotal();
-            if (!preanalisisDevolucion && v.validaNum(lblTotal.Text) <= 0)
+            if (!sinPrecioEnVenta && v.validaNum(lblTotal.Text) <= 0)
             {
                 mostrarMensaje("EL TOTAL DEBE SER MAYOR A CERO");
                 return false;
@@ -4037,17 +4260,17 @@ namespace AspxMvc
                 mostrarMensaje("LA FECHA DE ENTREGA NO PUEDE SER MENOR A LA FECHA DE VENTA");
                 return false;
             }
-            if (!preanalisisDevolucion && txtValorReclamo.Visible && v.validaNum(txtValorReclamo.Text) <= 0)
+            if (!sinPrecioEnVenta && txtValorReclamo.Visible && v.validaNum(txtValorReclamo.Text) <= 0)
             {
                 mostrarMensaje("INGRESE EL VALOR DE RECLAMO");
                 return false;
             }
-            if (!preanalisisDevolucion && txtTasa.Visible && (v.validaNum(txtTasa.Text) <= 0 || v.validaNum(txtTasa.Text) > 100))
+            if (!sinPrecioEnVenta && txtTasa.Visible && (v.validaNum(txtTasa.Text) <= 0 || v.validaNum(txtTasa.Text) > 100))
             {
                 mostrarMensaje("LA TASA DEBE SER MAYOR A 0 Y MENOR O IGUAL A 100");
                 return false;
             }
-            if (!preanalisisDevolucion && EsDevolucionIvaConTasaEspecialSeleccionada()
+            if (!sinPrecioEnVenta && EsDevolucionIvaConTasaEspecialSeleccionada()
                 && !GestionTributaria.RepositorioTramitesService.EsServicioDeTramite(ServicioSeleccionadoCotizacion() == null ? string.Empty : ServicioSeleccionadoCotizacion().descripcion))
             {
                 decimal tasaDevolucion = v.validaNum(txtTasa.Text);
@@ -4353,6 +4576,7 @@ namespace AspxMvc
             AplicarRestriccionesPagoServicio();
             ConfigurarPanelLegal();
             calculoTotal();
+            ConfigurarBotonesYPreciosDevolucion();
             txtDetalle.Text = string.Empty;
             txtDetalle.ReadOnly = false;
             ActualizarDetalleServicioElectronicoSeleccionado();
@@ -5395,6 +5619,7 @@ namespace AspxMvc
             txtValorSaldoFavorEstimado.Text = "";
             MostrarCamposPorcentajeCotizacion(false);
             lblMensaje.Text = "";
+            ConfigurarBotonesYPreciosDevolucion();
             if (pnlConsultaSaldoEfact != null) pnlConsultaSaldoEfact.Visible = false;
             if (pnlAlertaSaldoEfact != null) pnlAlertaSaldoEfact.Visible = false;
             if (txtIdUsuarioEfact != null) txtIdUsuarioEfact.Text = string.Empty;
@@ -5713,18 +5938,68 @@ namespace AspxMvc
             }
 
             string estadoDevolucion = null;
-            if (EsModoDevoluciones() || EsServicioDevolucionSeleccionado())
+            if (!EsModoCotizacion() && (EsModoDevoluciones() || EsServicioDevolucionSeleccionado()))
             {
-                estadoDevolucion = GestionTributaria.OrdenesDevolucionesService.EstadoProcesar;
+                int srvId = v.validaNumInt(ddlServicios.SelectedValue);
+                int cliId = ObtenerClienteIdSeleccionadoDevolucion();
+                if (srvId == GestionTributaria.OrdenesDevolucionesService.ServicioIvaDiscapacitadosId)
+                    estadoDevolucion = GestionTributaria.OrdenesDevolucionesService.EstadoPreanalisis;
+                else if (srvId == GestionTributaria.OrdenesDevolucionesService.ServicioIvaTerceraEdadId && cliId > 0)
+                    estadoDevolucion = GestionTributaria.OrdenesDevolucionesService.ObtenerGrupoTerceraEdad(cliId) == 1
+                        ? GestionTributaria.OrdenesDevolucionesService.EstadoProcesar
+                        : GestionTributaria.OrdenesDevolucionesService.EstadoPreanalisis;
+                else
+                    estadoDevolucion = GestionTributaria.OrdenesDevolucionesService.EstadoProcesar;
             }
             GuardarLoteServicios(EsModoCotizacion() ? "REGISTRADA" : EstadoPendienteAprobacion, estadoDevolucion);
+        }
+
+        private bool ValidarAccionDevolucionServidor(string estadoSolicitado)
+        {
+            int idServicio = v.validaNumInt(ddlServicios.SelectedValue);
+            int idCli = ObtenerClienteIdSeleccionadoDevolucion();
+            if (idServicio == GestionTributaria.OrdenesDevolucionesService.ServicioIvaDiscapacitadosId
+                && estadoSolicitado == GestionTributaria.OrdenesDevolucionesService.EstadoProcesar)
+            {
+                mostrarMensaje("DEVOLUCIÓN IVA DISCAPACITADOS REQUIERE PREANÁLISIS ANTES DE PROCESAR");
+                ConfigurarBotonesYPreciosDevolucion();
+                return false;
+            }
+            if (idServicio == GestionTributaria.OrdenesDevolucionesService.ServicioIvaTerceraEdadId && idCli > 0)
+            {
+                int grupo = GestionTributaria.OrdenesDevolucionesService.ObtenerGrupoTerceraEdad(idCli);
+                if (grupo == 1 && estadoSolicitado == GestionTributaria.OrdenesDevolucionesService.EstadoPreanalisis)
+                {
+                    mostrarMensaje("TERCERA EDAD CLIENTE ANTIGUO (GRUPO 1) DEBE ENVIARSE DIRECTAMENTE MEDIANTE PROCESAR");
+                    ConfigurarBotonesYPreciosDevolucion();
+                    return false;
+                }
+                if (grupo == 1 && estadoSolicitado == GestionTributaria.OrdenesDevolucionesService.EstadoProcesar && !EsSolicitudRenovacion)
+                {
+                    var infoRec = GestionTributaria.RenovacionesService.ConsultarRecurrenciaGrupo1(idCli, DateTime.Today);
+                    if (!infoRec.PermiteProcesar)
+                    {
+                        mostrarMensaje(infoRec.MensajeBloqueo);
+                        ConfigurarBotonesYPreciosDevolucion();
+                        return false;
+                    }
+                }
+                if (grupo != 1 && estadoSolicitado == GestionTributaria.OrdenesDevolucionesService.EstadoProcesar)
+                {
+                    mostrarMensaje("TERCERA EDAD CLIENTE NUEVO (GRUPO 2) REQUIERE PREANÁLISIS ANTES DE PROCESAR");
+                    ConfigurarBotonesYPreciosDevolucion();
+                    return false;
+                }
+            }
+            return true;
         }
 
         protected void btnPreanalisisDevolucion_Click(object sender, EventArgs e)
         {
             SincronizarAnioFiscalDesdeFormulario();
             SincronizarValoresRentaDesdeFormulario();
-            if (EsModoDevoluciones() || EsServicioDevolucionSeleccionado())
+            if ((EsModoDevoluciones() || EsServicioDevolucionSeleccionado())
+                && ValidarAccionDevolucionServidor(GestionTributaria.OrdenesDevolucionesService.EstadoPreanalisis))
                 GuardarLoteServicios(EstadoPendienteAprobacion, GestionTributaria.OrdenesDevolucionesService.EstadoPreanalisis);
         }
 
@@ -5732,7 +6007,8 @@ namespace AspxMvc
         {
             SincronizarAnioFiscalDesdeFormulario();
             SincronizarValoresRentaDesdeFormulario();
-            if (EsModoDevoluciones() || EsServicioDevolucionSeleccionado())
+            if ((EsModoDevoluciones() || EsServicioDevolucionSeleccionado())
+                && ValidarAccionDevolucionServidor(GestionTributaria.OrdenesDevolucionesService.EstadoProcesar))
                 GuardarLoteServicios(EstadoPendienteAprobacion, GestionTributaria.OrdenesDevolucionesService.EstadoProcesar);
         }
 

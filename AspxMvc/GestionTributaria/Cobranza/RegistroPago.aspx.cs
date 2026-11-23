@@ -1,4 +1,4 @@
-using AspxMvc.Clases;
+ï»¿using AspxMvc.Clases;
 using System;
 using System.Collections.Generic;
 using System.Data;
@@ -14,8 +14,6 @@ namespace AspxMvc.GestionTributaria.Cobranza
     {
         private readonly CobranzaDataAccess _dataAccess = new CobranzaDataAccess();
         protected bool DesdePendientes => Request.QueryString["origen"] == "pendientes";
-        private static readonly string[] ExtensionesPermitidas = { ".jpg", ".jpeg", ".jpe", ".png", ".gif", ".bmp", ".webp", ".tif", ".tiff" };
-        private const int TamanoMaximoComprobante = 8 * 1024 * 1024;
 
         protected void Page_Load(object sender, EventArgs e)
         {
@@ -160,7 +158,7 @@ namespace AspxMvc.GestionTributaria.Cobranza
                 CargarDetalleDocumento();
                 CargarPagos();
                 CargarPagosIngresados();
-                MostrarMensaje("El pago ha sido registrado en Stand By y está pendiente de revisión.");
+                MostrarMensaje("El pago ha sido registrado en Stand By y estï¿½ pendiente de revisiï¿½n.");
             }
             catch (Exception ex)
             {
@@ -409,44 +407,7 @@ namespace AspxMvc.GestionTributaria.Cobranza
 
         private void PrepararComprobante(CobranzaPagoInput input, out string rutaFisica)
         {
-            rutaFisica = string.Empty;
-            string extension = Path.GetExtension(fuComprobante.FileName);
-            if (string.IsNullOrWhiteSpace(extension))
-                throw new InvalidOperationException("El comprobante debe tener una extension valida.");
-
-            extension = extension.ToLowerInvariant();
-            bool permitido = false;
-            foreach (string item in ExtensionesPermitidas)
-            {
-                if (item == extension)
-                {
-                    permitido = true;
-                    break;
-                }
-            }
-
-            if (!permitido)
-                throw new InvalidOperationException("Solo se permiten comprobantes en formato de imagen.");
-            if (fuComprobante.PostedFile.ContentLength <= 0)
-                throw new InvalidOperationException("El archivo del comprobante no contiene datos.");
-            if (fuComprobante.PostedFile.ContentLength > TamanoMaximoComprobante)
-                throw new InvalidOperationException("El comprobante supera el tamano maximo permitido de 8 MB.");
-
-            ValidarContenidoImagen(fuComprobante.PostedFile, extension);
-
-            string carpetaRelativa = "~/archivosCobranza/comprobantes/" + DateTime.Today.ToString("yyyyMM") + "/";
-            string carpetaFisica = Server.MapPath(carpetaRelativa);
-            if (!Directory.Exists(carpetaFisica))
-                Directory.CreateDirectory(carpetaFisica);
-
-            string nombreBase = "cob_" + DateTime.Now.ToString("yyyyMMddHHmmssfff") + "_" + Guid.NewGuid().ToString("N").Substring(0, 8);
-            string nombreArchivo = nombreBase + extension;
-
-            rutaFisica = Path.Combine(carpetaFisica, nombreArchivo);
-            input.NombreArchivo = nombreArchivo;
-            input.RutaArchivo = carpetaRelativa + nombreArchivo;
-            input.TipoArchivo = fuComprobante.PostedFile.ContentType;
-            input.TamanoBytes = fuComprobante.PostedFile.ContentLength;
+            CobranzaDataAccess.PrepararComprobanteImagen(fuComprobante.PostedFile, Server, "cob_", input, out rutaFisica);
         }
 
         private bool UsuarioPuedeRegistrarPago()
@@ -919,74 +880,9 @@ protected void btnAgregarDistribucionGlobal_Click(object sender, EventArgs e)
 
         private void PrepararComprobanteGlobal(CobranzaPagoInput input, out string rutaFisica)
         {
-            rutaFisica = string.Empty;
-            string extension = System.IO.Path.GetExtension(fuComprobanteGlobal.FileName);
-            if (string.IsNullOrWhiteSpace(extension))
-                throw new InvalidOperationException("El comprobante debe tener una extensi?n v?lida.");
-
-            extension = extension.ToLowerInvariant();
-            bool permitido = false;
-            foreach (string item in ExtensionesPermitidas)
-            {
-                if (item == extension)
-                {
-                    permitido = true;
-                    break;
-                }
-            }
-
-            if (!permitido)
-                throw new InvalidOperationException("Solo se permiten comprobantes en formato de imagen.");
-            if (fuComprobanteGlobal.PostedFile.ContentLength <= 0)
-                throw new InvalidOperationException("El archivo del comprobante no contiene datos.");
-            if (fuComprobanteGlobal.PostedFile.ContentLength > TamanoMaximoComprobante)
-                throw new InvalidOperationException("El comprobante supera el tama?o m?ximo permitido de 8 MB.");
-
-            ValidarContenidoImagen(fuComprobanteGlobal.PostedFile, extension);
-
-            string carpetaRelativa = "~/archivosCobranza/comprobantes/" + DateTime.Today.ToString("yyyyMM") + "/";
-            string carpetaFisica = Server.MapPath(carpetaRelativa);
-            if (!System.IO.Directory.Exists(carpetaFisica))
-                System.IO.Directory.CreateDirectory(carpetaFisica);
-
-            string nombreBase = "cob_g_" + DateTime.Now.ToString("yyyyMMddHHmmssfff") + "_" + Guid.NewGuid().ToString("N").Substring(0, 8);
-            string nombreArchivo = nombreBase + extension;
-
-            rutaFisica = System.IO.Path.Combine(carpetaFisica, nombreArchivo);
-            input.NombreArchivo = nombreArchivo;
-            input.RutaArchivo = carpetaRelativa + nombreArchivo;
-            input.TipoArchivo = fuComprobanteGlobal.PostedFile.ContentType;
-            input.TamanoBytes = fuComprobanteGlobal.PostedFile.ContentLength;
-        }
-        private static void ValidarContenidoImagen(HttpPostedFile archivo, string extension)
-        {
-            byte[] cabecera = new byte[12];
-            Stream flujo = archivo.InputStream;
-            if (flujo.CanSeek)
-                flujo.Position = 0;
-
-            int leidos = flujo.Read(cabecera, 0, cabecera.Length);
-            if (flujo.CanSeek)
-                flujo.Position = 0;
-
-            bool esImagen = (extension == ".jpg" || extension == ".jpeg" || extension == ".jpe")
-                ? leidos >= 3 && cabecera[0] == 0xFF && cabecera[1] == 0xD8 && cabecera[2] == 0xFF
-                : extension == ".png"
-                    ? leidos >= 8 && cabecera[0] == 0x89 && cabecera[1] == 0x50 && cabecera[2] == 0x4E && cabecera[3] == 0x47 && cabecera[4] == 0x0D && cabecera[5] == 0x0A && cabecera[6] == 0x1A && cabecera[7] == 0x0A
-                    : extension == ".gif"
-                        ? leidos >= 6 && cabecera[0] == 0x47 && cabecera[1] == 0x49 && cabecera[2] == 0x46 && cabecera[3] == 0x38 && (cabecera[4] == 0x37 || cabecera[4] == 0x39) && cabecera[5] == 0x61
-                        : extension == ".bmp"
-                            ? leidos >= 2 && cabecera[0] == 0x42 && cabecera[1] == 0x4D
-                            : extension == ".webp"
-                                ? leidos >= 12 && cabecera[0] == 0x52 && cabecera[1] == 0x49 && cabecera[2] == 0x46 && cabecera[3] == 0x46 && cabecera[8] == 0x57 && cabecera[9] == 0x45 && cabecera[10] == 0x42 && cabecera[11] == 0x50
-                                : (extension == ".tif" || extension == ".tiff")
-                                    && leidos >= 4
-                                    && ((cabecera[0] == 0x49 && cabecera[1] == 0x49 && cabecera[2] == 0x2A && cabecera[3] == 0x00)
-                                        || (cabecera[0] == 0x4D && cabecera[1] == 0x4D && cabecera[2] == 0x00 && cabecera[3] == 0x2A));
-
-            if (!esImagen)
-                throw new InvalidOperationException("El archivo no corresponde a una imagen valida.");
+            CobranzaDataAccess.PrepararComprobanteImagen(fuComprobanteGlobal.PostedFile, Server, "cob_g_", input, out rutaFisica);
         }
 }
+
 
 }
