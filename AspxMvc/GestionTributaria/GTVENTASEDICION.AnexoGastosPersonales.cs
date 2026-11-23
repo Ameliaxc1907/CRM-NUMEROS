@@ -48,7 +48,11 @@ namespace AspxMvc.GestionTributaria
         {
             bool requisitosAgregados = AsegurarRequisitosAnexoRelacionDependencia();
             if (requisitosAgregados && txtNombreC.Entries.Count > 0)
+            {
                 cargaCamposRequisitos();
+                int ventaId = v.validaNumInt(lblIdVenta.Text);
+                if (ventaId > 0) cargaRequisitos(ventaId);
+            }
 
             PrepararEdicionAnexoGastosPersonales();
             PrepararEdicionAnexoRelacionDependencia(false);
@@ -59,6 +63,8 @@ namespace AspxMvc.GestionTributaria
             AplicarRestriccionesPagoServicio();
             ActualizarCamposRevision();
             PrepararPeriodicidadComercial();
+            if (configuracionVentaPorRestaurar != null)
+                FormularioVentaCampos.RestaurarConfiguracion(configuracionVentaPorRestaurar, PanelesConfiguracionServicio());
             base.OnPreRender(e);
         }
 

@@ -20,6 +20,7 @@ namespace AspxMvc
 
         private void RegistrarPasoEfact(string etapa, JObject solicitud = null, string detalle = null)
         {
+            if (!Clases.EfactApiFabrica.IntegracionHabilitada) return;
             Clases.EfactRegistroClienteService.RegistrarLog(ReferenciaEfact, etapa,
                 v.validaNumInt(lblIdCliente.Text), solicitud, detalle);
         }
@@ -41,7 +42,8 @@ namespace AspxMvc
 
         protected bool RegistroEfactSeleccionado()
         {
-            return EsRegistroEfact(ddlInstitucion.SelectedValue, ddlSistemaFacturacion.SelectedValue);
+            return Clases.EfactApiFabrica.IntegracionHabilitada
+                && EsRegistroEfact(ddlInstitucion.SelectedValue, ddlSistemaFacturacion.SelectedValue);
         }
 
         private string PrimerDatoEfact(string actual, string clave, string area, string tipo = null, bool buscarGuardado = false)
@@ -76,6 +78,7 @@ namespace AspxMvc
 
         private JObject CapturarSolicitudEfact()
         {
+            if (!Clases.EfactApiFabrica.IntegracionHabilitada) return null;
             string institucionEfact = "FACTURADOR" + SeparadorSistemaFacturacion + "Efact";
             DataRow credencial = TablaPendiente(PendClavesKey).Rows.Cast<DataRow>().LastOrDefault(r =>
                 string.Equals(Convert.ToString(r["institucion"]), institucionEfact, StringComparison.OrdinalIgnoreCase));
@@ -222,6 +225,7 @@ namespace AspxMvc
 
         protected void ReintentarRegistroEfact(object sender, EventArgs e)
         {
+            if (!Clases.EfactApiFabrica.IntegracionHabilitada) return;
             RegistrarPasoEfact("REVISION_REGISTRO_SOLICITADA");
             if (!BusquedaEfactHabilitada() || string.IsNullOrWhiteSpace(Clases.EfactApiFabrica.LeerConfiguracion("EfactAmbiente")))
             {
@@ -261,6 +265,7 @@ namespace AspxMvc
 
         protected void BuscarUsuarioEfact_Click(object sender, EventArgs e)
         {
+            if (!Clases.EfactApiFabrica.IntegracionHabilitada) return;
             var contenido = Master.FindControl("MainContent");
             var txtBuscar = (TextBox)contenido.FindControl("txtBuscarUsuarioEfact");
             var pnlRes = (Panel)contenido.FindControl("pnlResultadoBusquedaEfact");
@@ -321,6 +326,7 @@ namespace AspxMvc
 
         protected void AsociarUsuarioEfact_Click(object sender, EventArgs e)
         {
+            if (!Clases.EfactApiFabrica.IntegracionHabilitada) return;
             var contenido = Master.FindControl("MainContent");
             var hfCand = (HiddenField)contenido.FindControl("hfCandidatoIdUsuarioEfact");
             var litRes = (Literal)contenido.FindControl("litResultadoBusquedaEfact");
@@ -381,10 +387,16 @@ namespace AspxMvc
             }
             string redirectUrl = "../Mantenimientos/Clientes.aspx";
             string redirectServicios = "../Mantenimientos/ServiciosCliente.aspx?idCli=" + clienteId;
-            string confirmacionEfact = Convert.ToInt32(Session[RegistroEfactKey + ".Completado"] ?? 0) == clienteId
-                && Convert.ToBoolean(Session[RegistroEfactKey + ".ConfirmadoPersistente"] ?? false)
-                ? "El cliente está guardado en el CRM. " + Convert.ToString(Session[RegistroEfactKey + ".Resultado"])
-                    + " Referencia: " + ReferenciaEfact : Convert.ToString(Session[RegistroEfactKey + ".Aviso"]);
+            string confirmacionEfact = string.Empty;
+            if (Clases.EfactApiFabrica.IntegracionHabilitada)
+            {
+                bool confirmada = Convert.ToInt32(Session[RegistroEfactKey + ".Completado"] ?? 0) == clienteId
+                    && Convert.ToBoolean(Session[RegistroEfactKey + ".ConfirmadoPersistente"] ?? false);
+                confirmacionEfact = confirmada
+                    ? "El cliente está guardado en el CRM. " + Convert.ToString(Session[RegistroEfactKey + ".Resultado"])
+                        + " Referencia: " + ReferenciaEfact
+                    : Convert.ToString(Session[RegistroEfactKey + ".Aviso"]);
+            }
             ScriptManager.RegisterStartupScript(this, GetType(), "ShowSuccessModal",
                 $"mostrarModalExito('{redirectUrl}', '{redirectServicios}', {System.Web.HttpUtility.JavaScriptStringEncode(confirmacionEfact, true)});", true);
         }

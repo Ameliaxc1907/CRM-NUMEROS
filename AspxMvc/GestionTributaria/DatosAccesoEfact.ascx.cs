@@ -13,6 +13,11 @@ namespace AspxMvc.GestionTributaria
 
         public void Cargar(int clienteId, string proveedor = "Efact")
         {
+            if (!Clases.EfactApiFabrica.IntegracionHabilitada && string.Equals(proveedor, "Efact", StringComparison.OrdinalIgnoreCase))
+            {
+                Visible = false;
+                return;
+            }
             using (var db = new Datos.DB_9AE444_facturacionAvEntities())
             {
                 var credencial = db.CLIENTEPASSWORD.Where(c => c.idCliente == clienteId).OrderByDescending(c => c.sec)

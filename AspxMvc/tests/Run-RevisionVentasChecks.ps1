@@ -1,4 +1,4 @@
-param([switch]$FrameworkWorker, [string]$TestId, [switch]$SoloCoordinador, [switch]$SoloFormasPago, [switch]$SoloCliente360, [switch]$SoloDatosElectronicos)
+param([switch]$FrameworkWorker, [string]$TestId, [switch]$SoloCoordinador, [switch]$SoloFormasPago, [switch]$SoloCliente360, [switch]$SoloDatosElectronicos, [switch]$SoloConfiguracionIncompleta)
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot
 if (!$TestId) { $TestId = [Guid]::NewGuid().ToString('N') }
@@ -15,6 +15,7 @@ if (!$FrameworkWorker) {
         if ($SoloCoordinador) { $workerArguments += '-SoloCoordinador' }
         if ($SoloFormasPago) { $workerArguments += '-SoloFormasPago' }
         if ($SoloCliente360) { $workerArguments += '-SoloCliente360' }
+        if ($SoloConfiguracionIncompleta) { $workerArguments += '-SoloConfiguracionIncompleta' }
         if ($SoloDatosElectronicos) { $workerArguments += '-SoloDatosElectronicos' }
         & 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe' @workerArguments
         if ($LASTEXITCODE -ne 0) { throw 'Falló una comprobación' }
@@ -105,6 +106,8 @@ if ($LASTEXITCODE -ne 0) { throw 'Falló el esquema de estados de Servicio al Cl
 1..2 | ForEach-Object {
     & sqlcmd -S '(localdb)\MSSQLLocalDB' -E -b -d $database -i (Join-Path $projectRoot 'db\20261005_001_revision_ventas.sql')
     if ($LASTEXITCODE -ne 0) { throw 'Falló la migración o su segunda ejecución' }
+    & sqlcmd -S '(localdb)\MSSQLLocalDB' -E -b -d $database -i (Join-Path $projectRoot 'db\20261123_001_configuracion_servicios_venta.sql')
+    if ($LASTEXITCODE -ne 0) { throw 'Falló la migración de configuración de servicios' }
 }
 1..2 | ForEach-Object {
     & sqlcmd -S '(localdb)\MSSQLLocalDB' -E -b -d $database -i (Join-Path $projectRoot 'db\20261015_001_datos_paquete_facturacion.sql')
@@ -133,7 +136,7 @@ try {
     $runnerArguments = New-Object object[] 2
     $runnerArguments[0] = [string]$connection
     $runnerArguments[1] = [string]$projectRoot
-    $runnerMethod = if ($SoloCliente360) { 'RunCliente360' } elseif ($SoloDatosElectronicos) { 'RunDatosElectronicos' } elseif ($SoloFormasPago) { 'RunFormasPago' } elseif ($SoloCoordinador) { 'RunCoordinador' } else { 'Run' }
+    $runnerMethod = if ($SoloCliente360) { 'RunCliente360' } elseif ($SoloConfiguracionIncompleta) { 'RunConfiguracionIncompleta' } elseif ($SoloDatosElectronicos) { 'RunDatosElectronicos' } elseif ($SoloFormasPago) { 'RunFormasPago' } elseif ($SoloCoordinador) { 'RunCoordinador' } else { 'Run' }
     if ($runnerType.GetMethod($runnerMethod).Invoke($runner, $runnerArguments) -ne 0) { throw 'Falló una comprobación' }
 } finally { [AppDomain]::Unload($domain) }
 } catch {

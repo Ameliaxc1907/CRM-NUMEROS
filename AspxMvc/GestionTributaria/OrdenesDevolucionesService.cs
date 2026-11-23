@@ -1672,9 +1672,9 @@ LEFT JOIN dbo.GTCLIENTEGRUPOTERCERAEDAD C ON C.ClienteId=V.idCliente
 WHERE V.sec=@venta AND V.idServicio=61 AND ISNULL(C.Grupo,2)=2
     AND NOT EXISTS(SELECT 1 FROM dbo.GTORDENESDEVOLUCIONES O
         JOIN dbo.GTOrdenDevolucionGestion G ON G.OrdenId=O.Id
-        WHERE O.VentaId=V.sec AND G.Aceptacion='ACEPTADA');", new SqlParameter("@venta", ventaId)));
+        WHERE O.VentaId=V.sec AND G.Aceptacion='ACEPTADA' AND G.Etapa IN ('ORDENES_ACEPTADAS','EN_SEGUIMIENTO'));", new SqlParameter("@venta", ventaId)));
             if (pendientes > 0)
-                throw new InvalidOperationException("Tercera Edad Grupo 2 requiere preanálisis y aceptación del cliente antes de procesar. El cobro es posterior a la acreditación del SRI.");
+                throw new InvalidOperationException("Tercera Edad Grupo 2 requiere preanálisis, aceptación del cliente y pago confirmado antes de avanzar al trámite SRI.");
         }
 
         internal static int NumeroMes(string mes)

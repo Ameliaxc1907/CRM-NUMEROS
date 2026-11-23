@@ -83,6 +83,7 @@
     <Content Include="db\20261013_002_requisitos_firma_natural_sociedad.sql" />
     <Content Include="db\20261013_003_estados_servicio_cliente.sql" />
     <Content Include="db\20261014_001_desbloquear_gestion_administrador.sql" />
+    <Compile Include="GestionTributaria\FormularioVentaCampos.cs" />
     <Compile Include="GestionTributaria\VentaRevisionService.cs" />
     <Compile Include="GestionTributaria\RevisionVentas.ashx.cs">
       <DependentUpon>RevisionVentas.ashx</DependentUpon>

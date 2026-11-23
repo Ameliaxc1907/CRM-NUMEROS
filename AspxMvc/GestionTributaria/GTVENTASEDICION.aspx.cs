@@ -204,6 +204,7 @@ namespace AspxMvc.GestionTributaria
 
         protected void ddlServiciosPeriodicos_SelectedIndexChanged(object sender, EventArgs e)
         {
+            if (!ddlServicioLinea.Enabled) return;
             if (!string.IsNullOrEmpty(ddlServiciosPeriodicos.SelectedValue))
             {
                 string[] partes = ddlServiciosPeriodicos.SelectedValue.Split('|');
@@ -695,78 +696,57 @@ namespace AspxMvc.GestionTributaria
             catch { }
         }
 
-        void grabaRequisitos(int idServicio)
+        void grabaRequisitos(int ventaId)
         {
-            if (ddlTipoRequisitosFirma.Visible) AspxMvc.GestionTributaria.VentaRevisionService.GuardarTipoFirma(db, idServicio, ddlTipoRequisitosFirma.SelectedValue);
-            Clases.sqlMetodos sql = new Clases.sqlMetodos();
-            sql.EjecutarComando("delete from GTSERVICIODEVREQ where idClientesServicios = " + idServicio + "", null);
-            for (int i = 0; i < rdgRequisitos.Items.Count; i++)
+            using (var contexto = new Datos.DB_9AE444_facturacionAvEntities())
+            using (var transaccion = contexto.Database.BeginTransaction())
             {
-                GridDataItem item = rdgRequisitos.Items[i];
-                RadioButton rdgSI = (RadioButton)item.FindControl("rdgSI");
-                int idRequisito = obtenerIdRequisito(item);
-                if (idRequisito == 0)
-                    continue;
-
-                using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
-                {
-                    Datos.GTSERVICIODEVREQ p = new Datos.GTSERVICIODEVREQ();
-                    p.estado = rdgSI.Checked;
-                    p.idClientesServicios = idServicio;
-                    p.idDevolucionRequisitos = idRequisito;
-                    db.GTSERVICIODEVREQ.Add(p);
-                    db.SaveChanges();
-                }
+                if (ddlTipoRequisitosFirma.Visible)
+                    VentaRevisionService.GuardarTipoFirma(contexto, ventaId, ddlTipoRequisitosFirma.SelectedValue);
+                if (rdgRequisitos.Visible && rdgRequisitos.Items.Count > 0)
+                    VentaRevisionService.GuardarRequisitos(contexto, ventaId, FormularioVentaCampos.CapturarRequisitos(rdgRequisitos), true);
+                contexto.SaveChanges();
+                transaccion.Commit();
             }
-            GuardarEstadoContrato(idServicio);
+            GuardarEstadoContrato(ventaId);
         }
 
-        int obtenerIdRequisito(GridDataItem item)
+        void cargaRequisitos(int ventaId)
         {
-            object id = item.GetDataKeyValue("Id");
-            if (id != null)
-                return v.validaNumInt(id.ToString());
-
-            return v.validaNumInt(item["Id"].Text);
+            if (!rdgRequisitos.Visible) return;
+            FormularioVentaCampos.RestaurarRequisitos(rdgRequisitos, VentaRevisionService.RequisitosGuardados(db, ventaId), false);
         }
 
-        void cargaRequisitos(int idServicio)
+        private Dictionary<string, string> configuracionVentaPorRestaurar;
+
+        private Control[] PanelesConfiguracionServicio()
         {
-            using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
+            return new Control[] { pnlAnexoGastos, pnlDeclaracionRenta, pnlDeclaracionIva,
+                pnlRelacionDependencia };
+        }
+
+        private void GuardarConfiguracionServicio(Datos.DB_9AE444_facturacionAvEntities contexto, int ventaId)
+        {
+            string servicioOriginal = Convert.ToString(ViewState["ServicioConfiguracionOriginal"]);
+            bool servicioCambiado = servicioOriginal.Length > 0 && servicioOriginal != ddlServicios.SelectedValue;
+            var campos = servicioCambiado ? new Dictionary<string, string>() : VentaRevisionService.LeerConfiguracion(contexto, ventaId);
+            FormularioVentaCampos.CapturarConfiguracion(campos, PanelesConfiguracionServicio());
+            string plan;
+            if (pnlAnexoGastos.Visible && campos.TryGetValue("ddlAnexoGastosPlan", out plan))
             {
-                for (int i = 0; i < rdgRequisitos.Items.Count; i++)
-                {
-                    GridDataItem item = rdgRequisitos.Items[i];
-                    RadioButton rdgSI = (RadioButton)item.FindControl("rdgSI");
-                    RadioButton rdgNA = (RadioButton)item.FindControl("rdgNA");
-                    int idRequisito = obtenerIdRequisito(item);
-
-                    if (idRequisito == 0)
-                    {
-                        rdgSI.Checked = false;
-                        rdgNA.Checked = false;
-                        continue;
-                    }
-
-                    var p = db.GTSERVICIODEVREQ.FirstOrDefault(a => a.idClientesServicios == idServicio && a.idDevolucionRequisitos == idRequisito);
-                    if (p == null)
-                    {
-                        rdgSI.Checked = false;
-                        rdgNA.Checked = false;
-                        continue;
-                    }
-
-                    rdgSI.Checked = p.estado == true;
-                    rdgNA.Checked = p.estado != true;
-                }
+                campos["ddlCotParam1"] = plan;
+                campos.Remove("ddlAnexoGastosPlan");
             }
+            if (campos.Count > 0 || servicioCambiado) VentaRevisionService.GuardarConfiguracion(contexto, ventaId, campos);
         }
+
         void cargaServicio(int idVenta)
         {
             using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
             {
                 Datos.GTCLIENTESSERVICIOS c = new Datos.GTCLIENTESSERVICIOS();
                 c = db.GTCLIENTESSERVICIOS.Single(a => a.sec == idVenta);
+                ViewState["ServicioConfiguracionOriginal"] = c.idServicio.ToString();
                 ViewState["EsOperacionCotizacion"] = EsCotizacion(c);
                 ViewState["AnticipoRegistrado"] = EsCotizacion(c) ? 0m : c.anticipo.GetValueOrDefault();
                 txtFechaVenta.SelectedDate = c.FechaVenta;
@@ -874,7 +854,10 @@ namespace AspxMvc.GestionTributaria
                     txtNombreC.Entries[0].Value = idClienteServicio.ToString();
                 }
                 txtDetalle.Text = c.Detalle;
-                CargarDatosRevisionVenta(c.sec);
+                bool esDevolucion = CargarDatosRevisionVenta(c.sec)
+                    || OrdenesDevolucionesService.EsServicioDevolucionId(c.idServicio.GetValueOrDefault());
+                ddlServicioLinea.Enabled = !esDevolucion;
+                ddlServiciosPeriodicos.Enabled = !esDevolucion;
                 try
                 {
                     ddlIva.SelectedValue = ((int)(c.porcentajeIva)).ToString();
@@ -914,7 +897,7 @@ namespace AspxMvc.GestionTributaria
 
                 }
                 lblIdPeriodo.Text = c.periodicidad != null ? c.periodicidad.ToString() : "";
-                string lineaServicio = c.lineaServicio;
+                string lineaServicio = esDevolucion ? "TRIBUTARIA" : c.lineaServicio;
                 if (string.IsNullOrWhiteSpace(lineaServicio) && c.idServicio.HasValue)
                 {
                     Datos.GTSERVICIOS servicioVenta = db.GTSERVICIOS.FirstOrDefault(a => a.idServicio == c.idServicio.Value);
@@ -943,6 +926,10 @@ namespace AspxMvc.GestionTributaria
                 txtDetalle.Text = c.Detalle ?? string.Empty;
                 cargaRequisitos(idVenta);
                 ConfigurarContratoServicio(true, idVenta);
+                configuracionVentaPorRestaurar = VentaRevisionService.LeerConfiguracion(db, idVenta);
+                string plan;
+                if (configuracionVentaPorRestaurar.TryGetValue("ddlCotParam1", out plan))
+                    configuracionVentaPorRestaurar["ddlAnexoGastosPlan"] = plan;
                 lblPago.Text = c.sec.ToString();
 
                 int idServicio = v.validaNumInt(ddlServicios.SelectedValue);
@@ -1286,6 +1273,7 @@ namespace AspxMvc.GestionTributaria
                 c.valorReclamo = v.validaNum(txtValorReclamo.Text);
                 //db.GTCLIENTESSERVICIOS.Add(c);
                 db.SaveChanges();
+                GuardarConfiguracionServicio(db, c.sec);
                 GuardarDatosRevisionVenta(c.sec);
                 grabaRequisitos(c.sec);
 
@@ -1298,7 +1286,8 @@ namespace AspxMvc.GestionTributaria
                 }
 
                 if (!string.Equals(estado, AspxMvc.VentasFlujoService.EstadoIncompleta, StringComparison.OrdinalIgnoreCase))
-                    AspxMvc.VentasFlujoService.PrepararVentaNueva(c.sec, idUser);
+                    AspxMvc.VentasFlujoService.PrepararVentaNueva(c.sec, idUser, null,
+                        EsServicioRentaSeleccionadoEdicion() ? c.valorReclamo : null);
                 AspxMvc.NotificacionesAutomaticasService.NotificarRegistroEditado(c.sec, idUser);
                 CargaGrid();
                 limpiar();
@@ -1408,6 +1397,8 @@ namespace AspxMvc.GestionTributaria
             lblMesInicio.Visible = false;
             txtAnioInicio.Visible = false;
             pnlRequisitos.Visible = false;
+            rdgRequisitos.DataSource = new requisitoLista[0];
+            rdgRequisitos.DataBind();
             pnlContratoRequerido.Visible = false;
             lblPeriodo.Visible = false;
             ddlMesInicio.Visible = false;
@@ -1584,6 +1575,7 @@ namespace AspxMvc.GestionTributaria
         }
         protected void ddlServicio_SelectedIndexChanged(object sender, EventArgs e)
         {
+            if (!ddlServicioLinea.Enabled) return;
             try
             {
 
@@ -1604,11 +1596,13 @@ namespace AspxMvc.GestionTributaria
             using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
             {
                 string idServicioLinea = ddlServicioLinea.SelectedValue;
-                var servicios = db.GTSERVICIOS
-                    .Where(a => a.linea == idServicioLinea || (idServicioLinea == "LEGALES" && a.linea == "LEGAL"))
-                    .OrderBy(a => a.descripcion)
-                    .ToList();
-                if (EsLineaContabilidad())
+                bool soloDevoluciones = !ddlServicioLinea.Enabled;
+                int[] ids = OrdenesDevolucionesService.ServiciosDevolucionIds;
+                var servicios = (soloDevoluciones
+                    ? db.GTSERVICIOS.Where(a => ids.Contains(a.idServicio))
+                    : db.GTSERVICIOS.Where(a => a.linea == idServicioLinea || (idServicioLinea == "LEGALES" && a.linea == "LEGAL")))
+                    .OrderBy(a => a.descripcion).ToList();
+                if (!soloDevoluciones && EsLineaContabilidad())
                     ddlServicios.DataSource = AplicarServiciosContabilidad(servicios);
                 else
                     ddlServicios.DataSource = servicios;
@@ -1740,6 +1734,7 @@ namespace AspxMvc.GestionTributaria
                 if (grabar == true)
                     db.GTCLIENTESSERVICIOS.Add(c);
                 db.SaveChanges();
+                GuardarConfiguracionServicio(db, c.sec);
                 GuardarDatosRevisionVenta(c.sec);
                 grabaRequisitos(c.sec);
                 limpiar();
@@ -1806,6 +1801,12 @@ namespace AspxMvc.GestionTributaria
 
             lblAprobado.Text = "";
             lblIdVenta.Text = "";
+            ViewState["ServicioConfiguracionOriginal"] = null;
+            if (!ddlServicioLinea.Enabled)
+            {
+                ddlServicioLinea.Enabled = ddlServiciosPeriodicos.Enabled = true;
+                cargaServicios();
+            }
             chkRequisitos.Items.Clear();
             rdgRequisitos.DataSource = new string[] { };
             rdgRequisitos.DataBind();
@@ -2012,11 +2013,6 @@ namespace AspxMvc.GestionTributaria
                     return;
 
                 cargaServicio(v.validaNumInt(lblIdVenta.Text));
-                if (ddlServicioLinea.SelectedValue == "3")
-                {
-                    cargaRequisitos();
-                    cargaRequisitos(v.validaNumInt(lblIdVenta.Text));
-                }
                 ScriptManager.RegisterStartupScript(Page, Page.GetType(), "scrollToTopEdicion2", "window.scrollTo({top: 0, behavior: 'smooth'});", true);
             }
             if (e.CommandName == "Eliminar")
@@ -2112,6 +2108,7 @@ namespace AspxMvc.GestionTributaria
                     c.vendido = false;
                 }
                 db.SaveChanges();
+                GuardarConfiguracionServicio(db, c.sec);
                 GuardarDatosRevisionVenta(c.sec);
                 grabaRequisitos(c.sec);
                 if (!esCotizacion)

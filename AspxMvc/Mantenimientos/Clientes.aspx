@@ -58,7 +58,7 @@
         function registroEfactSeleccionado() {
             var institucion = document.getElementById("<%= ddlInstitucion.ClientID %>");
             var sistema = document.getElementById("<%= ddlSistemaFacturacion.ClientID %>");
-            return institucion && sistema && institucion.value === "__OTROS__" && sistema.value.toLowerCase() === "efact";
+            return <%= AspxMvc.Clases.EfactApiFabrica.IntegracionHabilitada ? "true" : "false" %> && institucion && sistema && institucion.value === "__OTROS__" && sistema.value.toLowerCase() === "efact";
         }
 
         function actualizarContrasenaEfact() {

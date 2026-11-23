@@ -116,7 +116,7 @@ namespace AspxMvc
             int idServicio = v.validaNumInt(ddlServicios.SelectedValue);
             if (idServicio != GestionTributaria.OrdenesDevolucionesService.ServicioIvaTerceraEdadId) return false;
             int idCli = ObtenerClienteIdSeleccionadoDevolucion();
-            return idCli > 0 && GestionTributaria.OrdenesDevolucionesService.ObtenerGrupoTerceraEdad(idCli) == 1;
+            return idCli > 0 && GrupoTerceraEdadVenta(idCli) == 1;
         }
 
         private string ObtenerMensajeSinPrecioIvaEspecial()
@@ -181,7 +181,7 @@ namespace AspxMvc
                 {
                     if (idCli > 0)
                     {
-                        bool esGrupo1 = GestionTributaria.OrdenesDevolucionesService.ObtenerGrupoTerceraEdad(idCli) == 1;
+                        bool esGrupo1 = GrupoTerceraEdadVenta(idCli) == 1;
                         btnPreanalisisDevolucion.Visible = !esGrupo1;
                         btnProcesarDevolucion.Visible = esGrupo1;
                         if (esGrupo1)
@@ -213,7 +213,7 @@ namespace AspxMvc
                 }
             }
             else if (EsSolicitudRenovacion && idServicio == GestionTributaria.OrdenesDevolucionesService.ServicioIvaTerceraEdadId
-                && idCli > 0 && GestionTributaria.OrdenesDevolucionesService.ObtenerGrupoTerceraEdad(idCli) == 1)
+                && idCli > 0 && GrupoTerceraEdadVenta(idCli) == 1)
             {
                 var infoRec = GestionTributaria.RenovacionesService.ConsultarRecurrenciaGrupo1(idCli, DateTime.Today);
                 if (pnlRecurrenciaGrupo1 != null && litRecurrenciaGrupo1 != null)
@@ -775,14 +775,18 @@ namespace AspxMvc
 
             int clienteId = txtNombreC.Entries.Count > 0 ? v.validaNumInt(txtNombreC.Entries[0].Value) : 0;
             bool estabaVisible = pnlObligacionContableIva.Visible;
-            pnlObligacionContableIva.Visible = clienteId > 0 && v.validaNumInt(lblIdVenta.Text) <= 0
+            int ventaId = v.validaNumInt(lblIdVenta.Text);
+            bool esBorrador = ventaId > 0 && Convert.ToInt32(ViewState["VentaIncompletaEditada"] ?? 0) == ventaId;
+            pnlObligacionContableIva.Visible = clienteId > 0 && (ventaId <= 0 || esBorrador)
                 && EsVentaIvaNaturalesSeleccionada();
             if (pnlObligacionContableIva.Visible && !estabaVisible)
             {
                 using (var db = new Datos.DB_9AE444_facturacionAvEntities())
                 {
                     var cliente = db.CLIENTES.FirstOrDefault(c => c.codCliente == clienteId);
-                    chkObligadoContabilidadIva.Checked = GestionTributaria.ArrastreIvaRepository.ClienteObligadoContabilidad(cliente);
+                    chkObligadoContabilidadIva.Checked = (esBorrador
+                        ? GestionTributaria.ArrastreIvaRepository.ObtenerObligacionContable(db, ventaId) : null)
+                        ?? GestionTributaria.ArrastreIvaRepository.ClienteObligadoContabilidad(cliente);
                 }
             }
         }
@@ -802,6 +806,8 @@ namespace AspxMvc
         public bool EsModoDevoluciones()
         {
             if (modoDevolucionRenovacion.HasValue) return modoDevolucionRenovacion.Value;
+            if (ViewState["DevolucionIncompletaEditada"] is bool)
+                return (bool)ViewState["DevolucionIncompletaEditada"];
             string modo = (Request.QueryString["modo"] ?? string.Empty).ToUpperInvariant();
             return modo.Contains("DEVOLUCION");
         }
@@ -810,6 +816,7 @@ namespace AspxMvc
         {
             bool esCotizacion = EsModoCotizacion();
             bool esDevoluciones = EsModoDevoluciones();
+            ddlServiciosPeriodicos.Enabled = !esDevoluciones;
 
             if (esDevoluciones)
             {
@@ -2685,6 +2692,7 @@ namespace AspxMvc
 
         protected void ddlServiciosPeriodicos_SelectedIndexChanged(object sender, EventArgs e)
         {
+            if (EsModoDevoluciones()) return;
             if (!string.IsNullOrEmpty(ddlServiciosPeriodicos.SelectedValue))
             {
                 string[] partes = ddlServiciosPeriodicos.SelectedValue.Split('|');
@@ -3250,106 +3258,80 @@ namespace AspxMvc
             }
         }
 
-        void grabaRequisitos(int idServicio)
+        void grabaRequisitos(int ventaId)
         {
-            if (EsServicioFacturacionSeleccionado())
+            bool esPaquete = EsPaqueteFacturacionSeleccionado();
+            using (var contexto = new Datos.DB_9AE444_facturacionAvEntities())
+            using (var transaccion = contexto.Database.BeginTransaction())
             {
-                using (var contexto = new Datos.DB_9AE444_facturacionAvEntities())
-                using (var transaccion = contexto.Database.BeginTransaction())
+                if (EsServicioFacturacionSeleccionado())
+                    GestionTributaria.VentaElectronicaDatosService.Guardar(contexto, ventaId, (int)Session["userId"],
+                        datosElectronicos.Exportar(esPaquete));
+
+                if (!esPaquete)
                 {
-                    GestionTributaria.VentaElectronicaDatosService.Guardar(contexto, idServicio, (int)Session["userId"],
-                        datosElectronicos.Exportar(EsPaqueteFacturacionSeleccionado()));
-                    transaccion.Commit();
+                    if (ddlTipoRequisitosFirma.Visible)
+                        GestionTributaria.VentaRevisionService.GuardarTipoFirma(contexto, ventaId, ddlTipoRequisitosFirma.SelectedValue);
+                    if (rdgRequisitos.Visible && rdgRequisitos.Items.Count > 0)
+                        GestionTributaria.VentaRevisionService.GuardarRequisitos(contexto, ventaId,
+                            GestionTributaria.FormularioVentaCampos.CapturarRequisitos(rdgRequisitos), true);
+                    contexto.SaveChanges();
                 }
-                if (EsPaqueteFacturacionSeleccionado()) return;
+                var campos = CapturarConfiguracionServicio();
+                if (campos.Count > 0)
+                    GestionTributaria.VentaRevisionService.GuardarConfiguracion(contexto, ventaId, campos);
+                transaccion.Commit();
             }
-            if (ddlTipoRequisitosFirma.Visible) AspxMvc.GestionTributaria.VentaRevisionService.GuardarTipoFirma(db, idServicio, ddlTipoRequisitosFirma.SelectedValue);
-            Clases.sqlMetodos sql = new Clases.sqlMetodos();
-            sql.EjecutarComando("delete from GTSERVICIODEVREQ where idClientesServicios = " + idServicio + "", null);
-            //for (int i = 0; i < chkRequisitos.Items.Count; i++)
-            //{
-            //    if (chkRequisitos.Items[i].Selected == true)
-            //    {
-            //        using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
-            //        {
-            //            Datos.GTSERVICIODEVREQ p = new Datos.GTSERVICIODEVREQ();
-            //            p.estado = true;
-            //            p.idClientesServicios = idServicio;
-            //            p.idDevolucionRequisitos = v.validaNumInt(chkRequisitos.Items[i].Value);
-            //            db.GTSERVICIODEVREQ.Add(p);
-            //            db.SaveChanges();
-            //        }
-            //    }
-            //}
-            for (int i = 0; i < rdgRequisitos.Items.Count; i++)
-            {
-                RadioButton rdgSI = (RadioButton)rdgRequisitos.Items[i].FindControl("rdgSI");
-                RadioButton rdgNA = (RadioButton)rdgRequisitos.Items[i].FindControl("rdgNA");
-                using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
-                {
-                    Datos.GTSERVICIODEVREQ p = new Datos.GTSERVICIODEVREQ();
-                    p.estado = rdgSI.Checked;
-                    p.idClientesServicios = idServicio;
-                    p.idDevolucionRequisitos = v.validaNumInt(rdgRequisitos.Items[i].Cells[4].Text);
-                    db.GTSERVICIODEVREQ.Add(p);
-                    db.SaveChanges();
-                }
-            }
-            if (ServicioActualRequiereContrato())
-                ContratoServicioStore.MarcarPendiente(idServicio);
+            if (!esPaquete && ServicioActualRequiereContrato())
+                ContratoServicioStore.MarcarPendiente(ventaId);
         }
-        void cargaRequisitos(int idServicio)
+
+        void cargaRequisitos(int ventaId)
         {
-            //for (int i = 0; i < chkRequisitos.Items.Count; i++)
-            //{
-            //    using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
-            //    {
-            //        int idRequisito = v.validaNumInt(chkRequisitos.Items[i].Value);
-            //        try
-            //        {
-            //            var p = db.GTSERVICIODEVREQ.Single(a => a.idClientesServicios == idServicio && a.idDevolucionRequisitos == idRequisito);
-            //            chkRequisitos.Items[i].Selected = true;
-            //        }
-            //        catch
-            //        {
-            //            chkRequisitos.Items[i].Selected = false;
-            //        }
-
-
-            //    }
-            //}
-
-            for (int i = 0; i < rdgRequisitos.Items.Count; i++)
-            {
-                using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
-                {
-                    RadioButton rdgSI = (RadioButton)rdgRequisitos.Items[i].FindControl("rdgSI");
-                    RadioButton rdgNA = (RadioButton)rdgRequisitos.Items[i].FindControl("rdgNA");
-                    int idRequisito = v.validaNumInt(rdgRequisitos.Items[i].Cells[4].Text);
-                    try
-                    {
-                        var p = db.GTSERVICIODEVREQ.Single(a => a.idClientesServicios == idServicio && a.idDevolucionRequisitos == idRequisito);
-                        if (p.estado == true)
-                        {
-                            rdgSI.Checked = true;
-                            rdgNA.Checked = false;
-                        }
-                        else
-                        {
-                            rdgSI.Checked = false;
-                            rdgNA.Checked = true;
-                        }
-                    }
-                    catch
-                    {
-                        rdgSI.Checked = false;
-                        rdgNA.Checked = true;
-                    }
-
-
-                }
-            }
+            if (!rdgRequisitos.Visible) return;
+            var requisitos = GestionTributaria.VentaRevisionService.RequisitosGuardados(db, ventaId);
+            bool esBorrador = Convert.ToInt32(ViewState["VentaIncompletaEditada"] ?? 0) == ventaId;
+            GestionTributaria.FormularioVentaCampos.RestaurarRequisitos(rdgRequisitos, requisitos, !esBorrador);
         }
+
+        private Dictionary<string, string> ConfiguracionVentaPorRestaurar;
+
+        private Control[] PanelesConfiguracionServicio()
+        {
+            return new Control[] { pnlCotizacionParametros, pnlDeclaracionRenta, pnlDeclaracionIva,
+                pnlRelacionDependencia, pnlAsesoriaUI, pnlAsesoriaContable, divValorSaldoFavorEstimado };
+        }
+
+        private Dictionary<string, string> CapturarConfiguracionServicio()
+        {
+            var campos = new Dictionary<string, string>();
+            GestionTributaria.FormularioVentaCampos.CapturarConfiguracion(campos, PanelesConfiguracionServicio());
+            return campos;
+        }
+
+        private void CargarComprobanteVenta(Datos.GTCLIENTESSERVICIOS venta)
+        {
+            ddlBancoPago.ClearSelection();
+            txtBancoPago.Text = txtNumeroComprobante.Text = string.Empty;
+            foreach (string dato in (venta.acuerdoPago ?? "").Split(new[] { " | " }, StringSplitOptions.RemoveEmptyEntries))
+            {
+                if (dato.StartsWith("Banco: ", StringComparison.OrdinalIgnoreCase))
+                {
+                    string banco = dato.Substring("Banco: ".Length);
+                    if (!string.IsNullOrWhiteSpace(banco))
+                    {
+                        ddlBancoPago.SelectedValue = ddlBancoPago.Items.FindByValue(banco) != null ? banco : "OTRO";
+                        if (ddlBancoPago.SelectedValue == "OTRO") txtBancoPago.Text = banco;
+                    }
+                }
+                else if (dato.StartsWith("No. de Comprobante: ", StringComparison.OrdinalIgnoreCase))
+                    txtNumeroComprobante.Text = dato.Substring("No. de Comprobante: ".Length);
+            }
+            ddlInstitucionTramite.ClearSelection();
+            if (!string.IsNullOrWhiteSpace(venta.institucion) && ddlInstitucionTramite.Items.FindByValue(venta.institucion) != null)
+                ddlInstitucionTramite.SelectedValue = venta.institucion;
+        }
+
         private decimal ObtenerPrecioUnitarioCotizacion(Datos.GTCLIENTESSERVICIOS cotizacion, int cantidad)
         {
             decimal precioGuardado = cotizacion.valor ?? 0m;
@@ -3439,6 +3421,21 @@ namespace AspxMvc
                     return;
                 }
 
+                bool devolucionRegistrada = CargarDatosRevisionVenta(idVenta);
+                bool esBorrador = string.Equals(c.estado, VentasFlujoService.EstadoIncompleta, StringComparison.OrdinalIgnoreCase);
+                bool cambiarModo = esBorrador || ViewState["DevolucionIncompletaEditada"] != null;
+                ViewState["VentaIncompletaEditada"] = esBorrador ? (object)idVenta : null;
+                ViewState["DevolucionIncompletaEditada"] = esBorrador
+                    ? (object)(devolucionRegistrada
+                        || GestionTributaria.OrdenesDevolucionesService.EsServicioDevolucionId(servicio.idServicio))
+                    : null;
+                if (cambiarModo) AplicarModoVenta();
+                if (esBorrador)
+                {
+                    LimpiarServiciosPendientes();
+                    btnAgregarOtroServicio.Visible = false;
+                }
+
                 txtFechaVenta.SelectedDate = c.FechaVenta;
                 txtCotizacion.Text = c.NumCotizacion;
                 lblNumProceso.Text = c.proceso;
@@ -3510,7 +3507,6 @@ namespace AspxMvc
                 txtFechaEntrega.SelectedDate = c.FechaEntrega;
                 txtNombreC.Entries[0].Value = c.idCliente.ToString();
                 txtDetalle.Text = c.Detalle;
-                CargarDatosRevisionVenta(c.sec);
                 try
                 {
                     ddlIva.SelectedValue = c.porcentajeIva.ToString();
@@ -3565,7 +3561,7 @@ namespace AspxMvc
                 }
                 lblIdPeriodo.Text = c.periodicidad.ToString();
 
-                string lineaRegistrada = Convert.ToString(c.lineaServicio);
+                string lineaRegistrada = EsModoDevoluciones() ? "TRIBUTARIA" : Convert.ToString(c.lineaServicio);
                 ListItem opcionLinea = ddlServicioLinea.Items.FindByValue(lineaRegistrada);
                 if (opcionLinea == null)
                     opcionLinea = ddlServicioLinea.Items.FindByValue(Convert.ToString(servicio.linea));
@@ -3579,14 +3575,24 @@ namespace AspxMvc
                 ListItem opcionServicio = ddlServicios.Items.FindByValue(idServicioTexto);
                 if (opcionServicio == null)
                 {
+                    if (EsModoDevoluciones())
+                    {
+                        mostrarMensaje("EL SERVICIO REGISTRADO NO ESTÁ EN EL CATÁLOGO DE DEVOLUCIONES");
+                        return;
+                    }
                     opcionServicio = new ListItem(servicio.descripcion, idServicioTexto);
                     ddlServicios.Items.Add(opcionServicio);
                 }
 
                 ddlServicios.SelectedValue = idServicioTexto;
                 lblIdServicio.Text = idServicioTexto;
+                CargarComprobanteVenta(c);
                 AplicarRestriccionesPagoServicio();
-                cargaCamposRequisitos();
+                if (EsVentaIvaNaturalesSeleccionada()) ConfigurarObligacionContableIva();
+                if (EsServicioFacturacionSeleccionado()) datosElectronicos.CargarVenta(idVenta, EsPaqueteFacturacionSeleccionado());
+                if (EsDeclaracionRentaSeleccionada()) ViewState["DeclaracionRentaServicioCargado"] = null;
+                ViewState["FirmaRequisitosContexto"] = null;
+                cargaCamposRequisitos(idVenta);
                 cargaRequisitos(idVenta);
                 ConfigurarContratoServicio(false, idVenta);
                 if (EsServicioDevolucionSeleccionado())
@@ -3603,6 +3609,7 @@ namespace AspxMvc
                 lblPago.Text = c.sec.ToString();
 
                 ReglaCotizacion regla = ObtenerReglaCotizacion(servicio);
+                OcultarParametrosCotizacion();
                 if (!EsModoCotizacion() && GestionTributaria.OrdenesDevolucionesService.EsServicioIvaEspecialSinPrecioVenta(servicio.idServicio))
                 {
                     MostrarCamposPorcentajeCotizacion(false);
@@ -3676,6 +3683,13 @@ namespace AspxMvc
 
                 actualizarVisibilidadPanelPeriodos();
                 CargarDetalleLegal(idVenta);
+                txtValorSaldoFavorEstimado.Text = EsServicioRentaSeleccionado() ? c.valorReclamo.ToString() : string.Empty;
+                txtRelacionDependenciaEmpleados.Text = txtDeclaracionIvaMovimientos.Text = string.Empty;
+                PrepararAnexoRelacionDependencia();
+                PrepararDeclaracionIva();
+                PrepararDeclaracionRenta();
+                ConfiguracionVentaPorRestaurar = GestionTributaria.VentaRevisionService.LeerConfiguracion(db, idVenta);
+                GestionTributaria.FormularioVentaCampos.RestaurarConfiguracion(ConfiguracionVentaPorRestaurar, PanelesConfiguracionServicio());
                 RestaurarValoresEconomicosCotizacion(c, idVenta);
                 txtDetalle.Text = c.Detalle ?? string.Empty;
                 string periodoGuardado = GestionTributaria.VentaRevisionService.DetallePeriodo(c.anio,c.mes,c.anioHasta,c.mesHasta);
@@ -4080,7 +4094,7 @@ namespace AspxMvc
             if (soloCamposVisibles ? ddlMesFinal.Visible : ddlMesFinal.SelectedIndex > 0) venta.mesHasta = ddlMesFinal.SelectedValue;
         }
 
-        bool validarVenta(int idVentaActual, bool validarDuplicado, bool preanalisisDevolucion = false)
+        bool validarVenta(int idVentaActual, bool validarDuplicado, bool preanalisisDevolucion = false, bool guardarIncompleta = false)
         {
             if (!ValidarPeriodicidadComercial()) return false;
             if (!ValidarDatosLegales())
@@ -4331,7 +4345,7 @@ namespace AspxMvc
                     }
                 }
             }
-            if (pnlRequisitos.Visible == true)
+            if (pnlRequisitos.Visible && !guardarIncompleta)
             {
                 for (int i = 0; i < rdgRequisitos.Items.Count; i++)
                 {
@@ -4614,7 +4628,7 @@ namespace AspxMvc
         protected DropDownList ddlTipoRequisitosFirma;
         protected Button btnCambiarTipoRequisitosFirma;
 
-        private bool ConfigurarGrupoRequisitosFirma(string tipoCliente)
+        private bool ConfigurarGrupoRequisitosFirma(string tipoCliente, int ventaId)
         {
             bool firma = ddlServicios.SelectedItem != null && ddlServicios.SelectedItem.Text.IndexOf("FIRMA", StringComparison.OrdinalIgnoreCase) >= 0;
             ddlTipoRequisitosFirma.Visible = firma;
@@ -4623,8 +4637,9 @@ namespace AspxMvc
             string contexto = lblIdCliente.Text + ":" + ddlServicios.SelectedValue;
             if (!string.Equals(Convert.ToString(ViewState["FirmaRequisitosContexto"]), contexto, StringComparison.Ordinal))
             {
-                ddlTipoRequisitosFirma.SelectedValue = tipoCliente == "2" ? "EMPRESA" : "NATURAL";
-                
+                ddlTipoRequisitosFirma.SelectedValue = ventaId > 0
+                    ? GestionTributaria.VentaRevisionService.TipoRequisitosFirma(ventaId)
+                    : (tipoCliente == "2" ? "EMPRESA" : "NATURAL");
                 ViewState["FirmaRequisitosContexto"] = contexto;
             }
             btnCambiarTipoRequisitosFirma.Text = ddlTipoRequisitosFirma.SelectedValue == "NATURAL" ? "Cambiar a persona jurídica" : "Cambiar a persona natural";
@@ -4642,10 +4657,12 @@ namespace AspxMvc
             MarcarRequisitosNoAplicaPorDefecto();
             btnCambiarTipoRequisitosFirma.Text = ddlTipoRequisitosFirma.SelectedValue == "NATURAL" ? "Cambiar a persona jurídica" : "Cambiar a persona natural";
         }
-        void cargaCamposRequisitos()
+        void cargaCamposRequisitos(int ventaId = 0)
         {
             if (ddlMesInicio.Items.FindByValue("13") == null || ddlMesFinal.Items.FindByValue("13") == null)
                 cargaTipoPeriodo();
+            rdgRequisitos.DataSource = new requisitoLista[0];
+            rdgRequisitos.DataBind();
             if (lblDetalleTitle != null) lblDetalleTitle.InnerText = "Detalle del Servicio:";
             if (lblDetalleHelp != null) lblDetalleHelp.Style["display"] = "none";
             if (txtDetalle != null) txtDetalle.Attributes.Remove("placeholder");
@@ -4955,7 +4972,7 @@ namespace AspxMvc
                 List<requisitoLista> lr = new List<requisitoLista>();
                 int idCli = v.validaNumInt(lblIdCliente.Text);
                 string tipoCliente = db.CLIENTES.Single(a => a.codCliente == idCli).tipo_cliente;
-                bool firma = ConfigurarGrupoRequisitosFirma(tipoCliente);
+                bool firma = ConfigurarGrupoRequisitosFirma(tipoCliente, ventaId);
                 if (firma) { lr = AspxMvc.GestionTributaria.VentaRevisionService.RequisitosFirmaServicio(db, idServicio, ddlTipoRequisitosFirma.SelectedValue); tamano = lr.Count; }
                 foreach (var a in r.Where(item => !firma))
                 {
@@ -5317,6 +5334,7 @@ namespace AspxMvc
         }
         protected void ddlServicio_SelectedIndexChanged(object sender, EventArgs e)
         {
+            if (EsModoDevoluciones()) return;
             try
             {
                 lblIdServicio.Text = "0";
@@ -5524,6 +5542,8 @@ namespace AspxMvc
         }
         void limpiar()
         {
+            bool restaurarModo = ViewState["DevolucionIncompletaEditada"] != null;
+            ViewState["VentaIncompletaEditada"] = ViewState["DevolucionIncompletaEditada"] = null;
             OcultarObligacionContableIva();
             chkNegociacionConNumeros.Checked = false;
             if (lnkDescargarAutorizacionNegociacion != null) lnkDescargarAutorizacionNegociacion.Visible = false;
@@ -5594,6 +5614,13 @@ namespace AspxMvc
 
             lblAprobado.Text = "";
             lblIdVenta.Text = "";
+            if (restaurarModo)
+            {
+                lblIdServicio.Text = string.Empty;
+                btnAgregarOtroServicio.Visible = true;
+                AplicarModoVenta();
+                cargaServicios();
+            }
             chkRequisitos.Items.Clear();
             rdgRequisitos.DataSource = new string[] { };
             rdgRequisitos.DataBind();
@@ -5799,11 +5826,6 @@ namespace AspxMvc
                     return;
 
                 cargaServicio(v.validaNumInt(lblIdVenta.Text));
-                if (ddlServicioLinea.SelectedValue == "3")
-                {
-                    cargaRequisitos();
-                    cargaRequisitos(v.validaNumInt(lblIdVenta.Text));
-                }
 
             }
             if (e.CommandName == "Eliminar")

@@ -837,6 +837,7 @@ namespace AspxMvc.GestionTributaria
 
         internal static Clases.EfactOperacionResultado ProcesarRecargaAutomatica(int ventaId)
         {
+            if (!Clases.EfactApiFabrica.IntegracionHabilitada) return null;
             if (ventaId <= 0) return null;
             try
             {
@@ -1449,6 +1450,7 @@ namespace AspxMvc.GestionTributaria
 
         internal static long? ObtenerIdUsuarioEfact(int clienteId)
         {
+            if (!Clases.EfactApiFabrica.IntegracionHabilitada) return null;
             if (clienteId <= 0) return null;
             try
             {
@@ -1572,6 +1574,8 @@ namespace AspxMvc.GestionTributaria
                         }
                     }
                 }
+
+                if (!Clases.EfactApiFabrica.IntegracionHabilitada) return info;
 
                 // Consultar el estado por la identidad exacta de la operación antes de aceptar evidencia.
                 var vinculoRepo = new Clases.EfactVinculoRepositorio(cadena);

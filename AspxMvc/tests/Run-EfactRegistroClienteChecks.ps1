@@ -15,6 +15,7 @@ try {
     )
     & 'C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe' /nologo /r:System.Web.dll /r:System.Data.dll /r:System.Net.Http.dll /r:System.Configuration.dll ("/r:" + (Join-Path $efactTemp 'Newtonsoft.Json.dll')) ("/out:" + $efactExe) $efactSources
     if ($LASTEXITCODE -ne 0) { throw 'Falló la compilación de pruebas Efact.' }
+    [IO.File]::WriteAllText("$efactExe.config", '<configuration><appSettings><add key="EfactIntegracionHabilitada" value="true"/></appSettings></configuration>')
     & $efactExe (Join-Path $efactRoot 'bin/AspxMvc.dll')
     if ($LASTEXITCODE -ne 0) { throw 'Fallaron las pruebas Efact.' }
     if ($CompileMarkup) {
@@ -30,7 +31,9 @@ try {
         foreach($page in @('GTVENTAS.aspx','FacturacionElectronica.aspx','firmaelectronica.aspx','HistorialCliente.ascx','DatosAccesoEfact.ascx','VentaElectronicaDatos.ascx')) {
             Copy-Item -LiteralPath (Join-Path $efactRoot ('GestionTributaria/'+$page)) -Destination (Join-Path $efactSite ('GestionTributaria/'+$page))
         }
-        Copy-Item -LiteralPath (Join-Path $efactRoot 'Controls/PeriodicidadServicioInfo.ascx') -Destination (Join-Path $efactSite 'Controls/PeriodicidadServicioInfo.ascx')
+        foreach ($control in @('PeriodicidadServicioInfo.ascx','EfactIntegracionPanel.ascx','FirmaElectronicaVentaPanel.ascx')) {
+            Copy-Item -LiteralPath (Join-Path $efactRoot ('Controls/' + $control)) -Destination (Join-Path $efactSite 'Controls')
+        }
         $probe = @'
 <%@ Page Language="C#" %>
 <%@ Register Src="~/GestionTributaria/VentaElectronicaDatos.ascx" TagPrefix="crm" TagName="Datos" %>

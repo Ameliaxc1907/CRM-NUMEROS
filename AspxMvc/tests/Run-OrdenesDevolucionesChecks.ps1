@@ -14,7 +14,7 @@ try {
     Get-ChildItem -LiteralPath (Join-Path $ordenesRoot 'bin') -Filter *.dll | ForEach-Object { Copy-Item -LiteralPath $_.FullName -Destination $ordenesBin }
     $ordenesAssembly = [Reflection.Assembly]::LoadFrom((Join-Path $ordenesRoot 'bin/AspxMvc.dll'))
     $ordenesService = $ordenesAssembly.GetType('AspxMvc.GestionTributaria.OrdenesDevolucionesGestionService', $true)
-    $ordenesFlags = [Reflection.BindingFlags]'Static,NonPublic'
+    $ordenesFlags = [Reflection.BindingFlags]'Static,NonPublic,Public'
     $ordenesChecks = 0
     function Invoke-OrdenesRule($nombre, [object[]]$argumentos) {
         try { return $ordenesService.GetMethod($nombre,$ordenesFlags).Invoke($null,$argumentos) }
@@ -100,7 +100,58 @@ try {
     $rechazado = $false
     try { [void](Invoke-OrdenesRule 'Importe' @('0',$false)) } catch [InvalidOperationException] { $rechazado = $true }
     Assert-OrdenesRule $rechazado 'Valor a cobrar positivo.'
-    Write-Output "$ordenesChecks comprobaciones de reglas y validación correctas. Sin conexiones ni escrituras SQL."
+    Assert-OrdenesRule (Invoke-OrdenesRule 'EsCobroDirecto' @(61,$null)) 'Tercera Edad finaliza por cobro directo sin exigir liquidación.'
+    Assert-OrdenesRule (-not (Invoke-OrdenesRule 'EsCobroDirecto' @(66,$true))) 'Los reclamos negociados conservan su ruta.'
+    foreach ($caso in @(@(0,57.50,$false), @(57.49,57.50,$false), @(57.50,60,$false), @(57.50,57.50,$true))) {
+        $completo = Invoke-OrdenesRule 'PagoOrdenCompleto' @([decimal]57.50,[decimal]$caso[0],[decimal]$caso[1])
+        Assert-OrdenesRule ($completo -eq $caso[2]) 'Grupo 2 exige el pago del total aprobado.'
+    }
+
+    $resumenTerceraEdad = Invoke-OrdenesRule 'CalcularResumenDevolucion' @([decimal]1000,[decimal]10,[decimal]10,[decimal]5,[decimal]15)
+    Assert-OrdenesRule ($resumenTerceraEdad.PrecioBase -eq 100 -and $resumenTerceraEdad.ValorIva -eq 14.18 -and $resumenTerceraEdad.Total -eq 108.68) 'Tercera Edad calcula honorarios, cargo, descuento e IVA.'
+    $resumenTasa9 = Invoke-OrdenesRule 'CalcularResumenDevolucion' @([decimal]1000,[decimal]9,[decimal]10,[decimal]5,[decimal]15)
+    Assert-OrdenesRule ($resumenTasa9.PrecioBase -eq 90) 'El cálculo admite la tasa de 9 % autorizada.'
+    Add-Type -AssemblyName System.Web,System.Data
+    $tipoControl = $ordenesAssembly.GetType('AspxMvc.GestionTributaria.OrdenesDevolucionesGestion', $true)
+    $control = [Activator]::CreateInstance($tipoControl)
+    $flagsControl = [Reflection.BindingFlags]'Instance,NonPublic'
+    foreach ($nombre in @('pnlImporte','pnlPreanalisis','pnlDecision','pnlTramite','pnlDestino','pnlExpediente','pnlCuadroCalculo','pnlLectorDocIva','pnlResultadoLectorDoc','lblErrorLectorDoc','lblEstadoOrigenValorCalc','pnlResumenCalculoReadOnly','pnlObservaciones','pnlRegistroPagoCliente','pnlMotivoRecalculo','btnGuardar','btnGuardarCalculo','btnDevolver','btnRecalculo','btnCobranza','btnAnalisis','btnSeguimiento','lnkCartera','lnkLiquidacion')) {
+        $campo = $tipoControl.GetField($nombre, $flagsControl)
+        $campo.SetValue($control, [Activator]::CreateInstance($campo.FieldType))
+    }
+    $tablaTerceraEdad = New-Object Data.DataTable
+    $datosTerceraEdad = @{Servicio='DEVOLUCION IVA TERCERA EDAD'; ServicioId=61; Grupo=2; Etapa='EN_COBRANZA'; ClienteId=1;
+        Proceso='PRUEBA'; Periodo=''; TotalVenta=[decimal]57.50; PagoRegistrado=[decimal]0; ValorServicioPropuesto=[decimal]57.50;
+        ValorRecuperable=[decimal]500; TramiteLiquidacionId=0}
+    foreach ($nombre in $datosTerceraEdad.Keys) { [void]$tablaTerceraEdad.Columns.Add($nombre, $datosTerceraEdad[$nombre].GetType()) }
+    $filaTerceraEdad = $tablaTerceraEdad.NewRow()
+    foreach ($nombre in $datosTerceraEdad.Keys) { $filaTerceraEdad[$nombre] = $datosTerceraEdad[$nombre] }
+    $configurarAcciones = $tipoControl.GetMethod('ConfigurarAcciones', $flagsControl)
+    $btnAnalisisPrueba = $tipoControl.GetField('btnAnalisis', $flagsControl).GetValue($control)
+    $btnSeguimientoPrueba = $tipoControl.GetField('btnSeguimiento', $flagsControl).GetValue($control)
+    $control.Bandeja = 'COBRANZA'
+    [void]$configurarAcciones.Invoke($control, @($filaTerceraEdad))
+    Assert-OrdenesRule ($btnAnalisisPrueba.Visible -and !$btnAnalisisPrueba.Enabled) 'El Grupo 2 sin pago no puede avanzar a Análisis.'
+    $filaTerceraEdad['PagoRegistrado'] = [decimal]57.50
+    [void]$configurarAcciones.Invoke($control, @($filaTerceraEdad))
+    Assert-OrdenesRule $btnAnalisisPrueba.Enabled 'El pago completo habilita el avance del Grupo 2.'
+    $control.Bandeja = 'ACEPTADAS'
+    $filaTerceraEdad['Etapa'] = 'ORDENES_ACEPTADAS'
+    $filaTerceraEdad['PagoRegistrado'] = [decimal]0
+    [void]$configurarAcciones.Invoke($control, @($filaTerceraEdad))
+    Assert-OrdenesRule (!$btnSeguimientoPrueba.Enabled) 'El Grupo 2 con pago revertido no puede enviar al SRI.'
+    $filaTerceraEdad['Grupo'] = 1
+    [void]$configurarAcciones.Invoke($control, @($filaTerceraEdad))
+    Assert-OrdenesRule $btnSeguimientoPrueba.Enabled 'El Grupo 1 con valores guardados puede enviar sin pago previo.'
+    $filaTerceraEdad['ValorRecuperable'] = [decimal]0
+    [void]$configurarAcciones.Invoke($control, @($filaTerceraEdad))
+    Assert-OrdenesRule (!$btnSeguimientoPrueba.Enabled) 'El Grupo 1 debe guardar el valor recuperable antes del envío.'
+    $control.Bandeja = 'DEVUELTAS'
+    $filaTerceraEdad['Grupo'] = 2
+    $filaTerceraEdad['Etapa'] = 'PENDIENTE_ACEPTACION'
+    [void]$configurarAcciones.Invoke($control, @($filaTerceraEdad))
+    Assert-OrdenesRule ($tipoControl.GetField('btnRecalculo', $flagsControl).GetValue($control).Visible) 'El Grupo 2 permite solicitar un recálculo antes de la aceptación.'
+    Write-Output "$ordenesChecks comprobaciones de reglas e interfaz correctas. Sin conexiones ni escrituras SQL."
     # Compilación de las vistas afectadas en una aplicación aislada, sin Global.asax ni conexiones de BD.
     $ordenesMaster = @'
 <%@ Master Language="C#" %>
@@ -111,7 +162,7 @@ try {
 <configuration><system.web><compilation debug="true" targetFramework="4.7.2"><assemblies><add assembly="System.Runtime, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a"/><add assembly="netstandard, Version=2.0.0.0, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51"/></assemblies></compilation><httpRuntime targetFramework="4.7.2"/><pages><controls><add tagPrefix="telerik" namespace="Telerik.Web.UI" assembly="Telerik.Web.UI"/></controls></pages></system.web></configuration>
 '@
     [IO.File]::WriteAllText((Join-Path $ordenesTemp 'Web.config'), $ordenesConfig)
-    foreach ($ordenesRelative in @('GestionTributaria/GTVENTAS.aspx','GestionTributaria/VentaElectronicaDatos.ascx','GestionTributaria/ordenesdevoluciones.aspx','GestionTributaria/TramitesAnalisis.aspx','GestionTributaria/OrdenesDevueltas.aspx','GestionTributaria/OrdenesDevolucionesGestion.ascx','GestionTributaria/Seguimiento.aspx','GestionTributaria/Liquidaciones.aspx','GestionTributaria/Cobranza/GestionCartera.aspx','GestionTributaria/Cobranza/RegistroPago.aspx','Controls/AccionesCobranza.ascx','Controls/PeriodicidadServicioInfo.ascx','Controls/FirmaElectronicaVentaPanel.ascx')) {
+    foreach ($ordenesRelative in @('GestionTributaria/GTVENTAS.aspx','GestionTributaria/VentaElectronicaDatos.ascx','GestionTributaria/ordenesdevoluciones.aspx','GestionTributaria/TramitesAnalisis.aspx','GestionTributaria/OrdenesDevueltas.aspx','GestionTributaria/OrdenesDevolucionesGestion.ascx','GestionTributaria/Seguimiento.aspx','GestionTributaria/Liquidaciones.aspx','GestionTributaria/Cobranza/GestionCartera.aspx','GestionTributaria/VentasBaja.ascx','GestionTributaria/Cobranza/RegistroPago.aspx','Controls/AccionesCobranza.ascx','Controls/PeriodicidadServicioInfo.ascx','Controls/FirmaElectronicaVentaPanel.ascx')) {
         $ordenesTarget = Join-Path $ordenesTemp $ordenesRelative
         [void][IO.Directory]::CreateDirectory((Split-Path $ordenesTarget -Parent))
         Copy-Item -LiteralPath (Join-Path $ordenesRoot $ordenesRelative) -Destination $ordenesTarget

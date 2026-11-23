@@ -514,7 +514,7 @@ namespace AspxMvc.GestionTributaria
                 else
                 {
                     phEvidenciaAprobacionDisponible.Visible = false;
-                    phEvidenciaAprobacionPendiente.Visible = true;
+                    phEvidenciaAprobacionPendiente.Visible = EfactApiFabrica.IntegracionHabilitada;
                     lblEstadoAprobacionTexto.Text = (infoAprobacion != null && !string.IsNullOrWhiteSpace(infoAprobacion.AprobacionEstadoTexto))
                         ? infoAprobacion.AprobacionEstadoTexto : "Pendiente de aprobación en Efact";
                     hfAprobacionRutaVirtual.Value = string.Empty;
@@ -526,7 +526,7 @@ namespace AspxMvc.GestionTributaria
             {
                 System.Diagnostics.Trace.TraceWarning("Error al cargar evidencia aprobación Efact venta {0}: {1}", ventaId, ex.Message);
                 phEvidenciaAprobacionDisponible.Visible = false;
-                phEvidenciaAprobacionPendiente.Visible = true;
+                phEvidenciaAprobacionPendiente.Visible = EfactApiFabrica.IntegracionHabilitada;
                 lblEstadoAprobacionTexto.Text = "Pendiente de aprobación en Efact";
             }
 
@@ -980,9 +980,13 @@ namespace AspxMvc.GestionTributaria
             var codigosPermitidos = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "01", "19", "20" };
             try
             {
-                var transporte = EfactApiFabrica.CrearOperativo(HttpContext.Current);
-                var servicioDocs = new EfactDocumentosService(transporte);
-                var catalogo = servicioDocs.ConsultarFormasPagoAsync().GetAwaiter().GetResult();
+                var catalogo = EfactFormaPagoDto.CatalogoEstandar;
+                if (EfactApiFabrica.IntegracionHabilitada)
+                {
+                    var transporte = EfactApiFabrica.CrearOperativo(HttpContext.Current);
+                    var servicioDocs = new EfactDocumentosService(transporte);
+                    catalogo = servicioDocs.ConsultarFormasPagoAsync().GetAwaiter().GetResult();
+                }
                 if (catalogo == null || catalogo.Count == 0) catalogo = EfactFormaPagoDto.CatalogoEstandar;
                 var filtrado = catalogo.Where(c => codigosPermitidos.Contains(c.Codigo)).ToList();
                 if (filtrado.Count == 0) filtrado = EfactFormaPagoDto.CatalogoEstandar.Where(c => codigosPermitidos.Contains(c.Codigo)).ToList();
@@ -1003,6 +1007,7 @@ namespace AspxMvc.GestionTributaria
 
         protected void btnEmitirEfact_Click(object sender, EventArgs e)
         {
+            if (!EfactApiFabrica.IntegracionHabilitada) return;
             int ventaId;
             if (!int.TryParse(hfVentaId.Value, out ventaId) || ventaId <= 0)
             {
@@ -1410,6 +1415,8 @@ namespace AspxMvc.GestionTributaria
 
         private void ActualizarIndicadorSaldoModal(int ventaId)
         {
+            lblSaldoDocumentalModal.Visible = EfactApiFabrica.IntegracionHabilitada;
+            if (!EfactApiFabrica.IntegracionHabilitada) return;
             try
             {
                 int clienteId = 0;
@@ -1549,7 +1556,7 @@ namespace AspxMvc.GestionTributaria
             string motivoSaldo = Convert.ToString(ViewState["EfactSaldoMotivo"] ?? string.Empty);
             if (factura == null)
             {
-                btnEmitirEfact.Visible = !soloLectura;
+                btnEmitirEfact.Visible = EfactApiFabrica.IntegracionHabilitada && !soloLectura;
                 btnEmitirEfact.Enabled = !soloLectura && saldoValido;
                 btnEmitirEfact.Text = "Emitir a Efact";
                 btnEmitirEfact.ToolTip = !saldoValido ? motivoSaldo : string.Empty;
@@ -1576,7 +1583,7 @@ namespace AspxMvc.GestionTributaria
             }
             else if (enTramite)
             {
-                btnEmitirEfact.Visible = true;
+                btnEmitirEfact.Visible = EfactApiFabrica.IntegracionHabilitada;
                 btnEmitirEfact.Enabled = false;
                 btnEmitirEfact.Text = "Emisión en proceso";
                 btnEmitirEfact.ToolTip = "La solicitud está en verificación o pendiente de autorización. No se permite reemitir.";
@@ -1588,7 +1595,7 @@ namespace AspxMvc.GestionTributaria
             }
             else
             {
-                btnEmitirEfact.Visible = !soloLectura;
+                btnEmitirEfact.Visible = EfactApiFabrica.IntegracionHabilitada && !soloLectura;
                 btnEmitirEfact.Enabled = !soloLectura && saldoValido;
                 btnEmitirEfact.Text = "Emitir a Efact";
                 btnEmitirEfact.ToolTip = !saldoValido ? motivoSaldo : string.Empty;
@@ -1704,6 +1711,7 @@ namespace AspxMvc.GestionTributaria
 
         private void ConsultarEstadoFacturaEfact(int ventaId, int facturaId)
         {
+            if (!EfactApiFabrica.IntegracionHabilitada) return;
             try
             {
                 var factura = FacturacionElectronicaFlujoService.ObtenerFacturas(ventaId)
@@ -1838,8 +1846,8 @@ namespace AspxMvc.GestionTributaria
             pnlDevolucion.Visible = false;
             hfVentaId.Value = string.Empty;
             lblTituloPagina.Text = "Facturación electrónica";
-            lnkAccesoProveedor.Visible = true;
             lnkAccesoProveedor.NavigateUrl = Clases.AccesosFacturacion.Url("Efact");
+            lnkAccesoProveedor.Visible = !string.IsNullOrEmpty(lnkAccesoProveedor.NavigateUrl);
             lnkAccesoProveedor.Text = "Acceder a efact";
             datosAccesoEfact.Visible = false;
             hfTelefonoCliente.Value = string.Empty;

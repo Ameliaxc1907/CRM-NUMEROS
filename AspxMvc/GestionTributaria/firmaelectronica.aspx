@@ -699,7 +699,7 @@
             <asp:Label ID="lblMensaje" runat="server"></asp:Label>
         </asp:Panel>
 
-        <header class="fe-header"><a href="https://efact.numericasoftware.com/" target="_blank" rel="noopener noreferrer" class="fe-btn radPreventDecorate">Acceder a E-rubrica</a>
+        <header class="fe-header"><% if (AspxMvc.Clases.EfactApiFabrica.IntegracionHabilitada) { %><a href="https://efact.numericasoftware.com/" target="_blank" rel="noopener noreferrer" class="fe-btn radPreventDecorate">Acceder a E-rubrica</a><% } %>
             <div>
                 <div class="fe-kicker">Servicio al Cliente</div>
                 <h1 class="fe-service-title">Firma electrónica<asp:Label ID="lblClienteTitulo" runat="server" CssClass="fe-title-client" Visible="false" /></h1>

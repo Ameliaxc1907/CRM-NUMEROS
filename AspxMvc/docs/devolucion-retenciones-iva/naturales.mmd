@@ -1,0 +1,124 @@
+flowchart TD
+    %% Devolución de retención en la fuente de IVA · Naturales · Servicio 67
+
+    subgraph ETAPA1["1. COMERCIAL · VENTA DEVOLUCIONES"]
+        direction TB
+        INICIO(["INICIO"])
+        VENTA["Seleccionar cliente, servicio 67 y rango fiscal. Definir si hay negociación con Números."]
+        CONDICION["Confirmar y guardar la obligación contable de la persona natural en la venta."]
+        MODO{"¿Cómo se registra la venta?"}
+        PROCESAR["PROCESAR · Crear venta y orden con los valores ingresados."]
+        PREANALISIS["PREANÁLISIS · Crear venta y orden para estimar el valor recuperable."]
+        INICIO --> VENTA
+        VENTA --> CONDICION
+        CONDICION --> MODO
+        MODO -->|Procesar| PROCESAR
+        MODO -->|Preanálisis| PREANALISIS
+    end
+    style ETAPA1 fill:#EEF2FF,stroke:#818CF8,color:#17233B
+
+    subgraph ETAPA2["2. ÓRDENES DEVOLUCIONES · PREANÁLISIS"]
+        direction TB
+        ESTIMAR["Análisis registra valor recuperable estimado, observaciones y honorarios de la propuesta."]
+        PROPUESTA["Enviar a Comercial o Servicio al Cliente para comunicar la propuesta."]
+        ACEPTA{"¿Cliente acepta la propuesta?"}
+        PENDIENTE["Registrar propuesta pendiente o rechazada."]
+        ACTIVAR["Registrar aceptación. Cambiar la orden a PROCESAR y devolverla a Análisis."]
+        ESTIMAR --> PROPUESTA
+        PROPUESTA --> ACEPTA
+        ACEPTA -->|No| PENDIENTE
+        ACEPTA -->|Aceptada| ACTIVAR
+    end
+    style ETAPA2 fill:#F5F3FF,stroke:#A78BFA,color:#17233B
+
+    subgraph ETAPA3["3. FLUJO · ANÁLISIS DE ARRASTRE DE IVA"]
+        direction TB
+        ABRIR["Abrir Flujo y entrar a Análisis de Arrastre de IVA."]
+        CARGA["Incorporar Formularios 104 mensuales. Cargar comprobantes y listado SRI. Revisar, aprobar o rechazar retenciones."]
+        OBLIGADO{"¿Obligado a llevar contabilidad?"}
+        MAYORES["Cargar y homologar mayores. Conciliar entre Formulario 104, retenciones SRI y contabilidad."]
+        INDETERMINADO["Mostrar aviso de condición indeterminada y mantener visible la carga de mayores."]
+        SINMAYORES["Ocultar mayores. Trabajar con Formularios 104 y retenciones SRI."]
+        CALCULO["Revisar diferencias y su justificación técnica. Recalcular la cadena mensual y determinar el saldo de retenciones elegibles."]
+        ENTREGAR["Consolidar el análisis y preparar entregables SRI en la hoja 9."]
+        BLOQUEO{"¿Hay bloqueos de cierre?"}
+        CORREGIR["Revisar RUC, declaraciones y comprobantes. Justificar diferencias pendientes."]
+        CERRAR["Cerrar el expediente y continuar a Órdenes Aceptadas."]
+        ABRIR --> CARGA
+        CARGA --> OBLIGADO
+        OBLIGADO -->|Obligado| MAYORES
+        OBLIGADO -->|Sin dato| INDETERMINADO
+        OBLIGADO -->|No obligado| SINMAYORES
+        MAYORES --> CALCULO
+        INDETERMINADO --> CALCULO
+        SINMAYORES --> CALCULO
+        CALCULO --> ENTREGAR
+        ENTREGAR --> BLOQUEO
+        BLOQUEO -->|Sí| CORREGIR
+        CORREGIR --> ENTREGAR
+        BLOQUEO -->|No| CERRAR
+    end
+    style ETAPA3 fill:#EFF6FF,stroke:#60A5FA,color:#17233B
+
+    subgraph ETAPA4["4. ÓRDENES ACEPTADAS · TRÁMITE SRI"]
+        direction TB
+        RADICAR["Presentar la solicitud al SRI. Registrar el número y adjuntar el PDF de presentación (máx. 5 MB)."]
+        VALIDAR{"¿Cumple los requisitos de envío?"}
+        COMPLETAR["Validar PDF, guardar valor recuperable y total a cobrar, y resolver observaciones."]
+        ENVIAR["Enviar a Seguimiento de Trámites."]
+        RADICAR --> VALIDAR
+        VALIDAR -->|No| COMPLETAR
+        COMPLETAR --> RADICAR
+        VALIDAR -->|Sí| ENVIAR
+    end
+    style ETAPA4 fill:#ECFEFF,stroke:#22B8CF,color:#17233B
+
+    subgraph ETAPA5["5. SEGUIMIENTO · COBRANZA O NEGOCIACIÓN"]
+        direction TB
+        MONITOREAR["Consultar el estado del trámite y registrar novedades del SRI."]
+        RESPUESTA{"¿Hay contestación del SRI?"}
+        ESPERAR["Mantener el trámite en seguimiento."]
+        NEGOCIA{"¿La venta tiene negociación con Números?"}
+        DIRECTA["Validar la resolución y confirmar la acreditación del SRI al cliente."]
+        NOTAS["En Notas y Negociaciones, revisar la contestación y guardar los datos de la negociación."]
+        COBRAR["Habilitar cobro directo. Registrar y confirmar el pago de honorarios."]
+        FINALIZAR["Finalizar manualmente desde Seguimiento al confirmar el pago."]
+        FIN(["VENTA, ORDEN Y TRÁMITE FINALIZADOS"])
+        MONITOREAR --> RESPUESTA
+        RESPUESTA -->|No| ESPERAR
+        ESPERAR --> MONITOREAR
+        RESPUESTA -->|Sí| NEGOCIA
+        NEGOCIA -->|No| DIRECTA
+        NEGOCIA -->|Sí| NOTAS
+        DIRECTA --> COBRAR
+        COBRAR --> FINALIZAR
+        FINALIZAR --> FIN
+    end
+    style ETAPA5 fill:#ECFDF5,stroke:#34B399,color:#17233B
+
+    subgraph ETAPA6["6. LIQUIDACIONES · PREPARACIÓN PARA CONTABLE"]
+        direction TB
+        LIQUIDAR["Con la resolución SRI validada, abrir el trámite en Liquidaciones."]
+        NETO["Del neto SRI, restar el descuento de negociación, los honorarios pendientes y otras deudas."]
+        PREPARAR["Cobranza o Administración verifica los datos bancarios y guarda la liquidación preparada."]
+        CONTABLE["PENDIENTE · Contable debe confirmar el ingreso del SRI y el pago al cliente."]
+        LIQUIDAR --> NETO
+        NETO --> PREPARAR
+        PREPARAR --> CONTABLE
+    end
+    style ETAPA6 fill:#FFF7ED,stroke:#FB923C,color:#17233B
+
+    PREANALISIS --> ESTIMAR
+    PROCESAR --> ABRIR
+    ACTIVAR --> ABRIR
+    CERRAR --> RADICAR
+    ENVIAR --> MONITOREAR
+    NOTAS --> LIQUIDAR
+
+    classDef terminal fill:#DBEAFE,stroke:#2563EB,color:#17233B,stroke-width:2px
+    classDef decision fill:#FFFBEB,stroke:#D97706,color:#17233B
+    classDef pendiente fill:#FFF1F2,stroke:#E87989,color:#17233B
+    classDef default fill:#FFFFFF,stroke:#566687,color:#17233B
+    class INICIO,FIN terminal
+    class MODO,ACEPTA,OBLIGADO,BLOQUEO,VALIDAR,RESPUESTA,NEGOCIA decision
+    class PENDIENTE,CORREGIR,COMPLETAR,ESPERAR,CONTABLE pendiente

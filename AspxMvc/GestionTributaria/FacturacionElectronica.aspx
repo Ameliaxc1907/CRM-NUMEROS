@@ -939,7 +939,7 @@
             <asp:Label ID="lblMensaje" runat="server"></asp:Label>
         </asp:Panel>
 
-        <header class="fe-header"><asp:HyperLink ID="lnkAccesoProveedor" runat="server" CssClass="fe-btn radPreventDecorate" Target="_blank" rel="noopener noreferrer" NavigateUrl="https://efact.numericasoftware.com/" Text="Acceder a efact"></asp:HyperLink>
+        <header class="fe-header"><asp:HyperLink ID="lnkAccesoProveedor" runat="server" CssClass="fe-btn radPreventDecorate" Target="_blank" rel="noopener noreferrer" Visible="false" NavigateUrl="https://efact.numericasoftware.com/" Text="Acceder a efact"></asp:HyperLink>
             <div>
                 <div class="fe-kicker">Servicio al Cliente</div>
                 <h1 class="fe-service-title"><asp:Label ID="lblTituloPagina" runat="server" Text="Facturación electrónica"></asp:Label><asp:Label ID="lblClienteTitulo" runat="server" CssClass="fe-title-client" Visible="false" /></h1>
@@ -1180,7 +1180,7 @@
                                             <asp:LinkButton ID="btnConsultarEstadoFactura" runat="server"
                                                 CommandName="ConsultarEstado"
                                                 CommandArgument='<%# Eval("IdFactura") %>'
-                                                Visible='<%# TieneCodFactura(Container.DataItem) %>'
+                                                Visible='<%# AspxMvc.Clases.EfactApiFabrica.IntegracionHabilitada && TieneCodFactura(Container.DataItem) %>'
                                                 CssClass="fe-btn-consultar-estado"
                                                 ToolTip="Consultar estado actualizado en Efact">
                                                 &#8635; Consultar estado
