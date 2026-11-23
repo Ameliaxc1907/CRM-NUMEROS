@@ -1,0 +1,620 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="66" name="Empresas · Servicio 66">
+    <mxGraphModel grid="1" gridSize="10" page="0" arrows="1" connect="1" pageWidth="1160" pageHeight="3200">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="titulo" value="Devolución de retención en la fuente de IVA · Empresas" parent="1" vertex="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#17233B;text;align=center;fontStyle=1;fontSize=26;">
+          <mxGeometry x="35" y="20" width="1090" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="subtitulo" value="Servicio 66 · Flujo operativo en CRM NÚMEROS" parent="1" vertex="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#17233B;text;align=center;fontColor=#475569;fontSize=15;">
+          <mxGeometry x="35" y="60" width="1090" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="etapa1" value="1. COMERCIAL · VENTA DEVOLUCIONES" parent="1" vertex="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#17233B;rounded=1;arcSize=3;verticalAlign=top;spacingTop=13;align=right;spacingRight=22;fontStyle=1;fontSize=16;fillColor=#EEF2FF;strokeColor=#818CF8;">
+          <mxGeometry x="25" y="108" width="1110" height="489" as="geometry" />
+        </mxCell>
+        <mxCell id="INICIO" value="INICIO" parent="1" vertex="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#17233B;spacing=7;fontSize=14;strokeWidth=1.5;rounded=1;arcSize=50;fillColor=#DBEAFE;strokeColor=#2563EB;fontStyle=1;">
+          <mxGeometry x="453" y="172" width="254" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="VENTA" value="Seleccionar cliente, servicio 66 y rango fiscal. Definir si hay negociación con Números." parent="1" vertex="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#17233B;spacing=7;fontSize=14;strokeWidth=1.5;rounded=1;arcSize=14;fillColor=#FFFFFF;strokeColor=#566687;">
+          <mxGeometry x="453" y="281" width="254" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="MODO" value="¿Cómo se registra la venta?" parent="1" vertex="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#17233B;spacing=7;fontSize=14;strokeWidth=1.5;rhombus;fillColor=#FFFBEB;strokeColor=#D97706;">
+          <mxGeometry x="446" y="382" width="268" height="88" as="geometry" />
+        </mxCell>
+        <mxCell id="PROCESAR" value="PROCESAR · Crear venta y orden con los valores ingresados." parent="1" vertex="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#17233B;spacing=7;fontSize=14;strokeWidth=1.5;rounded=1;arcSize=14;fillColor=#FFFFFF;strokeColor=#566687;">
+          <mxGeometry x="80" y="499" width="254" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="PREANALISIS" value="PREANÁLISIS · Crear venta y orden para estimar el valor recuperable." parent="1" vertex="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#17233B;spacing=7;fontSize=14;strokeWidth=1.5;rounded=1;arcSize=14;fillColor=#FFFFFF;strokeColor=#566687;">
+          <mxGeometry x="453" y="499" width="254" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="etapa2" value="2. ÓRDENES DEVOLUCIONES · PREANÁLISIS" parent="1" vertex="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#17233B;rounded=1;arcSize=3;verticalAlign=top;spacingTop=13;align=right;spacingRight=22;fontStyle=1;fontSize=16;fillColor=#F5F3FF;strokeColor=#A78BFA;">
+          <mxGeometry x="25" y="619" width="1110" height="489" as="geometry" />
+        </mxCell>
+        <mxCell id="ESTIMAR" value="Análisis registra valor recuperable estimado, observaciones y honorarios de la propuesta." parent="1" vertex="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#17233B;spacing=7;fontSize=14;strokeWidth=1.5;rounded=1;arcSize=14;fillColor=#FFFFFF;strokeColor=#566687;">
+          <mxGeometry x="453" y="683" width="254" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="PROPUESTA" value="Enviar a Comercial o Servicio al Cliente para comunicar la propuesta." parent="1" vertex="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#17233B;spacing=7;fontSize=14;strokeWidth=1.5;rounded=1;arcSize=14;fillColor=#FFFFFF;strokeColor=#566687;">
+          <mxGeometry x="453" y="792" width="254" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="ACEPTA" value="¿Cliente acepta la propuesta?" parent="1" vertex="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#17233B;spacing=7;fontSize=14;strokeWidth=1.5;rhombus;fillColor=#FFFBEB;strokeColor=#D97706;">
+          <mxGeometry x="446" y="893" width="268" height="88" as="geometry" />
+        </mxCell>
+        <mxCell id="PENDIENTE" value="Registrar propuesta pendiente o rechazada." parent="1" vertex="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#17233B;spacing=7;fontSize=14;strokeWidth=1.5;rounded=1;arcSize=18;fillColor=#FFF1F2;strokeColor=#E87989;">
+          <mxGeometry x="826" y="901" width="254" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="ACTIVAR" value="Registrar aceptación. Cambiar la orden a PROCESAR y devolverla a Análisis." parent="1" vertex="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#17233B;spacing=7;fontSize=14;strokeWidth=1.5;rounded=1;arcSize=14;fillColor=#FFFFFF;strokeColor=#566687;">
+          <mxGeometry x="453" y="1010" width="254" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="etapa3" value="3. FLUJO · ANÁLISIS DE ARRASTRE DE IVA" parent="1" vertex="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#17233B;rounded=1;arcSize=3;verticalAlign=top;spacingTop=13;align=right;spacingRight=22;fontStyle=1;fontSize=16;fillColor=#EFF6FF;strokeColor=#60A5FA;">
+          <mxGeometry x="25" y="1130" width="1110" height="816" as="geometry" />
+        </mxCell>
+        <mxCell id="ABRIR" value="Abrir Flujo y entrar a Análisis de Arrastre de IVA." parent="1" vertex="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#17233B;spacing=7;fontSize=14;strokeWidth=1.5;rounded=1;arcSize=14;fillColor=#FFFFFF;strokeColor=#566687;">
+          <mxGeometry x="453" y="1194" width="254" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="CARGA" value="Incorporar Formularios 104 mensuales. Cargar comprobantes y listado SRI. Revisar, aprobar o rechazar retenciones." parent="1" vertex="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#17233B;spacing=7;fontSize=14;strokeWidth=1.5;rounded=1;arcSize=14;fillColor=#FFFFFF;strokeColor=#566687;">
+          <mxGeometry x="453" y="1303" width="254" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="MAYORES" value="Aplicar criterio contable de empresas. Cargar y homologar mayores para conciliar con Formulario 104 y retenciones SRI." parent="1" vertex="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#17233B;spacing=7;fontSize=14;strokeWidth=1.5;rounded=1;arcSize=14;fillColor=#FFFFFF;strokeColor=#566687;">
+          <mxGeometry x="453" y="1412" width="254" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="CALCULO" value="Revisar diferencias y su justificación técnica. Recalcular la cadena mensual y determinar el saldo de retenciones elegibles." parent="1" vertex="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#17233B;spacing=7;fontSize=14;strokeWidth=1.5;rounded=1;arcSize=14;fillColor=#FFFFFF;strokeColor=#566687;">
+          <mxGeometry x="453" y="1521" width="254" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="ENTREGAR" value="Consolidar el análisis y preparar entregables SRI en la hoja 9." parent="1" vertex="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#17233B;spacing=7;fontSize=14;strokeWidth=1.5;rounded=1;arcSize=14;fillColor=#FFFFFF;strokeColor=#566687;">
+          <mxGeometry x="453" y="1630" width="254" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="BLOQUEO" value="¿Hay bloqueos de cierre?" parent="1" vertex="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#17233B;spacing=7;fontSize=14;strokeWidth=1.5;rhombus;fillColor=#FFFBEB;strokeColor=#D97706;">
+          <mxGeometry x="446" y="1731" width="268" height="88" as="geometry" />
+        </mxCell>
+        <mxCell id="CORREGIR" value="Revisar RUC, declaraciones y comprobantes. Justificar diferencias pendientes." parent="1" vertex="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#17233B;spacing=7;fontSize=14;strokeWidth=1.5;rounded=1;arcSize=18;fillColor=#FFF1F2;strokeColor=#E87989;">
+          <mxGeometry x="826" y="1739" width="254" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="CERRAR" value="Cerrar el expediente y continuar a Órdenes Aceptadas." parent="1" vertex="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#17233B;spacing=7;fontSize=14;strokeWidth=1.5;rounded=1;arcSize=14;fillColor=#FFFFFF;strokeColor=#566687;">
+          <mxGeometry x="453" y="1848" width="254" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="etapa4" value="4. ÓRDENES ACEPTADAS · TRÁMITE SRI" parent="1" vertex="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#17233B;rounded=1;arcSize=3;verticalAlign=top;spacingTop=13;align=right;spacingRight=22;fontStyle=1;fontSize=16;fillColor=#ECFEFF;strokeColor=#22B8CF;">
+          <mxGeometry x="25" y="1968" width="1110" height="380" as="geometry" />
+        </mxCell>
+        <mxCell id="RADICAR" value="Presentar la solicitud al SRI. Registrar el número y adjuntar el PDF de presentación (máx. 5 MB)." parent="1" vertex="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#17233B;spacing=7;fontSize=14;strokeWidth=1.5;rounded=1;arcSize=14;fillColor=#FFFFFF;strokeColor=#566687;">
+          <mxGeometry x="453" y="2032" width="254" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="VALIDAR" value="¿Cumple los requisitos de envío?" parent="1" vertex="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#17233B;spacing=7;fontSize=14;strokeWidth=1.5;rhombus;fillColor=#FFFBEB;strokeColor=#D97706;">
+          <mxGeometry x="446" y="2133" width="268" height="88" as="geometry" />
+        </mxCell>
+        <mxCell id="COMPLETAR" value="Validar PDF, guardar valor recuperable y total a cobrar, y resolver observaciones." parent="1" vertex="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#17233B;spacing=7;fontSize=14;strokeWidth=1.5;rounded=1;arcSize=18;fillColor=#FFF1F2;strokeColor=#E87989;">
+          <mxGeometry x="826" y="2141" width="254" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="ENVIAR" value="Enviar a Seguimiento de Trámites." parent="1" vertex="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#17233B;spacing=7;fontSize=14;strokeWidth=1.5;rounded=1;arcSize=14;fillColor=#FFFFFF;strokeColor=#566687;">
+          <mxGeometry x="453" y="2250" width="254" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="etapa5" value="5. SEGUIMIENTO · COBRANZA O NEGOCIACIÓN" parent="1" vertex="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#17233B;rounded=1;arcSize=3;verticalAlign=top;spacingTop=13;align=right;spacingRight=22;fontStyle=1;fontSize=16;fillColor=#ECFDF5;strokeColor=#34B399;">
+          <mxGeometry x="25" y="2370" width="1110" height="816" as="geometry" />
+        </mxCell>
+        <mxCell id="MONITOREAR" value="Consultar el estado del trámite y registrar novedades del SRI." parent="1" vertex="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#17233B;spacing=7;fontSize=14;strokeWidth=1.5;rounded=1;arcSize=14;fillColor=#FFFFFF;strokeColor=#566687;">
+          <mxGeometry x="453" y="2434" width="254" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="RESPUESTA" value="¿Hay contestación del SRI?" parent="1" vertex="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#17233B;spacing=7;fontSize=14;strokeWidth=1.5;rhombus;fillColor=#FFFBEB;strokeColor=#D97706;">
+          <mxGeometry x="446" y="2535" width="268" height="88" as="geometry" />
+        </mxCell>
+        <mxCell id="ESPERAR" value="Mantener el trámite en seguimiento." parent="1" vertex="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#17233B;spacing=7;fontSize=14;strokeWidth=1.5;rounded=1;arcSize=18;fillColor=#FFF1F2;strokeColor=#E87989;">
+          <mxGeometry x="826" y="2543" width="254" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="NEGOCIA" value="¿La venta tiene negociación con Números?" parent="1" vertex="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#17233B;spacing=7;fontSize=14;strokeWidth=1.5;rhombus;fillColor=#FFFBEB;strokeColor=#D97706;">
+          <mxGeometry x="446" y="2644" width="268" height="88" as="geometry" />
+        </mxCell>
+        <mxCell id="DIRECTA" value="Validar la resolución y confirmar la acreditación del SRI al cliente." parent="1" vertex="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#17233B;spacing=7;fontSize=14;strokeWidth=1.5;rounded=1;arcSize=14;fillColor=#FFFFFF;strokeColor=#566687;">
+          <mxGeometry x="80" y="2761" width="254" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="NOTAS" value="En Notas y Negociaciones, revisar la contestación y guardar los datos de la negociación." parent="1" vertex="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#17233B;spacing=7;fontSize=14;strokeWidth=1.5;rounded=1;arcSize=14;fillColor=#FFFFFF;strokeColor=#566687;">
+          <mxGeometry x="826" y="2761" width="254" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="COBRAR" value="Habilitar cobro directo. Registrar y confirmar el pago de honorarios." parent="1" vertex="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#17233B;spacing=7;fontSize=14;strokeWidth=1.5;rounded=1;arcSize=14;fillColor=#FFFFFF;strokeColor=#566687;">
+          <mxGeometry x="80" y="2870" width="254" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="FINALIZAR" value="Finalizar manualmente desde Seguimiento al confirmar el pago." parent="1" vertex="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#17233B;spacing=7;fontSize=14;strokeWidth=1.5;rounded=1;arcSize=14;fillColor=#FFFFFF;strokeColor=#566687;">
+          <mxGeometry x="80" y="2979" width="254" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="FIN" value="VENTA, ORDEN Y TRÁMITE FINALIZADOS" parent="1" vertex="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#17233B;spacing=7;fontSize=14;strokeWidth=1.5;rounded=1;arcSize=50;fillColor=#DBEAFE;strokeColor=#2563EB;fontStyle=1;">
+          <mxGeometry x="80" y="3088" width="254" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="etapa6" value="6. LIQUIDACIONES · PREPARACIÓN PARA CONTABLE" parent="1" vertex="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#17233B;rounded=1;arcSize=3;verticalAlign=top;spacingTop=13;align=left;spacingLeft=22;fontStyle=1;fontSize=16;fillColor=#FFF7ED;strokeColor=#FB923C;">
+          <mxGeometry x="25" y="3208" width="1110" height="489" as="geometry" />
+        </mxCell>
+        <mxCell id="LIQUIDAR" value="Con la resolución SRI validada, abrir el trámite en Liquidaciones." parent="1" vertex="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#17233B;spacing=7;fontSize=14;strokeWidth=1.5;rounded=1;arcSize=14;fillColor=#FFFFFF;strokeColor=#566687;">
+          <mxGeometry x="453" y="3272" width="254" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="NETO" value="Del neto SRI, restar el descuento de negociación, los honorarios pendientes y otras deudas." parent="1" vertex="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#17233B;spacing=7;fontSize=14;strokeWidth=1.5;rounded=1;arcSize=14;fillColor=#FFFFFF;strokeColor=#566687;">
+          <mxGeometry x="453" y="3381" width="254" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="PREPARAR" value="Cobranza o Administración verifica los datos bancarios y guarda la liquidación preparada." parent="1" vertex="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#17233B;spacing=7;fontSize=14;strokeWidth=1.5;rounded=1;arcSize=14;fillColor=#FFFFFF;strokeColor=#566687;">
+          <mxGeometry x="453" y="3490" width="254" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="CONTABLE" value="PENDIENTE · Contable debe confirmar el ingreso del SRI y el pago al cliente." parent="1" vertex="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#17233B;spacing=7;fontSize=14;strokeWidth=1.5;rounded=1;arcSize=18;fillColor=#FFF1F2;strokeColor=#E87989;">
+          <mxGeometry x="453" y="3599" width="254" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="flecha0" value="" source="INICIO" target="VENTA" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;strokeColor=#495875;strokeWidth=1.5;fontSize=13;fontColor=#20304D;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="flecha1" value="" source="VENTA" target="MODO" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;strokeColor=#495875;strokeWidth=1.5;fontSize=13;fontColor=#20304D;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="flecha2" value="Procesar" source="MODO" target="PROCESAR" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;exitX=0;exitY=0.5;entryX=0.5;entryY=0;strokeColor=#495875;strokeWidth=1.5;fontSize=13;fontColor=#20304D;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="207" y="426" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="flecha3" value="Preanálisis" source="MODO" target="PREANALISIS" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;strokeColor=#495875;strokeWidth=1.5;fontSize=13;fontColor=#20304D;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="flecha4" value="" source="PREANALISIS" target="ESTIMAR" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;strokeColor=#495875;strokeWidth=1.5;fontSize=13;fontColor=#20304D;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="flecha5" value="" source="ESTIMAR" target="PROPUESTA" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;strokeColor=#495875;strokeWidth=1.5;fontSize=13;fontColor=#20304D;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="flecha6" value="" source="PROPUESTA" target="ACEPTA" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;strokeColor=#495875;strokeWidth=1.5;fontSize=13;fontColor=#20304D;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="flecha7" value="No" source="ACEPTA" target="PENDIENTE" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;strokeColor=#495875;strokeWidth=1.5;fontSize=13;fontColor=#20304D;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="flecha8" value="Aceptada" source="ACEPTA" target="ACTIVAR" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;strokeColor=#495875;strokeWidth=1.5;fontSize=13;fontColor=#20304D;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="flecha9" value="" source="PROCESAR" target="ABRIR" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0;entryY=0.5;strokeColor=#495875;strokeWidth=1.5;fontSize=13;fontColor=#20304D;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="207" y="1230" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="flecha10" value="" source="ACTIVAR" target="ABRIR" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;strokeColor=#495875;strokeWidth=1.5;fontSize=13;fontColor=#20304D;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="flecha11" value="" source="ABRIR" target="CARGA" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;strokeColor=#495875;strokeWidth=1.5;fontSize=13;fontColor=#20304D;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="flecha12" value="" source="CARGA" target="MAYORES" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;strokeColor=#495875;strokeWidth=1.5;fontSize=13;fontColor=#20304D;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="flecha13" value="" source="MAYORES" target="CALCULO" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;strokeColor=#495875;strokeWidth=1.5;fontSize=13;fontColor=#20304D;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="flecha14" value="" source="CALCULO" target="ENTREGAR" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;strokeColor=#495875;strokeWidth=1.5;fontSize=13;fontColor=#20304D;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="flecha15" value="" source="ENTREGAR" target="BLOQUEO" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;strokeColor=#495875;strokeWidth=1.5;fontSize=13;fontColor=#20304D;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="flecha16" value="Sí" source="BLOQUEO" target="CORREGIR" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;strokeColor=#495875;strokeWidth=1.5;fontSize=13;fontColor=#20304D;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="flecha17" value="" source="CORREGIR" target="ENTREGAR" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=1;entryY=0.5;strokeColor=#495875;strokeWidth=1.5;fontSize=13;fontColor=#20304D;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1106" y="1775" />
+              <mxPoint x="1106" y="1666" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="flecha18" value="No" source="BLOQUEO" target="CERRAR" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;strokeColor=#495875;strokeWidth=1.5;fontSize=13;fontColor=#20304D;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="flecha19" value="" source="CERRAR" target="RADICAR" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;strokeColor=#495875;strokeWidth=1.5;fontSize=13;fontColor=#20304D;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="flecha20" value="" source="RADICAR" target="VALIDAR" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;strokeColor=#495875;strokeWidth=1.5;fontSize=13;fontColor=#20304D;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="flecha21" value="No" source="VALIDAR" target="COMPLETAR" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;strokeColor=#495875;strokeWidth=1.5;fontSize=13;fontColor=#20304D;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="flecha22" value="" source="COMPLETAR" target="RADICAR" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=1;entryY=0.5;strokeColor=#495875;strokeWidth=1.5;fontSize=13;fontColor=#20304D;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1106" y="2177" />
+              <mxPoint x="1106" y="2068" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="flecha23" value="Sí" source="VALIDAR" target="ENVIAR" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;strokeColor=#495875;strokeWidth=1.5;fontSize=13;fontColor=#20304D;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="flecha24" value="" source="ENVIAR" target="MONITOREAR" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;strokeColor=#495875;strokeWidth=1.5;fontSize=13;fontColor=#20304D;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="flecha25" value="" source="MONITOREAR" target="RESPUESTA" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;strokeColor=#495875;strokeWidth=1.5;fontSize=13;fontColor=#20304D;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="flecha26" value="No" source="RESPUESTA" target="ESPERAR" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;strokeColor=#495875;strokeWidth=1.5;fontSize=13;fontColor=#20304D;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="flecha27" value="" source="ESPERAR" target="MONITOREAR" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=1;entryY=0.5;strokeColor=#495875;strokeWidth=1.5;fontSize=13;fontColor=#20304D;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1106" y="2579" />
+              <mxPoint x="1106" y="2470" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="flecha28" value="Sí" source="RESPUESTA" target="NEGOCIA" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;strokeColor=#495875;strokeWidth=1.5;fontSize=13;fontColor=#20304D;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="flecha29" value="No" source="NEGOCIA" target="DIRECTA" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;exitX=0;exitY=0.5;entryX=0.5;entryY=0;strokeColor=#495875;strokeWidth=1.5;fontSize=13;fontColor=#20304D;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="207" y="2688" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="flecha30" value="Sí" source="NEGOCIA" target="NOTAS" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0.5;entryY=0;strokeColor=#495875;strokeWidth=1.5;fontSize=13;fontColor=#20304D;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="953" y="2688" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="flecha31" value="" source="DIRECTA" target="COBRAR" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;strokeColor=#495875;strokeWidth=1.5;fontSize=13;fontColor=#20304D;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="flecha32" value="" source="COBRAR" target="FINALIZAR" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;strokeColor=#495875;strokeWidth=1.5;fontSize=13;fontColor=#20304D;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="flecha33" value="" source="FINALIZAR" target="FIN" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;strokeColor=#495875;strokeWidth=1.5;fontSize=13;fontColor=#20304D;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="flecha34" value="" source="NOTAS" target="LIQUIDAR" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=1;entryY=0.5;strokeColor=#495875;strokeWidth=1.5;fontSize=13;fontColor=#20304D;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="953" y="3308" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="flecha35" value="" source="LIQUIDAR" target="NETO" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;strokeColor=#495875;strokeWidth=1.5;fontSize=13;fontColor=#20304D;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="flecha36" value="" source="NETO" target="PREPARAR" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;strokeColor=#495875;strokeWidth=1.5;fontSize=13;fontColor=#20304D;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="flecha37" value="" source="PREPARAR" target="CONTABLE" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;strokeColor=#495875;strokeWidth=1.5;fontSize=13;fontColor=#20304D;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="67" name="Naturales · Servicio 67">
+    <mxGraphModel grid="1" gridSize="10" page="0" arrows="1" connect="1" pageWidth="1160" pageHeight="3200">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="titulo" value="Devolución de retención en la fuente de IVA · Naturales" parent="1" vertex="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#17233B;text;align=center;fontStyle=1;fontSize=26;">
+          <mxGeometry x="35" y="20" width="1090" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="subtitulo" value="Servicio 67 · Flujo operativo en CRM NÚMEROS" parent="1" vertex="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#17233B;text;align=center;fontColor=#475569;fontSize=15;">
+          <mxGeometry x="35" y="60" width="1090" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="etapa1" value="1. COMERCIAL · VENTA DEVOLUCIONES" parent="1" vertex="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#17233B;rounded=1;arcSize=3;verticalAlign=top;spacingTop=13;align=right;spacingRight=22;fontStyle=1;fontSize=16;fillColor=#EEF2FF;strokeColor=#818CF8;">
+          <mxGeometry x="25" y="108" width="1110" height="598" as="geometry" />
+        </mxCell>
+        <mxCell id="INICIO" value="INICIO" parent="1" vertex="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#17233B;spacing=7;fontSize=14;strokeWidth=1.5;rounded=1;arcSize=50;fillColor=#DBEAFE;strokeColor=#2563EB;fontStyle=1;">
+          <mxGeometry x="453" y="172" width="254" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="VENTA" value="Seleccionar cliente, servicio 67 y rango fiscal. Definir si hay negociación con Números." parent="1" vertex="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#17233B;spacing=7;fontSize=14;strokeWidth=1.5;rounded=1;arcSize=14;fillColor=#FFFFFF;strokeColor=#566687;">
+          <mxGeometry x="453" y="281" width="254" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="CONDICION" value="Confirmar y guardar la obligación contable de la persona natural en la venta." parent="1" vertex="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#17233B;spacing=7;fontSize=14;strokeWidth=1.5;rounded=1;arcSize=14;fillColor=#FFFFFF;strokeColor=#566687;">
+          <mxGeometry x="453" y="390" width="254" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="MODO" value="¿Cómo se registra la venta?" parent="1" vertex="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#17233B;spacing=7;fontSize=14;strokeWidth=1.5;rhombus;fillColor=#FFFBEB;strokeColor=#D97706;">
+          <mxGeometry x="446" y="491" width="268" height="88" as="geometry" />
+        </mxCell>
+        <mxCell id="PROCESAR" value="PROCESAR · Crear venta y orden con los valores ingresados." parent="1" vertex="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#17233B;spacing=7;fontSize=14;strokeWidth=1.5;rounded=1;arcSize=14;fillColor=#FFFFFF;strokeColor=#566687;">
+          <mxGeometry x="80" y="608" width="254" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="PREANALISIS" value="PREANÁLISIS · Crear venta y orden para estimar el valor recuperable." parent="1" vertex="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#17233B;spacing=7;fontSize=14;strokeWidth=1.5;rounded=1;arcSize=14;fillColor=#FFFFFF;strokeColor=#566687;">
+          <mxGeometry x="453" y="608" width="254" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="etapa2" value="2. ÓRDENES DEVOLUCIONES · PREANÁLISIS" parent="1" vertex="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#17233B;rounded=1;arcSize=3;verticalAlign=top;spacingTop=13;align=right;spacingRight=22;fontStyle=1;fontSize=16;fillColor=#F5F3FF;strokeColor=#A78BFA;">
+          <mxGeometry x="25" y="728" width="1110" height="489" as="geometry" />
+        </mxCell>
+        <mxCell id="ESTIMAR" value="Análisis registra valor recuperable estimado, observaciones y honorarios de la propuesta." parent="1" vertex="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#17233B;spacing=7;fontSize=14;strokeWidth=1.5;rounded=1;arcSize=14;fillColor=#FFFFFF;strokeColor=#566687;">
+          <mxGeometry x="453" y="792" width="254" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="PROPUESTA" value="Enviar a Comercial o Servicio al Cliente para comunicar la propuesta." parent="1" vertex="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#17233B;spacing=7;fontSize=14;strokeWidth=1.5;rounded=1;arcSize=14;fillColor=#FFFFFF;strokeColor=#566687;">
+          <mxGeometry x="453" y="901" width="254" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="ACEPTA" value="¿Cliente acepta la propuesta?" parent="1" vertex="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#17233B;spacing=7;fontSize=14;strokeWidth=1.5;rhombus;fillColor=#FFFBEB;strokeColor=#D97706;">
+          <mxGeometry x="446" y="1002" width="268" height="88" as="geometry" />
+        </mxCell>
+        <mxCell id="PENDIENTE" value="Registrar propuesta pendiente o rechazada." parent="1" vertex="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#17233B;spacing=7;fontSize=14;strokeWidth=1.5;rounded=1;arcSize=18;fillColor=#FFF1F2;strokeColor=#E87989;">
+          <mxGeometry x="826" y="1010" width="254" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="ACTIVAR" value="Registrar aceptación. Cambiar la orden a PROCESAR y devolverla a Análisis." parent="1" vertex="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#17233B;spacing=7;fontSize=14;strokeWidth=1.5;rounded=1;arcSize=14;fillColor=#FFFFFF;strokeColor=#566687;">
+          <mxGeometry x="453" y="1119" width="254" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="etapa3" value="3. FLUJO · ANÁLISIS DE ARRASTRE DE IVA" parent="1" vertex="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#17233B;rounded=1;arcSize=3;verticalAlign=top;spacingTop=13;align=right;spacingRight=22;fontStyle=1;fontSize=16;fillColor=#EFF6FF;strokeColor=#60A5FA;">
+          <mxGeometry x="25" y="1239" width="1110" height="925" as="geometry" />
+        </mxCell>
+        <mxCell id="ABRIR" value="Abrir Flujo y entrar a Análisis de Arrastre de IVA." parent="1" vertex="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#17233B;spacing=7;fontSize=14;strokeWidth=1.5;rounded=1;arcSize=14;fillColor=#FFFFFF;strokeColor=#566687;">
+          <mxGeometry x="453" y="1303" width="254" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="CARGA" value="Incorporar Formularios 104 mensuales. Cargar comprobantes y listado SRI. Revisar, aprobar o rechazar retenciones." parent="1" vertex="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#17233B;spacing=7;fontSize=14;strokeWidth=1.5;rounded=1;arcSize=14;fillColor=#FFFFFF;strokeColor=#566687;">
+          <mxGeometry x="453" y="1412" width="254" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="OBLIGADO" value="¿Obligado a llevar contabilidad?" parent="1" vertex="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#17233B;spacing=7;fontSize=14;strokeWidth=1.5;rhombus;fillColor=#FFFBEB;strokeColor=#D97706;">
+          <mxGeometry x="446" y="1513" width="268" height="88" as="geometry" />
+        </mxCell>
+        <mxCell id="MAYORES" value="Cargar y homologar mayores. Conciliar entre Formulario 104, retenciones SRI y contabilidad." parent="1" vertex="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#17233B;spacing=7;fontSize=14;strokeWidth=1.5;rounded=1;arcSize=14;fillColor=#FFFFFF;strokeColor=#566687;">
+          <mxGeometry x="80" y="1630" width="254" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="INDETERMINADO" value="Mostrar aviso de condición indeterminada y mantener visible la carga de mayores." parent="1" vertex="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#17233B;spacing=7;fontSize=14;strokeWidth=1.5;rounded=1;arcSize=14;fillColor=#FFFFFF;strokeColor=#566687;">
+          <mxGeometry x="453" y="1630" width="254" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="SINMAYORES" value="Ocultar mayores. Trabajar con Formularios 104 y retenciones SRI." parent="1" vertex="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#17233B;spacing=7;fontSize=14;strokeWidth=1.5;rounded=1;arcSize=14;fillColor=#FFFFFF;strokeColor=#566687;">
+          <mxGeometry x="826" y="1630" width="254" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="CALCULO" value="Revisar diferencias y su justificación técnica. Recalcular la cadena mensual y determinar el saldo de retenciones elegibles." parent="1" vertex="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#17233B;spacing=7;fontSize=14;strokeWidth=1.5;rounded=1;arcSize=14;fillColor=#FFFFFF;strokeColor=#566687;">
+          <mxGeometry x="453" y="1739" width="254" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="ENTREGAR" value="Consolidar el análisis y preparar entregables SRI en la hoja 9." parent="1" vertex="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#17233B;spacing=7;fontSize=14;strokeWidth=1.5;rounded=1;arcSize=14;fillColor=#FFFFFF;strokeColor=#566687;">
+          <mxGeometry x="453" y="1848" width="254" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="BLOQUEO" value="¿Hay bloqueos de cierre?" parent="1" vertex="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#17233B;spacing=7;fontSize=14;strokeWidth=1.5;rhombus;fillColor=#FFFBEB;strokeColor=#D97706;">
+          <mxGeometry x="446" y="1949" width="268" height="88" as="geometry" />
+        </mxCell>
+        <mxCell id="CORREGIR" value="Revisar RUC, declaraciones y comprobantes. Justificar diferencias pendientes." parent="1" vertex="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#17233B;spacing=7;fontSize=14;strokeWidth=1.5;rounded=1;arcSize=18;fillColor=#FFF1F2;strokeColor=#E87989;">
+          <mxGeometry x="826" y="1957" width="254" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="CERRAR" value="Cerrar el expediente y continuar a Órdenes Aceptadas." parent="1" vertex="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#17233B;spacing=7;fontSize=14;strokeWidth=1.5;rounded=1;arcSize=14;fillColor=#FFFFFF;strokeColor=#566687;">
+          <mxGeometry x="453" y="2066" width="254" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="etapa4" value="4. ÓRDENES ACEPTADAS · TRÁMITE SRI" parent="1" vertex="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#17233B;rounded=1;arcSize=3;verticalAlign=top;spacingTop=13;align=right;spacingRight=22;fontStyle=1;fontSize=16;fillColor=#ECFEFF;strokeColor=#22B8CF;">
+          <mxGeometry x="25" y="2186" width="1110" height="380" as="geometry" />
+        </mxCell>
+        <mxCell id="RADICAR" value="Presentar la solicitud al SRI. Registrar el número y adjuntar el PDF de presentación (máx. 5 MB)." parent="1" vertex="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#17233B;spacing=7;fontSize=14;strokeWidth=1.5;rounded=1;arcSize=14;fillColor=#FFFFFF;strokeColor=#566687;">
+          <mxGeometry x="453" y="2250" width="254" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="VALIDAR" value="¿Cumple los requisitos de envío?" parent="1" vertex="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#17233B;spacing=7;fontSize=14;strokeWidth=1.5;rhombus;fillColor=#FFFBEB;strokeColor=#D97706;">
+          <mxGeometry x="446" y="2351" width="268" height="88" as="geometry" />
+        </mxCell>
+        <mxCell id="COMPLETAR" value="Validar PDF, guardar valor recuperable y total a cobrar, y resolver observaciones." parent="1" vertex="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#17233B;spacing=7;fontSize=14;strokeWidth=1.5;rounded=1;arcSize=18;fillColor=#FFF1F2;strokeColor=#E87989;">
+          <mxGeometry x="826" y="2359" width="254" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="ENVIAR" value="Enviar a Seguimiento de Trámites." parent="1" vertex="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#17233B;spacing=7;fontSize=14;strokeWidth=1.5;rounded=1;arcSize=14;fillColor=#FFFFFF;strokeColor=#566687;">
+          <mxGeometry x="453" y="2468" width="254" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="etapa5" value="5. SEGUIMIENTO · COBRANZA O NEGOCIACIÓN" parent="1" vertex="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#17233B;rounded=1;arcSize=3;verticalAlign=top;spacingTop=13;align=right;spacingRight=22;fontStyle=1;fontSize=16;fillColor=#ECFDF5;strokeColor=#34B399;">
+          <mxGeometry x="25" y="2588" width="1110" height="816" as="geometry" />
+        </mxCell>
+        <mxCell id="MONITOREAR" value="Consultar el estado del trámite y registrar novedades del SRI." parent="1" vertex="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#17233B;spacing=7;fontSize=14;strokeWidth=1.5;rounded=1;arcSize=14;fillColor=#FFFFFF;strokeColor=#566687;">
+          <mxGeometry x="453" y="2652" width="254" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="RESPUESTA" value="¿Hay contestación del SRI?" parent="1" vertex="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#17233B;spacing=7;fontSize=14;strokeWidth=1.5;rhombus;fillColor=#FFFBEB;strokeColor=#D97706;">
+          <mxGeometry x="446" y="2753" width="268" height="88" as="geometry" />
+        </mxCell>
+        <mxCell id="ESPERAR" value="Mantener el trámite en seguimiento." parent="1" vertex="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#17233B;spacing=7;fontSize=14;strokeWidth=1.5;rounded=1;arcSize=18;fillColor=#FFF1F2;strokeColor=#E87989;">
+          <mxGeometry x="826" y="2761" width="254" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="NEGOCIA" value="¿La venta tiene negociación con Números?" parent="1" vertex="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#17233B;spacing=7;fontSize=14;strokeWidth=1.5;rhombus;fillColor=#FFFBEB;strokeColor=#D97706;">
+          <mxGeometry x="446" y="2862" width="268" height="88" as="geometry" />
+        </mxCell>
+        <mxCell id="DIRECTA" value="Validar la resolución y confirmar la acreditación del SRI al cliente." parent="1" vertex="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#17233B;spacing=7;fontSize=14;strokeWidth=1.5;rounded=1;arcSize=14;fillColor=#FFFFFF;strokeColor=#566687;">
+          <mxGeometry x="80" y="2979" width="254" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="NOTAS" value="En Notas y Negociaciones, revisar la contestación y guardar los datos de la negociación." parent="1" vertex="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#17233B;spacing=7;fontSize=14;strokeWidth=1.5;rounded=1;arcSize=14;fillColor=#FFFFFF;strokeColor=#566687;">
+          <mxGeometry x="826" y="2979" width="254" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="COBRAR" value="Habilitar cobro directo. Registrar y confirmar el pago de honorarios." parent="1" vertex="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#17233B;spacing=7;fontSize=14;strokeWidth=1.5;rounded=1;arcSize=14;fillColor=#FFFFFF;strokeColor=#566687;">
+          <mxGeometry x="80" y="3088" width="254" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="FINALIZAR" value="Finalizar manualmente desde Seguimiento al confirmar el pago." parent="1" vertex="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#17233B;spacing=7;fontSize=14;strokeWidth=1.5;rounded=1;arcSize=14;fillColor=#FFFFFF;strokeColor=#566687;">
+          <mxGeometry x="80" y="3197" width="254" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="FIN" value="VENTA, ORDEN Y TRÁMITE FINALIZADOS" parent="1" vertex="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#17233B;spacing=7;fontSize=14;strokeWidth=1.5;rounded=1;arcSize=50;fillColor=#DBEAFE;strokeColor=#2563EB;fontStyle=1;">
+          <mxGeometry x="80" y="3306" width="254" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="etapa6" value="6. LIQUIDACIONES · PREPARACIÓN PARA CONTABLE" parent="1" vertex="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#17233B;rounded=1;arcSize=3;verticalAlign=top;spacingTop=13;align=left;spacingLeft=22;fontStyle=1;fontSize=16;fillColor=#FFF7ED;strokeColor=#FB923C;">
+          <mxGeometry x="25" y="3426" width="1110" height="489" as="geometry" />
+        </mxCell>
+        <mxCell id="LIQUIDAR" value="Con la resolución SRI validada, abrir el trámite en Liquidaciones." parent="1" vertex="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#17233B;spacing=7;fontSize=14;strokeWidth=1.5;rounded=1;arcSize=14;fillColor=#FFFFFF;strokeColor=#566687;">
+          <mxGeometry x="453" y="3490" width="254" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="NETO" value="Del neto SRI, restar el descuento de negociación, los honorarios pendientes y otras deudas." parent="1" vertex="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#17233B;spacing=7;fontSize=14;strokeWidth=1.5;rounded=1;arcSize=14;fillColor=#FFFFFF;strokeColor=#566687;">
+          <mxGeometry x="453" y="3599" width="254" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="PREPARAR" value="Cobranza o Administración verifica los datos bancarios y guarda la liquidación preparada." parent="1" vertex="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#17233B;spacing=7;fontSize=14;strokeWidth=1.5;rounded=1;arcSize=14;fillColor=#FFFFFF;strokeColor=#566687;">
+          <mxGeometry x="453" y="3708" width="254" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="CONTABLE" value="PENDIENTE · Contable debe confirmar el ingreso del SRI y el pago al cliente." parent="1" vertex="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontColor=#17233B;spacing=7;fontSize=14;strokeWidth=1.5;rounded=1;arcSize=18;fillColor=#FFF1F2;strokeColor=#E87989;">
+          <mxGeometry x="453" y="3817" width="254" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="flecha0" value="" source="INICIO" target="VENTA" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;strokeColor=#495875;strokeWidth=1.5;fontSize=13;fontColor=#20304D;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="flecha1" value="" source="VENTA" target="CONDICION" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;strokeColor=#495875;strokeWidth=1.5;fontSize=13;fontColor=#20304D;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="flecha2" value="" source="CONDICION" target="MODO" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;strokeColor=#495875;strokeWidth=1.5;fontSize=13;fontColor=#20304D;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="flecha3" value="Procesar" source="MODO" target="PROCESAR" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;exitX=0;exitY=0.5;entryX=0.5;entryY=0;strokeColor=#495875;strokeWidth=1.5;fontSize=13;fontColor=#20304D;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="207" y="535" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="flecha4" value="Preanálisis" source="MODO" target="PREANALISIS" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;strokeColor=#495875;strokeWidth=1.5;fontSize=13;fontColor=#20304D;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="flecha5" value="" source="PREANALISIS" target="ESTIMAR" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;strokeColor=#495875;strokeWidth=1.5;fontSize=13;fontColor=#20304D;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="flecha6" value="" source="ESTIMAR" target="PROPUESTA" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;strokeColor=#495875;strokeWidth=1.5;fontSize=13;fontColor=#20304D;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="flecha7" value="" source="PROPUESTA" target="ACEPTA" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;strokeColor=#495875;strokeWidth=1.5;fontSize=13;fontColor=#20304D;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="flecha8" value="No" source="ACEPTA" target="PENDIENTE" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;strokeColor=#495875;strokeWidth=1.5;fontSize=13;fontColor=#20304D;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="flecha9" value="Aceptada" source="ACEPTA" target="ACTIVAR" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;strokeColor=#495875;strokeWidth=1.5;fontSize=13;fontColor=#20304D;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="flecha10" value="" source="PROCESAR" target="ABRIR" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0;entryY=0.5;strokeColor=#495875;strokeWidth=1.5;fontSize=13;fontColor=#20304D;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="207" y="1339" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="flecha11" value="" source="ACTIVAR" target="ABRIR" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;strokeColor=#495875;strokeWidth=1.5;fontSize=13;fontColor=#20304D;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="flecha12" value="" source="ABRIR" target="CARGA" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;strokeColor=#495875;strokeWidth=1.5;fontSize=13;fontColor=#20304D;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="flecha13" value="" source="CARGA" target="OBLIGADO" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;strokeColor=#495875;strokeWidth=1.5;fontSize=13;fontColor=#20304D;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="flecha14" value="Obligado" source="OBLIGADO" target="MAYORES" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;exitX=0;exitY=0.5;entryX=0.5;entryY=0;strokeColor=#495875;strokeWidth=1.5;fontSize=13;fontColor=#20304D;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="207" y="1557" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="flecha15" value="Sin dato" source="OBLIGADO" target="INDETERMINADO" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;strokeColor=#495875;strokeWidth=1.5;fontSize=13;fontColor=#20304D;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="flecha16" value="No obligado" source="OBLIGADO" target="SINMAYORES" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0.5;entryY=0;strokeColor=#495875;strokeWidth=1.5;fontSize=13;fontColor=#20304D;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="953" y="1557" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="flecha17" value="" source="MAYORES" target="CALCULO" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0;entryY=0.5;strokeColor=#495875;strokeWidth=1.5;fontSize=13;fontColor=#20304D;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="207" y="1775" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="flecha18" value="" source="INDETERMINADO" target="CALCULO" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;strokeColor=#495875;strokeWidth=1.5;fontSize=13;fontColor=#20304D;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="flecha19" value="" source="SINMAYORES" target="CALCULO" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=1;entryY=0.5;strokeColor=#495875;strokeWidth=1.5;fontSize=13;fontColor=#20304D;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="953" y="1775" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="flecha20" value="" source="CALCULO" target="ENTREGAR" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;strokeColor=#495875;strokeWidth=1.5;fontSize=13;fontColor=#20304D;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="flecha21" value="" source="ENTREGAR" target="BLOQUEO" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;strokeColor=#495875;strokeWidth=1.5;fontSize=13;fontColor=#20304D;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="flecha22" value="Sí" source="BLOQUEO" target="CORREGIR" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;strokeColor=#495875;strokeWidth=1.5;fontSize=13;fontColor=#20304D;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="flecha23" value="" source="CORREGIR" target="ENTREGAR" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=1;entryY=0.5;strokeColor=#495875;strokeWidth=1.5;fontSize=13;fontColor=#20304D;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1106" y="1993" />
+              <mxPoint x="1106" y="1884" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="flecha24" value="No" source="BLOQUEO" target="CERRAR" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;strokeColor=#495875;strokeWidth=1.5;fontSize=13;fontColor=#20304D;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="flecha25" value="" source="CERRAR" target="RADICAR" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;strokeColor=#495875;strokeWidth=1.5;fontSize=13;fontColor=#20304D;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="flecha26" value="" source="RADICAR" target="VALIDAR" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;strokeColor=#495875;strokeWidth=1.5;fontSize=13;fontColor=#20304D;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="flecha27" value="No" source="VALIDAR" target="COMPLETAR" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;strokeColor=#495875;strokeWidth=1.5;fontSize=13;fontColor=#20304D;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="flecha28" value="" source="COMPLETAR" target="RADICAR" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=1;entryY=0.5;strokeColor=#495875;strokeWidth=1.5;fontSize=13;fontColor=#20304D;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1106" y="2395" />
+              <mxPoint x="1106" y="2286" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="flecha29" value="Sí" source="VALIDAR" target="ENVIAR" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;strokeColor=#495875;strokeWidth=1.5;fontSize=13;fontColor=#20304D;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="flecha30" value="" source="ENVIAR" target="MONITOREAR" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;strokeColor=#495875;strokeWidth=1.5;fontSize=13;fontColor=#20304D;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="flecha31" value="" source="MONITOREAR" target="RESPUESTA" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;strokeColor=#495875;strokeWidth=1.5;fontSize=13;fontColor=#20304D;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="flecha32" value="No" source="RESPUESTA" target="ESPERAR" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;strokeColor=#495875;strokeWidth=1.5;fontSize=13;fontColor=#20304D;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="flecha33" value="" source="ESPERAR" target="MONITOREAR" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=1;entryY=0.5;strokeColor=#495875;strokeWidth=1.5;fontSize=13;fontColor=#20304D;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1106" y="2797" />
+              <mxPoint x="1106" y="2688" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="flecha34" value="Sí" source="RESPUESTA" target="NEGOCIA" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;strokeColor=#495875;strokeWidth=1.5;fontSize=13;fontColor=#20304D;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="flecha35" value="No" source="NEGOCIA" target="DIRECTA" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;exitX=0;exitY=0.5;entryX=0.5;entryY=0;strokeColor=#495875;strokeWidth=1.5;fontSize=13;fontColor=#20304D;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="207" y="2906" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="flecha36" value="Sí" source="NEGOCIA" target="NOTAS" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0.5;entryY=0;strokeColor=#495875;strokeWidth=1.5;fontSize=13;fontColor=#20304D;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="953" y="2906" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="flecha37" value="" source="DIRECTA" target="COBRAR" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;strokeColor=#495875;strokeWidth=1.5;fontSize=13;fontColor=#20304D;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="flecha38" value="" source="COBRAR" target="FINALIZAR" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;strokeColor=#495875;strokeWidth=1.5;fontSize=13;fontColor=#20304D;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="flecha39" value="" source="FINALIZAR" target="FIN" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;strokeColor=#495875;strokeWidth=1.5;fontSize=13;fontColor=#20304D;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="flecha40" value="" source="NOTAS" target="LIQUIDAR" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=1;entryY=0.5;strokeColor=#495875;strokeWidth=1.5;fontSize=13;fontColor=#20304D;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="953" y="3526" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="flecha41" value="" source="LIQUIDAR" target="NETO" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;strokeColor=#495875;strokeWidth=1.5;fontSize=13;fontColor=#20304D;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="flecha42" value="" source="NETO" target="PREPARAR" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;strokeColor=#495875;strokeWidth=1.5;fontSize=13;fontColor=#20304D;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="flecha43" value="" source="PREPARAR" target="CONTABLE" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;strokeColor=#495875;strokeWidth=1.5;fontSize=13;fontColor=#20304D;labelBackgroundColor=#FFFFFF;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
