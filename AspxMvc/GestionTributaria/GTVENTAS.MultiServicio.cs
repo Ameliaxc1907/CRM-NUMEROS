@@ -208,7 +208,25 @@ namespace AspxMvc
                 }
             }
 
-            if (esGrupo1Credito)
+            if (EsModoVentaDefinitivaDevolucion())
+            {
+                if (ddlCondiciones.Items.FindByValue(CondicionContado) == null || ddlCondiciones.Items.FindByValue(CondicionCredito) == null)
+                    cargaCondiciones();
+                ListItem sinAnticipo = ddlCondiciones.Items.FindByValue(CondicionSinAnticipo);
+                if (sinAnticipo != null)
+                    ddlCondiciones.Items.Remove(sinAnticipo);
+                ListItem contadoItem = ddlCondiciones.Items.FindByValue(CondicionContado);
+                if (contadoItem != null)
+                    contadoItem.Text = "CONTADO";
+                ListItem creditoItem = ddlCondiciones.Items.FindByValue(CondicionCredito);
+                if (creditoItem != null)
+                    creditoItem.Text = "CON ANTICIPO";
+                if (!string.IsNullOrWhiteSpace(seleccionAnterior) && ddlCondiciones.Items.FindByValue(seleccionAnterior) != null)
+                    ddlCondiciones.SelectedValue = seleccionAnterior;
+                else if (contadoItem != null)
+                    ddlCondiciones.SelectedValue = CondicionContado;
+            }
+            else if (esGrupo1Credito)
             {
                 ListItem contado = ddlCondiciones.Items.FindByValue(CondicionContado);
                 if (contado != null)
@@ -232,6 +250,12 @@ namespace AspxMvc
             }
 
             AplicarCondicionPago(v.validaNum(lblTotal.Text));
+            if (EsSolicitudPreanalisisRetencionIva())
+            {
+                if (pnlCondicionesPago != null) pnlCondicionesPago.Visible = false;
+                if (pnlDatosComprobante != null) pnlDatosComprobante.Visible = false;
+                if (pnlAnticipo != null) pnlAnticipo.Visible = false;
+            }
         }
 
         private bool CapturarServicioActual(out VentaServicioPendiente pendiente, bool validarFormulario,
@@ -262,7 +286,8 @@ namespace AspxMvc
             catch (InvalidOperationException ex) { mostrarMensaje(ex.Message); return false; }
 
             bool sinPrecioVentaIvaEspecial = !EsModoCotizacion()
-                && GestionTributaria.OrdenesDevolucionesService.EsServicioIvaEspecialSinPrecioVenta(idServicio);
+                && (GestionTributaria.OrdenesDevolucionesService.EsServicioIvaEspecialSinPrecioVenta(idServicio)
+                    || (preanalisisDevolucion && EsSolicitudPreanalisisRetencionIva()));
             SincronizarAnioFiscalDesdeFormulario();
             SincronizarValoresRentaDesdeFormulario();
             if (validarFormulario && !validarVenta(0, false, preanalisisDevolucion || sinPrecioVentaIvaEspecial, guardarIncompleta))

@@ -16,6 +16,13 @@ namespace AspxMvc.GestionTributaria
         internal const string EstadoFinalizado = "FINALIZADO";
         internal const int ServicioIvaDiscapacitadosId = 60;
         internal const int ServicioIvaTerceraEdadId = 61;
+        internal const int ServicioRetencionIvaEmpresasId = 66;
+        internal const int ServicioRetencionIvaNaturalesId = 67;
+
+        internal static bool EsServicioRetencionIvaId(int servicioId)
+        {
+            return servicioId == ServicioRetencionIvaEmpresasId || servicioId == ServicioRetencionIvaNaturalesId;
+        }
 
         internal static bool EsServicioIvaEspecialSinPrecioVenta(int servicioId)
         {

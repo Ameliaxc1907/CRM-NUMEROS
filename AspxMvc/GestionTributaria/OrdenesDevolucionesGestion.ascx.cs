@@ -119,6 +119,30 @@ namespace AspxMvc.GestionTributaria
             if (e.CommandName != "Gestionar") return;
             int venta;
             if (!int.TryParse(Convert.ToString(e.CommandArgument), out venta)) return;
+            if (Bandeja == "DEVUELTAS")
+            {
+                try
+                {
+                    DataTable datos = OrdenesDevolucionesGestionService.Consultar(Bandeja, Area, Usuario, "", venta);
+                    if (datos.Rows.Count == 1)
+                    {
+                        DataRow fila = datos.Rows[0];
+                        int servicioId = fila.Table.Columns.Contains("ServicioId") && fila["ServicioId"] != DBNull.Value
+                            ? Convert.ToInt32(fila["ServicioId"]) : 0;
+                        string etapa = Convert.ToString(fila["Etapa"]);
+                        string estadoOrden = fila.Table.Columns.Contains("EstadoOrden") ? Convert.ToString(fila["EstadoOrden"]) : string.Empty;
+                        if (OrdenesDevolucionesService.EsServicioRetencionIvaId(servicioId)
+                            && etapa == "ACEPTADA"
+                            && estadoOrden == OrdenesDevolucionesService.EstadoPreanalisis)
+                        {
+                            Response.Redirect("~/GestionTributaria/GTVENTAS.aspx?modo=DEVOLUCIONES&ventaDefinitiva=" + venta, false);
+                            Context.ApplicationInstance.CompleteRequest();
+                            return;
+                        }
+                    }
+                }
+                catch { }
+            }
             AbrirGestion(venta);
         }
 
@@ -284,7 +308,10 @@ namespace AspxMvc.GestionTributaria
             btnDevolver.Visible = Bandeja == "ANALISIS";
             btnDevolver.Text = esIvaEspecial ? "Confirmar y enviar preanálisis" : "Enviar preanálisis";
             btnCobranza.Visible = false;
-            btnAnalisis.Visible = Bandeja == "COBRANZA" || aceptada;
+            string estadoOrdenFila = fila.Table.Columns.Contains("EstadoOrden") ? Convert.ToString(fila["EstadoOrden"]) : string.Empty;
+            bool esRetencionIvaPreanalisis = OrdenesDevolucionesService.EsServicioRetencionIvaId(servicioId)
+                && estadoOrdenFila == OrdenesDevolucionesService.EstadoPreanalisis;
+            btnAnalisis.Visible = (Bandeja == "COBRANZA" || aceptada) && !esRetencionIvaPreanalisis;
             bool permiteAvance = !grupo2 || OrdenesDevolucionesGestionService.PagoOrdenCompleto(
                 Convert.ToDecimal(fila["TotalVenta"]), Convert.ToDecimal(fila["PagoRegistrado"]),
                 fila.Field<decimal?>("ValorServicioPropuesto"));
@@ -841,7 +868,17 @@ namespace AspxMvc.GestionTributaria
                     else if (Bandeja == "DEVUELTAS")
                     {
                         string decision = ddlDecision.SelectedValue;
-                        decimal importe = esIvaEspecial ? 0m : OrdenesDevolucionesGestionService.Importe(txtImporte.Text, false);
+                        DataTable datosActuales = OrdenesDevolucionesGestionService.Consultar(Bandeja, Area, Usuario, "", venta);
+                        int srvIdActual = datosActuales.Rows.Count == 1 && datosActuales.Rows[0]["ServicioId"] != DBNull.Value
+                            ? Convert.ToInt32(datosActuales.Rows[0]["ServicioId"]) : 0;
+                        string estOrdenActual = datosActuales.Rows.Count == 1 && datosActuales.Columns.Contains("EstadoOrden")
+                            ? Convert.ToString(datosActuales.Rows[0]["EstadoOrden"]) : string.Empty;
+                        bool permiteCeroRetencion = OrdenesDevolucionesService.EsServicioRetencionIvaId(srvIdActual)
+                            && estOrdenActual == OrdenesDevolucionesService.EstadoPreanalisis;
+                        decimal importe = esIvaEspecial ? 0m
+                            : (permiteCeroRetencion && string.IsNullOrWhiteSpace(txtImporte.Text)
+                                ? 0m
+                                : OrdenesDevolucionesGestionService.Importe(txtImporte.Text, permiteCeroRetencion));
                         var datosPago = LeerPagoClienteOpcional(out rutaPagoFisica);
                         string obsGuardar = pnlObservaciones.Visible
                             ? txtObservacion.Text
@@ -853,7 +890,18 @@ namespace AspxMvc.GestionTributaria
 
                         if (decision == "ACEPTADA")
                         {
-                            if (destino == "FLUJO")
+                            if (destino == "COMERCIAL" || destino == "SERVICIO_CLIENTE")
+                            {
+                                if (permiteCeroRetencion)
+                                {
+                                    Response.Redirect("~/GestionTributaria/GTVENTAS.aspx?modo=DEVOLUCIONES&ventaDefinitiva=" + venta, false);
+                                    Context.ApplicationInstance.CompleteRequest();
+                                    return;
+                                }
+                                string dpto = destino == "COMERCIAL" ? "Comercial" : "Servicio al Cliente";
+                                mensajeExito = "Orden marcada como aceptada. La venta se encuentra en " + dpto + " (pendiente de envío a Análisis o Cobranza).";
+                            }
+                            else if (destino == "FLUJO")
                             {
                                 mensajeExito = "Orden aceptada. La venta se dirigió a Flujo para completar el análisis de arrastre (pasos 1 al 9).";
                             }
@@ -866,11 +914,6 @@ namespace AspxMvc.GestionTributaria
                                 mensajeExito = datosPago != null
                                     ? "Orden aceptada y pago de USD " + datosPago.MontoPagado.ToString("N2") + " enviado automáticamente a Cobranza (STAND_BY) para validación."
                                     : "Orden marcada como aceptada. La venta se dirigió al departamento de Cobranza para la gestión del cobro.";
-                            }
-                            else
-                            {
-                                string dpto = destino == "COMERCIAL" ? "Comercial" : "Servicio al Cliente";
-                                mensajeExito = "Orden marcada como aceptada. La venta se encuentra en " + dpto + " (pendiente de envío a Análisis o Cobranza).";
                             }
                         }
                         else if (decision == "RECHAZADA")

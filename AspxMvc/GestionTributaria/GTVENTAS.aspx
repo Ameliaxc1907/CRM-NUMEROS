@@ -2471,6 +2471,36 @@
                                         </asp:DropDownList>
                                     </asp:Panel>
                                 </asp:Panel>
+                                <asp:Panel ID="pnlAnticipoPagoDevolucion" runat="server" CssClass="sales-payment-details" Visible="False" style="margin-top:10px;">
+                                    <div class="form-item">
+                                        <label class="label-modern">Fecha del anticipo *</label>
+                                        <asp:TextBox ID="txtFechaAnticipoDev" runat="server" TextMode="Date" CssClass="input-modern-full" />
+                                    </div>
+                                    <div class="form-item">
+                                        <label class="label-modern">Método de pago *</label>
+                                        <asp:DropDownList ID="ddlMetodoAnticipoDev" runat="server" CssClass="input-modern-full">
+                                            <asp:ListItem Value="">Seleccione</asp:ListItem>
+                                            <asp:ListItem Value="TRANSFERENCIA">TRANSFERENCIA</asp:ListItem>
+                                            <asp:ListItem Value="DEPOSITO">DEPOSITO</asp:ListItem>
+                                            <asp:ListItem Value="EFECTIVO">EFECTIVO</asp:ListItem>
+                                            <asp:ListItem Value="TARJETA">TARJETA</asp:ListItem>
+                                            <asp:ListItem Value="CHEQUE">CHEQUE</asp:ListItem>
+                                            <asp:ListItem Value="OTRO">OTRO</asp:ListItem>
+                                        </asp:DropDownList>
+                                    </div>
+                                    <div class="form-item">
+                                        <label class="label-modern">No. de referencia / comprobante</label>
+                                        <asp:TextBox ID="txtReferenciaAnticipoDev" runat="server" CssClass="input-modern-full" MaxLength="100" />
+                                    </div>
+                                    <div class="form-item">
+                                        <label class="label-modern">Comprobante de pago (imagen: JPG, PNG, etc. · máx. 8 MB)</label>
+                                        <asp:FileUpload ID="fuComprobanteAnticipoDev" runat="server" CssClass="input-modern-full" accept=".jpg,.jpeg,.jpe,.png,.gif,.bmp,.webp,.tif,.tiff,image/jpeg,image/png,image/gif,image/bmp,image/webp,image/tiff" />
+                                    </div>
+                                    <div class="form-item">
+                                        <label class="label-modern">Observación del anticipo</label>
+                                        <asp:TextBox ID="txtObservacionAnticipoDev" runat="server" CssClass="input-modern-full" MaxLength="500" />
+                                    </div>
+                                </asp:Panel>
                                 <asp:PlaceHolder ID="phPeriodoReclamoIvaEmpresas" runat="server"></asp:PlaceHolder>
                                 <asp:Panel ID="pnlCantidadServicio" runat="server" Visible="False">
                                     <asp:TextBox ID="txtCantidad" runat="server" Text="1"></asp:TextBox>

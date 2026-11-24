@@ -2261,5 +2261,12 @@ namespace AspxMvc
         /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
         /// </remarks>
         protected global::System.Web.UI.UpdateProgress UpdateProgress1;
+
+        protected global::System.Web.UI.WebControls.Panel pnlAnticipoPagoDevolucion;
+        protected global::System.Web.UI.WebControls.TextBox txtFechaAnticipoDev;
+        protected global::System.Web.UI.WebControls.DropDownList ddlMetodoAnticipoDev;
+        protected global::System.Web.UI.WebControls.TextBox txtReferenciaAnticipoDev;
+        protected global::System.Web.UI.WebControls.FileUpload fuComprobanteAnticipoDev;
+        protected global::System.Web.UI.WebControls.TextBox txtObservacionAnticipoDev;
     }
 }

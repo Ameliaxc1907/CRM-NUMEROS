@@ -232,22 +232,51 @@ SELECT CONCAT('Base anterior venta: ',COALESCE(CONVERT(varchar(40),@baseAnterior
             ExigirVentaSinCobros(cn, tx, Convert.ToInt32(fila["VentaId"]));
         }
 
+        private static decimal ObtenerPagosReconocidosVenta(SqlConnection cn, SqlTransaction tx, int venta)
+        {
+            using (var cmd = new SqlCommand(@"SELECT
+ISNULL((SELECT SUM(p.pago) FROM dbo.GTPAGOSERVICIOS p WITH(UPDLOCK,HOLDLOCK) WHERE p.idServicio=v.sec AND ISNULL(p.estado,'') NOT IN ('ANULADO','ELIMINADO')),0)
++ISNULL((SELECT SUM(p.MontoPagado) FROM dbo.CobranzaPago p WITH(UPDLOCK,HOLDLOCK) JOIN dbo.CobranzaDocumento d ON d.IdDocumentoCartera=p.IdDocumentoCartera
+ WHERE d.OrigenDocumento='GTCLIENTESSERVICIOS' AND d.IdOrigen=v.sec AND ISNULL(p.Estado,'REGISTRADO') NOT IN ('ANULADO','ELIMINADO')),0)
+FROM dbo.GTCLIENTESSERVICIOS v WITH(UPDLOCK,HOLDLOCK) WHERE v.sec=@venta;", cn, tx))
+            {
+                cmd.Parameters.AddWithValue("@venta", venta);
+                object val = cmd.ExecuteScalar();
+                return val == null || val == DBNull.Value ? 0m : Convert.ToDecimal(val, CultureInfo.InvariantCulture);
+            }
+        }
+
         private static void ExigirVentaSinCobros(SqlConnection cn, SqlTransaction tx, int venta)
         {
             string grupo2 = OrdenesDevolucionesGestionService.Grupo2GestionadoSql.Replace("s.", "v.");
-            using (var cmd = new SqlCommand(@"SELECT CASE WHEN
-CASE WHEN " + grupo2 + @" THEN 0 ELSE ISNULL(v.anticipo,0) END
-+ISNULL((SELECT SUM(p.pago) FROM dbo.GTPAGOSERVICIOS p WITH(UPDLOCK,HOLDLOCK) WHERE p.idServicio=v.sec AND ISNULL(p.estado,'') NOT IN ('ANULADO','ELIMINADO')),0)
-+ISNULL((SELECT SUM(p.MontoPagado) FROM dbo.CobranzaPago p WITH(UPDLOCK,HOLDLOCK) JOIN dbo.CobranzaDocumento d ON d.IdDocumentoCartera=p.IdDocumentoCartera
- WHERE d.OrigenDocumento='GTCLIENTESSERVICIOS' AND d.IdOrigen=v.sec AND ISNULL(p.Estado,'REGISTRADO') NOT IN ('ANULADO','ELIMINADO')),0)>0
-THEN 1 ELSE 0 END FROM dbo.GTCLIENTESSERVICIOS v WITH(UPDLOCK,HOLDLOCK) WHERE v.sec=@venta;", cn, tx))
+            using (var cmd = new SqlCommand(@"SELECT
+    ISNULL(v.idServicio,0) AS ServicioId,
+    ISNULL(v.total,0) AS TotalVenta,
+    CASE WHEN " + grupo2 + @" THEN 0 ELSE ISNULL(v.anticipo,0) END AS AnticipoDirecto,
+    ISNULL((SELECT SUM(p.pago) FROM dbo.GTPAGOSERVICIOS p WITH(UPDLOCK,HOLDLOCK) WHERE p.idServicio=v.sec AND ISNULL(p.estado,'') NOT IN ('ANULADO','ELIMINADO')),0)
+    +ISNULL((SELECT SUM(p.MontoPagado) FROM dbo.CobranzaPago p WITH(UPDLOCK,HOLDLOCK) JOIN dbo.CobranzaDocumento d ON d.IdDocumentoCartera=p.IdDocumentoCartera
+     WHERE d.OrigenDocumento='GTCLIENTESSERVICIOS' AND d.IdOrigen=v.sec AND ISNULL(p.Estado,'REGISTRADO') NOT IN ('ANULADO','ELIMINADO')),0) AS PagosReales
+FROM dbo.GTCLIENTESSERVICIOS v WITH(UPDLOCK,HOLDLOCK) WHERE v.sec=@venta;", cn, tx))
             {
                 cmd.Parameters.AddWithValue("@venta", venta);
-                object resultado = cmd.ExecuteScalar();
-                if (resultado == null || resultado == DBNull.Value)
-                    throw new InvalidOperationException("La venta no está disponible.");
-                if (Convert.ToInt32(resultado) != 0)
-                    throw new InvalidOperationException("La venta tiene anticipos o pagos reales. Conciliar antes de retener honorarios; no se descontarán dos veces.");
+                using (var dr = cmd.ExecuteReader())
+                {
+                    if (!dr.Read())
+                        throw new InvalidOperationException("La venta no está disponible.");
+                    int servicioId = Convert.ToInt32(dr["ServicioId"], CultureInfo.InvariantCulture);
+                    decimal totalVenta = Convert.ToDecimal(dr["TotalVenta"], CultureInfo.InvariantCulture);
+                    decimal anticipoDirecto = Convert.ToDecimal(dr["AnticipoDirecto"], CultureInfo.InvariantCulture);
+                    decimal pagosReales = Convert.ToDecimal(dr["PagosReales"], CultureInfo.InvariantCulture);
+
+                    if (OrdenesDevolucionesService.EsServicioRetencionIvaId(servicioId))
+                    {
+                        if (anticipoDirecto > 0m || pagosReales > totalVenta)
+                            throw new InvalidOperationException("La venta tiene anticipos directos o pagos superiores al total. Conciliar antes de retener honorarios.");
+                        return;
+                    }
+                    if (anticipoDirecto + pagosReales > 0m)
+                        throw new InvalidOperationException("La venta tiene anticipos o pagos reales. Conciliar antes de retener honorarios; no se descontarán dos veces.");
+                }
             }
         }
         // Reserva operativa: no cambia saldo, EstadoPago ni genera pagos/asientos.
@@ -411,7 +440,9 @@ SELECT CAST(SCOPE_IDENTITY() AS int);";
                         cmd.Parameters.AddWithValue("@endoso", codigoEndoso); cmd.Parameters.AddWithValue("@base", baseCalculo);
                         cmd.Parameters.AddWithValue("@porcentaje", porcentajePactado); cmd.Parameters.AddWithValue("@descuento", descuentoFinanciero);
                         cmd.Parameters.AddWithValue("@calculados", calculados); cmd.Parameters.AddWithValue("@finales", honorariosFinal);
-                        cmd.Parameters.AddWithValue("@motivo", motivoAjuste); cmd.Parameters.AddWithValue("@subtotal", resolucion.NetoSri-total);
+                        decimal pagosReconocidos = ObtenerPagosReconocidosVenta(cn, tx, idVenta);
+                        decimal honorariosPendientes = Math.Max(0m, total - pagosReconocidos);
+                        cmd.Parameters.AddWithValue("@motivo", motivoAjuste); cmd.Parameters.AddWithValue("@subtotal", resolucion.NetoSri - honorariosPendientes);
                         cmd.Parameters.AddWithValue("@tasaIva", tasaIva); cmd.Parameters.AddWithValue("@iva", iva); cmd.Parameters.AddWithValue("@total", total);
                         cmd.Parameters.AddWithValue("@usuario", usuario); cmd.Parameters.AddWithValue("@huella", huella);
                         liquidacionId = Convert.ToInt32(cmd.ExecuteScalar());
