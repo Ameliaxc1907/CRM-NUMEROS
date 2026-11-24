@@ -3825,12 +3825,17 @@ namespace AspxMvc
             }
             calculaTarifa();
         }
+        private MidpointRounding RedondeoImportesVenta()
+        {
+            return EsVentaDefinitivaRetencionIva() ? MidpointRounding.AwayFromZero : MidpointRounding.ToEven;
+        }
+
         void calculaTarifa()
         {
 
             decimal baseImponible = ObtenerBaseImponibleConDescuento();
             decimal valorIva = PorcentajeIvaCotizacionActual();
-            lblValorIva.Text = decimal.Round(valorIva / 100m * baseImponible, 2).ToString();
+            lblValorIva.Text = decimal.Round(valorIva / 100m * baseImponible, 2, RedondeoImportesVenta()).ToString();
             decimal totalBase = decimal.Round(baseImponible + v.validaNum(lblValorIva.Text), 2);
             lblTotal.Text = AplicarRecargoPrioridadLegal(totalBase).ToString();
             decimal total = v.validaNum(lblTotal.Text);
@@ -3902,7 +3907,7 @@ namespace AspxMvc
             ActualizarPrecioFacturasElectronicas();
             decimal precio = ObtenerBaseImponibleConDescuento();
             decimal iva = PorcentajeIvaCotizacionActual();
-            lblValorIva.Text = decimal.Round(precio * iva / 100m, 2).ToString();
+            lblValorIva.Text = decimal.Round(precio * iva / 100m, 2, RedondeoImportesVenta()).ToString();
             decimal totalBase = decimal.Round(v.validaNum(lblValorIva.Text) + precio, 2);
             lblTotal.Text = AplicarRecargoPrioridadLegal(totalBase).ToString();
             decimal total = v.validaNum(lblTotal.Text);
@@ -3959,7 +3964,7 @@ namespace AspxMvc
                     : "CONTADO: no se realiza cobro al registrar. Cobranza gestionará el saldo después de la acreditación del SRI (o descuento en liquidación si hay Negociación con Números).";
                 lblPagoCoord.Text = "N";
                 if (pnlDocumentoFirmadoVentaDefinitiva != null)
-                    pnlDocumentoFirmadoVentaDefinitiva.Visible = RequiereDocumentoFirmadoVentaDefinitiva();
+                    pnlDocumentoFirmadoVentaDefinitiva.Visible = EsVentaDefinitivaRetencionIva();
                 return 0m;
             }
             if (pnlDocumentoFirmadoVentaDefinitiva != null) pnlDocumentoFirmadoVentaDefinitiva.Visible = false;
@@ -4715,14 +4720,17 @@ namespace AspxMvc
                 decimal monto = v.validaNum(txtValorReclamo.Text);
                 decimal tasa = esRentaDefinitiva
                     ? GestionTributaria.OrdenesDevolucionesGestionService.ObtenerTasaReclamoRenta(db, servicio, monto)
-                    : TasaPorMontoCotizacion(servicio, monto);
+                    : EsVentaDefinitivaRetencionIva()
+                        ? GestionTributaria.PropuestaComercialRetencionIvaService.TarifaProfesionalPorcentaje
+                        : TasaPorMontoCotizacion(servicio, monto);
                 if (tasa > 0m)
                     txtTasa.Text = FormatoCotizacion(tasa);
                 else if (esRetencionIva)
                     txtTasa.Text = string.Empty;
             }
 
-            txtValorSolicitar.Text = FormatoCotizacion(v.validaNum(txtValorReclamo.Text) * v.validaNum(txtTasa.Text) / 100m);
+            decimal precioBase = v.validaNum(txtValorReclamo.Text) * v.validaNum(txtTasa.Text) / 100m;
+            txtValorSolicitar.Text = FormatoCotizacion(decimal.Round(precioBase, 2, RedondeoImportesVenta()));
             calcularValorTarifa();
         }
         protected DropDownList ddlTipoRequisitosFirma;
@@ -6219,7 +6227,7 @@ namespace AspxMvc
                 if (datos.ValorRecuperable > 0m)
                 {
                     txtValorReclamo.Text = datos.ValorRecuperable.ToString("0.00", CultureInfo.InvariantCulture);
-                    if (EsServicioRentaSeleccionado() && datos.ValorServicioPropuesto > 0m)
+                    if (datos.ValorServicioPropuesto > 0m)
                     {
                         decimal porcentajeIva = datos.PorcentajeIva ?? PorcentajeIvaCotizacionActual();
                         ListItem opcionIva = ddlIva.Items.Cast<ListItem>()
@@ -6230,7 +6238,9 @@ namespace AspxMvc
 
                         var servicio = ServicioSeleccionadoCotizacion();
                         decimal tasa = datos.Tasa > 0m ? datos.Tasa
-                            : GestionTributaria.OrdenesDevolucionesGestionService.ObtenerTasaReclamoRenta(db, servicio, datos.ValorRecuperable);
+                            : GestionTributaria.OrdenesDevolucionesService.EsServicioRetencionIvaId(datos.ServicioId)
+                                ? GestionTributaria.PropuestaComercialRetencionIvaService.TarifaProfesionalPorcentaje
+                                : GestionTributaria.OrdenesDevolucionesGestionService.ObtenerTasaReclamoRenta(db, servicio, datos.ValorRecuperable);
                         txtTasa.Text = FormatoCotizacion(tasa);
                         txtValorSolicitar.Text = FormatoCotizacion(datos.ValorServicioPropuesto / (1m + porcentajeIva / 100m));
                     }
@@ -6311,7 +6321,7 @@ namespace AspxMvc
                 if (condicion != CondicionContado && condicion != CondicionCredito)
                     throw new InvalidOperationException("Seleccione la condición de pago (CONTADO o CON ANTICIPO).");
 
-                if (RequiereDocumentoFirmadoVentaDefinitiva())
+                if (EsVentaDefinitivaRetencionIva())
                 {
                     if (fuDocumentoFirmadoVenta != null && fuDocumentoFirmadoVenta.HasFile)
                     {
@@ -6412,7 +6422,7 @@ namespace AspxMvc
             lblDocFirmadoMensaje.Style["color"] = esError ? "#b91c1c" : "#065f46";
         }
 
-        private bool RequiereDocumentoFirmadoVentaDefinitiva()
+        private bool EsVentaDefinitivaRetencionIva()
         {
             return EsModoVentaDefinitivaDevolucion()
                 && GestionTributaria.OrdenesDevolucionesService.EsServicioRetencionIvaId(v.validaNumInt(ddlServicios.SelectedValue));
@@ -6421,7 +6431,7 @@ namespace AspxMvc
         private void ActualizarEstadoDocumentoFirmadoVentaDefinitiva(GestionTributaria.DocumentoFirmadoClienteDto doc = null)
         {
             if (pnlDocumentoFirmadoVentaDefinitiva == null) return;
-            bool requiereDocumento = RequiereDocumentoFirmadoVentaDefinitiva();
+            bool requiereDocumento = EsVentaDefinitivaRetencionIva();
             pnlDocumentoFirmadoVentaDefinitiva.Visible = requiereDocumento;
             if (!requiereDocumento) return;
 
@@ -6460,7 +6470,7 @@ namespace AspxMvc
 
         protected void btnCargarDocumentoFirmado_Click(object sender, EventArgs e)
         {
-            if (!RequiereDocumentoFirmadoVentaDefinitiva()) return;
+            if (!EsVentaDefinitivaRetencionIva()) return;
             int ventaId = VentaDefinitivaDevolucionId;
             int usuarioId = v.validaNumInt(Convert.ToString(Session["userId"]));
             try

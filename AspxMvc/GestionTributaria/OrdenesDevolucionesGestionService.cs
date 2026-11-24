@@ -313,14 +313,14 @@ WHERE O.Id=@orden AND ISNULL(V.estadoEliminado,'NO')<>'SI' AND ISNULL(V.estado,'
                     DataRow fila = tabla.Rows[0];
                     decimal recuperable = fila.Field<decimal?>("ValorRecuperable").GetValueOrDefault();
                     int servicioId = Convert.ToInt32(fila["ServicioId"]);
-                    if (OrdenesDevolucionesService.EsServicioRentaId(servicioId)
+                    if (OrdenesDevolucionesService.EsServicioReclamoId(servicioId)
                         && Convert.ToString(fila["EstadoOrden"]) == OrdenesDevolucionesService.EstadoPreanalisis
                         && recuperable > 0m && fila.Field<decimal?>("ValorServicioPropuesto").GetValueOrDefault() <= 0m)
                     {
                         using (var db = new Datos.DB_9AE444_facturacionAvEntities())
                         {
                             var servicio = db.GTSERVICIOS.Single(s => s.idServicio == servicioId);
-                            fila["ValorServicioPropuesto"] = CalcularPropuestaRenta(db, servicio, recuperable,
+                            fila["ValorServicioPropuesto"] = CalcularPropuestaReclamo(db, servicio, recuperable,
                                 Convert.ToDecimal(fila["PorcentajeIva"])).Total;
                         }
                     }
@@ -585,14 +585,28 @@ WHERE O.Id=@orden AND ISNULL(V.estadoEliminado,'NO')<>'SI' AND ISNULL(V.estado,'
             return tasa > 0m ? decimal.Round(tasa, 2) : 10m;
         }
 
-        private static ResumenCalculoDevolucion CalcularPropuestaRenta(Datos.DB_9AE444_facturacionAvEntities db,
+        private static ResumenCalculoDevolucion CalcularPropuestaReclamo(Datos.DB_9AE444_facturacionAvEntities db,
             Datos.GTSERVICIOS servicio, decimal recuperable, decimal porcentajeIva)
         {
-            return CalcularResumenDevolucion(recuperable, ObtenerTasaReclamoRenta(db, servicio, recuperable), 0m, 0m, porcentajeIva);
+            return OrdenesDevolucionesService.EsServicioRetencionIvaId(servicio.idServicio)
+                ? CalcularPropuestaRetencionIva(recuperable, porcentajeIva)
+                : CalcularResumenDevolucion(recuperable, ObtenerTasaReclamoRenta(db, servicio, recuperable), 0m, 0m, porcentajeIva);
+        }
+
+        internal static ResumenCalculoDevolucion CalcularPropuestaRetencionIva(decimal recuperable, decimal porcentajeIva)
+        {
+            return CalcularResumenConRedondeo(recuperable, PropuestaComercialRetencionIvaService.TarifaProfesionalPorcentaje,
+                0m, 0m, porcentajeIva > 0m ? porcentajeIva : 15m, MidpointRounding.AwayFromZero);
         }
 
         internal static ResumenCalculoDevolucion CalcularResumenDevolucion(decimal valorRecuperable, decimal tasa,
             decimal descuentoPorcentaje, decimal cargoExtra, decimal porcentajeIva)
+        {
+            return CalcularResumenConRedondeo(valorRecuperable, tasa, descuentoPorcentaje, cargoExtra, porcentajeIva, MidpointRounding.ToEven);
+        }
+
+        private static ResumenCalculoDevolucion CalcularResumenConRedondeo(decimal valorRecuperable, decimal tasa,
+            decimal descuentoPorcentaje, decimal cargoExtra, decimal porcentajeIva, MidpointRounding redondeo)
         {
             if (valorRecuperable < 0m) throw new InvalidOperationException("El valor recuperable no puede ser negativo.");
             if (tasa < 0m || tasa > 100m) throw new InvalidOperationException("La tasa debe estar entre 0 y 100.");
@@ -600,11 +614,11 @@ WHERE O.Id=@orden AND ISNULL(V.estadoEliminado,'NO')<>'SI' AND ISNULL(V.estado,'
             if (cargoExtra < 0m) throw new InvalidOperationException("El cargo extra no puede ser negativo.");
             if (porcentajeIva < 0m || porcentajeIva > 100m) throw new InvalidOperationException("El porcentaje de IVA no es válido.");
 
-            decimal precioBase = decimal.Round(valorRecuperable * tasa / 100m, 2);
+            decimal precioBase = decimal.Round(valorRecuperable * tasa / 100m, 2, redondeo);
             decimal subtotal = precioBase + cargoExtra;
             decimal descuento = decimal.Round(subtotal * descuentoPorcentaje / 100m, 2);
             decimal baseImponible = decimal.Round(Math.Max(0m, subtotal - descuento), 2);
-            decimal valorIva = decimal.Round(baseImponible * porcentajeIva / 100m, 2);
+            decimal valorIva = decimal.Round(baseImponible * porcentajeIva / 100m, 2, redondeo);
             decimal total = decimal.Round(baseImponible + valorIva, 2);
             return new ResumenCalculoDevolucion
             {
@@ -803,10 +817,10 @@ WHERE O.Id=@orden AND ISNULL(V.estadoEliminado,'NO')<>'SI' AND ISNULL(V.estado,'
                     ValidarNoEsGrupo1SinPreanalisis(venta, orden);
                     ExigirEtapa(orden, "EN_ANALISIS");
                     decimal? honorarios = null;
-                    if (OrdenesDevolucionesService.EsServicioRentaId(orden.ServicioId))
+                    if (OrdenesDevolucionesService.EsServicioReclamoId(orden.ServicioId))
                     {
                         var servicio = db.GTSERVICIOS.Single(s => s.idServicio == orden.ServicioId);
-                        var propuesta = CalcularPropuestaRenta(db, servicio, importe, venta.porcentajeIva ?? 15m);
+                        var propuesta = CalcularPropuestaReclamo(db, servicio, importe, venta.porcentajeIva ?? 15m);
                         honorarios = propuesta.Total;
                         venta.TasaDevolucion = propuesta.Tasa;
                         venta.porcentajeIva = propuesta.PorcentajeIva;
@@ -1172,6 +1186,8 @@ WHERE O.Id=@orden AND ISNULL(V.estadoEliminado,'NO')<>'SI' AND ISNULL(V.estado,'
                                 ? venta.valorReclamo.Value
                                 : (orden.ValorSaldoFavorEstimado ?? 0m));
                         decimal? honPropuesto = importeEfectivo > 0m ? (decimal?)importeEfectivo : orden.ValorServicioPropuesto;
+                        if (honPropuesto.GetValueOrDefault() <= 0m)
+                            throw new InvalidOperationException("El total propuesto debe ser mayor a cero. Revise el valor recuperable con Análisis.");
                         string obsAceptada = string.IsNullOrWhiteSpace(observacion)
                             ? "Propuesta aceptada por el cliente. Habilitada para registro de venta definitiva en Venta Devoluciones."
                             : observacion;
@@ -2117,6 +2133,10 @@ ORDER BY T.sec DESC;", cn))
                     && anticipoStandBy <= 0m
                     && pagosReconocidos <= 0m;
 
+                decimal porcentajeIva = venta.porcentajeIva ?? 15m;
+                if (venta.vendido != true && porcentajeIva <= 0m && OrdenesDevolucionesService.EsServicioRetencionIvaId(orden.ServicioId))
+                    porcentajeIva = 15m;
+
                 return new VentaDefinitivaPreanalisisDto
                 {
                     VentaId = venta.sec,
@@ -2131,7 +2151,7 @@ ORDER BY T.sec DESC;", cn))
                     ValorRecuperable = orden.ValorRecuperable ?? venta.valorReclamo ?? 0m,
                     ValorServicioPropuesto = orden.ValorServicioPropuesto ?? 0m,
                     Tasa = venta.TasaDevolucion.GetValueOrDefault(),
-                    PorcentajeIva = venta.porcentajeIva ?? 15m,
+                    PorcentajeIva = porcentajeIva,
                     Detalle = venta.Detalle,
                     Especificaciones = venta.Especificaciones,
                     Observacion = venta.observacion,

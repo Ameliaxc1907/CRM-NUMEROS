@@ -261,11 +261,8 @@ namespace AspxMvc.GestionTributaria
                             Convert.ToString(rd["AnioHasta"]), Convert.ToString(rd["MesHasta"]));
 
                         decimal valorAprox = Convert.ToDecimal(rd["ValorAproximadoComercial"]);
-                        decimal ivaPct = Convert.ToDecimal(rd["PorcentajeIva"]);
-                        if (ivaPct <= 0m) ivaPct = 15m;
-                        decimal honBase = decimal.Round(valorRecuperable * (TarifaProfesionalPorcentaje / 100m), 2, MidpointRounding.AwayFromZero);
-                        decimal honIva = decimal.Round(honBase * (ivaPct / 100m), 2, MidpointRounding.AwayFromZero);
-                        decimal honTotal = decimal.Round(honBase + honIva, 2, MidpointRounding.AwayFromZero);
+                        var honorarios = OrdenesDevolucionesGestionService.CalcularPropuestaRetencionIva(
+                            valorRecuperable, Convert.ToDecimal(rd["PorcentajeIva"]));
 
                         DateTime fechaEcuador = ObtenerFechaLocalEcuador();
                         string rutaFirma = ResolverRutaFirmaAutorizada();
@@ -293,11 +290,11 @@ namespace AspxMvc.GestionTributaria
                             PeriodoFiscal = periodoFiscal,
                             ValorAproximadoComercial = decimal.Round(valorAprox, 2, MidpointRounding.AwayFromZero),
                             ValorRecuperableEstimado = decimal.Round(valorRecuperable, 2, MidpointRounding.AwayFromZero),
-                            PorcentajeTarifa = TarifaProfesionalPorcentaje,
-                            PorcentajeIva = ivaPct,
-                            HonorariosEstimadosBase = honBase,
-                            HonorariosEstimadosIva = honIva,
-                            HonorariosEstimadosTotal = honTotal,
+                            PorcentajeTarifa = honorarios.Tasa,
+                            PorcentajeIva = honorarios.PorcentajeIva,
+                            HonorariosEstimadosBase = honorarios.PrecioBase,
+                            HonorariosEstimadosIva = honorarios.ValorIva,
+                            HonorariosEstimadosTotal = honorarios.Total,
                             ObservacionesPreanalisis = LimpiarObservacionParaPropuesta(Convert.ToString(rd["ObservacionesPreanalisis"])),
                             EstadoOrden = estadoOrden,
                             EtapaActual = etapaActual,
