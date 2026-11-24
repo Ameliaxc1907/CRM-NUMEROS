@@ -264,7 +264,7 @@ namespace AspxMvc
             }
 
             AplicarCondicionPago(v.validaNum(lblTotal.Text));
-            if (EsSolicitudPreanalisisRetencionIva())
+            if (EsSolicitudPreanalisisReclamo())
             {
                 if (pnlCondicionesPago != null) pnlCondicionesPago.Visible = false;
                 if (pnlDatosComprobante != null) pnlDatosComprobante.Visible = false;
@@ -299,8 +299,9 @@ namespace AspxMvc
             }
             catch (InvalidOperationException ex) { mostrarMensaje(ex.Message); return false; }
 
+            bool esPreanalisisReclamo = preanalisisDevolucion && EsSolicitudPreanalisisReclamo();
             decimal valorAproximadoPreanalisis = 0m;
-            if (preanalisisDevolucion && EsSolicitudPreanalisisRetencionIva() && txtValorAproximadoSolicitar != null)
+            if (esPreanalisisReclamo && txtValorAproximadoSolicitar != null)
             {
                 string rawAprox = (txtValorAproximadoSolicitar.Text ?? string.Empty).Trim();
                 if (!string.IsNullOrEmpty(rawAprox))
@@ -321,22 +322,24 @@ namespace AspxMvc
                 }
             }
 
-            bool sinPrecioVentaIvaEspecial = !EsModoCotizacion()
+            bool sinPrecioVenta = !EsModoCotizacion()
                 && (GestionTributaria.OrdenesDevolucionesService.EsServicioIvaEspecialSinPrecioVenta(idServicio)
-                    || (preanalisisDevolucion && EsSolicitudPreanalisisRetencionIva()));
+                    || esPreanalisisReclamo);
             SincronizarAnioFiscalDesdeFormulario();
             SincronizarValoresRentaDesdeFormulario();
-            if (validarFormulario && !validarVenta(0, false, preanalisisDevolucion || sinPrecioVentaIvaEspecial, guardarIncompleta))
+            if (validarFormulario && !validarVenta(0, false, preanalisisDevolucion || sinPrecioVenta, guardarIncompleta))
                 return false;
 
-            if (EsServicioRentaSeleccionado() && validarFormulario)
+            bool esRenta = EsServicioRentaSeleccionado();
+            decimal? saldoFavorEstimado = esRenta
+                ? (esPreanalisisReclamo ? valorAproximadoPreanalisis : v.validaNum(txtValorSaldoFavorEstimado.Text))
+                : (decimal?)null;
+            if (validarFormulario && saldoFavorEstimado.HasValue && saldoFavorEstimado.Value <= 0m)
             {
-                decimal estimadoVal = v.validaNum(txtValorSaldoFavorEstimado.Text);
-                if (estimadoVal <= 0)
-                {
-                    mostrarMensaje("EL VALOR DEL SALDO A FAVOR ESTIMADO (CASILLA 869) DEBE SER MAYOR A CERO");
-                    return false;
-                }
+                mostrarMensaje(esPreanalisisReclamo
+                    ? "EL VALOR APROXIMADO A SOLICITAR DEBE SER MAYOR A CERO"
+                    : "EL VALOR DEL SALDO A FAVOR ESTIMADO (CASILLA 869) DEBE SER MAYOR A CERO");
+                return false;
             }
 
             AplicarRestriccionesPagoServicio();
@@ -376,8 +379,8 @@ namespace AspxMvc
                 mostrarMensaje("SELECCIONE LA INSTITUCIÓN DEL TRÁMITE");
                 return false;
             }
-            decimal anticipo = (contadoAlFinalizar || sinPrecioVentaIvaEspecial) ? 0m : v.validaNum(txtAnticipo.Text);
-            decimal total = sinPrecioVentaIvaEspecial ? 0m : v.validaNum(lblTotal.Text);
+            decimal anticipo = (contadoAlFinalizar || sinPrecioVenta) ? 0m : v.validaNum(txtAnticipo.Text);
+            decimal total = sinPrecioVenta ? 0m : v.validaNum(lblTotal.Text);
             var periodo = new Datos.GTCLIENTESSERVICIOS { idServicio = idServicio };
             AplicarPeriodoVenta(periodo);
 
@@ -400,14 +403,14 @@ namespace AspxMvc
                 ObligadoContabilidadIva = registraObligacionContable ? (bool?)chkObligadoContabilidadIva.Checked : null,
                 NegociacionConNumeros = GestionTributaria.OrdenesDevolucionesService.EsServicioReclamoId(idServicio) && chkNegociacionConNumeros.Checked,
                 AutorizacionFirmadaAtencionId = (GestionTributaria.AutorizacionNegociacionFirmadaService.EsServicioObligatorioAutorizacionFirmada(idServicio) && chkNegociacionConNumeros.Checked) ? AutorizacionFirmadaAtencionId : 0,
-                Precio = sinPrecioVentaIvaEspecial ? 0m : v.validaNum(txtValorSolicitar.Text),
-                DescuentoPorcentaje = sinPrecioVentaIvaEspecial ? 0m : ObtenerDescuentoPorcentaje(),
-                CargoExtra = sinPrecioVentaIvaEspecial ? 0m : v.validaNum(txtExtra.Text),
+                Precio = sinPrecioVenta ? 0m : v.validaNum(txtValorSolicitar.Text),
+                DescuentoPorcentaje = sinPrecioVenta ? 0m : ObtenerDescuentoPorcentaje(),
+                CargoExtra = sinPrecioVenta ? 0m : v.validaNum(txtExtra.Text),
                 PorcentajeIva = PorcentajeIvaCotizacionActual(),
-                Iva = sinPrecioVentaIvaEspecial ? 0m : v.validaNum(lblValorIva.Text),
+                Iva = sinPrecioVenta ? 0m : v.validaNum(lblValorIva.Text),
                 Total = total,
                 Anticipo = anticipo,
-                Saldo = sinPrecioVentaIvaEspecial ? 0m : decimal.Round(total - anticipo, 2),
+                Saldo = sinPrecioVenta ? 0m : decimal.Round(total - anticipo, 2),
                 CondicionPago = condicion,
                 BancoPago = !contadoAlFinalizar && !EsModoCotizacion() && (condicion == CondicionContado || condicion == CondicionCredito) ? ObtenerBancoPago() : null,
                 NumeroComprobante = !contadoAlFinalizar && !EsModoCotizacion() && (condicion == CondicionContado || condicion == CondicionCredito) ? txtNumeroComprobante.Text.Trim() : null,
@@ -425,11 +428,11 @@ namespace AspxMvc
                 Mes = periodo.mes ?? "",
                 AnioHasta = periodo.anioHasta,
                 MesHasta = periodo.mesHasta ?? "",
-                TasaDevolucion = sinPrecioVentaIvaEspecial ? 0m : v.validaNum(txtTasa.Text),
-                ValorReclamo = (preanalisisDevolucion && EsSolicitudPreanalisisRetencionIva())
+                TasaDevolucion = sinPrecioVenta ? 0m : v.validaNum(txtTasa.Text),
+                ValorReclamo = esPreanalisisReclamo
                     ? valorAproximadoPreanalisis
-                    : (sinPrecioVentaIvaEspecial ? 0m : v.validaNum(txtValorReclamo.Text)),
-                ValorSaldoFavorEstimado = GestionTributaria.OrdenesDevolucionesService.EsServicioRentaPorDescripcion(servicio.descripcion) ? (decimal?)v.validaNum(txtValorSaldoFavorEstimado.Text) : null,
+                    : (sinPrecioVenta ? 0m : v.validaNum(txtValorReclamo.Text)),
+                ValorSaldoFavorEstimado = saldoFavorEstimado,
                 IdColaboradorSolicitudTasa9 = ObtenerColaboradorSolicitudTasa9(),
                 EstadoInterno = condicion == CondicionSinAnticipo ? "COORDINADORC" : "PROCESADO",
                 PayloadPatrimonial = EsAnexoPatrimonial(servicio.descripcion) ? hfPatrimonialData.Value : "",
@@ -652,6 +655,14 @@ namespace AspxMvc
                 servicio.NumeroComprobante = null;
             }
 
+            if (!esCotizacion && !guardarIncompleta
+                && estadoOrdenDevolucion != GestionTributaria.OrdenesDevolucionesService.EstadoPreanalisis
+                && servicios.Any(item => GestionTributaria.OrdenesDevolucionesService.EsServicioReclamoId(item.IdServicio)))
+            {
+                mostrarMensaje("EL RECLAMO REQUIERE PREANÁLISIS Y ACEPTACIÓN DEL CLIENTE ANTES DE REGISTRAR LA VENTA DEFINITIVA");
+                return;
+            }
+
             if (!esCotizacion && servicios.Any(item => !EsContadoAlFinalizar(item.CondicionPago, item.EsVentaDevoluciones, item.Servicio)
                 && !GestionTributaria.OrdenesDevolucionesGestionService.CumpleAnticipoCredito(
                     GestionTributaria.OrdenesDevolucionesService.EsTerceraEdad(item.Servicio), item.CondicionPago, item.Total, item.Anticipo)))
@@ -663,8 +674,11 @@ namespace AspxMvc
             try { ValidarGuardadoRenovacion(servicios, estadoAprobado); }
             catch (InvalidOperationException ex) { ErrorRenovacion(ex); return; }
 
+            bool esSolicitudRenta = estadoOrdenDevolucion == GestionTributaria.OrdenesDevolucionesService.EstadoPreanalisis
+                && EsSolicitudPreanalisisRenta();
             if (!esCotizacion && string.Equals(Convert.ToString(Session["modulo"]), "COMERCIAL", StringComparison.OrdinalIgnoreCase)
-                && servicios.Any(item => !Clases.PeriodicidadComercialServicio.Valida(item.IdServicio, item.Periodicidad, 0, 0)))
+                && servicios.Any(item => !(esSolicitudRenta && GestionTributaria.OrdenesDevolucionesService.EsServicioRentaId(item.IdServicio))
+                    && !Clases.PeriodicidadComercialServicio.Valida(item.IdServicio, item.Periodicidad, 0, 0)))
             {
                 mostrarMensaje("EL LOTE CONTIENE UNA PERIODICIDAD NO PERMITIDA PARA EL SERVICIO");
                 return;
@@ -756,37 +770,20 @@ namespace AspxMvc
                 }
             }
 
-            if (!esCotizacion && !guardarIncompleta && (EsModoDevoluciones() || servicios.Any(s => GestionTributaria.OrdenesDevolucionesService.EsServicioDevolucionId(s.IdServicio))))
+            if (!esCotizacion && !guardarIncompleta && !esSolicitudRenta
+                && (EsModoDevoluciones() || servicios.Any(s => GestionTributaria.OrdenesDevolucionesService.EsServicioDevolucionId(s.IdServicio)))
+                && servicios.Any(s => GestionTributaria.OrdenesDevolucionesService.EsServicioRentaId(s.IdServicio)
+                    || GestionTributaria.OrdenesDevolucionesService.EsServicioRentaPorDescripcion(s.Servicio)))
             {
-                bool tieneServicioRenta = servicios.Any(s => GestionTributaria.OrdenesDevolucionesService.EsServicioRentaId(s.IdServicio) || GestionTributaria.OrdenesDevolucionesService.EsServicioRentaPorDescripcion(s.Servicio));
-                if (tieneServicioRenta)
+                try
                 {
-                    var archivosPendientes = ObtenerArchivosDevolucionPendientes();
-                    int idVentaExistente = v.validaNumInt(lblIdVenta.Text);
-                    DataTable docsExistentes = null;
-                    if (idVentaExistente > 0)
-                    {
-                        try { docsExistentes = GestionTributaria.DevolucionDocumentalService.ObtenerDocumentosPorVenta(idVentaExistente); }
-                        catch { }
-                    }
-
-                    bool tieneF701 = archivosPendientes.Any(a => string.Equals(a.Key, "F701", StringComparison.OrdinalIgnoreCase))
-                        || (docsExistentes != null && docsExistentes.Rows.Cast<DataRow>().Any(r => string.Equals(Convert.ToString(r["TipoDocumento"]), "F701", StringComparison.OrdinalIgnoreCase)));
-
-                    bool tieneCarta = archivosPendientes.Any(a => string.Equals(a.Key, "CARTA_AUTORIZACION", StringComparison.OrdinalIgnoreCase))
-                        || (docsExistentes != null && docsExistentes.Rows.Cast<DataRow>().Any(r => string.Equals(Convert.ToString(r["TipoDocumento"]), "CARTA_AUTORIZACION", StringComparison.OrdinalIgnoreCase)));
-
-                    if (!tieneF701 || !tieneCarta)
-                    {
-                        var faltantes = new List<string>();
-                        if (!tieneF701) faltantes.Add("Formulario 701");
-                        if (!tieneCarta) faltantes.Add("Carta de AutorizaciÃ³n");
-                        string msg = "DEBE ADJUNTAR LOS DOCUMENTOS OBLIGATORIOS (" + string.Join(" Y ", faltantes).ToUpperInvariant() + ") EN EL EXPEDIENTE ANTES DE REGISTRAR LA VENTA";
-                        if (lblMensajeDocDevolucion != null)
-                            lblMensajeDocDevolucion.Text = "<span style=\"color:#b91c1c; font-weight:600;\" role=\"alert\"><i class=\"fa fa-exclamation-triangle\"></i> " + System.Web.HttpUtility.HtmlEncode(msg) + "</span>";
-                        mostrarMensaje(msg);
-                        return;
-                    }
+                    ExigirDocumentosObligatoriosRenta(v.validaNumInt(lblIdVenta.Text),
+                        ObtenerArchivosDevolucionPendientes().Select(archivo => archivo.Key));
+                }
+                catch (InvalidOperationException ex)
+                {
+                    mostrarMensaje(ex.Message);
+                    return;
                 }
             }
 
@@ -949,7 +946,8 @@ namespace AspxMvc
                                 : (string.Equals(estadoAprobado, VentasFlujoService.EstadoIncompleta, StringComparison.OrdinalIgnoreCase)
                                     ? "INCOMPLETA"
                                     : item.EstadoInterno);
-                        registro.periodicidad = item.Periodicidad;
+                        registro.periodicidad = esSolicitudRenta && GestionTributaria.OrdenesDevolucionesService.EsServicioRentaId(item.IdServicio)
+                             ? (int?)null : item.Periodicidad;
                         registro.idEjecutivoCuenta = item.IdEjecutivoCuenta;
                         registro.TasaDevolucion = item.TasaDevolucion;
                         registro.valorReclamo = item.ValorReclamo;
@@ -1141,7 +1139,7 @@ namespace AspxMvc
             List<KeyValuePair<VentaServicioPendiente, Datos.GTCLIENTESSERVICIOS>> devoluciones =
                 guardados.Where(item => item.Key.EsVentaDevoluciones).ToList();
             var mensajesDocumentos = new List<string>();
-            if (!esCotizacion)
+            if (!esCotizacion && !esSolicitudRenta)
             {
                 if (devoluciones.Count == 1)
                     mensajesDocumentos = GuardarDocumentoDevolucionSiExiste(devoluciones[0].Value.sec);

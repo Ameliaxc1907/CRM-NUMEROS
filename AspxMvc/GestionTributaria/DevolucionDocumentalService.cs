@@ -290,10 +290,11 @@ namespace AspxMvc.GestionTributaria
             // T-2.13: Validación antes de tocar BD
             ValidarTipoDocumento(tipoDoc);
             tipoDoc = tipoDoc.Trim().ToUpperInvariant();
+            bool cargaObligatoriaRenta = tipoDoc == "F701" || tipoDoc == "CARTA_AUTORIZACION";
 
             VerificarEstructura();
             ValidarOrdenExiste(ordenId);
-            OrdenesDevolucionesGestionService.ExigirAccesoDocumental(ordenId, usuario, tipoDoc != "COMPROBANTE_SRI");
+            OrdenesDevolucionesGestionService.ExigirAccesoDocumental(ordenId, usuario, tipoDoc != "COMPROBANTE_SRI", cargaObligatoriaRenta);
 
             if (ordenId <= 0)
                 throw new InvalidOperationException("Identificador de orden no válido.");
@@ -332,7 +333,7 @@ namespace AspxMvc.GestionTributaria
             {
                 EscribirArchivoNuevo(rutaFisicaArchivo, contenido);
                 archivoCreadoPorOperacion = true;
-                OrdenesDevolucionesGestionService.ExigirAccesoDocumental(ordenId, usuario, tipoDoc != "COMPROBANTE_SRI");
+                OrdenesDevolucionesGestionService.ExigirAccesoDocumental(ordenId, usuario, tipoDoc != "COMPROBANTE_SRI", cargaObligatoriaRenta);
                 using (var cn = new SqlConnection(CadenaConexion))
                 {
                     cn.Open();

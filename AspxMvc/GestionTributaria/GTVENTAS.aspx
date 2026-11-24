@@ -633,6 +633,13 @@
             outline: none;
         }
 
+        .renta-preanalisis .sales-field-vendedor,
+        .renta-preanalisis .sales-field-fecha-venta,
+        .renta-preanalisis .sales-field-fecha-entrega,
+        .renta-preanalisis [id$='pnlVencimientoServicio'] {
+            display: none !important;
+        }
+
         .renta-year-only .RadPicker,
         .renta-year-only .RadDatePicker,
         .renta-year-only .rcTable,
@@ -4793,8 +4800,10 @@
                     var priceCard = document.querySelector('.price-summary-card');
                     var reqPanel = document.querySelector("[id$='pnlRequisitos']");
                     var divAnioFiscal = document.querySelector("[id$='divProyeccionAnioFiscal']");
+                    var valorAproximado = document.querySelector("[id$='pnlValorAproximadoSolicitar']");
 
                     if (layout) {
+                        layout.classList.toggle('renta-preanalisis', !!valorAproximado);
                         layout.style.setProperty('display', 'flex', 'important');
                         layout.style.setProperty('flex-direction', 'column', 'important');
 
@@ -4802,6 +4811,10 @@
                             layout.appendChild(detailsContainer);
                             detailsContainer.style.setProperty('grid-column', '1 / -1', 'important');
                             detailsContainer.style.marginTop = "20px";
+                        }
+                        if (valorAproximado && divAnioFiscal) {
+                            layout.appendChild(divAnioFiscal);
+                            layout.appendChild(valorAproximado);
                         }
                         if (reqPanel) {
                             layout.appendChild(reqPanel);
@@ -4859,6 +4872,9 @@
                                     fecha.get_element().style.display = 'none';
                                 }
                             }
+                            var ejercicioConfirmado = divAnioFiscal.getAttribute('data-ejercicio-confirmado');
+                            selector.disabled = !!ejercicioConfirmado;
+                            if (ejercicioConfirmado) selector.value = ejercicioConfirmado;
                             selector.onchange = function () {
                                 var f = window.$find && $find('<%= txtProyeccionAnioFiscal.ClientID %>');
                                 if (f) {

@@ -268,7 +268,7 @@ FROM dbo.GTCLIENTESSERVICIOS v WITH(UPDLOCK,HOLDLOCK) WHERE v.sec=@venta;", cn, 
                     decimal anticipoDirecto = Convert.ToDecimal(dr["AnticipoDirecto"], CultureInfo.InvariantCulture);
                     decimal pagosReales = Convert.ToDecimal(dr["PagosReales"], CultureInfo.InvariantCulture);
 
-                    if (OrdenesDevolucionesService.EsServicioRetencionIvaId(servicioId))
+                    if (OrdenesDevolucionesService.EsServicioReclamoId(servicioId))
                     {
                         if (anticipoDirecto > 0m || pagosReales > totalVenta)
                             throw new InvalidOperationException("La venta tiene anticipos directos o pagos superiores al total. Conciliar antes de retener honorarios.");

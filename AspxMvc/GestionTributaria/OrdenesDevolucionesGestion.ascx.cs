@@ -133,10 +133,11 @@ namespace AspxMvc.GestionTributaria
                             ? Convert.ToInt32(fila["ServicioId"]) : 0;
                         string etapa = Convert.ToString(fila["Etapa"]);
                         string estadoOrden = fila.Table.Columns.Contains("EstadoOrden") ? Convert.ToString(fila["EstadoOrden"]) : string.Empty;
-                        if (OrdenesDevolucionesService.EsServicioRetencionIvaId(servicioId)
+                        if (OrdenesDevolucionesService.EsServicioReclamoId(servicioId)
                             && etapa == "ACEPTADA"
                             && estadoOrden == OrdenesDevolucionesService.EstadoPreanalisis
-                            && PropuestaComercialRetencionIvaService.TienePropuestaAlmacenadaEnCliente360(venta))
+                            && (!PropuestaComercialRetencionIvaService.EsServicioAplicable(servicioId)
+                                || PropuestaComercialRetencionIvaService.TienePropuestaAlmacenadaEnCliente360(venta)))
                         {
                             Response.Redirect("~/GestionTributaria/GTVENTAS.aspx?modo=DEVOLUCIONES&ventaDefinitiva=" + venta, false);
                             Context.ApplicationInstance.CompleteRequest();
@@ -250,7 +251,7 @@ namespace AspxMvc.GestionTributaria
                 lblImporteVenta.Text = "Total del servicio: USD " + Convert.ToDecimal(fila["TotalVenta"]).ToString("N2")
                     + " · Valor a recuperar: " + recTexto;
             }
-            else if (OrdenesDevolucionesService.EsServicioRetencionIvaId(servicioId)
+            else if (OrdenesDevolucionesService.EsServicioReclamoId(servicioId)
                 && (preanalisis || (fila.Table.Columns.Contains("EstadoOrden") && Convert.ToString(fila["EstadoOrden"]) == OrdenesDevolucionesService.EstadoPreanalisis)))
             {
                 bool tieneRec = fila["ValorRecuperable"] != DBNull.Value;
@@ -273,7 +274,12 @@ namespace AspxMvc.GestionTributaria
             txtImporte.Text = preanalisis ? (fila["ValorRecuperable"] == DBNull.Value ? "" : valRecuperable.ToString("0.00"))
                 : (fila["ValorServicioPropuesto"] == DBNull.Value ? Convert.ToDecimal(fila["TotalVenta"]).ToString("0.00") : Convert.ToDecimal(fila["ValorServicioPropuesto"]).ToString("0.00"));
             bool esRenta = OrdenesDevolucionesService.EsServicioRentaPorDescripcion(Convert.ToString(fila["Servicio"]));
-            pnlResumenPago.Visible = !preanalisis && !esRenta && Bandeja != "ACEPTADAS";
+            txtImporte.ReadOnly = Bandeja == "DEVUELTAS" && OrdenesDevolucionesService.EsServicioReclamoId(servicioId)
+                && fila.Table.Columns.Contains("EstadoOrden")
+                && Convert.ToString(fila["EstadoOrden"]) == OrdenesDevolucionesService.EstadoPreanalisis;
+            if (txtImporte.ReadOnly && fila.Field<decimal?>("ValorServicioPropuesto").GetValueOrDefault() <= 0m)
+                txtImporte.Text = string.Empty;
+            pnlResumenPago.Visible = !preanalisis && (!esRenta || Bandeja == "COBRANZA") && Bandeja != "ACEPTADAS";
             lblPagoRegistrado.Text = Convert.ToDecimal(fila["PagoRegistrado"]).ToString("N2");
             lblSaldoPendiente.Text = Convert.ToDecimal(fila["SaldoPendiente"]).ToString("N2");
         }
@@ -322,9 +328,9 @@ namespace AspxMvc.GestionTributaria
             btnDevolver.Text = esIvaEspecial ? "Confirmar y enviar preanálisis" : "Enviar preanálisis";
             btnCobranza.Visible = false;
             string estadoOrdenFila = fila.Table.Columns.Contains("EstadoOrden") ? Convert.ToString(fila["EstadoOrden"]) : string.Empty;
-            bool esRetencionIvaPreanalisis = OrdenesDevolucionesService.EsServicioRetencionIvaId(servicioId)
+            bool esReclamoEnPreanalisis = OrdenesDevolucionesService.EsServicioReclamoId(servicioId)
                 && estadoOrdenFila == OrdenesDevolucionesService.EstadoPreanalisis;
-            btnAnalisis.Visible = (Bandeja == "COBRANZA" || aceptada) && !esRetencionIvaPreanalisis;
+            btnAnalisis.Visible = (Bandeja == "COBRANZA" || aceptada) && !esReclamoEnPreanalisis;
             bool permiteAvance = !grupo2 || OrdenesDevolucionesGestionService.PagoOrdenCompleto(
                 Convert.ToDecimal(fila["TotalVenta"]), Convert.ToDecimal(fila["PagoRegistrado"]),
                 fila.Field<decimal?>("ValorServicioPropuesto"));
@@ -886,12 +892,12 @@ namespace AspxMvc.GestionTributaria
                             ? Convert.ToInt32(datosActuales.Rows[0]["ServicioId"]) : 0;
                         string estOrdenActual = datosActuales.Rows.Count == 1 && datosActuales.Columns.Contains("EstadoOrden")
                             ? Convert.ToString(datosActuales.Rows[0]["EstadoOrden"]) : string.Empty;
-                        bool permiteCeroRetencion = OrdenesDevolucionesService.EsServicioRetencionIvaId(srvIdActual)
+                        bool esReclamoEnPreanalisis = OrdenesDevolucionesService.EsServicioReclamoId(srvIdActual)
                             && estOrdenActual == OrdenesDevolucionesService.EstadoPreanalisis;
                         decimal importe = esIvaEspecial ? 0m
-                            : (permiteCeroRetencion && string.IsNullOrWhiteSpace(txtImporte.Text)
-                                ? 0m
-                                : OrdenesDevolucionesGestionService.Importe(txtImporte.Text, permiteCeroRetencion));
+                            : esReclamoEnPreanalisis
+                                ? datosActuales.Rows[0].Field<decimal?>("ValorServicioPropuesto").GetValueOrDefault()
+                                : OrdenesDevolucionesGestionService.Importe(txtImporte.Text, false);
                         var datosPago = LeerPagoClienteOpcional(out rutaPagoFisica);
                         string obsGuardar = pnlObservaciones.Visible
                             ? txtObservacion.Text
@@ -905,7 +911,7 @@ namespace AspxMvc.GestionTributaria
                         {
                             if (destino == "COMERCIAL" || destino == "SERVICIO_CLIENTE")
                             {
-                                if (permiteCeroRetencion)
+                                if (esReclamoEnPreanalisis)
                                 {
                                     Response.Redirect("~/GestionTributaria/GTVENTAS.aspx?modo=DEVOLUCIONES&ventaDefinitiva=" + venta, false);
                                     Context.ApplicationInstance.CompleteRequest();

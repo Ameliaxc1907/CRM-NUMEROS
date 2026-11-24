@@ -67,11 +67,11 @@ Write-Host "====================================================================
 $pa1 = $gestionServiceCs.Contains('if (area == "ANALISIS") return etapa == "EN_ANALISIS" || etapa == "ORDENES_ACEPTADAS" || etapa == "PREANALISIS";')
 Assert-Check $pa1 "PA-1" "EtapaPermiteGestionDocumental habilita PREANALISIS para carga y consulta documental en Analisis."
 
-# PA-2: Decidir con ACEPTADA transfiere a ANALISIS y no a COBRANZA
-$pa2 = $gestionServiceCs.Contains('if (decision == "ACEPTADA")') -and
-       $gestionServiceCs.Contains('Transferir(ventaId, "ANALISIS", "Propuesta aceptada por el cliente.') -and
-       $gestionServiceCs.Contains('return requiereArrastre ? "FLUJO" : "ANALISIS";')
-Assert-Check $pa2 "PA-2" "La aceptacion envia retenciones IVA a Flujo y conserva Tramite SRI para los demas servicios."
+# PA-2: La aceptacion habilita la venta definitiva para los cuatro reclamos.
+$pa2 = $gestionServiceCs.Contains('esReclamoEnPreanalisis = OrdenesDevolucionesService.EsServicioReclamoId(orden.ServicioId)') -and
+       $gestionServiceCs.Contains('Guardar(db, venta, orden, "ACEPTADA", area, "ACEPTADA"') -and
+       $ascxCs.Contains('GTVENTAS.aspx?modo=DEVOLUCIONES&ventaDefinitiva=')
+Assert-Check $pa2 "PA-2" "La aceptacion habilita la venta definitiva para IVA y Renta."
 
 # PA-3: Decidir ante RECHAZADA no avanza a otras etapas y permanece en el departamento
 $pa3 = $gestionServiceCs.Contains('if (decision == "RECHAZADA")') -or
@@ -115,15 +115,14 @@ $pa9 = $ascx.Contains('ID="pnlCargaDocumentoExpediente"') -and
        $ascxCs.Contains('pnlCargaDocumentoExpediente.Visible = (Area != "ANALISIS");')
 Assert-Check $pa9 "PA-9" "En Analisis el apartado de carga documental esta oculto y solo permite ver/descargar."
 
-# PA-10: Saldo pendiente a cobrar y pagos reconocidos no se muestran en Aceptadas ni en Reclamos de Renta
-$pa10 = $ascxCs.Contains('pnlResumenPago.Visible = !preanalisis && !esRenta && Bandeja != "ACEPTADAS";')
-Assert-Check $pa10 "PA-10" "pnlResumenPago oculto en Aceptadas / Tramite SRI y en Reclamos de Renta."
+# PA-10: Cobranza muestra los anticipos de Renta; Tramite SRI omite el resumen.
+$pa10 = $ascxCs.Contains('(!esRenta || Bandeja == "COBRANZA") && Bandeja != "ACEPTADAS"')
+Assert-Check $pa10 "PA-10" "El resumen de pago de Renta se muestra en Cobranza."
 
-# PA-11: Consultar no trata anticipo como pagado para servicios de devolucion de renta
-$pa11 = $gestionServiceCs.Contains('ServicioDevolucionLiquidacionSql') -and
-        $gestionServiceCs.Contains('fila["PagoRegistrado"] = 0m;') -and
-        $gestionServiceCs.Contains('fila["SaldoPendiente"] = Convert.ToDecimal(fila["TotalVenta"]);')
-Assert-Check $pa11 "PA-11" "Consultar no registra falsos pagos reconocidos ni saldo cero para Reclamos de Renta."
+# PA-11: Consultar usa pagos reales y excluye el anticipo directo de Renta.
+$pa11 = $gestionServiceCs.Contains('ServicioDevolucionLiquidacionSql + @" THEN 0 ELSE ISNULL(V.anticipo,0) END') -and
+        $gestionServiceCs.Contains('fila["SaldoPendiente"] = CalcularSaldoPendiente(totalVenta, pagado);')
+Assert-Check $pa11 "PA-11" "Consultar calcula el saldo de Renta con los pagos registrados."
 
 # PA-12: Anticipo en GTVENTAS no cobra de inmediato para devoluciones de renta
 $gtventasMulti = [System.IO.File]::ReadAllText((Join-Path $repoRoot "GestionTributaria\GTVENTAS.MultiServicio.cs"), [Text.Encoding]::UTF8)
@@ -133,5 +132,22 @@ $pa12 = $gtventasMulti.Contains('return devolucion ||') -and
 Assert-Check $pa12 "PA-12" "GTVENTAS difiere el cobro de devoluciones hasta la acreditacion o liquidacion."
 
 Write-Host "================================================================================"
-Write-Host "RESULTADO: 18 / 18 PRUEBAS SATISFACTORIAS EN FLUJO PROCESAR Y PREANALISIS."
+Assert-Check ($devolucionesServiceCs.Contains('return servicioId == 66 || servicioId == 67 || servicioId == 68 || servicioId == 69;') -and
+              $gtVentasCs.Contains('return GestionTributaria.OrdenesDevolucionesService.EsServicioReclamoId(idServicio);') -and
+              $gtventasMulti.Contains('esPreanalisisReclamo ? valorAproximadoPreanalisis')) "PA-13" "La solicitud usa el valor aproximado para ambos reclamos de Renta."
+
+Assert-Check ($gestionServiceCs.Contains('requiereArrastre ? "ACEPTADA" : "ORDENES_ACEPTADAS"') -and
+              $gestionServiceCs.Contains('return !conAnticipo && requiereArrastre ? "FLUJO" : destino;') -and
+              $gestionServiceCs.Contains('OR (V.idServicio IN (66,67,68,69)')) "PA-14" "Renta conserva Tramite SRI y habilita la validacion de anticipo en Cobranza."
+
+$periodicidadCs = [IO.File]::ReadAllText((Join-Path $repoRoot "GestionTributaria\GTVENTAS.PeriodicidadComercial.cs"), [Text.Encoding]::UTF8)
+Assert-Check ($gtVentasAspx.Contains("layout.classList.toggle('renta-preanalisis', !!valorAproximado)") -and
+              $gtVentasCs.Contains('EsServicioRentaSeleccionado() && !EsSolicitudPreanalisisRenta()') -and
+              $periodicidadCs.Contains('pnlContabilidadVentasPanel.Visible = ddlPeriodicidad.Visible = false;')) "PA-15" "El preanalisis de Renta oculta requisitos, documentos e informacion del servicio."
+
+Assert-Check ($gtventasMulti.Contains('!guardarIncompleta && !esSolicitudRenta') -and
+              $gtVentasCs.Contains('ExigirDocumentosObligatoriosRenta(ventaId);') -and
+              $gestionServiceCs.Contains('VentaRevisionService.GuardarRequisitos(db, venta.sec, input.Requisitos, true);')) "PA-16" "La venta definitiva de Renta exige los PDF guardados y registra los requisitos."
+
+Write-Host "RESULTADO: 22 / 22 PRUEBAS SATISFACTORIAS EN FLUJO PROCESAR Y PREANALISIS."
 Write-Host "================================================================================"

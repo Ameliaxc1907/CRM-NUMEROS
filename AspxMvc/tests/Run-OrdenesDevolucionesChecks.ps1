@@ -107,6 +107,21 @@ try {
         Assert-OrdenesRule ($completo -eq $caso[2]) 'Grupo 2 exige el pago del total aprobado.'
     }
 
+    $tipoServicioRenta = $ordenesAssembly.GetType('AspxMvc.Datos.GTSERVICIOS', $true)
+    foreach ($servicioId in @(68,69)) {
+        $servicioRenta = [Activator]::CreateInstance($tipoServicioRenta)
+        $servicioRenta.idServicio = $servicioId
+        $servicioRenta.Tasa = [decimal]0.09
+        $propuestaRenta = Invoke-OrdenesRule 'CalcularPropuestaReclamo' @($null,$servicioRenta,[decimal]2000,[decimal]15)
+        Assert-OrdenesRule ($propuestaRenta.Tasa -eq 9 -and $propuestaRenta.PrecioBase -eq 180 -and $propuestaRenta.Total -eq 207) 'La propuesta de Renta usa el recuperable, la tasa del catalogo y el IVA.'
+    }
+    foreach ($servicioId in @(66,67)) {
+        $servicioIva = [Activator]::CreateInstance($tipoServicioRenta)
+        $servicioIva.idServicio = $servicioId
+        $servicioIva.Tasa = [decimal]0.12
+        $propuestaIva = Invoke-OrdenesRule 'CalcularPropuestaReclamo' @($null,$servicioIva,[decimal]10.50,[decimal]0)
+        Assert-OrdenesRule ($propuestaIva.Tasa -eq 7 -and $propuestaIva.PrecioBase -eq 0.74 -and $propuestaIva.PorcentajeIva -eq 15 -and $propuestaIva.Total -eq 0.85) 'La retencion de IVA aplica la tarifa y el redondeo de la propuesta comercial.'
+    }
     $resumenTerceraEdad = Invoke-OrdenesRule 'CalcularResumenDevolucion' @([decimal]1000,[decimal]10,[decimal]10,[decimal]5,[decimal]15)
     Assert-OrdenesRule ($resumenTerceraEdad.PrecioBase -eq 100 -and $resumenTerceraEdad.ValorIva -eq 14.18 -and $resumenTerceraEdad.Total -eq 108.68) 'Tercera Edad calcula honorarios, cargo, descuento e IVA.'
     $resumenTasa9 = Invoke-OrdenesRule 'CalcularResumenDevolucion' @([decimal]1000,[decimal]9,[decimal]10,[decimal]5,[decimal]15)

@@ -16,6 +16,7 @@ namespace AspxMvc.GestionTributaria
         internal const string EstadoFinalizado = "FINALIZADO";
         internal const int ServicioIvaDiscapacitadosId = 60;
         internal const int ServicioIvaTerceraEdadId = 61;
+
         internal const int ServicioRetencionIvaEmpresasId = 66;
         internal const int ServicioRetencionIvaNaturalesId = 67;
 
@@ -521,7 +522,7 @@ ORDER BY O.Id DESC;";
                 fechaDesde: fechaDesde,
                 fechaHasta: fechaHasta,
                 fechaEntrega: fechaEntrega,
-                estadoOrden: EstadoProcesar,
+                estadoOrden: EstadoPreanalisis,
                 usuarioId: usuarioId,
                 valorReclamo: saldoFavor,
                 tasa: 0m,
@@ -549,7 +550,7 @@ ORDER BY O.Id DESC;";
             }
 
             mensajeResultado = string.Format(
-                "Se inicio exitosamente el reclamo de devolucion (Orden #{0}, Venta #{1}, Cotizacion: {2}). La venta permanece en estado pendiente/borrador para su gestion documental y tramite SRI.",
+                "Se registró la solicitud de preanálisis del reclamo (Orden #{0}, Referencia #{1}, Cotización: {2}).",
                 ordenIdGenerada, ventaId, numeroCotizacionGenerado);
 
             return ventaId;
@@ -1347,7 +1348,7 @@ ORDER BY CASE O.Estado WHEN 'PROCESAR' THEN 1 WHEN 'PREANALISIS' THEN 2 WHEN 'CA
                     DataRow orden = AutorizarGestionAnalisis(conexion, transaccion, ordenId, usuarioId);
                     int ventaId = Convert.ToInt32(orden["VentaId"]);
                     if (estado == EstadoProcesar && Convert.ToString(orden["EstadoOrden"]) == EstadoPreanalisis
-                        && ArrastreIvaRepository.EsServicioAutorizado(Convert.ToInt32(orden["idServicio"])))
+                        && EsServicioReclamoId(Convert.ToInt32(orden["idServicio"])))
                         throw new InvalidOperationException("Complete el preanálisis y registre la aceptación del cliente desde Comercial o Servicio al Cliente antes de procesar.");
                     object gestion = Escalar(conexion, transaccion, @"IF OBJECT_ID('dbo.GTOrdenDevolucionGestion','U') IS NULL SELECT 0;
                         ELSE SELECT COUNT(*) FROM dbo.GTORDENESDEVOLUCIONES O JOIN dbo.GTCLIENTESSERVICIOS V ON V.sec=O.VentaId

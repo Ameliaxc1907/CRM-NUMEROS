@@ -9,7 +9,8 @@ namespace AspxMvc
     {
         private bool UsarPeriodicidadComercial()
         {
-            return (string.Equals(Convert.ToString(Session["modulo"]), "COMERCIAL", StringComparison.OrdinalIgnoreCase) || EsSolicitudRenovacion)
+            return !EsSolicitudPreanalisisRenta()
+                && (string.Equals(Convert.ToString(Session["modulo"]), "COMERCIAL", StringComparison.OrdinalIgnoreCase) || EsSolicitudRenovacion)
                 && !EsModoCotizacion() && PeriodicidadComercialServicio.Opciones(v.validaNumInt(ddlServicios.SelectedValue)) != null;
         }
 
@@ -46,6 +47,8 @@ namespace AspxMvc
             {
                 infoPeriodicidadComercial.Visible = false;
                 pnlContabilidadVentasPanel.FindControl("contabilidadPeriodicidadAnterior").Visible = true;
+                if (EsSolicitudPreanalisisRenta())
+                    pnlContabilidadVentasPanel.Visible = ddlPeriodicidad.Visible = false;
                 return;
             }
             int servicio = v.validaNumInt(ddlServicios.SelectedValue);
