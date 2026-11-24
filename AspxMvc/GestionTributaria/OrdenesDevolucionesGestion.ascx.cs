@@ -274,6 +274,11 @@ namespace AspxMvc.GestionTributaria
             txtImporte.Text = preanalisis ? (fila["ValorRecuperable"] == DBNull.Value ? "" : valRecuperable.ToString("0.00"))
                 : (fila["ValorServicioPropuesto"] == DBNull.Value ? Convert.ToDecimal(fila["TotalVenta"]).ToString("0.00") : Convert.ToDecimal(fila["ValorServicioPropuesto"]).ToString("0.00"));
             bool esRenta = OrdenesDevolucionesService.EsServicioRentaPorDescripcion(Convert.ToString(fila["Servicio"]));
+            txtImporte.ReadOnly = Bandeja == "DEVUELTAS" && OrdenesDevolucionesService.EsServicioRentaId(servicioId)
+                && fila.Table.Columns.Contains("EstadoOrden")
+                && Convert.ToString(fila["EstadoOrden"]) == OrdenesDevolucionesService.EstadoPreanalisis;
+            if (txtImporte.ReadOnly && fila.Field<decimal?>("ValorServicioPropuesto").GetValueOrDefault() <= 0m)
+                txtImporte.Text = string.Empty;
             pnlResumenPago.Visible = !preanalisis && (!esRenta || Bandeja == "COBRANZA") && Bandeja != "ACEPTADAS";
             lblPagoRegistrado.Text = Convert.ToDecimal(fila["PagoRegistrado"]).ToString("N2");
             lblSaldoPendiente.Text = Convert.ToDecimal(fila["SaldoPendiente"]).ToString("N2");
@@ -890,9 +895,11 @@ namespace AspxMvc.GestionTributaria
                         bool esReclamoEnPreanalisis = OrdenesDevolucionesService.EsServicioReclamoId(srvIdActual)
                             && estOrdenActual == OrdenesDevolucionesService.EstadoPreanalisis;
                         decimal importe = esIvaEspecial ? 0m
-                            : (esReclamoEnPreanalisis && string.IsNullOrWhiteSpace(txtImporte.Text)
-                                ? 0m
-                                : OrdenesDevolucionesGestionService.Importe(txtImporte.Text, esReclamoEnPreanalisis));
+                            : esReclamoEnPreanalisis && OrdenesDevolucionesService.EsServicioRentaId(srvIdActual)
+                                ? datosActuales.Rows[0].Field<decimal?>("ValorServicioPropuesto").GetValueOrDefault()
+                                : (esReclamoEnPreanalisis && string.IsNullOrWhiteSpace(txtImporte.Text)
+                                    ? 0m
+                                    : OrdenesDevolucionesGestionService.Importe(txtImporte.Text, esReclamoEnPreanalisis));
                         var datosPago = LeerPagoClienteOpcional(out rutaPagoFisica);
                         string obsGuardar = pnlObservaciones.Visible
                             ? txtObservacion.Text

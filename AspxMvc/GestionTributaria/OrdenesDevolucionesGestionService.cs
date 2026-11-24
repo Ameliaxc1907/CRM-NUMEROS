@@ -308,6 +308,23 @@ WHERE O.Id=@orden AND ISNULL(V.estadoEliminado,'NO')<>'SI' AND ISNULL(V.estado,'
                 comando.Parameters.AddWithValue("@patron", "%" + (filtro ?? "").Trim() + "%");
                 var tabla = new DataTable();
                 adaptador.Fill(tabla);
+                if (venta > 0 && bandeja == "DEVUELTAS" && tabla.Rows.Count == 1)
+                {
+                    DataRow fila = tabla.Rows[0];
+                    decimal recuperable = fila.Field<decimal?>("ValorRecuperable").GetValueOrDefault();
+                    int servicioId = Convert.ToInt32(fila["ServicioId"]);
+                    if (OrdenesDevolucionesService.EsServicioRentaId(servicioId)
+                        && Convert.ToString(fila["EstadoOrden"]) == OrdenesDevolucionesService.EstadoPreanalisis
+                        && recuperable > 0m && fila.Field<decimal?>("ValorServicioPropuesto").GetValueOrDefault() <= 0m)
+                    {
+                        using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+                        {
+                            var servicio = db.GTSERVICIOS.Single(s => s.idServicio == servicioId);
+                            fila["ValorServicioPropuesto"] = CalcularPropuestaRenta(db, servicio, recuperable,
+                                Convert.ToDecimal(fila["PorcentajeIva"])).Total;
+                        }
+                    }
+                }
                 tabla.Columns.Add("SaldoPendiente", typeof(decimal));
                 tabla.Columns.Add("SaldoDisponiblePago", typeof(decimal));
                 foreach (DataRow fila in tabla.Rows)
@@ -506,6 +523,72 @@ WHERE O.Id=@orden AND ISNULL(V.estadoEliminado,'NO')<>'SI' AND ISNULL(V.estado,'
 
             saldoRestante = Math.Round(totalRedondeado - anticipo, 2, MidpointRounding.AwayFromZero);
             return anticipo;
+        }
+
+        private class TarifaCotizacion
+        {
+            public decimal Desde { get; set; }
+            public decimal Hasta { get; set; }
+            public decimal Renta { get; set; }
+            public decimal Iva { get; set; }
+        }
+
+        private static readonly TarifaCotizacion[] TarifasCotizacion = new TarifaCotizacion[]
+        {
+            new TarifaCotizacion { Desde = 99m, Hasta = 15000m, Renta = 10m, Iva = 12m },
+            new TarifaCotizacion { Desde = 15001m, Hasta = 40000m, Renta = 9m, Iva = 11m },
+            new TarifaCotizacion { Desde = 40001m, Hasta = 70000m, Renta = 8m, Iva = 10m },
+            new TarifaCotizacion { Desde = 70001m, Hasta = 100000m, Renta = 7m, Iva = 9m },
+            new TarifaCotizacion { Desde = 100001m, Hasta = 200000m, Renta = 6m, Iva = 8.5m },
+            new TarifaCotizacion { Desde = 200001m, Hasta = 250000m, Renta = 5m, Iva = 8m },
+            new TarifaCotizacion { Desde = 250001m, Hasta = 300000m, Renta = 4m, Iva = 7.5m }
+        };
+
+        internal static decimal NormalizarTasaCotizacion(decimal tasa)
+        {
+            if (tasa > 0m && tasa <= 1m)
+                return tasa * 100m;
+            return tasa;
+        }
+
+        internal static decimal ObtenerTasaPorMonto(Datos.DB_9AE444_facturacionAvEntities db,
+            Datos.GTSERVICIOS servicio, decimal monto, bool esRenta)
+        {
+            decimal tasaServicio = NormalizarTasaCotizacion(servicio.Tasa.GetValueOrDefault());
+            if (tasaServicio > 0m || monto <= 0m)
+                return tasaServicio > 0m ? tasaServicio : 0m;
+
+            try
+            {
+                var tarifa = db.GTTARIFAS.FirstOrDefault(rango => rango.desde <= monto && monto <= rango.hasta);
+                if (tarifa != null)
+                    return NormalizarTasaCotizacion((esRenta ? tarifa.rentaTarifa : tarifa.ivaTarifa).GetValueOrDefault());
+            }
+            catch (System.Data.Entity.Core.EntityException)
+            {
+                // Los rangos de respaldo se usan cuando el catálogo de tarifas no está disponible.
+            }
+
+            foreach (TarifaCotizacion tarifa in TarifasCotizacion)
+            {
+                if (tarifa.Desde <= monto && monto <= tarifa.Hasta)
+                    return esRenta ? tarifa.Renta : tarifa.Iva;
+            }
+            return 0m;
+        }
+
+        internal static decimal ObtenerTasaReclamoRenta(Datos.DB_9AE444_facturacionAvEntities db,
+            Datos.GTSERVICIOS servicio, decimal monto)
+        {
+            bool usaTarifaRenta = !string.Equals((servicio.tipoIvaRenta ?? "").Trim(), "IVA", StringComparison.OrdinalIgnoreCase);
+            decimal tasa = ObtenerTasaPorMonto(db, servicio, monto, usaTarifaRenta);
+            return tasa > 0m ? decimal.Round(tasa, 2) : 10m;
+        }
+
+        private static ResumenCalculoDevolucion CalcularPropuestaRenta(Datos.DB_9AE444_facturacionAvEntities db,
+            Datos.GTSERVICIOS servicio, decimal recuperable, decimal porcentajeIva)
+        {
+            return CalcularResumenDevolucion(recuperable, ObtenerTasaReclamoRenta(db, servicio, recuperable), 0m, 0m, porcentajeIva);
         }
 
         internal static ResumenCalculoDevolucion CalcularResumenDevolucion(decimal valorRecuperable, decimal tasa,
@@ -719,8 +802,18 @@ WHERE O.Id=@orden AND ISNULL(V.estadoEliminado,'NO')<>'SI' AND ISNULL(V.estado,'
                     var orden = Cargar(db, ventaId);
                     ValidarNoEsGrupo1SinPreanalisis(venta, orden);
                     ExigirEtapa(orden, "EN_ANALISIS");
-                    string obs = (observacion ?? "").Trim() + DescribirCambioValores(orden.ValorRecuperable, importe, orden.ValorServicioPropuesto, orden.ValorServicioPropuesto ?? 0m);
-                    Guardar(db, venta, orden, "PENDIENTE_ACEPTACION", destinoInfo.Departamento, null, importe, null, obs, evidencia, usuario);
+                    decimal? honorarios = null;
+                    if (OrdenesDevolucionesService.EsServicioRentaId(orden.ServicioId))
+                    {
+                        var servicio = db.GTSERVICIOS.Single(s => s.idServicio == orden.ServicioId);
+                        var propuesta = CalcularPropuestaRenta(db, servicio, importe, venta.porcentajeIva ?? 15m);
+                        honorarios = propuesta.Total;
+                        venta.TasaDevolucion = propuesta.Tasa;
+                        venta.porcentajeIva = propuesta.PorcentajeIva;
+                    }
+                    string obs = (observacion ?? "").Trim() + DescribirCambioValores(orden.ValorRecuperable, importe,
+                        orden.ValorServicioPropuesto, honorarios ?? orden.ValorServicioPropuesto ?? 0m);
+                    Guardar(db, venta, orden, "PENDIENTE_ACEPTACION", destinoInfo.Departamento, null, importe, honorarios, obs, evidencia, usuario);
                 }, destinoInfo.ReceptorComercialId);
                 return;
             }
@@ -1939,6 +2032,8 @@ ORDER BY T.sec DESC;", cn))
             public string MesHasta { get; set; }
             public decimal ValorRecuperable { get; set; }
             public decimal ValorServicioPropuesto { get; set; }
+            public decimal Tasa { get; set; }
+            public decimal? PorcentajeIva { get; set; }
             public string Detalle { get; set; }
             public string Especificaciones { get; set; }
             public string Observacion { get; set; }
@@ -2035,6 +2130,8 @@ ORDER BY T.sec DESC;", cn))
                     MesHasta = venta.mesHasta,
                     ValorRecuperable = orden.ValorRecuperable ?? venta.valorReclamo ?? 0m,
                     ValorServicioPropuesto = orden.ValorServicioPropuesto ?? 0m,
+                    Tasa = venta.TasaDevolucion.GetValueOrDefault(),
+                    PorcentajeIva = venta.porcentajeIva ?? 15m,
                     Detalle = venta.Detalle,
                     Especificaciones = venta.Especificaciones,
                     Observacion = venta.observacion,

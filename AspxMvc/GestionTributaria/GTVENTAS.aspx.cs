@@ -26,14 +26,6 @@ namespace AspxMvc
         private const string TipoReglaPorcentaje = "PORCENTAJE";
         private const string TipoReglaVariable = "VARIABLE";
         private const string TipoReglaManual = "MANUAL";
-        private class TarifaCotizacion
-        {
-            public decimal Desde { get; set; }
-            public decimal Hasta { get; set; }
-            public decimal Renta { get; set; }
-            public decimal Iva { get; set; }
-        }
-
         private class ReglaCotizacion
         {
             public string Tipo { get; set; }
@@ -456,17 +448,6 @@ namespace AspxMvc
             "CAPACITACION",
             "OTROS SERVICIOS",
             "REEMBOLSO DE GASTOS"
-        };
-
-        private static readonly TarifaCotizacion[] TarifasCotizacion = new TarifaCotizacion[]
-        {
-            new TarifaCotizacion { Desde = 99m, Hasta = 15000m, Renta = 10m, Iva = 12m },
-            new TarifaCotizacion { Desde = 15001m, Hasta = 40000m, Renta = 9m, Iva = 11m },
-            new TarifaCotizacion { Desde = 40001m, Hasta = 70000m, Renta = 8m, Iva = 10m },
-            new TarifaCotizacion { Desde = 70001m, Hasta = 100000m, Renta = 7m, Iva = 9m },
-            new TarifaCotizacion { Desde = 100001m, Hasta = 200000m, Renta = 6m, Iva = 8.5m },
-            new TarifaCotizacion { Desde = 200001m, Hasta = 250000m, Renta = 5m, Iva = 8m },
-            new TarifaCotizacion { Desde = 250001m, Hasta = 300000m, Renta = 4m, Iva = 7.5m }
         };
 
         Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities();
@@ -1521,13 +1502,6 @@ namespace AspxMvc
             return string.Join(" ", limpio.ToString().Split(new char[] { ' ' }, StringSplitOptions.RemoveEmptyEntries));
         }
 
-        decimal NormalizarTasaCotizacion(decimal tasa)
-        {
-            if (tasa > 0m && tasa <= 1m)
-                return tasa * 100m;
-            return tasa;
-        }
-
         bool EsDevolucionIvaConTasaEspecial(Datos.GTSERVICIOS servicio)
         {
             if (servicio == null)
@@ -1773,36 +1747,9 @@ namespace AspxMvc
             if (TasasDirectasCotizacion.TryGetValue(nombre, out tasaDirecta))
                 return tasaDirecta;
 
-            decimal tasaServicio = NormalizarTasaCotizacion(v.validaNum(servicio.Tasa.ToString()));
-            if (tasaServicio > 0m)
-                return tasaServicio;
-
-            if (monto <= 0m)
-                return 0m;
-
-            string tipo = TipoIvaRentaCotizacion(servicio);
-            try
-            {
-                foreach (var tarifa in db.GTTARIFAS.ToList())
-                {
-                    if (tarifa.desde <= monto && monto <= tarifa.hasta)
-                    {
-                        decimal tasaDb = tipo == "RENTA" ? v.validaNum(tarifa.rentaTarifa.ToString()) : v.validaNum(tarifa.ivaTarifa.ToString());
-                        return NormalizarTasaCotizacion(tasaDb);
-                    }
-                }
-            }
-            catch
-            {
-            }
-
-            foreach (TarifaCotizacion tarifa in TarifasCotizacion)
-            {
-                if (tarifa.Desde <= monto && monto <= tarifa.Hasta)
-                    return tipo == "RENTA" ? tarifa.Renta : tarifa.Iva;
-            }
-
-            return 0m;
+            decimal tasa = GestionTributaria.OrdenesDevolucionesGestionService.ObtenerTasaPorMonto(
+                db, servicio, monto, TipoIvaRentaCotizacion(servicio) == "RENTA");
+            return tasa;
         }
 
         private static bool EsDevolucionRetencionIva(Datos.GTSERVICIOS servicio)
@@ -1818,7 +1765,7 @@ namespace AspxMvc
                 return new ReglaCotizacion
                 {
                     Tipo = TipoReglaPorcentaje,
-                    Tasa = EsDevolucionIvaConTasaEspecial(servicio) ? 10m : NormalizarTasaCotizacion(v.validaNum(servicio.Tasa.ToString())),
+                    Tasa = EsDevolucionIvaConTasaEspecial(servicio) ? 10m : GestionTributaria.OrdenesDevolucionesGestionService.NormalizarTasaCotizacion(v.validaNum(servicio.Tasa.ToString())),
                     Mensaje = EsDevolucionRetencionIva(servicio)
                         ? "Ingrese el valor a solicitar para calcular la tasa automáticamente."
                         : "Ingrese el valor a solicitar y la tasa aplicable al trámite."
@@ -4765,13 +4712,14 @@ namespace AspxMvc
             else if (servicio != null && actualizarTasaDesdeMonto
                 && (esRetencionIva || esRentaDefinitiva || !GestionTributaria.RepositorioTramitesService.EsServicioDeTramite(servicio.descripcion)))
             {
-                decimal tasa = TasaPorMontoCotizacion(servicio, v.validaNum(txtValorReclamo.Text));
+                decimal monto = v.validaNum(txtValorReclamo.Text);
+                decimal tasa = esRentaDefinitiva
+                    ? GestionTributaria.OrdenesDevolucionesGestionService.ObtenerTasaReclamoRenta(db, servicio, monto)
+                    : TasaPorMontoCotizacion(servicio, monto);
                 if (tasa > 0m)
                     txtTasa.Text = FormatoCotizacion(tasa);
                 else if (esRetencionIva)
                     txtTasa.Text = string.Empty;
-                else if (esRentaDefinitiva)
-                    txtTasa.Text = "10.00";
             }
 
             txtValorSolicitar.Text = FormatoCotizacion(v.validaNum(txtValorReclamo.Text) * v.validaNum(txtTasa.Text) / 100m);
@@ -6271,7 +6219,25 @@ namespace AspxMvc
                 if (datos.ValorRecuperable > 0m)
                 {
                     txtValorReclamo.Text = datos.ValorRecuperable.ToString("0.00", CultureInfo.InvariantCulture);
-                    txtTasa_TextChanged(txtValorReclamo, EventArgs.Empty);
+                    if (EsServicioRentaSeleccionado() && datos.ValorServicioPropuesto > 0m)
+                    {
+                        decimal porcentajeIva = datos.PorcentajeIva ?? PorcentajeIvaCotizacionActual();
+                        ListItem opcionIva = ddlIva.Items.Cast<ListItem>()
+                            .FirstOrDefault(item => v.validaNum(item.Value) == porcentajeIva);
+                        if (opcionIva == null)
+                            ddlIva.Items.Add(opcionIva = new ListItem(FormatoCotizacion(porcentajeIva) + "%", FormatoCotizacion(porcentajeIva)));
+                        ddlIva.SelectedValue = opcionIva.Value;
+
+                        var servicio = ServicioSeleccionadoCotizacion();
+                        decimal tasa = datos.Tasa > 0m ? datos.Tasa
+                            : GestionTributaria.OrdenesDevolucionesGestionService.ObtenerTasaReclamoRenta(db, servicio, datos.ValorRecuperable);
+                        txtTasa.Text = FormatoCotizacion(tasa);
+                        txtValorSolicitar.Text = FormatoCotizacion(datos.ValorServicioPropuesto / (1m + porcentajeIva / 100m));
+                    }
+                    else
+                    {
+                        txtTasa_TextChanged(txtValorReclamo, EventArgs.Empty);
+                    }
                 }
 
                 ViewState["VentaDefinitivaPagosReconocidos"] = datos.PagosReconocidos;
@@ -6328,7 +6294,6 @@ namespace AspxMvc
                 {
                     if (!ValidarPeriodicidadComercial() || !ValidarSeleccionRequisitos())
                         return;
-                    calculaTasa(true);
                 }
                 calculoTotal();
                 decimal valorBase = v.validaNum(txtValorSolicitar.Text);
