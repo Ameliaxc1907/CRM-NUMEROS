@@ -1071,6 +1071,32 @@
             .sales-payment-details { grid-template-columns: 1fr; }
         }
 
+        .app-content .sales-service-card .sales-service-config > .valor-aproximado-solicitar {
+            grid-column: 1 / -1 !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            min-width: 0 !important;
+            box-sizing: border-box !important;
+            margin-bottom: 16px;
+            padding: 14px 16px;
+            border: 1px solid #cce2f5;
+            border-radius: 10px;
+            background: #f8fbfe;
+        }
+
+        .valor-aproximado-solicitar .valor-aproximado-grid {
+            display: grid;
+            grid-template-columns: minmax(240px, 340px) minmax(0, 1fr);
+            gap: 12px 20px;
+            align-items: end;
+        }
+
+        @media (max-width: 768px) {
+            .valor-aproximado-solicitar .valor-aproximado-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
         .devolucion-period-info {
             grid-column: 1 / -1;
             display: flex;
@@ -2471,7 +2497,10 @@
                                         </asp:DropDownList>
                                     </asp:Panel>
                                 </asp:Panel>
-                                <asp:Panel ID="pnlAnticipoPagoDevolucion" runat="server" CssClass="sales-payment-details" Visible="False" style="margin-top:10px;">
+                                <asp:Panel ID="pnlAnticipoPagoDevolucion" runat="server" CssClass="sales-payment-details" Visible="False" style="margin-top:10px; grid-column: 1 / -1;">
+                                    <div style="grid-column: 1 / -1; font-size: 12px; font-weight: 700; text-transform: uppercase; color: #075985; letter-spacing: .04em;">
+                                        Registro de anticipo (pago parcial)
+                                    </div>
                                     <div class="form-item">
                                         <label class="label-modern">Fecha del anticipo *</label>
                                         <asp:TextBox ID="txtFechaAnticipoDev" runat="server" TextMode="Date" CssClass="input-modern-full" />
@@ -3159,6 +3188,15 @@
                                         </asp:Panel>
                                         <asp:Label ID="lblMensajeAutorizacionFirmada" runat="server" EnableViewState="false" style="font-size: 12px; display: block; margin-top: 6px;"></asp:Label>
                                     </asp:Panel>
+                                </asp:Panel>
+                                <asp:Panel ID="pnlValorAproximadoSolicitar" runat="server" Visible="False" CssClass="crm-section valor-aproximado-solicitar">
+                                    <div class="valor-aproximado-grid">
+                                        <div class="form-item" style="margin-bottom: 0;">
+                                            <label for="<%= txtValorAproximadoSolicitar.ClientID %>" class="label-modern" style="font-weight: 700; color: #075985; white-space: nowrap;">VALOR APROXIMADO A SOLICITAR (USD)</label>
+                                            <asp:TextBox ID="txtValorAproximadoSolicitar" runat="server" CssClass="input-modern-full" MaxLength="19" placeholder="0.00" oninput="filtrarNumeroDecimal(this)" onkeypress="return permitirNumeroDecimal(event,this)" inputmode="decimal" />
+                                        </div>
+                                        <small class="text-help" style="display: block; margin: 0; color: #475569; font-size: 12.5px; line-height: 1.45;">Ingrese un valor estimado de devolución que el cliente considera que podría recuperar. Análisis verificará y confirmará el importe durante el preanálisis.</small>
+                                    </div>
                                 </asp:Panel>
                                 <asp:Panel ID="pnlRequisitos" runat="server" Visible="False" CssClass="requirements-panel contabilidad-requirements-panel service-requirements-panel crm-section" Style="margin-bottom: 20px;">
                                     <div class="req-title crm-section-header">REQUISITOS</div>

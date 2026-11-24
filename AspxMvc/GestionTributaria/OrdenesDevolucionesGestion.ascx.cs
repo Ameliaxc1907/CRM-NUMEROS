@@ -246,6 +246,15 @@ namespace AspxMvc.GestionTributaria
                 lblImporteVenta.Text = "Total del servicio: USD " + Convert.ToDecimal(fila["TotalVenta"]).ToString("N2")
                     + " · Valor a recuperar: " + recTexto;
             }
+            else if (OrdenesDevolucionesService.EsServicioRetencionIvaId(servicioId)
+                && (preanalisis || (fila.Table.Columns.Contains("EstadoOrden") && Convert.ToString(fila["EstadoOrden"]) == OrdenesDevolucionesService.EstadoPreanalisis)))
+            {
+                bool tieneRec = fila["ValorRecuperable"] != DBNull.Value;
+                string recTexto = tieneRec ? "USD " + valRecuperable.ToString("N2") : "Pendiente de ingreso";
+                string difTexto = tieneRec ? " · Diferencia: USD " + (valSolicitado - valRecuperable).ToString("N2") : string.Empty;
+                lblImporteVenta.Text = "Valor aproximado indicado por Comercial: USD " + valSolicitado.ToString("N2")
+                    + " · Valor recuperable determinado por Análisis: " + recTexto + difTexto;
+            }
             else if (Bandeja == "DEVUELTAS" || esIvaEspecial)
             {
                 lblImporteVenta.Text = "Total de la venta: USD " + Convert.ToDecimal(fila["TotalVenta"]).ToString("N2")

@@ -173,6 +173,13 @@ namespace AspxMvc
                 pnlResumenEconomicoServicio.Visible = !sinPrecioVenta;
             if (pnlCondicionesPago != null)
                 pnlCondicionesPago.Visible = !esPreanalisisRetencionIva;
+            if (pnlValorAproximadoSolicitar != null)
+                pnlValorAproximadoSolicitar.Visible = esPreanalisisRetencionIva;
+            if (esPreanalisisRetencionIva)
+            {
+                if (pnlRequisitos != null) pnlRequisitos.Visible = false;
+                if (pnlContratoRequerido != null) pnlContratoRequerido.Visible = false;
+            }
 
             if (sinPrecioVenta)
             {
@@ -1915,6 +1922,7 @@ namespace AspxMvc
             txtValorSolicitar.Text = "";
             txtValorReclamo.Text = "";
             txtValorSaldoFavorEstimado.Text = "";
+            if (txtValorAproximadoSolicitar != null) txtValorAproximadoSolicitar.Text = "";
             txtTasa.Text = "";
             txtExtra.Text = "";
             txtDescuento.Text = "0";
@@ -3062,7 +3070,8 @@ namespace AspxMvc
             if (!requiereContrato)
                 return;
 
-            if (ContratoServicios.OcultarInterfazContrato(ddlServicios.SelectedItem.Text) && rdgRequisitos.Items.Count == 0)
+            if (EsSolicitudPreanalisisRetencionIva()
+                || (ContratoServicios.OcultarInterfazContrato(ddlServicios.SelectedItem.Text) && rdgRequisitos.Items.Count == 0))
                 pnlRequisitos.Visible = false;
             else
                 pnlRequisitos.Visible = true;
@@ -3931,6 +3940,9 @@ namespace AspxMvc
                 if (pnlAnticipo != null) pnlAnticipo.Visible = false;
                 if (pnlAnticipoPagoDevolucion != null) pnlAnticipoPagoDevolucion.Visible = false;
                 if (txtAnticipo != null) txtAnticipo.Text = "0";
+                const string institucionSri = "Servicio de Rentas Internas (SRI)";
+                if (ddlInstitucionTramite != null && ddlInstitucionTramite.Items.FindByValue(institucionSri) != null)
+                    ddlInstitucionTramite.SelectedValue = institucionSri;
                 return 0m;
             }
             if (EsModoVentaDefinitivaDevolucion())
@@ -5169,7 +5181,7 @@ namespace AspxMvc
                             MarcarRequisitosNoAplicaPorDefecto();
                     }
 
-                    if (EsServicioDevolucionSeleccionado())
+                    if (EsServicioDevolucionSeleccionado() && !EsSolicitudPreanalisisRetencionIva())
                     {
                         if (pnlRequisitos != null) pnlRequisitos.Visible = true;
                     }
@@ -5747,6 +5759,7 @@ namespace AspxMvc
             txtTasa.Text = "";
             txtValorReclamo.Text = "";
             txtValorSaldoFavorEstimado.Text = "";
+            if (txtValorAproximadoSolicitar != null) txtValorAproximadoSolicitar.Text = "";
             MostrarCamposPorcentajeCotizacion(false);
             lblMensaje.Text = "";
             ConfigurarBotonesYPreciosDevolucion();
@@ -5762,6 +5775,12 @@ namespace AspxMvc
 
         protected void ddlCondiciones_SelectedIndexChanged(object sender, EventArgs e)
         {
+            if (EsModoVentaDefinitivaDevolucion())
+            {
+                AplicarRestriccionesPagoServicio();
+                calculoTotal();
+                return;
+            }
             if (EsServicioPagoInmediatoSeleccionado())
             {
                 AplicarRestriccionesPagoServicio();

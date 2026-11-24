@@ -2268,5 +2268,7 @@ namespace AspxMvc
         protected global::System.Web.UI.WebControls.TextBox txtReferenciaAnticipoDev;
         protected global::System.Web.UI.WebControls.FileUpload fuComprobanteAnticipoDev;
         protected global::System.Web.UI.WebControls.TextBox txtObservacionAnticipoDev;
+        protected global::System.Web.UI.WebControls.Panel pnlValorAproximadoSolicitar;
+        protected global::System.Web.UI.WebControls.TextBox txtValorAproximadoSolicitar;
     }
 }

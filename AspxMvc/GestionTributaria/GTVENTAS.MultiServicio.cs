@@ -210,20 +210,34 @@ namespace AspxMvc
 
             if (EsModoVentaDefinitivaDevolucion())
             {
-                if (ddlCondiciones.Items.FindByValue(CondicionContado) == null || ddlCondiciones.Items.FindByValue(CondicionCredito) == null)
+                if (ddlCondiciones.Items.FindByValue(CondicionContado) == null)
                     cargaCondiciones();
                 ListItem sinAnticipo = ddlCondiciones.Items.FindByValue(CondicionSinAnticipo);
                 if (sinAnticipo != null)
                     ddlCondiciones.Items.Remove(sinAnticipo);
                 ListItem contadoItem = ddlCondiciones.Items.FindByValue(CondicionContado);
-                if (contadoItem != null)
+                if (contadoItem == null)
+                {
+                    contadoItem = new ListItem("CONTADO", CondicionContado);
+                    ddlCondiciones.Items.Add(contadoItem);
+                }
+                else
+                {
                     contadoItem.Text = "CONTADO";
+                }
                 ListItem creditoItem = ddlCondiciones.Items.FindByValue(CondicionCredito);
-                if (creditoItem != null)
+                if (creditoItem == null)
+                {
+                    creditoItem = new ListItem("CON ANTICIPO", CondicionCredito);
+                    ddlCondiciones.Items.Add(creditoItem);
+                }
+                else
+                {
                     creditoItem.Text = "CON ANTICIPO";
+                }
                 if (!string.IsNullOrWhiteSpace(seleccionAnterior) && ddlCondiciones.Items.FindByValue(seleccionAnterior) != null)
                     ddlCondiciones.SelectedValue = seleccionAnterior;
-                else if (contadoItem != null)
+                else
                     ddlCondiciones.SelectedValue = CondicionContado;
             }
             else if (esGrupo1Credito)
@@ -285,6 +299,28 @@ namespace AspxMvc
             }
             catch (InvalidOperationException ex) { mostrarMensaje(ex.Message); return false; }
 
+            decimal valorAproximadoPreanalisis = 0m;
+            if (preanalisisDevolucion && EsSolicitudPreanalisisRetencionIva() && txtValorAproximadoSolicitar != null)
+            {
+                string rawAprox = (txtValorAproximadoSolicitar.Text ?? string.Empty).Trim();
+                if (!string.IsNullOrEmpty(rawAprox))
+                {
+                    string normAprox = rawAprox.Replace(',', '.');
+                    decimal parsedAprox;
+                    if (!decimal.TryParse(normAprox, NumberStyles.Number, CultureInfo.InvariantCulture, out parsedAprox))
+                    {
+                        mostrarMensaje("INGRESE UN VALOR APROXIMADO A SOLICITAR VÁLIDO.");
+                        return false;
+                    }
+                    if (parsedAprox < 0m)
+                    {
+                        mostrarMensaje("EL VALOR APROXIMADO A SOLICITAR NO PUEDE SER NEGATIVO.");
+                        return false;
+                    }
+                    valorAproximadoPreanalisis = decimal.Round(parsedAprox, 2, MidpointRounding.AwayFromZero);
+                }
+            }
+
             bool sinPrecioVentaIvaEspecial = !EsModoCotizacion()
                 && (GestionTributaria.OrdenesDevolucionesService.EsServicioIvaEspecialSinPrecioVenta(idServicio)
                     || (preanalisisDevolucion && EsSolicitudPreanalisisRetencionIva()));
@@ -334,7 +370,8 @@ namespace AspxMvc
                 mostrarMensaje("INGRESE EL BANCO Y EL NÚMERO DE COMPROBANTE PARA LA VENTA");
                 return false;
             }
-            if (validarFormulario && EsServicioConInstitucion(servicio.descripcion) &&
+            bool esPreanalisisRetIva = preanalisisDevolucion && EsSolicitudPreanalisisRetencionIva();
+            if (validarFormulario && !esPreanalisisRetIva && EsServicioConInstitucion(servicio.descripcion) &&
                 string.IsNullOrWhiteSpace(ddlInstitucionTramite.SelectedValue))
             {
                 mostrarMensaje("SELECCIONE LA INSTITUCIÓN DEL TRÁMITE");
@@ -375,7 +412,9 @@ namespace AspxMvc
                 CondicionPago = condicion,
                 BancoPago = !contadoAlFinalizar && !EsModoCotizacion() && (condicion == CondicionContado || condicion == CondicionCredito) ? ObtenerBancoPago() : null,
                 NumeroComprobante = !contadoAlFinalizar && !EsModoCotizacion() && (condicion == CondicionContado || condicion == CondicionCredito) ? txtNumeroComprobante.Text.Trim() : null,
-                Institucion = EsServicioConInstitucion(servicio.descripcion) ? ddlInstitucionTramite.SelectedValue : null,
+                Institucion = esPreanalisisRetIva
+                    ? (string.IsNullOrWhiteSpace(ddlInstitucionTramite.SelectedValue) ? "Servicio de Rentas Internas (SRI)" : ddlInstitucionTramite.SelectedValue)
+                    : (EsServicioConInstitucion(servicio.descripcion) ? ddlInstitucionTramite.SelectedValue : null),
                 Detalle = ObtenerDetallePeriodoRevision(),
                 Especificaciones = txtEspecificaciones.Text,
                 FechaEntrega = txtFechaEntrega.SelectedDate,
@@ -388,7 +427,9 @@ namespace AspxMvc
                 AnioHasta = periodo.anioHasta,
                 MesHasta = periodo.mesHasta ?? "",
                 TasaDevolucion = sinPrecioVentaIvaEspecial ? 0m : v.validaNum(txtTasa.Text),
-                ValorReclamo = sinPrecioVentaIvaEspecial ? 0m : v.validaNum(txtValorReclamo.Text),
+                ValorReclamo = (preanalisisDevolucion && EsSolicitudPreanalisisRetencionIva())
+                    ? valorAproximadoPreanalisis
+                    : (sinPrecioVentaIvaEspecial ? 0m : v.validaNum(txtValorReclamo.Text)),
                 ValorSaldoFavorEstimado = GestionTributaria.OrdenesDevolucionesService.EsServicioRentaPorDescripcion(servicio.descripcion) ? (decimal?)v.validaNum(txtValorSaldoFavorEstimado.Text) : null,
                 IdColaboradorSolicitudTasa9 = ObtenerColaboradorSolicitudTasa9(),
                 EstadoInterno = condicion == CondicionSinAnticipo ? "COORDINADORC" : "PROCESADO",
