@@ -1416,6 +1416,8 @@ END;",
             }
         }
 
+        internal const string InstitucionSri = "Servicio de Rentas Internas (SRI)";
+
         internal static readonly int[] ServiciosDevolucionIds = { 60, 61, 66, 67, 68, 69 };
 
         internal static bool EsServicioDevolucionId(int servicioId)

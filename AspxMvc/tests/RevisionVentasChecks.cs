@@ -151,7 +151,20 @@ internal static class RevisionVentasChecks
             CallPage(pagina, "cargaServicios");
             Check(servicios.Items.Cast<ListItem>().Skip(1).Select(i => int.Parse(i.Value)).OrderBy(i => i).SequenceEqual(esperados),
                 pagina.GetType().Name + " conserva el catálogo de seis devoluciones sin incluir otros servicios tributarios");
+            Check(esperados.All(id =>
+            {
+                servicios.SelectedValue = id.ToString();
+                return (bool)CallPage(pagina, "UsaInstitucionSri") && !(bool)CallPage(pagina, "RequiereSeleccionInstitucion");
+            }), pagina.GetType().Name + " asigna SRI y omite la selección en los seis tipos de devolución");
         }
+        var condiciones = new DropDownList();
+        condiciones.Items.Add(new ListItem("Sin anticipo", "3"));
+        Field(edicion, "ddlCondiciones", condiciones);
+        Field(edicion, "txtAnticipo", new TextBox { Text = "0" });
+        var borrador = new GTCLIENTESSERVICIOS { sec = 1, institucion = "IESS Patronal" };
+        CallPage(edicion, "GuardarDatosPagoEdicion", borrador);
+        Check(borrador.institucion == "Servicio de Rentas Internas (SRI)",
+            "Al guardar el borrador se reemplaza la institución anterior por el valor de SRI");
     }
     private static void BillingControls()
     {
