@@ -88,8 +88,15 @@ namespace AspxMvc
             return ServiciosPorPorcentajeCotizacion.Contains(NormalizarTextoCotizacion(servicio));
         }
 
-        private bool EsServicioConInstitucionSeleccionado()
+        private bool UsaInstitucionSri()
         {
+            return !EsModoCotizacion() && (EsModoDevoluciones()
+                || GestionTributaria.OrdenesDevolucionesService.EsServicioDevolucionId(v.validaNumInt(ddlServicios.SelectedValue)));
+        }
+
+        private bool RequiereSeleccionInstitucion()
+        {
+            if (UsaInstitucionSri()) return false;
             Datos.GTSERVICIOS servicio = ServicioSeleccionadoCotizacion();
             return servicio != null && EsServicioConInstitucion(servicio.descripcion);
         }
@@ -3959,7 +3966,7 @@ namespace AspxMvc
                     if (conAnticipoDef && txtFechaAnticipoDev != null && string.IsNullOrWhiteSpace(txtFechaAnticipoDev.Text))
                         txtFechaAnticipoDev.Text = DateTime.Today.ToString("yyyy-MM-dd");
                 }
-                bool reqInst = EsServicioConInstitucionSeleccionado();
+                bool reqInst = RequiereSeleccionInstitucion();
                 if (pnlDatosComprobante != null) pnlDatosComprobante.Visible = reqInst;
                 if (pnlBancoPago != null) pnlBancoPago.Visible = false;
                 if (pnlNumeroComprobante != null) pnlNumeroComprobante.Visible = false;
@@ -3985,7 +3992,7 @@ namespace AspxMvc
 
             bool requiereComprobante = !contadoAlFinalizar && !EsModoCotizacion() &&
                 (condicion == CondicionContado || condicion == CondicionCredito);
-            bool requiereInstitucion = EsServicioConInstitucionSeleccionado();
+            bool requiereInstitucion = RequiereSeleccionInstitucion();
             bool comprobanteObligatorio = !contadoAlFinalizar && RequiereComprobanteVenta(EsModoDevoluciones(), EsModoCotizacion(), condicion);
             pnlBancoPago.Controls.OfType<Label>().First().Text = comprobanteObligatorio ? "Banco *" : "Banco (opcional)";
             pnlNumeroComprobante.Controls.OfType<Label>().First().Text = comprobanteObligatorio ? "No. de Comprobante *" : "No. de Comprobante (opcional)";
@@ -4328,7 +4335,7 @@ namespace AspxMvc
                     return false;
                 }
             }
-            if (EsServicioConInstitucionSeleccionado() && string.IsNullOrWhiteSpace(ddlInstitucionTramite.SelectedValue))
+            if (RequiereSeleccionInstitucion() && string.IsNullOrWhiteSpace(ddlInstitucionTramite.SelectedValue))
             {
                 mostrarMensaje("SELECCIONE LA INSTITUCIÓN DEL TRÁMITE");
                 return false;
@@ -4568,7 +4575,8 @@ namespace AspxMvc
 
                 c.idCliente = v.validaNumInt(txtNombreC.Entries[0].Value);
                 c.idServicio = v.validaNumInt(ddlServicios.SelectedValue);
-                c.institucion = EsServicioConInstitucionSeleccionado() ? ddlInstitucionTramite.SelectedValue : null;
+                c.institucion = UsaInstitucionSri() ? GestionTributaria.OrdenesDevolucionesService.InstitucionSri
+                    : (RequiereSeleccionInstitucion() ? ddlInstitucionTramite.SelectedValue : null);
                 c.idVendedor1 = ObtenerIdVendedorPrincipal();
                 c.idVendedor2 = ObtenerIdVendedorCompartido();
                 c.porcentajeIva = PorcentajeIvaCotizacionActual();

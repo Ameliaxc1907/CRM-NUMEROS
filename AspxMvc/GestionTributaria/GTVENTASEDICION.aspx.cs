@@ -48,9 +48,15 @@ namespace AspxMvc.GestionTributaria
         Clases.valida v = new Clases.valida();
         int contProceso = 0;
 
-        private bool EsServicioConInstitucionSeleccionado()
+        private bool UsaInstitucionSri()
         {
-            return ddlServicios.SelectedItem != null &&
+            return !EsOperacionActualCotizacion() && (Convert.ToBoolean(ViewState["VentaDevolucionesEdicion"] ?? false)
+                || OrdenesDevolucionesService.EsServicioDevolucionId(v.validaNumInt(ddlServicios.SelectedValue)));
+        }
+
+        private bool RequiereSeleccionInstitucion()
+        {
+            return !UsaInstitucionSri() && ddlServicios.SelectedItem != null &&
                 ServiciosConInstitucion.Contains((ddlServicios.SelectedItem.Text ?? string.Empty).Trim());
         }
 
@@ -58,7 +64,7 @@ namespace AspxMvc.GestionTributaria
         {
             bool requiereComprobante = !EsContadoAlFinalizarEdicion() &&
                 (ddlCondiciones.SelectedValue == CondicionContado || ddlCondiciones.SelectedValue == CondicionCredito);
-            bool requiereInstitucion = EsServicioConInstitucionSeleccionado();
+            bool requiereInstitucion = RequiereSeleccionInstitucion();
             pnlDatosPagoEdicion.Visible = requiereComprobante || requiereInstitucion;
             pnlBancoPagoEdicion.Visible = pnlNumeroComprobanteEdicion.Visible = requiereComprobante;
             pnlInstitucionTramiteEdicion.Visible = requiereInstitucion;
@@ -104,9 +110,8 @@ namespace AspxMvc.GestionTributaria
                       " | No. de Comprobante: " + (txtNumeroComprobanteEdicion.Text ?? string.Empty).Trim()
                     : null;
             }
-            venta.institucion = EsServicioConInstitucionSeleccionado()
-                ? ddlInstitucionTramiteEdicion.SelectedValue
-                : null;
+            venta.institucion = UsaInstitucionSri() ? OrdenesDevolucionesService.InstitucionSri
+                : (RequiereSeleccionInstitucion() ? ddlInstitucionTramiteEdicion.SelectedValue : null);
         }
 
         private static bool EsCotizacion(Datos.GTCLIENTESSERVICIOS registro)
@@ -244,7 +249,7 @@ namespace AspxMvc.GestionTributaria
                 mostrarMensaje(errorSaldoEfact);
                 return false;
             }
-            if (EsServicioConInstitucionSeleccionado() &&
+            if (RequiereSeleccionInstitucion() &&
                 string.IsNullOrWhiteSpace(ddlInstitucionTramiteEdicion.SelectedValue))
             {
                 mostrarMensaje("SELECCIONE LA INSTITUCIÓN DEL TRÁMITE");
@@ -856,6 +861,7 @@ namespace AspxMvc.GestionTributaria
                 txtDetalle.Text = c.Detalle;
                 bool esDevolucion = CargarDatosRevisionVenta(c.sec)
                     || OrdenesDevolucionesService.EsServicioDevolucionId(c.idServicio.GetValueOrDefault());
+                ViewState["VentaDevolucionesEdicion"] = esDevolucion;
                 ddlServicioLinea.Enabled = !esDevolucion;
                 ddlServiciosPeriodicos.Enabled = !esDevolucion;
                 try
@@ -1802,6 +1808,7 @@ namespace AspxMvc.GestionTributaria
             lblAprobado.Text = "";
             lblIdVenta.Text = "";
             ViewState["ServicioConfiguracionOriginal"] = null;
+            ViewState["VentaDevolucionesEdicion"] = null;
             if (!ddlServicioLinea.Enabled)
             {
                 ddlServicioLinea.Enabled = ddlServiciosPeriodicos.Enabled = true;

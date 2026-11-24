@@ -370,8 +370,7 @@ namespace AspxMvc
                 mostrarMensaje("INGRESE EL BANCO Y EL NÚMERO DE COMPROBANTE PARA LA VENTA");
                 return false;
             }
-            bool esPreanalisisRetIva = preanalisisDevolucion && EsSolicitudPreanalisisRetencionIva();
-            if (validarFormulario && !esPreanalisisRetIva && EsServicioConInstitucion(servicio.descripcion) &&
+            if (validarFormulario && (EsModoCotizacion() || !devolucion) && EsServicioConInstitucion(servicio.descripcion) &&
                 string.IsNullOrWhiteSpace(ddlInstitucionTramite.SelectedValue))
             {
                 mostrarMensaje("SELECCIONE LA INSTITUCIÓN DEL TRÁMITE");
@@ -412,8 +411,8 @@ namespace AspxMvc
                 CondicionPago = condicion,
                 BancoPago = !contadoAlFinalizar && !EsModoCotizacion() && (condicion == CondicionContado || condicion == CondicionCredito) ? ObtenerBancoPago() : null,
                 NumeroComprobante = !contadoAlFinalizar && !EsModoCotizacion() && (condicion == CondicionContado || condicion == CondicionCredito) ? txtNumeroComprobante.Text.Trim() : null,
-                Institucion = esPreanalisisRetIva
-                    ? (string.IsNullOrWhiteSpace(ddlInstitucionTramite.SelectedValue) ? "Servicio de Rentas Internas (SRI)" : ddlInstitucionTramite.SelectedValue)
+                Institucion = !EsModoCotizacion() && devolucion
+                    ? GestionTributaria.OrdenesDevolucionesService.InstitucionSri
                     : (EsServicioConInstitucion(servicio.descripcion) ? ddlInstitucionTramite.SelectedValue : null),
                 Detalle = ObtenerDetallePeriodoRevision(),
                 Especificaciones = txtEspecificaciones.Text,
@@ -801,7 +800,8 @@ namespace AspxMvc
                 return;
             }
 
-            if (servicios.Any(item => EsServicioConInstitucion(item.Servicio) && string.IsNullOrWhiteSpace(item.Institucion)))
+            if (servicios.Any(item => (esCotizacion || !item.EsVentaDevoluciones)
+                && EsServicioConInstitucion(item.Servicio) && string.IsNullOrWhiteSpace(item.Institucion)))
             {
                 mostrarMensaje("SELECCIONE LA INSTITUCIÓN EN CADA SERVICIO DE TRÁMITE");
                 return;
@@ -919,7 +919,8 @@ namespace AspxMvc
                         registro.acuerdoPago = !esCotizacion && (item.CondicionPago == CondicionContado || item.CondicionPago == CondicionCredito)
                                 && (!string.IsNullOrWhiteSpace(item.BancoPago) || !string.IsNullOrWhiteSpace(item.NumeroComprobante))
                                 ? "Banco: " + item.BancoPago + " | No. de Comprobante: " + item.NumeroComprobante : null;
-                        registro.institucion = item.Institucion;
+                        registro.institucion = !esCotizacion && item.EsVentaDevoluciones
+                            ? GestionTributaria.OrdenesDevolucionesService.InstitucionSri : item.Institucion;
                         registro.Especificaciones = item.Especificaciones;
                         registro.FechaEntrega = item.FechaEntrega;
                         registro.idCliente = item.IdCliente;
