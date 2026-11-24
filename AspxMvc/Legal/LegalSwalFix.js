@@ -55,16 +55,85 @@
         } catch (e) { }
     }
 
+    var menuSocInyectado = false;
+    var menuSocObs = null;
+
+    function inyectarMenuSociedadesLegal() {
+        try {
+            if (menuSocInyectado) {
+                if (menuSocObs) { try { menuSocObs.disconnect(); } catch (e) { } menuSocObs = null; }
+                return;
+            }
+            var menu = document.getElementById('RadMenu1') || document.querySelector('.custom-side-menu');
+            if (!menu) return;
+            var existing = menu.querySelector('a[href*="Sociedades.aspx"], a[href*="sociedades.aspx"]');
+            var isSocPage = window.location.pathname.toLowerCase().indexOf('sociedades.aspx') >= 0;
+            if (!existing) {
+                var paisLink = menu.querySelector('a[href*="Paises.aspx"], a[href*="paises.aspx"]');
+                var paisItem = paisLink ? paisLink.closest('.rmItem') : null;
+                if (paisItem && paisItem.parentNode) {
+                    var li = paisItem.cloneNode(true);
+                    li.classList.remove('is-active', 'is-current', 'is-active-branch');
+                    var a = li.querySelector('a');
+                    if (a) {
+                        var origHref = paisLink.getAttribute('href') || 'Paises.aspx';
+                        a.setAttribute('href', origHref.replace(/Paises\.aspx/i, 'Sociedades.aspx'));
+                        a.classList.remove('rmSelected', 'is-active', 'is-current');
+                        a.removeAttribute('aria-current');
+                        var txt = a.querySelector('.rmText');
+                        if (txt) txt.textContent = 'Sociedades';
+                        else a.textContent = 'Sociedades';
+                        var ic = a.querySelector('.sidebar-nav-icon');
+                        if (ic) {
+                            ic.className = 'sidebar-nav-icon sidebar-nav-icon--building';
+                            ic.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01"/><path d="M16 6h.01"/><path d="M12 6h.01"/><path d="M12 10h.01"/><path d="M12 14h.01"/><path d="M16 10h.01"/><path d="M16 14h.01"/><path d="M8 10h.01"/><path d="M8 14h.01"/></svg>';
+                        }
+                    }
+                    if (paisItem.nextSibling) paisItem.parentNode.insertBefore(li, paisItem.nextSibling);
+                    else paisItem.parentNode.appendChild(li);
+                    existing = a;
+                }
+            }
+            if (existing) {
+                menuSocInyectado = true;
+                if (menuSocObs) { try { menuSocObs.disconnect(); } catch (e) { } menuSocObs = null; }
+            }
+            if (isSocPage && existing) {
+                var allItems = menu.querySelectorAll('.rmItem');
+                for (var i = 0; i < allItems.length; i++) {
+                    allItems[i].classList.remove('is-active', 'is-current', 'is-active-branch');
+                    var lnk = allItems[i].querySelector('a');
+                    if (lnk) {
+                        lnk.classList.remove('rmSelected', 'is-active', 'is-current');
+                        lnk.removeAttribute('aria-current');
+                    }
+                }
+                var socItem = existing.closest('.rmItem');
+                if (socItem) socItem.classList.add('is-active', 'is-current');
+                existing.classList.add('rmSelected', 'is-active', 'is-current');
+                existing.setAttribute('aria-current', 'page');
+            }
+        } catch (e) { }
+    }
+
     window.ocultarProcesandoLegal = ocultarProcesandoLegal;
     hookSwal();
     document.addEventListener('DOMContentLoaded', function () {
         hookSwal();
         hookPageRequestManager();
         ocultarProcesandoLegal();
+        inyectarMenuSociedadesLegal();
+        if (!menuSocInyectado && window.MutationObserver && document.body) {
+            menuSocObs = new MutationObserver(function () {
+                inyectarMenuSociedadesLegal();
+            });
+            menuSocObs.observe(document.body, { childList: true, subtree: true });
+        }
     });
     window.addEventListener('load', function () {
         hookSwal();
         hookPageRequestManager();
         ocultarProcesandoLegal();
+        inyectarMenuSociedadesLegal();
     });
 })();
