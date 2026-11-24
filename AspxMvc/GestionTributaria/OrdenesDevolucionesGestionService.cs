@@ -39,10 +39,10 @@ namespace AspxMvc.GestionTributaria
                     OR EXISTS(SELECT 1 FROM dbo.AnalisisOportunidadTramite A1
                         JOIN dbo.GTSEGUIMIENTOTRAMITES T1 ON T1.idOportunidad=A1.Id
                         WHERE A1.VentaId=V.sec AND T1.resolucionValidada=1 AND T1.fechaAcreditacionFinal<=GETDATE())))
-            OR (V.idServicio IN (66,67)
-                AND EXISTS(SELECT 1 FROM dbo.GTORDENESDEVOLUCIONES O66
-                    JOIN dbo.GTOrdenDevolucionGestion G66 ON G66.OrdenId=O66.Id
-                    WHERE O66.VentaId=V.sec AND G66.Departamento='COBRANZA' AND G66.Etapa='EN_COBRANZA' AND G66.Aceptacion='ACEPTADA'))
+            OR (V.idServicio IN (66,67,68,69)
+                AND EXISTS(SELECT 1 FROM dbo.GTORDENESDEVOLUCIONES OA
+                    JOIN dbo.GTOrdenDevolucionGestion GA ON GA.OrdenId=OA.Id
+                    WHERE OA.VentaId=V.sec AND GA.Departamento='COBRANZA' AND GA.Etapa='EN_COBRANZA' AND GA.Aceptacion='ACEPTADA'))
             OR (((V.idServicio=61 AND EXISTS(SELECT 1 FROM dbo.GTCLIENTEGRUPOTERCERAEDAD C1 WHERE C1.ClienteId=V.idCliente AND C1.Grupo=1))
                     OR (V.idServicio IN (66,67,68,69) AND ISNULL(V.NegociacionConNumeros,0)=0))
                 AND EXISTS(SELECT 1 FROM dbo.AnalisisOportunidadTramite A
@@ -81,9 +81,14 @@ namespace AspxMvc.GestionTributaria
             }
         }
 
+        private static bool EsPerfilAdministrativo(int perfil)
+        {
+            return perfil == 1 || perfil == 7 || perfil == 13;
+        }
+
         internal static bool PerfilDelArea(int perfil, string area)
         {
-            if (perfil == 1 || perfil == 7 || perfil == 13) return true;
+            if (EsPerfilAdministrativo(perfil)) return true;
             return area == "ANALISIS" ? perfil == 4 || perfil == 10
                 : area == "COMERCIAL" ? perfil == 2 || perfil == 3
                 : area == "SERVICIO_CLIENTE" ? perfil == 5 || perfil == 8
@@ -114,7 +119,7 @@ namespace AspxMvc.GestionTributaria
             return estado != "CANCELAR" && estado != "FINALIZADO";
         }
 
-        internal static void ExigirAccesoDocumental(int ordenId, int usuario, bool requiereRenta)
+        internal static void ExigirAccesoDocumental(int ordenId, int usuario, bool requiereRenta, bool cargaObligatoriaRenta = false)
         {
             if (ordenId <= 0 || usuario <= 0)
                 throw new InvalidOperationException("Orden o usuario no válido para gestionar el expediente.");
@@ -122,7 +127,7 @@ namespace AspxMvc.GestionTributaria
             using (var db = new Datos.DB_9AE444_facturacionAvEntities())
             {
                 var acceso = db.Database.SqlQuery<AccesoDocumental>(@"
-SELECT O.Id AS OrdenId,O.VentaId,O.Estado,O.CreadoPor,G.Etapa,G.Departamento,
+SELECT O.Id AS OrdenId,O.VentaId,O.Estado,O.CreadoPor,G.Etapa,G.Departamento,G.Aceptacion,
        V.asignacionUsuario,S.idServicio AS ServicioId,S.descripcion AS Servicio
 FROM dbo.GTORDENESDEVOLUCIONES O
 JOIN dbo.GTCLIENTESSERVICIOS V ON V.sec=O.VentaId
@@ -136,11 +141,11 @@ WHERE O.Id=@orden AND ISNULL(V.estadoEliminado,'NO')<>'SI' AND ISNULL(V.estado,'
                 bool asignacionFlujo = !string.IsNullOrEmpty(area) && area != "ANALISIS" && db.GTFLUJOESTADO.Any(f => f.idServicioFlujo == acceso.VentaId
                     && f.idReceptor == usuario && f.origen == "FLUJO" && f.estado == "PENDIENTE" && f.atendido != true);
 
-                ValidarAccesoDocumental(acceso, usuario, perfil, requiereRenta, asignacionFlujo);
+                ValidarAccesoDocumental(acceso, usuario, perfil, requiereRenta, asignacionFlujo, cargaObligatoriaRenta);
             }
         }
 
-        internal static void ValidarAccesoDocumental(AccesoDocumental acceso, int usuario, int perfil, bool requiereRenta, bool asignacionFlujo)
+        internal static void ValidarAccesoDocumental(AccesoDocumental acceso, int usuario, int perfil, bool requiereRenta, bool asignacionFlujo, bool cargaObligatoriaRenta = false)
         {
             if (acceso == null || !EstadoOrdenActivoParaDocumentos(acceso.Estado)
                 || !OrdenesDevolucionesService.EsServicioDevolucionId(acceso.ServicioId))
@@ -151,6 +156,12 @@ WHERE O.Id=@orden AND ISNULL(V.estadoEliminado,'NO')<>'SI' AND ISNULL(V.estado,'
             string area = (acceso.Departamento ?? string.Empty).Trim().ToUpperInvariant();
             if (!EtapaPermiteGestionDocumental(area, acceso.Etapa))
                 throw new InvalidOperationException("La orden no está en una etapa habilitada para gestionar documentos.");
+
+            if (cargaObligatoriaRenta && requiereRenta && usuario > 0 && EsPerfilAdministrativo(perfil)
+                && (area == "COMERCIAL" || area == "SERVICIO_CLIENTE")
+                && acceso.Estado == OrdenesDevolucionesService.EstadoPreanalisis
+                && acceso.Etapa == "ACEPTADA" && acceso.Aceptacion == "ACEPTADA")
+                return;
 
             // Al registrar la venta aún no existe gestión de bandeja: conserva el vínculo con su creador.
             bool otraOrdenInicial = string.IsNullOrEmpty(area) && acceso.CreadoPor != usuario
@@ -252,14 +263,13 @@ WHERE O.Id=@orden AND ISNULL(V.estadoEliminado,'NO')<>'SI' AND ISNULL(V.estado,'
                 ISNULL(V.TasaDevolucion,0) AS TasaDevolucion,ISNULL(V.valor,0) AS ValorBase,
                 ISNULL(TRY_CAST(REPLACE(V.rebaja,',','.') AS decimal(18,2)),0) AS DescuentoPorcentaje,
                 ISNULL(V.cargoExtra,0) AS CargoExtra,ISNULL(V.porcentajeIva,15) AS PorcentajeIva,ISNULL(V.iva,0) AS ValorIva,
-                CASE WHEN " + ServicioDevolucionLiquidacionSql + @" THEN 1 ELSE 0 END AS ServicioDevolucionLiquidacionSql,
                 (SELECT TOP 1 seguimiento.sec FROM dbo.GTSEGUIMIENTOTRAMITES seguimiento
                     JOIN dbo.AnalisisOportunidadTramite oportunidad ON oportunidad.Id=seguimiento.idOportunidad
                     WHERE oportunidad.VentaId=V.sec AND seguimiento.activo=1 AND seguimiento.resolucionValidada=1
                     AND (seguimiento.estadoCrm='CONTESTACION' OR seguimiento.estadoSri='CONTESTACION')
                     ORDER BY seguimiento.sec DESC) AS TramiteLiquidacionId,
                 ISNULL(V.EstadoPago,'PENDIENTE') AS EstadoPago,V.condicionesPago,ISNULL(CG.Grupo,2) AS Grupo,
-                CASE WHEN " + Grupo2GestionadoSql.Replace("s.", "V.") + @" THEN 0 ELSE ISNULL(V.anticipo,0) END
+                CASE WHEN " + Grupo2GestionadoSql.Replace("s.", "V.") + " OR " + ServicioDevolucionLiquidacionSql + @" THEN 0 ELSE ISNULL(V.anticipo,0) END
                     +ISNULL((SELECT SUM(P.pago) FROM dbo.GTPAGOSERVICIOS P WHERE P.idServicio=V.sec AND ISNULL(P.estado,'') NOT IN ('ANULADO','ELIMINADO')),0)
                     +ISNULL((SELECT SUM(P.MontoPagado) FROM dbo.CobranzaPago P JOIN dbo.CobranzaDocumento D ON D.IdDocumentoCartera=P.IdDocumentoCartera
                     WHERE D.OrigenDocumento='GTCLIENTESSERVICIOS' AND D.IdOrigen=V.sec AND D.IdCliente=V.idCliente AND P.IdCliente=V.idCliente
@@ -302,25 +312,13 @@ WHERE O.Id=@orden AND ISNULL(V.estadoEliminado,'NO')<>'SI' AND ISNULL(V.estado,'
                 tabla.Columns.Add("SaldoDisponiblePago", typeof(decimal));
                 foreach (DataRow fila in tabla.Rows)
                 {
-                    bool esRenta = fila["ServicioDevolucionLiquidacionSql"] != DBNull.Value ? Convert.ToBoolean(fila["ServicioDevolucionLiquidacionSql"]) : OrdenesDevolucionesService.EsServicioRentaPorDescripcion(Convert.ToString(fila["Servicio"]));
-                    if (esRenta)
-                    {
-                        fila["PagoRegistrado"] = 0m;
-                        fila["PagoEnValidacion"] = 0m;
-                        fila["SaldoPendiente"] = Convert.ToDecimal(fila["TotalVenta"]);
-                        fila["SaldoDisponiblePago"] = Convert.ToDecimal(fila["TotalVenta"]);
-                        fila["EstadoPago"] = "PENDIENTE";
-                    }
-                    else
-                    {
-                        decimal totalVenta = Convert.ToDecimal(fila["TotalVenta"]);
-                        decimal pagado = Convert.ToDecimal(fila["PagoRegistrado"]);
-                        decimal enValidacion = Convert.ToDecimal(fila["PagoEnValidacion"]);
-                        fila["SaldoPendiente"] = CalcularSaldoPendiente(totalVenta, pagado);
-                        fila["SaldoDisponiblePago"] = CalcularSaldoPendiente(totalVenta, pagado + enValidacion);
-                        if (OrdenesDevolucionesService.EsTerceraEdad(Convert.ToString(fila["Servicio"])) && Convert.ToInt32(fila["Grupo"]) == 2)
-                            fila["EstadoPago"] = totalVenta > 0 && pagado >= totalVenta ? "PAGADA" : "PENDIENTE";
-                    }
+                    decimal totalVenta = Convert.ToDecimal(fila["TotalVenta"]);
+                    decimal pagado = Convert.ToDecimal(fila["PagoRegistrado"]);
+                    decimal enValidacion = Convert.ToDecimal(fila["PagoEnValidacion"]);
+                    fila["SaldoPendiente"] = CalcularSaldoPendiente(totalVenta, pagado);
+                    fila["SaldoDisponiblePago"] = CalcularSaldoPendiente(totalVenta, pagado + enValidacion);
+                    if (OrdenesDevolucionesService.EsTerceraEdad(Convert.ToString(fila["Servicio"])) && Convert.ToInt32(fila["Grupo"]) == 2)
+                        fila["EstadoPago"] = totalVenta > 0 && pagado >= totalVenta ? "PAGADA" : "PENDIENTE";
                 }
                 return tabla;
             }
@@ -920,7 +918,8 @@ WHERE O.Id=@orden AND ISNULL(V.estadoEliminado,'NO')<>'SI' AND ISNULL(V.estado,'
             bool requiereArrastre;
             bool requiereCobroPrevio;
             bool esIvaEspecial;
-            bool esRetencionIvaPreanalisis;
+            bool esReclamoEnPreanalisis;
+            int ventaServicioId;
             decimal importeEfectivo = importe;
             using (var consulta = new Datos.DB_9AE444_facturacionAvEntities())
             {
@@ -928,7 +927,8 @@ WHERE O.Id=@orden AND ISNULL(V.estadoEliminado,'NO')<>'SI' AND ISNULL(V.estado,'
                 Autorizar(consulta, venta, usuario, area);
                 var orden = Cargar(consulta, ventaId);
                 esIvaEspecial = OrdenesDevolucionesService.EsServicioIvaEspecialSinPrecioVenta(orden.ServicioId);
-                esRetencionIvaPreanalisis = OrdenesDevolucionesService.EsServicioRetencionIvaId(orden.ServicioId)
+                ventaServicioId = orden.ServicioId;
+                esReclamoEnPreanalisis = OrdenesDevolucionesService.EsServicioReclamoId(orden.ServicioId)
                     && orden.Estado == OrdenesDevolucionesService.EstadoPreanalisis;
                 requiereArrastre = ArrastreIvaRepository.EsServicioAutorizado(orden.ServicioId);
                 requiereCobroPrevio = RequiereCobroPrevio(orden.ServicioId, orden.Grupo);
@@ -939,9 +939,9 @@ WHERE O.Id=@orden AND ISNULL(V.estadoEliminado,'NO')<>'SI' AND ISNULL(V.estado,'
                         throw new InvalidOperationException("Los honorarios del servicio aún no están confirmados desde Preanálisis. Solicite recálculo a Análisis.");
                 }
             }
-            if (!esIvaEspecial && !esRetencionIvaPreanalisis)
+            if (!esIvaEspecial && !esReclamoEnPreanalisis)
                 Importe(importeEfectivo.ToString(CultureInfo.InvariantCulture), false);
-            else if (esRetencionIvaPreanalisis && importeEfectivo < 0m)
+            else if (esReclamoEnPreanalisis && importeEfectivo < 0m)
                 Importe(importeEfectivo.ToString(CultureInfo.InvariantCulture), true);
 
             if (pago != null)
@@ -1057,9 +1057,10 @@ WHERE O.Id=@orden AND ISNULL(V.estadoEliminado,'NO')<>'SI' AND ISNULL(V.estado,'
                     });
                     return "COBRANZA";
                 }
-                if (esRetencionIvaPreanalisis)
+                if (esReclamoEnPreanalisis)
                 {
-                    if (!PropuestaComercialRetencionIvaService.TienePropuestaAlmacenadaEnCliente360(ventaId))
+                    if (PropuestaComercialRetencionIvaService.EsServicioAplicable(ventaServicioId)
+                        && !PropuestaComercialRetencionIvaService.TienePropuestaAlmacenadaEnCliente360(ventaId))
                         throw new InvalidOperationException("Debe generar y almacenar la propuesta comercial en Cliente 360 antes de registrar la aceptación del cliente.");
 
                     using (var db = new Datos.DB_9AE444_facturacionAvEntities())
@@ -1070,6 +1071,8 @@ WHERE O.Id=@orden AND ISNULL(V.estadoEliminado,'NO')<>'SI' AND ISNULL(V.estado,'
                         var orden = Cargar(db, ventaId);
                         if (orden.Departamento != area || (orden.Etapa != "PENDIENTE_ACEPTACION" && orden.Etapa != "RECHAZADA" && orden.Etapa != "ACEPTADA"))
                             throw new InvalidOperationException("La orden ya no está disponible para registrar la respuesta del cliente.");
+                        if (OrdenesDevolucionesService.EsServicioRentaId(orden.ServicioId) && orden.ValorRecuperable.GetValueOrDefault() <= 0m)
+                            throw new InvalidOperationException("Análisis debe registrar un valor recuperable mayor a cero para aceptar el reclamo.");
                         decimal rec = (orden.ValorRecuperable.HasValue && orden.ValorRecuperable.Value > 0)
                             ? orden.ValorRecuperable.Value
                             : ((venta.valorReclamo.HasValue && venta.valorReclamo.Value > 0)
@@ -1174,7 +1177,7 @@ WHERE O.Id=@orden AND ISNULL(V.estadoEliminado,'NO')<>'SI' AND ISNULL(V.estado,'
             Transferir(ventaId, "ANALISIS", "Envío manual de orden autorizada a Análisis.", usuario, (db, venta) =>
             {
                 var orden = Cargar(db, ventaId);
-                if (OrdenesDevolucionesService.EsServicioRetencionIvaId(orden.ServicioId)
+                if (OrdenesDevolucionesService.EsServicioReclamoId(orden.ServicioId)
                     && orden.Estado == OrdenesDevolucionesService.EstadoPreanalisis)
                     throw new InvalidOperationException("Registre primero la venta definitiva en Venta Devoluciones (botón Gestionar) antes de enviar a Análisis.");
                 bool desdeCobranza = orden.Etapa == "EN_COBRANZA" && area == "COBRANZA";
@@ -1187,7 +1190,7 @@ WHERE O.Id=@orden AND ISNULL(V.estadoEliminado,'NO')<>'SI' AND ISNULL(V.estado,'
                     throw new InvalidOperationException("La orden no está aceptada o no corresponde a este departamento.");
                 if ((desdeCobranza || orden.ServicioId == 61) && RequiereCobroPrevio(orden.ServicioId, orden.Grupo))
                     ExigirPagoConfirmado(db, venta, orden);
-                else if (desdeCobranza && OrdenesDevolucionesService.EsServicioRetencionIvaId(orden.ServicioId)
+                else if (desdeCobranza && OrdenesDevolucionesService.EsServicioReclamoId(orden.ServicioId)
                     && PagoConfirmado(db, venta) <= 0m)
                     throw new InvalidOperationException("El anticipo debe estar verificado y asignado en Cobranza antes de enviar a Análisis.");
                 PrepararOportunidad(db, venta, usuario);
@@ -1203,7 +1206,7 @@ WHERE O.Id=@orden AND ISNULL(V.estadoEliminado,'NO')<>'SI' AND ISNULL(V.estado,'
         {
             if (ventaId <= 0) return false;
             int emisorId = usuario;
-            bool esRetencionAnticipo = false;
+            bool esReclamoConAnticipo = false;
             using (var db = new Datos.DB_9AE444_facturacionAvEntities())
             {
                 var venta = db.GTCLIENTESSERVICIOS.SingleOrDefault(v => v.sec == ventaId);
@@ -1214,9 +1217,9 @@ WHERE O.Id=@orden AND ISNULL(V.estadoEliminado,'NO')<>'SI' AND ISNULL(V.estado,'
                 catch { return false; }
                 if (orden.Departamento != "COBRANZA" || orden.Etapa != "EN_COBRANZA" || orden.Aceptacion != "ACEPTADA")
                     return false;
-                esRetencionAnticipo = OrdenesDevolucionesService.EsServicioRetencionIvaId(orden.ServicioId)
+                esReclamoConAnticipo = OrdenesDevolucionesService.EsServicioReclamoId(orden.ServicioId)
                     && string.Equals((venta.condicionesPago ?? string.Empty).Trim(), "2", StringComparison.OrdinalIgnoreCase);
-                if (esRetencionAnticipo)
+                if (esReclamoConAnticipo)
                 {
                     if (PagoConfirmado(db, venta) <= 0m)
                         return false;
@@ -1251,17 +1254,17 @@ WHERE O.Id=@orden AND ISNULL(V.estadoEliminado,'NO')<>'SI' AND ISNULL(V.estado,'
                 if (emisorId <= 0) return false;
             }
 
-            string msgTransfer = esRetencionAnticipo
-                ? "Anticipo verificado y asignado en Cobranza. Orden habilitada en Análisis (Flujo)."
+            string msgTransfer = esReclamoConAnticipo
+                ? "Anticipo verificado y asignado en Cobranza. Orden habilitada en Análisis."
                 : "Pago confirmado en Cobranza. Orden habilitada en el paso 3 de Órdenes Devoluciones en Análisis.";
             Transferir(ventaId, "ANALISIS", msgTransfer, emisorId, (db, venta) =>
             {
                 var orden = Cargar(db, ventaId);
                 if (orden.Departamento != "COBRANZA" || orden.Etapa != "EN_COBRANZA" || orden.Aceptacion != "ACEPTADA")
                     return;
-                bool retencionAnticipo = OrdenesDevolucionesService.EsServicioRetencionIvaId(orden.ServicioId)
+                bool reclamoConAnticipo = OrdenesDevolucionesService.EsServicioReclamoId(orden.ServicioId)
                     && string.Equals((venta.condicionesPago ?? string.Empty).Trim(), "2", StringComparison.OrdinalIgnoreCase);
-                if (retencionAnticipo)
+                if (reclamoConAnticipo)
                 {
                     if (PagoConfirmado(db, venta) <= 0m)
                         throw new InvalidOperationException("El anticipo debe estar verificado y asignado en Cobranza antes de continuar.");
@@ -1275,8 +1278,8 @@ WHERE O.Id=@orden AND ISNULL(V.estadoEliminado,'NO')<>'SI' AND ISNULL(V.estado,'
                     new SqlParameter("@orden", orden.Id), new SqlParameter("@usuario", emisorId));
                 venta.asignacionUsuario = orden.ResponsableAnalisisId;
                 bool requiereArrastre = ArrastreIvaRepository.EsServicioAutorizado(orden.ServicioId);
-                string etapaDestino = (retencionAnticipo && requiereArrastre) ? "ACEPTADA" : "ORDENES_ACEPTADAS";
-                string obsDestino = retencionAnticipo
+                string etapaDestino = (reclamoConAnticipo && requiereArrastre) ? "ACEPTADA" : "ORDENES_ACEPTADAS";
+                string obsDestino = reclamoConAnticipo
                     ? "Anticipo verificado y asignado en Cobranza: enviada automáticamente a Análisis para continuar el flujo."
                     : "Pago confirmado en Cobranza: enviada automáticamente al paso 3 de Órdenes Devoluciones (Trámite SRI).";
                 Guardar(db, venta, orden, etapaDestino, "ANALISIS", "ACEPTADA", null, null, obsDestino, null, emisorId);
@@ -1749,7 +1752,7 @@ ORDER BY T.sec DESC;", cn))
             ExigirAreaPermitidaServicio(venta.idServicio.GetValueOrDefault(), area);
             int perfil = db.Usuario.Where(u => u.usu_secuencial == usuario && u.usu_estado == "A").Select(u => u.tipoUsuario).FirstOrDefault().GetValueOrDefault();
             if (!PerfilDelArea(perfil, area)) throw new InvalidOperationException("Su perfil no puede gestionar esta etapa.");
-            if (perfil == 1 || perfil == 7 || perfil == 13) return;
+            if (EsPerfilAdministrativo(perfil)) return;
             if (area == "ANALISIS")
             {
                 if (seguimiento) return; // Mismo equipo operativo que atiende Seguimiento de Trámites.
@@ -1912,6 +1915,7 @@ ORDER BY T.sec DESC;", cn))
             public string Estado { get; set; }
             public string Etapa { get; set; }
             public string Departamento { get; set; }
+            public string Aceptacion { get; set; }
             public int? asignacionUsuario { get; set; }
             public int ServicioId { get; set; }
             public string Servicio { get; set; }
@@ -1969,6 +1973,8 @@ ORDER BY T.sec DESC;", cn))
             public DateTime FechaVenta { get; set; }
             public DateTime FechaEntrega { get; set; }
             public DatosPagoClienteOrden PagoAnticipo { get; set; }
+            public int? Periodicidad { get; set; }
+            public IDictionary<int, bool> Requisitos { get; set; }
         }
 
         internal static VentaDefinitivaPreanalisisDto ObtenerDatosVentaDefinitiva(int ventaId, int usuario)
@@ -1979,11 +1985,12 @@ ORDER BY T.sec DESC;", cn))
                 var venta = db.GTCLIENTESSERVICIOS.SingleOrDefault(v => v.sec == ventaId);
                 if (venta == null) throw new InvalidOperationException("No se encontró la solicitud de preanálisis.");
                 var orden = Cargar(db, ventaId);
-                if (!OrdenesDevolucionesService.EsServicioRetencionIvaId(orden.ServicioId))
-                    throw new InvalidOperationException("Este flujo de venta definitiva aplica únicamente a los servicios 66 y 67.");
+                if (!OrdenesDevolucionesService.EsServicioReclamoId(orden.ServicioId))
+                    throw new InvalidOperationException("Este flujo de venta definitiva aplica a reclamos de IVA y de Renta.");
                 if (orden.Estado != OrdenesDevolucionesService.EstadoPreanalisis || orden.Etapa != "ACEPTADA" || orden.Aceptacion != "ACEPTADA")
                     throw new InvalidOperationException("La solicitud debe tener el preanálisis aceptado por el cliente antes de registrar la venta definitiva.");
-                if (!PropuestaComercialRetencionIvaService.TienePropuestaAlmacenadaEnCliente360(ventaId))
+                if (PropuestaComercialRetencionIvaService.EsServicioAplicable(orden.ServicioId)
+                    && !PropuestaComercialRetencionIvaService.TienePropuestaAlmacenadaEnCliente360(ventaId))
                     throw new InvalidOperationException("Debe generar y almacenar la propuesta comercial en Cliente 360 antes de habilitar la venta definitiva.");
                 Autorizar(db, venta, usuario, orden.Departamento);
                 var cliente = db.CLIENTES.FirstOrDefault(c => c.codCliente == venta.idCliente);
@@ -2039,20 +2046,17 @@ ORDER BY T.sec DESC;", cn))
                     PagosReconocidos = pagosReconocidos,
                     AnticipoPendienteStandBy = anticipoStandBy,
                     CondicionPagoActual = (venta.condicionesPago ?? string.Empty).Trim(),
-                    DocumentoFirmado = DocumentoFirmadoClienteService.ObtenerUltimoAlmacenado(venta.sec, usuario)
+                    DocumentoFirmado = OrdenesDevolucionesService.EsServicioRetencionIvaId(orden.ServicioId)
+                        ? DocumentoFirmadoClienteService.ObtenerUltimoAlmacenado(venta.sec, usuario)
+                        : null
                 };
             }
         }
 
-        internal static string RegistrarVentaDefinitivaRetencionIva(VentaDefinitivaInput input, int usuario)
+        internal static string RegistrarVentaDefinitivaReclamo(VentaDefinitivaInput input, int usuario)
         {
             if (input == null || input.VentaId <= 0)
                 throw new InvalidOperationException("Datos de venta definitiva no válidos.");
-            if (!PropuestaComercialRetencionIvaService.TienePropuestaAlmacenadaEnCliente360(input.VentaId))
-                throw new InvalidOperationException("Debe generar y almacenar la propuesta comercial en Cliente 360 antes de registrar la venta definitiva.");
-            var docFirmado = DocumentoFirmadoClienteService.ObtenerUltimoAlmacenado(input.VentaId);
-            if (docFirmado == null || docFirmado.AtencionId <= 0 || !docFirmado.ArchivoConfirmadoEnDisco)
-                throw new InvalidOperationException("Debe adjuntar y almacenar en Cliente 360 el documento firmado por el cliente para cerrar la venta definitiva.");
             if (input.Total <= 0m)
                 throw new InvalidOperationException("El valor total del servicio debe ser mayor a cero.");
             if (input.CondicionPago != "1" && input.CondicionPago != "2")
@@ -2066,14 +2070,26 @@ ORDER BY T.sec DESC;", cn))
             }
 
             string departamentoOrigen;
+            bool requiereArrastre;
             using (var consulta = new Datos.DB_9AE444_facturacionAvEntities())
             {
                 var ordenCheck = Cargar(consulta, input.VentaId);
-                if (!OrdenesDevolucionesService.EsServicioRetencionIvaId(ordenCheck.ServicioId))
-                    throw new InvalidOperationException("Este flujo aplica únicamente a los servicios 66 y 67.");
+                if (!OrdenesDevolucionesService.EsServicioReclamoId(ordenCheck.ServicioId))
+                    throw new InvalidOperationException("Este flujo aplica a reclamos de IVA y de Renta.");
                 if (ordenCheck.Estado != OrdenesDevolucionesService.EstadoPreanalisis || ordenCheck.Etapa != "ACEPTADA" || ordenCheck.Aceptacion != "ACEPTADA")
                     throw new InvalidOperationException("La orden ya fue procesada o no tiene aceptación del cliente.");
+                if (OrdenesDevolucionesService.EsServicioRentaId(ordenCheck.ServicioId)
+                    && (input.ValorReclamo <= 0m || input.TasaDevolucion <= 0m || input.TasaDevolucion > 100m))
+                    throw new InvalidOperationException("Ingrese un valor recuperable mayor a cero y una tasa válida para el reclamo.");
                 departamentoOrigen = ordenCheck.Departamento;
+                requiereArrastre = ArrastreIvaRepository.EsServicioAutorizado(ordenCheck.ServicioId);
+                if (OrdenesDevolucionesService.EsServicioRetencionIvaId(ordenCheck.ServicioId))
+                {
+                    if (!PropuestaComercialRetencionIvaService.TienePropuestaAlmacenadaEnCliente360(input.VentaId))
+                        throw new InvalidOperationException("Debe generar y almacenar la propuesta comercial en Cliente 360 antes de registrar la venta definitiva.");
+                    if (!DocumentoFirmadoClienteService.TieneDocumentoFirmadoAlmacenadoEnCliente360(input.VentaId))
+                        throw new InvalidOperationException("Debe adjuntar y almacenar en Cliente 360 el documento firmado por el cliente para cerrar la venta definitiva.");
+                }
             }
 
             // Paso 1 separado (CON ANTICIPO): guarda la venta definitiva sin crear pagos todavía y abre modal de anticipo.
@@ -2103,7 +2119,9 @@ ORDER BY T.sec DESC;", cn))
             string destino = conAnticipo ? "COBRANZA" : "ANALISIS";
             string mensajeTransfer = conAnticipo
                 ? "Venta definitiva registrada CON ANTICIPO. Enviada a Cobranza para verificación y asignación del anticipo."
-                : "Venta definitiva registrada al CONTADO. Enviada a Análisis (Flujo) para continuar el proceso.";
+                : (requiereArrastre
+                    ? "Venta definitiva registrada al CONTADO. Enviada a Análisis (Flujo) para continuar el proceso."
+                    : "Venta definitiva registrada al CONTADO. Enviada a Órdenes Aceptadas para el trámite SRI.");
 
             Transferir(input.VentaId, destino, mensajeTransfer, usuario, (db, venta) =>
             {
@@ -2123,24 +2141,20 @@ ORDER BY T.sec DESC;", cn))
                     db.Database.ExecuteSqlCommand("UPDATE dbo.GTORDENESDEVOLUCIONES SET Estado='PROCESAR',FechaActualizacion=GETDATE(),ActualizadoPor=@usuario WHERE Id=@orden;",
                         new SqlParameter("@orden", orden.Id), new SqlParameter("@usuario", usuario));
                     venta.asignacionUsuario = orden.ResponsableAnalisisId;
-                    PrepararOportunidad(db, venta, usuario);
-                    Guardar(db, venta, orden, "ACEPTADA", "ANALISIS", "ACEPTADA",
+                    Guardar(db, venta, orden, requiereArrastre ? "ACEPTADA" : "ORDENES_ACEPTADAS", "ANALISIS", "ACEPTADA",
                         input.ValorReclamo > 0m ? (decimal?)input.ValorReclamo : null,
-                        input.Total,
-                        "Venta definitiva registrada al CONTADO. Enviada a Flujo para análisis de arrastre (pasos 1 al 9).",
-                        null, usuario);
+                        input.Total, mensajeTransfer, null, usuario);
+                    PrepararOportunidad(db, venta, usuario);
                 }
             });
 
-            return destino;
+            return !conAnticipo && requiereArrastre ? "FLUJO" : destino;
         }
 
-        internal static void RegistrarAnticipoVentaDefinitivaRetencionIva(int ventaId, DatosPagoClienteOrden pago, int usuario)
+        internal static void RegistrarAnticipoVentaDefinitivaReclamo(int ventaId, DatosPagoClienteOrden pago, int usuario)
         {
             if (ventaId <= 0)
                 throw new InvalidOperationException("Identificador de venta definitiva no válido.");
-            if (!PropuestaComercialRetencionIvaService.TienePropuestaAlmacenadaEnCliente360(ventaId))
-                throw new InvalidOperationException("Debe existir una propuesta comercial almacenada en Cliente 360 antes de registrar el anticipo.");
 
             string departamentoOrigen;
             decimal totalVenta;
@@ -2153,8 +2167,11 @@ ORDER BY T.sec DESC;", cn))
                 if (totalVenta <= 0m)
                     throw new InvalidOperationException("El valor total de la venta definitiva debe ser mayor a cero.");
                 var ordenCheck = Cargar(consulta, ventaId);
-                if (!OrdenesDevolucionesService.EsServicioRetencionIvaId(ordenCheck.ServicioId))
-                    throw new InvalidOperationException("Este registro de anticipo aplica únicamente a los servicios 66 y 67.");
+                if (!OrdenesDevolucionesService.EsServicioReclamoId(ordenCheck.ServicioId))
+                    throw new InvalidOperationException("Este registro de anticipo aplica a reclamos de IVA y de Renta.");
+                if (PropuestaComercialRetencionIvaService.EsServicioAplicable(ordenCheck.ServicioId)
+                    && !PropuestaComercialRetencionIvaService.TienePropuestaAlmacenadaEnCliente360(ventaId))
+                    throw new InvalidOperationException("Debe existir una propuesta comercial almacenada en Cliente 360 antes de registrar el anticipo.");
                 if (ordenCheck.Estado != OrdenesDevolucionesService.EstadoPreanalisis || ordenCheck.Etapa != "ACEPTADA" || ordenCheck.Aceptacion != "ACEPTADA")
                     throw new InvalidOperationException("El anticipo de esta venta ya fue enviado a Cobranza o la orden cambió de etapa.");
                 departamentoOrigen = ordenCheck.Departamento;
@@ -2224,7 +2241,9 @@ ORDER BY T.sec DESC;", cn))
             venta.Detalle = string.IsNullOrWhiteSpace(input.Detalle) ? venta.Detalle : input.Detalle.Trim();
             venta.Especificaciones = input.Especificaciones == null ? venta.Especificaciones : input.Especificaciones.Trim();
             venta.observacion = input.Observacion == null ? venta.observacion : input.Observacion.Trim();
-            var docFirmado = DocumentoFirmadoClienteService.ObtenerUltimoAlmacenado(venta.sec);
+            var docFirmado = OrdenesDevolucionesService.EsServicioRetencionIvaId(venta.idServicio.GetValueOrDefault())
+                ? DocumentoFirmadoClienteService.ObtenerUltimoAlmacenado(venta.sec)
+                : null;
             if (docFirmado != null && docFirmado.ArchivoConfirmadoEnDisco)
             {
                 venta.ContratoFirmado = true;
@@ -2245,6 +2264,10 @@ ORDER BY T.sec DESC;", cn))
             venta.estado = "PROCESADO";
             venta.EstadoPago = "PENDIENTE";
             venta.vendido = true;
+            if (input.Periodicidad.HasValue)
+                venta.periodicidad = input.Periodicidad;
+            if (input.Requisitos != null)
+                VentaRevisionService.GuardarRequisitos(db, venta.sec, input.Requisitos, true);
 
             db.Database.ExecuteSqlCommand(
                 "UPDATE dbo.GTCLIENTESSERVICIOS SET NegociacionConNumeros=@neg WHERE sec=@sec;",

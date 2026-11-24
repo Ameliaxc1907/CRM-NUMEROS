@@ -15,10 +15,10 @@ function Check([bool]$ok, [string]$message) {
     $script:checks++
 }
 
-function Check-Access($access, [int]$userId, [int]$profile, [bool]$assigned, [bool]$expected, [string]$message) {
+function Check-Access($access, [int]$userId, [int]$profile, [bool]$assigned, [bool]$expected, [string]$message, [bool]$requiredUpload = $false) {
     $allowed = $false
     try {
-        [void]$validateAccess.Invoke($null, @($access, $userId, $profile, $true, $assigned))
+        [void]$validateAccess.Invoke($null, @($access, $userId, $profile, $true, $assigned, $requiredUpload))
         $allowed = $true
     } catch {
         if ($_.Exception.GetBaseException() -isnot [InvalidOperationException]) { throw }
@@ -66,11 +66,33 @@ Check-Access $access 42 1 $false $false 'Seguimiento conserva el bloqueo de modi
 $access.Etapa = 'ORDENES_ACEPTADAS'; $access.ServicioId = 55
 Check-Access $access 42 1 $false $false 'Se rechazan servicios ajenos al flujo de devoluciones.'
 
+# La venta definitiva de Renta conserva los permisos administrativos para cargar sus dos PDF obligatorios.
+foreach ($service in @(@(68, 'RECLAMO DE RENTA EMPRESAS'), @(69, 'RECLAMO DE RENTA NATURALES'))) {
+    $access.ServicioId = $service[0]; $access.Servicio = $service[1]
+    $access.Estado = 'PREANALISIS'; $access.Etapa = 'ACEPTADA'; $access.Aceptacion = 'ACEPTADA'
+    foreach ($department in @('COMERCIAL','SERVICIO_CLIENTE')) {
+        $access.Departamento = $department
+        foreach ($profile in @(1,7,13)) {
+            Check-Access $access 99 $profile $false $true 'El perfil administrativo puede cargar los PDF de la venta definitiva.' $true
+            Check-Access $access 99 $profile $false $false 'La autorizacion solo se aplica a la carga de PDF obligatorios.'
+        }
+        $departmentProfile = if ($department -eq 'COMERCIAL') { 2 } else { 5 }
+        Check-Access $access 42 $departmentProfile $true $true 'El responsable de la bandeja puede cargar los PDF.' $true
+        Check-Access $access 99 $departmentProfile $false $false 'Un usuario sin asignacion sigue bloqueado.' $true
+        Check-Access $access 99 0 $false $false 'Un perfil inactivo sigue bloqueado.' $true
+        Check-Access $access 0 1 $false $false 'La carga requiere un usuario identificado.' $true
+    }
+    $access.Aceptacion = 'PENDIENTE'
+    Check-Access $access 99 1 $false $false 'La carga administrativa exige la aceptacion del cliente.' $true
+    $access.Aceptacion = 'ACEPTADA'; $access.Estado = 'PROCESAR'
+    Check-Access $access 99 1 $false $false 'La excepcion termina al avanzar la orden.' $true
+}
+
 # Se prueba la visibilidad real de controles WebForms, con el modal inicialmente cerrado.
 $controlType = $assembly.GetType('AspxMvc.GestionTributaria.OrdenesDevolucionesGestion', $true)
 $configure = $controlType.GetMethod('ConfigurarAcciones', $instanceFlags)
 $table = New-Object Data.DataTable
-foreach ($column in @('Etapa','Servicio','condicionesPago','Proceso')) { [void]$table.Columns.Add($column, [string]) }
+foreach ($column in @('Etapa','Servicio','condicionesPago','Proceso','Periodo')) { [void]$table.Columns.Add($column, [string]) }
 foreach ($column in @('Grupo','ClienteId','TramiteLiquidacionId')) { [void]$table.Columns.Add($column, [int]) }
 foreach ($column in @('TotalVenta','PagoRegistrado','ValorServicioPropuesto')) { [void]$table.Columns.Add($column, [decimal]) }
 $row = $table.NewRow()

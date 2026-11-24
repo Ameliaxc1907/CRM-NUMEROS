@@ -113,7 +113,7 @@ Assert-Test "Manejo decision RECHAZA actualiza Tarea a Rechazada sin venta ni or
 Assert-Test "Manejo decision PENDIENTE_CONTACTO mantiene Tarea en Pendiente para seguimiento" ($serviceContent.Contains("decision == ""PENDIENTE_CONTACTO""") -and $serviceContent.Contains("tar_estado = 'Pendiente'"))
 Assert-Test "Manejo decision ACEPTA invoca IniciarReclamoDesdeDeclaracion y actualiza Tarea a Completada" ($serviceContent.Contains("decision == ""ACEPTA""") -and $serviceContent.Contains("tar_estado = 'Completada'") -and $serviceContent.Contains("IniciarReclamoDesdeDeclaracion"))
 Assert-Test "Distingue entre persona natural y empresa (tipo_cliente == '2')" ($serviceContent.Contains('if (cli != null && cli.tipo_cliente == "2")') -and $serviceContent.Contains('targetServicioNombre = "RECLAMO DE RENTA EMPRESAS";'))
-Assert-Test "Crea orden en estado PROCESAR y venta pendiente/borrador sin cobranza prematura" ($serviceContent.Contains('estadoOrden: EstadoProcesar,') -and $serviceContent.Contains('valorSaldoFavorEstimado: saldoFavor,'))
+Assert-Test "Crea solicitud en PREANALISIS con saldo estimado" ($serviceContent.Contains('estadoOrden: EstadoPreanalisis,') -and $serviceContent.Contains('valorSaldoFavorEstimado: saldoFavor,'))
 
 # 5. Soporte de parametro idVenta en GTVENTASEDICION.aspx.cs
 $gtventasEdicionPath = Join-Path $ProjectPath "GestionTributaria\GTVENTASEDICION.aspx.cs"

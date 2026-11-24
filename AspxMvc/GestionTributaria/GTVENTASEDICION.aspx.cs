@@ -1198,7 +1198,7 @@ namespace AspxMvc.GestionTributaria
         {
             int idVenta = v.validaNumInt(lblIdVenta.Text);
 
-            if (!permiteEditarVenta(idVenta))
+            if (!permiteEditarVenta(idVenta, guardarVenta: true))
                 return;
             if (!ValidarContratoAntesDeGuardar(idVenta))
                 return;
@@ -2048,7 +2048,7 @@ namespace AspxMvc.GestionTributaria
         protected void Button3_Click(object sender, EventArgs e)
         {
             int idVenta = v.validaNumInt(lblIdVenta.Text);
-            if (!permiteEditarVenta(idVenta))
+            if (!permiteEditarVenta(idVenta, guardarVenta: true))
                 return;
 
             if (!ValidarContratoAntesDeGuardar(idVenta))
@@ -2243,7 +2243,7 @@ namespace AspxMvc.GestionTributaria
         {
             ScriptManager.RegisterClientScriptBlock(this, GetType(), "msgbox", "alert('" + mensaje.Replace("'", "\\'") + "');", true);
         }
-        bool permiteEditarVenta(int idVenta)
+        bool permiteEditarVenta(int idVenta, bool guardarVenta = false)
         {
             if (idVenta <= 0)
             {
@@ -2262,6 +2262,17 @@ namespace AspxMvc.GestionTributaria
                 if (EsCotizacionConvertida(registro))
                 {
                     mostrarMensaje("LA COTIZACIÓN YA FUE CONVERTIDA. EDITE LA VENTA RESULTANTE");
+                    return false;
+                }
+                int servicioId = registro.idServicio.GetValueOrDefault();
+                if (guardarVenta && registro.vendido != true
+                    && OrdenesDevolucionesService.EsServicioRentaId(servicioId)
+                    && OrdenesDevolucionesService.EsServicioReclamoId(servicioId)
+                    && db.Database.SqlQuery<int>(@"SELECT COUNT(*) FROM dbo.GTORDENESDEVOLUCIONES
+                        WHERE VentaId=@venta AND Estado='PREANALISIS';",
+                        new System.Data.SqlClient.SqlParameter("@venta", idVenta)).Single() > 0)
+                {
+                    mostrarMensaje("REGISTRE LA VENTA DEFINITIVA DESDE LA PROPUESTA ACEPTADA EN ÓRDENES DEVUELTAS.");
                     return false;
                 }
             }
