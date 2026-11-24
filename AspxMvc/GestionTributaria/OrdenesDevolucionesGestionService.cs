@@ -273,6 +273,7 @@ WHERE O.Id=@orden AND ISNULL(V.estadoEliminado,'NO')<>'SI' AND ISNULL(V.estado,'
                 LEFT JOIN dbo.Usuario U ON U.usu_secuencial=G.UsuarioActualiza
                 LEFT JOIN dbo.GTCLIENTEGRUPOTERCERAEDAD CG ON CG.ClienteId=V.idCliente
                 WHERE G.Departamento=@area AND G.Etapa IN (" + etapas + @") AND O.Estado NOT IN ('CANCELAR','FINALIZADO')
+                AND NOT (@area='SERVICIO_CLIENTE' AND V.idServicio IN (66,67))
                 AND ISNULL(V.estadoEliminado,'NO')<>'SI' AND ISNULL(V.estado,'')<>'ELIMINADO'
                 AND (LTRIM(RTRIM(ISNULL(V.condicionesPago,'')))<>'3'
                     OR UPPER(LTRIM(RTRIM(ISNULL(V.aprobacion,'')))) LIKE 'AUTORIZADO%')
@@ -636,6 +637,34 @@ WHERE O.Id=@orden AND ISNULL(V.estadoEliminado,'NO')<>'SI' AND ISNULL(V.estado,'
                         }
                     }
                 }
+            }
+
+            // Excepción exclusiva Servicios 66 y 67: nunca pasan por Servicio al Cliente; siempre regresan a Comercial.
+            if (OrdenesDevolucionesService.EsServicioRetencionIvaId(venta.idServicio.GetValueOrDefault()))
+            {
+                Datos.Usuario responsableComercial = null;
+                if (venta.idUser.GetValueOrDefault() > 0)
+                {
+                    int creadorId = venta.idUser.Value;
+                    responsableComercial = db.Usuario.FirstOrDefault(u => u.usu_secuencial == creadorId
+                        && u.usu_estado == "A" && (u.tipoUsuario == 2 || u.tipoUsuario == 3));
+                }
+                if (responsableComercial == null)
+                {
+                    responsableComercial = db.Usuario
+                        .Where(u => u.usu_estado == "A" && u.tipoUsuario == 2)
+                        .OrderBy(u => u.usu_secuencial)
+                        .FirstOrDefault();
+                }
+
+                return new DestinoPreanalisisInfo
+                {
+                    Departamento = "COMERCIAL",
+                    ReceptorComercialId = responsableComercial != null ? responsableComercial.usu_secuencial : 0,
+                    EtiquetaDestino = responsableComercial != null
+                        ? "Comercial — Responsable: " + responsableComercial.usu_nombre
+                        : "Comercial"
+                };
             }
 
             int ejecutivoId = cliente != null && cliente.idEjecutivoCuenta.GetValueOrDefault() > 0
@@ -1691,9 +1720,24 @@ ORDER BY T.sec DESC;", cn))
             }
         }
 
+        private static void ExigirAreaPermitidaServicio(int servicioId, string area)
+        {
+            if (OrdenesDevolucionesService.EsServicioRetencionIvaId(servicioId)
+                && string.Equals(area, "SERVICIO_CLIENTE", StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException("Los servicios 66 y 67 corresponden exclusivamente al área Comercial; Servicio al Cliente no puede gestionar estas órdenes.");
+        }
+
         private static void Transferir(int ventaId, string destino, string mensaje, int usuario,
             Action<Datos.DB_9AE444_facturacionAvEntities, Datos.GTCLIENTESSERVICIOS> guardar, int receptorComercial = 0)
         {
+            if (string.Equals(destino, "SERVICIO_CLIENTE", StringComparison.OrdinalIgnoreCase))
+            {
+                using (var chk = new Datos.DB_9AE444_facturacionAvEntities())
+                {
+                    int srvId = chk.GTCLIENTESSERVICIOS.Where(v => v.sec == ventaId).Select(v => v.idServicio).FirstOrDefault().GetValueOrDefault();
+                    ExigirAreaPermitidaServicio(srvId, destino);
+                }
+            }
             if (!VentasFlujoService.DevolverVenta(ventaId, destino, mensaje, usuario, receptorComercial, guardar))
                 throw new InvalidOperationException("No se pudo enviar la orden. Verifique su asignación, el estado y los usuarios activos del departamento.");
             Clases.CobranzaDataAccess.InvalidarSincronizacionOrdenes();
@@ -1702,6 +1746,7 @@ ORDER BY T.sec DESC;", cn))
         private static void Autorizar(Datos.DB_9AE444_facturacionAvEntities db, Datos.GTCLIENTESSERVICIOS venta, int usuario, string area, bool seguimiento = false)
         {
             if (venta == null) throw new InvalidOperationException("No existe la venta.");
+            ExigirAreaPermitidaServicio(venta.idServicio.GetValueOrDefault(), area);
             int perfil = db.Usuario.Where(u => u.usu_secuencial == usuario && u.usu_estado == "A").Select(u => u.tipoUsuario).FirstOrDefault().GetValueOrDefault();
             if (!PerfilDelArea(perfil, area)) throw new InvalidOperationException("Su perfil no puede gestionar esta etapa.");
             if (perfil == 1 || perfil == 7 || perfil == 13) return;
@@ -1901,6 +1946,7 @@ ORDER BY T.sec DESC;", cn))
             public decimal PagosReconocidos { get; set; }
             public decimal AnticipoPendienteStandBy { get; set; }
             public string CondicionPagoActual { get; set; }
+            public DocumentoFirmadoClienteDto DocumentoFirmado { get; set; }
         }
 
         internal sealed class VentaDefinitivaInput
@@ -1992,7 +2038,8 @@ ORDER BY T.sec DESC;", cn))
                     TotalVentaRegistrada = venta.total.GetValueOrDefault(),
                     PagosReconocidos = pagosReconocidos,
                     AnticipoPendienteStandBy = anticipoStandBy,
-                    CondicionPagoActual = (venta.condicionesPago ?? string.Empty).Trim()
+                    CondicionPagoActual = (venta.condicionesPago ?? string.Empty).Trim(),
+                    DocumentoFirmado = DocumentoFirmadoClienteService.ObtenerUltimoAlmacenado(venta.sec, usuario)
                 };
             }
         }
@@ -2003,6 +2050,9 @@ ORDER BY T.sec DESC;", cn))
                 throw new InvalidOperationException("Datos de venta definitiva no válidos.");
             if (!PropuestaComercialRetencionIvaService.TienePropuestaAlmacenadaEnCliente360(input.VentaId))
                 throw new InvalidOperationException("Debe generar y almacenar la propuesta comercial en Cliente 360 antes de registrar la venta definitiva.");
+            var docFirmado = DocumentoFirmadoClienteService.ObtenerUltimoAlmacenado(input.VentaId);
+            if (docFirmado == null || docFirmado.AtencionId <= 0 || !docFirmado.ArchivoConfirmadoEnDisco)
+                throw new InvalidOperationException("Debe adjuntar y almacenar en Cliente 360 el documento firmado por el cliente para cerrar la venta definitiva.");
             if (input.Total <= 0m)
                 throw new InvalidOperationException("El valor total del servicio debe ser mayor a cero.");
             if (input.CondicionPago != "1" && input.CondicionPago != "2")
@@ -2174,9 +2224,22 @@ ORDER BY T.sec DESC;", cn))
             venta.Detalle = string.IsNullOrWhiteSpace(input.Detalle) ? venta.Detalle : input.Detalle.Trim();
             venta.Especificaciones = input.Especificaciones == null ? venta.Especificaciones : input.Especificaciones.Trim();
             venta.observacion = input.Observacion == null ? venta.observacion : input.Observacion.Trim();
-            venta.ContratoFirmado = input.ContratoFirmado;
-            if (input.ContratoFirmado && !venta.FechaContratoFirmado.HasValue)
-                venta.FechaContratoFirmado = DateTime.Now;
+            var docFirmado = DocumentoFirmadoClienteService.ObtenerUltimoAlmacenado(venta.sec);
+            if (docFirmado != null && docFirmado.ArchivoConfirmadoEnDisco)
+            {
+                venta.ContratoFirmado = true;
+                venta.FechaContratoFirmado = venta.FechaContratoFirmado ?? docFirmado.FechaCarga;
+                venta.ContratoArchivoNombre = docFirmado.NombreArchivo;
+                venta.ContratoArchivoRuta = docFirmado.RutaVirtual;
+                venta.FechaContratoCarga = docFirmado.FechaCarga;
+                venta.UsuarioContratoCarga = docFirmado.UsuarioId;
+            }
+            else
+            {
+                venta.ContratoFirmado = input.ContratoFirmado;
+                if (input.ContratoFirmado && !venta.FechaContratoFirmado.HasValue)
+                    venta.FechaContratoFirmado = DateTime.Now;
+            }
             venta.FechaVenta = input.FechaVenta.Date;
             venta.FechaEntrega = input.FechaEntrega.Date;
             venta.estado = "PROCESADO";

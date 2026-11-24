@@ -4188,6 +4188,50 @@
                         <asp:Button ID="btnAgregarOtroServicio" runat="server" Text="+ Agregar otro servicio"
                             OnClick="btnAgregarOtroServicio_Click" CssClass="btn-add-another-service" />
 
+                        <asp:Panel ID="pnlDocumentoFirmadoVentaDefinitiva" runat="server" Visible="False" style="margin: 14px 0 10px 0; padding: 16px 18px; background: #f8fbff; border: 1px solid #bfdbfe; border-radius: 10px;">
+                            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+                                <span style="font-size:13px;font-weight:800;letter-spacing:.04em;color:#075985;text-transform:uppercase;">DOCUMENTACIÓN OBLIGATORIA PARA CERRAR LA VENTA</span>
+                                <asp:Label ID="lblEstadoDocumentoFirmado" runat="server" Text="Pendiente de carga" style="display:inline-block;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:700;background:#fef3c7;color:#92400e;border:1px solid #fcd34d;" />
+                            </div>
+                            <p style="margin:0 0 12px 0;font-size:12.5px;color:#334155;line-height:1.45;">
+                                Adjunte el documento firmado por el cliente. Este archivo será almacenado en Cliente 360 como respaldo de la venta y es obligatorio para continuar.
+                            </p>
+                            <div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end;">
+                                <div class="form-item" style="margin:0;">
+                                    <label class="label-modern" style="font-weight:700;color:#0f172a;">Documento firmado del cliente *</label>
+                                    <asp:FileUpload ID="fuDocumentoFirmadoVenta" runat="server" CssClass="input-modern-full" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp" onchange="mostrarArchivoFirmadoSeleccionado(this)" />
+                                    <div style="font-size:11px;color:#64748b;margin-top:4px;">
+                                        Formatos permitidos: PDF, JPG, JPEG, PNG, WEBP · Tamaño máximo: 10 MB ·
+                                        <span id="spnArchivoFirmadoSel" style="font-weight:600;color:#0369a1;"></span>
+                                    </div>
+                                </div>
+                                <div>
+                                    <asp:Button ID="btnCargarDocumentoFirmado" runat="server" Text="Cargar a Cliente 360" CssClass="btn-modern btn-flow" CausesValidation="False" OnClick="btnCargarDocumentoFirmado_Click" />
+                                </div>
+                            </div>
+                            <asp:Label ID="lblDocFirmadoMensaje" runat="server" Visible="False" style="display:block;margin-top:10px;padding:8px 12px;border-radius:6px;font-size:12.5px;font-weight:600;" />
+                            <asp:Panel ID="pnlDocFirmadoConfirmado" runat="server" Visible="False" style="margin-top:10px;padding:10px 12px;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:8px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+                                <div style="font-size:12px;color:#065f46;line-height:1.45;">
+                                    <strong>Respaldo confirmado en Cliente 360:</strong>
+                                    <asp:Label ID="lblDocFirmadoDetalle" runat="server" />
+                                </div>
+                                <asp:HyperLink ID="hlDescargarDocFirmado" runat="server" Target="_blank" Text="Ver / Descargar documento" style="display:inline-block;padding:6px 12px;border-radius:6px;background:#047857;color:#ffffff;font-size:12px;font-weight:700;text-decoration:none;" />
+                            </asp:Panel>
+                            <script type="text/javascript">
+                                function mostrarArchivoFirmadoSeleccionado(input) {
+                                    var spn = document.getElementById('spnArchivoFirmadoSel');
+                                    if (!spn) return;
+                                    if (input && input.files && input.files.length > 0) {
+                                        var f = input.files[0];
+                                        var mb = (f.size / (1024 * 1024)).toFixed(2);
+                                        spn.textContent = 'Seleccionado: ' + f.name + ' (' + mb + ' MB)';
+                                    } else {
+                                        spn.textContent = '';
+                                    }
+                                }
+                            </script>
+                        </asp:Panel>
+
                         <div class="actions-footer crm-action-bar" role="group" aria-label="Acciones del registro de venta">
                             <asp:Button ID="Button1" runat="server" OnClick="Button1_Click" Text="Enviar Orden" Visible="False" CssClass="btn-modern btn-primary" />
                             <asp:Button ID="Button2" runat="server" OnClick="Button2_Click" Text="Poner en Espera" CssClass="btn-modern btn-wait" />
@@ -4319,6 +4363,7 @@
             <asp:PostBackTrigger ControlID="btnProcesarDevolucion" />
             <asp:PostBackTrigger ControlID="btnSubirDocumentoDevolucion" />
             <asp:PostBackTrigger ControlID="btnSubirAutorizacionFirmada" />
+            <asp:PostBackTrigger ControlID="btnCargarDocumentoFirmado" />
             <asp:PostBackTrigger ControlID="Button2" />
             <asp:PostBackTrigger ControlID="Button4" />
         </Triggers>

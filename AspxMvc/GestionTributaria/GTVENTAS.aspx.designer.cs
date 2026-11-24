@@ -2287,5 +2287,13 @@ namespace AspxMvc
         protected global::System.Web.UI.WebControls.Button btnCerrarModalAnticipoX;
         protected global::System.Web.UI.WebControls.Button btnCerrarModalAnticipo;
         protected global::System.Web.UI.WebControls.Button btnConfirmarAnticipoModal;
+        protected global::System.Web.UI.WebControls.Panel pnlDocumentoFirmadoVentaDefinitiva;
+        protected global::System.Web.UI.WebControls.Label lblEstadoDocumentoFirmado;
+        protected global::System.Web.UI.WebControls.FileUpload fuDocumentoFirmadoVenta;
+        protected global::System.Web.UI.WebControls.Button btnCargarDocumentoFirmado;
+        protected global::System.Web.UI.WebControls.Label lblDocFirmadoMensaje;
+        protected global::System.Web.UI.WebControls.Panel pnlDocFirmadoConfirmado;
+        protected global::System.Web.UI.WebControls.Label lblDocFirmadoDetalle;
+        protected global::System.Web.UI.WebControls.HyperLink hlDescargarDocFirmado;
     }
 }

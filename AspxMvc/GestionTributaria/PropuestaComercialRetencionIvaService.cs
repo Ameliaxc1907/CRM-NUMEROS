@@ -164,7 +164,6 @@ namespace AspxMvc.GestionTributaria
                     }
                     bool autorizado = perfil == 1 || perfil == 7 || perfil == 13
                         || OrdenesDevolucionesGestionService.PerfilDelArea(perfil, "COMERCIAL")
-                        || OrdenesDevolucionesGestionService.PerfilDelArea(perfil, "SERVICIO_CLIENTE")
                         || OrdenesDevolucionesGestionService.PerfilDelArea(perfil, "ANALISIS");
                     if (!autorizado)
                         throw new InvalidOperationException("No tiene permisos para generar o consultar propuestas comerciales.");
@@ -186,6 +185,7 @@ namespace AspxMvc.GestionTributaria
                         COALESCE(NULLIF(LTRIM(RTRIM(C.correo)), ''), NULLIF(LTRIM(RTRIM(C.emailOfi)), ''), '') AS Correo,
                         COALESCE(NULLIF(LTRIM(RTRIM(C.direccion)), ''), NULLIF(LTRIM(RTRIM(C.direccionOfi)), ''), '') AS Direccion,
                         ISNULL(C.oblgConta, '') AS ObligadoConta,
+                        V.ObligadoContabilidadIva AS ObligadoContabilidadVenta,
                         ISNULL(V.valorReclamo, 0) AS ValorAproximadoComercial,
                         ISNULL(O.ValorRecuperable, 0) AS ValorRecuperable,
                         ISNULL(V.porcentajeIva, 15) AS PorcentajeIva,
@@ -246,15 +246,19 @@ namespace AspxMvc.GestionTributaria
 
                         string saludo = ConstruirSaludo(esEmpresa, destinatario, razonSocial);
                         string oblgRaw = Convert.ToString(rd["ObligadoConta"]).Trim().ToUpperInvariant();
-                        bool obligadoConta = esEmpresa || oblgRaw == "SI" || oblgRaw == "S" || oblgRaw == "TRUE" || oblgRaw == "1";
+                        bool? oblgVenta = rd["ObligadoContabilidadVenta"] == DBNull.Value
+                            ? (bool?)null
+                            : Convert.ToBoolean(rd["ObligadoContabilidadVenta"]);
+                        bool obligadoConta = ResolverObligadoContabilidad(esEmpresa, oblgVenta, oblgRaw);
 
-                        string periodoFiscal = ConstruirPeriodoFiscal(
+                        int ordenIdVal = Convert.ToInt32(rd["OrdenId"]);
+                        string periodoFiscal = ValidarYConstruirPeriodoFiscal(
+                            ventaId,
+                            ordenIdVal,
                             rd["FechaDesde"] == DBNull.Value ? (DateTime?)null : Convert.ToDateTime(rd["FechaDesde"]),
                             rd["FechaHasta"] == DBNull.Value ? (DateTime?)null : Convert.ToDateTime(rd["FechaHasta"]),
                             Convert.ToString(rd["Anio"]), Convert.ToString(rd["Mes"]),
                             Convert.ToString(rd["AnioHasta"]), Convert.ToString(rd["MesHasta"]));
-                        if (string.IsNullOrWhiteSpace(periodoFiscal))
-                            throw new InvalidOperationException("La solicitud no tiene un período fiscal válido definido.");
 
                         decimal valorAprox = Convert.ToDecimal(rd["ValorAproximadoComercial"]);
                         decimal ivaPct = Convert.ToDecimal(rd["PorcentajeIva"]);
@@ -603,7 +607,7 @@ namespace AspxMvc.GestionTributaria
 
                         if (texto.IndexOf("Nuestros servicios profesionales permitirán que", StringComparison.OrdinalIgnoreCase) >= 0)
                         {
-                            string textoIntro = datos.EsEmpresa || datos.ObligadoContabilidad
+                            string textoIntro = datos.ObligadoContabilidad
                                 ? string.Format("Nuestros servicios profesionales permitirán que {0} reciba asesoría para la verificación y análisis del arrastre del crédito tributario de IVA en retenciones, levantamiento de base de información y revisión de mayores contables referentes al proceso de devolución ({1}).",
                                     nombrePrincipal, datos.ServicioNombre)
                                 : string.Format("Nuestros servicios profesionales permitirán que {0} reciba asesoría para la verificación y análisis del crédito tributario de IVA en retenciones, levantamiento de base de información y revisión de declaraciones y comprobantes de retención referentes al proceso de devolución ({1}).",
@@ -637,7 +641,7 @@ namespace AspxMvc.GestionTributaria
 
                         if (texto.IndexOf("Libros Mayores", StringComparison.OrdinalIgnoreCase) >= 0)
                         {
-                            if (!datos.EsEmpresa && !datos.ObligadoContabilidad)
+                            if (!datos.ObligadoContabilidad)
                             {
                                 parrafosAEliminar.Add(p);
                             }
@@ -1199,17 +1203,116 @@ namespace AspxMvc.GestionTributaria
             return string.IsNullOrWhiteSpace(primerNombre) ? "Estimado(a) cliente:" : "Estimado(a) " + primerNombre + ":";
         }
 
-        private static string ConstruirPeriodoFiscal(DateTime? desde, DateTime? hasta, string anio, string mes, string anioHasta, string mesHasta)
+        internal static bool ResolverObligadoContabilidad(bool esEmpresa, bool? obligadoVenta, string oblgClienteRaw)
         {
-            var es = new CultureInfo("es-EC");
-            if (desde.HasValue && hasta.HasValue)
+            if (obligadoVenta.HasValue)
+                return obligadoVenta.Value;
+            string raw = (oblgClienteRaw ?? string.Empty).Trim().ToUpperInvariant();
+            if (raw == "SI" || raw == "SÍ" || raw == "S" || raw == "TRUE" || raw == "1")
+                return true;
+            if (raw == "NO" || raw == "N" || raw == "FALSE" || raw == "0")
+                return false;
+            return esEmpresa;
+        }
+
+        private static int ParsearMesFiscal(string valor)
+        {
+            string s = (valor ?? string.Empty).Trim().ToUpperInvariant();
+            if (string.IsNullOrEmpty(s)) return 0;
+            int num;
+            if (int.TryParse(s, NumberStyles.Integer, CultureInfo.InvariantCulture, out num))
+                return (num >= 1 && num <= 12) ? num : 0;
+
+            s = s.Replace("Á", "A").Replace("É", "E").Replace("Í", "I").Replace("Ó", "O").Replace("Ú", "U");
+            switch (s)
             {
-                return string.Format(es, "{0:MMMM yyyy} a {1:MMMM yyyy}", desde.Value, hasta.Value).ToUpperInvariant();
+                case "ENERO": case "ENE": return 1;
+                case "FEBRERO": case "FEB": return 2;
+                case "MARZO": case "MAR": return 3;
+                case "ABRIL": case "ABR": return 4;
+                case "MAYO": case "MAY": return 5;
+                case "JUNIO": case "JUN": return 6;
+                case "JULIO": case "JUL": return 7;
+                case "AGOSTO": case "AGO": return 8;
+                case "SEPTIEMBRE": case "SETIEMBRE": case "SEP": case "SET": return 9;
+                case "OCTUBRE": case "OCT": return 10;
+                case "NOVIEMBRE": case "NOV": return 11;
+                case "DICIEMBRE": case "DIC": return 12;
+                default: return 0;
             }
-            string ini = ((mes ?? "").Trim() + " " + (anio ?? "").Trim()).Trim();
-            string fin = ((mesHasta ?? "").Trim() + " " + (anioHasta ?? "").Trim()).Trim();
-            if (!string.IsNullOrEmpty(ini) && !string.IsNullOrEmpty(fin)) return (ini + " a " + fin).ToUpperInvariant();
-            return !string.IsNullOrEmpty(ini) ? ini.ToUpperInvariant() : fin.ToUpperInvariant();
+        }
+
+        private static string NombreMesFiscal(int mes)
+        {
+            switch (mes)
+            {
+                case 1: return "ENERO";
+                case 2: return "FEBRERO";
+                case 3: return "MARZO";
+                case 4: return "ABRIL";
+                case 5: return "MAYO";
+                case 6: return "JUNIO";
+                case 7: return "JULIO";
+                case 8: return "AGOSTO";
+                case 9: return "SEPTIEMBRE";
+                case 10: return "OCTUBRE";
+                case 11: return "NOVIEMBRE";
+                case 12: return "DICIEMBRE";
+                default: return string.Empty;
+            }
+        }
+
+        internal static string ValidarYConstruirPeriodoFiscal(
+            int ventaId, int ordenId,
+            DateTime? ordenDesde, DateTime? ordenHasta,
+            string ventaAnio, string ventaMes, string ventaAnioHasta, string ventaMesHasta)
+        {
+            int aIni = 0, aFin = 0;
+            int mIni = ParsearMesFiscal(ventaMes);
+            int mFin = ParsearMesFiscal(ventaMesHasta);
+            bool ventaValida = int.TryParse((ventaAnio ?? string.Empty).Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out aIni)
+                && aIni >= 2000 && aIni <= 2100
+                && int.TryParse((ventaAnioHasta ?? string.Empty).Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out aFin)
+                && aFin >= 2000 && aFin <= 2100
+                && mIni >= 1 && mIni <= 12
+                && mFin >= 1 && mFin <= 12;
+
+            if (!ventaValida)
+                throw new InvalidOperationException(string.Format(
+                    "No se puede generar la propuesta: la solicitud/venta (GTCLIENTESSERVICIOS #{0}) no tiene un período fiscal completo y válido (anio='{1}', mes='{2}', anioHasta='{3}', mesHasta='{4}').",
+                    ventaId, (ventaAnio ?? "").Trim(), (ventaMes ?? "").Trim(), (ventaAnioHasta ?? "").Trim(), (ventaMesHasta ?? "").Trim()));
+
+            if (aIni > aFin || (aIni == aFin && mIni > mFin))
+                throw new InvalidOperationException(string.Format(
+                    "No se puede generar la propuesta: el período inicial ({0} {1}) es posterior al período final ({2} {3}) en GTCLIENTESSERVICIOS #{4}.",
+                    NombreMesFiscal(mIni), aIni, NombreMesFiscal(mFin), aFin, ventaId));
+
+            string periodoVenta = string.Format(CultureInfo.InvariantCulture, "{0} {1} A {2} {3}",
+                NombreMesFiscal(mIni), aIni, NombreMesFiscal(mFin), aFin);
+
+            if (!ordenDesde.HasValue || !ordenHasta.HasValue)
+                throw new InvalidOperationException(string.Format(
+                    "No se puede generar la propuesta: la orden (GTORDENESDEVOLUCIONES #{0}) no tiene FechaDesde/FechaHasta definidas (solicitud GTCLIENTESSERVICIOS #{1} registra {2}).",
+                    ordenId, ventaId, periodoVenta));
+
+            if (ordenDesde.Value.Date > ordenHasta.Value.Date)
+                throw new InvalidOperationException(string.Format(
+                    "No se puede generar la propuesta: la orden (GTORDENESDEVOLUCIONES #{0}) tiene un rango cronológico inválido ({1:yyyy-MM-dd} a {2:yyyy-MM-dd}).",
+                    ordenId, ordenDesde.Value, ordenHasta.Value));
+
+            string periodoOrden = string.Format(CultureInfo.InvariantCulture, "{0} {1} A {2} {3}",
+                NombreMesFiscal(ordenDesde.Value.Month), ordenDesde.Value.Year,
+                NombreMesFiscal(ordenHasta.Value.Month), ordenHasta.Value.Year);
+
+            if (ordenDesde.Value.Year != aIni || ordenDesde.Value.Month != mIni
+                || ordenHasta.Value.Year != aFin || ordenHasta.Value.Month != mFin)
+            {
+                throw new InvalidOperationException(string.Format(
+                    "Inconsistencia en el período fiscal: la solicitud/venta (GTCLIENTESSERVICIOS #{0}) registra {1}, mientras que la orden (GTORDENESDEVOLUCIONES #{2}) registra {3}. Corrija la discrepancia mediante el procedimiento autorizado antes de generar la propuesta.",
+                    ventaId, periodoVenta, ordenId, periodoOrden));
+            }
+
+            return periodoVenta;
         }
 
         private static string LimpiarObservacionParaPropuesta(string obs)

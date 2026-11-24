@@ -3946,6 +3946,7 @@ namespace AspxMvc
                 if (pnlDatosComprobante != null) pnlDatosComprobante.Visible = false;
                 if (pnlAnticipo != null) pnlAnticipo.Visible = false;
                 if (pnlAnticipoPagoDevolucion != null) pnlAnticipoPagoDevolucion.Visible = false;
+                if (pnlDocumentoFirmadoVentaDefinitiva != null) pnlDocumentoFirmadoVentaDefinitiva.Visible = false;
                 if (txtAnticipo != null) txtAnticipo.Text = "0";
                 const string institucionSri = "Servicio de Rentas Internas (SRI)";
                 if (ddlInstitucionTramite != null && ddlInstitucionTramite.Items.FindByValue(institucionSri) != null)
@@ -3963,6 +3964,7 @@ namespace AspxMvc
                 }
                 if (pnlAnticipo != null) pnlAnticipo.Visible = false;
                 if (pnlAnticipoPagoDevolucion != null) pnlAnticipoPagoDevolucion.Visible = false;
+                if (pnlDocumentoFirmadoVentaDefinitiva != null) pnlDocumentoFirmadoVentaDefinitiva.Visible = false;
                 bool reqInst = RequiereSeleccionInstitucion();
                 if (pnlDatosComprobante != null) pnlDatosComprobante.Visible = reqInst;
                 if (pnlBancoPago != null) pnlBancoPago.Visible = false;
@@ -3974,8 +3976,10 @@ namespace AspxMvc
                     ? "CON ANTICIPO: al pulsar Continuar se guardará la venta definitiva y se abrirá la ventana para registrar el anticipo hacia Cobranza (STAND_BY)."
                     : "CONTADO: no se realiza cobro al registrar. Cobranza gestionará el saldo después de la acreditación del SRI (o descuento en liquidación si hay Negociación con Números).";
                 lblPagoCoord.Text = "N";
+                if (pnlDocumentoFirmadoVentaDefinitiva != null) pnlDocumentoFirmadoVentaDefinitiva.Visible = true;
                 return 0m;
             }
+            if (pnlDocumentoFirmadoVentaDefinitiva != null) pnlDocumentoFirmadoVentaDefinitiva.Visible = false;
             if (pnlAnticipoPagoDevolucion != null) pnlAnticipoPagoDevolucion.Visible = false;
             bool esGrupo1Credito = EsTerceraEdadGrupo1Seleccionado();
             bool anticipoPosterior = CobroPosteriorDevolucionSeleccionada();
@@ -6243,6 +6247,7 @@ namespace AspxMvc
                 }
                 calculoTotal();
                 ConfigurarNegociacionConNumeros();
+                ActualizarEstadoDocumentoFirmadoVentaDefinitiva(datos.DocumentoFirmado);
 
                 if (datos.VentaDefinitivaRegistradaPendienteAnticipo)
                 {
@@ -6291,6 +6296,23 @@ namespace AspxMvc
                     throw new InvalidOperationException("El valor total del servicio debe ser mayor a cero.");
                 if (condicion != CondicionContado && condicion != CondicionCredito)
                     throw new InvalidOperationException("Seleccione la condición de pago (CONTADO o CON ANTICIPO).");
+
+                if (fuDocumentoFirmadoVenta != null && fuDocumentoFirmadoVenta.HasFile)
+                {
+                    var docSubido = GestionTributaria.DocumentoFirmadoClienteService.AlmacenarEnCliente360(
+                        ventaId,
+                        fuDocumentoFirmadoVenta.FileName,
+                        fuDocumentoFirmadoVenta.PostedFile != null ? fuDocumentoFirmadoVenta.PostedFile.ContentType : string.Empty,
+                        fuDocumentoFirmadoVenta.FileBytes,
+                        usuarioId);
+                    ActualizarEstadoDocumentoFirmadoVentaDefinitiva(docSubido);
+                }
+
+                if (!GestionTributaria.DocumentoFirmadoClienteService.TieneDocumentoFirmadoAlmacenadoEnCliente360(ventaId))
+                {
+                    MostrarMensajeDocumentoFirmado("Debe adjuntar el documento firmado por el cliente para continuar.", true);
+                    throw new InvalidOperationException("Debe adjuntar el documento firmado por el cliente para continuar.");
+                }
 
                 DateTime fechaVenta = txtFechaVenta.SelectedDate ?? DateTime.Today;
                 string nombreSrv = ddlServicios.SelectedItem != null ? ddlServicios.SelectedItem.Text : string.Empty;
@@ -6343,6 +6365,83 @@ namespace AspxMvc
             catch (Exception ex)
             {
                 mostrarMensaje(ex.Message);
+            }
+        }
+
+        private void MostrarMensajeDocumentoFirmado(string mensaje, bool esError)
+        {
+            if (lblDocFirmadoMensaje == null) return;
+            lblDocFirmadoMensaje.Text = Server.HtmlEncode(mensaje ?? string.Empty);
+            lblDocFirmadoMensaje.Visible = !string.IsNullOrWhiteSpace(mensaje);
+            lblDocFirmadoMensaje.Style["background"] = esError ? "#fef2f2" : "#ecfdf5";
+            lblDocFirmadoMensaje.Style["border"] = esError ? "1px solid #fecaca" : "1px solid #a7f3d0";
+            lblDocFirmadoMensaje.Style["color"] = esError ? "#b91c1c" : "#065f46";
+        }
+
+        private void ActualizarEstadoDocumentoFirmadoVentaDefinitiva(GestionTributaria.DocumentoFirmadoClienteDto doc = null)
+        {
+            if (pnlDocumentoFirmadoVentaDefinitiva == null) return;
+            bool esVentaDef = EsModoVentaDefinitivaDevolucion();
+            pnlDocumentoFirmadoVentaDefinitiva.Visible = esVentaDef;
+            if (!esVentaDef) return;
+
+            int ventaId = VentaDefinitivaDevolucionId;
+            int usuarioId = v.validaNumInt(Convert.ToString(Session["userId"]));
+            if (doc == null && ventaId > 0)
+            {
+                doc = GestionTributaria.DocumentoFirmadoClienteService.ObtenerUltimoAlmacenado(ventaId, usuarioId);
+            }
+
+            bool confirmado = doc != null && doc.AtencionId > 0 && doc.ArchivoConfirmadoEnDisco;
+            if (lblEstadoDocumentoFirmado != null)
+            {
+                lblEstadoDocumentoFirmado.Text = confirmado ? "Almacenado en Cliente 360" : "Pendiente de carga";
+                lblEstadoDocumentoFirmado.Style["background"] = confirmado ? "#dcfce7" : "#fef3c7";
+                lblEstadoDocumentoFirmado.Style["color"] = confirmado ? "#166534" : "#92400e";
+                lblEstadoDocumentoFirmado.Style["border"] = confirmado ? "1px solid #86efac" : "1px solid #fcd34d";
+            }
+            if (pnlDocFirmadoConfirmado != null)
+                pnlDocFirmadoConfirmado.Visible = confirmado;
+            if (confirmado)
+            {
+                if (lblDocFirmadoDetalle != null)
+                {
+                    lblDocFirmadoDetalle.Text = Server.HtmlEncode(string.Format(
+                        "{0} · Tipo: {1} · v{2} · Cargado el {3:dd/MM/yyyy HH:mm} por {4} (Cliente 360 #{5})",
+                        doc.NombreArchivo, doc.TipoDocumental, doc.Version, doc.FechaCarga, doc.UsuarioNombre, doc.AtencionId));
+                }
+                if (hlDescargarDocFirmado != null)
+                {
+                    hlDescargarDocFirmado.NavigateUrl = string.IsNullOrWhiteSpace(doc.EnlaceDescarga) ? "#" : doc.EnlaceDescarga;
+                    hlDescargarDocFirmado.Visible = !string.IsNullOrWhiteSpace(doc.EnlaceDescarga);
+                }
+            }
+        }
+
+        protected void btnCargarDocumentoFirmado_Click(object sender, EventArgs e)
+        {
+            if (!EsModoVentaDefinitivaDevolucion()) return;
+            int ventaId = VentaDefinitivaDevolucionId;
+            int usuarioId = v.validaNumInt(Convert.ToString(Session["userId"]));
+            try
+            {
+                if (fuDocumentoFirmadoVenta == null || !fuDocumentoFirmadoVenta.HasFile)
+                    throw new InvalidOperationException("Debe adjuntar el documento firmado por el cliente para continuar.");
+
+                var doc = GestionTributaria.DocumentoFirmadoClienteService.AlmacenarEnCliente360(
+                    ventaId,
+                    fuDocumentoFirmadoVenta.FileName,
+                    fuDocumentoFirmadoVenta.PostedFile != null ? fuDocumentoFirmadoVenta.PostedFile.ContentType : string.Empty,
+                    fuDocumentoFirmadoVenta.FileBytes,
+                    usuarioId);
+
+                ActualizarEstadoDocumentoFirmadoVentaDefinitiva(doc);
+                MostrarMensajeDocumentoFirmado("El documento se almacenó correctamente en Cliente 360.", false);
+            }
+            catch (Exception ex)
+            {
+                ActualizarEstadoDocumentoFirmadoVentaDefinitiva();
+                MostrarMensajeDocumentoFirmado(ex.Message, true);
             }
         }
 

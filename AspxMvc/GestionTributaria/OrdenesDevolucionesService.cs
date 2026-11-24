@@ -1481,30 +1481,40 @@ WHERE sec = @venta AND ISNULL(estadoEliminado, 'NO') <> 'SI';",
                         DateTime fechaHasta = hoy;
 
                         int aDesde, aHasta;
-                        if (int.TryParse(anio, out aDesde) && aDesde >= 2000 && aDesde <= 2100)
-                        {
-                            int mDesde = NumeroMes(mes);
-                            fechaDesde = new DateTime(aDesde, mDesde > 0 ? mDesde : 1, 1);
-                        }
+                        bool tieneAnioDesde = int.TryParse(anio, out aDesde) && aDesde >= 2000 && aDesde <= 2100;
+                        bool tieneAnioHasta = int.TryParse(anioHasta, out aHasta) && aHasta >= 2000 && aHasta <= 2100;
+                        int mDesde = NumeroMes(mes);
+                        int mHasta = NumeroMes(mesHasta);
 
-                        if (int.TryParse(anioHasta, out aHasta) && aHasta >= 2000 && aHasta <= 2100)
+                        if (EsServicioRetencionIvaId(idServicio))
                         {
-                            int mHasta = NumeroMes(mesHasta);
-                            int mesH = mHasta > 0 ? mHasta : 12;
-                            fechaHasta = new DateTime(aHasta, mesH, DateTime.DaysInMonth(aHasta, mesH));
+                            if (!tieneAnioDesde || !tieneAnioHasta || mDesde <= 0 || mHasta <= 0)
+                                throw new InvalidOperationException("La solicitud de devolución de IVA (Servicios 66 y 67) debe registrar año y mes inicial y final válidos; no se permite asignar un período por defecto.");
+                            fechaDesde = new DateTime(aDesde, mDesde, 1);
+                            fechaHasta = new DateTime(aHasta, mHasta, DateTime.DaysInMonth(aHasta, mHasta));
+                            if (fechaDesde > fechaHasta)
+                                throw new InvalidOperationException("El período inicial no puede ser posterior al período final.");
                         }
-                        else if (int.TryParse(anio, out aDesde) && aDesde >= 2000 && aDesde <= 2100)
+                        else
                         {
-                            int mDesde = NumeroMes(mes);
-                            if (mDesde > 0)
-                                fechaHasta = new DateTime(aDesde, mDesde, DateTime.DaysInMonth(aDesde, mDesde));
-                            else
-                                fechaHasta = new DateTime(aDesde, 12, 31);
-                        }
+                            if (tieneAnioDesde)
+                                fechaDesde = new DateTime(aDesde, mDesde > 0 ? mDesde : 1, 1);
 
-                        if (fechaDesde > fechaHasta)
-                        {
-                            fechaHasta = fechaDesde;
+                            if (tieneAnioHasta)
+                            {
+                                int mesH = mHasta > 0 ? mHasta : 12;
+                                fechaHasta = new DateTime(aHasta, mesH, DateTime.DaysInMonth(aHasta, mesH));
+                            }
+                            else if (tieneAnioDesde)
+                            {
+                                if (mDesde > 0)
+                                    fechaHasta = new DateTime(aDesde, mDesde, DateTime.DaysInMonth(aDesde, mDesde));
+                                else
+                                    fechaHasta = new DateTime(aDesde, 12, 31);
+                            }
+
+                            if (fechaDesde > fechaHasta)
+                                fechaHasta = fechaDesde;
                         }
 
                         if (esRenta || valorSaldoFavorEstimado.HasValue)

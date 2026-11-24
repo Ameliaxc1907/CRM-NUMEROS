@@ -110,12 +110,13 @@ CAST('' AS nvarchar(100)) AS Estado,CAST(NULL AS varchar(64)) AS Hash WHERE 1=0"
                 consultas.Add(@"SELECT 'GESTION',A.Id," + (conInteraccion ? "COALESCE(I.VentaId,V.sec)" : "V.sec") + @",A.TipoAtencion,A.ArchivoNombre,A.ArchivoRuta,
 A.FechaAtencion,A.UsuarioId,A.Estado,
 CASE WHEN (A.TipoAtencion=N'Formulario 104 original' AND A.Comentario LIKE N'Documento de venta.%SHA256: %')
-       OR (A.TipoAtencion=N'Propuesta comercial' AND A.Comentario LIKE N'%SHA256: %')
+       OR ((A.TipoAtencion=N'Propuesta comercial' OR A.TipoAtencion=N'Documento firmado del cliente') AND A.Comentario LIKE N'%SHA256: %')
  THEN RIGHT(A.Comentario,64) ELSE NULL END FROM dbo.Xperticia360Atencion A
 " + (conInteraccion ? "LEFT JOIN dbo.Xperticia360Interaccion I ON I.AtencionId=A.Id AND I.ClienteId=A.ClienteId\r\n" : "") + @"LEFT JOIN dbo.GTCLIENTESSERVICIOS V ON V.idCliente=A.ClienteId
  AND ((A.TipoAtencion=N'Actividad automática' AND A.Comentario LIKE N'%Autorización firmada - Negociación con Números.%')
    OR (A.TipoAtencion=N'Formulario 104 original' AND A.Comentario LIKE N'Documento de venta.%')
-   OR A.TipoAtencion=N'Propuesta comercial')
+   OR A.TipoAtencion=N'Propuesta comercial'
+   OR A.TipoAtencion=N'Documento firmado del cliente')
  AND CHARINDEX(N'Venta #'+CONVERT(nvarchar(20),V.sec)+N'.',A.Comentario)>0
 WHERE A.ClienteId=@cliente AND NULLIF(LTRIM(RTRIM(A.ArchivoRuta)),'') IS NOT NULL");
             }
