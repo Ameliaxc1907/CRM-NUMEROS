@@ -261,9 +261,15 @@ namespace AspxMvc.GestionTributaria
                             Convert.ToString(rd["AnioHasta"]), Convert.ToString(rd["MesHasta"]));
 
                         decimal valorAprox = Convert.ToDecimal(rd["ValorAproximadoComercial"]);
+                        decimal porcentajeTarifa = GTVENTAS.CalcularTasaIvaRetencionPorMonto(valorRecuperable);
+                        if (porcentajeTarifa <= 0m || porcentajeTarifa > 100m)
+                            throw new InvalidOperationException(string.Format(CultureInfo.GetCultureInfo("es-EC"),
+                                "No se pudo determinar una tarifa de IVA aplicable en la tabla de tarifas vigente para el valor recuperable confirmado (USD {0:N2}). Verifique el rango autorizado antes de generar la propuesta.",
+                                valorRecuperable));
+
                         decimal ivaPct = Convert.ToDecimal(rd["PorcentajeIva"]);
                         if (ivaPct <= 0m) ivaPct = 15m;
-                        decimal honBase = decimal.Round(valorRecuperable * (TarifaProfesionalPorcentaje / 100m), 2, MidpointRounding.AwayFromZero);
+                        decimal honBase = decimal.Round(valorRecuperable * (porcentajeTarifa / 100m), 2, MidpointRounding.AwayFromZero);
                         decimal honIva = decimal.Round(honBase * (ivaPct / 100m), 2, MidpointRounding.AwayFromZero);
                         decimal honTotal = decimal.Round(honBase + honIva, 2, MidpointRounding.AwayFromZero);
 
@@ -293,7 +299,7 @@ namespace AspxMvc.GestionTributaria
                             PeriodoFiscal = periodoFiscal,
                             ValorAproximadoComercial = decimal.Round(valorAprox, 2, MidpointRounding.AwayFromZero),
                             ValorRecuperableEstimado = decimal.Round(valorRecuperable, 2, MidpointRounding.AwayFromZero),
-                            PorcentajeTarifa = TarifaProfesionalPorcentaje,
+                            PorcentajeTarifa = porcentajeTarifa,
                             PorcentajeIva = ivaPct,
                             HonorariosEstimadosBase = honBase,
                             HonorariosEstimadosIva = honIva,
@@ -662,6 +668,14 @@ namespace AspxMvc.GestionTributaria
                             continue;
                         }
 
+                        if (texto.IndexOf("La tarifa aplicada para la devolución de IVA en Retenciones", StringComparison.OrdinalIgnoreCase) >= 0)
+                        {
+                            string tarifaTxt = FormatearPorcentajeTarifa(datos.PorcentajeTarifa);
+                            string nuevo = Regex.Replace(texto, @"será\s+del\s+[0-9]+(?:[.,][0-9]+)?\s*%", "será del " + tarifaTxt + "%", RegexOptions.IgnoreCase);
+                            ReemplazarTextoParrafoConservandoFormato(p, nuevo);
+                            continue;
+                        }
+
                         if (texto.Trim().Equals(ResponsableInstitucionalNombre, StringComparison.OrdinalIgnoreCase))
                         {
                             parrafoFirmaNombre = p;
@@ -719,9 +733,15 @@ namespace AspxMvc.GestionTributaria
                     datos.ValorRecuperableEstimado),
                 true, "0F172A", 20, 20, 40));
 
+            string tarifaPctTxt = FormatearPorcentajeTarifa(datos.PorcentajeTarifa);
             elementos.Add(CrearParrafoCorporativo(
-                string.Format(culturaUsd, "• Estimación referencial de honorarios (7 % más IVA {0:0.##} % sobre el valor recuperable estimado): USD {1:N2} + IVA USD {2:N2} = USD {3:N2}. Esta cifra es únicamente referencial y no genera obligación definitiva; la tarifa del 7 % más IVA se calculará exclusivamente sobre el valor aprobado mediante resolución del SRI.",
-                    datos.PorcentajeIva, datos.HonorariosEstimadosBase, datos.HonorariosEstimadosIva, datos.HonorariosEstimadosTotal),
+                string.Format(culturaUsd, "• Tarifa profesional aplicable (según rango de valor recuperable confirmado): {0} % más IVA ({1:0.##} %).",
+                    tarifaPctTxt, datos.PorcentajeIva),
+                true, "075985", 20, 20, 40));
+
+            elementos.Add(CrearParrafoCorporativo(
+                string.Format(culturaUsd, "• Estimación referencial de honorarios ({0} % más IVA {1:0.##} % sobre el valor recuperable estimado): USD {2:N2} + IVA USD {3:N2} = USD {4:N2}. Esta cifra es únicamente referencial y no genera obligación definitiva; la tarifa del {0} % más IVA se calculará exclusivamente sobre el valor aprobado mediante resolución del SRI.",
+                    tarifaPctTxt, datos.PorcentajeIva, datos.HonorariosEstimadosBase, datos.HonorariosEstimadosIva, datos.HonorariosEstimadosTotal),
                 false, "374151", 19, 20, 40));
 
             if (!string.IsNullOrWhiteSpace(datos.ObservacionesPreanalisis))
@@ -969,7 +989,9 @@ namespace AspxMvc.GestionTributaria
             add(string.Format("Esta propuesta tiene una validez de 30 (treinta) días calendario (hasta el {0:dd/MM/yyyy}). Una vez transcurrido este período, los precios y condiciones pueden variar.", datos.FechaVigencia), false, 9.5f);
             add("", false, 6f);
             add("TARIFA Y CONDICIONES DE PAGO:", true, 10.5f);
-            add("La tarifa aplicada para la devolución de IVA en Retenciones será del 7%, más IVA sobre el valor aprobado mediante resolución, sin considerar los descuentos correspondientes por impuestos, deudas u obligaciones, ya sean vencidas o futuras del cliente. La comisión será cancelada una vez que la Nota de Crédito sea emitida por el Sistema del Servicio de Rentas Internas, a través de transferencia, cheque u otra forma de pago legalmente permitida. En caso de que el cliente solicite la negociación de la Nota de Crédito con nosotros, el pago por los servicios se realizará una vez que dicha negociación haya concluido.", false, 9.5f);
+            add(string.Format(
+                "La tarifa aplicada para la devolución de IVA en Retenciones será del {0}%, más IVA sobre el valor aprobado mediante resolución, sin considerar los descuentos correspondientes por impuestos, deudas u obligaciones, ya sean vencidas o futuras del cliente. La comisión será cancelada una vez que la Nota de Crédito sea emitida por el Sistema del Servicio de Rentas Internas, a través de transferencia, cheque u otra forma de pago legalmente permitida. En caso de que el cliente solicite la negociación de la Nota de Crédito con nosotros, el pago por los servicios se realizará una vez que dicha negociación haya concluido.",
+                FormatearPorcentajeTarifa(datos.PorcentajeTarifa)), false, 9.5f);
             add("", false, 14f);
             add(ResponsableInstitucionalNombre, true, 10.5f);
             add(ResponsableInstitucionalCargo, false, 10f);
@@ -1330,12 +1352,17 @@ namespace AspxMvc.GestionTributaria
             return string.Format("Propuesta_IVA_Retenciones_{0}_S{1}_v{2}.pdf", idLimpio, datos.ServicioId, datos.Version);
         }
 
+        private static string FormatearPorcentajeTarifa(decimal porcentaje)
+        {
+            return porcentaje.ToString("0.##", CultureInfo.GetCultureInfo("es-EC"));
+        }
+
         private static string ConstruirComentarioCliente360(PropuestaComercialDatosDto datos, string sha256, string motorPdf)
         {
             string texto = string.Format(CultureInfo.InvariantCulture,
-                "Propuesta comercial generada automáticamente. Venta #{0}. Orden #{1}. Servicio #{2} ({3}). Período: {4}. Valor recuperable estimado: USD {5:N2}. Tarifa: 7% + IVA sobre valor aprobado SRI. Vigencia: 30 días ({6:dd/MM/yyyy}). Versión: v{7}. Firma: {8}. Motor: {9}. SHA256: {10}",
+                "Propuesta comercial generada automáticamente. Venta #{0}. Orden #{1}. Servicio #{2} ({3}). Período: {4}. Valor recuperable estimado: USD {5:N2}. Tarifa: {6}% + IVA sobre valor aprobado SRI. Vigencia: 30 días ({7:dd/MM/yyyy}). Versión: v{8}. Firma: {9}. Motor: {10}. SHA256: {11}",
                 datos.VentaId, datos.OrdenId, datos.ServicioId, datos.ServicioNombre, datos.PeriodoFiscal,
-                datos.ValorRecuperableEstimado, datos.FechaVigencia, datos.Version,
+                datos.ValorRecuperableEstimado, FormatearPorcentajeTarifa(datos.PorcentajeTarifa), datos.FechaVigencia, datos.Version,
                 datos.EstadoFirmaInstitucional, motorPdf, sha256);
             return texto.Length > 2000 ? texto.Substring(0, 2000) : texto;
         }

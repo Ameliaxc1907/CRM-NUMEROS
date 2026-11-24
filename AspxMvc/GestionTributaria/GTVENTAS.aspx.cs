@@ -1513,7 +1513,7 @@ namespace AspxMvc
             return string.Join(" ", limpio.ToString().Split(new char[] { ' ' }, StringSplitOptions.RemoveEmptyEntries));
         }
 
-        decimal NormalizarTasaCotizacion(decimal tasa)
+        private static decimal NormalizarTasaCotizacion(decimal tasa)
         {
             if (tasa > 0m && tasa <= 1m)
                 return tasa * 100m;
@@ -1754,10 +1754,46 @@ namespace AspxMvc
             return "IVA";
         }
 
+        internal static decimal CalcularTasaIvaRetencionPorMonto(decimal montoRecuperable)
+        {
+            if (montoRecuperable <= 0m)
+                return 0m;
+
+            var validador = new Clases.valida();
+            try
+            {
+                using (var ctx = new Datos.DB_9AE444_facturacionAvEntities())
+                {
+                    foreach (var tarifa in ctx.GTTARIFAS.ToList())
+                    {
+                        if (tarifa.desde <= montoRecuperable && montoRecuperable <= tarifa.hasta)
+                        {
+                            decimal tasaDb = validador.validaNum(tarifa.ivaTarifa.ToString());
+                            return NormalizarTasaCotizacion(tasaDb);
+                        }
+                    }
+                }
+            }
+            catch
+            {
+            }
+
+            foreach (TarifaCotizacion tarifa in TarifasCotizacion)
+            {
+                if (tarifa.Desde <= montoRecuperable && montoRecuperable <= tarifa.Hasta)
+                    return tarifa.Iva;
+            }
+
+            return 0m;
+        }
+
         decimal TasaPorMontoCotizacion(Datos.GTSERVICIOS servicio, decimal monto)
         {
             if (EsDevolucionIvaConTasaEspecial(servicio))
                 return 10m;
+
+            if (EsDevolucionRetencionIva(servicio))
+                return CalcularTasaIvaRetencionPorMonto(monto);
 
             string nombre = NormalizarTextoCotizacion(servicio.descripcion);
 

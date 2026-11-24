@@ -65,7 +65,12 @@ namespace AspxMvc.GestionTributaria
                 string disposicion = descargar ? "attachment" : "inline";
                 context.Response.AddHeader("Content-Disposition", disposicion + "; filename=\"" + nombreArchivo.Replace("\"", "") + "\"");
                 context.Response.BinaryWrite(pdfBytes);
-                context.Response.Flush();
+                context.ApplicationInstance.CompleteRequest();
+            }
+            catch (HttpException)
+            {
+                if (context.Response.IsClientConnected && !context.Response.HeadersWritten)
+                    ResponderError(context, 400, "No se pudo completar el envío del PDF.");
             }
             catch (Exception ex)
             {
@@ -75,10 +80,20 @@ namespace AspxMvc.GestionTributaria
 
         private static void ResponderError(HttpContext context, int codigo, string mensaje)
         {
-            context.Response.Clear();
-            context.Response.StatusCode = codigo;
-            context.Response.ContentType = "text/plain; charset=utf-8";
-            context.Response.Write(mensaje ?? "No se pudo procesar la solicitud de propuesta.");
+            if (context == null || context.Response == null) return;
+            if (!context.Response.IsClientConnected || context.Response.HeadersWritten) return;
+            try
+            {
+                context.Response.Clear();
+                context.Response.StatusCode = codigo;
+                context.Response.ContentType = "text/plain; charset=utf-8";
+                context.Response.Write(mensaje ?? "No se pudo procesar la solicitud de propuesta.");
+                context.ApplicationInstance.CompleteRequest();
+            }
+            catch (HttpException)
+            {
+                // Cliente desconectado o encabezados ya enviados.
+            }
         }
     }
 }
