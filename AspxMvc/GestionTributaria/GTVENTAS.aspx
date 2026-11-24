@@ -4323,6 +4323,133 @@
             <asp:PostBackTrigger ControlID="Button4" />
         </Triggers>
     </asp:UpdatePanel>
+    <asp:Panel ID="pnlModalAnticipoDefinitivo" runat="server" Visible="False">
+        <div style="position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:9999900;display:flex;align-items:center;justify-content:center;padding:16px;">
+            <div style="background:#ffffff;border-radius:12px;width:min(640px,100%);max-height:92vh;overflow-y:auto;box-shadow:0 24px 60px rgba(15,23,42,.28);border:1px solid #cbd5e1;">
+                <div style="padding:16px 20px;background:#075985;color:#ffffff;border-radius:12px 12px 0 0;display:flex;justify-content:space-between;align-items:center;">
+                    <h3 style="margin:0;font-size:15px;font-weight:800;letter-spacing:.04em;">REGISTRAR ANTICIPO DEL SERVICIO</h3>
+                    <asp:Button ID="btnCerrarModalAnticipoX" runat="server" Text="×" CausesValidation="False" OnClick="btnCerrarModalAnticipo_Click" style="background:transparent;border:none;color:#ffffff;font-size:20px;cursor:pointer;line-height:1;" />
+                </div>
+                <div style="padding:18px 20px;">
+                    <p style="margin:0 0 12px 0;font-size:13px;color:#0f172a;background:#f0f9ff;border:1px solid #bae6fd;border-radius:8px;padding:10px 12px;">
+                        La venta se ha registrado correctamente. Ingrese el porcentaje del anticipo sobre el total de honorarios del servicio para enviarlo a validación de Cobranza.
+                    </p>
+                    <asp:HiddenField ID="hfTokenAnticipoDefinitivo" runat="server" />
+                    <asp:HiddenField ID="hfModalTotalServicioReferencia" runat="server" Value="0" />
+                    <asp:Label ID="lblModalAnticipoError" runat="server" Visible="False" style="display:block;margin-bottom:12px;padding:8px 12px;border-radius:6px;background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;font-size:12.5px;font-weight:600;" />
+                    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;">
+                        <div class="form-item">
+                            <label class="label-modern">Fecha del anticipo *</label>
+                            <asp:TextBox ID="txtModalFechaAnticipo" runat="server" TextMode="Date" CssClass="input-modern-full" />
+                        </div>
+                        <div class="form-item">
+                            <label class="label-modern">PORCENTAJE DEL ANTICIPO (%) *</label>
+                            <asp:TextBox ID="txtModalPorcentajeAnticipo" runat="server" CssClass="input-modern-full" placeholder="Ej. 20" inputmode="decimal" oninput="filtrarNumeroDecimal(this);recalcularAnticipoPorcentajeModal();" onchange="recalcularAnticipoPorcentajeModal();" onkeypress="return permitirNumeroDecimal(event,this)" />
+                        </div>
+                        <div style="grid-column:1 / -1;background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:10px 12px;">
+                            <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 14px;font-size:12.5px;">
+                                <div style="display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid #e2e8f0;">
+                                    <span style="color:#475569;font-weight:600;">Total de honorarios:</span>
+                                    <asp:Label ID="lblModalAnticipoTotal" runat="server" style="font-weight:700;color:#0f172a;" Text="USD 0,00" />
+                                </div>
+                                <div style="display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid #e2e8f0;">
+                                    <span style="color:#475569;font-weight:600;">Porcentaje seleccionado:</span>
+                                    <asp:Label ID="lblModalPorcentajeSeleccionado" runat="server" style="font-weight:700;color:#0369a1;" Text="0%" />
+                                </div>
+                                <div style="display:flex;justify-content:space-between;gap:8px;padding:4px 0;">
+                                    <span style="color:#475569;font-weight:700;">Anticipo calculado:</span>
+                                    <asp:Label ID="lblModalAnticipoCalculado" runat="server" style="font-weight:800;color:#0369a1;font-size:14px;" Text="USD 0,00" />
+                                </div>
+                                <div style="display:flex;justify-content:space-between;gap:8px;padding:4px 0;">
+                                    <span style="color:#475569;font-weight:700;">Saldo restante:</span>
+                                    <asp:Label ID="lblModalSaldoRestante" runat="server" style="font-weight:800;color:#0f172a;font-size:14px;" Text="USD 0,00" />
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-item">
+                            <label class="label-modern">Método de pago *</label>
+                            <asp:DropDownList ID="ddlModalMetodoAnticipo" runat="server" CssClass="input-modern-full">
+                                <asp:ListItem Value="">Seleccione</asp:ListItem>
+                                <asp:ListItem Value="TRANSFERENCIA">TRANSFERENCIA</asp:ListItem>
+                                <asp:ListItem Value="DEPOSITO">DEPOSITO</asp:ListItem>
+                                <asp:ListItem Value="EFECTIVO">EFECTIVO</asp:ListItem>
+                                <asp:ListItem Value="TARJETA">TARJETA</asp:ListItem>
+                                <asp:ListItem Value="CHEQUE">CHEQUE</asp:ListItem>
+                                <asp:ListItem Value="OTRO">OTRO</asp:ListItem>
+                            </asp:DropDownList>
+                        </div>
+                        <div class="form-item">
+                            <label class="label-modern">Número de referencia o comprobante</label>
+                            <asp:TextBox ID="txtModalReferenciaAnticipo" runat="server" CssClass="input-modern-full" MaxLength="100" />
+                        </div>
+                        <div class="form-item" style="grid-column:1 / -1;">
+                            <label class="label-modern">Comprobante de pago (imagen JPG/PNG/WEBP, máx. 8 MB — obligatorio para Transferencia)</label>
+                            <asp:FileUpload ID="fuModalComprobanteAnticipo" runat="server" CssClass="input-modern-full" accept=".jpg,.jpeg,.jpe,.png,.gif,.bmp,.webp,.tif,.tiff,image/jpeg,image/png,image/gif,image/bmp,image/webp,image/tiff" />
+                        </div>
+                        <div class="form-item" style="grid-column:1 / -1;">
+                            <label class="label-modern">Observación del anticipo</label>
+                            <asp:TextBox ID="txtModalObservacionAnticipo" runat="server" CssClass="input-modern-full" TextMode="MultiLine" Rows="2" MaxLength="500" />
+                        </div>
+                    </div>
+                    <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:16px;padding-top:12px;border-top:1px solid #e2e8f0;">
+                        <asp:Button ID="btnCerrarModalAnticipo" runat="server" Text="Cancelar / cerrar" CssClass="btn-modern" CausesValidation="False" OnClick="btnCerrarModalAnticipo_Click" />
+                        <asp:Button ID="btnConfirmarAnticipoModal" runat="server" Text="Registrar anticipo" CssClass="btn-modern btn-flow" CausesValidation="False" UseSubmitBehavior="False" OnClientClick="if(!validarPorcentajeAnticipoModal()){return false;}if(this.dataset.enviando==='1'){return false;}this.dataset.enviando='1';this.value='Registrando...';" OnClick="btnConfirmarAnticipoModal_Click" />
+                    </div>
+                </div>
+            </div>
+        </div>
+        <script type="text/javascript">
+            function formatoUsdEcModal(val) {
+                var num = Number(val || 0);
+                return 'USD ' + num.toLocaleString('es-EC', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            }
+            function recalcularAnticipoPorcentajeModal() {
+                var hfTotal = document.getElementById('<%= hfModalTotalServicioReferencia.ClientID %>');
+                var txtPct = document.getElementById('<%= txtModalPorcentajeAnticipo.ClientID %>');
+                var lblPct = document.getElementById('<%= lblModalPorcentajeSeleccionado.ClientID %>');
+                var lblAnt = document.getElementById('<%= lblModalAnticipoCalculado.ClientID %>');
+                var lblSal = document.getElementById('<%= lblModalSaldoRestante.ClientID %>');
+                if (!hfTotal || !txtPct) return;
+                var total = parseFloat((hfTotal.value || '0').replace(',', '.'));
+                if (isNaN(total) || total < 0) total = 0;
+                var raw = (txtPct.value || '').trim().replace(',', '.');
+                var pct = parseFloat(raw);
+                if (isNaN(pct) || pct <= 0 || pct > 100) {
+                    if (lblPct) lblPct.textContent = (raw === '' ? '0%' : (raw + '% (inválido)'));
+                    if (lblAnt) lblAnt.textContent = formatoUsdEcModal(0);
+                    if (lblSal) lblSal.textContent = formatoUsdEcModal(total);
+                    return;
+                }
+                var anticipo = Math.round((total * pct / 100) * 100 + Number.EPSILON) / 100;
+                if (anticipo > total) anticipo = total;
+                var saldo = Math.round((total - anticipo) * 100 + Number.EPSILON) / 100;
+                if (lblPct) lblPct.textContent = pct.toLocaleString('es-EC', { maximumFractionDigits: 2 }) + ' %';
+                if (lblAnt) lblAnt.textContent = formatoUsdEcModal(anticipo);
+                if (lblSal) lblSal.textContent = formatoUsdEcModal(saldo);
+            }
+            function validarPorcentajeAnticipoModal() {
+                var txtPct = document.getElementById('<%= txtModalPorcentajeAnticipo.ClientID %>');
+                var hfTotal = document.getElementById('<%= hfModalTotalServicioReferencia.ClientID %>');
+                if (!txtPct || !hfTotal) return true;
+                var raw = (txtPct.value || '').trim().replace(',', '.');
+                var pct = parseFloat(raw);
+                var total = parseFloat((hfTotal.value || '0').replace(',', '.')) || 0;
+                if (raw === '' || isNaN(pct) || pct <= 0 || pct > 100) {
+                    alert('Ingrese un porcentaje de anticipo válido mayor a 0% y hasta 100%.');
+                    txtPct.focus();
+                    return false;
+                }
+                var anticipo = Math.round((total * pct / 100) * 100 + Number.EPSILON) / 100;
+                if (anticipo <= 0) {
+                    alert('El importe calculado del anticipo debe ser mayor a USD 0,00.');
+                    txtPct.focus();
+                    return false;
+                }
+                return true;
+            }
+            recalcularAnticipoPorcentajeModal();
+        </script>
+    </asp:Panel>
     <asp:Panel ID="pnlRenovacion" runat="server" Visible="false" CssClass="renovacion-confirmacion">
         <asp:Label ID="lblRenovacion" runat="server" />
         <ul><asp:Literal ID="litLoteRenovaciones" runat="server" /></ul>

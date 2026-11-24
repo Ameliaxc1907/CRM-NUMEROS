@@ -16,19 +16,21 @@ namespace AspxMvc.GestionTributaria
         protected Label lblTitulo, lblMensaje, lblMensajeModal, lblMensajeModalBottom, lblCaso, lblContacto, lblImporteVenta, lblImporte, lblMensajeExpediente, lblAceptacionReclamo, lblPagoRegistrado, lblSaldoPendiente,
             lblDestinoCalculado, lblValorRecuperableCalcTitulo, lblEstadoOrigenValorCalc, lblErrorLectorDoc, lblResumenLectorDoc, lblAdvertenciasLectorDoc,
             lblPrecioCalc, lblValorIvaCalc, lblTotalCalc, lblSaldoCalc, lblEstadoTasaCalc,
-            lblRoRecuperable, lblRoTasa, lblRoHonorariosBase, lblRoDetalleAjustes, lblRoTotalServicio, lblSaldoDisponiblePago;
+            lblRoRecuperable, lblRoTasa, lblRoHonorariosBase, lblRoDetalleAjustes, lblRoTotalServicio, lblSaldoDisponiblePago,
+            lblPropuestaEstado, lblPropuestaCliente360, lblPropuestaCliente, lblPropuestaServicio, lblPropuestaFecha, lblPropuestaVigencia, lblPropuestaFirma, lblPropuestaError;
         protected TextBox txtFiltro, txtImporte, txtObservacion, txtNumero, txtMotivoRechazo, txtMotivoRecalculo,
             txtValorRecuperableCalc, txtValorConfirmarLectorDoc, txtTasaCalc, txtDescuentoCalc, txtCargoExtraCalc,
             txtMontoPago, txtFechaPago, txtReferenciaPago, txtObservacionPago;
         protected GridView gvOrdenes, gvHistorial, gvExpediente, gvComprobantesLectorDoc;
         protected Panel pnlContenido, pnlModal, pnlImporte, pnlPreanalisis, pnlDecision, pnlObservaciones, pnlTramite, pnlDestino, pnlExpediente, pnlRechazoMotivo, pnlVisorModal, pnlResumenPago, pnlCargaDocumentoExpediente,
-            pnlCuadroCalculo, pnlLectorDocIva, pnlResultadoLectorDoc, pnlTasa9ColaboradorCalc, pnlResumenCalculoReadOnly, pnlRegistroPagoCliente, pnlMotivoRecalculo;
+            pnlCuadroCalculo, pnlLectorDocIva, pnlResultadoLectorDoc, pnlTasa9ColaboradorCalc, pnlResumenCalculoReadOnly, pnlRegistroPagoCliente, pnlMotivoRecalculo, pnlPropuestaComercial;
         protected HiddenField hfVenta, hfDocRechazoId, hfPagoToken;
         protected DropDownList ddlDecision, ddlTipoDocumento, ddlIvaCalc, ddlColaboradorTasa9Calc, ddlMetodoPago;
         protected FileUpload archivo, fuDocumentoExpediente, fuComprobanteSri, fuComprobantePago, fuLectorDocIva;
-        protected HyperLink lnkEvidencia, lnkHistorial, lnkCartera, lnkLiquidacion;
+        protected HyperLink lnkEvidencia, lnkHistorial, lnkCartera, lnkLiquidacion, lnkDescargarPropuesta360;
         protected CheckBox chkEnLinea, chkSolicitarTasa9Calc;
-        protected Button btnGuardar, btnDevolver, btnRecalculo, btnGuardarCalculo, btnAplicarTasa9Calc, btnAnalizarLectorDoc, btnConfirmarLectorDoc, btnCancelarLectorDoc, btnCobranza, btnAnalisis, btnSeguimiento, btnSubirDocumento, btnConfirmarRechazo, btnCancelarRechazo, btnCerrarVisor;
+        protected Button btnGuardar, btnDevolver, btnRecalculo, btnGuardarCalculo, btnAplicarTasa9Calc, btnAnalizarLectorDoc, btnConfirmarLectorDoc, btnCancelarLectorDoc, btnCobranza, btnAnalisis, btnSeguimiento, btnSubirDocumento, btnConfirmarRechazo, btnCancelarRechazo, btnCerrarVisor,
+            btnGenerarPropuesta, btnConfirmarGuardarPropuesta, btnConfirmarGuardarVisor, btnVerPropuesta360, btnRegenerarPropuesta, btnReintentarPropuesta;
         protected HtmlIframe ifrVisor;
         private int Usuario { get { int id; return int.TryParse(Convert.ToString(Session["userId"]), out id) ? id : 0; } }
 
@@ -69,7 +71,7 @@ namespace AspxMvc.GestionTributaria
             var manager = ScriptManager.GetCurrent(Page);
             if (manager != null)
             {
-                foreach (var boton in new[] { btnGuardar, btnDevolver, btnRecalculo, btnGuardarCalculo, btnAplicarTasa9Calc, btnAnalizarLectorDoc, btnConfirmarLectorDoc, btnCancelarLectorDoc, btnCobranza, btnAnalisis, btnSeguimiento, btnSubirDocumento, btnConfirmarRechazo, btnCancelarRechazo, btnCerrarVisor })
+                foreach (var boton in new[] { btnGuardar, btnDevolver, btnRecalculo, btnGuardarCalculo, btnAplicarTasa9Calc, btnAnalizarLectorDoc, btnConfirmarLectorDoc, btnCancelarLectorDoc, btnCobranza, btnAnalisis, btnSeguimiento, btnSubirDocumento, btnConfirmarRechazo, btnCancelarRechazo, btnCerrarVisor, btnGenerarPropuesta, btnConfirmarGuardarPropuesta, btnConfirmarGuardarVisor, btnVerPropuesta360, btnRegenerarPropuesta, btnReintentarPropuesta })
                 {
                     if (boton != null) manager.RegisterPostBackControl(boton);
                 }
@@ -133,7 +135,8 @@ namespace AspxMvc.GestionTributaria
                         string estadoOrden = fila.Table.Columns.Contains("EstadoOrden") ? Convert.ToString(fila["EstadoOrden"]) : string.Empty;
                         if (OrdenesDevolucionesService.EsServicioRetencionIvaId(servicioId)
                             && etapa == "ACEPTADA"
-                            && estadoOrden == OrdenesDevolucionesService.EstadoPreanalisis)
+                            && estadoOrden == OrdenesDevolucionesService.EstadoPreanalisis
+                            && PropuestaComercialRetencionIvaService.TienePropuestaAlmacenadaEnCliente360(venta))
                         {
                             Response.Redirect("~/GestionTributaria/GTVENTAS.aspx?modo=DEVOLUCIONES&ventaDefinitiva=" + venta, false);
                             Context.ApplicationInstance.CompleteRequest();
@@ -191,6 +194,7 @@ namespace AspxMvc.GestionTributaria
                     lblDestinoCalculado.Text = OrdenesDevolucionesGestionService.ResolverDestinoPreanalisis(venta).EtiquetaDestino;
                 ConfigurarCuadroCalculoYResumen(fila);
                 ConfigurarRegistroPago(fila);
+                ConfigurarPropuestaComercial(fila);
                 if (Area == "COMERCIAL" || Area == "SERVICIO_CLIENTE")
                 {
                     var itemPendiente = ddlDecision.Items.FindByValue("PENDIENTE");
@@ -1071,6 +1075,168 @@ namespace AspxMvc.GestionTributaria
         {
             var pnl = FindControl("pnlContacto") as Panel;
             if (pnl != null) pnl.Visible = !pnl.Visible;
+        }
+
+        private void ConfigurarPropuestaComercial(DataRow fila)
+        {
+            if (pnlPropuestaComercial == null) return;
+            int servicioId = fila.Table.Columns.Contains("ServicioId") && fila["ServicioId"] != DBNull.Value
+                ? Convert.ToInt32(fila["ServicioId"]) : 0;
+            string estadoOrden = fila.Table.Columns.Contains("EstadoOrden") ? Convert.ToString(fila["EstadoOrden"]) : string.Empty;
+            bool mostrar = Bandeja == "DEVUELTAS"
+                && PropuestaComercialRetencionIvaService.EsServicioAplicable(servicioId)
+                && string.Equals(estadoOrden, OrdenesDevolucionesService.EstadoPreanalisis, StringComparison.OrdinalIgnoreCase);
+
+            pnlPropuestaComercial.Visible = mostrar;
+            if (btnConfirmarGuardarVisor != null) btnConfirmarGuardarVisor.Visible = false;
+            if (!mostrar) return;
+
+            int ventaId = Convert.ToInt32(fila["VentaId"]);
+            lblPropuestaError.Visible = false;
+            lblPropuestaError.Text = string.Empty;
+            btnReintentarPropuesta.Visible = false;
+            btnConfirmarGuardarPropuesta.Visible = false;
+            ViewState["PropuestaRegenerar"] = false;
+
+            string clienteNombre = Convert.ToString(fila["Cliente"]);
+            string servicioNombre = Convert.ToString(fila["Servicio"]);
+            lblPropuestaCliente.Text = Server.HtmlEncode(clienteNombre);
+            lblPropuestaServicio.Text = Server.HtmlEncode(servicioNombre + " (Código " + servicioId + ")");
+
+            var almacenada = PropuestaComercialRetencionIvaService.ObtenerUltimaPropuestaAlmacenada(ventaId);
+            if (almacenada != null && almacenada.ArchivoConfirmadoEnDisco)
+            {
+                lblPropuestaEstado.Text = "Generada (v" + almacenada.Version + ")";
+                lblPropuestaCliente360.Text = "Almacenada en Cliente 360 (Registro #" + almacenada.AtencionId + ")";
+                lblPropuestaFecha.Text = almacenada.FechaGeneracion.ToString("dd/MM/yyyy HH:mm");
+                lblPropuestaVigencia.Text = "Hasta " + almacenada.FechaVigencia.ToString("dd/MM/yyyy") + " (30 días calendario)";
+                lblPropuestaFirma.Text = Server.HtmlEncode(string.IsNullOrWhiteSpace(almacenada.EstadoFirmaInstitucional)
+                    ? "Suscripción institucional (" + PropuestaComercialRetencionIvaService.ResponsableInstitucionalNombre + ")"
+                    : almacenada.EstadoFirmaInstitucional);
+                btnGenerarPropuesta.Visible = false;
+                btnVerPropuesta360.Visible = true;
+                lnkDescargarPropuesta360.Visible = true;
+                btnRegenerarPropuesta.Visible = true;
+                lnkDescargarPropuesta360.NavigateUrl = ResolveUrl("~/GestionTributaria/PropuestaComercialPdf.ashx?modo=almacenada&ventaId=" + ventaId + "&atencionId=" + almacenada.AtencionId + "&descargar=1");
+            }
+            else
+            {
+                lblPropuestaEstado.Text = "Pendiente de generar (requisito obligatorio antes de aceptar)";
+                lblPropuestaCliente360.Text = "No almacenada aún";
+                lblPropuestaFecha.Text = "—";
+                lblPropuestaVigencia.Text = "30 días calendario desde su emisión";
+                bool tieneFirmaImg = !string.IsNullOrEmpty(PropuestaComercialRetencionIvaService.ResolverRutaFirmaAutorizada());
+                lblPropuestaFirma.Text = tieneFirmaImg
+                    ? "Firma institucional gráfica autorizada (" + PropuestaComercialRetencionIvaService.ResponsableInstitucionalNombre + ")"
+                    : "Suscripción institucional en texto (" + PropuestaComercialRetencionIvaService.ResponsableInstitucionalNombre + " — pendiente carga de imagen/certificado autorizado)";
+                btnGenerarPropuesta.Visible = true;
+                btnVerPropuesta360.Visible = false;
+                lnkDescargarPropuesta360.Visible = false;
+                btnRegenerarPropuesta.Visible = false;
+            }
+        }
+
+        protected void PrevisualizarPropuesta_Click(object sender, EventArgs e)
+        {
+            int ventaId;
+            if (!int.TryParse(hfVenta.Value, out ventaId) || ventaId <= 0) return;
+            try
+            {
+                PropuestaComercialRetencionIvaService.ObtenerDatosPropuesta(ventaId, Usuario);
+                ViewState["PropuestaRegenerar"] = false;
+                ifrVisor.Src = ResolveUrl("~/GestionTributaria/PropuestaComercialPdf.ashx?modo=preview&ventaId=" + ventaId + "&t=" + DateTime.UtcNow.Ticks);
+                pnlVisorModal.Visible = true;
+                btnConfirmarGuardarPropuesta.Visible = true;
+                if (btnConfirmarGuardarVisor != null) btnConfirmarGuardarVisor.Visible = true;
+                lblPropuestaError.Visible = false;
+                MostrarMensajeModal("Revise la vista previa de la propuesta y pulse «Confirmar y guardar en Cliente 360» para completar el requisito documental.", true);
+            }
+            catch (Exception ex)
+            {
+                lblPropuestaError.Text = Server.HtmlEncode(ex.Message);
+                lblPropuestaError.Visible = true;
+                btnReintentarPropuesta.Visible = true;
+                MostrarMensajeModal(ex.Message, false);
+            }
+        }
+
+        protected void RegenerarPropuesta_Click(object sender, EventArgs e)
+        {
+            int ventaId;
+            if (!int.TryParse(hfVenta.Value, out ventaId) || ventaId <= 0) return;
+            try
+            {
+                PropuestaComercialRetencionIvaService.ObtenerDatosPropuesta(ventaId, Usuario);
+                ViewState["PropuestaRegenerar"] = true;
+                ifrVisor.Src = ResolveUrl("~/GestionTributaria/PropuestaComercialPdf.ashx?modo=preview&ventaId=" + ventaId + "&t=" + DateTime.UtcNow.Ticks);
+                pnlVisorModal.Visible = true;
+                btnConfirmarGuardarPropuesta.Visible = true;
+                if (btnConfirmarGuardarVisor != null) btnConfirmarGuardarVisor.Visible = true;
+                lblPropuestaError.Visible = false;
+                MostrarMensajeModal("Vista previa de nueva versión lista. Pulse «Confirmar y guardar en Cliente 360» para registrarla conservando la versión anterior.", true);
+            }
+            catch (Exception ex)
+            {
+                lblPropuestaError.Text = Server.HtmlEncode(ex.Message);
+                lblPropuestaError.Visible = true;
+                MostrarMensajeModal(ex.Message, false);
+            }
+        }
+
+        protected void ConfirmarGuardarPropuesta_Click(object sender, EventArgs e)
+        {
+            int ventaId;
+            if (!int.TryParse(hfVenta.Value, out ventaId) || ventaId <= 0) return;
+            try
+            {
+                bool forzarNuevaVersion = ViewState["PropuestaRegenerar"] is bool && (bool)ViewState["PropuestaRegenerar"];
+                var almacenada = PropuestaComercialRetencionIvaService.GenerarYAlmacenarEnCliente360(ventaId, Usuario, forzarNuevaVersion);
+                ViewState["PropuestaRegenerar"] = false;
+                DataTable datos = OrdenesDevolucionesGestionService.Consultar(Bandeja, Area, Usuario, "", ventaId);
+                if (datos.Rows.Count == 1)
+                {
+                    ConfigurarPropuestaComercial(datos.Rows[0]);
+                    gvHistorial.DataSource = OrdenesDevolucionesGestionService.Historial(ventaId, Area, Usuario, Bandeja);
+                    gvHistorial.DataBind();
+                }
+                if (btnConfirmarGuardarVisor != null) btnConfirmarGuardarVisor.Visible = false;
+                ifrVisor.Src = ResolveUrl("~/GestionTributaria/PropuestaComercialPdf.ashx?modo=almacenada&ventaId=" + ventaId + "&atencionId=" + almacenada.AtencionId + "&t=" + DateTime.UtcNow.Ticks);
+                pnlVisorModal.Visible = true;
+                MostrarMensajeModal(
+                    almacenada.YaExistiaSinDuplicar
+                        ? "La propuesta comercial ya existía y permanece almacenada en Cliente 360 (Registro #" + almacenada.AtencionId + "). No se creó duplicado."
+                        : "Propuesta comercial v" + almacenada.Version + " confirmada y almacenada en Cliente 360 (Registro #" + almacenada.AtencionId + ").",
+                    true);
+            }
+            catch (Exception ex)
+            {
+                lblPropuestaError.Text = Server.HtmlEncode("Error al almacenar la propuesta en Cliente 360: " + ex.Message);
+                lblPropuestaError.Visible = true;
+                btnReintentarPropuesta.Visible = true;
+                MostrarMensajeModal(ex.Message, false);
+            }
+        }
+
+        protected void VerPropuestaAlmacenada_Click(object sender, EventArgs e)
+        {
+            int ventaId;
+            if (!int.TryParse(hfVenta.Value, out ventaId) || ventaId <= 0) return;
+            try
+            {
+                var almacenada = PropuestaComercialRetencionIvaService.ObtenerUltimaPropuestaAlmacenada(ventaId);
+                if (almacenada == null || !almacenada.ArchivoConfirmadoEnDisco)
+                    throw new InvalidOperationException("No se encontró una propuesta almacenada válida en Cliente 360.");
+                if (btnConfirmarGuardarVisor != null) btnConfirmarGuardarVisor.Visible = false;
+                ifrVisor.Src = ResolveUrl("~/GestionTributaria/PropuestaComercialPdf.ashx?modo=almacenada&ventaId=" + ventaId + "&atencionId=" + almacenada.AtencionId + "&t=" + DateTime.UtcNow.Ticks);
+                pnlVisorModal.Visible = true;
+            }
+            catch (Exception ex)
+            {
+                lblPropuestaError.Text = Server.HtmlEncode(ex.Message);
+                lblPropuestaError.Visible = true;
+                btnReintentarPropuesta.Visible = true;
+                MostrarMensajeModal(ex.Message, false);
+            }
         }
     }
 }

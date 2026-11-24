@@ -478,6 +478,7 @@ WHERE O.Id=@orden AND ISNULL(V.estadoEliminado,'NO')<>'SI' AND ISNULL(V.estado,'
         internal sealed class DatosPagoClienteOrden
         {
             public decimal MontoPagado { get; set; }
+            public decimal? PorcentajeAnticipo { get; set; }
             public DateTime FechaPago { get; set; }
             public string MetodoPago { get; set; }
             public string Referencia { get; set; }
@@ -486,6 +487,26 @@ WHERE O.Id=@orden AND ISNULL(V.estadoEliminado,'NO')<>'SI' AND ISNULL(V.estado,'
             public string RutaArchivo { get; set; }
             public string TipoArchivo { get; set; }
             public long TamanoBytes { get; set; }
+        }
+
+        internal static decimal CalcularAnticipoPorPorcentaje(decimal totalServicio, decimal porcentajeAnticipo, out decimal saldoRestante)
+        {
+            if (totalServicio <= 0m)
+                throw new InvalidOperationException("El valor total de los honorarios del servicio debe ser mayor a cero.");
+            if (porcentajeAnticipo <= 0m)
+                throw new InvalidOperationException("El porcentaje del anticipo debe ser mayor que 0%.");
+            if (porcentajeAnticipo > 100m)
+                throw new InvalidOperationException("El porcentaje del anticipo no puede superar el 100%.");
+
+            decimal totalRedondeado = Math.Round(totalServicio, 2, MidpointRounding.AwayFromZero);
+            decimal anticipo = Math.Round(totalRedondeado * porcentajeAnticipo / 100m, 2, MidpointRounding.AwayFromZero);
+            if (anticipo <= 0m)
+                throw new InvalidOperationException("El importe calculado del anticipo debe ser mayor a USD 0.00.");
+            if (anticipo > totalRedondeado)
+                anticipo = totalRedondeado;
+
+            saldoRestante = Math.Round(totalRedondeado - anticipo, 2, MidpointRounding.AwayFromZero);
+            return anticipo;
         }
 
         internal static ResumenCalculoDevolucion CalcularResumenDevolucion(decimal valorRecuperable, decimal tasa,
@@ -1009,6 +1030,9 @@ WHERE O.Id=@orden AND ISNULL(V.estadoEliminado,'NO')<>'SI' AND ISNULL(V.estado,'
                 }
                 if (esRetencionIvaPreanalisis)
                 {
+                    if (!PropuestaComercialRetencionIvaService.TienePropuestaAlmacenadaEnCliente360(ventaId))
+                        throw new InvalidOperationException("Debe generar y almacenar la propuesta comercial en Cliente 360 antes de registrar la aceptación del cliente.");
+
                     using (var db = new Datos.DB_9AE444_facturacionAvEntities())
                     using (var tx = db.Database.BeginTransaction())
                     {
@@ -1165,8 +1189,6 @@ WHERE O.Id=@orden AND ISNULL(V.estadoEliminado,'NO')<>'SI' AND ISNULL(V.estado,'
                     && string.Equals((venta.condicionesPago ?? string.Empty).Trim(), "2", StringComparison.OrdinalIgnoreCase);
                 if (esRetencionAnticipo)
                 {
-                    if (venta.EstadoPago != "PARCIAL" && venta.EstadoPago != "PAGADA")
-                        return false;
                     if (PagoConfirmado(db, venta) <= 0m)
                         return false;
                 }
@@ -1874,6 +1896,11 @@ ORDER BY T.sec DESC;", cn))
             public string Proceso { get; set; }
             public string NumCotizacion { get; set; }
             public string Departamento { get; set; }
+            public bool VentaDefinitivaRegistradaPendienteAnticipo { get; set; }
+            public decimal TotalVentaRegistrada { get; set; }
+            public decimal PagosReconocidos { get; set; }
+            public decimal AnticipoPendienteStandBy { get; set; }
+            public string CondicionPagoActual { get; set; }
         }
 
         internal sealed class VentaDefinitivaInput
@@ -1910,8 +1937,38 @@ ORDER BY T.sec DESC;", cn))
                     throw new InvalidOperationException("Este flujo de venta definitiva aplica únicamente a los servicios 66 y 67.");
                 if (orden.Estado != OrdenesDevolucionesService.EstadoPreanalisis || orden.Etapa != "ACEPTADA" || orden.Aceptacion != "ACEPTADA")
                     throw new InvalidOperationException("La solicitud debe tener el preanálisis aceptado por el cliente antes de registrar la venta definitiva.");
+                if (!PropuestaComercialRetencionIvaService.TienePropuestaAlmacenadaEnCliente360(ventaId))
+                    throw new InvalidOperationException("Debe generar y almacenar la propuesta comercial en Cliente 360 antes de habilitar la venta definitiva.");
                 Autorizar(db, venta, usuario, orden.Departamento);
                 var cliente = db.CLIENTES.FirstOrDefault(c => c.codCliente == venta.idCliente);
+                decimal pagosReconocidos = PagoConfirmado(db, venta);
+                decimal anticipoStandBy = 0m;
+                try
+                {
+                    anticipoStandBy = db.Database.SqlQuery<decimal>(@"
+                        IF OBJECT_ID('dbo.CobranzaPagoValidacion','U') IS NOT NULL AND OBJECT_ID('dbo.CobranzaDocumento','U') IS NOT NULL
+                            SELECT ISNULL(SUM(PV.MontoPagado), 0)
+                            FROM dbo.CobranzaPagoValidacion PV
+                            INNER JOIN dbo.CobranzaDocumento D ON D.IdDocumentoCartera = PV.IdDocumentoCartera
+                            WHERE D.OrigenDocumento = 'GTCLIENTESSERVICIOS'
+                              AND D.IdOrigen = @venta
+                              AND D.IdCliente = @cliente
+                              AND PV.Estado = 'STAND_BY'
+                              AND ISNULL(PV.EsGlobal, 0) = 0
+                        ELSE
+                            SELECT CAST(0 AS DECIMAL(18,2));",
+                        new SqlParameter("@venta", venta.sec),
+                        new SqlParameter("@cliente", venta.idCliente.GetValueOrDefault())).FirstOrDefault();
+                }
+                catch { anticipoStandBy = 0m; }
+
+                bool pendienteAnticipo = venta.vendido == true
+                    && string.Equals((venta.condicionesPago ?? string.Empty).Trim(), "2", StringComparison.OrdinalIgnoreCase)
+                    && venta.total.GetValueOrDefault() > 0m
+                    && orden.Etapa == "ACEPTADA"
+                    && anticipoStandBy <= 0m
+                    && pagosReconocidos <= 0m;
+
                 return new VentaDefinitivaPreanalisisDto
                 {
                     VentaId = venta.sec,
@@ -1930,7 +1987,12 @@ ORDER BY T.sec DESC;", cn))
                     Observacion = venta.observacion,
                     Proceso = venta.proceso,
                     NumCotizacion = venta.NumCotizacion,
-                    Departamento = orden.Departamento
+                    Departamento = orden.Departamento,
+                    VentaDefinitivaRegistradaPendienteAnticipo = pendienteAnticipo,
+                    TotalVentaRegistrada = venta.total.GetValueOrDefault(),
+                    PagosReconocidos = pagosReconocidos,
+                    AnticipoPendienteStandBy = anticipoStandBy,
+                    CondicionPagoActual = (venta.condicionesPago ?? string.Empty).Trim()
                 };
             }
         }
@@ -1939,23 +2001,18 @@ ORDER BY T.sec DESC;", cn))
         {
             if (input == null || input.VentaId <= 0)
                 throw new InvalidOperationException("Datos de venta definitiva no válidos.");
+            if (!PropuestaComercialRetencionIvaService.TienePropuestaAlmacenadaEnCliente360(input.VentaId))
+                throw new InvalidOperationException("Debe generar y almacenar la propuesta comercial en Cliente 360 antes de registrar la venta definitiva.");
             if (input.Total <= 0m)
                 throw new InvalidOperationException("El valor total del servicio debe ser mayor a cero.");
             if (input.CondicionPago != "1" && input.CondicionPago != "2")
                 throw new InvalidOperationException("Seleccione una condición de pago válida (CONTADO o CON ANTICIPO).");
 
             bool conAnticipo = input.CondicionPago == "2";
-            if (conAnticipo)
+            bool registrarAnticipoEnEstePaso = conAnticipo && input.PagoAnticipo != null;
+            if (registrarAnticipoEnEstePaso)
             {
-                if (input.PagoAnticipo == null || input.PagoAnticipo.MontoPagado <= 0m)
-                    throw new InvalidOperationException("Ingrese el valor del anticipo mayor a cero.");
-                if (input.PagoAnticipo.MontoPagado > input.Total)
-                    throw new InvalidOperationException("El anticipo no puede superar el valor total del servicio.");
-                if (string.IsNullOrWhiteSpace(input.PagoAnticipo.MetodoPago))
-                    throw new InvalidOperationException("Seleccione el método de pago del anticipo.");
-                if (string.Equals(input.PagoAnticipo.MetodoPago.Trim(), "TRANSFERENCIA", StringComparison.OrdinalIgnoreCase)
-                    && string.IsNullOrWhiteSpace(input.PagoAnticipo.RutaArchivo))
-                    throw new InvalidOperationException("El archivo del comprobante (imagen) es obligatorio para pagos por transferencia.");
+                ValidarDatosAnticipo(input.PagoAnticipo, input.Total);
             }
 
             string departamentoOrigen;
@@ -1967,6 +2024,30 @@ ORDER BY T.sec DESC;", cn))
                 if (ordenCheck.Estado != OrdenesDevolucionesService.EstadoPreanalisis || ordenCheck.Etapa != "ACEPTADA" || ordenCheck.Aceptacion != "ACEPTADA")
                     throw new InvalidOperationException("La orden ya fue procesada o no tiene aceptación del cliente.");
                 departamentoOrigen = ordenCheck.Departamento;
+            }
+
+            // Paso 1 separado (CON ANTICIPO): guarda la venta definitiva sin crear pagos todavía y abre modal de anticipo.
+            if (conAnticipo && !registrarAnticipoEnEstePaso)
+            {
+                using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+                using (var tx = db.Database.BeginTransaction(IsolationLevel.Serializable))
+                {
+                    var venta = HistorialDevueltasService.CargarVenta(db, input.VentaId);
+                    Autorizar(db, venta, usuario, departamentoOrigen);
+                    var orden = Cargar(db, input.VentaId);
+                    if (orden.Estado != OrdenesDevolucionesService.EstadoPreanalisis || orden.Etapa != "ACEPTADA" || orden.Aceptacion != "ACEPTADA")
+                        throw new InvalidOperationException("La orden cambió de estado; no se puede duplicar la venta definitiva.");
+
+                    AplicarDatosVentaDefinitivaEnEntidad(db, venta, input);
+                    Guardar(db, venta, orden, "ACEPTADA", departamentoOrigen, "ACEPTADA",
+                        input.ValorReclamo > 0m ? (decimal?)input.ValorReclamo : null,
+                        input.Total,
+                        "Venta definitiva registrada CON ANTICIPO (Total: USD " + input.Total.ToString("N2", CultureInfo.GetCultureInfo("es-EC")) + "). Pendiente de registro del anticipo para envío a Cobranza.",
+                        null, usuario);
+                    db.SaveChanges();
+                    tx.Commit();
+                }
+                return "PENDIENTE_ANTICIPO";
             }
 
             string destino = conAnticipo ? "COBRANZA" : "ANALISIS";
@@ -1981,89 +2062,11 @@ ORDER BY T.sec DESC;", cn))
                 if (orden.Estado != OrdenesDevolucionesService.EstadoPreanalisis || orden.Etapa != "ACEPTADA" || orden.Aceptacion != "ACEPTADA")
                     throw new InvalidOperationException("La orden cambió de estado; no se puede duplicar la venta definitiva.");
 
-                venta.valorReclamo = input.ValorReclamo > 0m ? (decimal?)input.ValorReclamo : venta.valorReclamo;
-                venta.TasaDevolucion = input.TasaDevolucion > 0m ? (decimal?)input.TasaDevolucion : venta.TasaDevolucion;
-                venta.valor = input.ValorBase;
-                venta.rebaja = input.DescuentoPorcentaje.ToString("0.##", CultureInfo.InvariantCulture);
-                venta.cargoExtra = input.CargoExtra;
-                venta.porcentajeIva = input.PorcentajeIva;
-                venta.iva = input.ValorIva;
-                venta.total = input.Total;
-                venta.anticipo = 0m; // El anticipo se reconoce solo cuando Cobranza lo verifica y asigna.
-                venta.condicionesPago = input.CondicionPago;
-                venta.Detalle = string.IsNullOrWhiteSpace(input.Detalle) ? venta.Detalle : input.Detalle.Trim();
-                venta.Especificaciones = input.Especificaciones == null ? venta.Especificaciones : input.Especificaciones.Trim();
-                venta.observacion = input.Observacion == null ? venta.observacion : input.Observacion.Trim();
-                venta.ContratoFirmado = input.ContratoFirmado;
-                if (input.ContratoFirmado && !venta.FechaContratoFirmado.HasValue)
-                    venta.FechaContratoFirmado = DateTime.Now;
-                venta.FechaVenta = input.FechaVenta.Date;
-                venta.FechaEntrega = input.FechaEntrega.Date;
-                venta.estado = "PROCESADO";
-                venta.EstadoPago = "PENDIENTE";
-                venta.vendido = true;
-
-                db.Database.ExecuteSqlCommand(
-                    "UPDATE dbo.GTCLIENTESSERVICIOS SET NegociacionConNumeros=@neg WHERE sec=@sec;",
-                    new SqlParameter("@neg", input.NegociacionConNumeros ? 1 : 0),
-                    new SqlParameter("@sec", venta.sec));
+                AplicarDatosVentaDefinitivaEnEntidad(db, venta, input);
 
                 if (conAnticipo)
                 {
-                    Guardar(db, venta, orden, "EN_COBRANZA", "COBRANZA", "ACEPTADA",
-                        input.ValorReclamo > 0m ? (decimal?)input.ValorReclamo : null,
-                        input.Total,
-                        "Venta definitiva registrada CON ANTICIPO (" + input.PagoAnticipo.MontoPagado.ToString("N2", CultureInfo.GetCultureInfo("es-EC")) + "). Pendiente de verificación y asignación en Cobranza.",
-                        null, usuario);
-                    db.SaveChanges();
-                    CrearCarterasAceptadas(db, input.VentaId, usuario);
-
-                    int idDocumentoCartera = db.Database.SqlQuery<int>(@"
-                        SELECT TOP 1 IdDocumentoCartera
-                        FROM dbo.CobranzaDocumento WITH (UPDLOCK, HOLDLOCK)
-                        WHERE OrigenDocumento = 'GTCLIENTESSERVICIOS'
-                          AND IdOrigen = @venta
-                          AND IdCliente = @cliente
-                        ORDER BY IdDocumentoCartera DESC;",
-                        new SqlParameter("@venta", input.VentaId),
-                        new SqlParameter("@cliente", venta.idCliente.GetValueOrDefault())).FirstOrDefault();
-
-                    if (idDocumentoCartera <= 0)
-                        throw new InvalidOperationException("No se pudo crear el documento de cartera en Cobranza para registrar el anticipo.");
-
-                    db.Database.ExecuteSqlCommand(@"
-                        UPDATE dbo.CobranzaDocumento
-                           SET Activo = CASE WHEN SaldoPendiente > 0 THEN 1 ELSE Activo END,
-                               FechaActualizacion = GETDATE(),
-                               UsuarioActualizacion = @usuario
-                         WHERE IdDocumentoCartera = @doc;",
-                        new SqlParameter("@doc", idDocumentoCartera),
-                        new SqlParameter("@usuario", usuario));
-
-                    var cn = (SqlConnection)db.Database.Connection;
-                    var sqlTx = (SqlTransaction)db.Database.CurrentTransaction.UnderlyingTransaction;
-                    new Clases.CobranzaDataAccess().RegistrarPagoStandByEnTransaccion(cn, sqlTx, new Clases.CobranzaPagoInput
-                    {
-                        IdCliente = venta.idCliente.GetValueOrDefault(),
-                        IdDocumentoCartera = idDocumentoCartera,
-                        FechaPago = input.PagoAnticipo.FechaPago,
-                        MontoPagado = input.PagoAnticipo.MontoPagado,
-                        MetodoPago = input.PagoAnticipo.MetodoPago.Trim(),
-                        Referencia = (input.PagoAnticipo.Referencia ?? string.Empty).Trim(),
-                        Observacion = (input.PagoAnticipo.Observacion ?? string.Empty).Trim(),
-                        UsuarioRegistro = usuario,
-                        NombreArchivo = input.PagoAnticipo.NombreArchivo,
-                        RutaArchivo = input.PagoAnticipo.RutaArchivo,
-                        TipoArchivo = input.PagoAnticipo.TipoArchivo,
-                        TamanoBytes = input.PagoAnticipo.TamanoBytes
-                    });
-
-                    string detallePago = "Anticipo registrado para validación en Cobranza (STAND_BY): $"
-                        + input.PagoAnticipo.MontoPagado.ToString("N2", CultureInfo.GetCultureInfo("es-EC"))
-                        + " · Método: " + input.PagoAnticipo.MetodoPago.Trim()
-                        + (string.IsNullOrWhiteSpace(input.PagoAnticipo.Referencia) ? string.Empty : " · Ref: " + input.PagoAnticipo.Referencia.Trim());
-                    Guardar(db, venta, orden, "EN_COBRANZA", "COBRANZA", "ACEPTADA",
-                        null, null, detallePago, null, usuario);
+                    RegistrarAnticipoStandByEnTransaccionInterno(db, venta, orden, input.PagoAnticipo, usuario);
                 }
                 else
                 {
@@ -2080,6 +2083,181 @@ ORDER BY T.sec DESC;", cn))
             });
 
             return destino;
+        }
+
+        internal static void RegistrarAnticipoVentaDefinitivaRetencionIva(int ventaId, DatosPagoClienteOrden pago, int usuario)
+        {
+            if (ventaId <= 0)
+                throw new InvalidOperationException("Identificador de venta definitiva no válido.");
+            if (!PropuestaComercialRetencionIvaService.TienePropuestaAlmacenadaEnCliente360(ventaId))
+                throw new InvalidOperationException("Debe existir una propuesta comercial almacenada en Cliente 360 antes de registrar el anticipo.");
+
+            string departamentoOrigen;
+            decimal totalVenta;
+            using (var consulta = new Datos.DB_9AE444_facturacionAvEntities())
+            {
+                var ventaCheck = consulta.GTCLIENTESSERVICIOS.SingleOrDefault(v => v.sec == ventaId);
+                if (ventaCheck == null || ventaCheck.vendido != true || !string.Equals((ventaCheck.condicionesPago ?? string.Empty).Trim(), "2", StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidOperationException("La venta definitiva CON ANTICIPO debe guardarse primero antes de registrar el anticipo.");
+                totalVenta = ventaCheck.total.GetValueOrDefault();
+                if (totalVenta <= 0m)
+                    throw new InvalidOperationException("El valor total de la venta definitiva debe ser mayor a cero.");
+                var ordenCheck = Cargar(consulta, ventaId);
+                if (!OrdenesDevolucionesService.EsServicioRetencionIvaId(ordenCheck.ServicioId))
+                    throw new InvalidOperationException("Este registro de anticipo aplica únicamente a los servicios 66 y 67.");
+                if (ordenCheck.Estado != OrdenesDevolucionesService.EstadoPreanalisis || ordenCheck.Etapa != "ACEPTADA" || ordenCheck.Aceptacion != "ACEPTADA")
+                    throw new InvalidOperationException("El anticipo de esta venta ya fue enviado a Cobranza o la orden cambió de etapa.");
+                departamentoOrigen = ordenCheck.Departamento;
+            }
+
+            if (pago != null && pago.PorcentajeAnticipo.HasValue)
+            {
+                decimal saldoRestante;
+                decimal anticipoCalculado = CalcularAnticipoPorPorcentaje(totalVenta, pago.PorcentajeAnticipo.Value, out saldoRestante);
+                pago.MontoPagado = anticipoCalculado;
+                var culturaEc = CultureInfo.GetCultureInfo("es-EC");
+                string etiquetaPct = string.Format("Anticipo {0}% (USD {1} de USD {2}; saldo restante USD {3})",
+                    pago.PorcentajeAnticipo.Value.ToString("0.##", culturaEc),
+                    anticipoCalculado.ToString("N2", culturaEc),
+                    totalVenta.ToString("N2", culturaEc),
+                    saldoRestante.ToString("N2", culturaEc));
+                string obsActual = (pago.Observacion ?? string.Empty).Trim();
+                if (obsActual.IndexOf("Anticipo ", StringComparison.OrdinalIgnoreCase) < 0)
+                    pago.Observacion = string.IsNullOrEmpty(obsActual) ? etiquetaPct : (etiquetaPct + " · " + obsActual);
+            }
+
+            ValidarDatosAnticipo(pago, totalVenta);
+
+            Transferir(ventaId, "COBRANZA",
+                "Anticipo registrado en venta definitiva. Enviado a Cobranza (STAND_BY) para verificación y asignación.",
+                usuario, (db, venta) =>
+                {
+                    Autorizar(db, venta, usuario, departamentoOrigen);
+                    var orden = Cargar(db, ventaId);
+                    if (orden.Estado != OrdenesDevolucionesService.EstadoPreanalisis || orden.Etapa != "ACEPTADA" || orden.Aceptacion != "ACEPTADA")
+                        throw new InvalidOperationException("El anticipo ya fue enviado a Cobranza anteriormente; no se permite duplicar el registro.");
+                    if (venta.vendido != true || !string.Equals((venta.condicionesPago ?? string.Empty).Trim(), "2", StringComparison.OrdinalIgnoreCase))
+                        throw new InvalidOperationException("La venta definitiva no se encuentra en condición CON ANTICIPO.");
+
+                    venta.anticipo = 0m; // Nunca reconocer anticipo hasta validación y asignación de Cobranza.
+                    RegistrarAnticipoStandByEnTransaccionInterno(db, venta, orden, pago, usuario);
+                });
+        }
+
+        private static void ValidarDatosAnticipo(DatosPagoClienteOrden pago, decimal totalVenta)
+        {
+            if (pago == null || pago.MontoPagado <= 0m)
+                throw new InvalidOperationException("Ingrese un valor de anticipo mayor a cero.");
+            if (pago.MontoPagado > totalVenta)
+                throw new InvalidOperationException("El anticipo no puede superar el valor total del servicio (USD " + totalVenta.ToString("N2", CultureInfo.GetCultureInfo("es-EC")) + ").");
+            if (pago.FechaPago == DateTime.MinValue || pago.FechaPago.Year < 2000 || pago.FechaPago > DateTime.Today.AddDays(1))
+                throw new InvalidOperationException("Ingrese una fecha de anticipo válida.");
+            if (string.IsNullOrWhiteSpace(pago.MetodoPago))
+                throw new InvalidOperationException("Seleccione el método de pago del anticipo.");
+            if (string.Equals(pago.MetodoPago.Trim(), "TRANSFERENCIA", StringComparison.OrdinalIgnoreCase)
+                && string.IsNullOrWhiteSpace(pago.RutaArchivo))
+                throw new InvalidOperationException("El archivo del comprobante (imagen) es obligatorio para pagos por transferencia.");
+        }
+
+        private static void AplicarDatosVentaDefinitivaEnEntidad(Datos.DB_9AE444_facturacionAvEntities db, Datos.GTCLIENTESSERVICIOS venta, VentaDefinitivaInput input)
+        {
+            venta.valorReclamo = input.ValorReclamo > 0m ? (decimal?)input.ValorReclamo : venta.valorReclamo;
+            venta.TasaDevolucion = input.TasaDevolucion > 0m ? (decimal?)input.TasaDevolucion : venta.TasaDevolucion;
+            venta.valor = input.ValorBase;
+            venta.rebaja = input.DescuentoPorcentaje.ToString("0.##", CultureInfo.InvariantCulture);
+            venta.cargoExtra = input.CargoExtra;
+            venta.porcentajeIva = input.PorcentajeIva;
+            venta.iva = input.ValorIva;
+            venta.total = input.Total;
+            venta.anticipo = 0m; // El anticipo se reconoce solo cuando Cobranza lo verifica y asigna.
+            venta.condicionesPago = input.CondicionPago;
+            venta.Detalle = string.IsNullOrWhiteSpace(input.Detalle) ? venta.Detalle : input.Detalle.Trim();
+            venta.Especificaciones = input.Especificaciones == null ? venta.Especificaciones : input.Especificaciones.Trim();
+            venta.observacion = input.Observacion == null ? venta.observacion : input.Observacion.Trim();
+            venta.ContratoFirmado = input.ContratoFirmado;
+            if (input.ContratoFirmado && !venta.FechaContratoFirmado.HasValue)
+                venta.FechaContratoFirmado = DateTime.Now;
+            venta.FechaVenta = input.FechaVenta.Date;
+            venta.FechaEntrega = input.FechaEntrega.Date;
+            venta.estado = "PROCESADO";
+            venta.EstadoPago = "PENDIENTE";
+            venta.vendido = true;
+
+            db.Database.ExecuteSqlCommand(
+                "UPDATE dbo.GTCLIENTESSERVICIOS SET NegociacionConNumeros=@neg WHERE sec=@sec;",
+                new SqlParameter("@neg", input.NegociacionConNumeros ? 1 : 0),
+                new SqlParameter("@sec", venta.sec));
+        }
+
+        private static void RegistrarAnticipoStandByEnTransaccionInterno(Datos.DB_9AE444_facturacionAvEntities db,
+            Datos.GTCLIENTESSERVICIOS venta, Orden orden, DatosPagoClienteOrden pago, int usuario)
+        {
+            Guardar(db, venta, orden, "EN_COBRANZA", "COBRANZA", "ACEPTADA",
+                venta.valorReclamo.GetValueOrDefault() > 0m ? venta.valorReclamo : null,
+                venta.total,
+                "Anticipo registrado (USD " + pago.MontoPagado.ToString("N2", CultureInfo.GetCultureInfo("es-EC")) + "). Enviado a Cobranza (STAND_BY) para verificación y asignación.",
+                null, usuario);
+            db.SaveChanges();
+            CrearCarterasAceptadas(db, venta.sec, usuario);
+
+            int idDocumentoCartera = db.Database.SqlQuery<int>(@"
+                SELECT TOP 1 IdDocumentoCartera
+                FROM dbo.CobranzaDocumento WITH (UPDLOCK, HOLDLOCK)
+                WHERE OrigenDocumento = 'GTCLIENTESSERVICIOS'
+                  AND IdOrigen = @venta
+                  AND IdCliente = @cliente
+                ORDER BY IdDocumentoCartera DESC;",
+                new SqlParameter("@venta", venta.sec),
+                new SqlParameter("@cliente", venta.idCliente.GetValueOrDefault())).FirstOrDefault();
+
+            if (idDocumentoCartera <= 0)
+                throw new InvalidOperationException("No se pudo crear el documento de cartera en Cobranza para registrar el anticipo.");
+
+            int yaStandBy = db.Database.SqlQuery<int>(@"
+                SELECT COUNT(1)
+                FROM dbo.CobranzaPagoValidacion WITH (UPDLOCK, HOLDLOCK)
+                WHERE IdDocumentoCartera = @doc
+                  AND IdCliente = @cliente
+                  AND Estado = 'STAND_BY'
+                  AND ISNULL(EsGlobal, 0) = 0;",
+                new SqlParameter("@doc", idDocumentoCartera),
+                new SqlParameter("@cliente", venta.idCliente.GetValueOrDefault())).Single();
+            if (yaStandBy > 0)
+                throw new InvalidOperationException("Ya existe un anticipo pendiente de validación (STAND_BY) para esta venta. No se permite duplicar el anticipo.");
+
+            db.Database.ExecuteSqlCommand(@"
+                UPDATE dbo.CobranzaDocumento
+                   SET Activo = CASE WHEN SaldoPendiente > 0 THEN 1 ELSE Activo END,
+                       FechaActualizacion = GETDATE(),
+                       UsuarioActualizacion = @usuario
+                 WHERE IdDocumentoCartera = @doc;",
+                new SqlParameter("@doc", idDocumentoCartera),
+                new SqlParameter("@usuario", usuario));
+
+            var cn = (SqlConnection)db.Database.Connection;
+            var sqlTx = (SqlTransaction)db.Database.CurrentTransaction.UnderlyingTransaction;
+            new Clases.CobranzaDataAccess().RegistrarPagoStandByEnTransaccion(cn, sqlTx, new Clases.CobranzaPagoInput
+            {
+                IdCliente = venta.idCliente.GetValueOrDefault(),
+                IdDocumentoCartera = idDocumentoCartera,
+                FechaPago = pago.FechaPago,
+                MontoPagado = pago.MontoPagado,
+                MetodoPago = pago.MetodoPago.Trim(),
+                Referencia = (pago.Referencia ?? string.Empty).Trim(),
+                Observacion = (pago.Observacion ?? string.Empty).Trim(),
+                UsuarioRegistro = usuario,
+                NombreArchivo = pago.NombreArchivo,
+                RutaArchivo = pago.RutaArchivo,
+                TipoArchivo = pago.TipoArchivo,
+                TamanoBytes = pago.TamanoBytes
+            });
+
+            string detallePago = "Anticipo registrado para validación en Cobranza (STAND_BY): $"
+                + pago.MontoPagado.ToString("N2", CultureInfo.GetCultureInfo("es-EC"))
+                + " · Método: " + pago.MetodoPago.Trim()
+                + (string.IsNullOrWhiteSpace(pago.Referencia) ? string.Empty : " · Ref: " + pago.Referencia.Trim());
+            Guardar(db, venta, orden, "EN_COBRANZA", "COBRANZA", "ACEPTADA",
+                null, null, detallePago, null, usuario);
         }
     }
 }

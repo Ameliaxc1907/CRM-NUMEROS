@@ -96,6 +96,27 @@
                     </div>
                 </asp:Panel>
                 <asp:Panel ID="pnlResumenPago" runat="server" CssClass="odg-payment-summary"><div><label>Anticipo y pagos reconocidos (USD)</label><strong><asp:Label ID="lblPagoRegistrado" runat="server" /></strong></div><div><label>Saldo pendiente por cobrar (USD)</label><strong><asp:Label ID="lblSaldoPendiente" runat="server" /></strong></div></asp:Panel>
+                <asp:Panel ID="pnlPropuestaComercial" runat="server" Visible="false" CssClass="odg-box" style="border:1px solid #bae6fd;background:#f0f9ff;">
+                    <div class="odg-box-title" style="color:#075985;">PROPUESTA COMERCIAL — DEVOLUCIÓN DE RETENCIÓN DE IVA</div>
+                    <div class="odg-grid-2" style="margin-bottom:8px;">
+                        <div><label>Estado de propuesta</label><div class="odg-readonly-val"><asp:Label ID="lblPropuestaEstado" runat="server" /></div></div>
+                        <div><label>Almacenamiento Cliente 360</label><div class="odg-readonly-val"><asp:Label ID="lblPropuestaCliente360" runat="server" /></div></div>
+                        <div><label>Cliente</label><div class="odg-readonly-val"><asp:Label ID="lblPropuestaCliente" runat="server" /></div></div>
+                        <div><label>Servicio</label><div class="odg-readonly-val"><asp:Label ID="lblPropuestaServicio" runat="server" /></div></div>
+                        <div><label>Fecha de generación</label><div class="odg-readonly-val"><asp:Label ID="lblPropuestaFecha" runat="server" /></div></div>
+                        <div><label>Vigencia (30 días calendario)</label><div class="odg-readonly-val"><asp:Label ID="lblPropuestaVigencia" runat="server" /></div></div>
+                    </div>
+                    <p class="odg-note" style="margin:4px 0 8px 0;"><strong>Firma institucional:</strong> <asp:Label ID="lblPropuestaFirma" runat="server" /></p>
+                    <asp:Label ID="lblPropuestaError" runat="server" CssClass="odg-message odg-msg-err" Visible="false" style="display:block;margin-bottom:8px;" />
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                        <asp:Button CausesValidation="false" UseSubmitBehavior="false" ID="btnGenerarPropuesta" runat="server" Text="GENERAR PROPUESTA" CssClass="odg-btn primary" OnClick="PrevisualizarPropuesta_Click" />
+                        <asp:Button CausesValidation="false" UseSubmitBehavior="false" ID="btnConfirmarGuardarPropuesta" runat="server" Text="Confirmar y guardar en Cliente 360" CssClass="odg-btn primary" Visible="false" OnClick="ConfirmarGuardarPropuesta_Click" />
+                        <asp:Button CausesValidation="false" UseSubmitBehavior="false" ID="btnVerPropuesta360" runat="server" Text="Ver propuesta" CssClass="odg-btn" Visible="false" OnClick="VerPropuestaAlmacenada_Click" />
+                        <asp:HyperLink ID="lnkDescargarPropuesta360" runat="server" Text="Descargar desde Cliente 360" CssClass="odg-btn" Target="_blank" Visible="false" />
+                        <asp:Button CausesValidation="false" UseSubmitBehavior="false" ID="btnRegenerarPropuesta" runat="server" Text="Regenerar nueva versión" CssClass="odg-btn" Visible="false" OnClientClick="return confirm('¿Desea generar una nueva versión de la propuesta conservando la versión anterior en Cliente 360?');" OnClick="RegenerarPropuesta_Click" />
+                        <asp:Button CausesValidation="false" UseSubmitBehavior="false" ID="btnReintentarPropuesta" runat="server" Text="Reintentar" CssClass="odg-btn" Visible="false" OnClick="ConfirmarGuardarPropuesta_Click" />
+                    </div>
+                </asp:Panel>
                 <asp:Panel ID="pnlDecision" runat="server"><label>Respuesta del cliente a la propuesta de honorarios</label><asp:DropDownList ID="ddlDecision" runat="server" CssClass="odg-input"><asp:ListItem Value="">Seleccione una respuesta</asp:ListItem><asp:ListItem Value="ACEPTADA">ACEPTADA</asp:ListItem><asp:ListItem Value="RECHAZADA">RECHAZADA</asp:ListItem><asp:ListItem Value="PENDIENTE">PENDIENTE DE CONTACTO</asp:ListItem></asp:DropDownList></asp:Panel>
                 <asp:Panel ID="pnlRegistroPagoCliente" runat="server" Visible="false" CssClass="odg-box">
                     <div class="odg-box-title">REGISTRO DE PAGO DEL CLIENTE</div>
@@ -194,9 +215,12 @@
     <asp:Panel ID="pnlVisorModal" runat="server" Visible="false">
         <div class="odg-backdrop" style="z-index:9999990;"></div>
         <div class="odg-modal" style="z-index:9999995;width:min(900px,calc(100vw - 32px));height:min(700px,calc(100vh - 40px));display:flex;flex-direction:column;">
-            <div style="display:flex;justify-content:space-between;align-items:center;padding:14px 20px;background:#eaf6ff;border-bottom:1px solid #bddbf1;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 20px;background:#eaf6ff;border-bottom:1px solid #bddbf1;">
                 <h3 style="margin:0;padding:0;background:transparent;font-size:16px;color:#075985;">Visor de Documento</h3>
-                <asp:Button CausesValidation="false" UseSubmitBehavior="false" ID="btnCerrarVisor" runat="server" Text="×" CssClass="odg-btn app-dialog-close" OnClick="CerrarVisor_Click" aria-label="Cerrar visor" />
+                <div style="display:flex;align-items:center;gap:8px;">
+                    <asp:Button CausesValidation="false" UseSubmitBehavior="false" ID="btnConfirmarGuardarVisor" runat="server" Text="Confirmar y guardar en Cliente 360" CssClass="odg-btn primary" Visible="false" OnClick="ConfirmarGuardarPropuesta_Click" />
+                    <asp:Button CausesValidation="false" UseSubmitBehavior="false" ID="btnCerrarVisor" runat="server" Text="×" CssClass="odg-btn app-dialog-close" OnClick="CerrarVisor_Click" aria-label="Cerrar visor" />
+                </div>
             </div>
             <div style="flex:1;overflow:hidden;padding:0;">
                 <iframe id="ifrVisor" runat="server" style="width:100%;height:100%;border:none;" />

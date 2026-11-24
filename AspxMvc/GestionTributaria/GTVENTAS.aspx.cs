@@ -3956,16 +3956,13 @@ namespace AspxMvc
             {
                 string condDef = ddlCondiciones.SelectedValue;
                 bool conAnticipoDef = condDef == CondicionCredito;
-                decimal anticipoDef = conAnticipoDef ? v.validaNum(txtAnticipo.Text) : 0m;
-                if (!conAnticipoDef && txtAnticipo != null) txtAnticipo.Text = "0";
-                if (txtAnticipo != null) txtAnticipo.Enabled = conAnticipoDef;
-                if (pnlAnticipo != null) pnlAnticipo.Visible = conAnticipoDef;
-                if (pnlAnticipoPagoDevolucion != null)
+                if (txtAnticipo != null)
                 {
-                    pnlAnticipoPagoDevolucion.Visible = conAnticipoDef;
-                    if (conAnticipoDef && txtFechaAnticipoDev != null && string.IsNullOrWhiteSpace(txtFechaAnticipoDev.Text))
-                        txtFechaAnticipoDev.Text = DateTime.Today.ToString("yyyy-MM-dd");
+                    txtAnticipo.Text = "0";
+                    txtAnticipo.Enabled = false;
                 }
+                if (pnlAnticipo != null) pnlAnticipo.Visible = false;
+                if (pnlAnticipoPagoDevolucion != null) pnlAnticipoPagoDevolucion.Visible = false;
                 bool reqInst = RequiereSeleccionInstitucion();
                 if (pnlDatosComprobante != null) pnlDatosComprobante.Visible = reqInst;
                 if (pnlBancoPago != null) pnlBancoPago.Visible = false;
@@ -3974,10 +3971,10 @@ namespace AspxMvc
                 if (reqInst && ddlInstitucionTramite != null && ddlInstitucionTramite.Items.FindByValue("Servicio de Rentas Internas (SRI)") != null)
                     ddlInstitucionTramite.SelectedValue = "Servicio de Rentas Internas (SRI)";
                 lblEstado.Text = conAnticipoDef
-                    ? "CON ANTICIPO: registre el valor del anticipo parcial y su comprobante. Cobranza verificará y asignará el anticipo antes de continuar."
+                    ? "CON ANTICIPO: al pulsar Continuar se guardará la venta definitiva y se abrirá la ventana para registrar el anticipo hacia Cobranza (STAND_BY)."
                     : "CONTADO: no se realiza cobro al registrar. Cobranza gestionará el saldo después de la acreditación del SRI (o descuento en liquidación si hay Negociación con Números).";
                 lblPagoCoord.Text = "N";
-                return anticipoDef;
+                return 0m;
             }
             if (pnlAnticipoPagoDevolucion != null) pnlAnticipoPagoDevolucion.Visible = false;
             bool esGrupo1Credito = EsTerceraEdadGrupo1Seleccionado();
@@ -6234,11 +6231,29 @@ namespace AspxMvc
                     txtTasa_TextChanged(txtValorReclamo, EventArgs.Empty);
                 }
 
+                ViewState["VentaDefinitivaPagosReconocidos"] = datos.PagosReconocidos;
+                ViewState["VentaDefinitivaAnticipoStandBy"] = datos.AnticipoPendienteStandBy;
+                ViewState["VentaDefinitivaPendienteAnticipo"] = datos.VentaDefinitivaRegistradaPendienteAnticipo;
+
                 ConfigurarBotonesYPreciosDevolucion();
                 AplicarRestriccionesPagoServicio();
+                if (ddlCondiciones != null && ddlCondiciones.Items.FindByValue(CondicionCredito) != null)
+                {
+                    ddlCondiciones.SelectedValue = datos.CondicionPagoActual == CondicionContado ? CondicionContado : CondicionCredito;
+                }
+                calculoTotal();
                 ConfigurarNegociacionConNumeros();
-                mostrarMensaje("Preanálisis aceptado por el cliente (Valor recuperable confirmado: USD "
-                    + datos.ValorRecuperable.ToString("N2") + "). Complete las condiciones comerciales de la venta definitiva y pulse Continuar.");
+
+                if (datos.VentaDefinitivaRegistradaPendienteAnticipo)
+                {
+                    AbrirModalAnticipoDefinitivo(datos.TotalVentaRegistrada > 0m ? datos.TotalVentaRegistrada : v.validaNum(lblTotal.Text));
+                    mostrarMensaje("La venta definitiva CON ANTICIPO ya está registrada. Complete los datos del anticipo para enviarlo a validación de Cobranza.");
+                }
+                else
+                {
+                    mostrarMensaje("Preanálisis aceptado por el cliente (Valor recuperable confirmado: USD "
+                        + datos.ValorRecuperable.ToString("N2") + "). Complete las condiciones comerciales de la venta definitiva y pulse Continuar.");
+                }
                 return true;
             }
             catch (Exception ex)
@@ -6259,7 +6274,6 @@ namespace AspxMvc
                 return;
             }
 
-            string rutaPagoFisica = null;
             try
             {
                 calculoTotal();
@@ -6277,61 +6291,6 @@ namespace AspxMvc
                     throw new InvalidOperationException("El valor total del servicio debe ser mayor a cero.");
                 if (condicion != CondicionContado && condicion != CondicionCredito)
                     throw new InvalidOperationException("Seleccione la condición de pago (CONTADO o CON ANTICIPO).");
-
-                GestionTributaria.OrdenesDevolucionesGestionService.DatosPagoClienteOrden datosPago = null;
-                if (condicion == CondicionCredito)
-                {
-                    decimal montoAnticipo = v.validaNum(txtAnticipo.Text);
-                    if (montoAnticipo <= 0m)
-                        throw new InvalidOperationException("Ingrese el valor del anticipo mayor a cero.");
-                    if (montoAnticipo > total)
-                        throw new InvalidOperationException("El anticipo no puede superar el valor total del servicio.");
-                    if (ddlMetodoAnticipoDev == null || string.IsNullOrWhiteSpace(ddlMetodoAnticipoDev.SelectedValue))
-                        throw new InvalidOperationException("Seleccione el método de pago del anticipo.");
-
-                    DateTime fechaPago;
-                    if (txtFechaAnticipoDev == null || !DateTime.TryParseExact(txtFechaAnticipoDev.Text, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out fechaPago))
-                        fechaPago = DateTime.Today;
-
-                    string metodo = ddlMetodoAnticipoDev.SelectedValue.Trim();
-                    string nombreArchivo = null, rutaArchivo = null, tipoArchivo = null;
-                    int? tamanoBytes = null;
-                    if (fuComprobanteAnticipoDev != null && fuComprobanteAnticipoDev.HasFile)
-                    {
-                        var ext = (Path.GetExtension(fuComprobanteAnticipoDev.FileName) ?? string.Empty).ToLowerInvariant();
-                        var permitidas = new[] { ".jpg", ".jpeg", ".jpe", ".png", ".gif", ".bmp", ".webp", ".tif", ".tiff" };
-                        if (!permitidas.Contains(ext))
-                            throw new InvalidOperationException("El comprobante debe ser una imagen válida (JPG, PNG, etc.).");
-                        if (fuComprobanteAnticipoDev.PostedFile.ContentLength > 8 * 1024 * 1024)
-                            throw new InvalidOperationException("El comprobante no puede superar 8 MB.");
-                        string carpeta = Server.MapPath("~/Archivos/CobranzaPagos/");
-                        Directory.CreateDirectory(carpeta);
-                        string nombreSeguro = Guid.NewGuid().ToString("N") + ext;
-                        rutaPagoFisica = Path.Combine(carpeta, nombreSeguro);
-                        fuComprobanteAnticipoDev.SaveAs(rutaPagoFisica);
-                        nombreArchivo = Path.GetFileName(fuComprobanteAnticipoDev.FileName);
-                        rutaArchivo = "~/Archivos/CobranzaPagos/" + nombreSeguro;
-                        tipoArchivo = fuComprobanteAnticipoDev.PostedFile.ContentType;
-                        tamanoBytes = fuComprobanteAnticipoDev.PostedFile.ContentLength;
-                    }
-                    else if (string.Equals(metodo, "TRANSFERENCIA", StringComparison.OrdinalIgnoreCase))
-                    {
-                        throw new InvalidOperationException("Adjunte la imagen del comprobante para pagos por transferencia.");
-                    }
-
-                    datosPago = new GestionTributaria.OrdenesDevolucionesGestionService.DatosPagoClienteOrden
-                    {
-                        MontoPagado = montoAnticipo,
-                        FechaPago = fechaPago,
-                        MetodoPago = metodo,
-                        Referencia = txtReferenciaAnticipoDev != null ? txtReferenciaAnticipoDev.Text : string.Empty,
-                        Observacion = txtObservacionAnticipoDev != null ? txtObservacionAnticipoDev.Text : string.Empty,
-                        NombreArchivo = nombreArchivo,
-                        RutaArchivo = rutaArchivo,
-                        TipoArchivo = tipoArchivo,
-                        TamanoBytes = tamanoBytes ?? 0L
-                    };
-                }
 
                 DateTime fechaVenta = txtFechaVenta.SelectedDate ?? DateTime.Today;
                 string nombreSrv = ddlServicios.SelectedItem != null ? ddlServicios.SelectedItem.Text : string.Empty;
@@ -6357,10 +6316,17 @@ namespace AspxMvc
                     ContratoFirmado = true,
                     FechaVenta = fechaVenta,
                     FechaEntrega = fechaEntrega,
-                    PagoAnticipo = datosPago
+                    PagoAnticipo = null
                 };
 
                 string destino = GestionTributaria.OrdenesDevolucionesGestionService.RegistrarVentaDefinitivaRetencionIva(input, usuarioId);
+                if (destino == "PENDIENTE_ANTICIPO")
+                {
+                    ViewState["VentaDefinitivaPendienteAnticipo"] = true;
+                    AbrirModalAnticipoDefinitivo(total);
+                    return;
+                }
+
                 VentaDefinitivaDevolucionId = 0;
                 if (destino == "COBRANZA")
                 {
@@ -6376,11 +6342,137 @@ namespace AspxMvc
             }
             catch (Exception ex)
             {
+                mostrarMensaje(ex.Message);
+            }
+        }
+
+        private void AbrirModalAnticipoDefinitivo(decimal totalReferencia)
+        {
+            if (pnlModalAnticipoDefinitivo == null) return;
+            var cultura = CultureInfo.GetCultureInfo("es-EC");
+            decimal totalRedondeado = Math.Round(Math.Max(0m, totalReferencia), 2, MidpointRounding.AwayFromZero);
+            if (hfModalTotalServicioReferencia != null)
+                hfModalTotalServicioReferencia.Value = totalRedondeado.ToString("0.00", CultureInfo.InvariantCulture);
+            if (lblModalAnticipoTotal != null) lblModalAnticipoTotal.Text = "USD " + totalRedondeado.ToString("N2", cultura);
+            if (lblModalPorcentajeSeleccionado != null) lblModalPorcentajeSeleccionado.Text = "0 %";
+            if (lblModalAnticipoCalculado != null) lblModalAnticipoCalculado.Text = "USD 0,00";
+            if (lblModalSaldoRestante != null) lblModalSaldoRestante.Text = "USD " + totalRedondeado.ToString("N2", cultura);
+            if (txtModalFechaAnticipo != null && string.IsNullOrWhiteSpace(txtModalFechaAnticipo.Text))
+                txtModalFechaAnticipo.Text = DateTime.Today.ToString("yyyy-MM-dd");
+            if (lblModalAnticipoError != null) { lblModalAnticipoError.Text = string.Empty; lblModalAnticipoError.Visible = false; }
+            string token = Guid.NewGuid().ToString("N");
+            ViewState["TokenAnticipoDefinitivo"] = token;
+            if (hfTokenAnticipoDefinitivo != null) hfTokenAnticipoDefinitivo.Value = token;
+            pnlModalAnticipoDefinitivo.Visible = true;
+        }
+
+        protected void btnCerrarModalAnticipo_Click(object sender, EventArgs e)
+        {
+            if (pnlModalAnticipoDefinitivo != null) pnlModalAnticipoDefinitivo.Visible = false;
+            mostrarMensaje("La venta definitiva permanece guardada. Falta registrar el anticipo para enviarlo a Cobranza; puede retomarlo pulsando Continuar o desde Órdenes Devueltas → Gestionar sin duplicar la venta.");
+        }
+
+        protected void btnConfirmarAnticipoModal_Click(object sender, EventArgs e)
+        {
+            int ventaId = VentaDefinitivaDevolucionId;
+            int usuarioId = v.validaNumInt(Convert.ToString(Session["userId"]));
+            string rutaPagoFisica = null;
+            try
+            {
+                if (ventaId <= 0)
+                    throw new InvalidOperationException("No se identificó la venta definitiva para registrar el anticipo.");
+
+                string tokenEsperado = Convert.ToString(ViewState["TokenAnticipoDefinitivo"]);
+                string tokenRecibido = hfTokenAnticipoDefinitivo != null ? hfTokenAnticipoDefinitivo.Value : string.Empty;
+                if (string.IsNullOrWhiteSpace(tokenEsperado) || !string.Equals(tokenEsperado, tokenRecibido, StringComparison.Ordinal))
+                    throw new InvalidOperationException("Esta solicitud de anticipo ya fue procesada o expiró. Actualice la bandeja para evitar duplicados.");
+
+                decimal total = v.validaNum(lblTotal != null ? lblTotal.Text : "0");
+                if (total <= 0m && hfModalTotalServicioReferencia != null)
+                    decimal.TryParse(hfModalTotalServicioReferencia.Value, NumberStyles.Any, CultureInfo.InvariantCulture, out total);
+
+                string rawPct = txtModalPorcentajeAnticipo != null ? (txtModalPorcentajeAnticipo.Text ?? string.Empty).Trim().Replace(",", ".") : string.Empty;
+                decimal porcentajeAnticipo;
+                if (string.IsNullOrWhiteSpace(rawPct) || !decimal.TryParse(rawPct, NumberStyles.Number, CultureInfo.InvariantCulture, out porcentajeAnticipo))
+                    throw new InvalidOperationException("Ingrese un porcentaje de anticipo numérico válido (mayor a 0% y hasta 100%).");
+
+                decimal saldoRestante;
+                decimal montoAnticipo = GestionTributaria.OrdenesDevolucionesGestionService.CalcularAnticipoPorPorcentaje(total, porcentajeAnticipo, out saldoRestante);
+
+                DateTime fechaPago;
+                if (txtModalFechaAnticipo == null || !DateTime.TryParseExact(txtModalFechaAnticipo.Text, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out fechaPago))
+                    throw new InvalidOperationException("Ingrese una fecha válida para el anticipo.");
+
+                string metodo = ddlModalMetodoAnticipo != null ? (ddlModalMetodoAnticipo.SelectedValue ?? string.Empty).Trim() : string.Empty;
+                if (string.IsNullOrWhiteSpace(metodo))
+                    throw new InvalidOperationException("Seleccione el método de pago del anticipo.");
+
+                string nombreArchivo = null, rutaArchivo = null, tipoArchivo = null;
+                long tamanoBytes = 0L;
+                if (fuModalComprobanteAnticipo != null && fuModalComprobanteAnticipo.HasFile)
+                {
+                    var ext = (Path.GetExtension(fuModalComprobanteAnticipo.FileName) ?? string.Empty).ToLowerInvariant();
+                    var permitidas = new[] { ".jpg", ".jpeg", ".jpe", ".png", ".gif", ".bmp", ".webp", ".tif", ".tiff" };
+                    if (!permitidas.Contains(ext))
+                        throw new InvalidOperationException("El comprobante debe ser una imagen válida (JPG, PNG, WEBP, etc.).");
+                    if (fuModalComprobanteAnticipo.PostedFile.ContentLength > 8 * 1024 * 1024)
+                        throw new InvalidOperationException("El comprobante no puede superar 8 MB.");
+                    string carpeta = Server.MapPath("~/Archivos/CobranzaPagos/");
+                    Directory.CreateDirectory(carpeta);
+                    string nombreSeguro = Guid.NewGuid().ToString("N") + ext;
+                    rutaPagoFisica = Path.Combine(carpeta, nombreSeguro);
+                    fuModalComprobanteAnticipo.SaveAs(rutaPagoFisica);
+                    nombreArchivo = Path.GetFileName(fuModalComprobanteAnticipo.FileName);
+                    rutaArchivo = "~/Archivos/CobranzaPagos/" + nombreSeguro;
+                    tipoArchivo = fuModalComprobanteAnticipo.PostedFile.ContentType;
+                    tamanoBytes = fuModalComprobanteAnticipo.PostedFile.ContentLength;
+                }
+                else if (string.Equals(metodo, "TRANSFERENCIA", StringComparison.OrdinalIgnoreCase))
+                {
+                    throw new InvalidOperationException("Adjunte la imagen del comprobante de pago para transferencias.");
+                }
+
+                var pago = new GestionTributaria.OrdenesDevolucionesGestionService.DatosPagoClienteOrden
+                {
+                    MontoPagado = montoAnticipo,
+                    PorcentajeAnticipo = porcentajeAnticipo,
+                    FechaPago = fechaPago,
+                    MetodoPago = metodo,
+                    Referencia = txtModalReferenciaAnticipo != null ? txtModalReferenciaAnticipo.Text.Trim() : string.Empty,
+                    Observacion = txtModalObservacionAnticipo != null ? txtModalObservacionAnticipo.Text.Trim() : string.Empty,
+                    NombreArchivo = nombreArchivo,
+                    RutaArchivo = rutaArchivo,
+                    TipoArchivo = tipoArchivo,
+                    TamanoBytes = tamanoBytes
+                };
+
+                GestionTributaria.OrdenesDevolucionesGestionService.RegistrarAnticipoVentaDefinitivaRetencionIva(ventaId, pago, usuarioId);
+                ViewState["TokenAnticipoDefinitivo"] = null;
+                ViewState["VentaDefinitivaPendienteAnticipo"] = false;
+                VentaDefinitivaDevolucionId = 0;
+                if (pnlModalAnticipoDefinitivo != null) pnlModalAnticipoDefinitivo.Visible = false;
+
+                var culturaEc = CultureInfo.GetCultureInfo("es-EC");
+                Session["od_mensaje"] = string.Format(
+                    "Anticipo del {0}% (USD {1}; saldo restante USD {2}) registrado y enviado a Cobranza (STAND_BY) para verificación y asignación antes de avanzar a Análisis.",
+                    porcentajeAnticipo.ToString("0.##", culturaEc),
+                    montoAnticipo.ToString("N2", culturaEc),
+                    saldoRestante.ToString("N2", culturaEc));
+                Response.Redirect("~/GestionTributaria/OrdenesDevueltas.aspx?bandeja=COBRANZA&area=COBRANZA", false);
+                Context.ApplicationInstance.CompleteRequest();
+            }
+            catch (Exception ex)
+            {
                 if (!string.IsNullOrEmpty(rutaPagoFisica) && File.Exists(rutaPagoFisica))
                 {
                     try { File.Delete(rutaPagoFisica); } catch { }
                 }
-                mostrarMensaje(ex.Message);
+                if (lblModalAnticipoError != null)
+                {
+                    lblModalAnticipoError.Text = Server.HtmlEncode(ex.Message);
+                    lblModalAnticipoError.Visible = true;
+                }
+                if (pnlModalAnticipoDefinitivo != null) pnlModalAnticipoDefinitivo.Visible = true;
             }
         }
 

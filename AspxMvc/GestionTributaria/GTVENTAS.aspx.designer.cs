@@ -2270,5 +2270,22 @@ namespace AspxMvc
         protected global::System.Web.UI.WebControls.TextBox txtObservacionAnticipoDev;
         protected global::System.Web.UI.WebControls.Panel pnlValorAproximadoSolicitar;
         protected global::System.Web.UI.WebControls.TextBox txtValorAproximadoSolicitar;
+        protected global::System.Web.UI.WebControls.Panel pnlModalAnticipoDefinitivo;
+        protected global::System.Web.UI.WebControls.Label lblModalAnticipoTotal;
+        protected global::System.Web.UI.WebControls.Label lblModalPorcentajeSeleccionado;
+        protected global::System.Web.UI.WebControls.Label lblModalAnticipoCalculado;
+        protected global::System.Web.UI.WebControls.Label lblModalSaldoRestante;
+        protected global::System.Web.UI.WebControls.Label lblModalAnticipoError;
+        protected global::System.Web.UI.WebControls.HiddenField hfTokenAnticipoDefinitivo;
+        protected global::System.Web.UI.WebControls.HiddenField hfModalTotalServicioReferencia;
+        protected global::System.Web.UI.WebControls.TextBox txtModalFechaAnticipo;
+        protected global::System.Web.UI.WebControls.TextBox txtModalPorcentajeAnticipo;
+        protected global::System.Web.UI.WebControls.DropDownList ddlModalMetodoAnticipo;
+        protected global::System.Web.UI.WebControls.TextBox txtModalReferenciaAnticipo;
+        protected global::System.Web.UI.WebControls.FileUpload fuModalComprobanteAnticipo;
+        protected global::System.Web.UI.WebControls.TextBox txtModalObservacionAnticipo;
+        protected global::System.Web.UI.WebControls.Button btnCerrarModalAnticipoX;
+        protected global::System.Web.UI.WebControls.Button btnCerrarModalAnticipo;
+        protected global::System.Web.UI.WebControls.Button btnConfirmarAnticipoModal;
     }
 }

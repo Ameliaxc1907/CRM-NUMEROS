@@ -327,6 +327,8 @@
     <Content Include="GestionTributaria\CargaDocumentos.aspx" />
     <Content Include="GestionTributaria\ClientesReporte.aspx" />
     <Content Include="GestionTributaria\AutorizacionNegociacionPdf.ashx" />
+    <Content Include="GestionTributaria\PropuestaComercialPdf.ashx" />
+    <Content Include="baseFormato\Plantilla_Propuesta_Credito_Tributario_IVA.docx" />
     <Content Include="GestionTributaria\ContratoFormato.ashx" />
     <Content Include="GestionTributaria\WorkerFinalizacion.ashx" />
     <Content Include="GestionTributaria\Compras.aspx" />
@@ -2020,6 +2022,10 @@
     <Compile Include="GestionTributaria\AutorizacionNegociacionFirmadaService.cs" />
     <Compile Include="GestionTributaria\AutorizacionNegociacionPdf.ashx.cs">
       <DependentUpon>AutorizacionNegociacionPdf.ashx</DependentUpon>
+    </Compile>
+    <Compile Include="GestionTributaria\PropuestaComercialRetencionIvaService.cs" />
+    <Compile Include="GestionTributaria\PropuestaComercialPdf.ashx.cs">
+      <DependentUpon>PropuestaComercialPdf.ashx</DependentUpon>
     </Compile>
     <Compile Include="GestionTributaria\ContratoFormato.ashx.cs">
       <DependentUpon>ContratoFormato.ashx</DependentUpon>

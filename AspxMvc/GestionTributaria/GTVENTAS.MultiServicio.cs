@@ -238,7 +238,7 @@ namespace AspxMvc
                 if (!string.IsNullOrWhiteSpace(seleccionAnterior) && ddlCondiciones.Items.FindByValue(seleccionAnterior) != null)
                     ddlCondiciones.SelectedValue = seleccionAnterior;
                 else
-                    ddlCondiciones.SelectedValue = CondicionContado;
+                    ddlCondiciones.SelectedValue = CondicionCredito;
             }
             else if (esGrupo1Credito)
             {
