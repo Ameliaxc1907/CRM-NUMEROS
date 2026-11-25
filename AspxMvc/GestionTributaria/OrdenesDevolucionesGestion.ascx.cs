@@ -1205,7 +1205,7 @@ namespace AspxMvc.GestionTributaria
                 btnVerPropuesta360.Visible = true;
                 lnkDescargarPropuesta360.Visible = true;
                 btnRegenerarPropuesta.Visible = true;
-                lnkDescargarPropuesta360.NavigateUrl = ResolveUrl("~/GestionTributaria/PropuestaComercialPdf.ashx?modo=almacenada&ventaId=" + ventaId + "&atencionId=" + almacenada.AtencionId + "&descargar=1");
+                lnkDescargarPropuesta360.NavigateUrl = ResolveUrl(PropuestaComercialPdf.ConstruirUrlAlmacenada(ventaId, almacenada.AtencionId, Usuario, true));
             }
             else
             {
@@ -1232,7 +1232,9 @@ namespace AspxMvc.GestionTributaria
             {
                 PropuestaComercialRetencionIvaService.ObtenerDatosPropuesta(ventaId, Usuario);
                 ViewState["PropuestaRegenerar"] = false;
-                ifrVisor.Src = ResolveUrl("~/GestionTributaria/PropuestaComercialPdf.ashx?modo=preview&ventaId=" + ventaId + "&t=" + DateTime.UtcNow.Ticks);
+                string tkPrev1 = PropuestaComercialPdf.CrearTokenAcceso(Usuario, ventaId, 0);
+                ifrVisor.Src = ResolveUrl("~/GestionTributaria/PropuestaComercialPdf.ashx?modo=preview&ventaId=" + ventaId + "&t=" + DateTime.UtcNow.Ticks
+                    + (string.IsNullOrEmpty(tkPrev1) ? string.Empty : "&tk=" + Uri.EscapeDataString(tkPrev1)));
                 pnlVisorModal.Visible = true;
                 btnConfirmarGuardarPropuesta.Visible = true;
                 if (btnConfirmarGuardarVisor != null) btnConfirmarGuardarVisor.Visible = true;
@@ -1256,7 +1258,9 @@ namespace AspxMvc.GestionTributaria
             {
                 PropuestaComercialRetencionIvaService.ObtenerDatosPropuesta(ventaId, Usuario);
                 ViewState["PropuestaRegenerar"] = true;
-                ifrVisor.Src = ResolveUrl("~/GestionTributaria/PropuestaComercialPdf.ashx?modo=preview&ventaId=" + ventaId + "&t=" + DateTime.UtcNow.Ticks);
+                string tkPrev1 = PropuestaComercialPdf.CrearTokenAcceso(Usuario, ventaId, 0);
+                ifrVisor.Src = ResolveUrl("~/GestionTributaria/PropuestaComercialPdf.ashx?modo=preview&ventaId=" + ventaId + "&t=" + DateTime.UtcNow.Ticks
+                    + (string.IsNullOrEmpty(tkPrev1) ? string.Empty : "&tk=" + Uri.EscapeDataString(tkPrev1)));
                 pnlVisorModal.Visible = true;
                 btnConfirmarGuardarPropuesta.Visible = true;
                 if (btnConfirmarGuardarVisor != null) btnConfirmarGuardarVisor.Visible = true;
@@ -1288,7 +1292,7 @@ namespace AspxMvc.GestionTributaria
                     gvHistorial.DataBind();
                 }
                 if (btnConfirmarGuardarVisor != null) btnConfirmarGuardarVisor.Visible = false;
-                ifrVisor.Src = ResolveUrl("~/GestionTributaria/PropuestaComercialPdf.ashx?modo=almacenada&ventaId=" + ventaId + "&atencionId=" + almacenada.AtencionId + "&t=" + DateTime.UtcNow.Ticks);
+                ifrVisor.Src = ResolveUrl(PropuestaComercialPdf.ConstruirUrlAlmacenada(ventaId, almacenada.AtencionId, Usuario) + "&t=" + DateTime.UtcNow.Ticks);
                 pnlVisorModal.Visible = true;
                 MostrarMensajeModal(
                     almacenada.YaExistiaSinDuplicar
@@ -1315,7 +1319,7 @@ namespace AspxMvc.GestionTributaria
                 if (almacenada == null || !almacenada.ArchivoConfirmadoEnDisco)
                     throw new InvalidOperationException("No se encontró una propuesta almacenada válida en Cliente 360.");
                 if (btnConfirmarGuardarVisor != null) btnConfirmarGuardarVisor.Visible = false;
-                ifrVisor.Src = ResolveUrl("~/GestionTributaria/PropuestaComercialPdf.ashx?modo=almacenada&ventaId=" + ventaId + "&atencionId=" + almacenada.AtencionId + "&t=" + DateTime.UtcNow.Ticks);
+                ifrVisor.Src = ResolveUrl(PropuestaComercialPdf.ConstruirUrlAlmacenada(ventaId, almacenada.AtencionId, Usuario) + "&t=" + DateTime.UtcNow.Ticks);
                 pnlVisorModal.Visible = true;
             }
             catch (Exception ex)

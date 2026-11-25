@@ -50,7 +50,11 @@ namespace AspxMvc.GestionTributaria
         {
             int userId = ObtenerUsuarioActualId();
             DataTable dt = BajaServicioAutorizacionService.ListarSolicitudesParaCoordinador(userId, "PENDIENTES");
-            lblBadgePendientesBaja.Text = dt != null ? dt.Rows.Count.ToString(CultureInfo.InvariantCulture) : "0";
+            string total = dt != null ? dt.Rows.Count.ToString(CultureInfo.InvariantCulture) : "0";
+            lblBadgePendientesBaja.Text = total;
+            // En WebForms, LinkButton con controles hijos mixtos pierde su contenido en LoadViewState tras postback.
+            btnTabSolicitudesBaja.Text = "<i class=\"fas fa-user-shield\" aria-hidden=\"true\"></i> Solicitudes de Baja <span class=\"baja-tab-badge\">"
+                + HttpUtility.HtmlEncode(total) + "</span>";
         }
 
         protected void Page_Load(object sender, EventArgs e)

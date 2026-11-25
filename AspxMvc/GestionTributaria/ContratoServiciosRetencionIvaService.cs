@@ -66,6 +66,46 @@ namespace AspxMvc.GestionTributaria
         public DateTime FechaGeneracion { get; set; }
         public string FechaGeneracionTexto { get; set; }
         public int Version { get; set; }
+        public bool ConsultaSriExitosa { get; set; }
+        public bool UsoRespaldoCrm { get; set; }
+        public string MensajeConsultaSri { get; set; }
+        public string EstadoContribuyenteSri { get; set; }
+        public string TipoContribuyenteSri { get; set; }
+        public string RegimenSri { get; set; }
+        public string ObligadoContabilidadSri { get; set; }
+        public string OrigenRazonSocial { get; set; }
+        public string OrigenActividadEconomica { get; set; }
+        public string OrigenRepresentanteLegal { get; set; }
+    }
+
+    public sealed class VerificacionSriContratoDto
+    {
+        public int VentaId { get; set; }
+        public int ClienteId { get; set; }
+        public int ServicioId { get; set; }
+        public bool EsEmpresa { get; set; }
+        public string RucConsultado { get; set; }
+        public string RazonSocialSri { get; set; }
+        public string ActividadEconomicaSri { get; set; }
+        public string EstadoContribuyenteSri { get; set; }
+        public string TipoContribuyenteSri { get; set; }
+        public string RegimenSri { get; set; }
+        public string ObligadoContabilidadSri { get; set; }
+        public string RepresentanteLegalSri { get; set; }
+        public string CedulaRepresentanteSri { get; set; }
+        public string RazonSocialCombinada { get; set; }
+        public string ActividadEconomicaCombinada { get; set; }
+        public string RepresentanteLegalCombinado { get; set; }
+        public string CedulaRepresentanteCombinada { get; set; }
+        public string RepresentanteLegalCrm { get; set; }
+        public string CedulaRepresentanteCrm { get; set; }
+        public string CorreoCliente { get; set; }
+        public bool ConsultaSriExitosa { get; set; }
+        public bool UsoRespaldoCrm { get; set; }
+        public bool DatosMinimosCompletos { get; set; }
+        public string EstadoConsultaTexto { get; set; }
+        public string MensajeEstadoSri { get; set; }
+        public string MensajeValidacionContrato { get; set; }
     }
 
     public sealed class ContratoAlmacenadoDto
@@ -178,6 +218,16 @@ namespace AspxMvc.GestionTributaria
 
         public static ContratoRetencionIvaDatosDto ObtenerDatosContrato(int ventaId, int usuarioId, ContratoParametrosGeneracionInput param = null)
         {
+            return ObtenerDatosContrato(ventaId, usuarioId, param, false, null);
+        }
+
+        internal static ContratoRetencionIvaDatosDto ObtenerDatosContrato(
+            int ventaId,
+            int usuarioId,
+            ContratoParametrosGeneracionInput param,
+            bool forzarReconsultaSri,
+            Func<string, DatosContribuyenteSriDto> proveedorSriOverride)
+        {
             if (ventaId <= 0)
                 throw new InvalidOperationException("Identificador de venta no válido.");
 
@@ -189,139 +239,90 @@ namespace AspxMvc.GestionTributaria
                     ValidarAccesoUsuario(cn, usuarioId);
                 }
 
-                const string sql = @"
-                    SELECT TOP 1
-                        V.sec AS VentaId,
-                        O.Id AS OrdenId,
-                        V.idCliente AS ClienteId,
-                        V.idServicio AS ServicioId,
-                        ISNULL(S.descripcion, N'') AS ServicioNombre,
-                        ISNULL(C.nombreRazonSocial, N'') AS RazonSocial,
-                        ISNULL(C.numeroIdentificacion, N'') AS Identificacion,
-                        ISNULL(C.representante, N'') AS RepresentanteLegal,
-                        ISNULL(C.identificacionRep, N'') AS IdentificacionRep,
-                        ISNULL(C.actividadContribuyente, N'') AS ActividadContribuyente,
-                        ISNULL(C.actividadEconomica, N'') AS ActividadEconomica,
-                        ISNULL(C.correo, N'') AS CorreoPrincipal,
-                        ISNULL(C.emailOfi, N'') AS CorreoOficina,
-                        ISNULL(C.idVendedor, 0) AS ClienteVendedorId,
-                        ISNULL(V.idVendedor1, 0) AS VentaVendedorId,
-                        ISNULL(V.idUser, 0) AS VentaUsuarioId,
-                        ISNULL(O.Estado, N'') AS EstadoOrden,
-                        ISNULL(G.Etapa, N'') AS EtapaActual,
-                        ISNULL(G.Aceptacion, N'') AS AceptacionActual,
-                        ISNULL(O.ValorRecuperable, 0) AS ValorRecuperable,
-                        O.FechaDesde,
-                        O.FechaHasta,
-                        ISNULL(V.anio, N'') AS Anio,
-                        ISNULL(V.mes, N'') AS Mes,
-                        ISNULL(V.anioHasta, N'') AS AnioHasta,
-                        ISNULL(V.mesHasta, N'') AS MesHasta,
-                        ISNULL(V.vendido, 0) AS Vendido,
-                        ISNULL(V.TasaDevolucion, 0) AS TasaVenta,
-                        ISNULL(V.rebaja, N'') AS DescuentoTexto,
-                        ISNULL(V.cargoExtra, 0) AS CargoExtra,
-                        ISNULL(V.porcentajeIva, 15) AS PorcentajeIva,
-                        ISNULL(V.condicionesPago, N'') AS CondicionesPago,
-                        ISNULL(V.total, 0) AS TotalVenta,
-                        ISNULL(V.anticipo, 0) AS AnticipoVenta
-                    FROM dbo.GTCLIENTESSERVICIOS V
-                    INNER JOIN dbo.GTORDENESDEVOLUCIONES O ON O.VentaId = V.sec
-                    INNER JOIN dbo.CLIENTES C ON C.codCliente = V.idCliente
-                    INNER JOIN dbo.GTSERVICIOS S ON S.idServicio = V.idServicio
-                    LEFT JOIN dbo.GTOrdenDevolucionGestion G ON G.OrdenId = O.Id
-                    WHERE V.sec = @ventaId
-                      AND ISNULL(V.estadoEliminado, 'NO') <> 'SI'
-                      AND ISNULL(V.estado, '') NOT IN ('ELIMINADO', 'COTIZACION');";
-
-                int ordenId, clienteId, servicioId;
-                int cliVendId, vtaVendId, vtaUserId;
                 string servicioNombre, razonSocial, identificacion, repLegal, idRep, actContrib, actEcon;
                 string correoPri, correoOfi, estadoOrden, etapa, aceptacion;
                 string anio, mes, anioHasta, mesHasta, descuentoTexto, condVenta;
+                int ordenId, clienteId, servicioId, cliVendId, vtaVendId, vtaUserId;
                 decimal valorRecuperable, tasaVenta, cargoExtraVenta, ivaVenta, totalVenta, anticipoVenta;
                 bool vendido;
                 DateTime? fDesdeOrd, fHastaOrd;
 
-                using (var cmd = new SqlCommand(sql, cn))
-                {
-                    cmd.Parameters.Add("@ventaId", SqlDbType.Int).Value = ventaId;
-                    using (var rd = cmd.ExecuteReader())
-                    {
-                        if (!rd.Read())
-                            throw new InvalidOperationException("No existe una orden activa de Devolución de Retención de IVA para la venta #" + ventaId + ".");
+                LeerRegistroBaseVentaContrato(
+                    cn,
+                    ventaId,
+                    out ordenId,
+                    out clienteId,
+                    out servicioId,
+                    out servicioNombre,
+                    out razonSocial,
+                    out identificacion,
+                    out repLegal,
+                    out idRep,
+                    out actContrib,
+                    out actEcon,
+                    out correoPri,
+                    out correoOfi,
+                    out cliVendId,
+                    out vtaVendId,
+                    out vtaUserId,
+                    out estadoOrden,
+                    out etapa,
+                    out aceptacion,
+                    out valorRecuperable,
+                    out fDesdeOrd,
+                    out fHastaOrd,
+                    out anio,
+                    out mes,
+                    out anioHasta,
+                    out mesHasta,
+                    out vendido,
+                    out tasaVenta,
+                    out descuentoTexto,
+                    out cargoExtraVenta,
+                    out ivaVenta,
+                    out condVenta,
+                    out totalVenta,
+                    out anticipoVenta);
 
-                        servicioId = Convert.ToInt32(rd["ServicioId"]);
-                        if (!EsServicioAplicable(servicioId))
-                            throw new InvalidOperationException("La generación automática de contrato aplica únicamente a los servicios 66 (Empresas) y 67 (Personas Naturales).");
-
-                        estadoOrden = Convert.ToString(rd["EstadoOrden"]).Trim().ToUpperInvariant();
-                        etapa = Convert.ToString(rd["EtapaActual"]).Trim().ToUpperInvariant();
-                        aceptacion = Convert.ToString(rd["AceptacionActual"]).Trim().ToUpperInvariant();
-                        if (estadoOrden == "CANCELAR")
-                            throw new InvalidOperationException("No se puede generar el contrato para una orden cancelada.");
-                        if (aceptacion != "ACEPTADA" && !Convert.ToBoolean(rd["Vendido"]))
-                            throw new InvalidOperationException("El preanálisis debe estar aceptado por el cliente antes de generar el contrato.");
-
-                        ordenId = Convert.ToInt32(rd["OrdenId"]);
-                        clienteId = Convert.ToInt32(rd["ClienteId"]);
-                        servicioNombre = Convert.ToString(rd["ServicioNombre"]).Trim();
-                        razonSocial = Convert.ToString(rd["RazonSocial"]).Trim();
-                        identificacion = Convert.ToString(rd["Identificacion"]).Trim();
-                        repLegal = Convert.ToString(rd["RepresentanteLegal"]).Trim();
-                        idRep = Convert.ToString(rd["IdentificacionRep"]).Trim();
-                        actContrib = Convert.ToString(rd["ActividadContribuyente"]).Trim();
-                        actEcon = Convert.ToString(rd["ActividadEconomica"]).Trim();
-                        correoPri = Convert.ToString(rd["CorreoPrincipal"]).Trim();
-                        correoOfi = Convert.ToString(rd["CorreoOficina"]).Trim();
-                        cliVendId = Convert.ToInt32(rd["ClienteVendedorId"]);
-                        vtaVendId = Convert.ToInt32(rd["VentaVendedorId"]);
-                        vtaUserId = Convert.ToInt32(rd["VentaUsuarioId"]);
-                        valorRecuperable = Convert.ToDecimal(rd["ValorRecuperable"]);
-                        fDesdeOrd = rd["FechaDesde"] == DBNull.Value ? (DateTime?)null : Convert.ToDateTime(rd["FechaDesde"]);
-                        fHastaOrd = rd["FechaHasta"] == DBNull.Value ? (DateTime?)null : Convert.ToDateTime(rd["FechaHasta"]);
-                        anio = Convert.ToString(rd["Anio"]).Trim();
-                        mes = Convert.ToString(rd["Mes"]).Trim();
-                        anioHasta = Convert.ToString(rd["AnioHasta"]).Trim();
-                        mesHasta = Convert.ToString(rd["MesHasta"]).Trim();
-                        vendido = Convert.ToBoolean(rd["Vendido"]);
-                        tasaVenta = Convert.ToDecimal(rd["TasaVenta"]);
-                        descuentoTexto = Convert.ToString(rd["DescuentoTexto"]).Trim();
-                        cargoExtraVenta = Convert.ToDecimal(rd["CargoExtra"]);
-                        ivaVenta = Convert.ToDecimal(rd["PorcentajeIva"]);
-                        condVenta = Convert.ToString(rd["CondicionesPago"]).Trim();
-                        totalVenta = Convert.ToDecimal(rd["TotalVenta"]);
-                        anticipoVenta = Convert.ToDecimal(rd["AnticipoVenta"]);
-                    }
-                }
+                if (estadoOrden == "CANCELAR")
+                    throw new InvalidOperationException("No se puede generar el contrato para una orden cancelada.");
+                if (aceptacion != "ACEPTADA" && !vendido)
+                    throw new InvalidOperationException("El preanálisis debe estar aceptado por el cliente antes de generar el contrato.");
 
                 bool esEmpresa = servicioId == OrdenesDevolucionesService.ServicioRetencionIvaEmpresasId;
-                string actividad = !string.IsNullOrWhiteSpace(actContrib) ? actContrib : actEcon;
-                actividad = NormalizarEspacios(actividad);
 
-                // Validar comparecientes de la Cláusula Primera según tipo de servicio
-                if (clienteId <= 0 || string.IsNullOrWhiteSpace(razonSocial) || string.IsNullOrWhiteSpace(identificacion))
-                    throw new InvalidOperationException("El cliente no está correctamente identificado (nombre/razón social y cédula/RUC requeridos).");
+                // Ejecutar consulta SRI antes de validar campos empresariales y combinar con CRM sin alterar CLIENTES
+                string origRazon, origAct, origRep;
+                DatosContribuyenteSriDto sriDto;
+                VerificacionSriContratoDto verif = CombinarDatosClienteSriYCrm(
+                    ventaId,
+                    clienteId,
+                    servicioId,
+                    esEmpresa,
+                    identificacion,
+                    razonSocial,
+                    repLegal,
+                    idRep,
+                    actContrib,
+                    actEcon,
+                    ResolverCorreoValido(correoPri, correoOfi),
+                    forzarReconsultaSri,
+                    proveedorSriOverride,
+                    out sriDto,
+                    out origRazon,
+                    out origAct,
+                    out origRep);
 
-                if (esEmpresa)
-                {
-                    var faltantes = new List<string>();
-                    if (string.IsNullOrWhiteSpace(repLegal))
-                        faltantes.Add("nombre del Representante Legal");
-                    if (string.IsNullOrWhiteSpace(idRep))
-                        faltantes.Add("cédula de ciudadanía del Representante Legal");
-                    if (string.IsNullOrWhiteSpace(actividad))
-                        faltantes.Add("actividad económica / descripción del servicio de la empresa");
-                    if (faltantes.Count > 0)
-                        throw new InvalidOperationException("No se puede generar el contrato de empresa (Servicio 66): complete en la ficha del cliente el " + string.Join(", ", faltantes) + ".");
-                    if (string.Equals(idRep.Trim(), identificacion.Trim(), StringComparison.OrdinalIgnoreCase))
-                        throw new InvalidOperationException("No se puede generar el contrato: la cédula del Representante Legal no puede ser igual al RUC de la compañía.");
-                    if (string.Equals(repLegal.Trim(), razonSocial.Trim(), StringComparison.OrdinalIgnoreCase))
-                        throw new InvalidOperationException("No se puede generar el contrato: el nombre del Representante Legal no debe duplicar la razón social de la compañía.");
-                }
+                if (!verif.DatosMinimosCompletos)
+                    throw new InvalidOperationException(verif.MensajeValidacionContrato);
+
+                razonSocial = verif.RazonSocialCombinada;
+                repLegal = verif.RepresentanteLegalCombinado;
+                idRep = verif.CedulaRepresentanteCombinada;
+                string actividad = verif.ActividadEconomicaCombinada;
 
                 // Validar correo electrónico del cliente
-                string correoCliente = ResolverCorreoValido(correoPri, correoOfi);
+                string correoCliente = verif.CorreoCliente;
                 if (string.IsNullOrWhiteSpace(correoCliente))
                     throw new InvalidOperationException("El cliente seleccionado no tiene un correo electrónico registrado con formato válido en el CRM. Complete el correo del cliente antes de generar el contrato.");
 
@@ -480,9 +481,460 @@ namespace AspxMvc.GestionTributaria
                     SaldoRestante = saldoRestante,
                     FechaGeneracion = fechaGen,
                     FechaGeneracionTexto = fechaTexto,
-                    Version = 1
+                    Version = 1,
+                    ConsultaSriExitosa = verif.ConsultaSriExitosa,
+                    UsoRespaldoCrm = verif.UsoRespaldoCrm,
+                    MensajeConsultaSri = verif.MensajeEstadoSri,
+                    EstadoContribuyenteSri = verif.EstadoContribuyenteSri,
+                    TipoContribuyenteSri = verif.TipoContribuyenteSri,
+                    RegimenSri = verif.RegimenSri,
+                    ObligadoContabilidadSri = verif.ObligadoContabilidadSri,
+                    OrigenRazonSocial = origRazon,
+                    OrigenActividadEconomica = origAct,
+                    OrigenRepresentanteLegal = origRep
                 };
             }
+        }
+
+        public static VerificacionSriContratoDto ObtenerVerificacionSriParaContrato(
+            int ventaId, int usuarioId, bool forzarReconsulta = false)
+        {
+            return ObtenerVerificacionSriParaContrato(ventaId, usuarioId, forzarReconsulta, null);
+        }
+
+        internal static VerificacionSriContratoDto ObtenerVerificacionSriParaContrato(
+            int ventaId,
+            int usuarioId,
+            bool forzarReconsulta,
+            Func<string, DatosContribuyenteSriDto> proveedorSriOverride)
+        {
+            if (ventaId <= 0)
+                throw new InvalidOperationException("Identificador de venta no válido.");
+
+            using (var cn = new SqlConnection(CadenaConexion))
+            {
+                cn.Open();
+                if (usuarioId > 0)
+                {
+                    ValidarAccesoUsuario(cn, usuarioId);
+                }
+
+                string servicioNombre, razonSocial, identificacion, repLegal, idRep, actContrib, actEcon;
+                string correoPri, correoOfi, estadoOrden, etapa, aceptacion;
+                string anio, mes, anioHasta, mesHasta, descuentoTexto, condVenta;
+                int ordenId, clienteId, servicioId, cliVendId, vtaVendId, vtaUserId;
+                decimal valorRecuperable, tasaVenta, cargoExtraVenta, ivaVenta, totalVenta, anticipoVenta;
+                bool vendido;
+                DateTime? fDesdeOrd, fHastaOrd;
+
+                LeerRegistroBaseVentaContrato(
+                    cn,
+                    ventaId,
+                    out ordenId,
+                    out clienteId,
+                    out servicioId,
+                    out servicioNombre,
+                    out razonSocial,
+                    out identificacion,
+                    out repLegal,
+                    out idRep,
+                    out actContrib,
+                    out actEcon,
+                    out correoPri,
+                    out correoOfi,
+                    out cliVendId,
+                    out vtaVendId,
+                    out vtaUserId,
+                    out estadoOrden,
+                    out etapa,
+                    out aceptacion,
+                    out valorRecuperable,
+                    out fDesdeOrd,
+                    out fHastaOrd,
+                    out anio,
+                    out mes,
+                    out anioHasta,
+                    out mesHasta,
+                    out vendido,
+                    out tasaVenta,
+                    out descuentoTexto,
+                    out cargoExtraVenta,
+                    out ivaVenta,
+                    out condVenta,
+                    out totalVenta,
+                    out anticipoVenta);
+
+                bool esEmpresa = servicioId == OrdenesDevolucionesService.ServicioRetencionIvaEmpresasId;
+                string origRazon, origAct, origRep;
+                DatosContribuyenteSriDto sriDto;
+                return CombinarDatosClienteSriYCrm(
+                    ventaId,
+                    clienteId,
+                    servicioId,
+                    esEmpresa,
+                    identificacion,
+                    razonSocial,
+                    repLegal,
+                    idRep,
+                    actContrib,
+                    actEcon,
+                    ResolverCorreoValido(correoPri, correoOfi),
+                    forzarReconsulta,
+                    proveedorSriOverride,
+                    out sriDto,
+                    out origRazon,
+                    out origAct,
+                    out origRep);
+            }
+        }
+
+        private static void LeerRegistroBaseVentaContrato(
+            SqlConnection cn,
+            int ventaId,
+            out int ordenId,
+            out int clienteId,
+            out int servicioId,
+            out string servicioNombre,
+            out string razonSocial,
+            out string identificacion,
+            out string repLegal,
+            out string idRep,
+            out string actContrib,
+            out string actEcon,
+            out string correoPri,
+            out string correoOfi,
+            out int cliVendId,
+            out int vtaVendId,
+            out int vtaUserId,
+            out string estadoOrden,
+            out string etapa,
+            out string aceptacion,
+            out decimal valorRecuperable,
+            out DateTime? fDesdeOrd,
+            out DateTime? fHastaOrd,
+            out string anio,
+            out string mes,
+            out string anioHasta,
+            out string mesHasta,
+            out bool vendido,
+            out decimal tasaVenta,
+            out string descuentoTexto,
+            out decimal cargoExtraVenta,
+            out decimal ivaVenta,
+            out string condVenta,
+            out decimal totalVenta,
+            out decimal anticipoVenta)
+        {
+            const string sql = @"
+                SELECT TOP 1
+                    V.sec AS VentaId,
+                    O.Id AS OrdenId,
+                    V.idCliente AS ClienteId,
+                    V.idServicio AS ServicioId,
+                    ISNULL(S.descripcion, N'') AS ServicioNombre,
+                    ISNULL(C.nombreRazonSocial, N'') AS RazonSocial,
+                    ISNULL(C.numeroIdentificacion, N'') AS Identificacion,
+                    ISNULL(C.representante, N'') AS RepresentanteLegal,
+                    ISNULL(C.identificacionRep, N'') AS IdentificacionRep,
+                    ISNULL(C.actividadContribuyente, N'') AS ActividadContribuyente,
+                    ISNULL(C.actividadEconomica, N'') AS ActividadEconomica,
+                    ISNULL(C.correo, N'') AS CorreoPrincipal,
+                    ISNULL(C.emailOfi, N'') AS CorreoOficina,
+                    ISNULL(C.idVendedor, 0) AS ClienteVendedorId,
+                    ISNULL(V.idVendedor1, 0) AS VentaVendedorId,
+                    ISNULL(V.idUser, 0) AS VentaUsuarioId,
+                    ISNULL(O.Estado, N'') AS EstadoOrden,
+                    ISNULL(G.Etapa, N'') AS EtapaActual,
+                    ISNULL(G.Aceptacion, N'') AS AceptacionActual,
+                    ISNULL(O.ValorRecuperable, 0) AS ValorRecuperable,
+                    O.FechaDesde,
+                    O.FechaHasta,
+                    ISNULL(V.anio, N'') AS Anio,
+                    ISNULL(V.mes, N'') AS Mes,
+                    ISNULL(V.anioHasta, N'') AS AnioHasta,
+                    ISNULL(V.mesHasta, N'') AS MesHasta,
+                    ISNULL(V.vendido, 0) AS Vendido,
+                    ISNULL(V.TasaDevolucion, 0) AS TasaVenta,
+                    ISNULL(V.rebaja, N'') AS DescuentoTexto,
+                    ISNULL(V.cargoExtra, 0) AS CargoExtra,
+                    ISNULL(V.porcentajeIva, 15) AS PorcentajeIva,
+                    ISNULL(V.condicionesPago, N'') AS CondicionesPago,
+                    ISNULL(V.total, 0) AS TotalVenta,
+                    ISNULL(V.anticipo, 0) AS AnticipoVenta
+                FROM dbo.GTCLIENTESSERVICIOS V
+                INNER JOIN dbo.GTORDENESDEVOLUCIONES O ON O.VentaId = V.sec
+                INNER JOIN dbo.CLIENTES C ON C.codCliente = V.idCliente
+                INNER JOIN dbo.GTSERVICIOS S ON S.idServicio = V.idServicio
+                LEFT JOIN dbo.GTOrdenDevolucionGestion G ON G.OrdenId = O.Id
+                WHERE V.sec = @ventaId
+                  AND ISNULL(V.estadoEliminado, 'NO') <> 'SI'
+                  AND ISNULL(V.estado, '') NOT IN ('ELIMINADO', 'COTIZACION');";
+
+            using (var cmd = new SqlCommand(sql, cn))
+            {
+                cmd.Parameters.Add("@ventaId", SqlDbType.Int).Value = ventaId;
+                using (var rd = cmd.ExecuteReader())
+                {
+                    if (!rd.Read())
+                        throw new InvalidOperationException("No existe una orden activa de Devolución de Retención de IVA para la venta #" + ventaId + ".");
+
+                    servicioId = Convert.ToInt32(rd["ServicioId"]);
+                    if (!EsServicioAplicable(servicioId))
+                        throw new InvalidOperationException("La generación automática de contrato aplica únicamente a los servicios 66 (Empresas) y 67 (Personas Naturales).");
+
+                    estadoOrden = Convert.ToString(rd["EstadoOrden"]).Trim().ToUpperInvariant();
+                    etapa = Convert.ToString(rd["EtapaActual"]).Trim().ToUpperInvariant();
+                    aceptacion = Convert.ToString(rd["AceptacionActual"]).Trim().ToUpperInvariant();
+                    ordenId = Convert.ToInt32(rd["OrdenId"]);
+                    clienteId = Convert.ToInt32(rd["ClienteId"]);
+                    servicioNombre = Convert.ToString(rd["ServicioNombre"]).Trim();
+                    razonSocial = Convert.ToString(rd["RazonSocial"]).Trim();
+                    identificacion = Convert.ToString(rd["Identificacion"]).Trim();
+                    repLegal = Convert.ToString(rd["RepresentanteLegal"]).Trim();
+                    idRep = Convert.ToString(rd["IdentificacionRep"]).Trim();
+                    actContrib = Convert.ToString(rd["ActividadContribuyente"]).Trim();
+                    actEcon = Convert.ToString(rd["ActividadEconomica"]).Trim();
+                    correoPri = Convert.ToString(rd["CorreoPrincipal"]).Trim();
+                    correoOfi = Convert.ToString(rd["CorreoOficina"]).Trim();
+                    cliVendId = Convert.ToInt32(rd["ClienteVendedorId"]);
+                    vtaVendId = Convert.ToInt32(rd["VentaVendedorId"]);
+                    vtaUserId = Convert.ToInt32(rd["VentaUsuarioId"]);
+                    valorRecuperable = Convert.ToDecimal(rd["ValorRecuperable"]);
+                    fDesdeOrd = rd["FechaDesde"] == DBNull.Value ? (DateTime?)null : Convert.ToDateTime(rd["FechaDesde"]);
+                    fHastaOrd = rd["FechaHasta"] == DBNull.Value ? (DateTime?)null : Convert.ToDateTime(rd["FechaHasta"]);
+                    anio = Convert.ToString(rd["Anio"]).Trim();
+                    mes = Convert.ToString(rd["Mes"]).Trim();
+                    anioHasta = Convert.ToString(rd["AnioHasta"]).Trim();
+                    mesHasta = Convert.ToString(rd["MesHasta"]).Trim();
+                    vendido = Convert.ToBoolean(rd["Vendido"]);
+                    tasaVenta = Convert.ToDecimal(rd["TasaVenta"]);
+                    descuentoTexto = Convert.ToString(rd["DescuentoTexto"]).Trim();
+                    cargoExtraVenta = Convert.ToDecimal(rd["CargoExtra"]);
+                    ivaVenta = Convert.ToDecimal(rd["PorcentajeIva"]);
+                    condVenta = Convert.ToString(rd["CondicionesPago"]).Trim();
+                    totalVenta = Convert.ToDecimal(rd["TotalVenta"]);
+                    anticipoVenta = Convert.ToDecimal(rd["AnticipoVenta"]);
+                }
+            }
+        }
+
+        private static VerificacionSriContratoDto CombinarDatosClienteSriYCrm(
+            int ventaId,
+            int clienteId,
+            int servicioId,
+            bool esEmpresa,
+            string identificacionCrm,
+            string razonSocialCrm,
+            string repLegalCrm,
+            string idRepCrm,
+            string actContribCrm,
+            string actEconCrm,
+            string correoClienteCrm,
+            bool forzarReconsultaSri,
+            Func<string, DatosContribuyenteSriDto> proveedorSriOverride,
+            out DatosContribuyenteSriDto sriDto,
+            out string origenRazonSocial,
+            out string origenActividad,
+            out string origenRepresentante)
+        {
+            string idLimpio = NormalizarEspacios(identificacionCrm);
+            string rsCrmLimpio = NormalizarEspacios(razonSocialCrm);
+            string repCrmLimpio = NormalizarEspacios(repLegalCrm);
+            string idRepCrmLimpio = NormalizarEspacios(idRepCrm);
+            string actCrmLimpia = NormalizarEspacios(!string.IsNullOrWhiteSpace(actContribCrm) ? actContribCrm : actEconCrm);
+
+            bool tieneRuc13 = ConsultaIdentificacionService.EsRucValido(idLimpio);
+            sriDto = null;
+            if (tieneRuc13)
+            {
+                sriDto = proveedorSriOverride != null
+                    ? proveedorSriOverride(idLimpio)
+                    : ConsultaIdentificacionService.ConsultarRucSriDetallado(idLimpio, forzarReconsultaSri);
+                if (sriDto == null)
+                {
+                    sriDto = new DatosContribuyenteSriDto
+                    {
+                        ConsultaExitosa = false,
+                        NumeroRuc = idLimpio,
+                        MensajeError = "No fue posible recuperar los datos del contribuyente desde el servicio SRI. Verifique el RUC o intente nuevamente."
+                    };
+                }
+            }
+
+            bool sriOk = sriDto != null && sriDto.ConsultaExitosa;
+            string rsSri = sriOk ? NormalizarEspacios(sriDto.RazonSocial) : string.Empty;
+            string actSri = sriOk ? NormalizarEspacios(sriDto.ActividadEconomicaPrincipal) : string.Empty;
+            string repSri = sriOk ? NormalizarEspacios(sriDto.RepresentanteLegalNombre) : string.Empty;
+            string idRepSri = sriOk ? NormalizarEspacios(sriDto.RepresentanteLegalIdentificacion) : string.Empty;
+
+            // Priorizar datos del SRI para información empresarial (Razón Social y Actividad Económica)
+            string razonFinal = !string.IsNullOrWhiteSpace(rsSri) ? rsSri : rsCrmLimpio;
+            origenRazonSocial = !string.IsNullOrWhiteSpace(rsSri) ? "SRI" : (!string.IsNullOrWhiteSpace(rsCrmLimpio) ? "CRM" : string.Empty);
+
+            string actividadFinal = !string.IsNullOrWhiteSpace(actSri) ? actSri : actCrmLimpia;
+            origenActividad = !string.IsNullOrWhiteSpace(actSri) ? "SRI" : (!string.IsNullOrWhiteSpace(actCrmLimpia) ? "CRM" : string.Empty);
+
+            // Representante Legal: priorizar datos confiables del CRM; si faltan y SRI devuelve representantesLegales, complementar
+            bool repCrmValido = !string.IsNullOrWhiteSpace(repCrmLimpio)
+                && !string.Equals(repCrmLimpio, razonFinal, StringComparison.OrdinalIgnoreCase)
+                && !string.Equals(repCrmLimpio, rsCrmLimpio, StringComparison.OrdinalIgnoreCase);
+            bool idRepCrmValido = !string.IsNullOrWhiteSpace(idRepCrmLimpio)
+                && !string.Equals(idRepCrmLimpio, idLimpio, StringComparison.OrdinalIgnoreCase);
+
+            bool repSriValido = !string.IsNullOrWhiteSpace(repSri)
+                && !string.Equals(repSri, razonFinal, StringComparison.OrdinalIgnoreCase);
+            bool idRepSriValido = !string.IsNullOrWhiteSpace(idRepSri)
+                && !string.Equals(idRepSri, idLimpio, StringComparison.OrdinalIgnoreCase);
+
+            string repFinal = repCrmValido ? repCrmLimpio : (repSriValido ? repSri : repCrmLimpio);
+            string idRepFinal = idRepCrmValido ? idRepCrmLimpio : (idRepSriValido ? idRepSri : idRepCrmLimpio);
+
+            if (!esEmpresa)
+            {
+                origenRepresentante = "NO_APLICA";
+            }
+            else if (repCrmValido && idRepCrmValido)
+            {
+                origenRepresentante = "CRM";
+            }
+            else if (!repCrmValido && !idRepCrmValido && repSriValido && idRepSriValido)
+            {
+                origenRepresentante = "SRI";
+            }
+            else if ((repCrmValido || idRepCrmValido) && (repSriValido || idRepSriValido))
+            {
+                origenRepresentante = "SRI + CRM";
+            }
+            else
+            {
+                origenRepresentante = !string.IsNullOrWhiteSpace(repFinal) || !string.IsNullOrWhiteSpace(idRepFinal) ? "CRM" : string.Empty;
+            }
+
+            bool usoRespaldoCrm = false;
+            bool datosMinimosOk = false;
+            string estadoTexto;
+            string mensajeEstado;
+            string mensajeValidacion = string.Empty;
+
+            if (clienteId <= 0 || string.IsNullOrWhiteSpace(idLimpio))
+            {
+                estadoTexto = "RUC / Cédula faltante";
+                mensajeEstado = "El cliente seleccionado no tiene registrada su cédula o RUC en el CRM.";
+                mensajeValidacion = "El cliente no está correctamente identificado (nombre/razón social y cédula/RUC requeridos).";
+            }
+            else if (esEmpresa && !tieneRuc13)
+            {
+                estadoTexto = "RUC inválido";
+                mensajeEstado = "El RUC registrado (" + idLimpio + ") no tiene 13 dígitos numéricos válidos para consultar al SRI.";
+                mensajeValidacion = "No se puede generar el contrato de empresa (Servicio 66): el RUC registrado del cliente no tiene un formato válido de 13 dígitos.";
+            }
+            else if (tieneRuc13 && !sriOk)
+            {
+                bool crmCompleto = !string.IsNullOrWhiteSpace(rsCrmLimpio)
+                    && (!esEmpresa || (!string.IsNullOrWhiteSpace(actCrmLimpia) && repCrmValido && idRepCrmValido));
+
+                string detalleErrorSri = sriDto != null && !string.IsNullOrWhiteSpace(sriDto.MensajeError)
+                    ? sriDto.MensajeError
+                    : "No fue posible recuperar los datos del contribuyente desde el servicio SRI. Verifique el RUC o intente nuevamente.";
+
+                if (crmCompleto)
+                {
+                    usoRespaldoCrm = true;
+                    datosMinimosOk = true;
+                    estadoTexto = "Respaldo CRM (sin confirmación SRI)";
+                    mensajeEstado = detalleErrorSri + " Se utilizan los datos completos verificados en el CRM sin confirmación del SRI.";
+                }
+                else
+                {
+                    estadoTexto = "Error en consulta SRI";
+                    mensajeEstado = detalleErrorSri;
+                    mensajeValidacion = detalleErrorSri;
+                }
+            }
+            else
+            {
+                if (string.IsNullOrWhiteSpace(razonFinal))
+                {
+                    estadoTexto = sriOk ? "Consultado SRI (incompleto)" : "Datos CRM incompletos";
+                    mensajeEstado = "No se dispone del nombre o razón social del cliente.";
+                    mensajeValidacion = "El cliente no está correctamente identificado (nombre/razón social y cédula/RUC requeridos).";
+                }
+                else if (esEmpresa)
+                {
+                    var faltantes = new List<string>();
+                    if (string.IsNullOrWhiteSpace(repFinal))
+                        faltantes.Add("nombre del Representante Legal");
+                    if (string.IsNullOrWhiteSpace(idRepFinal))
+                        faltantes.Add("cédula de ciudadanía del Representante Legal");
+                    if (string.IsNullOrWhiteSpace(actividadFinal))
+                        faltantes.Add("actividad económica principal de la empresa");
+
+                    if (faltantes.Count > 0)
+                    {
+                        estadoTexto = sriOk ? "Consultado SRI (falta Rep. Legal)" : "Incompleto";
+                        mensajeValidacion = "No se puede generar el contrato de empresa (Servicio 66): complete en la ficha del cliente el " + string.Join(", ", faltantes) + ".";
+                        mensajeEstado = sriOk
+                            ? "Datos del SRI recuperados correctamente (" + razonFinal + "), pero falta completar en la ficha del cliente: " + string.Join(", ", faltantes) + "."
+                            : mensajeValidacion;
+                    }
+                    else if (string.Equals(idRepFinal.Trim(), idLimpio.Trim(), StringComparison.OrdinalIgnoreCase))
+                    {
+                        estadoTexto = "Conflicto de identificación";
+                        mensajeValidacion = "No se puede generar el contrato: la cédula del Representante Legal no puede ser igual al RUC de la compañía.";
+                        mensajeEstado = mensajeValidacion;
+                    }
+                    else if (string.Equals(repFinal.Trim(), razonFinal.Trim(), StringComparison.OrdinalIgnoreCase))
+                    {
+                        estadoTexto = "Conflicto en representante";
+                        mensajeValidacion = "No se puede generar el contrato: el nombre del Representante Legal no debe duplicar la razón social de la compañía.";
+                        mensajeEstado = mensajeValidacion;
+                    }
+                    else
+                    {
+                        datosMinimosOk = true;
+                        estadoTexto = "Consultado SRI correctamente";
+                        mensajeEstado = "Información empresarial verificada mediante SRI y combinada con los datos del representante legal (" + origenRepresentante + ").";
+                    }
+                }
+                else
+                {
+                    datosMinimosOk = true;
+                    estadoTexto = sriOk ? "Consultado SRI correctamente" : "Datos CRM (Cédula)";
+                    mensajeEstado = sriOk
+                        ? "Datos del contribuyente verificados en el servicio SRI."
+                        : "Cliente identificado con cédula de 10 dígitos desde el CRM.";
+                }
+            }
+
+            return new VerificacionSriContratoDto
+            {
+                VentaId = ventaId,
+                ClienteId = clienteId,
+                ServicioId = servicioId,
+                EsEmpresa = esEmpresa,
+                RucConsultado = idLimpio,
+                RazonSocialSri = rsSri,
+                ActividadEconomicaSri = actSri,
+                EstadoContribuyenteSri = sriOk ? sriDto.EstadoContribuyenteRuc : string.Empty,
+                TipoContribuyenteSri = sriOk ? sriDto.TipoContribuyente : string.Empty,
+                RegimenSri = sriOk ? sriDto.Regimen : string.Empty,
+                ObligadoContabilidadSri = sriOk ? sriDto.ObligadoLlevarContabilidad : string.Empty,
+                RepresentanteLegalSri = repSri,
+                CedulaRepresentanteSri = idRepSri,
+                RazonSocialCombinada = razonFinal,
+                ActividadEconomicaCombinada = actividadFinal,
+                RepresentanteLegalCombinado = repFinal,
+                CedulaRepresentanteCombinada = idRepFinal,
+                RepresentanteLegalCrm = repCrmLimpio,
+                CedulaRepresentanteCrm = idRepCrmLimpio,
+                CorreoCliente = correoClienteCrm ?? string.Empty,
+                ConsultaSriExitosa = sriOk,
+                UsoRespaldoCrm = usoRespaldoCrm,
+                DatosMinimosCompletos = datosMinimosOk,
+                EstadoConsultaTexto = estadoTexto,
+                MensajeEstadoSri = mensajeEstado,
+                MensajeValidacionContrato = mensajeValidacion
+            };
         }
 
         public static byte[] GenerarDocxDesdePlantilla(ContratoRetencionIvaDatosDto datos)
@@ -534,14 +986,11 @@ namespace AspxMvc.GestionTributaria
                             string textoClausula4b;
                             if (datos.TieneAnticipo)
                             {
-                                string pctAnt = FormatearNumeroSinCerosExtra(datos.PorcentajeAnticipo);
                                 string antTxt = datos.ValorAnticipo.ToString("N2", es);
                                 string antLetras = ConvertirDolaresALetras(datos.ValorAnticipo);
-                                string totTxt = datos.HonorariosTotal.ToString("N2", es);
-                                string saldoTxt = datos.SaldoRestante.ToString("N2", es);
                                 textoClausula4b = string.Format(es,
-                                    "Un anticipo equivalente al {0}% sobre el valor referencial total de honorarios de USD {1}, correspondiente a USD {2} ({3}), más IVA según aplique; este anticipo deberá ser pagado por “EL CLIENTE” a la firma del contrato. El saldo restante referencial de USD {4} será abonado por \"EL CLIENTE\" de acuerdo con lo estipulado en la cláusula décima primera del presente contrato.",
-                                    pctAnt, totTxt, antTxt, antLetras, saldoTxt);
+                                    "Un anticipo de USD {0} ({1}), más IVA, este anticipo deberá ser pagado por “EL CLIENTE” a la firma del contrato. El saldo restante será abonado por \"EL CLIENTE\" de acuerdo con lo estipulado en la cláusula décima primera del presente contrato.",
+                                    antTxt, antLetras);
                             }
                             else
                             {
@@ -592,6 +1041,8 @@ namespace AspxMvc.GestionTributaria
                     }
 
                     ActualizarBloqueFirmaCliente(body, datos);
+                    foreach (var h in body.Descendants<Highlight>().ToList())
+                        h.Remove();
                     doc.MainDocumentPart.Document.Save();
                 }
 

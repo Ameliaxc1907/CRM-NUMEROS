@@ -10,7 +10,7 @@
     </asp:ContentPlaceHolder>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
     <link href="~/Content/corporate-ui.css?v=20260827-blue-buttons" rel="stylesheet" runat="server" />
-    <link href="~/Content/theme-polish.css?v=20261015-soft-blue-buttons" rel="stylesheet" runat="server" />
+    <link href="~/Content/theme-polish.css?v=20261125-pager-align" rel="stylesheet" runat="server" />
     <link href="~/Content/tailwind.generated.css?v=20260601" rel="stylesheet" runat="server" />
     <link href="~/Content/app-loader.css?v=20260518a" rel="stylesheet" runat="server" />
     <link href="~/Content/worker-finalizacion.css?v=20260915b" rel="stylesheet" runat="server" />
@@ -828,7 +828,7 @@
             box-sizing: border-box !important;
         }
     </style>
-    <link href="~/Content/crm-dark-theme.css?v=20261119-darkfix" rel="stylesheet" runat="server" />
+    <link href="~/Content/crm-dark-theme.css?v=20261125-baja-tabs-dark" rel="stylesheet" runat="server" />
     <telerik:RadCodeBlock ID="renovacionesScriptBlock" runat="server">
         <script src="<%= ResolveUrl("~/Scripts/crm-theme.js?v=20261118-v2") %>"></script>
         <script src="<%= ResolveUrl("~/Scripts/renovaciones.js?v=20261020-norecordar") %>"></script>
@@ -920,7 +920,7 @@
 
       
      
-        <script src="<%= ResolveUrl("~/Scripts/filtros-automaticos.js?v=20261013b") %>"></script>
+        <script src="<%= ResolveUrl("~/Scripts/filtros-automaticos.js?v=20261125-rac-fix") %>"></script>
     </form>
     <script type="text/javascript">
         (function () {

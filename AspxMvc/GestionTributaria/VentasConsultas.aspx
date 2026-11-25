@@ -988,6 +988,7 @@
                 <button type="button" class="grid-filter-toggle" style="background: #0056b3 !important; background-color: #0056b3 !important; background-image: none !important; border-color: #004494 !important; color: #ffffff !important;" aria-expanded="false" onclick="toggleGridFilters(this)"><i class="fas fa-filter" aria-hidden="true" style="color: #ffffff !important;"></i><span style="color: #ffffff !important;">Mostrar filtros</span></button>
             </div>
             <telerik:RadGrid ID="RadGrid1" runat="server" ShowFooter="true" CssClass="modern-radgrid" RenderMode="Lightweight"
+                AllowPaging="True" PageSize="20"
                 AllowFilteringByColumn="True" AllowSorting="True" FilterType="Classic"
                 EnableHeaderContextMenu="false" EnableHeaderContextFilterMenu="false"
                 OnNeedDataSource="RadGrid1_NeedDataSource" OnItemCommand="RadGrid1_ItemCommand"
@@ -1076,6 +1077,7 @@
                             </ItemTemplate>
                         </telerik:GridTemplateColumn>
                     </Columns>
+                    <PagerStyle PageSizes="10,20,50" AlwaysVisible="True" />
                 </MasterTableView>
             </telerik:RadGrid>
         </div>

@@ -4406,6 +4406,44 @@
                                 </div>
                             </div>
 
+                            <!-- Verificación de Datos del Cliente (Consulta SRI + CRM) -->
+                            <asp:Panel ID="pnlDatosSriContrato" runat="server" Visible="False" style="background:#ffffff;border:1px solid #cbd5e1;border-radius:8px;padding:12px 14px;margin-bottom:12px;">
+                                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+                                    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                                        <span style="font-size:12.5px;font-weight:800;color:#0f172a;text-transform:uppercase;">DATOS DEL CLIENTE — CONSULTA SRI</span>
+                                        <asp:Label ID="lblSriEstadoConsulta" runat="server" Text="Pendiente" style="display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;" />
+                                    </div>
+                                    <asp:Button ID="btnConsultarSriContrato" runat="server" Text="Consultar / Reintentar SRI" CssClass="btn-modern btn-flow" CausesValidation="False" OnClick="btnConsultarSriContrato_Click" style="padding:5px 12px;font-size:11.5px;" />
+                                </div>
+                                <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;font-size:12px;">
+                                    <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;padding:7px 10px;">
+                                        <div style="font-size:10.5px;color:#64748b;font-weight:700;text-transform:uppercase;">RUC / ID consultado</div>
+                                        <asp:Label ID="lblSriRucConsultado" runat="server" Text="—" style="display:block;color:#0f172a;font-weight:700;margin-top:2px;" />
+                                    </div>
+                                    <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;padding:7px 10px;">
+                                        <div style="font-size:10.5px;color:#64748b;font-weight:700;text-transform:uppercase;">Razón social (SRI / CRM)</div>
+                                        <asp:Label ID="lblSriRazonSocial" runat="server" Text="—" style="display:block;color:#0f172a;font-weight:700;margin-top:2px;" />
+                                    </div>
+                                    <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;padding:7px 10px;">
+                                        <div style="font-size:10.5px;color:#64748b;font-weight:700;text-transform:uppercase;">Estado / Tipo SRI</div>
+                                        <asp:Label ID="lblSriEstadoContribuyente" runat="server" Text="—" style="display:block;color:#0f172a;font-weight:600;margin-top:2px;" />
+                                    </div>
+                                    <div style="grid-column:span 3;background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;padding:7px 10px;">
+                                        <div style="font-size:10.5px;color:#64748b;font-weight:700;text-transform:uppercase;">Actividad económica</div>
+                                        <asp:Label ID="lblSriActividadEconomica" runat="server" Text="—" style="display:block;color:#0f172a;font-weight:600;margin-top:2px;" />
+                                    </div>
+                                    <div style="grid-column:span 2;background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;padding:7px 10px;">
+                                        <div style="font-size:10.5px;color:#64748b;font-weight:700;text-transform:uppercase;">Representante legal (SRI / CRM)</div>
+                                        <asp:Label ID="lblSriRepresentanteLegal" runat="server" Text="—" style="display:block;color:#0f172a;font-weight:600;margin-top:2px;" />
+                                    </div>
+                                    <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;padding:7px 10px;">
+                                        <div style="font-size:10.5px;color:#64748b;font-weight:700;text-transform:uppercase;">Cédula representante</div>
+                                        <asp:Label ID="lblSriCedulaRepresentante" runat="server" Text="—" style="display:block;color:#0f172a;font-weight:600;margin-top:2px;" />
+                                    </div>
+                                </div>
+                                <asp:Label ID="lblSriMensajeDetalle" runat="server" Visible="False" style="display:block;margin-top:8px;padding:7px 10px;border-radius:6px;font-size:11.5px;font-weight:600;" />
+                            </asp:Panel>
+
                             <!-- Bloque A: Generación dinámica de contrato oficial (Plantilla Contrato - IVA.docx) -->
                             <div style="background:#ffffff;border:1px solid #cbd5e1;border-radius:8px;padding:12px 14px;margin-bottom:12px;">
                                 <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
@@ -4625,6 +4663,7 @@
             <asp:PostBackTrigger ControlID="btnSubirDocumentoDevolucion" />
             <asp:PostBackTrigger ControlID="btnSubirAutorizacionFirmada" />
             <asp:PostBackTrigger ControlID="btnCargarDocumentoFirmado" />
+            <asp:PostBackTrigger ControlID="btnConsultarSriContrato" />
             <asp:PostBackTrigger ControlID="btnGenerarContratoDefinitivo" />
             <asp:PostBackTrigger ControlID="btnCargarContratoFirmado" />
             <asp:PostBackTrigger ControlID="btnAbrirModalCambioTarifa" />

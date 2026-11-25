@@ -23,4 +23,7 @@
   <!-- 4. Operaciones de escritura / compra: mantener en 'false' para prevenir compras o emisiones accidentales -->
   <add key="EfactCompraDocumentosLocalHabilitada" value="false" />
   <add key="EfactEmisionFacturaLocalHabilitada" value="false" />
+
+  <!-- 5. Consulta SRI de datos del contribuyente (completar valor real localmente; nunca subir a Git) -->
+  <add key="ConsultaIdentificacionApiKey" value="" />
 </appSettings>

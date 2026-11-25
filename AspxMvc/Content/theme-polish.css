@@ -3535,3 +3535,275 @@ html body .app-dialog-close:focus-visible {
     outline-offset: 2px;
 }
 
+/* Paginador RadGrid: alineación uniforme de flechas, números y selector Page Size */
+html body .app-content .modern-radgrid .rgPager > td,
+html body .app-content .modern-radgrid .rgPager > td.rgPagerCell {
+    padding: 10px 14px !important;
+    vertical-align: middle !important;
+    text-align: left !important;
+}
+
+html body:not([data-theme="dark"]) .app-content .modern-radgrid .rgPager > td,
+html body:not([data-theme="dark"]) .app-content .modern-radgrid .rgPager > td.rgPagerCell {
+    background: #f8fbfe !important;
+    border-top: 1px solid #d8e5ef !important;
+}
+
+html body .app-content .modern-radgrid .rgPager .rgWrap {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 5px !important;
+    float: none !important;
+    vertical-align: middle !important;
+    margin: 2px 6px 2px 0 !important;
+    padding: 0 !important;
+    min-height: 32px !important;
+    line-height: 1 !important;
+}
+
+html body .app-content .modern-radgrid .rgPager .rgAdvPart {
+    margin-left: 8px !important;
+    gap: 8px !important;
+}
+
+html body .app-content .modern-radgrid .rgPager .rgInfoPart {
+    float: right !important;
+    margin: 2px 0 !important;
+    min-height: 32px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.03em !important;
+}
+
+html body:not([data-theme="dark"]) .app-content .modern-radgrid .rgPager .rgInfoPart {
+    color: #58738d !important;
+}
+
+html body .app-content .modern-radgrid .rgPager .rgPageFirst,
+html body .app-content .modern-radgrid .rgPager .rgPagePrev,
+html body .app-content .modern-radgrid .rgPager .rgPageNext,
+html body .app-content .modern-radgrid .rgPager .rgPageLast,
+html body .app-content .modern-radgrid .rgPager .rgArrPart1 .rgActionButton,
+html body .app-content .modern-radgrid .rgPager .rgArrPart2 .rgActionButton {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 32px !important;
+    min-width: 32px !important;
+    height: 32px !important;
+    min-height: 32px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: #0056b3 !important;
+    background-color: #0056b3 !important;
+    background-image: none !important;
+    border: 1px solid #004494 !important;
+    border-radius: 7px !important;
+    color: #ffffff !important;
+    box-shadow: 0 2px 4px rgba(0, 86, 179, 0.2) !important;
+    vertical-align: middle !important;
+    cursor: pointer !important;
+}
+
+html body .app-content .modern-radgrid .rgPager .rgArrPart1 .rgActionButton:hover,
+html body .app-content .modern-radgrid .rgPager .rgArrPart2 .rgActionButton:hover {
+    background: #004494 !important;
+    background-color: #004494 !important;
+    border-color: #003366 !important;
+}
+
+html body .app-content .modern-radgrid .rgPager .rgActionButton .rgIcon {
+    margin: 0 !important;
+    padding: 0 !important;
+    font-size: 13px !important;
+    line-height: 1 !important;
+    color: #ffffff !important;
+}
+
+html body .app-content .modern-radgrid .rgPager .rgNumPart a {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    min-width: 32px !important;
+    height: 32px !important;
+    padding: 0 8px !important;
+    margin: 0 !important;
+    border-radius: 7px !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    text-decoration: none !important;
+    line-height: 1 !important;
+    vertical-align: middle !important;
+    box-sizing: border-box !important;
+}
+
+html body:not([data-theme="dark"]) .app-content .modern-radgrid .rgPager .rgNumPart a {
+    border: 1px solid #bfd2e5 !important;
+    background: #ffffff !important;
+    color: #183653 !important;
+}
+
+html body:not([data-theme="dark"]) .app-content .modern-radgrid .rgPager .rgNumPart a:hover {
+    background: #ecf7fb !important;
+    border-color: #0056b3 !important;
+    color: #004494 !important;
+}
+
+html body:not([data-theme="dark"]) .app-content .modern-radgrid .rgPager .rgNumPart a.rgCurrentPage,
+html body:not([data-theme="dark"]) .app-content .modern-radgrid .rgPager .rgNumPart a.rgCurrentPage:hover {
+    background: #e7f1ff !important;
+    border: 1.5px solid #0056b3 !important;
+    color: #004494 !important;
+    font-weight: 800 !important;
+}
+
+html body .app-content .modern-radgrid .rgPager .rgNumPart a span {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    line-height: 1 !important;
+    color: inherit !important;
+}
+
+html body .app-content .modern-radgrid .rgPager .rgAdvPart .rgPagerLabel {
+    margin: 0 !important;
+    padding: 0 !important;
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.04em !important;
+    white-space: nowrap !important;
+    line-height: 32px !important;
+}
+
+html body:not([data-theme="dark"]) .app-content .modern-radgrid .rgPager .rgAdvPart .rgPagerLabel {
+    color: #456582 !important;
+}
+
+html body .app-content .modern-radgrid .rgPager .rgAdvPart .RadComboBox {
+    display: inline-flex !important;
+    align-items: stretch !important;
+    width: 78px !important;
+    min-width: 78px !important;
+    max-width: 78px !important;
+    height: 32px !important;
+    min-height: 32px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border-radius: 7px !important;
+    overflow: hidden !important;
+    vertical-align: middle !important;
+    box-sizing: border-box !important;
+}
+
+html body .app-content .modern-radgrid .rgPager .rgAdvPart .RadComboBox .rcbInner {
+    display: flex !important;
+    align-items: stretch !important;
+    width: 100% !important;
+    height: 32px !important;
+    min-height: 32px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border-radius: 7px !important;
+    box-sizing: border-box !important;
+    position: relative !important;
+}
+
+html body:not([data-theme="dark"]) .app-content .modern-radgrid .rgPager .rgAdvPart .RadComboBox .rcbInner {
+    border: 1px solid #bfd2e5 !important;
+    background: #ffffff !important;
+}
+
+html body .app-content .modern-radgrid .rgPager .rgAdvPart .RadComboBox table,
+html body .app-content .modern-radgrid .rgPager .rgAdvPart .RadComboBox .rcbTable {
+    width: 100% !important;
+    height: 32px !important;
+    min-height: 32px !important;
+    border-collapse: collapse !important;
+}
+
+html body .app-content .modern-radgrid .rgPager .rgAdvPart .RadComboBox .rcbInputCell {
+    padding: 0 !important;
+    margin: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    vertical-align: middle !important;
+}
+
+html body .app-content .modern-radgrid .rgPager .rgAdvPart .RadComboBox .rcbInput {
+    flex: 1 1 auto !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    height: 30px !important;
+    min-height: 30px !important;
+    line-height: 30px !important;
+    padding: 0 4px 0 10px !important;
+    margin: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: transparent !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+}
+
+html body:not([data-theme="dark"]) .app-content .modern-radgrid .rgPager .rgAdvPart .RadComboBox .rcbInput {
+    color: #183653 !important;
+}
+
+html body .app-content .modern-radgrid .rgPager .rgAdvPart .RadComboBox .rcbActionButton,
+html body .app-content .modern-radgrid .rgPager .rgAdvPart .RadComboBox .rcbArrowCell {
+    position: static !important;
+    flex: 0 0 28px !important;
+    width: 28px !important;
+    min-width: 28px !important;
+    max-width: 28px !important;
+    height: 30px !important;
+    min-height: 30px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border: 0 !important;
+    border-left: 1px solid #004494 !important;
+    border-radius: 0 6px 6px 0 !important;
+    background: #0056b3 !important;
+    background-color: #0056b3 !important;
+    background-image: none !important;
+    color: #ffffff !important;
+    box-shadow: none !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    vertical-align: middle !important;
+    cursor: pointer !important;
+}
+
+html body .app-content .modern-radgrid .rgPager .rgAdvPart .RadComboBox .rcbActionButton:hover,
+html body .app-content .modern-radgrid .rgPager .rgAdvPart .RadComboBox .rcbArrowCell:hover {
+    background: #004494 !important;
+    background-color: #004494 !important;
+}
+
+html body .app-content .modern-radgrid .rgPager .rgAdvPart .RadComboBox .rcbIcon,
+html body .app-content .modern-radgrid .rgPager .rgAdvPart .RadComboBox .rcbArrowCell a {
+    margin: 0 !important;
+    padding: 0 !important;
+    color: #ffffff !important;
+    font-size: 12px !important;
+    line-height: 1 !important;
+}
+
+@media (max-width: 780px) {
+    html body .app-content .modern-radgrid .rgPager .rgInfoPart {
+        float: none !important;
+        display: flex !important;
+        width: 100% !important;
+        margin-top: 6px !important;
+    }
+}
+
+

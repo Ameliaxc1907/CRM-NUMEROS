@@ -218,12 +218,12 @@ namespace AspxMvc
                 ListItem contadoItem = ddlCondiciones.Items.FindByValue(CondicionContado);
                 if (contadoItem == null)
                 {
-                    contadoItem = new ListItem("CONTADO", CondicionContado);
+                    contadoItem = new ListItem("SIN ANTICIPO", CondicionContado);
                     ddlCondiciones.Items.Add(contadoItem);
                 }
                 else
                 {
-                    contadoItem.Text = "CONTADO";
+                    contadoItem.Text = "SIN ANTICIPO";
                 }
                 ListItem creditoItem = ddlCondiciones.Items.FindByValue(CondicionCredito);
                 if (creditoItem == null)

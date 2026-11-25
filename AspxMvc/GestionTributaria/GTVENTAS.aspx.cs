@@ -3999,7 +3999,7 @@ namespace AspxMvc
                     ddlInstitucionTramite.SelectedValue = "Servicio de Rentas Internas (SRI)";
                 lblEstado.Text = conAnticipoDef
                     ? "CON ANTICIPO: al pulsar Continuar se guardará la venta definitiva y se abrirá la ventana para registrar el anticipo hacia Cobranza (STAND_BY)."
-                    : "CONTADO: no se realiza cobro al registrar. Cobranza gestionará el saldo después de la acreditación del SRI (o descuento en liquidación si hay Negociación con Números).";
+                    : "SIN ANTICIPO: no se realiza cobro al registrar. Cobranza gestionará el saldo después de la acreditación del SRI (o descuento en liquidación si hay Negociación con Números).";
                 lblPagoCoord.Text = "N";
                 if (pnlDocumentoFirmadoVentaDefinitiva != null)
                     pnlDocumentoFirmadoVentaDefinitiva.Visible = EsVentaDefinitivaRetencionIva();
@@ -6511,7 +6511,7 @@ namespace AspxMvc
                 if (total <= 0m)
                     throw new InvalidOperationException("El valor total del servicio debe ser mayor a cero.");
                 if (condicion != CondicionContado && condicion != CondicionCredito)
-                    throw new InvalidOperationException("Seleccione la condición de pago (CONTADO o CON ANTICIPO).");
+                    throw new InvalidOperationException("Seleccione la condición de pago (SIN ANTICIPO o CON ANTICIPO).");
 
                 if (EsVentaDefinitivaRetencionIva())
                 {
@@ -6687,7 +6687,7 @@ namespace AspxMvc
             {
                 hlVerPropGenDoc.Visible = propGenOk && resumen.PropuestaGenerada.AtencionId > 0;
                 if (hlVerPropGenDoc.Visible)
-                    hlVerPropGenDoc.NavigateUrl = ResolveUrl("~/GestionTributaria/PropuestaComercialPdf.ashx?modo=almacenada&ventaId=" + ventaId + "&atencionId=" + resumen.PropuestaGenerada.AtencionId);
+                    hlVerPropGenDoc.NavigateUrl = ResolveUrl(GestionTributaria.PropuestaComercialPdf.ConstruirUrlAlmacenada(ventaId, resumen.PropuestaGenerada.AtencionId, usuarioId));
             }
 
             AplicarBadgeEstadoDocumentacion(lblDocStatusPropFirm, propFirmOk,
@@ -6728,13 +6728,17 @@ namespace AspxMvc
                 }
                 if (hlDescargarContratoPdf != null)
                 {
-                    hlDescargarContratoPdf.NavigateUrl = ResolveUrl("~/GestionTributaria/ContratoRetencionIva.ashx?formato=almacenado&ventaId=" + ventaId + "&atencionId=" + cg.AtencionId);
+                    string tkCtr = GestionTributaria.PropuestaComercialPdf.CrearTokenAcceso(usuarioId, ventaId, cg.AtencionId);
+                    hlDescargarContratoPdf.NavigateUrl = ResolveUrl("~/GestionTributaria/ContratoRetencionIva.ashx?formato=almacenado&ventaId=" + ventaId + "&atencionId=" + cg.AtencionId
+                        + (string.IsNullOrEmpty(tkCtr) ? string.Empty : "&tk=" + Uri.EscapeDataString(tkCtr)));
                     hlDescargarContratoPdf.Visible = true;
                 }
                 if (hlDescargarContratoDocx != null)
                 {
                     string qsDocx = ConstruirQueryContratoDocx(ventaId);
-                    hlDescargarContratoDocx.NavigateUrl = ResolveUrl("~/GestionTributaria/ContratoRetencionIva.ashx" + qsDocx);
+                    string tkDocx = GestionTributaria.PropuestaComercialPdf.CrearTokenAcceso(usuarioId, ventaId, 0);
+                    hlDescargarContratoDocx.NavigateUrl = ResolveUrl("~/GestionTributaria/ContratoRetencionIva.ashx" + qsDocx
+                        + (string.IsNullOrEmpty(tkDocx) ? string.Empty : "&tk=" + Uri.EscapeDataString(tkDocx)));
                     hlDescargarContratoDocx.Visible = true;
                 }
             }
@@ -6755,6 +6759,95 @@ namespace AspxMvc
                     hlDescargarContratoFirmado.Visible = !string.IsNullOrWhiteSpace(cf.EnlaceDescarga);
                 }
             }
+
+            ActualizarPanelVerificacionSriContrato(ventaId, usuarioId, false);
+        }
+
+        private void ActualizarPanelVerificacionSriContrato(int ventaId, int usuarioId, bool forzarReconsulta)
+        {
+            if (pnlDatosSriContrato == null) return;
+            bool visible = EsVentaDefinitivaRetencionIva() && ventaId > 0;
+            pnlDatosSriContrato.Visible = visible;
+            if (!visible) return;
+
+            try
+            {
+                var verif = GestionTributaria.ContratoServiciosRetencionIvaService.ObtenerVerificacionSriParaContrato(
+                    ventaId, usuarioId, forzarReconsulta);
+
+                if (lblSriRucConsultado != null)
+                    lblSriRucConsultado.Text = Server.HtmlEncode(string.IsNullOrWhiteSpace(verif.RucConsultado) ? "—" : verif.RucConsultado);
+                if (lblSriRazonSocial != null)
+                    lblSriRazonSocial.Text = Server.HtmlEncode(string.IsNullOrWhiteSpace(verif.RazonSocialCombinada) ? "—" : verif.RazonSocialCombinada);
+
+                string estadoTipo = string.Join(" · ",
+                    new[] { verif.EstadoContribuyenteSri, verif.TipoContribuyenteSri, verif.RegimenSri }
+                    .Where(s => !string.IsNullOrWhiteSpace(s)));
+                if (lblSriEstadoContribuyente != null)
+                    lblSriEstadoContribuyente.Text = Server.HtmlEncode(string.IsNullOrWhiteSpace(estadoTipo) ? (verif.ConsultaSriExitosa ? "Activo" : "Sin respuesta SRI") : estadoTipo);
+
+                if (lblSriActividadEconomica != null)
+                    lblSriActividadEconomica.Text = Server.HtmlEncode(string.IsNullOrWhiteSpace(verif.ActividadEconomicaCombinada) ? "No registrada" : verif.ActividadEconomicaCombinada);
+
+                if (lblSriRepresentanteLegal != null)
+                {
+                    string repText = verif.EsEmpresa
+                        ? (string.IsNullOrWhiteSpace(verif.RepresentanteLegalCombinado) ? "Falta en CRM / SRI" : verif.RepresentanteLegalCombinado)
+                        : "No aplica (Persona natural)";
+                    lblSriRepresentanteLegal.Text = Server.HtmlEncode(repText);
+                }
+
+                if (lblSriCedulaRepresentante != null)
+                {
+                    string cedText = verif.EsEmpresa
+                        ? (string.IsNullOrWhiteSpace(verif.CedulaRepresentanteCombinada) ? "Falta en CRM / SRI" : verif.CedulaRepresentanteCombinada)
+                        : "No aplica";
+                    lblSriCedulaRepresentante.Text = Server.HtmlEncode(cedText);
+                }
+
+                AplicarBadgeEstadoDocumentacion(
+                    lblSriEstadoConsulta,
+                    verif.DatosMinimosCompletos && !verif.UsoRespaldoCrm,
+                    string.IsNullOrWhiteSpace(verif.EstadoConsultaTexto) ? "Consultado SRI" : verif.EstadoConsultaTexto,
+                    string.IsNullOrWhiteSpace(verif.EstadoConsultaTexto) ? "Pendiente" : verif.EstadoConsultaTexto);
+
+                if (lblSriMensajeDetalle != null)
+                {
+                    bool mostrarBanner = !string.IsNullOrWhiteSpace(verif.MensajeEstadoSri)
+                        && (!verif.DatosMinimosCompletos || verif.UsoRespaldoCrm || verif.ConsultaSriExitosa);
+                    lblSriMensajeDetalle.Visible = mostrarBanner;
+                    if (mostrarBanner)
+                    {
+                        bool esError = !verif.DatosMinimosCompletos;
+                        bool esAdvertencia = verif.UsoRespaldoCrm;
+                        lblSriMensajeDetalle.Text = Server.HtmlEncode(verif.MensajeEstadoSri);
+                        lblSriMensajeDetalle.Style["background"] = esError ? "#fef2f2" : (esAdvertencia ? "#fffbeb" : "#eff6ff");
+                        lblSriMensajeDetalle.Style["color"] = esError ? "#b91c1c" : (esAdvertencia ? "#92400e" : "#1e3a8a");
+                        lblSriMensajeDetalle.Style["border"] = esError ? "1px solid #fecaca" : (esAdvertencia ? "1px solid #fde68a" : "1px solid #bfdbfe");
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                AplicarBadgeEstadoDocumentacion(lblSriEstadoConsulta, false, "Consultado", "Error SRI");
+                if (lblSriMensajeDetalle != null)
+                {
+                    lblSriMensajeDetalle.Visible = true;
+                    lblSriMensajeDetalle.Text = Server.HtmlEncode(ex.Message);
+                    lblSriMensajeDetalle.Style["background"] = "#fef2f2";
+                    lblSriMensajeDetalle.Style["color"] = "#b91c1c";
+                    lblSriMensajeDetalle.Style["border"] = "1px solid #fecaca";
+                }
+            }
+        }
+
+        protected void btnConsultarSriContrato_Click(object sender, EventArgs e)
+        {
+            if (!EsVentaDefinitivaRetencionIva()) return;
+            int ventaId = VentaDefinitivaDevolucionId;
+            int usuarioId = v.validaNumInt(Convert.ToString(Session["userId"]));
+            ActualizarEstadoDocumentoFirmadoVentaDefinitiva();
+            ActualizarPanelVerificacionSriContrato(ventaId, usuarioId, true);
         }
 
         private GestionTributaria.ContratoParametrosGeneracionInput ConstruirParametrosContratoDesdeFormulario()
@@ -7007,7 +7100,8 @@ namespace AspxMvc
                         var propAlm = GestionTributaria.PropuestaComercialRetencionIvaService.ObtenerUltimaPropuestaAlmacenada(ventaId);
                         if (propAlm != null && propAlm.AtencionId > 0)
                         {
-                            hlCTPropuestaActualizada.NavigateUrl = ResolveUrl("~/GestionTributaria/PropuestaComercialPdf.ashx?modo=almacenada&ventaId=" + ventaId + "&atencionId=" + propAlm.AtencionId);
+                            int uidAct = v.validaNumInt(Convert.ToString(Session["userId"]));
+                            hlCTPropuestaActualizada.NavigateUrl = ResolveUrl(GestionTributaria.PropuestaComercialPdf.ConstruirUrlAlmacenada(ventaId, propAlm.AtencionId, uidAct));
                             hlCTPropuestaActualizada.Text = string.Format("Ver propuesta comercial formal actualizada (v{0} · Tarifa {1:0.##}%)", propAlm.Version, estado.TarifaAplicable);
                             hlCTPropuestaActualizada.Visible = true;
                         }

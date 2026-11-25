@@ -2302,6 +2302,16 @@ namespace AspxMvc
         protected global::System.Web.UI.WebControls.Label lblDocStatusPropFirm;
         protected global::System.Web.UI.WebControls.Label lblDocStatusContratoGen;
         protected global::System.Web.UI.WebControls.Label lblDocStatusContratoFirm;
+        protected global::System.Web.UI.WebControls.Panel pnlDatosSriContrato;
+        protected global::System.Web.UI.WebControls.Label lblSriEstadoConsulta;
+        protected global::System.Web.UI.WebControls.Button btnConsultarSriContrato;
+        protected global::System.Web.UI.WebControls.Label lblSriRucConsultado;
+        protected global::System.Web.UI.WebControls.Label lblSriRazonSocial;
+        protected global::System.Web.UI.WebControls.Label lblSriEstadoContribuyente;
+        protected global::System.Web.UI.WebControls.Label lblSriActividadEconomica;
+        protected global::System.Web.UI.WebControls.Label lblSriRepresentanteLegal;
+        protected global::System.Web.UI.WebControls.Label lblSriCedulaRepresentante;
+        protected global::System.Web.UI.WebControls.Label lblSriMensajeDetalle;
         protected global::System.Web.UI.WebControls.Button btnGenerarContratoDefinitivo;
         protected global::System.Web.UI.WebControls.Label lblContratoGenMensaje;
         protected global::System.Web.UI.WebControls.Panel pnlContratoGenConfirmado;

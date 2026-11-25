@@ -13,23 +13,21 @@ namespace AspxMvc.GestionTributaria
         public void ProcessRequest(HttpContext context)
         {
             if (context == null) return;
-            if (context.Session == null || context.Session["userId"] == null)
-            {
-                ResponderError(context, 401, "Sesión no válida o expirada.");
-                return;
-            }
-
-            int usuarioId;
-            if (!int.TryParse(Convert.ToString(context.Session["userId"]), out usuarioId) || usuarioId <= 0)
-            {
-                ResponderError(context, 401, "Usuario no autenticado.");
-                return;
-            }
 
             int ventaId;
             if (!int.TryParse(context.Request.QueryString["ventaId"], out ventaId) || ventaId <= 0)
             {
                 ResponderError(context, 400, "Parámetro ventaId requerido.");
+                return;
+            }
+
+            int atencionIdQuery;
+            int.TryParse(context.Request.QueryString["atencionId"], out atencionIdQuery);
+
+            int usuarioId = PropuestaComercialPdf.ResolverUsuarioAutorizado(context, ventaId, atencionIdQuery);
+            if (usuarioId <= 0)
+            {
+                ResponderError(context, 401, "Sesión no válida o expirada.");
                 return;
             }
 

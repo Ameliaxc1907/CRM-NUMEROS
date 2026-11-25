@@ -10,17 +10,28 @@ namespace AspxMvc.Clases
     {
         internal static string Texto(Page pagina, Control control, string actual)
         {
+            string resultado = actual ?? string.Empty;
             string datos = pagina.Request.Form["crmFiltrosTexto"];
-            if (string.IsNullOrEmpty(datos) || datos.Length > 16000) return actual ?? string.Empty;
-            try
+            if (!string.IsNullOrEmpty(datos) && datos.Length <= 16000)
             {
-                var textos = JsonConvert.DeserializeObject<Dictionary<string, string>>(datos);
-                string texto;
-                if (textos != null && textos.TryGetValue(control.ClientID, out texto) && texto != null)
-                    return texto.Length > 120 ? texto.Substring(0, 120) : texto;
+                try
+                {
+                    var textos = JsonConvert.DeserializeObject<Dictionary<string, string>>(datos);
+                    string texto;
+                    if (textos != null && textos.TryGetValue(control.ClientID, out texto) && texto != null)
+                        resultado = texto.Length > 120 ? texto.Substring(0, 120) : texto;
+                }
+                catch (JsonException) { }
             }
-            catch (JsonException) { }
-            return actual ?? string.Empty;
+
+            var autoComplete = control as RadAutoCompleteBox;
+            if (autoComplete != null && !string.IsNullOrWhiteSpace(autoComplete.EmptyMessage) &&
+                string.Equals(resultado.Trim(), autoComplete.EmptyMessage.Trim(), StringComparison.OrdinalIgnoreCase))
+            {
+                return string.Empty;
+            }
+
+            return resultado;
         }
 
         internal static string ReglasGrids(Control raiz)

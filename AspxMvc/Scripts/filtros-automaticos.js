@@ -7,17 +7,35 @@
         return window.Sys && Sys.WebForms && Sys.WebForms.PageRequestManager.getInstance().get_isInAsyncPostBack();
     }
 
+    function esAutocompletadoTelerik(campo) {
+        return !!(campo && campo.classList && campo.classList.contains('racInput'));
+    }
+
+    function obtenerTextoAutocompletado(control, campo) {
+        if (!campo || (campo.classList && campo.classList.contains('racEmptyMessage'))) return '';
+        var valor = campo.value || '';
+        if (!valor) return '';
+        if (window.$find && control && control.id) {
+            var inst = $find(control.id);
+            if (inst && typeof inst.get_emptyMessage === 'function' && valor === inst.get_emptyMessage()) return '';
+        }
+        return valor;
+    }
+
     function guardarFoco(campo) {
+        if (esAutocompletadoTelerik(campo)) return;
         foco = { id: campo.id, inicio: campo.selectionStart, fin: campo.selectionEnd, valor: campo.value };
         try { sessionStorage.setItem(claveFoco, JSON.stringify(foco)); } catch (e) { }
     }
 
     function recordarAutocompletados(region) {
         var textos = {};
-        Array.prototype.forEach.call(region.querySelectorAll('.RadAutoCompleteBox'), function (control) {
-            var campo = control.querySelector('.racInput');
-            if (campo) textos[control.id] = campo.value;
-        });
+        if (region) {
+            Array.prototype.forEach.call(region.querySelectorAll('.RadAutoCompleteBox'), function (control) {
+                var campo = control.querySelector('.racInput');
+                textos[control.id] = obtenerTextoAutocompletado(control, campo);
+            });
+        }
         var oculto = document.getElementById('crmFiltrosTexto');
         if (!oculto) {
             oculto = document.createElement('input');
@@ -34,7 +52,7 @@
         var tarea = pendiente; pendiente = null;
         var campo = document.getElementById(tarea.id);
         if (!campo) return;
-        campo.value = tarea.valor;
+        if (!esAutocompletadoTelerik(campo)) campo.value = tarea.valor;
         guardarFoco(campo);
         tarea.ejecutar(campo);
     }
@@ -48,6 +66,17 @@
     function vincular(campo, ejecutar) {
         if (campo.dataset.filtroVinculado || campo.readOnly || campo.disabled) return;
         campo.dataset.filtroVinculado = '1';
+        if (esAutocompletadoTelerik(campo)) {
+            // RadAutoCompleteBox ya consulta sugerencias por callback y hace AutoPostBack al seleccionar/quitar token;
+            // disparar postback mientras escribe borra el texto y rompe el EmptyMessage.
+            campo.addEventListener('keydown', function (evento) {
+                if (evento.key !== 'Enter') return;
+                if (document.querySelector('.racSlide .racHovered')) return;
+                evento.preventDefault();
+                programar(campo, ejecutar, 0);
+            });
+            return;
+        }
         function postbackPropio() {
             return /__doPostBack|WebForm_DoPostBack/.test((campo.getAttribute('onchange') || '') + (campo.getAttribute('onclick') || ''));
         }
@@ -107,7 +136,7 @@
             var recordar = foco || JSON.parse(sessionStorage.getItem(claveFoco));
             if (recordar) {
                 var campo = document.getElementById(recordar.id);
-                if (campo) {
+                if (campo && !esAutocompletadoTelerik(campo)) {
                     campo.value = pendiente && pendiente.id === campo.id ? pendiente.valor : recordar.valor;
                     campo.focus({ preventScroll: true });
                     if (typeof campo.setSelectionRange === 'function' && recordar.inicio !== null)

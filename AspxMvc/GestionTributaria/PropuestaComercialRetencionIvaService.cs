@@ -696,10 +696,7 @@ namespace AspxMvc.GestionTributaria
                         if (pDel.Parent != null) pDel.Remove();
                     }
 
-                    if (parrafoDespuesIntro != null && parrafoDespuesIntro.Parent != null)
-                    {
-                        InsertarBloquePreanalisis(parrafoDespuesIntro, datos);
-                    }
+                    // Mantener únicamente el contenido de la plantilla oficial sin insertar bloques adicionales de preanálisis.
 
                     string rutaFirma = ResolverRutaFirmaAutorizada();
                     if (parrafoFirmaNombre != null && !string.IsNullOrEmpty(rutaFirma) && parrafoFirmaNombre.Parent != null)
@@ -967,16 +964,6 @@ namespace AspxMvc.GestionTributaria
             add(datos.SaludoDestinatario, false, 10f);
             add("Muchas gracias por la confianza depositada en NUMEROS ASESORIA LEGAL Y TRIBUTARIA. A continuación, detallo la propuesta correspondiente a la solicitud de devolución de IVA en retenciones.", false, 10f);
             add("", false, 6f);
-            add("RESUMEN DEL PREANÁLISIS:", true, 10.5f);
-            add("• Servicio: " + datos.ServicioNombre + " (Código " + datos.ServicioId + ")", false, 9.5f);
-            add("• Período fiscal analizado: " + datos.PeriodoFiscal, false, 9.5f);
-            if (datos.ValorAproximadoComercial > 0m)
-                add(string.Format(culturaEs, "• Valor aproximado inicial indicado por Comercial (referencia): USD {0:N2}", datos.ValorAproximadoComercial), false, 9.5f);
-            add(string.Format(culturaEs, "• Valor recuperable estimado (Preanálisis - Análisis): USD {0:N2} (estimación sujeta a resolución del SRI)", datos.ValorRecuperableEstimado), true, 9.5f);
-            add(string.Format(culturaEs, "• Estimación referencial de honorarios (7 % + IVA {0:0.##}%): USD {1:N2} + IVA USD {2:N2} = USD {3:N2} (no constituye obligación definitiva)",
-                datos.PorcentajeIva, datos.HonorariosEstimadosBase, datos.HonorariosEstimadosIva, datos.HonorariosEstimadosTotal), false, 9.5f);
-            if (!string.IsNullOrWhiteSpace(datos.ObservacionesPreanalisis))
-                add("• Observaciones del preanálisis: " + datos.ObservacionesPreanalisis, false, 9.5f);
             add("", false, 6f);
             add("TIEMPOS ESTIMADOS (DÍAS HÁBILES):", true, 10.5f);
             add("• Entrega de información requerida (Cliente): 10 días hábiles", false, 9.5f);
