@@ -83,8 +83,8 @@ public class GuardarAsuntoHandler : IHttpHandler, IRequiresSessionState
             if (string.IsNullOrWhiteSpace(titulo))
                 throw new Exception("El título del asunto es obligatorio.");
 
-            int clienteId = data.ContainsKey("clienteId") ? Convert.ToInt32(data["clienteId"]) : 1;
-            int paisId = data.ContainsKey("paisId") ? Convert.ToInt32(data["paisId"]) : 1;
+            int clienteId = (data.ContainsKey("clienteId") && data["clienteId"] != null) ? Convert.ToInt32(data["clienteId"]) : 0;
+            int paisId = (data.ContainsKey("paisId") && data["paisId"] != null) ? Convert.ToInt32(data["paisId"]) : 0;
             string ambito = (data.ContainsKey("ambito") ? Convert.ToString(data["ambito"]) : "LOCAL").Trim().ToUpperInvariant();
             if (ambito != "INTERNACIONAL") ambito = "LOCAL";
             string materia = data.ContainsKey("materia") ? Convert.ToString(data["materia"]).Trim() : "General";
@@ -114,28 +114,35 @@ public class GuardarAsuntoHandler : IHttpHandler, IRequiresSessionState
                     if (!int.TryParse(cleanId, out expId) || expId <= 0)
                         throw new Exception("Expediente inválido.");
 
-                    string paisNombre = "Ecuador";
-                    using (SqlCommand cmdP = new SqlCommand("SELECT TOP 1 Nombre FROM dbo.LegalPaises WHERE PaisId = @P", con))
+                    string paisNombre = "";
+                    if (paisId > 0)
                     {
-                        cmdP.Parameters.AddWithValue("@P", paisId);
-                        object op = cmdP.ExecuteScalar();
-                        if (op != null && op != DBNull.Value) paisNombre = Convert.ToString(op).Trim();
+                        using (SqlCommand cmdP = new SqlCommand("SELECT TOP 1 Nombre FROM dbo.LegalPaises WHERE PaisId = @P", con))
+                        {
+                            cmdP.Parameters.AddWithValue("@P", paisId);
+                            object op = cmdP.ExecuteScalar();
+                            if (op != null && op != DBNull.Value) paisNombre = Convert.ToString(op).Trim();
+                        }
+                        if (!string.IsNullOrEmpty(paisNombre))
+                            ambito = paisNombre.Equals("Ecuador", StringComparison.OrdinalIgnoreCase) ? "LOCAL" : "INTERNACIONAL";
                     }
                     string clienteNombre = "";
-                    using (SqlCommand cmdC = new SqlCommand("SELECT TOP 1 NombreRazonSocial FROM dbo.LegalClientes WHERE ClienteId = @C", con))
+                    if (clienteId > 0)
                     {
-                        cmdC.Parameters.AddWithValue("@C", clienteId);
-                        object oc = cmdC.ExecuteScalar();
-                        if (oc != null && oc != DBNull.Value) clienteNombre = Convert.ToString(oc).Trim();
+                        using (SqlCommand cmdC = new SqlCommand("SELECT TOP 1 NombreRazonSocial FROM dbo.LegalClientes WHERE ClienteId = @C", con))
+                        {
+                            cmdC.Parameters.AddWithValue("@C", clienteId);
+                            object oc = cmdC.ExecuteScalar();
+                            if (oc != null && oc != DBNull.Value) clienteNombre = Convert.ToString(oc).Trim();
+                        }
                     }
-                    ambito = paisNombre.Equals("Ecuador", StringComparison.OrdinalIgnoreCase) ? "LOCAL" : "INTERNACIONAL";
 
                     string sqlUpd = @"
                         UPDATE dbo.LegalExpedientes
                         SET Titulo = @Titulo,
-                            ClienteId = @ClienteId,
-                            PaisId = @PaisId,
-                            Ambito = @Ambito,
+                            ClienteId = CASE WHEN @ClienteId > 0 THEN @ClienteId ELSE ClienteId END,
+                            PaisId = CASE WHEN @PaisId > 0 THEN @PaisId ELSE PaisId END,
+                            Ambito = CASE WHEN @PaisId > 0 THEN @Ambito ELSE Ambito END,
                             Materia = @Materia,
                             Estado = @Estado,
                             AbogadaResponsable = @Responsable,

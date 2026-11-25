@@ -808,6 +808,7 @@
     <Content Include="Legal\Tareas.aspx" />
     <Content Include="Legal\Calendario.aspx" />
     <Content Include="Legal\Paises.aspx" />
+    <Content Include="Legal\Sociedades.aspx" />
     <Content Include="Legal\Reportes.aspx" />
     <Content Include="Legal\Configuracion.aspx" />
     <Content Include="Bundle.config" />
@@ -842,6 +843,10 @@
     </Compile>
     <Compile Include="Legal\DashboardLegal.aspx.designer.cs">
       <DependentUpon>DashboardLegal.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="Legal\Sociedades.aspx.cs">
+      <DependentUpon>Sociedades.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
     </Compile>
     <Compile Include="PaginasUsuarios\CambiarPassword.aspx.cs">
       <DependentUpon>CambiarPassword.aspx</DependentUpon>
