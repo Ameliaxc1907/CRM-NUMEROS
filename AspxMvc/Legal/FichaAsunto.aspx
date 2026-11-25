@@ -3695,7 +3695,8 @@
                 })
             }).then(function (r) { return r.json(); }).then(function (d) {
                 if (!d || !d.success) {
-                    alert((d && d.mensaje) || 'No se pudo cambiar el responsable.');
+                    if (window.Swal) Swal.fire({ icon: 'warning', title: 'No se pudo cambiar', text: (d && d.mensaje) || 'No se pudo cambiar el responsable.', showConfirmButton: false });
+                    else alert((d && d.mensaje) || 'No se pudo cambiar el responsable.');
                     return;
                 }
                 a.responsable = d.responsable || window._selectedQuickResp;
@@ -3710,8 +3711,10 @@
                     elAv.textContent = pts.length >= 2 ? (pts[0][0] + pts[1][0]).toUpperCase() : a.responsable.substring(0, 2).toUpperCase();
                 }
                 cerrarQuickResp();
+                if (window.Swal) Swal.fire({ icon: 'success', title: 'Responsable actualizado', text: a.responsable, showConfirmButton: false });
             }).catch(function () {
-                alert('Error de conexión al guardar.');
+                if (window.Swal) Swal.fire({ icon: 'error', title: 'Error de conexión', text: 'No se pudo guardar el cambio de responsable.', showConfirmButton: false });
+                else alert('Error de conexión al guardar.');
             });
         });
     }

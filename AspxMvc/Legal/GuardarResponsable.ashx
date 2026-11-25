@@ -69,12 +69,112 @@ public class GuardarResponsableHandler : IHttpHandler, IRequiresSessionState
             if (string.IsNullOrWhiteSpace(cargo)) cargo = "Abogada / Responsable";
             bool activo = data == null || !data.ContainsKey("activo") || data["activo"] == null || Convert.ToBoolean(data["activo"]);
 
-            if (accion != "eliminar" && string.IsNullOrWhiteSpace(nombre))
+            if (accion != "eliminar" && accion != "reasignar" && string.IsNullOrWhiteSpace(nombre))
                 throw new InvalidOperationException("El nombre del responsable es obligatorio.");
 
             using (SqlConnection con = new SqlConnection(CadenaConexionLegal))
             {
                 con.Open();
+
+                if (accion == "reasignar")
+                {
+                    int destinoId = 0;
+                    if (data != null && data.ContainsKey("destinoId") && data["destinoId"] != null)
+                        int.TryParse(Convert.ToString(data["destinoId"]), out destinoId);
+                    if (responsableId <= 0 || destinoId <= 0)
+                        throw new InvalidOperationException("Selecciona el responsable origen y el responsable destino.");
+                    if (responsableId == destinoId)
+                        throw new InvalidOperationException("El responsable de destino debe ser distinto al de origen.");
+
+                    string origNom = "", destNom = "";
+                    using (var cmdO = new SqlCommand("SELECT Nombre FROM dbo.LegalResponsables WHERE ResponsableId = @Id", con))
+                    {
+                        cmdO.Parameters.AddWithValue("@Id", responsableId);
+                        object o = cmdO.ExecuteScalar();
+                        if (o == null) throw new InvalidOperationException("Responsable origen no encontrado.");
+                        origNom = Convert.ToString(o).Trim();
+                    }
+                    using (var cmdD = new SqlCommand("SELECT Nombre FROM dbo.LegalResponsables WHERE ResponsableId = @Id AND Activo = 1", con))
+                    {
+                        cmdD.Parameters.AddWithValue("@Id", destinoId);
+                        object d = cmdD.ExecuteScalar();
+                        if (d == null) throw new InvalidOperationException("El responsable destino debe estar activo en Configuración Legal.");
+                        destNom = Convert.ToString(d).Trim();
+                    }
+
+                    string usuarioAct = (context.Session != null && context.Session["userName"] != null)
+                        ? Convert.ToString(context.Session["userName"])
+                        : ((context.User != null && context.User.Identity != null && context.User.Identity.IsAuthenticated) ? context.User.Identity.Name : "Sistema");
+
+                    int cntExp = 0, cntTar = 0, cntSol = 0;
+                    using (var tx = con.BeginTransaction())
+                    {
+                        using (var cmd = new SqlCommand(@"
+                            IF OBJECT_ID('dbo.LegalExpedientes','U') IS NOT NULL
+                                UPDATE dbo.LegalExpedientes SET AbogadaResponsable = @Dest
+                                WHERE LTRIM(RTRIM(ISNULL(AbogadaResponsable,''))) = @Orig
+                                  AND UPPER(ISNULL(Estado,'')) NOT IN ('CERRADO','ARCHIVADO','FINALIZADO');", con, tx))
+                        {
+                            cmd.Parameters.AddWithValue("@Dest", destNom);
+                            cmd.Parameters.AddWithValue("@Orig", origNom);
+                            cntExp = Math.Max(0, cmd.ExecuteNonQuery());
+                        }
+                        using (var cmd = new SqlCommand(@"
+                            IF OBJECT_ID('dbo.LegalTareas','U') IS NOT NULL
+                                UPDATE dbo.LegalTareas SET Responsable = @Dest
+                                WHERE LTRIM(RTRIM(ISNULL(Responsable,''))) = @Orig
+                                  AND UPPER(ISNULL(Estado,'')) NOT IN ('COMPLETADA','CERRADA','CANCELADA');", con, tx))
+                        {
+                            cmd.Parameters.AddWithValue("@Dest", destNom);
+                            cmd.Parameters.AddWithValue("@Orig", origNom);
+                            cntTar = Math.Max(0, cmd.ExecuteNonQuery());
+                        }
+                        using (var cmd = new SqlCommand(@"
+                            IF OBJECT_ID('dbo.LegalSolicitudes','U') IS NOT NULL
+                                UPDATE dbo.LegalSolicitudes SET ResponsableAsignado = @Dest
+                                WHERE LTRIM(RTRIM(ISNULL(ResponsableAsignado,''))) = @Orig
+                                  AND UPPER(ISNULL(Estado,'')) NOT IN ('CERRADA','CANCELADA','CONVERTIDA');", con, tx))
+                        {
+                            cmd.Parameters.AddWithValue("@Dest", destNom);
+                            cmd.Parameters.AddWithValue("@Orig", origNom);
+                            cntSol = Math.Max(0, cmd.ExecuteNonQuery());
+                        }
+
+                        using (var cmdAud = new SqlCommand(@"
+                            IF OBJECT_ID('dbo.LegalAuditoriaReasignaciones','U') IS NULL
+                            CREATE TABLE dbo.LegalAuditoriaReasignaciones (
+                                AuditoriaId INT IDENTITY(1,1) PRIMARY KEY,
+                                OrigenId INT NOT NULL,
+                                OrigenNombre NVARCHAR(150) NOT NULL,
+                                DestinoId INT NOT NULL,
+                                DestinoNombre NVARCHAR(150) NOT NULL,
+                                AsuntosTransferidos INT NOT NULL,
+                                TareasTransferidas INT NOT NULL,
+                                SolicitudesTransferidas INT NOT NULL,
+                                UsuarioRegistro NVARCHAR(120) NOT NULL,
+                                FechaRegistro DATETIME NOT NULL DEFAULT DATEADD(hour, -5, GETUTCDATE())
+                            );
+                            INSERT INTO dbo.LegalAuditoriaReasignaciones
+                            (OrigenId, OrigenNombre, DestinoId, DestinoNombre, AsuntosTransferidos, TareasTransferidas, SolicitudesTransferidas, UsuarioRegistro)
+                            VALUES (@OId, @ONom, @DId, @DNom, @Exp, @Tar, @Sol, @Usr);", con, tx))
+                        {
+                            cmdAud.Parameters.AddWithValue("@OId", responsableId);
+                            cmdAud.Parameters.AddWithValue("@ONom", origNom);
+                            cmdAud.Parameters.AddWithValue("@DId", destinoId);
+                            cmdAud.Parameters.AddWithValue("@DNom", destNom);
+                            cmdAud.Parameters.AddWithValue("@Exp", cntExp);
+                            cmdAud.Parameters.AddWithValue("@Tar", cntTar);
+                            cmdAud.Parameters.AddWithValue("@Sol", cntSol);
+                            cmdAud.Parameters.AddWithValue("@Usr", usuarioAct);
+                            cmdAud.ExecuteNonQuery();
+                        }
+
+                        tx.Commit();
+                    }
+
+                    context.Response.Write(js.Serialize(new { success = true, asuntos = cntExp, tareas = cntTar, solicitudes = cntSol, destino = destNom }));
+                    return;
+                }
 
                 if (accion == "eliminar")
                 {
@@ -112,27 +212,55 @@ public class GuardarResponsableHandler : IHttpHandler, IRequiresSessionState
 
                     using (SqlCommand cmdCol = new SqlCommand("IF COL_LENGTH('dbo.LegalResponsables','FotoBase64') IS NULL ALTER TABLE dbo.LegalResponsables ADD FotoBase64 NVARCHAR(MAX) NULL;", con))
                         cmdCol.ExecuteNonQuery();
-                    using (SqlCommand cmdUpd = new SqlCommand(
-                        "UPDATE dbo.LegalResponsables SET Nombre = @Nombre, Cargo = @Cargo, Activo = @Activo, FotoBase64 = @Foto WHERE ResponsableId = @Id", con))
+                    using (var tx = con.BeginTransaction())
                     {
-                        cmdUpd.Parameters.AddWithValue("@Nombre", nombre);
-                        cmdUpd.Parameters.AddWithValue("@Cargo", cargo);
-                        cmdUpd.Parameters.AddWithValue("@Activo", activo);
-                        string fotoBase64 = data != null && data.ContainsKey("fotoBase64") && data["fotoBase64"] != null ? Convert.ToString(data["fotoBase64"]).Trim() : "";
-                        cmdUpd.Parameters.AddWithValue("@Foto", string.IsNullOrEmpty(fotoBase64) ? (object)DBNull.Value : fotoBase64);
-                        cmdUpd.Parameters.AddWithValue("@Id", responsableId);
-                        cmdUpd.ExecuteNonQuery();
-                    }
-
-                    if (!string.Equals(nombreAnterior, nombre, StringComparison.Ordinal))
-                    {
-                        using (SqlCommand cmdSync = new SqlCommand(
-                            "UPDATE dbo.LegalExpedientes SET AbogadaResponsable = @Nuevo WHERE AbogadaResponsable = @Anterior", con))
+                        using (SqlCommand cmdUpd = new SqlCommand(
+                            "UPDATE dbo.LegalResponsables SET Nombre = @Nombre, Cargo = @Cargo, Activo = @Activo, FotoBase64 = @Foto WHERE ResponsableId = @Id", con, tx))
                         {
-                            cmdSync.Parameters.AddWithValue("@Nuevo", nombre);
-                            cmdSync.Parameters.AddWithValue("@Anterior", nombreAnterior);
-                            cmdSync.ExecuteNonQuery();
+                            cmdUpd.Parameters.AddWithValue("@Nombre", nombre);
+                            cmdUpd.Parameters.AddWithValue("@Cargo", cargo);
+                            cmdUpd.Parameters.AddWithValue("@Activo", activo);
+                            string fotoBase64 = data != null && data.ContainsKey("fotoBase64") && data["fotoBase64"] != null ? Convert.ToString(data["fotoBase64"]).Trim() : "";
+                            cmdUpd.Parameters.AddWithValue("@Foto", string.IsNullOrEmpty(fotoBase64) ? (object)DBNull.Value : fotoBase64);
+                            cmdUpd.Parameters.AddWithValue("@Id", responsableId);
+                            cmdUpd.ExecuteNonQuery();
                         }
+
+                        if (!string.Equals(nombreAnterior.Trim(), nombre, StringComparison.Ordinal))
+                        {
+                            string sqlProp = @"
+                                IF OBJECT_ID('dbo.LegalExpedientes','U') IS NOT NULL
+                                    UPDATE dbo.LegalExpedientes SET AbogadaResponsable = @Nuevo WHERE LTRIM(RTRIM(ISNULL(AbogadaResponsable,''))) = @Anterior;
+                                IF OBJECT_ID('dbo.LegalSolicitudes','U') IS NOT NULL
+                                    UPDATE dbo.LegalSolicitudes SET ResponsableAsignado = @Nuevo WHERE LTRIM(RTRIM(ISNULL(ResponsableAsignado,''))) = @Anterior;
+                                IF OBJECT_ID('dbo.LegalTareas','U') IS NOT NULL
+                                    UPDATE dbo.LegalTareas SET Responsable = @Nuevo WHERE LTRIM(RTRIM(ISNULL(Responsable,''))) = @Anterior;
+                                IF OBJECT_ID('dbo.LegalTramitesPublicos','U') IS NOT NULL
+                                    UPDATE dbo.LegalTramitesPublicos SET ResponsableInterno = @Nuevo WHERE LTRIM(RTRIM(ISNULL(ResponsableInterno,''))) = @Anterior;
+                                IF OBJECT_ID('dbo.LegalMatrizObligaciones','U') IS NOT NULL
+                                BEGIN
+                                    UPDATE dbo.LegalMatrizObligaciones SET ProfesionalLocal = @Nuevo WHERE LTRIM(RTRIM(ISNULL(ProfesionalLocal,''))) = @Anterior;
+                                    UPDATE dbo.LegalMatrizObligaciones SET ValidadoPor = @Nuevo WHERE LTRIM(RTRIM(ISNULL(ValidadoPor,''))) = @Anterior;
+                                END;
+                                IF OBJECT_ID('dbo.LegalObligacionAvisos','U') IS NOT NULL
+                                    UPDATE dbo.LegalObligacionAvisos SET Destinatario = @Nuevo WHERE LTRIM(RTRIM(ISNULL(Destinatario,''))) = @Anterior;
+                                IF OBJECT_ID('dbo.LegalDocumentosPendientes','U') IS NOT NULL
+                                    UPDATE dbo.LegalDocumentosPendientes SET Responsable = @Nuevo WHERE LTRIM(RTRIM(ISNULL(Responsable,''))) = @Anterior;
+                                IF OBJECT_ID('dbo.LegalContratos','U') IS NOT NULL
+                                BEGIN
+                                    UPDATE dbo.LegalContratos SET AbogadaResponsable = @Nuevo WHERE LTRIM(RTRIM(ISNULL(AbogadaResponsable,''))) = @Anterior;
+                                    IF COL_LENGTH('dbo.LegalContratos','ResponsableSeguimiento') IS NOT NULL
+                                        UPDATE dbo.LegalContratos SET ResponsableSeguimiento = @Nuevo WHERE LTRIM(RTRIM(ISNULL(ResponsableSeguimiento,''))) = @Anterior;
+                                END;";
+                            using (SqlCommand cmdSync = new SqlCommand(sqlProp, con, tx))
+                            {
+                                cmdSync.Parameters.AddWithValue("@Nuevo", nombre);
+                                cmdSync.Parameters.AddWithValue("@Anterior", nombreAnterior.Trim());
+                                cmdSync.ExecuteNonQuery();
+                            }
+                        }
+
+                        tx.Commit();
                     }
 
                     context.Response.Write(js.Serialize(new { success = true, responsableId = responsableId, nombre = nombre, cargo = cargo, activo = activo }));

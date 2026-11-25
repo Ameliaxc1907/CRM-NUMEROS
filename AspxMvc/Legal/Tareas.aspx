@@ -129,12 +129,9 @@
                 }
 
                 using (SqlCommand cmdR = new SqlCommand(@"
-                    SELECT Nombre, Activo, ISNULL(FotoBase64,'') AS FotoBase64 FROM dbo.LegalResponsables
-                    UNION
-                    SELECT DISTINCT LTRIM(RTRIM(AbogadaResponsable)) AS Nombre, CAST(1 AS BIT) AS Activo, '' AS FotoBase64
-                    FROM dbo.LegalExpedientes
-                    WHERE ISNULL(LTRIM(RTRIM(AbogadaResponsable)), '') <> ''
-                      AND LTRIM(RTRIM(AbogadaResponsable)) NOT IN (SELECT Nombre FROM dbo.LegalResponsables)
+                    SELECT Nombre, Activo, ISNULL(FotoBase64,'') AS FotoBase64
+                    FROM dbo.LegalResponsables
+                    WHERE Activo = 1
                     ORDER BY Nombre", con))
                 using (SqlDataReader rr = cmdR.ExecuteReader())
                 {
@@ -649,7 +646,7 @@
                 </div>
                 <div class="tar-field tar-full">
                     <label>Siguiente acción</label>
-                    <input type="text" id="txtTarSig" class="tar-input" readonly="readonly" style="background:#F1F5F9 !important;color:#475569 !important;cursor:default;" placeholder="Se actualiza automáticamente según el checklist" />
+                    <input type="text" id="txtTarSig" tabindex="-1" class="tar-input" readonly="readonly" style="background:#F1F5F9 !important;color:#64748B !important;pointer-events:none;user-select:none;" placeholder="Se actualiza automáticamente según el checklist" />
                 </div>
             </div>
             <div id="errTarGeneral" class="tar-err-banner"></div>

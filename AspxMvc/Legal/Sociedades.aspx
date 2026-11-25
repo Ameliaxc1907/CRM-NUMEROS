@@ -6,10 +6,10 @@
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <style>
         .soc-wrap { width: 100%; background: #F8FAFC; padding: 18px 22px 34px; box-sizing: border-box; color: #0F172A; }
-        .soc-head { display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 16px; }
-        .soc-head h1 { margin: 0; font-size: 1.55rem; font-weight: 800; color: #0F315F; }
+        .soc-head { display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 14px; background: #FFFFFF; border: 1.5px solid #E2E8F0; border-radius: 16px; padding: 16px 22px; }
+        .soc-head h1 { margin: 0; font-size: 1.45rem; font-weight: 800; color: #0F172A; }
         .soc-head p { margin: 3px 0 0; font-size: 12.5px; color: #64748B; }
-        .soc-btn-hero { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: 9999px; background: linear-gradient(135deg,#0F315F 0%,#0A54A9 100%); color: #fff !important; font-size: 12.5px; font-weight: 700; cursor: pointer; user-select: none; box-shadow: 0 4px 12px rgba(10,84,169,.22); border: none; text-decoration: none; white-space: nowrap; }
+        .soc-btn-hero { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: 9999px; background: #0f4c81; color: #fff !important; font-size: 12.5px; font-weight: 700; cursor: pointer; user-select: none; box-shadow: 0 4px 12px rgba(15,76,129,.22); border: none; text-decoration: none; white-space: nowrap; }
         .soc-btn-hero:hover { opacity: .95; transform: translateY(-1px); }
         .soc-btn-sec { display: inline-flex; align-items: center; gap: 5px; padding: 6px 11px; border-radius: 9px; background: #fff; border: 1px solid #CBD5E1; color: #1E293B; font-size: 11.5px; font-weight: 700; cursor: pointer; user-select: none; text-decoration: none; transition: all .14s; white-space: nowrap; }
         .soc-btn-sec:hover { border-color: #0A54A9; color: #0A54A9; background: #EFF6FF; }
@@ -19,19 +19,29 @@
         .soc-btn-warn:hover { background: #FEF3C7; border-color: #F59E0B; color: #92400E; }
 
         .soc-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 14px; }
-        @media (max-width: 980px) { .soc-kpis { grid-template-columns: repeat(2, 1fr); } }
-        .soc-kpi { background: #fff; border: 1.5px solid #E2E8F0; border-radius: 16px; padding: 14px 18px; display: flex; justify-content: space-between; align-items: flex-start; cursor: pointer; transition: all .16s ease; }
-        .soc-kpi:hover { transform: translateY(-1px); box-shadow: 0 6px 18px rgba(15,49,95,.07); }
-        .soc-kpi-lbl { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: #64748B; }
-        .soc-kpi-num { font-size: 27px; font-weight: 800; margin-top: 4px; line-height: 1.1; color: #0F172A; }
-        .soc-kpi-sub { font-size: 11px; color: #64748B; margin-top: 3px; }
-        .soc-kpi-ic { width: 34px; height: 34px; border-radius: 9999px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+        @media (max-width: 1100px) { .soc-kpis { grid-template-columns: repeat(2, 1fr); } }
+        @media (max-width: 600px) { .soc-kpis { grid-template-columns: 1fr; } }
+        .soc-kpi { background: #fff; border: 1.5px solid #E2E8F0; border-radius: 16px; padding: 14px 18px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; cursor: pointer; transition: all .16s ease; }
+        .soc-kpi--row { flex-direction: row; align-items: center; }
+        .soc-kpi--crit { border-color: #FECACA; }
+        .soc-kpi:hover { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(15,49,95,.09); border-color: #CBD5E1; }
+        .soc-kpi-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; }
+        .soc-kpi-lbl { font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: #64748B; }
+        .soc-kpi-num { font-size: 26px; font-weight: 800; margin-top: 4px; line-height: 1.1; color: #0F172A; display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+        .soc-kpi-sub { font-size: 11px; color: #64748B; margin-top: 4px; }
+        .soc-seg-bar { width: 100%; height: 8px; background: #E2E8F0; border-radius: 9999px; overflow: hidden; display: flex; }
+        .soc-seg-leg { display: flex; justify-content: space-between; gap: 8px; font-size: 10.5px; color: #64748B; font-weight: 600; margin-top: 2px; }
 
-        /* FILA COMPACTA DE FILTROS GLOBALES */
-        .soc-filter-bar { background: #FFFFFF; border: 1.5px solid #E2E8F0; border-radius: 14px; padding: 10px 14px; margin-bottom: 14px; display: flex; align-items: center; gap: 10px; flex-wrap: nowrap; }
-        @media (max-width: 860px) { .soc-filter-bar { flex-wrap: wrap; } }
-        .soc-filter-bar .soc-sel { width: 210px !important; min-width: 175px; flex-shrink: 0; }
-        .soc-filter-bar .soc-search { flex: 1; min-width: 220px; width: 100% !important; }
+        /* TOOLBAR DE FILTROS INTEGRADA EN CABECERA BLANCA */
+        .soc-toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; flex: 1; justify-content: flex-end; min-width: 0; }
+        .soc-toolbar .soc-sel { width: auto !important; min-width: 135px; flex-shrink: 0; }
+        #filCliSoc.soc-sel { min-width: 195px; }
+        .soc-toolbar .soc-search { flex: 1 1 165px; min-width: 150px; max-width: 260px; width: auto !important; }
+        @media (max-width: 1179px) {
+            #secCat .soc-card-head, #secOrg .soc-card-head { flex-wrap: wrap !important; }
+            .soc-toolbar { flex-wrap: wrap; justify-content: flex-start; }
+        }
+        .soc-btn-icon { width: 30px; height: 30px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px; }
 
         /* BARRA DE 3 PESTAÑAS */
         .soc-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; align-items: center; }
@@ -40,14 +50,15 @@
         .soc-tab.active { background: #0F315F; border-color: #0F315F; color: #FFFFFF !important; box-shadow: 0 4px 12px rgba(15,49,95,.18); }
 
         .soc-card { background: #fff; border: 1.5px solid rgba(15,49,95,.1); border-radius: 16px; box-shadow: 0 6px 20px rgba(15,49,95,.04); overflow: hidden; margin-bottom: 16px; }
-        .soc-card-head { padding: 13px 18px; border-bottom: 1px solid #F1F5F9; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
-        .soc-card-head h2 { margin: 0; font-size: 15px; font-weight: 800; color: #0F315F; }
+        .soc-card-head { padding: 13px 18px; border-bottom: 1px solid #F1F5F9; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+        #secCat .soc-card-head { flex-wrap: nowrap; }
+        .soc-card-head h2 { margin: 0; font-size: 15px; font-weight: 800; color: #0F315F; white-space: nowrap; flex-shrink: 0; }
         .soc-inp { padding: 7px 11px; border: 1px solid #CBD5E1 !important; border-radius: 9px; font-size: 12.5px; color: #0F172A; background: #fff !important; box-sizing: border-box; box-shadow: none !important; outline: none !important; }
         .soc-inp:focus { border-color: #0A54A9 !important; }
-        .soc-inp:disabled, .soc-inp[readonly] { background-color: #F3F4F6 !important; color: #475569 !important; cursor: not-allowed !important; }
+        .soc-inp:disabled, .soc-inp[readonly] { background-color: #F1F5F9 !important; color: #64748B !important; pointer-events: none !important; user-select: none !important; cursor: default !important; }
 
         .soc-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
-        .soc-table th { text-align: left; padding: 10px 14px; font-size: 10.5px; text-transform: uppercase; letter-spacing: .04em; color: #64748B; background: #F8FAFC; border-bottom: 1px solid #E2E8F0; }
+        .soc-table thead th, .soc-table th { text-align: left; padding: 10px 14px; font-size: 10.5px; text-transform: uppercase; letter-spacing: .04em; color: #FFFFFF !important; background: #0f4c81; border-bottom: 1px solid #0f4c81; }
         .soc-table td { padding: 11px 14px; border-bottom: 1px solid #F1F5F9; vertical-align: middle; }
         .soc-table tr:hover td { background: #F8FAFC; }
 
@@ -64,6 +75,11 @@
         .soc-modal-bg.open { display: flex !important; }
         .soc-modal { width: 100%; max-width: 720px; max-height: 92vh; background: #fff; border-radius: 16px; box-shadow: 0 24px 60px rgba(15,23,42,.28); display: flex; flex-direction: column; overflow: hidden; }
         .soc-modal--lg { max-width: 860px; }
+        .soc-ficha-bg { position: fixed !important; top: 0 !important; right: 0 !important; bottom: 0 !important; left: 0 !important; background-color: rgba(15, 23, 42, 0.58) !important; backdrop-filter: blur(2px); z-index: 9990 !important; display: none; justify-content: flex-end; align-items: stretch; }
+        .soc-ficha-bg.open { display: flex !important; }
+        .soc-ficha-drawer { width: 100%; max-width: 820px; height: 100vh; background: #fff; box-shadow: -12px 0 40px rgba(15,23,42,.28); display: flex; flex-direction: column; overflow: hidden; }
+        .soc-ficha-drawer .soc-modal-body { flex: 1; overflow-y: auto; padding: 18px 20px; display: block; }
+        .soc-ficha-drawer .soc-modal-body > div { margin-bottom: 14px; }
         .soc-modal-head { padding: 14px 20px; background: linear-gradient(135deg,#0F315F 0%,#0A54A9 100%); color: #FFFFFF !important; display: flex; justify-content: space-between; align-items: center; }
         .soc-modal-head h2, .soc-modal-head h3, .soc-modal-head h3 span { margin: 0; font-size: 15.5px; font-weight: 800; color: #FFFFFF !important; }
         .soc-modal-close { width: 30px; height: 30px; border-radius: 9999px; background: rgba(255,255,255,.16); color: #FFFFFF !important; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; font-weight: 800; border: 1px solid rgba(255,255,255,.25); }
@@ -98,7 +114,7 @@
         .org-holding-kpi-pill { background: #FFFFFF; border: 1px solid #CBD5E1; border-radius: 9px; padding: 4px 10px; font-weight: 700; display: inline-flex; align-items: center; gap: 5px; }
 
         .org-group-block { display: flex; flex-direction: column; align-items: center; padding: 24px 18px 28px; min-width: 660px; }
-        .org-node-root { width: 370px; background: linear-gradient(135deg, #0F315F 0%, #0A54A9 100%); color: #FFFFFF; border-radius: 16px; padding: 15px 18px; box-shadow: 0 12px 28px rgba(15, 49, 95, 0.24); cursor: pointer; transition: transform .16s ease, box-shadow .16s ease; position: relative; border: 1.5px solid rgba(255,255,255,.25); }
+        .org-node-root { width: 370px; background: #0f4c81; color: #FFFFFF; border-radius: 16px; padding: 15px 18px; box-shadow: 0 12px 28px rgba(15, 76, 129, 0.24); cursor: pointer; transition: transform .16s ease, box-shadow .16s ease; position: relative; border: 1.5px solid rgba(255,255,255,.25); }
         .org-node-root:hover { transform: translateY(-2px); box-shadow: 0 16px 34px rgba(15, 49, 95, 0.34); }
         .org-root-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
         .org-badge-hold { background: rgba(255,255,255,.18); color: #FFFFFF !important; border: 1px solid rgba(255,255,255,.32); font-size: 10px; font-weight: 800; padding: 2px 9px; border-radius: 9999px; letter-spacing: .04em; text-transform: uppercase; }
@@ -110,25 +126,32 @@
         .org-stem-down { width: 2.5px; height: 26px; background: #64748B; }
         .org-children-row { display: flex; justify-content: center; align-items: flex-start; gap: 26px; position: relative; padding-top: 34px; flex-wrap: nowrap; }
         .org-child-col { display: flex; flex-direction: column; align-items: center; position: relative; }
-        .org-child-col::before { content: ''; position: absolute; top: -34px; left: 0; right: 0; height: 2.5px; background: #64748B; }
-        .org-child-col:first-child::before { left: 50%; }
-        .org-child-col:last-child::before { right: 50%; }
+        .org-child-col::before { content: ''; position: absolute; top: -34px; left: -13px; right: -13px; height: 2.5px; background: #64748B; }
+        .org-child-col:first-child::before { left: 50%; right: -13px; }
+        .org-child-col:last-child::before { left: -13px; right: 50%; }
         .org-child-col:only-child::before { display: none; }
-        .org-child-drop { width: 2.5px; height: 34px; background: #64748B; margin-top: -34px; position: relative; display: flex; align-items: center; justify-content: center; }
-        .org-child-drop::after { content: ''; position: absolute; bottom: -4px; left: -3px; width: 8px; height: 8px; border-radius: 9999px; background: #0A54A9; }
-        .org-drop-pct { background: #0F315F; color: #FFFFFF !important; font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 9999px; border: 1.5px solid #FFFFFF; box-shadow: 0 2px 6px rgba(15,23,42,.18); white-space: nowrap; z-index: 2; }
+        .org-child-drop { width: 2.5px; height: 42px; background: #64748B; margin-top: -34px; padding-bottom: 6px; box-sizing: border-box; position: relative; display: flex; align-items: center; justify-content: center; }
+        .org-child-drop::after { content: ''; position: absolute; bottom: 0; left: -3.75px; width: 0; height: 0; border-left: 5px solid transparent; border-right: 5px solid transparent; border-top: 6px solid #0f4c81; }
+        .org-drop-pct { background: #0f4c81; color: #FFFFFF !important; font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 800; padding: 2px 8px; border-radius: 9999px; border: 1.5px solid #FFFFFF; box-shadow: 0 2px 6px rgba(15,23,42,.18); white-space: nowrap; z-index: 2; }
 
-        .org-node-sub { width: 315px; background: #FFFFFF; border: 1.5px solid #CBD5E1; border-top: 4px solid #2563EB; border-radius: 14px; padding: 13px 15px; box-shadow: 0 8px 20px rgba(15,23,42,.06); cursor: pointer; transition: all .16s ease; text-align: left; }
-        .org-node-sub:hover { transform: translateY(-2px); border-color: #0A54A9; box-shadow: 0 12px 26px rgba(10,84,169,.14); }
-        .org-node-sub--warn { border-top-color: #D97706; }
-        .org-node-sub--crit { border-top-color: #DC2626; }
-        .org-pct-banner { display: flex; justify-content: space-between; align-items: center; background: #EFF6FF; border: 1px solid #BFDBFE; border-radius: 8px; padding: 5px 9px; margin-bottom: 8px; font-size: 11px; font-weight: 800; color: #1E3A8A; }
+        .org-node-sub { width: 300px; background: #FFFFFF; border: 1.5px solid #BAE6FD; border-radius: 14px; padding: 0; overflow: hidden; box-shadow: 0 8px 20px rgba(15,23,42,.06); cursor: pointer; transition: all .16s ease; text-align: left; }
+        .org-node-sub:hover { transform: translateY(-2px); border-color: #0f4c81; box-shadow: 0 12px 26px rgba(15,76,129,.14); }
+        .org-pct-banner { display: flex; justify-content: space-between; align-items: center; gap: 6px; background: linear-gradient(90deg, #F0F9FF 0%, rgba(238,242,255,0.7) 100%); border-bottom: 1px solid #E0F2FE; padding: 8px 13px; margin: 0; font-size: 11px; font-weight: 800; color: #0f4c81; }
+        .org-sub-body { padding: 11px 14px 12px; }
         .org-sub-tit { font-size: 13.8px; font-weight: 800; color: #0F172A; margin-bottom: 3px; line-height: 1.25; }
-        .org-sub-id { font-size: 11px; color: #64748B; margin-bottom: 8px; }
-        .org-own-wrap { background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 9px; padding: 7px 9px; margin-bottom: 8px; }
-        .org-own-bar { width: 100%; height: 7px; background: #E2E8F0; border-radius: 9999px; overflow: hidden; display: flex; margin: 4px 0 5px; }
-        .org-minor-list { font-size: 10.8px; color: #475569; line-height: 1.35; }
-        .org-sub-meta { border-top: 1px solid #F1F5F9; padding-top: 8px; display: flex; flex-direction: column; gap: 4px; font-size: 11.5px; color: #334155; }
+        .org-sub-id { font-size: 11px; color: #64748B; margin-bottom: 7px; }
+        .org-minor-box { background: rgba(238,242,255,0.6); border: 1px solid #E0E7FF; border-radius: 8px; padding: 6px 9px; margin: 7px 0; font-size: 10.8px; color: #334155; line-height: 1.4; }
+        .org-sub-meta { display: flex; flex-direction: column; gap: 3px; font-size: 11.5px; color: #334155; }
+        .org-sub-foot { border-top: 1px solid #F1F5F9; padding-top: 8px; margin-top: 8px; display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 11.5px; }
+        .org-footer-bar { padding: 12px 18px; background: #FFFFFF; border-top: 1px solid #E2E8F0; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 11.5px; color: #475569; }
+        @media print {
+            @page { size: A4 landscape; margin: 10mm; }
+            * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+            .soc-head, .soc-kpis, .soc-tabs, .soc-card-head, .org-holding-hdr, .org-indep-panel, .org-inspect-link { display: none !important; }
+            .soc-wrap, .soc-card, .org-canvas { background: #FFFFFF !important; border: none !important; box-shadow: none !important; padding: 0 !important; margin: 0 !important; }
+            .org-holding-panel { break-inside: avoid !important; page-break-inside: avoid !important; border: none !important; box-shadow: none !important; margin: 0 !important; }
+            .org-group-block { padding: 8px 6px !important; min-width: 0 !important; }
+        }
 
         /* SECCIÓN INFERIOR: ENTIDADES INDEPENDIENTES EN CUADRÍCULA 3 COLUMNAS */
         .org-indep-panel { background: #FFFFFF; border: 1.5px solid #E2E8F0; border-radius: 16px; padding: 16px 18px; margin-top: 8px; }
@@ -145,11 +168,22 @@
         .org-insp-drawer { width: 100%; max-width: 450px; height: 100vh; background: #FFFFFF; box-shadow: -12px 0 36px rgba(15,23,42,.24); display: flex; flex-direction: column; overflow: hidden; animation: orgSlideIn .18s ease-out; }
         @keyframes orgSlideIn { from { transform: translateX(100%); } to { transform: translateX(0); } }
         .org-insp-head { padding: 15px 18px; background: linear-gradient(135deg,#0F315F 0%,#0A54A9 100%); color: #FFFFFF !important; display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
-        .org-insp-head h3 { margin: 2px 0 0; font-size: 15px; font-weight: 800; color: #FFFFFF !important; }
+        .org-insp-head h3, #inspSocTit { margin: 2px 0 0; font-size: 15px; font-weight: 800; color: #FFFFFF !important; }
         .org-insp-body { padding: 16px 18px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 14px; }
         .org-insp-sec { background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 12px; padding: 12px 14px; }
         .org-insp-sec-tit { font-size: 11px; font-weight: 800; color: #0F315F; text-transform: uppercase; letter-spacing: .04em; margin-bottom: 8px; }
         .org-insp-foot { padding: 12px 18px; border-top: 1px solid #E2E8F0; background: #F8FAFC; display: flex; justify-content: space-between; gap: 8px; }
+        .org-insp-tabs { display: flex; gap: 6px; padding: 10px 18px 0; background: #F8FAFC; border-bottom: 1px solid #E2E8F0; flex-wrap: wrap; }
+        .org-insp-tab { padding: 7px 11px; font-size: 11.5px; font-weight: 700; color: #64748B; border-bottom: 2.5px solid transparent; cursor: pointer; user-select: none; }
+        .org-insp-tab.active { color: #0f4c81; border-bottom-color: #0f4c81; }
+        .org-acc-node { width: 220px; background: #FFFFFF; border: 1.5px solid #C7D2FE; border-radius: 12px; padding: 10px 12px; text-align: left; box-shadow: 0 4px 12px rgba(15,23,42,.05); }
+        .org-acc-drop { width: 2.5px; height: 28px; background: #64748B; position: relative; display: flex; align-items: center; justify-content: center; }
+        .org-acc-row { display: flex; justify-content: center; align-items: flex-end; gap: 20px; position: relative; padding-bottom: 24px; flex-wrap: nowrap; }
+        .org-acc-col { display: flex; flex-direction: column; align-items: center; position: relative; }
+        .org-acc-col::after { content: ''; position: absolute; bottom: 0; left: -10px; right: -10px; height: 2.5px; background: #64748B; }
+        .org-acc-col:first-child::after { left: 50%; right: -10px; }
+        .org-acc-col:last-child::after { left: -10px; right: 50%; }
+        .org-acc-col:only-child::after { display: none; }
     </style>
 </asp:Content>
 
@@ -160,92 +194,89 @@
                 <h1>Gobierno Societario, Poderes y Actas</h1>
                 <p>Fichas societarias, composición accionaria, vencimiento de nombramientos/poderes (alertas 90/60 días) y libro digital de actas</p>
             </div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
                 <a class="soc-btn-sec" href="Sociedades?op=exportar_excel">📊 Exportar Resumen (.xls)</a>
-                <span role="button" tabindex="0" class="soc-btn-sec" onclick="abrirModalPoder(0)">＋ Nombramiento / Poder</span>
-                <span role="button" tabindex="0" class="soc-btn-sec" onclick="abrirModalActa(0)">＋ Nueva Acta</span>
-                <span role="button" tabindex="0" class="soc-btn-hero" onclick="abrirModalSociedad(0)">＋ Nueva Sociedad</span>
+                <span role="button" tabindex="0" id="btnAccionContextual" class="soc-btn-hero" onclick="ejecutarAccionContextual()">＋ Nueva Sociedad</span>
             </div>
         </div>
 
-        <!-- 4 KPIs EJECUTIVOS CONECTADOS -->
+        <!-- 4 KPIs LEGALTECH PRO CON MICRO-GRÁFICOS SVG -->
         <div class="soc-kpis">
             <div class="soc-kpi" onclick="cambiarTabSoc('CAT', false)">
-                <div>
+                <div class="soc-kpi-top">
                     <div class="soc-kpi-lbl">Sociedades Activas</div>
-                    <div class="soc-kpi-num" id="kpiSocActivas">0</div>
-                    <div class="soc-kpi-sub" id="kpiSocTotalSub">de 0 registradas</div>
+                    <span id="kpiSocPctOp" class="soc-pill soc-pill--green">0% Operativas</span>
                 </div>
-                <span class="soc-kpi-ic" style="background:#EFF6FF;color:#0A54A9;">
-                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01"/><path d="M16 6h.01"/><path d="M12 6h.01"/><path d="M12 10h.01"/><path d="M16 10h.01"/><path d="M8 10h.01"/></svg>
-                </span>
+                <div class="soc-kpi-num">
+                    <span id="kpiSocActivas">0</span>
+                    <span id="kpiSocTotalSub" style="font-size:13px;font-weight:700;color:#64748B;">/ 0</span>
+                </div>
+                <div id="kpiSocPaisBar" class="soc-seg-bar"></div>
+                <div id="kpiSocPaisLeg" class="soc-seg-leg"></div>
             </div>
-            <div class="soc-kpi" onclick="cambiarTabSoc('POD', true)">
+
+            <div class="soc-kpi soc-kpi--row" onclick="cambiarTabSoc('POD', true)">
                 <div>
-                    <div class="soc-kpi-lbl">Nombramientos / Poderes ≤ 90 días</div>
+                    <div class="soc-kpi-lbl">Por Vencer ≤ 90 días</div>
                     <div class="soc-kpi-num" id="kpiNomb90" style="color:#D97706;">0</div>
-                    <div class="soc-kpi-sub">Alerta preventiva y renovación</div>
+                    <div class="soc-kpi-sub" id="kpiVigenciaSub">Índice vigencia: 100%</div>
                 </div>
-                <span class="soc-kpi-ic" style="background:#FFFBEB;color:#D97706;">
-                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                </span>
+                <svg id="kpiDonutVigencia" width="54" height="54" viewBox="0 0 42 42" style="flex-shrink:0;"></svg>
             </div>
-            <div class="soc-kpi" onclick="cambiarTabSoc('POD', true)">
+
+            <div class="soc-kpi soc-kpi--row soc-kpi--crit" onclick="cambiarTabSoc('POD', true)">
                 <div>
-                    <div class="soc-kpi-lbl">Alertas Críticas ≤ 60 días</div>
-                    <div class="soc-kpi-num" id="kpiCrit60" style="color:#DC2626;">0</div>
-                    <div class="soc-kpi-sub">Urgente / Riesgo de acefalía</div>
+                    <div class="soc-kpi-lbl">Alertas Críticas ≤ 60d</div>
+                    <div class="soc-kpi-num">
+                        <span id="kpiCrit60" style="color:#DC2626;">0</span>
+                        <span class="soc-pill soc-pill--red" style="font-size:10px;">Acefalía</span>
+                    </div>
+                    <div class="soc-kpi-sub" id="kpiProxVencSub" style="color:#DC2626;font-weight:700;">Próximo vence en —</div>
                 </div>
-                <span class="soc-kpi-ic" style="background:#FEF2F2;color:#DC2626;">
-                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-                </span>
+                <svg id="kpiGaugeAcefalia" width="68" height="46" viewBox="0 0 80 50" style="flex-shrink:0;"></svg>
             </div>
-            <div class="soc-kpi" onclick="cambiarTabSoc('ACT', false)">
+
+            <div class="soc-kpi soc-kpi--row" onclick="cambiarTabSoc('ACT', false)">
                 <div>
-                    <div class="soc-kpi-lbl">Actas Registradas</div>
+                    <div class="soc-kpi-lbl">Actas Societarias</div>
                     <div class="soc-kpi-num" id="kpiActasReg" style="color:#047857;">0</div>
-                    <div class="soc-kpi-sub">Libro digital de juntas</div>
+                    <div class="soc-kpi-sub" id="kpiUltimaActa">Última: —</div>
                 </div>
-                <span class="soc-kpi-ic" style="background:#ECFDF5;color:#047857;">
-                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-                </span>
+                <svg id="kpiActasSpark" width="76" height="40" viewBox="0 0 76 38" style="flex-shrink:0;"></svg>
             </div>
         </div>
 
-        <!-- FILA HORIZONTAL COMPACTA DE 3 FILTROS GLOBALES -->
-        <div class="soc-filter-bar">
-            <select id="filPaisSoc" class="soc-inp soc-sel" onchange="aplicarFiltrosGlobalesSoc()">
-                <option value="">Todos los países</option>
-            </select>
-            <select id="filCliSoc" class="soc-inp soc-sel" onchange="aplicarFiltrosGlobalesSoc()">
-                <option value="">Todos los grupos / clientes</option>
-            </select>
-            <input type="text" id="txtBusSoc" class="soc-inp soc-search" autocomplete="off" value="" placeholder="Buscar por razón social, código SOC-..., RUC / Tax ID, apoderado, cargo o N.° de acta..." oninput="aplicarFiltrosGlobalesSoc()" />
-        </div>
-
-        <!-- BARRA DE 4 PESTAÑAS -->
+        <!-- BARRA DE PESTAÑAS SIN NUMERACIÓN -->
         <div class="soc-tabs">
-            <span role="button" tabindex="0" class="soc-tab active" data-t="CAT" onclick="cambiarTabSoc('CAT', false)">1. Catálogo y Accionistas (<span id="tabCntCat">0</span>)</span>
-            <span role="button" tabindex="0" class="soc-tab" data-t="POD" onclick="cambiarTabSoc('POD', false)">2. Nombramientos y Poderes · Alertas 90/60d (<span id="tabCntPod">0</span>)</span>
-            <span role="button" tabindex="0" class="soc-tab" data-t="ACT" onclick="cambiarTabSoc('ACT', false)">3. Libro Digital de Actas (<span id="tabCntAct">0</span>)</span>
-            <span role="button" tabindex="0" class="soc-tab" data-t="ORG" onclick="cambiarTabSoc('ORG', false)">4. Organigrama Gráfico (Matriz–Subsidiarias)</span>
+            <span role="button" tabindex="0" class="soc-tab active" data-t="CAT" onclick="cambiarTabSoc('CAT', false)">Catálogo y Accionistas (<span id="tabCntCat">0</span>)</span>
+            <span role="button" tabindex="0" class="soc-tab" data-t="POD" onclick="cambiarTabSoc('POD', false)">Nombramientos y Poderes · Alertas 90/60d (<span id="tabCntPod">0</span>)</span>
+            <span role="button" tabindex="0" class="soc-tab" data-t="ACT" onclick="cambiarTabSoc('ACT', false)">Libro Digital de Actas (<span id="tabCntAct">0</span>)</span>
+            <span role="button" tabindex="0" class="soc-tab" data-t="ORG" onclick="cambiarTabSoc('ORG', false)">Organigrama Gráfico (Matriz–Subsidiarias)</span>
         </div>
 
-        <!-- PESTAÑA 1: CATÁLOGO DE SOCIEDADES -->
-        <div id="secCat" class="soc-card">
+        <!-- TARJETA BLANCA UNIFICADA -->
+        <div class="soc-card">
+        <!-- PESTAÑA 1: CATÁLOGO DE SOCIEDADES (6 COLUMNAS COMPACTAS) -->
+        <div id="secCat">
             <div class="soc-card-head">
                 <h2>Catálogo de Sociedades y Entidades (<span id="lblSocCnt">0</span>)</h2>
-                <span role="button" tabindex="0" class="soc-btn-hero" onclick="abrirModalSociedad(0)">＋ Nueva Sociedad</span>
+                <div class="soc-toolbar">
+                    <select id="filPaisSoc" class="soc-inp soc-sel" onchange="aplicarFiltrosGlobalesSoc()">
+                        <option value="">Todos los países</option>
+                    </select>
+                    <select id="filCliSoc" class="soc-inp soc-sel" onchange="aplicarFiltrosGlobalesSoc()">
+                        <option value="">Todos los grupos / clientes</option>
+                    </select>
+                    <input type="text" id="txtBusSoc" class="soc-inp soc-search" autocomplete="off" value="" placeholder="Buscar razón social, código, RUC / Tax ID..." oninput="aplicarFiltrosGlobalesSoc()" />
+                </div>
             </div>
             <div style="overflow-x:auto;">
                 <table class="soc-table">
                     <thead>
                         <tr>
-                            <th>Código</th>
-                            <th>Razón Social</th>
-                            <th>Tipo Societario</th>
-                            <th>Matriz / Grupo</th>
-                            <th>Capital Suscrito / Pagado</th>
+                            <th>Sociedad / Código</th>
+                            <th>Estructura y Grupo</th>
+                            <th>Capital</th>
                             <th>Representante Legal</th>
                             <th>Estado</th>
                             <th style="text-align:right;">Acciones</th>
@@ -257,12 +288,11 @@
         </div>
 
         <!-- PESTAÑA 2: NOMBRAMIENTOS Y PODERES (ALERTAS 90/60 DÍAS) -->
-        <div id="secPod" class="soc-card" style="display:none;">
+        <div id="secPod" style="display:none;">
             <div class="soc-card-head">
                 <h2>Control de Vigencia de Nombramientos y Poderes (<span id="lblPodCnt">0</span>)</h2>
                 <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
                     <span role="button" tabindex="0" id="btnSoloAlertasPod" class="soc-btn-sec soc-btn-warn" onclick="toggleSoloAlertasPod()">⚠ Filtrar alertas ≤ 90d / vencidos</span>
-                    <span role="button" tabindex="0" class="soc-btn-hero" onclick="abrirModalPoder(0)">＋ Registrar Nombramiento / Poder</span>
                 </div>
             </div>
             <div style="overflow-x:auto;">
@@ -285,13 +315,9 @@
         </div>
 
         <!-- PESTAÑA 3: LIBRO DIGITAL DE ACTAS -->
-        <div id="secAct" class="soc-card" style="display:none;">
+        <div id="secAct" style="display:none;">
             <div class="soc-card-head">
                 <h2>Libro Digital de Actas de Junta y Resoluciones (<span id="lblActCnt">0</span>)</h2>
-                <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-                    <a class="soc-btn-sec" href="Sociedades?op=exportar_excel">📊 Exportar Libro (.xls)</a>
-                    <span role="button" tabindex="0" class="soc-btn-hero" onclick="abrirModalActa(0)">＋ Nueva Acta</span>
-                </div>
             </div>
             <div style="overflow-x:auto;">
                 <table class="soc-table">
@@ -312,38 +338,25 @@
         </div>
 
         <!-- PESTAÑA 4: ORGANIGRAMA GRÁFICO MATRIZ - SUBSIDIARIAS -->
-        <div id="secOrg" class="soc-card" style="display:none;">
-            <div class="soc-card-head">
-                <div>
-                    <h2>Organigrama Gráfico Corporativo (Matriz – Subsidiarias)</h2>
-                    <div style="font-size:11.5px;color:#64748B;margin-top:2px;">Selecciona cualquier nodo del árbol o entidad independiente para inspeccionar su estructura accionaria y poderes vigentes</div>
-                </div>
-                <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-                    <select id="filMatrizOrg" class="soc-inp" style="min-width:250px;" onchange="renderOrganigrama()">
-                        <option value="0">Todos los grupos / Vista global</option>
+        <div id="secOrg" style="display:none;">
+            <div class="soc-card-head" style="flex-wrap:nowrap;">
+                <h2>Estructura Societaria (Matriz – Subsidiarias y Participaciones)</h2>
+                <div style="display:flex;gap:8px;align-items:center;flex-wrap:nowrap;flex-shrink:0;">
+                    <select id="filGrupoOrg" class="soc-inp" style="width:auto;min-width:210px;max-width:240px;" onchange="renderOrganigrama()">
+                        <option value="">Todos los grupos y sociedades</option>
                     </select>
-                    <span role="button" tabindex="0" class="soc-btn-sec" onclick="imprimirOrganigramaSoc()">🖨️ Imprimir / Guardar PDF Organigrama</span>
-                </div>
-            </div>
-            <!-- BARRA DE CONTROLES DEL LIENZO Y LEYENDA -->
-            <div class="org-controls-bar">
-                <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                    <input type="text" id="txtBusOrg" class="soc-inp" autocomplete="off" style="width:190px;min-width:150px;" placeholder="Filtrar por letras..." oninput="renderOrganigrama()" />
                     <div class="org-zoom-grp">
                         <button type="button" class="org-zoom-btn" data-z="0.85" onclick="setOrgZoom(0.85, this)">85%</button>
                         <button type="button" class="org-zoom-btn active" data-z="1" onclick="setOrgZoom(1, this)">100%</button>
-                        <button type="button" class="org-zoom-btn" data-z="1.15" onclick="setOrgZoom(1.15, this)">115%</button>
                     </div>
-                    <span role="button" tabindex="0" id="btnToggleFilialesOrg" class="soc-btn-sec" onclick="toggleColapsarFilialesOrg()">▾ Colapsar Filiales</span>
-                </div>
-                <div class="org-legend">
-                    <span><span class="org-leg-dot" style="background:#0F315F;"></span>Matriz / Holding</span>
-                    <span><span class="org-leg-dot" style="background:#2563EB;"></span>Filial / Subsidiaria</span>
-                    <span><span class="org-leg-dot" style="background:#D97706;"></span>Alerta Preventiva ≤ 90d</span>
-                    <span><span class="org-leg-dot" style="background:#DC2626;"></span>Crítico / Acefalía ≤ 60d</span>
+                    <span role="button" tabindex="0" class="soc-btn-sec" onclick="imprimirOrganigramaSoc()">🖨️ Exportar Organigrama (PDF)</span>
                 </div>
             </div>
             <div id="orgTreeWrap" class="org-canvas"></div>
+            <div id="orgFooterBar" class="org-footer-bar"></div>
         </div>
+        </div><!-- /.soc-card unificada -->
     </div>
 
     <!-- PANEL LATERAL DERECHO: INSPECTOR CORPORATIVO -->
@@ -352,7 +365,7 @@
             <div class="org-insp-head">
                 <div>
                     <div id="inspSocCod" class="font-code" style="font-size:11px;color:#BAE6FD;font-weight:700;"></div>
-                    <h3 id="inspSocTit">Inspector Corporativo</h3>
+                    <h3 id="inspSocTit" style="color:#FFFFFF !important;">Inspector Corporativo</h3>
                 </div>
                 <span role="button" tabindex="0" class="soc-modal-close" onclick="cerrarInspectorOrg()">✕</span>
             </div>
@@ -376,17 +389,17 @@
                 <div class="soc-grid-2">
                     <div>
                         <label class="soc-lbl">Razón Social *</label>
-                        <input type="text" id="socRazon" class="soc-inp" style="width:100%;" placeholder="Ej. Nipponflex Ecuador S.A.S." />
+                        <input type="text" id="socRazon" class="soc-inp" style="width:100%;" />
                     </div>
                     <div>
                         <label class="soc-lbl">Código Societario (Autogenerado)</label>
-                        <input type="text" id="socCodigo" class="soc-inp font-code" style="width:100%;background-color:#F3F4F6 !important;cursor:not-allowed;" readonly="readonly" />
+                        <input type="text" id="socCodigo" tabindex="-1" class="soc-inp font-code" style="width:100%;background-color:#F1F5F9 !important;color:#64748B !important;pointer-events:none;user-select:none;" readonly="readonly" />
                     </div>
                 </div>
                 <div class="soc-grid-3">
                     <div>
                         <label class="soc-lbl">RUC / Tax ID</label>
-                        <input type="text" id="socRuc" class="soc-inp" style="width:100%;" placeholder="Ej. 1793148201001" />
+                        <input type="text" id="socRuc" class="soc-inp" style="width:100%;" />
                     </div>
                     <div>
                         <label class="soc-lbl">País *</label>
@@ -400,27 +413,11 @@
                 <div class="soc-grid-2">
                     <div>
                         <label class="soc-lbl">Tipo Societario *</label>
-                        <select id="socTipo" class="soc-inp" style="width:100%;" onchange="alCambiarTipoSocietario(this.value)">
-                            <option value="S.A.S.">S.A.S.</option>
-                            <option value="S.A.">S.A.</option>
-                            <option value="Cía. Ltda.">Cía. Ltda.</option>
-                            <option value="Sucursal Extranjera">Sucursal Extranjera</option>
-                            <option value="Holding / Matriz">Holding / Matriz</option>
-                        </select>
+                        <input type="text" id="socTipo" class="soc-inp" autocomplete="off" style="width:100%;" />
                     </div>
                     <div>
                         <label class="soc-lbl">Forma de Constitución</label>
-                        <input type="text" id="socForma" class="soc-inp" style="width:100%;" placeholder="Documento privado / Escritura pública" />
-                    </div>
-                </div>
-                <div class="soc-grid-2" style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:10px;padding:10px 12px;">
-                    <div>
-                        <label class="soc-lbl">Sociedad Matriz (si es filial / subsidiaria)</label>
-                        <select id="socMatriz" class="soc-inp" style="width:100%;" onchange="alCambiarMatrizSoc()"></select>
-                    </div>
-                    <div>
-                        <label class="soc-lbl">Porcentaje de control de la Matriz (%)</label>
-                        <input type="number" id="socPctMatriz" class="soc-inp" style="width:100%;" min="0" max="100" step="0.01" value="0" disabled />
+                        <input type="text" id="socForma" class="soc-inp" autocomplete="off" style="width:100%;" />
                     </div>
                 </div>
                 <div class="soc-grid-3">
@@ -443,11 +440,11 @@
                     </div>
                     <div>
                         <label class="soc-lbl">Capital Suscrito</label>
-                        <input type="number" id="socCapSus" class="soc-inp" style="width:100%;" min="0" step="0.01" value="0" />
+                        <input type="number" id="socCapSus" class="soc-inp" style="width:100%;" min="0" step="0.01" />
                     </div>
                     <div>
                         <label class="soc-lbl">Capital Pagado</label>
-                        <input type="number" id="socCapPag" class="soc-inp" style="width:100%;" min="0" step="0.01" value="0" />
+                        <input type="number" id="socCapPag" class="soc-inp" style="width:100%;" min="0" step="0.01" />
                     </div>
                 </div>
                 <div class="soc-grid-3">
@@ -457,11 +454,11 @@
                     </div>
                     <div>
                         <label class="soc-lbl">Registro / Inscripción</label>
-                        <input type="text" id="socRegInsc" class="soc-inp" style="width:100%;" placeholder="Ej. SuperCías Exp. #314820" />
+                        <input type="text" id="socRegInsc" class="soc-inp" style="width:100%;" />
                     </div>
                     <div>
                         <label class="soc-lbl">Representante Legal</label>
-                        <input type="text" id="socRepLegal" class="soc-inp" style="width:100%;" placeholder="Nombre completo" />
+                        <input type="text" id="socRepLegal" class="soc-inp" style="width:100%;" />
                     </div>
                 </div>
                 <div>
@@ -480,9 +477,9 @@
         </div>
     </div>
 
-    <!-- MODAL FICHA SOCIETARIA Y COMPOSICIÓN ACCIONARIA -->
-    <div id="modalFichaSocBg" class="soc-modal-bg" onclick="if(event.target===this)cerrarFichaSociedad();">
-        <div class="soc-modal soc-modal--lg">
+    <!-- CAJÓN LATERAL FICHA SOCIETARIA Y COMPOSICIÓN ACCIONARIA -->
+    <div id="modalFichaSocBg" class="soc-ficha-bg" onclick="if(event.target===this)cerrarFichaSociedad();">
+        <div class="soc-ficha-drawer">
             <div class="soc-modal-head">
                 <div>
                     <div id="fichaSocCod" class="font-code" style="font-size:11px;color:#BAE6FD;font-weight:700;"></div>
@@ -509,20 +506,22 @@
                     <div style="background:#F8FAFC;padding:10px 14px;border-bottom:1px solid #E2E8F0;font-size:12px;font-weight:800;color:#0F315F;">
                         LIBRO DE ACCIONISTAS / SOCIOS REGISTRADOS (<span id="lblAccCnt">0</span>)
                     </div>
-                    <table class="soc-table">
-                        <thead>
-                            <tr>
-                                <th>Accionista / Socio</th>
-                                <th>Cédula / RUC / Tax ID</th>
-                                <th>Tipo Persona</th>
-                                <th>% Participación</th>
-                                <th>Capital Aportado</th>
-                                <th>Ingreso</th>
-                                <th style="text-align:right;">Acción</th>
-                            </tr>
-                        </thead>
-                        <tbody id="tbAccionistas"></tbody>
-                    </table>
+                    <div style="overflow-x:auto;width:100%;">
+                        <table class="soc-table" style="width:100%;">
+                            <thead>
+                                <tr>
+                                    <th>Accionista / Socio</th>
+                                    <th style="white-space:nowrap;">Cédula / RUC / Tax ID</th>
+                                    <th>Tipo Persona</th>
+                                    <th>% Participación</th>
+                                    <th>Capital Aportado</th>
+                                    <th>Ingreso</th>
+                                    <th style="text-align:right;">Acción</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbAccionistas"></tbody>
+                        </table>
+                    </div>
                 </div>
 
                 <div style="background:#F8FAFC;border:1px solid #CBD5E1;border-radius:12px;padding:13px 15px;">
@@ -584,10 +583,15 @@
                         <select id="podSociedad" class="soc-inp" style="width:100%;"></select>
                     </div>
                     <div>
-                        <label class="soc-lbl">Tipo de Instrumento *</label>
+                        <label class="soc-lbl">Tipo *</label>
                         <select id="podTipoInst" class="soc-inp" style="width:100%;">
-                            <option value="Nombramiento Estatutario">Nombramiento Estatutario</option>
-                            <option value="Poder Notarial">Poder Notarial</option>
+                            <option value="Nombramiento de Representante Legal">Nombramiento de Representante Legal</option>
+                            <option value="Poder General">Poder General</option>
+                            <option value="Poder Especial">Poder Especial</option>
+                            <option value="Licencia / Permiso de Funcionamiento">Licencia / Permiso de Funcionamiento</option>
+                            <option value="Certificado Societario / Registro">Certificado Societario / Registro</option>
+                            <option value="Documento de Identificación Corporativa">Documento de Identificación Corporativa</option>
+                            <option value="Contrato de Arrendamiento de Establecimiento">Contrato de Arrendamiento de Establecimiento</option>
                         </select>
                     </div>
                 </div>
@@ -655,7 +659,7 @@
                     </div>
                     <div>
                         <label class="soc-lbl">Número de Acta (Autogenerado)</label>
-                        <input type="text" id="actNumero" class="soc-inp font-code" style="width:100%;background-color:#F3F4F6 !important;cursor:not-allowed;" readonly="readonly" />
+                        <input type="text" id="actNumero" tabindex="-1" class="soc-inp font-code" style="width:100%;background-color:#F1F5F9 !important;color:#64748B !important;pointer-events:none;user-select:none;" readonly="readonly" />
                     </div>
                 </div>
                 <div class="soc-grid-3">
@@ -762,6 +766,20 @@
             return Math.round(s * 100) / 100;
         }
 
+        function ejecutarAccionContextual() {
+            if (tabActualSoc === 'POD') abrirModalPoder(0);
+            else if (tabActualSoc === 'ACT') abrirModalActa(0);
+            else abrirModalSociedad(0);
+        }
+
+        function syncBotonContextual() {
+            var btn = document.getElementById('btnAccionContextual');
+            if (!btn) return;
+            if (tabActualSoc === 'POD') btn.textContent = '＋ Nuevo Nombramiento / Poder';
+            else if (tabActualSoc === 'ACT') btn.textContent = '＋ Nueva Acta';
+            else btn.textContent = '＋ Nueva Sociedad';
+        }
+
         function cambiarTabSoc(tab, activarSoloAlertas) {
             tabActualSoc = tab;
             document.getElementById('secCat').style.display = tab === 'CAT' ? '' : 'none';
@@ -773,6 +791,7 @@
             for (var i = 0; i < tabs.length; i++) {
                 tabs[i].classList.toggle('active', tabs[i].getAttribute('data-t') === tab);
             }
+            syncBotonContextual();
             if (tab === 'POD' && activarSoloAlertas) {
                 soloAlertasPoderes = true;
                 syncBotonAlertasPod();
@@ -805,23 +824,179 @@
             }
         }
 
+        function renderKpiMicroGraficos() {
+            var socs = SOC_DATA.sociedades || [];
+            var pods = SOC_DATA.poderes || [];
+            var acts = SOC_DATA.actas || [];
+
+            // 1. % Operativas + Barra horizontal segmentada por país
+            var totalSoc = socs.length;
+            var activas = socs.filter(function (s) { return s.estado === 'Activa'; }).length;
+            var pctOp = totalSoc > 0 ? Math.round((activas / totalSoc) * 100) : 0;
+            var elPct = document.getElementById('kpiSocPctOp');
+            if (elPct) elPct.textContent = pctOp + '% Operativas';
+
+            var porPais = {};
+            socs.forEach(function (s) {
+                var p = String(s.pais || 'Ecuador');
+                porPais[p] = (porPais[p] || 0) + 1;
+            });
+            var paisKeys = Object.keys(porPais).sort(function (a, b) { return porPais[b] - porPais[a]; });
+            var pal = ['#0f4c81', '#2563EB', '#059669', '#D97706', '#7C3AED', '#64748B'];
+            var barEl = document.getElementById('kpiSocPaisBar');
+            var legEl = document.getElementById('kpiSocPaisLeg');
+            var enConst = socs.filter(function (s) { return s.estado === 'En Constitución'; }).length;
+            if (barEl && legEl) {
+                if (totalSoc === 0) {
+                    barEl.innerHTML = '<div style="width:100%;background:#E2E8F0;"></div>';
+                    legEl.innerHTML = '<span>Sin registros</span>';
+                } else {
+                    barEl.innerHTML = paisKeys.map(function (p, idx) {
+                        var w = (porPais[p] / totalSoc) * 100;
+                        return '<div title="' + escS(p) + ': ' + porPais[p] + '" style="width:' + w.toFixed(2) + '%;background:' + pal[idx % pal.length] + ';height:100%;"></div>';
+                    }).join('');
+                    legEl.innerHTML = '<span>en ' + paisKeys.length + (paisKeys.length === 1 ? ' jurisdicción' : ' jurisdicciones') + '</span>' +
+                        '<span>' + enConst + ' en constitución</span>';
+                }
+            }
+
+            // 2. Donut SVG índice de vigencia general
+            var podsAct = pods.filter(function (p) { return p.nivelAlerta !== 'REVOCADO' && String(p.estado || '').toLowerCase() !== 'revocado'; });
+            var podsVig = podsAct.filter(function (p) { return p.nivelAlerta !== 'VENCIDO' && p.nivelAlerta !== 'CRITICO_60'; });
+            var idxVig = podsAct.length > 0 ? Math.round((podsVig.length / podsAct.length) * 100) : 100;
+            var donutEl = document.getElementById('kpiDonutVigencia');
+            var vigSub = document.getElementById('kpiVigenciaSub');
+            if (vigSub) vigSub.textContent = 'Índice vigencia: ' + idxVig + '% (' + podsVig.length + '/' + podsAct.length + ')';
+            if (donutEl) {
+                var r = 15.9155;
+                var colD = idxVig >= 80 ? '#059669' : (idxVig >= 50 ? '#D97706' : '#DC2626');
+                donutEl.innerHTML =
+                    '<circle cx="21" cy="21" r="' + r + '" fill="transparent" stroke="#FDE68A" stroke-width="5"></circle>' +
+                    '<circle cx="21" cy="21" r="' + r + '" fill="transparent" stroke="' + colD + '" stroke-width="5" stroke-dasharray="' + idxVig + ' ' + (100 - idxVig) + '" stroke-dashoffset="25" stroke-linecap="round"></circle>' +
+                    '<text x="21" y="24" text-anchor="middle" font-size="9.5" font-weight="800" fill="#0F172A">' + idxVig + '%</text>';
+            }
+
+            // 3. Tacómetro semicircular SVG con días al próximo vencimiento
+            var minDias = null;
+            podsAct.forEach(function (p) {
+                if (p.nivelAlerta !== 'INDEFINIDO' && p.diasRestantes !== null && p.diasRestantes !== undefined) {
+                    var d = Number(p.diasRestantes);
+                    if (minDias === null || d < minDias) minDias = d;
+                }
+            });
+            var proxEl = document.getElementById('kpiProxVencSub');
+            if (proxEl) {
+                proxEl.textContent = minDias === null ? 'Sin vencimientos próximos' : (minDias <= 0 ? 'Vencido hace ' + Math.abs(minDias) + ' días' : 'Próximo vencimiento: ' + minDias + ' días');
+            }
+            var gaugeEl = document.getElementById('kpiGaugeAcefalia');
+            if (gaugeEl) {
+                var ratio = minDias === null ? 1 : Math.max(0, Math.min(1, minDias / 90));
+                var dashTotal = 94.25;
+                var dashVal = (1 - ratio) * dashTotal;
+                var gCol = (minDias !== null && minDias <= 60) ? '#DC2626' : '#D97706';
+                var txtG = minDias === null ? 'OK' : (minDias <= 0 ? '0d' : minDias + 'd');
+                gaugeEl.innerHTML =
+                    '<path d="M 10 42 A 30 30 0 0 1 70 42" fill="none" stroke="#FEE2E2" stroke-width="7" stroke-linecap="round"></path>' +
+                    '<path d="M 10 42 A 30 30 0 0 1 70 42" fill="none" stroke="' + gCol + '" stroke-width="7" stroke-linecap="round" stroke-dasharray="' + dashVal.toFixed(1) + ' ' + dashTotal + '"></path>' +
+                    '<text x="40" y="40" text-anchor="middle" font-size="11" font-weight="800" fill="#0F172A">' + txtG + '</text>';
+            }
+
+            // 4. Sparkline de barras SVG + referencia de última acta
+            var ultEl = document.getElementById('kpiUltimaActa');
+            if (ultEl) {
+                if (acts.length > 0) {
+                    var ord = acts.slice().sort(function (a, b) { return String(b.fechaJunta || '').localeCompare(String(a.fechaJunta || '')); });
+                    var u = ord[0];
+                    ultEl.textContent = 'Última: ' + (u.numeroActa || '—') + (u.fechaJunta ? ' · ' + u.fechaJunta : '');
+                } else {
+                    ultEl.textContent = 'Última acta: Sin registros';
+                }
+            }
+            var sparkEl = document.getElementById('kpiActasSpark');
+            if (sparkEl) {
+                var buckets = [0, 0, 0, 0, 0, 0];
+                acts.forEach(function (a, i) {
+                    var m = parseInt(String(a.fechaJunta || '').split('-')[1], 10);
+                    var idx = !isNaN(m) ? (m - 1) % 6 : (i % 6);
+                    buckets[idx]++;
+                });
+                var maxB = Math.max.apply(null, buckets.concat([1]));
+                sparkEl.innerHTML = buckets.map(function (v, idx) {
+                    var h = Math.max(4, Math.round((v / maxB) * 30));
+                    var x = 4 + idx * 12;
+                    var y = 34 - h;
+                    return '<rect x="' + x + '" y="' + y + '" width="8" height="' + h + '" rx="2" fill="' + (v > 0 ? '#059669' : '#CBD5E1') + '"></rect>';
+                }).join('');
+            }
+        }
+
+        function reconstruirJerarquiaDesdeAccionistas() {
+            var socs = SOC_DATA.sociedades || [];
+            var porNombre = {};
+            var porRuc = {};
+            var porCod = {};
+            socs.forEach(function (m) {
+                var nom = String(m.razonSocial || '').trim().toLowerCase();
+                var ruc = String(m.rucTaxId || '').trim().toLowerCase();
+                var cod = String(m.codigo || '').trim().toLowerCase();
+                if (nom) porNombre[nom] = m;
+                if (ruc) porRuc[ruc] = m;
+                if (cod) porCod[cod] = m;
+            });
+
+            socs.forEach(function (s) {
+                var accs = s.accionistas || [];
+                var mejorMatriz = null;
+                var mejorAcc = null;
+                accs.forEach(function (a) {
+                    var aNom = String(a.nombreAccionista || '').trim().toLowerCase();
+                    var aId = String(a.identificacion || '').trim().toLowerCase();
+                    var match = porNombre[aNom] || (aId ? (porRuc[aId] || porCod[aId]) : null);
+                    if (match && match.id !== s.id) {
+                        if (!mejorAcc || Number(a.porcentajeParticipacion || 0) > Number(mejorAcc.porcentajeParticipacion || 0)) {
+                            mejorMatriz = match;
+                            mejorAcc = a;
+                        }
+                    }
+                });
+                if (mejorMatriz && mejorAcc) {
+                    s.sociedadMatrizId = mejorMatriz.id;
+                    s.matrizNombre = mejorMatriz.razonSocial;
+                    s.porcentajeControlMatriz = Number(mejorAcc.porcentajeParticipacion || 0);
+                    s._matrizAccionistaId = mejorAcc.id;
+                } else {
+                    s.sociedadMatrizId = 0;
+                    s.matrizNombre = '';
+                    s.porcentajeControlMatriz = 0;
+                    s._matrizAccionistaId = 0;
+                }
+            });
+        }
+
         function inicializarVistaSociedades() {
+            reconstruirJerarquiaDesdeAccionistas();
+            document.querySelectorAll('.soc-wrap input, .soc-wrap textarea, .soc-modal input, .soc-modal textarea').forEach(function (el) {
+                el.setAttribute('autocomplete', 'off');
+            });
             var k = SOC_DATA.kpis || {};
             document.getElementById('kpiSocActivas').textContent = k.sociedadesActivas || 0;
-            document.getElementById('kpiSocTotalSub').textContent = 'de ' + (k.totalSociedades || 0) + ' sociedades registradas';
+            document.getElementById('kpiSocTotalSub').textContent = '/ ' + (k.totalSociedades || 0);
             document.getElementById('kpiNomb90').textContent = k.nombramientos90 || 0;
             document.getElementById('kpiCrit60').textContent = k.alertasCriticas60 || 0;
             document.getElementById('kpiActasReg').textContent = k.actasRegistradas || 0;
+            renderKpiMicroGraficos();
+            syncBotonContextual();
 
             document.getElementById('tabCntCat').textContent = (SOC_DATA.sociedades || []).length;
             document.getElementById('tabCntPod').textContent = (SOC_DATA.poderes || []).length;
             document.getElementById('tabCntAct').textContent = (SOC_DATA.actas || []).length;
 
             var cat = SOC_DATA.catalogos || {};
+            var PAISES_ESTUDIO = ['Ecuador', 'Brasil', 'Colombia', 'Perú', 'Argentina', 'Chile', 'Costa Rica', 'Paraguay', 'México', 'Portugal', 'Otro país'];
             var selP = document.getElementById('filPaisSoc');
             var curP = selP.value;
             var optsP = '<option value="">Todos los países</option>';
-            (cat.paises || []).forEach(function (p) { optsP += '<option value="' + escS(p) + '">' + escS(p) + '</option>'; });
+            PAISES_ESTUDIO.forEach(function (p) { optsP += '<option value="' + escS(p) + '">' + escS(p) + '</option>'; });
             selP.innerHTML = optsP;
             selP.value = curP;
 
@@ -903,19 +1078,28 @@
         }
 
         function poblarSelectorMatrizOrg() {
-            var sel = document.getElementById('filMatrizOrg');
+            var sel = document.getElementById('filGrupoOrg');
             if (!sel) return;
-            var cur = sel.value || '0';
+            var cur = sel.value || '';
             var list = SOC_DATA.sociedades || [];
-            var raices = list.filter(function (s) { return !s.sociedadMatrizId || s.sociedadMatrizId === 0; });
-            var html = '<option value="0">Todos los grupos y entidades (' + raices.length + ')</option>';
-            raices.forEach(function (r) {
-                var hijas = list.filter(function (x) { return x.sociedadMatrizId === r.id; }).length;
-                html += '<option value="' + r.id + '">' + escS(r.codigo + ' · ' + r.razonSocial + ' (' + r.pais + ')' + (hijas > 0 ? ' — Grupo con ' + hijas + ' filiales' : ' — Independiente')) + '</option>';
+            var vistos = {};
+            var opts = '<option value="">Todos los grupos y sociedades</option>';
+            list.forEach(function (s) {
+                var grp = String(s.clienteNombre || '').trim();
+                if (grp && !vistos['G:' + grp.toLowerCase()]) {
+                    vistos['G:' + grp.toLowerCase()] = true;
+                    opts += '<option value="G:' + escS(grp) + '">Grupo: ' + escS(grp) + '</option>';
+                }
             });
-            sel.innerHTML = html;
+            list.filter(function (s) { return !s.sociedadMatrizId || s.sociedadMatrizId === 0; }).forEach(function (r) {
+                if (r.razonSocial && !vistos['S:' + r.id]) {
+                    vistos['S:' + r.id] = true;
+                    opts += '<option value="S:' + r.id + '">' + escS(r.codigo + ' · ' + r.razonSocial) + '</option>';
+                }
+            });
+            sel.innerHTML = opts;
             sel.value = cur;
-            if (sel.value !== cur) sel.value = '0';
+            if (sel.value !== cur) sel.value = '';
         }
 
         function renderSubarbolFiliales(padreId, visitados) {
@@ -928,43 +1112,37 @@
                 visitados[h.id] = true;
                 var nietas = list.filter(function (x) { return x.sociedadMatrizId === h.id && !visitados[x.id]; });
                 var pctMat = Math.min(100, Number(h.porcentajeControlMatriz || 0));
-                var pctMin = Math.min(100 - pctMat, sumaPctAccionistas(h));
-                var accs = h.accionistas || [];
-                var stAl = estadoAlertaSociedad(h.id);
-                var borderCls = (stAl.venc > 0 || stAl.crit > 0) ? ' org-node-sub--crit' : (stAl.prev > 0 ? ' org-node-sub--warn' : '');
+                var accs = (h.accionistas || []).filter(function (a) { return a.id !== h._matrizAccionistaId; });
+                var estPill = h.estado === 'Activa'
+                    ? '<span class="soc-pill soc-pill--green">● Activa</span>'
+                    : (h.estado === 'En Constitución'
+                        ? '<span class="soc-pill soc-pill--amber">◐ En Constitución</span>'
+                        : '<span class="soc-pill soc-pill--slate">○ Inactiva</span>');
 
-                var minorHtml = accs.length
-                    ? accs.map(function (a) {
-                        return '<div>• ' + escS(a.nombreAccionista) + ' <strong>(' + fmtPct(a.porcentajeParticipacion) + ')</strong></div>';
-                    }).join('')
-                    : '<div>• Sin socios minoritarios adicionales</div>';
+                var minorBox = accs.length
+                    ? '<div class="org-minor-box"><strong style="font-size:10px;text-transform:uppercase;color:#3730A3;display:block;margin-bottom:2px;">Accionistas minoritarios</strong>' +
+                      accs.map(function (a) {
+                          return '<div>• ' + escS(a.nombreAccionista) + ' <strong>(' + fmtPct(a.porcentajeParticipacion) + ')</strong></div>';
+                      }).join('') + '</div>'
+                    : '';
 
                 return '<div class="org-child-col">' +
-                    '<div class="org-child-drop"><span class="org-drop-pct">' + fmtPct(pctMat) + '</span></div>' +
-                    '<div class="org-node-sub' + borderCls + '" onclick="abrirInspectorOrg(' + h.id + ')" title="Clic para abrir en el Inspector Corporativo">' +
+                    '<div class="org-child-drop"><span class="org-drop-pct">' + fmtPct(pctMat) + ' directa</span></div>' +
+                    '<div class="org-node-sub" onclick="abrirInspectorOrg(' + h.id + ')" title="Clic para abrir en el Inspector Corporativo">' +
                         '<div class="org-pct-banner">' +
-                            '<span>↳ Filial · ' + fmtPct(pctMat) + ' Control Matriz</span>' +
+                            '<span>' + flagSoc(h.pais) + escS(h.pais) + ' · <span class="font-code">' + escS(h.codigo) + '</span></span>' +
                             '<span class="soc-pill soc-pill--blue" style="padding:1px 7px;font-size:10px;">' + escS(h.tipoSocietario) + '</span>' +
                         '</div>' +
-                        '<div class="org-sub-tit">' + flagSoc(h.pais) + escS(h.razonSocial) + '</div>' +
-                        '<div class="org-sub-id"><span class="font-code">' + escS(h.codigo) + '</span> · ' + escS(h.pais) + (h.rucTaxId ? ' · ID: <span class="font-code">' + escS(h.rucTaxId) + '</span>' : '') + '</div>' +
-                        '<div class="org-own-wrap">' +
-                            '<div style="display:flex;justify-content:space-between;font-size:10.5px;font-weight:700;color:#1E293B;">' +
-                                '<span>Matriz: ' + fmtPct(pctMat) + '</span>' +
-                                '<span>Minoritarios: ' + fmtPct(pctMin) + '</span>' +
+                        '<div class="org-sub-body">' +
+                            '<div class="org-sub-tit">' + escS(h.razonSocial) + '</div>' +
+                            '<div class="org-sub-id">ID Fiscal: <span class="font-code">' + escS(h.rucTaxId || 'No registrado') + '</span></div>' +
+                            '<div class="org-sub-meta">' +
+                                '<div><strong>Rep. Legal:</strong> ' + escS(h.representanteLegal || 'Por designar') + '</div>' +
                             '</div>' +
-                            '<div class="org-own-bar">' +
-                                '<div style="width:' + pctMat + '%;background:#0F315F;height:100%;"></div>' +
-                                '<div style="width:' + pctMin + '%;background:#2563EB;height:100%;"></div>' +
-                            '</div>' +
-                            '<div class="org-minor-list">' + minorHtml + '</div>' +
-                        '</div>' +
-                        '<div class="org-sub-meta">' +
-                            '<div><strong>Capital Suscrito:</strong> <span class="font-code">' + fmtMon(h.capitalSuscrito, h.moneda) + '</span></div>' +
-                            '<div><strong>Rep. Legal:</strong> ' + escS(h.representanteLegal || 'Por designar') + '</div>' +
-                            '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;">' +
-                                alertasPoderPorSociedad(h.id) +
-                                '<span class="org-inspect-link" style="font-size:10.5px;font-weight:700;color:#0A54A9;">Inspeccionar →</span>' +
+                            minorBox +
+                            '<div class="org-sub-foot">' +
+                                '<span><strong>Capital:</strong> <span class="font-code">' + fmtMon(h.capitalSuscrito, h.moneda) + '</span></span>' +
+                                estPill +
                             '</div>' +
                         '</div>' +
                     '</div>' +
@@ -978,19 +1156,36 @@
         function renderOrganigrama() {
             var wrap = document.getElementById('orgTreeWrap');
             if (!wrap) return;
-            var selMat = parseInt((document.getElementById('filMatrizOrg') || {}).value, 10) || 0;
+            var selGrp = ((document.getElementById('filGrupoOrg') || {}).value || '').trim();
+            var qOrg = ((document.getElementById('txtBusOrg') || {}).value || '').trim().toLowerCase();
             var fp = (document.getElementById('filPaisSoc').value || '').toLowerCase();
             var fc = parseInt(document.getElementById('filCliSoc').value, 10) || 0;
 
             var list = SOC_DATA.sociedades || [];
             var raices = list.filter(function (s) {
                 if (s.sociedadMatrizId && s.sociedadMatrizId > 0) return false;
-                if (selMat > 0 && s.id !== selMat) return false;
                 if (fc > 0 && s.clienteId !== fc) return false;
+                var desc = obtenerDescendientesGrupo(s.id);
+                var nodosGrupo = [s].concat(desc);
+                if (selGrp) {
+                    if (selGrp.indexOf('G:') === 0) {
+                        var gNom = selGrp.substring(2).toLowerCase();
+                        if (!nodosGrupo.some(function (n) { return String(n.clienteNombre || '').trim().toLowerCase() === gNom; })) return false;
+                    } else if (selGrp.indexOf('S:') === 0) {
+                        var sId = parseInt(selGrp.substring(2), 10) || 0;
+                        if (s.id !== sId) return false;
+                    }
+                }
                 if (fp) {
-                    var desc = obtenerDescendientesGrupo(s.id);
                     var tieneHijaPais = desc.some(function (h) { return String(h.pais || '').toLowerCase() === fp; });
                     if (String(s.pais || '').toLowerCase() !== fp && !tieneHijaPais) return false;
+                }
+                if (qOrg) {
+                    var coincide = nodosGrupo.some(function (n) {
+                        var hay = (n.codigo + ' ' + n.razonSocial + ' ' + (n.clienteNombre || '') + ' ' + (n.rucTaxId || '') + ' ' + (n.pais || '')).toLowerCase();
+                        return hay.indexOf(qOrg) >= 0;
+                    });
+                    if (!coincide) return false;
                 }
                 return true;
             });
@@ -1027,6 +1222,12 @@
                     ? ('<div class="org-stem-down"></div>' + renderSubarbolFiliales(r.id, visitados))
                     : '';
 
+                var estRootPill = r.estado === 'Activa'
+                    ? '<span class="soc-pill soc-pill--green">● Activa</span>'
+                    : (r.estado === 'En Constitución'
+                        ? '<span class="soc-pill soc-pill--amber">◐ En Constitución</span>'
+                        : '<span class="soc-pill soc-pill--slate">○ Inactiva</span>');
+
                 return '<div class="org-holding-panel">' +
                     '<div class="org-holding-hdr">' +
                         '<div class="org-holding-title">' +
@@ -1041,14 +1242,14 @@
                     '<div class="org-group-block">' +
                         '<div class="org-node-root" onclick="abrirInspectorOrg(' + r.id + ')" title="Clic para inspeccionar Matriz">' +
                             '<div class="org-root-top">' +
-                                '<span class="org-badge-hold">MATRIZ / HOLDING</span>' +
-                                '<span class="org-badge-hold" style="background:rgba(16,185,129,.25);border-color:rgba(167,243,208,.5);">' + hijasDirectas.length + (hijasDirectas.length === 1 ? ' Filial Directa' : ' Filiales Directas') + '</span>' +
+                                '<span style="font-size:11px;font-weight:700;color:#BAE6FD;">' + flagSoc(r.pais) + escS(r.pais) + ' · ' + escS(r.tipoSocietario) + '</span>' +
+                                '<span class="org-badge-hold font-code">' + escS(r.codigo) + '</span>' +
                             '</div>' +
-                            '<div class="org-root-tit">' + flagSoc(r.pais) + escS(r.razonSocial) + '</div>' +
-                            '<div class="org-root-sub"><span class="font-code">' + escS(r.codigo) + '</span> · ' + escS(r.pais) + (r.rucTaxId ? ' · ID: <span class="font-code">' + escS(r.rucTaxId) + '</span>' : '') + '</div>' +
-                            '<div class="org-root-meta">' +
-                                '<div>Capital Suscrito<strong>' + fmtMon(r.capitalSuscrito, r.moneda) + '</strong></div>' +
-                                '<div>Representante Legal<strong>' + escS(r.representanteLegal || 'Por designar') + '</strong></div>' +
+                            '<div class="org-root-tit">' + escS(r.razonSocial) + '</div>' +
+                            '<div class="org-root-sub">ID Fiscal: <span class="font-code">' + escS(r.rucTaxId || 'No registrado') + '</span> · Rep. Legal: ' + escS(r.representanteLegal || 'Por designar') + '</div>' +
+                            '<div style="display:flex;justify-content:space-between;align-items:center;padding-top:9px;border-top:1px solid rgba(255,255,255,.18);font-size:11.5px;color:#E0F2FE;">' +
+                                '<span>Capital: <strong class="font-code" style="color:#FFFFFF;">' + fmtMon(r.capitalSuscrito, r.moneda) + '</strong></span>' +
+                                estRootPill +
                             '</div>' +
                         '</div>' +
                         subTree +
@@ -1056,17 +1257,67 @@
                 '</div>';
             }).join('');
 
-            var htmlIndep = '';
-            if (independientes.length > 0) {
-                htmlIndep = '<div class="org-indep-panel">' +
+            var indepConAcc = independientes.filter(function (x) { return (x.accionistas || []).length > 0; });
+            var indepSinAcc = independientes.filter(function (x) { return !(x.accionistas || []).length; });
+
+            var htmlIndepAcc = indepConAcc.map(function (ind) {
+                var accs = ind.accionistas || [];
+                var estInd = ind.estado === 'Activa'
+                    ? '<span class="soc-pill soc-pill--green">● Activa</span>'
+                    : (ind.estado === 'En Constitución'
+                        ? '<span class="soc-pill soc-pill--amber">◐ En Constitución</span>'
+                        : '<span class="soc-pill soc-pill--slate">○ Inactiva</span>');
+
+                var accCols = accs.map(function (a) {
+                    return '<div class="org-acc-col">' +
+                        '<div class="org-acc-node">' +
+                            '<div style="display:flex;justify-content:space-between;align-items:center;gap:4px;margin-bottom:4px;">' +
+                                '<span style="font-size:10px;font-weight:800;color:#475569;text-transform:uppercase;">' + escS(a.tipoPersona || 'Accionista') + '</span>' +
+                                '<span class="soc-pill" style="background:#0f4c81;color:#fff;font-size:10px;">' + fmtPct(a.porcentajeParticipacion) + '</span>' +
+                            '</div>' +
+                            '<div style="font-size:12.5px;font-weight:800;color:#0F172A;line-height:1.25;">' + escS(a.nombreAccionista) + '</div>' +
+                            (a.identificacion ? '<div class="font-code" style="font-size:10.5px;color:#64748B;margin-top:2px;">ID: ' + escS(a.identificacion) + '</div>' : '') +
+                        '</div>' +
+                        '<div class="org-acc-drop"></div>' +
+                    '</div>';
+                }).join('');
+
+                return '<div class="org-holding-panel">' +
+                    '<div class="org-holding-hdr">' +
+                        '<div class="org-holding-title"><span>🏛️ Composición Accionaria: ' + escS(ind.razonSocial) + '</span></div>' +
+                        '<div class="org-holding-kpis">' +
+                            '<span class="org-holding-kpi-pill">Accionistas: <strong>' + accs.length + '</strong></span>' +
+                            '<span class="org-holding-kpi-pill">Capital: <strong class="font-code">' + fmtMon(ind.capitalSuscrito, ind.moneda) + '</strong></span>' +
+                        '</div>' +
+                    '</div>' +
+                    '<div class="org-group-block">' +
+                        '<div class="org-acc-row">' + accCols + '</div>' +
+                        '<div class="org-child-drop" style="margin-top:0;height:30px;"><span class="org-drop-pct">' + fmtPct(sumaPctAccionistas(ind)) + '</span></div>' +
+                        '<div class="org-node-sub" style="width:340px;" onclick="abrirInspectorOrg(' + ind.id + ')" title="Clic para abrir en el Inspector Corporativo">' +
+                            '<div class="org-pct-banner">' +
+                                '<span>' + flagSoc(ind.pais) + escS(ind.pais) + ' · <span class="font-code">' + escS(ind.codigo) + '</span></span>' +
+                                '<span class="soc-pill soc-pill--blue" style="padding:1px 7px;font-size:10px;">' + escS(ind.tipoSocietario) + '</span>' +
+                            '</div>' +
+                            '<div class="org-sub-body">' +
+                                '<div class="org-sub-tit">' + escS(ind.razonSocial) + '</div>' +
+                                '<div class="org-sub-id">ID Fiscal: <span class="font-code">' + escS(ind.rucTaxId || 'No registrado') + '</span></div>' +
+                                '<div class="org-sub-meta"><div><strong>Rep. Legal:</strong> ' + escS(ind.representanteLegal || 'Por designar') + '</div></div>' +
+                                '<div class="org-sub-foot"><span><strong>Capital:</strong> <span class="font-code">' + fmtMon(ind.capitalSuscrito, ind.moneda) + '</span></span>' + estInd + '</div>' +
+                            '</div>' +
+                        '</div>' +
+                    '</div>' +
+                '</div>';
+            }).join('');
+
+            var htmlIndep = htmlIndepAcc;
+            if (indepSinAcc.length > 0) {
+                htmlIndep += '<div class="org-indep-panel">' +
                     '<div class="org-indep-hdr">' +
-                        '<div style="font-size:13.5px;font-weight:800;color:#0F315F;">Entidades Independientes (Sin Filiales) (' + independientes.length + ')</div>' +
-                        '<div style="font-size:11.5px;color:#64748B;">Sociedades autónomas sin relación matriz–subsidiaria registrada</div>' +
+                        '<div style="font-size:13.5px;font-weight:800;color:#0F315F;">Entidades Independientes (' + indepSinAcc.length + ')</div>' +
+                        '<div style="font-size:11.5px;color:#64748B;">Sociedades sin matriz ni accionistas registrados aún</div>' +
                     '</div>' +
                     '<div class="org-indep-grid">' +
-                        independientes.map(function (ind) {
-                            var accs = ind.accionistas || [];
-                            var pctAcc = sumaPctAccionistas(ind);
+                        indepSinAcc.map(function (ind) {
                             return '<div class="org-indep-card" onclick="abrirInspectorOrg(' + ind.id + ')" title="Clic para abrir Inspector Corporativo">' +
                                 '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">' +
                                     '<span class="font-code" style="font-size:11px;font-weight:800;color:#0F315F;">' + escS(ind.codigo) + '</span>' +
@@ -1075,12 +1326,8 @@
                                 '<div style="font-size:13.5px;font-weight:800;color:#0F172A;margin-bottom:3px;">' + flagSoc(ind.pais) + escS(ind.razonSocial) + '</div>' +
                                 '<div style="font-size:11px;color:#64748B;margin-bottom:8px;">' + escS(ind.pais) + (ind.rucTaxId ? ' · ID: <span class="font-code">' + escS(ind.rucTaxId) + '</span>' : '') + '</div>' +
                                 '<div style="font-size:11.5px;color:#334155;margin-bottom:6px;">' +
-                                    '<div><strong>Capital:</strong> <span class="font-code">' + fmtMon(ind.capitalSuscrito, ind.moneda) + '</span> (' + accs.length + ' socios · ' + fmtPct(pctAcc) + ')</div>' +
+                                    '<div><strong>Capital:</strong> <span class="font-code">' + fmtMon(ind.capitalSuscrito, ind.moneda) + '</span></div>' +
                                     '<div><strong>Rep. Legal:</strong> ' + escS(ind.representanteLegal || 'Por designar') + '</div>' +
-                                '</div>' +
-                                '<div style="display:flex;justify-content:space-between;align-items:center;padding-top:6px;border-top:1px solid #E2E8F0;">' +
-                                    alertasPoderPorSociedad(ind.id) +
-                                    '<span class="org-inspect-link" style="font-size:10.5px;font-weight:700;color:#0A54A9;">Inspeccionar →</span>' +
                                 '</div>' +
                             '</div>';
                         }).join('') +
@@ -1089,6 +1336,38 @@
             }
 
             wrap.innerHTML = '<div id="orgZoomStage" class="org-zoom-stage" style="transform:scale(' + orgZoomLevel + ');">' + htmlGrupos + htmlIndep + '</div>';
+
+            var totSocs = 0, totCap = 0;
+            var paisesUnicos = {};
+            gruposHolding.forEach(function (r) {
+                var nodos = [r].concat(obtenerDescendientesGrupo(r.id));
+                nodos.forEach(function (n) {
+                    totSocs++;
+                    totCap += Number(n.capitalSuscrito || 0);
+                    if (n.pais) paisesUnicos[String(n.pais)] = true;
+                });
+            });
+            independientes.forEach(function (ind) {
+                totSocs++;
+                totCap += Number(ind.capitalSuscrito || 0);
+                if (ind.pais) paisesUnicos[String(ind.pais)] = true;
+            });
+
+            var footBar = document.getElementById('orgFooterBar');
+            if (footBar) {
+                footBar.innerHTML =
+                    '<div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;">' +
+                        '<span><span class="org-leg-dot" style="background:#0f4c81;"></span>Sociedad Matriz / Holding</span>' +
+                        '<span><span class="org-leg-dot" style="background:#EEF2FF;border:1px solid #BAE6FD;"></span>Subsidiaria / Entidad</span>' +
+                        '<span><span style="color:#047857;font-weight:800;">●</span> Activa</span>' +
+                        '<span><span style="color:#B45309;font-weight:800;">◐</span> En Constitución</span>' +
+                    '</div>' +
+                    '<div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;font-weight:700;color:#0F172A;">' +
+                        '<span>Sociedades: <strong>' + totSocs + '</strong></span>' +
+                        '<span>Países: <strong>' + Object.keys(paisesUnicos).length + '</strong></span>' +
+                        '<span>Capital Consolidado: <strong class="font-code">' + fmtMon(totCap, 'USD') + '</strong></span>' +
+                    '</div>';
+            }
         }
 
         function abrirInspectorOrg(socId) {
@@ -1138,25 +1417,64 @@
                 }).join('')
                 : '<div style="font-size:12px;color:#94A3B8;">Sin nombramientos o poderes vinculados.</div>';
 
+            var actasSoc = (SOC_DATA.actas || []).filter(function (a) { return a.sociedadId === s.id; });
+            var actasHtml = actasSoc.length
+                ? actasSoc.map(function (a) {
+                    return '<div style="padding:7px 0;border-bottom:1px solid #E2E8F0;font-size:12px;">' +
+                        '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">' +
+                            '<strong class="font-code" style="color:#0f4c81;">' + escS(a.numeroActa) + '</strong>' +
+                            '<span class="soc-pill soc-pill--blue" style="font-size:10px;">' + escS(a.fechaJuntaFmt || a.fechaJunta || '') + '</span>' +
+                        '</div>' +
+                        '<div style="font-weight:700;color:#0F172A;margin-top:2px;">' + escS(a.tipoJunta) + '</div>' +
+                        '<div style="font-size:11px;color:#475569;margin-top:2px;">' + escS(a.resolucionesClave || a.ordenDelDia || '') + '</div>' +
+                        '<div style="font-size:10.5px;color:#64748B;margin-top:2px;">Estado: <strong>' + escS(a.estadoInscripcion || 'Pendiente') + '</strong></div>' +
+                    '</div>';
+                }).join('')
+                : '<div style="font-size:12px;color:#94A3B8;">Sin actas o reformas registradas para esta sociedad.</div>';
+
             document.getElementById('inspSocBody').innerHTML =
-                '<div class="org-insp-sec">' +
-                    '<div class="org-insp-sec-tit">1. Datos Registrales y Capital</div>' +
-                    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12px;">' +
-                        '<div><span class="soc-lbl">RUC / Tax ID</span><strong class="font-code">' + escS(s.rucTaxId || '-') + '</strong></div>' +
-                        '<div><span class="soc-lbl">País</span><strong>' + flagSoc(s.pais) + escS(s.pais) + '</strong></div>' +
-                        '<div><span class="soc-lbl">Capital Suscrito</span><strong class="font-code">' + fmtMon(s.capitalSuscrito, s.moneda) + '</strong></div>' +
-                        '<div><span class="soc-lbl">Capital Pagado</span><strong class="font-code">' + fmtMon(s.capitalPagado, s.moneda) + '</strong></div>' +
-                        '<div style="grid-column:1 / -1;"><span class="soc-lbl">Representante Legal</span><strong>' + escS(s.representanteLegal || 'Por designar') + '</strong></div>' +
-                        '<div style="grid-column:1 / -1;"><span class="soc-lbl">Registro / Inscripción</span><strong>' + escS(s.registroInscripcion || '-') + '</strong></div>' +
+                '<div class="org-insp-tabs" style="margin:-16px -18px 8px;">' +
+                    '<span class="org-insp-tab active" data-it="ACC" onclick="cambiarTabInspectorOrg(\'ACC\', this)">Accionistas (' + accs.length + ')</span>' +
+                    '<span class="org-insp-tab" data-it="POD" onclick="cambiarTabInspectorOrg(\'POD\', this)">Rep. Legales / Poderes (' + pods.length + ')</span>' +
+                    '<span class="org-insp-tab" data-it="ACT" onclick="cambiarTabInspectorOrg(\'ACT\', this)">Reformas / Actas / Docs (' + actasSoc.length + ')</span>' +
+                '</div>' +
+                '<div id="inspTabACC">' +
+                    '<div class="org-insp-sec" style="margin-bottom:10px;">' +
+                        '<div class="org-insp-sec-tit">Estructura de Propiedad y Socios</div>' +
+                        accHtml +
+                    '</div>' +
+                    '<div class="org-insp-sec">' +
+                        '<div class="org-insp-sec-tit">Capital y Datos Registrales</div>' +
+                        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12px;">' +
+                            '<div><span class="soc-lbl">RUC / Tax ID</span><strong class="font-code">' + escS(s.rucTaxId || '-') + '</strong></div>' +
+                            '<div><span class="soc-lbl">País</span><strong>' + flagSoc(s.pais) + escS(s.pais) + '</strong></div>' +
+                            '<div><span class="soc-lbl">Capital Suscrito</span><strong class="font-code">' + fmtMon(s.capitalSuscrito, s.moneda) + '</strong></div>' +
+                            '<div><span class="soc-lbl">Capital Pagado</span><strong class="font-code">' + fmtMon(s.capitalPagado, s.moneda) + '</strong></div>' +
+                        '</div>' +
                     '</div>' +
                 '</div>' +
-                '<div class="org-insp-sec">' +
-                    '<div class="org-insp-sec-tit">2. Estructura de Propiedad y Socios</div>' +
-                    accHtml +
+                '<div id="inspTabPOD" style="display:none;">' +
+                    '<div class="org-insp-sec" style="margin-bottom:10px;">' +
+                        '<div class="org-insp-sec-tit">Representante Legal / Administración</div>' +
+                        '<div style="font-size:12.5px;"><strong>' + escS(s.representanteLegal || 'Por designar') + '</strong></div>' +
+                    '</div>' +
+                    '<div class="org-insp-sec">' +
+                        '<div class="org-insp-sec-tit">Nombramientos y Poderes Vigentes (' + pods.length + ')</div>' +
+                        podHtml +
+                    '</div>' +
                 '</div>' +
-                '<div class="org-insp-sec">' +
-                    '<div class="org-insp-sec-tit">3. Nombramientos y Poderes (' + pods.length + ')</div>' +
-                    podHtml +
+                '<div id="inspTabACT" style="display:none;">' +
+                    '<div class="org-insp-sec" style="margin-bottom:10px;">' +
+                        '<div class="org-insp-sec-tit">Constitución y Registro</div>' +
+                        '<div style="font-size:12px;display:flex;flex-direction:column;gap:4px;">' +
+                            '<div><strong>Forma:</strong> ' + escS(s.formaConstitucion || '-') + '</div>' +
+                            '<div><strong>Registro / Inscripción:</strong> ' + escS(s.registroInscripcion || '-') + '</div>' +
+                        '</div>' +
+                    '</div>' +
+                    '<div class="org-insp-sec">' +
+                        '<div class="org-insp-sec-tit">Reformas, Actas y Resoluciones (' + actasSoc.length + ')</div>' +
+                        actasHtml +
+                    '</div>' +
                 '</div>';
 
             var btnFicha = document.getElementById('btnInspAbrirFicha');
@@ -1166,6 +1484,16 @@
             };
 
             document.getElementById('orgInspBg').classList.add('open');
+        }
+
+        function cambiarTabInspectorOrg(tab, el) {
+            ['ACC', 'POD', 'ACT'].forEach(function (t) {
+                var p = document.getElementById('inspTab' + t);
+                if (p) p.style.display = t === tab ? '' : 'none';
+            });
+            document.querySelectorAll('.org-insp-tab').forEach(function (x) {
+                x.classList.toggle('active', x === el);
+            });
         }
 
         function cerrarInspectorOrg() {
@@ -1195,30 +1523,41 @@
             }
 
             var printRules = '<style>' +
-                '@page { size: landscape; margin: 8mm; }' +
+                '@page { size: A4 landscape; margin: 10mm; }' +
                 '* { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; box-sizing: border-box; }' +
                 'html, body { font-family: "Plus Jakarta Sans", "Segoe UI", Arial, sans-serif; margin: 0 !important; padding: 0 !important; height: auto !important; min-height: 0 !important; overflow: visible !important; background: #FFFFFF !important; color: #0F172A; }' +
-                '.org-canvas { background: #FFFFFF !important; overflow: visible !important; padding: 4px 0 0 !important; margin: 0 !important; zoom: 0.84; }' +
-                '#orgZoomStage, .org-zoom-stage { transform: none !important; width: 100% !important; margin: 0 !important; }' +
-                '.org-holding-panel { break-inside: auto !important; page-break-inside: auto !important; box-shadow: none !important; margin: 0 0 10px 0 !important; }' +
-                '.org-group-block { padding: 14px 12px 16px !important; margin: 0 !important; }' +
-                '.org-indep-panel, .org-inspect-link { display: none !important; }' +
-                '@media print { html, body { margin: 0 !important; padding: 0 !important; height: auto !important; min-height: 0 !important; } .org-canvas { zoom: 0.84; } }' +
+                '.org-canvas { background: #FFFFFF !important; overflow: visible !important; padding: 4px 0 0 !important; margin: 0 !important; display: flex; flex-direction: column; align-items: center; zoom: 0.78; }' +
+                '#orgZoomStage, .org-zoom-stage { transform: none !important; width: 100% !important; margin: 0 auto !important; display: flex; flex-direction: column; align-items: center; }' +
+                '.org-holding-panel { break-inside: avoid !important; page-break-inside: avoid !important; box-shadow: none !important; border: none !important; background: transparent !important; margin: 0 0 6px 0 !important; width: 100%; }' +
+                '.org-group-block { padding: 8px 6px 10px !important; margin: 0 auto !important; min-width: 0 !important; }' +
+                '.org-holding-hdr, .org-holding-kpis, .org-indep-panel, .org-inspect-link { display: none !important; }' +
+                '.org-print-footer { margin-top: 8px; padding-top: 7px; border-top: 1.5px solid #CBD5E1; display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 10.5px; color: #334155; }' +
+                '@media print { html, body { margin: 0 !important; padding: 0 !important; height: auto !important; min-height: 0 !important; } .org-canvas { zoom: 0.78; } }' +
                 '</style>';
 
             var clone = wrap.cloneNode(true);
-            var toRemove = clone.querySelectorAll('.org-indep-panel, .org-inspect-link');
+            var toRemove = clone.querySelectorAll('.org-holding-hdr, .org-holding-kpis, .org-indep-panel, .org-inspect-link');
             for (var rIdx = 0; rIdx < toRemove.length; rIdx++) {
                 if (toRemove[rIdx].parentNode) toRemove[rIdx].parentNode.removeChild(toRemove[rIdx]);
             }
 
+            var selGrpEl = document.getElementById('filGrupoOrg');
+            var grpTxt = (selGrpEl && selGrpEl.selectedIndex > 0) ? selGrpEl.options[selGrpEl.selectedIndex].text : '';
+            var busTxt = ((document.getElementById('txtBusOrg') || {}).value || '').trim();
+            var filtroResumen = grpTxt || busTxt || 'Todos los grupos y sociedades';
+            var hoy = new Date();
+            var fechaCorte = String(hoy.getDate()).padStart(2, '0') + '/' + String(hoy.getMonth() + 1).padStart(2, '0') + '/' + hoy.getFullYear();
+
+            var footBarEl = document.getElementById('orgFooterBar');
+            var footHtml = '<div class="org-print-footer">' + (footBarEl ? footBarEl.innerHTML : '') + '</div>';
+
             var hdrHtml =
-                '<div style="display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #0F315F;padding-bottom:6px;margin-bottom:8px;">' +
+                '<div style="display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #0f4c81;padding-bottom:6px;margin-bottom:8px;">' +
                     '<div>' +
-                        '<div style="font-size:10px;font-weight:800;color:#0A54A9;text-transform:uppercase;letter-spacing:.06em;">Gobierno Societario y Estructura Accionaria</div>' +
-                        '<h2 style="color:#0F315F;margin:1px 0 0;font-size:16px;font-weight:800;">Números One · Estructura Corporativa Matriz–Subsidiarias</h2>' +
+                        '<h2 style="color:#0f4c81;margin:0;font-size:15.5px;font-weight:800;">Números One · Reporte Oficial de Estructura Societaria</h2>' +
+                        '<div style="font-size:11px;color:#475569;font-weight:600;margin-top:2px;">Grupo filtrado: <strong style="color:#0F172A;">' + escS(filtroResumen) + '</strong></div>' +
                     '</div>' +
-                    '<div style="font-size:11px;color:#64748B;font-weight:600;">Generado: ' + new Date().toLocaleString() + '</div>' +
+                    '<div style="font-size:11px;color:#475569;font-weight:700;">Fecha de corte: ' + fechaCorte + '</div>' +
                 '</div>';
 
             var iframe = document.createElement('iframe');
@@ -1233,6 +1572,7 @@
                 stylesHtml + printRules + '</head><body>' +
                 hdrHtml +
                 '<div class="org-canvas">' + clone.innerHTML + '</div>' +
+                footHtml +
                 '</body></html>');
             idoc.close();
 
@@ -1268,7 +1608,7 @@
             document.getElementById('lblSocCnt').textContent = list.length;
             var tb = document.getElementById('tbSociedades');
             if (!list.length) {
-                tb.innerHTML = '<tr><td colspan="8" style="text-align:center;color:#94A3B8;padding:26px;">No se encontraron sociedades con los filtros seleccionados.</td></tr>';
+                tb.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#94A3B8;padding:26px;">No se encontraron sociedades con los filtros seleccionados.</td></tr>';
                 return;
             }
 
@@ -1286,20 +1626,23 @@
                     matHtml += '<div style="font-size:11px;color:#64748B;margin-top:2px;">Grupo: ' + escS(s.clienteNombre) + '</div>';
                 }
 
-                var totAsig = Math.min(100, Number(s.porcentajeControlMatriz || 0) + sumaPctAccionistas(s));
+                var totAsig = Math.min(100, s._matrizAccionistaId > 0 ? sumaPctAccionistas(s) : (Number(s.porcentajeControlMatriz || 0) + sumaPctAccionistas(s)));
 
                 return '<tr>' +
-                    '<td><strong class="font-code" style="color:#0F315F;">' + escS(s.codigo) + '</strong></td>' +
                     '<td>' +
-                        '<div style="font-weight:800;color:#0F172A;">' + flagSoc(s.pais) + escS(s.razonSocial) + '</div>' +
-                        '<div style="font-size:11.5px;color:#64748B;">' + escS(s.pais) + (s.rucTaxId ? ' · ID: <span class="font-code">' + escS(s.rucTaxId) + '</span>' : '') + '</div>' +
-                        (s.formaConstitucion ? '<div style="font-size:11px;color:#94A3B8;">' + escS(s.formaConstitucion) + '</div>' : '') +
+                        '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">' +
+                            '<span class="font-code" style="background:#F1F5F9;border:1px solid #E2E8F0;color:#0f4c81;font-size:10.5px;font-weight:800;padding:1px 7px;border-radius:6px;white-space:nowrap;">' + escS(s.codigo) + '</span>' +
+                            '<span style="font-weight:800;color:#0F172A;">' + flagSoc(s.pais) + escS(s.razonSocial) + '</span>' +
+                        '</div>' +
+                        '<div style="font-size:11px;color:#64748B;margin-top:3px;">' + escS(s.pais) + (s.rucTaxId ? ' · ID: <span class="font-code">' + escS(s.rucTaxId) + '</span>' : '') + (s.formaConstitucion ? ' · ' + escS(s.formaConstitucion) : '') + '</div>' +
                     '</td>' +
-                    '<td><span class="soc-pill soc-pill--blue">' + escS(s.tipoSocietario) + '</span></td>' +
-                    '<td>' + matHtml + '</td>' +
+                    '<td>' +
+                        '<span class="soc-pill soc-pill--blue" style="margin-bottom:4px;">' + escS(s.tipoSocietario) + '</span>' +
+                        matHtml +
+                    '</td>' +
                     '<td>' +
                         '<div class="font-code" style="font-weight:700;color:#0F172A;">' + fmtMon(s.capitalSuscrito, s.moneda) + '</div>' +
-                        '<div style="font-size:11px;color:#64748B;">Pagado: ' + fmtMon(s.capitalPagado, s.moneda) + ' · Cap. asignado: <strong>' + fmtPct(totAsig) + '</strong></div>' +
+                        '<div style="font-size:11px;color:#64748B;">Pagado: ' + fmtMon(s.capitalPagado, s.moneda) + ' · ' + fmtPct(totAsig) + '</div>' +
                     '</td>' +
                     '<td>' +
                         '<div style="font-weight:700;color:#1E293B;">' + escS(s.representanteLegal || 'Por designar') + '</div>' +
@@ -1307,9 +1650,9 @@
                     '</td>' +
                     '<td>' + estPill + '</td>' +
                     '<td style="text-align:right;white-space:nowrap;">' +
-                        '<span role="button" tabindex="0" class="soc-btn-sec" onclick="abrirFichaSociedad(' + s.id + ')">Ficha y Accionistas (' + (s.accionistas ? s.accionistas.length : 0) + ')</span> ' +
-                        '<span role="button" tabindex="0" class="soc-btn-sec" onclick="abrirModalSociedad(' + s.id + ')">Editar</span> ' +
-                        '<span role="button" tabindex="0" class="soc-btn-sec soc-btn-del" onclick="eliminarSociedad(' + s.id + ')">Eliminar</span>' +
+                        '<span role="button" tabindex="0" class="soc-btn-sec" onclick="abrirFichaSociedad(' + s.id + ')">Ficha (' + (s.accionistas ? s.accionistas.length : 0) + ')</span> ' +
+                        '<span role="button" tabindex="0" class="soc-btn-sec soc-btn-icon" title="Editar sociedad" onclick="abrirModalSociedad(' + s.id + ')">✎</span> ' +
+                        '<span role="button" tabindex="0" class="soc-btn-sec soc-btn-del soc-btn-icon" title="Eliminar sociedad" onclick="eliminarSociedad(' + s.id + ')">🗑</span>' +
                     '</td>' +
                 '</tr>';
             }).join('');
@@ -1501,7 +1844,8 @@
             document.getElementById('lblModalSocTit').textContent = s ? ('Editar Sociedad · ' + s.codigo) : 'Nueva Sociedad';
 
             var cat = SOC_DATA.catalogos || {};
-            var paises = (cat.paises && cat.paises.length) ? cat.paises : ['Ecuador', 'Brasil', 'Perú', 'Colombia', 'Chile', 'México'];
+            var paises = ['Ecuador', 'Brasil', 'Colombia', 'Perú', 'Argentina', 'Chile', 'Costa Rica', 'Paraguay', 'México', 'Portugal', 'Otro país'];
+            if (s && s.pais && paises.indexOf(s.pais) < 0) paises.push(s.pais);
             document.getElementById('socPais').innerHTML = paises.map(function (p) {
                 return '<option value="' + escS(p) + '">' + escS(p) + '</option>';
             }).join('');
@@ -1518,28 +1862,17 @@
                 var desc = obtenerDescendientesGrupo(s.id);
                 for (var dIdx = 0; dIdx < desc.length; dIdx++) excluidos[desc[dIdx].id] = true;
             }
-            var matOpts = '<option value="0">-- Sin sociedad matriz (Independiente / Matriz) --</option>';
-            (SOC_DATA.sociedades || []).forEach(function (m) {
-                if (!excluidos[m.id]) {
-                    matOpts += '<option value="' + m.id + '">' + escS(m.codigo + ' · ' + m.razonSocial + ' (' + m.pais + ')') + '</option>';
-                }
-            });
-            document.getElementById('socMatriz').innerHTML = matOpts;
-
             var paisSel = s ? s.pais : (paises[0] || 'Ecuador');
             document.getElementById('socRazon').value = s ? s.razonSocial : '';
             document.getElementById('socCodigo').value = s ? s.codigo : (SOC_DATA.siguienteCodigoSociedad || 'SOC-2026-006');
             document.getElementById('socRuc').value = s ? s.rucTaxId : '';
             document.getElementById('socPais').value = paisSel;
             document.getElementById('socCliente').value = s ? (s.clienteId || 0) : 0;
-            document.getElementById('socTipo').value = s ? s.tipoSocietario : 'S.A.S.';
-            document.getElementById('socForma').value = s ? (s.formaConstitucion || sugerirFormaConstitucion(s.tipoSocietario)) : sugerirFormaConstitucion('S.A.S.');
-            document.getElementById('socMatriz').value = s ? (s.sociedadMatrizId || 0) : 0;
-            document.getElementById('socPctMatriz').value = (s && s.sociedadMatrizId > 0) ? Number(s.porcentajeControlMatriz || 0).toFixed(2) : '0.00';
-            document.getElementById('socPctMatriz').disabled = !(s && s.sociedadMatrizId > 0);
+            document.getElementById('socTipo').value = s ? (s.tipoSocietario || '') : '';
+            document.getElementById('socForma').value = s ? (s.formaConstitucion || '') : '';
             document.getElementById('socMoneda').value = s ? (s.moneda || obtenerMonedaPorPais(paisSel)) : obtenerMonedaPorPais(paisSel);
-            document.getElementById('socCapSus').value = s ? s.capitalSuscrito : '10000.00';
-            document.getElementById('socCapPag').value = s ? s.capitalPagado : '10000.00';
+            document.getElementById('socCapSus').value = s ? s.capitalSuscrito : '';
+            document.getElementById('socCapPag').value = s ? s.capitalPagado : '';
             document.getElementById('socFechaConst').value = s ? (s.fechaConstitucion || '') : '';
             document.getElementById('socRegInsc').value = s ? s.registroInscripcion : '';
             document.getElementById('socRepLegal').value = s ? s.representanteLegal : '';
@@ -1622,16 +1955,10 @@
                 Swal.fire({ icon: 'warning', title: 'Fecha de constitución inválida', text: 'La Fecha de Constitución no puede ser mayor a la fecha de hoy.' });
                 return;
             }
-            var matId = parseInt(document.getElementById('socMatriz').value, 10) || 0;
-            var pctMat = matId > 0 ? (parseFloat(document.getElementById('socPctMatriz').value) || 0) : 0;
-            if (matId > 0) {
-                if (pctMat <= 0 || pctMat > 100) {
-                    Swal.fire({ icon: 'warning', title: 'Porcentaje de control requerido', text: 'Si seleccionas una Sociedad Matriz, el porcentaje de control de la Matriz debe ser mayor a 0% y hasta 100%.' });
-                    return;
-                }
-            } else {
-                pctMat = 0;
-                document.getElementById('socPctMatriz').value = '0.00';
+            var tipoSoc = (document.getElementById('socTipo').value || '').trim();
+            if (!tipoSoc) {
+                Swal.fire({ icon: 'warning', title: 'Tipo Societario obligatorio', text: 'Ingresa o selecciona el Tipo Societario.' });
+                return;
             }
             var mon = document.getElementById('socMoneda').value || 'USD';
             var capSus = parseFloat(document.getElementById('socCapSus').value);
@@ -1652,19 +1979,6 @@
                 });
                 return;
             }
-            if (id > 0) {
-                var socAct = buscarSociedad(id);
-                var sumAcc = sumaPctAccionistas(socAct);
-                if (pctMat + sumAcc > 100.0001) {
-                    var disp = Math.max(0, 100 - sumAcc);
-                    Swal.fire({
-                        icon: 'warning',
-                        title: 'Supera el 100% del capital',
-                        html: 'La suma del <strong>% de la Matriz (' + pctMat.toFixed(2) + '%)</strong> y los <strong>accionistas actuales (' + sumAcc.toFixed(2) + '%)</strong> alcanza <strong>' + (pctMat + sumAcc).toFixed(2) + '%</strong>.<br/>Máximo disponible para la Matriz: <strong>' + disp.toFixed(2) + '%</strong>.'
-                    });
-                    return;
-                }
-            }
 
             var formParams = new URLSearchParams({
                 id: String(id),
@@ -1673,10 +1987,10 @@
                 rucTaxId: ruc,
                 pais: pais,
                 clienteId: String(parseInt(document.getElementById('socCliente').value, 10) || 0),
-                tipoSocietario: document.getElementById('socTipo').value,
+                tipoSocietario: tipoSoc,
                 formaConstitucion: (document.getElementById('socForma').value || '').trim(),
-                sociedadMatrizId: String(matId),
-                porcentajeControlMatriz: String(pctMat),
+                sociedadMatrizId: '0',
+                porcentajeControlMatriz: '0',
                 moneda: mon,
                 capitalSuscrito: String(capSus),
                 capitalPagado: String(capPag),
@@ -1772,7 +2086,7 @@
                 '<div><span class="soc-lbl">Representante Legal</span><strong>' + escS(s.representanteLegal || 'Por designar') + '</strong></div>' +
                 '<div><span class="soc-lbl">Capital Suscrito / Pagado</span><strong class="font-code">' + fmtMon(s.capitalSuscrito, s.moneda) + ' / ' + fmtMon(s.capitalPagado, s.moneda) + '</strong></div>';
 
-            var pctMat = Number(s.porcentajeControlMatriz || 0);
+            var pctMat = s._matrizAccionistaId > 0 ? 0 : Number(s.porcentajeControlMatriz || 0);
             var pctAcc = sumaPctAccionistas(s);
             var totAsig = Math.round((pctMat + pctAcc) * 100) / 100;
             var disp = Math.max(0, Math.round((100 - totAsig) * 100) / 100);
@@ -1785,7 +2099,7 @@
                 : '<span class="soc-pill soc-pill--amber">Disponible por asignar: ' + fmtPct(disp) + '</span>';
 
             document.getElementById('fichaCapLeyenda').innerHTML =
-                '<span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#0F315F;margin-right:5px;"></span><strong>Matriz' + (s.matrizNombre ? ' (' + escS(s.matrizNombre) + ')' : '') + ':</strong> ' + fmtPct(pctMat) + '</span>' +
+                (pctMat > 0 ? '<span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#0F315F;margin-right:5px;"></span><strong>Matriz' + (s.matrizNombre ? ' (' + escS(s.matrizNombre) + ')' : '') + ':</strong> ' + fmtPct(pctMat) + '</span>' : '') +
                 '<span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#2563EB;margin-right:5px;"></span><strong>Accionistas:</strong> ' + fmtPct(pctAcc) + '</span>' +
                 '<span><strong>Total Asignado:</strong> ' + fmtPct(totAsig) + '</span>' +
                 '<span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#E2E8F0;margin-right:5px;"></span><strong>Disponible:</strong> ' + fmtPct(disp) + '</span>';
@@ -1799,7 +2113,7 @@
                 tbA.innerHTML = accs.map(function (a) {
                     return '<tr>' +
                         '<td><strong>' + escS(a.nombreAccionista) + '</strong></td>' +
-                        '<td class="font-code">' + escS(a.identificacion || '-') + '</td>' +
+                        '<td class="font-code" style="white-space:nowrap;">' + escS(a.identificacion || '-') + '</td>' +
                         '<td><span class="soc-pill soc-pill--slate">' + escS(a.tipoPersona) + '</span></td>' +
                         '<td><span class="soc-pill soc-pill--blue">' + fmtPct(a.porcentajeParticipacion) + '</span></td>' +
                         '<td class="font-code">' + fmtMon(a.capitalAportado, s.moneda) + '</td>' +
@@ -1817,7 +2131,50 @@
             var capSus = Number(s.capitalSuscrito || 0);
             if (pct > 0 && capSus > 0) {
                 document.getElementById('accCapital').value = ((pct / 100) * capSus).toFixed(2);
+            } else if (pct <= 0) {
+                document.getElementById('accCapital').value = '';
             }
+        }
+
+        function validarNombreAccionista(nom, tipo) {
+            var v = String(nom || '').trim();
+            if (v.length < 4) return 'El nombre o razón social debe tener al menos 4 caracteres.';
+            if (/[a-zA-ZáéíóúüñÁÉÍÓÚÜÑ]\d|\d[a-zA-ZáéíóúüñÁÉÍÓÚÜÑ]/.test(v)) {
+                return 'El nombre o razón social no debe mezclar números dentro de las palabras.';
+            }
+            if (!/[a-zA-ZáéíóúüñÁÉÍÓÚÜÑ]{2,}/.test(v) || !/[aeiouáéíóúüAEIOUÁÉÍÓÚÜ]/.test(v)) {
+                return 'Ingresa un nombre o razón social válido con letras reales.';
+            }
+            if (/(.)\1{3,}/.test(v) || /\b(prueba|test|asdf|qwer|zxcv|asdsaf|gffdgd|1234)\b/i.test(v)) {
+                return 'El nombre o razón social contiene texto de prueba o secuencias no válidas.';
+            }
+            if (tipo === 'Persona Natural') {
+                var pals = v.match(/[a-zA-ZáéíóúüñÁÉÍÓÚÜÑ]{2,}/g) || [];
+                if (pals.length < 2) return 'Para Persona Natural debes ingresar al menos nombre y apellido (2 palabras).';
+            }
+            return null;
+        }
+
+        function validarIdentAccionista(ident, soc, accIdEdit) {
+            var idTxt = String(ident || '').trim();
+            if (!idTxt) return null;
+            if (!/^[A-Za-z0-9.\-/]{6,20}$/.test(idTxt)) {
+                return 'La Cédula / RUC / Tax ID debe tener entre 6 y 20 caracteres ([A-Z0-9.-/]).';
+            }
+            var soloDig = idTxt.replace(/\D/g, '');
+            if (soloDig.length < 5) {
+                return 'La Cédula / RUC / Tax ID debe incluir al menos 5 dígitos numéricos.';
+            }
+            if (/^\d{15,}$/.test(idTxt) || /(\d)\1{5,}/.test(soloDig) || /(012345|123456|234567|345678|456789|567890|987654|876543|765432|654321|543210)/.test(soloDig)) {
+                return 'La identificación contiene dígitos repetidos o consecutivos inválidos.';
+            }
+            var dup = (soc.accionistas || []).some(function (a) {
+                return a.id !== accIdEdit && String(a.identificacion || '').trim().toLowerCase() === idTxt.toLowerCase();
+            });
+            if (dup) {
+                return 'Ya existe otro accionista registrado en esta sociedad con el mismo Cédula / RUC / Tax ID.';
+            }
+            return null;
         }
 
         function guardarAccionista() {
@@ -1827,15 +2184,47 @@
             var ident = (document.getElementById('accIdent').value || '').trim();
             var tipo = document.getElementById('accTipo').value;
             var pct = parseFloat(document.getElementById('accPct').value) || 0;
-            var cap = parseFloat(document.getElementById('accCapital').value) || 0;
+            var cap = parseFloat(document.getElementById('accCapital').value);
+            if (isNaN(cap)) cap = 0;
             var fec = document.getElementById('accFecha').value;
 
-            if (!nom) {
-                Swal.fire({ icon: 'warning', title: 'Nombre requerido', text: 'Ingresa el nombre o razón social del accionista.' });
+            var pctMat = s._matrizAccionistaId > 0 ? 0 : Number(s.porcentajeControlMatriz || 0);
+            var pctAcc = sumaPctAccionistas(s);
+            var disp = Math.max(0, Math.round((100 - (pctMat + pctAcc)) * 100) / 100);
+            if (disp <= 0) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: '100% del capital asignado',
+                    text: 'El 100.00% del capital de esta sociedad ya está asignado. No es posible agregar otro accionista.'
+                });
+                return;
+            }
+
+            var errNom = validarNombreAccionista(nom, tipo);
+            if (errNom) {
+                Swal.fire({ icon: 'warning', title: 'Nombre inválido', text: errNom });
+                return;
+            }
+            var errId = validarIdentAccionista(ident, s, 0);
+            if (errId) {
+                Swal.fire({ icon: 'warning', title: 'Identificación inválida', text: errId });
                 return;
             }
             if (pct <= 0 || pct > 100) {
                 Swal.fire({ icon: 'warning', title: 'Porcentaje inválido', text: 'El porcentaje de participación debe ser mayor a 0% y hasta 100%.' });
+                return;
+            }
+            var capSus = Number(s.capitalSuscrito || 0);
+            if (cap < 0) {
+                Swal.fire({ icon: 'warning', title: 'Capital inválido', text: 'El Capital Aportado no puede ser negativo.' });
+                return;
+            }
+            if (capSus > 0 && cap > capSus + 0.01) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Supera el capital total',
+                    text: 'El Capital Aportado (' + fmtMon(cap, s.moneda) + ') no puede superar el Capital Suscrito (' + fmtMon(capSus, s.moneda) + ').'
+                });
                 return;
             }
             if (esFechaFuturaIso(fec)) {
@@ -1843,17 +2232,12 @@
                 return;
             }
 
-            var pctMat = Number(s.porcentajeControlMatriz || 0);
-            var pctAcc = sumaPctAccionistas(s);
             var totNuevo = Math.round((pctMat + pctAcc + pct) * 100) / 100;
             if (totNuevo > 100.00) {
-                var disp = Math.max(0, Math.round((100 - (pctMat + pctAcc)) * 100) / 100);
                 Swal.fire({
                     icon: 'warning',
                     title: 'Supera el 100.00% del capital',
-                    html: 'La participación total alcanzaría <strong>' + totNuevo.toFixed(2) + '%</strong> ' +
-                          '(Matriz: ' + pctMat.toFixed(2) + '% + Accionistas: ' + pctAcc.toFixed(2) + '% + Nuevo: ' + pct.toFixed(2) + '%).<br/>' +
-                          'Porcentaje máximo disponible: <strong>' + disp.toFixed(2) + '%</strong>.'
+                    html: 'La participación total alcanzaría <strong>' + totNuevo.toFixed(2) + '%</strong>.<br/>Porcentaje máximo disponible: <strong>' + disp.toFixed(2) + '%</strong>.'
                 });
                 return;
             }
@@ -1886,17 +2270,32 @@
         }
 
         function eliminarAccionista(accId) {
-            fetch('Sociedades?op=eliminar_accionista', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json; charset=utf-8' },
-                body: JSON.stringify({ id: accId })
-            }).then(function (r) { return r.json(); }).then(function (res) {
-                if (res && res.success) {
-                    SOC_DATA = res.payload || SOC_DATA;
-                    inicializarVistaSociedades();
-                } else {
-                    Swal.fire({ icon: 'error', title: 'Error', text: (res && res.error) ? res.error : 'No se pudo quitar el accionista.' });
-                }
+            var s = buscarSociedad(fichaSociedadActualId);
+            var acc = (s && s.accionistas) ? s.accionistas.find(function (x) { return x.id === accId; }) : null;
+            var nomAcc = acc ? acc.nombreAccionista : 'este accionista';
+            Swal.fire({
+                icon: 'warning',
+                title: '¿Está seguro de quitar este accionista?',
+                html: 'Se eliminará permanentemente a <strong>' + escS(nomAcc) + '</strong> del libro de accionistas.',
+                showCancelButton: true,
+                confirmButtonColor: '#DC2626',
+                confirmButtonText: 'Sí, quitar',
+                cancelButtonText: 'Cancelar'
+            }).then(function (r) {
+                if (!r.isConfirmed) return;
+                fetch('Sociedades?op=eliminar_accionista', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json; charset=utf-8' },
+                    body: JSON.stringify({ id: accId })
+                }).then(function (res) { return res.json(); }).then(function (res) {
+                    if (res && res.success) {
+                        SOC_DATA = res.payload || SOC_DATA;
+                        inicializarVistaSociedades();
+                        Swal.fire({ icon: 'success', title: 'Accionista quitado', timer: 1100, showConfirmButton: false });
+                    } else {
+                        Swal.fire({ icon: 'error', title: 'Error', text: (res && res.error) ? res.error : 'No se pudo quitar el accionista.' });
+                    }
+                });
             });
         }
 
@@ -1916,7 +2315,11 @@
             document.getElementById('hdPodId').value = p ? p.id : 0;
             document.getElementById('lblModalPodTit').textContent = p ? 'Editar Nombramiento / Poder' : 'Registrar Nombramiento / Poder';
             poblarSelectSociedades('podSociedad', p ? p.sociedadId : 0);
-            document.getElementById('podTipoInst').value = p ? p.tipoInstrumento : 'Nombramiento Estatutario';
+            var selTipo = document.getElementById('podTipoInst');
+            var tipoVal = p ? (p.tipoInstrumento || 'Nombramiento de Representante Legal') : 'Nombramiento de Representante Legal';
+            var existeTipo = Array.prototype.some.call(selTipo.options, function (o) { return o.value === tipoVal; });
+            if (!existeTipo && tipoVal) selTipo.add(new Option(tipoVal, tipoVal));
+            selTipo.value = tipoVal;
             document.getElementById('podApoderado').value = p ? p.apoderado : '';
             document.getElementById('podIdent').value = p ? p.identificacion : '';
             document.getElementById('podCargo').value = p ? p.cargoTipoPoder : 'Gerente General';
@@ -2005,22 +2408,34 @@
         function generarTareaRenovacion(podId) {
             var idNum = parseInt(podId, 10) || 0;
             if (idNum <= 0) return;
-            fetch('Sociedades?op=generar_tarea&id=' + idNum, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json; charset=utf-8' },
-                body: JSON.stringify({ id: idNum, poderId: idNum })
-            }).then(function (r) { return r.json(); }).then(function (res) {
-                if (res && res.success) {
-                    SOC_DATA = res.payload || SOC_DATA;
-                    inicializarVistaSociedades();
-                    Swal.fire({
-                        icon: 'success',
-                        title: 'Tarea de renovación creada',
-                        html: 'Se registró la tarea <strong>' + escS(res.codigoTarea) + '</strong> asignada a <strong>' + escS(res.responsable) + '</strong> en el módulo de Tareas.'
-                    });
-                } else {
-                    Swal.fire({ icon: 'info', title: 'Aviso', text: (res && res.error) ? res.error : 'No se pudo generar la tarea.' });
-                }
+            var p = buscarPoder(idNum);
+            Swal.fire({
+                icon: 'question',
+                title: '¿Está seguro de generar la tarea de renovación?',
+                html: p ? ('Se creará una tarea permanente en el módulo de Tareas para renovar a <strong>' + escS(p.apoderado) + '</strong> (' + escS(p.cargoTipoPoder) + ').') : 'Se creará una tarea permanente en el módulo de Tareas.',
+                showCancelButton: true,
+                confirmButtonColor: '#0f4c81',
+                confirmButtonText: 'Sí, generar tarea',
+                cancelButtonText: 'Cancelar'
+            }).then(function (r) {
+                if (!r.isConfirmed) return;
+                fetch('Sociedades?op=generar_tarea&id=' + idNum, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json; charset=utf-8' },
+                    body: JSON.stringify({ id: idNum, poderId: idNum })
+                }).then(function (res) { return res.json(); }).then(function (res) {
+                    if (res && res.success) {
+                        SOC_DATA = res.payload || SOC_DATA;
+                        inicializarVistaSociedades();
+                        Swal.fire({
+                            icon: 'success',
+                            title: 'Tarea de renovación creada',
+                            html: 'Se registró la tarea <strong>' + escS(res.codigoTarea) + '</strong> asignada a <strong>' + escS(res.responsable) + '</strong> en el módulo de Tareas.'
+                        });
+                    } else {
+                        Swal.fire({ icon: 'info', title: 'Aviso', text: (res && res.error) ? res.error : 'No se pudo generar la tarea.' });
+                    }
+                });
             });
         }
 
