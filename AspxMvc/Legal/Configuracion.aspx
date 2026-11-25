@@ -6,6 +6,7 @@
         @"Data Source=68.178.204.190;Initial Catalog=SistemaJuridicoLocal;User ID=numericasoft;Password=NumericaEcuador2026$;Connect Timeout=15;";
 
     protected string HtmlFilasResponsables = "";
+    protected string ResponsablesActivosJson = "[]";
     protected string HtmlFilasAuditoria = "";
 
     protected override void OnPreInit(EventArgs e)
@@ -23,6 +24,7 @@
     private void CargarResponsables()
     {
         var sb = new StringBuilder();
+        var activosList = new System.Collections.Generic.List<object>();
         try
         {
             using (SqlConnection con = new SqlConnection(CadenaConexionLegal))
@@ -40,6 +42,7 @@
                         string nombre = Convert.ToString(r["Nombre"]);
                         string cargo = Convert.ToString(r["Cargo"]);
                         bool activo = Convert.ToBoolean(r["Activo"]);
+                        if (activo) activosList.Add(new { id = id, nombre = nombre });
                         string foto = Convert.ToString(r["FotoBase64"]);
                         string[] pts = nombre.Trim().Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
                         string ini = pts.Length >= 2 ? (pts[0].Substring(0, 1) + pts[1].Substring(0, 1)).ToUpper() : (nombre.Length >= 2 ? nombre.Substring(0, 2).ToUpper() : "RL");
@@ -55,6 +58,7 @@
                           .Append("<td>" + Server.HtmlEncode(cargo) + "</td>")
                           .Append("<td>" + badge + "</td>")
                           .Append("<td style='text-align:right;white-space:nowrap;'>")
+                          .Append("<span role='button' tabindex='0' class='btn-row-edit' onclick=\"reasignarCargaResp(" + id + ", '" + HttpUtility.JavaScriptStringEncode(nombre) + "')\">🔄 Reasignar carga</span> ")
                           .Append("<span role='button' tabindex='0' class='btn-row-edit' onclick=\"abrirModalResp(" + id + ", '" + HttpUtility.JavaScriptStringEncode(nombre) + "', '" + HttpUtility.JavaScriptStringEncode(cargo) + "', " + (activo ? "true" : "false") + ")\">✏️ Editar</span> ")
                           .Append("<span role='button' tabindex='0' class='btn-row-del' onclick=\"eliminarResp(" + id + ", '" + HttpUtility.JavaScriptStringEncode(nombre) + "')\">🗑️ Eliminar</span>")
                           .Append("</td>")
@@ -72,6 +76,7 @@
             sb.Append("<tr><td colspan='4' style='text-align:center;color:#64748b;padding:24px;'>No hay responsables registrados.</td></tr>");
 
         HtmlFilasResponsables = sb.ToString();
+        ResponsablesActivosJson = new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(activosList);
     }
 
     private void CargarAuditoria()
@@ -487,6 +492,52 @@
                     }
                 })
                 .catch(function () { Swal.fire({ icon: 'error', title: 'Error de conexión', text: 'Error de conexión al eliminar.', confirmButtonColor: '#0f2744' }); });
+            });
+        }
+
+        function reasignarCargaResp(origenId, origenNombre) {
+            var activos = <%= ResponsablesActivosJson %>.filter(function (x) { return x.id !== origenId; });
+            if (!activos.length) {
+                Swal.fire({ icon: 'warning', title: 'Sin destinatarios', text: 'No hay otro responsable activo disponible para recibir la carga.', confirmButtonColor: '#0f2744' });
+                return;
+            }
+            var opts = activos.map(function (x) {
+                return '<option value="' + x.id + '">' + x.nombre.replace(/</g, '&lt;') + '</option>';
+            }).join('');
+            Swal.fire({
+                title: 'Reasignar carga',
+                html: '<div style="text-align:left;font-size:13px;color:#334155;">' +
+                      '<p style="margin:0 0 10px;">Transferir asuntos activos, tareas pendientes y solicitudes abiertas de <strong>' + origenNombre.replace(/</g, '&lt;') + '</strong> hacia:</p>' +
+                      '<select id="swReasigDest" style="width:100%;padding:9px 11px;border:1px solid #cbd5e1;border-radius:9px;font-size:13px;">' + opts + '</select>' +
+                      '</div>',
+                showCancelButton: true,
+                confirmButtonText: 'Reasignar ahora',
+                cancelButtonText: 'Cancelar',
+                confirmButtonColor: '#0f4c81',
+                preConfirm: function () {
+                    return parseInt(document.getElementById('swReasigDest').value, 10) || 0;
+                }
+            }).then(function (r) {
+                if (!r.isConfirmed || !r.value) return;
+                fetch('GuardarResponsable.ashx', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ accion: 'reasignar', responsableId: origenId, destinoId: r.value })
+                })
+                .then(function (resp) { return resp.json(); })
+                .then(function (res) {
+                    if (res && res.success) {
+                        Swal.fire({
+                            icon: 'success',
+                            title: 'Carga reasignada',
+                            text: 'Transferidos a ' + res.destino + ': ' + res.asuntos + ' asunto(s), ' + res.tareas + ' tarea(s) y ' + res.solicitudes + ' solicitud(es).',
+                            confirmButtonColor: '#0f4c81'
+                        });
+                    } else {
+                        Swal.fire({ icon: 'error', title: 'Error', text: (res && res.error) ? res.error : 'No se pudo reasignar.', confirmButtonColor: '#0f2744' });
+                    }
+                })
+                .catch(function () { Swal.fire({ icon: 'error', title: 'Error de conexión', text: 'No se pudo completar la reasignación.', confirmButtonColor: '#0f2744' }); });
             });
         }
     </script>

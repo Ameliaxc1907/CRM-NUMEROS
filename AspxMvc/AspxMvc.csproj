@@ -810,6 +810,8 @@
     <Content Include="Legal\Tareas.aspx" />
     <Content Include="Legal\Calendario.aspx" />
     <Content Include="Legal\Paises.aspx" />
+    <Content Include="Legal\Cumplimiento.aspx" />
+    <Content Include="Legal\CumplimientoOperacion.ashx" />
     <Content Include="Legal\Sociedades.aspx" />
     <Content Include="Legal\Reportes.aspx" />
     <Content Include="Legal\Configuracion.aspx" />

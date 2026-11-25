@@ -306,21 +306,51 @@ namespace AspxMvc.Legal
                         string fIngStr = Str(data, "fechaIngreso");
 
                         if (socId <= 0) throw new InvalidOperationException("Sociedad inválida.");
-                        if (string.IsNullOrWhiteSpace(nombre))
-                            throw new InvalidOperationException("El nombre o razón social del accionista es obligatorio.");
+                        if (string.IsNullOrWhiteSpace(nombre) || nombre.Trim().Length < 4 || !System.Text.RegularExpressions.Regex.IsMatch(nombre, @"[aeiouáéíóúüAEIOUÁÉÍÓÚÜ]"))
+                            throw new InvalidOperationException("El nombre o razón social del accionista debe tener al menos 4 caracteres válidos.");
+                        if (System.Text.RegularExpressions.Regex.IsMatch(nombre, @"[a-zA-ZáéíóúüñÁÉÍÓÚÜÑ]\d|\d[a-zA-ZáéíóúüñÁÉÍÓÚÜÑ]"))
+                            throw new InvalidOperationException("El nombre o razón social no debe mezclar números dentro de las palabras.");
+                        if (System.Text.RegularExpressions.Regex.IsMatch(nombre, @"(.)\1{3,}") || System.Text.RegularExpressions.Regex.IsMatch(nombre, @"\b(prueba|test|asdf|qwer|zxcv|asdsaf|gffdgd|1234)\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase))
+                            throw new InvalidOperationException("El nombre o razón social contiene texto no válido.");
+                        if (tipoPer == "Persona Natural" && System.Text.RegularExpressions.Regex.Matches(nombre, @"[a-zA-ZáéíóúüñÁÉÍÓÚÜÑ]{2,}").Count < 2)
+                            throw new InvalidOperationException("Para Persona Natural debes ingresar al menos 2 palabras.");
+                        if (!string.IsNullOrEmpty(ident))
+                        {
+                            string soloDig = System.Text.RegularExpressions.Regex.Replace(ident, @"\D", "");
+                            if (!System.Text.RegularExpressions.Regex.IsMatch(ident, @"^[A-Za-z0-9.\-/]{6,20}$") ||
+                                soloDig.Length < 5 ||
+                                System.Text.RegularExpressions.Regex.IsMatch(ident, @"^\d{15,}$") ||
+                                System.Text.RegularExpressions.Regex.IsMatch(soloDig, @"(\d)\1{5,}") ||
+                                System.Text.RegularExpressions.Regex.IsMatch(soloDig, @"(012345|123456|234567|345678|456789|567890|987654|876543|765432|654321|543210)"))
+                                throw new InvalidOperationException("La Cédula / RUC / Tax ID tiene un formato inválido (6 a 20 caracteres, mínimo 5 dígitos, sin secuencias repetidas).");
+                            using (SqlCommand cmdDupId = new SqlCommand("SELECT COUNT(*) FROM dbo.LegalAccionistas WHERE SociedadId = @S AND Id <> @Id AND UPPER(LTRIM(RTRIM(ISNULL(Identificacion,'')))) = UPPER(@Idn)", con))
+                            {
+                                cmdDupId.Parameters.AddWithValue("@S", socId);
+                                cmdDupId.Parameters.AddWithValue("@Id", accId);
+                                cmdDupId.Parameters.AddWithValue("@Idn", ident.Trim());
+                                if (Convert.ToInt32(cmdDupId.ExecuteScalar()) > 0)
+                                    throw new InvalidOperationException("Ya existe un accionista registrado en esta sociedad con esa identificación.");
+                            }
+                        }
                         if (pct <= 0m || pct > 100m)
                             throw new InvalidOperationException("El porcentaje de participación debe ser mayor a 0% y hasta 100%.");
                         if (capAp < 0m)
                             throw new InvalidOperationException("El capital aportado no puede ser negativo.");
 
                         decimal pctMatriz = 0m;
-                        using (SqlCommand cmdM = new SqlCommand("SELECT ISNULL(PorcentajeControlMatriz,0) FROM dbo.LegalSociedades WHERE Id = @S", con))
+                        decimal capSusSoc = 0m;
+                        using (SqlCommand cmdM = new SqlCommand("SELECT ISNULL(PorcentajeControlMatriz,0), ISNULL(CapitalSuscrito,0) FROM dbo.LegalSociedades WHERE Id = @S", con))
                         {
                             cmdM.Parameters.AddWithValue("@S", socId);
-                            object om = cmdM.ExecuteScalar();
-                            if (om == null) throw new InvalidOperationException("No se encontró la sociedad.");
-                            pctMatriz = Convert.ToDecimal(om);
+                            using (SqlDataReader rm = cmdM.ExecuteReader())
+                            {
+                                if (!rm.Read()) throw new InvalidOperationException("No se encontró la sociedad.");
+                                pctMatriz = Convert.ToDecimal(rm[0]);
+                                capSusSoc = Convert.ToDecimal(rm[1]);
+                            }
                         }
+                        if (capSusSoc > 0m && capAp > capSusSoc + 0.01m)
+                            throw new InvalidOperationException("El capital aportado no puede superar el capital suscrito de la sociedad.");
 
                         decimal pctOtros = ObtenerSumaAccionistas(con, socId, accId);
                         decimal totalNuevo = pctMatriz + pctOtros + pct;
@@ -777,6 +807,11 @@ namespace AspxMvc.Legal
                         Estado VARCHAR(30) NOT NULL DEFAULT 'Vigente',
                         FechaCreacion DATETIME NOT NULL DEFAULT GETDATE()
                     );
+                END;
+
+                IF OBJECT_ID('dbo.LegalPoderes', 'U') IS NOT NULL AND COL_LENGTH('dbo.LegalPoderes', 'TipoInstrumento') < 240
+                BEGIN
+                    ALTER TABLE dbo.LegalPoderes ALTER COLUMN TipoInstrumento NVARCHAR(120) NOT NULL;
                 END;
 
                 IF OBJECT_ID('dbo.LegalActas', 'U') IS NULL

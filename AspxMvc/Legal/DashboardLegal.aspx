@@ -661,6 +661,7 @@
             <p>Resumen general de la firma</p>
         </div>
         <div class="legal-topbar-right">
+            <a href="Cumplimiento.aspx" class="select-filter" style="display:inline-flex;align-items:center;gap:6px;text-decoration:none;color:#0F315F;font-weight:700;padding:8px 14px;" title="Matriz de Obligaciones y Trámites Públicos">Cumplimiento y Trámites</a>
             <div class="legal-dropdown-wrap">
                 <span role="button" tabindex="0" id="btnLegalPeriodo" class="select-filter" style="display:inline-flex;align-items:center;gap:8px;cursor:pointer;user-select:none;padding:8px 14px;" onclick="toggleLegalPopover('popLegalPeriodo', event)">
                     <span><%= HttpUtility.HtmlEncode(PeriodoEtiqueta) %></span>

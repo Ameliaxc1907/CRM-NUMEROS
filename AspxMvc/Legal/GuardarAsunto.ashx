@@ -114,26 +114,26 @@ public class GuardarAsuntoHandler : IHttpHandler, IRequiresSessionState
                     if (!int.TryParse(cleanId, out expId) || expId <= 0)
                         throw new Exception("Expediente inválido.");
 
-                    string paisNombre = "";
+                    string paisNombreEd = "";
                     if (paisId > 0)
                     {
                         using (SqlCommand cmdP = new SqlCommand("SELECT TOP 1 Nombre FROM dbo.LegalPaises WHERE PaisId = @P", con))
                         {
                             cmdP.Parameters.AddWithValue("@P", paisId);
                             object op = cmdP.ExecuteScalar();
-                            if (op != null && op != DBNull.Value) paisNombre = Convert.ToString(op).Trim();
+                            if (op != null && op != DBNull.Value) paisNombreEd = Convert.ToString(op).Trim();
                         }
-                        if (!string.IsNullOrEmpty(paisNombre))
-                            ambito = paisNombre.Equals("Ecuador", StringComparison.OrdinalIgnoreCase) ? "LOCAL" : "INTERNACIONAL";
+                        if (!string.IsNullOrEmpty(paisNombreEd))
+                            ambito = paisNombreEd.Equals("Ecuador", StringComparison.OrdinalIgnoreCase) ? "LOCAL" : "INTERNACIONAL";
                     }
-                    string clienteNombre = "";
+                    string clienteNombreEd = "";
                     if (clienteId > 0)
                     {
                         using (SqlCommand cmdC = new SqlCommand("SELECT TOP 1 NombreRazonSocial FROM dbo.LegalClientes WHERE ClienteId = @C", con))
                         {
                             cmdC.Parameters.AddWithValue("@C", clienteId);
                             object oc = cmdC.ExecuteScalar();
-                            if (oc != null && oc != DBNull.Value) clienteNombre = Convert.ToString(oc).Trim();
+                            if (oc != null && oc != DBNull.Value) clienteNombreEd = Convert.ToString(oc).Trim();
                         }
                     }
 
@@ -174,9 +174,9 @@ public class GuardarAsuntoHandler : IHttpHandler, IRequiresSessionState
                         expedienteId = expId,
                         titulo = titulo,
                         clienteId = clienteId,
-                        cliente = clienteNombre,
+                        cliente = clienteNombreEd,
                         paisId = paisId,
-                        pais = paisNombre,
+                        pais = paisNombreEd,
                         ambito = ambito,
                         materia = materia,
                         estado = estado,
