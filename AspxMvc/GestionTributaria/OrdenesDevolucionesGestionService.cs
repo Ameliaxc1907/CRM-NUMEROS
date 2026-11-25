@@ -2370,7 +2370,9 @@ ORDER BY T.sec DESC;", cn))
                     if (!PropuestaComercialRetencionIvaService.TienePropuestaAlmacenadaEnCliente360(input.VentaId))
                         throw new InvalidOperationException("Debe generar y almacenar la propuesta comercial en Cliente 360 antes de registrar la venta definitiva.");
                     if (!DocumentoFirmadoClienteService.TieneDocumentoFirmadoAlmacenadoEnCliente360(input.VentaId))
-                        throw new InvalidOperationException("Debe adjuntar y almacenar en Cliente 360 el documento firmado por el cliente para cerrar la venta definitiva.");
+                        throw new InvalidOperationException("Debe adjuntar y almacenar en Cliente 360 la propuesta firmada por el cliente para cerrar la venta definitiva.");
+                    if (!ContratoServiciosRetencionIvaService.TieneContratoFirmadoAlmacenadoEnCliente360(input.VentaId))
+                        throw new InvalidOperationException("Debe adjuntar y almacenar en Cliente 360 el contrato firmado por el cliente para cerrar la venta definitiva.");
 
                     var ventaCheck = consulta.GTCLIENTESSERVICIOS.SingleOrDefault(v => v.sec == input.VentaId);
                     int a1, m1, a2, m2;
@@ -2560,17 +2562,17 @@ ORDER BY T.sec DESC;", cn))
             venta.Detalle = string.IsNullOrWhiteSpace(input.Detalle) ? venta.Detalle : input.Detalle.Trim();
             venta.Especificaciones = input.Especificaciones == null ? venta.Especificaciones : input.Especificaciones.Trim();
             venta.observacion = input.Observacion == null ? venta.observacion : input.Observacion.Trim();
-            var docFirmado = OrdenesDevolucionesService.EsServicioRetencionIvaId(venta.idServicio.GetValueOrDefault())
-                ? DocumentoFirmadoClienteService.ObtenerUltimoAlmacenado(venta.sec)
+            var contratoFirmadoDoc = OrdenesDevolucionesService.EsServicioRetencionIvaId(venta.idServicio.GetValueOrDefault())
+                ? ContratoServiciosRetencionIvaService.ObtenerUltimoContratoFirmado(venta.sec)
                 : null;
-            if (docFirmado != null && docFirmado.ArchivoConfirmadoEnDisco)
+            if (contratoFirmadoDoc != null && contratoFirmadoDoc.ArchivoConfirmadoEnDisco)
             {
                 venta.ContratoFirmado = true;
-                venta.FechaContratoFirmado = venta.FechaContratoFirmado ?? docFirmado.FechaCarga;
-                venta.ContratoArchivoNombre = docFirmado.NombreArchivo;
-                venta.ContratoArchivoRuta = docFirmado.RutaVirtual;
-                venta.FechaContratoCarga = docFirmado.FechaCarga;
-                venta.UsuarioContratoCarga = docFirmado.UsuarioId;
+                venta.FechaContratoFirmado = venta.FechaContratoFirmado ?? contratoFirmadoDoc.FechaRegistro;
+                venta.ContratoArchivoNombre = contratoFirmadoDoc.ArchivoNombre;
+                venta.ContratoArchivoRuta = contratoFirmadoDoc.ArchivoRuta;
+                venta.FechaContratoCarga = contratoFirmadoDoc.FechaRegistro;
+                venta.UsuarioContratoCarga = contratoFirmadoDoc.UsuarioId;
             }
             else
             {

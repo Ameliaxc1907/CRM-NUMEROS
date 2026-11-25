@@ -3969,6 +3969,7 @@ namespace AspxMvc
                 if (pnlDatosComprobante != null) pnlDatosComprobante.Visible = false;
                 if (pnlAnticipo != null) pnlAnticipo.Visible = false;
                 if (pnlAnticipoPagoDevolucion != null) pnlAnticipoPagoDevolucion.Visible = false;
+                if (pnlAnticipoContratoDefinitivo != null) pnlAnticipoContratoDefinitivo.Visible = false;
                 if (pnlDocumentoFirmadoVentaDefinitiva != null) pnlDocumentoFirmadoVentaDefinitiva.Visible = false;
                 if (txtAnticipo != null) txtAnticipo.Text = "0";
                 const string institucionSri = "Servicio de Rentas Internas (SRI)";
@@ -3987,6 +3988,7 @@ namespace AspxMvc
                 }
                 if (pnlAnticipo != null) pnlAnticipo.Visible = false;
                 if (pnlAnticipoPagoDevolucion != null) pnlAnticipoPagoDevolucion.Visible = false;
+                if (pnlAnticipoContratoDefinitivo != null) pnlAnticipoContratoDefinitivo.Visible = false;
                 if (pnlDocumentoFirmadoVentaDefinitiva != null) pnlDocumentoFirmadoVentaDefinitiva.Visible = false;
                 bool reqInst = RequiereSeleccionInstitucion();
                 if (pnlDatosComprobante != null) pnlDatosComprobante.Visible = reqInst;
@@ -4001,8 +4003,20 @@ namespace AspxMvc
                 lblPagoCoord.Text = "N";
                 if (pnlDocumentoFirmadoVentaDefinitiva != null)
                     pnlDocumentoFirmadoVentaDefinitiva.Visible = EsVentaDefinitivaRetencionIva();
+                if (pnlAnticipoContratoDefinitivo != null)
+                {
+                    bool mostrarAntCtr = EsVentaDefinitivaRetencionIva() && conAnticipoDef;
+                    pnlAnticipoContratoDefinitivo.Visible = mostrarAntCtr;
+                    if (mostrarAntCtr && txtContratoPorcentajeAnticipo != null && string.IsNullOrWhiteSpace(txtContratoPorcentajeAnticipo.Text) && VentaDefinitivaDevolucionId > 0)
+                    {
+                        var ultimoCtr = GestionTributaria.ContratoServiciosRetencionIvaService.ObtenerUltimoContratoGenerado(VentaDefinitivaDevolucionId);
+                        if (ultimoCtr != null && ultimoCtr.PorcentajeAnticipo.HasValue && ultimoCtr.PorcentajeAnticipo.Value > 0m)
+                            txtContratoPorcentajeAnticipo.Text = FormatoCotizacion(ultimoCtr.PorcentajeAnticipo.Value);
+                    }
+                }
                 return 0m;
             }
+            if (pnlAnticipoContratoDefinitivo != null) pnlAnticipoContratoDefinitivo.Visible = false;
             if (pnlDocumentoFirmadoVentaDefinitiva != null) pnlDocumentoFirmadoVentaDefinitiva.Visible = false;
             if (pnlAnticipoPagoDevolucion != null) pnlAnticipoPagoDevolucion.Visible = false;
             bool esGrupo1Credito = EsTerceraEdadGrupo1Seleccionado();
@@ -6514,8 +6528,25 @@ namespace AspxMvc
 
                     if (!GestionTributaria.DocumentoFirmadoClienteService.TieneDocumentoFirmadoAlmacenadoEnCliente360(ventaId))
                     {
-                        MostrarMensajeDocumentoFirmado("Debe adjuntar el documento firmado por el cliente para continuar.", true);
-                        throw new InvalidOperationException("Debe adjuntar el documento firmado por el cliente para continuar.");
+                        MostrarMensajeDocumentoFirmado("Debe adjuntar y almacenar en Cliente 360 la propuesta firmada por el cliente para cerrar la venta.", true);
+                        throw new InvalidOperationException("Debe adjuntar la propuesta firmada por el cliente para continuar.");
+                    }
+
+                    if (fuContratoFirmadoVenta != null && fuContratoFirmadoVenta.HasFile)
+                    {
+                        var ctrSubido = GestionTributaria.ContratoServiciosRetencionIvaService.AlmacenarContratoFirmadoEnCliente360(
+                            ventaId,
+                            fuContratoFirmadoVenta.FileName,
+                            fuContratoFirmadoVenta.PostedFile != null ? fuContratoFirmadoVenta.PostedFile.ContentType : string.Empty,
+                            fuContratoFirmadoVenta.FileBytes,
+                            usuarioId);
+                        ActualizarEstadoDocumentoFirmadoVentaDefinitiva(null, null, ctrSubido);
+                    }
+
+                    if (!GestionTributaria.ContratoServiciosRetencionIvaService.TieneContratoFirmadoAlmacenadoEnCliente360(ventaId))
+                    {
+                        MostrarMensajePanelDocumentacion(lblContratoFirmadoMensaje, "Debe adjuntar y almacenar en Cliente 360 el contrato firmado por el cliente para cerrar la venta.", true);
+                        throw new InvalidOperationException("Debe adjuntar y almacenar el contrato firmado por el cliente para cerrar la venta definitiva.");
                     }
                 }
 
@@ -6590,14 +6621,28 @@ namespace AspxMvc
             }
         }
 
+        private void MostrarMensajePanelDocumentacion(Label destino, string mensaje, bool esError)
+        {
+            if (destino == null) return;
+            destino.Text = Server.HtmlEncode(mensaje ?? string.Empty);
+            destino.Visible = !string.IsNullOrWhiteSpace(mensaje);
+            destino.Style["background"] = esError ? "#fef2f2" : "#ecfdf5";
+            destino.Style["border"] = esError ? "1px solid #fecaca" : "1px solid #a7f3d0";
+            destino.Style["color"] = esError ? "#b91c1c" : "#065f46";
+        }
+
         private void MostrarMensajeDocumentoFirmado(string mensaje, bool esError)
         {
-            if (lblDocFirmadoMensaje == null) return;
-            lblDocFirmadoMensaje.Text = Server.HtmlEncode(mensaje ?? string.Empty);
-            lblDocFirmadoMensaje.Visible = !string.IsNullOrWhiteSpace(mensaje);
-            lblDocFirmadoMensaje.Style["background"] = esError ? "#fef2f2" : "#ecfdf5";
-            lblDocFirmadoMensaje.Style["border"] = esError ? "1px solid #fecaca" : "1px solid #a7f3d0";
-            lblDocFirmadoMensaje.Style["color"] = esError ? "#b91c1c" : "#065f46";
+            MostrarMensajePanelDocumentacion(lblDocFirmadoMensaje, mensaje, esError);
+        }
+
+        private static void AplicarBadgeEstadoDocumentacion(Label lbl, bool listo, string textoListo, string textoPendiente)
+        {
+            if (lbl == null) return;
+            lbl.Text = listo ? textoListo : textoPendiente;
+            lbl.Style["background"] = listo ? "#dcfce7" : "#fef3c7";
+            lbl.Style["color"] = listo ? "#166534" : "#92400e";
+            lbl.Style["border"] = listo ? "1px solid #86efac" : "1px solid #fcd34d";
         }
 
         private bool EsVentaDefinitivaRetencionIva()
@@ -6606,7 +6651,10 @@ namespace AspxMvc
                 && GestionTributaria.OrdenesDevolucionesService.EsServicioRetencionIvaId(v.validaNumInt(ddlServicios.SelectedValue));
         }
 
-        private void ActualizarEstadoDocumentoFirmadoVentaDefinitiva(GestionTributaria.DocumentoFirmadoClienteDto doc = null)
+        private void ActualizarEstadoDocumentoFirmadoVentaDefinitiva(
+            GestionTributaria.DocumentoFirmadoClienteDto doc = null,
+            GestionTributaria.ContratoAlmacenadoDto contratoGenOverride = null,
+            GestionTributaria.ContratoAlmacenadoDto contratoFirmOverride = null)
         {
             if (pnlDocumentoFirmadoVentaDefinitiva == null) return;
             bool requiereDocumento = EsVentaDefinitivaRetencionIva();
@@ -6615,34 +6663,185 @@ namespace AspxMvc
 
             int ventaId = VentaDefinitivaDevolucionId;
             int usuarioId = v.validaNumInt(Convert.ToString(Session["userId"]));
-            if (doc == null && ventaId > 0)
+            var resumen = ventaId > 0
+                ? GestionTributaria.ContratoServiciosRetencionIvaService.ObtenerResumenDocumentacion(ventaId, usuarioId)
+                : new GestionTributaria.ResumenDocumentacionContractualDto();
+
+            if (doc != null) resumen.PropuestaFirmada = doc;
+            if (contratoGenOverride != null) resumen.ContratoGenerado = contratoGenOverride;
+            if (contratoFirmOverride != null) resumen.ContratoFirmado = contratoFirmOverride;
+
+            bool propGenOk = resumen.TienePropuestaGenerada;
+            bool propFirmOk = resumen.TienePropuestaFirmada;
+            bool ctrGenOk = resumen.TieneContratoGenerado;
+            bool ctrFirmOk = resumen.TieneContratoFirmado;
+            bool todoCompleto = propGenOk && propFirmOk && ctrGenOk && ctrFirmOk;
+
+            AplicarBadgeEstadoDocumentacion(lblEstadoDocumentoFirmado, propFirmOk && ctrFirmOk,
+                todoCompleto ? "Documentación completa en Cliente 360" : "Respaldos firmados completos",
+                "Pendiente de respaldos obligatorios");
+
+            AplicarBadgeEstadoDocumentacion(lblDocStatusPropGen, propGenOk,
+                propGenOk ? ("Generada v" + resumen.PropuestaGenerada.Version) : "Generada", "Pendiente");
+            if (hlVerPropGenDoc != null)
             {
-                doc = GestionTributaria.DocumentoFirmadoClienteService.ObtenerUltimoAlmacenado(ventaId, usuarioId);
+                hlVerPropGenDoc.Visible = propGenOk && resumen.PropuestaGenerada.AtencionId > 0;
+                if (hlVerPropGenDoc.Visible)
+                    hlVerPropGenDoc.NavigateUrl = ResolveUrl("~/GestionTributaria/PropuestaComercialPdf.ashx?modo=almacenada&ventaId=" + ventaId + "&atencionId=" + resumen.PropuestaGenerada.AtencionId);
             }
 
-            bool confirmado = doc != null && doc.AtencionId > 0 && doc.ArchivoConfirmadoEnDisco;
-            if (lblEstadoDocumentoFirmado != null)
+            AplicarBadgeEstadoDocumentacion(lblDocStatusPropFirm, propFirmOk,
+                propFirmOk ? ("Cargada v" + resumen.PropuestaFirmada.Version) : "Cargada", "Pendiente de carga");
+
+            AplicarBadgeEstadoDocumentacion(lblDocStatusContratoGen, ctrGenOk,
+                ctrGenOk ? ("Generado v" + resumen.ContratoGenerado.Version) : "Generado", "Pendiente de generar");
+
+            AplicarBadgeEstadoDocumentacion(lblDocStatusContratoFirm, ctrFirmOk,
+                ctrFirmOk ? ("Cargado v" + resumen.ContratoFirmado.Version) : "Cargado", "Pendiente de carga");
+
+            if (pnlDocFirmadoConfirmado != null) pnlDocFirmadoConfirmado.Visible = propFirmOk;
+            if (propFirmOk)
             {
-                lblEstadoDocumentoFirmado.Text = confirmado ? "Almacenado en Cliente 360" : "Pendiente de carga";
-                lblEstadoDocumentoFirmado.Style["background"] = confirmado ? "#dcfce7" : "#fef3c7";
-                lblEstadoDocumentoFirmado.Style["color"] = confirmado ? "#166534" : "#92400e";
-                lblEstadoDocumentoFirmado.Style["border"] = confirmado ? "1px solid #86efac" : "1px solid #fcd34d";
-            }
-            if (pnlDocFirmadoConfirmado != null)
-                pnlDocFirmadoConfirmado.Visible = confirmado;
-            if (confirmado)
-            {
+                var pf = resumen.PropuestaFirmada;
                 if (lblDocFirmadoDetalle != null)
                 {
                     lblDocFirmadoDetalle.Text = Server.HtmlEncode(string.Format(
                         "{0} · Tipo: {1} · v{2} · Cargado el {3:dd/MM/yyyy HH:mm} por {4} (Cliente 360 #{5})",
-                        doc.NombreArchivo, doc.TipoDocumental, doc.Version, doc.FechaCarga, doc.UsuarioNombre, doc.AtencionId));
+                        pf.NombreArchivo, pf.TipoDocumental, pf.Version, pf.FechaCarga, pf.UsuarioNombre, pf.AtencionId));
                 }
                 if (hlDescargarDocFirmado != null)
                 {
-                    hlDescargarDocFirmado.NavigateUrl = string.IsNullOrWhiteSpace(doc.EnlaceDescarga) ? "#" : doc.EnlaceDescarga;
-                    hlDescargarDocFirmado.Visible = !string.IsNullOrWhiteSpace(doc.EnlaceDescarga);
+                    hlDescargarDocFirmado.NavigateUrl = string.IsNullOrWhiteSpace(pf.EnlaceDescarga) ? "#" : pf.EnlaceDescarga;
+                    hlDescargarDocFirmado.Visible = !string.IsNullOrWhiteSpace(pf.EnlaceDescarga);
                 }
+            }
+
+            if (pnlContratoGenConfirmado != null) pnlContratoGenConfirmado.Visible = ctrGenOk;
+            if (ctrGenOk)
+            {
+                var cg = resumen.ContratoGenerado;
+                if (lblContratoGenDetalle != null)
+                {
+                    lblContratoGenDetalle.Text = Server.HtmlEncode(string.Format(
+                        "{0} · v{1} · Generado el {2:dd/MM/yyyy HH:mm} por {3} (Cliente 360 #{4})",
+                        cg.ArchivoNombre, cg.Version, cg.FechaRegistro, cg.UsuarioNombre, cg.AtencionId));
+                }
+                if (hlDescargarContratoPdf != null)
+                {
+                    hlDescargarContratoPdf.NavigateUrl = ResolveUrl("~/GestionTributaria/ContratoRetencionIva.ashx?formato=almacenado&ventaId=" + ventaId + "&atencionId=" + cg.AtencionId);
+                    hlDescargarContratoPdf.Visible = true;
+                }
+                if (hlDescargarContratoDocx != null)
+                {
+                    string qsDocx = ConstruirQueryContratoDocx(ventaId);
+                    hlDescargarContratoDocx.NavigateUrl = ResolveUrl("~/GestionTributaria/ContratoRetencionIva.ashx" + qsDocx);
+                    hlDescargarContratoDocx.Visible = true;
+                }
+            }
+
+            if (pnlContratoFirmadoConfirmado != null) pnlContratoFirmadoConfirmado.Visible = ctrFirmOk;
+            if (ctrFirmOk)
+            {
+                var cf = resumen.ContratoFirmado;
+                if (lblContratoFirmadoDetalle != null)
+                {
+                    lblContratoFirmadoDetalle.Text = Server.HtmlEncode(string.Format(
+                        "{0} · Tipo: {1} · v{2} · Cargado el {3:dd/MM/yyyy HH:mm} por {4} (Cliente 360 #{5})",
+                        cf.ArchivoNombre, cf.TipoDocumental, cf.Version, cf.FechaRegistro, cf.UsuarioNombre, cf.AtencionId));
+                }
+                if (hlDescargarContratoFirmado != null)
+                {
+                    hlDescargarContratoFirmado.NavigateUrl = string.IsNullOrWhiteSpace(cf.EnlaceDescarga) ? "#" : cf.EnlaceDescarga;
+                    hlDescargarContratoFirmado.Visible = !string.IsNullOrWhiteSpace(cf.EnlaceDescarga);
+                }
+            }
+        }
+
+        private GestionTributaria.ContratoParametrosGeneracionInput ConstruirParametrosContratoDesdeFormulario()
+        {
+            string cond = ddlCondiciones != null ? ddlCondiciones.SelectedValue : CondicionContado;
+            decimal ivaPct = v.validaNum(ddlIva != null ? ddlIva.SelectedValue : "15");
+            if (ivaPct <= 0m) ivaPct = 15m;
+            decimal? pctAnt = null;
+            if (cond == CondicionCredito && txtContratoPorcentajeAnticipo != null)
+            {
+                decimal valPct = v.validaNum(txtContratoPorcentajeAnticipo.Text);
+                if (valPct > 0m) pctAnt = valPct;
+            }
+            return new GestionTributaria.ContratoParametrosGeneracionInput
+            {
+                CondicionPago = cond,
+                PorcentajeAnticipo = pctAnt,
+                DescuentoPorcentaje = txtDescuento != null ? (decimal?)v.validaNum(txtDescuento.Text) : 0m,
+                CargoExtra = txtExtra != null ? (decimal?)v.validaNum(txtExtra.Text) : 0m,
+                PorcentajeIva = ivaPct
+            };
+        }
+
+        private string ConstruirQueryContratoDocx(int ventaId)
+        {
+            var p = ConstruirParametrosContratoDesdeFormulario();
+            var inv = CultureInfo.InvariantCulture;
+            return string.Format(inv,
+                "?formato=docx&descargar=1&ventaId={0}&cond={1}&pctAnt={2}&desc={3}&extra={4}&iva={5}",
+                ventaId,
+                Uri.EscapeDataString(p.CondicionPago ?? "1"),
+                p.PorcentajeAnticipo.HasValue ? p.PorcentajeAnticipo.Value.ToString("0.##", inv) : "",
+                (p.DescuentoPorcentaje ?? 0m).ToString("0.##", inv),
+                (p.CargoExtra ?? 0m).ToString("0.##", inv),
+                (p.PorcentajeIva ?? 15m).ToString("0.##", inv));
+        }
+
+        protected void btnGenerarContratoDefinitivo_Click(object sender, EventArgs e)
+        {
+            if (!EsVentaDefinitivaRetencionIva()) return;
+            int ventaId = VentaDefinitivaDevolucionId;
+            int usuarioId = v.validaNumInt(Convert.ToString(Session["userId"]));
+            try
+            {
+                calculoTotal();
+                var param = ConstruirParametrosContratoDesdeFormulario();
+                var ctrGen = GestionTributaria.ContratoServiciosRetencionIvaService.GenerarYAlmacenarContratoEnCliente360(
+                    ventaId, usuarioId, param);
+
+                ActualizarEstadoDocumentoFirmadoVentaDefinitiva(null, ctrGen, null);
+                MostrarMensajePanelDocumentacion(lblContratoGenMensaje,
+                    string.Format("Contrato v{0} generado correctamente desde la plantilla oficial y registrado en Cliente 360.", ctrGen.Version),
+                    false);
+            }
+            catch (Exception ex)
+            {
+                ActualizarEstadoDocumentoFirmadoVentaDefinitiva();
+                MostrarMensajePanelDocumentacion(lblContratoGenMensaje, ex.Message, true);
+            }
+        }
+
+        protected void btnCargarContratoFirmado_Click(object sender, EventArgs e)
+        {
+            if (!EsVentaDefinitivaRetencionIva()) return;
+            int ventaId = VentaDefinitivaDevolucionId;
+            int usuarioId = v.validaNumInt(Convert.ToString(Session["userId"]));
+            try
+            {
+                if (fuContratoFirmadoVenta == null || !fuContratoFirmadoVenta.HasFile)
+                    throw new InvalidOperationException("Debe adjuntar el contrato firmado por el cliente para continuar.");
+
+                var ctrFirm = GestionTributaria.ContratoServiciosRetencionIvaService.AlmacenarContratoFirmadoEnCliente360(
+                    ventaId,
+                    fuContratoFirmadoVenta.FileName,
+                    fuContratoFirmadoVenta.PostedFile != null ? fuContratoFirmadoVenta.PostedFile.ContentType : string.Empty,
+                    fuContratoFirmadoVenta.FileBytes,
+                    usuarioId);
+
+                ActualizarEstadoDocumentoFirmadoVentaDefinitiva(null, null, ctrFirm);
+                MostrarMensajePanelDocumentacion(lblContratoFirmadoMensaje,
+                    "El contrato firmado se almacenó correctamente en Cliente 360.",
+                    false);
+            }
+            catch (Exception ex)
+            {
+                ActualizarEstadoDocumentoFirmadoVentaDefinitiva();
+                MostrarMensajePanelDocumentacion(lblContratoFirmadoMensaje, ex.Message, true);
             }
         }
 
@@ -6654,7 +6853,7 @@ namespace AspxMvc
             try
             {
                 if (fuDocumentoFirmadoVenta == null || !fuDocumentoFirmadoVenta.HasFile)
-                    throw new InvalidOperationException("Debe adjuntar el documento firmado por el cliente para continuar.");
+                    throw new InvalidOperationException("Debe adjuntar la propuesta firmada por el cliente para continuar.");
 
                 var doc = GestionTributaria.DocumentoFirmadoClienteService.AlmacenarEnCliente360(
                     ventaId,
@@ -6664,7 +6863,7 @@ namespace AspxMvc
                     usuarioId);
 
                 ActualizarEstadoDocumentoFirmadoVentaDefinitiva(doc);
-                MostrarMensajeDocumentoFirmado("El documento se almacenó correctamente en Cliente 360.", false);
+                MostrarMensajeDocumentoFirmado("La propuesta firmada se almacenó correctamente en Cliente 360.", false);
             }
             catch (Exception ex)
             {
@@ -6923,6 +7122,18 @@ namespace AspxMvc
                         ? "Bloqueado hasta registrar la respuesta del cliente frente a la contrapropuesta."
                         : (estado.EstaCerradaSinVenta ? "Oportunidad cerrada sin venta." : string.Empty));
             }
+            if (btnGenerarContratoDefinitivo != null)
+            {
+                bool bloquearContrato = estado.TieneSolicitudPendiente
+                    || estado.TieneContrapropuestaPendiente
+                    || estado.EstaCerradaSinVenta;
+                btnGenerarContratoDefinitivo.Enabled = !bloquearContrato;
+                btnGenerarContratoDefinitivo.ToolTip = estado.TieneSolicitudPendiente
+                    ? "No se puede generar el contrato mientras exista una solicitud de cambio de tarifa pendiente."
+                    : (estado.TieneContrapropuestaPendiente
+                        ? "No se puede generar el contrato mientras exista una contrapropuesta pendiente de respuesta del cliente."
+                        : (estado.EstaCerradaSinVenta ? "Oportunidad cerrada sin venta." : "Generar contrato oficial desde plantilla Contrato - IVA.docx"));
+            }
         }
 
         private GestionTributaria.BorradorVentaTarifaDto ConstruirBorradorTarifaDesdeFormulario()
@@ -6964,6 +7175,7 @@ namespace AspxMvc
 
                 decimal valorRec = v.validaNum(txtValorReclamo != null ? txtValorReclamo.Text : "0");
                 ActualizarPanelCambioTarifaVentaDefinitiva(v.validaNumInt(ddlServicios.SelectedValue), valorRec);
+                ActualizarEstadoDocumentoFirmadoVentaDefinitiva();
 
                 mostrarMensaje(string.Format(CultureInfo.GetCultureInfo("es-EC"),
                     "El cliente aceptó la contrapropuesta (#{0}). La tarifa definitiva de {1:0.##}% ha quedado aplicada y bloqueada, y la propuesta comercial formal fue actualizada.",
@@ -6994,6 +7206,7 @@ namespace AspxMvc
 
                 decimal valorRec = v.validaNum(txtValorReclamo != null ? txtValorReclamo.Text : "0");
                 ActualizarPanelCambioTarifaVentaDefinitiva(v.validaNumInt(ddlServicios.SelectedValue), valorRec);
+                ActualizarEstadoDocumentoFirmadoVentaDefinitiva();
 
                 mostrarMensaje(string.Format(CultureInfo.GetCultureInfo("es-EC"),
                     "Se registró la no aceptación de la contrapropuesta y se creó una nueva ronda de solicitud (#{0} · Ronda {1}, tarifa {2:0.##}%) enviada a ADMINISTRADOR y GERENCIA GENERAL.",
@@ -7020,6 +7233,7 @@ namespace AspxMvc
                 if (txtCTMotivoFinalizarOportunidad != null) txtCTMotivoFinalizarOportunidad.Text = string.Empty;
                 decimal valorRec = v.validaNum(txtValorReclamo != null ? txtValorReclamo.Text : "0");
                 ActualizarPanelCambioTarifaVentaDefinitiva(v.validaNumInt(ddlServicios.SelectedValue), valorRec);
+                ActualizarEstadoDocumentoFirmadoVentaDefinitiva();
 
                 mostrarMensaje(string.Format(CultureInfo.GetCultureInfo("es-EC"),
                     "Oportunidad finalizada sin venta (#{0}). La orden quedó cerrada conservando el historial completo de negociación tarifaria.",
@@ -7091,6 +7305,7 @@ namespace AspxMvc
 
                 decimal valorRec = v.validaNum(txtValorReclamo != null ? txtValorReclamo.Text : "0");
                 ActualizarPanelCambioTarifaVentaDefinitiva(v.validaNumInt(ddlServicios.SelectedValue), valorRec);
+                ActualizarEstadoDocumentoFirmadoVentaDefinitiva();
                 mostrarMensaje(string.Format(CultureInfo.GetCultureInfo("es-EC"),
                     "Solicitud de cambio de tarifa #{0} ({1:0.##}% -> {2:0.##}%) enviada a ADMINISTRADOR y GERENCIA GENERAL. El borrador se guardó y la venta permanecerá bloqueada hasta su resolución.",
                     sol.SolicitudId, sol.TarifaOriginal, sol.TarifaSolicitada));
@@ -7119,6 +7334,11 @@ namespace AspxMvc
             if (lblModalSaldoRestante != null) lblModalSaldoRestante.Text = "USD " + totalRedondeado.ToString("N2", cultura);
             if (txtModalFechaAnticipo != null && string.IsNullOrWhiteSpace(txtModalFechaAnticipo.Text))
                 txtModalFechaAnticipo.Text = DateTime.Today.ToString("yyyy-MM-dd");
+            if (txtModalPorcentajeAnticipo != null && string.IsNullOrWhiteSpace(txtModalPorcentajeAnticipo.Text)
+                && txtContratoPorcentajeAnticipo != null && v.validaNum(txtContratoPorcentajeAnticipo.Text) > 0m)
+            {
+                txtModalPorcentajeAnticipo.Text = txtContratoPorcentajeAnticipo.Text.Trim();
+            }
             if (lblModalAnticipoError != null) { lblModalAnticipoError.Text = string.Empty; lblModalAnticipoError.Visible = false; }
             string token = Guid.NewGuid().ToString("N");
             ViewState["TokenAnticipoDefinitivo"] = token;

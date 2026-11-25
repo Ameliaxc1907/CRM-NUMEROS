@@ -110,13 +110,15 @@ CAST('' AS nvarchar(100)) AS Estado,CAST(NULL AS varchar(64)) AS Hash WHERE 1=0"
                 consultas.Add(@"SELECT 'GESTION',A.Id," + (conInteraccion ? "COALESCE(I.VentaId,V.sec)" : "V.sec") + @",A.TipoAtencion,A.ArchivoNombre,A.ArchivoRuta,
 A.FechaAtencion,A.UsuarioId,A.Estado,
 CASE WHEN (A.TipoAtencion=N'Formulario 104 original' AND A.Comentario LIKE N'Documento de venta.%SHA256: %')
-       OR ((A.TipoAtencion=N'Propuesta comercial' OR A.TipoAtencion=N'Documento firmado del cliente') AND A.Comentario LIKE N'%SHA256: %')
+       OR ((A.TipoAtencion=N'Propuesta comercial' OR A.TipoAtencion=N'Documento firmado del cliente' OR A.TipoAtencion=N'Contrato de servicios' OR A.TipoAtencion=N'Contrato firmado') AND A.Comentario LIKE N'%SHA256: %')
  THEN RIGHT(A.Comentario,64) ELSE NULL END FROM dbo.Xperticia360Atencion A
 " + (conInteraccion ? "LEFT JOIN dbo.Xperticia360Interaccion I ON I.AtencionId=A.Id AND I.ClienteId=A.ClienteId\r\n" : "") + @"LEFT JOIN dbo.GTCLIENTESSERVICIOS V ON V.idCliente=A.ClienteId
  AND ((A.TipoAtencion=N'Actividad automática' AND A.Comentario LIKE N'%Autorización firmada - Negociación con Números.%')
    OR (A.TipoAtencion=N'Formulario 104 original' AND A.Comentario LIKE N'Documento de venta.%')
    OR A.TipoAtencion=N'Propuesta comercial'
-   OR A.TipoAtencion=N'Documento firmado del cliente')
+   OR A.TipoAtencion=N'Documento firmado del cliente'
+   OR A.TipoAtencion=N'Contrato de servicios'
+   OR A.TipoAtencion=N'Contrato firmado')
  AND CHARINDEX(N'Venta #'+CONVERT(nvarchar(20),V.sec)+N'.',A.Comentario)>0
 WHERE A.ClienteId=@cliente AND NULLIF(LTRIM(RTRIM(A.ArchivoRuta)),'') IS NOT NULL");
             }
@@ -138,7 +140,8 @@ WHERE V.idCliente=@cliente AND NULLIF(H.Evidencia,'') IS NOT NULL");
             if (tiene("GTCLIENTESSERVICIOS", "ContratoArchivoNombre,ContratoArchivoRuta,FechaContratoCarga,UsuarioContratoCarga"))
                 consultas.Add(@"SELECT 'CONTRATO',V.sec,V.sec,N'Contrato firmado',V.ContratoArchivoNombre,V.ContratoArchivoRuta,
 V.FechaContratoCarga,V.UsuarioContratoCarga,N'Registrado',NULL FROM dbo.GTCLIENTESSERVICIOS V
-WHERE V.idCliente=@cliente AND NULLIF(V.ContratoArchivoRuta,'') IS NOT NULL");
+WHERE V.idCliente=@cliente AND NULLIF(V.ContratoArchivoRuta,'') IS NOT NULL
+ AND NOT EXISTS (SELECT 1 FROM dbo.Xperticia360Atencion AX WHERE AX.ClienteId=@cliente AND AX.TipoAtencion=N'Contrato firmado' AND AX.ArchivoRuta=V.ContratoArchivoRuta)");
 
             if (tiene("CobranzaComprobante", "IdComprobante,IdPago,NombreArchivo,RutaArchivo,FechaCarga,UsuarioCarga")
                 && tiene("CobranzaPago", "IdPago,IdCliente,IdDocumentoCartera,Estado") && tiene("CobranzaDocumento", "IdDocumentoCartera,IdCliente,OrigenDocumento,IdOrigen"))

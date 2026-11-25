@@ -2504,6 +2504,56 @@
                                         </asp:DropDownList>
                                     </asp:Panel>
                                 </asp:Panel>
+                                <asp:Panel ID="pnlAnticipoContratoDefinitivo" runat="server" Visible="False" style="grid-column:1 / -1;margin-top:10px;padding:12px 14px;background:#f0f9ff;border:1px solid #bae6fd;border-radius:10px;">
+                                    <div style="font-size:11.5px;font-weight:800;color:#075985;text-transform:uppercase;letter-spacing:.04em;margin-bottom:8px;">Anticipo acordado para contrato y cobranza (CON ANTICIPO)</div>
+                                    <div style="display:grid;grid-template-columns:220px minmax(0,1fr);gap:12px;align-items:center;">
+                                        <div class="form-item" style="margin:0;">
+                                            <label class="label-modern">Porcentaje de anticipo (%) *</label>
+                                            <asp:TextBox ID="txtContratoPorcentajeAnticipo" runat="server" CssClass="input-modern-full" placeholder="Ej. 20" inputmode="decimal"
+                                                oninput="filtrarNumeroDecimal(this);recalcularAnticipoContratoDef();" onchange="recalcularAnticipoContratoDef();" onkeypress="return permitirNumeroDecimal(event,this)" />
+                                        </div>
+                                        <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;font-size:12px;background:#ffffff;border:1px solid #cbd5e1;border-radius:8px;padding:8px 10px;">
+                                            <div><div style="color:#64748b;font-size:11px;">Total honorarios</div><strong id="spnContratoTotalRef" style="color:#0f172a;">USD 0,00</strong></div>
+                                            <div><div style="color:#64748b;font-size:11px;">Anticipo calculado</div><strong id="spnContratoAnticipoCalc" style="color:#0369a1;">USD 0,00</strong></div>
+                                            <div><div style="color:#64748b;font-size:11px;">Saldo restante</div><strong id="spnContratoSaldoCalc" style="color:#047857;">USD 0,00</strong></div>
+                                        </div>
+                                    </div>
+                                    <script type="text/javascript">
+                                        function recalcularAnticipoContratoDef() {
+                                            var txtPct = document.getElementById('<%= txtContratoPorcentajeAnticipo.ClientID %>');
+                                            var lblTot = document.getElementById('<%= lblTotal.ClientID %>');
+                                            var spnTot = document.getElementById('spnContratoTotalRef');
+                                            var spnAnt = document.getElementById('spnContratoAnticipoCalc');
+                                            var spnSal = document.getElementById('spnContratoSaldoCalc');
+                                            if (!txtPct || !spnTot || !spnAnt || !spnSal) return;
+                                            var rawTot = lblTot ? (lblTot.textContent || lblTot.innerText || '0') : '0';
+                                            rawTot = rawTot.replace(/[^0-9,.-]/g, '').replace(/\./g, '').replace(',', '.');
+                                            var total = parseFloat(rawTot);
+                                            if (isNaN(total)) {
+                                                var rawTotAlt = lblTot ? (lblTot.textContent || lblTot.innerText || '0').replace(/[^0-9.,]/g, '').replace(',', '.') : '0';
+                                                total = parseFloat(rawTotAlt) || 0;
+                                            }
+                                            var pct = parseFloat((txtPct.value || '').trim().replace(',', '.'));
+                                            var fmt = function (n) { return 'USD ' + Number(n || 0).toLocaleString('es-EC', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
+                                            spnTot.textContent = fmt(total);
+                                            if (isNaN(pct) || pct <= 0 || pct > 100 || total <= 0) {
+                                                spnAnt.textContent = fmt(0);
+                                                spnSal.textContent = fmt(total > 0 ? total : 0);
+                                                return;
+                                            }
+                                            var ant = Math.round((total * pct / 100) * 100 + Number.EPSILON) / 100;
+                                            if (ant > total) ant = total;
+                                            var saldo = Math.round((total - ant) * 100 + Number.EPSILON) / 100;
+                                            spnAnt.textContent = fmt(ant);
+                                            spnSal.textContent = fmt(saldo);
+                                        }
+                                        if (typeof Sys !== 'undefined' && Sys.Application) {
+                                            Sys.Application.add_load(recalcularAnticipoContratoDef);
+                                        } else {
+                                            setTimeout(recalcularAnticipoContratoDef, 150);
+                                        }
+                                    </script>
+                                </asp:Panel>
                                 <asp:Panel ID="pnlAnticipoPagoDevolucion" runat="server" CssClass="sales-payment-details" Visible="False" style="margin-top:10px; grid-column: 1 / -1;">
                                     <div style="grid-column: 1 / -1; font-size: 12px; font-weight: 700; text-transform: uppercase; color: #075985; letter-spacing: .04em;">
                                         Registro de anticipo (pago parcial)
@@ -4331,37 +4381,106 @@
                             OnClick="btnAgregarOtroServicio_Click" CssClass="btn-add-another-service" />
 
                         <asp:Panel ID="pnlDocumentoFirmadoVentaDefinitiva" runat="server" Visible="False" style="margin: 14px 0 10px 0; padding: 16px 18px; background: #f8fbff; border: 1px solid #bfdbfe; border-radius: 10px;">
-                            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
-                                <span style="font-size:13px;font-weight:800;letter-spacing:.04em;color:#075985;text-transform:uppercase;">DOCUMENTACIÓN OBLIGATORIA PARA CERRAR LA VENTA</span>
-                                <asp:Label ID="lblEstadoDocumentoFirmado" runat="server" Text="Pendiente de carga" style="display:inline-block;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:700;background:#fef3c7;color:#92400e;border:1px solid #fcd34d;" />
+                            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+                                <span style="font-size:13px;font-weight:800;letter-spacing:.04em;color:#075985;text-transform:uppercase;">DOCUMENTACIÓN CONTRACTUAL Y RESPALDOS OBLIGATORIOS</span>
+                                <asp:Label ID="lblEstadoDocumentoFirmado" runat="server" Text="Pendiente" style="display:inline-block;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:700;background:#fef3c7;color:#92400e;border:1px solid #fcd34d;" />
                             </div>
-                            <p style="margin:0 0 12px 0;font-size:12.5px;color:#334155;line-height:1.45;">
-                                Adjunte el documento firmado por el cliente. Este archivo será almacenado en Cliente 360 como respaldo de la venta y es obligatorio para continuar.
-                            </p>
-                            <div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end;">
-                                <div class="form-item" style="margin:0;">
-                                    <label class="label-modern" style="font-weight:700;color:#0f172a;">Documento firmado del cliente *</label>
-                                    <asp:FileUpload ID="fuDocumentoFirmadoVenta" runat="server" CssClass="input-modern-full" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp" onchange="mostrarArchivoFirmadoSeleccionado(this)" />
-                                    <div style="font-size:11px;color:#64748b;margin-top:4px;">
-                                        Formatos permitidos: PDF, JPG, JPEG, PNG, WEBP · Tamaño máximo: 10 MB ·
-                                        <span id="spnArchivoFirmadoSel" style="font-weight:600;color:#0369a1;"></span>
+
+                            <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:14px;">
+                                <div style="background:#ffffff;border:1px solid #cbd5e1;border-radius:8px;padding:8px 10px;">
+                                    <div style="font-size:11px;color:#64748b;font-weight:600;">1. Propuesta generada</div>
+                                    <asp:Label ID="lblDocStatusPropGen" runat="server" Text="Pendiente" style="display:inline-block;margin-top:4px;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;" />
+                                    <div style="margin-top:4px;"><asp:HyperLink ID="hlVerPropGenDoc" runat="server" Visible="False" Target="_blank" Text="Ver PDF" style="font-size:11px;color:#0369a1;font-weight:700;" /></div>
+                                </div>
+                                <div style="background:#ffffff;border:1px solid #cbd5e1;border-radius:8px;padding:8px 10px;">
+                                    <div style="font-size:11px;color:#64748b;font-weight:600;">2. Propuesta firmada *</div>
+                                    <asp:Label ID="lblDocStatusPropFirm" runat="server" Text="Pendiente" style="display:inline-block;margin-top:4px;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;" />
+                                </div>
+                                <div style="background:#ffffff;border:1px solid #cbd5e1;border-radius:8px;padding:8px 10px;">
+                                    <div style="font-size:11px;color:#64748b;font-weight:600;">3. Contrato generado</div>
+                                    <asp:Label ID="lblDocStatusContratoGen" runat="server" Text="Pendiente" style="display:inline-block;margin-top:4px;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;" />
+                                </div>
+                                <div style="background:#ffffff;border:1px solid #cbd5e1;border-radius:8px;padding:8px 10px;">
+                                    <div style="font-size:11px;color:#64748b;font-weight:600;">4. Contrato firmado *</div>
+                                    <asp:Label ID="lblDocStatusContratoFirm" runat="server" Text="Pendiente" style="display:inline-block;margin-top:4px;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;" />
+                                </div>
+                            </div>
+
+                            <!-- Bloque A: Generación dinámica de contrato oficial (Plantilla Contrato - IVA.docx) -->
+                            <div style="background:#ffffff;border:1px solid #cbd5e1;border-radius:8px;padding:12px 14px;margin-bottom:12px;">
+                                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+                                    <div>
+                                        <div style="font-size:12.5px;font-weight:800;color:#0f172a;">CONTRATO DE SERVICIOS DE ASESORAMIENTO TRIBUTARIO</div>
+                                        <div style="font-size:11.5px;color:#475569;margin-top:2px;">Genera el contrato oficial con los datos del cliente, período confirmado, tarifa definitiva, condiciones de pago/anticipo y correos.</div>
+                                    </div>
+                                    <asp:Button ID="btnGenerarContratoDefinitivo" runat="server" Text="GENERAR CONTRATO" CssClass="btn-modern btn-flow" CausesValidation="False" OnClick="btnGenerarContratoDefinitivo_Click" />
+                                </div>
+                                <asp:Label ID="lblContratoGenMensaje" runat="server" Visible="False" style="display:block;margin-top:8px;padding:8px 12px;border-radius:6px;font-size:12px;font-weight:600;" />
+                                <asp:Panel ID="pnlContratoGenConfirmado" runat="server" Visible="False" style="margin-top:8px;padding:9px 12px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+                                    <div style="font-size:12px;color:#1e3a8a;line-height:1.45;">
+                                        <strong>Contrato generado:</strong>
+                                        <asp:Label ID="lblContratoGenDetalle" runat="server" />
+                                    </div>
+                                    <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                                        <asp:HyperLink ID="hlDescargarContratoPdf" runat="server" Target="_blank" Text="Ver / Descargar contrato" style="display:inline-block;padding:6px 12px;border-radius:6px;background:#1d4ed8;color:#ffffff;font-size:12px;font-weight:700;text-decoration:none;" />
+                                        <asp:HyperLink ID="hlDescargarContratoDocx" runat="server" Target="_blank" Text="Descargar Word (.docx)" style="display:inline-block;padding:6px 12px;border-radius:6px;background:#ffffff;border:1px solid #93c5fd;color:#1d4ed8;font-size:12px;font-weight:700;text-decoration:none;" />
+                                    </div>
+                                </asp:Panel>
+                            </div>
+
+                            <!-- Bloque B: Carga obligatoria de Propuesta firmada -->
+                            <div style="background:#ffffff;border:1px solid #cbd5e1;border-radius:8px;padding:12px 14px;margin-bottom:12px;">
+                                <div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end;">
+                                    <div class="form-item" style="margin:0;">
+                                        <label class="label-modern" style="font-weight:700;color:#0f172a;">Propuesta firmada por el cliente * (obligatoria)</label>
+                                        <asp:FileUpload ID="fuDocumentoFirmadoVenta" runat="server" CssClass="input-modern-full" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp" onchange="mostrarArchivoFirmadoSeleccionado(this, 'spnArchivoFirmadoSel')" />
+                                        <div style="font-size:11px;color:#64748b;margin-top:4px;">
+                                            Formatos permitidos: PDF, JPG, JPEG, PNG, WEBP · Tamaño máximo: 10 MB ·
+                                            <span id="spnArchivoFirmadoSel" style="font-weight:600;color:#0369a1;"></span>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <asp:Button ID="btnCargarDocumentoFirmado" runat="server" Text="Cargar propuesta firmada" CssClass="btn-modern btn-flow" CausesValidation="False" OnClick="btnCargarDocumentoFirmado_Click" />
                                     </div>
                                 </div>
-                                <div>
-                                    <asp:Button ID="btnCargarDocumentoFirmado" runat="server" Text="Cargar a Cliente 360" CssClass="btn-modern btn-flow" CausesValidation="False" OnClick="btnCargarDocumentoFirmado_Click" />
-                                </div>
+                                <asp:Label ID="lblDocFirmadoMensaje" runat="server" Visible="False" style="display:block;margin-top:10px;padding:8px 12px;border-radius:6px;font-size:12.5px;font-weight:600;" />
+                                <asp:Panel ID="pnlDocFirmadoConfirmado" runat="server" Visible="False" style="margin-top:10px;padding:10px 12px;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:8px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+                                    <div style="font-size:12px;color:#065f46;line-height:1.45;">
+                                        <strong>Propuesta firmada en Cliente 360:</strong>
+                                        <asp:Label ID="lblDocFirmadoDetalle" runat="server" />
+                                    </div>
+                                    <asp:HyperLink ID="hlDescargarDocFirmado" runat="server" Target="_blank" Text="Ver / Descargar propuesta" style="display:inline-block;padding:6px 12px;border-radius:6px;background:#047857;color:#ffffff;font-size:12px;font-weight:700;text-decoration:none;" />
+                                </asp:Panel>
                             </div>
-                            <asp:Label ID="lblDocFirmadoMensaje" runat="server" Visible="False" style="display:block;margin-top:10px;padding:8px 12px;border-radius:6px;font-size:12.5px;font-weight:600;" />
-                            <asp:Panel ID="pnlDocFirmadoConfirmado" runat="server" Visible="False" style="margin-top:10px;padding:10px 12px;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:8px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
-                                <div style="font-size:12px;color:#065f46;line-height:1.45;">
-                                    <strong>Respaldo confirmado en Cliente 360:</strong>
-                                    <asp:Label ID="lblDocFirmadoDetalle" runat="server" />
+
+                            <!-- Bloque C: Carga obligatoria de Contrato firmado -->
+                            <div style="background:#ffffff;border:1px solid #cbd5e1;border-radius:8px;padding:12px 14px;">
+                                <div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end;">
+                                    <div class="form-item" style="margin:0;">
+                                        <label class="label-modern" style="font-weight:700;color:#0f172a;">Contrato firmado por el cliente * (obligatorio para cerrar la venta)</label>
+                                        <asp:FileUpload ID="fuContratoFirmadoVenta" runat="server" CssClass="input-modern-full" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp" onchange="mostrarArchivoFirmadoSeleccionado(this, 'spnArchivoContratoFirmadoSel')" />
+                                        <div style="font-size:11px;color:#64748b;margin-top:4px;">
+                                            Formatos permitidos: PDF, JPG, JPEG, PNG, WEBP · Tamaño máximo: 10 MB (no se admite el contrato sin firma) ·
+                                            <span id="spnArchivoContratoFirmadoSel" style="font-weight:600;color:#0369a1;"></span>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <asp:Button ID="btnCargarContratoFirmado" runat="server" Text="Cargar contrato firmado" CssClass="btn-modern btn-flow" CausesValidation="False" OnClick="btnCargarContratoFirmado_Click" />
+                                    </div>
                                 </div>
-                                <asp:HyperLink ID="hlDescargarDocFirmado" runat="server" Target="_blank" Text="Ver / Descargar documento" style="display:inline-block;padding:6px 12px;border-radius:6px;background:#047857;color:#ffffff;font-size:12px;font-weight:700;text-decoration:none;" />
-                            </asp:Panel>
+                                <asp:Label ID="lblContratoFirmadoMensaje" runat="server" Visible="False" style="display:block;margin-top:10px;padding:8px 12px;border-radius:6px;font-size:12.5px;font-weight:600;" />
+                                <asp:Panel ID="pnlContratoFirmadoConfirmado" runat="server" Visible="False" style="margin-top:10px;padding:10px 12px;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:8px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+                                    <div style="font-size:12px;color:#065f46;line-height:1.45;">
+                                        <strong>Contrato firmado en Cliente 360:</strong>
+                                        <asp:Label ID="lblContratoFirmadoDetalle" runat="server" />
+                                    </div>
+                                    <asp:HyperLink ID="hlDescargarContratoFirmado" runat="server" Target="_blank" Text="Ver / Descargar contrato firmado" style="display:inline-block;padding:6px 12px;border-radius:6px;background:#047857;color:#ffffff;font-size:12px;font-weight:700;text-decoration:none;" />
+                                </asp:Panel>
+                            </div>
+
                             <script type="text/javascript">
-                                function mostrarArchivoFirmadoSeleccionado(input) {
-                                    var spn = document.getElementById('spnArchivoFirmadoSel');
+                                function mostrarArchivoFirmadoSeleccionado(input, spanId) {
+                                    var spn = document.getElementById(spanId || 'spnArchivoFirmadoSel');
                                     if (!spn) return;
                                     if (input && input.files && input.files.length > 0) {
                                         var f = input.files[0];
@@ -4506,6 +4625,8 @@
             <asp:PostBackTrigger ControlID="btnSubirDocumentoDevolucion" />
             <asp:PostBackTrigger ControlID="btnSubirAutorizacionFirmada" />
             <asp:PostBackTrigger ControlID="btnCargarDocumentoFirmado" />
+            <asp:PostBackTrigger ControlID="btnGenerarContratoDefinitivo" />
+            <asp:PostBackTrigger ControlID="btnCargarContratoFirmado" />
             <asp:PostBackTrigger ControlID="btnAbrirModalCambioTarifa" />
             <asp:PostBackTrigger ControlID="btnAceptarContrapropuesta" />
             <asp:PostBackTrigger ControlID="btnContinuarNegociandoTarifa" />
