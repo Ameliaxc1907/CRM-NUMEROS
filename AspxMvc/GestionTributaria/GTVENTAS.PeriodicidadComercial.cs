@@ -9,8 +9,8 @@ namespace AspxMvc
     {
         private bool UsarPeriodicidadComercial()
         {
-            return !EsSolicitudPreanalisisRenta()
-                && (string.Equals(Convert.ToString(Session["modulo"]), "COMERCIAL", StringComparison.OrdinalIgnoreCase) || EsSolicitudRenovacion)
+            return !EsSolicitudPreanalisisReclamo()
+                && (string.Equals(Convert.ToString(Session["modulo"]), "COMERCIAL", StringComparison.OrdinalIgnoreCase) || EsSolicitudRenovacion || EsModoVentaDefinitivaDevolucion())
                 && !EsModoCotizacion() && PeriodicidadComercialServicio.Opciones(v.validaNumInt(ddlServicios.SelectedValue)) != null;
         }
 
@@ -46,9 +46,13 @@ namespace AspxMvc
             if (!UsarPeriodicidadComercial())
             {
                 infoPeriodicidadComercial.Visible = false;
-                pnlContabilidadVentasPanel.FindControl("contabilidadPeriodicidadAnterior").Visible = true;
-                if (EsSolicitudPreanalisisRenta())
-                    pnlContabilidadVentasPanel.Visible = ddlPeriodicidad.Visible = false;
+                var pnlAnterior = pnlContabilidadVentasPanel.FindControl("contabilidadPeriodicidadAnterior");
+                if (pnlAnterior != null) pnlAnterior.Visible = !EsSolicitudPreanalisisReclamo();
+                if (EsSolicitudPreanalisisReclamo())
+                {
+                    pnlContabilidadVentasPanel.Visible = false;
+                    ddlPeriodicidad.Visible = false;
+                }
                 return;
             }
             int servicio = v.validaNumInt(ddlServicios.SelectedValue);
@@ -79,18 +83,55 @@ namespace AspxMvc
             {
                 ddlPeriodicidad.SelectedValue = seleccion.ToString();
                 if (renovacionActual != null) AplicarPeriodicidadRenovacion(renovacionActual, seleccion);
+                ActualizarMensajeCoherenciaPeriodicidadDefinitiva(seleccion, true);
+            }
+        }
+
+        private bool ActualizarMensajeCoherenciaPeriodicidadDefinitiva(int seleccion, bool mostrarAlerta = false)
+        {
+            if (!EsVentaDefinitivaRetencionIva())
+                return true;
+
+            try
+            {
+                int a1, m1, a2, m2;
+                DateTime fDesde, fHasta;
+                string aIni = txtAnioInicio != null ? txtAnioInicio.SelectedValue : string.Empty;
+                string mIni = ddlMesInicio != null ? ddlMesInicio.SelectedValue : string.Empty;
+                string aFin = txtAnioFinal != null ? txtAnioFinal.SelectedValue : string.Empty;
+                string mFin = ddlMesFinal != null ? ddlMesFinal.SelectedValue : string.Empty;
+                GestionTributaria.OrdenesDevolucionesGestionService.ValidarYConstruirPeriodoRetencionIva(
+                    v.validaNumInt(ddlServicios.SelectedValue), aIni, mIni, aFin, mFin,
+                    out a1, out m1, out a2, out m2, out fDesde, out fHasta);
+
+                string detalleSemestre;
+                GestionTributaria.OrdenesDevolucionesGestionService.ValidarCoherenciaPeriodoYPeriodicidad(
+                    v.validaNumInt(ddlServicios.SelectedValue), seleccion, fDesde, fHasta, out detalleSemestre);
+                infoPeriodicidadComercial.MostrarDetallePeriodo("Período fiscal transferido del preanálisis: " + detalleSemestre, false);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                infoPeriodicidadComercial.MostrarDetallePeriodo(ex.Message, true);
+                if (mostrarAlerta) mostrarMensaje(ex.Message);
+                return false;
             }
         }
 
         private bool ValidarPeriodicidadComercial(bool permitirHistorica = true)
         {
             if (!UsarPeriodicidadComercial()) return true;
-            bool valida = PeriodicidadComercialServicio.Valida(v.validaNumInt(ddlServicios.SelectedValue),
-                v.validaNumInt(ddlPeriodicidad.SelectedValue),
+            int srvId = v.validaNumInt(ddlServicios.SelectedValue);
+            int sel = v.validaNumInt(ddlPeriodicidad.SelectedValue);
+            bool valida = PeriodicidadComercialServicio.Valida(srvId, sel,
                 permitirHistorica ? Convert.ToInt32(ViewState["PeriodicidadServicioOriginal"] ?? 0) : 0,
                 Convert.ToInt32(ViewState["PeriodicidadOriginal"] ?? 0));
-            if (!valida) mostrarMensaje("SELECCIONE UNA PERIODICIDAD PERMITIDA PARA EL SERVICIO");
-            return valida;
+            if (!valida)
+            {
+                mostrarMensaje("SELECCIONE UNA PERIODICIDAD PERMITIDA PARA EL SERVICIO");
+                return false;
+            }
+            return ActualizarMensajeCoherenciaPeriodicidadDefinitiva(sel, true);
         }
 
         private int? PeriodicidadComercialParaGuardar()

@@ -1489,12 +1489,32 @@ WHERE sec = @venta AND ISNULL(estadoEliminado, 'NO') <> 'SI';",
 
                         if (EsServicioRetencionIvaId(idServicio))
                         {
-                            if (!tieneAnioDesde || !tieneAnioHasta || mDesde <= 0 || mHasta <= 0)
+                            bool esPreanalisisInicial = estadoOrden == EstadoPreanalisis;
+                            bool tienePeriodoCompleto = tieneAnioDesde && tieneAnioHasta && mDesde > 0 && mHasta > 0;
+                            bool tienePeriodoParcial = !string.IsNullOrWhiteSpace(anio) || !string.IsNullOrWhiteSpace(mes)
+                                || !string.IsNullOrWhiteSpace(anioHasta) || !string.IsNullOrWhiteSpace(mesHasta);
+
+                            if (!esPreanalisisInicial && !tienePeriodoCompleto)
                                 throw new InvalidOperationException("La solicitud de devolución de IVA (Servicios 66 y 67) debe registrar año y mes inicial y final válidos; no se permite asignar un período por defecto.");
-                            fechaDesde = new DateTime(aDesde, mDesde, 1);
-                            fechaHasta = new DateTime(aHasta, mHasta, DateTime.DaysInMonth(aHasta, mHasta));
-                            if (fechaDesde > fechaHasta)
-                                throw new InvalidOperationException("El período inicial no puede ser posterior al período final.");
+
+                            if (tienePeriodoCompleto)
+                            {
+                                fechaDesde = new DateTime(aDesde, mDesde, 1);
+                                fechaHasta = new DateTime(aHasta, mHasta, DateTime.DaysInMonth(aHasta, mHasta));
+                                if (fechaDesde > fechaHasta)
+                                    throw new InvalidOperationException("El período inicial no puede ser posterior al período final.");
+                            }
+                            else if (tienePeriodoParcial)
+                            {
+                                throw new InvalidOperationException("El período fiscal ingresado está incompleto. Ingrese año y mes inicial y final válidos.");
+                            }
+                            else
+                            {
+                                // Solicitud inicial de preanálisis: Análisis registrará el período fiscal en Gestionar orden.
+                                // FechaDesde/FechaHasta son NOT NULL en GTORDENESDEVOLUCIONES; 1900-01-01 marca pendiente mientras GTCLIENTESSERVICIOS.anio/mes permanecen NULL.
+                                fechaDesde = new DateTime(1900, 1, 1);
+                                fechaHasta = new DateTime(1900, 1, 1);
+                            }
                         }
                         else
                         {
@@ -1626,7 +1646,7 @@ SELECT CAST(SCOPE_IDENTITY() AS int);",
                             new SqlParameter("@valorRecuperable", vRecuperable.HasValue ? (object)vRecuperable.Value : DBNull.Value),
                             new SqlParameter("@valorServicioPropuesto", vPropuesto.HasValue ? (object)vPropuesto.Value : DBNull.Value)), CultureInfo.InvariantCulture);
 
-                        string obsHistorial = "Creacion de orden comercial. Servicio: " + nombreServicio + ". Ejercicio: " + (!string.IsNullOrWhiteSpace(anio) ? anio.Trim() : fechaDesde.Year.ToString(CultureInfo.InvariantCulture))
+                        string obsHistorial = "Creacion de orden comercial. Servicio: " + nombreServicio + ". Ejercicio: " + (fechaDesde.Year <= 1900 ? "PENDIENTE DE REGISTRO EN PREANALISIS" : (!string.IsNullOrWhiteSpace(anio) ? anio.Trim() : fechaDesde.Year.ToString(CultureInfo.InvariantCulture)))
                             + (vRecuperable.HasValue ? ". Recuperable: $" + vRecuperable.Value.ToString("N2", CultureInfo.InvariantCulture) : (valorSaldoFavorEstimado.HasValue ? ". Saldo Estimado c869: $" + valorSaldoFavorEstimado.Value.ToString("N2", CultureInfo.InvariantCulture) : ""))
                             + (vPropuesto.HasValue ? ". Total a cobrar: $" + vPropuesto.Value.ToString("N2", CultureInfo.InvariantCulture) : "")
                             + (ordenOrigenId.HasValue ? ". Reliquidacion de Orden Origen #" + ordenOrigenId.Value : "");

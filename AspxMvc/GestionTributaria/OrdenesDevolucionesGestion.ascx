@@ -32,6 +32,34 @@
 <p style="padding:10px 12px;border:1px solid #b5d0e7;background:#eef7ff;border-radius:8px;font-weight:600;color:#075985;margin:8px 0;"><asp:Label ID="lblContacto" runat="server" /></p>
 <div style="padding:10px 12px;border:1px solid #f59f00;background:#fff8e1;border-radius:8px;font-weight:700;color:#7c5700;margin:8px 0;"><asp:Label ID="lblImporteVenta" runat="server" /></div>
                 <asp:Panel ID="pnlPreanalisis" runat="server"><p>Registre la estimación obtenida fuera del sistema. Este importe todavía no ha sido aprobado ni acreditado por el SRI.</p></asp:Panel>
+                <asp:Panel ID="pnlPeriodoPreanalisis" runat="server" Visible="false" CssClass="odg-box" style="border-color:#93c5fd;background:#f0f9ff;">
+                    <div class="odg-box-title">PERÍODO FISCAL DEL PREANÁLISIS *</div>
+                    <p style="margin:0;color:#475569;">Seleccione el rango fiscal exacto (Desde / Hasta) correspondiente al servicio solicitado. Es obligatorio antes de enviar el preanálisis y se conservará hasta la venta definitiva.</p>
+                    <div class="odg-grid-2">
+                        <div style="background:#ffffff;border:1px solid #dbeafe;border-radius:8px;padding:10px;display:grid;gap:8px;">
+                            <strong style="font-size:12px;color:#075985;">Desde *</strong>
+                            <div>
+                                <label style="font-size:11.5px;margin-bottom:4px;">Año inicial</label>
+                                <asp:DropDownList ID="ddlAnioDesdePre" runat="server" CssClass="odg-input" />
+                            </div>
+                            <div>
+                                <label style="font-size:11.5px;margin-bottom:4px;">Mes inicial</label>
+                                <asp:DropDownList ID="ddlMesDesdePre" runat="server" CssClass="odg-input" />
+                            </div>
+                        </div>
+                        <div style="background:#ffffff;border:1px solid #dbeafe;border-radius:8px;padding:10px;display:grid;gap:8px;">
+                            <strong style="font-size:12px;color:#075985;">Hasta *</strong>
+                            <div>
+                                <label style="font-size:11.5px;margin-bottom:4px;">Año final</label>
+                                <asp:DropDownList ID="ddlAnioHastaPre" runat="server" CssClass="odg-input" />
+                            </div>
+                            <div>
+                                <label style="font-size:11.5px;margin-bottom:4px;">Mes final</label>
+                                <asp:DropDownList ID="ddlMesHastaPre" runat="server" CssClass="odg-input" />
+                            </div>
+                        </div>
+                    </div>
+                </asp:Panel>
                 <asp:Panel ID="pnlImporte" runat="server"><label><asp:Label ID="lblImporte" runat="server" /></label><asp:TextBox ID="txtImporte" runat="server" CssClass="odg-input" inputmode="decimal" MaxLength="19" /></asp:Panel>
                 <asp:Panel ID="pnlCuadroCalculo" runat="server" Visible="false" CssClass="odg-box">
                     <div class="odg-box-title">Determinación de valores y cálculo de honorarios</div>

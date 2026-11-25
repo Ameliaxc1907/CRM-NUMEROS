@@ -3555,6 +3555,141 @@
                                         <label>Saldo a pagar</label>
                                         <asp:Label ID="lblSaldo" runat="server" CssClass="text-bold-blue"></asp:Label>
                                     </div>
+
+                                    <asp:Panel ID="pnlCambioTarifaDefinitiva" runat="server" Visible="False" style="grid-column:1 / -1;margin-top:10px;padding:12px 14px;border:1px solid #cbd5e1;border-radius:10px;background:#f8fafc;">
+                                        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+                                            <span style="font-size:12px;font-weight:800;color:#0f172a;letter-spacing:.03em;text-transform:uppercase;">Tarifa y autorización de cambio (Retención IVA)</span>
+                                            <asp:Label ID="lblCTEstadoBadge" runat="server" style="padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;" />
+                                        </div>
+                                        <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;font-size:12px;margin-bottom:8px;">
+                                            <div style="background:#ffffff;border:1px solid #e2e8f0;border-radius:8px;padding:7px 9px;">
+                                                <div style="color:#64748b;font-size:11px;font-weight:600;">Valor recuperable confirmado</div>
+                                                <asp:Label ID="lblCTValorRecuperable" runat="server" style="font-weight:800;color:#0f172a;" />
+                                            </div>
+                                            <div style="background:#ffffff;border:1px solid #e2e8f0;border-radius:8px;padding:7px 9px;">
+                                                <div style="color:#64748b;font-size:11px;font-weight:600;">Tarifa calculada automáticamente</div>
+                                                <asp:Label ID="lblCTTarifaOriginal" runat="server" style="font-weight:800;color:#0369a1;" />
+                                            </div>
+                                            <div style="background:#ffffff;border:1px solid #e2e8f0;border-radius:8px;padding:7px 9px;">
+                                                <div style="color:#64748b;font-size:11px;font-weight:600;">Honorarios tarifa original (con IVA)</div>
+                                                <asp:Label ID="lblCTHonorariosOriginales" runat="server" style="font-weight:800;color:#0f172a;" />
+                                            </div>
+                                        </div>
+                                        <asp:Panel ID="pnlCTDetalleSolicitud" runat="server" Visible="False" style="margin-bottom:8px;padding:9px 11px;border-radius:8px;font-size:12px;line-height:1.45;">
+                                            <div>
+                                                <strong>Tarifa solicitada:</strong> <asp:Label ID="lblCTTarifaSolicitada" runat="server" /> &middot;
+                                                <strong>Solicitado por:</strong> <asp:Label ID="lblCTSolicitante" runat="server" />
+                                            </div>
+                                            <div style="margin-top:3px;"><strong>Motivo:</strong> <asp:Label ID="lblCTMotivo" runat="server" /></div>
+                                            <asp:Label ID="lblCTResolucionDetalle" runat="server" Visible="False" style="display:block;margin-top:4px;font-weight:600;" />
+                                            <asp:HyperLink ID="hlCTPropuestaActualizada" runat="server" Visible="False" Target="_blank" style="display:inline-block;margin-top:6px;padding:5px 10px;border-radius:6px;background:#ecfeff;border:1px solid #67e8f9;color:#0e7490;font-weight:700;font-size:11.5px;text-decoration:none;">Ver / Descargar propuesta comercial formal actualizada (PDF)</asp:HyperLink>
+                                        </asp:Panel>
+                                        <asp:Panel ID="pnlCTContrapropuesta" runat="server" Visible="False" style="margin-bottom:10px;padding:12px 14px;border-radius:10px;background:#f0f9ff;border:1.5px solid #38bdf8;font-size:12px;">
+                                            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+                                                <span style="font-size:12px;font-weight:800;color:#075985;letter-spacing:.03em;text-transform:uppercase;">CONTRAPROPUESTA DE TARIFA &middot; PENDIENTE DE RESPUESTA DEL CLIENTE</span>
+                                                <asp:Label ID="lblCTContraRonda" runat="server" style="padding:2px 8px;border-radius:999px;background:#e0f2fe;border:1px solid #7dd3fc;color:#075985;font-size:11px;font-weight:700;" />
+                                            </div>
+                                            <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:8px;">
+                                                <div style="background:#ffffff;border:1px solid #bae6fd;border-radius:7px;padding:7px 9px;">
+                                                    <div style="color:#64748b;font-size:10.5px;font-weight:600;">Tarifa original sistema</div>
+                                                    <asp:Label ID="lblCTContraTarifaOrig" runat="server" style="font-weight:800;color:#0f172a;" />
+                                                </div>
+                                                <div style="background:#ffffff;border:1px solid #bae6fd;border-radius:7px;padding:7px 9px;">
+                                                    <div style="color:#64748b;font-size:10.5px;font-weight:600;">Solicitada inicialmente</div>
+                                                    <asp:Label ID="lblCTContraTarifaSol" runat="server" style="font-weight:800;color:#475569;" />
+                                                </div>
+                                                <div style="background:#ffffff;border:1px solid #38bdf8;border-radius:7px;padding:7px 9px;">
+                                                    <div style="color:#0369a1;font-size:10.5px;font-weight:700;">Tarifa alternativa propuesta</div>
+                                                    <asp:Label ID="lblCTContraTarifaProp" runat="server" style="font-weight:800;color:#075985;font-size:13px;" />
+                                                </div>
+                                                <div style="background:#ffffff;border:1px solid #bae6fd;border-radius:7px;padding:7px 9px;">
+                                                    <div style="color:#64748b;font-size:10.5px;font-weight:600;">Honorarios resultantes</div>
+                                                    <asp:Label ID="lblCTContraHonorarios" runat="server" style="font-weight:800;color:#075985;" />
+                                                </div>
+                                            </div>
+                                            <div style="background:#ffffff;border:1px solid #bae6fd;border-radius:7px;padding:8px 10px;margin-bottom:10px;line-height:1.45;color:#0f172a;">
+                                                <div><strong>Motivo de la contrapropuesta:</strong> <asp:Label ID="lblCTContraMotivo" runat="server" /></div>
+                                                <div style="margin-top:4px;color:#475569;font-size:11.5px;">
+                                                    <strong>Autorizador:</strong> <asp:Label ID="lblCTContraAutorizador" runat="server" /> &middot;
+                                                    <strong>Fecha respuesta interna:</strong> <asp:Label ID="lblCTContraFecha" runat="server" />
+                                                </div>
+                                            </div>
+                                            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                                                <asp:Button ID="btnAceptarContrapropuesta" runat="server" Text="Cliente acepta la contrapropuesta" CssClass="btn-modern" CausesValidation="False" UseSubmitBehavior="False"
+                                                    OnClientClick="return confirm('¿Confirma que el cliente ACEPTA la contrapropuesta de tarifa? Se aplicará de forma definitiva y se habilitará la propuesta comercial actualizada.');"
+                                                    OnClick="btnAceptarContrapropuesta_Click"
+                                                    style="background:#059669;color:#ffffff;border:none;font-weight:700;" />
+                                                <button type="button" id="btnMostrarNoAceptaContrapropuesta" class="btn-modern"
+                                                    onclick="var p=document.getElementById('divCTNoAceptaOpciones'); if(p){p.style.display=(p.style.display==='none'||!p.style.display)?'block':'none';}"
+                                                    style="background:#fff7ed;border:1px solid #fdba74;color:#9a3412;font-weight:700;">
+                                                    Cliente no acepta la contrapropuesta
+                                                </button>
+                                            </div>
+                                            <div id="divCTNoAceptaOpciones" style="display:none;margin-top:10px;padding:10px 12px;border-radius:8px;background:#ffffff;border:1px solid #fed7aa;">
+                                                <div style="font-size:11.5px;font-weight:800;color:#9a3412;margin-bottom:8px;text-transform:uppercase;">Opciones ante no aceptación del cliente</div>
+                                                <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;">
+                                                    <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:10px;">
+                                                        <div style="font-weight:800;color:#1e3a8a;margin-bottom:6px;">1. Continuar negociando</div>
+                                                        <div style="font-size:11px;color:#475569;margin-bottom:6px;">Envíe una nueva propuesta tarifaria a Administrador y Gerencia General conservando el historial.</div>
+                                                        <label style="display:block;font-size:11px;font-weight:700;color:#0f172a;margin-bottom:3px;">Nueva tarifa solicitada (%) *</label>
+                                                        <asp:TextBox ID="txtCTNuevaTarifaNeg" runat="server" CssClass="input-modern-full" placeholder="Ej. 9.50" inputmode="decimal" oninput="filtrarNumeroDecimal(this);" onkeypress="return permitirNumeroDecimal(event,this)" />
+                                                        <label style="display:block;font-size:11px;font-weight:700;color:#0f172a;margin:6px 0 3px 0;">Nueva justificación * (mínimo 5 caracteres)</label>
+                                                        <asp:TextBox ID="txtCTNuevoMotivoNeg" runat="server" CssClass="input-modern-full" TextMode="MultiLine" Rows="2" MaxLength="500" placeholder="Explique el nuevo acuerdo negociado con el cliente..." />
+                                                        <asp:Button ID="btnContinuarNegociandoTarifa" runat="server" Text="Enviar nueva ronda a autorización" CssClass="btn-modern" CausesValidation="False" UseSubmitBehavior="False"
+                                                            OnClientClick="return validarContinuarNegociandoCT();" OnClick="btnContinuarNegociandoTarifa_Click"
+                                                            style="margin-top:8px;background:#1d4ed8;color:#ffffff;border:none;font-weight:700;width:100%;" />
+                                                    </div>
+                                                    <div style="background:#fef2f2;border:1px solid #fecaca;border-radius:8px;padding:10px;">
+                                                        <div style="font-weight:800;color:#991b1b;margin-bottom:6px;">2. Finalizar la oportunidad</div>
+                                                        <div style="font-size:11px;color:#7f1d1d;margin-bottom:6px;">Cierra la orden sin venta definitiva, sin anticipo y sin enviar a Análisis, conservando toda la trazabilidad.</div>
+                                                        <label style="display:block;font-size:11px;font-weight:700;color:#7f1d1d;margin-bottom:3px;">Motivo de cierre sin venta * (mínimo 5 caracteres)</label>
+                                                        <asp:TextBox ID="txtCTMotivoFinalizarOportunidad" runat="server" CssClass="input-modern-full" TextMode="MultiLine" Rows="3" MaxLength="500" placeholder="Indique el motivo por el cual el cliente no aceptó continuar..." />
+                                                        <asp:Button ID="btnFinalizarOportunidadTarifa" runat="server" Text="Finalizar oportunidad sin venta" CssClass="btn-modern" CausesValidation="False" UseSubmitBehavior="False"
+                                                            OnClientClick="return validarFinalizarOportunidadCT();" OnClick="btnFinalizarOportunidadTarifa_Click"
+                                                            style="margin-top:8px;background:#dc2626;color:#ffffff;border:none;font-weight:700;width:100%;" />
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </asp:Panel>
+                                        <asp:Panel ID="pnlCTHistorialRondas" runat="server" Visible="False" style="margin-bottom:8px;padding:8px 10px;border-radius:8px;background:#ffffff;border:1px solid #cbd5e1;font-size:11.5px;">
+                                            <div style="font-weight:800;color:#334155;margin-bottom:4px;text-transform:uppercase;font-size:11px;">Historial de rondas de negociación tarifaria</div>
+                                            <asp:Literal ID="litCTHistorialRondas" runat="server" />
+                                        </asp:Panel>
+                                        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+                                            <span style="font-size:11.5px;color:#475569;">La tarifa automática solo puede modificarse previa autorización de Administrador o Gerencia General.</span>
+                                            <asp:Button ID="btnAbrirModalCambioTarifa" runat="server" Text="Solicitar cambio de tarifa" CssClass="btn-modern" CausesValidation="False" OnClick="btnAbrirModalCambioTarifa_Click" style="background:#eff6ff;border:1px solid #93c5fd;color:#1d4ed8;font-weight:700;" />
+                                        </div>
+                                        <script type="text/javascript">
+                                            function validarContinuarNegociandoCT() {
+                                                var txtT = document.getElementById('<%= txtCTNuevaTarifaNeg.ClientID %>');
+                                                var txtM = document.getElementById('<%= txtCTNuevoMotivoNeg.ClientID %>');
+                                                if (!txtT || !txtM) return true;
+                                                var raw = (txtT.value || '').trim().replace(',', '.');
+                                                var val = parseFloat(raw);
+                                                if (raw === '' || isNaN(val) || val <= 0 || val > 100) {
+                                                    alert('Ingrese una nueva tarifa solicitada válida mayor a 0% y hasta 100%.');
+                                                    txtT.focus();
+                                                    return false;
+                                                }
+                                                if ((txtM.value || '').trim().length < 5) {
+                                                    alert('Ingrese la nueva justificación (mínimo 5 caracteres).');
+                                                    txtM.focus();
+                                                    return false;
+                                                }
+                                                return confirm('¿Confirma registrar la no aceptación del cliente y enviar una nueva ronda de solicitud con tarifa ' + val.toFixed(2) + '%?');
+                                            }
+                                            function validarFinalizarOportunidadCT() {
+                                                var txtF = document.getElementById('<%= txtCTMotivoFinalizarOportunidad.ClientID %>');
+                                                if (!txtF) return true;
+                                                if ((txtF.value || '').trim().length < 5) {
+                                                    alert('Ingrese el motivo de cierre sin venta (mínimo 5 caracteres).');
+                                                    txtF.focus();
+                                                    return false;
+                                                }
+                                                return confirm('¿Confirma FINALIZAR la oportunidad sin venta definitiva? La orden quedará cerrada conservando todo el historial.');
+                                            }
+                                        </script>
+                                    </asp:Panel>
                                 </asp:Panel>
 
                             </div>
@@ -4371,6 +4506,10 @@
             <asp:PostBackTrigger ControlID="btnSubirDocumentoDevolucion" />
             <asp:PostBackTrigger ControlID="btnSubirAutorizacionFirmada" />
             <asp:PostBackTrigger ControlID="btnCargarDocumentoFirmado" />
+            <asp:PostBackTrigger ControlID="btnAbrirModalCambioTarifa" />
+            <asp:PostBackTrigger ControlID="btnAceptarContrapropuesta" />
+            <asp:PostBackTrigger ControlID="btnContinuarNegociandoTarifa" />
+            <asp:PostBackTrigger ControlID="btnFinalizarOportunidadTarifa" />
             <asp:PostBackTrigger ControlID="Button2" />
             <asp:PostBackTrigger ControlID="Button4" />
         </Triggers>
@@ -4500,6 +4639,127 @@
                 return true;
             }
             recalcularAnticipoPorcentajeModal();
+        </script>
+    </asp:Panel>
+    <asp:Panel ID="pnlModalCambioTarifa" runat="server" Visible="False">
+        <div style="position:fixed;inset:0;background:rgba(15,23,42,.58);z-index:9999910;display:flex;align-items:center;justify-content:center;padding:16px;">
+            <div style="background:#ffffff;border-radius:12px;width:min(600px,100%);max-height:92vh;overflow-y:auto;box-shadow:0 24px 60px rgba(15,23,42,.28);border:1px solid #cbd5e1;">
+                <div style="padding:16px 20px;background:#1e3a8a;color:#ffffff;border-radius:12px 12px 0 0;display:flex;justify-content:space-between;align-items:center;">
+                    <h3 style="margin:0;font-size:15px;font-weight:800;letter-spacing:.04em;">SOLICITAR AUTORIZACIÓN DE CAMBIO DE TARIFA</h3>
+                    <asp:Button ID="btnCerrarModalCambioTarifaX" runat="server" Text="×" CausesValidation="False" OnClick="btnCerrarModalCambioTarifa_Click" style="background:transparent;border:none;color:#ffffff;font-size:20px;cursor:pointer;line-height:1;" />
+                </div>
+                <div style="padding:18px 20px;">
+                    <p style="margin:0 0 12px 0;font-size:12.5px;color:#1e293b;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:10px 12px;">
+                        Al enviar esta solicitud se guardará el borrador de la venta definitiva y no podrá cerrarse ni enviarse a Cobranza o Análisis hasta que <strong>ADMINISTRADOR</strong> o <strong>GERENCIA GENERAL</strong> la autorice o rechace.
+                    </p>
+                    <asp:HiddenField ID="hfModalCTValorRecuperable" runat="server" Value="0" />
+                    <asp:HiddenField ID="hfModalCTTarifaOriginal" runat="server" Value="0" />
+                    <asp:HiddenField ID="hfModalCTPorcentajeIva" runat="server" Value="15" />
+                    <asp:Label ID="lblModalCTError" runat="server" Visible="False" style="display:block;margin-bottom:12px;padding:8px 12px;border-radius:6px;background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;font-size:12.5px;font-weight:600;" />
+                    <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:10px 12px;margin-bottom:12px;font-size:12px;">
+                        <div>
+                            <div style="color:#64748b;font-weight:600;">Valor recuperable</div>
+                            <asp:Label ID="lblModalCTRecuperable" runat="server" style="font-weight:800;color:#0f172a;" />
+                        </div>
+                        <div>
+                            <div style="color:#64748b;font-weight:600;">Tarifa automática</div>
+                            <asp:Label ID="lblModalCTTarifaOrig" runat="server" style="font-weight:800;color:#0369a1;" />
+                        </div>
+                        <div>
+                            <div style="color:#64748b;font-weight:600;">Honorarios originales</div>
+                            <asp:Label ID="lblModalCTHonOrig" runat="server" style="font-weight:800;color:#0f172a;" />
+                        </div>
+                    </div>
+                    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;">
+                        <div class="form-item">
+                            <label class="label-modern">Tarifa alternativa solicitada (%) *</label>
+                            <asp:TextBox ID="txtModalTarifaSolicitada" runat="server" CssClass="input-modern-full" placeholder="Ej. 8.50" inputmode="decimal" oninput="filtrarNumeroDecimal(this);recalcularModalCambioTarifa();" onchange="recalcularModalCambioTarifa();" onkeypress="return permitirNumeroDecimal(event,this)" />
+                        </div>
+                        <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:8px 10px;font-size:12px;">
+                            <div style="display:flex;justify-content:space-between;padding:2px 0;">
+                                <span style="color:#475569;">Honorarios base nuevos:</span>
+                                <span id="spnModalCTHonBaseNuevo" style="font-weight:700;color:#0f172a;">USD 0,00</span>
+                            </div>
+                            <div style="display:flex;justify-content:space-between;padding:2px 0;">
+                                <span style="color:#475569;">Total estimado con IVA:</span>
+                                <span id="spnModalCTTotalNuevo" style="font-weight:800;color:#1d4ed8;">USD 0,00</span>
+                            </div>
+                            <div style="display:flex;justify-content:space-between;padding:2px 0;border-top:1px solid #dbeafe;margin-top:2px;">
+                                <span style="color:#475569;">Diferencia (base):</span>
+                                <span id="spnModalCTDiferencia" style="font-weight:700;color:#0f172a;">USD 0,00</span>
+                            </div>
+                        </div>
+                        <div class="form-item" style="grid-column:1 / -1;">
+                            <label class="label-modern">Motivo de la solicitud * (mínimo 5 caracteres)</label>
+                            <asp:TextBox ID="txtModalMotivoCambioTarifa" runat="server" CssClass="input-modern-full" TextMode="MultiLine" Rows="3" MaxLength="500" placeholder="Explique el motivo comercial o acuerdo que justifica solicitar una tarifa distinta a la tabla..." />
+                        </div>
+                    </div>
+                    <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:16px;padding-top:12px;border-top:1px solid #e2e8f0;">
+                        <asp:Button ID="btnCerrarModalCambioTarifa" runat="server" Text="Cancelar" CssClass="btn-modern" CausesValidation="False" OnClick="btnCerrarModalCambioTarifa_Click" />
+                        <asp:Button ID="btnEnviarSolicitudCambioTarifa" runat="server" Text="Enviar solicitud de autorización" CssClass="btn-modern btn-flow" CausesValidation="False" UseSubmitBehavior="False" OnClientClick="if(!validarModalCambioTarifa()){return false;}if(this.dataset.enviando==='1'){return false;}this.dataset.enviando='1';this.value='Enviando...';" OnClick="btnEnviarSolicitudCambioTarifa_Click" />
+                    </div>
+                </div>
+            </div>
+        </div>
+        <script type="text/javascript">
+            function recalcularModalCambioTarifa() {
+                var hfRec = document.getElementById('<%= hfModalCTValorRecuperable.ClientID %>');
+                var hfOrig = document.getElementById('<%= hfModalCTTarifaOriginal.ClientID %>');
+                var hfIva = document.getElementById('<%= hfModalCTPorcentajeIva.ClientID %>');
+                var txtTar = document.getElementById('<%= txtModalTarifaSolicitada.ClientID %>');
+                var spnBase = document.getElementById('spnModalCTHonBaseNuevo');
+                var spnTot = document.getElementById('spnModalCTTotalNuevo');
+                var spnDif = document.getElementById('spnModalCTDiferencia');
+                if (!hfRec || !txtTar) return;
+                var rec = parseFloat((hfRec.value || '0').replace(',', '.')) || 0;
+                var tOrig = parseFloat((hfOrig.value || '0').replace(',', '.')) || 0;
+                var iva = parseFloat((hfIva.value || '15').replace(',', '.')) || 15;
+                var tNew = parseFloat((txtTar.value || '').trim().replace(',', '.'));
+                var fmt = function (v) { return 'USD ' + Number(v || 0).toLocaleString('es-EC', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
+                if (isNaN(tNew) || tNew <= 0 || tNew > 100) {
+                    if (spnBase) spnBase.textContent = fmt(0);
+                    if (spnTot) spnTot.textContent = fmt(0);
+                    if (spnDif) spnDif.textContent = fmt(0);
+                    return;
+                }
+                var honOrig = Math.round((rec * tOrig / 100) * 100 + Number.EPSILON) / 100;
+                var honNew = Math.round((rec * tNew / 100) * 100 + Number.EPSILON) / 100;
+                var totNew = Math.round((honNew * (1 + iva / 100)) * 100 + Number.EPSILON) / 100;
+                var dif = Math.round((honNew - honOrig) * 100 + Number.EPSILON) / 100;
+                if (spnBase) spnBase.textContent = fmt(honNew);
+                if (spnTot) spnTot.textContent = fmt(totNew);
+                if (spnDif) {
+                    spnDif.textContent = (dif >= 0 ? '+' : '') + fmt(dif) + ' (' + (tNew - tOrig >= 0 ? '+' : '') + (tNew - tOrig).toFixed(2) + ' pp)';
+                    spnDif.style.color = dif < 0 ? '#b91c1c' : (dif > 0 ? '#047857' : '#0f172a');
+                }
+            }
+            function validarModalCambioTarifa() {
+                var txtTar = document.getElementById('<%= txtModalTarifaSolicitada.ClientID %>');
+                var txtMot = document.getElementById('<%= txtModalMotivoCambioTarifa.ClientID %>');
+                var hfOrig = document.getElementById('<%= hfModalCTTarifaOriginal.ClientID %>');
+                if (!txtTar || !txtMot) return true;
+                var raw = (txtTar.value || '').trim().replace(',', '.');
+                var val = parseFloat(raw);
+                var orig = hfOrig ? (parseFloat((hfOrig.value || '0').replace(',', '.')) || 0) : 0;
+                if (raw === '' || isNaN(val) || val <= 0 || val > 100) {
+                    alert('Ingrese una tarifa alternativa válida mayor a 0% y hasta 100%.');
+                    txtTar.focus();
+                    return false;
+                }
+                if (Math.abs(val - orig) < 0.0001) {
+                    alert('La tarifa solicitada debe ser diferente a la tarifa calculada automáticamente (' + orig.toFixed(2) + '%).');
+                    txtTar.focus();
+                    return false;
+                }
+                var mot = (txtMot.value || '').trim();
+                if (mot.length < 5) {
+                    alert('Ingrese el motivo de la solicitud (mínimo 5 caracteres).');
+                    txtMot.focus();
+                    return false;
+                }
+                return true;
+            }
+            recalcularModalCambioTarifa();
         </script>
     </asp:Panel>
     <asp:Panel ID="pnlRenovacion" runat="server" Visible="false" CssClass="renovacion-confirmacion">

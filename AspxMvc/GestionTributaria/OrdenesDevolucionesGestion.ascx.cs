@@ -22,10 +22,10 @@ namespace AspxMvc.GestionTributaria
             txtValorRecuperableCalc, txtValorConfirmarLectorDoc, txtTasaCalc, txtDescuentoCalc, txtCargoExtraCalc,
             txtMontoPago, txtFechaPago, txtReferenciaPago, txtObservacionPago;
         protected GridView gvOrdenes, gvHistorial, gvExpediente, gvComprobantesLectorDoc;
-        protected Panel pnlContenido, pnlModal, pnlImporte, pnlPreanalisis, pnlDecision, pnlObservaciones, pnlTramite, pnlDestino, pnlExpediente, pnlRechazoMotivo, pnlVisorModal, pnlResumenPago, pnlCargaDocumentoExpediente,
+        protected Panel pnlContenido, pnlModal, pnlImporte, pnlPreanalisis, pnlPeriodoPreanalisis, pnlDecision, pnlObservaciones, pnlTramite, pnlDestino, pnlExpediente, pnlRechazoMotivo, pnlVisorModal, pnlResumenPago, pnlCargaDocumentoExpediente,
             pnlCuadroCalculo, pnlLectorDocIva, pnlResultadoLectorDoc, pnlTasa9ColaboradorCalc, pnlResumenCalculoReadOnly, pnlRegistroPagoCliente, pnlMotivoRecalculo, pnlPropuestaComercial;
         protected HiddenField hfVenta, hfDocRechazoId, hfPagoToken;
-        protected DropDownList ddlDecision, ddlTipoDocumento, ddlIvaCalc, ddlColaboradorTasa9Calc, ddlMetodoPago;
+        protected DropDownList ddlDecision, ddlTipoDocumento, ddlIvaCalc, ddlColaboradorTasa9Calc, ddlMetodoPago, ddlAnioDesdePre, ddlMesDesdePre, ddlAnioHastaPre, ddlMesHastaPre;
         protected FileUpload archivo, fuDocumentoExpediente, fuComprobanteSri, fuComprobantePago, fuLectorDocIva;
         protected HyperLink lnkEvidencia, lnkHistorial, lnkCartera, lnkLiquidacion, lnkDescargarPropuesta360;
         protected CheckBox chkEnLinea, chkSolicitarTasa9Calc;
@@ -308,6 +308,12 @@ namespace AspxMvc.GestionTributaria
                 lblValorRecuperableCalcTitulo.Text = esGrupo1 ? "Valor a recuperar (USD)" : "Valor según preanálisis (USD)";
             pnlResumenCalculoReadOnly.Visible = esIvaEspecial && Bandeja == "DEVUELTAS";
             pnlPreanalisis.Visible = Bandeja == "ANALISIS";
+            if (pnlPeriodoPreanalisis != null)
+            {
+                pnlPeriodoPreanalisis.Visible = Bandeja == "ANALISIS" && OrdenesDevolucionesService.EsServicioRetencionIvaId(servicioId);
+                if (pnlPeriodoPreanalisis.Visible)
+                    ConfigurarPeriodoPreanalisis(fila);
+            }
             pnlDecision.Visible = Bandeja == "DEVUELTAS";
             pnlObservaciones.Visible = !(Bandeja == "DEVUELTAS" && esIvaEspecial);
             pnlRegistroPagoCliente.Visible = Bandeja == "DEVUELTAS" && !esGrupo1
@@ -349,6 +355,54 @@ namespace AspxMvc.GestionTributaria
             lnkLiquidacion.Visible = seguimiento && fila["TramiteLiquidacionId"] != DBNull.Value
                 && OrdenesDevolucionesService.EsServicioRentaPorDescripcion(Convert.ToString(fila["Servicio"]));
             lnkLiquidacion.NavigateUrl = "~/GestionTributaria/LiquidacionDevoluciones.aspx?idTramite=" + Convert.ToString(fila["TramiteLiquidacionId"]);
+        }
+
+        private void ConfigurarPeriodoPreanalisis(DataRow fila)
+        {
+            if (ddlAnioDesdePre == null || ddlMesDesdePre == null || ddlAnioHastaPre == null || ddlMesHastaPre == null)
+                return;
+
+            ddlAnioDesdePre.Items.Clear();
+            ddlAnioHastaPre.Items.Clear();
+            ddlAnioDesdePre.Items.Add(new ListItem("Seleccione año", ""));
+            ddlAnioHastaPre.Items.Add(new ListItem("Seleccione año", ""));
+            int anioMax = DateTime.Today.Year + 2;
+            for (int y = anioMax; y >= 2015; y--)
+            {
+                string ys = y.ToString(CultureInfo.InvariantCulture);
+                ddlAnioDesdePre.Items.Add(new ListItem(ys, ys));
+                ddlAnioHastaPre.Items.Add(new ListItem(ys, ys));
+            }
+
+            ddlMesDesdePre.Items.Clear();
+            ddlMesHastaPre.Items.Clear();
+            ddlMesDesdePre.Items.Add(new ListItem("Seleccione mes", ""));
+            ddlMesHastaPre.Items.Add(new ListItem("Seleccione mes", ""));
+            for (int m = 1; m <= 12; m++)
+            {
+                string val = m.ToString(CultureInfo.InvariantCulture);
+                string txt = OrdenesDevolucionesGestionService.DescribirNombreMesFiscal(m);
+                ddlMesDesdePre.Items.Add(new ListItem(txt, val));
+                ddlMesHastaPre.Items.Add(new ListItem(txt, val));
+            }
+
+            // Cargar solo si el registro ya posee un período fiscal confirmado previamente (nunca autoseleccionar año actual)
+            string a1 = fila.Table.Columns.Contains("AnioInicio") ? Convert.ToString(fila["AnioInicio"]).Trim() : string.Empty;
+            string m1 = fila.Table.Columns.Contains("MesInicio") ? Convert.ToString(fila["MesInicio"]).Trim() : string.Empty;
+            string a2 = fila.Table.Columns.Contains("AnioHasta") ? Convert.ToString(fila["AnioHasta"]).Trim() : string.Empty;
+            string m2 = fila.Table.Columns.Contains("MesHasta") ? Convert.ToString(fila["MesHasta"]).Trim() : string.Empty;
+
+            int m1Num = OrdenesDevolucionesService.NumeroMes(m1);
+            int m2Num = OrdenesDevolucionesService.NumeroMes(m2);
+            if (!string.IsNullOrEmpty(a1) && m1Num >= 1 && !string.IsNullOrEmpty(a2) && m2Num >= 1)
+            {
+                if (ddlAnioDesdePre.Items.FindByValue(a1) == null) ddlAnioDesdePre.Items.Add(new ListItem(a1, a1));
+                ddlAnioDesdePre.SelectedValue = a1;
+                ddlMesDesdePre.SelectedValue = m1Num.ToString(CultureInfo.InvariantCulture);
+                if (ddlAnioHastaPre.Items.FindByValue(a2) == null) ddlAnioHastaPre.Items.Add(new ListItem(a2, a2));
+                ddlAnioHastaPre.SelectedValue = a2;
+                ddlMesHastaPre.SelectedValue = m2Num.ToString(CultureInfo.InvariantCulture);
+            }
         }
 
         private void CargarCatalogosCalculo()
@@ -856,8 +910,13 @@ namespace AspxMvc.GestionTributaria
                         else
                         {
                             decimal importe = OrdenesDevolucionesGestionService.Importe(txtImporte.Text, true);
+                            bool usaPeriodoPre = pnlPeriodoPreanalisis != null && pnlPeriodoPreanalisis.Visible;
+                            string aIniPre = usaPeriodoPre && ddlAnioDesdePre != null ? ddlAnioDesdePre.SelectedValue : null;
+                            string mIniPre = usaPeriodoPre && ddlMesDesdePre != null ? ddlMesDesdePre.SelectedValue : null;
+                            string aFinPre = usaPeriodoPre && ddlAnioHastaPre != null ? ddlAnioHastaPre.SelectedValue : null;
+                            string mFinPre = usaPeriodoPre && ddlMesHastaPre != null ? ddlMesHastaPre.SelectedValue : null;
                             OrdenesDevolucionesGestionService.GuardarPreanalisis(venta, importe, txtObservacion.Text, evidencia, Usuario,
-                                enviar ? "AUTO" : null);
+                                enviar ? "AUTO" : null, aIniPre, mIniPre, aFinPre, mFinPre);
                         }
                         if (enviar)
                         {

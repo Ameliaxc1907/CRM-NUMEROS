@@ -24,7 +24,7 @@
     <div class="declaration-iva-body">
         <div class="declaration-iva-periodicity">
             <label class="label-modern">Periodicidad del servicio <span class="required-mark">*</span></label>
-            <asp:RadioButtonList ID="opciones" runat="server" RepeatDirection="Horizontal" RepeatLayout="Table" CssClass="iva-periodicity-options" OnSelectedIndexChanged="SeleccionCambio" />
+            <asp:RadioButtonList ID="opciones" runat="server" AutoPostBack="true" RepeatDirection="Horizontal" RepeatLayout="Table" CssClass="iva-periodicity-options" OnSelectedIndexChanged="SeleccionCambio" />
             <asp:Label ID="historica" runat="server" Visible="false" CssClass="service-parameter-help" />
         </div>
     </div>

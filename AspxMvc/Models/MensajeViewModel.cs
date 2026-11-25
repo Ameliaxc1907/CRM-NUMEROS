@@ -27,6 +27,9 @@ namespace AspxMvc.Models
         public bool IsRead { get; set; } // <--- NUEVA PROPIEDAD
         public int PartnerId { get; set; }
         public string PartnerName { get; set; }
+        public string TipoElemento { get; set; } // MENSAJE | NOTIFICACION | SOLICITUD_AUTORIZACION
+        public string EstadoSolicitud { get; set; } // PENDIENTE | APROBADA | RECHAZADA
+        public int? SolicitudAutorizacionId { get; set; }
     }
 
     // Clase para la respuesta AJAX de la lista de mensajes

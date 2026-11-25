@@ -2025,6 +2025,7 @@
     </Compile>
     <Compile Include="GestionTributaria\PropuestaComercialRetencionIvaService.cs" />
     <Compile Include="GestionTributaria\DocumentoFirmadoClienteService.cs" />
+    <Compile Include="GestionTributaria\CambioTarifaAutorizacionService.cs" />
     <Compile Include="GestionTributaria\PropuestaComercialPdf.ashx.cs">
       <DependentUpon>PropuestaComercialPdf.ashx</DependentUpon>
     </Compile>

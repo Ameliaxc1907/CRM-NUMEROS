@@ -527,9 +527,12 @@
                     }
 
                     data.Messages.forEach(msg => {
-                        // 🚨 MODIFICACIÓN AQUÍ: Añadir data-msgid al div contenedor
-                        const $msg = $(`<div class="pending-message" data-msgid="${msg.MessageId}">
-                             <p><strong>De: <a href="#" class="reply-sender-link"
+                        const tipo = msg.TipoElemento || 'MENSAJE';
+                        const badgeHtml = tipo === 'SOLICITUD_AUTORIZACION'
+                            ? '<span style="display:inline-block;padding:1px 6px;border-radius:999px;font-size:10px;font-weight:800;margin-right:6px;background:#fef3c7;color:#92400e;border:1px solid #fcd34d;">SOLICITUD DE AUTORIZACIÓN</span>'
+                            : (tipo === 'NOTIFICACION' ? '<span style="display:inline-block;padding:1px 6px;border-radius:999px;font-size:10px;font-weight:800;margin-right:6px;background:#e0f2fe;color:#075985;border:1px solid #bae6fd;">NOTIFICACIÓN</span>' : '');
+                        const $msg = $(`<div class="pending-message" data-msgid="${msg.MessageId}" data-tipo="${tipo}" data-solid="${msg.SolicitudAutorizacionId || ''}">
+                             <p>${badgeHtml}<strong>De: <a href="#" class="reply-sender-link"
                              data-id="${msg.SenderId}" data-name="${msg.SenderName}">
                              ${msg.SenderName}
                             </a></strong> (${msg.Date})</p>
@@ -548,9 +551,24 @@
 
                         const $link = $(this);
                         const $messageDiv = $link.closest('.pending-message');
+                        const tipo = $messageDiv.data('tipo');
+                        const solId = $messageDiv.data('solid');
+                        const messageId = $messageDiv.data('msgid');
+                        if (tipo === 'SOLICITUD_AUTORIZACION' && solId) {
+                            $('#iframeTodosMensajes').attr('src', '@Url.Action("Index", "Mensajes", new { popup = 1 })' + '&tab=autorizaciones&solicitudId=' + encodeURIComponent(solId));
+                            $('#modalMensajes').hide();
+                            $('#modalTodosMensajes').show();
+                            return;
+                        }
+                        if (tipo === 'NOTIFICACION') {
+                            markMessageAsReadHome(messageId, $messageDiv);
+                            $('#iframeTodosMensajes').attr('src', '@Url.Action("Index", "Mensajes", new { popup = 1 })');
+                            $('#modalMensajes').hide();
+                            $('#modalTodosMensajes').show();
+                            return;
+                        }
                         const senderId = $link.data('id');
                         const senderName = $link.data('name');
-                        const messageId = $messageDiv.data('msgid'); // <-- Captura el ID del mensaje
 
                         // 1. Marcar el mensaje como leído en la base de datos
                         markMessageAsReadHome(messageId, $messageDiv);

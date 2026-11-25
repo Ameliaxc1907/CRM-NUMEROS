@@ -261,7 +261,16 @@ namespace AspxMvc.GestionTributaria
                             Convert.ToString(rd["AnioHasta"]), Convert.ToString(rd["MesHasta"]));
 
                         decimal valorAprox = Convert.ToDecimal(rd["ValorAproximadoComercial"]);
-                        decimal porcentajeTarifa = GTVENTAS.CalcularTasaIvaRetencionPorMonto(valorRecuperable);
+                        var estadoTarifa = CambioTarifaAutorizacionService.ObtenerEstadoTarifaParaVenta(ventaId, valorRecuperable);
+                        if (estadoTarifa.TieneSolicitudPendiente)
+                            throw new InvalidOperationException("Existe una solicitud de cambio de tarifa pendiente de autorización. No se puede generar ni actualizar la propuesta hasta que sea resuelta.");
+                        if (estadoTarifa.TieneContrapropuestaPendiente)
+                            throw new InvalidOperationException("Existe una contrapropuesta de tarifa pendiente de respuesta del cliente. Registre primero la decisión del cliente antes de emitir la propuesta definitiva.");
+                        if (estadoTarifa.EstaCerradaSinVenta)
+                            throw new InvalidOperationException("La oportunidad fue cerrada sin venta por no aceptación de la tarifa. No es posible generar una propuesta comercial.");
+                        decimal porcentajeTarifa = estadoTarifa.TarifaAplicable > 0m
+                            ? estadoTarifa.TarifaAplicable
+                            : GTVENTAS.CalcularTasaIvaRetencionPorMonto(valorRecuperable);
                         if (porcentajeTarifa <= 0m || porcentajeTarifa > 100m)
                             throw new InvalidOperationException(string.Format(CultureInfo.GetCultureInfo("es-EC"),
                                 "No se pudo determinar una tarifa de IVA aplicable en la tabla de tarifas vigente para el valor recuperable confirmado (USD {0:N2}). Verifique el rango autorizado antes de generar la propuesta.",
@@ -1312,7 +1321,7 @@ namespace AspxMvc.GestionTributaria
             string periodoVenta = string.Format(CultureInfo.InvariantCulture, "{0} {1} A {2} {3}",
                 NombreMesFiscal(mIni), aIni, NombreMesFiscal(mFin), aFin);
 
-            if (!ordenDesde.HasValue || !ordenHasta.HasValue)
+            if (!ordenDesde.HasValue || !ordenHasta.HasValue || ordenDesde.Value.Year <= 1900 || ordenHasta.Value.Year <= 1900)
                 throw new InvalidOperationException(string.Format(
                     "No se puede generar la propuesta: la orden (GTORDENESDEVOLUCIONES #{0}) no tiene FechaDesde/FechaHasta definidas (solicitud GTCLIENTESSERVICIOS #{1} registra {2}).",
                     ordenId, ventaId, periodoVenta));

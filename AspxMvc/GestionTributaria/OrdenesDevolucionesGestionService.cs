@@ -256,7 +256,11 @@ WHERE O.Id=@orden AND ISNULL(V.estadoEliminado,'NO')<>'SI' AND ISNULL(V.estado,'
                       ORDER BY E.sec DESC),
                     NULLIF(LTRIM(RTRIM(C.emailOfi)), '')), '') AS Correo,
                 S.idServicio AS ServicioId,S.descripcion AS Servicio,ISNULL(S.Tasa,0) AS ServicioTasa,
-                CONVERT(varchar(10),O.FechaDesde,103)+' a '+CONVERT(varchar(10),O.FechaHasta,103) AS Periodo,
+                CASE WHEN V.idServicio IN (66,67) AND (O.FechaDesde <= '1900-01-02' OR NULLIF(LTRIM(RTRIM(ISNULL(V.anio,''))),'') IS NULL OR NULLIF(LTRIM(RTRIM(ISNULL(V.mes,''))),'') IS NULL OR NULLIF(LTRIM(RTRIM(ISNULL(V.anioHasta,''))),'') IS NULL OR NULLIF(LTRIM(RTRIM(ISNULL(V.mesHasta,''))),'') IS NULL)
+                    THEN 'Pendiente de ingreso (Preanálisis)'
+                    ELSE CONVERT(varchar(10),O.FechaDesde,103)+' a '+CONVERT(varchar(10),O.FechaHasta,103) END AS Periodo,
+                O.FechaDesde,O.FechaHasta,
+                ISNULL(V.anio,'') AS AnioInicio,ISNULL(V.mes,'') AS MesInicio,ISNULL(V.anioHasta,'') AS AnioHasta,ISNULL(V.mesHasta,'') AS MesHasta,
                 O.Estado AS EstadoOrden,O.ValorRecuperable,COALESCE(NULLIF(O.ValorRecuperable,0),NULLIF(V.valorReclamo,0),0) AS ValorSegunPreanalisis,
                 O.ValorServicioPropuesto,G.Etapa,G.Aceptacion,G.Observaciones,G.Evidencia,G.FechaActualizacion,
                 ISNULL(U.usu_nombre,'') AS Responsable,ISNULL(V.total,0) AS TotalVenta,ISNULL(V.valorReclamo,0) AS ValorSolicitado,
@@ -801,7 +805,85 @@ WHERE O.Id=@orden AND ISNULL(V.estadoEliminado,'NO')<>'SI' AND ISNULL(V.estado,'
             }
         }
 
-        internal static void GuardarPreanalisis(int ventaId, decimal importe, string observacion, string evidencia, int usuario, string destino)
+        internal static string DescribirNombreMesFiscal(int mes)
+        {
+            if (mes < 1 || mes > 12) return string.Empty;
+            return CultureInfo.GetCultureInfo("es-EC").DateTimeFormat.GetMonthName(mes).ToUpperInvariant();
+        }
+
+        internal static void ValidarYConstruirPeriodoRetencionIva(int servicioId, string anioInicio, string mesInicio, string anioHasta, string mesHasta,
+            out int anioDesdeNum, out int mesDesdeNum, out int anioHastaNum, out int mesHastaNum, out DateTime fechaDesde, out DateTime fechaHasta)
+        {
+            if (!OrdenesDevolucionesService.EsServicioRetencionIvaId(servicioId))
+                throw new InvalidOperationException("La validación de período fiscal por rango aplica únicamente a los servicios 66 y 67.");
+
+            string a1 = (anioInicio ?? string.Empty).Trim();
+            string m1 = (mesInicio ?? string.Empty).Trim();
+            string a2 = (anioHasta ?? string.Empty).Trim();
+            string m2 = (mesHasta ?? string.Empty).Trim();
+
+            if (string.IsNullOrEmpty(a1) || string.IsNullOrEmpty(m1) || string.IsNullOrEmpty(a2) || string.IsNullOrEmpty(m2))
+                throw new InvalidOperationException("El período fiscal del preanálisis es obligatorio (año y mes inicial y final) antes de enviar a Análisis/Comercial.");
+
+            if (!int.TryParse(a1, out anioDesdeNum) || anioDesdeNum < 2000 || anioDesdeNum > 2100)
+                throw new InvalidOperationException("El año inicial del período fiscal no es válido.");
+            if (!int.TryParse(a2, out anioHastaNum) || anioHastaNum < 2000 || anioHastaNum > 2100)
+                throw new InvalidOperationException("El año final del período fiscal no es válido.");
+
+            mesDesdeNum = OrdenesDevolucionesService.NumeroMes(m1);
+            mesHastaNum = OrdenesDevolucionesService.NumeroMes(m2);
+            if (mesDesdeNum < 1 || mesDesdeNum > 12 || mesHastaNum < 1 || mesHastaNum > 12)
+                throw new InvalidOperationException("Seleccione meses válidos (Enero a Diciembre) para el período inicial y final.");
+
+            fechaDesde = new DateTime(anioDesdeNum, mesDesdeNum, 1);
+            fechaHasta = new DateTime(anioHastaNum, mesHastaNum, DateTime.DaysInMonth(anioHastaNum, mesHastaNum));
+            if (fechaDesde > fechaHasta)
+                throw new InvalidOperationException("El período fiscal inicial no puede ser posterior al período fiscal final.");
+        }
+
+        internal static void ValidarCoherenciaPeriodoYPeriodicidad(int servicioId, int? periodicidadId, DateTime fechaDesde, DateTime fechaHasta, out string detalleSemestre)
+        {
+            detalleSemestre = string.Empty;
+            if (!OrdenesDevolucionesService.EsServicioRetencionIvaId(servicioId))
+                return;
+
+            if (fechaDesde.Year <= 1900 || fechaHasta.Year <= 1900 || fechaDesde > fechaHasta)
+                throw new InvalidOperationException("El período fiscal registrado en el preanálisis no es válido.");
+
+            int p = periodicidadId.GetValueOrDefault();
+            if (p != 4 && p != 6 && p != 7)
+                throw new InvalidOperationException("Seleccione una periodicidad permitida para la venta definitiva (Anual, Semestral u Ocasional).");
+
+            int totalMeses = (fechaHasta.Year - fechaDesde.Year) * 12 + (fechaHasta.Month - fechaDesde.Month) + 1;
+            string rangoTexto = string.Format("{0} {1} a {2} {3}",
+                DescribirNombreMesFiscal(fechaDesde.Month), fechaDesde.Year,
+                DescribirNombreMesFiscal(fechaHasta.Month), fechaHasta.Year);
+
+            if (p == 7) // ANUAL
+            {
+                if (!(fechaDesde.Year == fechaHasta.Year && fechaDesde.Month == 1 && fechaHasta.Month == 12 && totalMeses == 12))
+                    throw new InvalidOperationException("La periodicidad ANUAL es incompatible con el período fiscal registrado (" + rangoTexto + "). Para período anual debe corresponder de ENERO a DICIEMBRE del mismo año; seleccione SEMESTRAL u OCASIONAL según el rango.");
+                detalleSemestre = "Período anual completo (ENERO a DICIEMBRE " + fechaDesde.Year + ")";
+            }
+            else if (p == 6) // SEMESTRAL
+            {
+                if (totalMeses != 6)
+                    throw new InvalidOperationException("La periodicidad SEMESTRAL requiere exactamente seis meses consecutivos. El período fiscal del preanálisis (" + rangoTexto + ") comprende " + totalMeses + " meses; seleccione ANUAL u OCASIONAL según corresponda.");
+                if (fechaDesde.Year == fechaHasta.Year && fechaDesde.Month == 1 && fechaHasta.Month == 6)
+                    detalleSemestre = "1er Semestre (" + fechaDesde.Year + ": ENERO a JUNIO)";
+                else if (fechaDesde.Year == fechaHasta.Year && fechaDesde.Month == 7 && fechaHasta.Month == 12)
+                    detalleSemestre = "2do Semestre (" + fechaDesde.Year + ": JULIO a DICIEMBRE)";
+                else
+                    detalleSemestre = "Semestral · 6 meses consecutivos (" + rangoTexto + ")";
+            }
+            else
+            {
+                detalleSemestre = "Período ocasional (" + rangoTexto + ", " + totalMeses + (totalMeses == 1 ? " mes)" : " meses)");
+            }
+        }
+
+        internal static void GuardarPreanalisis(int ventaId, decimal importe, string observacion, string evidencia, int usuario, string destino,
+            string anioInicioPre = null, string mesInicioPre = null, string anioHastaPre = null, string mesHastaPre = null)
         {
             Importe(importe.ToString(CultureInfo.InvariantCulture), true);
             bool enviar = destino != null;
@@ -816,6 +898,29 @@ WHERE O.Id=@orden AND ISNULL(V.estadoEliminado,'NO')<>'SI' AND ISNULL(V.estado,'
                     var orden = Cargar(db, ventaId);
                     ValidarNoEsGrupo1SinPreanalisis(venta, orden);
                     ExigirEtapa(orden, "EN_ANALISIS");
+
+                    string obsPeriodo = string.Empty;
+                    if (OrdenesDevolucionesService.EsServicioRetencionIvaId(orden.ServicioId))
+                    {
+                        int a1, m1, a2, m2;
+                        DateTime fDesde, fHasta;
+                        ValidarYConstruirPeriodoRetencionIva(orden.ServicioId, anioInicioPre, mesInicioPre, anioHastaPre, mesHastaPre,
+                            out a1, out m1, out a2, out m2, out fDesde, out fHasta);
+                        venta.anio = a1.ToString(CultureInfo.InvariantCulture);
+                        venta.mes = DescribirNombreMesFiscal(m1);
+                        venta.anioHasta = a2.ToString(CultureInfo.InvariantCulture);
+                        venta.mesHasta = DescribirNombreMesFiscal(m2);
+                        orden.FechaDesde = fDesde;
+                        orden.FechaHasta = fHasta;
+                        db.Database.ExecuteSqlCommand(
+                            "UPDATE dbo.GTORDENESDEVOLUCIONES SET FechaDesde=@desde,FechaHasta=@hasta,FechaActualizacion=GETDATE(),ActualizadoPor=@usr WHERE Id=@orden;",
+                            new SqlParameter("@desde", fDesde.Date),
+                            new SqlParameter("@hasta", fHasta.Date),
+                            new SqlParameter("@usr", usuario),
+                            new SqlParameter("@orden", orden.Id));
+                        obsPeriodo = " · Período fiscal confirmado: " + venta.mes + " " + venta.anio + " a " + venta.mesHasta + " " + venta.anioHasta;
+                    }
+
                     decimal? honorarios = null;
                     if (OrdenesDevolucionesService.EsServicioReclamoId(orden.ServicioId))
                     {
@@ -825,7 +930,7 @@ WHERE O.Id=@orden AND ISNULL(V.estadoEliminado,'NO')<>'SI' AND ISNULL(V.estado,'
                         venta.TasaDevolucion = propuesta.Tasa;
                         venta.porcentajeIva = propuesta.PorcentajeIva;
                     }
-                    string obs = (observacion ?? "").Trim() + DescribirCambioValores(orden.ValorRecuperable, importe,
+                    string obs = (observacion ?? "").Trim() + obsPeriodo + DescribirCambioValores(orden.ValorRecuperable, importe,
                         orden.ValorServicioPropuesto, honorarios ?? orden.ValorServicioPropuesto ?? 0m);
                     Guardar(db, venta, orden, "PENDIENTE_ACEPTACION", destinoInfo.Departamento, null, importe, honorarios, obs, evidencia, usuario);
                 }, destinoInfo.ReceptorComercialId);
@@ -839,7 +944,32 @@ WHERE O.Id=@orden AND ISNULL(V.estadoEliminado,'NO')<>'SI' AND ISNULL(V.estado,'
                 var orden = Cargar(db, ventaId);
                 ValidarNoEsGrupo1SinPreanalisis(venta, orden);
                 ExigirEtapa(orden, "EN_ANALISIS");
-                string obs = (observacion ?? "").Trim() + DescribirCambioValores(orden.ValorRecuperable, importe, orden.ValorServicioPropuesto, orden.ValorServicioPropuesto ?? 0m);
+
+                string obsPeriodo = string.Empty;
+                if (OrdenesDevolucionesService.EsServicioRetencionIvaId(orden.ServicioId)
+                    && (!string.IsNullOrWhiteSpace(anioInicioPre) || !string.IsNullOrWhiteSpace(mesInicioPre)
+                        || !string.IsNullOrWhiteSpace(anioHastaPre) || !string.IsNullOrWhiteSpace(mesHastaPre)))
+                {
+                    int a1, m1, a2, m2;
+                    DateTime fDesde, fHasta;
+                    ValidarYConstruirPeriodoRetencionIva(orden.ServicioId, anioInicioPre, mesInicioPre, anioHastaPre, mesHastaPre,
+                        out a1, out m1, out a2, out m2, out fDesde, out fHasta);
+                    venta.anio = a1.ToString(CultureInfo.InvariantCulture);
+                    venta.mes = DescribirNombreMesFiscal(m1);
+                    venta.anioHasta = a2.ToString(CultureInfo.InvariantCulture);
+                    venta.mesHasta = DescribirNombreMesFiscal(m2);
+                    orden.FechaDesde = fDesde;
+                    orden.FechaHasta = fHasta;
+                    db.Database.ExecuteSqlCommand(
+                        "UPDATE dbo.GTORDENESDEVOLUCIONES SET FechaDesde=@desde,FechaHasta=@hasta,FechaActualizacion=GETDATE(),ActualizadoPor=@usr WHERE Id=@orden;",
+                        new SqlParameter("@desde", fDesde.Date),
+                        new SqlParameter("@hasta", fHasta.Date),
+                        new SqlParameter("@usr", usuario),
+                        new SqlParameter("@orden", orden.Id));
+                    obsPeriodo = " · Período fiscal guardado: " + venta.mes + " " + venta.anio + " a " + venta.mesHasta + " " + venta.anioHasta;
+                }
+
+                string obs = (observacion ?? "").Trim() + obsPeriodo + DescribirCambioValores(orden.ValorRecuperable, importe, orden.ValorServicioPropuesto, orden.ValorServicioPropuesto ?? 0m);
                 Guardar(db, venta, orden, "EN_ANALISIS", "ANALISIS", null, importe, null, obs, evidencia, usuario);
                 tx.Commit();
             }
@@ -1283,6 +1413,20 @@ WHERE O.Id=@orden AND ISNULL(V.estadoEliminado,'NO')<>'SI' AND ISNULL(V.estado,'
 
         private static void EnviarAAnalisis(int ventaId, int usuario, string area)
         {
+            using (var chk = new Datos.DB_9AE444_facturacionAvEntities())
+            {
+                var ordenPreCheck = Cargar(chk, ventaId);
+                if (OrdenesDevolucionesService.EsServicioRetencionIvaId(ordenPreCheck.ServicioId))
+                {
+                    var estadoTarifaPre = CambioTarifaAutorizacionService.ObtenerEstadoTarifaParaVenta(ventaId, ordenPreCheck.ValorRecuperable ?? 0m);
+                    if (estadoTarifaPre.TieneSolicitudPendiente)
+                        throw new InvalidOperationException("Existe una solicitud de cambio de tarifa pendiente de autorización. No se puede enviar la orden a Análisis hasta que sea resuelta.");
+                    if (estadoTarifaPre.TieneContrapropuestaPendiente)
+                        throw new InvalidOperationException("Existe una contrapropuesta de tarifa pendiente de respuesta del cliente. No se puede enviar la orden a Análisis.");
+                    if (estadoTarifaPre.EstaCerradaSinVenta)
+                        throw new InvalidOperationException("La oportunidad fue cerrada sin venta por tarifa. No se puede enviar la orden a Análisis.");
+                }
+            }
             Transferir(ventaId, "ANALISIS", "Envío manual de orden autorizada a Análisis.", usuario, (db, venta) =>
             {
                 var orden = Cargar(db, ventaId);
@@ -2061,6 +2205,9 @@ ORDER BY T.sec DESC;", cn))
             public decimal PagosReconocidos { get; set; }
             public decimal AnticipoPendienteStandBy { get; set; }
             public string CondicionPagoActual { get; set; }
+            public int? Periodicidad { get; set; }
+            public DateTime FechaDesde { get; set; }
+            public DateTime FechaHasta { get; set; }
             public DocumentoFirmadoClienteDto DocumentoFirmado { get; set; }
         }
 
@@ -2103,6 +2250,21 @@ ORDER BY T.sec DESC;", cn))
                 if (PropuestaComercialRetencionIvaService.EsServicioAplicable(orden.ServicioId)
                     && !PropuestaComercialRetencionIvaService.TienePropuestaAlmacenadaEnCliente360(ventaId))
                     throw new InvalidOperationException("Debe generar y almacenar la propuesta comercial en Cliente 360 antes de habilitar la venta definitiva.");
+                if (OrdenesDevolucionesService.EsServicioRetencionIvaId(orden.ServicioId))
+                {
+                    int a1, m1, a2, m2;
+                    DateTime fDesdeSol, fHastaSol;
+                    ValidarYConstruirPeriodoRetencionIva(orden.ServicioId, venta.anio, venta.mes, venta.anioHasta, venta.mesHasta,
+                        out a1, out m1, out a2, out m2, out fDesdeSol, out fHastaSol);
+                    if (orden.FechaDesde.Year <= 1900 || orden.FechaHasta.Year <= 1900
+                        || orden.FechaDesde.Year != fDesdeSol.Year || orden.FechaDesde.Month != fDesdeSol.Month
+                        || orden.FechaHasta.Year != fHastaSol.Year || orden.FechaHasta.Month != fHastaSol.Month)
+                    {
+                        throw new InvalidOperationException(string.Format(CultureInfo.GetCultureInfo("es-EC"),
+                            "Discrepancia de período fiscal entre la solicitud/venta ({0:MM/yyyy} - {1:MM/yyyy}) y la orden ({2:MM/yyyy} - {3:MM/yyyy}). Corrija el período antes de continuar.",
+                            fDesdeSol, fHastaSol, orden.FechaDesde, orden.FechaHasta));
+                    }
+                }
                 Autorizar(db, venta, usuario, orden.Departamento);
                 var cliente = db.CLIENTES.FirstOrDefault(c => c.codCliente == venta.idCliente);
                 decimal pagosReconocidos = PagoConfirmado(db, venta);
@@ -2162,7 +2324,10 @@ ORDER BY T.sec DESC;", cn))
                     TotalVentaRegistrada = venta.total.GetValueOrDefault(),
                     PagosReconocidos = pagosReconocidos,
                     AnticipoPendienteStandBy = anticipoStandBy,
-                    CondicionPagoActual = (venta.condicionesPago ?? string.Empty).Trim(),
+                    CondicionPagoActual = venta.vendido == true ? (venta.condicionesPago ?? string.Empty).Trim() : string.Empty,
+                    Periodicidad = venta.periodicidad,
+                    FechaDesde = orden.FechaDesde,
+                    FechaHasta = orden.FechaHasta,
                     DocumentoFirmado = OrdenesDevolucionesService.EsServicioRetencionIvaId(orden.ServicioId)
                         ? DocumentoFirmadoClienteService.ObtenerUltimoAlmacenado(venta.sec, usuario)
                         : null
@@ -2206,6 +2371,33 @@ ORDER BY T.sec DESC;", cn))
                         throw new InvalidOperationException("Debe generar y almacenar la propuesta comercial en Cliente 360 antes de registrar la venta definitiva.");
                     if (!DocumentoFirmadoClienteService.TieneDocumentoFirmadoAlmacenadoEnCliente360(input.VentaId))
                         throw new InvalidOperationException("Debe adjuntar y almacenar en Cliente 360 el documento firmado por el cliente para cerrar la venta definitiva.");
+
+                    var ventaCheck = consulta.GTCLIENTESSERVICIOS.SingleOrDefault(v => v.sec == input.VentaId);
+                    int a1, m1, a2, m2;
+                    DateTime fDesdeSol, fHastaSol;
+                    ValidarYConstruirPeriodoRetencionIva(ordenCheck.ServicioId,
+                        ventaCheck == null ? null : ventaCheck.anio,
+                        ventaCheck == null ? null : ventaCheck.mes,
+                        ventaCheck == null ? null : ventaCheck.anioHasta,
+                        ventaCheck == null ? null : ventaCheck.mesHasta,
+                        out a1, out m1, out a2, out m2, out fDesdeSol, out fHastaSol);
+                    if (ordenCheck.FechaDesde.Year <= 1900 || ordenCheck.FechaHasta.Year <= 1900
+                        || ordenCheck.FechaDesde.Year != fDesdeSol.Year || ordenCheck.FechaDesde.Month != fDesdeSol.Month
+                        || ordenCheck.FechaHasta.Year != fHastaSol.Year || ordenCheck.FechaHasta.Month != fHastaSol.Month)
+                        throw new InvalidOperationException("Existe una discrepancia entre el período fiscal de la solicitud y el registrado en la orden.");
+
+                    string detalleSemestre;
+                    ValidarCoherenciaPeriodoYPeriodicidad(ordenCheck.ServicioId, input.Periodicidad, ordenCheck.FechaDesde, ordenCheck.FechaHasta, out detalleSemestre);
+
+                    decimal valorBaseRec = ordenCheck.ValorRecuperable ?? input.ValorReclamo;
+                    decimal tarifaOficial;
+                    CambioTarifaAutorizacionService.ValidarPuedeCerrarVentaDefinitiva(input.VentaId, valorBaseRec, input.TasaDevolucion, out tarifaOficial);
+                    input.TasaDevolucion = tarifaOficial;
+                    var calculoServidor = CalcularResumenDevolucion(valorBaseRec, tarifaOficial, input.DescuentoPorcentaje, input.CargoExtra, input.PorcentajeIva > 0m ? input.PorcentajeIva : 15m);
+                    input.ValorReclamo = valorBaseRec;
+                    input.ValorBase = calculoServidor.PrecioBase;
+                    input.ValorIva = calculoServidor.ValorIva;
+                    input.Total = calculoServidor.Total;
                 }
             }
 
@@ -2289,6 +2481,16 @@ ORDER BY T.sec DESC;", cn))
                 if (PropuestaComercialRetencionIvaService.EsServicioAplicable(ordenCheck.ServicioId)
                     && !PropuestaComercialRetencionIvaService.TienePropuestaAlmacenadaEnCliente360(ventaId))
                     throw new InvalidOperationException("Debe existir una propuesta comercial almacenada en Cliente 360 antes de registrar el anticipo.");
+                if (OrdenesDevolucionesService.EsServicioRetencionIvaId(ordenCheck.ServicioId))
+                {
+                    var estadoTarifaAnt = CambioTarifaAutorizacionService.ObtenerEstadoTarifaParaVenta(ventaId, ordenCheck.ValorRecuperable ?? 0m);
+                    if (estadoTarifaAnt.TieneSolicitudPendiente)
+                        throw new InvalidOperationException("Existe una solicitud de cambio de tarifa pendiente de autorización. No se puede registrar el anticipo hasta que sea resuelta.");
+                    if (estadoTarifaAnt.TieneContrapropuestaPendiente)
+                        throw new InvalidOperationException("Existe una contrapropuesta de tarifa pendiente de respuesta del cliente. No se puede registrar el anticipo.");
+                    if (estadoTarifaAnt.EstaCerradaSinVenta)
+                        throw new InvalidOperationException("La oportunidad fue cerrada sin venta por tarifa. No se puede registrar el anticipo.");
+                }
                 if (ordenCheck.Estado != OrdenesDevolucionesService.EstadoPreanalisis || ordenCheck.Etapa != "ACEPTADA" || ordenCheck.Aceptacion != "ACEPTADA")
                     throw new InvalidOperationException("El anticipo de esta venta ya fue enviado a Cobranza o la orden cambió de etapa.");
                 departamentoOrigen = ordenCheck.Departamento;

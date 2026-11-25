@@ -32,6 +32,21 @@ namespace AspxMvc.Controls
             historica.Text = HttpUtility.HtmlEncode("Periodicidad guardada: " + periodicidadGuardada + ". Se conserva mientras no seleccione una nueva opción.");
         }
 
+        public void MostrarDetallePeriodo(string texto, bool esError)
+        {
+            if (historica == null) return;
+            historica.Visible = !string.IsNullOrWhiteSpace(texto);
+            historica.Text = HttpUtility.HtmlEncode(texto ?? string.Empty);
+            historica.Style["display"] = historica.Visible ? "block" : "none";
+            historica.Style["margin-top"] = "8px";
+            historica.Style["padding"] = "8px 10px";
+            historica.Style["border-radius"] = "6px";
+            historica.Style["font-weight"] = "600";
+            historica.Style["background"] = esError ? "#fef2f2" : "#eff6ff";
+            historica.Style["border"] = esError ? "1px solid #fecaca" : "1px solid #bfdbfe";
+            historica.Style["color"] = esError ? "#b91c1c" : "#1e3a8a";
+        }
+
         protected void SeleccionCambio(object sender, EventArgs e)
         {
             if (SeleccionCambiada != null) SeleccionCambiada(this, e);

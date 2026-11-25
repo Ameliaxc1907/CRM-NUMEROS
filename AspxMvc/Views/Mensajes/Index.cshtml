@@ -52,66 +52,119 @@
 
         main {
             flex: 1;
-            padding: 40px 20px;
+            padding: @(esPopup ? "14px 18px" : "24px 24px");
             width: 100%;
-            max-width: 1000px;
+            max-width: @(esPopup ? "100%" : "1180px");
             margin: 0 auto;
         }
 
         /* Tabs y Botones */
         .message-tabs {
-            margin-bottom: 20px;
-            border-bottom: 2px solid #ddd;
-            overflow: hidden;
+            margin-bottom: 14px;
+            border-bottom: 1.5px solid #cce2f5;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px;
         }
 
         .tab-button {
-            padding: 10px 15px;
+            padding: 9px 14px;
             border: none;
             background: none;
             cursor: pointer;
-            font-size: 1.05rem;
-            color: #666;
-            border-bottom: 2px solid transparent;
-            transition: all 0.2s;
+            font-size: 0.94rem;
+            font-weight: 500;
+            color: #456580;
+            border-bottom: 3px solid transparent;
+            border-radius: 6px 6px 0 0;
+            transition: all 0.18s ease;
         }
 
+            .tab-button:hover:not(.active):not(#btnNuevoMensaje) {
+                background: #f0f8ff;
+                color: #075985;
+            }
+
             .tab-button.active {
-                color: #004080;
-                border-bottom: 2px solid #004080;
-                font-weight: 600;
+                color: #075985;
+                border-bottom: 3px solid #1264bc;
+                font-weight: 700;
             }
 
         #btnNuevoMensaje {
-            float: right;
-            background-color: #004080;
-            color: white;
-            border-radius: 5px;
-            padding: 8px 15px;
+            margin-left: auto;
+            background: linear-gradient(135deg, #1264bc, #075985);
+            color: #ffffff;
+            border-radius: 8px;
+            padding: 8px 16px;
+            font-weight: 600;
+            border-bottom: none;
+            box-shadow: 0 2px 6px rgba(18, 100, 188, 0.22);
         }
 
-        /* Tabla de mensajes */
+            #btnNuevoMensaje:hover {
+                background: linear-gradient(135deg, #0b4f8c, #06466b);
+            }
+
+        /* Tabla de mensajes y autorizaciones */
+        .table-responsive {
+            width: 100%;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            background: #ffffff;
+            border: 1px solid #cce2f5;
+            border-radius: 12px;
+            box-shadow: 0 4px 14px rgba(7, 89, 133, 0.06);
+        }
+
         #messageListContainer table {
             width: 100%;
             border-collapse: collapse;
-            margin-top: 15px;
-            background: white;
+            margin: 0;
+            background: #ffffff;
+            font-size: 0.84rem;
         }
 
-        #messageListContainer th, #messageListContainer td {
-            padding: 12px 15px;
+        #messageListContainer th {
+            background: #ecf7ff;
+            color: #075985;
+            font-weight: 700;
+            font-size: 0.74rem;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+            padding: 11px 10px;
             text-align: left;
-            border-bottom: 1px solid #eee;
+            border-bottom: 1.5px solid #cce2f5;
+            white-space: normal;
+            line-height: 1.25;
+            vertical-align: middle;
+        }
+
+        #messageListContainer td {
+            padding: 11px 10px;
+            text-align: left;
+            color: #163552;
+            border-bottom: 1px solid #e6f0fa;
+            vertical-align: middle;
+            word-break: break-word;
+            line-height: 1.4;
+        }
+
+        #messageListContainer tbody tr:last-child td {
+            border-bottom: none;
         }
 
         #messageListContainer tbody tr:hover {
-            background-color: #e6f7ff;
+            background-color: #f0f8ff;
             cursor: pointer;
         }
 
         #messageListContainer tr.unread {
-            font-weight: bold;
-            background-color: #fff9e6;
+            background-color: #f8fbfe;
+        }
+        #messageListContainer tr.unread td:first-child {
+            box-shadow: inset 3px 0 0 #1264bc;
         }
 
         /* Etiquetas de destinatarios */
@@ -168,6 +221,147 @@
             gap: 10px;
         }
 
+        .inbox-badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            letter-spacing: 0.02em;
+            vertical-align: middle;
+        }
+        .badge-mensaje { background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; }
+        .badge-notif { background: #ecf7ff; color: #075985; border: 1px solid #bfdcf4; }
+        .badge-sol-pend { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+        .badge-sol-aprob { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+        .badge-sol-contra { background: #e0f2fe; color: #075985; border: 1px solid #7dd3fc; }
+        .badge-sol-acept-cli { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+        .badge-sol-no-acept { background: #ffedd5; color: #9a3412; border: 1px solid #fdba74; }
+        .badge-sol-cerrada { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+        .badge-sol-rech { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+        .auth-filter-bar { display: flex; gap: 8px; margin: 8px 0 14px 0; flex-wrap: wrap; }
+        .auth-filter-btn { padding: 6px 14px; border-radius: 999px; border: 1px solid #cce2f5; background: #ffffff; color: #456580; font-size: 0.82rem; font-weight: 600; cursor: pointer; transition: all .15s; }
+        .auth-filter-btn:hover { border-color: #1264bc; color: #075985; background: #ecf7ff; }
+        .auth-filter-btn.active { background: #1264bc; color: #ffffff; border-color: #075985; box-shadow: 0 2px 6px rgba(18, 100, 188, 0.2); }
+
+        .btn-auth-action {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 7px;
+            border: 1px solid #bfdcf4;
+            background: #ecf7ff;
+            color: #075985;
+            font-size: 0.77rem;
+            font-weight: 700;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all .15s;
+        }
+        .btn-auth-action:hover {
+            background: #dbeafe;
+            border-color: #93c5fd;
+        }
+        .btn-auth-action.primary {
+            background: linear-gradient(135deg, #1264bc, #075985);
+            border-color: #075985;
+            color: #ffffff;
+            box-shadow: 0 2px 6px rgba(7, 89, 133, 0.22);
+        }
+        .btn-auth-action.primary:hover {
+            background: linear-gradient(135deg, #0b4f8c, #06466b);
+        }
+
+        /* Modal propio libre de colisiones de jQuery UI */
+        .auth-modal-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 2147483000;
+            background: rgba(15, 23, 42, 0.58);
+            backdrop-filter: blur(2px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 12px;
+        }
+        .auth-modal-backdrop.open { display: flex; }
+        .auth-modal-dialog {
+            width: min(820px, calc(100vw - 24px));
+            max-height: calc(100vh - 24px);
+            background: #ffffff;
+            color: #163552;
+            border-radius: 12px;
+            border: 1px solid #cce2f5;
+            box-shadow: 0 24px 60px rgba(7, 89, 133, .28);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .auth-modal-header {
+            flex: 0 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 14px 20px;
+            background: linear-gradient(90deg, #075985, #1264bc);
+            color: #ffffff;
+        }
+        .auth-modal-header h2 {
+            margin: 0;
+            font-size: 1rem;
+            font-weight: 700;
+            letter-spacing: 0.02em;
+        }
+        .auth-modal-close {
+            background: rgba(255,255,255,0.14);
+            color: #ffffff;
+            border: 1px solid rgba(255,255,255,0.32);
+            border-radius: 6px;
+            width: 30px;
+            height: 30px;
+            font-size: 1.25rem;
+            line-height: 1;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .auth-modal-close:hover { background: rgba(255,255,255,0.26); }
+        .auth-modal-body {
+            flex: 1 1 auto;
+            overflow-y: auto;
+            padding: 16px 20px;
+            background: #ffffff;
+        }
+        .auth-modal-footer {
+            flex: 0 0 auto;
+            padding: 12px 20px;
+            background: #f8fbfe;
+            border-top: 1px solid #cce2f5;
+        }
+        .auth-section-card { background: #f8fbfe; border: 1px solid #cce2f5; border-radius: 10px; padding: 12px 14px; margin-bottom: 12px; }
+        .auth-section-title { font-size: 0.76rem; font-weight: 800; color: #075985; letter-spacing: 0.04em; text-transform: uppercase; margin-bottom: 8px; }
+        .auth-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 16px; font-size: 0.84rem; }
+        .auth-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 14px; font-size: 0.84rem; }
+        .auth-kv-label { color: #456580; font-size: 0.74rem; font-weight: 600; margin-bottom: 2px; }
+        .auth-kv-val { color: #163552; font-weight: 700; word-break: break-word; }
+
+        @@media (max-width: 780px) {
+            .auth-grid-2, .auth-grid-3 { grid-template-columns: 1fr; }
+            .auth-table thead { display: none; }
+            .auth-table, .auth-table tbody, .auth-table tr, .auth-table td { display: block; width: 100%; }
+            .auth-table tr { border-bottom: 2px solid #cbd5e1; padding: 10px 12px; }
+            .auth-table td { border: none; padding: 4px 0; }
+            .auth-table td::before {
+                content: attr(data-label) ": ";
+                font-weight: 700;
+                color: #475569;
+                font-size: 0.76rem;
+                text-transform: uppercase;
+            }
+        }
+
         footer {
             width: 100%;
             padding: 15px;
@@ -202,6 +396,7 @@
         <div class="message-tabs">
             <button id="tabRecibidos" class="tab-button @(ViewBag.ActiveTab == "recibidos" ? "active" : "")" data-folder="recibidos">Recibidos</button>
             <button id="tabEnviados" class="tab-button @(ViewBag.ActiveTab == "enviados" ? "active" : "")" data-folder="enviados">Enviados</button>
+            <button id="tabAutorizaciones" class="tab-button @(ViewBag.ActiveTab == "autorizaciones" ? "active" : "")" data-folder="autorizaciones">Solicitudes de Autorización</button>
             <button id="btnNuevoMensaje" class="tab-button">Nuevo Mensaje</button>
         </div>
 
@@ -243,6 +438,17 @@
         </form>
     </div>
 
+    <div id="authReviewModal" class="auth-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
+        <div class="auth-modal-dialog" onclick="event.stopPropagation();">
+            <div class="auth-modal-header">
+                <h2 id="authModalTitle">Revisión de Solicitud de Cambio de Tarifa</h2>
+                <button type="button" class="auth-modal-close" aria-label="Cerrar" onclick="closeAuthorizationModal()">&times;</button>
+            </div>
+            <div id="authReviewBody" class="auth-modal-body">Cargando solicitud...</div>
+            <div id="authReviewFooter" class="auth-modal-footer"></div>
+        </div>
+    </div>
+
     <footer>
         © <span id="year"></span> Números Asesores.
     </footer>
@@ -253,17 +459,66 @@
     <script>
         let selectedRecipients = [];
         let currentPage = 1;
+        let currentAuthFilter = 'PENDIENTE';
+        const initialActiveTab = '@(ViewBag.ActiveTab ?? "recibidos")';
+        const initialSolicitudId = @(ViewBag.InitialSolicitudId != null ? ViewBag.InitialSolicitudId.ToString() : "null");
+
+        function escHtml(v) {
+            return $('<div>').text(v == null ? '' : String(v)).html();
+        }
+        function fmtUsd(v) {
+            return 'USD ' + Number(v || 0).toLocaleString('es-EC', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+        function fmtPct(v) {
+            return Number(v || 0).toLocaleString('es-EC', { minimumFractionDigits: 0, maximumFractionDigits: 2 }) + '%';
+        }
+        function badgeClsForSolicitud(estado) {
+            const est = (estado || 'PENDIENTE').toUpperCase();
+            if (est === 'APROBADA') return 'badge-sol-aprob';
+            if (est === 'ACEPTADA_CLIENTE') return 'badge-sol-acept-cli';
+            if (est === 'CONTRAPROPUESTA') return 'badge-sol-contra';
+            if (est === 'NO_ACEPTADA_CLIENTE') return 'badge-sol-no-acept';
+            if (est === 'CERRADA_SIN_VENTA') return 'badge-sol-cerrada';
+            if (est === 'RECHAZADA') return 'badge-sol-rech';
+            return 'badge-sol-pend';
+        }
+        function labelEstadoSolicitud(estado) {
+            const est = (estado || 'PENDIENTE').toUpperCase();
+            if (est === 'ACEPTADA_CLIENTE') return 'ACEPTADA CLIENTE';
+            if (est === 'NO_ACEPTADA_CLIENTE') return 'NO ACEPTADA CLIENTE';
+            if (est === 'CERRADA_SIN_VENTA') return 'CERRADA SIN VENTA';
+            return est;
+        }
+        function badgeForItem(tipo, estado) {
+            if (tipo === 'SOLICITUD_AUTORIZACION') {
+                const est = (estado || 'PENDIENTE').toUpperCase();
+                return `<span class="inbox-badge ${badgeClsForSolicitud(est)}">SOLICITUD DE AUTORIZACIÓN · ${escHtml(labelEstadoSolicitud(est))}</span>`;
+            }
+            if (tipo === 'NOTIFICACION') {
+                return `<span class="inbox-badge badge-notif">NOTIFICACIÓN</span>`;
+            }
+            return `<span class="inbox-badge badge-mensaje">MENSAJE</span>`;
+        }
 
         $(document).ready(function () {
             document.getElementById('year').textContent = new Date().getFullYear();
 
-            // Configuración de Modales
+            // Configuración de Modales de chat estándar
             $("#messageDetailModal, #newMessageModal").dialog({
                 autoOpen: false,
                 modal: true,
                 width: 550,
                 show: "fade",
                 hide: "fade"
+            });
+
+            $('#authReviewModal').on('click', function (e) {
+                if (e.target === this) closeAuthorizationModal();
+            });
+            $(document).on('keydown', function (e) {
+                if (e.key === 'Escape' && $('#authReviewModal').hasClass('open')) {
+                    closeAuthorizationModal();
+                }
             });
 
             // Tabs
@@ -309,13 +564,26 @@
             });
 
             // Carga inicial
-            loadMessages('recibidos', 1);
+            if (initialActiveTab === 'autorizaciones') {
+                $('.tab-button').removeClass('active');
+                $('#tabAutorizaciones').addClass('active');
+                loadMessages('autorizaciones', 1);
+            } else {
+                loadMessages(initialActiveTab || 'recibidos', 1);
+            }
+            if (initialSolicitudId && parseInt(initialSolicitudId, 10) > 0) {
+                openAuthorizationModal(parseInt(initialSolicitudId, 10));
+            }
         });
 
         // --- FUNCIONES ---
 
         function loadMessages(folder, page) {
             currentPage = page;
+            if (folder === 'autorizaciones') {
+                loadAuthorizationRequests(currentAuthFilter);
+                return;
+            }
             $('#messageListContainer').html('<p>Cargando...</p>');
             $('#paginationContainer').empty();
 
@@ -329,20 +597,388 @@
                 }
 
                 const header = folder === "enviados" ? "Destinatario" : "Remitente";
-                let html = `<table><thead><tr><th>${header}</th><th>Mensaje</th><th>Fecha</th></tr></thead><tbody>`;
+                let html = `<div class="table-responsive"><table><thead><tr><th>Tipo</th><th>${header}</th><th>Contenido</th><th>Fecha</th></tr></thead><tbody>`;
 
                 response.data.forEach(msg => {
                     const rowClass = !msg.IsRead && folder === 'recibidos' ? 'unread' : '';
-                    html += `<tr class="${rowClass}" onclick="openMessageModal(${msg.MessageId}, '${folder}')">
-                                <td>${msg.SenderName}</td>
-                                <td>${msg.Message.substring(0, 45)}...</td>
-                                <td>${msg.Date}</td>
+                    const tipo = msg.TipoElemento || 'MENSAJE';
+                    const badge = badgeForItem(tipo, msg.EstadoSolicitud);
+                    const solId = msg.SolicitudAutorizacionId || 0;
+                    const txtRaw = msg.Message || '';
+                    const preview = txtRaw.length > 90 ? (txtRaw.substring(0, 90) + '...') : txtRaw;
+                    const clickFn = (tipo === 'SOLICITUD_AUTORIZACION' && solId > 0)
+                        ? `openAuthorizationModal(${solId})`
+                        : `openMessageModal(${msg.MessageId}, '${folder}', '${tipo}')`;
+                    html += `<tr class="${rowClass}" onclick="${clickFn}">
+                                <td>${badge}</td>
+                                <td>${escHtml(msg.SenderName)}</td>
+                                <td>${escHtml(preview)}</td>
+                                <td style="white-space:nowrap;">${escHtml(msg.Date)}</td>
                              </tr>`;
                 });
-                html += '</tbody></table>';
+                html += '</tbody></table></div>';
                 $container.append(html);
 
                 renderPagination(response.totalPages, response.currentPage, folder);
+            });
+        }
+
+        function loadAuthorizationRequests(estadoFiltro) {
+            currentAuthFilter = estadoFiltro || '';
+            $('#paginationContainer').empty();
+            $('#messageListContainer').html('<p>Cargando solicitudes de autorización...</p>');
+
+            $.post('@Url.Action("GetAuthorizationRequests", "Mensajes")', { estado: currentAuthFilter }, function (res) {
+                const $container = $('#messageListContainer');
+                $container.empty();
+
+                const filters = [
+                    { k: 'PENDIENTE', label: 'Pendientes' },
+                    { k: 'CONTRAPROPUESTA', label: 'Contrapropuestas' },
+                    { k: 'APROBADA', label: 'Aprobadas' },
+                    { k: 'ACEPTADA_CLIENTE', label: 'Aceptadas cliente' },
+                    { k: 'CERRADA_SIN_VENTA', label: 'Cerradas sin venta' },
+                    { k: 'RECHAZADA', label: 'Rechazadas' },
+                    { k: '', label: 'Todas' }
+                ];
+                let fHtml = '<div class="auth-filter-bar">';
+                filters.forEach(f => {
+                    const cls = (currentAuthFilter === f.k) ? 'auth-filter-btn active' : 'auth-filter-btn';
+                    fHtml += `<button type="button" class="${cls}" onclick="loadAuthorizationRequests('${f.k}')">${f.label}</button>`;
+                });
+                fHtml += '</div>';
+                $container.append(fHtml);
+
+                if (!res || !res.success) {
+                    $container.append(`<p style="color:#b91c1c;">${escHtml((res && res.message) || 'No se pudieron consultar las solicitudes.')}</p>`);
+                    return;
+                }
+                if (!res.data || res.data.length === 0) {
+                    $container.append('<p style="color:#64748b;padding:14px 0;">No existen solicitudes de autorización para el filtro seleccionado.</p>');
+                    return;
+                }
+
+                let tbl = `<div class="table-responsive"><table class="auth-table"><thead><tr>
+                    <th style="width:11%;">Estado</th>
+                    <th style="width:11%;">Solicitante</th>
+                    <th style="width:26%;">Cliente / Servicio</th>
+                    <th style="width:10%;">Tarifas</th>
+                    <th style="width:11%;text-align:right;">Valor recup.</th>
+                    <th style="width:11%;">Motivo</th>
+                    <th style="width:10%;">Fecha</th>
+                    <th style="width:10%;text-align:center;">Acción</th>
+                </tr></thead><tbody>`;
+                res.data.forEach(s => {
+                    const st = (s.Estado || 'PENDIENTE').toUpperCase();
+                    const cls = badgeClsForSolicitud(st);
+                    const mot = s.MotivoSolicitud || '';
+                    const motShort = mot.length > 90 ? mot.substring(0, 90) + '...' : mot;
+                    const esPend = st === 'PENDIENTE';
+                    const btnTexto = (esPend && res.puedeAutorizar) ? 'Consultar y resolver' : 'Ver detalle';
+                    const btnCls = (esPend && res.puedeAutorizar) ? 'btn-auth-action primary' : 'btn-auth-action';
+                    const rondaTxt = (s.Ronda && s.Ronda > 1) ? ` · Ronda ${s.Ronda}` : '';
+                    const contraHtml = (s.TarifaContrapropuesta && Number(s.TarifaContrapropuesta) > 0)
+                        ? `<div style="color:#075985;">Contra: <strong>${fmtPct(s.TarifaContrapropuesta)}</strong></div>`
+                        : '';
+                    tbl += `<tr class="${esPend || st === 'CONTRAPROPUESTA' ? 'unread' : ''}" onclick="openAuthorizationModal(${s.SolicitudId})">
+                        <td data-label="Estado"><span class="inbox-badge ${cls}">${escHtml(labelEstadoSolicitud(st))}</span><div style="color:#456580;font-size:0.73rem;margin-top:4px;font-weight:600;">#${s.SolicitudId}${rondaTxt}</div></td>
+                        <td data-label="Solicitante" style="font-weight:600;color:#163552;">${escHtml(s.UsuarioSolicitanteNombre)}</td>
+                        <td data-label="Cliente / Servicio">
+                            <div style="font-weight:700;color:#163552;">${escHtml(s.ClienteNombre)}</div>
+                            <div style="color:#456580;font-size:0.77rem;margin-top:2px;">${escHtml(s.ServicioNombre)}</div>
+                            <div style="color:#075985;font-size:0.73rem;font-weight:600;margin-top:1px;">${escHtml(s.PeriodoFiscal)}</div>
+                        </td>
+                        <td data-label="Tarifas" style="white-space:nowrap;">
+                            <div style="color:#456580;">Orig: <strong style="color:#163552;">${fmtPct(s.TarifaOriginal)}</strong></div>
+                            <div style="color:#456580;">Sol: <strong style="color:#1264bc;">${fmtPct(s.TarifaSolicitada)}</strong></div>
+                            ${contraHtml}
+                        </td>
+                        <td data-label="Valor recuperable" style="text-align:right;white-space:nowrap;font-weight:700;color:#075985;">${fmtUsd(s.ValorRecuperableBase)}</td>
+                        <td data-label="Motivo" style="color:#334155;">${escHtml(motShort)}${mot.length > 90 ? '<div style="font-size:0.72rem;color:#1264bc;margin-top:2px;">Ver detalle completo...</div>' : ''}</td>
+                        <td data-label="Fecha" style="white-space:nowrap;color:#456580;font-size:0.79rem;">${escHtml(s.FechaSolicitudTexto)}</td>
+                        <td data-label="Acción" style="text-align:center;">
+                            <button type="button" class="${btnCls}" onclick="event.stopPropagation(); openAuthorizationModal(${s.SolicitudId});">${btnTexto}</button>
+                        </td>
+                    </tr>`;
+                });
+                tbl += '</tbody></table></div>';
+                $container.append(tbl);
+            }).fail(function () {
+                $('#messageListContainer').html('<p style="color:#b91c1c;padding:12px 0;">Error al consultar las solicitudes de autorización.</p>');
+            });
+        }
+
+        function closeAuthorizationModal() {
+            $('#authReviewModal').removeClass('open');
+        }
+
+        function openAuthorizationModal(solicitudId) {
+            $('#authModalTitle').text('Revisión de Solicitud #' + solicitudId);
+            $('#authReviewBody').html('<p style="padding:14px 0;color:#475569;">Cargando detalle de la solicitud #' + solicitudId + '...</p>');
+            $('#authReviewFooter').html('<div style="text-align:right;"><button type="button" class="btn-auth-action" onclick="closeAuthorizationModal()">Cerrar</button></div>');
+            $('#authReviewModal').addClass('open');
+
+            $.post('@Url.Action("GetAuthorizationDetail", "Mensajes")', { solicitudId: solicitudId }, function (res) {
+                if (!res || !res.success || !res.solicitud) {
+                    $('#authReviewBody').html(`<div style="padding:12px;background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;border-radius:6px;">${escHtml((res && res.message) || 'No se pudo cargar la solicitud.')}</div>`);
+                    return;
+                }
+                const s = res.solicitud;
+                const st = (s.Estado || 'PENDIENTE').toUpperCase();
+                const badgeCls = badgeClsForSolicitud(st);
+                const difColor = Number(s.DiferenciaTotal || 0) < 0 ? '#b91c1c' : '#047857';
+                window._authModalCtx = {
+                    solicitudId: s.SolicitudId,
+                    valorRecuperable: Number(s.ValorRecuperableBase || 0),
+                    tarifaOriginal: Number(s.TarifaOriginal || 0),
+                    tarifaSolicitada: Number(s.TarifaSolicitada || 0),
+                    porcentajeIva: Number(s.PorcentajeIva || 15),
+                    descuentoPct: Number((s.Borrador && s.Borrador.DescuentoPorcentaje) || 0),
+                    cargoExtra: Number((s.Borrador && s.Borrador.CargoExtra) || 0)
+                };
+
+                $('#authModalTitle').text('Solicitud de Cambio de Tarifa #' + s.SolicitudId + ' (Venta #' + s.VentaId + ' · Ronda ' + (s.Ronda || 1) + ')');
+
+                let html = `
+                    <div class="auth-section-card">
+                        <div class="auth-section-title" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                            <span>DATOS GENERALES</span>
+                            <span class="inbox-badge ${badgeCls}">${escHtml(labelEstadoSolicitud(st))}</span>
+                        </div>
+                        <div class="auth-grid-3">
+                            <div><div class="auth-kv-label">Número / Ronda</div><div class="auth-kv-val">#${s.SolicitudId} · Ronda ${s.Ronda || 1} (Orden #${s.OrdenId})</div></div>
+                            <div><div class="auth-kv-label">Solicitante</div><div class="auth-kv-val">${escHtml(s.UsuarioSolicitanteNombre)}</div></div>
+                            <div><div class="auth-kv-label">Fecha y hora</div><div class="auth-kv-val">${escHtml(s.FechaSolicitudTexto)}</div></div>
+                            <div style="grid-column:span 2;"><div class="auth-kv-label">Cliente</div><div class="auth-kv-val">${escHtml(s.ClienteNombre)} (${escHtml(s.ClienteIdentificacion)})</div></div>
+                            <div><div class="auth-kv-label">Servicio / Período fiscal</div><div class="auth-kv-val">${escHtml(s.ServicioNombre)}<br><small style="color:#475569;">${escHtml(s.PeriodoFiscal)}</small></div></div>
+                        </div>
+                    </div>
+
+                    <div class="auth-section-card">
+                        <div class="auth-section-title">DATOS ECONÓMICOS</div>
+                        <div class="auth-grid-3">
+                            <div>
+                                <div class="auth-kv-label">Valor recuperable (Análisis)</div>
+                                <div class="auth-kv-val">${fmtUsd(s.ValorRecuperableBase)}</div>
+                            </div>
+                            <div>
+                                <div class="auth-kv-label">Tarifa original / Honorarios c/IVA</div>
+                                <div class="auth-kv-val">${fmtPct(s.TarifaOriginal)} · ${fmtUsd(s.HonorariosOriginalesTotal)}</div>
+                            </div>
+                            <div>
+                                <div class="auth-kv-label">Tarifa solicitada / Propuestos c/IVA</div>
+                                <div class="auth-kv-val" style="color:#0369a1;">${fmtPct(s.TarifaSolicitada)} · ${fmtUsd(s.HonorariosSolicitadosTotal)}</div>
+                            </div>
+                        </div>
+                        <div style="margin-top:8px;padding-top:8px;border-top:1px solid #e2e8f0;font-size:0.84rem;">
+                            <strong>Diferencia neta estimada (IVA ${fmtPct(s.PorcentajeIva)}):</strong>
+                            <span style="font-weight:800;color:${difColor};">${s.DiferenciaTotal >= 0 ? '+' : ''}${fmtUsd(s.DiferenciaTotal)}</span>
+                        </div>
+                    </div>
+
+                    <div class="auth-section-card">
+                        <div class="auth-section-title">JUSTIFICACIÓN DE COMERCIAL</div>
+                        <div style="font-size:0.86rem;color:#1e293b;white-space:pre-wrap;line-height:1.45;">${escHtml(s.MotivoSolicitud)}</div>
+                    </div>`;
+
+                if (s.TarifaContrapropuesta && Number(s.TarifaContrapropuesta) > 0) {
+                    html += `<div class="auth-section-card" style="background:#f0f9ff;border-color:#7dd3fc;">
+                        <div class="auth-section-title" style="color:#075985;">CONTRAPROPUESTA INTERNA</div>
+                        <div class="auth-grid-3" style="margin-bottom:8px;">
+                            <div><div class="auth-kv-label">Tarifa propuesta</div><div class="auth-kv-val" style="color:#075985;">${fmtPct(s.TarifaContrapropuesta)}</div></div>
+                            <div><div class="auth-kv-label">Honorarios (Base + IVA)</div><div class="auth-kv-val">${fmtUsd(s.HonorariosContrapropuestaBase)} / <strong>${fmtUsd(s.HonorariosContrapropuestaTotal)}</strong></div></div>
+                            <div><div class="auth-kv-label">Propuesta por / Fecha</div><div class="auth-kv-val">${escHtml(s.UsuarioContrapropuestaNombre)}<br><small style="color:#475569;">${escHtml(s.FechaContrapropuestaTexto)}</small></div></div>
+                        </div>
+                        <div style="font-size:0.84rem;color:#0f172a;"><strong>Motivo contrapropuesta:</strong> ${escHtml(s.MotivoContrapropuesta)}</div>
+                        ${s.RespuestaCliente ? `<div style="margin-top:8px;padding-top:8px;border-top:1px solid #bae6fd;font-size:0.84rem;color:#0f172a;">
+                            <strong>Respuesta del cliente:</strong> ${escHtml(s.RespuestaCliente)} &middot; <strong>Registrada por:</strong> ${escHtml(s.UsuarioRespuestaClienteNombre)} (${escHtml(s.FechaRespuestaClienteTexto)})
+                            ${s.MotivoRespuestaCliente ? `<div style="margin-top:3px;"><strong>Detalle:</strong> ${escHtml(s.MotivoRespuestaCliente)}</div>` : ''}
+                        </div>` : ''}
+                    </div>`;
+                }
+
+                if (st === 'APROBADA' || st === 'RECHAZADA' || st === 'CERRADA_SIN_VENTA') {
+                    const esOk = st === 'APROBADA';
+                    html += `<div class="auth-section-card" style="background:${esOk ? '#ecfdf5' : '#fef2f2'};border-color:${esOk ? '#a7f3d0' : '#fecaca'};">
+                        <div class="auth-section-title">${st === 'CERRADA_SIN_VENTA' ? 'CIERRE DE OPORTUNIDAD' : 'RESOLUCIÓN DEFINITIVA'}</div>
+                        <div style="font-size:0.84rem;color:#0f172a;">
+                            <strong>Estado:</strong> ${escHtml(labelEstadoSolicitud(st))} &middot; <strong>Por:</strong> ${escHtml(s.UsuarioResolucionNombre || s.UsuarioRespuestaClienteNombre)} &middot; <strong>Fecha:</strong> ${escHtml(s.FechaResolucionTexto || s.FechaRespuestaClienteTexto)}
+                            ${s.MotivoRechazo ? `<div style="margin-top:4px;"><strong>Motivo del rechazo:</strong> ${escHtml(s.MotivoRechazo)}</div>` : ''}
+                        </div>
+                    </div>`;
+                } else if (st === 'PENDIENTE' && s.MotivoBloqueoResolucion) {
+                    html += `<div style="padding:10px 12px;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;color:#92400e;font-size:0.83rem;font-weight:600;">
+                        ${escHtml(s.MotivoBloqueoResolucion)}
+                    </div>`;
+                }
+
+                const historialRondas = Array.isArray(res.historialRondas)
+                    ? res.historialRondas
+                    : (Array.isArray(s.HistorialRondas) ? s.HistorialRondas : []);
+                if (historialRondas.length > 1) {
+                    html += `<div class="auth-section-card" style="margin-bottom:0;">
+                        <div class="auth-section-title">HISTORIAL DE RONDAS DE NEGOCIACIÓN (${historialRondas.length})</div>
+                        <div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:0.79rem;">
+                            <thead><tr style="background:#f1f5f9;color:#334155;">
+                                <th style="padding:5px 7px;text-align:left;">Ronda</th>
+                                <th style="padding:5px 7px;text-align:left;">Estado</th>
+                                <th style="padding:5px 7px;text-align:right;">Solicitada</th>
+                                <th style="padding:5px 7px;text-align:right;">Contrapropuesta</th>
+                                <th style="padding:5px 7px;text-align:left;">Resumen / Motivo</th>
+                            </tr></thead><tbody>`;
+                    historialRondas.forEach(r => {
+                        const rSt = (r.Estado || '').toUpperCase();
+                        html += `<tr style="border-top:1px solid #e2e8f0;">
+                            <td style="padding:5px 7px;font-weight:700;">#${r.SolicitudId} (R${r.Ronda || 1})</td>
+                            <td style="padding:5px 7px;"><span class="inbox-badge ${badgeClsForSolicitud(rSt)}">${escHtml(labelEstadoSolicitud(rSt))}</span></td>
+                            <td style="padding:5px 7px;text-align:right;">${fmtPct(r.TarifaSolicitada)}</td>
+                            <td style="padding:5px 7px;text-align:right;">${r.TarifaContrapropuesta ? fmtPct(r.TarifaContrapropuesta) : '—'}</td>
+                            <td style="padding:5px 7px;">${escHtml(r.MotivoContrapropuesta || r.MotivoRespuestaCliente || r.MotivoRechazo || r.MotivoSolicitud || '')}</td>
+                        </tr>`;
+                    });
+                    html += `</tbody></table></div></div>`;
+                }
+
+                $('#authReviewBody').html(html);
+
+                if (st === 'PENDIENTE' && !s.MotivoBloqueoResolucion && s.PuedeResolverUsuarioActual) {
+                    $('#authReviewFooter').html(`
+                        <div id="authDecisionError" style="display:none;margin-bottom:8px;padding:7px 10px;background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;border-radius:6px;font-size:0.82rem;font-weight:600;"></div>
+
+                        <div id="pnlFormContrapropuestaAuth" style="display:none;margin-bottom:12px;padding:12px;background:#f0f9ff;border:1px solid #7dd3fc;border-radius:8px;">
+                            <div style="font-size:0.82rem;font-weight:800;color:#075985;margin-bottom:8px;text-transform:uppercase;">Contrapropuesta de tarifa alternativa</div>
+                            <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;font-size:0.79rem;margin-bottom:10px;background:#ffffff;padding:8px;border-radius:6px;border:1px solid #bae6fd;">
+                                <div><span style="color:#64748b;">Tarifa original:</span><br><strong style="color:#0f172a;">${fmtPct(s.TarifaOriginal)}</strong></div>
+                                <div><span style="color:#64748b;">Tarifa solicitada:</span><br><strong style="color:#0369a1;">${fmtPct(s.TarifaSolicitada)}</strong></div>
+                                <div><span style="color:#64748b;">Base recuperable:</span><br><strong style="color:#0f172a;">${fmtUsd(s.ValorRecuperableBase)}</strong></div>
+                            </div>
+                            <div style="display:grid;grid-template-columns:1fr 1.5fr;gap:10px;align-items:start;margin-bottom:8px;">
+                                <div>
+                                    <label style="font-size:0.77rem;font-weight:700;color:#0f172a;display:block;margin-bottom:4px;">Nueva tarifa alternativa (%) *</label>
+                                    <input type="number" id="txtTarifaAlternativaAuth" step="0.01" min="0.01" max="100" oninput="recalcularContrapropuestaAuth()" onchange="recalcularContrapropuestaAuth()" placeholder="Ej. 10.50" style="width:100%;padding:7px 9px;border:1px solid #7dd3fc;border-radius:6px;font-weight:700;box-sizing:border-box;" />
+                                </div>
+                                <div style="background:#ffffff;border:1px solid #bae6fd;border-radius:6px;padding:7px 10px;font-size:0.79rem;">
+                                    <div style="display:flex;justify-content:space-between;"><span>Honorarios base resultantes:</span><strong id="spnContraBaseAuth">USD 0,00</strong></div>
+                                    <div style="display:flex;justify-content:space-between;"><span>IVA (${fmtPct(s.PorcentajeIva)}):</span><strong id="spnContraIvaAuth">USD 0,00</strong></div>
+                                    <div style="display:flex;justify-content:space-between;border-top:1px solid #e0f2fe;margin-top:3px;padding-top:3px;"><span>Total honorarios con IVA:</span><strong id="spnContraTotalAuth" style="color:#075985;">USD 0,00</strong></div>
+                                </div>
+                            </div>
+                            <label style="font-size:0.77rem;font-weight:700;color:#0f172a;display:block;margin-bottom:4px;">Motivo obligatorio de la contrapropuesta * (mínimo 5 caracteres)</label>
+                            <textarea id="txtMotivoContrapropuestaAuth" rows="2" maxlength="500" style="width:100%;padding:7px 9px;border:1px solid #7dd3fc;border-radius:6px;box-sizing:border-box;font-family:inherit;font-size:0.84rem;" placeholder="Explique la alternativa tarifaria aprobada para que Comercial negocie con el cliente..."></textarea>
+                            <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:8px;">
+                                <button type="button" class="btn-auth-action" onclick="$('#pnlFormContrapropuestaAuth').slideUp(120);">Cancelar</button>
+                                <button type="button" id="btnEnviarContrapropuestaAuth" onclick="resolverSolicitudAuth(${s.SolicitudId}, 'CONTRAPROPUESTA')" style="background:#0284c7;color:#fff;border:none;padding:8px 14px;border-radius:6px;font-weight:700;cursor:pointer;">Confirmar y enviar contrapropuesta</button>
+                            </div>
+                        </div>
+
+                        <div id="pnlFormRechazoDefinitivoAuth" style="display:none;margin-bottom:12px;padding:12px;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;">
+                            <div style="font-size:0.82rem;font-weight:800;color:#991b1b;margin-bottom:6px;text-transform:uppercase;">Rechazo definitivo de la operación</div>
+                            <div style="font-size:0.78rem;color:#7f1d1d;margin-bottom:8px;">Reserve esta opción únicamente cuando no exista ninguna alternativa comercial viable.</div>
+                            <label style="font-size:0.77rem;font-weight:700;color:#7f1d1d;display:block;margin-bottom:4px;">Motivo obligatorio del rechazo definitivo * (mínimo 5 caracteres)</label>
+                            <textarea id="txtMotivoRechazoAuth" rows="2" maxlength="500" style="width:100%;padding:7px 9px;border:1px solid #fca5a5;border-radius:6px;box-sizing:border-box;font-family:inherit;font-size:0.84rem;" placeholder="Indique el motivo por el que se rechaza definitivamente..."></textarea>
+                            <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:8px;">
+                                <button type="button" class="btn-auth-action" onclick="$('#pnlFormRechazoDefinitivoAuth').slideUp(120);">Cancelar</button>
+                                <button type="button" id="btnConfirmarRechazoAuth" onclick="resolverSolicitudAuth(${s.SolicitudId}, 'RECHAZAR')" style="background:#dc2626;color:#fff;border:none;padding:8px 14px;border-radius:6px;font-weight:700;cursor:pointer;">Confirmar rechazo definitivo</button>
+                            </div>
+                        </div>
+
+                        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                            <button type="button" id="btnRechazarAuth" onclick="$('#pnlFormContrapropuestaAuth').hide(); $('#pnlFormRechazoDefinitivoAuth').slideToggle(140);" style="background:#fff;color:#b91c1c;border:1px solid #fca5a5;padding:7px 12px;border-radius:6px;font-weight:700;cursor:pointer;font-size:0.8rem;">Rechazar definitivamente la operación</button>
+                            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                                <button type="button" class="btn-auth-action" onclick="closeAuthorizationModal()">Cerrar</button>
+                                <button type="button" id="btnProponerContraAuth" onclick="$('#pnlFormRechazoDefinitivoAuth').hide(); $('#pnlFormContrapropuestaAuth').slideToggle(140, function(){ $('#txtTarifaAlternativaAuth').focus(); });" style="background:#0284c7;color:#fff;border:none;padding:8px 14px;border-radius:6px;font-weight:700;cursor:pointer;">Proponer otra tarifa</button>
+                                <button type="button" id="btnAprobarAuth" onclick="resolverSolicitudAuth(${s.SolicitudId}, 'APROBAR')" style="background:#059669;color:#fff;border:none;padding:8px 16px;border-radius:6px;font-weight:700;cursor:pointer;">Aprobar tarifa solicitada</button>
+                            </div>
+                        </div>
+                    `);
+                } else {
+                    $('#authReviewFooter').html('<div style="display:flex;justify-content:flex-end;"><button type="button" class="btn-auth-action" onclick="closeAuthorizationModal()">Cerrar</button></div>');
+                }
+
+                const activeTab = $('.tab-button.active').data('folder') || 'recibidos';
+                loadMessages(activeTab, currentPage);
+            });
+        }
+
+        function recalcularContrapropuestaAuth() {
+            const ctx = window._authModalCtx || {};
+            const tasa = parseFloat(String($('#txtTarifaAlternativaAuth').val() || '').replace(',', '.'));
+            if (isNaN(tasa) || tasa <= 0 || tasa > 100) {
+                $('#spnContraBaseAuth').text(fmtUsd(0));
+                $('#spnContraIvaAuth').text(fmtUsd(0));
+                $('#spnContraTotalAuth').text(fmtUsd(0));
+                return;
+            }
+            const r2 = n => Math.round((n + Number.EPSILON) * 100) / 100;
+            const precioBase = r2(ctx.valorRecuperable * tasa / 100);
+            const subtotal = precioBase + (ctx.cargoExtra > 0 ? ctx.cargoExtra : 0);
+            const desc = r2(subtotal * (ctx.descuentoPct > 0 ? ctx.descuentoPct : 0) / 100);
+            const baseImp = r2(Math.max(0, subtotal - desc));
+            const iva = r2(baseImp * ctx.porcentajeIva / 100);
+            const total = r2(baseImp + iva);
+            $('#spnContraBaseAuth').text(fmtUsd(baseImp));
+            $('#spnContraIvaAuth').text(fmtUsd(iva));
+            $('#spnContraTotalAuth').text(fmtUsd(total));
+        }
+
+        function resolverSolicitudAuth(solicitudId, accion) {
+            $('#authDecisionError').hide();
+            const ctx = window._authModalCtx || {};
+            let payload = { solicitudId: solicitudId, accion: accion };
+            let msgConfirm = '';
+
+            if (accion === 'APROBAR') {
+                msgConfirm = '¿Confirma APROBAR la tarifa solicitada (' + fmtPct(ctx.tarifaSolicitada) + ') para esta venta definitiva?';
+            } else if (accion === 'CONTRAPROPUESTA') {
+                const tarifaAlt = parseFloat(String($('#txtTarifaAlternativaAuth').val() || '').replace(',', '.'));
+                const motivoContra = ($('#txtMotivoContrapropuestaAuth').val() || '').trim();
+                if (isNaN(tarifaAlt) || tarifaAlt <= 0 || tarifaAlt > 100) {
+                    $('#authDecisionError').text('Debe ingresar una tarifa alternativa numérica válida entre 0.01% y 100%.').show();
+                    $('#txtTarifaAlternativaAuth').focus();
+                    return;
+                }
+                if (Math.abs(tarifaAlt - ctx.tarifaSolicitada) < 0.005) {
+                    $('#authDecisionError').text('La tarifa alternativa debe ser distinta a la solicitada por Comercial; si coincide, utilice "Aprobar tarifa solicitada".').show();
+                    $('#txtTarifaAlternativaAuth').focus();
+                    return;
+                }
+                if (motivoContra.length < 5) {
+                    $('#authDecisionError').text('Debe ingresar el motivo obligatorio de la contrapropuesta (mínimo 5 caracteres).').show();
+                    $('#txtMotivoContrapropuestaAuth').focus();
+                    return;
+                }
+                payload.tarifaAlternativa = tarifaAlt;
+                payload.motivo = motivoContra;
+                msgConfirm = '¿Confirma enviar la CONTRAPROPUESTA de ' + fmtPct(tarifaAlt) + ' (Total: ' + $('#spnContraTotalAuth').text() + ') a Comercial para negociación con el cliente?';
+            } else if (accion === 'RECHAZAR') {
+                const motivoRechazo = ($('#txtMotivoRechazoAuth').val() || '').trim();
+                if (motivoRechazo.length < 5) {
+                    $('#authDecisionError').text('Debe ingresar el motivo obligatorio del rechazo definitivo (mínimo 5 caracteres).').show();
+                    $('#txtMotivoRechazoAuth').focus();
+                    return;
+                }
+                payload.motivo = motivoRechazo;
+                payload.motivoRechazo = motivoRechazo;
+                msgConfirm = '¿Confirma RECHAZAR DEFINITIVAMENTE la solicitud #' + solicitudId + ' y mantener la tarifa original (' + fmtPct(ctx.tarifaOriginal) + ')?';
+            } else {
+                return;
+            }
+
+            if (!confirm(msgConfirm)) return;
+
+            $('#btnAprobarAuth, #btnProponerContraAuth, #btnRechazarAuth, #btnEnviarContrapropuestaAuth, #btnConfirmarRechazoAuth').prop('disabled', true);
+
+            $.post('@Url.Action("ResolveAuthorization", "Mensajes")', payload, function (res) {
+                if (!res || !res.success) {
+                    $('#btnAprobarAuth, #btnProponerContraAuth, #btnRechazarAuth, #btnEnviarContrapropuestaAuth, #btnConfirmarRechazoAuth').prop('disabled', false);
+                    $('#authDecisionError').text((res && res.message) || 'No se pudo procesar la decisión.').show();
+                    return;
+                }
+                alert(res.message || 'Decisión registrada.');
+                openAuthorizationModal(solicitudId);
+                if ($('#tabAutorizaciones').hasClass('active')) {
+                    loadAuthorizationRequests(currentAuthFilter);
+                }
             });
         }
 
@@ -376,9 +1012,14 @@
             }
         }
 
-        function openMessageModal(messageId, folder) {
+        function openMessageModal(messageId, folder, tipoElemento) {
             const myId = "@ViewBag.CurrentUserId";
             $('#conversationThread').html('<p>Cargando hilo...</p>');
+            if (tipoElemento === 'NOTIFICACION') {
+                $('#replySection').hide();
+            } else {
+                $('#replySection').show();
+            }
 
             $.post('@Url.Action("GetMessageThread", "Mensajes")', { messageId: messageId }, function(res) {
                 if(res.success) {

@@ -15,13 +15,20 @@ namespace AspxMvc.Controllers
         private readonly string ConnString = ConfigurationManager.ConnectionStrings["DB_9AE444_facturacionAvConnectionString"].ConnectionString;
         private const string SessionKey = "userId";
 
-        public ActionResult Index()
+        public ActionResult Index(string tab = null, int? solicitudId = null)
         {
             if (Session[SessionKey] == null)
                 return RedirectToAction("IngresoSistema", "PaginasUsuarios");
 
+            int currentUserId;
+            int.TryParse(Convert.ToString(Session[SessionKey]), out currentUserId);
             ViewBag.CurrentUserId = Session[SessionKey].ToString();
-            ViewBag.ActiveTab = "recibidos";
+            ViewBag.ActiveTab = string.Equals(tab, "autorizaciones", StringComparison.OrdinalIgnoreCase)
+                ? "autorizaciones"
+                : (string.Equals(tab, "enviados", StringComparison.OrdinalIgnoreCase) ? "enviados" : "recibidos");
+            ViewBag.InitialSolicitudId = solicitudId;
+            ViewBag.PuedeAutorizarTarifa = currentUserId > 0
+                && AspxMvc.GestionTributaria.CambioTarifaAutorizacionService.UsuarioPuedeResolver(currentUserId);
             return View();
         }
         [HttpPost]
@@ -63,7 +70,8 @@ namespace AspxMvc.Controllers
             string sql = $@"
         SELECT M.MensajeID, M.RemitenteID, M.DestinatarioID, M.Mensaje, M.FechaEnvio, M.Leido, 
                U.usu_nombre AS PartnerName,
-               COUNT(*) OVER() AS TotalRows
+               COUNT(*) OVER() AS TotalRows,
+               M.origen, M.estado, M.MensajePadreID
         FROM Mensajes M
         INNER JOIN Usuario U ON {partnerJoin} = U.usu_secuencial
         WHERE {filter}
@@ -85,13 +93,28 @@ namespace AspxMvc.Controllers
                     while (r.Read())
                     {
                         totalRows = (int)r["TotalRows"];
+                        string origen = r.IsDBNull(8) ? string.Empty : r.GetString(8).Trim();
+                        string estadoSol = r.IsDBNull(9) ? string.Empty : r.GetString(9).Trim();
+                        int? padreId = r.IsDBNull(10) ? (int?)null : r.GetInt32(10);
+                        string tipoElem = string.Equals(origen, AspxMvc.GestionTributaria.CambioTarifaAutorizacionService.OrigenMensajeSolicitud, StringComparison.OrdinalIgnoreCase)
+                            ? "SOLICITUD_AUTORIZACION"
+                            : (string.Equals(origen, AspxMvc.GestionTributaria.CambioTarifaAutorizacionService.OrigenMensajeNotificacion, StringComparison.OrdinalIgnoreCase)
+                                ? "NOTIFICACION"
+                                : "MENSAJE");
+
                         messages.Add(new MensajeData
                         {
                             MessageId = r.GetInt32(0),
+                            SenderId = r.GetInt32(1),
+                            PartnerId = r.GetInt32(2),
                             SenderName = r.GetString(6),
+                            PartnerName = r.GetString(6),
                             Message = r.GetString(3),
                             Date = r.GetDateTime(4).ToString("dd/MM/yyyy HH:mm"),
-                            IsRead = r.GetBoolean(5)
+                            IsRead = r.GetBoolean(5),
+                            TipoElemento = tipoElem,
+                            EstadoSolicitud = estadoSol,
+                            SolicitudAutorizacionId = string.Equals(tipoElem, "SOLICITUD_AUTORIZACION", StringComparison.Ordinal) ? padreId : null
                         });
                     }
                 }
@@ -307,6 +330,110 @@ namespace AspxMvc.Controllers
                     }
                 }
                 return Json(new { success = true, message = "Mensajes enviados." });
+            }
+            catch (Exception ex)
+            {
+                return Json(new { success = false, message = ex.Message });
+            }
+        }
+
+        [HttpPost]
+        public JsonResult GetAuthorizationRequests(string estado = null)
+        {
+            int currentUserId;
+            if (Session[SessionKey] == null || !int.TryParse(Convert.ToString(Session[SessionKey]), out currentUserId) || currentUserId <= 0)
+                return Json(new { success = false, message = "Sesión no válida.", data = new object[0], puedeAutorizar = false });
+
+            try
+            {
+                var lista = AspxMvc.GestionTributaria.CambioTarifaAutorizacionService.ListarSolicitudesParaUsuario(currentUserId, estado);
+                bool puedeAutorizar = AspxMvc.GestionTributaria.CambioTarifaAutorizacionService.UsuarioPuedeResolver(currentUserId);
+                return Json(new { success = true, data = lista, puedeAutorizar = puedeAutorizar });
+            }
+            catch (Exception ex)
+            {
+                return Json(new { success = false, message = ex.Message, data = new object[0], puedeAutorizar = false });
+            }
+        }
+
+        [HttpPost]
+        public JsonResult GetAuthorizationDetail(int solicitudId)
+        {
+            int currentUserId;
+            if (Session[SessionKey] == null || !int.TryParse(Convert.ToString(Session[SessionKey]), out currentUserId) || currentUserId <= 0)
+                return Json(new { success = false, message = "Sesión no válida." });
+
+            try
+            {
+                var solicitud = AspxMvc.GestionTributaria.CambioTarifaAutorizacionService.ObtenerSolicitudPorId(solicitudId, currentUserId);
+                if (solicitud == null)
+                    return Json(new { success = false, message = "No se encontró la solicitud de autorización indicada." });
+
+                bool puedeAutorizar = AspxMvc.GestionTributaria.CambioTarifaAutorizacionService.UsuarioPuedeResolver(currentUserId);
+                if (!puedeAutorizar && solicitud.UsuarioSolicitanteId != currentUserId)
+                    return Json(new { success = false, message = "No tiene permisos para consultar esta solicitud." });
+
+                using (var conn = new SqlConnection(ConnString))
+                using (var cmd = new SqlCommand(@"UPDATE dbo.Mensajes SET Leido = 1 WHERE DestinatarioID = @UserId AND MensajePadreID = @SolId AND (origen = @OrgNotif OR (origen = @OrgSol AND ISNULL(estado, '') <> 'PENDIENTE'))", conn))
+                {
+                    cmd.Parameters.Add("@UserId", SqlDbType.Int).Value = currentUserId;
+                    cmd.Parameters.Add("@SolId", SqlDbType.Int).Value = solicitudId;
+                    cmd.Parameters.Add("@OrgSol", SqlDbType.VarChar, 50).Value = AspxMvc.GestionTributaria.CambioTarifaAutorizacionService.OrigenMensajeSolicitud;
+                    cmd.Parameters.Add("@OrgNotif", SqlDbType.VarChar, 50).Value = AspxMvc.GestionTributaria.CambioTarifaAutorizacionService.OrigenMensajeNotificacion;
+                    conn.Open();
+                    cmd.ExecuteNonQuery();
+                }
+
+                return Json(new { success = true, solicitud = solicitud, historialRondas = solicitud.HistorialRondas, puedeAutorizar = puedeAutorizar });
+            }
+            catch (Exception ex)
+            {
+                return Json(new { success = false, message = ex.Message });
+            }
+        }
+
+        [HttpPost]
+        public JsonResult ResolveAuthorization(int solicitudId, bool? aprobar = null, string accion = null, decimal? tarifaAlternativa = null, string motivo = null, string motivoRechazo = null)
+        {
+            int currentUserId;
+            if (Session[SessionKey] == null || !int.TryParse(Convert.ToString(Session[SessionKey]), out currentUserId) || currentUserId <= 0)
+                return Json(new { success = false, message = "Sesión no válida." });
+
+            try
+            {
+                string accionEfectiva = !string.IsNullOrWhiteSpace(accion)
+                    ? accion.Trim().ToUpperInvariant()
+                    : (aprobar.HasValue
+                        ? (aprobar.Value ? AspxMvc.GestionTributaria.CambioTarifaAutorizacionService.AccionAprobar : AspxMvc.GestionTributaria.CambioTarifaAutorizacionService.AccionRechazar)
+                        : string.Empty);
+                string motivoEfectivo = !string.IsNullOrWhiteSpace(motivo) ? motivo : motivoRechazo;
+
+                var res = AspxMvc.GestionTributaria.CambioTarifaAutorizacionService.ResolverSolicitudConAccion(
+                    solicitudId, currentUserId, accionEfectiva, tarifaAlternativa, motivoEfectivo);
+
+                string msg;
+                if (string.Equals(accionEfectiva, AspxMvc.GestionTributaria.CambioTarifaAutorizacionService.AccionAprobar, StringComparison.OrdinalIgnoreCase))
+                {
+                    msg = string.Format("Solicitud #{0} autorizada correctamente. Nueva tarifa aplicada: {1:0.##}%.",
+                        res.SolicitudId, res.TarifaAutorizada ?? res.TarifaSolicitada);
+                }
+                else if (string.Equals(accionEfectiva, AspxMvc.GestionTributaria.CambioTarifaAutorizacionService.AccionContrapropuesta, StringComparison.OrdinalIgnoreCase))
+                {
+                    msg = string.Format("Contrapropuesta de tarifa ({1:0.##}%) registrada para la solicitud #{0} y enviada a Comercial.",
+                        res.SolicitudId, res.TarifaContrapropuesta ?? 0m);
+                }
+                else
+                {
+                    msg = string.Format("Solicitud #{0} rechazada definitivamente. Se mantiene la tarifa original ({1:0.##}%).",
+                        res.SolicitudId, res.TarifaOriginal);
+                }
+
+                return Json(new
+                {
+                    success = true,
+                    message = msg,
+                    solicitud = res
+                });
             }
             catch (Exception ex)
             {

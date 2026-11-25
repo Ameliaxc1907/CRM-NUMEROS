@@ -1462,21 +1462,42 @@
                     }
                     data.Messages.forEach(function (msg) {
                         const isUnread = !msg.Leido ? 'unread' : '';
+                        const tipo = msg.TipoElemento || 'MENSAJE';
                         const $item = $('<div/>', {
                             'class': 'pending-message ' + isUnread,
                             'data-sender-id': msg.SenderId,
                             'data-sender-name': msg.SenderName || '',
-                            'data-message-id': msg.MessageId
+                            'data-message-id': msg.MessageId,
+                            'data-tipo': tipo,
+                            'data-solicitud-id': msg.SolicitudAutorizacionId || ''
                         });
                         const $header = $('<div/>', { 'class': 'msg-header' });
-                        $header.append($('<span/>', { 'class': 'msg-sender', text: msg.SenderName || '' }));
+                        const $left = $('<span/>');
+                        if (tipo === 'SOLICITUD_AUTORIZACION') {
+                            $left.append($('<span/>', { style: 'display:inline-block;padding:1px 6px;border-radius:999px;font-size:10px;font-weight:800;margin-right:6px;background:#fef3c7;color:#92400e;border:1px solid #fcd34d;', text: 'SOLICITUD DE AUTORIZACIÓN' }));
+                        } else if (tipo === 'NOTIFICACION') {
+                            $left.append($('<span/>', { style: 'display:inline-block;padding:1px 6px;border-radius:999px;font-size:10px;font-weight:800;margin-right:6px;background:#e0f2fe;color:#075985;border:1px solid #bae6fd;', text: 'NOTIFICACIÓN' }));
+                        }
+                        $left.append($('<span/>', { 'class': 'msg-sender', text: msg.SenderName || '' }));
+                        $header.append($left);
                         $header.append($('<span/>', { 'class': 'msg-date', text: msg.Date || '' }));
                         $item.append($header);
                         $item.append($('<div/>', { 'class': 'msg-preview', text: msg.Message || '' }));
                         $list.append($item);
                     });
                     $list.off('click', '.pending-message').on('click', '.pending-message', function () {
-                        prepareReply($(this).data('sender-id'), $(this).data('sender-name'), $(this).data('message-id'));
+                        const tipo = $(this).data('tipo');
+                        const solId = $(this).data('solicitud-id');
+                        if (tipo === 'SOLICITUD_AUTORIZACION' && solId) {
+                            $('#iframeTodosMensajes').attr('src', '<%= ResolveUrl("~/Mensajes/Index?popup=1") %>' + '&tab=autorizaciones&solicitudId=' + encodeURIComponent(solId));
+                            $('#modalMensajes').fadeOut(100, function () { $('#modalTodosMensajes').css('display', 'flex').hide().fadeIn(200); });
+                        } else if (tipo === 'NOTIFICACION') {
+                            $.post('<%= ResolveUrl("~/Mensajes/MarkAsRead") %>', { messageId: $(this).data('message-id') }, function () { verificarMensajesPendientes(); });
+                            $('#iframeTodosMensajes').attr('src', '<%= ResolveUrl("~/Mensajes/Index?popup=1") %>');
+                            $('#modalMensajes').fadeOut(100, function () { $('#modalTodosMensajes').css('display', 'flex').hide().fadeIn(200); });
+                        } else {
+                            prepareReply($(this).data('sender-id'), $(this).data('sender-name'), $(this).data('message-id'));
+                        }
                     });
                 }).fail(function () {
                     $list.html('<div style="padding:20px; color:#dc2626; text-align:center;">No fue posible cargar la bandeja.</div>');

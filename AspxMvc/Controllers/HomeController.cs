@@ -170,7 +170,7 @@ namespace AspxMvc.Controllers
                     SELECT Total = COUNT(1)
                     FROM dbo.Mensajes WITH (NOLOCK)
                     WHERE DestinatarioID = @UsuarioId
-                      AND Leido = 0
+                      AND (Leido = 0 OR (origen = 'AUTORIZACION_TARIFA' AND estado = 'PENDIENTE'))
                 )
                 SELECT
                     Usuario = (SELECT TOP (1) usu_nombre FROM dbo.Usuario WITH (NOLOCK) WHERE usu_secuencial = @UsuarioId),
@@ -237,7 +237,13 @@ namespace AspxMvc.Controllers
                     int cobradoresActivos = Convert.ToInt32(reader["CobradoresActivos"]);
 
                     ViewBag.Usuario = usuario;
-                    ViewBag.MessageCount = Convert.ToInt32(reader["MensajesPendientes"]);
+                    int msgPend = Convert.ToInt32(reader["MensajesPendientes"]);
+                    try
+                    {
+                        msgPend += ObtenerSolicitudesPendientesNoNotificadas(currentUserId).Count;
+                    }
+                    catch { }
+                    ViewBag.MessageCount = msgPend;
                     ViewBag.IngresosMes = FormatoMoneda(ingresosMes);
                     ViewBag.IngresosMesMeta = FormatoCambio(ingresosMes, ingresosMesAnterior, "mes anterior");
                     ViewBag.GastosMes = FormatoMoneda(gastosMes);
@@ -359,18 +365,26 @@ namespace AspxMvc.Controllers
                 // La bandeja sigue disponible aunque falle el proceso de vencimientos.
             }
 
-            string sql = "SELECT COUNT(*) FROM Mensajes WHERE DestinatarioID = @UserId AND Leido = 0";
+            string sql = "SELECT COUNT(*) FROM dbo.Mensajes WHERE DestinatarioID = @UserId AND (Leido = 0 OR (origen = 'AUTORIZACION_TARIFA' AND estado = 'PENDIENTE'));";
 
             try
             {
+                int count;
                 using (var conn = new SqlConnection(ConnString))
                 using (var cmd = new SqlCommand(sql, conn))
                 {
                     cmd.Parameters.Add("@UserId", System.Data.SqlDbType.Int).Value = currentUserId;
                     conn.Open();
-                    int count = (int)cmd.ExecuteScalar();
-                    return Json(count); // Retorna el conteo como un JSON simple
+                    count = (int)cmd.ExecuteScalar();
                 }
+
+                try
+                {
+                    count += ObtenerSolicitudesPendientesNoNotificadas(currentUserId).Count;
+                }
+                catch { }
+
+                return Json(count); // Retorna el conteo como un JSON simple
             }
             catch
             {
@@ -430,25 +444,33 @@ namespace AspxMvc.Controllers
                 SELECT COUNT(1)
                 FROM dbo.Mensajes WITH (NOLOCK)
                 WHERE DestinatarioID = @UsuarioId
-                  AND Leido = 0;
+                  AND (Leido = 0 OR (origen = 'AUTORIZACION_TARIFA' AND estado = 'PENDIENTE'));
 
                 SELECT TOP (@Limit)
                     M.MensajeID,
                     M.RemitenteID,
                     U.usu_nombre,
                     M.Mensaje,
-                    M.FechaEnvio
+                    M.FechaEnvio,
+                    M.origen,
+                    M.estado,
+                    M.MensajePadreID,
+                    M.Leido
                 FROM dbo.Mensajes M
                 INNER JOIN dbo.Usuario U ON U.usu_secuencial = M.RemitenteID
                 WHERE M.DestinatarioID = @UsuarioId
-                  AND M.Leido = 0
-                ORDER BY M.MensajeID DESC;";
+                  AND (M.Leido = 0 OR (M.origen = 'AUTORIZACION_TARIFA' AND M.estado = 'PENDIENTE'))
+                ORDER BY
+                    CASE WHEN M.origen = 'AUTORIZACION_TARIFA' AND M.estado = 'PENDIENTE' THEN 0 ELSE 1 END,
+                    M.MensajeID DESC;";
+
+            int effectiveLimit = Math.Max(10, Math.Min(limit <= 0 ? 10 : limit, 50));
 
             using (var conn = new SqlConnection(ConnString))
             using (var cmd = new SqlCommand(sql, conn))
             {
                 cmd.Parameters.Add("@UsuarioId", System.Data.SqlDbType.Int).Value = currentUserId;
-                cmd.Parameters.Add("@Limit", System.Data.SqlDbType.Int).Value = Math.Max(0, Math.Min(limit, 50));
+                cmd.Parameters.Add("@Limit", System.Data.SqlDbType.Int).Value = effectiveLimit;
                 conn.Open();
 
                 using (var reader = cmd.ExecuteReader())
@@ -463,22 +485,114 @@ namespace AspxMvc.Controllers
                         int nombreOrdinal = reader.GetOrdinal("usu_nombre");
                         int mensajeOrdinal = reader.GetOrdinal("Mensaje");
                         int fechaOrdinal = reader.GetOrdinal("FechaEnvio");
+                        int origenOrdinal = reader.GetOrdinal("origen");
+                        int estadoOrdinal = reader.GetOrdinal("estado");
+                        int padreOrdinal = reader.GetOrdinal("MensajePadreID");
+                        int leidoOrdinal = reader.GetOrdinal("Leido");
 
                         while (reader.Read())
                         {
+                            string origen = reader.IsDBNull(origenOrdinal) ? string.Empty : reader.GetString(origenOrdinal).Trim();
+                            string estado = reader.IsDBNull(estadoOrdinal) ? string.Empty : reader.GetString(estadoOrdinal).Trim();
+                            int? padreId = reader.IsDBNull(padreOrdinal) ? (int?)null : reader.GetInt32(padreOrdinal);
+                            string tipoElem = string.Equals(origen, AspxMvc.GestionTributaria.CambioTarifaAutorizacionService.OrigenMensajeSolicitud, StringComparison.OrdinalIgnoreCase)
+                                ? "SOLICITUD_AUTORIZACION"
+                                : (string.Equals(origen, AspxMvc.GestionTributaria.CambioTarifaAutorizacionService.OrigenMensajeNotificacion, StringComparison.OrdinalIgnoreCase)
+                                    ? "NOTIFICACION"
+                                    : "MENSAJE");
+
                             response.Messages.Add(new MensajeData
                             {
                                 MessageId = reader.GetInt32(mensajeIdOrdinal),
                                 SenderId = reader.GetInt32(remitenteIdOrdinal),
                                 SenderName = reader.IsDBNull(nombreOrdinal) ? string.Empty : reader.GetString(nombreOrdinal),
                                 Message = reader.IsDBNull(mensajeOrdinal) ? string.Empty : reader.GetString(mensajeOrdinal),
-                                Date = reader.GetDateTime(fechaOrdinal).ToString("dd/MM/yyyy HH:mm")
+                                Date = reader.GetDateTime(fechaOrdinal).ToString("dd/MM/yyyy HH:mm"),
+                                IsRead = !reader.IsDBNull(leidoOrdinal) && reader.GetBoolean(leidoOrdinal),
+                                TipoElemento = tipoElem,
+                                EstadoSolicitud = estado,
+                                SolicitudAutorizacionId = string.Equals(tipoElem, "SOLICITUD_AUTORIZACION", StringComparison.Ordinal) ? padreId : null
                             });
                         }
                     }
                 }
             }
+
+            try
+            {
+                var faltantes = ObtenerSolicitudesPendientesNoNotificadas(currentUserId);
+                if (faltantes.Count > 0)
+                {
+                    var culture = CultureInfo.GetCultureInfo("es-EC");
+                    int insertIdx = 0;
+                    foreach (var sol in faltantes)
+                    {
+                        if (response.Messages.Any(m => m.SolicitudAutorizacionId == sol.SolicitudId))
+                            continue;
+
+                        response.Messages.Insert(insertIdx++, new MensajeData
+                        {
+                            MessageId = 0,
+                            SenderId = sol.UsuarioSolicitanteId,
+                            SenderName = sol.UsuarioSolicitanteNombre ?? string.Empty,
+                            Message = string.Format(culture,
+                                "Solicitud #{0} · {1} · Recuperable: USD {2:N2} · Tarifa: {3:0.##}% → {4:0.##}% · Motivo: {5}",
+                                sol.SolicitudId, sol.ClienteNombre, sol.ValorRecuperableBase, sol.TarifaOriginal, sol.TarifaSolicitada, sol.MotivoSolicitud),
+                            Date = sol.FechaSolicitudTexto ?? string.Empty,
+                            IsRead = false,
+                            TipoElemento = "SOLICITUD_AUTORIZACION",
+                            EstadoSolicitud = sol.Estado,
+                            SolicitudAutorizacionId = sol.SolicitudId
+                        });
+                        response.TotalCount++;
+                    }
+                    if (response.Messages.Count > effectiveLimit)
+                    {
+                        response.Messages = response.Messages.Take(effectiveLimit).ToList();
+                    }
+                }
+            }
+            catch { }
+
             return Json(response);
+        }
+
+        private List<AspxMvc.GestionTributaria.SolicitudCambioTarifaDto> ObtenerSolicitudesPendientesNoNotificadas(int currentUserId)
+        {
+            if (currentUserId <= 0 || !AspxMvc.GestionTributaria.CambioTarifaAutorizacionService.UsuarioPuedeResolver(currentUserId))
+                return new List<AspxMvc.GestionTributaria.SolicitudCambioTarifaDto>();
+
+            var pendientes = AspxMvc.GestionTributaria.CambioTarifaAutorizacionService.ListarSolicitudesParaUsuario(
+                currentUserId,
+                AspxMvc.GestionTributaria.CambioTarifaAutorizacionService.EstadoPendiente);
+
+            if (pendientes.Count == 0)
+                return pendientes;
+
+            var yaNotificadas = new HashSet<int>();
+            const string sqlExist = @"
+                SELECT DISTINCT MensajePadreID
+                FROM dbo.Mensajes WITH (NOLOCK)
+                WHERE DestinatarioID = @UserId
+                  AND origen = 'AUTORIZACION_TARIFA'
+                  AND estado = 'PENDIENTE'
+                  AND MensajePadreID IS NOT NULL;";
+
+            using (var conn = new SqlConnection(ConnString))
+            using (var cmd = new SqlCommand(sqlExist, conn))
+            {
+                cmd.Parameters.Add("@UserId", System.Data.SqlDbType.Int).Value = currentUserId;
+                conn.Open();
+                using (var rd = cmd.ExecuteReader())
+                {
+                    while (rd.Read())
+                    {
+                        yaNotificadas.Add(rd.GetInt32(0));
+                    }
+                }
+            }
+
+            return pendientes.Where(s => !yaNotificadas.Contains(s.SolicitudId)).ToList();
         }
         // Asegúrate de que tienes un modelo para recibir los datos, por ejemplo:
         // public class EnvioMensajeModel

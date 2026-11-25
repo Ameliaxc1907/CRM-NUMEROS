@@ -1246,7 +1246,7 @@
 
             $('#btnVerTodosMensajes').on('click', function () {
                 const $frame = $('#iframeTodosMensajes');
-                if (!$frame.attr('src')) $frame.attr('src', $frame.data('src'));
+                $frame.attr('src', $frame.data('src'));
                 $('#modalMensajes').fadeOut(100, function () {
                     $('#modalTodosMensajes').fadeIn(180);
                 });
@@ -1341,20 +1341,26 @@
                 }
 
                 data.Messages.forEach(function (message) {
+                    const tipo = message.TipoElemento || 'MENSAJE';
+                    const isAuth = tipo === 'SOLICITUD_AUTORIZACION';
+                    const isNotif = tipo === 'NOTIFICACION';
+                    const $badge = isAuth
+                        ? $('<span>').css({ display: 'inline-block', padding: '1px 6px', borderRadius: '999px', fontSize: '10px', fontWeight: '800', marginRight: '6px', background: '#fef3c7', color: '#92400e', border: '1px solid #fcd34d' }).text('SOLICITUD DE AUTORIZACIÓN' + (message.EstadoSolicitud ? ' · ' + message.EstadoSolicitud : ''))
+                        : (isNotif ? $('<span>').css({ display: 'inline-block', padding: '1px 6px', borderRadius: '999px', fontSize: '10px', fontWeight: '800', marginRight: '6px', background: '#e0f2fe', color: '#075985', border: '1px solid #bae6fd' }).text('NOTIFICACIÓN') : null);
                     const $item = $('<button type="button">')
                         .css({
                             width: '100%',
                             padding: '13px 18px',
                             border: '0',
                             borderBottom: '1px solid #e6edf4',
-                            background: message.Leido ? '#fff' : '#f2f7ff',
+                            background: isAuth ? '#fffbeb' : (message.Leido ? '#fff' : '#f2f7ff'),
                             color: '#163552',
                             textAlign: 'left',
                             cursor: 'pointer'
                         })
                         .append(
                             $('<div>').css({ display: 'flex', justifyContent: 'space-between', gap: '12px', fontSize: '12px' })
-                                .append($('<strong>').text(message.SenderName || 'Usuario'))
+                                .append($('<div>').append($badge).append($('<strong>').text(message.SenderName || 'Usuario')))
                                 .append($('<span>').css('color', '#7b8ea3').text(message.Date || ''))
                         )
                         .append(
@@ -1362,7 +1368,20 @@
                                 .text(message.Message || '')
                         )
                         .on('click', function () {
-                            prepareReply(message.SenderId, message.SenderName, message.MessageId);
+                            if (isAuth && message.SolicitudAutorizacionId) {
+                                const $frame = $('#iframeTodosMensajes');
+                                const baseUrl = '@Url.Action("Index", "Mensajes", new { popup = 1 })';
+                                $frame.attr('src', baseUrl + '&tab=autorizaciones&solicitudId=' + encodeURIComponent(message.SolicitudAutorizacionId));
+                                $('#modalMensajes').fadeOut(100, function () { $('#modalTodosMensajes').fadeIn(180); });
+                            } else if (isNotif) {
+                                $.post('@Url.Action("MarkAsRead", "Mensajes")', { messageId: message.MessageId }, function () { verificarMensajesPendientes(); });
+                                const $frame = $('#iframeTodosMensajes');
+                                const baseUrl = '@Url.Action("Index", "Mensajes", new { popup = 1 })';
+                                $frame.attr('src', baseUrl);
+                                $('#modalMensajes').fadeOut(100, function () { $('#modalTodosMensajes').fadeIn(180); });
+                            } else {
+                                prepareReply(message.SenderId, message.SenderName, message.MessageId);
+                            }
                         });
                     $list.append($item);
                 });

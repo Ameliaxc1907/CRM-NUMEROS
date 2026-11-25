@@ -165,6 +165,13 @@ namespace AspxMvc
             return EsSolicitudPreanalisisReclamo() && EsServicioRentaSeleccionado();
         }
 
+        private bool EsSolicitudPreanalisisRetencionIva()
+        {
+            if (!EsSolicitudPreanalisisReclamo()) return false;
+            int idServicio = ddlServicios == null ? 0 : v.validaNumInt(ddlServicios.SelectedValue);
+            return GestionTributaria.OrdenesDevolucionesService.EsServicioRetencionIvaId(idServicio);
+        }
+
         private void ConfigurarBotonesYPreciosDevolucion()
         {
             int idServicio = ddlServicios == null ? 0 : v.validaNumInt(ddlServicios.SelectedValue);
@@ -183,6 +190,19 @@ namespace AspxMvc
             {
                 if (pnlRequisitos != null) pnlRequisitos.Visible = false;
                 if (pnlContratoRequerido != null) pnlContratoRequerido.Visible = false;
+                if (pnlNegociacionConNumeros != null) pnlNegociacionConNumeros.Visible = false;
+                if (EsSolicitudPreanalisisRetencionIva())
+                {
+                    if (pnlContabilidadVentasPanel != null) pnlContabilidadVentasPanel.Visible = false;
+                    if (ddlPeriodicidad != null) ddlPeriodicidad.Visible = false;
+                    if (pnlPeriodosContenedor != null) pnlPeriodosContenedor.Visible = false;
+                    if (pnlObligacionContableIva != null) pnlObligacionContableIva.Visible = false;
+                    if (divEspecificaciones != null) divEspecificaciones.Visible = true;
+                }
+            }
+            else if (UsarPeriodicidadComercial())
+            {
+                PrepararPeriodicidadComercial();
             }
 
             if (sinPrecioVenta)
@@ -202,6 +222,8 @@ namespace AspxMvc
                 if (lblSaldo != null) lblSaldo.Text = "0";
             }
 
+            if (pnlCambioTarifaDefinitiva != null && !EsVentaDefinitivaRetencionIva())
+                pnlCambioTarifaDefinitiva.Visible = false;
             if (pnlRecurrenciaGrupo1 != null)
             {
                 pnlRecurrenciaGrupo1.Visible = false;
@@ -4206,6 +4228,15 @@ namespace AspxMvc
 
         private void AplicarPeriodoVenta(Datos.GTCLIENTESSERVICIOS venta, bool soloCamposVisibles = false)
         {
+            if (!EsModoCotizacion() && EsSolicitudPreanalisisRetencionIva())
+            {
+                // En solicitud inicial 66/67 el período fiscal se registra en preanálisis (Gestionar orden).
+                venta.anio = null;
+                venta.mes = null;
+                venta.anioHasta = null;
+                venta.mesHasta = null;
+                return;
+            }
             if (UsaAnioFiscal(venta.idServicio.GetValueOrDefault()))
             {
                 venta.anio = LeerAnioFiscalSeleccionado();
@@ -4736,7 +4767,7 @@ namespace AspxMvc
                 decimal tasa = esRentaDefinitiva
                     ? GestionTributaria.OrdenesDevolucionesGestionService.ObtenerTasaReclamoRenta(db, servicio, monto)
                     : EsVentaDefinitivaRetencionIva()
-                        ? GestionTributaria.PropuestaComercialRetencionIvaService.TarifaProfesionalPorcentaje
+                        ? GestionTributaria.CambioTarifaAutorizacionService.ObtenerEstadoTarifaParaVenta(VentaDefinitivaDevolucionId, monto).TarifaAplicable
                         : TasaPorMontoCotizacion(servicio, monto);
                 if (tasa > 0m)
                     txtTasa.Text = FormatoCotizacion(tasa);
@@ -4885,6 +4916,21 @@ namespace AspxMvc
                 {
                     pnlPeriodosContenedor.Visible = lblPeriodo.Visible;
                 }
+
+                if (EsSolicitudPreanalisisRetencionIva())
+                {
+                    if (pnlPeriodosContenedor != null) pnlPeriodosContenedor.Visible = false;
+                    if (lblPeriodo != null) lblPeriodo.Visible = false;
+                    if (lblAnioInicio != null) lblAnioInicio.Visible = false;
+                    if (txtAnioInicio != null) txtAnioInicio.Visible = false;
+                    if (lblMesInicio != null) lblMesInicio.Visible = false;
+                    if (ddlMesInicio != null) ddlMesInicio.Visible = false;
+                    if (lblAnioHasta != null) lblAnioHasta.Visible = false;
+                    if (txtAnioFinal != null) txtAnioFinal.Visible = false;
+                    if (lblMesHasta != null) lblMesHasta.Visible = false;
+                    if (ddlMesFinal != null) ddlMesFinal.Visible = false;
+                    if (divEspecificaciones != null) divEspecificaciones.Visible = true;
+                }
                 
                 if (srvNombre == "ASESORIA MUNICIPAL" || srvNombre == "BAJA DE OBLIGACIONES MUNICIPALES" || srvNombre == "SOLICITUD DE PRESCRIPCION" || srvNombre == "OBTENCION CLAVE MUNICIPIO")
                 {
@@ -4938,26 +4984,28 @@ namespace AspxMvc
                     if (lblDetalleTitle != null) lblDetalleTitle.InnerHtml = "Detalle del servicio / Alcance <span style=\"color:red;\">*</span>";
                     if (divEspecificaciones != null) divEspecificaciones.Visible = false;
 
-                    if (pnlPeriodosContenedor != null) pnlPeriodosContenedor.Visible = true;
-                    if (lblPeriodo != null) lblPeriodo.Visible = true;
+                    if (pnlPeriodosContenedor != null) pnlPeriodosContenedor.Visible = !EsSolicitudPreanalisisRetencionIva();
+                    if (lblPeriodo != null) lblPeriodo.Visible = !EsSolicitudPreanalisisRetencionIva();
                     if (lblDesde != null)
                     {
                         lblDesde.Text = "Desde: *";
-                        lblDesde.Visible = true;
+                        lblDesde.Visible = !EsSolicitudPreanalisisRetencionIva();
                     }
                     if (lblHasta != null)
                     {
                         lblHasta.Text = "Hasta: *";
-                        lblHasta.Visible = true;
+                        lblHasta.Visible = !EsSolicitudPreanalisisRetencionIva();
                     }
-                    if (lblAnioInicio != null) lblAnioInicio.Visible = true;
-                    if (txtAnioInicio != null) txtAnioInicio.Visible = true;
-                    if (lblMesInicio != null) lblMesInicio.Visible = true;
-                    if (ddlMesInicio != null) ddlMesInicio.Visible = true;
-                    if (lblAnioHasta != null) lblAnioHasta.Visible = true;
-                    if (txtAnioFinal != null) txtAnioFinal.Visible = true;
-                    if (lblMesHasta != null) lblMesHasta.Visible = true;
-                    if (ddlMesFinal != null) ddlMesFinal.Visible = true;
+                    if (lblAnioInicio != null) lblAnioInicio.Visible = !EsSolicitudPreanalisisRetencionIva();
+                    if (txtAnioInicio != null) txtAnioInicio.Visible = !EsSolicitudPreanalisisRetencionIva();
+                    if (lblMesInicio != null) lblMesInicio.Visible = !EsSolicitudPreanalisisRetencionIva();
+                    if (ddlMesInicio != null) ddlMesInicio.Visible = !EsSolicitudPreanalisisRetencionIva();
+                    if (lblAnioHasta != null) lblAnioHasta.Visible = !EsSolicitudPreanalisisRetencionIva();
+                    if (txtAnioFinal != null) txtAnioFinal.Visible = !EsSolicitudPreanalisisRetencionIva();
+                    if (lblMesHasta != null) lblMesHasta.Visible = !EsSolicitudPreanalisisRetencionIva();
+                    if (ddlMesFinal != null) ddlMesFinal.Visible = !EsSolicitudPreanalisisRetencionIva();
+                    if (EsSolicitudPreanalisisRetencionIva() && divEspecificaciones != null)
+                        divEspecificaciones.Visible = true;
                     if (esDevolucionEspecial)
                     {
                         ListItem semestreInicio = ddlMesInicio.Items.FindByValue("13");
@@ -5173,7 +5221,7 @@ namespace AspxMvc
 
 
 
-                    if (!EsSolicitudPreanalisisRenta() && lr.Count > 0 && srvNombre != "BAJA DE OBLIGACIONES MUNICIPALES" && !srvNombre.Contains("PATENTE") && srvNombre != "LICENCIA LUAE" && srvNombre != "OBTENCION CLAVE MUNICIPIO")
+                    if (!EsSolicitudPreanalisisReclamo() && lr.Count > 0 && srvNombre != "BAJA DE OBLIGACIONES MUNICIPALES" && !srvNombre.Contains("PATENTE") && srvNombre != "LICENCIA LUAE" && srvNombre != "OBTENCION CLAVE MUNICIPIO")
                     {
                         pnlRequisitos.Visible = true;
                         
@@ -6212,14 +6260,71 @@ namespace AspxMvc
                     ddlServicios.Enabled = false;
                 }
 
-                if (txtAnioInicio != null && txtAnioInicio.Items.FindByValue(datos.AnioInicio) != null)
+                bool esRetencionIvaPeriodo = GestionTributaria.OrdenesDevolucionesService.EsServicioRetencionIvaId(datos.ServicioId);
+                string mesIniVal = esRetencionIvaPeriodo && GestionTributaria.OrdenesDevolucionesService.NumeroMes(datos.MesInicio) > 0
+                    ? GestionTributaria.OrdenesDevolucionesService.NumeroMes(datos.MesInicio).ToString(CultureInfo.InvariantCulture)
+                    : datos.MesInicio;
+                string mesFinVal = esRetencionIvaPeriodo && GestionTributaria.OrdenesDevolucionesService.NumeroMes(datos.MesHasta) > 0
+                    ? GestionTributaria.OrdenesDevolucionesService.NumeroMes(datos.MesHasta).ToString(CultureInfo.InvariantCulture)
+                    : datos.MesHasta;
+
+                if (esRetencionIvaPeriodo)
+                {
+                    if (pnlPeriodosContenedor != null) pnlPeriodosContenedor.Visible = true;
+                    if (lblPeriodo != null) lblPeriodo.Visible = true;
+                    if (lblDesde != null) { lblDesde.Text = "Desde: *"; lblDesde.Visible = true; }
+                    if (lblHasta != null) { lblHasta.Text = "Hasta: *"; lblHasta.Visible = true; }
+                    if (lblAnioInicio != null) lblAnioInicio.Visible = true;
+                    if (txtAnioInicio != null) txtAnioInicio.Visible = true;
+                    if (lblMesInicio != null) lblMesInicio.Visible = true;
+                    if (ddlMesInicio != null) ddlMesInicio.Visible = true;
+                    if (lblAnioHasta != null) lblAnioHasta.Visible = true;
+                    if (txtAnioFinal != null) txtAnioFinal.Visible = true;
+                    if (lblMesHasta != null) lblMesHasta.Visible = true;
+                    if (ddlMesFinal != null) ddlMesFinal.Visible = true;
+                }
+
+                if (txtAnioInicio != null && !string.IsNullOrWhiteSpace(datos.AnioInicio))
+                {
+                    if (txtAnioInicio.Items.FindByValue(datos.AnioInicio) == null)
+                        txtAnioInicio.Items.Add(new ListItem(datos.AnioInicio, datos.AnioInicio));
                     txtAnioInicio.SelectedValue = datos.AnioInicio;
-                if (ddlMesInicio != null && ddlMesInicio.Items.FindByValue(datos.MesInicio) != null)
-                    ddlMesInicio.SelectedValue = datos.MesInicio;
-                if (txtAnioFinal != null && txtAnioFinal.Items.FindByValue(datos.AnioHasta) != null)
+                }
+                if (ddlMesInicio != null && !string.IsNullOrWhiteSpace(mesIniVal) && ddlMesInicio.Items.FindByValue(mesIniVal) != null)
+                    ddlMesInicio.SelectedValue = mesIniVal;
+                if (txtAnioFinal != null && !string.IsNullOrWhiteSpace(datos.AnioHasta))
+                {
+                    if (txtAnioFinal.Items.FindByValue(datos.AnioHasta) == null)
+                        txtAnioFinal.Items.Add(new ListItem(datos.AnioHasta, datos.AnioHasta));
                     txtAnioFinal.SelectedValue = datos.AnioHasta;
-                if (ddlMesFinal != null && ddlMesFinal.Items.FindByValue(datos.MesHasta) != null)
-                    ddlMesFinal.SelectedValue = datos.MesHasta;
+                }
+                if (ddlMesFinal != null && !string.IsNullOrWhiteSpace(mesFinVal) && ddlMesFinal.Items.FindByValue(mesFinVal) != null)
+                    ddlMesFinal.SelectedValue = mesFinVal;
+
+                if (esRetencionIvaPeriodo)
+                {
+                    if (txtAnioInicio != null) txtAnioInicio.Enabled = false;
+                    if (ddlMesInicio != null) ddlMesInicio.Enabled = false;
+                    if (txtAnioFinal != null) txtAnioFinal.Enabled = false;
+                    if (ddlMesFinal != null) ddlMesFinal.Enabled = false;
+
+                    int pInicial = datos.Periodicidad.GetValueOrDefault();
+                    if (pInicial != 4 && pInicial != 6 && pInicial != 7 && datos.FechaDesde.Year > 1900 && datos.FechaHasta.Year > 1900)
+                    {
+                        int mesesDif = (datos.FechaHasta.Year - datos.FechaDesde.Year) * 12 + (datos.FechaHasta.Month - datos.FechaDesde.Month) + 1;
+                        if (datos.FechaDesde.Year == datos.FechaHasta.Year && datos.FechaDesde.Month == 1 && datos.FechaHasta.Month == 12 && mesesDif == 12)
+                            pInicial = 7;
+                        else if (datos.FechaDesde.Year == datos.FechaHasta.Year && mesesDif == 6 && (datos.FechaDesde.Month == 1 || datos.FechaDesde.Month == 7))
+                            pInicial = 6;
+                        else
+                            pInicial = 4;
+                    }
+                    if (pInicial > 0 && ddlPeriodicidad != null && ddlPeriodicidad.Items.FindByValue(pInicial.ToString(CultureInfo.InvariantCulture)) != null)
+                        ddlPeriodicidad.SelectedValue = pInicial.ToString(CultureInfo.InvariantCulture);
+                    PrepararPeriodicidadComercial();
+                    if (pInicial > 0)
+                        ActualizarMensajeCoherenciaPeriodicidadDefinitiva(pInicial, false);
+                }
 
                 lblNumProceso.Text = datos.Proceso ?? string.Empty;
                 txtCotizacion.Text = datos.NumCotizacion ?? string.Empty;
@@ -6239,10 +6344,57 @@ namespace AspxMvc
                     txtProyeccionAnioFiscal.Enabled = false;
                 }
 
+                GestionTributaria.ResumenEstadoTarifaVentaDto estadoTarifaRetencion = null;
+                bool esRetencionIvaDef = GestionTributaria.OrdenesDevolucionesService.EsServicioRetencionIvaId(datos.ServicioId);
+                if (esRetencionIvaDef)
+                {
+                    int usuarioActualId = v.validaNumInt(Convert.ToString(Session["userId"]));
+                    estadoTarifaRetencion = GestionTributaria.CambioTarifaAutorizacionService.ObtenerEstadoTarifaParaVenta(ventaId, datos.ValorRecuperable, usuarioActualId);
+                    if (!datos.VentaDefinitivaRegistradaPendienteAnticipo && estadoTarifaRetencion.UltimaSolicitud != null && estadoTarifaRetencion.UltimaSolicitud.Borrador != null)
+                    {
+                        var b = estadoTarifaRetencion.UltimaSolicitud.Borrador;
+                        if (txtDetalle != null && !string.IsNullOrWhiteSpace(b.Detalle)) txtDetalle.Text = b.Detalle;
+                        if (txtEspecificaciones != null && !string.IsNullOrWhiteSpace(b.Especificaciones)) txtEspecificaciones.Text = b.Especificaciones;
+                        if (txtDescuento != null) txtDescuento.Text = b.DescuentoPorcentaje.ToString("0.##", CultureInfo.InvariantCulture);
+                        if (txtExtra != null) txtExtra.Text = b.CargoExtra.ToString("0.##", CultureInfo.InvariantCulture);
+                        if (chkNegociacionConNumeros != null) chkNegociacionConNumeros.Checked = b.NegociacionConNumeros;
+                        DateTime fechaBorrador;
+                        if (txtFechaVenta != null && !string.IsNullOrWhiteSpace(b.FechaVentaIso) && DateTime.TryParseExact(b.FechaVentaIso, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out fechaBorrador))
+                            txtFechaVenta.SelectedDate = fechaBorrador;
+                    }
+                }
+
                 if (datos.ValorRecuperable > 0m)
                 {
                     txtValorReclamo.Text = datos.ValorRecuperable.ToString("0.00", CultureInfo.InvariantCulture);
-                    if (datos.ValorServicioPropuesto > 0m)
+                    if (esRetencionIvaDef)
+                    {
+                        decimal porcentajeIva = (!datos.VentaDefinitivaRegistradaPendienteAnticipo && estadoTarifaRetencion != null && estadoTarifaRetencion.UltimaSolicitud != null && estadoTarifaRetencion.UltimaSolicitud.Borrador != null && estadoTarifaRetencion.UltimaSolicitud.Borrador.PorcentajeIva > 0m)
+                            ? estadoTarifaRetencion.UltimaSolicitud.Borrador.PorcentajeIva
+                            : (datos.PorcentajeIva ?? PorcentajeIvaCotizacionActual());
+                        if (porcentajeIva <= 0m) porcentajeIva = 15m;
+                        ListItem opcionIva = ddlIva.Items.Cast<ListItem>()
+                            .FirstOrDefault(item => v.validaNum(item.Value) == porcentajeIva);
+                        if (opcionIva == null)
+                            ddlIva.Items.Add(opcionIva = new ListItem(FormatoCotizacion(porcentajeIva) + "%", FormatoCotizacion(porcentajeIva)));
+                        ddlIva.SelectedValue = opcionIva.Value;
+
+                        decimal tasaTabla = estadoTarifaRetencion != null && estadoTarifaRetencion.TarifaOriginalTabla > 0m
+                            ? estadoTarifaRetencion.TarifaOriginalTabla
+                            : CalcularTasaIvaRetencionPorMonto(datos.ValorRecuperable);
+                        decimal tasaAplicable = estadoTarifaRetencion != null && estadoTarifaRetencion.TarifaAplicable > 0m
+                            ? estadoTarifaRetencion.TarifaAplicable
+                            : tasaTabla;
+                        decimal tasa = (datos.TotalVentaRegistrada > 0m && datos.Tasa > 0m)
+                            ? datos.Tasa
+                            : (tasaAplicable > 0m ? tasaAplicable : datos.Tasa);
+                        txtTasa.Text = tasa > 0m ? FormatoCotizacion(tasa) : string.Empty;
+                        decimal valorBase = (datos.TotalVentaRegistrada > 0m && datos.Tasa > 0m)
+                            ? decimal.Round(datos.TotalVentaRegistrada / (1m + porcentajeIva / 100m), 2, MidpointRounding.AwayFromZero)
+                            : decimal.Round(datos.ValorRecuperable * tasa / 100m, 2, MidpointRounding.AwayFromZero);
+                        txtValorSolicitar.Text = FormatoCotizacion(valorBase);
+                    }
+                    else if (datos.ValorServicioPropuesto > 0m)
                     {
                         decimal porcentajeIva = datos.PorcentajeIva ?? PorcentajeIvaCotizacionActual();
                         ListItem opcionIva = ddlIva.Items.Cast<ListItem>()
@@ -6253,9 +6405,7 @@ namespace AspxMvc
 
                         var servicio = ServicioSeleccionadoCotizacion();
                         decimal tasa = datos.Tasa > 0m ? datos.Tasa
-                            : GestionTributaria.OrdenesDevolucionesService.EsServicioRetencionIvaId(datos.ServicioId)
-                                ? GestionTributaria.PropuestaComercialRetencionIvaService.TarifaProfesionalPorcentaje
-                                : GestionTributaria.OrdenesDevolucionesGestionService.ObtenerTasaReclamoRenta(db, servicio, datos.ValorRecuperable);
+                            : GestionTributaria.OrdenesDevolucionesGestionService.ObtenerTasaReclamoRenta(db, servicio, datos.ValorRecuperable);
                         txtTasa.Text = FormatoCotizacion(tasa);
                         txtValorSolicitar.Text = FormatoCotizacion(datos.ValorServicioPropuesto / (1m + porcentajeIva / 100m));
                     }
@@ -6273,11 +6423,18 @@ namespace AspxMvc
                 AplicarRestriccionesPagoServicio();
                 if (ddlCondiciones != null && ddlCondiciones.Items.FindByValue(CondicionCredito) != null)
                 {
-                    ddlCondiciones.SelectedValue = datos.CondicionPagoActual == CondicionContado ? CondicionContado : CondicionCredito;
+                    string condBorrador = (!datos.VentaDefinitivaRegistradaPendienteAnticipo && estadoTarifaRetencion != null && estadoTarifaRetencion.UltimaSolicitud != null && estadoTarifaRetencion.UltimaSolicitud.Borrador != null)
+                        ? estadoTarifaRetencion.UltimaSolicitud.Borrador.CondicionPago
+                        : datos.CondicionPagoActual;
+                    ddlCondiciones.SelectedValue = condBorrador == CondicionContado ? CondicionContado : CondicionCredito;
                 }
                 calculoTotal();
                 ConfigurarNegociacionConNumeros();
                 ActualizarEstadoDocumentoFirmadoVentaDefinitiva(datos.DocumentoFirmado);
+                if (esRetencionIvaDef)
+                {
+                    ActualizarPanelCambioTarifaVentaDefinitiva(datos.ServicioId, datos.ValorRecuperable, estadoTarifaRetencion, datos.VentaDefinitivaRegistradaPendienteAnticipo);
+                }
                 CargarExpedienteDevolucionSiAplica();
                 if (EsServicioRentaSeleccionado())
                     cargaRequisitos(ventaId);
@@ -6286,6 +6443,18 @@ namespace AspxMvc
                 {
                     AbrirModalAnticipoDefinitivo(datos.TotalVentaRegistrada > 0m ? datos.TotalVentaRegistrada : v.validaNum(lblTotal.Text));
                     mostrarMensaje("La venta definitiva CON ANTICIPO ya está registrada. Complete los datos del anticipo para enviarlo a validación de Cobranza.");
+                }
+                else if (estadoTarifaRetencion != null && estadoTarifaRetencion.TieneSolicitudPendiente)
+                {
+                    mostrarMensaje("Solicitud de cambio de tarifa PENDIENTE de autorización por ADMINISTRADOR o GERENCIA GENERAL. No se puede cerrar la venta ni registrar anticipo hasta su resolución.");
+                }
+                else if (estadoTarifaRetencion != null && estadoTarifaRetencion.TieneContrapropuestaPendiente)
+                {
+                    mostrarMensaje("Existe una CONTRAPROPUESTA DE TARIFA pendiente de respuesta del cliente. Registre en pantalla si el cliente acepta, negocia o finaliza la oportunidad.");
+                }
+                else if (estadoTarifaRetencion != null && estadoTarifaRetencion.EstaCerradaSinVenta)
+                {
+                    mostrarMensaje("Esta oportunidad fue CERRADA SIN VENTA tras no aceptación de la contrapropuesta tarifaria.");
                 }
                 else
                 {
@@ -6315,10 +6484,24 @@ namespace AspxMvc
             try
             {
                 bool esRenta = EsServicioRentaSeleccionado();
+                if (esRenta || EsVentaDefinitivaRetencionIva())
+                {
+                    if (!ValidarPeriodicidadComercial())
+                        return;
+                }
                 if (esRenta)
                 {
-                    if (!ValidarPeriodicidadComercial() || !ValidarSeleccionRequisitos())
+                    if (!ValidarSeleccionRequisitos())
                         return;
+                }
+                if (EsVentaDefinitivaRetencionIva())
+                {
+                    decimal valorRecBase = v.validaNum(txtValorReclamo.Text);
+                    decimal tasaEnviada = v.validaNum(txtTasa.Text);
+                    decimal tarifaOficial;
+                    GestionTributaria.CambioTarifaAutorizacionService.ValidarPuedeCerrarVentaDefinitiva(ventaId, valorRecBase, tasaEnviada, out tarifaOficial);
+                    txtTasa.Text = FormatoCotizacion(tarifaOficial);
+                    calculaTasa(false);
                 }
                 calculoTotal();
                 decimal valorBase = v.validaNum(txtValorSolicitar.Text);
@@ -6391,7 +6574,7 @@ namespace AspxMvc
                     ContratoFirmado = true,
                     FechaVenta = fechaVenta,
                     FechaEntrega = fechaEntrega,
-                    Periodicidad = esRenta && UsarPeriodicidadComercial() ? PeriodicidadComercialParaGuardar() : null,
+                    Periodicidad = (esRenta || EsVentaDefinitivaRetencionIva()) && UsarPeriodicidadComercial() ? PeriodicidadComercialParaGuardar() : null,
                     Requisitos = esRenta ? GestionTributaria.FormularioVentaCampos.CapturarRequisitos(rdgRequisitos) : null
                 };
 
@@ -6507,6 +6690,439 @@ namespace AspxMvc
             {
                 ActualizarEstadoDocumentoFirmadoVentaDefinitiva();
                 MostrarMensajeDocumentoFirmado(ex.Message, true);
+            }
+        }
+
+        private void ActualizarPanelCambioTarifaVentaDefinitiva(int servicioId, decimal valorRecuperable,
+            GestionTributaria.ResumenEstadoTarifaVentaDto estado = null, bool ventaPendienteAnticipo = false)
+        {
+            if (pnlCambioTarifaDefinitiva == null) return;
+            bool esRetencionIva = EsModoVentaDefinitivaDevolucion()
+                && GestionTributaria.OrdenesDevolucionesService.EsServicioRetencionIvaId(servicioId);
+            pnlCambioTarifaDefinitiva.Visible = esRetencionIva;
+            if (!esRetencionIva) return;
+
+            if (txtValorReclamo != null) txtValorReclamo.ReadOnly = true;
+            if (txtTasa != null) txtTasa.ReadOnly = true;
+            if (txtValorSolicitar != null) txtValorSolicitar.ReadOnly = true;
+
+            int ventaId = VentaDefinitivaDevolucionId;
+            int usuarioId = v.validaNumInt(Convert.ToString(Session["userId"]));
+            if (estado == null)
+                estado = GestionTributaria.CambioTarifaAutorizacionService.ObtenerEstadoTarifaParaVenta(ventaId, valorRecuperable, usuarioId);
+
+            var cultura = CultureInfo.GetCultureInfo("es-EC");
+            decimal ivaPct = v.validaNum(ddlIva != null ? ddlIva.SelectedValue : "15");
+            if (ivaPct <= 0m) ivaPct = 15m;
+            decimal honBaseOrig = decimal.Round(valorRecuperable * estado.TarifaOriginalTabla / 100m, 2, MidpointRounding.AwayFromZero);
+            decimal honTotOrig = decimal.Round(honBaseOrig * (1m + ivaPct / 100m), 2, MidpointRounding.AwayFromZero);
+
+            if (lblCTValorRecuperable != null) lblCTValorRecuperable.Text = "USD " + valorRecuperable.ToString("N2", cultura);
+            if (lblCTTarifaOriginal != null) lblCTTarifaOriginal.Text = estado.TarifaOriginalTabla.ToString("0.##", cultura) + "%";
+            if (lblCTHonorariosOriginales != null) lblCTHonorariosOriginales.Text = "USD " + honTotOrig.ToString("N2", cultura);
+
+            var sol = estado.UltimaSolicitud;
+            if (pnlCTDetalleSolicitud != null) pnlCTDetalleSolicitud.Visible = sol != null;
+            if (pnlCTContrapropuesta != null) pnlCTContrapropuesta.Visible = false;
+            if (hlCTPropuestaActualizada != null) hlCTPropuestaActualizada.Visible = false;
+            ViewState["CTUltimaSolicitudId"] = sol != null ? sol.SolicitudId : 0;
+
+            if (sol == null)
+            {
+                if (lblCTEstadoBadge != null)
+                {
+                    lblCTEstadoBadge.Text = "Tarifa automática de tabla";
+                    lblCTEstadoBadge.Style["background"] = "#e0f2fe";
+                    lblCTEstadoBadge.Style["color"] = "#075985";
+                    lblCTEstadoBadge.Style["border"] = "1px solid #bae6fd";
+                }
+            }
+            else
+            {
+                if (lblCTTarifaSolicitada != null) lblCTTarifaSolicitada.Text = sol.TarifaSolicitada.ToString("0.##", cultura) + "% (Total: USD " + sol.HonorariosSolicitadosTotal.ToString("N2", cultura) + ")";
+                if (lblCTSolicitante != null) lblCTSolicitante.Text = string.Format("{0} ({1})", sol.UsuarioSolicitanteNombre, sol.FechaSolicitudTexto);
+                if (lblCTMotivo != null) lblCTMotivo.Text = Server.HtmlEncode(sol.MotivoSolicitud ?? string.Empty);
+
+                if (sol.Estado == GestionTributaria.CambioTarifaAutorizacionService.EstadoPendiente)
+                {
+                    if (lblCTEstadoBadge != null)
+                    {
+                        lblCTEstadoBadge.Text = "SOLICITUD PENDIENTE DE AUTORIZACIÓN (RONDA " + (sol.Ronda < 1 ? 1 : sol.Ronda) + ")";
+                        lblCTEstadoBadge.Style["background"] = "#fef3c7";
+                        lblCTEstadoBadge.Style["color"] = "#92400e";
+                        lblCTEstadoBadge.Style["border"] = "1px solid #fcd34d";
+                    }
+                    if (pnlCTDetalleSolicitud != null)
+                    {
+                        pnlCTDetalleSolicitud.Style["background"] = "#fffbeb";
+                        pnlCTDetalleSolicitud.Style["border"] = "1px solid #fde68a";
+                        pnlCTDetalleSolicitud.Style["color"] = "#78350f";
+                    }
+                    if (lblCTResolucionDetalle != null)
+                    {
+                        lblCTResolucionDetalle.Text = "Venta retenida en borrador hasta autorización de ADMINISTRADOR o GERENCIA GENERAL.";
+                        lblCTResolucionDetalle.Visible = true;
+                    }
+                }
+                else if (sol.Estado == GestionTributaria.CambioTarifaAutorizacionService.EstadoContrapropuesta)
+                {
+                    if (lblCTEstadoBadge != null)
+                    {
+                        lblCTEstadoBadge.Text = "CONTRAPROPUESTA DE TARIFA · PENDIENTE DE RESPUESTA DEL CLIENTE";
+                        lblCTEstadoBadge.Style["background"] = "#e0f2fe";
+                        lblCTEstadoBadge.Style["color"] = "#075985";
+                        lblCTEstadoBadge.Style["border"] = "1px solid #38bdf8";
+                    }
+                    if (pnlCTDetalleSolicitud != null)
+                    {
+                        pnlCTDetalleSolicitud.Style["background"] = "#f8fafc";
+                        pnlCTDetalleSolicitud.Style["border"] = "1px solid #cbd5e1";
+                        pnlCTDetalleSolicitud.Style["color"] = "#334155";
+                    }
+                    if (lblCTResolucionDetalle != null)
+                    {
+                        lblCTResolucionDetalle.Text = "Venta retenida hasta registrar la respuesta del cliente frente a la contrapropuesta.";
+                        lblCTResolucionDetalle.Visible = true;
+                    }
+                    if (pnlCTContrapropuesta != null)
+                    {
+                        pnlCTContrapropuesta.Visible = true;
+                        if (lblCTContraRonda != null) lblCTContraRonda.Text = "Ronda " + (sol.Ronda < 1 ? 1 : sol.Ronda) + " · Solicitud #" + sol.SolicitudId;
+                        if (lblCTContraTarifaOrig != null) lblCTContraTarifaOrig.Text = sol.TarifaOriginal.ToString("0.##", cultura) + "%";
+                        if (lblCTContraTarifaSol != null) lblCTContraTarifaSol.Text = sol.TarifaSolicitada.ToString("0.##", cultura) + "%";
+                        if (lblCTContraTarifaProp != null) lblCTContraTarifaProp.Text = (sol.TarifaContrapropuesta ?? 0m).ToString("0.##", cultura) + "%";
+                        if (lblCTContraHonorarios != null) lblCTContraHonorarios.Text = "Base USD " + (sol.HonorariosContrapropuestaBase ?? 0m).ToString("N2", cultura) + " / Total c/IVA USD " + (sol.HonorariosContrapropuestaTotal ?? 0m).ToString("N2", cultura);
+                        if (lblCTContraMotivo != null) lblCTContraMotivo.Text = Server.HtmlEncode(sol.MotivoContrapropuesta ?? string.Empty);
+                        if (lblCTContraAutorizador != null) lblCTContraAutorizador.Text = Server.HtmlEncode(sol.UsuarioContrapropuestaNombre ?? string.Empty);
+                        if (lblCTContraFecha != null) lblCTContraFecha.Text = Server.HtmlEncode(sol.FechaContrapropuestaTexto ?? string.Empty);
+                    }
+                }
+                else if (sol.Estado == GestionTributaria.CambioTarifaAutorizacionService.EstadoAprobada
+                    || sol.Estado == GestionTributaria.CambioTarifaAutorizacionService.EstadoAceptadaCliente)
+                {
+                    bool esAceptadaCli = sol.Estado == GestionTributaria.CambioTarifaAutorizacionService.EstadoAceptadaCliente;
+                    if (lblCTEstadoBadge != null)
+                    {
+                        lblCTEstadoBadge.Text = (esAceptadaCli ? "CONTRAPROPUESTA ACEPTADA POR CLIENTE (" : "TARIFA AUTORIZADA (")
+                            + estado.TarifaAplicable.ToString("0.##", cultura) + "%)";
+                        lblCTEstadoBadge.Style["background"] = "#dcfce7";
+                        lblCTEstadoBadge.Style["color"] = "#166534";
+                        lblCTEstadoBadge.Style["border"] = "1px solid #86efac";
+                    }
+                    if (pnlCTDetalleSolicitud != null)
+                    {
+                        pnlCTDetalleSolicitud.Style["background"] = "#ecfdf5";
+                        pnlCTDetalleSolicitud.Style["border"] = "1px solid #a7f3d0";
+                        pnlCTDetalleSolicitud.Style["color"] = "#065f46";
+                    }
+                    if (lblCTResolucionDetalle != null)
+                    {
+                        lblCTResolucionDetalle.Text = Server.HtmlEncode(esAceptadaCli
+                            ? string.Format("Contrapropuesta ({0:0.##}%) propuesta por {1} ({2}) y aceptada por el cliente el {3} (Comercial: {4}). Tarifa definitiva bloqueada.",
+                                estado.TarifaAplicable, sol.UsuarioContrapropuestaNombre, sol.FechaContrapropuestaTexto, sol.FechaRespuestaClienteTexto, sol.UsuarioRespuestaClienteNombre)
+                            : string.Format("Autorizada por {0} el {1}. La tarifa autorizada queda bloqueada para la venta definitiva.", sol.UsuarioResolucionNombre, sol.FechaResolucionTexto));
+                        lblCTResolucionDetalle.Visible = true;
+                    }
+                    if (hlCTPropuestaActualizada != null && ventaId > 0)
+                    {
+                        var propAlm = GestionTributaria.PropuestaComercialRetencionIvaService.ObtenerUltimaPropuestaAlmacenada(ventaId);
+                        if (propAlm != null && propAlm.AtencionId > 0)
+                        {
+                            hlCTPropuestaActualizada.NavigateUrl = ResolveUrl("~/GestionTributaria/PropuestaComercialPdf.ashx?modo=almacenada&ventaId=" + ventaId + "&atencionId=" + propAlm.AtencionId);
+                            hlCTPropuestaActualizada.Text = string.Format("Ver propuesta comercial formal actualizada (v{0} · Tarifa {1:0.##}%)", propAlm.Version, estado.TarifaAplicable);
+                            hlCTPropuestaActualizada.Visible = true;
+                        }
+                    }
+                }
+                else if (sol.Estado == GestionTributaria.CambioTarifaAutorizacionService.EstadoCerradaSinVenta)
+                {
+                    if (lblCTEstadoBadge != null)
+                    {
+                        lblCTEstadoBadge.Text = "OPORTUNIDAD CERRADA SIN VENTA";
+                        lblCTEstadoBadge.Style["background"] = "#f1f5f9";
+                        lblCTEstadoBadge.Style["color"] = "#475569";
+                        lblCTEstadoBadge.Style["border"] = "1px solid #cbd5e1";
+                    }
+                    if (pnlCTDetalleSolicitud != null)
+                    {
+                        pnlCTDetalleSolicitud.Style["background"] = "#fef2f2";
+                        pnlCTDetalleSolicitud.Style["border"] = "1px solid #fecaca";
+                        pnlCTDetalleSolicitud.Style["color"] = "#7f1d1d";
+                    }
+                    if (lblCTResolucionDetalle != null)
+                    {
+                        lblCTResolucionDetalle.Text = Server.HtmlEncode(string.Format(
+                            "Oportunidad cerrada sin venta el {0} por {1}. Motivo: {2}",
+                            sol.FechaRespuestaClienteTexto, sol.UsuarioRespuestaClienteNombre, sol.MotivoRespuestaCliente));
+                        lblCTResolucionDetalle.Visible = true;
+                    }
+                }
+                else
+                {
+                    if (lblCTEstadoBadge != null)
+                    {
+                        lblCTEstadoBadge.Text = "SOLICITUD RECHAZADA (SE MANTIENE TARIFA ORIGINAL)";
+                        lblCTEstadoBadge.Style["background"] = "#fee2e2";
+                        lblCTEstadoBadge.Style["color"] = "#991b1b";
+                        lblCTEstadoBadge.Style["border"] = "1px solid #fca5a5";
+                    }
+                    if (pnlCTDetalleSolicitud != null)
+                    {
+                        pnlCTDetalleSolicitud.Style["background"] = "#fef2f2";
+                        pnlCTDetalleSolicitud.Style["border"] = "1px solid #fecaca";
+                        pnlCTDetalleSolicitud.Style["color"] = "#7f1d1d";
+                    }
+                    if (lblCTResolucionDetalle != null)
+                    {
+                        lblCTResolucionDetalle.Text = Server.HtmlEncode(string.Format("Rechazada por {0} el {1}. Motivo: {2}", sol.UsuarioResolucionNombre, sol.FechaResolucionTexto, sol.MotivoRechazo));
+                        lblCTResolucionDetalle.Visible = true;
+                    }
+                }
+            }
+
+            if (pnlCTHistorialRondas != null && litCTHistorialRondas != null)
+            {
+                bool mostrarHist = estado.HistorialRondas != null && estado.HistorialRondas.Count > 1;
+                pnlCTHistorialRondas.Visible = mostrarHist;
+                if (mostrarHist)
+                {
+                    var sbHist = new System.Text.StringBuilder();
+                    sbHist.Append("<table style='width:100%;border-collapse:collapse;font-size:11px;'><thead><tr style='background:#f1f5f9;color:#334155;'>"
+                        + "<th style='padding:4px 6px;text-align:left;'>Ronda</th>"
+                        + "<th style='padding:4px 6px;text-align:left;'>Estado</th>"
+                        + "<th style='padding:4px 6px;text-align:right;'>Solicitada</th>"
+                        + "<th style='padding:4px 6px;text-align:right;'>Contrapropuesta</th>"
+                        + "<th style='padding:4px 6px;text-align:left;'>Detalle / Respuesta</th></tr></thead><tbody>");
+                    foreach (var r in estado.HistorialRondas)
+                    {
+                        string det = !string.IsNullOrWhiteSpace(r.MotivoRespuestaCliente)
+                            ? r.MotivoRespuestaCliente
+                            : (!string.IsNullOrWhiteSpace(r.MotivoContrapropuesta) ? r.MotivoContrapropuesta : (r.MotivoRechazo ?? r.MotivoSolicitud ?? string.Empty));
+                        sbHist.Append("<tr style='border-top:1px solid #e2e8f0;'>");
+                        sbHist.AppendFormat("<td style='padding:4px 6px;font-weight:700;'>#{0} (R{1})</td>", r.SolicitudId, r.Ronda < 1 ? 1 : r.Ronda);
+                        sbHist.AppendFormat("<td style='padding:4px 6px;'>{0}</td>", Server.HtmlEncode(r.Estado ?? string.Empty));
+                        sbHist.AppendFormat("<td style='padding:4px 6px;text-align:right;'>{0:0.##}%</td>", r.TarifaSolicitada);
+                        sbHist.AppendFormat("<td style='padding:4px 6px;text-align:right;'>{0}</td>", r.TarifaContrapropuesta.HasValue ? r.TarifaContrapropuesta.Value.ToString("0.##", cultura) + "%" : "—");
+                        sbHist.AppendFormat("<td style='padding:4px 6px;'>{0}</td>", Server.HtmlEncode(det));
+                        sbHist.Append("</tr>");
+                    }
+                    sbHist.Append("</tbody></table>");
+                    litCTHistorialRondas.Text = sbHist.ToString();
+                }
+                else
+                {
+                    litCTHistorialRondas.Text = string.Empty;
+                }
+            }
+
+            if (btnAbrirModalCambioTarifa != null)
+            {
+                bool bloquearNuevaSolicitud = estado.TieneSolicitudPendiente
+                    || estado.TieneContrapropuestaPendiente
+                    || estado.TieneTarifaAutorizada
+                    || estado.EstaCerradaSinVenta
+                    || ventaPendienteAnticipo;
+                btnAbrirModalCambioTarifa.Enabled = !bloquearNuevaSolicitud;
+                btnAbrirModalCambioTarifa.ToolTip = estado.TieneSolicitudPendiente
+                    ? "Ya existe una solicitud pendiente de autorización."
+                    : (estado.TieneContrapropuestaPendiente
+                        ? "Existe una contrapropuesta pendiente de respuesta del cliente."
+                        : (estado.EstaCerradaSinVenta
+                            ? "La oportunidad fue cerrada sin venta."
+                            : (estado.TieneTarifaAutorizada ? "La tarifa autorizada ya fue aplicada y bloqueada." : "Solicitar cambio de tarifa a Administrador o Gerencia General.")));
+            }
+            if (btnProcesarDevolucion != null)
+            {
+                bool bloquearCierre = estado.TieneSolicitudPendiente
+                    || estado.TieneContrapropuestaPendiente
+                    || estado.EstaCerradaSinVenta;
+                btnProcesarDevolucion.Enabled = !bloquearCierre;
+                btnProcesarDevolucion.ToolTip = estado.TieneSolicitudPendiente
+                    ? "Bloqueado hasta que ADMINISTRADOR o GERENCIA GENERAL resuelva el cambio de tarifa."
+                    : (estado.TieneContrapropuestaPendiente
+                        ? "Bloqueado hasta registrar la respuesta del cliente frente a la contrapropuesta."
+                        : (estado.EstaCerradaSinVenta ? "Oportunidad cerrada sin venta." : string.Empty));
+            }
+        }
+
+        private GestionTributaria.BorradorVentaTarifaDto ConstruirBorradorTarifaDesdeFormulario()
+        {
+            decimal ivaPct = v.validaNum(ddlIva != null ? ddlIva.SelectedValue : "15");
+            if (ivaPct <= 0m) ivaPct = 15m;
+            return new GestionTributaria.BorradorVentaTarifaDto
+            {
+                CondicionPago = ddlCondiciones != null ? ddlCondiciones.SelectedValue : CondicionCredito,
+                DescuentoPorcentaje = v.validaNum(txtDescuento != null ? txtDescuento.Text : "0"),
+                CargoExtra = v.validaNum(txtExtra != null ? txtExtra.Text : "0"),
+                PorcentajeIva = ivaPct,
+                NegociacionConNumeros = chkNegociacionConNumeros != null && chkNegociacionConNumeros.Checked,
+                Detalle = txtDetalle != null ? txtDetalle.Text : string.Empty,
+                Especificaciones = txtEspecificaciones != null ? txtEspecificaciones.Text : string.Empty,
+                FechaVentaIso = (txtFechaVenta != null && txtFechaVenta.SelectedDate.HasValue) ? txtFechaVenta.SelectedDate.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
+            };
+        }
+
+        protected void btnAceptarContrapropuesta_Click(object sender, EventArgs e)
+        {
+            if (!EsVentaDefinitivaRetencionIva() || VentaDefinitivaDevolucionId <= 0) return;
+            try
+            {
+                int usuarioId = v.validaNumInt(Convert.ToString(Session["userId"]));
+                int solicitudId = v.validaNumInt(Convert.ToString(ViewState["CTUltimaSolicitudId"]));
+                if (solicitudId <= 0)
+                {
+                    var estPrev = GestionTributaria.CambioTarifaAutorizacionService.ObtenerEstadoTarifaParaVenta(
+                        VentaDefinitivaDevolucionId, v.validaNum(txtValorReclamo != null ? txtValorReclamo.Text : "0"), usuarioId);
+                    solicitudId = estPrev.UltimaSolicitud != null ? estPrev.UltimaSolicitud.SolicitudId : 0;
+                }
+
+                var res = GestionTributaria.CambioTarifaAutorizacionService.AceptarContrapropuestaCliente(solicitudId, usuarioId);
+                decimal tasaDef = res.TarifaAutorizada ?? res.TarifaContrapropuesta ?? res.TarifaOriginal;
+                if (txtTasa != null) txtTasa.Text = FormatoCotizacion(tasaDef);
+                calculaTasa(false);
+                calculoTotal();
+
+                decimal valorRec = v.validaNum(txtValorReclamo != null ? txtValorReclamo.Text : "0");
+                ActualizarPanelCambioTarifaVentaDefinitiva(v.validaNumInt(ddlServicios.SelectedValue), valorRec);
+
+                mostrarMensaje(string.Format(CultureInfo.GetCultureInfo("es-EC"),
+                    "El cliente aceptó la contrapropuesta (#{0}). La tarifa definitiva de {1:0.##}% ha quedado aplicada y bloqueada, y la propuesta comercial formal fue actualizada.",
+                    res.SolicitudId, tasaDef));
+            }
+            catch (Exception ex)
+            {
+                mostrarMensaje(ex.Message);
+            }
+        }
+
+        protected void btnContinuarNegociandoTarifa_Click(object sender, EventArgs e)
+        {
+            if (!EsVentaDefinitivaRetencionIva() || VentaDefinitivaDevolucionId <= 0) return;
+            try
+            {
+                int usuarioId = v.validaNumInt(Convert.ToString(Session["userId"]));
+                int solicitudId = v.validaNumInt(Convert.ToString(ViewState["CTUltimaSolicitudId"]));
+                decimal nuevaTarifa = v.validaNum(txtCTNuevaTarifaNeg != null ? txtCTNuevaTarifaNeg.Text : "0");
+                string nuevoMotivo = txtCTNuevoMotivoNeg != null ? txtCTNuevoMotivoNeg.Text : string.Empty;
+                var borrador = ConstruirBorradorTarifaDesdeFormulario();
+
+                var nuevaSol = GestionTributaria.CambioTarifaAutorizacionService.ContinuarNegociacionDesdeContrapropuesta(
+                    solicitudId, nuevaTarifa, nuevoMotivo, usuarioId, borrador);
+
+                if (txtCTNuevaTarifaNeg != null) txtCTNuevaTarifaNeg.Text = string.Empty;
+                if (txtCTNuevoMotivoNeg != null) txtCTNuevoMotivoNeg.Text = string.Empty;
+
+                decimal valorRec = v.validaNum(txtValorReclamo != null ? txtValorReclamo.Text : "0");
+                ActualizarPanelCambioTarifaVentaDefinitiva(v.validaNumInt(ddlServicios.SelectedValue), valorRec);
+
+                mostrarMensaje(string.Format(CultureInfo.GetCultureInfo("es-EC"),
+                    "Se registró la no aceptación de la contrapropuesta y se creó una nueva ronda de solicitud (#{0} · Ronda {1}, tarifa {2:0.##}%) enviada a ADMINISTRADOR y GERENCIA GENERAL.",
+                    nuevaSol.SolicitudId, nuevaSol.Ronda, nuevaSol.TarifaSolicitada));
+            }
+            catch (Exception ex)
+            {
+                mostrarMensaje(ex.Message);
+            }
+        }
+
+        protected void btnFinalizarOportunidadTarifa_Click(object sender, EventArgs e)
+        {
+            if (!EsVentaDefinitivaRetencionIva() || VentaDefinitivaDevolucionId <= 0) return;
+            try
+            {
+                int usuarioId = v.validaNumInt(Convert.ToString(Session["userId"]));
+                int solicitudId = v.validaNumInt(Convert.ToString(ViewState["CTUltimaSolicitudId"]));
+                string motivo = txtCTMotivoFinalizarOportunidad != null ? txtCTMotivoFinalizarOportunidad.Text : string.Empty;
+
+                var cerrada = GestionTributaria.CambioTarifaAutorizacionService.FinalizarOportunidadPorTarifa(
+                    solicitudId, motivo, usuarioId);
+
+                if (txtCTMotivoFinalizarOportunidad != null) txtCTMotivoFinalizarOportunidad.Text = string.Empty;
+                decimal valorRec = v.validaNum(txtValorReclamo != null ? txtValorReclamo.Text : "0");
+                ActualizarPanelCambioTarifaVentaDefinitiva(v.validaNumInt(ddlServicios.SelectedValue), valorRec);
+
+                mostrarMensaje(string.Format(CultureInfo.GetCultureInfo("es-EC"),
+                    "Oportunidad finalizada sin venta (#{0}). La orden quedó cerrada conservando el historial completo de negociación tarifaria.",
+                    cerrada.SolicitudId));
+            }
+            catch (Exception ex)
+            {
+                mostrarMensaje(ex.Message);
+            }
+        }
+
+        protected void btnAbrirModalCambioTarifa_Click(object sender, EventArgs e)
+        {
+            if (!EsVentaDefinitivaRetencionIva() || VentaDefinitivaDevolucionId <= 0) return;
+            try
+            {
+                decimal valorRecuperable = v.validaNum(txtValorReclamo != null ? txtValorReclamo.Text : "0");
+                int usuarioId = v.validaNumInt(Convert.ToString(Session["userId"]));
+                var estado = GestionTributaria.CambioTarifaAutorizacionService.ObtenerEstadoTarifaParaVenta(VentaDefinitivaDevolucionId, valorRecuperable, usuarioId);
+                if (estado.TieneSolicitudPendiente)
+                    throw new InvalidOperationException("Ya existe una solicitud de cambio de tarifa pendiente de autorización.");
+                if (estado.TieneTarifaAutorizada)
+                    throw new InvalidOperationException("La venta ya tiene una tarifa autorizada bloqueada.");
+
+                var cultura = CultureInfo.GetCultureInfo("es-EC");
+                decimal ivaPct = v.validaNum(ddlIva != null ? ddlIva.SelectedValue : "15");
+                if (ivaPct <= 0m) ivaPct = 15m;
+                decimal honBase = decimal.Round(valorRecuperable * estado.TarifaOriginalTabla / 100m, 2, MidpointRounding.AwayFromZero);
+                decimal honTotal = decimal.Round(honBase * (1m + ivaPct / 100m), 2, MidpointRounding.AwayFromZero);
+
+                if (hfModalCTValorRecuperable != null) hfModalCTValorRecuperable.Value = valorRecuperable.ToString("0.00", CultureInfo.InvariantCulture);
+                if (hfModalCTTarifaOriginal != null) hfModalCTTarifaOriginal.Value = estado.TarifaOriginalTabla.ToString("0.00", CultureInfo.InvariantCulture);
+                if (hfModalCTPorcentajeIva != null) hfModalCTPorcentajeIva.Value = ivaPct.ToString("0.00", CultureInfo.InvariantCulture);
+                if (lblModalCTRecuperable != null) lblModalCTRecuperable.Text = "USD " + valorRecuperable.ToString("N2", cultura);
+                if (lblModalCTTarifaOrig != null) lblModalCTTarifaOrig.Text = estado.TarifaOriginalTabla.ToString("0.##", cultura) + "%";
+                if (lblModalCTHonOrig != null) lblModalCTHonOrig.Text = "USD " + honTotal.ToString("N2", cultura);
+                if (txtModalTarifaSolicitada != null) txtModalTarifaSolicitada.Text = string.Empty;
+                if (txtModalMotivoCambioTarifa != null) txtModalMotivoCambioTarifa.Text = string.Empty;
+                if (lblModalCTError != null) { lblModalCTError.Text = string.Empty; lblModalCTError.Visible = false; }
+                if (pnlModalCambioTarifa != null) pnlModalCambioTarifa.Visible = true;
+            }
+            catch (Exception ex)
+            {
+                mostrarMensaje(ex.Message);
+            }
+        }
+
+        protected void btnCerrarModalCambioTarifa_Click(object sender, EventArgs e)
+        {
+            if (pnlModalCambioTarifa != null) pnlModalCambioTarifa.Visible = false;
+            if (lblModalCTError != null) { lblModalCTError.Text = string.Empty; lblModalCTError.Visible = false; }
+        }
+
+        protected void btnEnviarSolicitudCambioTarifa_Click(object sender, EventArgs e)
+        {
+            if (!EsVentaDefinitivaRetencionIva() || VentaDefinitivaDevolucionId <= 0) return;
+            try
+            {
+                decimal tarifaSolicitada = v.validaNum(txtModalTarifaSolicitada != null ? txtModalTarifaSolicitada.Text : "0");
+                string motivo = txtModalMotivoCambioTarifa != null ? txtModalMotivoCambioTarifa.Text : string.Empty;
+                int usuarioId = v.validaNumInt(Convert.ToString(Session["userId"]));
+                var borrador = ConstruirBorradorTarifaDesdeFormulario();
+
+                var sol = GestionTributaria.CambioTarifaAutorizacionService.CrearSolicitudCambioTarifa(
+                    VentaDefinitivaDevolucionId, tarifaSolicitada, motivo, usuarioId, borrador);
+
+                if (pnlModalCambioTarifa != null) pnlModalCambioTarifa.Visible = false;
+                if (lblModalCTError != null) { lblModalCTError.Text = string.Empty; lblModalCTError.Visible = false; }
+
+                decimal valorRec = v.validaNum(txtValorReclamo != null ? txtValorReclamo.Text : "0");
+                ActualizarPanelCambioTarifaVentaDefinitiva(v.validaNumInt(ddlServicios.SelectedValue), valorRec);
+                mostrarMensaje(string.Format(CultureInfo.GetCultureInfo("es-EC"),
+                    "Solicitud de cambio de tarifa #{0} ({1:0.##}% -> {2:0.##}%) enviada a ADMINISTRADOR y GERENCIA GENERAL. El borrador se guardó y la venta permanecerá bloqueada hasta su resolución.",
+                    sol.SolicitudId, sol.TarifaOriginal, sol.TarifaSolicitada));
+            }
+            catch (Exception ex)
+            {
+                if (lblModalCTError != null)
+                {
+                    lblModalCTError.Text = Server.HtmlEncode(ex.Message);
+                    lblModalCTError.Visible = true;
+                }
+                if (pnlModalCambioTarifa != null) pnlModalCambioTarifa.Visible = true;
             }
         }
 
