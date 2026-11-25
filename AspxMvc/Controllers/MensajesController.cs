@@ -393,7 +393,7 @@ namespace AspxMvc.Controllers
         }
 
         [HttpPost]
-        public JsonResult ResolveAuthorization(int solicitudId, bool? aprobar = null, string accion = null, decimal? tarifaAlternativa = null, string motivo = null, string motivoRechazo = null)
+        public JsonResult ResolveAuthorization(int solicitudId, bool? aprobar = null, string accion = null, string tarifaAlternativa = null, string motivo = null, string motivoRechazo = null)
         {
             int currentUserId;
             if (Session[SessionKey] == null || !int.TryParse(Convert.ToString(Session[SessionKey]), out currentUserId) || currentUserId <= 0)
@@ -408,8 +408,18 @@ namespace AspxMvc.Controllers
                         : string.Empty);
                 string motivoEfectivo = !string.IsNullOrWhiteSpace(motivo) ? motivo : motivoRechazo;
 
+                decimal? tarifaAlternativaVal = null;
+                if (!string.IsNullOrWhiteSpace(tarifaAlternativa))
+                {
+                    decimal parsedTarifa;
+                    string normTarifa = tarifaAlternativa.Replace("%", string.Empty).Trim().Replace(",", ".");
+                    if (!decimal.TryParse(normTarifa, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out parsedTarifa))
+                        return Json(new { success = false, message = "La tarifa alternativa ingresada no tiene un formato numérico válido." });
+                    tarifaAlternativaVal = parsedTarifa;
+                }
+
                 var res = AspxMvc.GestionTributaria.CambioTarifaAutorizacionService.ResolverSolicitudConAccion(
-                    solicitudId, currentUserId, accionEfectiva, tarifaAlternativa, motivoEfectivo);
+                    solicitudId, currentUserId, accionEfectiva, tarifaAlternativaVal, motivoEfectivo);
 
                 string msg;
                 if (string.Equals(accionEfectiva, AspxMvc.GestionTributaria.CambioTarifaAutorizacionService.AccionAprobar, StringComparison.OrdinalIgnoreCase))

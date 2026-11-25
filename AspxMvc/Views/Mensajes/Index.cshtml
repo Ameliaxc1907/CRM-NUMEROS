@@ -285,11 +285,11 @@
         }
         .auth-modal-backdrop.open { display: flex; }
         .auth-modal-dialog {
-            width: min(820px, calc(100vw - 24px));
+            width: min(880px, calc(100vw - 24px));
             max-height: calc(100vh - 24px);
             background: #ffffff;
             color: #163552;
-            border-radius: 12px;
+            border-radius: 14px;
             border: 1px solid #cce2f5;
             box-shadow: 0 24px 60px rgba(7, 89, 133, .28);
             display: flex;
@@ -340,15 +340,33 @@
             background: #f8fbfe;
             border-top: 1px solid #cce2f5;
         }
-        .auth-section-card { background: #f8fbfe; border: 1px solid #cce2f5; border-radius: 10px; padding: 12px 14px; margin-bottom: 12px; }
-        .auth-section-title { font-size: 0.76rem; font-weight: 800; color: #075985; letter-spacing: 0.04em; text-transform: uppercase; margin-bottom: 8px; }
-        .auth-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 16px; font-size: 0.84rem; }
-        .auth-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 14px; font-size: 0.84rem; }
-        .auth-kv-label { color: #456580; font-size: 0.74rem; font-weight: 600; margin-bottom: 2px; }
-        .auth-kv-val { color: #163552; font-weight: 700; word-break: break-word; }
+        .auth-section-card { background: #f8fbfe; border: 1px solid #d5e6f6; border-radius: 10px; padding: 13px 16px; margin-bottom: 12px; }
+        .auth-section-title { font-size: 0.75rem; font-weight: 800; color: #075985; letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 10px; }
+        .auth-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; font-size: 0.84rem; }
+        .auth-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 16px; font-size: 0.84rem; }
+        .auth-kv-label { color: #52708a; font-size: 0.74rem; font-weight: 600; margin-bottom: 3px; }
+        .auth-kv-val { color: #0f2942; font-weight: 700; word-break: break-word; }
+        .auth-contra-panel { margin-top: 12px; padding: 15px 16px; background: linear-gradient(180deg, #f0f9ff 0%, #f8fcff 100%); border: 1.5px solid #7dd3fc; border-radius: 12px; box-shadow: 0 4px 14px rgba(2, 132, 199, 0.08); }
+        .auth-rechazo-panel { margin-top: 12px; padding: 15px 16px; background: #fef2f2; border: 1.5px solid #fca5a5; border-radius: 12px; }
+        .auth-pill-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+        .auth-pill-box { background: #ffffff; border: 1px solid #bae6fd; border-radius: 8px; padding: 8px 11px; }
+        .auth-input-affix { display: flex; align-items: center; background: #ffffff; border: 1.5px solid #7dd3fc; border-radius: 8px; overflow: hidden; transition: border-color .15s, box-shadow .15s; }
+        .auth-input-affix:focus-within { border-color: #0284c7; box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.14); }
+        .auth-input-affix input { flex: 1 1 auto; border: none; outline: none; padding: 9px 11px; font-size: 0.95rem; font-weight: 700; color: #0f172a; min-width: 0; }
+        .auth-input-affix span { padding: 9px 12px; background: #e0f2fe; color: #075985; font-weight: 800; font-size: 0.85rem; border-left: 1px solid #bae6fd; }
+        .auth-summary-box { background: #ffffff; border: 1px solid #bae6fd; border-radius: 8px; padding: 9px 12px; font-size: 0.81rem; line-height: 1.6; }
+        .auth-textarea { width: 100%; padding: 9px 11px; border: 1px solid #cbd5e1; border-radius: 8px; box-sizing: border-box; font-family: inherit; font-size: 0.85rem; resize: vertical; transition: border-color .15s, box-shadow .15s; }
+        .auth-textarea:focus { outline: none; border-color: #0284c7; box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.12); }
+        .auth-btn { border: none; padding: 8px 15px; border-radius: 8px; font-weight: 700; font-size: 0.82rem; cursor: pointer; transition: filter .15s, transform .1s; display: inline-flex; align-items: center; gap: 6px; }
+        .auth-btn:hover:not(:disabled) { filter: brightness(0.95); }
+        .auth-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+        .auth-btn-primary { background: #0284c7; color: #ffffff; }
+        .auth-btn-success { background: #059669; color: #ffffff; }
+        .auth-btn-danger { background: #dc2626; color: #ffffff; }
+        .auth-btn-danger-outline { background: #ffffff; color: #b91c1c; border: 1px solid #fca5a5; }
 
         @@media (max-width: 780px) {
-            .auth-grid-2, .auth-grid-3 { grid-template-columns: 1fr; }
+            .auth-grid-2, .auth-grid-3, .auth-pill-row { grid-template-columns: 1fr; }
             .auth-table thead { display: none; }
             .auth-table, .auth-table tbody, .auth-table tr, .auth-table td { display: block; width: 100%; }
             .auth-table tr { border-bottom: 2px solid #cbd5e1; padding: 10px 12px; }
@@ -839,55 +857,64 @@
                     html += `</tbody></table></div></div>`;
                 }
 
+                if (st === 'PENDIENTE' && !s.MotivoBloqueoResolucion && s.PuedeResolverUsuarioActual) {
+                    html += `
+                        <div id="authDecisionError" style="display:none;margin-top:10px;padding:9px 12px;background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;border-radius:8px;font-size:0.83rem;font-weight:600;"></div>
+
+                        <div id="pnlFormContrapropuestaAuth" class="auth-contra-panel" style="display:none;">
+                            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
+                                <span style="font-size:0.82rem;font-weight:800;color:#075985;letter-spacing:.03em;text-transform:uppercase;">Contrapropuesta de tarifa alternativa</span>
+                                <span style="font-size:0.74rem;color:#0369a1;font-weight:600;">Se enviará a Comercial para respuesta del cliente</span>
+                            </div>
+                            <div class="auth-pill-row">
+                                <div class="auth-pill-box"><div class="auth-kv-label">Tarifa original</div><div class="auth-kv-val">${fmtPct(s.TarifaOriginal)}</div></div>
+                                <div class="auth-pill-box"><div class="auth-kv-label">Tarifa solicitada</div><div class="auth-kv-val" style="color:#0369a1;">${fmtPct(s.TarifaSolicitada)}</div></div>
+                                <div class="auth-pill-box"><div class="auth-kv-label">Base recuperable</div><div class="auth-kv-val">${fmtUsd(s.ValorRecuperableBase)}</div></div>
+                            </div>
+                            <div class="auth-grid-2" style="align-items:start;margin-bottom:10px;">
+                                <div>
+                                    <label style="font-size:0.78rem;font-weight:700;color:#0f2942;display:block;margin-bottom:5px;">Nueva tarifa alternativa * (0.01% - 100%)</label>
+                                    <div class="auth-input-affix">
+                                        <input type="number" id="txtTarifaAlternativaAuth" step="0.01" min="0.01" max="100" oninput="recalcularContrapropuestaAuth()" onchange="recalcularContrapropuestaAuth()" placeholder="Ej. 11.50" />
+                                        <span>%</span>
+                                    </div>
+                                </div>
+                                <div class="auth-summary-box">
+                                    <div style="display:flex;justify-content:space-between;"><span>Honorarios base resultantes:</span><strong id="spnContraBaseAuth">USD 0,00</strong></div>
+                                    <div style="display:flex;justify-content:space-between;"><span>IVA (${fmtPct(s.PorcentajeIva)}):</span><strong id="spnContraIvaAuth">USD 0,00</strong></div>
+                                    <div style="display:flex;justify-content:space-between;border-top:1px solid #e0f2fe;margin-top:4px;padding-top:4px;font-size:0.86rem;"><span>Total honorarios con IVA:</span><strong id="spnContraTotalAuth" style="color:#075985;">USD 0,00</strong></div>
+                                </div>
+                            </div>
+                            <label style="font-size:0.78rem;font-weight:700;color:#0f2942;display:block;margin-bottom:5px;">Motivo obligatorio de la contrapropuesta * (mínimo 5 caracteres)</label>
+                            <textarea id="txtMotivoContrapropuestaAuth" class="auth-textarea" rows="3" maxlength="500" placeholder="Explique la alternativa tarifaria aprobada para que Comercial negocie con el cliente..."></textarea>
+                            <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:10px;">
+                                <button type="button" class="btn-auth-action" onclick="$('#pnlFormContrapropuestaAuth').slideUp(140);">Cancelar</button>
+                                <button type="button" id="btnEnviarContrapropuestaAuth" class="auth-btn auth-btn-primary" onclick="resolverSolicitudAuth(${s.SolicitudId}, 'CONTRAPROPUESTA')">Confirmar y enviar contrapropuesta</button>
+                            </div>
+                        </div>
+
+                        <div id="pnlFormRechazoDefinitivoAuth" class="auth-rechazo-panel" style="display:none;">
+                            <div style="font-size:0.82rem;font-weight:800;color:#991b1b;margin-bottom:4px;text-transform:uppercase;">Rechazo definitivo de la operación</div>
+                            <div style="font-size:0.79rem;color:#7f1d1d;margin-bottom:10px;">Reserve esta opción únicamente cuando no exista ninguna alternativa comercial viable.</div>
+                            <label style="font-size:0.78rem;font-weight:700;color:#7f1d1d;display:block;margin-bottom:5px;">Motivo obligatorio del rechazo definitivo * (mínimo 5 caracteres)</label>
+                            <textarea id="txtMotivoRechazoAuth" class="auth-textarea" rows="3" maxlength="500" style="border-color:#fca5a5;" placeholder="Indique el motivo por el que se rechaza definitivamente..."></textarea>
+                            <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:10px;">
+                                <button type="button" class="btn-auth-action" onclick="$('#pnlFormRechazoDefinitivoAuth').slideUp(140);">Cancelar</button>
+                                <button type="button" id="btnConfirmarRechazoAuth" class="auth-btn auth-btn-danger" onclick="resolverSolicitudAuth(${s.SolicitudId}, 'RECHAZAR')">Confirmar rechazo definitivo</button>
+                            </div>
+                        </div>`;
+                }
+
                 $('#authReviewBody').html(html);
 
                 if (st === 'PENDIENTE' && !s.MotivoBloqueoResolucion && s.PuedeResolverUsuarioActual) {
                     $('#authReviewFooter').html(`
-                        <div id="authDecisionError" style="display:none;margin-bottom:8px;padding:7px 10px;background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;border-radius:6px;font-size:0.82rem;font-weight:600;"></div>
-
-                        <div id="pnlFormContrapropuestaAuth" style="display:none;margin-bottom:12px;padding:12px;background:#f0f9ff;border:1px solid #7dd3fc;border-radius:8px;">
-                            <div style="font-size:0.82rem;font-weight:800;color:#075985;margin-bottom:8px;text-transform:uppercase;">Contrapropuesta de tarifa alternativa</div>
-                            <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;font-size:0.79rem;margin-bottom:10px;background:#ffffff;padding:8px;border-radius:6px;border:1px solid #bae6fd;">
-                                <div><span style="color:#64748b;">Tarifa original:</span><br><strong style="color:#0f172a;">${fmtPct(s.TarifaOriginal)}</strong></div>
-                                <div><span style="color:#64748b;">Tarifa solicitada:</span><br><strong style="color:#0369a1;">${fmtPct(s.TarifaSolicitada)}</strong></div>
-                                <div><span style="color:#64748b;">Base recuperable:</span><br><strong style="color:#0f172a;">${fmtUsd(s.ValorRecuperableBase)}</strong></div>
-                            </div>
-                            <div style="display:grid;grid-template-columns:1fr 1.5fr;gap:10px;align-items:start;margin-bottom:8px;">
-                                <div>
-                                    <label style="font-size:0.77rem;font-weight:700;color:#0f172a;display:block;margin-bottom:4px;">Nueva tarifa alternativa (%) *</label>
-                                    <input type="number" id="txtTarifaAlternativaAuth" step="0.01" min="0.01" max="100" oninput="recalcularContrapropuestaAuth()" onchange="recalcularContrapropuestaAuth()" placeholder="Ej. 10.50" style="width:100%;padding:7px 9px;border:1px solid #7dd3fc;border-radius:6px;font-weight:700;box-sizing:border-box;" />
-                                </div>
-                                <div style="background:#ffffff;border:1px solid #bae6fd;border-radius:6px;padding:7px 10px;font-size:0.79rem;">
-                                    <div style="display:flex;justify-content:space-between;"><span>Honorarios base resultantes:</span><strong id="spnContraBaseAuth">USD 0,00</strong></div>
-                                    <div style="display:flex;justify-content:space-between;"><span>IVA (${fmtPct(s.PorcentajeIva)}):</span><strong id="spnContraIvaAuth">USD 0,00</strong></div>
-                                    <div style="display:flex;justify-content:space-between;border-top:1px solid #e0f2fe;margin-top:3px;padding-top:3px;"><span>Total honorarios con IVA:</span><strong id="spnContraTotalAuth" style="color:#075985;">USD 0,00</strong></div>
-                                </div>
-                            </div>
-                            <label style="font-size:0.77rem;font-weight:700;color:#0f172a;display:block;margin-bottom:4px;">Motivo obligatorio de la contrapropuesta * (mínimo 5 caracteres)</label>
-                            <textarea id="txtMotivoContrapropuestaAuth" rows="2" maxlength="500" style="width:100%;padding:7px 9px;border:1px solid #7dd3fc;border-radius:6px;box-sizing:border-box;font-family:inherit;font-size:0.84rem;" placeholder="Explique la alternativa tarifaria aprobada para que Comercial negocie con el cliente..."></textarea>
-                            <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:8px;">
-                                <button type="button" class="btn-auth-action" onclick="$('#pnlFormContrapropuestaAuth').slideUp(120);">Cancelar</button>
-                                <button type="button" id="btnEnviarContrapropuestaAuth" onclick="resolverSolicitudAuth(${s.SolicitudId}, 'CONTRAPROPUESTA')" style="background:#0284c7;color:#fff;border:none;padding:8px 14px;border-radius:6px;font-weight:700;cursor:pointer;">Confirmar y enviar contrapropuesta</button>
-                            </div>
-                        </div>
-
-                        <div id="pnlFormRechazoDefinitivoAuth" style="display:none;margin-bottom:12px;padding:12px;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;">
-                            <div style="font-size:0.82rem;font-weight:800;color:#991b1b;margin-bottom:6px;text-transform:uppercase;">Rechazo definitivo de la operación</div>
-                            <div style="font-size:0.78rem;color:#7f1d1d;margin-bottom:8px;">Reserve esta opción únicamente cuando no exista ninguna alternativa comercial viable.</div>
-                            <label style="font-size:0.77rem;font-weight:700;color:#7f1d1d;display:block;margin-bottom:4px;">Motivo obligatorio del rechazo definitivo * (mínimo 5 caracteres)</label>
-                            <textarea id="txtMotivoRechazoAuth" rows="2" maxlength="500" style="width:100%;padding:7px 9px;border:1px solid #fca5a5;border-radius:6px;box-sizing:border-box;font-family:inherit;font-size:0.84rem;" placeholder="Indique el motivo por el que se rechaza definitivamente..."></textarea>
-                            <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:8px;">
-                                <button type="button" class="btn-auth-action" onclick="$('#pnlFormRechazoDefinitivoAuth').slideUp(120);">Cancelar</button>
-                                <button type="button" id="btnConfirmarRechazoAuth" onclick="resolverSolicitudAuth(${s.SolicitudId}, 'RECHAZAR')" style="background:#dc2626;color:#fff;border:none;padding:8px 14px;border-radius:6px;font-weight:700;cursor:pointer;">Confirmar rechazo definitivo</button>
-                            </div>
-                        </div>
-
                         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-                            <button type="button" id="btnRechazarAuth" onclick="$('#pnlFormContrapropuestaAuth').hide(); $('#pnlFormRechazoDefinitivoAuth').slideToggle(140);" style="background:#fff;color:#b91c1c;border:1px solid #fca5a5;padding:7px 12px;border-radius:6px;font-weight:700;cursor:pointer;font-size:0.8rem;">Rechazar definitivamente la operación</button>
+                            <button type="button" id="btnRechazarAuth" class="auth-btn auth-btn-danger-outline" onclick="toggleAuthDecisionPanel('#pnlFormRechazoDefinitivoAuth', '#txtMotivoRechazoAuth');">Rechazar definitivamente la operación</button>
                             <div style="display:flex;gap:8px;flex-wrap:wrap;">
                                 <button type="button" class="btn-auth-action" onclick="closeAuthorizationModal()">Cerrar</button>
-                                <button type="button" id="btnProponerContraAuth" onclick="$('#pnlFormRechazoDefinitivoAuth').hide(); $('#pnlFormContrapropuestaAuth').slideToggle(140, function(){ $('#txtTarifaAlternativaAuth').focus(); });" style="background:#0284c7;color:#fff;border:none;padding:8px 14px;border-radius:6px;font-weight:700;cursor:pointer;">Proponer otra tarifa</button>
-                                <button type="button" id="btnAprobarAuth" onclick="resolverSolicitudAuth(${s.SolicitudId}, 'APROBAR')" style="background:#059669;color:#fff;border:none;padding:8px 16px;border-radius:6px;font-weight:700;cursor:pointer;">Aprobar tarifa solicitada</button>
+                                <button type="button" id="btnProponerContraAuth" class="auth-btn auth-btn-primary" onclick="toggleAuthDecisionPanel('#pnlFormContrapropuestaAuth', '#txtTarifaAlternativaAuth');">Proponer otra tarifa</button>
+                                <button type="button" id="btnAprobarAuth" class="auth-btn auth-btn-success" onclick="resolverSolicitudAuth(${s.SolicitudId}, 'APROBAR')">Aprobar tarifa solicitada</button>
                             </div>
                         </div>
                     `);
@@ -897,6 +924,22 @@
 
                 const activeTab = $('.tab-button.active').data('folder') || 'recibidos';
                 loadMessages(activeTab, currentPage);
+            });
+        }
+
+        function toggleAuthDecisionPanel(panelSel, focusSel) {
+            const other = panelSel === '#pnlFormContrapropuestaAuth' ? '#pnlFormRechazoDefinitivoAuth' : '#pnlFormContrapropuestaAuth';
+            $(other).hide();
+            $('#authDecisionError').hide();
+            const $panel = $(panelSel);
+            if ($panel.is(':visible')) {
+                $panel.slideUp(140);
+                return;
+            }
+            $panel.slideDown(160, function () {
+                const $body = $('#authReviewBody');
+                $body.animate({ scrollTop: $body[0].scrollHeight }, 220);
+                if (focusSel) $(focusSel).focus();
             });
         }
 

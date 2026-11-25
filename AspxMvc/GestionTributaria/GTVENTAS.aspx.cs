@@ -195,7 +195,6 @@ namespace AspxMvc
                 {
                     if (pnlContabilidadVentasPanel != null) pnlContabilidadVentasPanel.Visible = false;
                     if (ddlPeriodicidad != null) ddlPeriodicidad.Visible = false;
-                    if (pnlPeriodosContenedor != null) pnlPeriodosContenedor.Visible = false;
                     if (pnlObligacionContableIva != null) pnlObligacionContableIva.Visible = false;
                     if (divEspecificaciones != null) divEspecificaciones.Visible = true;
                 }
@@ -4228,15 +4227,6 @@ namespace AspxMvc
 
         private void AplicarPeriodoVenta(Datos.GTCLIENTESSERVICIOS venta, bool soloCamposVisibles = false)
         {
-            if (!EsModoCotizacion() && EsSolicitudPreanalisisRetencionIva())
-            {
-                // En solicitud inicial 66/67 el período fiscal se registra en preanálisis (Gestionar orden).
-                venta.anio = null;
-                venta.mes = null;
-                venta.anioHasta = null;
-                venta.mesHasta = null;
-                return;
-            }
             if (UsaAnioFiscal(venta.idServicio.GetValueOrDefault()))
             {
                 venta.anio = LeerAnioFiscalSeleccionado();
@@ -4919,16 +4909,6 @@ namespace AspxMvc
 
                 if (EsSolicitudPreanalisisRetencionIva())
                 {
-                    if (pnlPeriodosContenedor != null) pnlPeriodosContenedor.Visible = false;
-                    if (lblPeriodo != null) lblPeriodo.Visible = false;
-                    if (lblAnioInicio != null) lblAnioInicio.Visible = false;
-                    if (txtAnioInicio != null) txtAnioInicio.Visible = false;
-                    if (lblMesInicio != null) lblMesInicio.Visible = false;
-                    if (ddlMesInicio != null) ddlMesInicio.Visible = false;
-                    if (lblAnioHasta != null) lblAnioHasta.Visible = false;
-                    if (txtAnioFinal != null) txtAnioFinal.Visible = false;
-                    if (lblMesHasta != null) lblMesHasta.Visible = false;
-                    if (ddlMesFinal != null) ddlMesFinal.Visible = false;
                     if (divEspecificaciones != null) divEspecificaciones.Visible = true;
                 }
                 
@@ -4984,26 +4964,26 @@ namespace AspxMvc
                     if (lblDetalleTitle != null) lblDetalleTitle.InnerHtml = "Detalle del servicio / Alcance <span style=\"color:red;\">*</span>";
                     if (divEspecificaciones != null) divEspecificaciones.Visible = false;
 
-                    if (pnlPeriodosContenedor != null) pnlPeriodosContenedor.Visible = !EsSolicitudPreanalisisRetencionIva();
-                    if (lblPeriodo != null) lblPeriodo.Visible = !EsSolicitudPreanalisisRetencionIva();
+                    if (pnlPeriodosContenedor != null) pnlPeriodosContenedor.Visible = true;
+                    if (lblPeriodo != null) lblPeriodo.Visible = true;
                     if (lblDesde != null)
                     {
                         lblDesde.Text = "Desde: *";
-                        lblDesde.Visible = !EsSolicitudPreanalisisRetencionIva();
+                        lblDesde.Visible = true;
                     }
                     if (lblHasta != null)
                     {
                         lblHasta.Text = "Hasta: *";
-                        lblHasta.Visible = !EsSolicitudPreanalisisRetencionIva();
+                        lblHasta.Visible = true;
                     }
-                    if (lblAnioInicio != null) lblAnioInicio.Visible = !EsSolicitudPreanalisisRetencionIva();
-                    if (txtAnioInicio != null) txtAnioInicio.Visible = !EsSolicitudPreanalisisRetencionIva();
-                    if (lblMesInicio != null) lblMesInicio.Visible = !EsSolicitudPreanalisisRetencionIva();
-                    if (ddlMesInicio != null) ddlMesInicio.Visible = !EsSolicitudPreanalisisRetencionIva();
-                    if (lblAnioHasta != null) lblAnioHasta.Visible = !EsSolicitudPreanalisisRetencionIva();
-                    if (txtAnioFinal != null) txtAnioFinal.Visible = !EsSolicitudPreanalisisRetencionIva();
-                    if (lblMesHasta != null) lblMesHasta.Visible = !EsSolicitudPreanalisisRetencionIva();
-                    if (ddlMesFinal != null) ddlMesFinal.Visible = !EsSolicitudPreanalisisRetencionIva();
+                    if (lblAnioInicio != null) lblAnioInicio.Visible = true;
+                    if (txtAnioInicio != null) txtAnioInicio.Visible = true;
+                    if (lblMesInicio != null) lblMesInicio.Visible = true;
+                    if (ddlMesInicio != null) ddlMesInicio.Visible = true;
+                    if (lblAnioHasta != null) lblAnioHasta.Visible = true;
+                    if (txtAnioFinal != null) txtAnioFinal.Visible = true;
+                    if (lblMesHasta != null) lblMesHasta.Visible = true;
+                    if (ddlMesFinal != null) ddlMesFinal.Visible = true;
                     if (EsSolicitudPreanalisisRetencionIva() && divEspecificaciones != null)
                         divEspecificaciones.Visible = true;
                     if (esDevolucionEspecial)

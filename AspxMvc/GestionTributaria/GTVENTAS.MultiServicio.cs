@@ -676,8 +676,11 @@ namespace AspxMvc
 
             bool esSolicitudRenta = estadoOrdenDevolucion == GestionTributaria.OrdenesDevolucionesService.EstadoPreanalisis
                 && EsSolicitudPreanalisisRenta();
+            bool esSolicitudRetencionIva = estadoOrdenDevolucion == GestionTributaria.OrdenesDevolucionesService.EstadoPreanalisis
+                && EsSolicitudPreanalisisRetencionIva();
             if (!esCotizacion && string.Equals(Convert.ToString(Session["modulo"]), "COMERCIAL", StringComparison.OrdinalIgnoreCase)
                 && servicios.Any(item => !(esSolicitudRenta && GestionTributaria.OrdenesDevolucionesService.EsServicioRentaId(item.IdServicio))
+                    && !(esSolicitudRetencionIva && GestionTributaria.OrdenesDevolucionesService.EsServicioRetencionIvaId(item.IdServicio))
                     && !Clases.PeriodicidadComercialServicio.Valida(item.IdServicio, item.Periodicidad, 0, 0)))
             {
                 mostrarMensaje("EL LOTE CONTIENE UNA PERIODICIDAD NO PERMITIDA PARA EL SERVICIO");
