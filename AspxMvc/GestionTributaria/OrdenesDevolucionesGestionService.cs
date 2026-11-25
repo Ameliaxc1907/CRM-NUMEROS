@@ -1147,7 +1147,7 @@ WHERE O.Id=@orden AND ISNULL(V.estadoEliminado,'NO')<>'SI' AND ISNULL(V.estado,'
             int usuario, string area, DatosPagoClienteOrden pago)
         {
             if (decision != "ACEPTADA" && decision != "RECHAZADA" && decision != "PENDIENTE" && decision != "PENDIENTE_CONTACTO")
-                throw new InvalidOperationException("Respuesta del cliente no vÃ¡lida.");
+                throw new InvalidOperationException("Selecciona una respuesta válida del cliente antes de guardar.");
             if (area != "COMERCIAL" && area != "SERVICIO_CLIENTE") throw new InvalidOperationException("Esta decisiÃ³n corresponde a Comercial o Servicio al Cliente.");
             if (pago != null && decision != "ACEPTADA")
                 throw new InvalidOperationException("Para registrar un pago del cliente, la respuesta debe ser ACEPTADA.");

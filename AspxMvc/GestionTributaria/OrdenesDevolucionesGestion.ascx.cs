@@ -13,7 +13,7 @@ namespace AspxMvc.GestionTributaria
     {
         public string Bandeja { get; set; }
         public string Area { get; set; }
-        protected Label lblTitulo, lblMensaje, lblMensajeModal, lblMensajeModalBottom, lblCaso, lblContacto, lblImporteVenta, lblImporte, lblMensajeExpediente, lblAceptacionReclamo, lblPagoRegistrado, lblSaldoPendiente,
+        protected Label lblTitulo, lblMensaje, lblMensajeModal, lblCaso, lblContacto, lblImporteVenta, lblImporte, lblMensajeExpediente, lblAceptacionReclamo, lblPagoRegistrado, lblSaldoPendiente,
             lblDestinoCalculado, lblValorRecuperableCalcTitulo, lblEstadoOrigenValorCalc, lblErrorLectorDoc, lblResumenLectorDoc, lblAdvertenciasLectorDoc,
             lblPrecioCalc, lblValorIvaCalc, lblTotalCalc, lblSaldoCalc, lblEstadoTasaCalc,
             lblRoRecuperable, lblRoTasa, lblRoHonorariosBase, lblRoDetalleAjustes, lblRoTotalServicio, lblSaldoDisponiblePago,
@@ -33,6 +33,38 @@ namespace AspxMvc.GestionTributaria
             btnGenerarPropuesta, btnConfirmarGuardarPropuesta, btnConfirmarGuardarVisor, btnVerPropuesta360, btnRegenerarPropuesta, btnReintentarPropuesta;
         protected HtmlIframe ifrVisor;
         private int Usuario { get { int id; return int.TryParse(Convert.ToString(Session["userId"]), out id) ? id : 0; } }
+
+        protected string TituloGestion
+        {
+            get
+            {
+                switch (Bandeja)
+                {
+                    case "ANALISIS": return "Preparar preanálisis";
+                    case "DEVUELTAS": return "Registrar respuesta del cliente";
+                    case "ACEPTADAS": return "Trámite SRI";
+                    case "COBRANZA": return "Revisar pagos de la orden";
+                    default: return "Gestión de la orden";
+                }
+            }
+        }
+
+        protected string AyudaGestion
+        {
+            get
+            {
+                switch (Bandeja)
+                {
+                    case "ANALISIS": return "Ingresa el valor recuperable y revisa el destino antes de enviar el preanálisis.";
+                    case "DEVUELTAS": return "Revisa los honorarios y guarda la respuesta del cliente a la propuesta.";
+                    case "ACEPTADAS": return pnlTramite.Visible
+                        ? "Registra el número de trámite y adjunta el comprobante del SRI para enviarlo a Seguimiento."
+                        : "Consulta los datos de la orden y las acciones disponibles.";
+                    case "COBRANZA": return "Revisa los pagos registrados y el saldo antes de enviar la orden a Análisis.";
+                    default: return string.Empty;
+                }
+            }
+        }
 
         public bool PuedeValidar
         {
@@ -158,17 +190,15 @@ namespace AspxMvc.GestionTributaria
                 if (datos.Rows.Count != 1) throw new InvalidOperationException("La orden ya cambió de etapa o está asignada a otro usuario.");
                 DataRow fila = datos.Rows[0];
                 hfVenta.Value = venta.ToString();
-                lblCaso.Text = Server.HtmlEncode(Convert.ToString(fila["Cliente"]) + " · " + fila["Proceso"] + " · " + fila["Servicio"] + " · " + fila["Periodo"]);
-                if (Bandeja == "ANALISIS") lblCaso.Text += Server.HtmlEncode(" · Responsable: " + Convert.ToString(Session["userName"]) + " · " + DateTime.Now.ToString("dd/MM/yyyy HH:mm"));
+                lblCaso.Text = "<strong>" + Server.HtmlEncode(Convert.ToString(fila["Cliente"])) + "</strong><br />"
+                    + Server.HtmlEncode("Proceso " + fila["Proceso"] + " · " + fila["Periodo"]) + "<br />"
+                    + Server.HtmlEncode(Convert.ToString(fila["Servicio"]));
+                if (Bandeja == "ANALISIS")
+                    lblCaso.Text += "<br />" + Server.HtmlEncode("Responsable: " + Convert.ToString(Session["userName"]) + " · " + DateTime.Now.ToString("dd/MM/yyyy HH:mm"));
                 string telefono = Convert.ToString(fila["Telefono"]);
                 string correo = Convert.ToString(fila["Correo"]);
-                var lblContactoCtrl = FindControl("lblContacto") as Label;
-                if (lblContactoCtrl != null)
-                {
-                    lblContactoCtrl.Text = "Contacto del cliente: " + (string.IsNullOrWhiteSpace(telefono) ? "sin teléfono" : telefono)
-                        + (string.IsNullOrWhiteSpace(correo) ? "" : " · " + correo);
-                    lblContactoCtrl.Visible = true;
-                }
+                lblContacto.Text = Server.HtmlEncode((string.IsNullOrWhiteSpace(telefono) ? "Sin teléfono" : telefono)
+                    + (string.IsNullOrWhiteSpace(correo) ? "" : " · " + correo));
                 pnlModal.Visible = true;
                 ConfigurarImportes(fila);
                 string obs = Convert.ToString(fila["Observaciones"]);
@@ -257,8 +287,8 @@ namespace AspxMvc.GestionTributaria
                 bool tieneRec = fila["ValorRecuperable"] != DBNull.Value;
                 string recTexto = tieneRec ? "USD " + valRecuperable.ToString("N2") : "Pendiente de ingreso";
                 string difTexto = tieneRec ? " · Diferencia: USD " + (valSolicitado - valRecuperable).ToString("N2") : string.Empty;
-                lblImporteVenta.Text = "Valor aproximado indicado por Comercial: USD " + valSolicitado.ToString("N2")
-                    + " · Valor recuperable determinado por Análisis: " + recTexto + difTexto;
+                lblImporteVenta.Text = "Estimado por Comercial: USD " + valSolicitado.ToString("N2")
+                    + " · Recuperable según Análisis: " + recTexto + difTexto;
             }
             else if (Bandeja == "DEVUELTAS" || esIvaEspecial)
             {
@@ -271,6 +301,7 @@ namespace AspxMvc.GestionTributaria
                     + " · Valor a solicitar: USD " + valSolicitado.ToString("N2")
                     + (fila["ValorRecuperable"] == DBNull.Value ? "" : " · Recuperable estimado: USD " + valRecuperable.ToString("N2"));
             }
+            lblImporteVenta.Text = lblImporteVenta.Text.Replace(" · ", "<br />");
             txtImporte.Text = preanalisis ? (fila["ValorRecuperable"] == DBNull.Value ? "" : valRecuperable.ToString("0.00"))
                 : (fila["ValorServicioPropuesto"] == DBNull.Value ? Convert.ToDecimal(fila["TotalVenta"]).ToString("0.00") : Convert.ToDecimal(fila["ValorServicioPropuesto"]).ToString("0.00"));
             bool esRenta = OrdenesDevolucionesService.EsServicioRentaPorDescripcion(Convert.ToString(fila["Servicio"]));
@@ -1078,7 +1109,6 @@ namespace AspxMvc.GestionTributaria
         private void MostrarMensajePagina(string texto, bool exito)
         {
             if (lblMensajeModal != null) { lblMensajeModal.Text = ""; lblMensajeModal.Visible = false; }
-            if (lblMensajeModalBottom != null) { lblMensajeModalBottom.Text = ""; lblMensajeModalBottom.Visible = false; }
             if (lblMensaje == null) return;
             if (string.IsNullOrEmpty(texto))
             {
@@ -1101,7 +1131,6 @@ namespace AspxMvc.GestionTributaria
             if (string.IsNullOrEmpty(texto))
             {
                 if (lblMensajeModal != null) { lblMensajeModal.Text = ""; lblMensajeModal.Visible = false; }
-                if (lblMensajeModalBottom != null) { lblMensajeModalBottom.Text = ""; lblMensajeModalBottom.Visible = false; }
                 return;
             }
             string css = "odg-message " + (exito ? "odg-msg-ok" : "odg-msg-err");
@@ -1111,12 +1140,6 @@ namespace AspxMvc.GestionTributaria
                 lblMensajeModal.Visible = true;
                 lblMensajeModal.CssClass = css;
                 lblMensajeModal.Text = encoded;
-            }
-            if (lblMensajeModalBottom != null)
-            {
-                lblMensajeModalBottom.Visible = true;
-                lblMensajeModalBottom.CssClass = css;
-                lblMensajeModalBottom.Text = encoded;
             }
         }
 
