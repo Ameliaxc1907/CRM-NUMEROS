@@ -371,6 +371,7 @@
     <Content Include="GestionTributaria\CrmConfiguracion.aspx" />
     <Content Include="GestionTributaria\GTVENTAS.aspx" />
     <Content Include="GestionTributaria\AnalisisArrastre.aspx" />
+    <Content Include="GestionTributaria\AnalisisReclamoRenta.aspx" />
     <Content Include="GestionTributaria\AnexoPatrimonialAnalisis.aspx" />
     <Content Include="GestionTributaria\RdepAnalisis.aspx" />
     <Content Include="GestionTributaria\ProyeccionGastosAnalisis.aspx" />
@@ -1964,6 +1965,10 @@
     </Compile>
     <Compile Include="GestionTributaria\AnalisisArrastre.aspx.designer.cs">
       <DependentUpon>AnalisisArrastre.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="GestionTributaria\AnalisisReclamoRenta.aspx.cs">
+      <DependentUpon>AnalisisReclamoRenta.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
     </Compile>
     <Compile Include="GestionTributaria\ArrastreIvaModelos.cs" />
     <Compile Include="GestionTributaria\ArrastreIvaCalculatorService.cs" />

@@ -214,12 +214,17 @@ WHERE C.codCliente=@cliente AND C.estado='A';",
 
         internal static bool EsServicioRentaId(int servicioId)
         {
-            return servicioId == 68 || servicioId == 69 || servicioId == 97 || servicioId == 98;
+            return EsReclamoRentaId(servicioId) || servicioId == 97 || servicioId == 98;
+        }
+
+        internal static bool EsReclamoRentaId(int servicioId)
+        {
+            return servicioId == 68 || servicioId == 69;
         }
 
         internal static bool EsServicioReclamoId(int servicioId)
         {
-            return servicioId == 66 || servicioId == 67 || servicioId == 68 || servicioId == 69;
+            return EsServicioRetencionIvaId(servicioId) || EsReclamoRentaId(servicioId);
         }
 
         internal static void ValidarOrdenNoDuplicada(int clienteId, int servicioId, string anioFiscal)

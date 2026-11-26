@@ -240,7 +240,7 @@ namespace AspxMvc.GestionTributaria
 
                 pnlRechazoMotivo.Visible = false;
                 pnlVisorModal.Visible = false;
-                if (Convert.ToString(fila["Etapa"]) != "EN_SEGUIMIENTO" && PuedeGestionarExpedienteRenta(Bandeja) && OrdenesDevolucionesService.EsServicioRentaPorDescripcion(Convert.ToString(fila["Servicio"])))
+                if (pnlExpediente.Visible)
                     CargarExpediente(venta);
 
                 MostrarMensajeModal("", false);
@@ -351,8 +351,7 @@ namespace AspxMvc.GestionTributaria
                 && (servicioId == OrdenesDevolucionesService.ServicioIvaDiscapacitadosId || servicioId == OrdenesDevolucionesService.ServicioIvaTerceraEdadId)
                 && (etapa == "PENDIENTE_ACEPTACION" || etapa == "RECHAZADA" || etapa == "ACEPTADA");
             pnlTramite.Visible = Bandeja == "ACEPTADAS" && !seguimiento;
-            pnlExpediente.Visible = !seguimiento && PuedeGestionarExpedienteRenta(Bandeja)
-                && OrdenesDevolucionesService.EsServicioRentaPorDescripcion(Convert.ToString(fila["Servicio"]));
+            pnlExpediente.Visible = PuedeGestionarExpedienteRenta(fila);
             pnlDestino.Visible = Bandeja == "ANALISIS";
             btnGuardarCalculo.Visible = pnlCuadroCalculo.Visible;
             btnGuardarCalculo.Text = Bandeja == "ACEPTADAS" ? "Guardar valores de análisis" : "Guardar borrador";
@@ -705,19 +704,22 @@ namespace AspxMvc.GestionTributaria
             }
         }
 
-        private static bool PuedeGestionarExpedienteRenta(string bandeja)
+        private bool PuedeGestionarExpedienteRenta(DataRow fila)
         {
-            return bandeja == "ANALISIS" || bandeja == "DEVUELTAS" || bandeja == "ACEPTADAS";
+            return (Bandeja == "ANALISIS" || Bandeja == "DEVUELTAS" || Bandeja == "ACEPTADAS")
+                && Convert.ToString(fila["Etapa"]) != "EN_SEGUIMIENTO"
+                && (Bandeja != "DEVUELTAS" || Convert.ToString(fila["EstadoOrden"]) != OrdenesDevolucionesService.EstadoPreanalisis)
+                && OrdenesDevolucionesService.EsServicioRentaPorDescripcion(Convert.ToString(fila["Servicio"]));
         }
 
         private void ExigirExpedienteRentaGestionable(int ventaId)
         {
-            if (ventaId <= 0 || !PuedeGestionarExpedienteRenta(Bandeja))
-                throw new InvalidOperationException("El expediente documental solo est\u00e1 disponible para Reclamos de Renta en An\u00e1lisis, \u00d3rdenes Aceptadas o Devueltas.");
+            if (ventaId <= 0)
+                throw new InvalidOperationException("Seleccione una orden de devolución válida.");
 
             DataTable datos = OrdenesDevolucionesGestionService.Consultar(Bandeja, Area, Usuario, "", ventaId);
-            if (datos.Rows.Count != 1 || !OrdenesDevolucionesService.EsServicioRentaPorDescripcion(Convert.ToString(datos.Rows[0]["Servicio"])))
-                throw new InvalidOperationException("La orden no corresponde a un Reclamo de Renta disponible en esta bandeja.");
+            if (datos.Rows.Count != 1 || !PuedeGestionarExpedienteRenta(datos.Rows[0]))
+                throw new InvalidOperationException("El expediente documental no está disponible en esta etapa.");
         }
 
         protected void SubirDocumento_Click(object sender, EventArgs e)
