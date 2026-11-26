@@ -1946,6 +1946,18 @@
     </Compile>
     <Compile Include="GestionTributaria\NominaStore.cs" />
     <Compile Include="GestionTributaria\ServicioArchivos.cs" />
+    <Compile Include="GestionTributaria\BorradoresDeclaracion.cs" />
+    <Compile Include="GestionTributaria\BorradorDeclaracionPdf.ashx.cs">
+      <DependentUpon>BorradorDeclaracionPdf.ashx</DependentUpon>
+    </Compile>
+    <Content Include="GestionTributaria\BorradorDeclaracionPdf.ashx" />
+    <Compile Include="Controls\BorradoresDeclaracionPanel.ascx.cs">
+      <DependentUpon>BorradoresDeclaracionPanel.ascx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Content Include="Controls\BorradoresDeclaracionPanel.ascx" />
+    <Content Include="Content\borradores-declaracion.css" />
+    <Content Include="Scripts\borradores-declaracion.js" />
     <Compile Include="GestionTributaria\ServicioPdfTexto.cs" />
     <Compile Include="GestionTributaria\ArchivosServicio.aspx.cs">
       <DependentUpon>ArchivosServicio.aspx</DependentUpon>

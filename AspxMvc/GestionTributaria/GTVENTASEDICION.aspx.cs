@@ -1220,6 +1220,8 @@ namespace AspxMvc.GestionTributaria
                 Datos.GTCLIENTESSERVICIOS c = new Datos.GTCLIENTESSERVICIOS();
                 c = db.GTCLIENTESSERVICIOS.Single(a => a.sec == idVenta);
                 bool esCotizacion = EsCotizacion(c);
+                bool confirmarIncompleta = !esCotizacion && c.estado == VentasFlujoService.EstadoIncompleta
+                    && estado != VentasFlujoService.EstadoIncompleta;
                 c.fechaRegistro = txtFechaVenta.SelectedDate.Value;
                 c.FechaVenta = txtFechaVenta.SelectedDate;
                 c.NumCotizacion = txtCotizacion.Text;
@@ -1277,8 +1279,17 @@ namespace AspxMvc.GestionTributaria
                 c.idEjecutivoCuenta = v.validaNumInt(ddlEjecutivoCuenta.SelectedValue);
                 c.TasaDevolucion = v.validaNum(txtTasa.Text);
                 c.valorReclamo = v.validaNum(txtValorReclamo.Text);
-                //db.GTCLIENTESSERVICIOS.Add(c);
-                db.SaveChanges();
+                using (var transaccion = db.Database.BeginTransaction())
+                {
+                    db.SaveChanges();
+                    if (confirmarIncompleta)
+                    {
+                        string servicio = db.GTSERVICIOS.Where(s => s.idServicio == c.idServicio)
+                            .Select(s => s.descripcion).SingleOrDefault();
+                        VentasFlujoService.IniciarBorradorDeclaracion(db, c.sec, servicio);
+                    }
+                    transaccion.Commit();
+                }
                 GuardarConfiguracionServicio(db, c.sec);
                 GuardarDatosRevisionVenta(c.sec);
                 grabaRequisitos(c.sec);

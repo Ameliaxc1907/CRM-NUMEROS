@@ -72,7 +72,7 @@ namespace AspxMvc.Controllers
         SELECT M.MensajeID, M.RemitenteID, M.DestinatarioID, M.Mensaje, M.FechaEnvio, M.Leido, 
                U.usu_nombre AS PartnerName,
                COUNT(*) OVER() AS TotalRows,
-               M.origen, M.estado, M.MensajePadreID
+               M.origen, M.estado, M.MensajePadreID, M.idServicio
         FROM Mensajes M
         INNER JOIN Usuario U ON {partnerJoin} = U.usu_secuencial
         WHERE {filter}
@@ -117,7 +117,9 @@ namespace AspxMvc.Controllers
                             IsRead = r.GetBoolean(5),
                             TipoElemento = tipoElem,
                             EstadoSolicitud = estadoSol,
-                            SolicitudAutorizacionId = string.Equals(tipoElem, "SOLICITUD_AUTORIZACION", StringComparison.Ordinal) ? padreId : null
+                            SolicitudAutorizacionId = string.Equals(tipoElem, "SOLICITUD_AUTORIZACION", StringComparison.Ordinal) ? padreId : null,
+                            VentaBorradorId = NotificacionesAutomaticasService.EsAvisoBorradorParaVendedor(origen, estadoSol)
+                                && !r.IsDBNull(11) ? (int?)r.GetInt32(11) : null
                         });
                     }
                 }

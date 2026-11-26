@@ -455,7 +455,8 @@ namespace AspxMvc.Controllers
                     M.origen,
                     M.estado,
                     M.MensajePadreID,
-                    M.Leido
+                    M.Leido,
+                    M.idServicio
                 FROM dbo.Mensajes M
                 INNER JOIN dbo.Usuario U ON U.usu_secuencial = M.RemitenteID
                 WHERE M.DestinatarioID = @UsuarioId
@@ -489,6 +490,7 @@ namespace AspxMvc.Controllers
                         int estadoOrdinal = reader.GetOrdinal("estado");
                         int padreOrdinal = reader.GetOrdinal("MensajePadreID");
                         int leidoOrdinal = reader.GetOrdinal("Leido");
+                        int ventaOrdinal = reader.GetOrdinal("idServicio");
 
                         while (reader.Read())
                         {
@@ -513,7 +515,9 @@ namespace AspxMvc.Controllers
                                 IsRead = !reader.IsDBNull(leidoOrdinal) && reader.GetBoolean(leidoOrdinal),
                                 TipoElemento = tipoElem,
                                 EstadoSolicitud = estado,
-                                SolicitudAutorizacionId = string.Equals(tipoElem, "SOLICITUD_AUTORIZACION", StringComparison.Ordinal) ? padreId : null
+                                SolicitudAutorizacionId = string.Equals(tipoElem, "SOLICITUD_AUTORIZACION", StringComparison.Ordinal) ? padreId : null,
+                                VentaBorradorId = NotificacionesAutomaticasService.EsAvisoBorradorParaVendedor(origen, estado)
+                                    && !reader.IsDBNull(ventaOrdinal) ? (int?)reader.GetInt32(ventaOrdinal) : null
                             });
                         }
                     }

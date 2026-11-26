@@ -16,6 +16,7 @@ namespace AspxMvc.GestionTributaria
         Clases.valida v = new Clases.valida();
         protected VentasBaja bandejaBajas;
         protected HtmlGenericControl resultadosVentas;
+        protected AspxMvc.Controls.BorradoresDeclaracionPanel panelBorradoresDeclaracion;
 
         protected int ObtenerUsuarioActualId()
         {
@@ -74,6 +75,9 @@ namespace AspxMvc.GestionTributaria
             }
 
             configurarAccionesGrid();
+            int ventaBorrador = v.validaNumInt(Request.QueryString["borradores"]);
+            if (!IsPostBack && ventaBorrador > 0)
+                panelBorradoresDeclaracion.Abrir(ventaBorrador);
             if (!PuedeConsultarBajas())
             {
                 ddlFiltroEstadoVenta.Items.Remove(ddlFiltroEstadoVenta.Items.FindByValue("DESACTIVADAS"));
@@ -128,6 +132,12 @@ namespace AspxMvc.GestionTributaria
                 filtros.Add("CLIENTES.nombreRazonSocial LIKE @nombreCliente");
                 parametros.Add(new SqlParameter("@nombreCliente", "%" + nombreCliente + "%"));
             }
+            int ventaBorrador = v.validaNumInt(Request.QueryString["borradores"]);
+            if (ventaBorrador > 0)
+            {
+                filtros.Add("GTCLIENTESSERVICIOS.sec = @ventaBorrador");
+                parametros.Add(new SqlParameter("@ventaBorrador", ventaBorrador));
+            }
 
             if (!string.IsNullOrWhiteSpace(servicio))
             {
@@ -166,6 +176,9 @@ namespace AspxMvc.GestionTributaria
                 "ISNULL((SELECT SUM(pago) FROM GTPAGOSERVICIOS WHERE idServicio = GTCLIENTESSERVICIOS.sec),0) AS Saldo, " +
                 "valor AS valorServicio, iva, total, 1 AS cantidad, " +
                 "CASE WHEN ISNULL(GTCLIENTESSERVICIOS.ESTADO,'') = 'ELIMINADO' OR GTCLIENTESSERVICIOS.estadoEliminado = 'SI' THEN 'DESACTIVADA' ELSE 'ACTIVA' END AS ESTADO_VENTA, " +
+                "GTCLIENTESSERVICIOS.EstadoBorradorDeclaracion AS EstadoBorrador, " +
+                "CASE WHEN GTCLIENTESSERVICIOS.EstadoBorradorDeclaracion IS NOT NULL AND EXISTS " +
+                "(SELECT 1 FROM dbo.VentaDeclaracionBorrador B WHERE B.VentaId = GTCLIENTESSERVICIOS.sec) THEN 1 ELSE 0 END AS TieneBorradores, " +
                 "GTCLIENTESSERVICIOS.fechaRegistro AS fechaIngreso, GTPUNTOVENTAPARAM.descripcion AS origen " +
                 "FROM GTCLIENTESSERVICIOS " +
                 "LEFT JOIN GTIVAPERIODICIDAD ON GTCLIENTESSERVICIOS.PERIODICIDAD = GTIVAPERIODICIDAD.idPeriodicidad " +
@@ -182,6 +195,11 @@ namespace AspxMvc.GestionTributaria
             return resultado != null && resultado.Tables.Count > 0
                 ? resultado.Tables[0]
                 : new DataTable();
+        }
+
+        protected string TextoEstadoBorrador(object estado)
+        {
+            return BorradoresDeclaracion.DescripcionEstado(Convert.ToString(estado));
         }
 
         protected void RadGrid1_NeedDataSource(object sender, GridNeedDataSourceEventArgs e)
@@ -334,8 +352,19 @@ namespace AspxMvc.GestionTributaria
             }
         }
 
+        protected void PanelBorradores_RespuestaRegistrada(object sender, EventArgs e)
+        {
+            RadGrid1.Rebind();
+        }
+
         protected void RadGrid1_ItemCommand(object sender, GridCommandEventArgs e)
         {
+            if (e.CommandName == "VerBorradores" && e.Item is GridDataItem filaBorrador)
+            {
+                panelBorradoresDeclaracion.Abrir(Convert.ToInt32(filaBorrador.GetDataKeyValue("COD")));
+                return;
+            }
+
             if (e.CommandName == "ReactivarVenta" && (e.Item is GridDataItem))
             {
                 int cod = v.validaNumInt(((GridDataItem)e.Item)["COD"].Text);

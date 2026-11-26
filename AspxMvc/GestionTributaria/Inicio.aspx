@@ -1,5 +1,6 @@
 ﻿<%@ Page Title="" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="Inicio.aspx.cs" Inherits="AspxMvc.GestionTributaria.Inicio1" %>
 
+<%@ Register Src="~/Controls/BorradoresDeclaracionPanel.ascx" TagPrefix="uc" TagName="BorradoresDeclaracion" %>
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
     <style>
         /* Custom Tab wizard styling */
@@ -1064,13 +1065,14 @@
     <div style="height: 12px"></div>
     <div class="medical-container">
 
-        <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #e2e8f0; margin-bottom: 20px;">
+        <div style="display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #e2e8f0; margin-bottom: 20px;">
             <div style="font-size: 0.85rem; color: #64748b;">
                 Declaraciones &nbsp;&gt;&nbsp;
                 <asp:Label ID="lblServicio" runat="server"></asp:Label>
                 &nbsp;&gt;&nbsp; <span style="color: #0f172a; font-weight: 500;">Nueva declaración</span>
             </div>
-            <div style="display: flex; gap: 10px;">
+            <div style="display: flex; flex-wrap: wrap; gap: 10px;">
+                <uc:BorradoresDeclaracion ID="panelBorradoresDeclaracion" runat="server" DesdeAnalisis="true" />
                 <asp:LinkButton ID="btnFinalizarInicio" runat="server" CssClass="btn-help-link" OnClick="btnFinalizarInicio_Click" OnClientClick="return confirm('¿Está seguro de finalizar este servicio?');" style="background: #e8f2ff; color: #1e527a; border-color: #b7d3f2; padding:10px 10px 10px 10px">Finalizar Servicio</asp:LinkButton>
                 <a href="PrincipalFlujo.aspx" class="btn-help-link" style="text-decoration:none; display:flex; align-items:center;">&larr; Volver a Bandeja</a>
             </div>

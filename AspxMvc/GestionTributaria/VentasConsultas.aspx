@@ -1,5 +1,6 @@
 <%@ Page Title="" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="VentasConsultas.aspx.cs" Inherits="AspxMvc.GestionTributaria.VentasConsultas" %>
 <%@ Register Src="~/GestionTributaria/VentasBaja.ascx" TagPrefix="uc" TagName="VentasBaja" %>
+<%@ Register Src="~/Controls/BorradoresDeclaracionPanel.ascx" TagPrefix="uc" TagName="BorradoresDeclaracion" %>
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
     <style>
         .header-minimalist {
@@ -921,6 +922,7 @@
     </div>
 
     <asp:Panel ID="pnlConsultaVentas" runat="server">
+    <uc:BorradoresDeclaracion ID="panelBorradoresDeclaracion" runat="server" OnRespuestaRegistrada="PanelBorradores_RespuestaRegistrada" />
     <section class="table-search-card report-filters" aria-label="Filtros de ventas">
         <div class="report-filters-heading">
             <h3><i class="fas fa-filter" aria-hidden="true"></i> Filtrar ventas</h3>
@@ -1032,6 +1034,17 @@
                                 <asp:Label ID="lblEstadoVenta" runat="server"
                                     CssClass='<%# ObtenerClaseEstadoVenta(Eval("ESTADO_VENTA")) %>'
                                     Text='<%# Eval("ESTADO_VENTA") %>'></asp:Label>
+                            </ItemTemplate>
+                        </telerik:GridTemplateColumn>
+
+                        <telerik:GridTemplateColumn DataField="EstadoBorrador" HeaderText="BORRADOR" UniqueName="EstadoBorrador" AllowFiltering="false">
+                            <HeaderStyle Width="120px" />
+                            <ItemTemplate>
+                                <span class="declaration-drafts-grid-status"><%#: TextoEstadoBorrador(Eval("EstadoBorrador")) %></span>
+                                <asp:Button ID="btnVerBorradores" runat="server" Text="Ver borradores" CommandName="VerBorradores"
+                                    CausesValidation="false" UseSubmitBehavior="false" CssClass="declaration-drafts-trigger declaration-drafts-trigger--grid"
+                                    aria-haspopup="dialog" data-draft-grid-sale='<%# Convert.ToString(Eval("COD")) %>'
+                                    Visible='<%# Convert.ToBoolean(Eval("TieneBorradores")) %>' />
                             </ItemTemplate>
                         </telerik:GridTemplateColumn>
 

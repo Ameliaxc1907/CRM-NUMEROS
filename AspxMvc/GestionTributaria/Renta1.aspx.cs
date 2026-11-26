@@ -14,6 +14,7 @@ namespace AspxMvc.GestionTributaria
     {
         Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities();
         Clases.valida v = new Clases.valida();
+        protected AspxMvc.Controls.BorradoresDeclaracionPanel panelBorradoresDeclaracion;
         protected void Page_Load(object sender, EventArgs e)
         {
             if (Session["userName"] == null)
@@ -44,6 +45,7 @@ namespace AspxMvc.GestionTributaria
                     validaRegimen();
                 verificaActividadRenta();
             }
+            panelBorradoresDeclaracion.VentaId = v.validaNumInt(lblIdServicio.Text);
 
             //ScriptManager.RegisterStartupScript(Page, GetType(), "mostrar", "mostrarOcultarDiv();", true);
         }

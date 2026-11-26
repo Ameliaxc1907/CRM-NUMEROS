@@ -30,6 +30,7 @@ namespace AspxMvc.Models
         public string TipoElemento { get; set; } // MENSAJE | NOTIFICACION | SOLICITUD_AUTORIZACION
         public string EstadoSolicitud { get; set; } // PENDIENTE | APROBADA | RECHAZADA
         public int? SolicitudAutorizacionId { get; set; }
+        public int? VentaBorradorId { get; set; }
     }
 
     // Clase para la respuesta AJAX de la lista de mensajes
