@@ -40,10 +40,15 @@ namespace AspxMvc.GestionTributaria
                 string nombreArchivo;
                 string contentType;
 
+                bool esReclamoRenta = ContratoServiciosReclamoRentaService.EsServicioVentaReclamoRenta(ventaId);
+
                 if (formato == "docx")
                 {
                     string cond = context.Request.QueryString["cond"];
                     decimal? pctAnt = ParseDecNullable(context.Request.QueryString["pctAnt"]);
+                    decimal? montoAnt = ParseDecNullable(context.Request.QueryString["montoAnt"]);
+                    decimal? tasaPct = ParseDecNullable(context.Request.QueryString["tasa"]);
+                    string anioFiscal = context.Request.QueryString["anio"];
                     decimal? descPct = ParseDecNullable(context.Request.QueryString["desc"]);
                     decimal? cargo = ParseDecNullable(context.Request.QueryString["extra"]);
                     decimal? ivaPct = ParseDecNullable(context.Request.QueryString["iva"]);
@@ -52,13 +57,25 @@ namespace AspxMvc.GestionTributaria
                     {
                         CondicionPago = cond,
                         PorcentajeAnticipo = pctAnt,
+                        MontoAnticipo = montoAnt,
+                        TasaPorcentaje = tasaPct,
+                        EjercicioFiscal = anioFiscal,
                         DescuentoPorcentaje = descPct,
                         CargoExtra = cargo,
                         PorcentajeIva = ivaPct
                     };
-                    var datos = ContratoServiciosRetencionIvaService.ObtenerDatosContrato(ventaId, usuarioId, param);
-                    bytes = ContratoServiciosRetencionIvaService.GenerarDocxDesdePlantilla(datos);
-                    nombreArchivo = "Contrato_IVA_Retenciones_Venta_" + ventaId + ".docx";
+                    if (esReclamoRenta)
+                    {
+                        var datosRenta = ContratoServiciosReclamoRentaService.ObtenerDatosContrato(ventaId, usuarioId, param);
+                        bytes = ContratoServiciosReclamoRentaService.GenerarDocxDesdePlantilla(datosRenta);
+                        nombreArchivo = "Contrato_Reclamo_Renta_Venta_" + ventaId + ".docx";
+                    }
+                    else
+                    {
+                        var datos = ContratoServiciosRetencionIvaService.ObtenerDatosContrato(ventaId, usuarioId, param);
+                        bytes = ContratoServiciosRetencionIvaService.GenerarDocxDesdePlantilla(datos);
+                        nombreArchivo = "Contrato_IVA_Retenciones_Venta_" + ventaId + ".docx";
+                    }
                     contentType = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
                     descargar = true;
                 }
@@ -67,16 +84,23 @@ namespace AspxMvc.GestionTributaria
                     int atencionId;
                     if (!int.TryParse(context.Request.QueryString["atencionId"], out atencionId) || atencionId <= 0)
                     {
-                        var ultimo = ContratoServiciosRetencionIvaService.ObtenerUltimoContratoGenerado(ventaId, usuarioId);
+                        var ultimo = esReclamoRenta
+                            ? ContratoServiciosReclamoRentaService.ObtenerUltimoContratoGenerado(ventaId, usuarioId)
+                            : ContratoServiciosRetencionIvaService.ObtenerUltimoContratoGenerado(ventaId, usuarioId);
                         if (ultimo == null)
                             throw new InvalidOperationException("No existe un contrato generado en Cliente 360 para esta venta.");
                         atencionId = ultimo.AtencionId;
                     }
 
-                    bytes = ContratoServiciosRetencionIvaService.LeerArchivoAlmacenado(
-                        atencionId, ventaId, usuarioId,
-                        ContratoServiciosRetencionIvaService.TipoAtencionContratoGenerado,
-                        out nombreArchivo, out contentType);
+                    bytes = esReclamoRenta
+                        ? ContratoServiciosReclamoRentaService.LeerArchivoAlmacenado(
+                            atencionId, ventaId, usuarioId,
+                            ContratoServiciosReclamoRentaService.TipoAtencionContratoGenerado,
+                            out nombreArchivo, out contentType)
+                        : ContratoServiciosRetencionIvaService.LeerArchivoAlmacenado(
+                            atencionId, ventaId, usuarioId,
+                            ContratoServiciosRetencionIvaService.TipoAtencionContratoGenerado,
+                            out nombreArchivo, out contentType);
                     if (string.IsNullOrWhiteSpace(contentType))
                     {
                         contentType = string.Equals(Path.GetExtension(nombreArchivo), ".pdf", StringComparison.OrdinalIgnoreCase)

@@ -331,6 +331,7 @@
     <Content Include="GestionTributaria\ContratoRetencionIva.ashx" />
     <Content Include="baseFormato\Plantilla_Propuesta_Credito_Tributario_IVA.docx" />
     <Content Include="baseFormato\Contrato - IVA.docx" />
+    <Content Include="baseFormato\Contrato Madre - Renta.docx" />
     <Content Include="GestionTributaria\ContratoFormato.ashx" />
     <Content Include="GestionTributaria\WorkerFinalizacion.ashx" />
     <Content Include="GestionTributaria\Compras.aspx" />
@@ -2034,6 +2035,7 @@
     </Compile>
     <Compile Include="GestionTributaria\PropuestaComercialRetencionIvaService.cs" />
     <Compile Include="GestionTributaria\ContratoServiciosRetencionIvaService.cs" />
+    <Compile Include="GestionTributaria\ContratoServiciosReclamoRentaService.cs" />
     <Compile Include="GestionTributaria\DocumentoFirmadoClienteService.cs" />
     <Compile Include="GestionTributaria\CambioTarifaAutorizacionService.cs" />
     <Compile Include="GestionTributaria\PropuestaComercialPdf.ashx.cs">

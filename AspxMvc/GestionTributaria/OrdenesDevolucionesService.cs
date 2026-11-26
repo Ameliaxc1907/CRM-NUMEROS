@@ -19,10 +19,17 @@ namespace AspxMvc.GestionTributaria
 
         internal const int ServicioRetencionIvaEmpresasId = 66;
         internal const int ServicioRetencionIvaNaturalesId = 67;
+        internal const int ServicioReclamoRentaEmpresasId = 68;
+        internal const int ServicioReclamoRentaNaturalesId = 69;
 
         internal static bool EsServicioRetencionIvaId(int servicioId)
         {
             return servicioId == ServicioRetencionIvaEmpresasId || servicioId == ServicioRetencionIvaNaturalesId;
+        }
+
+        internal static bool EsServicioReclamoRentaId(int servicioId)
+        {
+            return servicioId == ServicioReclamoRentaEmpresasId || servicioId == ServicioReclamoRentaNaturalesId;
         }
 
         internal static bool EsServicioIvaEspecialSinPrecioVenta(int servicioId)

@@ -3781,6 +3781,7 @@ namespace AspxMvc
                 ViewState["DetallePeriodoAutomatico"] = periodoGuardado;
                 ViewState["DetallePeriodoManual"] = !string.IsNullOrWhiteSpace(c.Detalle) && c.Detalle != periodoGuardado;
                 ConfigurarBotonesYPreciosDevolucion();
+                ActualizarEstadoDocumentoFirmadoVentaDefinitiva();
             }
         }
         protected void txtNombreC_DataSourceSelect1(object sender, AutoCompleteBoxDataSourceSelectEventArgs e)
@@ -4001,23 +4002,30 @@ namespace AspxMvc
                     ? "CON ANTICIPO: al pulsar Continuar se guardará la venta definitiva y se abrirá la ventana para registrar el anticipo hacia Cobranza (STAND_BY)."
                     : "SIN ANTICIPO: no se realiza cobro al registrar. Cobranza gestionará el saldo después de la acreditación del SRI (o descuento en liquidación si hay Negociación con Números).";
                 lblPagoCoord.Text = "N";
+                bool habilitaContratoDef = EsVentaDefinitivaRetencionIva() || EsContratoReclamoRentaDisponible();
                 if (pnlDocumentoFirmadoVentaDefinitiva != null)
-                    pnlDocumentoFirmadoVentaDefinitiva.Visible = EsVentaDefinitivaRetencionIva();
+                    pnlDocumentoFirmadoVentaDefinitiva.Visible = habilitaContratoDef;
                 if (pnlAnticipoContratoDefinitivo != null)
                 {
-                    bool mostrarAntCtr = EsVentaDefinitivaRetencionIva() && conAnticipoDef;
+                    bool mostrarAntCtr = habilitaContratoDef && conAnticipoDef;
                     pnlAnticipoContratoDefinitivo.Visible = mostrarAntCtr;
-                    if (mostrarAntCtr && txtContratoPorcentajeAnticipo != null && string.IsNullOrWhiteSpace(txtContratoPorcentajeAnticipo.Text) && VentaDefinitivaDevolucionId > 0)
+                    int idVentaCtr = ObtenerVentaIdActivaContrato();
+                    if (mostrarAntCtr && txtContratoPorcentajeAnticipo != null && string.IsNullOrWhiteSpace(txtContratoPorcentajeAnticipo.Text) && idVentaCtr > 0)
                     {
-                        var ultimoCtr = GestionTributaria.ContratoServiciosRetencionIvaService.ObtenerUltimoContratoGenerado(VentaDefinitivaDevolucionId);
+                        var ultimoCtr = EsContratoReclamoRentaDisponible()
+                            ? GestionTributaria.ContratoServiciosReclamoRentaService.ObtenerUltimoContratoGenerado(idVentaCtr)
+                            : GestionTributaria.ContratoServiciosRetencionIvaService.ObtenerUltimoContratoGenerado(idVentaCtr);
                         if (ultimoCtr != null && ultimoCtr.PorcentajeAnticipo.HasValue && ultimoCtr.PorcentajeAnticipo.Value > 0m)
                             txtContratoPorcentajeAnticipo.Text = FormatoCotizacion(ultimoCtr.PorcentajeAnticipo.Value);
                     }
                 }
                 return 0m;
             }
-            if (pnlAnticipoContratoDefinitivo != null) pnlAnticipoContratoDefinitivo.Visible = false;
-            if (pnlDocumentoFirmadoVentaDefinitiva != null) pnlDocumentoFirmadoVentaDefinitiva.Visible = false;
+            bool mostrarContratoRentaExistente = EsContratoReclamoRentaDisponible();
+            if (pnlAnticipoContratoDefinitivo != null)
+                pnlAnticipoContratoDefinitivo.Visible = mostrarContratoRentaExistente && ddlCondiciones.SelectedValue == CondicionCredito;
+            if (pnlDocumentoFirmadoVentaDefinitiva != null)
+                pnlDocumentoFirmadoVentaDefinitiva.Visible = mostrarContratoRentaExistente;
             if (pnlAnticipoPagoDevolucion != null) pnlAnticipoPagoDevolucion.Visible = false;
             bool esGrupo1Credito = EsTerceraEdadGrupo1Seleccionado();
             bool anticipoPosterior = CobroPosteriorDevolucionSeleccionada();
@@ -6645,10 +6653,26 @@ namespace AspxMvc
             lbl.Style["border"] = listo ? "1px solid #86efac" : "1px solid #fcd34d";
         }
 
+        private int ObtenerVentaIdActivaContrato()
+        {
+            int idDef = VentaDefinitivaDevolucionId;
+            if (idDef > 0) return idDef;
+            return lblIdVenta != null ? v.validaNumInt(lblIdVenta.Text) : 0;
+        }
+
         private bool EsVentaDefinitivaRetencionIva()
         {
             return EsModoVentaDefinitivaDevolucion()
                 && GestionTributaria.OrdenesDevolucionesService.EsServicioRetencionIvaId(v.validaNumInt(ddlServicios.SelectedValue));
+        }
+
+        private bool EsContratoReclamoRentaDisponible()
+        {
+            if (EsModoCotizacion() || ddlServicios == null) return false;
+            int idServicio = v.validaNumInt(ddlServicios.SelectedValue);
+            if (!GestionTributaria.OrdenesDevolucionesService.EsServicioReclamoRentaId(idServicio))
+                return false;
+            return EsModoVentaDefinitivaDevolucion() || ObtenerVentaIdActivaContrato() > 0;
         }
 
         private void ActualizarEstadoDocumentoFirmadoVentaDefinitiva(
@@ -6657,14 +6681,18 @@ namespace AspxMvc
             GestionTributaria.ContratoAlmacenadoDto contratoFirmOverride = null)
         {
             if (pnlDocumentoFirmadoVentaDefinitiva == null) return;
-            bool requiereDocumento = EsVentaDefinitivaRetencionIva();
+            bool esRetencionIva = EsVentaDefinitivaRetencionIva();
+            bool esReclamoRenta = !esRetencionIva && EsContratoReclamoRentaDisponible();
+            bool requiereDocumento = esRetencionIva || esReclamoRenta;
             pnlDocumentoFirmadoVentaDefinitiva.Visible = requiereDocumento;
             if (!requiereDocumento) return;
 
-            int ventaId = VentaDefinitivaDevolucionId;
+            int ventaId = ObtenerVentaIdActivaContrato();
             int usuarioId = v.validaNumInt(Convert.ToString(Session["userId"]));
             var resumen = ventaId > 0
-                ? GestionTributaria.ContratoServiciosRetencionIvaService.ObtenerResumenDocumentacion(ventaId, usuarioId)
+                ? (esReclamoRenta
+                    ? GestionTributaria.ContratoServiciosReclamoRentaService.ObtenerResumenDocumentacion(ventaId, usuarioId)
+                    : GestionTributaria.ContratoServiciosRetencionIvaService.ObtenerResumenDocumentacion(ventaId, usuarioId))
                 : new GestionTributaria.ResumenDocumentacionContractualDto();
 
             if (doc != null) resumen.PropuestaFirmada = doc;
@@ -6675,11 +6703,22 @@ namespace AspxMvc
             bool propFirmOk = resumen.TienePropuestaFirmada;
             bool ctrGenOk = resumen.TieneContratoGenerado;
             bool ctrFirmOk = resumen.TieneContratoFirmado;
-            bool todoCompleto = propGenOk && propFirmOk && ctrGenOk && ctrFirmOk;
+            bool todoCompleto = esReclamoRenta
+                ? (ctrGenOk && ctrFirmOk)
+                : (propGenOk && propFirmOk && ctrGenOk && ctrFirmOk);
 
-            AplicarBadgeEstadoDocumentacion(lblEstadoDocumentoFirmado, propFirmOk && ctrFirmOk,
-                todoCompleto ? "Documentación completa en Cliente 360" : "Respaldos firmados completos",
-                "Pendiente de respaldos obligatorios");
+            if (esReclamoRenta)
+            {
+                AplicarBadgeEstadoDocumentacion(lblEstadoDocumentoFirmado, ctrGenOk,
+                    todoCompleto ? "Contrato generado y firmado en Cliente 360" : "Contrato generado en Cliente 360",
+                    "Pendiente de generar contrato");
+            }
+            else
+            {
+                AplicarBadgeEstadoDocumentacion(lblEstadoDocumentoFirmado, propFirmOk && ctrFirmOk,
+                    todoCompleto ? "Documentación completa en Cliente 360" : "Respaldos firmados completos",
+                    "Pendiente de respaldos obligatorios");
+            }
 
             AplicarBadgeEstadoDocumentacion(lblDocStatusPropGen, propGenOk,
                 propGenOk ? ("Generada v" + resumen.PropuestaGenerada.Version) : "Generada", "Pendiente");
@@ -6766,14 +6805,19 @@ namespace AspxMvc
         private void ActualizarPanelVerificacionSriContrato(int ventaId, int usuarioId, bool forzarReconsulta)
         {
             if (pnlDatosSriContrato == null) return;
-            bool visible = EsVentaDefinitivaRetencionIva() && ventaId > 0;
+            bool esRetencionIva = EsVentaDefinitivaRetencionIva();
+            bool esReclamoRenta = !esRetencionIva && EsContratoReclamoRentaDisponible();
+            bool visible = (esRetencionIva || esReclamoRenta) && ventaId > 0;
             pnlDatosSriContrato.Visible = visible;
             if (!visible) return;
 
             try
             {
-                var verif = GestionTributaria.ContratoServiciosRetencionIvaService.ObtenerVerificacionSriParaContrato(
-                    ventaId, usuarioId, forzarReconsulta);
+                var verif = esReclamoRenta
+                    ? GestionTributaria.ContratoServiciosReclamoRentaService.ObtenerVerificacionSriParaContrato(
+                        ventaId, usuarioId, forzarReconsulta)
+                    : GestionTributaria.ContratoServiciosRetencionIvaService.ObtenerVerificacionSriParaContrato(
+                        ventaId, usuarioId, forzarReconsulta);
 
                 if (lblSriRucConsultado != null)
                     lblSriRucConsultado.Text = Server.HtmlEncode(string.IsNullOrWhiteSpace(verif.RucConsultado) ? "—" : verif.RucConsultado);
@@ -6843,8 +6887,8 @@ namespace AspxMvc
 
         protected void btnConsultarSriContrato_Click(object sender, EventArgs e)
         {
-            if (!EsVentaDefinitivaRetencionIva()) return;
-            int ventaId = VentaDefinitivaDevolucionId;
+            if (!EsVentaDefinitivaRetencionIva() && !EsContratoReclamoRentaDisponible()) return;
+            int ventaId = ObtenerVentaIdActivaContrato();
             int usuarioId = v.validaNumInt(Convert.ToString(Session["userId"]));
             ActualizarEstadoDocumentoFirmadoVentaDefinitiva();
             ActualizarPanelVerificacionSriContrato(ventaId, usuarioId, true);
@@ -6856,15 +6900,34 @@ namespace AspxMvc
             decimal ivaPct = v.validaNum(ddlIva != null ? ddlIva.SelectedValue : "15");
             if (ivaPct <= 0m) ivaPct = 15m;
             decimal? pctAnt = null;
-            if (cond == CondicionCredito && txtContratoPorcentajeAnticipo != null)
+            decimal? montoAnt = null;
+            if (cond == CondicionCredito)
             {
-                decimal valPct = v.validaNum(txtContratoPorcentajeAnticipo.Text);
-                if (valPct > 0m) pctAnt = valPct;
+                if (txtContratoPorcentajeAnticipo != null)
+                {
+                    decimal valPct = v.validaNum(txtContratoPorcentajeAnticipo.Text);
+                    if (valPct > 0m) pctAnt = valPct;
+                }
+                if (!pctAnt.HasValue && txtAnticipo != null)
+                {
+                    decimal valMonto = v.validaNum(txtAnticipo.Text);
+                    if (valMonto > 0m) montoAnt = valMonto;
+                }
             }
+            decimal? tasaPct = txtTasa != null && v.validaNum(txtTasa.Text) > 0m ? (decimal?)v.validaNum(txtTasa.Text) : null;
+            string anioFiscal = null;
+            if (txtProyeccionAnioFiscal != null && txtProyeccionAnioFiscal.SelectedDate.HasValue && txtProyeccionAnioFiscal.SelectedDate.Value.Year >= 2000)
+                anioFiscal = txtProyeccionAnioFiscal.SelectedDate.Value.Year.ToString(CultureInfo.InvariantCulture);
+            else if (txtAnioInicio != null && !string.IsNullOrWhiteSpace(txtAnioInicio.Text))
+                anioFiscal = txtAnioInicio.Text.Trim();
+
             return new GestionTributaria.ContratoParametrosGeneracionInput
             {
                 CondicionPago = cond,
                 PorcentajeAnticipo = pctAnt,
+                MontoAnticipo = montoAnt,
+                TasaPorcentaje = tasaPct,
+                EjercicioFiscal = anioFiscal,
                 DescuentoPorcentaje = txtDescuento != null ? (decimal?)v.validaNum(txtDescuento.Text) : 0m,
                 CargoExtra = txtExtra != null ? (decimal?)v.validaNum(txtExtra.Text) : 0m,
                 PorcentajeIva = ivaPct
@@ -6876,10 +6939,13 @@ namespace AspxMvc
             var p = ConstruirParametrosContratoDesdeFormulario();
             var inv = CultureInfo.InvariantCulture;
             return string.Format(inv,
-                "?formato=docx&descargar=1&ventaId={0}&cond={1}&pctAnt={2}&desc={3}&extra={4}&iva={5}",
+                "?formato=docx&descargar=1&ventaId={0}&cond={1}&pctAnt={2}&montoAnt={3}&tasa={4}&anio={5}&desc={6}&extra={7}&iva={8}",
                 ventaId,
                 Uri.EscapeDataString(p.CondicionPago ?? "1"),
                 p.PorcentajeAnticipo.HasValue ? p.PorcentajeAnticipo.Value.ToString("0.##", inv) : "",
+                p.MontoAnticipo.HasValue ? p.MontoAnticipo.Value.ToString("0.##", inv) : "",
+                p.TasaPorcentaje.HasValue ? p.TasaPorcentaje.Value.ToString("0.##", inv) : "",
+                Uri.EscapeDataString(p.EjercicioFiscal ?? ""),
                 (p.DescuentoPorcentaje ?? 0m).ToString("0.##", inv),
                 (p.CargoExtra ?? 0m).ToString("0.##", inv),
                 (p.PorcentajeIva ?? 15m).ToString("0.##", inv));
@@ -6887,15 +6953,20 @@ namespace AspxMvc
 
         protected void btnGenerarContratoDefinitivo_Click(object sender, EventArgs e)
         {
-            if (!EsVentaDefinitivaRetencionIva()) return;
-            int ventaId = VentaDefinitivaDevolucionId;
+            bool esRetencionIva = EsVentaDefinitivaRetencionIva();
+            bool esReclamoRenta = !esRetencionIva && EsContratoReclamoRentaDisponible();
+            if (!esRetencionIva && !esReclamoRenta) return;
+            int ventaId = ObtenerVentaIdActivaContrato();
             int usuarioId = v.validaNumInt(Convert.ToString(Session["userId"]));
             try
             {
                 calculoTotal();
                 var param = ConstruirParametrosContratoDesdeFormulario();
-                var ctrGen = GestionTributaria.ContratoServiciosRetencionIvaService.GenerarYAlmacenarContratoEnCliente360(
-                    ventaId, usuarioId, param);
+                var ctrGen = esReclamoRenta
+                    ? GestionTributaria.ContratoServiciosReclamoRentaService.GenerarYAlmacenarContratoEnCliente360(
+                        ventaId, usuarioId, param)
+                    : GestionTributaria.ContratoServiciosRetencionIvaService.GenerarYAlmacenarContratoEnCliente360(
+                        ventaId, usuarioId, param);
 
                 ActualizarEstadoDocumentoFirmadoVentaDefinitiva(null, ctrGen, null);
                 MostrarMensajePanelDocumentacion(lblContratoGenMensaje,
@@ -6911,20 +6982,29 @@ namespace AspxMvc
 
         protected void btnCargarContratoFirmado_Click(object sender, EventArgs e)
         {
-            if (!EsVentaDefinitivaRetencionIva()) return;
-            int ventaId = VentaDefinitivaDevolucionId;
+            bool esRetencionIva = EsVentaDefinitivaRetencionIva();
+            bool esReclamoRenta = !esRetencionIva && EsContratoReclamoRentaDisponible();
+            if (!esRetencionIva && !esReclamoRenta) return;
+            int ventaId = ObtenerVentaIdActivaContrato();
             int usuarioId = v.validaNumInt(Convert.ToString(Session["userId"]));
             try
             {
                 if (fuContratoFirmadoVenta == null || !fuContratoFirmadoVenta.HasFile)
                     throw new InvalidOperationException("Debe adjuntar el contrato firmado por el cliente para continuar.");
 
-                var ctrFirm = GestionTributaria.ContratoServiciosRetencionIvaService.AlmacenarContratoFirmadoEnCliente360(
-                    ventaId,
-                    fuContratoFirmadoVenta.FileName,
-                    fuContratoFirmadoVenta.PostedFile != null ? fuContratoFirmadoVenta.PostedFile.ContentType : string.Empty,
-                    fuContratoFirmadoVenta.FileBytes,
-                    usuarioId);
+                var ctrFirm = esReclamoRenta
+                    ? GestionTributaria.ContratoServiciosReclamoRentaService.AlmacenarContratoFirmadoEnCliente360(
+                        ventaId,
+                        fuContratoFirmadoVenta.FileName,
+                        fuContratoFirmadoVenta.PostedFile != null ? fuContratoFirmadoVenta.PostedFile.ContentType : string.Empty,
+                        fuContratoFirmadoVenta.FileBytes,
+                        usuarioId)
+                    : GestionTributaria.ContratoServiciosRetencionIvaService.AlmacenarContratoFirmadoEnCliente360(
+                        ventaId,
+                        fuContratoFirmadoVenta.FileName,
+                        fuContratoFirmadoVenta.PostedFile != null ? fuContratoFirmadoVenta.PostedFile.ContentType : string.Empty,
+                        fuContratoFirmadoVenta.FileBytes,
+                        usuarioId);
 
                 ActualizarEstadoDocumentoFirmadoVentaDefinitiva(null, null, ctrFirm);
                 MostrarMensajePanelDocumentacion(lblContratoFirmadoMensaje,

@@ -23,6 +23,9 @@ namespace AspxMvc.GestionTributaria
     {
         public string CondicionPago { get; set; }
         public decimal? PorcentajeAnticipo { get; set; }
+        public decimal? MontoAnticipo { get; set; }
+        public decimal? TasaPorcentaje { get; set; }
+        public string EjercicioFiscal { get; set; }
         public decimal? DescuentoPorcentaje { get; set; }
         public decimal? CargoExtra { get; set; }
         public decimal? PorcentajeIva { get; set; }
