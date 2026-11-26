@@ -192,6 +192,45 @@
                     }
                 }
 
+                var reunionesPorCodigo = new Dictionary<string, List<object>>(StringComparer.OrdinalIgnoreCase);
+                if (new SqlCommand("SELECT OBJECT_ID('dbo.Legal_CalendarioEventos','U')", con).ExecuteScalar() != DBNull.Value)
+                {
+                    using (SqlCommand cmdReu = new SqlCommand(@"
+                        SELECT CodigoExpediente, Titulo, TipoActuacion, FechaEvento,
+                               ISNULL(HoraInicioTexto, RIGHT('0' + CAST(HoraInicio AS VARCHAR(2)), 2) + ':00') AS HIni,
+                               ISNULL(HoraFinTexto, RIGHT('0' + CAST(HoraFin AS VARCHAR(2)), 2) + ':00') AS HFin,
+                               ISNULL(Modalidad,'NINGUNA') AS Modalidad,
+                               ISNULL(EnlaceODireccion,'') AS Enlace,
+                               ISNULL(ResumenHorasLocales,'') AS Zonas
+                        FROM dbo.Legal_CalendarioEventos
+                        WHERE NULLIF(LTRIM(RTRIM(ISNULL(CodigoExpediente,''))),'') IS NOT NULL
+                        ORDER BY FechaEvento DESC, HoraInicio DESC", con))
+                    using (SqlDataReader rReu = cmdReu.ExecuteReader())
+                    {
+                        while (rReu.Read())
+                        {
+                            string cExp = Convert.ToString(rReu["CodigoExpediente"] ?? "").Trim();
+                            if (string.IsNullOrEmpty(cExp)) continue;
+                            if (!reunionesPorCodigo.ContainsKey(cExp)) reunionesPorCodigo[cExp] = new List<object>();
+                            DateTime fEv = Convert.ToDateTime(rReu["FechaEvento"]);
+                            string mod = Convert.ToString(rReu["Modalidad"] ?? "NINGUNA");
+                            string tip = Convert.ToString(rReu["TipoActuacion"] ?? "REUNION");
+                            string zonas = Convert.ToString(rReu["Zonas"] ?? "");
+                            string enl = Convert.ToString(rReu["Enlace"] ?? "");
+                            bool pasada = fEv.Date < DateTime.Today;
+                            reunionesPorCodigo[cExp].Add(new
+                            {
+                                tit = Convert.ToString(rReu["Titulo"] ?? ""),
+                                partes = (mod != "NINGUNA" ? mod : tip) + (string.IsNullOrEmpty(zonas) ? "" : " · " + zonas),
+                                fecha = fEv.ToString("dd/MM/yyyy") + " · " + Convert.ToString(rReu["HIni"]) + " - " + Convert.ToString(rReu["HFin"]),
+                                estado = pasada ? "Realizada" : "Programada",
+                                estadoClass = pasada ? "badge-proceso" : "badge-activo",
+                                enlace = enl
+                            });
+                        }
+                    }
+                }
+
                 var rawExps = new List<Tuple<int, int, string, string, string, string>>();
                 var relPorExp = new Dictionary<int, List<object>>();
 
@@ -294,7 +333,7 @@
                             tareas = new object[0],
                             bitacora = bitacora,
                             correos = new object[0],
-                            reuniones = new object[0]
+                            reuniones = reunionesPorCodigo.ContainsKey(codigo) ? reunionesPorCodigo[codigo].ToArray() : new object[0]
                         };
                     }
                 }
@@ -2564,6 +2603,7 @@
             </p>
         </div>
         <div class="ficha-actions">
+            <button type="button" class="btn-secondary-action" onclick="var k=window.CURRENT_ASUNTO_ID||'';var a=ASUNTOS_DB[k];window.location.href='Calendario.aspx?asunto='+encodeURIComponent(a?a.codigo:'')+'&abrir=MEETING';">📅 Agendar Reunión / Plazo</button>
             <button type="button" class="btn-client-summary" onclick="abrirModalResumenCliente()" title="Generar resumen para cliente">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="#DBEAFE" stroke="#0A54A9" stroke-width="2" style="vertical-align:-2px;margin-right:5px;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>Generar resumen cliente
             </button>
@@ -3162,6 +3202,9 @@
         } else {
             for (var x = 0; x < asunto.reuniones.length; x++) {
                 var re = asunto.reuniones[x];
+                var btnJoin = (re.enlace && String(re.enlace).indexOf('http') === 0)
+                    ? '<a href="' + re.enlace + '" target="_blank" style="margin-right:8px;padding:4px 10px;border-radius:7px;background:#0f4c81;color:#fff;font-size:11px;font-weight:700;text-decoration:none;">Unirse ↗</a>'
+                    : (re.enlace ? '<span style="font-size:11px;color:#475569;margin-right:8px;">📍 ' + re.enlace + '</span>' : '');
                 reuC.innerHTML +=
                     '<div class="contact-card-item">' +
                     '  <div class="contact-icon-box">🤝</div>' +
@@ -3170,7 +3213,8 @@
                     '    <div class="contact-role">' + re.partes + '</div>' +
                     '    <div class="contact-email">' + re.fecha + '</div>' +
                     '  </div>' +
-                    '  <span class="badge-estado ' + re.estadoClass + '">' + re.estado + '</span>' +
+                    '  <div style="display:flex;align-items:center;gap:4px;">' + btnJoin +
+                    '  <span class="badge-estado ' + re.estadoClass + '">' + re.estado + '</span></div>' +
                     '</div>';
             }
         }

@@ -272,6 +272,9 @@
             </div>
             <div style="overflow-x:auto;">
                 <table class="soc-table">
+
+
+
                     <thead>
                         <tr>
                             <th>Sociedad / Código</th>

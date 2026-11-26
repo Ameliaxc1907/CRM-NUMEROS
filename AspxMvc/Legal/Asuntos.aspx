@@ -80,6 +80,7 @@
                         string campanaHtml = (respCorreos.ContainsKey(expId) && respCorreos[expId] > 0)
                             ? "<a href=\"FichaAsunto.aspx?id=EXP-" + expId + "&tab=correos\" onclick=\"event.stopPropagation();\" title=\"Ver correos recibidos del expediente\" style=\"margin-left:6px;display:inline-flex;align-items:center;gap:4px;background:#EFF6FF;color:#0A54A9;border:1px solid #BFDBFE;border-radius:9999px;padding:1px 7px;font-size:11px;font-weight:800;text-decoration:none;\"><svg width=\"11\" height=\"11\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\"><rect x=\"2\" y=\"4\" width=\"20\" height=\"16\" rx=\"2\"/><polyline points=\"22 6 12 13 2 6\"/></svg> " + respCorreos[expId] + "</a>"
                             : "";
+                        string agendarBtnHtml = " <a href=\"Calendario.aspx?asunto=" + HttpUtility.UrlEncode(codigo) + "&abrir=MEETING\" onclick=\"event.stopPropagation();\" title=\"Agendar Reunión / Plazo\" style=\"margin-left:6px;display:inline-flex;align-items:center;gap:3px;background:#EFF6FF;color:#0f4c81;border:1px solid #BFDBFE;border-radius:7px;padding:2px 7px;font-size:11px;font-weight:700;text-decoration:none;white-space:nowrap;\">📅 Agendar</a>";
                         sb.AppendFormat(
                             "<tr data-id=\"{0}\" data-scope=\"{1}\" data-pais=\"{2}\" data-cliente=\"{3}\" data-tipo=\"{4}\" data-estado=\"{5}\">" +
                             "<td><span class=\"dot-circle {6}\"></span><strong>{7}</strong>" + campanaHtml + "</td>" +
@@ -89,7 +90,7 @@
                             "<td>{4}</td>" +
                             "<td><span class=\"badge-status {9}\">{5}</span></td>" +
                             "<td>{10}</td>" +
-                            "<td>{11}</td>" +
+                            "<td style=\"white-space:nowrap;\">{11}" + agendarBtnHtml + "</td>" +
                             "</tr>",
                             "EXP-" + expId,
                             HttpUtility.HtmlAttributeEncode(scopeAttr),
