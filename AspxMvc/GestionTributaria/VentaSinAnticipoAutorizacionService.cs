@@ -274,9 +274,11 @@ namespace AspxMvc.GestionTributaria
                         string json = Serializar(dto);
                         const string sqlIns = @"
                             INSERT INTO dbo.Xperticia360Atencion
-                                (ClienteId, UsuarioId, Fecha, TipoAtencion, Comentario, Estado)
+                                (ClienteId, UsuarioId, FechaAtencion, TipoAtencion, Comentario,
+                                 ArchivoNombre, ArchivoRuta, ArchivoTipo, ArchivoTamanoBytes, Estado)
                             VALUES
-                                (@clienteId, @usuarioId, @fecha, @tipo, @comentario, @estado);
+                                (@clienteId, @usuarioId, @fecha, @tipo, @comentario,
+                                 NULL, NULL, NULL, NULL, @estado);
                             SELECT CAST(SCOPE_IDENTITY() AS INT);";
 
                         using (var cmdIns = new SqlCommand(sqlIns, cn, tx))
@@ -658,9 +660,9 @@ namespace AspxMvc.GestionTributaria
                 IF OBJECT_ID('dbo.GTOrdenDevolucionHistorial','U') IS NOT NULL
                 BEGIN
                     INSERT INTO dbo.GTOrdenDevolucionHistorial
-                        (OrdenId, Etapa, Departamento, Aceptacion, Observaciones, Evidencia, UsuarioId, Fecha)
+                        (OrdenId, Etapa, Departamento, Aceptacion, Observaciones, Evidencia, UsuarioId)
                     VALUES
-                        (@ordenId, @etapa, @depto, 'ACEPTADA', @obs, NULL, @usuario, GETDATE());
+                        (@ordenId, @etapa, @depto, 'ACEPTADA', @obs, NULL, @usuario);
                 END";
             using (var cmd = new SqlCommand(sql, cn, tx))
             {

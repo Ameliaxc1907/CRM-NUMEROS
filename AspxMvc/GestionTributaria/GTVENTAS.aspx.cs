@@ -6587,7 +6587,11 @@ namespace AspxMvc
                     string condBorrador = (!datos.VentaDefinitivaRegistradaPendienteAnticipo && estadoTarifaRetencion != null && estadoTarifaRetencion.UltimaSolicitud != null && estadoTarifaRetencion.UltimaSolicitud.Borrador != null)
                         ? estadoTarifaRetencion.UltimaSolicitud.Borrador.CondicionPago
                         : datos.CondicionPagoActual;
-                    ddlCondiciones.SelectedValue = condBorrador == CondicionContado ? CondicionContado : CondicionCredito;
+                    bool sinAnticipoAprobado = !datos.VentaDefinitivaRegistradaPendienteAnticipo
+                        && GestionTributaria.VentaSinAnticipoAutorizacionService.ObtenerEstadoParaVenta(ventaId).TieneAutorizacionAprobada;
+                    ddlCondiciones.SelectedValue = (condBorrador == CondicionContado || sinAnticipoAprobado) && ddlCondiciones.Items.FindByValue(CondicionContado) != null
+                        ? CondicionContado
+                        : CondicionCredito;
                 }
                 calculoTotal();
                 ConfigurarNegociacionConNumeros();
@@ -6947,7 +6951,14 @@ namespace AspxMvc
             ActualizarEstadoAutorizacionSinAnticipoUi();
             var resumen = GestionTributaria.VentaSinAnticipoAutorizacionService.ObtenerEstadoParaVenta(VentaDefinitivaDevolucionId);
             if (resumen.TieneAutorizacionAprobada)
-                mostrarMensaje("La solicitud #" + resumen.UltimaSolicitud.SolicitudId + " fue APROBADA. Ya puede seleccionar SIN ANTICIPO para esta venta.");
+            {
+                if (ddlCondiciones != null && ddlCondiciones.Items.FindByValue(CondicionContado) != null)
+                {
+                    ddlCondiciones.SelectedValue = CondicionContado;
+                    AplicarRestriccionesPagoServicio();
+                }
+                mostrarMensaje("La solicitud #" + resumen.UltimaSolicitud.SolicitudId + " fue APROBADA. Se seleccionó la condición SIN ANTICIPO para esta venta.");
+            }
             else if (resumen.TieneSolicitudRechazada)
                 mostrarMensaje("La solicitud #" + resumen.UltimaSolicitud.SolicitudId + " fue RECHAZADA. La venta debe continuar CON ANTICIPO.");
             else if (resumen.TieneSolicitudPendiente)

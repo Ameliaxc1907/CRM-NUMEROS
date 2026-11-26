@@ -3397,6 +3397,99 @@ html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .odg [id*="pnlRech
     color: #FCA5A5 !important;
 }
 
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .odg .odg-box,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .odg [id*="pnlPropuestaComercial"],
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .odg [id*="pnlRegistroPagoCliente"] {
+    background: var(--crm-bg-surface-2) !important;
+    border-color: var(--crm-border-strong) !important;
+    color: var(--crm-text-primary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .odg .odg-box-title {
+    color: var(--crm-text-link) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .odg .odg-readonly-val {
+    background: var(--crm-bg-input) !important;
+    border-color: var(--crm-border) !important;
+    color: var(--crm-text-primary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .odg [id*="pnlVisorModal"] .odg-modal > div:first-child {
+    background: var(--crm-bg-surface-2) !important;
+    border-bottom-color: var(--crm-border) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .odg [id*="pnlVisorModal"] .odg-modal h3 {
+    background: transparent !important;
+    color: var(--crm-text-primary) !important;
+    border-bottom: 0 !important;
+}
+
+/* 18.4 GTVENTAS / GTVENTASEDICION: Anticipo contrato y Documentación contractual (Devoluciones) */
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [id*="pnlAnticipoContratoDefinitivo"] {
+    background: var(--crm-bg-surface-2) !important;
+    border-color: var(--crm-border-strong) !important;
+    color: var(--crm-text-primary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [id*="pnlAnticipoContratoDefinitivo"] > div:first-child {
+    color: var(--crm-text-link) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .crm-devolucion-docs {
+    background: var(--crm-bg-card) !important;
+    border-color: var(--crm-border) !important;
+    color: var(--crm-text-primary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .crm-devolucion-docs__title {
+    color: var(--crm-text-link) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .crm-devolucion-docs__desc,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .crm-devolucion-docs__hint,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .crm-devolucion-docs__empty,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .crm-devolucion-docs__item-size {
+    color: var(--crm-text-secondary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .crm-devolucion-docs__item,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .crm-devolucion-docs__empty {
+    background: var(--crm-bg-surface-2) !important;
+    border-color: var(--crm-border) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .crm-devolucion-docs__item-name {
+    color: var(--crm-text-primary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .crm-devolucion-docs__badge,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [id*="lblDocStatus"],
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [id*="lblSriEstadoConsulta"],
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [id*="lblSriMensajeDetalle"] {
+    background: var(--crm-bg-surface-2) !important;
+    border: 1px solid var(--crm-border-strong) !important;
+    color: var(--crm-text-primary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [id*="pnlDocumentoFirmadoVentaDefinitiva"],
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [id*="pnlDocumentosDevolucion"],
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) #tblDocumentosDevolucionPendientes,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [id*="gvDocumentosDevolucion"] {
+    background: var(--crm-bg-card) !important;
+    border-color: var(--crm-border) !important;
+    color: var(--crm-text-primary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [id*="lblEstadoDocumentoFirmado"],
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) #spnEstadoDocCedula,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) #spnEstadoDocF701 {
+    background: var(--crm-warning-soft) !important;
+    border-color: var(--crm-warning) !important;
+    color: #FCD34D !important;
+}
+
 /* 18.3 Otros controles .ascx y contenedores blancos residuales globales */
 html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .hc-section,
 html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .hc-dialog,
