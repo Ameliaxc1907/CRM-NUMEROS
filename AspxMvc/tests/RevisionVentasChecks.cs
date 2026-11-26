@@ -74,6 +74,39 @@ internal static class RevisionVentasChecks
     }
     private static void Field(object page, string name, object value)
     { page.GetType().GetField(name, BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance).SetValue(page, value); }
+    private static void BorradorDeclaracionChecks()
+    {
+        using (var db = new DB_9AE444_facturacionAvEntities())
+        using (var tx = db.Database.BeginTransaction())
+        {
+            db.Database.ExecuteSqlCommand(@"INSERT GTCLIENTESSERVICIOS(sec,estado,EsVentaDevoluciones) VALUES
+                (901,'PROCESADO',0),(902,'COORDINADORC',0),(903,'PROCESADO',1),
+                (904,'COTIZACION',0),(905,'INCOMPLETA',0),(906,'PROCESADO',0),(907,'PROCESADO',0);");
+            const string flujo = "AspxMvc.VentasFlujoService";
+            const string iniciar = "IniciarBorradorDeclaracion";
+            Call(flujo, iniciar, db, 901, "DECLARACION IVA");
+            Call(flujo, iniciar, db, 902, "Declaración Renta");
+            Call(flujo, iniciar, db, 903, "DECLARACION RENTA");
+            Call(flujo, iniciar, db, 904, "DECLARACION IVA");
+            Call(flujo, iniciar, db, 905, "DECLARACION IVA");
+            Call(flujo, iniciar, db, 906, "ASESORIA TRIBUTARIA");
+
+            var pendientes = db.Database.SqlQuery<int>(@"SELECT sec FROM GTCLIENTESSERVICIOS
+                WHERE EstadoBorradorDeclaracion='PENDIENTE_BORRADOR' ORDER BY sec").ToArray();
+            Check(pendientes.SequenceEqual(new[] { 901, 902 }),
+                "El borrador se inicia solo para IVA y Renta en ventas normales confirmadas");
+
+            db.Database.ExecuteSqlCommand(@"UPDATE GTCLIENTESSERVICIOS SET EstadoBorradorDeclaracion='EN_REVISION' WHERE sec=901;
+                UPDATE GTCLIENTESSERVICIOS SET estado='PROCESADO' WHERE sec=905;");
+            Call(flujo, iniciar, db, 901, "DECLARACION IVA");
+            Call(flujo, iniciar, db, 905, "DECLARACION IVA");
+            Check(db.Database.SqlQuery<string>(@"SELECT EstadoBorradorDeclaracion FROM GTCLIENTESSERVICIOS
+                WHERE sec IN (901,905) ORDER BY sec").SequenceEqual(new[] { "EN_REVISION", "PENDIENTE_BORRADOR" }),
+                "El reintento conserva el estado y una venta incompleta se habilita al confirmarse");
+            tx.Rollback();
+        }
+    }
+
     private static void ConfiguracionIncompletaChecks(string revision)
     {
         var panel = new Panel();
@@ -122,6 +155,113 @@ internal static class RevisionVentasChecks
             Check(migracionRequerida, "Una base desactualizada identifica la migración requerida al guardar campos");
             tx.Rollback();
         }
+    }
+
+    private static void EnvioBorradorDeclaracionChecks()
+    {
+        Sql(@"INSERT GTSERVICIOS(idServicio,descripcion) VALUES(57,'DECLARACION IVA'),(58,'DECLARACION RENTA');
+            INSERT Usuario(usu_secuencial,usu_nombre,usu_estado,tipoUsuario)
+            VALUES(21,'Analista','A',4),(22,'Vendedor','A',3),(23,'Otro vendedor','A',3);
+            INSERT VENDEDOR(sec,idUsuario) VALUES(24,22);
+            INSERT GTCLIENTESSERVICIOS(sec,idCliente,idServicio,estado,estadoProceso,EsVentaDevoluciones,
+                        EstadoBorradorDeclaracion,idVendedor1,asignacionUsuario,anio,mes,anioHasta,mesHasta)
+            VALUES(901,1,57,'PROCESADO',2,0,'PENDIENTE_BORRADOR',24,21,'2025','12','2026','1'),
+                  (902,1,58,'PROCESADO',2,0,'PENDIENTE_BORRADOR',22,21,'2025',NULL,NULL,NULL);");
+
+        const string servicio = "AspxMvc.GestionTributaria.BorradoresDeclaracion";
+        byte[] pdf = System.Text.Encoding.ASCII.GetBytes("%PDF-1.5");
+        Action<int, int, int, byte[]> enviar = (venta, usuario, periodo, contenido) =>
+            Call(servicio, "Enviar", venta, usuario, periodo, 0, "borrador.pdf", contenido);
+        Check(FallaBorrador(() => enviar(901, 23, 202512, pdf))
+            && FallaBorrador(() => enviar(901, 21, 202602, pdf))
+            && FallaBorrador(() => enviar(901, 21, 202512, new byte[] { 1, 2 })),
+            "El envío rechaza al usuario ajeno, al período fuera de la venta y al archivo inválido");
+
+        enviar(901, 21, 202512, pdf);
+        Check(FallaBorrador(() => enviar(901, 21, 202512, pdf)), "El primer borrador del mismo período no se duplica");
+        var vista = Call(servicio, "Consultar", 901, 21, true);
+        var periodos = (Array)vista.GetType().GetField("Periodos").GetValue(vista);
+        Check(periodos.Cast<object>().Where(p => (bool)Property(p, "AdmiteEnvio"))
+            .Select(p => (int)Property(p, "Codigo")).SequenceEqual(new[] { 202601 }),
+            "Se conserva el segundo período pendiente de IVA");
+        enviar(901, 21, 202601, pdf);
+
+        Sql("ALTER TABLE Mensajes ADD CONSTRAINT CK_PruebaAvisoBorrador CHECK (idServicio <> 902);");
+        bool avisoRechazado = false;
+        try { enviar(902, 21, 202500, pdf); }
+        catch (System.Data.Entity.Infrastructure.DbUpdateException) { avisoRechazado = true; }
+        finally { Sql("ALTER TABLE Mensajes DROP CONSTRAINT CK_PruebaAvisoBorrador;"); }
+        Check(avisoRechazado && (int)Value("SELECT COUNT(*) FROM dbo.VentaDeclaracionBorrador WHERE VentaId=902") == 0
+            && (string)Value("SELECT EstadoBorradorDeclaracion FROM GTCLIENTESSERVICIOS WHERE sec=902") == "PENDIENTE_BORRADOR",
+            "Si falla el aviso, se revierten el PDF y el cambio de estado");
+        enviar(902, 21, 202500, pdf);
+
+        int documento = (int)Value("SELECT Id FROM dbo.VentaDeclaracionBorrador WHERE VentaId=901 AND Periodo=202512");
+        Check(((byte[])Call(servicio, "Descargar", 901, documento, 22)).SequenceEqual(pdf)
+            && Call(servicio, "Descargar", 901, documento, 23) == null
+            && Call(servicio, "Descargar", 902, documento, 22) == null,
+            "La descarga devuelve el PDF íntegro únicamente a usuarios autorizados para esa venta");
+        Check((int)Value(@"SELECT COUNT(*) FROM Mensajes WHERE DestinatarioID=22
+                AND estado='BORRADOR_DECLARACION_ENVIADO' AND idServicio IN (901,902)") == 3
+            && (int)Value(@"SELECT COUNT(*) FROM GTCLIENTESSERVICIOS
+                WHERE sec IN (901,902) AND EstadoBorradorDeclaracion='EN_REVISION'") == 2,
+            "Cada PDF enviado deja un aviso al vendedor y la venta pasa a revisión");
+    }
+
+    private static void RespuestasBorradorDeclaracionChecks()
+    {
+        const string servicio = "AspxMvc.GestionTributaria.BorradoresDeclaracion";
+        byte[] pdfCorregido = System.Text.Encoding.ASCII.GetBytes("%PDF-1.7");
+        int original = (int)Value("SELECT Id FROM dbo.VentaDeclaracionBorrador WHERE VentaId=901 AND Periodo=202512");
+        int otroPeriodo = (int)Value("SELECT Id FROM dbo.VentaDeclaracionBorrador WHERE VentaId=901 AND Periodo=202601");
+        Action<int, int, int, string, string, DateTime?> responder = (usuario, documento, anterior, estado, motivo, fecha) =>
+            Call(servicio, "RegistrarRespuesta", 901, usuario, documento, anterior, estado, motivo, fecha);
+
+        Check(FallaBorrador(() => responder(23, original, 0, "AUTORIZADA", null, null))
+            && FallaBorrador(() => responder(22, original, 0, "EN_CORRECCION", " ", null))
+            && FallaBorrador(() => responder(22, original, 0, "APLAZADA", null, null))
+            && FallaBorrador(() => Call(servicio, "Enviar", 901, 21, 202512, original, "corregido.pdf", pdfCorregido)),
+            "Solo el vendedor responsable puede responder y Análisis requiere observaciones antes de corregir");
+
+        responder(22, original, 0, "EN_CORRECCION", "Incluir ingresos adicionales", null);
+        Check((string)Value("SELECT EstadoBorradorDeclaracion FROM GTCLIENTESSERVICIOS WHERE sec=901") == "EN_CORRECCION"
+            && (int)Value("SELECT COUNT(*) FROM Mensajes WHERE idServicio=901 AND DestinatarioID=21 AND estado='BORRADOR_RESPUESTA_CLIENTE'") == 1,
+            "La observación cambia el estado y avisa al analista asignado");
+
+        Call(servicio, "Enviar", 901, 21, 202512, original, "corregido.pdf", pdfCorregido);
+        int corregido = (int)Value("SELECT Id FROM dbo.VentaDeclaracionBorrador WHERE VentaId=901 AND Periodo=202512 AND Version=2");
+        Check(FallaBorrador(() => responder(22, original, 0, "AUTORIZADA", null, null))
+            && FallaBorrador(() => Call(servicio, "Enviar", 901, 21, 202512, original, "corregido.pdf", pdfCorregido))
+            && Call(servicio, "Descargar", 901, original, 22) != null
+            && (string)Value("SELECT Motivo FROM dbo.VentaDeclaracionRespuesta WHERE BorradorId=" + original) == "Incluir ingresos adicionales",
+            "La corrección conserva la versión y observaciones anteriores y rechaza acciones sobre una versión obsoleta");
+
+        DateTime fechaPrevista = new DateTime(2026, 12, 15);
+        responder(22, corregido, 0, "APLAZADA", "El cliente pidió esperar para pagar", fechaPrevista);
+        int aplazamiento = (int)Value("SELECT Id FROM dbo.VentaDeclaracionRespuesta WHERE BorradorId=" + corregido);
+        responder(22, otroPeriodo, 0, "AUTORIZADA", null, null);
+        Check(FallaBorrador(() => responder(22, corregido, 0, "AUTORIZADA", null, null))
+            && (string)Value("SELECT EstadoBorradorDeclaracion FROM GTCLIENTESSERVICIOS WHERE sec=901") == "APLAZADA"
+            && (DateTime)Value("SELECT FechaPrevista FROM dbo.VentaDeclaracionRespuesta WHERE Id=" + aplazamiento) == fechaPrevista,
+            "El aplazamiento registra motivo y fecha y exige una autorización posterior para ese período");
+
+        responder(22, corregido, aplazamiento, "AUTORIZADA", null, null);
+        Check((string)Value("SELECT EstadoBorradorDeclaracion FROM GTCLIENTESSERVICIOS WHERE sec=901") == "AUTORIZADA"
+            && (int)Value("SELECT COUNT(*) FROM dbo.VentaDeclaracionRespuesta WHERE BorradorId=" + corregido) == 2
+            && FallaBorrador(() => responder(22, corregido, aplazamiento, "AUTORIZADA", null, null)),
+            "La venta se autoriza al completar todos sus períodos y se conserva el historial de respuestas");
+
+        Sql("UPDATE GTCLIENTESSERVICIOS SET asignacionUsuario=NULL WHERE sec=902;");
+        int renta = (int)Value("SELECT Id FROM dbo.VentaDeclaracionBorrador WHERE VentaId=902");
+        Call(servicio, "RegistrarRespuesta", 902, 22, renta, 0, "EN_CORRECCION", "Revisar ingresos", null);
+        Check((int)Value("SELECT COUNT(*) FROM Mensajes WHERE idServicio=902 AND DestinatarioID=21 AND estado='BORRADOR_RESPUESTA_CLIENTE'") == 1,
+            "Al faltar un analista asignado, el autor del borrador de Renta recibe la observación");
+    }
+
+    private static bool FallaBorrador(Action accion)
+    {
+        try { accion(); return false; }
+        catch (InvalidOperationException) { return true; }
     }
 
     private static void CatalogoDevolucionesIncompletasChecks()
@@ -281,6 +421,9 @@ internal static class RevisionVentasChecks
             ConfiguracionIncompletaChecks(revision);
             if (args.Length > 2 && args[2] == "CONFIGURACION_INCOMPLETA")
             {
+                BorradorDeclaracionChecks();
+                EnvioBorradorDeclaracionChecks();
+                RespuestasBorradorDeclaracionChecks();
                 CatalogoDevolucionesIncompletasChecks();
                 Console.WriteLine("COMPLETADO: " + checks + " comprobaciones en LocalDB aislada.");
                 return 0;

@@ -108,6 +108,18 @@ if ($LASTEXITCODE -ne 0) { throw 'Falló el esquema de estados de Servicio al Cl
     if ($LASTEXITCODE -ne 0) { throw 'Falló la migración o su segunda ejecución' }
     & sqlcmd -S '(localdb)\MSSQLLocalDB' -E -b -d $database -i (Join-Path $projectRoot 'db\20261123_001_configuracion_servicios_venta.sql')
     if ($LASTEXITCODE -ne 0) { throw 'Falló la migración de configuración de servicios' }
+    & sqlcmd -S '(localdb)\MSSQLLocalDB' -E -b -d $database -i (Join-Path $projectRoot 'db\20261126_001_estado_borrador_declaracion.sql')
+    if ($LASTEXITCODE -ne 0) { throw 'Falló la migración de borradores de declaración' }
+}
+if ($SoloConfiguracionIncompleta) {
+    & sqlcmd -S '(localdb)\MSSQLLocalDB' -E -b -d $database -Q 'ALTER TABLE dbo.GTCLIENTESSERVICIOS ADD PRIMARY KEY (sec);'
+    if ($LASTEXITCODE -ne 0) { throw 'Falló la clave de ventas de pruebas' }
+    1..2 | ForEach-Object {
+        & sqlcmd -S '(localdb)\MSSQLLocalDB' -E -b -d $database -i (Join-Path $projectRoot 'db\20261126_002_borradores_declaracion.sql')
+        if ($LASTEXITCODE -ne 0) { throw 'Falló el esquema de PDFs de borradores' }
+        & sqlcmd -S '(localdb)\MSSQLLocalDB' -E -b -d $database -i (Join-Path $projectRoot 'db\20261126_003_respuestas_borradores_declaracion.sql')
+        if ($LASTEXITCODE -ne 0) { throw 'Falló el esquema de respuestas de borradores' }
+    }
 }
 1..2 | ForEach-Object {
     & sqlcmd -S '(localdb)\MSSQLLocalDB' -E -b -d $database -i (Join-Path $projectRoot 'db\20261015_001_datos_paquete_facturacion.sql')

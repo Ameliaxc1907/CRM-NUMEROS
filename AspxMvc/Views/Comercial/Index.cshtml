@@ -1862,6 +1862,16 @@
                 $header.append($('<span/>', { 'class': 'msg-date', text: msg.Date || '' }));
                 $item.append($header);
                 $item.append($('<div/>', { 'class': 'msg-preview', text: msg.Message || '' }));
+                if (msg.VentaBorradorId > 0) {
+                    const urlBorrador = '@Url.Content("~/GestionTributaria/VentasConsultas.aspx")' + '?borradores=' + encodeURIComponent(msg.VentaBorradorId);
+                    $item.append($('<a/>', { href: urlBorrador, text: 'Revisar borrador' }).on('click', function (event) {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        $('#mainIframe').attr('src', urlBorrador);
+                        $('#modalMensajes').fadeOut(100);
+                        $.post('@Url.Action("MarkAsRead", "Mensajes")', { messageId: msg.MessageId }, verificarMensajesPendientes);
+                    }));
+                }
                 $list.append($item);
             });
             $list.off('click', '.pending-message').on('click', '.pending-message', function () {

@@ -1,5 +1,6 @@
 ﻿<%@ Page Title="" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="Renta1.aspx.cs" Inherits="AspxMvc.GestionTributaria.Renta1" %>
 
+<%@ Register Src="~/Controls/BorradoresDeclaracionPanel.ascx" TagPrefix="uc" TagName="BorradoresDeclaracion" %>
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
 
     <script>
@@ -720,7 +721,7 @@
     <div style="height: 12px"></div>
     <div class="medical-container">
         <div class="section-tabs-wrap">
-            <div class="client-fixed-header-bar" style="display: flex; justify-content: space-between; align-items: center; background: #ffffff; border: 1px solid #d5e0ea; border-left: 5px solid #125b7c; border-radius: 8px; padding: 10px 18px; margin-bottom: 10px; box-shadow: 0 4px 14px rgba(18,91,124,0.08);">
+            <div class="client-fixed-header-bar" style="display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; background: #ffffff; border: 1px solid #d5e0ea; border-left: 5px solid #125b7c; border-radius: 8px; padding: 10px 18px; margin-bottom: 10px; box-shadow: 0 4px 14px rgba(18,91,124,0.08);">
                 <div style="display: flex; align-items: center; gap: 12px;">
                     <span style="background: #eaf3f8; color: #125b7c; border-radius: 6px; padding: 4px 10px; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;">
                         CLIENTE SELECCIONADO
@@ -729,9 +730,10 @@
                         <asp:Label ID="lblNombreHeader" runat="server"></asp:Label>
                     </h2>
                 </div>
-                <div style="display: flex; align-items: center; gap: 8px;">
+                <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px;">
                     <span style="color: #64748b; font-size: 0.8rem; font-weight: 600; text-transform: uppercase;">SERVICIO:</span>
                     <span style="color: #125b7c; font-size: 0.95rem; font-weight: 700;">DECLARACIÓN RENTA</span>
+                    <uc:BorradoresDeclaracion ID="panelBorradoresDeclaracion" runat="server" DesdeAnalisis="true" />
                 </div>
             </div>
             <telerik:RadTabStrip RenderMode="Lightweight" runat="server" ID="RadTabStrip1"

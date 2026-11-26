@@ -10,7 +10,21 @@ namespace AspxMvc
         internal const string EstadoPendiente = "PENDIENTE";
         internal const string EstadoIncompleta = "INCOMPLETA";
         internal const string EstadoPagada = "PAGADA";
+        internal const string EstadoPendienteDeBorrador = "PENDIENTE_BORRADOR";
         private const string CondicionSinAnticipo = "3";
+
+        internal static void IniciarBorradorDeclaracion(Datos.DB_9AE444_facturacionAvEntities db, int ventaId, string servicio)
+        {
+            string categoria = GestionTributaria.RenovacionesReglas.Categoria(servicio);
+            if (categoria != "IVA" && categoria != "RENTA")
+                return;
+
+            db.Database.ExecuteSqlCommand(@"UPDATE dbo.GTCLIENTESSERVICIOS
+                SET EstadoBorradorDeclaracion = @estado
+                WHERE sec = @venta AND EstadoBorradorDeclaracion IS NULL AND ISNULL(EsVentaDevoluciones, 0) = 0
+                    AND estado IN ('PROCESADO', 'COORDINADORC')",
+                new SqlParameter("@venta", ventaId), new SqlParameter("@estado", EstadoPendienteDeBorrador));
+        }
 
         internal static int ObtenerCoordinadorComercial(Datos.DB_9AE444_facturacionAvEntities db)
         {

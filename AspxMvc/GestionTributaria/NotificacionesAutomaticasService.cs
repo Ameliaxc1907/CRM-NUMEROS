@@ -22,6 +22,13 @@ namespace AspxMvc
         internal const string NuevoClienteGanado = "NUEVO_CLIENTE_GANADO";
         internal const string VentaFacturacionElectronica = "VENTA_FACTURACION_ELECTRONICA";
         internal const string OportunidadRentaRegistrada = "OPORTUNIDAD_RENTA_REGISTRADA";
+        internal const string BorradorDeclaracionEnviado = "BORRADOR_DECLARACION_ENVIADO";
+        internal const string BorradorDeclaracionRespondido = "BORRADOR_RESPUESTA_CLIENTE";
+
+        internal static bool EsAvisoBorradorParaVendedor(string origen, string estado)
+        {
+            return origen == Origen && estado == BorradorDeclaracionEnviado;
+        }
 
         internal static void NotificarAnalisis(int idVenta, int emisorId, string evento, string accion, bool unica = true)
         {

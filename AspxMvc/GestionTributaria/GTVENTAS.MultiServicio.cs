@@ -1042,6 +1042,8 @@ namespace AspxMvc
                     {
                         GestionTributaria.VentaRevisionService.Guardar(contexto, guardado.Value.sec,
                             guardado.Key.CantidadFacturasEmitir, guardado.Key.FechaVencimientoServicio, guardado.Key.EsVentaDevoluciones);
+                        if (!esCotizacion && !guardarIncompleta && !guardado.Key.EsVentaDevoluciones)
+                            VentasFlujoService.IniciarBorradorDeclaracion(contexto, guardado.Value.sec, guardado.Key.Servicio);
                         if (!string.IsNullOrEmpty(guardado.Key.TipoRequisitosFirma))
                             GestionTributaria.VentaRevisionService.GuardarTipoFirma(contexto, guardado.Value.sec, guardado.Key.TipoRequisitosFirma);
                         if (!string.IsNullOrEmpty(guardado.Key.DatosElectronicos))

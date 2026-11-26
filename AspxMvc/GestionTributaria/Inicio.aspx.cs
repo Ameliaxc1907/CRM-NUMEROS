@@ -13,6 +13,7 @@ namespace AspxMvc.GestionTributaria
     {
         Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities();
         Clases.valida v = new Clases.valida();
+        protected AspxMvc.Controls.BorradoresDeclaracionPanel panelBorradoresDeclaracion;
         protected void Page_Load(object sender, EventArgs e)
         {
             if (Page.IsPostBack == false)
@@ -52,6 +53,7 @@ namespace AspxMvc.GestionTributaria
                 verificaActividadIngresos();
                 verificaActividadEgresos();
             }
+            panelBorradoresDeclaracion.VentaId = v.validaNumInt(lblIdServicio.Text);
         }
 
         void cargaTipoPeriodo()

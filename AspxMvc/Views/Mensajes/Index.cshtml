@@ -624,13 +624,20 @@
                     const solId = msg.SolicitudAutorizacionId || 0;
                     const txtRaw = msg.Message || '';
                     const preview = txtRaw.length > 90 ? (txtRaw.substring(0, 90) + '...') : txtRaw;
+                    const enlaceBorrador = msg.VentaBorradorId > 0
+                        ? $('<a/>', {
+                            href: '@Url.Content("~/GestionTributaria/VentasConsultas.aspx")' + '?borradores=' + encodeURIComponent(msg.VentaBorradorId),
+                            target: '_blank',
+                            rel: 'noopener',
+                            text: 'Revisar borrador'
+                        }).attr('onclick', 'event.stopPropagation()')[0].outerHTML : '';
                     const clickFn = (tipo === 'SOLICITUD_AUTORIZACION' && solId > 0)
                         ? `openAuthorizationModal(${solId})`
                         : `openMessageModal(${msg.MessageId}, '${folder}', '${tipo}')`;
                     html += `<tr class="${rowClass}" onclick="${clickFn}">
                                 <td>${badge}</td>
                                 <td>${escHtml(msg.SenderName)}</td>
-                                <td>${escHtml(preview)}</td>
+                                <td>${escHtml(preview)} ${enlaceBorrador}</td>
                                 <td style="white-space:nowrap;">${escHtml(msg.Date)}</td>
                              </tr>`;
                 });
