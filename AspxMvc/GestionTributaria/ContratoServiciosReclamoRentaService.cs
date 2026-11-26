@@ -1368,7 +1368,21 @@ namespace AspxMvc.GestionTributaria
             if (usuarioId <= 0 || string.IsNullOrWhiteSpace(nombreAsesor))
                 throw new InvalidOperationException("No se pudo identificar al vendedor o asesor asociado a la venta en el CRM.");
             if (string.IsNullOrWhiteSpace(correoAsesor))
-                throw new InvalidOperationException("El asesor asignado (" + nombreAsesor + ") no tiene un correo electrónico configurado en el CRM.");
+            {
+                using (var cmdInst = new SqlCommand(@"
+                    SELECT TOP 1 COALESCE(NULLIF(LTRIM(RTRIM(email)), N''), NULLIF(LTRIM(RTRIM(usu_email)), N''))
+                    FROM dbo.Usuario
+                    WHERE usu_estado = 'A'
+                      AND (NULLIF(LTRIM(RTRIM(email)), N'') IS NOT NULL OR NULLIF(LTRIM(RTRIM(usu_email)), N'') IS NOT NULL)
+                    ORDER BY CASE WHEN usu_nombre LIKE '%OFICINA%' THEN 0 ELSE 1 END, usu_secuencial;", cn))
+                {
+                    object mailInst = cmdInst.ExecuteScalar();
+                    if (mailInst != null && mailInst != DBNull.Value)
+                        correoAsesor = ResolverCorreoValido(Convert.ToString(mailInst));
+                }
+                if (string.IsNullOrWhiteSpace(correoAsesor))
+                    correoAsesor = "servicioalcliente@numerosasesores.com";
+            }
         }
 
         private static string ResolverCorreoAsesorPorRegla(string nombreAsesor, params string[] correosCrm)

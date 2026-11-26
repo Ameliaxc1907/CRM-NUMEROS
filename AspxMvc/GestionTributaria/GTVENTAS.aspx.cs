@@ -662,9 +662,77 @@ namespace AspxMvc
             }
         }
 
+        private void SincronizarCartaAutorizacionNegociacionConExpediente(
+            int ventaId,
+            int clienteId,
+            int usuarioId,
+            string nombreArchivo = null,
+            byte[] contenido = null)
+        {
+            if (ventaId <= 0)
+                return;
+
+            try
+            {
+                int ordenId = GestionTributaria.DevolucionDocumentalService.ObtenerOrdenIdPorVenta(ventaId);
+                if (ordenId <= 0)
+                    return;
+
+                if (contenido == null || contenido.Length == 0)
+                {
+                    var respaldo = GestionTributaria.AutorizacionNegociacionFirmadaService.ObtenerRespaldoParaClienteVenta(
+                        clienteId, ventaId, AutorizacionFirmadaAtencionId);
+                    if (respaldo == null || string.IsNullOrWhiteSpace(respaldo.ArchivoRuta))
+                        return;
+
+                    string rutaFisica = HttpContext.Current != null
+                        ? Server.MapPath(respaldo.ArchivoRuta)
+                        : Path.Combine(AppDomain.CurrentDomain.BaseDirectory,
+                            respaldo.ArchivoRuta.TrimStart('~', '/', '\\').Replace('/', Path.DirectorySeparatorChar));
+                    if (!File.Exists(rutaFisica))
+                        return;
+
+                    contenido = File.ReadAllBytes(rutaFisica);
+                    nombreArchivo = string.IsNullOrWhiteSpace(respaldo.ArchivoNombre)
+                        ? Path.GetFileName(rutaFisica)
+                        : respaldo.ArchivoNombre;
+                }
+
+                if (contenido == null || contenido.Length == 0)
+                    return;
+
+                string hashNuevo = GestionTributaria.DevolucionDocumentalService.CalcularHashSha256(contenido);
+                DataTable docsActuales = GestionTributaria.DevolucionDocumentalService.ObtenerDocumentosPorVenta(ventaId);
+                if (docsActuales != null)
+                {
+                    foreach (DataRow row in docsActuales.Rows)
+                    {
+                        string tipoRow = Convert.ToString(row["TipoDocumento"]);
+                        string hashRow = docsActuales.Columns.Contains("HashSha256") ? Convert.ToString(row["HashSha256"]) : string.Empty;
+                        if (string.Equals(tipoRow, "CARTA_AUTORIZACION", StringComparison.OrdinalIgnoreCase)
+                            && !string.IsNullOrWhiteSpace(hashRow)
+                            && string.Equals(hashRow, hashNuevo, StringComparison.OrdinalIgnoreCase))
+                        {
+                            return;
+                        }
+                    }
+                }
+
+                GestionTributaria.DevolucionDocumentalService.SubirDocumento(
+                    ordenId,
+                    "CARTA_AUTORIZACION",
+                    string.IsNullOrWhiteSpace(nombreArchivo) ? "Autorizacion_Firmada.pdf" : nombreArchivo,
+                    contenido,
+                    usuarioId);
+            }
+            catch
+            {
+            }
+        }
+
         protected void btnSubirAutorizacionFirmada_Click(object sender, EventArgs e)
         {
-            int idVenta = v.validaNumInt(lblIdVenta.Text);
+            int idVenta = ObtenerVentaIdActivaContrato();
             int idCli = ObtenerClienteIdActualFormulario();
             int idServicio = v.validaNumInt(ddlServicios.SelectedValue);
             try
@@ -676,17 +744,25 @@ namespace AspxMvc
                     throw new InvalidOperationException("Seleccione un archivo PDF antes de subir la autorización firmada.");
 
                 int idUsuario = Session["userId"] != null ? v.validaNumInt(Session["userId"].ToString()) : 0;
+                byte[] bytesSubidos = fuAutorizacionFirmada.FileBytes;
+                string nombreOriginal = fuAutorizacionFirmada.FileName;
                 var resultado = GestionTributaria.AutorizacionNegociacionFirmadaService.GuardarAutorizacionFirmada(
                     idCli,
                     idVenta,
                     idServicio,
                     idUsuario,
-                    fuAutorizacionFirmada.FileName,
-                    fuAutorizacionFirmada.FileBytes,
+                    nombreOriginal,
+                    bytesSubidos,
                     AutorizacionFirmadaAtencionId);
 
                 AutorizacionFirmadaAtencionId = resultado.AtencionId;
                 AutorizacionFirmadaClienteId = resultado.ClienteId;
+
+                if (idVenta > 0)
+                {
+                    SincronizarCartaAutorizacionNegociacionConExpediente(idVenta, idCli, idUsuario, nombreOriginal, bytesSubidos);
+                    CargarExpedienteDevolucion(idVenta);
+                }
 
                 string detalleOpt = string.Empty;
                 if (resultado.ContieneFirmaDigital)
@@ -722,8 +798,9 @@ namespace AspxMvc
             }
             else
             {
-                ActualizarEstadoAutorizacionFirmada(v.validaNumInt(lblIdVenta.Text));
+                ActualizarEstadoAutorizacionFirmada(ObtenerVentaIdActivaContrato());
             }
+            ActualizarVisibilidadContenedorDocumentalUnificado();
         }
 
         protected void chkNegociacionConNumeros_ServerChange(object sender, EventArgs e)
@@ -792,19 +869,10 @@ namespace AspxMvc
                         db.Database.ExecuteSqlCommand(
                             "UPDATE dbo.GTCLIENTESSERVICIOS SET NegociacionConNumeros=1 WHERE sec=@venta",
                             new System.Data.SqlClient.SqlParameter("@venta", idVenta));
-
-                        int ordenId = GestionTributaria.DevolucionDocumentalService.ObtenerOrdenIdPorVenta(idVenta);
-                        if (ordenId > 0)
-                        {
-                            try
-                            {
-                                int idUsuario = Session["userId"] != null ? v.validaNumInt(Session["userId"].ToString()) : 0;
-                                GestionTributaria.DevolucionDocumentalService.SubirDocumento(ordenId, "CARTA_AUTORIZACION", nombreArchivo, pdfBytes, idUsuario);
-                                CargarExpedienteDevolucion(idVenta);
-                            }
-                            catch { }
-                        }
                     }
+                    int idUsuario = Session["userId"] != null ? v.validaNumInt(Session["userId"].ToString()) : 0;
+                    SincronizarCartaAutorizacionNegociacionConExpediente(idVenta, datos.ClienteId, idUsuario);
+                    CargarExpedienteDevolucion(idVenta);
                 }
 
                 string urlDescarga = ResolveUrl(string.Format("~/GestionTributaria/AutorizacionNegociacionPdf.ashx?cliente={0}&venta={1}", datos.ClienteId, idVenta));
@@ -893,8 +961,9 @@ namespace AspxMvc
             if (esDevoluciones)
             {
                 lblModoVenta.Text = "Modo devoluciones";
-                if (pnlDocumentosDevolucion != null)
-                    pnlDocumentosDevolucion.Visible = EsServicioRentaSeleccionado() && !EsSolicitudPreanalisisRenta();
+                if (pnlDocumentosDevolucion != null) pnlDocumentosDevolucion.Visible = EsServicioRentaSeleccionado();
+                if (EsSolicitudPreanalisisRenta() && pnlDocumentosDevolucion != null) pnlDocumentosDevolucion.Visible = false;
+                ActualizarVisibilidadContenedorDocumentalUnificado();
                 lblTituloVenta.Text = "Venta Devoluciones";
                 Button2.Text = "Guardar incompleta";
                 Button4.Text = "Generar venta";
@@ -3116,6 +3185,27 @@ namespace AspxMvc
 
         private void ExigirDocumentosObligatoriosRenta(int ventaId, IEnumerable<string> tiposPendientes = null)
         {
+            int idCli = ObtenerClienteIdActualFormulario();
+            int idUsuario = Session != null && Session["userId"] != null ? v.validaNumInt(Session["userId"].ToString()) : 0;
+            bool negociacionActiva = chkNegociacionConNumeros != null && chkNegociacionConNumeros.Checked;
+
+            if (negociacionActiva && fuAutorizacionFirmada != null && fuAutorizacionFirmada.HasFile && idCli > 0)
+            {
+                int idServicio = ddlServicios != null ? v.validaNumInt(ddlServicios.SelectedValue) : 0;
+                byte[] bytesAuth = fuAutorizacionFirmada.FileBytes;
+                string nombreAuth = fuAutorizacionFirmada.FileName;
+                var resAuth = GestionTributaria.AutorizacionNegociacionFirmadaService.GuardarAutorizacionFirmada(
+                    idCli, ventaId, idServicio, idUsuario, nombreAuth, bytesAuth, AutorizacionFirmadaAtencionId);
+                AutorizacionFirmadaAtencionId = resAuth.AtencionId;
+                AutorizacionFirmadaClienteId = resAuth.ClienteId;
+                if (ventaId > 0)
+                    SincronizarCartaAutorizacionNegociacionConExpediente(ventaId, idCli, idUsuario, nombreAuth, bytesAuth);
+            }
+            else if (negociacionActiva && ventaId > 0 && idCli > 0)
+            {
+                SincronizarCartaAutorizacionNegociacionConExpediente(ventaId, idCli, idUsuario);
+            }
+
             var tipos = new HashSet<string>(tiposPendientes ?? Enumerable.Empty<string>(), StringComparer.OrdinalIgnoreCase);
             if (ventaId > 0)
             {
@@ -3124,15 +3214,55 @@ namespace AspxMvc
             }
 
             var faltantes = new List<string>();
+            if (!tipos.Contains("CEDULA_PAPELETA")) faltantes.Add("Cédula de identidad");
             if (!tipos.Contains("F701")) faltantes.Add("Formulario 701");
-            if (!tipos.Contains("CARTA_AUTORIZACION")) faltantes.Add("Carta de Autorización");
+            if (negociacionActiva)
+            {
+                bool tieneCarta = tipos.Contains("CARTA_AUTORIZACION");
+                if (!tieneCarta && idCli > 0)
+                {
+                    var respaldo = GestionTributaria.AutorizacionNegociacionFirmadaService.ObtenerRespaldoParaClienteVenta(
+                        idCli, ventaId, AutorizacionFirmadaAtencionId);
+                    tieneCarta = respaldo != null;
+                }
+                if (!tieneCarta)
+                    faltantes.Add("Carta de Autorización");
+            }
             if (faltantes.Count > 0)
-                throw new InvalidOperationException("Adjunte los documentos obligatorios (" + string.Join(" y ", faltantes) + ") antes de registrar la venta.");
+                throw new InvalidOperationException("Adjunte los documentos obligatorios (" + string.Join(", ", faltantes) + ") antes de registrar la venta.");
         }
 
         List<string> GuardarDocumentoDevolucionSiExiste(int ventaId)
         {
             var mensajes = new List<string>();
+            int idCli = ObtenerClienteIdActualFormulario();
+            int idUser = Session != null && Session["userId"] != null ? Convert.ToInt32(Session["userId"]) : 0;
+            if (chkNegociacionConNumeros != null && chkNegociacionConNumeros.Checked && idCli > 0)
+            {
+                try
+                {
+                    if (fuAutorizacionFirmada != null && fuAutorizacionFirmada.HasFile)
+                    {
+                        int idServicio = ddlServicios != null ? v.validaNumInt(ddlServicios.SelectedValue) : 0;
+                        byte[] bytesAuth = fuAutorizacionFirmada.FileBytes;
+                        string nombreAuth = fuAutorizacionFirmada.FileName;
+                        var resAuth = GestionTributaria.AutorizacionNegociacionFirmadaService.GuardarAutorizacionFirmada(
+                            idCli, ventaId, idServicio, idUser, nombreAuth, bytesAuth, AutorizacionFirmadaAtencionId);
+                        AutorizacionFirmadaAtencionId = resAuth.AtencionId;
+                        AutorizacionFirmadaClienteId = resAuth.ClienteId;
+                        SincronizarCartaAutorizacionNegociacionConExpediente(ventaId, idCli, idUser, nombreAuth, bytesAuth);
+                    }
+                    else
+                    {
+                        SincronizarCartaAutorizacionNegociacionConExpediente(ventaId, idCli, idUser);
+                    }
+                }
+                catch (Exception exAuth)
+                {
+                    mensajes.Add(exAuth.Message);
+                }
+            }
+
             var archivos = ObtenerArchivosDevolucionPendientes();
             if (archivos.Count == 0)
                 return mensajes;
@@ -3143,7 +3273,6 @@ namespace AspxMvc
                 if (ordenDevId <= 0)
                     throw new InvalidOperationException("No se guardaron los documentos porque no se encontró la orden de devolución de la venta " + ventaId + ".");
 
-                int idUser = Session["userId"] != null ? Convert.ToInt32(Session["userId"]) : 0;
                 ProcesarArchivosDevolucion(archivos, ordenDevId, idUser, mensajes);
 
                 if (lblMensajeDocDevolucion != null)
@@ -3238,11 +3367,12 @@ namespace AspxMvc
             {
                 bool muestraExpediente = EsServicioRentaSeleccionado() && !EsSolicitudPreanalisisRenta();
                 if (pnlDocumentosDevolucion != null) pnlDocumentosDevolucion.Visible = muestraExpediente;
-                if (btnSubirDocumentoDevolucion != null) btnSubirDocumentoDevolucion.Visible = muestraExpediente;
+                int idVenta = ObtenerVentaIdActivaContrato();
+                if (btnSubirDocumentoDevolucion != null)
+                    btnSubirDocumentoDevolucion.Visible = muestraExpediente && idVenta > 0 && !EsModoVentaDefinitivaDevolucion();
+                ActualizarVisibilidadContenedorDocumentalUnificado();
                 if (!muestraExpediente) return;
 
-                if (pnlRequisitos != null) pnlRequisitos.Visible = true;
-                int idVenta = v.validaNumInt(lblIdVenta.Text);
                 if (idVenta > 0)
                 {
                     CargarExpedienteDevolucion(idVenta);
@@ -3276,7 +3406,7 @@ namespace AspxMvc
             {
                 case "F701": return "Formulario 701";
                 case "CARTA_AUTORIZACION": return "Carta de Autorización";
-                case "CEDULA_PAPELETA": return "Cédula / Papeleta";
+                case "CEDULA_PAPELETA": return "Cédula de identidad";
                 case "CERT_BANCARIA": return "Certificación Bancaria";
                 case "ANEXO_SUSTENTO": return "Anexo de Sustento";
                 case "COMPROBANTE_SRI": return "Comprobante SRI";
@@ -3971,7 +4101,7 @@ namespace AspxMvc
                 if (pnlAnticipo != null) pnlAnticipo.Visible = false;
                 if (pnlAnticipoPagoDevolucion != null) pnlAnticipoPagoDevolucion.Visible = false;
                 if (pnlAnticipoContratoDefinitivo != null) pnlAnticipoContratoDefinitivo.Visible = false;
-                if (pnlDocumentoFirmadoVentaDefinitiva != null) pnlDocumentoFirmadoVentaDefinitiva.Visible = false;
+                ActualizarVisibilidadContenedorDocumentalUnificado();
                 if (txtAnticipo != null) txtAnticipo.Text = "0";
                 const string institucionSri = "Servicio de Rentas Internas (SRI)";
                 if (ddlInstitucionTramite != null && ddlInstitucionTramite.Items.FindByValue(institucionSri) != null)
@@ -4003,8 +4133,7 @@ namespace AspxMvc
                     : "SIN ANTICIPO: no se realiza cobro al registrar. Cobranza gestionará el saldo después de la acreditación del SRI (o descuento en liquidación si hay Negociación con Números).";
                 lblPagoCoord.Text = "N";
                 bool habilitaContratoDef = EsVentaDefinitivaRetencionIva() || EsContratoReclamoRentaDisponible();
-                if (pnlDocumentoFirmadoVentaDefinitiva != null)
-                    pnlDocumentoFirmadoVentaDefinitiva.Visible = habilitaContratoDef;
+                ActualizarVisibilidadContenedorDocumentalUnificado();
                 if (pnlAnticipoContratoDefinitivo != null)
                 {
                     bool mostrarAntCtr = habilitaContratoDef && conAnticipoDef;
@@ -4024,8 +4153,7 @@ namespace AspxMvc
             bool mostrarContratoRentaExistente = EsContratoReclamoRentaDisponible();
             if (pnlAnticipoContratoDefinitivo != null)
                 pnlAnticipoContratoDefinitivo.Visible = mostrarContratoRentaExistente && ddlCondiciones.SelectedValue == CondicionCredito;
-            if (pnlDocumentoFirmadoVentaDefinitiva != null)
-                pnlDocumentoFirmadoVentaDefinitiva.Visible = mostrarContratoRentaExistente;
+            ActualizarVisibilidadContenedorDocumentalUnificado();
             if (pnlAnticipoPagoDevolucion != null) pnlAnticipoPagoDevolucion.Visible = false;
             bool esGrupo1Credito = EsTerceraEdadGrupo1Seleccionado();
             bool anticipoPosterior = CobroPosteriorDevolucionSeleccionada();
@@ -5239,14 +5367,18 @@ namespace AspxMvc
                             MarcarRequisitosNoAplicaPorDefecto();
                     }
 
-                    if (EsServicioDevolucionSeleccionado() && !EsSolicitudPreanalisisReclamo())
+                    if (EsServicioDevolucionSeleccionado() && !EsSolicitudPreanalisisReclamo() && lr.Count > 0)
                     {
                         if (pnlRequisitos != null) pnlRequisitos.Visible = true;
                     }
 
-                    bool esRentaDocs = EsServicioRentaSeleccionado() && !EsSolicitudPreanalisisRenta();
+                    bool esRentaDocs = EsServicioRentaSeleccionado();
                     if (pnlDocumentosDevolucion != null) pnlDocumentosDevolucion.Visible = esRentaDocs;
-                    if (btnSubirDocumentoDevolucion != null) btnSubirDocumentoDevolucion.Visible = esRentaDocs;
+                    if (EsSolicitudPreanalisisRenta() && pnlDocumentosDevolucion != null) pnlDocumentosDevolucion.Visible = false;
+                    int idVentaActualReq = ObtenerVentaIdActivaContrato();
+                    if (btnSubirDocumentoDevolucion != null)
+                        btnSubirDocumentoDevolucion.Visible = (pnlDocumentosDevolucion != null && pnlDocumentosDevolucion.Visible) && idVentaActualReq > 0 && !EsModoVentaDefinitivaDevolucion();
+                    ActualizarVisibilidadContenedorDocumentalUnificado();
                 }
                 catch
                 {
@@ -6565,6 +6697,27 @@ namespace AspxMvc
 
                 if (esRenta)
                 {
+                    if (fuDocumentoFirmadoVenta != null && fuDocumentoFirmadoVenta.HasFile)
+                    {
+                        var docSubidoRenta = GestionTributaria.DocumentoFirmadoClienteService.AlmacenarEnCliente360(
+                            ventaId,
+                            fuDocumentoFirmadoVenta.FileName,
+                            fuDocumentoFirmadoVenta.PostedFile != null ? fuDocumentoFirmadoVenta.PostedFile.ContentType : string.Empty,
+                            fuDocumentoFirmadoVenta.FileBytes,
+                            usuarioId);
+                        ActualizarEstadoDocumentoFirmadoVentaDefinitiva(docSubidoRenta);
+                    }
+                    if (fuContratoFirmadoVenta != null && fuContratoFirmadoVenta.HasFile)
+                    {
+                        var ctrSubidoRenta = GestionTributaria.ContratoServiciosReclamoRentaService.AlmacenarContratoFirmadoEnCliente360(
+                            ventaId,
+                            fuContratoFirmadoVenta.FileName,
+                            fuContratoFirmadoVenta.PostedFile != null ? fuContratoFirmadoVenta.PostedFile.ContentType : string.Empty,
+                            fuContratoFirmadoVenta.FileBytes,
+                            usuarioId);
+                        ActualizarEstadoDocumentoFirmadoVentaDefinitiva(null, null, ctrSubidoRenta);
+                    }
+
                     var erroresDocumentos = GuardarDocumentoDevolucionSiExiste(ventaId)
                         .Where(mensaje => !mensaje.StartsWith("Documento cargado:", StringComparison.OrdinalIgnoreCase))
                         .ToList();
@@ -6675,6 +6828,24 @@ namespace AspxMvc
             return EsModoVentaDefinitivaDevolucion() || ObtenerVentaIdActivaContrato() > 0;
         }
 
+        private void ActualizarVisibilidadContenedorDocumentalUnificado()
+        {
+            bool esRetencionIva = EsVentaDefinitivaRetencionIva();
+            bool esReclamoRenta = !esRetencionIva && EsContratoReclamoRentaDisponible();
+            bool muestraBloqueContractual = esRetencionIva || esReclamoRenta;
+            if (pnlBloqueContractualUnificado != null)
+                pnlBloqueContractualUnificado.Visible = muestraBloqueContractual;
+            if (pnlBloquePropuestaFirmada != null)
+                pnlBloquePropuestaFirmada.Visible = muestraBloqueContractual;
+            if (lblEstadoDocumentoFirmado != null)
+                lblEstadoDocumentoFirmado.Visible = muestraBloqueContractual;
+
+            bool muestraDocsDev = pnlDocumentosDevolucion != null && pnlDocumentosDevolucion.Visible;
+            bool muestraNegociacion = pnlNegociacionConNumeros != null && pnlNegociacionConNumeros.Visible;
+            if (pnlDocumentoFirmadoVentaDefinitiva != null)
+                pnlDocumentoFirmadoVentaDefinitiva.Visible = muestraDocsDev || muestraBloqueContractual || muestraNegociacion;
+        }
+
         private void ActualizarEstadoDocumentoFirmadoVentaDefinitiva(
             GestionTributaria.DocumentoFirmadoClienteDto doc = null,
             GestionTributaria.ContratoAlmacenadoDto contratoGenOverride = null,
@@ -6684,7 +6855,7 @@ namespace AspxMvc
             bool esRetencionIva = EsVentaDefinitivaRetencionIva();
             bool esReclamoRenta = !esRetencionIva && EsContratoReclamoRentaDisponible();
             bool requiereDocumento = esRetencionIva || esReclamoRenta;
-            pnlDocumentoFirmadoVentaDefinitiva.Visible = requiereDocumento;
+            ActualizarVisibilidadContenedorDocumentalUnificado();
             if (!requiereDocumento) return;
 
             int ventaId = ObtenerVentaIdActivaContrato();
@@ -7020,8 +7191,8 @@ namespace AspxMvc
 
         protected void btnCargarDocumentoFirmado_Click(object sender, EventArgs e)
         {
-            if (!EsVentaDefinitivaRetencionIva()) return;
-            int ventaId = VentaDefinitivaDevolucionId;
+            if (!EsVentaDefinitivaRetencionIva() && !EsContratoReclamoRentaDisponible()) return;
+            int ventaId = ObtenerVentaIdActivaContrato();
             int usuarioId = v.validaNumInt(Convert.ToString(Session["userId"]));
             try
             {

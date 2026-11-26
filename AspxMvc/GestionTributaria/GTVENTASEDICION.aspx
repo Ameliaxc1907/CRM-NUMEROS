@@ -1698,11 +1698,8 @@
             <div class="crm-devolucion-docs__toolbar-field">
                 <label class="label-modern" for="<%= ddlTipoDocumentoDevolucion.ClientID %>">Tipo de documento</label>
                 <asp:DropDownList ID="ddlTipoDocumentoDevolucion" runat="server" CssClass="input-modern-full crm-devolucion-docs__select">
+                    <asp:ListItem Value="CEDULA_PAPELETA">C&eacute;dula de identidad</asp:ListItem>
                     <asp:ListItem Value="F701">Formulario 701</asp:ListItem>
-                    <asp:ListItem Value="CARTA_AUTORIZACION">Carta de Autorizaci&oacute;n</asp:ListItem>
-                    <asp:ListItem Value="CEDULA_PAPELETA">C&eacute;dula / Papeleta</asp:ListItem>
-
-
                 </asp:DropDownList>
             </div>
             <button type="button" class="btn-modern crm-devolucion-docs__add" onclick="agregarDocumentoDevolucion();">+ Agregar documento</button>
