@@ -170,7 +170,7 @@ namespace AspxMvc.Controllers
                     SELECT Total = COUNT(1)
                     FROM dbo.Mensajes WITH (NOLOCK)
                     WHERE DestinatarioID = @UsuarioId
-                      AND (Leido = 0 OR (origen = 'AUTORIZACION_TARIFA' AND estado = 'PENDIENTE'))
+                      AND (Leido = 0 OR (origen IN ('AUTORIZACION_TARIFA', 'AUTORIZACION_SIN_ANTICIPO') AND estado = 'PENDIENTE'))
                 )
                 SELECT
                     Usuario = (SELECT TOP (1) usu_nombre FROM dbo.Usuario WITH (NOLOCK) WHERE usu_secuencial = @UsuarioId),
@@ -365,7 +365,7 @@ namespace AspxMvc.Controllers
                 // La bandeja sigue disponible aunque falle el proceso de vencimientos.
             }
 
-            string sql = "SELECT COUNT(*) FROM dbo.Mensajes WHERE DestinatarioID = @UserId AND (Leido = 0 OR (origen = 'AUTORIZACION_TARIFA' AND estado = 'PENDIENTE'));";
+            string sql = "SELECT COUNT(*) FROM dbo.Mensajes WHERE DestinatarioID = @UserId AND (Leido = 0 OR (origen IN ('AUTORIZACION_TARIFA', 'AUTORIZACION_SIN_ANTICIPO') AND estado = 'PENDIENTE'));";
 
             try
             {
@@ -444,7 +444,7 @@ namespace AspxMvc.Controllers
                 SELECT COUNT(1)
                 FROM dbo.Mensajes WITH (NOLOCK)
                 WHERE DestinatarioID = @UsuarioId
-                  AND (Leido = 0 OR (origen = 'AUTORIZACION_TARIFA' AND estado = 'PENDIENTE'));
+                  AND (Leido = 0 OR (origen IN ('AUTORIZACION_TARIFA', 'AUTORIZACION_SIN_ANTICIPO') AND estado = 'PENDIENTE'));
 
                 SELECT TOP (@Limit)
                     M.MensajeID,
@@ -459,9 +459,9 @@ namespace AspxMvc.Controllers
                 FROM dbo.Mensajes M
                 INNER JOIN dbo.Usuario U ON U.usu_secuencial = M.RemitenteID
                 WHERE M.DestinatarioID = @UsuarioId
-                  AND (M.Leido = 0 OR (M.origen = 'AUTORIZACION_TARIFA' AND M.estado = 'PENDIENTE'))
+                  AND (M.Leido = 0 OR (M.origen IN ('AUTORIZACION_TARIFA', 'AUTORIZACION_SIN_ANTICIPO') AND M.estado = 'PENDIENTE'))
                 ORDER BY
-                    CASE WHEN M.origen = 'AUTORIZACION_TARIFA' AND M.estado = 'PENDIENTE' THEN 0 ELSE 1 END,
+                    CASE WHEN M.origen IN ('AUTORIZACION_TARIFA', 'AUTORIZACION_SIN_ANTICIPO') AND M.estado = 'PENDIENTE' THEN 0 ELSE 1 END,
                     M.MensajeID DESC;";
 
             int effectiveLimit = Math.Max(10, Math.Min(limit <= 0 ? 10 : limit, 50));
@@ -495,9 +495,11 @@ namespace AspxMvc.Controllers
                             string origen = reader.IsDBNull(origenOrdinal) ? string.Empty : reader.GetString(origenOrdinal).Trim();
                             string estado = reader.IsDBNull(estadoOrdinal) ? string.Empty : reader.GetString(estadoOrdinal).Trim();
                             int? padreId = reader.IsDBNull(padreOrdinal) ? (int?)null : reader.GetInt32(padreOrdinal);
-                            string tipoElem = string.Equals(origen, AspxMvc.GestionTributaria.CambioTarifaAutorizacionService.OrigenMensajeSolicitud, StringComparison.OrdinalIgnoreCase)
+                            string tipoElem = (string.Equals(origen, AspxMvc.GestionTributaria.CambioTarifaAutorizacionService.OrigenMensajeSolicitud, StringComparison.OrdinalIgnoreCase)
+                                    || string.Equals(origen, AspxMvc.GestionTributaria.VentaSinAnticipoAutorizacionService.OrigenMensajeSolicitud, StringComparison.OrdinalIgnoreCase))
                                 ? "SOLICITUD_AUTORIZACION"
-                                : (string.Equals(origen, AspxMvc.GestionTributaria.CambioTarifaAutorizacionService.OrigenMensajeNotificacion, StringComparison.OrdinalIgnoreCase)
+                                : ((string.Equals(origen, AspxMvc.GestionTributaria.CambioTarifaAutorizacionService.OrigenMensajeNotificacion, StringComparison.OrdinalIgnoreCase)
+                                        || string.Equals(origen, AspxMvc.GestionTributaria.VentaSinAnticipoAutorizacionService.OrigenMensajeNotificacion, StringComparison.OrdinalIgnoreCase))
                                     ? "NOTIFICACION"
                                     : "MENSAJE");
 

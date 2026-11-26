@@ -694,24 +694,27 @@
                     const esPend = st === 'PENDIENTE';
                     const btnTexto = (esPend && res.puedeAutorizar) ? 'Consultar y resolver' : 'Ver detalle';
                     const btnCls = (esPend && res.puedeAutorizar) ? 'btn-auth-action primary' : 'btn-auth-action';
-                    const rondaTxt = (s.Ronda && s.Ronda > 1) ? ` · Ronda ${s.Ronda}` : '';
-                    const contraHtml = (s.TarifaContrapropuesta && Number(s.TarifaContrapropuesta) > 0)
+                    const rondaTxt = (!s.TipoSolicitud || s.TipoSolicitud !== 'SIN_ANTICIPO') && s.Ronda && s.Ronda > 1 ? ` · Ronda ${s.Ronda}` : '';
+                    const esSinAnt = s.TipoSolicitud === 'SIN_ANTICIPO';
+                    const contraHtml = (!esSinAnt && s.TarifaContrapropuesta && Number(s.TarifaContrapropuesta) > 0)
                         ? `<div style="color:#075985;">Contra: <strong>${fmtPct(s.TarifaContrapropuesta)}</strong></div>`
                         : '';
+                    const colTarifas = esSinAnt
+                        ? `<div style="font-weight:700;color:#0369a1;">Venta Sin Anticipo</div><div style="font-size:0.74rem;color:#456580;">${escHtml(s.TipoCliente || '')}</div>`
+                        : `<div style="color:#456580;">Orig: <strong style="color:#163552;">${fmtPct(s.TarifaOriginal)}</strong></div><div style="color:#456580;">Sol: <strong style="color:#1264bc;">${fmtPct(s.TarifaSolicitada)}</strong></div>${contraHtml}`;
+                    const colValRec = esSinAnt
+                        ? `<span style="color:#456580;font-weight:600;">Venta #${s.VentaId}</span>`
+                        : fmtUsd(s.ValorRecuperableBase);
                     tbl += `<tr class="${esPend || st === 'CONTRAPROPUESTA' ? 'unread' : ''}" onclick="openAuthorizationModal(${s.SolicitudId})">
                         <td data-label="Estado"><span class="inbox-badge ${cls}">${escHtml(labelEstadoSolicitud(st))}</span><div style="color:#456580;font-size:0.73rem;margin-top:4px;font-weight:600;">#${s.SolicitudId}${rondaTxt}</div></td>
                         <td data-label="Solicitante" style="font-weight:600;color:#163552;">${escHtml(s.UsuarioSolicitanteNombre)}</td>
                         <td data-label="Cliente / Servicio">
                             <div style="font-weight:700;color:#163552;">${escHtml(s.ClienteNombre)}</div>
                             <div style="color:#456580;font-size:0.77rem;margin-top:2px;">${escHtml(s.ServicioNombre)}</div>
-                            <div style="color:#075985;font-size:0.73rem;font-weight:600;margin-top:1px;">${escHtml(s.PeriodoFiscal)}</div>
+                            ${s.PeriodoFiscal ? `<div style="color:#075985;font-size:0.73rem;font-weight:600;margin-top:1px;">${escHtml(s.PeriodoFiscal)}</div>` : ''}
                         </td>
-                        <td data-label="Tarifas" style="white-space:nowrap;">
-                            <div style="color:#456580;">Orig: <strong style="color:#163552;">${fmtPct(s.TarifaOriginal)}</strong></div>
-                            <div style="color:#456580;">Sol: <strong style="color:#1264bc;">${fmtPct(s.TarifaSolicitada)}</strong></div>
-                            ${contraHtml}
-                        </td>
-                        <td data-label="Valor recuperable" style="text-align:right;white-space:nowrap;font-weight:700;color:#075985;">${fmtUsd(s.ValorRecuperableBase)}</td>
+                        <td data-label="Tarifas" style="white-space:nowrap;">${colTarifas}</td>
+                        <td data-label="Valor recuperable" style="text-align:right;white-space:nowrap;font-weight:700;color:#075985;">${colValRec}</td>
                         <td data-label="Motivo" style="color:#334155;">${escHtml(motShort)}${mot.length > 90 ? '<div style="font-size:0.72rem;color:#1264bc;margin-top:2px;">Ver detalle completo...</div>' : ''}</td>
                         <td data-label="Fecha" style="white-space:nowrap;color:#456580;font-size:0.79rem;">${escHtml(s.FechaSolicitudTexto)}</td>
                         <td data-label="Acción" style="text-align:center;">
@@ -743,10 +746,13 @@
                 }
                 const s = res.solicitud;
                 const st = (s.Estado || 'PENDIENTE').toUpperCase();
+                const esSinAnt = s.TipoSolicitud === 'SIN_ANTICIPO';
                 const badgeCls = badgeClsForSolicitud(st);
                 const difColor = Number(s.DiferenciaTotal || 0) < 0 ? '#b91c1c' : '#047857';
                 window._authModalCtx = {
                     solicitudId: s.SolicitudId,
+                    tipoSolicitud: s.TipoSolicitud || 'TARIFA',
+                    ventaId: s.VentaId,
                     valorRecuperable: Number(s.ValorRecuperableBase || 0),
                     tarifaOriginal: Number(s.TarifaOriginal || 0),
                     tarifaSolicitada: Number(s.TarifaSolicitada || 0),
@@ -755,9 +761,30 @@
                     cargoExtra: Number((s.Borrador && s.Borrador.CargoExtra) || 0)
                 };
 
-                $('#authModalTitle').text('Solicitud de Cambio de Tarifa #' + s.SolicitudId + ' (Venta #' + s.VentaId + ' · Ronda ' + (s.Ronda || 1) + ')');
+                $('#authModalTitle').text(esSinAnt
+                    ? ('Autorización de Venta Sin Anticipo #' + s.SolicitudId + ' (Venta #' + s.VentaId + ')')
+                    : ('Solicitud de Cambio de Tarifa #' + s.SolicitudId + ' (Venta #' + s.VentaId + ' · Ronda ' + (s.Ronda || 1) + ')'));
 
-                let html = `
+                let html = esSinAnt ? `
+                    <div class="auth-section-card">
+                        <div class="auth-section-title" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                            <span>DATOS DE LA SOLICITUD</span>
+                            <span class="inbox-badge ${badgeCls}">${escHtml(labelEstadoSolicitud(st))}</span>
+                        </div>
+                        <div class="auth-grid-3">
+                            <div><div class="auth-kv-label">Tipo de solicitud</div><div class="auth-kv-val">Autorización de venta sin anticipo</div></div>
+                            <div><div class="auth-kv-label">Venta / Orden</div><div class="auth-kv-val">Venta #${s.VentaId} · Orden #${s.OrdenId}</div></div>
+                            <div><div class="auth-kv-label">Fecha y hora</div><div class="auth-kv-val">${escHtml(s.FechaSolicitudTexto)}</div></div>
+                            <div><div class="auth-kv-label">Solicitante</div><div class="auth-kv-val">${escHtml(s.UsuarioSolicitanteNombre)}</div></div>
+                            <div><div class="auth-kv-label">Tipo de cliente</div><div class="auth-kv-val">${escHtml(s.TipoCliente || '')}</div></div>
+                            <div><div class="auth-kv-label">Servicio</div><div class="auth-kv-val">${escHtml(s.ServicioNombre)}</div></div>
+                            <div style="grid-column:span 3;"><div class="auth-kv-label">Cliente</div><div class="auth-kv-val">${escHtml(s.ClienteNombre)} (${escHtml(s.ClienteIdentificacion)})</div></div>
+                        </div>
+                    </div>
+                    ${s.MotivoSolicitud ? `<div class="auth-section-card">
+                        <div class="auth-section-title">MOTIVO DE LA SOLICITUD</div>
+                        <div style="font-size:0.86rem;color:#1e293b;white-space:pre-wrap;line-height:1.45;">${escHtml(s.MotivoSolicitud)}</div>
+                    </div>` : ''}` : `
                     <div class="auth-section-card">
                         <div class="auth-section-title" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
                             <span>DATOS GENERALES</span>
@@ -908,16 +935,28 @@
                 $('#authReviewBody').html(html);
 
                 if (st === 'PENDIENTE' && !s.MotivoBloqueoResolucion && s.PuedeResolverUsuarioActual) {
-                    $('#authReviewFooter').html(`
-                        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-                            <button type="button" id="btnRechazarAuth" class="auth-btn auth-btn-danger-outline" onclick="toggleAuthDecisionPanel('#pnlFormRechazoDefinitivoAuth', '#txtMotivoRechazoAuth');">Rechazar definitivamente la operación</button>
-                            <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                                <button type="button" class="btn-auth-action" onclick="closeAuthorizationModal()">Cerrar</button>
-                                <button type="button" id="btnProponerContraAuth" class="auth-btn auth-btn-primary" onclick="toggleAuthDecisionPanel('#pnlFormContrapropuestaAuth', '#txtTarifaAlternativaAuth');">Proponer otra tarifa</button>
-                                <button type="button" id="btnAprobarAuth" class="auth-btn auth-btn-success" onclick="resolverSolicitudAuth(${s.SolicitudId}, 'APROBAR')">Aprobar tarifa solicitada</button>
+                    if (esSinAnt) {
+                        $('#authReviewFooter').html(`
+                            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                                <button type="button" id="btnRechazarAuth" class="auth-btn auth-btn-danger-outline" onclick="toggleAuthDecisionPanel('#pnlFormRechazoDefinitivoAuth', '#txtMotivoRechazoAuth');">Rechazar</button>
+                                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                                    <button type="button" class="btn-auth-action" onclick="closeAuthorizationModal()">Cerrar</button>
+                                    <button type="button" id="btnAprobarAuth" class="auth-btn auth-btn-success" onclick="resolverSolicitudAuth(${s.SolicitudId}, 'APROBAR')">Aprobar venta sin anticipo</button>
+                                </div>
                             </div>
-                        </div>
-                    `);
+                        `);
+                    } else {
+                        $('#authReviewFooter').html(`
+                            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                                <button type="button" id="btnRechazarAuth" class="auth-btn auth-btn-danger-outline" onclick="toggleAuthDecisionPanel('#pnlFormRechazoDefinitivoAuth', '#txtMotivoRechazoAuth');">Rechazar definitivamente la operación</button>
+                                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                                    <button type="button" class="btn-auth-action" onclick="closeAuthorizationModal()">Cerrar</button>
+                                    <button type="button" id="btnProponerContraAuth" class="auth-btn auth-btn-primary" onclick="toggleAuthDecisionPanel('#pnlFormContrapropuestaAuth', '#txtTarifaAlternativaAuth');">Proponer otra tarifa</button>
+                                    <button type="button" id="btnAprobarAuth" class="auth-btn auth-btn-success" onclick="resolverSolicitudAuth(${s.SolicitudId}, 'APROBAR')">Aprobar tarifa solicitada</button>
+                                </div>
+                            </div>
+                        `);
+                    }
                 } else {
                     $('#authReviewFooter').html('<div style="display:flex;justify-content:flex-end;"><button type="button" class="btn-auth-action" onclick="closeAuthorizationModal()">Cerrar</button></div>');
                 }
@@ -971,7 +1010,9 @@
             let msgConfirm = '';
 
             if (accion === 'APROBAR') {
-                msgConfirm = '¿Confirma APROBAR la tarifa solicitada (' + fmtPct(ctx.tarifaSolicitada) + ') para esta venta definitiva?';
+                msgConfirm = ctx.tipoSolicitud === 'SIN_ANTICIPO'
+                    ? ('¿Confirma APROBAR que la Venta #' + ctx.ventaId + ' se registre SIN ANTICIPO?')
+                    : ('¿Confirma APROBAR la tarifa solicitada (' + fmtPct(ctx.tarifaSolicitada) + ') para esta venta definitiva?');
             } else if (accion === 'CONTRAPROPUESTA') {
                 const tarifaAlt = parseFloat(String($('#txtTarifaAlternativaAuth').val() || '').replace(',', '.'));
                 const motivoContra = ($('#txtMotivoContrapropuestaAuth').val() || '').trim();
@@ -1002,7 +1043,9 @@
                 }
                 payload.motivo = motivoRechazo;
                 payload.motivoRechazo = motivoRechazo;
-                msgConfirm = '¿Confirma RECHAZAR DEFINITIVAMENTE la solicitud #' + solicitudId + ' y mantener la tarifa original (' + fmtPct(ctx.tarifaOriginal) + ')?';
+                msgConfirm = ctx.tipoSolicitud === 'SIN_ANTICIPO'
+                    ? ('¿Confirma RECHAZAR la solicitud #' + solicitudId + ' para venta sin anticipo? La venta deberá continuar CON ANTICIPO.')
+                    : ('¿Confirma RECHAZAR DEFINITIVAMENTE la solicitud #' + solicitudId + ' y mantener la tarifa original (' + fmtPct(ctx.tarifaOriginal) + ')?');
             } else {
                 return;
             }

@@ -28,7 +28,8 @@ namespace AspxMvc.Controllers
                 : (string.Equals(tab, "enviados", StringComparison.OrdinalIgnoreCase) ? "enviados" : "recibidos");
             ViewBag.InitialSolicitudId = solicitudId;
             ViewBag.PuedeAutorizarTarifa = currentUserId > 0
-                && AspxMvc.GestionTributaria.CambioTarifaAutorizacionService.UsuarioPuedeResolver(currentUserId);
+                && (AspxMvc.GestionTributaria.CambioTarifaAutorizacionService.UsuarioPuedeResolver(currentUserId)
+                    || AspxMvc.GestionTributaria.VentaSinAnticipoAutorizacionService.UsuarioPuedeResolver(currentUserId));
             return View();
         }
         [HttpPost]
@@ -96,9 +97,11 @@ namespace AspxMvc.Controllers
                         string origen = r.IsDBNull(8) ? string.Empty : r.GetString(8).Trim();
                         string estadoSol = r.IsDBNull(9) ? string.Empty : r.GetString(9).Trim();
                         int? padreId = r.IsDBNull(10) ? (int?)null : r.GetInt32(10);
-                        string tipoElem = string.Equals(origen, AspxMvc.GestionTributaria.CambioTarifaAutorizacionService.OrigenMensajeSolicitud, StringComparison.OrdinalIgnoreCase)
+                        string tipoElem = (string.Equals(origen, AspxMvc.GestionTributaria.CambioTarifaAutorizacionService.OrigenMensajeSolicitud, StringComparison.OrdinalIgnoreCase)
+                                || string.Equals(origen, AspxMvc.GestionTributaria.VentaSinAnticipoAutorizacionService.OrigenMensajeSolicitud, StringComparison.OrdinalIgnoreCase))
                             ? "SOLICITUD_AUTORIZACION"
-                            : (string.Equals(origen, AspxMvc.GestionTributaria.CambioTarifaAutorizacionService.OrigenMensajeNotificacion, StringComparison.OrdinalIgnoreCase)
+                            : ((string.Equals(origen, AspxMvc.GestionTributaria.CambioTarifaAutorizacionService.OrigenMensajeNotificacion, StringComparison.OrdinalIgnoreCase)
+                                    || string.Equals(origen, AspxMvc.GestionTributaria.VentaSinAnticipoAutorizacionService.OrigenMensajeNotificacion, StringComparison.OrdinalIgnoreCase))
                                 ? "NOTIFICACION"
                                 : "MENSAJE");
 
@@ -346,9 +349,25 @@ namespace AspxMvc.Controllers
 
             try
             {
-                var lista = AspxMvc.GestionTributaria.CambioTarifaAutorizacionService.ListarSolicitudesParaUsuario(currentUserId, estado);
-                bool puedeAutorizar = AspxMvc.GestionTributaria.CambioTarifaAutorizacionService.UsuarioPuedeResolver(currentUserId);
-                return Json(new { success = true, data = lista, puedeAutorizar = puedeAutorizar });
+                var listaTarifa = AspxMvc.GestionTributaria.CambioTarifaAutorizacionService.ListarSolicitudesParaUsuario(currentUserId, estado);
+                var listaSinAnticipo = AspxMvc.GestionTributaria.VentaSinAnticipoAutorizacionService.ListarSolicitudesParaUsuario(currentUserId, estado);
+                var combinada = new List<object>();
+                foreach (var item in listaTarifa) combinada.Add(item);
+                foreach (var item in listaSinAnticipo) combinada.Add(item);
+                combinada.Sort((a, b) =>
+                {
+                    dynamic da = a;
+                    dynamic db = b;
+                    string ea = Convert.ToString(da.Estado);
+                    string eb = Convert.ToString(db.Estado);
+                    int pa = string.Equals(ea, "PENDIENTE", StringComparison.OrdinalIgnoreCase) ? 0 : 1;
+                    int pb = string.Equals(eb, "PENDIENTE", StringComparison.OrdinalIgnoreCase) ? 0 : 1;
+                    if (pa != pb) return pa.CompareTo(pb);
+                    return Convert.ToInt32(db.SolicitudId).CompareTo(Convert.ToInt32(da.SolicitudId));
+                });
+                bool puedeAutorizar = AspxMvc.GestionTributaria.CambioTarifaAutorizacionService.UsuarioPuedeResolver(currentUserId)
+                    || AspxMvc.GestionTributaria.VentaSinAnticipoAutorizacionService.UsuarioPuedeResolver(currentUserId);
+                return Json(new { success = true, data = combinada, puedeAutorizar = puedeAutorizar });
             }
             catch (Exception ex)
             {
@@ -367,7 +386,28 @@ namespace AspxMvc.Controllers
             {
                 var solicitud = AspxMvc.GestionTributaria.CambioTarifaAutorizacionService.ObtenerSolicitudPorId(solicitudId, currentUserId);
                 if (solicitud == null)
-                    return Json(new { success = false, message = "No se encontró la solicitud de autorización indicada." });
+                {
+                    var solSinAnticipo = AspxMvc.GestionTributaria.VentaSinAnticipoAutorizacionService.ObtenerSolicitudPorId(solicitudId, currentUserId);
+                    if (solSinAnticipo == null)
+                        return Json(new { success = false, message = "No se encontró la solicitud de autorización indicada." });
+
+                    bool puedeAutorizarSinAnt = AspxMvc.GestionTributaria.VentaSinAnticipoAutorizacionService.UsuarioPuedeResolver(currentUserId);
+                    if (!puedeAutorizarSinAnt && solSinAnticipo.UsuarioSolicitanteId != currentUserId)
+                        return Json(new { success = false, message = "No tiene permisos para consultar esta solicitud." });
+
+                    using (var conn = new SqlConnection(ConnString))
+                    using (var cmd = new SqlCommand(@"UPDATE dbo.Mensajes SET Leido = 1 WHERE DestinatarioID = @UserId AND MensajePadreID = @SolId AND (origen = @OrgNotif OR (origen = @OrgSol AND ISNULL(estado, '') <> 'PENDIENTE'))", conn))
+                    {
+                        cmd.Parameters.Add("@UserId", SqlDbType.Int).Value = currentUserId;
+                        cmd.Parameters.Add("@SolId", SqlDbType.Int).Value = solicitudId;
+                        cmd.Parameters.Add("@OrgSol", SqlDbType.VarChar, 50).Value = AspxMvc.GestionTributaria.VentaSinAnticipoAutorizacionService.OrigenMensajeSolicitud;
+                        cmd.Parameters.Add("@OrgNotif", SqlDbType.VarChar, 50).Value = AspxMvc.GestionTributaria.VentaSinAnticipoAutorizacionService.OrigenMensajeNotificacion;
+                        conn.Open();
+                        cmd.ExecuteNonQuery();
+                    }
+
+                    return Json(new { success = true, solicitud = solSinAnticipo, puedeAutorizar = puedeAutorizarSinAnt });
+                }
 
                 bool puedeAutorizar = AspxMvc.GestionTributaria.CambioTarifaAutorizacionService.UsuarioPuedeResolver(currentUserId);
                 if (!puedeAutorizar && solicitud.UsuarioSolicitanteId != currentUserId)
@@ -407,6 +447,26 @@ namespace AspxMvc.Controllers
                         ? (aprobar.Value ? AspxMvc.GestionTributaria.CambioTarifaAutorizacionService.AccionAprobar : AspxMvc.GestionTributaria.CambioTarifaAutorizacionService.AccionRechazar)
                         : string.Empty);
                 string motivoEfectivo = !string.IsNullOrWhiteSpace(motivo) ? motivo : motivoRechazo;
+
+                var solTarifaCheck = AspxMvc.GestionTributaria.CambioTarifaAutorizacionService.ObtenerSolicitudPorId(solicitudId, currentUserId);
+                if (solTarifaCheck == null)
+                {
+                    var solSinAntCheck = AspxMvc.GestionTributaria.VentaSinAnticipoAutorizacionService.ObtenerSolicitudPorId(solicitudId, currentUserId);
+                    if (solSinAntCheck != null)
+                    {
+                        bool esAprobar = string.Equals(accionEfectiva, AspxMvc.GestionTributaria.CambioTarifaAutorizacionService.AccionAprobar, StringComparison.OrdinalIgnoreCase);
+                        bool esRechazar = string.Equals(accionEfectiva, AspxMvc.GestionTributaria.CambioTarifaAutorizacionService.AccionRechazar, StringComparison.OrdinalIgnoreCase);
+                        if (!esAprobar && !esRechazar)
+                            return Json(new { success = false, message = "Acción no válida para solicitud de venta sin anticipo." });
+
+                        var resSinAnt = AspxMvc.GestionTributaria.VentaSinAnticipoAutorizacionService.ResolverSolicitud(
+                            solicitudId, currentUserId, esAprobar, motivoEfectivo);
+                        string msgSinAnt = esAprobar
+                            ? string.Format("Solicitud #{0} aprobada. La venta #{1} quedó habilitada para registrarse SIN ANTICIPO.", resSinAnt.SolicitudId, resSinAnt.VentaId)
+                            : string.Format("Solicitud #{0} rechazada. La venta #{1} debe continuar CON ANTICIPO.", resSinAnt.SolicitudId, resSinAnt.VentaId);
+                        return Json(new { success = true, message = msgSinAnt, solicitud = resSinAnt });
+                    }
+                }
 
                 decimal? tarifaAlternativaVal = null;
                 if (!string.IsNullOrWhiteSpace(tarifaAlternativa))

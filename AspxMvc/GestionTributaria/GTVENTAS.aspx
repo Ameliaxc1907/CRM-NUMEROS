@@ -2493,6 +2493,14 @@
                                     <asp:DropDownList ID="ddlCondiciones" runat="server" AutoPostBack="True" OnSelectedIndexChanged="ddlCondiciones_SelectedIndexChanged" CssClass="input-modern-full"></asp:DropDownList>
                                     <asp:Label ID="lblEstado" runat="server" CssClass="payment-condition-status"></asp:Label>
                                     <asp:Label ID="lblPagoCoord" runat="server" ForeColor="Red" Visible="False"></asp:Label>
+                                    <asp:HiddenField ID="hdnRequiereAuthSinAnticipo" runat="server" Value="0" />
+                                    <asp:HiddenField ID="hdnEstadoSinAnticipo" runat="server" Value="NONE" />
+                                    <asp:HiddenField ID="hdnMotivoSinAnticipo" runat="server" Value="" />
+                                    <asp:Button ID="btnSolicitarSinAnticipo" runat="server" OnClick="btnSolicitarSinAnticipo_Click" CausesValidation="False" UseSubmitBehavior="False" Style="display:none;" />
+                                    <asp:Panel ID="pnlEstadoSinAnticipo" runat="server" Visible="False" Style="margin-top:8px;padding:10px 12px;border-radius:8px;font-size:12px;line-height:1.45;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+                                        <asp:Label ID="lblEstadoSinAnticipo" runat="server" Style="font-weight:600;"></asp:Label>
+                                        <asp:Button ID="btnRefrescarEstadoSinAnticipo" runat="server" Text="Actualizar estado" OnClick="btnRefrescarEstadoSinAnticipo_Click" CausesValidation="False" UseSubmitBehavior="False" Visible="False" CssClass="btn-modern" Style="padding:4px 10px;font-size:11px;" />
+                                    </asp:Panel>
                                 </asp:Panel>
                                 <asp:Panel ID="pnlDatosComprobante" runat="server" CssClass="sales-payment-details" Visible="False">
                                     <asp:Panel ID="pnlBancoPago" runat="server" CssClass="form-item">
@@ -5158,6 +5166,23 @@
                     button.className = 'choice-chip' + (opt.selected ? ' is-active' : '');
                     button.textContent = opt.text;
                     button.onclick = function () {
+                        if (select.id && select.id.indexOf('ddlCondiciones') !== -1 && opt.value === '1') {
+                            var reqEl = document.querySelector("[id$='hdnRequiereAuthSinAnticipo']");
+                            var estEl = document.querySelector("[id$='hdnEstadoSinAnticipo']");
+                            if (reqEl && reqEl.value === '1') {
+                                var est = estEl ? (estEl.value || 'NONE').toUpperCase() : 'NONE';
+                                if (est === 'PENDIENTE') {
+                                    alert('Ya existe una solicitud PENDIENTE de aprobación del Coordinador Comercial para esta venta. Debe esperar la respuesta antes de seleccionar SIN ANTICIPO.');
+                                    return;
+                                }
+                                if (est !== 'APROBADA') {
+                                    if (typeof window.abrirModalAutorizacionSinAnticipo === 'function') {
+                                        window.abrirModalAutorizacionSinAnticipo();
+                                    }
+                                    return;
+                                }
+                            }
+                        }
                         if (select.value === opt.value) return;
                         select.value = opt.value;
                         runPostback(select);
@@ -6453,5 +6478,43 @@
                 Sys.Application.add_load(inicializarMejorasVisualesVenta);
             }
         })();
+    </script>
+
+    <div id="modalAutorizacionSinAnticipo" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,0.58);z-index:10050;align-items:center;justify-content:center;padding:16px;">
+        <div style="background:#fff;border-radius:12px;max-width:480px;width:100%;box-shadow:0 20px 50px rgba(15,23,42,0.28);overflow:hidden;border:1px solid #cbd5e1;">
+            <div style="background:#0f3a60;color:#fff;padding:14px 18px;font-weight:800;font-size:14px;letter-spacing:.02em;">
+                AUTORIZACIÓN PARA VENTA SIN ANTICIPO
+            </div>
+            <div style="padding:18px;color:#1e293b;font-size:13.5px;line-height:1.5;">
+                <p style="margin:0 0 10px;">Las ventas de este servicio requieren autorización del Coordinador Comercial para poder registrarse sin anticipo.</p>
+                <p style="margin:0 0 12px;font-weight:700;color:#0f3a60;">¿Desea solicitar autorización al Coordinador Comercial?</p>
+                <label for="txtMotivoSinAnticipoModal" style="display:block;font-size:12px;font-weight:700;color:#475569;margin-bottom:5px;">Motivo de la solicitud (opcional)</label>
+                <textarea id="txtMotivoSinAnticipoModal" rows="3" maxlength="400" style="width:100%;box-sizing:border-box;border:1px solid #cbd5e1;border-radius:8px;padding:8px 10px;font-size:13px;resize:vertical;" placeholder="Ingrese una breve justificación para el Coordinador Comercial..."></textarea>
+            </div>
+            <div style="padding:12px 18px;background:#f8fafc;border-top:1px solid #e2e8f0;display:flex;justify-content:flex-end;gap:10px;">
+                <button type="button" onclick="cerrarModalAutorizacionSinAnticipo()" style="background:#fff;border:1px solid #cbd5e1;color:#334155;padding:8px 14px;border-radius:8px;font-weight:700;font-size:12.5px;cursor:pointer;">CANCELAR</button>
+                <button type="button" onclick="confirmarSolicitudSinAnticipo()" style="background:#1557c0;border:1px solid #1557c0;color:#fff;padding:8px 14px;border-radius:8px;font-weight:700;font-size:12.5px;cursor:pointer;">SOLICITAR AUTORIZACIÓN</button>
+            </div>
+        </div>
+    </div>
+    <script type="text/javascript">
+        window.abrirModalAutorizacionSinAnticipo = function () {
+            var modal = document.getElementById('modalAutorizacionSinAnticipo');
+            var txt = document.getElementById('txtMotivoSinAnticipoModal');
+            if (txt) txt.value = '';
+            if (modal) modal.style.display = 'flex';
+        };
+        window.cerrarModalAutorizacionSinAnticipo = function () {
+            var modal = document.getElementById('modalAutorizacionSinAnticipo');
+            if (modal) modal.style.display = 'none';
+        };
+        window.confirmarSolicitudSinAnticipo = function () {
+            var txt = document.getElementById('txtMotivoSinAnticipoModal');
+            var hdn = document.querySelector("[id$='hdnMotivoSinAnticipo']");
+            if (hdn) hdn.value = txt ? (txt.value || '').trim() : '';
+            cerrarModalAutorizacionSinAnticipo();
+            var btn = document.querySelector("[id$='btnSolicitarSinAnticipo']");
+            if (btn) btn.click();
+        };
     </script>
 </asp:Content>

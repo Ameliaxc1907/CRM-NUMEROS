@@ -2392,6 +2392,10 @@ ORDER BY T.sec DESC;", cn))
                     throw new InvalidOperationException("Este flujo aplica a reclamos de IVA y de Renta.");
                 if (ordenCheck.Estado != OrdenesDevolucionesService.EstadoPreanalisis || ordenCheck.Etapa != "ACEPTADA" || ordenCheck.Aceptacion != "ACEPTADA")
                     throw new InvalidOperationException("La orden ya fue procesada o no tiene aceptación del cliente.");
+                if (!conAnticipo && OrdenesDevolucionesService.EsServicioReclamoId(ordenCheck.ServicioId))
+                {
+                    VentaSinAnticipoAutorizacionService.ValidarPuedeRegistrarSinAnticipo(input.VentaId, usuario);
+                }
                 if (OrdenesDevolucionesService.EsServicioRentaId(ordenCheck.ServicioId)
                     && (input.ValorReclamo <= 0m || input.TasaDevolucion <= 0m || input.TasaDevolucion > 100m))
                     throw new InvalidOperationException("Ingrese un valor recuperable mayor a cero y una tasa válida para el reclamo.");

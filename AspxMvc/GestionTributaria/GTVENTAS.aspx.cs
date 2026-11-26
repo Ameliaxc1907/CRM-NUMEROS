@@ -477,6 +477,10 @@ namespace AspxMvc
         protected Panel pnlResumenEconomicoServicio, pnlRecurrenciaGrupo1;
         protected Literal litRecurrenciaGrupo1;
         protected Button btnPreanalisisDevolucion, btnProcesarDevolucion;
+        protected Panel pnlEstadoSinAnticipo;
+        protected Label lblEstadoSinAnticipo;
+        protected HiddenField hdnRequiereAuthSinAnticipo, hdnEstadoSinAnticipo, hdnMotivoSinAnticipo;
+        protected Button btnSolicitarSinAnticipo, btnRefrescarEstadoSinAnticipo;
         private static bool? _gtClientesServiciosTieneCantidad;
         int contProceso = 0;
 
@@ -4110,6 +4114,15 @@ namespace AspxMvc
             }
             if (EsModoVentaDefinitivaDevolucion())
             {
+                ActualizarEstadoAutorizacionSinAnticipoUi();
+                int usuarioIdDef = v.validaNumInt(Convert.ToString(Session["userId"]));
+                if (EsVentaDefinitivaSinAnticipoRestringida() && ddlCondiciones.SelectedValue == CondicionContado
+                    && !GestionTributaria.VentaSinAnticipoAutorizacionService.UsuarioEstaExento(usuarioIdDef))
+                {
+                    var estadoSinAnt = GestionTributaria.VentaSinAnticipoAutorizacionService.ObtenerEstadoParaVenta(VentaDefinitivaDevolucionId);
+                    if (!estadoSinAnt.TieneAutorizacionAprobada && ddlCondiciones.Items.FindByValue(CondicionCredito) != null)
+                        ddlCondiciones.SelectedValue = CondicionCredito;
+                }
                 string condDef = ddlCondiciones.SelectedValue;
                 bool conAnticipoDef = condDef == CondicionCredito;
                 if (txtAnticipo != null)
@@ -5967,6 +5980,20 @@ namespace AspxMvc
         {
             if (EsModoVentaDefinitivaDevolucion())
             {
+                int usuarioIdCond = v.validaNumInt(Convert.ToString(Session["userId"]));
+                if (EsVentaDefinitivaSinAnticipoRestringida() && ddlCondiciones.SelectedValue == CondicionContado
+                    && !GestionTributaria.VentaSinAnticipoAutorizacionService.UsuarioEstaExento(usuarioIdCond))
+                {
+                    var estadoSinAnt = GestionTributaria.VentaSinAnticipoAutorizacionService.ObtenerEstadoParaVenta(VentaDefinitivaDevolucionId);
+                    if (!estadoSinAnt.TieneAutorizacionAprobada)
+                    {
+                        if (ddlCondiciones.Items.FindByValue(CondicionCredito) != null)
+                            ddlCondiciones.SelectedValue = CondicionCredito;
+                        mostrarMensaje(estadoSinAnt.TieneSolicitudPendiente
+                            ? "La solicitud de venta SIN ANTICIPO (#" + estadoSinAnt.UltimaSolicitud.SolicitudId + ") está PENDIENTE de aprobación del Coordinador Comercial."
+                            : "Las ventas de este servicio requieren autorización del Coordinador Comercial para registrarse SIN ANTICIPO.");
+                    }
+                }
                 AplicarRestriccionesPagoServicio();
                 calculoTotal();
                 return;
@@ -6652,6 +6679,8 @@ namespace AspxMvc
                     throw new InvalidOperationException("El valor total del servicio debe ser mayor a cero.");
                 if (condicion != CondicionContado && condicion != CondicionCredito)
                     throw new InvalidOperationException("Seleccione la condición de pago (SIN ANTICIPO o CON ANTICIPO).");
+                if (condicion == CondicionContado && GestionTributaria.OrdenesDevolucionesService.EsServicioReclamoId(v.validaNumInt(ddlServicios.SelectedValue)))
+                    GestionTributaria.VentaSinAnticipoAutorizacionService.ValidarPuedeRegistrarSinAnticipo(ventaId, usuarioId);
 
                 if (EsVentaDefinitivaRetencionIva())
                 {
@@ -6811,6 +6840,119 @@ namespace AspxMvc
             int idDef = VentaDefinitivaDevolucionId;
             if (idDef > 0) return idDef;
             return lblIdVenta != null ? v.validaNumInt(lblIdVenta.Text) : 0;
+        }
+
+        private bool EsVentaDefinitivaSinAnticipoRestringida()
+        {
+            if (!EsModoVentaDefinitivaDevolucion() || VentaDefinitivaDevolucionId <= 0 || ddlServicios == null)
+                return false;
+            return GestionTributaria.OrdenesDevolucionesService.EsServicioReclamoId(v.validaNumInt(ddlServicios.SelectedValue));
+        }
+
+        private void ActualizarEstadoAutorizacionSinAnticipoUi()
+        {
+            int usuarioId = v.validaNumInt(Convert.ToString(Session["userId"]));
+            bool aplica = EsVentaDefinitivaSinAnticipoRestringida();
+            bool exento = aplica && GestionTributaria.VentaSinAnticipoAutorizacionService.UsuarioEstaExento(usuarioId);
+            if (hdnRequiereAuthSinAnticipo != null)
+                hdnRequiereAuthSinAnticipo.Value = (aplica && !exento) ? "1" : "0";
+            if (!aplica || exento)
+            {
+                if (hdnEstadoSinAnticipo != null) hdnEstadoSinAnticipo.Value = exento ? "EXENTO" : "NONE";
+                if (pnlEstadoSinAnticipo != null) pnlEstadoSinAnticipo.Visible = false;
+                return;
+            }
+
+            var resumen = GestionTributaria.VentaSinAnticipoAutorizacionService.ObtenerEstadoParaVenta(VentaDefinitivaDevolucionId);
+            string est = resumen.TieneAutorizacionAprobada
+                ? "APROBADA"
+                : (resumen.TieneSolicitudPendiente ? "PENDIENTE" : (resumen.TieneSolicitudRechazada ? "RECHAZADA" : "NONE"));
+            if (hdnEstadoSinAnticipo != null)
+                hdnEstadoSinAnticipo.Value = est;
+
+            if (pnlEstadoSinAnticipo == null || lblEstadoSinAnticipo == null)
+                return;
+
+            if (resumen.UltimaSolicitud == null)
+            {
+                pnlEstadoSinAnticipo.Visible = false;
+                return;
+            }
+
+            pnlEstadoSinAnticipo.Visible = true;
+            var sol = resumen.UltimaSolicitud;
+            if (resumen.TieneAutorizacionAprobada)
+            {
+                pnlEstadoSinAnticipo.Style["background"] = "#ecfdf5";
+                pnlEstadoSinAnticipo.Style["border"] = "1px solid #a7f3d0";
+                pnlEstadoSinAnticipo.Style["color"] = "#065f46";
+                lblEstadoSinAnticipo.Text = string.Format("SIN ANTICIPO AUTORIZADO (Solicitud #{0} aprobada por {1} el {2}).",
+                    sol.SolicitudId, sol.UsuarioResolucionNombre ?? "Coordinador Comercial", sol.FechaResolucionTexto ?? "");
+                if (btnRefrescarEstadoSinAnticipo != null) btnRefrescarEstadoSinAnticipo.Visible = false;
+            }
+            else if (resumen.TieneSolicitudPendiente)
+            {
+                pnlEstadoSinAnticipo.Style["background"] = "#fffbeb";
+                pnlEstadoSinAnticipo.Style["border"] = "1px solid #fde68a";
+                pnlEstadoSinAnticipo.Style["color"] = "#92400e";
+                lblEstadoSinAnticipo.Text = string.Format("Solicitud #{0} PENDIENTE de aprobación del Coordinador Comercial (enviada el {1}). La venta se mantiene CON ANTICIPO.",
+                    sol.SolicitudId, sol.FechaSolicitudTexto ?? "");
+                if (btnRefrescarEstadoSinAnticipo != null) btnRefrescarEstadoSinAnticipo.Visible = true;
+            }
+            else
+            {
+                pnlEstadoSinAnticipo.Style["background"] = "#fef2f2";
+                pnlEstadoSinAnticipo.Style["border"] = "1px solid #fecaca";
+                pnlEstadoSinAnticipo.Style["color"] = "#991b1b";
+                lblEstadoSinAnticipo.Text = string.Format("Solicitud #{0} RECHAZADA por {1} el {2}{3}. Debe continuar CON ANTICIPO.",
+                    sol.SolicitudId, sol.UsuarioResolucionNombre ?? "Coordinador Comercial", sol.FechaResolucionTexto ?? "",
+                    string.IsNullOrWhiteSpace(sol.MotivoRechazo) ? "" : (" · Motivo: " + sol.MotivoRechazo));
+                if (btnRefrescarEstadoSinAnticipo != null) btnRefrescarEstadoSinAnticipo.Visible = false;
+            }
+        }
+
+        protected void btnSolicitarSinAnticipo_Click(object sender, EventArgs e)
+        {
+            if (!EsVentaDefinitivaSinAnticipoRestringida())
+                return;
+
+            int usuarioId = v.validaNumInt(Convert.ToString(Session["userId"]));
+            string motivo = hdnMotivoSinAnticipo != null ? hdnMotivoSinAnticipo.Value : string.Empty;
+            if (hdnMotivoSinAnticipo != null) hdnMotivoSinAnticipo.Value = string.Empty;
+
+            try
+            {
+                var sol = GestionTributaria.VentaSinAnticipoAutorizacionService.CrearSolicitud(VentaDefinitivaDevolucionId, usuarioId, motivo);
+                if (ddlCondiciones != null && ddlCondiciones.Items.FindByValue(CondicionCredito) != null)
+                    ddlCondiciones.SelectedValue = CondicionCredito;
+                AplicarRestriccionesPagoServicio();
+                calculoTotal();
+                mostrarMensaje("Solicitud #" + sol.SolicitudId + " enviada al Coordinador Comercial. La venta permanecerá CON ANTICIPO hasta que sea aprobada.");
+            }
+            catch (Exception ex)
+            {
+                if (ddlCondiciones != null && ddlCondiciones.Items.FindByValue(CondicionCredito) != null)
+                    ddlCondiciones.SelectedValue = CondicionCredito;
+                AplicarRestriccionesPagoServicio();
+                calculoTotal();
+                mostrarMensaje(ex.Message);
+            }
+        }
+
+        protected void btnRefrescarEstadoSinAnticipo_Click(object sender, EventArgs e)
+        {
+            if (!EsVentaDefinitivaSinAnticipoRestringida())
+                return;
+
+            ActualizarEstadoAutorizacionSinAnticipoUi();
+            var resumen = GestionTributaria.VentaSinAnticipoAutorizacionService.ObtenerEstadoParaVenta(VentaDefinitivaDevolucionId);
+            if (resumen.TieneAutorizacionAprobada)
+                mostrarMensaje("La solicitud #" + resumen.UltimaSolicitud.SolicitudId + " fue APROBADA. Ya puede seleccionar SIN ANTICIPO para esta venta.");
+            else if (resumen.TieneSolicitudRechazada)
+                mostrarMensaje("La solicitud #" + resumen.UltimaSolicitud.SolicitudId + " fue RECHAZADA. La venta debe continuar CON ANTICIPO.");
+            else if (resumen.TieneSolicitudPendiente)
+                mostrarMensaje("La solicitud #" + resumen.UltimaSolicitud.SolicitudId + " sigue PENDIENTE de aprobación del Coordinador Comercial.");
+            calculoTotal();
         }
 
         private bool EsVentaDefinitivaRetencionIva()
