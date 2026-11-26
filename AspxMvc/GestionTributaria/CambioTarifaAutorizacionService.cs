@@ -94,7 +94,7 @@ namespace AspxMvc.GestionTributaria
 
     /// <summary>
     /// Gestiona solicitudes formales, autorización concurrente segura y trazabilidad para cambios
-    /// de tarifa en los Servicios 66 y 67. Reutiliza Xperticia360Atencion (TipoAtencion='Autorización cambio tarifa'),
+    /// de tarifa en reclamos de IVA y Renta. Reutiliza Xperticia360Atencion (TipoAtencion='Autorización cambio tarifa'),
     /// GTOrdenDevolucionHistorial y Mensajes sin alterar el esquema de base de datos.
     /// Perfiles autorizados verificados en USUARIOTIPO: 1 = ADMINISTRADOR, 13 = GERENCIA GENERAL.
     /// </summary>
@@ -262,8 +262,8 @@ namespace AspxMvc.GestionTributaria
                         throw new InvalidOperationException("No se encontró una orden activa asociada a la venta #" + ventaId + ".");
 
                     servicioId = Convert.ToInt32(rd["ServicioId"]);
-                    if (!OrdenesDevolucionesService.EsServicioRetencionIvaId(servicioId))
-                        throw new InvalidOperationException("La solicitud de autorización de tarifa aplica únicamente a los servicios 66 y 67.");
+                    if (!OrdenesDevolucionesService.EsServicioReclamoId(servicioId))
+                        throw new InvalidOperationException("La solicitud de autorización de tarifa aplica a los reclamos de IVA y Renta.");
 
                     vendido = Convert.ToBoolean(rd["Vendido"]);
                     estadoOrden = Convert.ToString(rd["EstadoOrden"]).Trim().ToUpperInvariant();
@@ -277,8 +277,10 @@ namespace AspxMvc.GestionTributaria
                     clienteId = Convert.ToInt32(rd["ClienteId"]);
                     valorRecuperable = Convert.ToDecimal(rd["ValorRecuperable"]);
                     ivaPct = Convert.ToDecimal(rd["PorcentajeIva"]);
-                    if (ivaPct <= 0m) ivaPct = 15m;
-                    if (borrador != null && borrador.PorcentajeIva > 0m) ivaPct = borrador.PorcentajeIva;
+                    bool esRenta = OrdenesDevolucionesService.EsServicioReclamoRentaId(servicioId);
+                    if (borrador != null && (esRenta || borrador.PorcentajeIva > 0m))
+                        ivaPct = borrador.PorcentajeIva;
+                    if (!esRenta && ivaPct <= 0m) ivaPct = 15m;
                     clienteNombre = Convert.ToString(rd["ClienteNombre"]).Trim();
                     identificacion = Convert.ToString(rd["Identificacion"]).Trim();
                     servicioNombre = Convert.ToString(rd["ServicioNombre"]).Trim();
@@ -308,17 +310,17 @@ namespace AspxMvc.GestionTributaria
                     throw new InvalidOperationException("La tarifa autorizada ya fue confirmada y permanece bloqueada.");
             }
 
-            decimal tarifaOriginal = GTVENTAS.CalcularTasaIvaRetencionPorMonto(valorRecuperable);
+            decimal tarifaOriginal = ObtenerTarifaTabla(servicioId, valorRecuperable);
             if (tarifaOriginal <= 0m || tarifaOriginal > 100m)
                 throw new InvalidOperationException("No se pudo determinar la tarifa original vigente para USD " + valorRecuperable.ToString("N2") + ".");
             if (tarifaSol == tarifaOriginal && !solicitudAnteriorId.HasValue)
                 throw new InvalidOperationException("La tarifa solicitada (" + tarifaSol.ToString("0.##") + "%) es igual a la tarifa calculada automáticamente.");
 
             decimal honOrigBase, honOrigIva, honOrigTotal;
-            CalcularHonorariosConDescuentoYCargo(valorRecuperable, tarifaOriginal, ivaPct, borrador, out honOrigBase, out honOrigIva, out honOrigTotal);
+            CalcularHonorariosConDescuentoYCargo(servicioId, valorRecuperable, tarifaOriginal, ivaPct, borrador, out honOrigBase, out honOrigIva, out honOrigTotal);
 
             decimal honSolBase, honSolIva, honSolTotal;
-            CalcularHonorariosConDescuentoYCargo(valorRecuperable, tarifaSol, ivaPct, borrador, out honSolBase, out honSolIva, out honSolTotal);
+            CalcularHonorariosConDescuentoYCargo(servicioId, valorRecuperable, tarifaSol, ivaPct, borrador, out honSolBase, out honSolIva, out honSolTotal);
 
             string periodoFiscal = ConstruirPeriodoTexto(fDesde, fHasta, anioIni, mesIni, anioFin, mesFin);
             DateTime ahora = DateTime.Now;
@@ -544,7 +546,7 @@ namespace AspxMvc.GestionTributaria
                         sol.FechaResolucion = ahora;
                         sol.FechaResolucionTexto = ahora.ToString("dd/MM/yyyy HH:mm");
 
-                        decimal ivaCalc = sol.PorcentajeIva > 0m ? sol.PorcentajeIva : ivaActual;
+                        decimal ivaCalc = (OrdenesDevolucionesService.EsServicioReclamoRentaId(sol.ServicioId) || sol.PorcentajeIva > 0m) ? sol.PorcentajeIva : ivaActual;
 
                         if (aprobar)
                         {
@@ -554,7 +556,7 @@ namespace AspxMvc.GestionTributaria
                         else if (contrapropuesta)
                         {
                             decimal honAltBase, honAltIva, honAltTotal;
-                            CalcularHonorariosConDescuentoYCargo(sol.ValorRecuperableBase, tarifaAlt, ivaCalc, sol.Borrador, out honAltBase, out honAltIva, out honAltTotal);
+                            CalcularHonorariosConDescuentoYCargo(sol.ServicioId, sol.ValorRecuperableBase, tarifaAlt, ivaCalc, sol.Borrador, out honAltBase, out honAltIva, out honAltTotal);
                             sol.TarifaAutorizada = null;
                             sol.MotivoRechazo = null;
                             sol.TarifaContrapropuesta = tarifaAlt;
@@ -611,7 +613,7 @@ namespace AspxMvc.GestionTributaria
                         if (aprobar)
                         {
                             decimal honBase, honIva, honTotal;
-                            CalcularHonorariosConDescuentoYCargo(sol.ValorRecuperableBase, sol.TarifaSolicitada, ivaCalc, sol.Borrador, out honBase, out honIva, out honTotal);
+                            CalcularHonorariosConDescuentoYCargo(sol.ServicioId, sol.ValorRecuperableBase, sol.TarifaSolicitada, ivaCalc, sol.Borrador, out honBase, out honIva, out honTotal);
 
                             using (var cmdVta = new SqlCommand(@"
                                 UPDATE dbo.GTCLIENTESSERVICIOS
@@ -642,7 +644,7 @@ namespace AspxMvc.GestionTributaria
                                     solicitudId, sol.Ronda < 1 ? 1 : sol.Ronda, nombreResolutor, sol.TarifaSolicitada, sol.TarifaOriginal, honTotal),
                                 usuarioResolutorId);
 
-                            ventaIdParaRegenerarPropuesta = sol.VentaId;
+                            ventaIdParaRegenerarPropuesta = PropuestaComercialRetencionIvaService.EsServicioAplicable(sol.ServicioId) ? sol.VentaId : 0;
                             msgNotif = string.Format(CultureInfo.GetCultureInfo("es-EC"),
                                 "La solicitud de cambio de tarifa fue aprobada. Puede continuar con la venta utilizando la tarifa autorizada ({0:0.##}%). [Solicitud #{1} | Cliente: {2} | Autorizado por: {3}]",
                                 sol.TarifaSolicitada, solicitudId, sol.ClienteNombre, nombreResolutor);
@@ -774,9 +776,9 @@ namespace AspxMvc.GestionTributaria
                             throw new InvalidOperationException("El valor recuperable de la orden cambió; inicie una nueva negociación con el valor vigente.");
 
                         decimal tarifaDef = sol.TarifaContrapropuesta.Value;
-                        decimal ivaCalc = sol.PorcentajeIva > 0m ? sol.PorcentajeIva : ivaActual;
+                        decimal ivaCalc = (OrdenesDevolucionesService.EsServicioReclamoRentaId(sol.ServicioId) || sol.PorcentajeIva > 0m) ? sol.PorcentajeIva : ivaActual;
                         decimal honBase, honIva, honTotal;
-                        CalcularHonorariosConDescuentoYCargo(sol.ValorRecuperableBase, tarifaDef, ivaCalc, sol.Borrador, out honBase, out honIva, out honTotal);
+                        CalcularHonorariosConDescuentoYCargo(sol.ServicioId, sol.ValorRecuperableBase, tarifaDef, ivaCalc, sol.Borrador, out honBase, out honIva, out honTotal);
 
                         DateTime ahora = DateTime.Now;
                         sol.Estado = EstadoAceptadaCliente;
@@ -831,7 +833,7 @@ namespace AspxMvc.GestionTributaria
                                 solicitudId, sol.Ronda < 1 ? 1 : sol.Ronda, nombreUsuario, tarifaDef, honTotal),
                             usuarioComercialId);
 
-                        ventaIdParaPropuesta = sol.VentaId;
+                        ventaIdParaPropuesta = PropuestaComercialRetencionIvaService.EsServicioAplicable(sol.ServicioId) ? sol.VentaId : 0;
                         tx.Commit();
                     }
                     catch
@@ -1078,7 +1080,43 @@ namespace AspxMvc.GestionTributaria
 
         public static ResumenEstadoTarifaVentaDto ObtenerEstadoTarifaParaVenta(int ventaId, decimal valorRecuperableActual, int usuarioActual = 0)
         {
-            decimal tarifaTabla = valorRecuperableActual > 0m ? GTVENTAS.CalcularTasaIvaRetencionPorMonto(valorRecuperableActual) : 0m;
+            return ObtenerEstadoTarifaParaVenta(null, OrdenesDevolucionesService.ServicioRetencionIvaEmpresasId, ventaId, valorRecuperableActual);
+        }
+
+        private static decimal ObtenerTarifaTabla(int servicioId, decimal valorRecuperable, Datos.DB_9AE444_facturacionAvEntities db = null)
+        {
+            if (valorRecuperable <= 0m) return 0m;
+            if (OrdenesDevolucionesService.EsServicioRetencionIvaId(servicioId))
+                return GTVENTAS.CalcularTasaIvaRetencionPorMonto(valorRecuperable);
+
+            if (db == null)
+            {
+                using (var consulta = new Datos.DB_9AE444_facturacionAvEntities())
+                    return ObtenerTarifaTabla(servicioId, valorRecuperable, consulta);
+            }
+
+            var servicio = db.GTSERVICIOS.Find(servicioId);
+            if (servicio == null)
+                throw new InvalidOperationException("No se encontró el servicio del reclamo para determinar su tarifa.");
+            return OrdenesDevolucionesGestionService.ObtenerTasaReclamoRenta(db, servicio, valorRecuperable);
+        }
+
+        private static List<SolicitudCambioTarifaDto> LeerHistorialVenta(int ventaId, SqlTransaction tx)
+        {
+            if (tx != null)
+                return BuscarHistorialSolicitudesEnConexion(tx.Connection, tx, ventaId);
+
+            using (var cn = new SqlConnection(CadenaConexion))
+            {
+                cn.Open();
+                return BuscarHistorialSolicitudesEnConexion(cn, null, ventaId);
+            }
+        }
+
+        internal static ResumenEstadoTarifaVentaDto ObtenerEstadoTarifaParaVenta(Datos.DB_9AE444_facturacionAvEntities db,
+            int servicioId, int ventaId, decimal valorRecuperableActual)
+        {
+            decimal tarifaTabla = ObtenerTarifaTabla(servicioId, valorRecuperableActual, db);
             var resumen = new ResumenEstadoTarifaVentaDto
             {
                 TarifaOriginalTabla = tarifaTabla,
@@ -1092,37 +1130,34 @@ namespace AspxMvc.GestionTributaria
 
             if (ventaId <= 0) return resumen;
 
-            using (var cn = new SqlConnection(CadenaConexion))
+            var tx = (SqlTransaction)db?.Database.CurrentTransaction?.UnderlyingTransaction;
+            var historial = LeerHistorialVenta(ventaId, tx);
+            resumen.HistorialRondas = historial;
+            var ultima = historial.Count > 0 ? historial[historial.Count - 1] : null;
+            resumen.UltimaSolicitud = ultima;
+            if (ultima != null)
             {
-                cn.Open();
-                var historial = BuscarHistorialSolicitudesEnConexion(cn, null, ventaId);
-                resumen.HistorialRondas = historial;
-                var ultima = historial.Count > 0 ? historial[historial.Count - 1] : null;
-                resumen.UltimaSolicitud = ultima;
-                if (ultima != null)
+                ultima.ValorRecuperableActualOrden = valorRecuperableActual;
+                if (string.Equals(ultima.Estado, EstadoPendiente, StringComparison.OrdinalIgnoreCase))
                 {
-                    ultima.ValorRecuperableActualOrden = valorRecuperableActual;
-                    if (string.Equals(ultima.Estado, EstadoPendiente, StringComparison.OrdinalIgnoreCase))
-                    {
-                        resumen.TieneSolicitudPendiente = true;
-                    }
-                    else if (string.Equals(ultima.Estado, EstadoContrapropuesta, StringComparison.OrdinalIgnoreCase))
-                    {
-                        resumen.TieneContrapropuestaPendiente = true;
-                    }
-                    else if (string.Equals(ultima.Estado, EstadoCerradaSinVenta, StringComparison.OrdinalIgnoreCase))
-                    {
-                        resumen.EstaCerradaSinVenta = true;
-                    }
-                    else if ((string.Equals(ultima.Estado, EstadoAprobada, StringComparison.OrdinalIgnoreCase)
-                            || string.Equals(ultima.Estado, EstadoAceptadaCliente, StringComparison.OrdinalIgnoreCase))
-                        && ultima.TarifaAutorizada.HasValue
-                        && ultima.TarifaAutorizada.Value > 0m
-                        && decimal.Round(valorRecuperableActual, 2, MidpointRounding.AwayFromZero) == decimal.Round(ultima.ValorRecuperableBase, 2, MidpointRounding.AwayFromZero))
-                    {
-                        resumen.TieneTarifaAutorizada = true;
-                        resumen.TarifaAplicable = ultima.TarifaAutorizada.Value;
-                    }
+                    resumen.TieneSolicitudPendiente = true;
+                }
+                else if (string.Equals(ultima.Estado, EstadoContrapropuesta, StringComparison.OrdinalIgnoreCase))
+                {
+                    resumen.TieneContrapropuestaPendiente = true;
+                }
+                else if (string.Equals(ultima.Estado, EstadoCerradaSinVenta, StringComparison.OrdinalIgnoreCase))
+                {
+                    resumen.EstaCerradaSinVenta = true;
+                }
+                else if ((string.Equals(ultima.Estado, EstadoAprobada, StringComparison.OrdinalIgnoreCase)
+                        || string.Equals(ultima.Estado, EstadoAceptadaCliente, StringComparison.OrdinalIgnoreCase))
+                    && ultima.TarifaAutorizada.HasValue
+                    && ultima.TarifaAutorizada.Value > 0m
+                    && decimal.Round(valorRecuperableActual, 2, MidpointRounding.AwayFromZero) == decimal.Round(ultima.ValorRecuperableBase, 2, MidpointRounding.AwayFromZero))
+                {
+                    resumen.TieneTarifaAutorizada = true;
+                    resumen.TarifaAplicable = ultima.TarifaAutorizada.Value;
                 }
             }
 
@@ -1131,18 +1166,16 @@ namespace AspxMvc.GestionTributaria
 
         public static void ValidarPuedeCerrarVentaDefinitiva(int ventaId, decimal valorRecuperableActual, decimal tasaRecibida, out decimal tarifaOficial)
         {
-            var estado = ObtenerEstadoTarifaParaVenta(ventaId, valorRecuperableActual);
-            if (estado.TieneSolicitudPendiente)
-                throw new InvalidOperationException("No se puede finalizar la venta definitiva ni enviar a Análisis/Anticipo mientras exista una solicitud de cambio de tarifa (#"
-                    + estado.UltimaSolicitud.SolicitudId + ") pendiente de autorización por Administrador o Gerencia General.");
-            if (estado.TieneContrapropuestaPendiente)
-                throw new InvalidOperationException("No se puede finalizar la venta definitiva ni enviar a Análisis/Anticipo mientras exista una contrapropuesta de tarifa (#"
-                    + estado.UltimaSolicitud.SolicitudId + ") pendiente de respuesta del cliente.");
-            if (estado.EstaCerradaSinVenta)
-                throw new InvalidOperationException("La oportunidad fue cerrada sin venta por no aceptación de las condiciones tarifarias (#"
-                    + estado.UltimaSolicitud.SolicitudId + ").");
+            tarifaOficial = ValidarPuedeCerrarVentaDefinitiva(null, OrdenesDevolucionesService.ServicioRetencionIvaEmpresasId,
+                ventaId, valorRecuperableActual, tasaRecibida);
+        }
 
-            tarifaOficial = estado.TarifaAplicable;
+        internal static decimal ValidarPuedeCerrarVentaDefinitiva(Datos.DB_9AE444_facturacionAvEntities db,
+            int servicioId, int ventaId, decimal valorRecuperableActual, decimal tasaRecibida)
+        {
+            var estado = ObtenerEstadoTarifaParaVenta(db, servicioId, ventaId, valorRecuperableActual);
+            ValidarSinBloqueoTarifario(estado);
+            decimal tarifaOficial = estado.TarifaAplicable;
             if (tarifaOficial <= 0m || tarifaOficial > 100m)
                 throw new InvalidOperationException("No se pudo determinar una tarifa válida para el valor recuperable confirmado.");
 
@@ -1153,6 +1186,20 @@ namespace AspxMvc.GestionTributaria
                     "La tarifa enviada ({0:0.##}%) no coincide con la tarifa autorizada/vigente ({1:0.##}%). Para aplicar otra tarifa debe enviar una solicitud de cambio de tarifa.",
                     tasaNorm, tarifaOficial));
             }
+            return tarifaOficial;
+        }
+
+        internal static void ValidarSinBloqueoTarifario(ResumenEstadoTarifaVentaDto estado)
+        {
+            if (estado.TieneSolicitudPendiente)
+                throw new InvalidOperationException("No se puede finalizar la venta definitiva ni enviar a Análisis/Anticipo mientras exista una solicitud de cambio de tarifa (#"
+                    + estado.UltimaSolicitud.SolicitudId + ") pendiente de autorización por Administrador o Gerencia General.");
+            if (estado.TieneContrapropuestaPendiente)
+                throw new InvalidOperationException("No se puede finalizar la venta definitiva ni enviar a Análisis/Anticipo mientras exista una contrapropuesta de tarifa (#"
+                    + estado.UltimaSolicitud.SolicitudId + ") pendiente de respuesta del cliente.");
+            if (estado.EstaCerradaSinVenta)
+                throw new InvalidOperationException("La oportunidad fue cerrada sin venta por no aceptación de las condiciones tarifarias (#"
+                    + estado.UltimaSolicitud.SolicitudId + ").");
         }
 
         public static SolicitudCambioTarifaDto ObtenerSolicitudPorId(int solicitudId, int usuarioActualId)
@@ -1404,12 +1451,21 @@ namespace AspxMvc.GestionTributaria
         }
 
         private static void CalcularHonorariosConDescuentoYCargo(
-            decimal valorRecuperable, decimal tasa, decimal ivaPct, BorradorVentaTarifaDto borrador,
+            int servicioId, decimal valorRecuperable, decimal tasa, decimal ivaPct, BorradorVentaTarifaDto borrador,
             out decimal baseImp, out decimal valorIva, out decimal total)
         {
-            decimal precioBase = decimal.Round(valorRecuperable * tasa / 100m, 2, MidpointRounding.AwayFromZero);
             decimal cargo = borrador != null && borrador.CargoExtra > 0m ? borrador.CargoExtra : 0m;
             decimal descPct = borrador != null && borrador.DescuentoPorcentaje > 0m ? borrador.DescuentoPorcentaje : 0m;
+            if (OrdenesDevolucionesService.EsServicioReclamoRentaId(servicioId))
+            {
+                var resumen = OrdenesDevolucionesGestionService.CalcularResumenDevolucion(valorRecuperable, tasa, descPct, cargo, ivaPct);
+                baseImp = resumen.BaseImponible;
+                valorIva = resumen.ValorIva;
+                total = resumen.Total;
+                return;
+            }
+
+            decimal precioBase = decimal.Round(valorRecuperable * tasa / 100m, 2, MidpointRounding.AwayFromZero);
             decimal subtotal = precioBase + cargo;
             decimal desc = decimal.Round(subtotal * descPct / 100m, 2, MidpointRounding.AwayFromZero);
             baseImp = decimal.Round(Math.Max(0m, subtotal - desc), 2, MidpointRounding.AwayFromZero);

@@ -221,7 +221,7 @@ namespace AspxMvc
                 if (lblSaldo != null) lblSaldo.Text = "0";
             }
 
-            if (pnlCambioTarifaDefinitiva != null && !EsVentaDefinitivaRetencionIva())
+            if (pnlCambioTarifaDefinitiva != null && !EsVentaDefinitivaConAutorizacionTarifa())
                 pnlCambioTarifaDefinitiva.Visible = false;
             if (pnlRecurrenciaGrupo1 != null)
             {
@@ -4917,10 +4917,10 @@ namespace AspxMvc
                 && (esRetencionIva || esRentaDefinitiva || !GestionTributaria.RepositorioTramitesService.EsServicioDeTramite(servicio.descripcion)))
             {
                 decimal monto = v.validaNum(txtValorReclamo.Text);
-                decimal tasa = esRentaDefinitiva
-                    ? GestionTributaria.OrdenesDevolucionesGestionService.ObtenerTasaReclamoRenta(db, servicio, monto)
-                    : EsVentaDefinitivaRetencionIva()
-                        ? GestionTributaria.CambioTarifaAutorizacionService.ObtenerEstadoTarifaParaVenta(VentaDefinitivaDevolucionId, monto).TarifaAplicable
+                decimal tasa = EsVentaDefinitivaConAutorizacionTarifa()
+                    ? GestionTributaria.CambioTarifaAutorizacionService.ObtenerEstadoTarifaParaVenta(db, servicio.idServicio, VentaDefinitivaDevolucionId, monto).TarifaAplicable
+                    : esRentaDefinitiva
+                        ? GestionTributaria.OrdenesDevolucionesGestionService.ObtenerTasaReclamoRenta(db, servicio, monto)
                         : TasaPorMontoCotizacion(servicio, monto);
                 if (tasa > 0m)
                     txtTasa.Text = FormatoCotizacion(tasa);
@@ -6506,11 +6506,10 @@ namespace AspxMvc
                 }
 
                 GestionTributaria.ResumenEstadoTarifaVentaDto estadoTarifaRetencion = null;
-                bool esRetencionIvaDef = GestionTributaria.OrdenesDevolucionesService.EsServicioRetencionIvaId(datos.ServicioId);
-                if (esRetencionIvaDef)
+                bool aplicaAutorizacionTarifa = GestionTributaria.OrdenesDevolucionesService.EsServicioReclamoId(datos.ServicioId);
+                if (aplicaAutorizacionTarifa)
                 {
-                    int usuarioActualId = v.validaNumInt(Convert.ToString(Session["userId"]));
-                    estadoTarifaRetencion = GestionTributaria.CambioTarifaAutorizacionService.ObtenerEstadoTarifaParaVenta(ventaId, datos.ValorRecuperable, usuarioActualId);
+                    estadoTarifaRetencion = GestionTributaria.CambioTarifaAutorizacionService.ObtenerEstadoTarifaParaVenta(db, datos.ServicioId, ventaId, datos.ValorRecuperable);
                     if (!datos.VentaDefinitivaRegistradaPendienteAnticipo && estadoTarifaRetencion.UltimaSolicitud != null && estadoTarifaRetencion.UltimaSolicitud.Borrador != null)
                     {
                         var b = estadoTarifaRetencion.UltimaSolicitud.Borrador;
@@ -6528,31 +6527,27 @@ namespace AspxMvc
                 if (datos.ValorRecuperable > 0m)
                 {
                     txtValorReclamo.Text = datos.ValorRecuperable.ToString("0.00", CultureInfo.InvariantCulture);
-                    if (esRetencionIvaDef)
+                    if (aplicaAutorizacionTarifa)
                     {
-                        decimal porcentajeIva = (!datos.VentaDefinitivaRegistradaPendienteAnticipo && estadoTarifaRetencion != null && estadoTarifaRetencion.UltimaSolicitud != null && estadoTarifaRetencion.UltimaSolicitud.Borrador != null && estadoTarifaRetencion.UltimaSolicitud.Borrador.PorcentajeIva > 0m)
-                            ? estadoTarifaRetencion.UltimaSolicitud.Borrador.PorcentajeIva
+                        var solicitud = estadoTarifaRetencion.UltimaSolicitud;
+                        decimal porcentajeIva = !datos.VentaDefinitivaRegistradaPendienteAnticipo && solicitud != null
+                            ? solicitud.PorcentajeIva
                             : (datos.PorcentajeIva ?? PorcentajeIvaCotizacionActual());
-                        if (porcentajeIva <= 0m) porcentajeIva = 15m;
+                        if (esRetencionIvaPeriodo && porcentajeIva <= 0m) porcentajeIva = 15m;
                         ListItem opcionIva = ddlIva.Items.Cast<ListItem>()
                             .FirstOrDefault(item => v.validaNum(item.Value) == porcentajeIva);
                         if (opcionIva == null)
                             ddlIva.Items.Add(opcionIva = new ListItem(FormatoCotizacion(porcentajeIva) + "%", FormatoCotizacion(porcentajeIva)));
                         ddlIva.SelectedValue = opcionIva.Value;
 
-                        decimal tasaTabla = estadoTarifaRetencion != null && estadoTarifaRetencion.TarifaOriginalTabla > 0m
-                            ? estadoTarifaRetencion.TarifaOriginalTabla
-                            : CalcularTasaIvaRetencionPorMonto(datos.ValorRecuperable);
-                        decimal tasaAplicable = estadoTarifaRetencion != null && estadoTarifaRetencion.TarifaAplicable > 0m
-                            ? estadoTarifaRetencion.TarifaAplicable
-                            : tasaTabla;
-                        decimal tasa = (datos.TotalVentaRegistrada > 0m && datos.Tasa > 0m)
-                            ? datos.Tasa
-                            : (tasaAplicable > 0m ? tasaAplicable : datos.Tasa);
+                        bool usarTasaGuardada = datos.Tasa > 0m && datos.TotalVentaRegistrada > 0m
+                            && (datos.VentaDefinitivaRegistradaPendienteAnticipo || (esRetencionIvaPeriodo && solicitud == null));
+                        decimal tasa = usarTasaGuardada ? datos.Tasa : estadoTarifaRetencion.TarifaAplicable;
+                        if (esRetencionIvaPeriodo && tasa <= 0m) tasa = datos.Tasa;
                         txtTasa.Text = tasa > 0m ? FormatoCotizacion(tasa) : string.Empty;
-                        decimal valorBase = (datos.TotalVentaRegistrada > 0m && datos.Tasa > 0m)
-                            ? decimal.Round(datos.TotalVentaRegistrada / (1m + porcentajeIva / 100m), 2, MidpointRounding.AwayFromZero)
-                            : decimal.Round(datos.ValorRecuperable * tasa / 100m, 2, MidpointRounding.AwayFromZero);
+                        decimal valorBase = usarTasaGuardada && esRetencionIvaPeriodo
+                            ? decimal.Round(datos.TotalVentaRegistrada / (1m + porcentajeIva / 100m), 2, RedondeoImportesVenta())
+                            : decimal.Round(datos.ValorRecuperable * tasa / 100m, 2, RedondeoImportesVenta());
                         txtValorSolicitar.Text = FormatoCotizacion(valorBase);
                     }
                     else if (datos.ValorServicioPropuesto > 0m)
@@ -6596,7 +6591,7 @@ namespace AspxMvc
                 calculoTotal();
                 ConfigurarNegociacionConNumeros();
                 ActualizarEstadoDocumentoFirmadoVentaDefinitiva(datos.DocumentoFirmado);
-                if (esRetencionIvaDef)
+                if (aplicaAutorizacionTarifa)
                 {
                     ActualizarPanelCambioTarifaVentaDefinitiva(datos.ServicioId, datos.ValorRecuperable, estadoTarifaRetencion, datos.VentaDefinitivaRegistradaPendienteAnticipo);
                 }
@@ -6659,12 +6654,11 @@ namespace AspxMvc
                     if (!ValidarSeleccionRequisitos())
                         return;
                 }
-                if (EsVentaDefinitivaRetencionIva())
+                if (EsVentaDefinitivaConAutorizacionTarifa())
                 {
-                    decimal valorRecBase = v.validaNum(txtValorReclamo.Text);
-                    decimal tasaEnviada = v.validaNum(txtTasa.Text);
-                    decimal tarifaOficial;
-                    GestionTributaria.CambioTarifaAutorizacionService.ValidarPuedeCerrarVentaDefinitiva(ventaId, valorRecBase, tasaEnviada, out tarifaOficial);
+                    int servicioId = v.validaNumInt(ddlServicios.SelectedValue);
+                    decimal tarifaOficial = GestionTributaria.CambioTarifaAutorizacionService.ValidarPuedeCerrarVentaDefinitiva(
+                        db, servicioId, ventaId, v.validaNum(txtValorReclamo.Text), v.validaNum(txtTasa.Text));
                     txtTasa.Text = FormatoCotizacion(tarifaOficial);
                     calculaTasa(false);
                 }
@@ -6966,10 +6960,16 @@ namespace AspxMvc
             calculoTotal();
         }
 
-        private bool EsVentaDefinitivaRetencionIva()
+        protected bool EsVentaDefinitivaRetencionIva()
         {
             return EsModoVentaDefinitivaDevolucion()
                 && GestionTributaria.OrdenesDevolucionesService.EsServicioRetencionIvaId(v.validaNumInt(ddlServicios.SelectedValue));
+        }
+
+        private bool EsVentaDefinitivaConAutorizacionTarifa()
+        {
+            return EsModoVentaDefinitivaDevolucion()
+                && GestionTributaria.OrdenesDevolucionesService.EsServicioReclamoId(v.validaNumInt(ddlServicios.SelectedValue));
         }
 
         private bool EsContratoReclamoRentaDisponible()
@@ -7373,23 +7373,24 @@ namespace AspxMvc
             GestionTributaria.ResumenEstadoTarifaVentaDto estado = null, bool ventaPendienteAnticipo = false)
         {
             if (pnlCambioTarifaDefinitiva == null) return;
-            bool esRetencionIva = EsModoVentaDefinitivaDevolucion()
-                && GestionTributaria.OrdenesDevolucionesService.EsServicioRetencionIvaId(servicioId);
-            pnlCambioTarifaDefinitiva.Visible = esRetencionIva;
-            if (!esRetencionIva) return;
+            bool aplicaAutorizacion = EsModoVentaDefinitivaDevolucion()
+                && GestionTributaria.OrdenesDevolucionesService.EsServicioReclamoId(servicioId);
+            pnlCambioTarifaDefinitiva.Visible = aplicaAutorizacion;
+            if (!aplicaAutorizacion) return;
+
+            bool esRetencionIva = GestionTributaria.OrdenesDevolucionesService.EsServicioRetencionIvaId(servicioId);
 
             if (txtValorReclamo != null) txtValorReclamo.ReadOnly = true;
             if (txtTasa != null) txtTasa.ReadOnly = true;
             if (txtValorSolicitar != null) txtValorSolicitar.ReadOnly = true;
 
             int ventaId = VentaDefinitivaDevolucionId;
-            int usuarioId = v.validaNumInt(Convert.ToString(Session["userId"]));
             if (estado == null)
-                estado = GestionTributaria.CambioTarifaAutorizacionService.ObtenerEstadoTarifaParaVenta(ventaId, valorRecuperable, usuarioId);
+                estado = GestionTributaria.CambioTarifaAutorizacionService.ObtenerEstadoTarifaParaVenta(db, servicioId, ventaId, valorRecuperable);
 
             var cultura = CultureInfo.GetCultureInfo("es-EC");
             decimal ivaPct = v.validaNum(ddlIva != null ? ddlIva.SelectedValue : "15");
-            if (ivaPct <= 0m) ivaPct = 15m;
+            if (esRetencionIva && ivaPct <= 0m) ivaPct = 15m;
             decimal honBaseOrig = decimal.Round(valorRecuperable * estado.TarifaOriginalTabla / 100m, 2, MidpointRounding.AwayFromZero);
             decimal honTotOrig = decimal.Round(honBaseOrig * (1m + ivaPct / 100m), 2, MidpointRounding.AwayFromZero);
 
@@ -7499,7 +7500,7 @@ namespace AspxMvc
                             : string.Format("Autorizada por {0} el {1}. La tarifa autorizada queda bloqueada para la venta definitiva.", sol.UsuarioResolucionNombre, sol.FechaResolucionTexto));
                         lblCTResolucionDetalle.Visible = true;
                     }
-                    if (hlCTPropuestaActualizada != null && ventaId > 0)
+                    if (esRetencionIva && hlCTPropuestaActualizada != null && ventaId > 0)
                     {
                         var propAlm = GestionTributaria.PropuestaComercialRetencionIvaService.ObtenerUltimaPropuestaAlmacenada(ventaId);
                         if (propAlm != null && propAlm.AtencionId > 0)
@@ -7630,7 +7631,7 @@ namespace AspxMvc
                     ? "No se puede generar el contrato mientras exista una solicitud de cambio de tarifa pendiente."
                     : (estado.TieneContrapropuestaPendiente
                         ? "No se puede generar el contrato mientras exista una contrapropuesta pendiente de respuesta del cliente."
-                        : (estado.EstaCerradaSinVenta ? "Oportunidad cerrada sin venta." : "Generar contrato oficial desde plantilla Contrato - IVA.docx"));
+                        : (estado.EstaCerradaSinVenta ? "Oportunidad cerrada sin venta." : "Generar contrato oficial desde la plantilla de " + (esRetencionIva ? "IVA." : "Renta.")));
             }
         }
 
@@ -7653,7 +7654,7 @@ namespace AspxMvc
 
         protected void btnAceptarContrapropuesta_Click(object sender, EventArgs e)
         {
-            if (!EsVentaDefinitivaRetencionIva() || VentaDefinitivaDevolucionId <= 0) return;
+            if (!EsVentaDefinitivaConAutorizacionTarifa() || VentaDefinitivaDevolucionId <= 0) return;
             try
             {
                 int usuarioId = v.validaNumInt(Convert.ToString(Session["userId"]));
@@ -7661,7 +7662,8 @@ namespace AspxMvc
                 if (solicitudId <= 0)
                 {
                     var estPrev = GestionTributaria.CambioTarifaAutorizacionService.ObtenerEstadoTarifaParaVenta(
-                        VentaDefinitivaDevolucionId, v.validaNum(txtValorReclamo != null ? txtValorReclamo.Text : "0"), usuarioId);
+                        db, v.validaNumInt(ddlServicios.SelectedValue), VentaDefinitivaDevolucionId,
+                        v.validaNum(txtValorReclamo != null ? txtValorReclamo.Text : "0"));
                     solicitudId = estPrev.UltimaSolicitud != null ? estPrev.UltimaSolicitud.SolicitudId : 0;
                 }
 
@@ -7676,7 +7678,7 @@ namespace AspxMvc
                 ActualizarEstadoDocumentoFirmadoVentaDefinitiva();
 
                 mostrarMensaje(string.Format(CultureInfo.GetCultureInfo("es-EC"),
-                    "El cliente aceptó la contrapropuesta (#{0}). La tarifa definitiva de {1:0.##}% ha quedado aplicada y bloqueada, y la propuesta comercial formal fue actualizada.",
+                    "El cliente aceptó la contrapropuesta (#{0}). La tarifa definitiva de {1:0.##}% ha quedado aplicada y bloqueada.",
                     res.SolicitudId, tasaDef));
             }
             catch (Exception ex)
@@ -7687,7 +7689,7 @@ namespace AspxMvc
 
         protected void btnContinuarNegociandoTarifa_Click(object sender, EventArgs e)
         {
-            if (!EsVentaDefinitivaRetencionIva() || VentaDefinitivaDevolucionId <= 0) return;
+            if (!EsVentaDefinitivaConAutorizacionTarifa() || VentaDefinitivaDevolucionId <= 0) return;
             try
             {
                 int usuarioId = v.validaNumInt(Convert.ToString(Session["userId"]));
@@ -7718,7 +7720,7 @@ namespace AspxMvc
 
         protected void btnFinalizarOportunidadTarifa_Click(object sender, EventArgs e)
         {
-            if (!EsVentaDefinitivaRetencionIva() || VentaDefinitivaDevolucionId <= 0) return;
+            if (!EsVentaDefinitivaConAutorizacionTarifa() || VentaDefinitivaDevolucionId <= 0) return;
             try
             {
                 int usuarioId = v.validaNumInt(Convert.ToString(Session["userId"]));
@@ -7745,12 +7747,12 @@ namespace AspxMvc
 
         protected void btnAbrirModalCambioTarifa_Click(object sender, EventArgs e)
         {
-            if (!EsVentaDefinitivaRetencionIva() || VentaDefinitivaDevolucionId <= 0) return;
+            if (!EsVentaDefinitivaConAutorizacionTarifa() || VentaDefinitivaDevolucionId <= 0) return;
             try
             {
                 decimal valorRecuperable = v.validaNum(txtValorReclamo != null ? txtValorReclamo.Text : "0");
-                int usuarioId = v.validaNumInt(Convert.ToString(Session["userId"]));
-                var estado = GestionTributaria.CambioTarifaAutorizacionService.ObtenerEstadoTarifaParaVenta(VentaDefinitivaDevolucionId, valorRecuperable, usuarioId);
+                var estado = GestionTributaria.CambioTarifaAutorizacionService.ObtenerEstadoTarifaParaVenta(
+                    db, v.validaNumInt(ddlServicios.SelectedValue), VentaDefinitivaDevolucionId, valorRecuperable);
                 if (estado.TieneSolicitudPendiente)
                     throw new InvalidOperationException("Ya existe una solicitud de cambio de tarifa pendiente de autorización.");
                 if (estado.TieneTarifaAutorizada)
@@ -7758,7 +7760,7 @@ namespace AspxMvc
 
                 var cultura = CultureInfo.GetCultureInfo("es-EC");
                 decimal ivaPct = v.validaNum(ddlIva != null ? ddlIva.SelectedValue : "15");
-                if (ivaPct <= 0m) ivaPct = 15m;
+                if (EsVentaDefinitivaRetencionIva() && ivaPct <= 0m) ivaPct = 15m;
                 decimal honBase = decimal.Round(valorRecuperable * estado.TarifaOriginalTabla / 100m, 2, MidpointRounding.AwayFromZero);
                 decimal honTotal = decimal.Round(honBase * (1m + ivaPct / 100m), 2, MidpointRounding.AwayFromZero);
 
@@ -7787,7 +7789,7 @@ namespace AspxMvc
 
         protected void btnEnviarSolicitudCambioTarifa_Click(object sender, EventArgs e)
         {
-            if (!EsVentaDefinitivaRetencionIva() || VentaDefinitivaDevolucionId <= 0) return;
+            if (!EsVentaDefinitivaConAutorizacionTarifa() || VentaDefinitivaDevolucionId <= 0) return;
             try
             {
                 decimal tarifaSolicitada = v.validaNum(txtModalTarifaSolicitada != null ? txtModalTarifaSolicitada.Text : "0");

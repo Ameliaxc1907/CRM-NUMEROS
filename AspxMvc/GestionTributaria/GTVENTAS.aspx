@@ -3580,7 +3580,7 @@
 
                                     <asp:Panel ID="pnlCambioTarifaDefinitiva" runat="server" Visible="False" style="grid-column:1 / -1;margin-top:10px;padding:12px 14px;border:1px solid #cbd5e1;border-radius:10px;background:#f8fafc;">
                                         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
-                                            <span style="font-size:12px;font-weight:800;color:#0f172a;letter-spacing:.03em;text-transform:uppercase;">Tarifa y autorización de cambio (Retención IVA)</span>
+                                            <span style="font-size:12px;font-weight:800;color:#0f172a;letter-spacing:.03em;text-transform:uppercase;">Tarifa y autorización de cambio (<%= EsVentaDefinitivaRetencionIva() ? "Retención IVA" : "Retención Renta" %>)</span>
                                             <asp:Label ID="lblCTEstadoBadge" runat="server" style="padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;" />
                                         </div>
                                         <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;font-size:12px;margin-bottom:8px;">
@@ -3638,7 +3638,7 @@
                                             </div>
                                             <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
                                                 <asp:Button ID="btnAceptarContrapropuesta" runat="server" Text="Cliente acepta la contrapropuesta" CssClass="btn-modern" CausesValidation="False" UseSubmitBehavior="False"
-                                                    OnClientClick="return confirm('¿Confirma que el cliente ACEPTA la contrapropuesta de tarifa? Se aplicará de forma definitiva y se habilitará la propuesta comercial actualizada.');"
+                                                    OnClientClick="return confirm('¿Confirma que el cliente ACEPTA la contrapropuesta de tarifa? Se aplicará de forma definitiva.');"
                                                     OnClick="btnAceptarContrapropuesta_Click"
                                                     style="background:#059669;color:#ffffff;border:none;font-weight:700;" />
                                                 <button type="button" id="btnMostrarNoAceptaContrapropuesta" class="btn-modern"
@@ -5003,7 +5003,7 @@
                 if (!hfRec || !txtTar) return;
                 var rec = parseFloat((hfRec.value || '0').replace(',', '.')) || 0;
                 var tOrig = parseFloat((hfOrig.value || '0').replace(',', '.')) || 0;
-                var iva = parseFloat((hfIva.value || '15').replace(',', '.')) || 15;
+                var iva = parseFloat((hfIva.value || '15').replace(',', '.'));
                 var tNew = parseFloat((txtTar.value || '').trim().replace(',', '.'));
                 var fmt = function (v) { return 'USD ' + Number(v || 0).toLocaleString('es-EC', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
                 if (isNaN(tNew) || tNew <= 0 || tNew > 100) {
