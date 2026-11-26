@@ -85,6 +85,27 @@ public static class ArrastreFlujoChecks
         Sql("UPDATE dbo.GTCLIENTESSERVICIOS SET idServicio=67 WHERE sec=2230");
         Console.WriteLine("OK rutas: Empresas y Naturales, preanalisis, aceptacion, rechazo, cierre y seguimiento.");
     }
+    private static void RutasReclamoRenta()
+    {
+        foreach (int servicio in new[] {68,69})
+        {
+            Sql("UPDATE dbo.GTCLIENTESSERVICIOS SET idServicio=" + servicio + ",condicionesPago='2' WHERE sec=2230");
+            Check(!EnFlujo(), "Un Reclamo de Renta sin gestión entró a Flujo.");
+            Sql("INSERT dbo.GTOrdenDevolucionGestion(OrdenId,Etapa,Departamento,Aceptacion) VALUES(31,'EN_COBRANZA','COBRANZA','ACEPTADA')");
+            Check(!EnFlujo(), "Un Reclamo de Renta aún en Cobranza entró a Flujo.");
+            Sql("UPDATE dbo.GTOrdenDevolucionGestion SET Etapa='ACEPTADA',Departamento='ANALISIS' WHERE OrdenId=31");
+            Check(EnFlujo(), "El análisis de Reclamo de Renta con anticipo no aparece en Flujo.");
+            Sql("UPDATE dbo.GTCLIENTESSERVICIOS SET condicionesPago='1' WHERE sec=2230");
+            Check(!EnFlujo(), "El Reclamo de Renta al contado cambió de ruta.");
+            Sql("UPDATE dbo.GTCLIENTESSERVICIOS SET condicionesPago='2' WHERE sec=2230");
+            Sql("UPDATE dbo.GTOrdenDevolucionGestion SET Etapa='ORDENES_ACEPTADAS' WHERE OrdenId=31");
+            Check(!EnFlujo(), "El Reclamo de Renta completado permaneció en Flujo.");
+            Sql("DELETE dbo.GTOrdenDevolucionGestion WHERE OrdenId=31");
+        }
+        Sql("UPDATE dbo.GTCLIENTESSERVICIOS SET idServicio=67,condicionesPago=NULL WHERE sec=2230");
+        Console.WriteLine("OK rutas de Reclamo de Renta: Cobranza, Flujo y Órdenes Aceptadas.");
+    }
+
     private static ArrastrePeriodoDto Periodo()
     {
         return new ArrastrePeriodoDto { Anio=2024, Mes=1, NombrePeriodo="Enero 2024", Dec499=1575m, Dec564=465m,
@@ -155,6 +176,7 @@ public static class ArrastreFlujoChecks
     private static void SqlChecks()
     {
         RutasRetenciones();
+        RutasReclamoRenta();
         var repo=new ArrastreIvaRepository();
         repo.GuardarPeriodos(31,new List<ArrastrePeriodoDto>{Periodo()},54);
         var original=repo.ObtenerPeriodos(31).Single();

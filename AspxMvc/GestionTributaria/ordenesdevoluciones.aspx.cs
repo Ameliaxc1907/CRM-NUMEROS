@@ -202,14 +202,18 @@ namespace AspxMvc.GestionTributaria
                 btnGestionar.Visible = puedeGestionar && sinGestion && Convert.ToString(fila["Estado"]) == "PREANALISIS";
 
             Panel pnlGestion = (Panel)e.Row.FindControl("pnlGestionProcesar");
-            bool esArrastre = ArrastreIvaRepository.EsServicioAutorizado(Convert.ToInt32(fila["ServicioId"]));
+            int servicioId = Convert.ToInt32(fila["ServicioId"]);
+            bool esArrastre = ArrastreIvaRepository.EsServicioAutorizado(servicioId);
             if (pnlGestion != null)
                 pnlGestion.Visible = puedeGestionar && sinGestion && Convert.ToString(fila["Estado"]) == "PROCESAR" && !esArrastre;
             HyperLink flujo = (HyperLink)e.Row.FindControl("lnkFlujoArrastre");
             if (flujo != null)
             {
-                flujo.Visible = puedeGestionar && esArrastre && Convert.ToString(fila["Estado"]) == "PROCESAR"
-                    && (sinGestion || Convert.ToString(fila["EtapaGestion"]) == "ACEPTADA");
+                string etapa = Convert.ToString(fila["EtapaGestion"]);
+                bool analisisRentaPendiente = OrdenesDevolucionesService.EsReclamoRentaId(servicioId)
+                    && etapa == "ACEPTADA";
+                flujo.Visible = puedeGestionar && Convert.ToString(fila["Estado"]) == "PROCESAR"
+                    && (analisisRentaPendiente || (esArrastre && (sinGestion || etapa == "ACEPTADA")));
                 flujo.NavigateUrl = "~/GestionTributaria/PrincipalFlujo.aspx?servicio=" + Convert.ToInt32(fila["VentaId"]);
             }
         }

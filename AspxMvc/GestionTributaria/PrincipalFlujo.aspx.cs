@@ -1574,6 +1574,11 @@ namespace AspxMvc.GestionTributaria
                     {
                         Response.Redirect("../GestionTributaria/AnalisisArrastre.aspx?ventaId=" + cod + "&idCli=" + idCli);
                     }
+                    else if (OrdenesDevolucionesService.EsReclamoRentaId(idServParam)
+                        && OrdenesDevolucionesGestionService.EsGestionada(cod))
+                    {
+                        Response.Redirect("~/GestionTributaria/AnalisisReclamoRenta.aspx?venta=" + cod);
+                    }
                     else
                     {
                         Response.Redirect("../GestionTributaria/Inicio.aspx?idCli=" + idCli + "&idServicio=" + cod + "");

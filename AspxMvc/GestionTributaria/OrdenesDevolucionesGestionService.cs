@@ -15,12 +15,16 @@ namespace AspxMvc.GestionTributaria
         // Los consumidores usan s como alias de la venta; solo afecta órdenes del nuevo flujo.
         internal const string OrdenGestionadaSql = @"EXISTS(SELECT 1 FROM dbo.GTORDENESDEVOLUCIONES O
             JOIN dbo.GTOrdenDevolucionGestion G ON G.OrdenId=O.Id WHERE O.VentaId=s.sec)";
-        // ACEPTADA en Análisis identifica el arrastre pendiente; ORDENES_ACEPTADAS, su cierre.
+        // ACEPTADA en Análisis deja la orden en Flujo hasta completar su análisis.
+        private const string EtapaAnalisisEnFlujo = "ACEPTADA";
         internal const string VentaArrastreEnFlujoSql = @"(NOT EXISTS(SELECT 1 FROM dbo.GTORDENESDEVOLUCIONES O WHERE O.VentaId=V.sec)
             OR EXISTS(SELECT 1 FROM dbo.GTORDENESDEVOLUCIONES O
                 LEFT JOIN dbo.GTOrdenDevolucionGestion G ON G.OrdenId=O.Id
-                WHERE O.VentaId=V.sec AND V.idServicio IN (66,67) AND O.Estado='PROCESAR'
-                    AND (G.OrdenId IS NULL OR (G.Departamento='ANALISIS' AND G.Etapa='ACEPTADA'))))";
+                WHERE O.VentaId=V.sec AND O.Estado='PROCESAR'
+                    AND ((V.idServicio IN (66,67) AND G.OrdenId IS NULL)
+                        OR (G.Departamento='ANALISIS' AND G.Etapa='" + EtapaAnalisisEnFlujo + @"'
+                            AND (V.idServicio IN (66,67) OR (V.idServicio IN (68,69)
+                                AND G.Aceptacion='ACEPTADA' AND LTRIM(RTRIM(V.condicionesPago))='2'))))))";
         internal const string ServicioDevolucionLiquidacionSql = "(S.idServicio IN (68,69,97,98) OR UPPER(S.descripcion) LIKE '%RENTA%')";
         // V es la venta. 60 y 61 Grupo 2 (nuevos) cobran al aceptar propuesta; 61 Grupo 1 (antiguos) y 66-69 sin negociación cobran tras acreditación.
         internal const string CobroDevolucionHabilitadoSql = @"(V.idServicio NOT IN (60,61,66,67,68,69)
@@ -1450,16 +1454,26 @@ WHERE O.Id=@orden AND ISNULL(V.estadoEliminado,'NO')<>'SI' AND ISNULL(V.estado,'
                 db.Database.ExecuteSqlCommand("UPDATE dbo.GTORDENESDEVOLUCIONES SET Estado='PROCESAR',FechaActualizacion=GETDATE(),ActualizadoPor=@usuario WHERE Id=@orden",
                     new SqlParameter("@orden", orden.Id), new SqlParameter("@usuario", usuario));
                 venta.asignacionUsuario = orden.ResponsableAnalisisId;
-                Guardar(db, venta, orden, requiereArrastre ? "ACEPTADA" : "ORDENES_ACEPTADAS", "ANALISIS", "ACEPTADA", null, null,
-                    requiereArrastre ? "Orden aceptada enviada a Flujo para análisis de arrastre." : "Envío manual a Órdenes Aceptadas.", null, usuario);
+                bool requiereAnalisisRenta = desdeCobranza && OrdenesDevolucionesService.EsReclamoRentaId(orden.ServicioId)
+                    && EsReclamoConAnticipo(orden.ServicioId, venta.condicionesPago);
+                Guardar(db, venta, orden, requiereArrastre || requiereAnalisisRenta ? EtapaAnalisisEnFlujo : "ORDENES_ACEPTADAS",
+                    "ANALISIS", "ACEPTADA", null, null,
+                    requiereAnalisisRenta ? "Anticipo confirmado. Orden enviada a Flujo para análisis de Renta."
+                        : requiereArrastre ? "Orden aceptada enviada a Flujo para análisis de arrastre." : "Envío manual a Órdenes Aceptadas.", null, usuario);
             });
+        }
+
+        private static bool EsReclamoConAnticipo(int servicioId, string condicionesPago)
+        {
+            return OrdenesDevolucionesService.EsServicioReclamoId(servicioId)
+                && string.Equals((condicionesPago ?? string.Empty).Trim(), "2", StringComparison.Ordinal);
         }
 
         internal static bool AvanzarDesdeCobranzaSiPagada(int ventaId, int usuario)
         {
             if (ventaId <= 0) return false;
             int emisorId = usuario;
-            bool esReclamoConAnticipo = false;
+            bool esReclamoConAnticipo;
             using (var db = new Datos.DB_9AE444_facturacionAvEntities())
             {
                 var venta = db.GTCLIENTESSERVICIOS.SingleOrDefault(v => v.sec == ventaId);
@@ -1470,8 +1484,7 @@ WHERE O.Id=@orden AND ISNULL(V.estadoEliminado,'NO')<>'SI' AND ISNULL(V.estado,'
                 catch { return false; }
                 if (orden.Departamento != "COBRANZA" || orden.Etapa != "EN_COBRANZA" || orden.Aceptacion != "ACEPTADA")
                     return false;
-                esReclamoConAnticipo = OrdenesDevolucionesService.EsServicioReclamoId(orden.ServicioId)
-                    && string.Equals((venta.condicionesPago ?? string.Empty).Trim(), "2", StringComparison.OrdinalIgnoreCase);
+                esReclamoConAnticipo = EsReclamoConAnticipo(orden.ServicioId, venta.condicionesPago);
                 if (esReclamoConAnticipo)
                 {
                     if (PagoConfirmado(db, venta) <= 0m)
@@ -1508,15 +1521,15 @@ WHERE O.Id=@orden AND ISNULL(V.estadoEliminado,'NO')<>'SI' AND ISNULL(V.estado,'
             }
 
             string msgTransfer = esReclamoConAnticipo
-                ? "Anticipo verificado y asignado en Cobranza. Orden habilitada en Análisis."
+                ? "Anticipo verificado y asignado en Cobranza. Orden habilitada en Análisis → Flujo."
                 : "Pago confirmado en Cobranza. Orden habilitada en el paso 3 de Órdenes Devoluciones en Análisis.";
             Transferir(ventaId, "ANALISIS", msgTransfer, emisorId, (db, venta) =>
             {
                 var orden = Cargar(db, ventaId);
-                if (orden.Departamento != "COBRANZA" || orden.Etapa != "EN_COBRANZA" || orden.Aceptacion != "ACEPTADA")
-                    return;
-                bool reclamoConAnticipo = OrdenesDevolucionesService.EsServicioReclamoId(orden.ServicioId)
-                    && string.Equals((venta.condicionesPago ?? string.Empty).Trim(), "2", StringComparison.OrdinalIgnoreCase);
+                if (venta.estadoProceso != 11 || orden.Departamento != "COBRANZA"
+                    || orden.Etapa != "EN_COBRANZA" || orden.Aceptacion != "ACEPTADA")
+                    throw new InvalidOperationException("La orden ya no está en Cobranza.");
+                bool reclamoConAnticipo = EsReclamoConAnticipo(orden.ServicioId, venta.condicionesPago);
                 if (reclamoConAnticipo)
                 {
                     if (PagoConfirmado(db, venta) <= 0m)
@@ -1530,14 +1543,33 @@ WHERE O.Id=@orden AND ISNULL(V.estadoEliminado,'NO')<>'SI' AND ISNULL(V.estado,'
                 db.Database.ExecuteSqlCommand("UPDATE dbo.GTORDENESDEVOLUCIONES SET Estado='PROCESAR',FechaActualizacion=GETDATE(),ActualizadoPor=@usuario WHERE Id=@orden",
                     new SqlParameter("@orden", orden.Id), new SqlParameter("@usuario", emisorId));
                 venta.asignacionUsuario = orden.ResponsableAnalisisId;
-                bool requiereArrastre = ArrastreIvaRepository.EsServicioAutorizado(orden.ServicioId);
-                string etapaDestino = (reclamoConAnticipo && requiereArrastre) ? "ACEPTADA" : "ORDENES_ACEPTADAS";
-                string obsDestino = reclamoConAnticipo
-                    ? "Anticipo verificado y asignado en Cobranza: enviada automáticamente a Análisis para continuar el flujo."
-                    : "Pago confirmado en Cobranza: enviada automáticamente al paso 3 de Órdenes Devoluciones (Trámite SRI).";
-                Guardar(db, venta, orden, etapaDestino, "ANALISIS", "ACEPTADA", null, null, obsDestino, null, emisorId);
+                string etapaDestino = reclamoConAnticipo ? EtapaAnalisisEnFlujo : "ORDENES_ACEPTADAS";
+                Guardar(db, venta, orden, etapaDestino, "ANALISIS", "ACEPTADA", null, null, msgTransfer, null, emisorId);
             });
             return true;
+        }
+
+        internal static void GestionarAnalisisRenta(int ventaId, int usuario, bool finalizar)
+        {
+            using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+            using (var transaccion = db.Database.BeginTransaction())
+            {
+                var venta = HistorialDevueltasService.CargarVenta(db, ventaId);
+                Autorizar(db, venta, usuario, "ANALISIS");
+                var orden = Cargar(db, ventaId);
+                if (!OrdenesDevolucionesService.EsReclamoRentaId(orden.ServicioId)
+                    || !EsReclamoConAnticipo(orden.ServicioId, venta.condicionesPago)
+                    || (venta.estadoProceso != 2 && venta.estadoProceso != 6)
+                    || orden.Estado != OrdenesDevolucionesService.EstadoProcesar
+                    || orden.Departamento != "ANALISIS" || orden.Aceptacion != "ACEPTADA")
+                    throw new InvalidOperationException("La orden no está habilitada para el análisis de Renta.");
+
+                ExigirEtapa(orden, EtapaAnalisisEnFlujo);
+                if (finalizar)
+                    Guardar(db, venta, orden, "ORDENES_ACEPTADAS", "ANALISIS", "ACEPTADA", null, null,
+                        "Etapa provisional de análisis de Renta completada. Continúa al trámite SRI.", null, usuario);
+                transaccion.Commit();
+            }
         }
 
         internal static void ActualizarEtapaArrastre(Datos.DB_9AE444_facturacionAvEntities db, int ordenId, int usuario, bool cerrado)
