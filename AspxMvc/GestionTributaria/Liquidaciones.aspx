@@ -7,6 +7,830 @@
         .nn-liquidacion-resumen td{padding:9px 12px;border-bottom:1px solid #e2e8f0}
         .nn-liquidacion-resumen td:last-child{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
         .nn-liquidacion-resumen tr:last-child{background:#eff6ff;font-size:17px;font-weight:800;color:#1d4ed8}
+        /* Nuevo Documento Formal de Liquidación al Cliente */
+        .nn-doc-sheet {
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            border-top: 5px solid #1e3a8a;
+            border-radius: 10px;
+            padding: 24px 26px;
+            margin-bottom: 22px;
+            box-shadow: 0 6px 20px rgba(15, 23, 42, 0.06);
+        }
+        .nn-doc-topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 16px;
+            flex-wrap: wrap;
+            padding-bottom: 16px;
+            border-bottom: 1px solid #e2e8f0;
+            margin-bottom: 16px;
+        }
+        .nn-doc-brand {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            min-width: 0;
+        }
+        .nn-doc-logo {
+            height: 44px;
+            width: auto;
+            object-fit: contain;
+        }
+        .nn-doc-title {
+            margin: 0;
+            font-size: 16px;
+            font-weight: 800;
+            color: #0f172a;
+            letter-spacing: 0.01em;
+        }
+        .nn-doc-subtitle {
+            margin: 2px 0 0;
+            font-size: 11.5px;
+            font-weight: 700;
+            color: #1e40af;
+            letter-spacing: 0.03em;
+        }
+        .nn-doc-actions-bar {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .nn-btn-teal {
+            background: #0f766e;
+            color: #ffffff !important;
+            border-color: #0f766e;
+            box-shadow: 0 2px 6px rgba(15, 118, 110, 0.22);
+        }
+        .nn-btn-teal:hover {
+            background: #0d9488;
+            border-color: #0d9488;
+            color: #ffffff !important;
+            transform: translateY(-1px);
+        }
+        .nn-doc-meta-box {
+            display: grid;
+            grid-template-columns: minmax(0, 2fr) minmax(220px, 1fr);
+            gap: 14px 20px;
+            background: #f8fafc;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            padding: 14px 16px;
+            margin-bottom: 18px;
+        }
+        @media (max-width: 768px) {
+            .nn-doc-meta-box {
+                grid-template-columns: 1fr;
+            }
+        }
+        /* Vista previa documento estilo Imagen 1 */
+        .nn-doc-toolbar-ext {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            padding: 10px 14px;
+            background: #f8fafc;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            margin-bottom: 12px;
+        }
+        .nn-doc-paper {
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            padding: 20px 24px 22px;
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+        }
+        .nn-doc-v1-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            flex-wrap: wrap;
+            gap: 12px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid #0f172a;
+        }
+        .nn-doc-v1-client {
+            font-size: 16px;
+            font-weight: 800;
+            color: #0f172a;
+        }
+        .nn-doc-v1-num {
+            font-size: 15px;
+            font-weight: 700;
+            color: #0f172a;
+        }
+        .nn-doc-v1-codrow {
+            display: flex;
+            gap: 90px;
+            align-items: center;
+            padding: 8px 12px;
+            font-size: 13.5px;
+            font-weight: 800;
+            color: #0f172a;
+        }
+        .nn-doc-econ-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+            margin-bottom: 6px;
+        }
+        .nn-doc-econ-table td {
+            padding: 7px 12px;
+            color: #0f172a;
+            border: none;
+        }
+        .nn-doc-econ-table tr:nth-child(even) td {
+            background: #eef2f7;
+        }
+        .nn-doc-econ-table td:last-child {
+            text-align: right;
+            white-space: nowrap;
+            font-variant-numeric: tabular-nums;
+            font-weight: 500;
+            width: 160px;
+        }
+        .nn-doc-econ-table tr.nn-doc-row-bold td {
+            font-weight: 700;
+            background: #ffffff !important;
+        }
+        .nn-doc-econ-table tr.nn-doc-row-subtotal td {
+            background: #dfe5ed !important;
+            color: #0f172a;
+            font-weight: 800;
+            font-size: 13.5px;
+            border-top: 1.5px solid #475569;
+            border-bottom: 1.5px solid #475569;
+        }
+        .nn-doc-services-wrap {
+            overflow-x: auto;
+            margin-top: 4px;
+            margin-bottom: 8px;
+        }
+        .nn-doc-services-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12.5px;
+        }
+        .nn-doc-services-table th {
+            background: #f8fafc;
+            color: #475569;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 6px 12px;
+            border-bottom: 1px solid #cbd5e1;
+            text-align: left;
+            white-space: nowrap;
+        }
+        .nn-doc-services-table td {
+            padding: 6px 12px;
+            color: #0f172a;
+            border: none;
+        }
+        .nn-doc-services-table tbody tr:nth-child(even) td {
+            background: #eef2f7;
+        }
+        .nn-doc-services-table tfoot tr.nn-doc-srv-total td {
+            border-top: 1.5px solid #334155;
+            background: #ffffff !important;
+            color: #0f172a;
+            font-weight: 800;
+            font-size: 13px;
+            padding-top: 9px;
+            padding-bottom: 8px;
+        }
+        .nn-doc-v1-liquido {
+            background: #05a89b;
+            color: #ffffff;
+            padding: 12px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin-top: 4px;
+        }
+        .nn-doc-v1-liquido-title {
+            font-size: 18px;
+            font-weight: 800;
+            letter-spacing: 0.02em;
+        }
+        .nn-doc-v1-liquido-val {
+            font-size: 20px;
+            font-weight: 800;
+            font-variant-numeric: tabular-nums;
+        }
+        .nn-doc-v1-acceptance {
+            margin-top: 10px;
+            background: #fefce8;
+            color: #1e293b;
+            text-align: center;
+            padding: 14px 16px 22px;
+            font-size: 12.5px;
+            font-style: italic;
+        }
+        /* Etapa 5: Resumen Económico y Control Operativo */
+        .nn-ctrl-econ-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(220px, 1fr));
+            gap: 14px;
+            margin-bottom: 18px;
+        }
+        @media (max-width: 960px) {
+            .nn-ctrl-econ-grid { grid-template-columns: 1fr; }
+        }
+        .nn-ctrl-econ-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 16px 18px;
+            box-shadow: 0 1px 4px rgba(15, 23, 42, 0.05);
+            border-top: 4px solid #1e3a8a;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .nn-ctrl-econ-card.card-transfer { border-top-color: #0f766e; }
+        .nn-ctrl-econ-card.card-services { border-top-color: #2563eb; }
+        .nn-ctrl-econ-card.card-sri { border-top-color: #b45309; }
+        .nn-ctrl-econ-label {
+            font-size: 11.5px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: #475569;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+        .nn-ctrl-econ-val {
+            font-size: 24px;
+            font-weight: 800;
+            color: #0f172a;
+            font-variant-numeric: tabular-nums;
+            line-height: 1.2;
+        }
+        .nn-ctrl-econ-card.card-transfer .nn-ctrl-econ-val { color: #0f766e; }
+        .nn-ctrl-econ-card.card-services .nn-ctrl-econ-val { color: #1d4ed8; }
+        .nn-ctrl-econ-card.card-sri .nn-ctrl-econ-val { color: #92400e; font-size: 18px; }
+        .nn-ctrl-econ-sub {
+            font-size: 12px;
+            color: #475569;
+            line-height: 1.4;
+        }
+        .nn-ctrl-split-list {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            margin-top: 4px;
+            padding-top: 6px;
+            border-top: 1px dashed #e2e8f0;
+            font-size: 12px;
+            color: #334155;
+        }
+        .nn-ctrl-split-item {
+            display: flex;
+            justify-content: space-between;
+            gap: 8px;
+            font-variant-numeric: tabular-nums;
+        }
+        .nn-badge-info {
+            background: #e0f2fe;
+            color: #0369a1;
+        }
+        .nn-badge-danger {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+        .nn-num-col {
+            text-align: right !important;
+            white-space: nowrap;
+            font-variant-numeric: tabular-nums;
+        }
+        .nn-pager td {
+            padding: 10px 8px !important;
+            background: #f8fafc !important;
+            text-align: right !important;
+        }
+        .nn-pager table { display: inline-table; margin: 0; }
+        .nn-pager a, .nn-pager span {
+            display: inline-block;
+            padding: 4px 10px;
+            margin: 0 2px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 700;
+            border: 1px solid #cbd5e1;
+            text-decoration: none;
+            color: #334155;
+            background: #ffffff;
+        }
+        .nn-pager span {
+            background: #1e3a8a;
+            border-color: #1e3a8a;
+            color: #ffffff;
+        }
+        .nn-grid th a {
+            color: #1e293b;
+            text-decoration: none;
+        }
+        .nn-grid th a:hover {
+            color: #2563eb;
+            text-decoration: underline;
+        }
+        .nn-doc-econ-table tr.nn-doc-row-neg td {
+            color: #991b1b;
+        }
+        .nn-doc-econ-table tr.nn-doc-row-subtotal td {
+            background: #eff6ff !important;
+            color: #1d4ed8;
+            font-weight: 800;
+            font-size: 13.5px;
+            border-top: 1.5px solid #93c5fd;
+            border-bottom: 1.5px solid #93c5fd;
+        }
+        .nn-doc-services-wrap {
+            overflow-x: auto;
+            border: 1px solid #cbd5e1;
+            border-top: none;
+            border-radius: 0 0 6px 6px;
+            margin-bottom: 16px;
+        }
+        .nn-doc-services-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12.5px;
+        }
+        .nn-doc-services-table th {
+            background: #f1f5f9;
+            color: #1e3a8a;
+            font-size: 11px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+            padding: 8px 10px;
+            border-bottom: 1.5px solid #cbd5e1;
+            text-align: left;
+            white-space: nowrap;
+        }
+        .nn-doc-services-table td {
+            padding: 8px 10px;
+            border-bottom: 1px solid #e2e8f0;
+            vertical-align: middle;
+            color: #0f172a;
+        }
+        .nn-doc-services-table tbody tr:nth-child(even) td {
+            background: #f8fafc;
+        }
+        .nn-doc-services-table tbody tr.nn-doc-srv-principal td {
+            background: #f0f9ff;
+        }
+        .nn-doc-srv-tag {
+            display: inline-block;
+            margin-top: 2px;
+            font-size: 10.5px;
+            color: #64748b;
+            font-weight: 600;
+        }
+        .nn-doc-period-pill {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 999px;
+            background: #e0f2fe;
+            color: #0369a1;
+            font-size: 11px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+        .nn-doc-services-table tfoot td {
+            background: #f8fafc;
+            font-size: 12px;
+            color: #475569;
+            padding: 7px 10px;
+            border-top: 1px solid #cbd5e1;
+        }
+        .nn-doc-services-table tfoot tr.nn-doc-srv-total td {
+            background: #fef2f2;
+            color: #991b1b;
+            font-weight: 800;
+            font-size: 13px;
+            border-top: 1.5px solid #fca5a5;
+        }
+        .nn-doc-liquido-box {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+            flex-wrap: wrap;
+            background: linear-gradient(135deg, #0f766e 0%, #0d9488 100%);
+            color: #ffffff;
+            border-radius: 8px;
+            padding: 16px 20px;
+            margin-bottom: 14px;
+            box-shadow: 0 4px 12px rgba(15, 118, 110, 0.22);
+        }
+        .nn-doc-liquido-title {
+            font-size: 15px;
+            font-weight: 800;
+            letter-spacing: 0.03em;
+            text-transform: uppercase;
+        }
+        .nn-doc-liquido-sub {
+            font-size: 11.5px;
+            color: #ccfbf1;
+            margin-top: 2px;
+        }
+        .nn-doc-liquido-val {
+            font-size: 22px;
+            font-weight: 800;
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+        }
+        .nn-doc-bank-box {
+            background: #f8fafc;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            padding: 10px 14px;
+            font-size: 12px;
+            color: #1e293b;
+            margin-bottom: 12px;
+        }
+        .nn-doc-acceptance {
+            background: #f0fdf4;
+            border: 1px solid #86efac;
+            color: #166534;
+            border-radius: 6px;
+            padding: 10px 14px;
+            font-size: 12.5px;
+            font-weight: 700;
+            text-align: center;
+        }
+        .nn-doc-draft-warn {
+            background: #fffbeb;
+            border: 1px solid #fcd34d;
+            color: #92400e;
+            border-radius: 6px;
+            padding: 8px 12px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-bottom: 12px;
+        }
+        /* Administración de servicios y modales Etapa 3 */
+        .nn-principal-callout {
+            background: #f0f9ff;
+            border: 1px solid #bae6fd;
+            border-left: 4px solid #0284c7;
+            border-radius: 8px;
+            padding: 12px 14px;
+            margin-bottom: 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .nn-principal-callout-tag {
+            display: inline-block;
+            font-size: 10px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            background: #e0f2fe;
+            color: #0369a1;
+            padding: 2px 8px;
+            border-radius: 999px;
+            margin-bottom: 4px;
+        }
+        .nn-badge-cartera {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-size: 10.5px;
+            font-weight: 700;
+            background: #dbeafe;
+            color: #1e40af;
+            white-space: nowrap;
+        }
+        .nn-badge-manual {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-size: 10.5px;
+            font-weight: 700;
+            background: #fef3c7;
+            color: #92400e;
+            white-space: nowrap;
+        }
+        .nn-btn-edit-outline {
+            background: #ffffff;
+            color: #0284c7 !important;
+            border: 1px solid #7dd3fc;
+        }
+        .nn-btn-edit-outline:hover {
+            background: #f0f9ff;
+            border-color: #0284c7;
+        }
+        .nn-btn-danger-outline {
+            background: #ffffff;
+            color: #dc2626 !important;
+            border: 1px solid #fca5a5;
+        }
+        .nn-btn-danger-outline:hover {
+            background: #fef2f2;
+            border-color: #dc2626;
+        }
+        .nn-btn-danger {
+            background: #dc2626;
+            color: #ffffff !important;
+            border-color: #dc2626;
+        }
+        .nn-btn-danger:hover {
+            background: #b91c1c;
+            border-color: #b91c1c;
+        }
+        .nn-modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.58);
+            backdrop-filter: blur(3px);
+            z-index: 99990;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+        .nn-modal-card {
+            background: #ffffff;
+            border-radius: 12px;
+            border: 1px solid #cbd5e1;
+            box-shadow: 0 24px 60px rgba(15, 23, 42, 0.32);
+            width: min(640px, 100%);
+            max-height: calc(100vh - 32px);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .nn-modal-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 14px 20px;
+            background: #f8fafc;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .nn-modal-head h4 {
+            margin: 0;
+            font-size: 15px;
+            font-weight: 800;
+            color: #1e3a8a;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .nn-modal-close {
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            color: #475569;
+            font-size: 16px;
+            font-weight: 700;
+            line-height: 1;
+            padding: 4px 10px;
+            cursor: pointer;
+        }
+        .nn-modal-close:hover {
+            background: #f1f5f9;
+            color: #0f172a;
+        }
+        .nn-modal-body {
+            padding: 18px 20px;
+            overflow-y: auto;
+            display: grid;
+            gap: 14px;
+        }
+        .nn-modal-info-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 12px;
+            font-size: 12.5px;
+        }
+        @media (max-width: 560px) {
+            .nn-modal-info-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        .nn-modal-foot {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            flex-wrap: wrap;
+            padding: 12px 20px;
+            background: #f8fafc;
+            border-top: 1px solid #e2e8f0;
+        }
+        .nn-lock-banner {
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            color: #991b1b;
+            border-radius: 8px;
+            padding: 10px 14px;
+            font-size: 12.5px;
+            font-weight: 600;
+            margin-bottom: 12px;
+        }
+        /* Vista general modernizada Etapa 4 */
+        .nn-page-shell {
+            width: 100%;
+            max-width: 1520px;
+            margin: 0 auto;
+        }
+        .nn-hero-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 14px;
+            background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+            border: 1px solid #cbd5e1;
+            border-left: 5px solid #1e3a8a;
+            border-radius: 12px;
+            padding: 18px 22px;
+            margin-bottom: 18px;
+            box-shadow: 0 3px 10px rgba(15, 23, 42, 0.04);
+        }
+        .nn-hero-title {
+            margin: 0;
+            font-size: 20px;
+            font-weight: 800;
+            color: #1e3a8a;
+            letter-spacing: -0.01em;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .nn-hero-sub {
+            margin: 4px 0 0;
+            font-size: 13px;
+            color: #475569;
+        }
+        .nn-hero-meta {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .nn-updated-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 12px;
+            border-radius: 999px;
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            color: #1e40af;
+            font-size: 11.5px;
+            font-weight: 700;
+        }
+        .nn-nav-tabs {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            border-bottom: 2px solid #cbd5e1;
+            margin-bottom: 18px;
+        }
+        .nn-nav-tab {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 18px;
+            font-size: 13.5px;
+            font-weight: 700;
+            color: #64748b;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-bottom: none;
+            border-radius: 8px 8px 0 0;
+            cursor: pointer;
+            margin-bottom: -2px;
+            transition: all 0.15s ease;
+        }
+        .nn-nav-tab:hover {
+            color: #1e3a8a;
+            background: #ffffff;
+        }
+        .nn-nav-tab.active {
+            color: #1e3a8a;
+            background: #ffffff;
+            border-color: #cbd5e1;
+            border-top: 3px solid #2563eb;
+            border-bottom: 2px solid #ffffff;
+        }
+        .nn-tab-pill-soon {
+            font-size: 10px;
+            font-weight: 800;
+            text-transform: uppercase;
+            padding: 2px 7px;
+            border-radius: 999px;
+            background: #e2e8f0;
+            color: #475569;
+        }
+        .nn-kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 14px;
+            margin-bottom: 18px;
+        }
+        @media (max-width: 1024px) {
+            .nn-kpi-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+        @media (max-width: 580px) {
+            .nn-kpi-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        .nn-kpi-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-top: 4px solid #1e3a8a;
+            border-radius: 10px;
+            padding: 14px 16px;
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .nn-kpi-card.kpi-pending { border-top-color: #d97706; }
+        .nn-kpi-card.kpi-done { border-top-color: #15803d; }
+        .nn-kpi-card.kpi-warn { border-top-color: #dc2626; }
+        .nn-kpi-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 11px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: #475569;
+        }
+        .nn-kpi-val {
+            font-size: 26px;
+            font-weight: 800;
+            color: #0f172a;
+            line-height: 1.15;
+            font-variant-numeric: tabular-nums;
+        }
+        .nn-kpi-card.kpi-total .nn-kpi-val { color: #1e3a8a; }
+        .nn-kpi-card.kpi-pending .nn-kpi-val { color: #b45309; }
+        .nn-kpi-card.kpi-done .nn-kpi-val { color: #15803d; }
+        .nn-kpi-card.kpi-warn .nn-kpi-val { color: #b91c1c; }
+        .nn-kpi-sub {
+            font-size: 11.5px;
+            color: #64748b;
+            line-height: 1.3;
+        }
+        .nn-selected-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px 18px;
+            background: #f0f9ff;
+            border: 1px solid #bae6fd;
+            border-radius: 10px;
+            padding: 12px 16px;
+            margin-bottom: 18px;
+        }
+        .nn-collapsible-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            cursor: pointer;
+            user-select: none;
+            font-size: 13.5px;
+            font-weight: 700;
+            color: #1e40af;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .nn-collapsible-body {
+            padding-top: 16px;
+        }
+        .nn-badge-warn {
+            background: #fee2e2;
+            color: #991b1b;
+        }
         .nn-card {
             background: #ffffff;
             border-radius: 12px;
@@ -59,25 +883,41 @@
             background: #f8fafc;
         }
         /* Tabla principal liquidaciones */
+        .nn-grid-scroll {
+            width: 100%;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+        }
         .nn-grid-liq {
-            min-width: 1400px;
+            width: 100%;
+            min-width: 1560px;
+            table-layout: auto;
         }
         .nn-grid-liq th {
             white-space: nowrap;
             font-size: 12px;
-            padding: 9px 12px;
+            padding: 10px 12px;
             vertical-align: middle;
         }
         .nn-grid-liq td {
             font-size: 12px;
-            padding: 8px 12px;
+            padding: 9px 12px;
             vertical-align: middle;
             white-space: nowrap;
+            line-height: 1.35;
         }
         .nn-grid-liq td.wrap-cell {
             white-space: normal;
-            word-break: break-word;
+            word-break: normal;
+            overflow-wrap: normal;
         }
+        .nn-col-cliente { min-width: 220px; max-width: 280px; }
+        .nn-col-servicio { min-width: 270px; max-width: 340px; }
+        .nn-col-institucion { min-width: 145px; }
+        .nn-col-periodo { min-width: 125px; }
+        .nn-col-contestacion { min-width: 185px; }
         .nn-btn {
             display: inline-flex;
             align-items: center;
@@ -274,13 +1114,23 @@
 <asp:Content ID="Content2" ContentPlaceHolderID="MainContent" runat="server">
 <asp:UpdatePanel ID="upLiquidaciones" runat="server" UpdateMode="Conditional">
 <ContentTemplate>
-    <div style="margin-bottom: 20px;">
-        <h2 style="font-size: 22px; font-weight: 700; color: #1e3a8a; margin: 0 0 6px 0;">
-            <i class="bi bi-cash-coin" style="color:#2563eb;"></i> Preparación de Liquidaciones al Cliente
-        </h2>
-        <p style="font-size: 13px; color: #64748b; margin: 0;">
-            Etapa de cobranza y transferencias: Deducción de valores pendientes, registro de cuentas bancarias, control de pagos y cierre definitivo.
-        </p>
+<div class="nn-page-shell">
+    <!-- ENCABEZADO PRINCIPAL -->
+    <div class="nn-hero-header">
+        <div>
+            <h2 class="nn-hero-title">
+                <i class="bi bi-cash-coin" style="color:#2563eb;"></i> NÚMEROS ASESORES | GESTIÓN DE LIQUIDACIONES
+            </h2>
+            <p class="nn-hero-sub">
+                Emisión de liquidaciones al cliente, deducción de servicios y cartera, descarga en PDF y control de transferencias.
+            </p>
+        </div>
+        <div class="nn-hero-meta">
+            <span class="nn-updated-pill">
+                <i class="bi bi-clock"></i> <asp:Label ID="lblUltimaActualizacion" runat="server" Text="Actualizado: —" />
+            </span>
+            <asp:Button ID="btnActualizarVista" runat="server" Text="Actualizar" CssClass="nn-btn nn-btn-outline nn-btn-sm" CausesValidation="false" OnClick="btnBuscar_Click" />
+        </div>
     </div>
 
     <!-- MENSAJES DE ALERTA -->
@@ -290,47 +1140,122 @@
         </div>
     </asp:Panel>
 
-    <!-- BANDEJA DE LIQUIDACIONES -->
-    <div class="nn-card">
-        <div class="nn-card-title">
-            <i class="bi bi-wallet2"></i> Bandeja de Liquidaciones Negociadas
+    <!-- NAVEGACIÓN POR PESTAÑAS -->
+    <asp:HiddenField ID="hfTabActiva" runat="server" Value="emision" />
+    <div class="nn-nav-tabs" role="tablist">
+        <button type="button" id="tabBtnEmision" class="nn-nav-tab active" onclick="nnCambiarTab('emision');">
+            <i class="bi bi-file-earmark-text"></i> Emisión y Documento de Liquidación
+        </button>
+        <button type="button" id="tabBtnControl" class="nn-nav-tab" onclick="nnCambiarTab('control');">
+            <i class="bi bi-bar-chart-line"></i> Totales Pendientes y Control Operativo
+            <asp:Label ID="lblTabControlBadge" runat="server" CssClass="nn-tab-pill-soon" Text="0" />
+        </button>
+    </div>
+
+    <!-- PESTAÑA 1: EMISIÓN Y DOCUMENTO DE LIQUIDACIÓN -->
+    <asp:Panel ID="pnlTabEmision" runat="server">
+        <!-- TARJETAS DE INDICADORES GENERALES (CLICKEABLES PARA FILTRAR) -->
+        <div class="nn-kpi-grid">
+            <asp:LinkButton ID="btnKpiTotal" runat="server" CausesValidation="false" CommandName="FiltrarSituacion" CommandArgument="TODOS" OnCommand="FiltrarPorAccesoRapido_Command" CssClass="nn-kpi-card kpi-total" style="text-decoration:none; cursor:pointer; display:block;">
+                <div class="nn-kpi-head">
+                    <span>Total de Liquidaciones</span>
+                    <i class="bi bi-collection" style="color:#1e3a8a; font-size:15px;"></i>
+                </div>
+                <div class="nn-kpi-val"><asp:Label ID="lblKpiTotal" runat="server" Text="0" /></div>
+                <div class="nn-kpi-sub">Universo filtrado en bandeja</div>
+            </asp:LinkButton>
+            <asp:LinkButton ID="btnKpiPendientes" runat="server" CausesValidation="false" CommandName="FiltrarSituacion" CommandArgument="PENDIENTES" OnCommand="FiltrarPorAccesoRapido_Command" CssClass="nn-kpi-card kpi-pending" style="text-decoration:none; cursor:pointer; display:block;">
+                <div class="nn-kpi-head">
+                    <span>Pendientes</span>
+                    <i class="bi bi-hourglass-split" style="color:#d97706; font-size:15px;"></i>
+                </div>
+                <div class="nn-kpi-val"><asp:Label ID="lblKpiPendientes" runat="server" Text="0" /></div>
+                <div class="nn-kpi-sub">Pendientes de transferencia / cierre</div>
+            </asp:LinkButton>
+            <asp:LinkButton ID="btnKpiRealizadas" runat="server" CausesValidation="false" CommandName="FiltrarSituacion" CommandArgument="FINALIZADOS" OnCommand="FiltrarPorAccesoRapido_Command" CssClass="nn-kpi-card kpi-done" style="text-decoration:none; cursor:pointer; display:block;">
+                <div class="nn-kpi-head">
+                    <span>Realizadas</span>
+                    <i class="bi bi-check-circle-fill" style="color:#15803d; font-size:15px;"></i>
+                </div>
+                <div class="nn-kpi-val"><asp:Label ID="lblKpiRealizadas" runat="server" Text="0" /></div>
+                <div class="nn-kpi-sub">Finalizadas o acreditadas (F)</div>
+            </asp:LinkButton>
+            <asp:LinkButton ID="btnKpiConNovedad" runat="server" CausesValidation="false" CommandName="FiltrarSituacion" CommandArgument="DEVUELTA_COBRANZAS" OnCommand="FiltrarPorAccesoRapido_Command" CssClass="nn-kpi-card kpi-warn" style="text-decoration:none; cursor:pointer; display:block;">
+                <div class="nn-kpi-head">
+                    <span>Con Novedad</span>
+                    <i class="bi bi-exclamation-diamond-fill" style="color:#dc2626; font-size:15px;"></i>
+                </div>
+                <div class="nn-kpi-val"><asp:Label ID="lblKpiConNovedad" runat="server" Text="0" /></div>
+                <div class="nn-kpi-sub"><asp:Label ID="lblKpiNovedadNota" runat="server" Text="Devoluciones u observaciones reales" /></div>
+            </asp:LinkButton>
         </div>
 
-        <div class="nn-filters">
-            <div class="nn-field" style="flex: 1; min-width: 250px;">
-                <label>Buscar por Cliente, RUC, Trámite, ID Liquidación o Resolución</label>
-                <asp:TextBox ID="txtFiltroTexto" runat="server" CssClass="nn-input" placeholder="Ej. AZURIAN, 22769, 117012026..." />
-            </div>
-            <div class="nn-field">
-                <label>Estado Liquidación</label>
-                <asp:DropDownList ID="ddlFiltroEstado" runat="server" CssClass="nn-input">
-                    <asp:ListItem Value="TODOS" Text="Todas las liquidaciones" />
-                    <asp:ListItem Value="PENDIENTES" Text="Pendientes de transferencia" Selected="True" />
-                    <asp:ListItem Value="FINALIZADOS" Text="Transferidas / Finalizadas (F)" />
-                </asp:DropDownList>
-            </div>
-            <div class="nn-field">
-                <label>Servicio</label>
-                <asp:DropDownList ID="ddlFiltroServicio" runat="server" CssClass="nn-input">
-                    <asp:ListItem Value="" Text="Todos los servicios autorizados" />
-                    <asp:ListItem Value="DEVOLUCION DE RETENCION EN LA FUENTE DE IVA EMPRESAS" Text="1. Devolución de Retención en la Fuente de IVA Empresas" />
-                    <asp:ListItem Value="DEVOLUCION DE RETENCION EN LA FUENTE DE IVA NATURALES" Text="2. Devolución de Retención en la Fuente de IVA Naturales" />
-                    <asp:ListItem Value="RECLAMO DE RENTA EMPRESAS" Text="3. Reclamo de Renta Empresas" />
-                    <asp:ListItem Value="RECLAMO DE RENTA NATURALES" Text="4. Reclamo de Renta Naturales" />
-                </asp:DropDownList>
-            </div>
-            <div class="nn-field">
-                <asp:Button ID="btnBuscar" runat="server" Text="Filtrar" CssClass="nn-btn nn-btn-primary nn-btn-search" CausesValidation="false" OnClick="btnBuscar_Click" />
-            </div>
-            <div class="nn-field">
-                <asp:Button ID="btnLimpiar" runat="server" Text="Limpiar" CssClass="nn-btn nn-btn-secondary nn-btn-clear" CausesValidation="false" OnClick="btnLimpiar_Click" />
-            </div>
-            <div class="nn-field" style="margin-left: auto;">
-                <button type="button" id="btnToggleHistoricoFinalizados" class="nn-btn nn-btn-secondary" onclick="toggleHistoricoFinalizados();" style="display:inline-flex; align-items:center; gap:8px;">
+        <!-- SELECCIÓN DE CLIENTE Y LIQUIDACIÓN -->
+        <div class="nn-card">
+            <div class="nn-card-title" style="justify-content:space-between; flex-wrap:wrap;">
+                <span><i class="bi bi-wallet2"></i> Selección de Cliente y Liquidación</span>
+                <button type="button" id="btnToggleHistoricoFinalizados" class="nn-btn nn-btn-secondary nn-btn-sm" onclick="toggleHistoricoFinalizados();" style="display:inline-flex; align-items:center; gap:6px;">
                     <i class="bi bi-clock-history"></i> Histórico Transferidas (<span id="lblCountFinalizadosSpan"><asp:Literal ID="litCountFinalizados" runat="server">0</asp:Literal></span>)
                 </button>
             </div>
-        </div>
+
+            <div class="nn-filters">
+                <div class="nn-field" style="flex: 1.4; min-width: 240px;">
+                    <label>Buscar por Cliente, Código, RUC, Trámite o Liquidación</label>
+                    <asp:TextBox ID="txtFiltroTexto" runat="server" CssClass="nn-input" placeholder="Ej. AZURIAN, 22769, 117012026..." />
+                </div>
+                <div class="nn-field" style="min-width: 220px;">
+                    <label>Estado / Situación</label>
+                    <asp:DropDownList ID="ddlFiltroEstado" runat="server" CssClass="nn-input" AutoPostBack="true" OnSelectedIndexChanged="ddlFiltroEstado_SelectedIndexChanged">
+                        <asp:ListItem Value="TODOS" Text="Todas las liquidaciones" />
+                        <asp:ListItem Value="PENDIENTES" Text="Pendientes de cierre (todas)" Selected="True" />
+                        <asp:ListItem Value="DEVUELTA_COBRANZAS" Text="Devueltas por Comercial (corregir)" />
+                        <asp:ListItem Value="PENDIENTE_PREPARAR" Text="Pendientes de preparar (Cobranza)" />
+                        <asp:ListItem Value="LISTA_REMITIR" Text="Preparadas / Listas p/ remitir" />
+                        <asp:ListItem Value="ENVIADA_COMERCIAL" Text="Enviadas a Comercial" />
+                        <asp:ListItem Value="EN_PROCESO_POST" Text="Aceptadas / En Contabilidad" />
+                        <asp:ListItem Value="FINALIZADOS" Text="Transferidas / Finalizadas (F)" />
+                    </asp:DropDownList>
+                </div>
+                <div class="nn-field" style="min-width: 220px;">
+                    <label>Servicio</label>
+                    <asp:DropDownList ID="ddlFiltroServicio" runat="server" CssClass="nn-input">
+                        <asp:ListItem Value="" Text="Todos los servicios autorizados" />
+                        <asp:ListItem Value="DEVOLUCION DE RETENCION EN LA FUENTE DE IVA EMPRESAS" Text="1. Devolución de Retención en la Fuente de IVA Empresas" />
+                        <asp:ListItem Value="DEVOLUCION DE RETENCION EN LA FUENTE DE IVA NATURALES" Text="2. Devolución de Retención en la Fuente de IVA Naturales" />
+                        <asp:ListItem Value="RECLAMO DE RENTA EMPRESAS" Text="3. Reclamo de Renta Empresas" />
+                        <asp:ListItem Value="RECLAMO DE RENTA NATURALES" Text="4. Reclamo de Renta Naturales" />
+                    </asp:DropDownList>
+                </div>
+                <div class="nn-field">
+                    <asp:Button ID="btnBuscar" runat="server" Text="Filtrar" CssClass="nn-btn nn-btn-primary nn-btn-search" CausesValidation="false" OnClick="btnBuscar_Click" />
+                </div>
+                <div class="nn-field">
+                    <asp:Button ID="btnLimpiar" runat="server" Text="Limpiar" CssClass="nn-btn nn-btn-secondary nn-btn-clear" CausesValidation="false" OnClick="btnLimpiar_Click" />
+                </div>
+            </div>
+
+            <div class="nn-filters" style="margin-top:-8px; padding:12px 16px; background:#ffffff;">
+                <div class="nn-field" style="flex: 1; min-width: 280px;">
+                    <label>Selector directo de liquidación</label>
+                    <asp:DropDownList ID="ddlSelectorRapido" runat="server" CssClass="nn-input" AutoPostBack="true" OnSelectedIndexChanged="ddlSelectorRapido_SelectedIndexChanged" />
+                </div>
+            </div>
+
+            <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px; font-size:12px;">
+                <asp:LinkButton ID="btnChipPorPreparar" runat="server" CausesValidation="false" CommandName="FiltrarSituacion" CommandArgument="PENDIENTE_PREPARAR" OnCommand="FiltrarPorAccesoRapido_Command" CssClass="nn-badge nn-badge-pending" style="text-decoration:none; cursor:pointer;">
+                    Por preparar: <strong><asp:Label ID="lblBandejaPorPreparar" runat="server" Text="0" /></strong>
+                </asp:LinkButton>
+                <asp:LinkButton ID="btnChipListasRemitir" runat="server" CausesValidation="false" CommandName="FiltrarSituacion" CommandArgument="LISTA_REMITIR" OnCommand="FiltrarPorAccesoRapido_Command" CssClass="nn-badge nn-badge-info" style="text-decoration:none; cursor:pointer;">
+                    Listas p/ remitir: <strong><asp:Label ID="lblBandejaListasRemitir" runat="server" Text="0" /></strong>
+                </asp:LinkButton>
+                <asp:LinkButton ID="btnChipEnviadasComercial" runat="server" CausesValidation="false" CommandName="FiltrarSituacion" CommandArgument="ENVIADA_COMERCIAL" OnCommand="FiltrarPorAccesoRapido_Command" CssClass="nn-badge nn-badge-info" style="background:#ede9fe; color:#5b21b6; text-decoration:none; cursor:pointer;">
+                    Enviadas a Comercial: <strong><asp:Label ID="lblBandejaEnviadasComercial" runat="server" Text="0" /></strong>
+                </asp:LinkButton>
+                <asp:LinkButton ID="btnChipDevueltas" runat="server" CausesValidation="false" CommandName="FiltrarSituacion" CommandArgument="DEVUELTA_COBRANZAS" OnCommand="FiltrarPorAccesoRapido_Command" CssClass="nn-badge nn-badge-danger" style="text-decoration:none; cursor:pointer;">
+                    Devueltas p/ corrección: <strong><asp:Label ID="lblBandejaDevueltas" runat="server" Text="0" /></strong>
+                </asp:LinkButton>
+            </div>
 
         <!-- PANEL DESPLEGABLE HISTÓRICO FINALIZADAS -->
         <div id="pnlHistoricoFinalizados" style="display:none; margin-bottom: 20px; border: 1.5px solid #86efac; border-radius: 10px; background: #f0fdf4; padding: 14px; box-shadow: 0 2px 6px rgba(22,101,52,0.06);">
@@ -374,32 +1299,37 @@
         </div>
 
         <!-- GRILLA PRINCIPAL DE LIQUIDACIONES -->
-        <div style="overflow-x: auto;">
+        <div class="nn-grid-scroll">
             <asp:GridView ID="gvLiquidaciones" runat="server" AutoGenerateColumns="false"
                 CssClass="nn-grid nn-grid-liq" EmptyDataText="No se encontraron liquidaciones negociadas."
                 OnRowCommand="gvLiquidaciones_RowCommand"
                 style="width:100%;">
                 <Columns>
                     <asp:BoundField DataField="CodigoCliente" HeaderText="Cód. Cliente"
-                        HeaderStyle-HorizontalAlign="Center" HeaderStyle-Width="75px"
+                        HeaderStyle-HorizontalAlign="Center" HeaderStyle-Width="78px"
                         ItemStyle-HorizontalAlign="Center" ItemStyle-Font-Bold="true" />
                     <asp:BoundField DataField="Cliente" HeaderText="Cliente"
-                        HeaderStyle-Width="160px" />
+                        HeaderStyle-Width="230px" HeaderStyle-CssClass="nn-col-cliente"
+                        ItemStyle-CssClass="wrap-cell nn-col-cliente" />
                     <asp:BoundField DataField="Ruc" HeaderText="RUC / C.I."
-                        HeaderStyle-Width="110px" />
+                        HeaderStyle-Width="115px" />
                     <asp:BoundField DataField="TipoTramite" HeaderText="Servicio"
-                        HeaderStyle-Width="150px" />
+                        HeaderStyle-Width="270px" HeaderStyle-CssClass="nn-col-servicio"
+                        ItemStyle-CssClass="wrap-cell nn-col-servicio" />
                     <asp:BoundField DataField="Institucion" HeaderText="Institución"
-                        HeaderStyle-Width="90px" HeaderStyle-HorizontalAlign="Center"
-                        ItemStyle-HorizontalAlign="Center" />
+                        HeaderStyle-Width="145px" HeaderStyle-HorizontalAlign="Center"
+                        HeaderStyle-CssClass="nn-col-institucion"
+                        ItemStyle-HorizontalAlign="Center" ItemStyle-CssClass="wrap-cell nn-col-institucion" />
                     <asp:BoundField DataField="FechaIngreso" HeaderText="Fecha Ingreso"
                         HeaderStyle-Width="95px" HeaderStyle-HorizontalAlign="Center"
                         ItemStyle-HorizontalAlign="Center" />
                     <asp:BoundField DataField="Periodo" HeaderText="Periodo"
-                        HeaderStyle-Width="80px" HeaderStyle-HorizontalAlign="Center"
-                        ItemStyle-HorizontalAlign="Center" />
+                        HeaderStyle-Width="125px" HeaderStyle-HorizontalAlign="Center"
+                        HeaderStyle-CssClass="nn-col-periodo"
+                        ItemStyle-HorizontalAlign="Center" ItemStyle-CssClass="nn-col-periodo" />
                     <asp:BoundField DataField="Contestacion" HeaderText="Contestación"
-                        HeaderStyle-Width="160px" ItemStyle-Font-Bold="true" />
+                        HeaderStyle-Width="185px" HeaderStyle-CssClass="nn-col-contestacion"
+                        ItemStyle-Font-Bold="true" ItemStyle-CssClass="nn-col-contestacion" />
                     <asp:BoundField DataField="ValorAprobado" HeaderText="Val. Aprobado ($)"
                         DataFormatString="{0:N2}" HeaderStyle-Width="105px"
                         HeaderStyle-HorizontalAlign="Right" ItemStyle-HorizontalAlign="Right" />
@@ -416,12 +1346,16 @@
                         DataFormatString="{0:N2}" HeaderStyle-Width="90px"
                         HeaderStyle-HorizontalAlign="Right" ItemStyle-HorizontalAlign="Right"
                         ItemStyle-Font-Bold="true" />
-                    <asp:TemplateField HeaderText="Estado" HeaderStyle-Width="95px"
+                    <asp:TemplateField HeaderText="Estado / Flujo" HeaderStyle-Width="185px"
                         HeaderStyle-HorizontalAlign="Center" ItemStyle-HorizontalAlign="Center">
                         <ItemTemplate>
-                            <span class='<%# Eval("EstadoCalculado").ToString() == "F" ? "nn-badge nn-badge-ok" : "nn-badge nn-badge-pending" %>'>
-                                <%# Eval("EstadoCalculado").ToString() == "F" ? "FINALIZADA" : "PENDIENTE" %>
+                            <span class='<%# ObtenerCssSituacionBandeja(Eval("SituacionBandeja")) %>' title='<%# Server.HtmlEncode(Convert.ToString(Eval("MotivoDevolucion"))) %>'>
+                                <%# Server.HtmlEncode(Convert.ToString(Eval("EstadoEtiquetaBandeja"))) %>
                             </span>
+                            <div style="font-size:10.5px; color:#64748b; margin-top:3px; white-space:normal;">
+                                Resp.: <strong><%# Server.HtmlEncode(Convert.ToString(Eval("AreaResponsable"))) %></strong>
+                                <%# string.IsNullOrWhiteSpace(Convert.ToString(Eval("FechaUltimaAccion"))) ? "" : " · " + Server.HtmlEncode(Convert.ToString(Eval("FechaUltimaAccion"))) %>
+                            </div>
                         </ItemTemplate>
                     </asp:TemplateField>
                     <asp:TemplateField HeaderText="Acción" HeaderStyle-Width="90px"
@@ -437,91 +1371,432 @@
     </div>
 
     <!-- PANEL DE DETALLE Y GESTIÓN DE LIQUIDACIÓN -->
-    <asp:Panel ID="pnlDetalleLiquidacion" runat="server" Visible="false" CssClass="nn-card" style="margin-top: 24px;">
-        <div class="nn-card-title">
+    <asp:Panel ID="pnlDetalleLiquidacion" runat="server" Visible="false" CssClass="nn-card" style="margin-top: 20px;">
+        <div class="nn-card-title" style="justify-content:space-between; flex-wrap:wrap;">
             <span><i class="bi bi-pencil-square"></i> Gestión de Liquidación: <asp:Label ID="lblDetalleTitulo" runat="server" Text="—" /></span>
             <asp:HiddenField ID="hfTramiteId" runat="server" />
             <asp:HiddenField ID="hfIndiceDeudaEditar" runat="server" Value="-1" />
         </div>
 
-        <asp:Panel ID="pnlResumenDevolucion" runat="server" Visible="false" CssClass="nn-section-box">
-            <div class="nn-section-head">Detalle de la devolución y valor a entregar al cliente</div>
-            <p><asp:Label ID="lblEstadoPreparacion" runat="server" /></p>
-            <table class="nn-liquidacion-resumen">
-                <tbody>
-                    <tr><td>Valor solicitado al SRI</td><td>$ <asp:Label ID="lblSolicitadoSri" runat="server" /></td></tr>
-                    <tr><td>Valor aprobado por el SRI</td><td>$ <asp:Label ID="lblAprobadoSri" runat="server" /></td></tr>
-                    <tr><td>Neto SRI, incluidos intereses y compensaciones oficiales</td><td>$ <asp:Label ID="lblNetoSri" runat="server" /></td></tr>
-                    <tr><td>Valor total del servicio</td><td>$ <asp:Label ID="lblServicioTotal" runat="server" /></td></tr>
-                    <tr><td>Pagos previos del servicio reconocidos</td><td>$ <asp:Label ID="lblServicioPagado" runat="server" /></td></tr>
-                    <tr><td>Saldo del servicio a descontar</td><td>− $ <asp:Label ID="lblServicioSaldo" runat="server" /></td></tr>
-                    <tr><td>Descuento financiero pactado, si corresponde</td><td>− $ <asp:Label ID="lblDescuentoLiquidacion" runat="server" /></td></tr>
-                    <tr><td>Otras deudas con Números, según detalle</td><td>− $ <asp:Label ID="lblOtrasDeudas" runat="server" /></td></tr>
-                    <tr><td>Valor total a pagar al cliente</td><td>$ <asp:Label ID="lblResumenNeto" runat="server" /></td></tr>
-                </tbody>
-            </table>
-            <p class="nn-calc-hint">La diferencia entre lo solicitado y lo aprobado por el SRI no es un cobro de Números. Preparar esta liquidación no confirma el ingreso del dinero ni registra pagos. La revisión y transferencia por Contable quedan pendientes.</p>
+        <!-- RESUMEN DE SELECCIÓN ACTUAL -->
+        <asp:Panel ID="pnlResumenSeleccionado" runat="server" Visible="false" CssClass="nn-selected-bar">
+            <div style="min-width:0; flex:1;">
+                <div class="nn-doc-meta-label">Cliente seleccionado</div>
+                <div style="font-size:14px; font-weight:800; color:#0f172a; word-break:break-word;">
+                    <asp:Label ID="lblSelCliente" runat="server" />
+                </div>
+            </div>
+            <div>
+                <div class="nn-doc-meta-label">Código Cliente</div>
+                <div style="font-size:13px; font-weight:700; color:#1e3a8a;"><asp:Label ID="lblSelCodigoCliente" runat="server" /></div>
+            </div>
+            <div>
+                <div class="nn-doc-meta-label">Nro. Liquidación</div>
+                <div style="font-size:13px; font-weight:700; color:#1e3a8a;"><asp:Label ID="lblSelNumeroLiq" runat="server" /></div>
+            </div>
+            <div>
+                <div class="nn-doc-meta-label">Estado Actual</div>
+                <asp:Label ID="lblSelEstadoBadge" runat="server" CssClass="nn-badge nn-badge-pending" />
+            </div>
         </asp:Panel>
 
-        <!-- 1. DESGLOSE DE DEUDAS EN CARTERA / SERVICIOS ADEUDADOS -->
-        <div class="nn-section-box">
-            <div class="nn-section-head">
-                <span><i class="bi bi-wallet-fill"></i> Otras deudas con Números (sin repetir el servicio de esta devolución)</span>
-                <span style="font-size:11px; font-weight:normal; color:#64748b;">Deudas del cliente extraídas de cartera o agregadas manualmente</span>
+        <!-- DOCUMENTO FORMAL DE LIQUIDACIÓN AL CLIENTE (ESTILO IMAGEN 1) -->
+        <asp:Panel ID="pnlDocumentoLiquidacion" runat="server" Visible="false" CssClass="nn-doc-sheet">
+            <div class="nn-doc-toolbar-ext">
+                <div style="font-size:12px; color:#475569; display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                    <span class="nn-badge nn-badge-pending"><asp:Label ID="lblDocEstado" runat="server" /></span>
+                    <span>RUC / C.I.: <strong><asp:Label ID="lblDocClienteRuc" runat="server" /></strong></span>
+                    <span>| Resolución SRI: <strong><asp:Label ID="lblDocResolucion" runat="server" /></strong></span>
+                    <span>| Trámite SRI: <strong><asp:Label ID="lblDocTramiteSri" runat="server" /></strong></span>
+                </div>
+                <div class="nn-doc-actions-bar">
+                    <asp:HyperLink ID="hlVerPdfDocumento" runat="server" Target="_blank" CssClass="nn-btn nn-btn-outline nn-btn-sm" Visible="false">
+                        <i class="bi bi-eye"></i> Vista previa PDF
+                    </asp:HyperLink>
+                    <asp:HyperLink ID="hlDescargarPdfDocumento" runat="server" Target="_blank" CssClass="nn-btn nn-btn-teal nn-btn-sm" Visible="false">
+                        <i class="bi bi-file-earmark-pdf-fill"></i> Descargar PDF
+                    </asp:HyperLink>
+                </div>
             </div>
 
-            <!-- Grilla de deudas actuales -->
-            <div style="overflow-x: auto; margin-bottom: 14px;">
-                <asp:GridView ID="gvDeudasCliente" runat="server" AutoGenerateColumns="false" CssClass="nn-grid" EmptyDataText="El cliente no registra deudas en cartera o fueron saldadas." OnRowCommand="gvDeudasCliente_RowCommand">
+            <asp:Panel ID="pnlAvisoCambiosSinGuardar" runat="server" Visible="false" CssClass="nn-doc-draft-warn">
+                <i class="bi bi-exclamation-triangle-fill"></i> Existen cambios pendientes en la lista de deudas de esta sesión. La vista previa ya refleja los importes recalculados; guarde el borrador o prepare la liquidación para que el archivo PDF descargable incluya estos cambios.
+            </asp:Panel>
+
+            <div class="nn-doc-paper">
+                <div class="nn-doc-v1-head">
+                    <div class="nn-doc-v1-client"><asp:Label ID="lblDocClienteNombre" runat="server" /></div>
+                    <div class="nn-doc-v1-num">Liquidación Nº <asp:Label ID="lblDocNumeroLiquidacion" runat="server" /></div>
+                </div>
+                <div class="nn-doc-v1-codrow">
+                    <span>Cod</span>
+                    <span><asp:Label ID="lblDocCodigoCliente" runat="server" /></span>
+                </div>
+
+                <table class="nn-doc-econ-table">
+                    <tbody>
+                        <tr>
+                            <td>(+) Valor a favor aceptado por el SRI según resolución</td>
+                            <td><asp:Label ID="lblDocValorFavorSri" runat="server" /></td>
+                        </tr>
+                        <tr>
+                            <td>(+) Interés a favor</td>
+                            <td><asp:Label ID="lblDocInteresAFavor" runat="server" /></td>
+                        </tr>
+                        <tr class="nn-doc-row-bold">
+                            <td>(=) Valor de la nota de crédito</td>
+                            <td><asp:Label ID="lblDocValorNotaCredito" runat="server" /></td>
+                        </tr>
+                        <tr id="trDocCompensacionSri" runat="server" visible="false">
+                            <td><asp:Label ID="lblDocCompensacionEtiqueta" runat="server" Text="(-) Compensaciones oficiales aplicadas por el SRI" /></td>
+                            <td><asp:Label ID="lblDocCompensacionSri" runat="server" /></td>
+                        </tr>
+                        <tr id="trDocNetoSri" runat="server" visible="false" class="nn-doc-row-bold">
+                            <td>(=) Neto acreditado por el SRI</td>
+                            <td><asp:Label ID="lblDocNetoSri" runat="server" /></td>
+                        </tr>
+                        <tr>
+                            <td><asp:Label ID="lblDocDescuentoBolsaEtiqueta" runat="server" Text="(-) Descuento por el endoso Bolsa de Valores" /></td>
+                            <td><asp:Label ID="lblDocDescuentoBolsa" runat="server" /></td>
+                        </tr>
+                        <tr class="nn-doc-row-subtotal">
+                            <td>(=) Subtotal para reembolso</td>
+                            <td><asp:Label ID="lblDocSubtotalReembolso" runat="server" /></td>
+                        </tr>
+                        <tr id="trDocSubtotalLegacy" runat="server" visible="false" class="nn-doc-row-subtotal">
+                            <td>(=) Subtotal aplicado (regla mínima vigente del CRM)</td>
+                            <td><asp:Label ID="lblDocSubtotalLegacy" runat="server" /></td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <div class="nn-doc-services-wrap">
+                    <table class="nn-doc-services-table">
+                        <thead>
+                            <tr>
+                                <th style="width:120px;">Código</th>
+                                <th>Servicio</th>
+                                <th style="width:130px; text-align:center;">Período</th>
+                                <th style="width:130px; text-align:right;">Valor</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <asp:Repeater ID="rptDocumentoServicios" runat="server">
+                                <ItemTemplate>
+                                    <tr>
+                                        <td><%# Server.HtmlEncode(string.IsNullOrWhiteSpace(Convert.ToString(Eval("Codigo"))) ? "—" : Convert.ToString(Eval("Codigo"))) %></td>
+                                        <td style="white-space:normal; word-break:normal; overflow-wrap:normal;">
+                                            <%# Server.HtmlEncode(Convert.ToString(Eval("NombreServicio"))) %>
+                                        </td>
+                                        <td style="text-align:center;">
+                                            <%# string.IsNullOrWhiteSpace(Convert.ToString(Eval("Periodo"))) ? "—" : Server.HtmlEncode(Convert.ToString(Eval("Periodo"))) %>
+                                        </td>
+                                        <td style="text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap;">
+                                            <%# AspxMvc.GestionTributaria.LiquidacionClientePdfService.FormatearMoneda(Convert.ToDecimal(Eval("Valor"))) %>
+                                        </td>
+                                    </tr>
+                                </ItemTemplate>
+                            </asp:Repeater>
+                            <tr id="trDocSinServicios" runat="server" visible="false">
+                                <td colspan="4" style="text-align:center; color:#64748b; padding:10px;">No se registran servicios ni deudas adicionales en esta liquidación.</td>
+                            </tr>
+                        </tbody>
+                        <tfoot>
+                            <tr class="nn-doc-srv-total">
+                                <td colspan="3">(-) Detalle de servicios de NÚMEROS ASESORES (incluye impuestos)</td>
+                                <td style="text-align:right; font-variant-numeric:tabular-nums;"><asp:Label ID="lblDocTotalServicios" runat="server" /></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+
+                <div class="nn-doc-v1-liquido">
+                    <div class="nn-doc-v1-liquido-title">LÍQUIDO A TRANSFERIR</div>
+                    <div class="nn-doc-v1-liquido-val"><asp:Label ID="lblDocLiquidoATransferir" runat="server" /></div>
+                </div>
+
+                <div class="nn-doc-v1-acceptance">
+                    <asp:Label ID="lblDocTextoAceptacion" runat="server" />
+                </div>
+            </div>
+
+            <div style="display:none;">
+                <asp:Label ID="lblDocSubtotalServicioPrincipal" runat="server" />
+                <asp:Label ID="lblDocSubtotalOtrasDeudas" runat="server" />
+                <asp:Label ID="lblDocLiquidoSubtitulo" runat="server" />
+            </div>
+
+            <asp:Panel ID="pnlDocBanco" runat="server" Visible="false" CssClass="nn-doc-bank-box" style="margin-top:10px;">
+                <strong>Cuenta bancaria registrada para transferencia:</strong>
+                <asp:Label ID="lblDocDatosBancarios" runat="server" />
+            </asp:Panel>
+
+            <p class="nn-calc-hint" style="margin-top:8px; white-space:normal;">
+                La diferencia entre lo solicitado (<asp:Label ID="lblDocSolicitadoInfo" runat="server" />) y lo aprobado por el SRI no es un cobro de Números. Preparar esta liquidación no confirma el ingreso del dinero ni registra pagos.
+            </p>
+        </asp:Panel>
+
+        <!-- 1. ADMINISTRACIÓN DE SERVICIOS Y OTRAS DEUDAS EN CARTERA -->
+        <asp:Panel ID="pnlSeccionDeudasWrapper" runat="server" CssClass="nn-section-box">
+            <asp:HiddenField ID="hfModoEdicionLiquidacion" runat="server" Value="0" />
+            <div class="nn-section-head">
+                <span><i class="bi bi-wallet-fill"></i> Administración de Servicios y Deudas de Cartera</span>
+                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                    <span style="font-size:11px; font-weight:normal; color:#64748b;">Solo documentos reales en Cartera (CobranzaDocumento)</span>
+                    <asp:LinkButton ID="btnAbrirModalAgregarDeuda" runat="server" Visible="false" CssClass="nn-btn nn-btn-primary nn-btn-sm" CausesValidation="false" OnClick="btnAbrirModalAgregarDeuda_Click">
+                        <i class="bi bi-plus-circle"></i> + Agregar deuda de cartera
+                    </asp:LinkButton>
+                </div>
+            </div>
+
+            <!-- Información general de referencia en modo edición -->
+            <asp:Panel ID="pnlModoEdicionInfoGeneral" runat="server" Visible="false" style="margin-bottom:14px; padding:12px 14px; background:#ffffff; border:1px solid #cbd5e1; border-radius:8px;">
+                <div style="font-size:11.5px; font-weight:800; color:#1e3a8a; text-transform:uppercase; margin-bottom:8px;">
+                    <i class="bi bi-pencil-square"></i> Modo Edición — Información General (solo referencia)
+                </div>
+                <div class="nn-modal-info-grid" style="grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));">
+                    <div><div class="nn-doc-meta-label">Cliente</div><strong><asp:Label ID="lblEditCliente" runat="server" /></strong></div>
+                    <div><div class="nn-doc-meta-label">Identificación</div><strong><asp:Label ID="lblEditIdentificacion" runat="server" /></strong></div>
+                    <div><div class="nn-doc-meta-label">Nro. Liquidación</div><strong><asp:Label ID="lblEditNumeroLiq" runat="server" /></strong></div>
+                    <div><div class="nn-doc-meta-label">Servicio Principal</div><strong><asp:Label ID="lblEditServicioPrincipal" runat="server" /></strong></div>
+                    <div><div class="nn-doc-meta-label">Resolución SRI</div><strong><asp:Label ID="lblEditResolucion" runat="server" /></strong></div>
+                    <div><div class="nn-doc-meta-label">Período</div><strong><asp:Label ID="lblEditPeriodo" runat="server" /></strong></div>
+                    <div><div class="nn-doc-meta-label">Estado Actual</div><strong><asp:Label ID="lblEditEstado" runat="server" /></strong></div>
+                </div>
+            </asp:Panel>
+
+            <!-- Bloque A: Servicio Principal (solo lectura, descontado automáticamente) -->
+            <asp:Panel ID="pnlServicioPrincipalResumen" runat="server" Visible="false" CssClass="nn-principal-callout">
+                <div style="min-width:0; flex:1;">
+                    <span class="nn-principal-callout-tag"><i class="bi bi-shield-check"></i> A. Servicio Principal del Trámite (descontado automáticamente)</span>
+                    <div style="font-size:13.5px; font-weight:800; color:#0f172a; word-break:break-word;">
+                        <asp:Label ID="lblPrincipalNombre" runat="server" />
+                    </div>
+                    <div style="font-size:12px; color:#475569; margin-top:3px;">
+                        Código / Proceso: <strong><asp:Label ID="lblPrincipalCodigo" runat="server" /></strong>
+                        &nbsp;|&nbsp; Período: <strong><asp:Label ID="lblPrincipalPeriodo" runat="server" /></strong>
+                        <asp:Label ID="lblPrincipalDetallePagos" runat="server" />
+                    </div>
+                    <div style="font-size:11px; color:#0369a1; margin-top:4px;">
+                        Este servicio ya se descuenta mediante la lógica principal de liquidación; no lo duplique en Otras deudas de cartera.
+                    </div>
+                </div>
+                <div style="text-align:right; white-space:nowrap;">
+                    <div style="font-size:10.5px; font-weight:700; color:#0369a1; text-transform:uppercase;">Valor descontado</div>
+                    <div style="font-size:17px; font-weight:800; color:#0f172a; font-variant-numeric:tabular-nums;"><asp:Label ID="lblPrincipalValor" runat="server" /></div>
+                </div>
+            </asp:Panel>
+
+            <asp:Panel ID="pnlBloqueoEdicionDeudas" runat="server" Visible="false" CssClass="nn-lock-banner">
+                <i class="bi bi-lock-fill"></i> <asp:Label ID="lblMensajeBloqueoDeudas" runat="server" Text="La liquidación se encuentra enviada a Comercial, aceptada, compensada o finalizada; no se permiten modificaciones." />
+            </asp:Panel>
+
+            <div style="font-size:12px; font-weight:700; color:#1e3a8a; margin-bottom:8px;">
+                B. Otras deudas de cartera incluidas en la liquidación (<span style="font-weight:500; color:#64748b;">origen CobranzaDocumento / ValorPendienteNumeros</span>)
+            </div>
+
+            <!-- Grilla compacta y responsive de otras deudas -->
+            <div style="overflow-x: auto; margin-bottom: 6px; background:#ffffff; border:1px solid #e2e8f0; border-radius:8px;">
+                <asp:GridView ID="gvDeudasCliente" runat="server" AutoGenerateColumns="false" CssClass="nn-grid"
+                    EmptyDataText="No hay otras deudas de cartera incluidas en esta liquidación."
+                    OnRowCommand="gvDeudasCliente_RowCommand" OnRowDataBound="gvDeudasCliente_RowDataBound">
                     <Columns>
-                        <asp:BoundField DataField="Servicio" HeaderText="Servicio Endeudado" />
-                        <asp:BoundField DataField="NumeroDocumento" HeaderText="Proceso / Documento" />
-                        <asp:BoundField DataField="Monto" HeaderText="Saldo Adeudado ($)" DataFormatString="{0:N2}" HeaderStyle-HorizontalAlign="Right" ItemStyle-HorizontalAlign="Right" ItemStyle-Font-Bold="true" />
-                        <asp:TemplateField HeaderText="Acción" HeaderStyle-HorizontalAlign="Center" ItemStyle-HorizontalAlign="Center" HeaderStyle-Width="150px">
+                        <asp:TemplateField HeaderText="Documento" HeaderStyle-Width="165px">
                             <ItemTemplate>
-                                <asp:LinkButton ID="btnEditarDeuda" runat="server" Text="<i class='bi bi-pencil-square'></i> Editar" CssClass="nn-btn nn-btn-sm nn-btn-outline"
-                                    style="color:#0284c7; border-color:#7dd3fc; margin-right:4px;" CommandName="EditarDeuda" CommandArgument='<%# Container.DataItemIndex %>' CausesValidation="false" />
-                                <asp:LinkButton ID="btnEliminarDeuda" runat="server" Text="<i class='bi bi-trash'></i> Quitar" CssClass="nn-btn nn-btn-sm nn-btn-outline"
-                                    style="color:#dc2626; border-color:#fca5a5;" CommandName="EliminarDeuda" CommandArgument='<%# Container.DataItemIndex %>' CausesValidation="false" />
+                                <div>
+                                    <span class='<%# Convert.ToInt32(Eval("IdDocumentoCartera")) > 0 ? "nn-badge-cartera" : "nn-badge-manual" %>'>
+                                        <%# Convert.ToInt32(Eval("IdDocumentoCartera")) > 0 ? ("Cartera #" + Eval("IdDocumentoCartera")) : "Histórico" %>
+                                    </span>
+                                </div>
+                                <strong style="display:block; margin-top:2px;"><%# Server.HtmlEncode(string.IsNullOrWhiteSpace(Convert.ToString(Eval("NumeroDocumento"))) ? "—" : Convert.ToString(Eval("NumeroDocumento"))) %></strong>
+                            </ItemTemplate>
+                        </asp:TemplateField>
+                        <asp:TemplateField HeaderText="Servicio">
+                            <ItemTemplate>
+                                <div style="font-weight:700; color:#0f172a; white-space:normal; word-break:normal;">
+                                    <%# Server.HtmlEncode(Convert.ToString(Eval("Servicio"))) %>
+                                </div>
+                                <%# string.IsNullOrWhiteSpace(Convert.ToString(Eval("Periodo")))
+                                    ? ""
+                                    : "<div style='font-size:11px; color:#0369a1; margin-top:2px;'>Período: " + Server.HtmlEncode(Convert.ToString(Eval("Periodo"))) + "</div>" %>
+                            </ItemTemplate>
+                        </asp:TemplateField>
+                        <asp:BoundField DataField="SaldoOriginal" HeaderText="Saldo original ($)" DataFormatString="{0:N2}" HeaderStyle-Width="135px" HeaderStyle-HorizontalAlign="Right" ItemStyle-HorizontalAlign="Right" />
+                        <asp:BoundField DataField="Monto" HeaderText="Valor incorporado ($)" DataFormatString="{0:N2}" HeaderStyle-Width="150px" HeaderStyle-HorizontalAlign="Right" ItemStyle-HorizontalAlign="Right" ItemStyle-Font-Bold="true" />
+                        <asp:TemplateField HeaderText="Acciones" HeaderStyle-HorizontalAlign="Center" ItemStyle-HorizontalAlign="Center" HeaderStyle-Width="255px">
+                            <ItemTemplate>
+                                <asp:LinkButton ID="btnConsultarDeuda" runat="server" CssClass="nn-btn nn-btn-sm nn-btn-outline"
+                                    style="margin-right:4px;" CommandName="ConsultarDeuda" CommandArgument='<%# Container.DataItemIndex %>' CausesValidation="false" ToolTip="Consultar detalle en Cartera">
+                                    <i class="bi bi-eye"></i> Consultar
+                                </asp:LinkButton>
+                                <asp:LinkButton ID="btnEditarDeuda" runat="server" CssClass="nn-btn nn-btn-sm nn-btn-edit-outline"
+                                    style="margin-right:4px;" CommandName="EditarDeuda" CommandArgument='<%# Container.DataItemIndex %>' CausesValidation="false" ToolTip="Editar valor incorporado">
+                                    <i class="bi bi-pencil-square"></i> Editar
+                                </asp:LinkButton>
+                                <asp:LinkButton ID="btnEliminarDeuda" runat="server" CssClass="nn-btn nn-btn-sm nn-btn-danger-outline"
+                                    CommandName="SolicitarRetiroDeuda" CommandArgument='<%# Container.DataItemIndex %>' CausesValidation="false" ToolTip="Retirar de liquidación">
+                                    <i class="bi bi-dash-circle"></i> Retirar
+                                </asp:LinkButton>
                             </ItemTemplate>
                         </asp:TemplateField>
                     </Columns>
                 </asp:GridView>
             </div>
+        </asp:Panel>
 
-            <!-- Formulario para agregar deudas manualmente o editar servicio adeudado -->
-            <div style="background: #ffffff; border: 1.5px dashed #cbd5e1; border-radius: 8px; padding: 14px;">
-                <div style="font-size: 12px; font-weight: 700; color: #1e3a8a; margin-bottom: 10px;">
-                    <i class="bi bi-pencil-square"></i> <asp:Label ID="lblTituloSeccionDeuda" runat="server" Text="Agregar Deuda Manualmente o Seleccionar Servicio Adeudado:" />
+        <!-- MODAL AGREGAR / EDITAR DEUDA DE CARTERA -->
+        <asp:Panel ID="pnlModalDeuda" runat="server" Visible="false" CssClass="nn-modal-backdrop">
+            <div class="nn-modal-card" role="dialog" aria-modal="true" aria-labelledby="tituloModalDeuda">
+                <div class="nn-modal-head">
+                    <h4 id="tituloModalDeuda"><i class="bi bi-pencil-square"></i> <asp:Label ID="lblTituloSeccionDeuda" runat="server" Text="Agregar deuda de cartera" /></h4>
+                    <asp:Button ID="btnCancelarEdicionDeuda" runat="server" Text="×" CssClass="nn-modal-close" CausesValidation="false" OnClick="btnCancelarEdicionDeuda_Click" ToolTip="Cerrar" />
                 </div>
-                <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end;">
-                    <div class="nn-field" style="flex: 2; min-width: 220px;">
-                        <label style="font-size: 11px;">Servicio Endeudado:</label>
-                        <asp:DropDownList ID="ddlServiciosDeuda" runat="server" CssClass="nn-input" />
-                    </div>
-                    <div class="nn-field" style="flex: 1.5; min-width: 150px;">
-                        <label style="font-size: 11px;">Proceso / Nro. Venta / Detalle:</label>
-                        <asp:TextBox ID="txtDetalleNuevaDeuda" runat="server" CssClass="nn-input" placeholder="Ej. 2026-560 / Cartera" />
-                    </div>
-                    <div class="nn-field" style="flex: 1; min-width: 120px;">
-                        <label style="font-size: 11px;">Monto Adeudado ($):</label>
-                        <asp:TextBox ID="txtMontoNuevaDeuda" runat="server" CssClass="nn-input" placeholder="0.00" />
-                    </div>
-                    <div class="nn-field" style="display:flex; gap:6px;">
-                        <asp:Button ID="btnAgregarDeuda" runat="server" Text="+ Agregar Deuda" CssClass="nn-btn nn-btn-secondary nn-btn-sm" CausesValidation="false" OnClick="btnAgregarDeuda_Click" style="height:38px;" />
-                        <asp:Button ID="btnCancelarEdicionDeuda" runat="server" Text="Cancelar" CssClass="nn-btn nn-btn-outline nn-btn-sm" CausesValidation="false" OnClick="btnCancelarEdicionDeuda_Click" Visible="false" style="height:38px;" />
-                    </div>
+                <div class="nn-modal-body">
+                    <asp:HiddenField ID="hfModalIdDocOriginal" runat="server" Value="0" />
+                    <asp:HiddenField ID="hfModalSaldoSnapshot" runat="server" Value="0" />
+                    <asp:Panel ID="pnlErrorModalDeuda" runat="server" Visible="false" CssClass="nn-alert nn-alert-error" style="margin-bottom:0;">
+                        <asp:Label ID="lblErrorModalDeuda" runat="server" />
+                    </asp:Panel>
+
+                    <asp:Panel ID="pnlModoOrigenDeuda" runat="server" Visible="false">
+                        <asp:DropDownList ID="ddlModoOrigenDeuda" runat="server" Visible="false" />
+                    </asp:Panel>
+
+                    <asp:Panel ID="pnlSinDocsCartera" runat="server" Visible="false" class="nn-alert" style="background:#fffbeb; border:1px solid #fcd34d; color:#92400e; margin-bottom:0;">
+                        <i class="bi bi-info-circle-fill"></i> No existen documentos de cartera con saldo pendiente disponibles para incorporar a esta liquidación.
+                    </asp:Panel>
+
+                    <asp:Panel ID="pnlModalCartera" runat="server" Visible="true" style="display:grid; gap:12px;">
+                        <div class="nn-field">
+                            <label>Documento en cartera del cliente (CobranzaDocumento):</label>
+                            <asp:DropDownList ID="ddlDocumentoCarteraModal" runat="server" CssClass="nn-input" AutoPostBack="true" OnSelectedIndexChanged="ddlDocumentoCarteraModal_SelectedIndexChanged" />
+                            <span class="nn-calc-hint" style="white-space:normal;">Solo se muestran documentos activos del cliente no incluidos y distintos al servicio principal.</span>
+                        </div>
+                        <div class="nn-modal-info-grid">
+                            <div>
+                                <div class="nn-doc-meta-label">Servicio</div>
+                                <div style="font-weight:700; color:#0f172a;"><asp:Label ID="lblModalCarteraServicio" runat="server" Text="—" /></div>
+                            </div>
+                            <div>
+                                <div class="nn-doc-meta-label">Número de documento</div>
+                                <div style="font-weight:700; color:#0f172a;"><asp:Label ID="lblModalCarteraDocumento" runat="server" Text="—" /></div>
+                            </div>
+                            <div>
+                                <div class="nn-doc-meta-label">Fecha emisión</div>
+                                <div style="font-weight:700; color:#475569;"><asp:Label ID="lblModalCarteraFecha" runat="server" Text="—" /></div>
+                            </div>
+                            <div>
+                                <div class="nn-doc-meta-label">Período fiscal</div>
+                                <div style="font-weight:700; color:#0369a1;"><asp:Label ID="lblModalCarteraPeriodo" runat="server" Text="—" /></div>
+                            </div>
+                            <div>
+                                <div class="nn-doc-meta-label">Valor original</div>
+                                <div style="font-weight:700; color:#0f172a;"><asp:Label ID="lblModalCarteraOriginal" runat="server" Text="$ 0.00" /></div>
+                            </div>
+                            <div>
+                                <div class="nn-doc-meta-label">Valor pagado</div>
+                                <div style="font-weight:700; color:#475569;"><asp:Label ID="lblModalCarteraPagado" runat="server" Text="$ 0.00" /></div>
+                            </div>
+                            <div>
+                                <div class="nn-doc-meta-label">Saldo pendiente (máximo)</div>
+                                <div style="font-weight:800; color:#15803d;"><asp:Label ID="lblModalCarteraSaldoMax" runat="server" Text="$ 0.00" /></div>
+                            </div>
+                        </div>
+                    </asp:Panel>
+
+                    <asp:Panel ID="pnlModalManual" runat="server" Visible="false">
+                        <asp:DropDownList ID="ddlServiciosDeuda" runat="server" Visible="false" />
+                        <asp:TextBox ID="txtDetalleNuevaDeuda" runat="server" Visible="false" />
+                    </asp:Panel>
+
+                    <asp:Panel ID="pnlModalMontoInput" runat="server" CssClass="nn-field">
+                        <label>Importe a incorporar en liquidación ($):</label>
+                        <asp:TextBox ID="txtMontoNuevaDeuda" runat="server" CssClass="nn-input" placeholder="0.00" inputmode="decimal" />
+                        <span class="nn-calc-hint" style="white-space:normal;"><asp:Label ID="lblHintMontoModal" runat="server" Text="Ingrese un monto positivo hasta el saldo pendiente del documento." /></span>
+                    </asp:Panel>
+                </div>
+                <div class="nn-modal-foot">
+                    <asp:Button ID="btnCancelarModalDeuda" runat="server" Text="Cancelar" CssClass="nn-btn nn-btn-outline" CausesValidation="false" OnClick="btnCancelarEdicionDeuda_Click" />
+                    <asp:Button ID="btnAgregarDeuda" runat="server" Text="Incorporar a liquidación" CssClass="nn-btn nn-btn-primary" CausesValidation="false" OnClick="btnAgregarDeuda_Click" OnClientClick="return nnConfirmarModalDeuda(this);" />
                 </div>
             </div>
-        </div>
+        </asp:Panel>
 
-        <!-- 2. DATOS DEL CLIENTE, CUENTA BANCARIA Y LIQUIDACIÓN -->
+        <!-- MODAL CONSULTA SOLO LECTURA DE DOCUMENTO EN CARTERA -->
+        <asp:Panel ID="pnlModalConsultaCartera" runat="server" Visible="false" CssClass="nn-modal-backdrop">
+            <div class="nn-modal-card" role="dialog" aria-modal="true" style="max-width:540px;">
+                <div class="nn-modal-head">
+                    <h4><i class="bi bi-file-earmark-text"></i> Consulta de Documento en Cartera</h4>
+                    <asp:Button ID="btnCerrarConsultaCarteraX" runat="server" Text="×" CssClass="nn-modal-close" CausesValidation="false" OnClick="btnCerrarConsultaCartera_Click" />
+                </div>
+                <div class="nn-modal-body">
+                    <div class="nn-modal-info-grid">
+                        <div><div class="nn-doc-meta-label">Documento Cartera</div><strong><asp:Label ID="lblConDocId" runat="server" /></strong></div>
+                        <div><div class="nn-doc-meta-label">Nro. Documento</div><strong><asp:Label ID="lblConNumero" runat="server" /></strong></div>
+                        <div><div class="nn-doc-meta-label">Servicio</div><strong><asp:Label ID="lblConServicio" runat="server" /></strong></div>
+                        <div><div class="nn-doc-meta-label">Fecha emisión</div><strong><asp:Label ID="lblConFecha" runat="server" /></strong></div>
+                        <div><div class="nn-doc-meta-label">Valor original</div><strong><asp:Label ID="lblConOriginal" runat="server" /></strong></div>
+                        <div><div class="nn-doc-meta-label">Valor pagado</div><strong><asp:Label ID="lblConPagado" runat="server" /></strong></div>
+                        <div><div class="nn-doc-meta-label">Saldo pendiente</div><strong style="color:#15803d;"><asp:Label ID="lblConSaldo" runat="server" /></strong></div>
+                        <div><div class="nn-doc-meta-label">Valor incorporado</div><strong style="color:#1e3a8a;"><asp:Label ID="lblConIncorporado" runat="server" /></strong></div>
+                    </div>
+                </div>
+                <div class="nn-modal-foot">
+                    <asp:Button ID="btnCerrarConsultaCartera" runat="server" Text="Cerrar" CssClass="nn-btn nn-btn-outline" CausesValidation="false" OnClick="btnCerrarConsultaCartera_Click" />
+                </div>
+            </div>
+        </asp:Panel>
+
+        <!-- MODAL CONFIRMACIÓN RETIRAR DEUDA -->
+        <asp:Panel ID="pnlModalRetiroDeuda" runat="server" Visible="false" CssClass="nn-modal-backdrop">
+            <div class="nn-modal-card" role="dialog" aria-modal="true" style="max-width:520px;">
+                <div class="nn-modal-head" style="background:#fef2f2; border-bottom-color:#fecaca;">
+                    <h4 style="color:#991b1b;"><i class="bi bi-exclamation-triangle-fill"></i> Retirar de liquidación</h4>
+                    <asp:Button ID="btnCerrarRetiroX" runat="server" Text="×" CssClass="nn-modal-close" CausesValidation="false" OnClick="btnCancelarRetiroDeuda_Click" ToolTip="Cerrar" />
+                </div>
+                <div class="nn-modal-body">
+                    <asp:HiddenField ID="hfIndiceRetiroDeuda" runat="server" Value="-1" />
+                    <p style="margin:0; font-size:13px; color:#1e293b;">
+                        Esta acción retirará el documento de la liquidación actual. El documento original continuará existiendo en Cartera y no se eliminarán sus registros históricos.
+                    </p>
+                    <div class="nn-modal-info-grid">
+                        <div>
+                            <div class="nn-doc-meta-label">Servicio</div>
+                            <div style="font-weight:700; color:#0f172a;"><asp:Label ID="lblRetiroServicio" runat="server" /></div>
+                        </div>
+                        <div>
+                            <div class="nn-doc-meta-label">Documento</div>
+                            <div style="font-weight:700; color:#0f172a;"><asp:Label ID="lblRetiroDocumento" runat="server" /></div>
+                        </div>
+                        <div>
+                            <div class="nn-doc-meta-label">Período</div>
+                            <div style="font-weight:700; color:#0369a1;"><asp:Label ID="lblRetiroPeriodo" runat="server" /></div>
+                        </div>
+                        <div>
+                            <div class="nn-doc-meta-label">Importe en liquidación</div>
+                            <div style="font-weight:800; color:#dc2626;"><asp:Label ID="lblRetiroMonto" runat="server" /></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="nn-modal-foot">
+                    <asp:Button ID="btnCancelarRetiroDeuda" runat="server" Text="Cancelar" CssClass="nn-btn nn-btn-outline" CausesValidation="false" OnClick="btnCancelarRetiroDeuda_Click" />
+                    <asp:Button ID="btnConfirmarRetiroDeuda" runat="server" Text="Retirar de liquidación" CssClass="nn-btn nn-btn-danger" CausesValidation="false" OnClick="btnConfirmarRetiroDeuda_Click" />
+                </div>
+            </div>
+        </asp:Panel>
+
+        <!-- 2. AJUSTES DE LIQUIDACIÓN, DATOS DEL CLIENTE Y CUENTA BANCARIA (DESPLEGABLE) -->
         <div class="nn-section-box">
-            <div class="nn-section-head">
-                <span>Datos del Cliente, Cuenta Bancaria y Liquidación</span>
-                <span style="font-size:11px; font-weight:normal; color:#64748b;">Información del cliente, valores calculados y cuenta para la transferencia</span>
+            <asp:HiddenField ID="hfAjustesAbierto" runat="server" Value="1" />
+            <div class="nn-collapsible-head" onclick="nnToggleAjustesPanel();">
+                <span><i class="bi bi-sliders"></i> Ajustes de Liquidación, Datos del Cliente y Cuenta Bancaria</span>
+                <div style="display:flex; align-items:center; gap:8px;">
+                    <asp:Label ID="lblBadgeAjustesPendientes" runat="server" Visible="false" CssClass="nn-badge nn-badge-pending" Text="Cambios pendientes de guardar" />
+                    <span id="lblIconoAjustesToggle" style="font-size:12px; color:#64748b;"><i class="bi bi-chevron-up"></i> Ocultar</span>
+                </div>
             </div>
-            <div class="nn-form-grid">
+            <div id="pnlAjustesBody" class="nn-collapsible-body">
+                <div class="nn-form-grid">
                 <div class="nn-field">
                     <label>Banco:</label>
                     <asp:TextBox ID="txtBanco" runat="server" CssClass="nn-input" list="dlBancosEcuador" placeholder="Escriba o seleccione un banco..." autocomplete="off" />
@@ -621,21 +1896,292 @@
                     <span class="nn-calc-hint">Subtotal - Valor Pendiente</span>
                 </div>
             </div>
+            </div>
         </div>
+
+        <asp:Panel ID="pnlFlujoIvaPost" runat="server" Visible="false" style="margin-top:12px; padding:12px 14px; border:1px solid #bfdbfe; border-radius:10px; background:#eff6ff;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                <div>
+                    <strong style="color:#1e3a8a;">Flujo Post-Liquidación (IVA 66/67):</strong>
+                    <asp:Label ID="lblEstadoFlujoIva" runat="server" style="font-weight:700; color:#0f172a; margin-left:6px;" />
+                </div>
+                <asp:HyperLink ID="hlVerPdfLiquidacion" runat="server" Target="_blank" CssClass="nn-btn nn-btn-secondary nn-btn-sm" Visible="false" Text="Ver PDF Liquidación" />
+            </div>
+            <asp:Label ID="lblMotivoFlujoIva" runat="server" Visible="false" style="display:block; margin-top:6px; color:#b91c1c; font-weight:600; font-size:12px;" />
+        </asp:Panel>
 
         <div style="margin-top: 15px; min-height: 20px;">
             <asp:Label ID="lblDetalleMensaje" runat="server" CssClass="nn-calc-hint" style="display:block; font-size:13px; font-weight:600;" />
         </div>
 
         <div class="nn-actions">
-            <asp:Button ID="btnCancelar" runat="server" Text="Cancelar" CssClass="nn-btn nn-btn-outline nn-btn-cancel" CausesValidation="false" OnClick="btnCancelar_Click" />
-            <asp:Button ID="btnGuardarBorrador" runat="server" Text="Guardar Borrador" CssClass="nn-btn nn-btn-secondary nn-btn-draft" CausesValidation="false" OnClick="btnGuardarBorrador_Click" />
-            <asp:Button ID="btnGuardarLiquidacion" runat="server" Text="Preparar liquidación" CssClass="nn-btn nn-btn-primary nn-btn-save" CausesValidation="false" OnClick="btnGuardarLiquidacion_Click" />
+            <asp:Button ID="btnCancelar" runat="server" Text="Cerrar detalle" CssClass="nn-btn nn-btn-outline nn-btn-cancel" CausesValidation="false" OnClick="btnCancelar_Click" />
+            <asp:Button ID="btnEditarLiquidacion" runat="server" Text="Editar liquidación" CssClass="nn-btn nn-btn-primary" Visible="false" CausesValidation="false" OnClick="btnEditarLiquidacion_Click" />
+            <asp:Button ID="btnCancelarEdicionLiquidacion" runat="server" Text="Cancelar edición" CssClass="nn-btn nn-btn-outline" Visible="false" CausesValidation="false" OnClick="btnCancelarEdicionLiquidacion_Click" />
+            <asp:Button ID="btnGuardarBorrador" runat="server" Text="Guardar borrador" CssClass="nn-btn nn-btn-secondary nn-btn-draft" Visible="false" CausesValidation="false" OnClick="btnGuardarBorrador_Click" />
+            <asp:Button ID="btnGuardarLiquidacion" runat="server" Text="Guardar cambios y preparar" CssClass="nn-btn nn-btn-primary nn-btn-save" Visible="false" CausesValidation="false" OnClick="btnGuardarLiquidacion_Click" />
+            <asp:Button ID="btnRemitirAComercial" runat="server" Text="Remitir a Comercial" CssClass="nn-btn nn-btn-primary" style="background:#0f766e; border-color:#0f766e;" Visible="false" CausesValidation="false" UseSubmitBehavior="false" OnClientClick="if(this.dataset.enviando==='1')return false;this.dataset.enviando='1';this.value='Remitiendo...';" OnClick="btnRemitirAComercial_Click" />
+        </div>
+    </asp:Panel>
+    </asp:Panel>
+
+    <!-- PESTAÑA 2: TOTALES PENDIENTES Y CONTROL OPERATIVO -->
+    <asp:Panel ID="pnlTabControlPlaceholder" runat="server" style="display:none;">
+        <div class="nn-card" style="margin-bottom: 16px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+                <div>
+                    <div class="nn-card-title" style="margin-bottom:4px;">
+                        <i class="bi bi-graph-up-arrow"></i> A. Resumen Económico Operativo
+                    </div>
+                    <div style="font-size:12.5px; color:#64748b;">
+                        Totales consolidados sobre valores guardados y fórmulas oficiales (no incluye cambios en borrador sin guardar).
+                    </div>
+                </div>
+                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                    <span class="nn-updated-pill" style="background:#f8fafc; color:#334155; border-color:#cbd5e1;">
+                        <i class="bi bi-clock"></i> <asp:Label ID="lblCtrlUltimaActualizacion" runat="server" Text="Actualizado: —" />
+                    </span>
+                    <asp:Button ID="btnCtrlActualizar" runat="server" Text="Actualizar control" CssClass="nn-btn nn-btn-outline nn-btn-sm" CausesValidation="false" OnClick="btnCtrlActualizar_Click" />
+                </div>
+            </div>
+
+            <div class="nn-ctrl-econ-grid">
+                <!-- A. TOTAL POR TRANSFERIR (PENDIENTES) -->
+                <div class="nn-ctrl-econ-card card-transfer">
+                    <div class="nn-ctrl-econ-label">
+                        <span>Total por Transferir (Pendientes)</span>
+                        <i class="bi bi-cash-stack" style="color:#0f766e; font-size:16px;"></i>
+                    </div>
+                    <div class="nn-ctrl-econ-val"><asp:Label ID="lblCtrlTotalPorTransferir" runat="server" Text="$0.00" /></div>
+                    <div class="nn-ctrl-econ-sub"><asp:Label ID="lblCtrlTotalPorTransferirSub" runat="server" Text="Solo liquidaciones habilitadas para transferencia y saldo > 0" /></div>
+                    <div class="nn-ctrl-split-list">
+                        <div class="nn-ctrl-split-item">
+                            <span>Listas en Contabilidad / para pago:</span>
+                            <strong><asp:Label ID="lblCtrlCantListasTransferir" runat="server" Text="0" /></strong>
+                        </div>
+                        <div class="nn-ctrl-split-item">
+                            <span>En preparación / flujo previo:</span>
+                            <strong><asp:Label ID="lblCtrlMontoEnPreparacion" runat="server" Text="0 ($0.00)" /></strong>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- B. TOTAL SERVICIOS A DESCONTAR -->
+                <div class="nn-ctrl-econ-card card-services">
+                    <div class="nn-ctrl-econ-label">
+                        <span>Total Servicios a Descontar</span>
+                        <i class="bi bi-receipt-cutoff" style="color:#2563eb; font-size:16px;"></i>
+                    </div>
+                    <div class="nn-ctrl-econ-val"><asp:Label ID="lblCtrlTotalServicios" runat="server" Text="$0.00" /></div>
+                    <div class="nn-ctrl-econ-sub"><asp:Label ID="lblCtrlTotalServiciosSub" runat="server" Text="Liquidaciones no finalizadas (sin duplicar principal)" /></div>
+                    <div class="nn-ctrl-split-list">
+                        <div class="nn-ctrl-split-item">
+                            <span>Servicio principal (comisión / saldo):</span>
+                            <strong><asp:Label ID="lblCtrlServicioPrincipal" runat="server" Text="$0.00" /></strong>
+                        </div>
+                        <div class="nn-ctrl-split-item">
+                            <span>Otras deudas de cartera:</span>
+                            <strong><asp:Label ID="lblCtrlOtrasDeudas" runat="server" Text="$0.00" /></strong>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- C. MONTO TOTAL SRI (RESOLUCIONES PENDIENTES) -->
+                <div class="nn-ctrl-econ-card card-sri">
+                    <div class="nn-ctrl-econ-label">
+                        <span>Monto Total SRI (Resoluciones)</span>
+                        <i class="bi bi-bank2" style="color:#b45309; font-size:16px;"></i>
+                    </div>
+                    <div class="nn-ctrl-econ-val"><asp:Label ID="lblCtrlMontoSriPrincipal" runat="server" Text="Sin criterio único — Ver desglose" /></div>
+                    <div class="nn-ctrl-econ-sub"><asp:Label ID="lblCtrlMontoSriSub" runat="server" Text="El CRM separa resoluciones validadas de trámites sin validar." /></div>
+                    <div class="nn-ctrl-split-list">
+                        <div class="nn-ctrl-split-item">
+                            <span>Res. validadas (liq. pendiente):</span>
+                            <strong><asp:Label ID="lblCtrlSriValidadasPend" runat="server" Text="0 ($0.00)" /></strong>
+                        </div>
+                        <div class="nn-ctrl-split-item">
+                            <span>Sin res. validada (solicitado SRI):</span>
+                            <strong><asp:Label ID="lblCtrlSriSinValidarSol" runat="server" Text="0 ($0.00)" /></strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- B. CONTROL OPERATIVO DE LIQUIDACIONES -->
+        <div class="nn-card">
+            <div class="nn-card-title" style="justify-content:space-between; flex-wrap:wrap;">
+                <span><i class="bi bi-table"></i> B. Control Operativo de Liquidaciones</span>
+                <span style="font-size:12px; font-weight:600; color:#64748b;">
+                    Mostrando <asp:Label ID="lblCtrlConteoFiltrado" runat="server" Text="0" /> registros
+                </span>
+            </div>
+
+            <div class="nn-filters">
+                <div class="nn-field" style="flex: 1.5; min-width: 240px;">
+                    <label>Buscar por Cliente, Nro. Liquidación, Trámite o Cód. Cliente</label>
+                    <asp:TextBox ID="txtCtrlBuscar" runat="server" CssClass="nn-input" placeholder="Ej. AMELIA, 22761, 117012026..." />
+                </div>
+                <div class="nn-field" style="min-width: 240px;">
+                    <label>Estado Operativo Real</label>
+                    <asp:DropDownList ID="ddlCtrlEstado" runat="server" CssClass="nn-input">
+                        <asp:ListItem Value="TODOS" Text="Todos los estados" Selected="True" />
+                        <asp:ListItem Value="PENDIENTE" Text="Pendientes (generales)" />
+                        <asp:ListItem Value="LISTA_TRANSFERENCIA" Text="Listas para transferencia / Contabilidad" />
+                        <asp:ListItem Value="CON_NOVEDAD" Text="Con novedad real" />
+                        <asp:ListItem Value="PREPARADA" Text="Preparada (Cobranzas)" />
+                        <asp:ListItem Value="PENDIENTE_COMERCIAL" Text="Remitida a Comercial" />
+                        <asp:ListItem Value="ACEPTADA_CLIENTE" Text="Aceptada por cliente" />
+                        <asp:ListItem Value="CRUCE_AUTORIZADO" Text="Cruce autorizado" />
+                        <asp:ListItem Value="CORRECCION_SOLICITADA" Text="Corrección solicitada" />
+                        <asp:ListItem Value="EN_CORRECCION_COBRANZAS" Text="En corrección Cobranzas" />
+                        <asp:ListItem Value="COMPENSACION_ERROR" Text="Error de compensación" />
+                        <asp:ListItem Value="PAGO_OBSERVADO" Text="Pago observado (Contabilidad)" />
+                        <asp:ListItem Value="TRANSFERENCIA_FALLIDA" Text="Transferencia fallida (Contabilidad)" />
+                        <asp:ListItem Value="FINALIZADA" Text="Finalizadas / Transferidas" />
+                    </asp:DropDownList>
+                </div>
+                <div class="nn-field">
+                    <asp:Button ID="btnCtrlFiltrar" runat="server" Text="Filtrar" CssClass="nn-btn nn-btn-primary nn-btn-search" CausesValidation="false" OnClick="btnCtrlFiltrar_Click" />
+                </div>
+                <div class="nn-field">
+                    <asp:Button ID="btnCtrlLimpiar" runat="server" Text="Limpiar" CssClass="nn-btn nn-btn-secondary nn-btn-clear" CausesValidation="false" OnClick="btnCtrlLimpiar_Click" />
+                </div>
+            </div>
+
+            <div style="overflow-x:auto;">
+                <asp:GridView ID="gvControlOperativo" runat="server" AutoGenerateColumns="false"
+                    CssClass="nn-grid nn-grid-liq" AllowPaging="true" PageSize="15" AllowSorting="true"
+                    PagerStyle-CssClass="nn-pager"
+                    EmptyDataText="No existen liquidaciones que coincidan con el criterio de control operativo."
+                    OnPageIndexChanging="gvControlOperativo_PageIndexChanging"
+                    OnSorting="gvControlOperativo_Sorting"
+                    OnRowCommand="gvControlOperativo_RowCommand"
+                    style="width:100%;">
+                    <Columns>
+                        <asp:BoundField DataField="CodigoCliente" HeaderText="Cód. Cliente" SortExpression="CodigoCliente"
+                            HeaderStyle-HorizontalAlign="Center" HeaderStyle-Width="90px"
+                            ItemStyle-HorizontalAlign="Center" ItemStyle-Font-Bold="true" />
+                        <asp:BoundField DataField="NumeroLiquidacion" HeaderText="Nro. Liquidación" SortExpression="NumeroLiquidacion"
+                            HeaderStyle-Width="140px" ItemStyle-Font-Bold="true" />
+                        <asp:TemplateField HeaderText="Cliente" SortExpression="Cliente" HeaderStyle-Width="250px">
+                            <ItemTemplate>
+                                <div class="wrap-cell" style="font-weight:700; color:#0f172a;"><%# Server.HtmlEncode(Convert.ToString(Eval("Cliente"))) %></div>
+                                <div class="wrap-cell" style="font-size:11px; color:#64748b;"><%# Server.HtmlEncode(Convert.ToString(Eval("TipoTramite"))) %></div>
+                            </ItemTemplate>
+                        </asp:TemplateField>
+                        <asp:BoundField DataField="ValorSri" HeaderText="Valor SRI" SortExpression="ValorSri"
+                            DataFormatString="${0:N2}" HeaderStyle-Width="115px"
+                            HeaderStyle-CssClass="nn-num-col" ItemStyle-CssClass="nn-num-col" />
+                        <asp:TemplateField HeaderText="Servicios" SortExpression="TotalServicios" HeaderStyle-Width="150px"
+                            HeaderStyle-CssClass="nn-num-col" ItemStyle-CssClass="nn-num-col">
+                            <ItemTemplate>
+                                <div style="font-weight:700;">$<%# string.Format(System.Globalization.CultureInfo.InvariantCulture, "{0:N2}", Eval("TotalServicios")) %></div>
+                                <div style="font-size:10.5px; color:#64748b;">
+                                    Prin: $<%# string.Format(System.Globalization.CultureInfo.InvariantCulture, "{0:N2}", Eval("ServicioPrincipal")) %>
+                                    | Cart: $<%# string.Format(System.Globalization.CultureInfo.InvariantCulture, "{0:N2}", Eval("OtrasDeudasCartera")) %>
+                                </div>
+                            </ItemTemplate>
+                        </asp:TemplateField>
+                        <asp:TemplateField HeaderText="Líquido a Transferir" SortExpression="LiquidoATransferir" HeaderStyle-Width="140px"
+                            HeaderStyle-CssClass="nn-num-col" ItemStyle-CssClass="nn-num-col">
+                            <ItemTemplate>
+                                <div style="font-weight:800; color:#0f766e;">$<%# string.Format(System.Globalization.CultureInfo.InvariantCulture, "{0:N2}", Eval("LiquidoATransferir")) %></div>
+                                <asp:PlaceHolder ID="phSaldoParc" runat="server" Visible='<%# Convert.ToDecimal(Eval("TotalPagado")) > 0m && Convert.ToString(Eval("EstadoGeneral")) != "FINALIZADA" %>'>
+                                    <div style="font-size:10.5px; color:#b45309;">
+                                        Saldo pend.: $<%# string.Format(System.Globalization.CultureInfo.InvariantCulture, "{0:N2}", Eval("SaldoPendienteTransferir")) %>
+                                    </div>
+                                </asp:PlaceHolder>
+                            </ItemTemplate>
+                        </asp:TemplateField>
+                        <asp:TemplateField HeaderText="Estado Actual" SortExpression="EstadoOperativoEtiqueta" HeaderStyle-Width="195px">
+                            <ItemTemplate>
+                                <span class='<%# ObtenerCssBadgeControlOperativo(Container.DataItem as AspxMvc.GestionTributaria.ControlOperativoFilaDto) %>'>
+                                    <%# Server.HtmlEncode(Convert.ToString(Eval("EstadoOperativoEtiqueta"))) %>
+                                </span>
+                                <asp:PlaceHolder ID="phListaPago" runat="server" Visible='<%# Convert.ToBoolean(Eval("ListaParaTransferencia")) && !Convert.ToBoolean(Eval("TieneNovedadReal")) %>'>
+                                    <div style="font-size:10.5px; color:#0f766e; font-weight:700; margin-top:3px;">Habilitada para transferencia</div>
+                                </asp:PlaceHolder>
+                            </ItemTemplate>
+                        </asp:TemplateField>
+                        <asp:TemplateField HeaderText="Acciones Permitidas" HeaderStyle-Width="185px"
+                            HeaderStyle-HorizontalAlign="Center" ItemStyle-HorizontalAlign="Center">
+                            <ItemTemplate>
+                                <div style="display:flex; gap:6px; justify-content:center; flex-wrap:nowrap;">
+                                    <asp:Button ID="btnCtrlVerLiq" runat="server" Text="Ver liquidación"
+                                        CssClass="nn-btn nn-btn-sm nn-btn-primary"
+                                        CommandName="IrALiquidacion" CommandArgument='<%# Eval("TramiteId") %>' CausesValidation="false" />
+                                    <asp:Button ID="btnCtrlSeguimiento" runat="server" Text="Seguimiento"
+                                        CssClass="nn-btn nn-btn-sm nn-btn-secondary"
+                                        CommandName="VerSeguimiento" CommandArgument='<%# Eval("TramiteId") %>' CausesValidation="false" />
+                                </div>
+                            </ItemTemplate>
+                        </asp:TemplateField>
+                    </Columns>
+                </asp:GridView>
+            </div>
         </div>
     </asp:Panel>
 
+    <!-- MODAL SOLO LECTURA: SEGUIMIENTO OPERATIVO -->
+    <asp:Panel ID="pnlModalSeguimientoControl" runat="server" Visible="false" CssClass="nn-modal-backdrop">
+        <div class="nn-modal-card" role="dialog" aria-modal="true" style="max-width:560px;">
+            <div class="nn-modal-head">
+                <h4><i class="bi bi-info-circle-fill"></i> Información de Seguimiento</h4>
+                <asp:LinkButton ID="btnCerrarSegX" runat="server" CssClass="nn-modal-close" CausesValidation="false" OnClick="btnCerrarSeguimientoControl_Click">×</asp:LinkButton>
+            </div>
+            <div class="nn-modal-body" style="font-size:13px; color:#1e293b;">
+                <div><strong>Cliente:</strong> <asp:Label ID="lblSegCliente" runat="server" /></div>
+                <div><strong>Nro. Liquidación / Trámite:</strong> <asp:Label ID="lblSegNumeroLiq" runat="server" /></div>
+                <div><strong>Estado General:</strong> <asp:Label ID="lblSegEstadoGeneral" runat="server" /></div>
+                <div><strong>Estado Operativo Actual:</strong> <asp:Label ID="lblSegEstadoOperativo" runat="server" /></div>
+                <asp:Panel ID="pnlSegFlujoIva" runat="server" Visible="false" CssClass="nn-modal-summary">
+                    <div><strong>Flujo IVA 66/67 — Liquidación:</strong> <asp:Label ID="lblSegEstadoLiqIva" runat="server" /></div>
+                    <div><strong>Compensación Cartera:</strong> <asp:Label ID="lblSegEstadoComp" runat="server" /></div>
+                    <div><strong>Contabilidad:</strong> <asp:Label ID="lblSegEstadoConta" runat="server" /></div>
+                </asp:Panel>
+                <asp:Panel ID="pnlSegDetalleNovedad" runat="server" Visible="false" CssClass="nn-modal-error" style="display:block;">
+                    <strong>Detalle de novedad / observación:</strong><br />
+                    <asp:Label ID="lblSegDetalleNovedad" runat="server" />
+                </asp:Panel>
+                <div style="font-size:12px; color:#475569; background:#f8fafc; border:1px solid #e2e8f0; border-radius:6px; padding:8px 10px;">
+                    <asp:Label ID="lblSegNotaArea" runat="server" />
+                </div>
+            </div>
+            <div class="nn-modal-foot">
+                <asp:HiddenField ID="hfSegTramiteId" runat="server" />
+                <asp:Button ID="btnSegCerrar" runat="server" Text="Cerrar" CssClass="nn-btn nn-btn-outline" CausesValidation="false" OnClick="btnCerrarSeguimientoControl_Click" />
+                <asp:Button ID="btnSegAbrirLiquidacion" runat="server" Text="Ir a liquidación" CssClass="nn-btn nn-btn-primary" CausesValidation="false" OnClick="btnSegAbrirLiquidacion_Click" />
+            </div>
+        </div>
+    </asp:Panel>
+</div>
+
 </ContentTemplate>
 </asp:UpdatePanel>
+
+<!-- MODAL ADVERTENCIA PDF CON CAMBIOS SIN GUARDAR -->
+<div id="nnModalPdfUnsaved" class="nn-modal-backdrop" style="display:none;">
+    <div class="nn-modal-card" role="dialog" aria-modal="true" style="max-width:500px;">
+        <div class="nn-modal-head" style="background:#fffbeb; border-bottom-color:#fde68a;">
+            <h4 style="color:#92400e;"><i class="bi bi-exclamation-triangle-fill"></i> Cambios pendientes sin guardar</h4>
+            <button type="button" class="nn-modal-close" onclick="nnCerrarModalPdfUnsaved();">×</button>
+        </div>
+        <div class="nn-modal-body" style="font-size:13px; color:#1e293b;">
+            <p style="margin:0;">
+                Ha modificado las deudas incluidas en esta liquidación, pero aún no ha guardado los cambios en el CRM.
+            </p>
+            <p style="margin:0; color:#475569;">
+                El PDF se genera únicamente a partir de la información guardada en la base de datos. Puede guardar el borrador primero o abrir la última versión guardada.
+            </p>
+        </div>
+        <div class="nn-modal-foot">
+            <button type="button" class="nn-btn nn-btn-outline" onclick="nnCerrarModalPdfUnsaved();">Cancelar</button>
+            <button type="button" class="nn-btn nn-btn-secondary" onclick="nnGuardarAntesDePdf();">Guardar borrador primero</button>
+            <button type="button" class="nn-btn nn-btn-teal" onclick="nnContinuarPdfGuardado();">Descargar versión guardada</button>
+        </div>
+    </div>
+</div>
 
 <script type="text/javascript">
     function toggleHistoricoFinalizados() {
@@ -687,22 +2233,88 @@
     }
 
     function recalcularLiquidacion() {
-        var subEl = document.getElementById('<%= txtSubtotalRef.ClientID %>');
-        var pendEl = document.getElementById('<%= txtValorPendienteNumeros.ClientID %>');
-        var liqEl = document.getElementById('<%= txtLiquidoTransferir.ClientID %>');
-        if (!subEl || !liqEl) return;
+        // Los cálculos oficiales residen exclusivamente en NotasNegociacionesService.CalcularImportesLiquidacion (servidor).
+    }
 
-        var sub = parseNum(subEl.value);
-        var pend = parseNum(pendEl ? pendEl.value : 0);
-        var liq = sub - pend;
-        liqEl.value = formatNum(liq);
-        var resumen = document.getElementById('<%= lblResumenNeto.ClientID %>');
-        var deudas = document.getElementById('<%= lblOtrasDeudas.ClientID %>');
-        if (resumen) resumen.textContent = formatNum(liq);
-        if (deudas) deudas.textContent = formatNum(pend);
+    var _nnPendingPdfUrl = '';
+
+    function nnConfirmarModalDeuda(btn) {
+        var montoEl = document.getElementById('<%= txtMontoNuevaDeuda.ClientID %>');
+        if (montoEl) {
+            var val = parseNum(montoEl.value);
+            if (val <= 0) {
+                montoEl.focus();
+                montoEl.style.borderColor = '#dc2626';
+            } else {
+                montoEl.style.borderColor = '#cbd5e1';
+            }
+        }
+        if (btn) {
+            btn.dataset.originalText = btn.value;
+            setTimeout(function () {
+                btn.disabled = true;
+                btn.value = 'Procesando...';
+            }, 10);
+        }
+        return true;
+    }
+
+    function nnCerrarModalPdfUnsaved() {
+        var m = document.getElementById('nnModalPdfUnsaved');
+        if (m) m.style.display = 'none';
+        _nnPendingPdfUrl = '';
+    }
+
+    function nnGuardarAntesDePdf() {
+        nnCerrarModalPdfUnsaved();
+        var btnBorrador = document.getElementById('<%= btnGuardarBorrador.ClientID %>');
+        if (btnBorrador && !btnBorrador.disabled) {
+            btnBorrador.click();
+        }
+    }
+
+    function nnContinuarPdfGuardado() {
+        var url = _nnPendingPdfUrl;
+        nnCerrarModalPdfUnsaved();
+        if (url) {
+            window.open(url, '_blank');
+        }
+    }
+
+    function nnCambiarTab(tab) {
+        var hf = document.getElementById('<%= hfTabActiva.ClientID %>');
+        var p1 = document.getElementById('<%= pnlTabEmision.ClientID %>');
+        var p2 = document.getElementById('<%= pnlTabControlPlaceholder.ClientID %>');
+        var b1 = document.getElementById('tabBtnEmision');
+        var b2 = document.getElementById('tabBtnControl');
+        if (hf) hf.value = tab;
+        if (p1) p1.style.display = (tab === 'control') ? 'none' : 'block';
+        if (p2) p2.style.display = (tab === 'control') ? 'block' : 'none';
+        if (b1) b1.className = (tab === 'control') ? 'nn-nav-tab' : 'nn-nav-tab active';
+        if (b2) b2.className = (tab === 'control') ? 'nn-nav-tab active' : 'nn-nav-tab';
+    }
+
+    function nnAplicarEstadoAjustes() {
+        var hf = document.getElementById('<%= hfAjustesAbierto.ClientID %>');
+        var body = document.getElementById('pnlAjustesBody');
+        var lbl = document.getElementById('lblIconoAjustesToggle');
+        if (!hf || !body) return;
+        var abierto = hf.value !== '0';
+        body.style.display = abierto ? 'block' : 'none';
+        if (lbl) lbl.innerHTML = abierto ? '<i class="bi bi-chevron-up"></i> Ocultar' : '<i class="bi bi-chevron-down"></i> Mostrar';
+    }
+
+    function nnToggleAjustesPanel() {
+        var hf = document.getElementById('<%= hfAjustesAbierto.ClientID %>');
+        if (!hf) return;
+        hf.value = (hf.value === '0') ? '1' : '0';
+        nnAplicarEstadoAjustes();
     }
 
     function initLiquidacionesEvents() {
+        var hfTab = document.getElementById('<%= hfTabActiva.ClientID %>');
+        if (hfTab && hfTab.value) nnCambiarTab(hfTab.value);
+        nnAplicarEstadoAjustes();
         var triggers = document.querySelectorAll(".liq-trigger");
         triggers.forEach(function (inp) {
             inp.removeEventListener("input", recalcularLiquidacion);
@@ -711,6 +2323,23 @@
             inp.addEventListener("change", recalcularLiquidacion);
             inp.removeEventListener("keyup", recalcularLiquidacion);
             inp.addEventListener("keyup", recalcularLiquidacion);
+        });
+
+        var pdfLinks = [
+            document.getElementById('<%= hlDescargarPdfDocumento.ClientID %>'),
+            document.getElementById('<%= hlVerPdfDocumento.ClientID %>')
+        ];
+        pdfLinks.forEach(function (lnk) {
+            if (!lnk || lnk.dataset.nnPdfBound === '1') return;
+            lnk.dataset.nnPdfBound = '1';
+            lnk.addEventListener('click', function (ev) {
+                if (lnk.getAttribute('data-unsaved') === '1') {
+                    ev.preventDefault();
+                    _nnPendingPdfUrl = lnk.getAttribute('href') || '';
+                    var m = document.getElementById('nnModalPdfUnsaved');
+                    if (m) m.style.display = 'flex';
+                }
+            });
         });
     }
 

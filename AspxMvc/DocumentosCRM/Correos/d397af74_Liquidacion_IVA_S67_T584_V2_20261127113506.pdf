@@ -1,0 +1,80 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [5 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
+endobj
+5 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 6 0 R >>
+endobj
+6 0 obj
+<< /Length 2944 >>
+stream
+BT /F2 10.5 Tf 0.059 0.09 0.165 rg 38 793.89 Td (AMELIA CRM) Tj ET
+BT /F2 10.2 Tf 0.059 0.09 0.165 rg 412.53 793.89 Td (Liquidación Nº  TRM-000584) Tj ET
+1.1 w 0.059 0.09 0.165 RG 36 783.89 m 559.28 783.89 l S
+BT /F2 9.2 Tf 0.059 0.09 0.165 rg 48 768.89 Td (Cod) Tj ET
+BT /F2 9.2 Tf 0.059 0.09 0.165 rg 211 768.89 Td (5472) Tj ET
+1 1 1 rg 36 735.89 523.28 21 re f
+BT /F1 8.8 Tf 0.059 0.09 0.165 rg 48 742.89 Td (\(+\) Valor a favor aceptado por el SRI según resolución) Tj ET
+BT /F1 8.8 Tf 0.059 0.09 0.165 rg 505.69 742.89 Td ($ 4,000.00) Tj ET
+0.933 0.949 0.969 rg 36 714.89 523.28 21 re f
+BT /F1 8.8 Tf 0.059 0.09 0.165 rg 48 721.89 Td (\(+\) Interés a favor) Tj ET
+BT /F1 8.8 Tf 0.059 0.09 0.165 rg 513.03 721.89 Td ($ 120.00) Tj ET
+1 1 1 rg 36 693.89 523.28 21 re f
+BT /F2 9.3 Tf 0.059 0.09 0.165 rg 48 700.89 Td (\(=\) Valor de la nota de crédito) Tj ET
+BT /F2 9.4 Tf 0.059 0.09 0.165 rg 502.86 700.89 Td ($ 4,120.00) Tj ET
+1 1 1 rg 36 672.89 523.28 21 re f
+BT /F1 8.8 Tf 0.059 0.09 0.165 rg 48 679.89 Td (\(-\) Descuento por el endoso Bolsa de Valores) Tj ET
+BT /F1 8.8 Tf 0.059 0.09 0.165 rg 522.82 679.89 Td ($ 0.00) Tj ET
+0.875 0.898 0.929 rg 36 651.89 523.28 21 re f
+0.7 w 0.278 0.333 0.412 RG 36 672.89 m 559.28 672.89 l S
+0.9 w 0.278 0.333 0.412 RG 36 651.89 m 559.28 651.89 l S
+BT /F2 9.3 Tf 0.059 0.09 0.165 rg 48 658.89 Td (\(=\) Subtotal para reembolso) Tj ET
+BT /F2 9.4 Tf 0.059 0.09 0.165 rg 502.86 658.89 Td ($ 4,120.00) Tj ET
+0.969 0.976 0.988 rg 36 630.89 523.28 17 re f
+0.5 w 0.796 0.835 0.882 RG 36 630.89 m 559.28 630.89 l S
+BT /F2 7.6 Tf 0.278 0.333 0.412 rg 48 636.39 Td (Código) Tj ET
+BT /F2 7.6 Tf 0.278 0.333 0.412 rg 124 636.39 Td (Servicio) Tj ET
+BT /F2 7.6 Tf 0.278 0.333 0.412 rg 405.68 636.39 Td (Período) Tj ET
+BT /F2 7.6 Tf 0.278 0.333 0.412 rg 527.2 636.39 Td (Valor) Tj ET
+1 1 1 rg 36 601.89 523.28 29 re f
+BT /F1 8.1 Tf 0.118 0.161 0.231 rg 48 618.39 Td (PR-LIQ-IVA-67) Tj ET
+BT /F1 8.2 Tf 0.059 0.09 0.165 rg 124 618.39 Td (DEVOLUCION DE RETENCION EN LA FUENTE DE IVA) Tj ET
+BT /F1 8.2 Tf 0.059 0.09 0.165 rg 124 607.89 Td (NATURALES) Tj ET
+BT /F1 7.8 Tf 0.278 0.333 0.412 rg 388.25 618.39 Td (Periodo 01/2025 a) Tj ET
+BT /F1 7.8 Tf 0.278 0.333 0.412 rg 405.97 607.89 Td (12/2025) Tj ET
+BT /F1 8.5 Tf 0.059 0.09 0.165 rg 514.2 618.39 Td ($ 450.00) Tj ET
+0.9 w 0.2 0.255 0.333 RG 36 599.89 m 559.28 599.89 l S
+1 1 1 rg 36 577.89 523.28 22 re f
+BT /F2 9.2 Tf 0.059 0.09 0.165 rg 48 585.39 Td (\(-\) Detalle de servicios de NÚMEROS ASESORES \(incluye impuestos\)) Tj ET
+BT /F2 9.4 Tf 0.059 0.09 0.165 rg 510.7 585.39 Td ($ 450.00) Tj ET
+0.02 0.659 0.608 rg 36 535.89 523.28 36 re f
+BT /F2 12.2 Tf 1 1 1 rg 50 549.39 Td (LÍQUIDO A TRANSFERIR) Tj ET
+BT /F2 13.8 Tf 1 1 1 rg 480.06 548.39 Td ($ 3,670.00) Tj ET
+0.996 0.988 0.91 rg 36 481.89 523.28 46 re f
+BT /F1 8.6 Tf 0.176 0.216 0.282 rg 118.17 513.89 Td (El envío de sus datos bancarios representa la aceptación de la liquidación de su devolución.) Tj ET
+
+endstream
+endobj
+xref
+0 7
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000212 00000 n 
+0000000314 00000 n 
+0000000456 00000 n 
+trailer
+<< /Size 7 /Root 1 0 R >>
+startxref
+3452
+%%EOF

@@ -20,6 +20,85 @@ namespace AspxMvc.GestionTributaria
         public decimal Monto { get; set; }
     }
 
+    public sealed class DocumentoCarteraDisponibleDto
+    {
+        public int IdDocumentoCartera { get; set; }
+        public string Servicio { get; set; }
+        public string NumeroDocumento { get; set; }
+        public string Periodo { get; set; }
+        public DateTime? FechaEmision { get; set; }
+        public decimal MontoOriginal { get; set; }
+        public decimal MontoPagado { get; set; }
+        public decimal SaldoPendiente { get; set; }
+        public string OrigenDocumento { get; set; }
+        public int IdOrigen { get; set; }
+    }
+
+    public sealed class LiquidacionesIndicadoresDto
+    {
+        public int Total { get; set; }
+        public int Pendientes { get; set; }
+        public int Realizadas { get; set; }
+        public int ConNovedad { get; set; }
+        public bool EsquemaFlujoIvaDisponible { get; set; }
+        public DateTime FechaConsulta { get; set; }
+    }
+
+    [Serializable]
+    public sealed class ControlOperativoFilaDto
+    {
+        public int TramiteId { get; set; }
+        public string CodigoCliente { get; set; }
+        public string NumeroLiquidacion { get; set; }
+        public string LiquidacionId { get; set; }
+        public string TramiteSri { get; set; }
+        public string Cliente { get; set; }
+        public string TipoTramite { get; set; }
+        public int ServicioId { get; set; }
+        public bool EsLiquidacionIva { get; set; }
+        public bool ResolucionValidada { get; set; }
+        public bool LiquidacionPreparada { get; set; }
+        public decimal ValorSri { get; set; }
+        public decimal NetoSri { get; set; }
+        public decimal ServicioPrincipal { get; set; }
+        public decimal OtrasDeudasCartera { get; set; }
+        public decimal TotalServicios { get; set; }
+        public decimal LiquidoATransferir { get; set; }
+        public decimal TotalPagado { get; set; }
+        public decimal SaldoPendienteTransferir { get; set; }
+        public string EstadoGeneral { get; set; }
+        public string EstadoLiquidacionIva { get; set; }
+        public string EstadoCompensacion { get; set; }
+        public string EstadoContabilidad { get; set; }
+        public string EstadoOperativoClave { get; set; }
+        public string EstadoOperativoEtiqueta { get; set; }
+        public bool TieneNovedadReal { get; set; }
+        public bool ListaParaTransferencia { get; set; }
+        public string DetalleNovedad { get; set; }
+    }
+
+    public sealed class ResumenControlOperativoDto
+    {
+        public DateTime FechaConsulta { get; set; }
+        public bool EsquemaFlujoIvaDisponible { get; set; }
+        public int TotalUniverso { get; set; }
+        public int CantidadPendientesTransferencia { get; set; }
+        public decimal TotalPorTransferirPendientes { get; set; }
+        public int CantidadEnPreparacionOPrevio { get; set; }
+        public decimal MontoEnPreparacionOPrevio { get; set; }
+        public int CantidadFinalizadas { get; set; }
+        public int CantidadUniversoServicios { get; set; }
+        public decimal TotalServiciosADescontar { get; set; }
+        public decimal TotalServicioPrincipal { get; set; }
+        public decimal TotalOtrasDeudasCartera { get; set; }
+        public int CantidadResolucionesValidadasPendientes { get; set; }
+        public decimal MontoSriResolucionesValidadasPendientes { get; set; }
+        public int CantidadTramitesSinResolucionValidada { get; set; }
+        public decimal MontoSolicitadoSinResolucionValidada { get; set; }
+        public int CantidadConNovedad { get; set; }
+        public List<ControlOperativoFilaDto> Filas { get; set; } = new List<ControlOperativoFilaDto>();
+    }
+
     public static class NotasNegociacionesService
     {
         private const string CamposLiquidacionIvaSql = @"
@@ -106,13 +185,20 @@ OUTER APPLY (
         {
             // A. Identificación y resolución
             public int TramiteId { get; set; }
+            public string CodigoProceso { get; set; }
             public string TramiteSri { get; set; }
             public int ClienteId { get; set; }
+            public string CodigoCliente { get; set; }
             public string Cliente { get; set; }
             public string Identificacion { get; set; }
             public int VentaId { get; set; }
             public int OrdenId { get; set; }
             public int ServicioId { get; set; }
+            public string TipoTramite { get; set; }
+            public string ServicioDescripcion { get; set; }
+            public string ProcesoVenta { get; set; }
+            public string PeriodoFiscal { get; set; }
+            public int LiquidacionComercialId { get; set; }
             public bool? NegociacionConNumeros { get; set; }
             public decimal ValorSolicitado { get; set; }
             public decimal ValorServicio { get; set; }
@@ -874,6 +960,55 @@ ORDER BY g.sec DESC;";
             dt.Columns.Add("Saldo", typeof(decimal));
             dt.Columns.Add("IndicadorPendiente", typeof(decimal));
             dt.Columns.Add("EstadoCalculado", typeof(string));
+            dt.Columns.Add("LiquidacionPreparada", typeof(bool));
+            dt.Columns.Add("EstadoFlujoIva", typeof(string));
+            dt.Columns.Add("VersionFlujoIva", typeof(int));
+            dt.Columns.Add("MotivoDevolucion", typeof(string));
+            dt.Columns.Add("FechaUltimaAccion", typeof(string));
+            dt.Columns.Add("SituacionBandeja", typeof(string));
+            dt.Columns.Add("EstadoEtiquetaBandeja", typeof(string));
+            dt.Columns.Add("AreaResponsable", typeof(string));
+
+            var flujoPorTramite = new Dictionary<int, FlujoBandejaBatchRow>();
+            if (PostLiquidacionIvaService.EsquemaDisponible())
+            {
+                try
+                {
+                    using (var cnFlujo = new SqlConnection(CadenaConexion))
+                    using (var cmdFlujo = new SqlCommand(@"
+SELECT
+    F.TramiteId,
+    F.VersionActual,
+    F.EstadoLiquidacion,
+    ISNULL(F.EstadoContabilidad, '') AS EstadoContabilidad,
+    ISNULL(V.MotivoCorreccion, '') AS MotivoCorreccion,
+    COALESCE(F.FechaUltimaRemision, F.FechaActualizacion, F.FechaCreacion) AS FechaUltima
+FROM dbo.GTLiquidacionIvaFlujo F WITH (NOLOCK)
+LEFT JOIN dbo.GTLiquidacionIvaVersion V WITH (NOLOCK) ON V.FlujoId = F.Id AND V.EsVigente = 1;", cnFlujo))
+                    {
+                        cnFlujo.Open();
+                        using (var drF = cmdFlujo.ExecuteReader())
+                        {
+                            while (drF.Read())
+                            {
+                                int tid = drF["TramiteId"] == DBNull.Value ? 0 : Convert.ToInt32(drF["TramiteId"], CultureInfo.InvariantCulture);
+                                if (tid <= 0 || flujoPorTramite.ContainsKey(tid)) continue;
+                                flujoPorTramite[tid] = new FlujoBandejaBatchRow
+                                {
+                                    VersionActual = drF["VersionActual"] == DBNull.Value ? 0 : Convert.ToInt32(drF["VersionActual"], CultureInfo.InvariantCulture),
+                                    EstadoLiquidacion = Convert.ToString(drF["EstadoLiquidacion"]),
+                                    EstadoContabilidad = Convert.ToString(drF["EstadoContabilidad"]),
+                                    MotivoCorreccion = Convert.ToString(drF["MotivoCorreccion"]),
+                                    FechaUltima = drF["FechaUltima"] == DBNull.Value ? (DateTime?)null : Convert.ToDateTime(drF["FechaUltima"], CultureInfo.InvariantCulture)
+                                };
+                            }
+                        }
+                    }
+                }
+                catch
+                {
+                }
+            }
 
             for (int i = dt.Rows.Count - 1; i >= 0; i--)
             {
@@ -925,6 +1060,76 @@ ORDER BY g.sec DESC;";
                 bool finalizado = EsNegociacionFinalizada(Convert.ToString(row["EstadoCrm"]), saldo, totalPagado);
                 string estado = finalizado ? "F" : "PENDIENTE";
 
+                int tramiteIdRow = Convert.ToInt32(row["TramiteId"], CultureInfo.InvariantCulture);
+                FlujoBandejaBatchRow flujoRow;
+                flujoPorTramite.TryGetValue(tramiteIdRow, out flujoRow);
+
+                string estFlujo = flujoRow != null ? (flujoRow.EstadoLiquidacion ?? string.Empty).Trim() : string.Empty;
+                int verFlujo = flujoRow != null ? flujoRow.VersionActual : 0;
+                string motivoDev = flujoRow != null ? (flujoRow.MotivoCorreccion ?? string.Empty).Trim() : string.Empty;
+                string fechaAcc = flujoRow != null && flujoRow.FechaUltima.HasValue
+                    ? flujoRow.FechaUltima.Value.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture)
+                    : string.Empty;
+
+                if (string.Equals(estFlujo, PostLiquidacionIvaEstados.Finalizado, StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(flujoRow != null ? flujoRow.EstadoContabilidad : string.Empty, PostLiquidacionIvaEstados.ContaTransferenciaRealizada, StringComparison.OrdinalIgnoreCase))
+                {
+                    finalizado = true;
+                    estado = "F";
+                }
+
+                string situacion;
+                string etiquetaBandeja;
+                string areaResp;
+
+                if (finalizado)
+                {
+                    situacion = "FINALIZADA";
+                    etiquetaBandeja = "Finalizada";
+                    areaResp = "Finalizada";
+                }
+                else if (string.Equals(estFlujo, PostLiquidacionIvaEstados.CorreccionSolicitada, StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(estFlujo, PostLiquidacionIvaEstados.EnCorreccionCobranzas, StringComparison.OrdinalIgnoreCase))
+                {
+                    situacion = "DEVUELTA_COBRANZAS";
+                    etiquetaBandeja = "Devuelta por Comercial (v" + verFlujo + ")";
+                    areaResp = "Cobranza (corregir)";
+                }
+                else if (string.Equals(estFlujo, PostLiquidacionIvaEstados.PendienteComercial, StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(estFlujo, PostLiquidacionIvaEstados.PendienteEnvioCliente, StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(estFlujo, PostLiquidacionIvaEstados.EnviadaCliente, StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(estFlujo, PostLiquidacionIvaEstados.LiquidacionCorregida, StringComparison.OrdinalIgnoreCase))
+                {
+                    situacion = "ENVIADA_COMERCIAL";
+                    etiquetaBandeja = string.Equals(estFlujo, PostLiquidacionIvaEstados.EnviadaCliente, StringComparison.OrdinalIgnoreCase)
+                        ? "Enviada al cliente (v" + verFlujo + ")"
+                        : (string.Equals(estFlujo, PostLiquidacionIvaEstados.LiquidacionCorregida, StringComparison.OrdinalIgnoreCase)
+                            ? "Reenviada a Comercial (v" + verFlujo + ")"
+                            : "Enviada a Comercial (v" + verFlujo + ")");
+                    areaResp = "Comercial";
+                }
+                else if (string.Equals(estFlujo, PostLiquidacionIvaEstados.AceptadaCliente, StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(estFlujo, PostLiquidacionIvaEstados.CruceAutorizado, StringComparison.OrdinalIgnoreCase))
+                {
+                    situacion = "EN_PROCESO_POST";
+                    etiquetaBandeja = string.Equals(estFlujo, PostLiquidacionIvaEstados.CruceAutorizado, StringComparison.OrdinalIgnoreCase)
+                        ? "En Contabilidad (v" + verFlujo + ")"
+                        : "Aceptada por cliente (v" + verFlujo + ")";
+                    areaResp = string.Equals(estFlujo, PostLiquidacionIvaEstados.CruceAutorizado, StringComparison.OrdinalIgnoreCase) ? "Contabilidad" : "Comercial";
+                }
+                else if (meta.LiquidacionPreparada)
+                {
+                    situacion = "LISTA_REMITIR";
+                    etiquetaBandeja = calculo.EsLiquidacionIva ? "Preparada (lista p/ remitir)" : "Preparada";
+                    areaResp = "Cobranza";
+                }
+                else
+                {
+                    situacion = "PENDIENTE_PREPARAR";
+                    etiquetaBandeja = "Pendiente de preparar";
+                    areaResp = "Cobranza";
+                }
+
                 if (estadoFiltro == "PENDIENTES" && finalizado)
                 {
                     dt.Rows.RemoveAt(i);
@@ -934,6 +1139,18 @@ ORDER BY g.sec DESC;";
                 {
                     dt.Rows.RemoveAt(i);
                     continue;
+                }
+                if (estadoFiltro == "PENDIENTE_PREPARAR"
+                    || estadoFiltro == "LISTA_REMITIR"
+                    || estadoFiltro == "ENVIADA_COMERCIAL"
+                    || estadoFiltro == "DEVUELTA_COBRANZAS"
+                    || estadoFiltro == "EN_PROCESO_POST")
+                {
+                    if (!string.Equals(situacion, estadoFiltro, StringComparison.OrdinalIgnoreCase))
+                    {
+                        dt.Rows.RemoveAt(i);
+                        continue;
+                    }
                 }
 
                 row["LiquidacionId"] = meta.LiquidacionId ?? string.Empty;
@@ -953,9 +1170,794 @@ ORDER BY g.sec DESC;";
                 row["TotalPagado"] = totalPagado;
                 row["Saldo"] = saldo;
                 row["EstadoCalculado"] = estado;
+                row["LiquidacionPreparada"] = meta.LiquidacionPreparada;
+                row["EstadoFlujoIva"] = estFlujo;
+                row["VersionFlujoIva"] = verFlujo;
+                row["MotivoDevolucion"] = motivoDev;
+                row["FechaUltimaAccion"] = fechaAcc;
+                row["SituacionBandeja"] = situacion;
+                row["EstadoEtiquetaBandeja"] = etiquetaBandeja;
+                row["AreaResponsable"] = areaResp;
             }
 
             return dt;
+        }
+
+        public static HashSet<int> ObtenerTramitesConNovedadReal()
+        {
+            var ids = new HashSet<int>();
+            try
+            {
+                if (!PostLiquidacionIvaService.EsquemaDisponible()) return ids;
+                using (var cn = new SqlConnection(CadenaConexion))
+                using (var cmd = new SqlCommand(@"
+SELECT TramiteId
+FROM dbo.GTLiquidacionIvaFlujo WITH (NOLOCK)
+WHERE EstadoLiquidacion IN ('CORRECCION_SOLICITADA', 'EN_CORRECCION_COBRANZAS')
+   OR EstadoCompensacion = 'COMPENSACION_ERROR'
+   OR EstadoContabilidad IN ('PAGO_OBSERVADO', 'TRANSFERENCIA_FALLIDA');", cn))
+                {
+                    cn.Open();
+                    using (var rd = cmd.ExecuteReader())
+                    {
+                        while (rd.Read())
+                        {
+                            ids.Add(Convert.ToInt32(rd["TramiteId"], CultureInfo.InvariantCulture));
+                        }
+                    }
+                }
+            }
+            catch
+            {
+                // Si el esquema no existe o falla la lectura auxiliar, se retorna conjunto vacío sin inventar novedades.
+            }
+            return ids;
+        }
+
+        public static LiquidacionesIndicadoresDto CalcularIndicadoresBandeja(
+            DataTable dtUniverso,
+            HashSet<int> tramitesConNovedad,
+            bool esquemaFlujoIvaDisponible)
+        {
+            var res = new LiquidacionesIndicadoresDto
+            {
+                EsquemaFlujoIvaDisponible = esquemaFlujoIvaDisponible,
+                FechaConsulta = AutorizacionNegociacionPdfService.ObtenerFechaLocalEcuador()
+            };
+            if (dtUniverso == null || dtUniverso.Rows.Count == 0)
+                return res;
+
+            var vistos = new HashSet<int>();
+            var nov = tramitesConNovedad ?? new HashSet<int>();
+
+            foreach (DataRow row in dtUniverso.Rows)
+            {
+                int tramiteId = row["TramiteId"] == DBNull.Value ? 0 : Convert.ToInt32(row["TramiteId"], CultureInfo.InvariantCulture);
+                if (tramiteId > 0 && !vistos.Add(tramiteId))
+                    continue;
+
+                res.Total++;
+                string estado = Convert.ToString(row["EstadoCalculado"]).Trim().ToUpperInvariant();
+                if (estado == "F")
+                {
+                    res.Realizadas++;
+                }
+                else
+                {
+                    res.Pendientes++;
+                    if (tramiteId > 0 && nov.Contains(tramiteId))
+                        res.ConNovedad++;
+                }
+            }
+
+            return res;
+        }
+
+        public static LiquidacionesIndicadoresDto ObtenerIndicadoresBandeja(DataTable dtUniverso)
+        {
+            bool esquemaOk = PostLiquidacionIvaService.EsquemaDisponible();
+            var novedades = esquemaOk ? ObtenerTramitesConNovedadReal() : new HashSet<int>();
+            return CalcularIndicadoresBandeja(dtUniverso, novedades, esquemaOk);
+        }
+
+        private sealed class FlujoBandejaBatchRow
+        {
+            public int VersionActual { get; set; }
+            public string EstadoLiquidacion { get; set; }
+            public string EstadoContabilidad { get; set; }
+            public string MotivoCorreccion { get; set; }
+            public DateTime? FechaUltima { get; set; }
+        }
+
+        private sealed class FlujoIvaControlBatchInfo
+        {
+            public int TramiteId { get; set; }
+            public string EstadoLiquidacion { get; set; }
+            public string EstadoCompensacion { get; set; }
+            public string EstadoContabilidad { get; set; }
+            public string MotivoCorreccion { get; set; }
+            public string ObservacionContabilidad { get; set; }
+            public decimal MontoInstruccion { get; set; }
+            public bool TieneInstruccionActiva { get; set; }
+        }
+
+        private sealed class CobranzaDocBatchRow
+        {
+            public int IdDocumentoCartera { get; set; }
+            public int ClienteId { get; set; }
+            public string OrigenDocumento { get; set; }
+            public int IdOrigen { get; set; }
+            public string Servicio { get; set; }
+            public string NumeroDocumento { get; set; }
+            public decimal SaldoPendiente { get; set; }
+        }
+
+        private sealed class VentaSaldoBatchRow
+        {
+            public int ClienteId { get; set; }
+            public int VentaId { get; set; }
+            public string Servicio { get; set; }
+            public string NumeroDocumento { get; set; }
+            public decimal SaldoPendiente { get; set; }
+        }
+
+        private static string ObtenerEtiquetaEstadoOperativo(string clave, bool esIva, bool liquidacionPreparada)
+        {
+            switch ((clave ?? string.Empty).Trim().ToUpperInvariant())
+            {
+                case "FINALIZADA": return "Finalizada / Transferida";
+                case "CORRECCION_SOLICITADA": return "Corrección solicitada (Novedad)";
+                case "EN_CORRECCION_COBRANZAS": return "En corrección Cobranzas (Novedad)";
+                case "COMPENSACION_ERROR": return "Error en compensación (Novedad)";
+                case "PAGO_OBSERVADO": return "Pago observado por Contabilidad (Novedad)";
+                case "TRANSFERENCIA_FALLIDA": return "Transferencia fallida (Novedad)";
+                case "PAGO_PENDIENTE": return "Contabilidad: Pago pendiente";
+                case "PAGO_EN_REVISION": return "Contabilidad: Pago en revisión";
+                case "PAGO_AUTORIZADO": return "Contabilidad: Pago autorizado";
+                case "TRANSFERENCIA_EN_PROCESO": return "Contabilidad: Transferencia en proceso";
+                case "TRANSFERENCIA_REALIZADA": return "Finalizada / Transferencia realizada";
+                case "CRUCE_AUTORIZADO": return "Cruce autorizado (pase a Contabilidad)";
+                case "ACEPTADA_CLIENTE": return "Aceptada por cliente";
+                case "ENVIADA_CLIENTE": return "Enviada al cliente";
+                case "PENDIENTE_ENVIO_CLIENTE": return "Comercial: Pendiente envío";
+                case "PENDIENTE_COMERCIAL": return "Remitida a Comercial";
+                case "LIQUIDACION_CORREGIDA": return "Liquidación corregida";
+                case "LIQUIDACION_PREPARADA": return "Preparada (Cobranzas)";
+                case "PREPARADA": return esIva ? "Preparada (sin remitir)" : "Preparada (lista para pago)";
+                default: return liquidacionPreparada ? "Preparada" : "Pendiente de preparación";
+            }
+        }
+
+        private static bool EsNovedadRealClave(string estLiq, string estComp, string estCont)
+        {
+            return string.Equals(estLiq, PostLiquidacionIvaEstados.CorreccionSolicitada, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(estLiq, PostLiquidacionIvaEstados.EnCorreccionCobranzas, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(estComp, PostLiquidacionIvaEstados.CompError, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(estCont, PostLiquidacionIvaEstados.ContaObservado, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(estCont, PostLiquidacionIvaEstados.ContaTransferenciaFallida, StringComparison.OrdinalIgnoreCase);
+        }
+
+        public static ResumenControlOperativoDto ConstruirResumenControlOperativo(
+            IEnumerable<ControlOperativoFilaDto> filasUniverso,
+            int cantidadSinResolucionValidada,
+            decimal montoSolicitadoSinResolucionValidada,
+            bool esquemaFlujoIvaDisponible)
+        {
+            var res = new ResumenControlOperativoDto
+            {
+                FechaConsulta = AutorizacionNegociacionPdfService.ObtenerFechaLocalEcuador(),
+                EsquemaFlujoIvaDisponible = esquemaFlujoIvaDisponible,
+                CantidadTramitesSinResolucionValidada = Math.Max(0, cantidadSinResolucionValidada),
+                MontoSolicitadoSinResolucionValidada = Math.Round(Math.Max(0m, montoSolicitadoSinResolucionValidada), 2, MidpointRounding.AwayFromZero)
+            };
+
+            if (filasUniverso == null) return res;
+
+            var vistos = new HashSet<int>();
+            foreach (var fila in filasUniverso)
+            {
+                if (fila == null) continue;
+                if (fila.TramiteId > 0 && !vistos.Add(fila.TramiteId)) continue;
+
+                res.Filas.Add(fila);
+                res.TotalUniverso++;
+
+                bool finalizada = string.Equals(fila.EstadoGeneral, "FINALIZADA", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(fila.EstadoOperativoClave, "FINALIZADA", StringComparison.OrdinalIgnoreCase);
+
+                if (finalizada)
+                {
+                    res.CantidadFinalizadas++;
+                    continue;
+                }
+
+                // Servicios y deudas reales de las liquidaciones pendientes en el universo
+                res.CantidadUniversoServicios++;
+                res.TotalServicioPrincipal = Math.Round(res.TotalServicioPrincipal + Math.Max(0m, fila.ServicioPrincipal), 2, MidpointRounding.AwayFromZero);
+                res.TotalOtrasDeudasCartera = Math.Round(res.TotalOtrasDeudasCartera + Math.Max(0m, fila.OtrasDeudasCartera), 2, MidpointRounding.AwayFromZero);
+
+                // Resoluciones validadas con liquidacion aun no finalizada (sin mezclar con sin validar)
+                if (fila.ResolucionValidada)
+                {
+                    res.CantidadResolucionesValidadasPendientes++;
+                    res.MontoSriResolucionesValidadasPendientes = Math.Round(
+                        res.MontoSriResolucionesValidadasPendientes + Math.Max(0m, fila.ValorSri),
+                        2,
+                        MidpointRounding.AwayFromZero);
+                }
+
+                if (fila.TieneNovedadReal)
+                    res.CantidadConNovedad++;
+
+                decimal pendienteTransferir = Math.Max(0m, fila.SaldoPendienteTransferir);
+                if (fila.ListaParaTransferencia && pendienteTransferir > 0m)
+                {
+                    res.CantidadPendientesTransferencia++;
+                    res.TotalPorTransferirPendientes = Math.Round(res.TotalPorTransferirPendientes + pendienteTransferir, 2, MidpointRounding.AwayFromZero);
+                }
+                else
+                {
+                    res.CantidadEnPreparacionOPrevio++;
+                    res.MontoEnPreparacionOPrevio = Math.Round(res.MontoEnPreparacionOPrevio + pendienteTransferir, 2, MidpointRounding.AwayFromZero);
+                }
+            }
+
+            res.TotalServiciosADescontar = Math.Round(res.TotalServicioPrincipal + res.TotalOtrasDeudasCartera, 2, MidpointRounding.AwayFromZero);
+            return res;
+        }
+
+        public static ResumenControlOperativoDto ObtenerResumenControlOperativo()
+        {
+            if (HttpContext.Current != null
+                && !AccesoAdministrador.Actual
+                && !CobranzaAuthorization.PuedeGestionar(HttpContext.Current.Session))
+            {
+                throw new UnauthorizedAccessException("Acceso no autorizado para consultar Control Operativo de Liquidaciones.");
+            }
+
+            const string sqlTramites = @"
+SELECT
+    g.sec AS TramiteId,
+    'TRM-' + RIGHT('000000' + CONVERT(VARCHAR(12), g.sec), 6) AS CodigoProceso,
+    ISNULL(g.tramiteNum, '') AS TramiteSri,
+    g.idCliente AS ClienteId,
+    CONVERT(VARCHAR(20), ISNULL(c.codCliente, g.idCliente)) AS CodigoCliente,
+    COALESCE(NULLIF(LTRIM(RTRIM(c.nombreRazonSocial)), ''), NULLIF(LTRIM(RTRIM(g.nombreRazonSocial)), ''), '') AS Cliente,
+    o.VentaId AS VentaId,
+    g.tipoTramite AS TipoTramite,
+    g.estadoCrm AS EstadoCrm,
+    g.formaPago AS FormaPago,
+    g.nroContestacion AS NroResolucion,
+    g.fechaContestacion AS FechaResolucion,
+    g.fechaAcreditacionFinal AS FechaAcreditacionFinal,
+    ISNULL(g.valorAprobado, 0.00) AS CapitalAprobado,
+    ISNULL(g.valorAprobadoIntereses, 0.00) AS TotalConIntereses,
+    ISNULL(g.valorDeudaCompensada, 0.00) AS DeudaCompensada,
+    ISNULL(g.valorDevolucionCompensada, 0.00) AS NetoDevueltoSri,
+    g.observacion AS Observacion,
+    ISNULL(g.resolucionValidada, 0) AS ResolucionValidada,
+    ISNULL(liq.PorcentajePactado, 0.00) AS PorcentajePactado,
+    ISNULL(liq.CodigoEndoso, '') AS CodigoEndosoSistema,
+    " + CamposLiquidacionIvaSql + @"
+    ISNULL(liq.Id, 0) AS LiquidacionComercialId
+FROM dbo.GTSEGUIMIENTOTRAMITES g WITH (NOLOCK)
+LEFT JOIN dbo.CLIENTES c WITH (NOLOCK) ON c.codCliente = g.idCliente
+LEFT JOIN dbo.AnalisisOportunidadTramite o WITH (NOLOCK) ON o.Id = g.idOportunidad
+LEFT JOIN dbo.GTCLIENTESSERVICIOS v WITH (NOLOCK) ON v.sec = o.VentaId
+OUTER APPLY (
+    SELECT TOP 1 Id, CodigoEndoso, PorcentajePactado, TotalHonorarios, Estado
+    FROM dbo.GTLiquidacionDevolucion WITH (NOLOCK)
+    WHERE TramiteId = g.sec
+    ORDER BY Id DESC
+) liq
+WHERE (
+       v.idServicio IN (66, 67, 68, 69)
+       OR UPPER(LTRIM(RTRIM(g.tipoTramite))) IN (
+           'DEVOLUCION DE RETENCION EN LA FUENTE DE IVA EMPRESAS',
+           'DEVOLUCION DE RETENCION EN LA FUENTE DE IVA NATURALES',
+           'RECLAMO DE IVA EMPRESAS',
+           'RECLAMO DE IVA NATURALES',
+           'RECLAMO DE RENTA EMPRESAS',
+           'RECLAMO DE RENTA NATURALES',
+           'RECLAMO RENTA NATURALES',
+           'RECLAMO RENTA EMPRESAS',
+           'RECLAMO IVA EMPRESAS',
+           'RECLAMO IVA NATURALES',
+           'RECLAMO RENTA'
+       )
+  )
+ORDER BY g.sec DESC;";
+
+            const string sqlSinResValidada = @"
+SELECT
+    COUNT(DISTINCT g.sec) AS CantidadSinValidar,
+    ISNULL(SUM(ISNULL(g.valorSolicitado, 0.00)), 0.00) AS MontoSolicitadoSinValidar
+FROM dbo.GTSEGUIMIENTOTRAMITES g WITH (NOLOCK)
+LEFT JOIN dbo.AnalisisOportunidadTramite o WITH (NOLOCK) ON o.Id = g.idOportunidad
+LEFT JOIN dbo.GTCLIENTESSERVICIOS v WITH (NOLOCK) ON v.sec = o.VentaId
+WHERE ISNULL(g.activo, 1) = 1
+  AND ISNULL(g.estadoCrm, '') <> 'FINALIZADO'
+  AND ISNULL(g.resolucionValidada, 0) = 0
+  AND (
+       v.idServicio IN (66, 67, 68, 69)
+       OR UPPER(LTRIM(RTRIM(g.tipoTramite))) IN (
+           'DEVOLUCION DE RETENCION EN LA FUENTE DE IVA EMPRESAS',
+           'DEVOLUCION DE RETENCION EN LA FUENTE DE IVA NATURALES',
+           'RECLAMO DE IVA EMPRESAS',
+           'RECLAMO DE IVA NATURALES',
+           'RECLAMO DE RENTA EMPRESAS',
+           'RECLAMO DE RENTA NATURALES',
+           'RECLAMO RENTA NATURALES',
+           'RECLAMO RENTA EMPRESAS',
+           'RECLAMO IVA EMPRESAS',
+           'RECLAMO IVA NATURALES',
+           'RECLAMO RENTA'
+       )
+  );";
+
+            bool esquemaOk = PostLiquidacionIvaService.EsquemaDisponible();
+            var dtTramites = new DataTable();
+            var flujosPorTramite = new Dictionary<int, FlujoIvaControlBatchInfo>();
+            var docsPorCliente = new Dictionary<int, List<CobranzaDocBatchRow>>();
+            var ventasSaldoPorCliente = new Dictionary<int, List<VentaSaldoBatchRow>>();
+            int cantSinValidar = 0;
+            decimal montoSinValidar = 0m;
+
+            using (var cn = new SqlConnection(CadenaConexion))
+            {
+                cn.Open();
+
+                using (var cmd = new SqlCommand(sqlTramites, cn))
+                using (var da = new SqlDataAdapter(cmd))
+                {
+                    da.Fill(dtTramites);
+                }
+
+                using (var cmdSin = new SqlCommand(sqlSinResValidada, cn))
+                using (var drSin = cmdSin.ExecuteReader())
+                {
+                    if (drSin.Read())
+                    {
+                        cantSinValidar = drSin["CantidadSinValidar"] == DBNull.Value ? 0 : Convert.ToInt32(drSin["CantidadSinValidar"], CultureInfo.InvariantCulture);
+                        montoSinValidar = drSin["MontoSolicitadoSinValidar"] == DBNull.Value ? 0m : Convert.ToDecimal(drSin["MontoSolicitadoSinValidar"], CultureInfo.InvariantCulture);
+                    }
+                }
+
+                if (esquemaOk)
+                {
+                    const string sqlFlujos = @"
+SELECT
+    F.TramiteId,
+    F.EstadoLiquidacion,
+    F.EstadoCompensacion,
+    ISNULL(F.EstadoContabilidad, '') AS EstadoContabilidad,
+    ISNULL(V.MotivoCorreccion, '') AS MotivoCorreccion,
+    ISNULL(IP.Estado, '') AS EstadoInstruccion,
+    ISNULL(IP.MontoNetoTransferir, 0.00) AS MontoInstruccion,
+    ISNULL(IP.ObservacionContabilidad, '') AS ObservacionContabilidad,
+    CASE WHEN IP.Id IS NOT NULL THEN 1 ELSE 0 END AS TieneInstruccion
+FROM dbo.GTLiquidacionIvaFlujo F WITH (NOLOCK)
+LEFT JOIN dbo.GTLiquidacionIvaVersion V WITH (NOLOCK) ON V.FlujoId = F.Id AND V.EsVigente = 1
+LEFT JOIN dbo.GTLiquidacionIvaInstruccionPago IP WITH (NOLOCK) ON IP.FlujoId = F.Id AND IP.Estado <> 'ANULADA';";
+                    using (var cmdF = new SqlCommand(sqlFlujos, cn))
+                    using (var drF = cmdF.ExecuteReader())
+                    {
+                        while (drF.Read())
+                        {
+                            int tid = drF["TramiteId"] == DBNull.Value ? 0 : Convert.ToInt32(drF["TramiteId"], CultureInfo.InvariantCulture);
+                            if (tid <= 0 || flujosPorTramite.ContainsKey(tid)) continue;
+                            string estCont = Convert.ToString(drF["EstadoContabilidad"]);
+                            string estInst = Convert.ToString(drF["EstadoInstruccion"]);
+                            flujosPorTramite[tid] = new FlujoIvaControlBatchInfo
+                            {
+                                TramiteId = tid,
+                                EstadoLiquidacion = Convert.ToString(drF["EstadoLiquidacion"]),
+                                EstadoCompensacion = Convert.ToString(drF["EstadoCompensacion"]),
+                                EstadoContabilidad = !string.IsNullOrWhiteSpace(estInst) ? estInst : estCont,
+                                MotivoCorreccion = Convert.ToString(drF["MotivoCorreccion"]),
+                                ObservacionContabilidad = Convert.ToString(drF["ObservacionContabilidad"]),
+                                MontoInstruccion = drF["MontoInstruccion"] == DBNull.Value ? 0m : Convert.ToDecimal(drF["MontoInstruccion"], CultureInfo.InvariantCulture),
+                                TieneInstruccionActiva = Convert.ToInt32(drF["TieneInstruccion"], CultureInfo.InvariantCulture) == 1
+                            };
+                        }
+                    }
+                }
+
+                const string sqlCobranza = @"
+IF OBJECT_ID('dbo.CobranzaDocumento', 'U') IS NOT NULL
+BEGIN
+    SELECT
+        d.IdDocumentoCartera,
+        d.IdCliente,
+        ISNULL(d.OrigenDocumento, '') AS OrigenDocumento,
+        ISNULL(d.IdOrigen, 0) AS IdOrigen,
+        ISNULL(NULLIF(LTRIM(RTRIM(s.descripcion)), ''), ISNULL(NULLIF(LTRIM(RTRIM(d.NumeroDocumento)), ''), 'Servicio sin registrar')) AS Servicio,
+        ISNULL(d.NumeroDocumento, '') AS NumeroDocumento,
+        ISNULL(d.SaldoPendiente, 0.00) AS SaldoPendiente
+    FROM dbo.CobranzaDocumento d WITH (NOLOCK)
+    LEFT JOIN dbo.GTCLIENTESSERVICIOS cs WITH (NOLOCK) ON cs.sec = d.IdOrigen AND d.OrigenDocumento = 'GTCLIENTESSERVICIOS'
+    LEFT JOIN dbo.GTSERVICIOS s WITH (NOLOCK) ON s.idServicio = cs.idServicio
+    WHERE d.Activo = 1
+      AND d.SaldoPendiente > 0
+      AND ISNULL(d.EstadoCobranza, '') <> 'COBRADO_TOTAL'
+      AND d.IdCliente IN (SELECT DISTINCT idCliente FROM dbo.GTSEGUIMIENTOTRAMITES WITH (NOLOCK) WHERE idCliente IS NOT NULL);
+END";
+                using (var cmdC = new SqlCommand(sqlCobranza, cn))
+                using (var drC = cmdC.ExecuteReader())
+                {
+                    while (drC.Read())
+                    {
+                        int cid = drC["IdCliente"] == DBNull.Value ? 0 : Convert.ToInt32(drC["IdCliente"], CultureInfo.InvariantCulture);
+                        if (cid <= 0) continue;
+                        List<CobranzaDocBatchRow> lst;
+                        if (!docsPorCliente.TryGetValue(cid, out lst))
+                        {
+                            lst = new List<CobranzaDocBatchRow>();
+                            docsPorCliente[cid] = lst;
+                        }
+                        lst.Add(new CobranzaDocBatchRow
+                        {
+                            IdDocumentoCartera = drC["IdDocumentoCartera"] == DBNull.Value ? 0 : Convert.ToInt32(drC["IdDocumentoCartera"], CultureInfo.InvariantCulture),
+                            ClienteId = cid,
+                            OrigenDocumento = Convert.ToString(drC["OrigenDocumento"]),
+                            IdOrigen = drC["IdOrigen"] == DBNull.Value ? 0 : Convert.ToInt32(drC["IdOrigen"], CultureInfo.InvariantCulture),
+                            Servicio = Convert.ToString(drC["Servicio"]),
+                            NumeroDocumento = Convert.ToString(drC["NumeroDocumento"]),
+                            SaldoPendiente = drC["SaldoPendiente"] == DBNull.Value ? 0m : Convert.ToDecimal(drC["SaldoPendiente"], CultureInfo.InvariantCulture)
+                        });
+                    }
+                }
+
+                const string sqlVentasFallback = @"
+SELECT
+    cs.idCliente AS ClienteId,
+    cs.sec AS VentaId,
+    ISNULL(NULLIF(LTRIM(RTRIM(s.descripcion)), ''), 'Servicio sin registrar') AS Servicio,
+    COALESCE(NULLIF(LTRIM(RTRIM(cs.proceso)), ''), CONCAT('VENTA-', cs.sec)) AS NumeroDocumento,
+    CAST(ISNULL(cs.total, 0) - ISNULL(cs.anticipo, 0)
+        - ISNULL((SELECT SUM(P.pago) FROM dbo.GTPAGOSERVICIOS P WITH (NOLOCK) WHERE P.idServicio = cs.sec AND ISNULL(P.estado,'') NOT IN ('ANULADO','ELIMINADO')), 0) AS DECIMAL(18, 2)) AS SaldoPendiente
+FROM dbo.GTCLIENTESSERVICIOS cs WITH (NOLOCK)
+LEFT JOIN dbo.GTSERVICIOS s WITH (NOLOCK) ON s.idServicio = cs.idServicio
+WHERE cs.idCliente IN (SELECT DISTINCT idCliente FROM dbo.GTSEGUIMIENTOTRAMITES WITH (NOLOCK) WHERE idCliente IS NOT NULL)
+  AND NOT EXISTS (SELECT 1 FROM dbo.CobranzaDocumento D WITH (NOLOCK) WHERE D.OrigenDocumento = 'GTCLIENTESSERVICIOS' AND D.IdOrigen = cs.sec)
+  AND ISNULL(cs.estado, '') NOT IN ('ELIMINADO', 'COTIZACION')
+  AND (ISNULL(cs.total, 0) - ISNULL(cs.anticipo, 0)) > 0;";
+                using (var cmdV = new SqlCommand(sqlVentasFallback, cn))
+                using (var drV = cmdV.ExecuteReader())
+                {
+                    while (drV.Read())
+                    {
+                        decimal saldoP = drV["SaldoPendiente"] == DBNull.Value ? 0m : Convert.ToDecimal(drV["SaldoPendiente"], CultureInfo.InvariantCulture);
+                        if (saldoP <= 0m) continue;
+                        int cid = drV["ClienteId"] == DBNull.Value ? 0 : Convert.ToInt32(drV["ClienteId"], CultureInfo.InvariantCulture);
+                        if (cid <= 0) continue;
+                        List<VentaSaldoBatchRow> lst;
+                        if (!ventasSaldoPorCliente.TryGetValue(cid, out lst))
+                        {
+                            lst = new List<VentaSaldoBatchRow>();
+                            ventasSaldoPorCliente[cid] = lst;
+                        }
+                        lst.Add(new VentaSaldoBatchRow
+                        {
+                            ClienteId = cid,
+                            VentaId = drV["VentaId"] == DBNull.Value ? 0 : Convert.ToInt32(drV["VentaId"], CultureInfo.InvariantCulture),
+                            Servicio = Convert.ToString(drV["Servicio"]),
+                            NumeroDocumento = Convert.ToString(drV["NumeroDocumento"]),
+                            SaldoPendiente = saldoP
+                        });
+                    }
+                }
+            }
+
+            var filas = new List<ControlOperativoFilaDto>();
+            var vistos = new HashSet<int>();
+
+            foreach (DataRow row in dtTramites.Rows)
+            {
+                int tramiteId = Convert.ToInt32(row["TramiteId"], CultureInfo.InvariantCulture);
+                if (!vistos.Add(tramiteId)) continue;
+
+                string obs = row["Observacion"] == DBNull.Value ? string.Empty : Convert.ToString(row["Observacion"]);
+                var meta = DeserializarMetaNegociacion(obs);
+
+                var dto = new NotaNegociacionDto
+                {
+                    TramiteId = tramiteId,
+                    CodigoProceso = Convert.ToString(row["CodigoProceso"]),
+                    TramiteSri = Convert.ToString(row["TramiteSri"]),
+                    ClienteId = row["ClienteId"] == DBNull.Value ? 0 : Convert.ToInt32(row["ClienteId"], CultureInfo.InvariantCulture),
+                    CodigoCliente = Convert.ToString(row["CodigoCliente"]),
+                    Cliente = Convert.ToString(row["Cliente"]),
+                    VentaId = row["VentaId"] == DBNull.Value ? 0 : Convert.ToInt32(row["VentaId"], CultureInfo.InvariantCulture),
+                    ServicioId = Convert.ToInt32(row["ServicioId"], CultureInfo.InvariantCulture),
+                    TipoTramite = Convert.ToString(row["TipoTramite"]),
+                    NegociacionConNumeros = row["NegociacionConNumeros"] == DBNull.Value ? (bool?)null : Convert.ToBoolean(row["NegociacionConNumeros"], CultureInfo.InvariantCulture),
+                    ValorSolicitado = Convert.ToDecimal(row["ValorSolicitado"], CultureInfo.InvariantCulture),
+                    ValorServicio = Convert.ToDecimal(row["ValorServicio"], CultureInfo.InvariantCulture),
+                    PagosServicio = Convert.ToDecimal(row["PagosServicio"], CultureInfo.InvariantCulture),
+                    NumeroResolucion = row["NroResolucion"] == DBNull.Value ? string.Empty : Convert.ToString(row["NroResolucion"]),
+                    FechaResolucion = row["FechaResolucion"] == DBNull.Value ? (DateTime?)null : Convert.ToDateTime(row["FechaResolucion"], CultureInfo.InvariantCulture),
+                    ValorResolucion = Convert.ToDecimal(row["CapitalAprobado"], CultureInfo.InvariantCulture),
+                    TotalConIntereses = Convert.ToDecimal(row["TotalConIntereses"], CultureInfo.InvariantCulture),
+                    DeudaCompensada = Convert.ToDecimal(row["DeudaCompensada"], CultureInfo.InvariantCulture),
+                    NetoSri = Convert.ToDecimal(row["NetoDevueltoSri"], CultureInfo.InvariantCulture),
+                    FormaPago = row["FormaPago"] == DBNull.Value ? "NOTA DE CREDITO" : Convert.ToString(row["FormaPago"]),
+                    FechaAcreditacionFinal = row["FechaAcreditacionFinal"] == DBNull.Value ? (DateTime?)null : Convert.ToDateTime(row["FechaAcreditacionFinal"], CultureInfo.InvariantCulture),
+                    EstadoCrm = Convert.ToString(row["EstadoCrm"]),
+                    ResolucionValidada = row["ResolucionValidada"] != DBNull.Value && Convert.ToBoolean(row["ResolucionValidada"], CultureInfo.InvariantCulture),
+                    LiquidacionComercialId = row["LiquidacionComercialId"] == DBNull.Value ? 0 : Convert.ToInt32(row["LiquidacionComercialId"], CultureInfo.InvariantCulture),
+                    CodigoEndoso = row["CodigoEndosoSistema"] == DBNull.Value ? string.Empty : Convert.ToString(row["CodigoEndosoSistema"])
+                };
+
+                decimal pctPactado = row["PorcentajePactado"] == DBNull.Value ? 0m : Convert.ToDecimal(row["PorcentajePactado"], CultureInfo.InvariantCulture);
+                AplicarMetaNegociacion(dto, obs);
+
+                bool tieneNegociacion = (dto.EsLiquidacionIva && dto.ResolucionValidada)
+                    || !string.IsNullOrWhiteSpace(meta.LiquidacionId)
+                    || meta.TasaDescuento > 0m;
+                if (!tieneNegociacion || dto.NegociacionConNumeros == false)
+                    continue;
+
+                if (dto.PorcentajeComision == 0m && pctPactado > 0m)
+                    dto.PorcentajeComision = pctPactado;
+
+                if (!dto.DetalleDeudasRegistrado && dto.ClienteId > 0)
+                {
+                    var deudasAuto = new List<DeudaCarteraItem>();
+                    List<CobranzaDocBatchRow> docsCli;
+                    int ventaExcluir = dto.EsLiquidacionIva ? dto.VentaId : 0;
+                    if (docsPorCliente.TryGetValue(dto.ClienteId, out docsCli))
+                    {
+                        foreach (var d in docsCli)
+                        {
+                            if (ventaExcluir > 0
+                                && string.Equals(d.OrigenDocumento, "GTCLIENTESSERVICIOS", StringComparison.OrdinalIgnoreCase)
+                                && d.IdOrigen == ventaExcluir)
+                            {
+                                continue;
+                            }
+                            deudasAuto.Add(new DeudaCarteraItem
+                            {
+                                IdDocumentoCartera = d.IdDocumentoCartera,
+                                Servicio = d.Servicio,
+                                NumeroDocumento = d.NumeroDocumento,
+                                Monto = d.SaldoPendiente
+                            });
+                        }
+                    }
+
+                    if (ventaExcluir <= 0)
+                    {
+                        List<VentaSaldoBatchRow> ventasCli;
+                        if (ventasSaldoPorCliente.TryGetValue(dto.ClienteId, out ventasCli))
+                        {
+                            foreach (var vRow in ventasCli)
+                            {
+                                if (!deudasAuto.Exists(x => string.Equals(x.NumeroDocumento, vRow.NumeroDocumento, StringComparison.Ordinal)))
+                                {
+                                    deudasAuto.Add(new DeudaCarteraItem
+                                    {
+                                        IdDocumentoCartera = 0,
+                                        Servicio = vRow.Servicio,
+                                        NumeroDocumento = vRow.NumeroDocumento,
+                                        Monto = vRow.SaldoPendiente
+                                    });
+                                }
+                            }
+                        }
+                    }
+
+                    if (deudasAuto.Count > 0)
+                    {
+                        dto.DeudasCartera = deudasAuto;
+                        if (dto.ValorPendienteNumeros <= 0m)
+                            dto.ValorPendienteNumeros = deudasAuto.Sum(d => d.Monto);
+                    }
+                }
+
+                RecalcularDetalleDesdeEstadoActual(dto);
+
+                FlujoIvaControlBatchInfo flujo;
+                flujosPorTramite.TryGetValue(tramiteId, out flujo);
+
+                decimal totalPagado = Math.Round(dto.Pago1Realizado + dto.Pago2Realizado, 2, MidpointRounding.AwayFromZero);
+                string estLiqIva = flujo != null ? (flujo.EstadoLiquidacion ?? string.Empty) : string.Empty;
+                string estComp = flujo != null ? (flujo.EstadoCompensacion ?? string.Empty) : string.Empty;
+                string estCont = flujo != null ? (flujo.EstadoContabilidad ?? string.Empty) : string.Empty;
+
+                bool finalizada = string.Equals(dto.Estado, "F", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(estLiqIva, PostLiquidacionIvaEstados.Finalizado, StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(estCont, PostLiquidacionIvaEstados.ContaTransferenciaRealizada, StringComparison.OrdinalIgnoreCase);
+
+                bool novedadReal = !finalizada && EsNovedadRealClave(estLiqIva, estComp, estCont);
+
+                bool enEtapaTransferenciaContable = flujo != null && (
+                    flujo.TieneInstruccionActiva
+                    || string.Equals(estLiqIva, PostLiquidacionIvaEstados.CruceAutorizado, StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(estCont, PostLiquidacionIvaEstados.ContaPendiente, StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(estCont, PostLiquidacionIvaEstados.ContaEnRevision, StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(estCont, PostLiquidacionIvaEstados.ContaObservado, StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(estCont, PostLiquidacionIvaEstados.ContaAutorizado, StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(estCont, PostLiquidacionIvaEstados.ContaTransferenciaEnProceso, StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(estCont, PostLiquidacionIvaEstados.ContaTransferenciaFallida, StringComparison.OrdinalIgnoreCase));
+
+                decimal liquidoOficial = flujo != null && flujo.TieneInstruccionActiva && flujo.MontoInstruccion > 0m
+                    ? flujo.MontoInstruccion
+                    : dto.LiquidoATransferir;
+                decimal saldoPendienteTransferir = finalizada ? 0m : Math.Max(0m, Math.Round(liquidoOficial - totalPagado, 2, MidpointRounding.AwayFromZero));
+
+                bool listaParaTransferencia = !finalizada
+                    && saldoPendienteTransferir > 0m
+                    && (dto.EsLiquidacionIva ? enEtapaTransferenciaContable : (dto.LiquidacionPreparada || totalPagado > 0m));
+
+                string claveEstado;
+                if (finalizada)
+                {
+                    claveEstado = "FINALIZADA";
+                }
+                else if (string.Equals(estCont, PostLiquidacionIvaEstados.ContaTransferenciaFallida, StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(estCont, PostLiquidacionIvaEstados.ContaObservado, StringComparison.OrdinalIgnoreCase))
+                {
+                    claveEstado = estCont.ToUpperInvariant();
+                }
+                else if (string.Equals(estComp, PostLiquidacionIvaEstados.CompError, StringComparison.OrdinalIgnoreCase))
+                {
+                    claveEstado = PostLiquidacionIvaEstados.CompError;
+                }
+                else if (string.Equals(estLiqIva, PostLiquidacionIvaEstados.CorreccionSolicitada, StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(estLiqIva, PostLiquidacionIvaEstados.EnCorreccionCobranzas, StringComparison.OrdinalIgnoreCase))
+                {
+                    claveEstado = estLiqIva.ToUpperInvariant();
+                }
+                else if (!string.IsNullOrWhiteSpace(estCont))
+                {
+                    claveEstado = estCont.ToUpperInvariant();
+                }
+                else if (!string.IsNullOrWhiteSpace(estLiqIva))
+                {
+                    claveEstado = estLiqIva.ToUpperInvariant();
+                }
+                else if (dto.LiquidacionPreparada)
+                {
+                    claveEstado = "PREPARADA";
+                }
+                else
+                {
+                    claveEstado = "PENDIENTE";
+                }
+
+                string detalleNov = string.Empty;
+                if (flujo != null)
+                {
+                    if (!string.IsNullOrWhiteSpace(flujo.ObservacionContabilidad))
+                        detalleNov = flujo.ObservacionContabilidad.Trim();
+                    else if (!string.IsNullOrWhiteSpace(flujo.MotivoCorreccion))
+                        detalleNov = flujo.MotivoCorreccion.Trim();
+                }
+
+                string numeroLiq = LiquidacionClientePdfService.ResolverNumeroLiquidacion(dto);
+
+                decimal valorSri = dto.TotalConIntereses > 0m ? dto.TotalConIntereses : dto.ValorResolucion;
+                decimal servicioPrincipal = Math.Round(Math.Max(0m, dto.ValorComision), 2, MidpointRounding.AwayFromZero);
+                decimal otrasDeudas = Math.Round(Math.Max(0m, dto.ValorPendienteNumeros), 2, MidpointRounding.AwayFromZero);
+
+                filas.Add(new ControlOperativoFilaDto
+                {
+                    TramiteId = tramiteId,
+                    CodigoCliente = dto.CodigoCliente ?? string.Empty,
+                    NumeroLiquidacion = numeroLiq ?? string.Empty,
+                    LiquidacionId = dto.LiquidacionId ?? string.Empty,
+                    TramiteSri = dto.TramiteSri ?? string.Empty,
+                    Cliente = dto.Cliente ?? string.Empty,
+                    TipoTramite = dto.TipoTramite ?? string.Empty,
+                    ServicioId = dto.ServicioId,
+                    EsLiquidacionIva = dto.EsLiquidacionIva,
+                    ResolucionValidada = dto.ResolucionValidada,
+                    LiquidacionPreparada = dto.LiquidacionPreparada,
+                    ValorSri = Math.Round(valorSri, 2, MidpointRounding.AwayFromZero),
+                    NetoSri = Math.Round(dto.NetoSri, 2, MidpointRounding.AwayFromZero),
+                    ServicioPrincipal = servicioPrincipal,
+                    OtrasDeudasCartera = otrasDeudas,
+                    TotalServicios = Math.Round(servicioPrincipal + otrasDeudas, 2, MidpointRounding.AwayFromZero),
+                    LiquidoATransferir = Math.Round(liquidoOficial, 2, MidpointRounding.AwayFromZero),
+                    TotalPagado = totalPagado,
+                    SaldoPendienteTransferir = saldoPendienteTransferir,
+                    EstadoGeneral = finalizada ? "FINALIZADA" : "PENDIENTE",
+                    EstadoLiquidacionIva = estLiqIva,
+                    EstadoCompensacion = estComp,
+                    EstadoContabilidad = estCont,
+                    EstadoOperativoClave = claveEstado,
+                    EstadoOperativoEtiqueta = ObtenerEtiquetaEstadoOperativo(claveEstado, dto.EsLiquidacionIva, dto.LiquidacionPreparada),
+                    TieneNovedadReal = novedadReal,
+                    ListaParaTransferencia = listaParaTransferencia,
+                    DetalleNovedad = detalleNov
+                });
+            }
+
+            return ConstruirResumenControlOperativo(filas, cantSinValidar, montoSinValidar, esquemaOk);
+        }
+
+        public static List<ControlOperativoFilaDto> FiltrarYOrdenarControlOperativo(
+            IEnumerable<ControlOperativoFilaDto> filas,
+            string textoBusqueda,
+            string estadoFiltro,
+            string sortExpression,
+            bool sortDescending)
+        {
+            IEnumerable<ControlOperativoFilaDto> q = filas ?? Enumerable.Empty<ControlOperativoFilaDto>();
+
+            string txt = (textoBusqueda ?? string.Empty).Trim();
+            if (!string.IsNullOrEmpty(txt))
+            {
+                q = q.Where(f => f != null && (
+                    (!string.IsNullOrEmpty(f.Cliente) && f.Cliente.IndexOf(txt, StringComparison.OrdinalIgnoreCase) >= 0)
+                    || (!string.IsNullOrEmpty(f.NumeroLiquidacion) && f.NumeroLiquidacion.IndexOf(txt, StringComparison.OrdinalIgnoreCase) >= 0)
+                    || (!string.IsNullOrEmpty(f.LiquidacionId) && f.LiquidacionId.IndexOf(txt, StringComparison.OrdinalIgnoreCase) >= 0)
+                    || (!string.IsNullOrEmpty(f.TramiteSri) && f.TramiteSri.IndexOf(txt, StringComparison.OrdinalIgnoreCase) >= 0)
+                    || (!string.IsNullOrEmpty(f.CodigoCliente) && f.CodigoCliente.IndexOf(txt, StringComparison.OrdinalIgnoreCase) >= 0)));
+            }
+
+            string est = (estadoFiltro ?? "TODOS").Trim().ToUpperInvariant();
+            if (!string.IsNullOrEmpty(est) && est != "TODOS")
+            {
+                if (est == "PENDIENTE")
+                {
+                    q = q.Where(f => !string.Equals(f.EstadoGeneral, "FINALIZADA", StringComparison.OrdinalIgnoreCase));
+                }
+                else if (est == "FINALIZADA" || est == "FINALIZADAS" || est == "F")
+                {
+                    q = q.Where(f => string.Equals(f.EstadoGeneral, "FINALIZADA", StringComparison.OrdinalIgnoreCase));
+                }
+                else if (est == "LISTA_TRANSFERENCIA")
+                {
+                    q = q.Where(f => f.ListaParaTransferencia);
+                }
+                else if (est == "CON_NOVEDAD")
+                {
+                    q = q.Where(f => f.TieneNovedadReal && !string.Equals(f.EstadoGeneral, "FINALIZADA", StringComparison.OrdinalIgnoreCase));
+                }
+                else
+                {
+                    q = q.Where(f =>
+                        string.Equals(f.EstadoOperativoClave, est, StringComparison.OrdinalIgnoreCase)
+                        || string.Equals(f.EstadoLiquidacionIva, est, StringComparison.OrdinalIgnoreCase)
+                        || string.Equals(f.EstadoContabilidad, est, StringComparison.OrdinalIgnoreCase)
+                        || string.Equals(f.EstadoCompensacion, est, StringComparison.OrdinalIgnoreCase));
+                }
+            }
+
+            switch ((sortExpression ?? string.Empty).Trim())
+            {
+                case "CodigoCliente":
+                    q = sortDescending ? q.OrderByDescending(f => f.CodigoCliente, StringComparer.OrdinalIgnoreCase) : q.OrderBy(f => f.CodigoCliente, StringComparer.OrdinalIgnoreCase);
+                    break;
+                case "NumeroLiquidacion":
+                    q = sortDescending ? q.OrderByDescending(f => f.NumeroLiquidacion, StringComparer.OrdinalIgnoreCase) : q.OrderBy(f => f.NumeroLiquidacion, StringComparer.OrdinalIgnoreCase);
+                    break;
+                case "Cliente":
+                    q = sortDescending ? q.OrderByDescending(f => f.Cliente, StringComparer.OrdinalIgnoreCase) : q.OrderBy(f => f.Cliente, StringComparer.OrdinalIgnoreCase);
+                    break;
+                case "ValorSri":
+                    q = sortDescending ? q.OrderByDescending(f => f.ValorSri) : q.OrderBy(f => f.ValorSri);
+                    break;
+                case "TotalServicios":
+                    q = sortDescending ? q.OrderByDescending(f => f.TotalServicios) : q.OrderBy(f => f.TotalServicios);
+                    break;
+                case "LiquidoATransferir":
+                    q = sortDescending ? q.OrderByDescending(f => f.LiquidoATransferir) : q.OrderBy(f => f.LiquidoATransferir);
+                    break;
+                case "EstadoOperativoEtiqueta":
+                    q = sortDescending ? q.OrderByDescending(f => f.EstadoOperativoEtiqueta, StringComparer.OrdinalIgnoreCase) : q.OrderBy(f => f.EstadoOperativoEtiqueta, StringComparer.OrdinalIgnoreCase);
+                    break;
+                default:
+                    q = q.OrderByDescending(f => f.TieneNovedadReal)
+                         .ThenBy(f => string.Equals(f.EstadoGeneral, "FINALIZADA", StringComparison.OrdinalIgnoreCase))
+                         .ThenByDescending(f => f.ListaParaTransferencia)
+                         .ThenByDescending(f => f.TramiteId);
+                    break;
+            }
+
+            return q.ToList();
         }
 
         public static void GuardarLiquidacionYPagos(NotaNegociacionDto dto, int usuario)
@@ -977,6 +1979,12 @@ ORDER BY g.sec DESC;";
                 throw new InvalidOperationException("La liquidación requiere la contestación y resolución validada del SRI.");
             if (actual.EstadoCrm == "FINALIZADO")
                 throw new InvalidOperationException("El trámite ya está finalizado; su liquidación no puede modificarse desde Cobranza.");
+            if (actual.EsLiquidacionIva && PostLiquidacionIvaService.EsquemaDisponible())
+            {
+                var flujoIva = PostLiquidacionIvaService.ObtenerEstadoFlujoPorTramite(dto.TramiteId);
+                if (EstaBloqueadaParaEdicion(actual, flujoIva))
+                    throw new InvalidOperationException("La liquidación ya fue aceptada por el cliente, compensada o finalizada y no puede modificarse.");
+            }
             if (actual.EsLiquidacionIva && cerrar)
                 throw new InvalidOperationException("La confirmación de recepción y pago por Contable está pendiente. Guarde la preparación sin cerrar el trámite.");
             // Los importes oficiales y del servicio se recuperan del servidor, nunca del formulario.
@@ -1080,8 +2088,13 @@ VALUES (@sec, 'LIQUIDACION_ADMIN', @logMensaje);", cn, tx))
                         cmd.Parameters.AddWithValue("@fechaAcred", dto.FechaAcreditacionFinal.HasValue ? (object)dto.FechaAcreditacionFinal.Value : DBNull.Value);
                         cmd.Parameters.Add("@cerrar", SqlDbType.Bit).Value = cerrar;
 
+                        string detalleDeudasLog = (dto.DeudasCartera ?? new List<DeudaCarteraItem>())
+                            .Where(x => x != null)
+                            .Select(x => "#" + x.IdDocumentoCartera + ":$" + x.Monto.ToString("0.00", CultureInfo.InvariantCulture))
+                            .DefaultIfEmpty("Sin deudas")
+                            .Aggregate((a, b) => a + ", " + b);
                         string logMsg = string.Format(
-                            "Liquidación preparada por usuario {0}. Banco: {1}, Cta: {2}, Neto propuesto: {3:C2}, P1: {4:C2}, P2: {5:C2}, Saldo: {6:C2}, Fecha acreditación: {7}, Cierre manual: {8}",
+                            "Liquidación preparada por usuario {0}. Banco: {1}, Cta: {2}, Neto propuesto: {3:C2}, P1: {4:C2}, P2: {5:C2}, Saldo: {6:C2}, Fecha acreditación: {7}, Cierre manual: {8}, Deudas: [{9}]",
                             usuario,
                             meta.Banco,
                             meta.NumeroCuenta,
@@ -1090,7 +2103,8 @@ VALUES (@sec, 'LIQUIDACION_ADMIN', @logMensaje);", cn, tx))
                             meta.Pago2Realizado,
                             saldo,
                             dto.FechaAcreditacionFinal.HasValue ? dto.FechaAcreditacionFinal.Value.ToString("yyyy-MM-dd") : "Pendiente",
-                            cerrar ? "Sí" : "No");
+                            cerrar ? "Sí" : "No",
+                            detalleDeudasLog);
                         cmd.Parameters.AddWithValue("@logMensaje", logMsg.Length > 1400 ? logMsg.Substring(0, 1400) : logMsg);
                         cmd.ExecuteNonQuery();
                     }
@@ -1107,9 +2121,90 @@ VALUES (@sec, 'LIQUIDACION_ADMIN', @logMensaje);", cn, tx))
                 if (deuda == null || deuda.Monto <= 0 || decimal.Round(deuda.Monto,2) != deuda.Monto
                     || string.IsNullOrWhiteSpace(deuda.Servicio) || (deuda.IdDocumentoCartera > 0 && !documentos.Add(deuda.IdDocumentoCartera)))
                     throw new InvalidOperationException("Revise las deudas: deben tener servicio, importe positivo con dos decimales y documentos sin repetir.");
+                if (dto.EsLiquidacionIva && deuda.IdDocumentoCartera <= 0)
+                    throw new InvalidOperationException("En liquidaciones de IVA (Servicios 66 y 67) todas las deudas deben corresponder a un documento real de cartera (CobranzaDocumento).");
             }
             if (dto.LiquidacionPreparada && (dto.LiquidoATransferir < 0 || dto.ValorServicio < 0 || dto.PagosServicio < 0))
                 throw new InvalidOperationException("Los descuentos no pueden superar el neto del SRI. Revise honorarios, pagos previos y deudas antes de preparar la liquidación.");
+        }
+
+        public static bool EstaBloqueadaParaEdicion(NotaNegociacionDto dto, FlujoPostLiquidacionResumenDto flujoIva = null)
+        {
+            if (dto == null) return true;
+            if (string.Equals(dto.EstadoCrm, "FINALIZADO", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(dto.EstadoCrm, "F", StringComparison.OrdinalIgnoreCase))
+                return true;
+            if (flujoIva != null)
+            {
+                if (flujoIva.EstadoLiquidacion == PostLiquidacionIvaEstados.PendienteComercial
+                    || flujoIva.EstadoLiquidacion == PostLiquidacionIvaEstados.PendienteEnvioCliente
+                    || flujoIva.EstadoLiquidacion == PostLiquidacionIvaEstados.EnviadaCliente
+                    || flujoIva.EstadoLiquidacion == PostLiquidacionIvaEstados.LiquidacionCorregida
+                    || flujoIva.EstadoLiquidacion == PostLiquidacionIvaEstados.AceptadaCliente
+                    || flujoIva.EstadoLiquidacion == PostLiquidacionIvaEstados.CruceAutorizado
+                    || flujoIva.EstadoLiquidacion == PostLiquidacionIvaEstados.Finalizado
+                    || flujoIva.EstadoCompensacion == PostLiquidacionIvaEstados.CompAplicada
+                    || flujoIva.EstadoContabilidad == PostLiquidacionIvaEstados.ContaTransferenciaRealizada)
+                    return true;
+            }
+            return false;
+        }
+
+        public static void ValidarOperacionDeudaLiquidacion(
+            NotaNegociacionDto liquidacionActual,
+            IList<DeudaCarteraItem> listaActual,
+            DeudaCarteraItem candidato,
+            int indiceEditar,
+            decimal? saldoMaximoCartera,
+            bool estaBloqueada)
+        {
+            if (liquidacionActual == null)
+                throw new InvalidOperationException("Seleccione una liquidación válida.");
+            if (estaBloqueada)
+                throw new InvalidOperationException("La liquidación está bloqueada, enviada a Comercial, aceptada, compensada o finalizada y no admite modificaciones.");
+            if (candidato == null)
+                throw new InvalidOperationException("Datos de deuda no válidos.");
+            if (candidato.IdDocumentoCartera <= 0)
+                throw new InvalidOperationException("Toda deuda adicional debe provenir de un documento real registrado en Cartera (CobranzaDocumento). No se permiten deudas manuales.");
+            if (string.IsNullOrWhiteSpace(candidato.Servicio))
+                throw new InvalidOperationException("Seleccione un documento de cartera válido.");
+            if (candidato.Monto <= 0m || decimal.Round(candidato.Monto, 2) != candidato.Monto)
+                throw new InvalidOperationException("El importe de la deuda debe ser mayor a cero y tener máximo dos decimales.");
+            if (!saldoMaximoCartera.HasValue || saldoMaximoCartera.Value <= 0m)
+                throw new InvalidOperationException("El documento seleccionado no posee saldo pendiente disponible en Cartera.");
+
+            if (candidato.Monto > saldoMaximoCartera.Value)
+            {
+                throw new InvalidOperationException(string.Format(
+                    CultureInfo.InvariantCulture,
+                    "El importe ($ {0:N2}) no puede superar el saldo pendiente actual del documento en cartera ($ {1:N2}).",
+                    candidato.Monto,
+                    saldoMaximoCartera.Value));
+            }
+
+            string docCand = (candidato.NumeroDocumento ?? string.Empty).Trim();
+            if (!string.IsNullOrWhiteSpace(liquidacionActual.ProcesoVenta)
+                && string.Equals(docCand, liquidacionActual.ProcesoVenta.Trim(), StringComparison.OrdinalIgnoreCase)
+                && string.Equals(candidato.Servicio.Trim(), (liquidacionActual.ServicioDescripcion ?? string.Empty).Trim(), StringComparison.OrdinalIgnoreCase))
+            {
+                throw new InvalidOperationException("No puede incluir el servicio principal del trámite dentro de Otras deudas de cartera (ya se descuenta por separado).");
+            }
+
+            var existentes = listaActual ?? new List<DeudaCarteraItem>();
+            for (int i = 0; i < existentes.Count; i++)
+            {
+                if (i == indiceEditar) continue;
+                var ex = existentes[i];
+                if (ex == null) continue;
+                if (candidato.IdDocumentoCartera > 0 && ex.IdDocumentoCartera == candidato.IdDocumentoCartera)
+                    throw new InvalidOperationException("Este documento de cartera ya se encuentra incluido en la liquidación.");
+                if (candidato.IdDocumentoCartera <= 0 && ex.IdDocumentoCartera <= 0
+                    && string.Equals((ex.Servicio ?? string.Empty).Trim(), candidato.Servicio.Trim(), StringComparison.OrdinalIgnoreCase)
+                    && string.Equals((ex.NumeroDocumento ?? string.Empty).Trim(), docCand, StringComparison.OrdinalIgnoreCase))
+                {
+                    throw new InvalidOperationException("Ya existe una deuda manual con el mismo servicio y referencia en esta liquidación.");
+                }
+            }
         }
 
         private static void ValidarDeudasLiquidacion(SqlConnection cn, SqlTransaction tx, NotaNegociacionDto dto)
@@ -1145,11 +2240,30 @@ SELECT
     'TRM-' + RIGHT('000000' + CONVERT(VARCHAR(12), g.sec), 6) AS CodigoProceso,
     g.tramiteNum AS TramiteSri,
     g.idCliente,
-    g.nombreRazonSocial AS Cliente,
+    CONVERT(VARCHAR(20), ISNULL(c.codCliente, g.idCliente)) AS CodigoCliente,
+    COALESCE(NULLIF(LTRIM(RTRIM(c.nombreRazonSocial)), ''), NULLIF(LTRIM(RTRIM(g.nombreRazonSocial)), ''), '') AS Cliente,
     c.numeroIdentificacion AS Ruc,
     ISNULL(NULLIF(c.celular, ''), ISNULL(c.telefonoConvencional, '')) AS TelefonoCliente,
     c.correo AS CorreoCliente,
     g.tipoTramite AS TipoTramite,
+    ISNULL(NULLIF(LTRIM(RTRIM(s.descripcion)), ''), ISNULL(NULLIF(LTRIM(RTRIM(g.tipoTramite)), ''), '')) AS ServicioDescripcion,
+    ISNULL(NULLIF(LTRIM(RTRIM(v.proceso)), ''), '') AS ProcesoVenta,
+    COALESCE(
+        NULLIF(LTRIM(RTRIM(g.detalle)), ''),
+        CASE 
+            WHEN o.AnioDesde > 0 THEN 
+                CASE 
+                    WHEN o.AnioDesde = o.AnioHasta THEN CONVERT(VARCHAR(4), o.AnioDesde)
+                    ELSE RIGHT('0' + CONVERT(VARCHAR(2), ISNULL(o.MesDesde, 1)), 2) + '/' + CONVERT(VARCHAR(4), o.AnioDesde) + ' a ' + RIGHT('0' + CONVERT(VARCHAR(2), ISNULL(o.MesHasta, 12)), 2) + '/' + CONVERT(VARCHAR(4), o.AnioHasta)
+                END
+            WHEN v.anio IS NOT NULL AND v.anio <> '' THEN
+                CASE
+                    WHEN v.anio = v.anioHasta OR v.anioHasta IS NULL OR v.anioHasta = '' THEN v.anio
+                    ELSE v.anio + ' - ' + v.anioHasta
+                END
+            ELSE ''
+        END
+    ) AS PeriodoFiscal,
     o.VentaId,
     ord.Id AS OrdenId,
     " + CamposLiquidacionIvaSql + @"
@@ -1167,6 +2281,7 @@ SELECT
     g.activo AS Activo,
     g.resolucionValidada AS ResolucionValidada,
     g.observacion AS Observacion,
+    ISNULL(liq.Id, 0) AS LiquidacionComercialId,
     ISNULL(liq.CodigoEndoso, '') AS CodigoEndosoSistema,
     endosoWorker.CodigoEndoso AS CodigoEndosoWorker,
     endosoWorker.Evidencia AS EvidenciaEndosoWorker
@@ -1180,12 +2295,13 @@ OUTER APPLY (
     ORDER BY Id DESC
 ) ord
 OUTER APPLY (
-    SELECT TOP 1 CodigoEndoso,TotalHonorarios,Estado
+    SELECT TOP 1 Id,CodigoEndoso,TotalHonorarios,Estado
     FROM dbo.GTLiquidacionDevolucion WITH (NOLOCK) 
     WHERE TramiteId = g.sec 
     ORDER BY Id DESC
 ) liq" + ConsultaEndosoWorker + @"
 LEFT JOIN dbo.GTCLIENTESSERVICIOS v WITH (NOLOCK) ON v.sec=o.VentaId
+LEFT JOIN dbo.GTSERVICIOS s WITH (NOLOCK) ON s.idServicio = v.idServicio
 WHERE g.sec = @sec AND " + FiltroRutaNegociacionSql + ";";
 
             using (var cn = new SqlConnection(CadenaConexion))
@@ -1200,13 +2316,20 @@ WHERE g.sec = @sec AND " + FiltroRutaNegociacionSql + ";";
                     dto = new NotaNegociacionDto
                     {
                         TramiteId = tramiteId,
+                        CodigoProceso = Convert.ToString(dr["CodigoProceso"]),
                         TramiteSri = Convert.ToString(dr["TramiteSri"]),
                         ClienteId = dr["idCliente"] == DBNull.Value ? 0 : Convert.ToInt32(dr["idCliente"]),
+                        CodigoCliente = dr["CodigoCliente"] == DBNull.Value ? string.Empty : Convert.ToString(dr["CodigoCliente"]),
                         Cliente = Convert.ToString(dr["Cliente"]),
                         Identificacion = dr["Ruc"] == DBNull.Value ? string.Empty : Convert.ToString(dr["Ruc"]),
                         VentaId = dr["VentaId"] == DBNull.Value ? 0 : Convert.ToInt32(dr["VentaId"]),
                         OrdenId = dr["OrdenId"] == DBNull.Value ? 0 : Convert.ToInt32(dr["OrdenId"]),
                         ServicioId = Convert.ToInt32(dr["ServicioId"]),
+                        TipoTramite = dr["TipoTramite"] == DBNull.Value ? string.Empty : Convert.ToString(dr["TipoTramite"]),
+                        ServicioDescripcion = dr["ServicioDescripcion"] == DBNull.Value ? string.Empty : Convert.ToString(dr["ServicioDescripcion"]),
+                        ProcesoVenta = dr["ProcesoVenta"] == DBNull.Value ? string.Empty : Convert.ToString(dr["ProcesoVenta"]),
+                        PeriodoFiscal = dr["PeriodoFiscal"] == DBNull.Value ? string.Empty : Convert.ToString(dr["PeriodoFiscal"]),
+                        LiquidacionComercialId = dr["LiquidacionComercialId"] == DBNull.Value ? 0 : Convert.ToInt32(dr["LiquidacionComercialId"]),
                         NegociacionConNumeros = dr["NegociacionConNumeros"] == DBNull.Value ? (bool?)null : Convert.ToBoolean(dr["NegociacionConNumeros"]),
                         ValorSolicitado = Convert.ToDecimal(dr["ValorSolicitado"]),
                         ValorServicio = Convert.ToDecimal(dr["ValorServicio"]),
@@ -1255,6 +2378,19 @@ WHERE g.sec = @sec AND " + FiltroRutaNegociacionSql + ";";
             ConsultarLiquidacionComercial(dto);
 
             // Recalculamos todas las fórmulas del Excel
+            RecalcularDetalleDesdeEstadoActual(dto);
+
+            return dto;
+        }
+
+        public static void RecalcularDetalleDesdeEstadoActual(NotaNegociacionDto dto, IList<DeudaCarteraItem> deudasOverride = null)
+        {
+            if (dto == null) return;
+            if (deudasOverride != null)
+            {
+                dto.DeudasCartera = deudasOverride.Where(d => d != null).ToList();
+                dto.ValorPendienteNumeros = dto.DeudasCartera.Sum(d => d.Monto);
+            }
             CalcularCampos(dto);
 
             if (!dto.EsLiquidacionIva && dto.Subtotal <= 0)
@@ -1263,8 +2399,6 @@ WHERE g.sec = @sec AND " + FiltroRutaNegociacionSql + ";";
             }
             dto.LiquidoATransferir = dto.EsLiquidacionIva ? Math.Round(dto.Subtotal - dto.ValorPendienteNumeros, 2, MidpointRounding.AwayFromZero)
                 : Math.Max(0m, Math.Round(dto.Subtotal - dto.ValorPendienteNumeros, 2, MidpointRounding.AwayFromZero));
-
-            return dto;
         }
 
         private static string ValidarEndosoWorker(object codigo, object evidencia, string tramite, string resolucion, string formaPago)
@@ -1368,6 +2502,75 @@ ELSE
             {
                 return 0m;
             }
+        }
+
+        public static List<DocumentoCarteraDisponibleDto> ObtenerDocumentosCarteraDisponibles(int clienteId, int ventaExcluir)
+        {
+            var list = new List<DocumentoCarteraDisponibleDto>();
+            if (clienteId <= 0) return list;
+
+            using (var cn = new SqlConnection(CadenaConexion))
+            {
+                cn.Open();
+                const string sql = @"
+IF OBJECT_ID('dbo.CobranzaDocumento', 'U') IS NOT NULL
+BEGIN
+    SELECT
+        d.IdDocumentoCartera,
+        ISNULL(NULLIF(LTRIM(RTRIM(s.descripcion)), ''), ISNULL(NULLIF(LTRIM(RTRIM(d.NumeroDocumento)), ''), 'Servicio sin registrar')) AS Servicio,
+        COALESCE(NULLIF(LTRIM(RTRIM(cs.proceso)), ''), NULLIF(LTRIM(RTRIM(d.NumeroDocumento)), ''), '') AS NumeroDocumento,
+        CASE
+            WHEN NULLIF(LTRIM(RTRIM(cs.anio)), '') IS NOT NULL THEN
+                CASE
+                    WHEN NULLIF(LTRIM(RTRIM(cs.anioHasta)), '') IS NULL OR LTRIM(RTRIM(cs.anio)) = LTRIM(RTRIM(cs.anioHasta))
+                        THEN LTRIM(RTRIM(cs.anio))
+                    ELSE LTRIM(RTRIM(cs.anio)) + ' - ' + LTRIM(RTRIM(cs.anioHasta))
+                END
+            ELSE ''
+        END AS Periodo,
+        d.FechaEmision,
+        ISNULL(d.MontoOriginal, 0.00) AS MontoOriginal,
+        ISNULL(d.MontoPagado, 0.00) AS MontoPagado,
+        ISNULL(d.SaldoPendiente, 0.00) AS SaldoPendiente,
+        ISNULL(d.OrigenDocumento, '') AS OrigenDocumento,
+        ISNULL(d.IdOrigen, 0) AS IdOrigen
+    FROM dbo.CobranzaDocumento d WITH (NOLOCK)
+    LEFT JOIN dbo.GTCLIENTESSERVICIOS cs WITH (NOLOCK) ON cs.sec = d.IdOrigen AND d.OrigenDocumento = 'GTCLIENTESSERVICIOS'
+    LEFT JOIN dbo.GTSERVICIOS s WITH (NOLOCK) ON s.idServicio = cs.idServicio
+    WHERE d.Activo = 1
+      AND d.IdCliente = @cli
+      AND NOT (d.OrigenDocumento = 'GTCLIENTESSERVICIOS' AND d.IdOrigen = @ventaExcluir)
+      AND d.SaldoPendiente > 0
+      AND ISNULL(d.EstadoCobranza, '') <> 'COBRADO_TOTAL'
+    ORDER BY d.IdDocumentoCartera DESC;
+END";
+                using (var cmd = new SqlCommand(sql, cn))
+                {
+                    cmd.Parameters.AddWithValue("@cli", clienteId);
+                    cmd.Parameters.AddWithValue("@ventaExcluir", ventaExcluir);
+                    using (var dr = cmd.ExecuteReader())
+                    {
+                        while (dr.Read())
+                        {
+                            list.Add(new DocumentoCarteraDisponibleDto
+                            {
+                                IdDocumentoCartera = Convert.ToInt32(dr["IdDocumentoCartera"]),
+                                Servicio = Convert.ToString(dr["Servicio"]).Trim(),
+                                NumeroDocumento = Convert.ToString(dr["NumeroDocumento"]).Trim(),
+                                Periodo = Convert.ToString(dr["Periodo"]).Trim(),
+                                FechaEmision = dr["FechaEmision"] == DBNull.Value ? (DateTime?)null : Convert.ToDateTime(dr["FechaEmision"]),
+                                MontoOriginal = Convert.ToDecimal(dr["MontoOriginal"]),
+                                MontoPagado = Convert.ToDecimal(dr["MontoPagado"]),
+                                SaldoPendiente = Convert.ToDecimal(dr["SaldoPendiente"]),
+                                OrigenDocumento = Convert.ToString(dr["OrigenDocumento"]).Trim(),
+                                IdOrigen = Convert.ToInt32(dr["IdOrigen"])
+                            });
+                        }
+                    }
+                }
+            }
+
+            return list;
         }
 
         public static List<DeudaCarteraItem> ObtenerDeudasCarteraCliente(int clienteId)

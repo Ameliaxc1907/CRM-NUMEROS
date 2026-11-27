@@ -149,6 +149,7 @@ namespace AspxMvc.Clases
                     "gestiontributaria/asientoscontables.aspx",
                     "gestiontributaria/configuracionasientos.aspx",
                     "gestiontributaria/reportescontables.aspx",
+                    "gestiontributaria/contabilidadpagosliquidaciones.aspx",
                     "gestiontributaria/gtventas.aspx",
                     "gestiontributaria/gtventasedicion.aspx",
                     "gestiontributaria/ventasconsultas.aspx",
@@ -333,9 +334,9 @@ namespace AspxMvc.Clases
         public static bool EsLiquidaciones(DataRow fila)
         {
             string descripcion = Convert.ToString(fila["descripcion"]).Trim();
-            string url = Convert.ToString(fila["url"]).Trim();
+            string urlNorm = NormalizarRutaMenu(Convert.ToString(fila["url"]));
             return descripcion.Equals("LIQUIDACIONES", StringComparison.OrdinalIgnoreCase)
-                || url.IndexOf("liquidaciones.aspx", StringComparison.OrdinalIgnoreCase) >= 0;
+                || urlNorm == "gestiontributaria/liquidaciones.aspx";
         }
 
         public static void CompletarLiquidaciones(DataTable menu, string modulo = null)
@@ -550,7 +551,8 @@ namespace AspxMvc.Clases
             ruta = NormalizarRutaMenu(ruta);
             return ruta == "gestiontributaria/asientoscontables.aspx"
                 || ruta == "gestiontributaria/configuracionasientos.aspx"
-                || ruta == "gestiontributaria/reportescontables.aspx";
+                || ruta == "gestiontributaria/reportescontables.aspx"
+                || ruta == "gestiontributaria/contabilidadpagosliquidaciones.aspx";
         }
 
         public static bool EsMenuContable(DataRow fila)
@@ -559,11 +561,38 @@ namespace AspxMvc.Clases
             string id = Convert.ToString(fila["id"]).Trim();
             string padre = Convert.ToString(fila["padre"]).Trim();
             string desc = Convert.ToString(fila["descripcion"]).Trim().ToUpperInvariant();
+            string url = Convert.ToString(fila["url"]);
             string tipo = Convert.ToString(fila.Table.Columns.Contains("tipo") ? fila["tipo"] : string.Empty).Trim().ToUpperInvariant();
             return id == "102" || id == "103" || id == "104" || id == "105" || padre == "102"
                 || padre == "41"
-                || desc == "CONTABILIDAD" || desc == "ASIENTOS CONTABLES" || desc == "ASIENTOS AUTOMATICOS" || desc == "REPORTES CONTABLES"
+                || desc == "CONTABILIDAD" || desc == "ASIENTOS CONTABLES" || desc == "ASIENTOS AUTOMATICOS"
+                || desc == "REPORTES CONTABLES" || desc == "PAGO LIQUIDACIONES" || desc == "PAGOS LIQUIDACIONES IVA"
+                || EsRutaContable(url)
                 || tipo == "CONTA" || tipo == "CONTABILIDAD";
+        }
+
+        public static bool ExisteRutaEnMenu(string rutaRelativa)
+        {
+            string norm = NormalizarRutaMenu(rutaRelativa);
+            if (string.IsNullOrEmpty(norm)) return false;
+            using (var conexion = Conexion())
+            using (var comando = new SqlCommand(@"SELECT TOP (1) 1 FROM dbo.MENU
+                WHERE LOWER(REPLACE(LTRIM(RTRIM(ISNULL(url, ''))), '~/', '')) LIKE @ruta + '%';", conexion))
+            {
+                comando.Parameters.Add("@ruta", SqlDbType.VarChar, 200).Value = norm;
+                conexion.Open();
+                return comando.ExecuteScalar() != null;
+            }
+        }
+
+        public static string ObtenerFirmaMenu()
+        {
+            using (var conexion = Conexion())
+            using (var comando = new SqlCommand("SELECT CONVERT(varchar(20), COUNT(*)) + ':' + CONVERT(varchar(20), ISNULL(MAX(id), 0)) FROM dbo.MENU;", conexion))
+            {
+                conexion.Open();
+                return Convert.ToString(comando.ExecuteScalar() ?? "0:0");
+            }
         }
 }
 }

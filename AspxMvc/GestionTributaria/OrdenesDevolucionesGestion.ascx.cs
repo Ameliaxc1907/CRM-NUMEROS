@@ -21,16 +21,20 @@ namespace AspxMvc.GestionTributaria
         protected TextBox txtFiltro, txtImporte, txtObservacion, txtNumero, txtMotivoRechazo, txtMotivoRecalculo,
             txtValorRecuperableCalc, txtValorConfirmarLectorDoc, txtTasaCalc, txtDescuentoCalc, txtCargoExtraCalc,
             txtMontoPago, txtFechaPago, txtReferenciaPago, txtObservacionPago;
-        protected GridView gvOrdenes, gvHistorial, gvExpediente, gvComprobantesLectorDoc;
+        protected GridView gvOrdenes, gvHistorial, gvExpediente, gvComprobantesLectorDoc, gvLiqIvaComercial, gvHistorialLiqIva;
         protected Panel pnlContenido, pnlModal, pnlImporte, pnlPreanalisis, pnlPeriodoPreanalisis, pnlDecision, pnlObservaciones, pnlTramite, pnlDestino, pnlExpediente, pnlRechazoMotivo, pnlVisorModal, pnlResumenPago, pnlCargaDocumentoExpediente,
-            pnlCuadroCalculo, pnlLectorDocIva, pnlResultadoLectorDoc, pnlTasa9ColaboradorCalc, pnlResumenCalculoReadOnly, pnlRegistroPagoCliente, pnlMotivoRecalculo, pnlPropuestaComercial;
-        protected HiddenField hfVenta, hfDocRechazoId, hfPagoToken;
-        protected DropDownList ddlDecision, ddlTipoDocumento, ddlIvaCalc, ddlColaboradorTasa9Calc, ddlMetodoPago, ddlAnioDesdePre, ddlMesDesdePre, ddlAnioHastaPre, ddlMesHastaPre;
-        protected FileUpload archivo, fuDocumentoExpediente, fuComprobanteSri, fuComprobantePago, fuLectorDocIva;
-        protected HyperLink lnkEvidencia, lnkHistorial, lnkCartera, lnkLiquidacion, lnkDescargarPropuesta360;
+            pnlCuadroCalculo, pnlLectorDocIva, pnlResultadoLectorDoc, pnlTasa9ColaboradorCalc, pnlResumenCalculoReadOnly, pnlRegistroPagoCliente, pnlMotivoRecalculo, pnlPropuestaComercial,
+            pnlLiquidacionesIvaComercial, pnlAlertaEsquemaLiqIva, pnlModalLiqIva, pnlAccionEnviarLiqCliente, pnlAccionDevolverCobranzas, pnlAccionAceptacionCruce;
+        protected HiddenField hfVenta, hfDocRechazoId, hfPagoToken, hfFlujoLiqId;
+        protected DropDownList ddlDecision, ddlTipoDocumento, ddlIvaCalc, ddlColaboradorTasa9Calc, ddlMetodoPago, ddlAnioDesdePre, ddlMesDesdePre, ddlAnioHastaPre, ddlMesHastaPre, ddlFiltroLiqIva;
+        protected FileUpload archivo, fuDocumentoExpediente, fuComprobanteSri, fuComprobantePago, fuLectorDocIva, fuRespaldoAceptacionLiq;
+        protected HyperLink lnkEvidencia, lnkHistorial, lnkCartera, lnkLiquidacion, lnkDescargarPropuesta360, hlComercialPdfVer, hlComercialPdfDescargar;
         protected CheckBox chkEnLinea, chkSolicitarTasa9Calc;
         protected Button btnGuardar, btnDevolver, btnRecalculo, btnGuardarCalculo, btnAplicarTasa9Calc, btnAnalizarLectorDoc, btnConfirmarLectorDoc, btnCancelarLectorDoc, btnCobranza, btnAnalisis, btnSeguimiento, btnSubirDocumento, btnConfirmarRechazo, btnCancelarRechazo, btnCerrarVisor,
-            btnGenerarPropuesta, btnConfirmarGuardarPropuesta, btnConfirmarGuardarVisor, btnVerPropuesta360, btnRegenerarPropuesta, btnReintentarPropuesta;
+            btnGenerarPropuesta, btnConfirmarGuardarPropuesta, btnConfirmarGuardarVisor, btnVerPropuesta360, btnRegenerarPropuesta, btnReintentarPropuesta,
+            btnRefrescarLiqIva, btnCerrarModalLiqIva, btnEnviarLiqCliente, btnDevolverLiqCobranzas, btnRegistrarAceptacionLiq, btnAutorizarCruceLiq;
+        protected Label lblLiqIvaTitulo, lblLiqIvaResumen, lblMsgModalLiqIva;
+        protected TextBox txtCorreoLiqCliente, txtCorreoLiqCc, txtAsuntoLiqCliente, txtCuerpoLiqCliente, txtMotivoDevLiq, txtObsAceptacionLiq;
         protected HtmlIframe ifrVisor;
         private int Usuario { get { int id; return int.TryParse(Convert.ToString(Session["userId"]), out id) ? id : 0; } }
 
@@ -103,7 +107,8 @@ namespace AspxMvc.GestionTributaria
             var manager = ScriptManager.GetCurrent(Page);
             if (manager != null)
             {
-                foreach (var boton in new[] { btnGuardar, btnDevolver, btnRecalculo, btnGuardarCalculo, btnAplicarTasa9Calc, btnAnalizarLectorDoc, btnConfirmarLectorDoc, btnCancelarLectorDoc, btnCobranza, btnAnalisis, btnSeguimiento, btnSubirDocumento, btnConfirmarRechazo, btnCancelarRechazo, btnCerrarVisor, btnGenerarPropuesta, btnConfirmarGuardarPropuesta, btnConfirmarGuardarVisor, btnVerPropuesta360, btnRegenerarPropuesta, btnReintentarPropuesta })
+                foreach (var boton in new[] { btnGuardar, btnDevolver, btnRecalculo, btnGuardarCalculo, btnAplicarTasa9Calc, btnAnalizarLectorDoc, btnConfirmarLectorDoc, btnCancelarLectorDoc, btnCobranza, btnAnalisis, btnSeguimiento, btnSubirDocumento, btnConfirmarRechazo, btnCancelarRechazo, btnCerrarVisor, btnGenerarPropuesta, btnConfirmarGuardarPropuesta, btnConfirmarGuardarVisor, btnVerPropuesta360, btnRegenerarPropuesta, btnReintentarPropuesta,
+                    btnRefrescarLiqIva, btnCerrarModalLiqIva, btnEnviarLiqCliente, btnDevolverLiqCobranzas, btnRegistrarAceptacionLiq, btnAutorizarCruceLiq })
                 {
                     if (boton != null) manager.RegisterPostBackControl(boton);
                 }
@@ -144,6 +149,7 @@ namespace AspxMvc.GestionTributaria
                 }
                 gvOrdenes.DataSource = OrdenesDevolucionesGestionService.Consultar(Bandeja, Area, Usuario, txtFiltro.Text);
                 gvOrdenes.DataBind();
+                CargarBandejaLiquidacionesIvaComercial();
             }
             catch (Exception ex) { pnlContenido.Visible = false; MostrarMensajePagina(ex.Message, false); }
         }
@@ -1331,6 +1337,179 @@ namespace AspxMvc.GestionTributaria
                 btnReintentarPropuesta.Visible = true;
                 MostrarMensajeModal(ex.Message, false);
             }
+        }
+
+        // ====================================================================
+        // BANDEJA COMERCIAL DE LIQUIDACIONES REMITIDAS (SERVICIOS 66 Y 67)
+        // ====================================================================
+        private bool EsBandejaComercialLiquidacionesIva()
+        {
+            return string.Equals(Bandeja, "DEVUELTAS", StringComparison.OrdinalIgnoreCase)
+                && string.Equals(Area, "COMERCIAL", StringComparison.OrdinalIgnoreCase);
+        }
+
+        private void CargarBandejaLiquidacionesIvaComercial()
+        {
+            if (pnlLiquidacionesIvaComercial == null) return;
+            bool mostrar = EsBandejaComercialLiquidacionesIva() && PostLiquidacionIvaService.EsRolComercial(PerfilUsuario);
+            pnlLiquidacionesIvaComercial.Visible = mostrar;
+            if (!mostrar) return;
+
+            bool esquema = PostLiquidacionIvaService.EsquemaDisponible();
+            pnlAlertaEsquemaLiqIva.Visible = !esquema;
+            if (!esquema)
+            {
+                gvLiqIvaComercial.DataSource = null;
+                gvLiqIvaComercial.DataBind();
+                return;
+            }
+
+            gvLiqIvaComercial.DataSource = PostLiquidacionIvaService.ListarParaComercial(Usuario, ddlFiltroLiqIva.SelectedValue);
+            gvLiqIvaComercial.DataBind();
+        }
+
+        protected void FiltroLiqIva_Changed(object sender, EventArgs e) { CargarBandejaLiquidacionesIvaComercial(); }
+        protected void RefrescarLiqIva_Click(object sender, EventArgs e) { CargarBandejaLiquidacionesIvaComercial(); }
+
+        protected void CerrarModalLiqIva_Click(object sender, EventArgs e)
+        {
+            pnlModalLiqIva.Visible = false;
+            CargarBandejaLiquidacionesIvaComercial();
+        }
+
+        protected void LiqIvaComercial_RowCommand(object sender, GridViewCommandEventArgs e)
+        {
+            if (e.CommandName != "GestionarLiqIva") return;
+            int flujoId;
+            if (!int.TryParse(Convert.ToString(e.CommandArgument), out flujoId) || flujoId <= 0) return;
+            AbrirModalLiqIva(flujoId, null, true);
+        }
+
+        private void AbrirModalLiqIva(int flujoId, string mensaje, bool ok)
+        {
+            var dt = PostLiquidacionIvaService.ListarParaComercial(Usuario);
+            DataRow row = dt.AsEnumerable().FirstOrDefault(r => Convert.ToInt32(r["FlujoId"]) == flujoId);
+            if (row == null)
+            {
+                pnlModalLiqIva.Visible = false;
+                return;
+            }
+
+            hfFlujoLiqId.Value = flujoId.ToString(CultureInfo.InvariantCulture);
+            string estado = Convert.ToString(row["EstadoLiquidacion"]);
+            string estadoComp = Convert.ToString(row["EstadoCompensacion"]);
+            int tramiteId = Convert.ToInt32(row["TramiteId"]);
+            int version = Convert.ToInt32(row["VersionActual"]);
+            int atPdf = Convert.ToInt32(row["AtencionPdfId"]);
+            decimal neto = Convert.ToDecimal(row["ValorNetoTransferir"]);
+
+            lblLiqIvaTitulo.Text = string.Format(CultureInfo.GetCultureInfo("es-EC"),
+                "{0} (RUC {1}) — Servicio {2} | v{3}",
+                row["ClienteNombre"], row["Identificacion"], row["ServicioId"], version);
+            lblLiqIvaResumen.Text = string.Format(CultureInfo.GetCultureInfo("es-EC"),
+                "Estado: {0} | Compensación: {1} | Neto a transferir: USD {2:N2} | Cuenta: {3} ({4} {5})",
+                estado, estadoComp, neto, row["BancoBeneficiario"], row["TipoCuentaBeneficiario"], row["NumeroCuentaBeneficiario"]);
+
+            if (atPdf > 0)
+            {
+                hlComercialPdfVer.Visible = hlComercialPdfDescargar.Visible = true;
+                hlComercialPdfVer.NavigateUrl = ResolveUrl(LiquidacionIvaPdf.ConstruirUrlAlmacenada(atPdf, tramiteId, Usuario, false));
+                hlComercialPdfDescargar.NavigateUrl = ResolveUrl(LiquidacionIvaPdf.ConstruirUrlAlmacenada(atPdf, tramiteId, Usuario, true));
+            }
+            else
+            {
+                hlComercialPdfVer.Visible = hlComercialPdfDescargar.Visible = false;
+            }
+
+            txtCorreoLiqCliente.Text = Convert.ToString(row["CorreoCliente"]);
+            if (string.IsNullOrWhiteSpace(txtAsuntoLiqCliente.Text))
+                txtAsuntoLiqCliente.Text = "Liquidación de Devolución de IVA v" + version + " — Números Asesoría Legal y Tributaria";
+            if (string.IsNullOrWhiteSpace(txtCuerpoLiqCliente.Text))
+                txtCuerpoLiqCliente.Text = "Estimado/a cliente,\r\n\r\nAdjuntamos el detalle formal de liquidación correspondiente a su trámite de devolución de IVA para su revisión y aceptación.\r\n\r\nQuedamos atentos a su confirmación.";
+
+            bool esVigenteEditable = estado == PostLiquidacionIvaEstados.PendienteComercial
+                || estado == PostLiquidacionIvaEstados.PendienteEnvioCliente
+                || estado == PostLiquidacionIvaEstados.EnviadaCliente
+                || estado == PostLiquidacionIvaEstados.LiquidacionCorregida;
+
+            pnlAccionEnviarLiqCliente.Visible = esVigenteEditable;
+            pnlAccionDevolverCobranzas.Visible = esVigenteEditable;
+            pnlAccionAceptacionCruce.Visible = esVigenteEditable || estado == PostLiquidacionIvaEstados.AceptadaCliente;
+
+            btnRegistrarAceptacionLiq.Visible = esVigenteEditable;
+            fuRespaldoAceptacionLiq.Visible = esVigenteEditable;
+            txtObsAceptacionLiq.Visible = esVigenteEditable;
+            btnAutorizarCruceLiq.Visible = estado == PostLiquidacionIvaEstados.AceptadaCliente && estadoComp != PostLiquidacionIvaEstados.CompAplicada;
+
+            gvHistorialLiqIva.DataSource = PostLiquidacionIvaService.ListarHistorial(flujoId);
+            gvHistorialLiqIva.DataBind();
+
+            lblMsgModalLiqIva.Visible = !string.IsNullOrWhiteSpace(mensaje);
+            if (lblMsgModalLiqIva.Visible)
+            {
+                lblMsgModalLiqIva.Text = Server.HtmlEncode(mensaje);
+                lblMsgModalLiqIva.CssClass = ok ? "odg-message odg-msg-ok" : "odg-message odg-msg-err";
+            }
+
+            pnlModalLiqIva.Visible = true;
+        }
+
+        protected void EnviarLiqCliente_Click(object sender, EventArgs e)
+        {
+            int flujoId;
+            if (!int.TryParse(hfFlujoLiqId.Value, out flujoId) || flujoId <= 0) return;
+            try
+            {
+                PostLiquidacionIvaService.EnviarLiquidacionACliente(
+                    flujoId, Usuario, txtCorreoLiqCliente.Text, txtAsuntoLiqCliente.Text, txtCuerpoLiqCliente.Text, txtCorreoLiqCc.Text);
+                AbrirModalLiqIva(flujoId, "Liquidación enviada al cliente por correo. Estado actualizado a ENVIADA_CLIENTE (pendiente aceptación expresa).", true);
+                CargarBandejaLiquidacionesIvaComercial();
+            }
+            catch (Exception ex) { AbrirModalLiqIva(flujoId, ex.Message, false); }
+        }
+
+        protected void DevolverLiqCobranzas_Click(object sender, EventArgs e)
+        {
+            int flujoId;
+            if (!int.TryParse(hfFlujoLiqId.Value, out flujoId) || flujoId <= 0) return;
+            try
+            {
+                PostLiquidacionIvaService.DevolverACobranzasParaCorreccion(flujoId, Usuario, txtMotivoDevLiq.Text);
+                txtMotivoDevLiq.Text = string.Empty;
+                AbrirModalLiqIva(flujoId, "Liquidación devuelta a Cobranzas para corrección (CORRECCION_SOLICITADA).", true);
+                CargarBandejaLiquidacionesIvaComercial();
+            }
+            catch (Exception ex) { AbrirModalLiqIva(flujoId, ex.Message, false); }
+        }
+
+        protected void RegistrarAceptacionLiq_Click(object sender, EventArgs e)
+        {
+            int flujoId;
+            if (!int.TryParse(hfFlujoLiqId.Value, out flujoId) || flujoId <= 0) return;
+            try
+            {
+                if (!fuRespaldoAceptacionLiq.HasFile)
+                    throw new InvalidOperationException("Seleccione el archivo de respaldo de aceptación del cliente.");
+                int respaldoid = PostLiquidacionIvaService.RegistrarAceptacionCliente(
+                    flujoId, Usuario, fuRespaldoAceptacionLiq.FileName, fuRespaldoAceptacionLiq.FileBytes, txtObsAceptacionLiq.Text);
+                txtObsAceptacionLiq.Text = string.Empty;
+                AbrirModalLiqIva(flujoId, "Aceptación del cliente registrada (Respaldo #" + respaldoid + "). Ya puede autorizar el cruce de saldos.", true);
+                CargarBandejaLiquidacionesIvaComercial();
+            }
+            catch (Exception ex) { AbrirModalLiqIva(flujoId, ex.Message, false); }
+        }
+
+        protected void AutorizarCruceLiq_Click(object sender, EventArgs e)
+        {
+            int flujoId;
+            if (!int.TryParse(hfFlujoLiqId.Value, out flujoId) || flujoId <= 0) return;
+            try
+            {
+                int instId = PostLiquidacionIvaService.AutorizarCruceYAplicarCompensacion(flujoId, Usuario);
+                AbrirModalLiqIva(flujoId, "Cruce de saldos aplicado en cartera e instrucción de pago #" + instId + " generada para Contabilidad.", true);
+                CargarBandejaLiquidacionesIvaComercial();
+            }
+            catch (Exception ex) { AbrirModalLiqIva(flujoId, ex.Message, false); }
         }
     }
 }

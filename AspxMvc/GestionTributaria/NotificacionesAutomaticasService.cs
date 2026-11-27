@@ -24,6 +24,13 @@ namespace AspxMvc
         internal const string OportunidadRentaRegistrada = "OPORTUNIDAD_RENTA_REGISTRADA";
         internal const string BorradorDeclaracionEnviado = "BORRADOR_DECLARACION_ENVIADO";
         internal const string BorradorDeclaracionRespondido = "BORRADOR_RESPUESTA_CLIENTE";
+        internal const string LiqIvaRemitida = "LIQ_IVA_REMITIDA";
+        internal const string LiqIvaCorregida = "LIQ_IVA_CORREGIDA";
+        internal const string LiqIvaDevuelta = "LIQ_IVA_DEVUELTA";
+        internal const string LiqIvaAceptada = "LIQ_IVA_ACEPTADA";
+        internal const string LiqIvaPagoContabilidad = "LIQ_IVA_PAGO_CONTABILIDAD";
+        internal const string LiqIvaPagoObservado = "LIQ_IVA_PAGO_OBSERVADO";
+        internal const string LiqIvaFinalizada = "LIQ_IVA_FINALIZADA";
 
         internal static bool EsAvisoBorradorParaVendedor(string origen, string estado)
         {
@@ -380,6 +387,99 @@ END";
                 .Select(a => a.descripcion).FirstOrDefault() ?? "Sin servicio";
             string proceso = string.IsNullOrWhiteSpace(venta.proceso) ? venta.sec.ToString() : venta.proceso.Trim();
             return "Proceso: " + proceso + ". Cliente: " + cliente + ". Servicio: " + servicio + ".";
+        }
+
+        internal static void NotificarLiquidacionIvaRemitida(int ventaId, int emisorId, int tramiteId, int version, bool esCorreccion)
+        {
+            string evento = esCorreccion ? LiqIvaCorregida : LiqIvaRemitida;
+            string texto = (esCorreccion
+                ? "Liquidación IVA corregida v" + version + " remitida a Comercial"
+                : "Nueva liquidación IVA v" + version + " remitida a Comercial")
+                + " (Trámite #" + tramiteId + ").";
+            NotificarVendedorOPerfiles(ventaId, emisorId, evento, texto, new[] { 2, 3 });
+        }
+
+        internal static void NotificarLiquidacionIvaDevuelta(int ventaId, int emisorId, int tramiteId, int version, string motivo)
+        {
+            string texto = "Comercial devolvió liquidación IVA v" + version + " (Trámite #" + tramiteId + "). Motivo: " + (motivo ?? "");
+            NotificarPerfilesSilencioso(ventaId, emisorId, LiqIvaDevuelta, texto, new[] { 14 });
+        }
+
+        internal static void NotificarLiquidacionIvaAceptada(int ventaId, int emisorId, int tramiteId, int version)
+        {
+            string texto = "Cliente aceptó liquidación IVA v" + version + " (Trámite #" + tramiteId + ").";
+            NotificarPerfilesSilencioso(ventaId, emisorId, LiqIvaAceptada, texto, new[] { 14 });
+        }
+
+        internal static void NotificarInstruccionPagoContabilidad(int ventaId, int emisorId, int tramiteId, int instruccionId, decimal montoNeto)
+        {
+            string texto = string.Format(System.Globalization.CultureInfo.GetCultureInfo("es-EC"),
+                "Instrucción de pago #{0} generada por cruce de saldos (Trámite #{1}). Neto a transferir: USD {2:N2}.",
+                instruccionId, tramiteId, montoNeto);
+            NotificarPerfilesSilencioso(ventaId, emisorId, LiqIvaPagoContabilidad, texto, new[] { 6, 16 });
+        }
+
+        internal static void NotificarPagoLiquidacionObservado(int ventaId, int emisorId, int tramiteId, int instruccionId, string observacion)
+        {
+            string texto = "Contabilidad observó instrucción #" + instruccionId + " (Trámite #" + tramiteId + "): " + (observacion ?? "");
+            NotificarVendedorOPerfiles(ventaId, emisorId, LiqIvaPagoObservado, texto, new[] { 2, 3, 14 });
+            NotificarPerfilesSilencioso(ventaId, emisorId, LiqIvaPagoObservado, texto, new[] { 14 });
+        }
+
+        internal static void NotificarTransferenciaFinalizada(int ventaId, int emisorId, int tramiteId, int instruccionId, string referencia)
+        {
+            string texto = "Transferencia confirmada por Contabilidad (Instrucción #" + instruccionId + ", Ref. " + referencia + ", Trámite #" + tramiteId + "). Proceso FINALIZADO.";
+            NotificarVendedorOPerfiles(ventaId, emisorId, LiqIvaFinalizada, texto, new[] { 2, 3 });
+            NotificarPerfilesSilencioso(ventaId, emisorId, LiqIvaFinalizada, texto, new[] { 14 });
+        }
+
+        private static void NotificarPerfilesSilencioso(int idVenta, int emisorId, string evento, string accion, int[] tiposUsuario)
+        {
+            if (idVenta <= 0) return;
+            try
+            {
+                NotificarPerfiles(idVenta, emisorId, evento, accion, tiposUsuario, false);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceWarning("NotificarPerfilesSilencioso error en venta {0}: {1}", idVenta, ex);
+            }
+        }
+
+        private static void NotificarVendedorOPerfiles(int idVenta, int emisorId, string evento, string accion, int[] respaldoTipos)
+        {
+            if (idVenta <= 0) return;
+            try
+            {
+                using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+                {
+                    var venta = db.GTCLIENTESSERVICIOS.FirstOrDefault(a => a.sec == idVenta);
+                    if (venta == null) return;
+                    var receptores = new List<int>();
+                    if (venta.idVendedor1.HasValue && venta.idVendedor1.Value > 0)
+                    {
+                        int? usuVendedor = db.VENDEDOR.Where(v => v.sec == venta.idVendedor1.Value || v.idUsuario == venta.idVendedor1.Value)
+                            .Select(v => (int?)v.idUsuario).FirstOrDefault();
+                        int candidato = usuVendedor ?? venta.idVendedor1.Value;
+                        if (db.Usuario.Any(u => u.usu_secuencial == candidato && u.usu_estado == "A"))
+                            receptores.Add(candidato);
+                    }
+                    if (receptores.Count == 0 && venta.idUser.HasValue && venta.idUser.Value > 0
+                        && db.Usuario.Any(u => u.usu_secuencial == venta.idUser.Value && u.usu_estado == "A"))
+                    {
+                        receptores.Add(venta.idUser.Value);
+                    }
+                    if (receptores.Count > 0)
+                        CrearMensajes(db, venta, emisorId, receptores, evento, accion, false);
+                    else if (respaldoTipos != null && respaldoTipos.Length > 0)
+                        CrearParaPerfiles(db, venta, emisorId, evento, accion, respaldoTipos, false);
+                    db.SaveChanges();
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceWarning("NotificarVendedorOPerfiles error en venta {0}: {1}", idVenta, ex);
+            }
         }
     }
 }

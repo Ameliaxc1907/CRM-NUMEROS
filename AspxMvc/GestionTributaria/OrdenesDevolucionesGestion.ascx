@@ -339,4 +339,151 @@ html[data-theme="dark"] .odg .odg-manage {
             </div>
         </div>
     </asp:Panel>
+
+    <asp:Panel ID="pnlLiquidacionesIvaComercial" runat="server" Visible="false" CssClass="odg-card" style="margin-top:20px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:16px 20px;background:#eff6ff;border-bottom:1px solid #bfdbfe;flex-wrap:wrap;gap:10px;">
+            <div>
+                <h2 style="padding:0;background:transparent;color:#1e3a8a;margin:0;">Liquidaciones remitidas por Cobranzas — Servicios 66 y 67</h2>
+                <span style="font-size:12px;color:#475569;">Envío formal al cliente, devolución por correcciones, registro de aceptación y autorización de cruce de cartera</span>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;">
+                <asp:DropDownList ID="ddlFiltroLiqIva" runat="server" CssClass="odg-input" style="min-width:210px;min-height:36px;padding:6px 10px;" AutoPostBack="true" OnSelectedIndexChanged="FiltroLiqIva_Changed">
+                    <asp:ListItem Text="Todos los estados" Value="" />
+                    <asp:ListItem Text="Pendiente Comercial" Value="PENDIENTE_COMERCIAL" />
+                    <asp:ListItem Text="Liquidación Corregida" Value="LIQUIDACION_CORREGIDA" />
+                    <asp:ListItem Text="Enviada al Cliente" Value="ENVIADA_CLIENTE" />
+                    <asp:ListItem Text="Corrección Solicitada" Value="CORRECCION_SOLICITADA" />
+                    <asp:ListItem Text="Aceptada por Cliente" Value="ACEPTADA_CLIENTE" />
+                    <asp:ListItem Text="Cruce Autorizado (En Contabilidad)" Value="CRUCE_AUTORIZADO" />
+                    <asp:ListItem Text="Finalizado" Value="FINALIZADO" />
+                </asp:DropDownList>
+                <asp:Button ID="btnRefrescarLiqIva" runat="server" Text="Actualizar" CssClass="odg-btn" CausesValidation="false" UseSubmitBehavior="false" OnClick="RefrescarLiqIva_Click" />
+            </div>
+        </div>
+        <asp:Panel ID="pnlAlertaEsquemaLiqIva" runat="server" Visible="false" style="margin:12px 16px;padding:10px 14px;background:#fef3c7;border:1px solid #f59e0b;border-radius:8px;color:#92400e;font-weight:600;font-size:12px;">
+            Las tablas del flujo post-liquidación aún no han sido creadas. Solicite al DBA ejecutar <code>db/20261126_004_flujo_post_liquidacion_iva.sql</code>.
+        </asp:Panel>
+        <div class="odg-scroll">
+            <asp:GridView ID="gvLiqIvaComercial" runat="server" AutoGenerateColumns="false" GridLines="None" OnRowCommand="LiqIvaComercial_RowCommand" EmptyDataText="No hay liquidaciones de servicios 66/67 remitidas por Cobranzas.">
+                <Columns>
+                    <asp:BoundField DataField="Proceso" HeaderText="Proceso" />
+                    <asp:BoundField DataField="ClienteNombre" HeaderText="Cliente" />
+                    <asp:BoundField DataField="ServicioId" HeaderText="Srv." />
+                    <asp:TemplateField HeaderText="Versión">
+                        <ItemTemplate><span class="odg-badge">v<%# Eval("VersionActual") %></span></ItemTemplate>
+                    </asp:TemplateField>
+                    <asp:BoundField DataField="ValorNetoSri" HeaderText="Neto SRI" DataFormatString="{0:N2}" />
+                    <asp:BoundField DataField="TotalDeudasCompensar" HeaderText="Deudas Cruce" DataFormatString="{0:N2}" />
+                    <asp:BoundField DataField="ValorNetoTransferir" HeaderText="Neto Transferir" DataFormatString="{0:N2}" />
+                    <asp:TemplateField HeaderText="Estado Flujo">
+                        <ItemTemplate>
+                            <span class="odg-badge"><%# Eval("EstadoLiquidacion") %></span>
+                            <div style="font-size:11px;color:#475569;margin-top:3px;">Comp: <%# Eval("EstadoCompensacion") %><%# string.IsNullOrEmpty(Convert.ToString(Eval("EstadoContabilidad"))) ? "" : " | Conta: " + Eval("EstadoContabilidad") %></div>
+                        </ItemTemplate>
+                    </asp:TemplateField>
+                    <asp:BoundField DataField="AsesorComercial" HeaderText="Asesor" />
+                    <asp:TemplateField HeaderText="Acciones">
+                        <ItemTemplate>
+                            <asp:LinkButton runat="server" CausesValidation="false" Text="Gestionar Liquidación" CssClass="odg-btn primary" CommandName="GestionarLiqIva" CommandArgument='<%# Eval("FlujoId") %>' />
+                        </ItemTemplate>
+                    </asp:TemplateField>
+                </Columns>
+            </asp:GridView>
+        </div>
+    </asp:Panel>
+
+    <asp:Panel ID="pnlModalLiqIva" runat="server" Visible="false">
+        <div class="odg-backdrop" style="z-index:9999980;"></div>
+        <section class="odg-modal odg-manage" style="z-index:9999985;" role="dialog" aria-modal="true" aria-label="Gestión Comercial Liquidación IVA">
+            <header class="odg-heading">
+                <h3>Gestión de Liquidación IVA (Servicios 66/67)</h3>
+                <asp:Button ID="btnCerrarModalLiqIva" runat="server" Text="×" CssClass="odg-btn app-dialog-close" CausesValidation="false" OnClick="CerrarModalLiqIva_Click" />
+            </header>
+            <asp:HiddenField ID="hfFlujoLiqId" runat="server" />
+            <div class="odg-body">
+                <asp:Label ID="lblMsgModalLiqIva" runat="server" Visible="false" CssClass="odg-message" />
+                <div class="odg-box">
+                    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+                        <div>
+                            <h4 style="margin:0;"><asp:Label ID="lblLiqIvaTitulo" runat="server" /></h4>
+                            <p style="margin:4px 0 0;"><asp:Label ID="lblLiqIvaResumen" runat="server" /></p>
+                        </div>
+                        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                            <asp:HyperLink ID="hlComercialPdfVer" runat="server" Target="_blank" CssClass="odg-btn" Text="Ver PDF Liquidación" />
+                            <asp:HyperLink ID="hlComercialPdfDescargar" runat="server" Target="_blank" CssClass="odg-btn" Text="Descargar PDF" />
+                        </div>
+                    </div>
+                </div>
+
+                <asp:Panel ID="pnlAccionEnviarLiqCliente" runat="server" CssClass="odg-box" style="margin-top:10px;">
+                    <p class="odg-box-title">1. Enviar Liquidación al Cliente por Correo (sin marcar aceptación)</p>
+                    <div class="odg-grid-2">
+                        <div>
+                            <label>Correo destinatario:</label>
+                            <asp:TextBox ID="txtCorreoLiqCliente" runat="server" CssClass="odg-input" />
+                        </div>
+                        <div>
+                            <label>CC (opcional):</label>
+                            <asp:TextBox ID="txtCorreoLiqCc" runat="server" CssClass="odg-input" />
+                        </div>
+                    </div>
+                    <div>
+                        <label>Asunto:</label>
+                        <asp:TextBox ID="txtAsuntoLiqCliente" runat="server" CssClass="odg-input" />
+                    </div>
+                    <div>
+                        <label>Mensaje para el cliente:</label>
+                        <asp:TextBox ID="txtCuerpoLiqCliente" runat="server" CssClass="odg-input" TextMode="MultiLine" Rows="3" />
+                    </div>
+                    <div>
+                        <asp:Button ID="btnEnviarLiqCliente" runat="server" Text="Enviar PDF al Cliente por Correo" CssClass="odg-btn primary" CausesValidation="false" UseSubmitBehavior="false" OnClick="EnviarLiqCliente_Click" />
+                    </div>
+                </asp:Panel>
+
+                <asp:Panel ID="pnlAccionDevolverCobranzas" runat="server" CssClass="odg-box" style="margin-top:10px;border-color:#fca5a5;background:#fff5f5;">
+                    <p class="odg-box-title" style="color:#991b1b;">2. Devolver a Cobranzas para Corrección</p>
+                    <label>Motivo obligatorio:</label>
+                    <asp:TextBox ID="txtMotivoDevLiq" runat="server" CssClass="odg-input" TextMode="MultiLine" Rows="2" MaxLength="900" placeholder="Detalle el motivo exacto por el cual Cobranzas debe corregir la liquidación" />
+                    <div>
+                        <asp:Button ID="btnDevolverLiqCobranzas" runat="server" Text="Devolver a Cobranzas" CssClass="odg-btn" style="background:#dc2626;border-color:#dc2626;color:#fff;" CausesValidation="false" UseSubmitBehavior="false" OnClick="DevolverLiqCobranzas_Click" />
+                    </div>
+                </asp:Panel>
+
+                <asp:Panel ID="pnlAccionAceptacionCruce" runat="server" CssClass="odg-box" style="margin-top:10px;border-color:#86efac;background:#f0fdf4;">
+                    <p class="odg-box-title" style="color:#166534;">3. Aceptación Expresa del Cliente y Autorización de Cruce de Saldos</p>
+                    <div class="odg-grid-2">
+                        <div>
+                            <label>Respaldo de aceptación del cliente (obligatorio PDF/Imagen/Correo):</label>
+                            <asp:FileUpload ID="fuRespaldoAceptacionLiq" runat="server" CssClass="odg-input" />
+                        </div>
+                        <div>
+                            <label>Observación de aceptación:</label>
+                            <asp:TextBox ID="txtObsAceptacionLiq" runat="server" CssClass="odg-input" MaxLength="500" placeholder="Ej. Aceptado vía correo el dd/mm/yyyy" />
+                        </div>
+                    </div>
+                    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                        <asp:Button ID="btnRegistrarAceptacionLiq" runat="server" Text="Registrar Aceptación del Cliente" CssClass="odg-btn primary" CausesValidation="false" UseSubmitBehavior="false" OnClick="RegistrarAceptacionLiq_Click" />
+                        <asp:Button ID="btnAutorizarCruceLiq" runat="server" Text="Autorizar Cruce de Saldos y Enviar a Contabilidad" CssClass="odg-btn" style="background:#0f766e;border-color:#0f766e;color:#fff;" CausesValidation="false" UseSubmitBehavior="false" OnClick="AutorizarCruceLiq_Click" />
+                    </div>
+                </asp:Panel>
+
+                <details class="odg-reference" style="margin-top:10px;">
+                    <summary>Historial de versiones y trazabilidad</summary>
+                    <div class="odg-scroll">
+                        <asp:GridView ID="gvHistorialLiqIva" runat="server" AutoGenerateColumns="false" GridLines="None" EmptyDataText="Sin eventos registrados.">
+                            <Columns>
+                                <asp:BoundField DataField="Fecha" HeaderText="Fecha" DataFormatString="{0:dd/MM/yyyy HH:mm}" />
+                                <asp:BoundField DataField="VersionNumero" HeaderText="Ver." />
+                                <asp:BoundField DataField="AreaActor" HeaderText="Área" />
+                                <asp:BoundField DataField="Accion" HeaderText="Acción" />
+                                <asp:BoundField DataField="EstadoNuevo" HeaderText="Estado" />
+                                <asp:BoundField DataField="Detalle" HeaderText="Detalle" />
+                                <asp:BoundField DataField="UsuarioNombre" HeaderText="Usuario" />
+                            </Columns>
+                        </asp:GridView>
+                    </div>
+                </details>
+            </div>
+        </section>
+    </asp:Panel>
 </section>

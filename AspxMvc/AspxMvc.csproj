@@ -328,6 +328,9 @@
     <Content Include="GestionTributaria\ClientesReporte.aspx" />
     <Content Include="GestionTributaria\AutorizacionNegociacionPdf.ashx" />
     <Content Include="GestionTributaria\PropuestaComercialPdf.ashx" />
+    <Content Include="GestionTributaria\LiquidacionIvaPdf.ashx" />
+    <Content Include="GestionTributaria\LiquidacionClientePdf.ashx" />
+    <Content Include="GestionTributaria\ContabilidadPagosLiquidaciones.aspx" />
     <Content Include="GestionTributaria\ContratoRetencionIva.ashx" />
     <Content Include="baseFormato\Plantilla_Propuesta_Credito_Tributario_IVA.docx" />
     <Content Include="baseFormato\Contrato - IVA.docx" />
@@ -440,6 +443,8 @@
     <Content Include="db\20261014_005_menu_renovaciones_consulta_gestion.sql" />
     <Content Include="db\20261014_005_menu_renovaciones_revertir.sql" />
     <Content Include="db\20261014_renovaciones_instrucciones.md" />
+    <Content Include="db\20261126_004_flujo_post_liquidacion_iva.sql" />
+    <Content Include="db\20261126_005_menu_contabilidad_pagos_liquidacion.sql" />
     <Content Include="GestionTributaria\RENTA.html" />
     <Content Include="GestionTributaria\Renta1.aspx" />
     <Content Include="GestionTributaria\Renta2.aspx" />
@@ -2058,6 +2063,22 @@
     <Compile Include="GestionTributaria\VentaSinAnticipoAutorizacionService.cs" />
     <Compile Include="GestionTributaria\PropuestaComercialPdf.ashx.cs">
       <DependentUpon>PropuestaComercialPdf.ashx</DependentUpon>
+    </Compile>
+    <Compile Include="GestionTributaria\LiquidacionIvaPdfService.cs" />
+    <Compile Include="GestionTributaria\PostLiquidacionIvaService.cs" />
+    <Compile Include="GestionTributaria\LiquidacionIvaPdf.ashx.cs">
+      <DependentUpon>LiquidacionIvaPdf.ashx</DependentUpon>
+    </Compile>
+    <Compile Include="GestionTributaria\LiquidacionClientePdfService.cs" />
+    <Compile Include="GestionTributaria\LiquidacionClientePdf.ashx.cs">
+      <DependentUpon>LiquidacionClientePdf.ashx</DependentUpon>
+    </Compile>
+    <Compile Include="GestionTributaria\ContabilidadPagosLiquidaciones.aspx.cs">
+      <DependentUpon>ContabilidadPagosLiquidaciones.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\ContabilidadPagosLiquidaciones.aspx.designer.cs">
+      <DependentUpon>ContabilidadPagosLiquidaciones.aspx</DependentUpon>
     </Compile>
     <Compile Include="GestionTributaria\ContratoRetencionIva.ashx.cs">
       <DependentUpon>ContratoRetencionIva.ashx</DependentUpon>
