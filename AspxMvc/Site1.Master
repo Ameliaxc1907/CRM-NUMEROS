@@ -44,6 +44,13 @@
         .app-content #crm-return-alert-host .crm-return-alert:last-of-type {
             margin-bottom: 12px;
         }
+        .app-content .crm-return-alert--preanalisis {
+            border-color: #c8ddf1;
+            border-left-color: #2465a3;
+            background: #f1f7fd;
+            color: #1b4e80;
+            box-shadow: none;
+        }
         .crm-return-alert__content {
             display: flex;
             align-items: center;
@@ -103,6 +110,12 @@
             color: #ffffff !important;
             transform: translateY(-1px);
         }
+        .app-content .crm-return-alert--preanalisis .crm-return-alert__action {
+            background: #145a9c;
+            box-shadow: none;
+            animation: none;
+        }
+        .app-content .crm-return-alert--preanalisis .crm-return-alert__action:hover { background: #10467b; }
 
         /* MODAL EMERGENTE INVASIVO PARA CASOS DEVUELTOS */
         .crm-return-modal-overlay {

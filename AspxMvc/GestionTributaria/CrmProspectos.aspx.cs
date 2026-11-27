@@ -12,6 +12,16 @@ namespace AspxMvc.GestionTributaria
     {
         private readonly string connString = ConfigurationManager.ConnectionStrings["DB_9AE444_facturacionAvConnectionString"].ConnectionString;
 
+        protected bool PuedeAbrirPreanalisis
+        {
+            get
+            {
+                int perfil;
+                return Session["userName"] != null && int.TryParse(Convert.ToString(Session["tipouser"]), out perfil)
+                    && PreanalisisIvaProspectoService.EsPerfilSolicitante(perfil);
+            }
+        }
+
         protected void Page_Load(object sender, EventArgs e)
         {
             if (!IsPostBack)
@@ -57,7 +67,8 @@ namespace AspxMvc.GestionTributaria
                     SELECT c.idClienteSuperintendencia, c.ruc, c.nombre, c.telf1, c.celular1, c.email1,
                            ISNULL(c.telf1, '') + ' ' + ISNULL(c.celular1, '') AS Telefonos,
                            ISNULL(c.CrmEstado, 'NUEVO') AS CrmEstado, c.CrmIndicador, c.CrmObservacion, 
-                           t.situacionLegal, ISNULL(t.creditoTributarioIva, 0) AS creditoTributarioIva, ISNULL(t.creditoTributarioRenta, 0) AS creditoTributarioRenta
+                           t.situacionLegal, ISNULL(t.creditoTributarioIva, 0) AS creditoTributarioIva, ISNULL(t.creditoTributarioRenta, 0) AS creditoTributarioRenta,
+                           {0} AS AccesoPreanalisis
                     FROM GTSUPERINTENDENCIACLIENTES c
                     LEFT JOIN GTSUPERINTENDENCIATRIBUTARIO t ON c.idClienteSuperintendencia = t.idClienteSuperintendencia
                     WHERE (ISNULL(c.CrmEstado, 'NUEVO') = @estado OR @estado = 'TODOS')";
@@ -69,7 +80,20 @@ namespace AspxMvc.GestionTributaria
                 
                 sql += " ORDER BY c.CrmFechaProximaLlamada ASC, c.nombre ASC";
 
-                using (SqlCommand cmd = new SqlCommand(sql, conn))
+                const string sinSolicitud = "N'Sin solicitud'";
+                const string responsables = @"COALESCE(STUFF((
+                    SELECT NCHAR(10) + N'Solicitante: ' + COALESCE(v.usu_nombre,CONVERT(nvarchar(20),s.VendedorId))
+                        + N' · Analista: ' + COALESCE(a.usu_nombre,CONVERT(nvarchar(20),s.AnalistaId),N'Por asignar')
+                    FROM dbo.PreanalisisIvaProspecto s
+                    LEFT JOIN dbo.Usuario v ON v.usu_secuencial=s.VendedorId
+                    LEFT JOIN dbo.Usuario a ON a.usu_secuencial=s.AnalistaId
+                    WHERE s.EsClientePotencial=0 AND s.ProspectoId=c.idClienteSuperintendencia
+                    ORDER BY s.Id
+                    FOR XML PATH(''), TYPE).value('.','nvarchar(max)'),1,1,N''),N'Sin solicitud')";
+                string consulta = "IF OBJECT_ID(N'dbo.PreanalisisIvaProspecto',N'U') IS NOT NULL BEGIN "
+                    + string.Format(sql, responsables) + " END ELSE BEGIN " + string.Format(sql, sinSolicitud) + " END";
+
+                using (SqlCommand cmd = new SqlCommand(consulta, conn))
                 {
                     cmd.Parameters.AddWithValue("@estado", ddlEstadoFiltro.SelectedValue);
                     if (!string.IsNullOrWhiteSpace(txtBusqueda.Text))
@@ -92,12 +116,10 @@ namespace AspxMvc.GestionTributaria
             if (e.Item is GridDataItem dataItem)
             {
                 var lblSemaforo = dataItem.FindControl("lblSemaforo") as Label;
-                string situacion = dataItem["situacionLegal"].Text;
-                
-                decimal iva = 0;
-                decimal.TryParse(dataItem["creditoTributarioIva"].Text, System.Globalization.NumberStyles.Currency, null, out iva);
-                decimal renta = 0;
-                decimal.TryParse(dataItem["creditoTributarioRenta"].Text, System.Globalization.NumberStyles.Currency, null, out renta);
+                var fila = (DataRowView)dataItem.DataItem;
+                string situacion = Convert.ToString(fila["situacionLegal"]);
+                decimal iva = Convert.ToDecimal(fila["creditoTributarioIva"]);
+                decimal renta = Convert.ToDecimal(fila["creditoTributarioRenta"]);
 
                 if (situacion.ToUpper().Contains("ACTIVA"))
                 {
@@ -132,8 +154,8 @@ namespace AspxMvc.GestionTributaria
                     txtGestionProspecto.Text = dataItem.GetDataKeyValue("ruc")?.ToString() + " - " + dataItem.GetDataKeyValue("nombre")?.ToString();
                     
                     // Cargar valores previos
-                    string ind = (dataItem["CrmIndicador"].Text == "&nbsp;") ? "" : dataItem["CrmIndicador"].Text;
-                    string obs = (dataItem["CrmObservacion"].Text == "&nbsp;") ? "" : dataItem["CrmObservacion"].Text;
+                    string ind = Convert.ToString(dataItem.GetDataKeyValue("CrmIndicador"));
+                    string obs = Convert.ToString(dataItem.GetDataKeyValue("CrmObservacion"));
                     
                     if (ddlIndicador.Items.FindByValue(ind) != null) ddlIndicador.SelectedValue = ind;
                     else ddlIndicador.SelectedIndex = 0;

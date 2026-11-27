@@ -163,6 +163,7 @@ namespace AspxMvc
                     }
                     CompletarMenuCliente360();
                     CompletarMenuSolicitudesBaja();
+                    CompletarMenuPreanalisisIva();
                     PrepararMenuLateral(RadMenu1.Items, 0);
                     Clases.SidebarOrden.Aplicar(RadMenu1.Items, Convert.ToInt32(Session["tipouser"]));
                     AsegurarPosicionNotasNegociaciones();
@@ -376,11 +377,31 @@ namespace AspxMvc
             item.NavigateUrl = ResolveUrl("~/GestionTributaria/InicioCoordinador.aspx");
         }
 
+        private void CompletarMenuPreanalisisIva()
+        {
+            string perfil = Convert.ToString(Session["tipouser"]);
+            string modulo = ObtenerModuloActual();
+            bool administrador = perfil == "1";
+            bool comercial = (administrador || perfil == "2" || perfil == "3") && modulo.Equals("COMERCIAL", StringComparison.OrdinalIgnoreCase);
+            bool analisis = (perfil == "4" || perfil == "10") &&
+                (modulo.Equals("ANALISIS", StringComparison.OrdinalIgnoreCase) || modulo.Equals("ANÁLISIS", StringComparison.OrdinalIgnoreCase));
+            if (!administrador && !comercial && !analisis) return;
+
+            const string url = "~/GestionTributaria/PreanalisisIvaProspectos.aspx";
+            if (BuscarItemPorUrl(RadMenu1.Items, url) != null) return;
+            RadMenuItem padre = comercial ? BuscarItemPorTexto(RadMenu1.Items, "CRM")
+                : BuscarItemPorTexto(RadMenu1.Items, "ANÁLISIS") ?? BuscarItemPorTexto(RadMenu1.Items, "ANALISIS");
+            var items = padre == null ? RadMenu1.Items : padre.Items;
+            items.Add(new RadMenuItem("PREANÁLISIS IVA") { NavigateUrl = url });
+        }
+
         private void MostrarAlertasCRM()
         {
             try
             {
                 int pendingCalls = 0;
+                int usuarioId;
+                int resultadosPreanalisis = 0;
                 string connString = System.Configuration.ConfigurationManager.ConnectionStrings["DB_9AE444_facturacionAvConnectionString"].ConnectionString;
                 using (System.Data.SqlClient.SqlConnection conn = new System.Data.SqlClient.SqlConnection(connString))
                 {
@@ -390,12 +411,29 @@ namespace AspxMvc
                         conn.Open();
                         pendingCalls = Convert.ToInt32(cmd.ExecuteScalar());
                     }
+                    string perfil = Convert.ToString(Session["tipouser"]);
+                    if ((perfil == "2" || perfil == "3") && int.TryParse(Convert.ToString(Session["userId"]), out usuarioId))
+                    {
+                        try { resultadosPreanalisis = GestionTributaria.PreanalisisIvaProspectoService.ContarResultadosNuevos(conn, usuarioId); }
+                        catch (SqlException ex) { System.Diagnostics.Trace.TraceWarning("Alerta de preanálisis IVA. Error SQL {0}.", ex.Number); }
+                    }
+                }
+                if (resultadosPreanalisis > 0)
+                {
+                    string url = ResolveUrl("~/GestionTributaria/PreanalisisIvaProspectos.aspx");
+                    string aviso = resultadosPreanalisis == 1 ? "Tienes 1 resultado de preanálisis nuevo."
+                        : $"Tienes {resultadosPreanalisis} resultados de preanálisis nuevos.";
+                    litAlertasCRM.Text += $@"
+                        <div class='crm-return-alert crm-return-alert--preanalisis' role='status'>
+                            <div class='crm-return-alert__content'><span>{aviso}</span></div>
+                            <a class='crm-return-alert__action' href='{HttpUtility.HtmlAttributeEncode(url)}'>Ver resultados &rarr;</a>
+                        </div>";
                 }
                 
                 if (pendingCalls > 0)
                 {
                     string llamadasUrl = ResolveUrl("~/GestionTributaria/CrmProspectos.aspx?filtro=reagendadas");
-                    litAlertasCRM.Text = $@"
+                    litAlertasCRM.Text += $@"
                         <div class='crm-return-alert' role='alert'>
                             <div class='crm-return-alert__content'>
                                 <span class='crm-return-beacon' aria-hidden='true'></span>

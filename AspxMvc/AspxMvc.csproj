@@ -740,6 +740,7 @@
     <Content Include="Content\modern-style.css" />
     <Content Include="Content\theme-polish.css" />
     <Content Include="Content\crm-dark-theme.css" />
+    <Content Include="Content\crm-preanalisis.css" />
     <Content Include="Content\ventas-servicios.css" />
     <Content Include="Content\gtventas-redesign.css" />
     <Content Include="Content\sidebar-navigation.css" />
@@ -829,6 +830,7 @@
     <Content Include="Views\Shared\_Layout.cshtml" />
     <Content Include="Views\Index\Index.cshtml" />
     <Content Include="GestionTributaria\CrmProspectos.aspx" />
+    <Content Include="GestionTributaria\PreanalisisIvaProspectos.aspx" />
     <Content Include="GestionTributaria\ExportComprasExcel.ashx" />
     <Content Include="GestionTributaria\ImportIngresosExcel.ashx" />
     <Content Include="GestionTributaria\ImportComprasExcel.ashx" />
@@ -3102,6 +3104,14 @@
     </Compile>
     <Compile Include="GestionTributaria\CrmProspectos.aspx.designer.cs">
       <DependentUpon>CrmProspectos.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="GestionTributaria\PreanalisisIvaProspectoService.cs" />
+    <Compile Include="GestionTributaria\PreanalisisIvaProspectos.aspx.cs">
+      <DependentUpon>PreanalisisIvaProspectos.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\PreanalisisIvaProspectos.aspx.designer.cs">
+      <DependentUpon>PreanalisisIvaProspectos.aspx</DependentUpon>
     </Compile>
     <Compile Include="GestionTributaria\ExportComprasExcel.ashx.cs">
       <DependentUpon>ExportComprasExcel.ashx</DependentUpon>
