@@ -259,7 +259,7 @@ namespace AspxMvc.GestionTributaria
                 if (valorRecuperable <= 0m)
                     throw new InvalidOperationException("No se ha confirmado un valor recuperable mayor a cero para esta orden de Reclamo de Renta.");
 
-                decimal tarifaDefinitiva = ResolverTarifaReclamoRenta( servicioId, valorRecuperable, tasaVenta, vendido, param);
+                decimal tarifaDefinitiva = ResolverTarifaReclamoRenta(ventaId, servicioId, estadoOrden, valorRecuperable, tasaVenta, vendido, param);
                 if (tarifaDefinitiva <= 0m || tarifaDefinitiva > 100m)
                     throw new InvalidOperationException("No se pudo determinar la tarifa de honorarios aplicable para el Reclamo de Renta.");
 
@@ -513,8 +513,22 @@ namespace AspxMvc.GestionTributaria
             return string.Empty;
         }
 
-        private static decimal ResolverTarifaReclamoRenta(int servicioId, decimal valorRecuperable, decimal tasaVenta, bool vendido, ContratoParametrosGeneracionInput param)
+        private static decimal ResolverTarifaReclamoRenta(int ventaId, int servicioId, string estadoOrden,
+            decimal valorRecuperable, decimal tasaVenta, bool vendido, ContratoParametrosGeneracionInput param)
         {
+            bool ventaDefinitivaPendiente = !vendido && estadoOrden == OrdenesDevolucionesService.EstadoPreanalisis;
+            if (ventaDefinitivaPendiente || (vendido && tasaVenta > 0m && tasaVenta <= 1m))
+            {
+                var estado = CambioTarifaAutorizacionService.ObtenerEstadoTarifaParaVenta(null, servicioId, ventaId, valorRecuperable);
+                if (ventaDefinitivaPendiente)
+                {
+                    CambioTarifaAutorizacionService.ValidarSinBloqueoTarifario(estado);
+                    return estado.TarifaAplicable;
+                }
+                if (estado.TieneTarifaAutorizada)
+                    return tasaVenta;
+            }
+
             if (!vendido && param != null && param.TasaPorcentaje.HasValue && param.TasaPorcentaje.Value > 0m && param.TasaPorcentaje.Value <= 100m)
                 return OrdenesDevolucionesGestionService.NormalizarTasaCotizacion(param.TasaPorcentaje.Value);
 

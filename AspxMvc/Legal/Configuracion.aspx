@@ -8,6 +8,8 @@
     protected string HtmlFilasResponsables = "";
     protected string ResponsablesActivosJson = "[]";
     protected string HtmlFilasAuditoria = "";
+    protected string CfgZoomAccountId = "", CfgZoomClientId = "", CfgZoomClientSecret = "";
+    protected string CfgTeamsTenantId = "", CfgTeamsClientId = "", CfgTeamsClientSecret = "", CfgTeamsOrg = "";
 
     protected override void OnPreInit(EventArgs e)
     {
@@ -17,8 +19,105 @@
 
     protected void Page_Load(object sender, EventArgs e)
     {
+        string op = (Request["op"] ?? "").Trim().ToLowerInvariant();
+        if (op == "guardar_integraciones")
+        {
+            GuardarIntegracionesVideo();
+            return;
+        }
         CargarResponsables();
+        CargarIntegracionesVideo();
         CargarAuditoria();
+    }
+
+    private void AsegurarTablaVideo(SqlConnection con)
+    {
+        using (SqlCommand cmd = new SqlCommand(@"
+            IF OBJECT_ID('dbo.LegalConfigVideo', 'U') IS NULL
+            BEGIN
+                CREATE TABLE dbo.LegalConfigVideo (
+                    ConfigId INT PRIMARY KEY,
+                    ZoomAccountId NVARCHAR(150) NULL,
+                    ZoomClientId NVARCHAR(150) NULL,
+                    ZoomClientSecret NVARCHAR(250) NULL,
+                    TeamsTenantId NVARCHAR(150) NULL,
+                    TeamsClientId NVARCHAR(150) NULL,
+                    TeamsClientSecret NVARCHAR(250) NULL,
+                    TeamsOrganizerUser NVARCHAR(150) NULL,
+                    FechaActualizacion DATETIME NOT NULL DEFAULT GETDATE()
+                );
+            END", con))
+            cmd.ExecuteNonQuery();
+    }
+
+    private void CargarIntegracionesVideo()
+    {
+        try
+        {
+            using (SqlConnection con = new SqlConnection(CadenaConexionLegal))
+            {
+                con.Open();
+                AsegurarTablaVideo(con);
+                using (SqlCommand cmd = new SqlCommand("SELECT TOP 1 * FROM dbo.LegalConfigVideo WHERE ConfigId = 1", con))
+                using (SqlDataReader r = cmd.ExecuteReader())
+                {
+                    if (r.Read())
+                    {
+                        CfgZoomAccountId = Convert.ToString(r["ZoomAccountId"] ?? "");
+                        CfgZoomClientId = Convert.ToString(r["ZoomClientId"] ?? "");
+                        CfgZoomClientSecret = Convert.ToString(r["ZoomClientSecret"] ?? "");
+                        CfgTeamsTenantId = Convert.ToString(r["TeamsTenantId"] ?? "");
+                        CfgTeamsClientId = Convert.ToString(r["TeamsClientId"] ?? "");
+                        CfgTeamsClientSecret = Convert.ToString(r["TeamsClientSecret"] ?? "");
+                        CfgTeamsOrg = Convert.ToString(r["TeamsOrganizerUser"] ?? "");
+                    }
+                }
+            }
+        }
+        catch { }
+    }
+
+    private void GuardarIntegracionesVideo()
+    {
+        var js = new System.Web.Script.Serialization.JavaScriptSerializer();
+        Response.Clear();
+        Response.ContentType = "application/json; charset=utf-8";
+        try
+        {
+            using (SqlConnection con = new SqlConnection(CadenaConexionLegal))
+            {
+                con.Open();
+                AsegurarTablaVideo(con);
+                string sql = @"
+                    IF EXISTS (SELECT 1 FROM dbo.LegalConfigVideo WHERE ConfigId = 1)
+                        UPDATE dbo.LegalConfigVideo
+                        SET ZoomAccountId=@ZA, ZoomClientId=@ZC, ZoomClientSecret=@ZS,
+                            TeamsTenantId=@TT, TeamsClientId=@TC, TeamsClientSecret=@TS, TeamsOrganizerUser=@TO,
+                            FechaActualizacion=GETDATE()
+                        WHERE ConfigId = 1;
+                    ELSE
+                        INSERT INTO dbo.LegalConfigVideo (ConfigId, ZoomAccountId, ZoomClientId, ZoomClientSecret, TeamsTenantId, TeamsClientId, TeamsClientSecret, TeamsOrganizerUser)
+                        VALUES (1, @ZA, @ZC, @ZS, @TT, @TC, @TS, @TO);";
+                using (SqlCommand cmd = new SqlCommand(sql, con))
+                {
+                    Func<string, object> p = k => { string v = (Request.Form[k] ?? "").Trim(); return string.IsNullOrEmpty(v) ? (object)DBNull.Value : v; };
+                    cmd.Parameters.AddWithValue("@ZA", p("zoomAccountId"));
+                    cmd.Parameters.AddWithValue("@ZC", p("zoomClientId"));
+                    cmd.Parameters.AddWithValue("@ZS", p("zoomClientSecret"));
+                    cmd.Parameters.AddWithValue("@TT", p("teamsTenantId"));
+                    cmd.Parameters.AddWithValue("@TC", p("teamsClientId"));
+                    cmd.Parameters.AddWithValue("@TS", p("teamsClientSecret"));
+                    cmd.Parameters.AddWithValue("@TO", p("teamsOrganizerUser"));
+                    cmd.ExecuteNonQuery();
+                }
+            }
+            Response.Write(js.Serialize(new { success = true }));
+        }
+        catch (Exception ex)
+        {
+            Response.Write(js.Serialize(new { success = false, error = ex.Message }));
+        }
+        Response.End();
     }
 
     private void CargarResponsables()
@@ -274,6 +373,31 @@
         </div>
 
         <div class="resp-card" style="margin-top:18px;">
+            <div class="resp-card-header" style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
+                <div>
+                    <h2>Integraciones Corporativas (Zoom y Microsoft Teams)</h2>
+                    <div style="font-size:12px;color:#64748b;margin-top:2px;">Credenciales institucionales para generar enlaces de reunión automáticamente desde el Calendario Legal</div>
+                </div>
+                <span role="button" tabindex="0" class="btn-primary-legal" onclick="guardarIntegracionesVideo()">Guardar integraciones</span>
+            </div>
+            <div style="padding:18px 20px;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px;">
+                <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:14px;">
+                    <div style="font-size:13px;font-weight:800;color:#0f4c81;margin-bottom:10px;">🎥 Zoom Empresarial (OAuth Server-to-Server)</div>
+                    <div class="resp-field"><label>Account ID</label><input type="text" id="cfgZoomAcc" value="<%= HttpUtility.HtmlAttributeEncode(CfgZoomAccountId) %>" placeholder="Account ID de Zoom" /></div>
+                    <div class="resp-field"><label>Client ID</label><input type="text" id="cfgZoomCli" value="<%= HttpUtility.HtmlAttributeEncode(CfgZoomClientId) %>" placeholder="Client ID de Zoom" /></div>
+                    <div class="resp-field" style="margin-bottom:0;"><label>Client Secret</label><input type="password" id="cfgZoomSec" value="<%= HttpUtility.HtmlAttributeEncode(CfgZoomClientSecret) %>" placeholder="••••••••••••" /></div>
+                </div>
+                <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:14px;">
+                    <div style="font-size:13px;font-weight:800;color:#0f4c81;margin-bottom:10px;">💼 Microsoft Teams / 365 (Graph API)</div>
+                    <div class="resp-field"><label>Tenant ID</label><input type="text" id="cfgTeamsTen" value="<%= HttpUtility.HtmlAttributeEncode(CfgTeamsTenantId) %>" placeholder="Tenant ID de Azure / M365" /></div>
+                    <div class="resp-field"><label>Client ID</label><input type="text" id="cfgTeamsCli" value="<%= HttpUtility.HtmlAttributeEncode(CfgTeamsClientId) %>" placeholder="Application (Client) ID" /></div>
+                    <div class="resp-field"><label>Client Secret</label><input type="password" id="cfgTeamsSec" value="<%= HttpUtility.HtmlAttributeEncode(CfgTeamsClientSecret) %>" placeholder="••••••••••••" /></div>
+                    <div class="resp-field" style="margin-bottom:0;"><label>Correo Organizador M365</label><input type="email" id="cfgTeamsOrg" value="<%= HttpUtility.HtmlAttributeEncode(CfgTeamsOrg) %>" placeholder="legal@tuempresa.com" /></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="resp-card" style="margin-top:18px;">
             <div class="resp-card-header">
                 <h2>Auditoría de seguridad (últimos 25 eventos)</h2>
             </div>
@@ -411,6 +535,31 @@
             var inp = document.getElementById('inpRespFoto');
             if (inp) inp.value = '';
             renderPreviewFotoResp(document.getElementById('txtRespNombre').value);
+        }
+
+        function guardarIntegracionesVideo() {
+            var body = new URLSearchParams({
+                zoomAccountId: (document.getElementById('cfgZoomAcc').value || '').trim(),
+                zoomClientId: (document.getElementById('cfgZoomCli').value || '').trim(),
+                zoomClientSecret: (document.getElementById('cfgZoomSec').value || '').trim(),
+                teamsTenantId: (document.getElementById('cfgTeamsTen').value || '').trim(),
+                teamsClientId: (document.getElementById('cfgTeamsCli').value || '').trim(),
+                teamsClientSecret: (document.getElementById('cfgTeamsSec').value || '').trim(),
+                teamsOrganizerUser: (document.getElementById('cfgTeamsOrg').value || '').trim()
+            });
+            fetch('Configuracion?op=guardar_integraciones', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+                body: body.toString()
+            }).then(function (r) { return r.json(); }).then(function (res) {
+                if (res && res.success) {
+                    Swal.fire({ icon: 'success', title: 'Integraciones guardadas', text: 'Las credenciales corporativas quedaron registradas.', timer: 1600, showConfirmButton: false });
+                } else {
+                    Swal.fire({ icon: 'error', title: 'Error', text: (res && res.error) ? res.error : 'No se pudo guardar.' });
+                }
+            }).catch(function () {
+                Swal.fire({ icon: 'error', title: 'Sin conexión', text: 'No se pudo guardar en este momento.' });
+            });
         }
 
         function abrirModalResp(id, nombre, cargo, activo) {

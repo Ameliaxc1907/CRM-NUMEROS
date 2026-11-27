@@ -1420,9 +1420,10 @@ WHERE O.Id=@orden AND ISNULL(V.estadoEliminado,'NO')<>'SI' AND ISNULL(V.estado,'
             using (var chk = new Datos.DB_9AE444_facturacionAvEntities())
             {
                 var ordenPreCheck = Cargar(chk, ventaId);
-                if (OrdenesDevolucionesService.EsServicioRetencionIvaId(ordenPreCheck.ServicioId))
+                if (OrdenesDevolucionesService.EsServicioReclamoId(ordenPreCheck.ServicioId))
                 {
-                    var estadoTarifaPre = CambioTarifaAutorizacionService.ObtenerEstadoTarifaParaVenta(ventaId, ordenPreCheck.ValorRecuperable ?? 0m);
+                    var estadoTarifaPre = CambioTarifaAutorizacionService.ObtenerEstadoTarifaParaVenta(
+                        chk, ordenPreCheck.ServicioId, ventaId, ordenPreCheck.ValorRecuperable ?? 0m);
                     if (estadoTarifaPre.TieneSolicitudPendiente)
                         throw new InvalidOperationException("Existe una solicitud de cambio de tarifa pendiente de autorización. No se puede enviar la orden a Análisis hasta que sea resuelta.");
                     if (estadoTarifaPre.TieneContrapropuestaPendiente)
@@ -2378,10 +2379,6 @@ ORDER BY T.sec DESC;", cn))
 
             bool conAnticipo = input.CondicionPago == "2";
             bool registrarAnticipoEnEstePaso = conAnticipo && input.PagoAnticipo != null;
-            if (registrarAnticipoEnEstePaso)
-            {
-                ValidarDatosAnticipo(input.PagoAnticipo, input.Total);
-            }
 
             string departamentoOrigen;
             bool requiereArrastre;
@@ -2426,16 +2423,6 @@ ORDER BY T.sec DESC;", cn))
 
                     string detalleSemestre;
                     ValidarCoherenciaPeriodoYPeriodicidad(ordenCheck.ServicioId, input.Periodicidad, ordenCheck.FechaDesde, ordenCheck.FechaHasta, out detalleSemestre);
-
-                    decimal valorBaseRec = ordenCheck.ValorRecuperable ?? input.ValorReclamo;
-                    decimal tarifaOficial;
-                    CambioTarifaAutorizacionService.ValidarPuedeCerrarVentaDefinitiva(input.VentaId, valorBaseRec, input.TasaDevolucion, out tarifaOficial);
-                    input.TasaDevolucion = tarifaOficial;
-                    var calculoServidor = CalcularResumenDevolucion(valorBaseRec, tarifaOficial, input.DescuentoPorcentaje, input.CargoExtra, input.PorcentajeIva > 0m ? input.PorcentajeIva : 15m);
-                    input.ValorReclamo = valorBaseRec;
-                    input.ValorBase = calculoServidor.PrecioBase;
-                    input.ValorIva = calculoServidor.ValorIva;
-                    input.Total = calculoServidor.Total;
                 }
             }
 
@@ -2451,6 +2438,7 @@ ORDER BY T.sec DESC;", cn))
                     if (orden.Estado != OrdenesDevolucionesService.EstadoPreanalisis || orden.Etapa != "ACEPTADA" || orden.Aceptacion != "ACEPTADA")
                         throw new InvalidOperationException("La orden cambió de estado; no se puede duplicar la venta definitiva.");
 
+                    AplicarTarifaVentaDefinitiva(db, venta, orden, input);
                     AplicarDatosVentaDefinitivaEnEntidad(db, venta, input);
                     Guardar(db, venta, orden, "ACEPTADA", departamentoOrigen, "ACEPTADA",
                         input.ValorReclamo > 0m ? (decimal?)input.ValorReclamo : null,
@@ -2477,10 +2465,12 @@ ORDER BY T.sec DESC;", cn))
                 if (orden.Estado != OrdenesDevolucionesService.EstadoPreanalisis || orden.Etapa != "ACEPTADA" || orden.Aceptacion != "ACEPTADA")
                     throw new InvalidOperationException("La orden cambió de estado; no se puede duplicar la venta definitiva.");
 
+                AplicarTarifaVentaDefinitiva(db, venta, orden, input);
                 AplicarDatosVentaDefinitivaEnEntidad(db, venta, input);
 
                 if (conAnticipo)
                 {
+                    ValidarDatosAnticipo(input.PagoAnticipo, input.Total);
                     RegistrarAnticipoStandByEnTransaccionInterno(db, venta, orden, input.PagoAnticipo, usuario);
                 }
                 else
@@ -2519,9 +2509,10 @@ ORDER BY T.sec DESC;", cn))
                 if (PropuestaComercialRetencionIvaService.EsServicioAplicable(ordenCheck.ServicioId)
                     && !PropuestaComercialRetencionIvaService.TienePropuestaAlmacenadaEnCliente360(ventaId))
                     throw new InvalidOperationException("Debe existir una propuesta comercial almacenada en Cliente 360 antes de registrar el anticipo.");
-                if (OrdenesDevolucionesService.EsServicioRetencionIvaId(ordenCheck.ServicioId))
+                if (OrdenesDevolucionesService.EsServicioReclamoId(ordenCheck.ServicioId))
                 {
-                    var estadoTarifaAnt = CambioTarifaAutorizacionService.ObtenerEstadoTarifaParaVenta(ventaId, ordenCheck.ValorRecuperable ?? 0m);
+                    var estadoTarifaAnt = CambioTarifaAutorizacionService.ObtenerEstadoTarifaParaVenta(
+                        consulta, ordenCheck.ServicioId, ventaId, ordenCheck.ValorRecuperable ?? 0m);
                     if (estadoTarifaAnt.TieneSolicitudPendiente)
                         throw new InvalidOperationException("Existe una solicitud de cambio de tarifa pendiente de autorización. No se puede registrar el anticipo hasta que sea resuelta.");
                     if (estadoTarifaAnt.TieneContrapropuestaPendiente)
@@ -2581,6 +2572,28 @@ ORDER BY T.sec DESC;", cn))
             if (string.Equals(pago.MetodoPago.Trim(), "TRANSFERENCIA", StringComparison.OrdinalIgnoreCase)
                 && string.IsNullOrWhiteSpace(pago.RutaArchivo))
                 throw new InvalidOperationException("El archivo del comprobante (imagen) es obligatorio para pagos por transferencia.");
+        }
+
+        private static void AplicarTarifaVentaDefinitiva(Datos.DB_9AE444_facturacionAvEntities db,
+            Datos.GTCLIENTESSERVICIOS venta, Orden orden, VentaDefinitivaInput input)
+        {
+            if (venta.vendido == true)
+                throw new InvalidOperationException("La venta definitiva ya fue registrada.");
+
+            decimal recuperable = orden.ValorRecuperable ?? venta.valorReclamo.GetValueOrDefault();
+            decimal tarifa = CambioTarifaAutorizacionService.ValidarPuedeCerrarVentaDefinitiva(
+                db, orden.ServicioId, input.VentaId, recuperable, input.TasaDevolucion);
+            decimal porcentajeIva = OrdenesDevolucionesService.EsServicioRetencionIvaId(orden.ServicioId) && input.PorcentajeIva <= 0m
+                ? 15m : input.PorcentajeIva;
+            var resumen = CalcularResumenDevolucion(recuperable, tarifa, input.DescuentoPorcentaje, input.CargoExtra, porcentajeIva);
+            if (resumen.Total <= 0m)
+                throw new InvalidOperationException("El valor total del servicio debe ser mayor a cero.");
+
+            input.ValorReclamo = recuperable;
+            input.TasaDevolucion = tarifa;
+            input.ValorBase = resumen.PrecioBase;
+            input.ValorIva = resumen.ValorIva;
+            input.Total = resumen.Total;
         }
 
         private static void AplicarDatosVentaDefinitivaEnEntidad(Datos.DB_9AE444_facturacionAvEntities db, Datos.GTCLIENTESSERVICIOS venta, VentaDefinitivaInput input)

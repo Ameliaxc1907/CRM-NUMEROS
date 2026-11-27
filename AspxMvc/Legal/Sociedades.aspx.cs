@@ -811,7 +811,15 @@ namespace AspxMvc.Legal
 
                 IF OBJECT_ID('dbo.LegalPoderes', 'U') IS NOT NULL AND COL_LENGTH('dbo.LegalPoderes', 'TipoInstrumento') < 240
                 BEGIN
+                    DECLARE @dfName NVARCHAR(200);
+                    SELECT @dfName = dc.name
+                    FROM sys.default_constraints dc
+                    INNER JOIN sys.columns c ON dc.parent_object_id = c.object_id AND dc.parent_column_id = c.column_id
+                    WHERE dc.parent_object_id = OBJECT_ID('dbo.LegalPoderes') AND c.name = 'TipoInstrumento';
+                    IF @dfName IS NOT NULL
+                        EXEC('ALTER TABLE dbo.LegalPoderes DROP CONSTRAINT [' + @dfName + ']');
                     ALTER TABLE dbo.LegalPoderes ALTER COLUMN TipoInstrumento NVARCHAR(120) NOT NULL;
+                    ALTER TABLE dbo.LegalPoderes ADD CONSTRAINT DF_LegalPoderes_TipoInstrumento DEFAULT N'Nombramiento Estatutario' FOR TipoInstrumento;
                 END;
 
                 IF OBJECT_ID('dbo.LegalActas', 'U') IS NULL
