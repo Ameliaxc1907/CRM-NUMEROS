@@ -501,7 +501,7 @@
 
             abrirCtrDrawer(esAdenda ? 'Nueva Adenda Vinculada' : 'Nuevo Contrato',
                 bannerHtml +
-                '<div><label class="ctr-lbl">Título del contrato / adenda *</label><input id="ncTit" class="ctr-inp" placeholder="' + titPlaceholder + '" /></div>' +
+                '<div><label class="ctr-lbl">Título del contrato / adenda *</label><input id="ncTit" class="ctr-inp" maxlength="200" placeholder="' + titPlaceholder + '" /></div>' +
                 '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">' +
                 '<div><label class="ctr-lbl">Cliente</label><select id="ncCli" class="ctr-inp">' + cliOpts + '</select></div>' +
                 '<div><label class="ctr-lbl">Abogada responsable</label><select id="ncResp" class="ctr-inp">' + respOpts + '</select></div></div>' +
@@ -510,14 +510,14 @@
                 '<div><label class="ctr-lbl">País (autocompleta ficha)</label><select id="ncPais" class="ctr-inp" onchange="autocompletarPaisCtr(this.value)">' + paisOpts + '</select></div></div>' +
                 '<div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;">' +
                 '<div style="font-size:11px;font-weight:800;color:#0F315F;">FICHA INTERNACIONAL / PARÁMETROS LEGALES</div>' +
-                '<div><label class="ctr-lbl">Grupo que contrata</label><input id="ncGrp" class="ctr-inp" placeholder="Grupo que contrata (ej. Nipponflex)" /></div>' +
-                '<div><label class="ctr-lbl">Ley aplicable</label><input id="ncLey" class="ctr-inp" placeholder="Ley aplicable" /></div>' +
-                '<div><label class="ctr-lbl">Jurisdicción / Arbitraje</label><input id="ncJur" class="ctr-inp" placeholder="Jurisdicción o arbitraje" /></div>' +
+                '<div><label class="ctr-lbl">Grupo que contrata</label><input id="ncGrp" class="ctr-inp" maxlength="150" placeholder="Grupo que contrata (ej. Nipponflex)" /></div>' +
+                '<div><label class="ctr-lbl">Ley aplicable</label><input id="ncLey" class="ctr-inp" maxlength="150" placeholder="Ley aplicable" /></div>' +
+                '<div><label class="ctr-lbl">Jurisdicción / Arbitraje</label><input id="ncJur" class="ctr-inp" maxlength="150" placeholder="Jurisdicción o arbitraje" /></div>' +
                 '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">' +
-                '<div><label class="ctr-lbl">Idioma</label><input id="ncIdi" class="ctr-inp" placeholder="Idioma" /></div>' +
-                '<div><label class="ctr-lbl">Moneda</label><input id="ncMon" class="ctr-inp" placeholder="Moneda" /></div></div>' +
-                '<div><label class="ctr-lbl">Impuestos / Retenciones</label><input id="ncImp" class="ctr-inp" placeholder="Impuestos / Retenciones" /></div>' +
-                '<div><label class="ctr-lbl">Requisitos de firma</label><input id="ncReq" class="ctr-inp" placeholder="Requisitos de firma (Apostilla / FirmaEC)" /></div></div>' +
+                '<div><label class="ctr-lbl">Idioma</label><input id="ncIdi" class="ctr-inp" maxlength="60" placeholder="Idioma" /></div>' +
+                '<div><label class="ctr-lbl">Moneda</label><input id="ncMon" class="ctr-inp" maxlength="40" placeholder="Moneda" /></div></div>' +
+                '<div><label class="ctr-lbl">Impuestos / Retenciones</label><input id="ncImp" class="ctr-inp" maxlength="150" placeholder="Impuestos / Retenciones" /></div>' +
+                '<div><label class="ctr-lbl">Requisitos de firma</label><input id="ncReq" class="ctr-inp" maxlength="200" placeholder="Requisitos de firma (Apostilla / FirmaEC)" /></div></div>' +
                 '<div><label class="ctr-lbl">Modelo inicial v1.0 (.docx / .pdf opcional)</label><input type="file" id="ncFile" class="ctr-inp" /></div>',
                 '<span role="button" class="ctr-btn-sec" onclick="cerrarCtrDrawer()">Cancelar</span>' +
                 '<span role="button" class="ctr-btn-hero" onclick="guardarNuevoContrato(' + (padreId || 0) + ')">' + (esAdenda ? 'Crear adenda' : 'Crear contrato') + '</span>');

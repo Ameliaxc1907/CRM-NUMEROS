@@ -357,18 +357,18 @@
         </div>
     </div>
 
-    <div id="modalCliBg" class="cli-modal-bg" onclick="if(event.target===this){cerrarModalCli();}else{cerrarCSelectsCli(event.target);}">
+    <div id="modalCliBg" class="cli-modal-bg" onclick="if(event.target!==this){cerrarCSelectsCli(event.target);}else{cerrarCSelectsCli();}">
         <div class="cli-modal">
             <h3 id="lblModalCliTit">Nuevo cliente</h3>
             <input type="hidden" id="hdCliId" value="0" />
             <div class="cli-grid">
                 <div class="cli-field cli-full">
                     <label>Nombre o razón social *</label>
-                    <input type="text" id="txtCliNombre" class="cli-input" placeholder="Ej. Corporación Favorita C.A." oninput="limpiarErrCli()" />
+                    <input type="text" id="txtCliNombre" class="cli-input" maxlength="150" placeholder="Ej. Corporación Favorita C.A." oninput="limpiarErrCli()" />
                     <div id="errCliNombre" class="cli-field-err">Este campo es obligatorio.</div>
                 </div>
                 <div class="cli-field">
-                    <label>RUC / Cédula / ID</label>
+                    <label id="lblCliIdent">RUC / Cédula / ID</label>
                     <input type="text" id="txtCliIdent" class="cli-input" placeholder="Ej. 1790016919001" oninput="filtrarIdentCli(this)" />
                 </div>
                 <div class="cli-field">
@@ -530,14 +530,93 @@
             return getPaisNombreCli().trim().toLowerCase() === 'ecuador';
         }
 
+        var REGLAS_ID_PAIS = {
+            'argentina': { soloNum: true, emp: { lbl: 'CUIT', max: 11, ph: '11 dígitos (ej. 30712345678)', rx: /^\d{11}$/, msg: 'Para <strong>Argentina (Empresa)</strong>, el <strong>CUIT</strong> debe tener 11 dígitos.' }, per: { lbl: 'DNI / CUIL', max: 11, ph: '7 a 11 dígitos', rx: /^\d{7,11}$/, msg: 'Para <strong>Argentina (Persona)</strong>, el <strong>DNI / CUIL</strong> debe tener entre 7 y 11 dígitos.' } },
+            'colombia': { soloNum: true, emp: { lbl: 'NIT', max: 10, ph: '9 a 10 dígitos', rx: /^\d{9,10}$/, msg: 'Para <strong>Colombia (Empresa)</strong>, el <strong>NIT</strong> debe tener 9 o 10 dígitos.' }, per: { lbl: 'Cédula / NIT', max: 10, ph: '6 a 10 dígitos', rx: /^\d{6,10}$/, msg: 'Para <strong>Colombia (Persona)</strong>, la <strong>Cédula</strong> debe tener entre 6 y 10 dígitos.' } },
+            'peru': { soloNum: true, emp: { lbl: 'RUC', max: 11, ph: '11 dígitos (inicia en 10 o 20)', rx: /^(10|20)\d{9}$/, msg: 'Para <strong>Perú (Empresa)</strong>, el <strong>RUC</strong> debe tener 11 dígitos e iniciar en 10 o 20.' }, per: { lbl: 'DNI / RUC', max: 11, ph: 'DNI (8) o RUC (11 dígitos)', rx: /^(\d{8}|\d{11})$/, msg: 'Para <strong>Perú (Persona)</strong>, ingresa un <strong>DNI</strong> de 8 dígitos o <strong>RUC</strong> de 11 dígitos.' } },
+            'perú': 'peru',
+            'brasil': { soloNum: true, emp: { lbl: 'CNPJ', max: 14, ph: '14 dígitos', rx: /^\d{14}$/, msg: 'Para <strong>Brasil (Empresa)</strong>, el <strong>CNPJ</strong> debe tener 14 dígitos.' }, per: { lbl: 'CPF', max: 11, ph: '11 dígitos', rx: /^\d{11}$/, msg: 'Para <strong>Brasil (Persona)</strong>, el <strong>CPF</strong> debe tener 11 dígitos.' } },
+            'mexico': { soloNum: false, emp: { lbl: 'RFC', max: 12, ph: '12 caracteres (ej. ABC010101XYZ)', rx: /^[A-Za-zÑñ&]{3}\d{6}[A-Za-z0-9]{3}$/, msg: 'Para <strong>México (Empresa)</strong>, el <strong>RFC</strong> debe tener 12 caracteres (3 letras + 6 dígitos + 3 homoclave).' }, per: { lbl: 'RFC / CURP', max: 18, ph: 'RFC (13) o CURP (18)', rx: /^([A-Za-zÑñ&]{4}\d{6}[A-Za-z0-9]{3}|[A-Za-z]{4}\d{6}[HMhm][A-Za-z]{5}[A-Za-z0-9]{2})$/, msg: 'Para <strong>México (Persona)</strong>, ingresa un <strong>RFC</strong> de 13 o <strong>CURP</strong> de 18 caracteres.' } },
+            'méxico': 'mexico',
+            'chile': { soloNum: false, emp: { lbl: 'RUT', max: 9, ph: '8 a 9 caracteres (sin guion)', rx: /^\d{7,8}[0-9Kk]$/, msg: 'Para <strong>Chile</strong>, el <strong>RUT</strong> debe tener 7 u 8 dígitos seguidos del dígito verificador (0-9 o K).' }, per: { lbl: 'RUT', max: 9, ph: '8 a 9 caracteres (sin guion)', rx: /^\d{7,8}[0-9Kk]$/, msg: 'Para <strong>Chile</strong>, el <strong>RUT</strong> debe tener 7 u 8 dígitos seguidos del dígito verificador (0-9 o K).' } },
+            'espana': { soloNum: false, emp: { lbl: 'CIF', max: 9, ph: '9 caracteres (ej. A12345678)', rx: /^[A-HJNPQRSUVWa-hjnpqrsuvw]\d{7}[0-9A-Ja-j]$/, msg: 'Para <strong>España (Empresa)</strong>, el <strong>CIF</strong> debe tener 9 caracteres (letra + 7 dígitos + control).' }, per: { lbl: 'NIF / NIE', max: 9, ph: '9 caracteres (ej. 12345678A)', rx: /^(\d{8}[A-Za-z]|[XYZxyz]\d{7}[A-Za-z])$/, msg: 'Para <strong>España (Persona)</strong>, el <strong>NIF / NIE</strong> debe tener 9 caracteres válidos.' } },
+            'españa': 'espana',
+            'costa rica': { soloNum: true, emp: { lbl: 'Cédula Jurídica', max: 10, ph: '10 dígitos', rx: /^\d{10}$/, msg: 'Para <strong>Costa Rica (Empresa)</strong>, la <strong>Cédula Jurídica</strong> debe tener 10 dígitos.' }, per: { lbl: 'Cédula Física', max: 9, ph: '9 dígitos', rx: /^\d{9}$/, msg: 'Para <strong>Costa Rica (Persona)</strong>, la <strong>Cédula Física</strong> debe tener 9 dígitos.' } },
+            'estados unidos': { soloNum: true, emp: { lbl: 'EIN', max: 9, ph: '9 dígitos', rx: /^\d{9}$/, msg: 'Para <strong>EE.UU. (Empresa)</strong>, el <strong>EIN</strong> debe tener 9 dígitos.' }, per: { lbl: 'SSN / ITIN', max: 9, ph: '9 dígitos', rx: /^\d{9}$/, msg: 'Para <strong>EE.UU. (Persona)</strong>, el <strong>SSN / ITIN</strong> debe tener 9 dígitos.' } },
+            'usa': 'estados unidos',
+            'ee.uu.': 'estados unidos',
+            'uruguay': { soloNum: true, emp: { lbl: 'RUT', max: 12, ph: '12 dígitos', rx: /^\d{12}$/, msg: 'Para <strong>Uruguay (Empresa)</strong>, el <strong>RUT</strong> debe tener 12 dígitos.' }, per: { lbl: 'Cédula', max: 8, ph: '7 a 8 dígitos', rx: /^\d{7,8}$/, msg: 'Para <strong>Uruguay (Persona)</strong>, la <strong>Cédula</strong> debe tener 7 u 8 dígitos.' } },
+            'paraguay': { soloNum: true, emp: { lbl: 'RUC', max: 9, ph: '6 a 9 dígitos', rx: /^\d{6,9}$/, msg: 'Para <strong>Paraguay</strong>, el <strong>RUC</strong> debe tener entre 6 y 9 dígitos.' }, per: { lbl: 'Cédula / RUC', max: 9, ph: '6 a 9 dígitos', rx: /^\d{6,9}$/, msg: 'Para <strong>Paraguay</strong>, la identificación debe tener entre 6 y 9 dígitos.' } },
+            'bolivia': { soloNum: true, emp: { lbl: 'NIT', max: 13, ph: '7 a 13 dígitos', rx: /^\d{7,13}$/, msg: 'Para <strong>Bolivia</strong>, el <strong>NIT</strong> debe tener entre 7 y 13 dígitos.' }, per: { lbl: 'C.I. / NIT', max: 13, ph: '7 a 13 dígitos', rx: /^\d{7,13}$/, msg: 'Para <strong>Bolivia</strong>, la identificación debe tener entre 7 y 13 dígitos.' } }
+        };
+
+        function obtenerReglaPaisCli() {
+            var pais = getPaisNombreCli().trim().toLowerCase();
+            var r = REGLAS_ID_PAIS[pais];
+            if (typeof r === 'string') r = REGLAS_ID_PAIS[r];
+            return r || null;
+        }
+
         function filtrarIdentCli(inp) {
             if (!inp) return;
+            var reg = obtenerReglaPaisCli();
             if (esEcuadorCli()) {
                 inp.value = (inp.value || '').replace(/\D+/g, '').slice(0, 13);
+            } else if (reg && reg.soloNum) {
+                var tipo = csCliVals['csCliTipo'] || 'EMPRESA';
+                var sub = tipo === 'EMPRESA' ? reg.emp : reg.per;
+                inp.value = (inp.value || '').replace(/\D+/g, '').slice(0, sub.max);
             } else {
-                inp.value = (inp.value || '').replace(/[^A-Za-z0-9-]/g, '').slice(0, 20);
+                var maxLen = reg ? (csCliVals['csCliTipo'] === 'PERSONA' ? reg.per.max : reg.emp.max) : 20;
+                inp.value = (inp.value || '').replace(/[^A-Za-z0-9Ññ&-]/g, '').slice(0, maxLen);
             }
             inp.classList.remove('cli-input--err');
+        }
+
+        var REGLAS_TEL_PAIS = {
+            'ecuador': { pref: '593', min: 9, max: 10, conPrefMin: 8, conPrefMax: 9, msg: 'Para <strong>Ecuador</strong>, ingresa 9 dígitos (fijo) o 10 dígitos (celular 09...), o con prefijo <code>+593</code>.' },
+            'colombia': { pref: '57', min: 10, max: 10, msg: 'Para <strong>Colombia</strong>, el teléfono debe tener 10 dígitos (o con prefijo <code>+57</code>).' },
+            'peru': { pref: '51', min: 8, max: 9, msg: 'Para <strong>Perú</strong>, el teléfono debe tener 8 o 9 dígitos (o con prefijo <code>+51</code>).' },
+            'perú': 'peru',
+            'argentina': { pref: '54', min: 10, max: 11, msg: 'Para <strong>Argentina</strong>, el teléfono debe tener 10 u 11 dígitos (o con prefijo <code>+54</code>).' },
+            'brasil': { pref: '55', min: 10, max: 11, msg: 'Para <strong>Brasil</strong>, el teléfono debe tener 10 u 11 dígitos (o con prefijo <code>+55</code>).' },
+            'mexico': { pref: '52', min: 10, max: 10, msg: 'Para <strong>México</strong>, el teléfono debe tener 10 dígitos (o con prefijo <code>+52</code>).' },
+            'méxico': 'mexico',
+            'chile': { pref: '56', min: 9, max: 9, msg: 'Para <strong>Chile</strong>, el teléfono debe tener 9 dígitos (o con prefijo <code>+56</code>).' },
+            'espana': { pref: '34', min: 9, max: 9, msg: 'Para <strong>España</strong>, el teléfono debe tener 9 dígitos (o con prefijo <code>+34</code>).' },
+            'españa': 'espana',
+            'costa rica': { pref: '506', min: 8, max: 8, msg: 'Para <strong>Costa Rica</strong>, el teléfono debe tener 8 dígitos (o con prefijo <code>+506</code>).' },
+            'panama': { pref: '507', min: 7, max: 8, msg: 'Para <strong>Panamá</strong>, el teléfono debe tener 7 u 8 dígitos (o con prefijo <code>+507</code>).' },
+            'panamá': 'panama',
+            'estados unidos': { pref: '1', min: 10, max: 10, msg: 'Para <strong>EE.UU.</strong>, el teléfono debe tener 10 dígitos (o con prefijo <code>+1</code>).' },
+            'usa': 'estados unidos',
+            'ee.uu.': 'estados unidos',
+            'uruguay': { pref: '598', min: 8, max: 9, msg: 'Para <strong>Uruguay</strong>, el teléfono debe tener 8 o 9 dígitos (o con prefijo <code>+598</code>).' },
+            'paraguay': { pref: '595', min: 9, max: 9, msg: 'Para <strong>Paraguay</strong>, el teléfono debe tener 9 dígitos (o con prefijo <code>+595</code>).' },
+            'bolivia': { pref: '591', min: 8, max: 8, msg: 'Para <strong>Bolivia</strong>, el teléfono debe tener 8 dígitos (o con prefijo <code>+591</code>).' }
+        };
+
+        function validarTelefonoPorPaisCli(tel) {
+            if (!/^\+?[0-9\s-]{7,18}$/.test(tel)) return 'El <strong>Teléfono</strong> tiene caracteres inválidos o excede el largo permitido.';
+            var soloDig = tel.replace(/\D/g, '');
+            if (/^(\d)\1+$/.test(soloDig)) return 'El <strong>Teléfono</strong> no puede tener todos los dígitos repetidos.';
+            var pais = getPaisNombreCli().trim().toLowerCase();
+            var reg = REGLAS_TEL_PAIS[pais];
+            if (typeof reg === 'string') reg = REGLAS_TEL_PAIS[reg];
+            if (!reg) {
+                return (soloDig.length >= 7 && soloDig.length <= 15) ? '' : 'El <strong>Teléfono</strong> debe tener entre 7 y 15 dígitos.';
+            }
+            var tieneMas = tel.charAt(0) === '+';
+            var sinPref = soloDig;
+            var usoPref = false;
+            if ((tieneMas || soloDig.length > reg.max) && soloDig.indexOf(reg.pref) === 0) {
+                sinPref = soloDig.slice(reg.pref.length);
+                usoPref = true;
+            }
+            var minL = (usoPref && reg.conPrefMin) ? reg.conPrefMin : reg.min;
+            var maxL = (usoPref && reg.conPrefMax) ? reg.conPrefMax : reg.max;
+            if (sinPref.length < minL || sinPref.length > maxL) return reg.msg;
+            return '';
         }
 
         function filtrarTelefonoCli(inp) {
@@ -545,7 +624,25 @@
             var v = inp.value || '';
             var hasPlus = v.charAt(0) === '+';
             var rest = v.replace(/[^0-9\s-]/g, '');
-            inp.value = (hasPlus ? '+' : '') + rest;
+            var pais = getPaisNombreCli().trim().toLowerCase();
+            var reg = REGLAS_TEL_PAIS[pais];
+            if (typeof reg === 'string') reg = REGLAS_TEL_PAIS[reg];
+            var maxDig = 15;
+            if (reg) {
+                var soloDig = rest.replace(/\D/g, '');
+                var usoPref = (hasPlus || soloDig.length > reg.max) && soloDig.indexOf(reg.pref) === 0;
+                maxDig = usoPref ? (reg.pref.length + (reg.conPrefMax || reg.max)) : reg.max;
+            }
+            var out = '', cnt = 0;
+            for (var i = 0; i < rest.length; i++) {
+                var ch = rest.charAt(i);
+                if (/\d/.test(ch)) {
+                    if (cnt >= maxDig) continue;
+                    cnt++;
+                }
+                out += ch;
+            }
+            inp.value = (hasPlus ? '+' : '') + out;
             inp.classList.remove('cli-input--err');
         }
 
@@ -553,17 +650,29 @@
             var pais = getPaisNombreCli().trim().toLowerCase();
             var pref = PREFIJO_PAIS_CLI[pais] || '+593';
             var telInp = document.getElementById('txtCliTel');
-            if (telInp) telInp.placeholder = pref + ' 999 999 9999';
+            if (telInp) {
+                telInp.maxLength = 18;
+                telInp.placeholder = pref + ' 999 999 999';
+            }
 
             var idInp = document.getElementById('txtCliIdent');
+            var idLbl = document.getElementById('lblCliIdent');
             if (idInp) {
                 var tipo = csCliVals['csCliTipo'] || 'EMPRESA';
+                var reg = obtenerReglaPaisCli();
                 if (esEcuadorCli()) {
                     idInp.maxLength = 13;
                     idInp.placeholder = tipo === 'EMPRESA' ? 'Ej. 1790016919001 (13 dígitos)' : 'Cédula (10) o RUC (13 dígitos)';
+                    if (idLbl) idLbl.textContent = tipo === 'EMPRESA' ? 'RUC (Ecuador)' : 'Cédula / RUC (Ecuador)';
+                } else if (reg) {
+                    var sub = tipo === 'EMPRESA' ? reg.emp : reg.per;
+                    idInp.maxLength = sub.max;
+                    idInp.placeholder = sub.ph;
+                    if (idLbl) idLbl.textContent = sub.lbl + ' (' + getPaisNombreCli() + ')';
                 } else {
                     idInp.maxLength = 20;
-                    idInp.placeholder = 'ID alfanumérico (5-20 caracteres)';
+                    idInp.placeholder = 'ID alfanumérico (5-20 caracteres, mín. 4 dígitos)';
+                    if (idLbl) idLbl.textContent = 'RUC / Cédula / ID';
                 }
                 filtrarIdentCli(idInp);
             }
@@ -654,20 +763,22 @@
             var inpTel = document.getElementById('txtCliTel');
             var inpEml = document.getElementById('txtCliEmail');
 
+            var inpDir = document.getElementById('txtCliDir');
             var nombre = (inpNom.value || '').trim();
             var ident = (inpIdn.value || '').trim();
             var tipo = csCliVals['csCliTipo'] || 'EMPRESA';
             var paisId = csCliVals['csCliPais'] || 1;
             var telefono = (inpTel.value || '').trim();
             var email = (inpEml.value || '').trim();
+            var direccion = inpDir ? (inpDir.value || '').trim() : '';
 
             var errores = [];
             var firstBad = null;
 
-            if (!nombre) {
+            if (nombre.length < 3) {
                 inpNom.classList.add('cli-input--err');
                 document.getElementById('errCliNombre').classList.add('show');
-                errores.push('El <strong>Nombre o razón social</strong> es obligatorio.');
+                errores.push('El <strong>Nombre o razón social</strong> es obligatorio (mínimo 3 caracteres).');
                 if (!firstBad) firstBad = inpNom;
             }
 
@@ -686,23 +797,43 @@
                     }
                 }
             } else {
-                if (!/^[A-Za-z0-9-]{5,20}$/.test(ident)) {
-                    inpIdn.classList.add('cli-input--err');
-                    errores.push('Para clientes internacionales, el <strong>RUC / Cédula / ID</strong> debe tener entre 5 y 20 caracteres alfanuméricos o guiones.');
-                    if (!firstBad) firstBad = inpIdn;
+                var regPais = obtenerReglaPaisCli();
+                if (regPais) {
+                    var subReg = tipo === 'EMPRESA' ? regPais.emp : regPais.per;
+                    if (!subReg.rx.test(ident) || /^(\d)\1+$/.test(ident)) {
+                        inpIdn.classList.add('cli-input--err');
+                        errores.push(subReg.msg);
+                        if (!firstBad) firstBad = inpIdn;
+                    }
+                } else {
+                    var digCnt = (ident.match(/\d/g) || []).length;
+                    if (!/^[A-Za-z0-9]([A-Za-z0-9-]{3,18})[A-Za-z0-9]$/.test(ident) || ident.indexOf('--') >= 0 || digCnt < 4 || /^(\d)\1+$/.test(ident.replace(/-/g, ''))) {
+                        inpIdn.classList.add('cli-input--err');
+                        errores.push('Para clientes internacionales, el <strong>RUC / Cédula / ID</strong> debe tener 5 a 20 caracteres válidos, incluir al menos <strong>4 dígitos</strong> y no ser repetitivo.');
+                        if (!firstBad) firstBad = inpIdn;
+                    }
                 }
             }
 
-            if (telefono && !/^\+?[0-9\s-]{6,25}$/.test(telefono)) {
-                inpTel.classList.add('cli-input--err');
-                errores.push('El <strong>Teléfono</strong> solo puede contener dígitos, espacios, guiones y un <code>+</code> inicial.');
-                if (!firstBad) firstBad = inpTel;
+            if (telefono) {
+                var errTel = validarTelefonoPorPaisCli(telefono);
+                if (errTel) {
+                    inpTel.classList.add('cli-input--err');
+                    errores.push(errTel);
+                    if (!firstBad) firstBad = inpTel;
+                }
             }
 
-            if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+            if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
                 inpEml.classList.add('cli-input--err');
                 errores.push('El <strong>Correo electrónico</strong> no tiene un formato válido.');
                 if (!firstBad) firstBad = inpEml;
+            }
+
+            if (direccion && direccion.length < 4) {
+                if (inpDir) inpDir.classList.add('cli-input--err');
+                errores.push('Si ingresas <strong>Dirección</strong>, debe tener al menos 4 caracteres.');
+                if (!firstBad && inpDir) firstBad = inpDir;
             }
 
             if (errores.length > 0) {

@@ -54,36 +54,65 @@ public class GuardarFichaRelacionHandler : IHttpHandler, IRequiresSessionState
             {
                 con.Open();
 
-                if (accion == "contraparte")
+                if (accion == "contraparte" || accion == "editar_contraparte")
                 {
                     string nombre = data.ContainsKey("nombre") ? Convert.ToString(data["nombre"]).Trim() : "";
-                    if (string.IsNullOrWhiteSpace(nombre))
-                        throw new Exception("El nombre de la contraparte es obligatorio.");
+                    if (string.IsNullOrWhiteSpace(nombre) || nombre.Length < 3)
+                        throw new Exception("El nombre de la contraparte debe tener al menos 3 caracteres.");
 
                     string ident = data.ContainsKey("identificacion") ? Convert.ToString(data["identificacion"]).Trim() : "";
                     string abogado = data.ContainsKey("abogado") ? Convert.ToString(data["abogado"]).Trim() : "";
                     string contacto = data.ContainsKey("contacto") ? Convert.ToString(data["contacto"]).Trim() : "";
+                    if (string.IsNullOrWhiteSpace(abogado) || string.IsNullOrWhiteSpace(contacto))
+                        throw new Exception("El abogado patrocinador y el contacto son obligatorios.");
 
-                    string sqlIns = @"
-                        INSERT INTO dbo.LegalContrapartes (Nombre, Identificacion, AbogadoPatrocinador, ContactoAbogado, Activo)
-                        VALUES (@Nombre, @Ident, @Abogado, @Contacto, 1);
-                        SELECT CAST(SCOPE_IDENTITY() AS INT);";
-
-                    int contraparteId;
-                    using (SqlCommand cmd = new SqlCommand(sqlIns, con))
+                    int contraparteId = 0;
+                    if (accion == "editar_contraparte")
                     {
-                        cmd.Parameters.AddWithValue("@Nombre", nombre);
-                        cmd.Parameters.AddWithValue("@Ident", string.IsNullOrWhiteSpace(ident) ? (object)DBNull.Value : ident);
-                        cmd.Parameters.AddWithValue("@Abogado", string.IsNullOrWhiteSpace(abogado) ? (object)DBNull.Value : abogado);
-                        cmd.Parameters.AddWithValue("@Contacto", string.IsNullOrWhiteSpace(contacto) ? (object)DBNull.Value : contacto);
-                        contraparteId = Convert.ToInt32(cmd.ExecuteScalar());
+                        using (SqlCommand cmdGet = new SqlCommand("SELECT ContraparteId FROM dbo.LegalExpedientes WHERE ExpedienteId = @Eid", con))
+                        {
+                            cmdGet.Parameters.AddWithValue("@Eid", expId);
+                            object oCid = cmdGet.ExecuteScalar();
+                            if (oCid != null && oCid != DBNull.Value) contraparteId = Convert.ToInt32(oCid);
+                        }
                     }
 
-                    using (SqlCommand cmdUpd = new SqlCommand("UPDATE dbo.LegalExpedientes SET ContraparteId = @Cid WHERE ExpedienteId = @Eid", con))
+                    if (contraparteId > 0)
                     {
-                        cmdUpd.Parameters.AddWithValue("@Cid", contraparteId);
-                        cmdUpd.Parameters.AddWithValue("@Eid", expId);
-                        cmdUpd.ExecuteNonQuery();
+                        using (SqlCommand cmdUpdCp = new SqlCommand(@"
+                            UPDATE dbo.LegalContrapartes
+                            SET Nombre = @Nombre, AbogadoPatrocinador = @Abogado, ContactoAbogado = @Contacto
+                            WHERE ContraparteId = @Cid;", con))
+                        {
+                            cmdUpdCp.Parameters.AddWithValue("@Nombre", nombre);
+                            cmdUpdCp.Parameters.AddWithValue("@Abogado", abogado);
+                            cmdUpdCp.Parameters.AddWithValue("@Contacto", contacto);
+                            cmdUpdCp.Parameters.AddWithValue("@Cid", contraparteId);
+                            cmdUpdCp.ExecuteNonQuery();
+                        }
+                    }
+                    else
+                    {
+                        string sqlIns = @"
+                            INSERT INTO dbo.LegalContrapartes (Nombre, Identificacion, AbogadoPatrocinador, ContactoAbogado, Activo)
+                            VALUES (@Nombre, @Ident, @Abogado, @Contacto, 1);
+                            SELECT CAST(SCOPE_IDENTITY() AS INT);";
+
+                        using (SqlCommand cmd = new SqlCommand(sqlIns, con))
+                        {
+                            cmd.Parameters.AddWithValue("@Nombre", nombre);
+                            cmd.Parameters.AddWithValue("@Ident", string.IsNullOrWhiteSpace(ident) ? (object)DBNull.Value : ident);
+                            cmd.Parameters.AddWithValue("@Abogado", abogado);
+                            cmd.Parameters.AddWithValue("@Contacto", contacto);
+                            contraparteId = Convert.ToInt32(cmd.ExecuteScalar());
+                        }
+
+                        using (SqlCommand cmdUpd = new SqlCommand("UPDATE dbo.LegalExpedientes SET ContraparteId = @Cid WHERE ExpedienteId = @Eid", con))
+                        {
+                            cmdUpd.Parameters.AddWithValue("@Cid", contraparteId);
+                            cmdUpd.Parameters.AddWithValue("@Eid", expId);
+                            cmdUpd.ExecuteNonQuery();
+                        }
                     }
 
                     context.Response.Write(js.Serialize(new

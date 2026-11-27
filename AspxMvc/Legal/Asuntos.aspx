@@ -80,7 +80,7 @@
                         string campanaHtml = (respCorreos.ContainsKey(expId) && respCorreos[expId] > 0)
                             ? "<a href=\"FichaAsunto.aspx?id=EXP-" + expId + "&tab=correos\" onclick=\"event.stopPropagation();\" title=\"Ver correos recibidos del expediente\" style=\"margin-left:6px;display:inline-flex;align-items:center;gap:4px;background:#EFF6FF;color:#0A54A9;border:1px solid #BFDBFE;border-radius:9999px;padding:1px 7px;font-size:11px;font-weight:800;text-decoration:none;\"><svg width=\"11\" height=\"11\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\"><rect x=\"2\" y=\"4\" width=\"20\" height=\"16\" rx=\"2\"/><polyline points=\"22 6 12 13 2 6\"/></svg> " + respCorreos[expId] + "</a>"
                             : "";
-                        string agendarBtnHtml = " <a href=\"Calendario.aspx?asunto=" + HttpUtility.UrlEncode(codigo) + "&abrir=MEETING\" onclick=\"event.stopPropagation();\" title=\"Agendar Reunión / Plazo\" style=\"margin-left:6px;display:inline-flex;align-items:center;gap:3px;background:#EFF6FF;color:#0f4c81;border:1px solid #BFDBFE;border-radius:7px;padding:2px 7px;font-size:11px;font-weight:700;text-decoration:none;white-space:nowrap;\">📅 Agendar</a>";
+                        string agendarBtnHtml = " <a href=\"Calendario.aspx?asunto=" + HttpUtility.UrlEncode(codigo) + "&abrir=MEETING\" onclick=\"event.stopPropagation();\" title=\"Agendar Reunión / Plazo\" style=\"margin-left:6px;display:inline-flex;align-items:center;gap:4px;background:#EFF6FF;color:#0f4c81;border:1px solid #BFDBFE;border-radius:7px;padding:2px 7px;font-size:11px;font-weight:700;text-decoration:none;white-space:nowrap;\"><svg width=\"11\" height=\"11\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"4\" width=\"18\" height=\"18\" rx=\"2\"/><line x1=\"16\" y1=\"2\" x2=\"16\" y2=\"6\"/><line x1=\"8\" y1=\"2\" x2=\"8\" y2=\"6\"/><line x1=\"3\" y1=\"10\" x2=\"21\" y2=\"10\"/></svg> Agendar</a>";
                         sb.AppendFormat(
                             "<tr data-id=\"{0}\" data-scope=\"{1}\" data-pais=\"{2}\" data-cliente=\"{3}\" data-tipo=\"{4}\" data-estado=\"{5}\">" +
                             "<td><span class=\"dot-circle {6}\"></span><strong>{7}</strong>" + campanaHtml + "</td>" +
@@ -745,7 +745,7 @@
             html:
                 '<div style="text-align:left;display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px;">' +
                 '  <div style="grid-column:1 / -1;"><label style="font-size:0.78rem;font-weight:700;color:#334155;display:block;margin-bottom:4px;">Título del asunto *</label>' +
-                '    <input id="swalAsuntoTitulo" class="swal2-input" style="width:100%;box-sizing:border-box;margin:0;height:38px;font-size:0.86rem;" placeholder="Ej. Revisión de contrato comercial" /></div>' +
+                '    <input id="swalAsuntoTitulo" class="swal2-input" maxlength="200" style="width:100%;box-sizing:border-box;margin:0;height:38px;font-size:0.86rem;" placeholder="Ej. Revisión de contrato comercial" /></div>' +
                 '  <div><label style="font-size:0.78rem;font-weight:700;color:#334155;display:block;margin-bottom:4px;">Cliente</label>' +
                 '    <select id="swalAsuntoCliente" class="swal2-input" style="width:100%;box-sizing:border-box;margin:0;height:38px;font-size:0.84rem;padding:4px 8px;">' + optsClientes + '</select></div>' +
                 '  <div><label style="font-size:0.78rem;font-weight:700;color:#334155;display:block;margin-bottom:4px;">País</label>' +
@@ -770,6 +770,7 @@
                 '    <input id="swalAsuntoVence" type="date" class="swal2-input" style="width:100%;box-sizing:border-box;margin:0;height:38px;font-size:0.84rem;" /></div>' +
                 '</div>',
             showCancelButton: true,
+            allowOutsideClick: false,
             confirmButtonText: 'Guardar asunto',
             cancelButtonText: 'Cancelar',
             confirmButtonColor: '#2563eb',
@@ -798,8 +799,8 @@
             },
             preConfirm: function () {
                 var titulo = document.getElementById('swalAsuntoTitulo').value.trim();
-                if (!titulo) {
-                    Swal.showValidationMessage('Ingrese el título del asunto.');
+                if (titulo.length < 3) {
+                    Swal.showValidationMessage('Ingrese el título del asunto (mínimo 3 caracteres).');
                     return false;
                 }
                 return {

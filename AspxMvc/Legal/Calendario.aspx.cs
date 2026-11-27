@@ -261,6 +261,29 @@ namespace AspxMvc.Legal
                         return;
                     }
 
+                    if (op == "cambiar_estado_evento")
+                    {
+                        int id = IntVal(data, "idEvento");
+                        string estado = Str(data, "estado", "CUMPLIDO").ToUpperInvariant();
+                        if (id <= 0) throw new InvalidOperationException("Evento inválido.");
+                        if (estado != "CUMPLIDO" && estado != "PENDIENTE")
+                            throw new InvalidOperationException("Estado inválido.");
+
+                        using (SqlCommand cmd = new SqlCommand(@"
+                            UPDATE dbo.Legal_CalendarioEventos
+                            SET EstadoEvento = @Est,
+                                FechaCumplimiento = CASE WHEN @Est = 'CUMPLIDO' THEN GETDATE() ELSE NULL END
+                            WHERE IdEvento = @Id;", con))
+                        {
+                            cmd.Parameters.AddWithValue("@Est", estado);
+                            cmd.Parameters.AddWithValue("@Id", id);
+                            cmd.ExecuteNonQuery();
+                        }
+                        Response.Write(js.Serialize(new { success = true, estado = estado, payload = ObtenerPayloadCompleto(con) }));
+                        Response.End();
+                        return;
+                    }
+
                     if (op == "guardar_feriado")
                     {
                         string codPais = Str(data, "codigoPais", "EC").ToUpperInvariant();
@@ -298,6 +321,65 @@ namespace AspxMvc.Legal
                             cmd.ExecuteNonQuery();
                         }
                         Response.Write(js.Serialize(new { success = true, payload = ObtenerPayloadCompleto(con) }));
+                        Response.End();
+                        return;
+                    }
+
+                    if (op == "importar_feriados_pais")
+                    {
+                        string codPais = Str(data, "codigoPais", "EC").ToUpperInvariant();
+                        string nomPais = Str(data, "nombrePais", codPais);
+                        int anio = IntVal(data, "anio");
+                        if (anio < 2020 || anio > 2035) anio = DateTime.Today.Year;
+                        if (!Regex.IsMatch(codPais, "^[A-Z]{2}$"))
+                            throw new InvalidOperationException("Código de país inválido.");
+
+                        ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12 | SecurityProtocolType.Tls11 | SecurityProtocolType.Tls;
+                        string url = "https://date.nager.at/api/v3/PublicHolidays/" + anio + "/" + codPais;
+                        string jsonApi = HttpJsonRequest("GET", url, null, null);
+                        var lista = js.Deserialize<List<Dictionary<string, object>>>(jsonApi);
+                        if (lista == null || lista.Count == 0)
+                            throw new InvalidOperationException("No se encontraron feriados oficiales para " + nomPais + " en " + anio + ".");
+
+                        int insertados = 0, omitidos = 0;
+                        foreach (var item in lista)
+                        {
+                            DateTime? fFer = ParseFecha(Str(item, "date"));
+                            if (!fFer.HasValue) continue;
+                            string nomFer = Str(item, "localName");
+                            if (string.IsNullOrWhiteSpace(nomFer)) nomFer = Str(item, "name");
+                            if (string.IsNullOrWhiteSpace(nomFer)) continue;
+                            if (nomFer.Length > 140) nomFer = nomFer.Substring(0, 140);
+                            bool esGlobal = !item.ContainsKey("global") || item["global"] == null || Convert.ToBoolean(item["global"]);
+                            string ambito = esGlobal ? "Nacional" : "Local / Regional";
+
+                            using (SqlCommand cmd = new SqlCommand(@"
+                                IF NOT EXISTS (SELECT 1 FROM dbo.Legal_FeriadosPais WHERE CodigoPais = @Cod AND FechaFeriado = @Fec)
+                                BEGIN
+                                    INSERT INTO dbo.Legal_FeriadosPais (CodigoPais, NombrePais, FechaFeriado, NombreFeriado, Ambito, Activo)
+                                    VALUES (@Cod, @NomP, @Fec, @NomF, @Amb, 1);
+                                    SELECT 1;
+                                END
+                                ELSE SELECT 0;", con))
+                            {
+                                cmd.Parameters.AddWithValue("@Cod", codPais);
+                                cmd.Parameters.AddWithValue("@NomP", nomPais);
+                                cmd.Parameters.AddWithValue("@Fec", fFer.Value);
+                                cmd.Parameters.AddWithValue("@NomF", nomFer);
+                                cmd.Parameters.AddWithValue("@Amb", ambito);
+                                if (Convert.ToInt32(cmd.ExecuteScalar()) == 1) insertados++;
+                                else omitidos++;
+                            }
+                        }
+
+                        Response.Write(js.Serialize(new
+                        {
+                            success = true,
+                            insertados = insertados,
+                            omitidos = omitidos,
+                            totalApi = lista.Count,
+                            payload = ObtenerPayloadCompleto(con)
+                        }));
                         Response.End();
                         return;
                     }
@@ -744,6 +826,7 @@ namespace AspxMvc.Legal
                 INNER JOIN dbo.Legal_CalendarioEventos e ON a.IdEvento = e.IdEvento
                 WHERE a.FechaProgramada <= CAST(GETDATE() AS DATE)
                   AND e.FechaEvento >= CAST(GETDATE() AS DATE)
+                  AND ISNULL(e.EstadoEvento, 'PENDIENTE') <> 'CUMPLIDO'
                   AND (a.EnviadoTitular = 0 OR a.EnviadoSuplente = 0)
                 ORDER BY e.FechaEvento ASC, e.HoraInicio ASC", con))
             using (SqlDataReader ra = cmdA.ExecuteReader())
@@ -1125,7 +1208,7 @@ namespace AspxMvc.Legal
             }
 
             int[] diasLista;
-            if (tipoActuacion == "PODER") diasLista = new[] { 90, 60 };
+            if (tipoActuacion == "PODER" || tipoActuacion == "SOCIETARIO") diasLista = new[] { 90, 60 };
             else if (tipoActuacion == "REUNION") diasLista = new[] { 1 };
             else diasLista = new[] { 30, 15, 7, 3, 1 };
 
@@ -1178,6 +1261,10 @@ namespace AspxMvc.Legal
                     ALTER TABLE dbo.Legal_CalendarioEventos ADD HoraInicioTexto NVARCHAR(5) NULL;
                 IF COL_LENGTH('dbo.Legal_CalendarioEventos', 'HoraFinTexto') IS NULL
                     ALTER TABLE dbo.Legal_CalendarioEventos ADD HoraFinTexto NVARCHAR(5) NULL;
+                IF COL_LENGTH('dbo.Legal_CalendarioEventos', 'EstadoEvento') IS NULL
+                    ALTER TABLE dbo.Legal_CalendarioEventos ADD EstadoEvento NVARCHAR(20) NOT NULL CONSTRAINT DF_LegalCalEv_Estado DEFAULT ('PENDIENTE');
+                IF COL_LENGTH('dbo.Legal_CalendarioEventos', 'FechaCumplimiento') IS NULL
+                    ALTER TABLE dbo.Legal_CalendarioEventos ADD FechaCumplimiento DATETIME NULL;
                 IF OBJECT_ID('dbo.LegalResponsables', 'U') IS NOT NULL AND COL_LENGTH('dbo.LegalResponsables', 'Correo') IS NULL
                     ALTER TABLE dbo.LegalResponsables ADD Correo NVARCHAR(150) NULL;
                 IF OBJECT_ID('dbo.LegalConfigVideo', 'U') IS NULL
@@ -1365,16 +1452,33 @@ namespace AspxMvc.Legal
             }
 
             var asuntos = new List<object>();
-            using (SqlCommand cmdA = new SqlCommand("SELECT TOP 150 ExpedienteId, CodigoIdentificador, Titulo FROM dbo.LegalExpedientes ORDER BY ExpedienteId DESC", con))
+            var rxCorAsunto = new Regex(@"[^\s,;<>""']+@[^\s,;<>""']+\.[^\s,;<>""']{2,}", RegexOptions.IgnoreCase);
+            using (SqlCommand cmdA = new SqlCommand(@"
+                SELECT TOP 150 e.ExpedienteId, e.CodigoIdentificador, e.Titulo,
+                       ISNULL(c.Email, '') AS ClienteEmail,
+                       ISNULL(cp.ContactoAbogado, '') AS ContactoContra
+                FROM dbo.LegalExpedientes e
+                LEFT JOIN dbo.LegalClientes c ON e.ClienteId = c.ClienteId
+                LEFT JOIN dbo.LegalContrapartes cp ON e.ContraparteId = cp.ContraparteId
+                ORDER BY e.ExpedienteId DESC", con))
             using (SqlDataReader ra = cmdA.ExecuteReader())
             {
                 while (ra.Read())
                 {
+                    var correosAsunto = new List<string>();
+                    var seenCor = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                    string rawCor = (Convert.ToString(ra["ClienteEmail"]) ?? "") + ";" + (Convert.ToString(ra["ContactoContra"]) ?? "");
+                    foreach (Match m in rxCorAsunto.Matches(rawCor))
+                    {
+                        string em = m.Value.Trim();
+                        if (seenCor.Add(em)) correosAsunto.Add(em);
+                    }
                     asuntos.Add(new
                     {
                         id = Convert.ToInt32(ra["ExpedienteId"]),
                         codigo = Convert.ToString(ra["CodigoIdentificador"]),
-                        titulo = Convert.ToString(ra["Titulo"])
+                        titulo = Convert.ToString(ra["Titulo"]),
+                        correos = correosAsunto
                     });
                 }
             }
@@ -1445,7 +1549,8 @@ namespace AspxMvc.Legal
                        ISNULL(TipoComputo,'') AS TipoComputo, FechaNotificacion, DiasPlazo,
                        ConfirmadoPorAbogada, IdResponsableTitular, IdResponsableSuplente,
                        ISNULL(Modalidad,'NINGUNA') AS Modalidad, ISNULL(EnlaceODireccion,'') AS EnlaceODireccion,
-                       ISNULL(CorreosInvitados,'') AS CorreosInvitados, ISNULL(ResumenHorasLocales,'') AS ResumenHorasLocales
+                       ISNULL(CorreosInvitados,'') AS CorreosInvitados, ISNULL(ResumenHorasLocales,'') AS ResumenHorasLocales,
+                       ISNULL(EstadoEvento,'PENDIENTE') AS EstadoEvento, FechaCumplimiento
                 FROM dbo.Legal_CalendarioEventos
                 ORDER BY FechaEvento ASC, HoraInicio ASC", con))
             using (SqlDataReader re = cmdEv.ExecuteReader())
@@ -1485,6 +1590,8 @@ namespace AspxMvc.Legal
                         enlaceODireccion = Convert.ToString(re["EnlaceODireccion"]),
                         correosInvitados = Convert.ToString(re["CorreosInvitados"]),
                         resumenHorasLocales = Convert.ToString(re["ResumenHorasLocales"]),
+                        estadoEvento = Convert.ToString(re["EstadoEvento"]),
+                        fechaCumplimientoFmt = re["FechaCumplimiento"] == DBNull.Value ? "" : Convert.ToDateTime(re["FechaCumplimiento"]).ToString("dd/MM/yyyy HH:mm"),
                         alertas = alertasPorEv.ContainsKey(evId) ? alertasPorEv[evId] : new List<object>(),
                         acuerdos = acuerdosPorEv.ContainsKey(evId) ? acuerdosPorEv[evId] : new List<object>()
                     });
