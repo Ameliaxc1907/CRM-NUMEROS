@@ -303,6 +303,7 @@
 
             <div class="glass-card1">
                 <div class="tramites-head">Control de tramites</div>
+                <a href="ComunicacionesResolucionesSri.aspx">Comunicaciones SRI</a>
                 <div class="tramites-filter-grid">
                     <div><span class="field-label">Buscar cliente</span><span style="font-size:12px;color:#64748b;">Use el selector de cliente inferior para filtrar el listado.</span></div>
                     <div><span class="field-label">Estado del tramite</span><asp:DropDownList ID="ddlFiltroEstado" runat="server" CssClass="modern-input" AutoPostBack="true" OnSelectedIndexChanged="ddlFiltroEstado_SelectedIndexChanged"><asp:ListItem Value="">Activos y finalizados</asp:ListItem><asp:ListItem Value="ACTIVO">Solo activos</asp:ListItem><asp:ListItem Value="FINALIZADO">Solo finalizados</asp:ListItem></asp:DropDownList></div>
@@ -402,6 +403,10 @@
                                     </div>
                                     <div class="field-group"><span class="field-label">Contestación №</span><asp:TextBox ID="TextBox1" runat="server" CssClass="modern-input"></asp:TextBox></div>
                                     <div class="field-group"><span class="field-label">Fecha Contestación</span><telerik:RadDatePicker ID="RadDatePicker3" runat="server" Width="100%"></telerik:RadDatePicker>
+                                    </div>
+                                    <div class="field-group">
+                                        <asp:Label runat="server" AssociatedControlID="txtResolucionEmision" CssClass="field-label" Text="Fecha de emisión según la resolución" />
+                                        <asp:TextBox ID="txtResolucionEmision" runat="server" CssClass="modern-input" TextMode="Date" />
                                     </div>
                                     <div class="field-group"><span class="field-label">Valor Aprobado</span><asp:TextBox ID="txtValorAprobado" runat="server" CssClass="modern-input"></asp:TextBox></div>
                                     <div class="field-group"><span class="field-label">Valor Aprobado + Int.</span><asp:TextBox ID="txtValorAprobadoInt" runat="server" CssClass="modern-input"></asp:TextBox></div>

@@ -429,6 +429,7 @@
     <None Include="GestionTributaria\Scripts\AmpliarNominaParcialYVigencias.sql" />
     <None Include="GestionTributaria\Scripts\CargarParametroIessParcial2026.sql" />
     <Content Include="GestionTributaria\Seguimiento.aspx" />
+    <Content Include="GestionTributaria\ComunicacionesResolucionesSri.aspx" />
     <Content Include="GestionTributaria\LiquidacionDevoluciones.aspx" />
     <Content Include="GestionTributaria\NotasNegociaciones.aspx" />
     <Content Include="GestionTributaria\Liquidaciones.aspx" />
@@ -757,6 +758,7 @@
     <Content Include="db\20261005_002_historial_devueltas.sql" />
     <Content Include="db\20261029_001_negociacion_con_numeros.sql" />
     <Content Include="db\20261029_002_cierre_manual_reclamos.sql" />
+    <Content Include="db\20261127_001_comunicacion_resoluciones_sri.sql" />
     <Content Include="db\20261007_001_cambio_password_obligatorio.sql" />
     <Content Include="App_Data\CambioPasswordObligatorio.config" />
     <Content Include="Content\cambio-password.css" />
@@ -2299,6 +2301,7 @@
     <Compile Include="GestionTributaria\RepositorioTramitesService.cs" />
     <Compile Include="GestionTributaria\DevolucionDocumentalService.cs" />
     <Compile Include="GestionTributaria\ResolucionDefinitivaService.cs" />
+    <Compile Include="GestionTributaria\ComunicacionResolucionSriService.cs" />
     <Compile Include="GestionTributaria\DevolucionLiquidacionService.cs" />
     <Compile Include="GestionTributaria\LiquidacionDocumentoService.cs" />
     <Compile Include="GestionTributaria\LiquidacionDocumento.ashx.cs">

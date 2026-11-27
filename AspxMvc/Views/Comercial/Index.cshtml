@@ -1862,12 +1862,15 @@
                 $header.append($('<span/>', { 'class': 'msg-date', text: msg.Date || '' }));
                 $item.append($header);
                 $item.append($('<div/>', { 'class': 'msg-preview', text: msg.Message || '' }));
-                if (msg.VentaBorradorId > 0) {
-                    const urlBorrador = '@Url.Content("~/GestionTributaria/VentasConsultas.aspx")' + '?borradores=' + encodeURIComponent(msg.VentaBorradorId);
-                    $item.append($('<a/>', { href: urlBorrador, text: 'Revisar borrador' }).on('click', function (event) {
+                const enlaceResolucion = msg.VentaResolucionSriId > 0;
+                if (enlaceResolucion || msg.VentaBorradorId > 0) {
+                    const url = enlaceResolucion
+                        ? '@Url.Content("~/GestionTributaria/ComunicacionesResolucionesSri.aspx")' + '?venta=' + encodeURIComponent(msg.VentaResolucionSriId)
+                        : '@Url.Content("~/GestionTributaria/VentasConsultas.aspx")' + '?borradores=' + encodeURIComponent(msg.VentaBorradorId);
+                    $item.append($('<a/>', { href: url, text: enlaceResolucion ? 'Ver resoluciones SRI' : 'Revisar borrador' }).on('click', function (event) {
                         event.preventDefault();
                         event.stopPropagation();
-                        $('#mainIframe').attr('src', urlBorrador);
+                        $('#mainIframe').attr('src', url);
                         $('#modalMensajes').fadeOut(100);
                         $.post('@Url.Action("MarkAsRead", "Mensajes")', { messageId: msg.MessageId }, verificarMensajesPendientes);
                     }));

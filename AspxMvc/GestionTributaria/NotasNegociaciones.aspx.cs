@@ -197,6 +197,7 @@ namespace AspxMvc.GestionTributaria
                 // Bloque 1: Resolución SRI
                 txtResNumero.Text = dto.NumeroResolucion;
                 txtResFecha.Text = dto.FechaResolucion.HasValue ? dto.FechaResolucion.Value.ToString("yyyy-MM-dd") : string.Empty;
+                txtResolucionEmision.Text = string.Empty;
                 txtResCapital.Text = dto.ValorResolucion.ToString("F2", CultureInfo.InvariantCulture);
                 txtResTotal.Text = dto.TotalConIntereses.ToString("F2", CultureInfo.InvariantCulture);
                 txtResInteres.Text = dto.Interes.ToString("F2", CultureInfo.InvariantCulture);
@@ -323,6 +324,7 @@ namespace AspxMvc.GestionTributaria
                 TramiteId = tramiteId,
                 NumeroResolucion = numRes,
                 FechaResolucion = fechaRes,
+                FechaEmisionResolucion = ComunicacionResolucionSriService.LeerFechaEmision(txtResolucionEmision.Text),
                 ValorResolucion = ParseDecimal(txtResCapital.Text),
                 TotalConIntereses = ParseDecimal(txtResTotal.Text),
                 DeudaCompensada = ParseDecimal(txtResCompensada.Text),

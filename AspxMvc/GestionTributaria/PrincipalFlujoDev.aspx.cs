@@ -289,6 +289,21 @@ namespace AspxMvc.GestionTributaria
                 string txtValorAprobado = ((TextBox)nestedItem.FindControl("txtValorAprobado")).Text;
                 string txtValorAprobadoInt = ((TextBox)nestedItem.FindControl("txtValorAprobadoInt")).Text;
 
+                DateTime? emision;
+                try
+                {
+                    emision = ComunicacionResolucionSriService.LeerFechaEmision(texto(nestedItem, "txtResolucionEmision"));
+                    if (check(nestedItem, "CheckBox3") || valorTexto(nestedItem, "txtValorAprobado") > 0)
+                        ComunicacionResolucionSriService.ExigirFechaEmision(v.validaNumInt(codId), true, texto(nestedItem, "TextBox1"), emision);
+                }
+                catch (InvalidOperationException ex)
+                {
+                    ScriptManager.RegisterClientScriptBlock(this, GetType(), "fechaEmision",
+                        "alert(" + HttpUtility.JavaScriptStringEncode(ex.Message, true) + ");", true);
+                    return;
+                }
+
+                int tramiteId;
                 using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities ())
                 {
                     int cod = v.validaNumInt(codId);
@@ -322,7 +337,11 @@ namespace AspxMvc.GestionTributaria
                     if (graba)
                         db.GTANALISISTRAMITES.Add(tramite);
                     db.SaveChanges();
+                    tramiteId = tramite.sec;
                 }
+                int usuario;
+                int.TryParse(Convert.ToString(Session["userId"]), out usuario);
+                ComunicacionResolucionSriService.NotificarRegistro(tramiteId, true, usuario, emision);
                 ScriptManager.RegisterClientScriptBlock(this, GetType(), "mensaje", "alert('TRÁMITE Y VENTA ACTUALIZADOS');", true);
                 CargaGrid(ObtenerClienteSeleccionado());
 

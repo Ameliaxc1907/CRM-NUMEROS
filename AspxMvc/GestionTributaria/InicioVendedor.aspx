@@ -236,6 +236,7 @@
                 <div class="ops-dashboard tw-ops-shell">
                     <div class="ops-header tw-ops-header">
                         <h1>Dashboard de vendedor</h1>
+                        <a href="ComunicacionesResolucionesSri.aspx">Comunicaciones SRI</a>
                         <span>Novedades y casos devueltos para seguimiento comercial</span>
                     </div>
                     <div class="ops-kpis tw-ops-kpis">

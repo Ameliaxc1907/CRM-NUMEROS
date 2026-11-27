@@ -529,6 +529,11 @@
                         <span class="nn-calc-hint">Solo lectura</span>
                     </div>
                     <div class="nn-field">
+                        <asp:Label runat="server" AssociatedControlID="txtResolucionEmision" Text="Fecha de emisión según la resolución" />
+                        <asp:TextBox ID="txtResolucionEmision" runat="server" CssClass="nn-input" TextMode="Date" />
+                        <a href="ComunicacionesResolucionesSri.aspx">Comunicaciones SRI</a>
+                    </div>
+                    <div class="nn-field">
                         <label>Valor Resolución ($)</label>
                         <asp:TextBox ID="txtResCapital" runat="server" CssClass="nn-input calc-trigger" />
                         <span class="nn-calc-hint">Capital aprobado</span>

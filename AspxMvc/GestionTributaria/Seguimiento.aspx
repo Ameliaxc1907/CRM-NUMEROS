@@ -360,6 +360,7 @@ LEFT JOIN dbo.GTCLIENTESSERVICIOS v ON v.sec=o.VentaId WHERE g.sec=@sec;";
                 lblDetalleAproximada.Text = Moneda(dr["ventaAproximada"]);
                 txtResNumero.Text = dr["nroContestacion"] == DBNull.Value ? string.Empty : Convert.ToString(dr["nroContestacion"]);
                 txtResFecha.Text = dr["fechaContestacion"] == DBNull.Value ? string.Empty : Convert.ToDateTime(dr["fechaContestacion"]).ToString("yyyy-MM-dd");
+                txtResolucionEmision.Text = string.Empty;
                 txtResValorAprobado.Text = dr["valorAprobado"] == DBNull.Value ? string.Empty : Convert.ToDecimal(dr["valorAprobado"]).ToString("F2", CultureInfo.InvariantCulture);
                 txtResValorAprobadoIntereses.Text = dr["valorAprobadoIntereses"] == DBNull.Value ? string.Empty : Convert.ToDecimal(dr["valorAprobadoIntereses"]).ToString("F2", CultureInfo.InvariantCulture);
                 lblResIntereses.Text = dr["valorAprobado"] == DBNull.Value || dr["valorAprobadoIntereses"] == DBNull.Value
@@ -533,6 +534,8 @@ VALUES(@sec,'MANUAL',@mensajeManual);", cn))
 
             string formaPago = ddlResFormaPago.SelectedValue;
             string nroNotaCredito = txtResNumeroNotaCredito.Text;
+            DateTime? fechaEmision = ComunicacionResolucionSriService.LeerFechaEmision(txtResolucionEmision.Text);
+            ComunicacionResolucionSriService.ExigirFechaEmision(sec, false, numeroRes, fechaEmision);
 
             int usuario = 0;
             int.TryParse(Convert.ToString(Session["userId"]), out usuario);
@@ -549,7 +552,8 @@ VALUES(@sec,'MANUAL',@mensajeManual);", cn))
                 nroNotaCredito,
                 usuario);
 
-            lblMensaje.Text = "Resolución definitiva registrada correctamente. Trámite listo para liquidación.";
+            ComunicacionResolucionSriService.NotificarRegistro(sec, false, usuario, fechaEmision);
+            lblMensaje.Text = "Resolución definitiva registrada. Consulte el estado del aviso en Comunicaciones SRI.";
             CargarPantalla();
             CargarDetalle(sec);
         }
@@ -1119,6 +1123,7 @@ VALUES(@sec,'OBSERVACION',@mensaje);", cn))
         <div class="review-panel">
             <asp:Label ID="lblAlcance" runat="server" Text="Todos los clientes" CssClass="scope-hidden" />
             <div class="review-actions">
+                <a class="st-btn st-btn-soft" href="ComunicacionesResolucionesSri.aspx">Comunicaciones SRI</a>
                 <asp:Button ID="btnTodos" runat="server" Text="Todos los clientes" ToolTip="Quita el filtro de cliente y restablece el alcance general." CssClass="st-btn st-btn-soft" OnClick="btnTodos_Click" />
                 <asp:Button ID="btnRevisarPagina" runat="server" Text="Revisar esta página" ToolTip="Revisa únicamente los trámites activos con número SRI visibles en esta página, hasta 20 registros." CssClass="st-btn" OnClick="btnRevisarPagina_Click" />
                 <asp:Button ID="btnRevisar" runat="server" Text="Iniciar revisión" ToolTip="Inicia la revisión del alcance seleccionado." CssClass="st-btn st-btn-primary review-start" OnClick="btnRevisar_Click" />
@@ -1204,6 +1209,7 @@ VALUES(@sec,'OBSERVACION',@mensaje);", cn))
                     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;">
                         <div class="field"><label>Nro. Resolución SRI</label><asp:TextBox ID="txtResNumero" runat="server" CssClass="input" MaxLength="100" /></div>
                         <div class="field"><label>Fecha Notificación</label><asp:TextBox ID="txtResFecha" runat="server" CssClass="input" TextMode="Date" /></div>
+                        <div class="field"><asp:Label runat="server" AssociatedControlID="txtResolucionEmision" Text="Fecha de emisión según la resolución" /><asp:TextBox ID="txtResolucionEmision" runat="server" CssClass="input" TextMode="Date" /></div>
                         <div class="field"><label>Capital Aprobado ($)</label><asp:TextBox ID="txtResValorAprobado" runat="server" CssClass="input" /></div>
                         <div class="field"><label>Total con Intereses ($)</label><asp:TextBox ID="txtResValorAprobadoIntereses" runat="server" CssClass="input" /></div>
                         <div class="field"><label>Intereses incluidos en el registro ($)</label><asp:Label ID="lblResIntereses" runat="server" Text="—" /></div>
