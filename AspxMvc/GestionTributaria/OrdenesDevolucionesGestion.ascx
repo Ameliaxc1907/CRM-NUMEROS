@@ -51,9 +51,51 @@ html[data-theme="dark"] .odg .odg-manage {
 .odg .odg-manage .odg-actions input.odg-btn.primary:not(:disabled):hover {
     background: #0e5098 !important; border-color: #0e5098 !important;
 }
+.odg .odg-card-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    padding: 16px 20px; background: #ecf7ff; border-bottom: 1px solid #d4e7f7;
+}
+.odg .odg-card-head h2 { padding: 0; margin: 0; background: transparent; border: 0; font-size: 19px; color: #075985; }
+.odg .odg-card-head-sub { display: block; margin-top: 2px; font-size: 12px; color: #526a80; }
+.odg .odg-count-pill {
+    display: inline-flex; align-items: center; padding: 5px 11px; border-radius: 999px;
+    background: #ffffff; border: 1px solid #bfdbfe; color: #0c4a6e; font-size: 12px; font-weight: 700; white-space: nowrap;
+}
+.odg .odg-toolbar.odg-toolbar-grid {
+    display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 12px;
+    padding: 14px 20px; background: #f8fbfe; border-bottom: 1px solid #e3edf5;
+}
+.odg .odg-filter-field { display: flex; flex-direction: column; gap: 4px; min-width: 155px; flex: 1 1 170px; }
+.odg .odg-filter-field.odg-filter-grow { flex: 2.2 1 280px; min-width: 220px; }
+.odg .odg-filter-field.odg-filter-size { flex: 0 0 110px; min-width: 96px; }
+.odg .odg-filter-field label { margin: 0; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; color: #456580; }
+.odg .odg-toolbar-grid .odg-input {
+    width: 100% !important; max-width: none !important; min-width: 0; height: 38px !important; min-height: 38px !important; padding: 7px 11px !important;
+}
+.odg .odg-filter-actions { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; flex-wrap: wrap; }
+.odg .odg-filter-actions .odg-btn { min-height: 38px; padding: 8px 14px; }
+.odg .odg-table-footer {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    padding: 10px 16px; background: #f8fbfe; border-top: 1px solid #e3edf5; font-size: 12px; font-weight: 600; color: #526a80;
+}
+.odg tr.odg-pager > td { padding: 12px 16px; background: #f8fbfe; border-bottom: 0; max-width: none; }
+.odg tr.odg-pager table { width: auto; min-width: 0; margin: 0 auto; border-collapse: separate; border-spacing: 4px 0; }
+.odg tr.odg-pager table td { padding: 0; border: 0; max-width: none; background: transparent !important; }
+.odg tr.odg-pager a,
+.odg tr.odg-pager span {
+    display: inline-flex; align-items: center; justify-content: center; min-width: 32px; height: 32px; padding: 0 10px;
+    border: 1px solid #bfd4e7; border-radius: 7px; background: #ffffff; color: #075985;
+    font-size: 12px; font-weight: 700; text-decoration: none;
+}
+.odg tr.odg-pager a:hover { background: #eaf4ff; border-color: #7db4e2; }
+.odg tr.odg-pager span { background: #1264bc; border-color: #1264bc; color: #ffffff; }
 @media (max-width: 760px) {
     .odg-manage .odg-workspace { grid-template-columns: minmax(0, 1fr); }
     .odg-manage .odg-heading, .odg-manage .odg-body, .odg-manage .odg-actions { padding: 12px 14px; }
+    .odg .odg-toolbar.odg-toolbar-grid { padding: 12px 14px; }
+    .odg .odg-filter-field, .odg .odg-filter-field.odg-filter-grow { flex: 1 1 100%; min-width: 0; }
+    .odg .odg-filter-field.odg-filter-size { flex: 1 1 120px; }
+    .odg .odg-filter-actions { width: 100%; }
 }
 @media (max-width: 540px) {
     .odg-manage .odg-task { grid-template-columns: minmax(0, 1fr); }
@@ -63,9 +105,46 @@ html[data-theme="dark"] .odg .odg-manage {
 <section class="odg">
     <asp:Label ID="lblMensaje" runat="server" CssClass="odg-message" role="status" />
     <asp:Panel ID="pnlContenido" runat="server" CssClass="odg-card">
-        <h2><asp:Label ID="lblTitulo" runat="server" /></h2>
-        <div class="odg-toolbar" data-filtros-auto="1"><asp:TextBox ID="txtFiltro" runat="server" CssClass="odg-input" placeholder="Cliente o proceso" aria-label="Buscar cliente o proceso" /><asp:Button CausesValidation="false" UseSubmitBehavior="false" runat="server" Text="Consultar" CssClass="odg-btn" OnClick="Buscar"  data-consultar-auto="1"/></div>
-        <div class="odg-scroll"><asp:GridView ID="gvOrdenes" runat="server" AutoGenerateColumns="false" GridLines="None" AllowPaging="true" PageSize="20" OnPageIndexChanging="Paginar" OnRowCommand="Gestionar" EmptyDataText="No hay órdenes en esta etapa.">
+        <div class="odg-card-head">
+            <h2><asp:Label ID="lblTitulo" runat="server" /></h2>
+            <asp:Label ID="lblResumenOrdenes" runat="server" CssClass="odg-count-pill" Text="0 órdenes" />
+        </div>
+        <div class="odg-toolbar odg-toolbar-grid">
+            <div class="odg-filter-field odg-filter-grow">
+                <label for="<%= txtFiltro.ClientID %>">Buscar</label>
+                <asp:TextBox ID="txtFiltro" runat="server" CssClass="odg-input" placeholder="Cliente, RUC, proceso, servicio o responsable..." aria-label="Buscar por cliente, RUC, proceso, servicio o responsable" />
+            </div>
+            <div class="odg-filter-field">
+                <label for="<%= ddlFiltroServicio.ClientID %>">Servicio</label>
+                <asp:DropDownList ID="ddlFiltroServicio" runat="server" CssClass="odg-input" AutoPostBack="true" OnSelectedIndexChanged="Buscar" />
+            </div>
+            <asp:Panel ID="pnlFiltroEtapa" runat="server" CssClass="odg-filter-field">
+                <label for="<%= ddlFiltroEtapa.ClientID %>">Estado</label>
+                <asp:DropDownList ID="ddlFiltroEtapa" runat="server" CssClass="odg-input" AutoPostBack="true" OnSelectedIndexChanged="Buscar" />
+            </asp:Panel>
+            <asp:Panel ID="pnlFiltroPago" runat="server" CssClass="odg-filter-field">
+                <label for="<%= ddlFiltroPago.ClientID %>">Pago</label>
+                <asp:DropDownList ID="ddlFiltroPago" runat="server" CssClass="odg-input" AutoPostBack="true" OnSelectedIndexChanged="Buscar">
+                    <asp:ListItem Value="" Text="Todos" />
+                    <asp:ListItem Value="PENDIENTE" Text="Pendiente" />
+                    <asp:ListItem Value="PAGADA" Text="Pagada" />
+                </asp:DropDownList>
+            </asp:Panel>
+            <div class="odg-filter-field odg-filter-size">
+                <label for="<%= ddlPageSizeOrdenes.ClientID %>">Mostrar</label>
+                <asp:DropDownList ID="ddlPageSizeOrdenes" runat="server" CssClass="odg-input" AutoPostBack="true" OnSelectedIndexChanged="CambiarTamanoPagina">
+                    <asp:ListItem Value="10" Text="10" Selected="True" />
+                    <asp:ListItem Value="20" Text="20" />
+                    <asp:ListItem Value="50" Text="50" />
+                </asp:DropDownList>
+            </div>
+            <div class="odg-filter-actions">
+                <asp:Button ID="btnBuscarOrdenes" CausesValidation="false" UseSubmitBehavior="false" runat="server" Text="Buscar" CssClass="odg-btn primary" OnClick="Buscar" />
+                <asp:Button ID="btnLimpiarFiltros" CausesValidation="false" UseSubmitBehavior="false" runat="server" Text="Limpiar" CssClass="odg-btn" OnClick="LimpiarFiltros" />
+            </div>
+        </div>
+        <div class="odg-scroll"><asp:GridView ID="gvOrdenes" runat="server" AutoGenerateColumns="false" GridLines="None" AllowPaging="true" PageSize="10" OnPageIndexChanging="Paginar" OnRowCommand="Gestionar" EmptyDataText="No hay órdenes en esta etapa." PagerStyle-CssClass="odg-pager">
+            <PagerSettings Mode="NumericFirstLast" FirstPageText="«" LastPageText="»" NextPageText="›" PreviousPageText="‹" PageButtonCount="5" />
             <Columns>
                 <asp:BoundField DataField="Proceso" HeaderText="Proceso" /><asp:BoundField DataField="Cliente" HeaderText="Cliente" /><asp:BoundField DataField="Servicio" HeaderText="Servicio" /><asp:BoundField DataField="Periodo" HeaderText="Período" />
                 <asp:BoundField DataField="ValorSolicitado" HeaderText="Valor solicitado (USD)" DataFormatString="{0:N2}" /><asp:BoundField DataField="ValorRecuperable" HeaderText="Recuperable estimado (USD)" DataFormatString="{0:N2}" /><asp:BoundField DataField="ValorSegunPreanalisis" HeaderText="Valor según preanálisis (USD)" DataFormatString="{0:N2}" Visible="false" /><asp:BoundField DataField="ValorServicioPropuesto" HeaderText="Total propuesto (USD)" DataFormatString="{0:N2}" />
@@ -76,6 +155,9 @@ html[data-theme="dark"] .odg .odg-manage {
                 <asp:TemplateField HeaderText="Gestión"><ItemTemplate><asp:LinkButton runat="server" CausesValidation="false" Text="Gestionar" CssClass="odg-btn" CommandName="Gestionar" CommandArgument='<%# Eval("VentaId") %>' /></ItemTemplate></asp:TemplateField>
             </Columns>
         </asp:GridView></div>
+        <div class="odg-table-footer">
+            <asp:Label ID="lblPiePaginacion" runat="server" />
+        </div>
     </asp:Panel>
     <asp:Panel ID="pnlModal" runat="server" Visible="false">
         <div class="odg-backdrop" onclick="var b=document.getElementById('<%= btnCerrarModal.ClientID %>');if(b)b.click();" style="cursor:pointer;"></div>
@@ -341,13 +423,24 @@ html[data-theme="dark"] .odg .odg-manage {
     </asp:Panel>
 
     <asp:Panel ID="pnlLiquidacionesIvaComercial" runat="server" Visible="false" CssClass="odg-card" style="margin-top:20px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;padding:16px 20px;background:#eff6ff;border-bottom:1px solid #bfdbfe;flex-wrap:wrap;gap:10px;">
+        <div class="odg-card-head">
             <div>
-                <h2 style="padding:0;background:transparent;color:#1e3a8a;margin:0;">Liquidaciones remitidas por Cobranzas — Servicios 66 y 67</h2>
-                <span style="font-size:12px;color:#475569;">Envío formal al cliente, devolución por correcciones, registro de aceptación y autorización de cruce de cartera</span>
+                <h2>Liquidaciones remitidas por Cobranzas — Servicios 66 y 67</h2>
+                <span class="odg-card-head-sub">Envío formal al cliente, devolución por correcciones, registro de aceptación y autorización de cruce de cartera</span>
             </div>
-            <div style="display:flex;gap:8px;align-items:center;">
-                <asp:DropDownList ID="ddlFiltroLiqIva" runat="server" CssClass="odg-input" style="min-width:210px;min-height:36px;padding:6px 10px;" AutoPostBack="true" OnSelectedIndexChanged="FiltroLiqIva_Changed">
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                <asp:Label ID="lblResumenLiqIva" runat="server" CssClass="odg-count-pill" Text="0 registros" />
+                <asp:Button ID="btnRefrescarLiqIva" runat="server" Text="Actualizar" CssClass="odg-btn" CausesValidation="false" UseSubmitBehavior="false" OnClick="RefrescarLiqIva_Click" />
+            </div>
+        </div>
+        <div class="odg-toolbar odg-toolbar-grid">
+            <div class="odg-filter-field odg-filter-grow">
+                <label for="<%= txtFiltroLiqIva.ClientID %>">Buscar</label>
+                <asp:TextBox ID="txtFiltroLiqIva" runat="server" CssClass="odg-input" placeholder="Cliente, RUC, proceso, servicio o asesor..." aria-label="Buscar liquidaciones por cliente, proceso, servicio o asesor" />
+            </div>
+            <div class="odg-filter-field">
+                <label for="<%= ddlFiltroLiqIva.ClientID %>">Estado flujo</label>
+                <asp:DropDownList ID="ddlFiltroLiqIva" runat="server" CssClass="odg-input" AutoPostBack="true" OnSelectedIndexChanged="FiltroLiqIva_Changed">
                     <asp:ListItem Text="Todos los estados" Value="" />
                     <asp:ListItem Text="Pendiente Comercial" Value="PENDIENTE_COMERCIAL" />
                     <asp:ListItem Text="Liquidación Corregida" Value="LIQUIDACION_CORREGIDA" />
@@ -357,14 +450,26 @@ html[data-theme="dark"] .odg .odg-manage {
                     <asp:ListItem Text="Cruce Autorizado (En Contabilidad)" Value="CRUCE_AUTORIZADO" />
                     <asp:ListItem Text="Finalizado" Value="FINALIZADO" />
                 </asp:DropDownList>
-                <asp:Button ID="btnRefrescarLiqIva" runat="server" Text="Actualizar" CssClass="odg-btn" CausesValidation="false" UseSubmitBehavior="false" OnClick="RefrescarLiqIva_Click" />
+            </div>
+            <div class="odg-filter-field odg-filter-size">
+                <label for="<%= ddlPageSizeLiqIva.ClientID %>">Mostrar</label>
+                <asp:DropDownList ID="ddlPageSizeLiqIva" runat="server" CssClass="odg-input" AutoPostBack="true" OnSelectedIndexChanged="CambiarTamanoPaginaLiqIva">
+                    <asp:ListItem Value="10" Text="10" Selected="True" />
+                    <asp:ListItem Value="20" Text="20" />
+                    <asp:ListItem Value="50" Text="50" />
+                </asp:DropDownList>
+            </div>
+            <div class="odg-filter-actions">
+                <asp:Button ID="btnBuscarLiqIva" runat="server" Text="Buscar" CssClass="odg-btn primary" CausesValidation="false" UseSubmitBehavior="false" OnClick="BuscarLiqIva_Click" />
+                <asp:Button ID="btnLimpiarLiqIva" runat="server" Text="Limpiar" CssClass="odg-btn" CausesValidation="false" UseSubmitBehavior="false" OnClick="LimpiarLiqIva_Click" />
             </div>
         </div>
         <asp:Panel ID="pnlAlertaEsquemaLiqIva" runat="server" Visible="false" style="margin:12px 16px;padding:10px 14px;background:#fef3c7;border:1px solid #f59e0b;border-radius:8px;color:#92400e;font-weight:600;font-size:12px;">
             Las tablas del flujo post-liquidación aún no han sido creadas. Solicite al DBA ejecutar <code>db/20261126_004_flujo_post_liquidacion_iva.sql</code>.
         </asp:Panel>
         <div class="odg-scroll">
-            <asp:GridView ID="gvLiqIvaComercial" runat="server" AutoGenerateColumns="false" GridLines="None" OnRowCommand="LiqIvaComercial_RowCommand" EmptyDataText="No hay liquidaciones de servicios 66/67 remitidas por Cobranzas.">
+            <asp:GridView ID="gvLiqIvaComercial" runat="server" AutoGenerateColumns="false" GridLines="None" AllowPaging="true" PageSize="10" OnPageIndexChanging="PaginarLiqIva" OnRowCommand="LiqIvaComercial_RowCommand" EmptyDataText="No hay liquidaciones de servicios 66/67 remitidas por Cobranzas." PagerStyle-CssClass="odg-pager">
+                <PagerSettings Mode="NumericFirstLast" FirstPageText="«" LastPageText="»" NextPageText="›" PreviousPageText="‹" PageButtonCount="5" />
                 <Columns>
                     <asp:BoundField DataField="Proceso" HeaderText="Proceso" />
                     <asp:BoundField DataField="ClienteNombre" HeaderText="Cliente" />
@@ -389,6 +494,9 @@ html[data-theme="dark"] .odg .odg-manage {
                     </asp:TemplateField>
                 </Columns>
             </asp:GridView>
+        </div>
+        <div class="odg-table-footer">
+            <asp:Label ID="lblPiePaginacionLiqIva" runat="server" />
         </div>
     </asp:Panel>
 

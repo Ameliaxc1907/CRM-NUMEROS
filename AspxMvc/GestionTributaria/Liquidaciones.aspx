@@ -991,6 +991,74 @@
             background: #fef3c7;
             color: #b45309;
         }
+        .nn-bandeja-toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px 14px;
+            margin-bottom: 12px;
+            padding: 10px 14px;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+        }
+        .nn-chip-groups {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px 16px;
+        }
+        .nn-chip-group {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px;
+        }
+        .nn-chip-group-label {
+            font-size: 10.5px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: .04em;
+            color: #64748b;
+            margin-right: 2px;
+        }
+        .nn-chip-divider {
+            width: 1px;
+            height: 22px;
+            background: #cbd5e1;
+        }
+        .nn-chip-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 600;
+            text-decoration: none;
+            cursor: pointer;
+            border: 1px solid transparent;
+            transition: all .15s ease;
+        }
+        .nn-chip-btn:hover {
+            filter: brightness(0.97);
+            transform: translateY(-1px);
+        }
+        .nn-chip-muted {
+            background: #f1f5f9;
+            color: #475569;
+            border-color: #cbd5e1;
+        }
+        .nn-chip-active {
+            border-color: #1e3a8a !important;
+            box-shadow: 0 0 0 2px rgba(30, 58, 138, 0.18);
+        }
+        .nn-bandeja-resumen {
+            font-size: 11.5px;
+            color: #475569;
+            font-weight: 500;
+        }
         .nn-alert {
             padding: 12px 16px;
             border-radius: 8px;
@@ -1207,14 +1275,15 @@
                 <div class="nn-field" style="min-width: 220px;">
                     <label>Estado / Situación</label>
                     <asp:DropDownList ID="ddlFiltroEstado" runat="server" CssClass="nn-input" AutoPostBack="true" OnSelectedIndexChanged="ddlFiltroEstado_SelectedIndexChanged">
-                        <asp:ListItem Value="TODOS" Text="Todas las liquidaciones" />
-                        <asp:ListItem Value="PENDIENTES" Text="Pendientes de cierre (todas)" Selected="True" />
+                        <asp:ListItem Value="EN_COBRANZAS" Text="Pendientes en Cobranzas (bandeja activa)" Selected="True" />
+                        <asp:ListItem Value="PENDIENTES" Text="Pendientes de cierre (incluye Comercial / Contabilidad)" />
                         <asp:ListItem Value="DEVUELTA_COBRANZAS" Text="Devueltas por Comercial (corregir)" />
                         <asp:ListItem Value="PENDIENTE_PREPARAR" Text="Pendientes de preparar (Cobranza)" />
                         <asp:ListItem Value="LISTA_REMITIR" Text="Preparadas / Listas p/ remitir" />
-                        <asp:ListItem Value="ENVIADA_COMERCIAL" Text="Enviadas a Comercial" />
-                        <asp:ListItem Value="EN_PROCESO_POST" Text="Aceptadas / En Contabilidad" />
+                        <asp:ListItem Value="ENVIADA_COMERCIAL" Text="Enviadas a Comercial (fuera de Cobranza)" />
+                        <asp:ListItem Value="EN_PROCESO_POST" Text="Aceptadas / En Contabilidad (fuera de Cobranza)" />
                         <asp:ListItem Value="FINALIZADOS" Text="Transferidas / Finalizadas (F)" />
+                        <asp:ListItem Value="TODOS" Text="Todas las liquidaciones" />
                     </asp:DropDownList>
                 </div>
                 <div class="nn-field" style="min-width: 220px;">
@@ -1242,19 +1311,25 @@
                 </div>
             </div>
 
-            <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px; font-size:12px;">
-                <asp:LinkButton ID="btnChipPorPreparar" runat="server" CausesValidation="false" CommandName="FiltrarSituacion" CommandArgument="PENDIENTE_PREPARAR" OnCommand="FiltrarPorAccesoRapido_Command" CssClass="nn-badge nn-badge-pending" style="text-decoration:none; cursor:pointer;">
-                    Por preparar: <strong><asp:Label ID="lblBandejaPorPreparar" runat="server" Text="0" /></strong>
-                </asp:LinkButton>
-                <asp:LinkButton ID="btnChipListasRemitir" runat="server" CausesValidation="false" CommandName="FiltrarSituacion" CommandArgument="LISTA_REMITIR" OnCommand="FiltrarPorAccesoRapido_Command" CssClass="nn-badge nn-badge-info" style="text-decoration:none; cursor:pointer;">
-                    Listas p/ remitir: <strong><asp:Label ID="lblBandejaListasRemitir" runat="server" Text="0" /></strong>
-                </asp:LinkButton>
-                <asp:LinkButton ID="btnChipEnviadasComercial" runat="server" CausesValidation="false" CommandName="FiltrarSituacion" CommandArgument="ENVIADA_COMERCIAL" OnCommand="FiltrarPorAccesoRapido_Command" CssClass="nn-badge nn-badge-info" style="background:#ede9fe; color:#5b21b6; text-decoration:none; cursor:pointer;">
-                    Enviadas a Comercial: <strong><asp:Label ID="lblBandejaEnviadasComercial" runat="server" Text="0" /></strong>
-                </asp:LinkButton>
-                <asp:LinkButton ID="btnChipDevueltas" runat="server" CausesValidation="false" CommandName="FiltrarSituacion" CommandArgument="DEVUELTA_COBRANZAS" OnCommand="FiltrarPorAccesoRapido_Command" CssClass="nn-badge nn-badge-danger" style="text-decoration:none; cursor:pointer;">
-                    Devueltas p/ corrección: <strong><asp:Label ID="lblBandejaDevueltas" runat="server" Text="0" /></strong>
-                </asp:LinkButton>
+            <div class="nn-bandeja-toolbar">
+                <div class="nn-chip-groups">
+                    <div class="nn-chip-group">
+                        <span class="nn-chip-group-label">En Cobranzas</span>
+                        <asp:LinkButton ID="btnChipEnCobranzas" runat="server" CausesValidation="false" CommandName="FiltrarSituacion" CommandArgument="EN_COBRANZAS" OnCommand="FiltrarPorAccesoRapido_Command" CssClass="nn-chip-btn nn-chip-muted nn-chip-active" Text="Activas: <strong>0</strong>" />
+                        <asp:LinkButton ID="btnChipPorPreparar" runat="server" CausesValidation="false" CommandName="FiltrarSituacion" CommandArgument="PENDIENTE_PREPARAR" OnCommand="FiltrarPorAccesoRapido_Command" CssClass="nn-chip-btn nn-badge-pending" Text="Por preparar: <strong>0</strong>" />
+                        <asp:LinkButton ID="btnChipListasRemitir" runat="server" CausesValidation="false" CommandName="FiltrarSituacion" CommandArgument="LISTA_REMITIR" OnCommand="FiltrarPorAccesoRapido_Command" CssClass="nn-chip-btn nn-badge-info" Text="Listas p/ remitir: <strong>0</strong>" />
+                        <asp:LinkButton ID="btnChipDevueltas" runat="server" CausesValidation="false" CommandName="FiltrarSituacion" CommandArgument="DEVUELTA_COBRANZAS" OnCommand="FiltrarPorAccesoRapido_Command" CssClass="nn-chip-btn nn-badge-danger" Text="Devueltas p/ corrección: <strong>0</strong>" />
+                    </div>
+                    <span class="nn-chip-divider"></span>
+                    <div class="nn-chip-group">
+                        <span class="nn-chip-group-label">Fuera de Cobranzas</span>
+                        <asp:LinkButton ID="btnChipEnviadasComercial" runat="server" CausesValidation="false" CommandName="FiltrarSituacion" CommandArgument="ENVIADA_COMERCIAL" OnCommand="FiltrarPorAccesoRapido_Command" CssClass="nn-chip-btn nn-chip-muted" style="background:#f5f3ff; color:#5b21b6; border-color:#ddd6fe;" Text="Enviadas a Comercial: <strong>0</strong>" />
+                        <asp:LinkButton ID="btnChipEnPost" runat="server" CausesValidation="false" CommandName="FiltrarSituacion" CommandArgument="EN_PROCESO_POST" OnCommand="FiltrarPorAccesoRapido_Command" CssClass="nn-chip-btn nn-chip-muted" Text="En Contabilidad / Aceptadas: <strong>0</strong>" />
+                        <asp:LinkButton ID="btnChipFinalizados" runat="server" CausesValidation="false" CommandName="FiltrarSituacion" CommandArgument="FINALIZADOS" OnCommand="FiltrarPorAccesoRapido_Command" CssClass="nn-chip-btn nn-badge-ok" Text="Finalizadas: <strong>0</strong>" />
+                        <asp:LinkButton ID="btnChipTodos" runat="server" CausesValidation="false" CommandName="FiltrarSituacion" CommandArgument="TODOS" OnCommand="FiltrarPorAccesoRapido_Command" CssClass="nn-chip-btn nn-chip-muted" Text="Todas" />
+                    </div>
+                </div>
+                <asp:Label ID="lblResumenFiltroBandeja" runat="server" CssClass="nn-bandeja-resumen" Text="" />
             </div>
 
         <!-- PANEL DESPLEGABLE HISTÓRICO FINALIZADAS -->

@@ -232,10 +232,15 @@ WHERE O.Id=@orden AND ISNULL(V.estadoEliminado,'NO')<>'SI' AND ISNULL(V.estado,'
             }
         }
 
-        internal static DataTable Consultar(string bandeja, string area, int usuario, string filtro, int venta = 0)
+        internal static DataTable Consultar(string bandeja, string area, int usuario, string filtro, int venta = 0,
+            string filtroServicio = "", string filtroEtapa = "", string filtroPago = "")
         {
             int perfil = Perfil(usuario);
             if (!PerfilDelArea(perfil, area)) throw new InvalidOperationException("No tiene acceso a este departamento.");
+            int servicioIdFiltro;
+            int.TryParse((filtroServicio ?? string.Empty).Trim(), out servicioIdFiltro);
+            string etapaFiltro = (filtroEtapa ?? string.Empty).Trim();
+            string pagoFiltro = (filtroPago ?? string.Empty).Trim().ToUpperInvariant();
             string etapas = bandeja == "ANALISIS" ? "'EN_ANALISIS'"
                 : bandeja == "ACEPTADAS" ? "'ORDENES_ACEPTADAS','EN_SEGUIMIENTO'"
                 : bandeja == "COBRANZA" ? "'EN_COBRANZA'" : "'PENDIENTE_ACEPTACION','RECHAZADA','ACEPTADA'";
@@ -291,12 +296,17 @@ WHERE O.Id=@orden AND ISNULL(V.estadoEliminado,'NO')<>'SI' AND ISNULL(V.estado,'
                 LEFT JOIN dbo.Usuario U ON U.usu_secuencial=G.UsuarioActualiza
                 LEFT JOIN dbo.GTCLIENTEGRUPOTERCERAEDAD CG ON CG.ClienteId=V.idCliente
                 WHERE G.Departamento=@area AND G.Etapa IN (" + etapas + @") AND O.Estado NOT IN ('CANCELAR','FINALIZADO')
-                AND NOT (@area='SERVICIO_CLIENTE' AND V.idServicio IN (66,67))
+                AND NOT (@area='SERVICIO_CLIENTE' AND V.idServicio IN (66,67,68,69))
                 AND ISNULL(V.estadoEliminado,'NO')<>'SI' AND ISNULL(V.estado,'')<>'ELIMINADO'
                 AND (LTRIM(RTRIM(ISNULL(V.condicionesPago,'')))<>'3'
                     OR UPPER(LTRIM(RTRIM(ISNULL(V.aprobacion,'')))) LIKE 'AUTORIZADO%')
                 AND (@venta=0 OR V.sec=@venta)
-                AND (@filtro='' OR C.nombreRazonSocial LIKE @patron OR V.proceso LIKE @patron)
+                AND (@filtro='' OR C.nombreRazonSocial LIKE @patron OR V.proceso LIKE @patron
+                    OR ISNULL(C.numeroIdentificacion,'') LIKE @patron
+                    OR S.descripcion LIKE @patron
+                    OR ISNULL(U.usu_nombre,'') LIKE @patron)
+                AND (@filtroServicio=0 OR S.idServicio=@filtroServicio)
+                AND (@filtroEtapa='' OR G.Etapa=@filtroEtapa)
                 AND (@todo=1 OR (@area='ANALISIS' AND (ISNULL(V.asignacionUsuario,0)=@usuario
                         OR ISNULL(V.asignacionUsuario,0)=0 OR @perfil=4))
                     OR (@area<>'ANALISIS' AND EXISTS(SELECT 1 FROM GTFLUJOESTADO F
@@ -314,6 +324,8 @@ WHERE O.Id=@orden AND ISNULL(V.estadoEliminado,'NO')<>'SI' AND ISNULL(V.estado,'
                 comando.Parameters.AddWithValue("@venta", venta);
                 comando.Parameters.AddWithValue("@filtro", (filtro ?? "").Trim());
                 comando.Parameters.AddWithValue("@patron", "%" + (filtro ?? "").Trim() + "%");
+                comando.Parameters.AddWithValue("@filtroServicio", servicioIdFiltro);
+                comando.Parameters.AddWithValue("@filtroEtapa", etapaFiltro);
                 var tabla = new DataTable();
                 adaptador.Fill(tabla);
                 if (venta > 0 && bandeja == "DEVUELTAS" && tabla.Rows.Count == 1)
@@ -344,6 +356,16 @@ WHERE O.Id=@orden AND ISNULL(V.estadoEliminado,'NO')<>'SI' AND ISNULL(V.estado,'
                     fila["SaldoDisponiblePago"] = CalcularSaldoPendiente(totalVenta, pagado + enValidacion);
                     if (OrdenesDevolucionesService.EsTerceraEdad(Convert.ToString(fila["Servicio"])) && Convert.ToInt32(fila["Grupo"]) == 2)
                         fila["EstadoPago"] = totalVenta > 0 && pagado >= totalVenta ? "PAGADA" : "PENDIENTE";
+                }
+                if (!string.IsNullOrEmpty(pagoFiltro))
+                {
+                    for (int i = tabla.Rows.Count - 1; i >= 0; i--)
+                    {
+                        string actual = Convert.ToString(tabla.Rows[i]["EstadoPago"]).Trim().ToUpperInvariant();
+                        if (actual != pagoFiltro)
+                            tabla.Rows.RemoveAt(i);
+                    }
+                    tabla.AcceptChanges();
                 }
                 return tabla;
             }
@@ -742,8 +764,8 @@ WHERE O.Id=@orden AND ISNULL(V.estadoEliminado,'NO')<>'SI' AND ISNULL(V.estado,'
                 }
             }
 
-            // Excepción exclusiva Servicios 66 y 67: nunca pasan por Servicio al Cliente; siempre regresan a Comercial.
-            if (OrdenesDevolucionesService.EsServicioRetencionIvaId(venta.idServicio.GetValueOrDefault()))
+            // Excepción exclusiva Servicios 66, 67, 68 y 69: nunca pasan por Servicio al Cliente; siempre regresan a Comercial.
+            if (OrdenesDevolucionesService.EsServicioReclamoId(venta.idServicio.GetValueOrDefault()))
             {
                 Datos.Usuario responsableComercial = null;
                 if (venta.idUser.GetValueOrDefault() > 0)
@@ -2011,9 +2033,9 @@ ORDER BY T.sec DESC;", cn))
 
         private static void ExigirAreaPermitidaServicio(int servicioId, string area)
         {
-            if (OrdenesDevolucionesService.EsServicioRetencionIvaId(servicioId)
+            if (OrdenesDevolucionesService.EsServicioReclamoId(servicioId)
                 && string.Equals(area, "SERVICIO_CLIENTE", StringComparison.OrdinalIgnoreCase))
-                throw new InvalidOperationException("Los servicios 66 y 67 corresponden exclusivamente al área Comercial; Servicio al Cliente no puede gestionar estas órdenes.");
+                throw new InvalidOperationException("Los servicios de Retención IVA (66 y 67) y Reclamo de Renta (68 y 69) corresponden exclusivamente al área Comercial; Servicio al Cliente no puede gestionar estas órdenes.");
         }
 
         private static void Transferir(int ventaId, string destino, string mensaje, int usuario,

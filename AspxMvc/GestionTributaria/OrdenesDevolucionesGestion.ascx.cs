@@ -17,22 +17,26 @@ namespace AspxMvc.GestionTributaria
             lblDestinoCalculado, lblValorRecuperableCalcTitulo, lblEstadoOrigenValorCalc, lblErrorLectorDoc, lblResumenLectorDoc, lblAdvertenciasLectorDoc,
             lblPrecioCalc, lblValorIvaCalc, lblTotalCalc, lblSaldoCalc, lblEstadoTasaCalc,
             lblRoRecuperable, lblRoTasa, lblRoHonorariosBase, lblRoDetalleAjustes, lblRoTotalServicio, lblSaldoDisponiblePago,
-            lblPropuestaEstado, lblPropuestaCliente360, lblPropuestaCliente, lblPropuestaServicio, lblPropuestaFecha, lblPropuestaVigencia, lblPropuestaFirma, lblPropuestaError;
-        protected TextBox txtFiltro, txtImporte, txtObservacion, txtNumero, txtMotivoRechazo, txtMotivoRecalculo,
+            lblPropuestaEstado, lblPropuestaCliente360, lblPropuestaCliente, lblPropuestaServicio, lblPropuestaFecha, lblPropuestaVigencia, lblPropuestaFirma, lblPropuestaError,
+            lblResumenOrdenes, lblPiePaginacion, lblResumenLiqIva, lblPiePaginacionLiqIva;
+        protected TextBox txtFiltro, txtFiltroLiqIva, txtImporte, txtObservacion, txtNumero, txtMotivoRechazo, txtMotivoRecalculo,
             txtValorRecuperableCalc, txtValorConfirmarLectorDoc, txtTasaCalc, txtDescuentoCalc, txtCargoExtraCalc,
             txtMontoPago, txtFechaPago, txtReferenciaPago, txtObservacionPago;
         protected GridView gvOrdenes, gvHistorial, gvExpediente, gvComprobantesLectorDoc, gvLiqIvaComercial, gvHistorialLiqIva;
         protected Panel pnlContenido, pnlModal, pnlImporte, pnlPreanalisis, pnlPeriodoPreanalisis, pnlDecision, pnlObservaciones, pnlTramite, pnlDestino, pnlExpediente, pnlRechazoMotivo, pnlVisorModal, pnlResumenPago, pnlCargaDocumentoExpediente,
             pnlCuadroCalculo, pnlLectorDocIva, pnlResultadoLectorDoc, pnlTasa9ColaboradorCalc, pnlResumenCalculoReadOnly, pnlRegistroPagoCliente, pnlMotivoRecalculo, pnlPropuestaComercial,
-            pnlLiquidacionesIvaComercial, pnlAlertaEsquemaLiqIva, pnlModalLiqIva, pnlAccionEnviarLiqCliente, pnlAccionDevolverCobranzas, pnlAccionAceptacionCruce;
+            pnlLiquidacionesIvaComercial, pnlAlertaEsquemaLiqIva, pnlModalLiqIva, pnlAccionEnviarLiqCliente, pnlAccionDevolverCobranzas, pnlAccionAceptacionCruce,
+            pnlFiltroEtapa, pnlFiltroPago;
         protected HiddenField hfVenta, hfDocRechazoId, hfPagoToken, hfFlujoLiqId;
-        protected DropDownList ddlDecision, ddlTipoDocumento, ddlIvaCalc, ddlColaboradorTasa9Calc, ddlMetodoPago, ddlAnioDesdePre, ddlMesDesdePre, ddlAnioHastaPre, ddlMesHastaPre, ddlFiltroLiqIva;
+        protected DropDownList ddlDecision, ddlTipoDocumento, ddlIvaCalc, ddlColaboradorTasa9Calc, ddlMetodoPago, ddlAnioDesdePre, ddlMesDesdePre, ddlAnioHastaPre, ddlMesHastaPre, ddlFiltroLiqIva,
+            ddlFiltroServicio, ddlFiltroEtapa, ddlFiltroPago, ddlPageSizeOrdenes, ddlPageSizeLiqIva;
         protected FileUpload archivo, fuDocumentoExpediente, fuComprobanteSri, fuComprobantePago, fuLectorDocIva, fuRespaldoAceptacionLiq;
         protected HyperLink lnkEvidencia, lnkHistorial, lnkCartera, lnkLiquidacion, lnkDescargarPropuesta360, hlComercialPdfVer, hlComercialPdfDescargar;
         protected CheckBox chkEnLinea, chkSolicitarTasa9Calc;
         protected Button btnGuardar, btnDevolver, btnRecalculo, btnGuardarCalculo, btnAplicarTasa9Calc, btnAnalizarLectorDoc, btnConfirmarLectorDoc, btnCancelarLectorDoc, btnCobranza, btnAnalisis, btnSeguimiento, btnSubirDocumento, btnConfirmarRechazo, btnCancelarRechazo, btnCerrarVisor,
             btnGenerarPropuesta, btnConfirmarGuardarPropuesta, btnConfirmarGuardarVisor, btnVerPropuesta360, btnRegenerarPropuesta, btnReintentarPropuesta,
-            btnRefrescarLiqIva, btnCerrarModalLiqIva, btnEnviarLiqCliente, btnDevolverLiqCobranzas, btnRegistrarAceptacionLiq, btnAutorizarCruceLiq;
+            btnRefrescarLiqIva, btnCerrarModalLiqIva, btnEnviarLiqCliente, btnDevolverLiqCobranzas, btnRegistrarAceptacionLiq, btnAutorizarCruceLiq,
+            btnBuscarOrdenes, btnLimpiarFiltros, btnBuscarLiqIva, btnLimpiarLiqIva;
         protected Label lblLiqIvaTitulo, lblLiqIvaResumen, lblMsgModalLiqIva;
         protected TextBox txtCorreoLiqCliente, txtCorreoLiqCc, txtAsuntoLiqCliente, txtCuerpoLiqCliente, txtMotivoDevLiq, txtObsAceptacionLiq;
         protected HtmlIframe ifrVisor;
@@ -120,7 +124,15 @@ namespace AspxMvc.GestionTributaria
                 gvOrdenes.Columns[5].Visible = !esDevueltas;
                 gvOrdenes.Columns[6].Visible = esDevueltas;
             }
-            if (!Page.IsPostBack) Cargar();
+            if (txtFiltro != null && btnBuscarOrdenes != null)
+                txtFiltro.Attributes["data-filtro-boton"] = btnBuscarOrdenes.ClientID;
+            if (txtFiltroLiqIva != null && btnBuscarLiqIva != null)
+                txtFiltroLiqIva.Attributes["data-filtro-boton"] = btnBuscarLiqIva.ClientID;
+            if (!Page.IsPostBack)
+            {
+                ConfigurarFiltrosBandeja();
+                Cargar();
+            }
         }
 
         protected override void OnPreRender(EventArgs e)
@@ -132,10 +144,114 @@ namespace AspxMvc.GestionTributaria
         }
 
         protected void Buscar(object sender, EventArgs e) { gvOrdenes.PageIndex = 0; Cargar(); }
+        protected void LimpiarFiltros(object sender, EventArgs e)
+        {
+            if (txtFiltro != null) txtFiltro.Text = string.Empty;
+            if (ddlFiltroServicio != null && ddlFiltroServicio.Items.Count > 0) ddlFiltroServicio.SelectedIndex = 0;
+            if (ddlFiltroEtapa != null && ddlFiltroEtapa.Items.Count > 0) ddlFiltroEtapa.SelectedIndex = 0;
+            if (ddlFiltroPago != null && ddlFiltroPago.Items.Count > 0) ddlFiltroPago.SelectedIndex = 0;
+            gvOrdenes.PageIndex = 0;
+            Cargar();
+        }
+        protected void CambiarTamanoPagina(object sender, EventArgs e)
+        {
+            int size;
+            if (ddlPageSizeOrdenes != null && int.TryParse(ddlPageSizeOrdenes.SelectedValue, out size) && size > 0)
+                gvOrdenes.PageSize = size;
+            gvOrdenes.PageIndex = 0;
+            Cargar();
+        }
         protected void Paginar(object sender, GridViewPageEventArgs e) { gvOrdenes.PageIndex = e.NewPageIndex; Cargar(); }
         protected void Cerrar(object sender, EventArgs e) { pnlModal.Visible = false; pnlVisorModal.Visible = false; MostrarMensajeModal("", false); Cargar(); }
         protected void Devolver(object sender, EventArgs e) { Ejecutar(sender, e); }
         protected void btnSeguimiento_Click(object sender, EventArgs e) { Ejecutar(btnSeguimiento, e); }
+
+        private void ConfigurarFiltrosBandeja()
+        {
+            if (ddlFiltroServicio != null && ddlFiltroServicio.Items.Count == 0)
+                ddlFiltroServicio.Items.Add(new ListItem("Todos los servicios", string.Empty));
+
+            if (ddlFiltroEtapa != null)
+            {
+                ddlFiltroEtapa.Items.Clear();
+                ddlFiltroEtapa.Items.Add(new ListItem("Todos los estados", string.Empty));
+                if (Bandeja == "DEVUELTAS")
+                {
+                    ddlFiltroEtapa.Items.Add(new ListItem("Pendiente de aceptación", "PENDIENTE_ACEPTACION"));
+                    ddlFiltroEtapa.Items.Add(new ListItem("Aceptada", "ACEPTADA"));
+                    ddlFiltroEtapa.Items.Add(new ListItem("Rechazada", "RECHAZADA"));
+                }
+                else if (Bandeja == "ACEPTADAS")
+                {
+                    ddlFiltroEtapa.Items.Add(new ListItem("En procesamiento", "ORDENES_ACEPTADAS"));
+                    ddlFiltroEtapa.Items.Add(new ListItem("En seguimiento", "EN_SEGUIMIENTO"));
+                }
+            }
+
+            if (pnlFiltroEtapa != null) pnlFiltroEtapa.Visible = Bandeja == "DEVUELTAS" || Bandeja == "ACEPTADAS";
+            if (pnlFiltroPago != null) pnlFiltroPago.Visible = Bandeja == "DEVUELTAS" || Bandeja == "COBRANZA";
+        }
+
+        private void PoblarServiciosFiltro(DataTable datos)
+        {
+            if (ddlFiltroServicio == null || datos == null) return;
+            string seleccionActual = ddlFiltroServicio.SelectedValue;
+            var servicios = datos.AsEnumerable()
+                .Select(r => new
+                {
+                    Id = Convert.ToString(r["ServicioId"]),
+                    Nombre = Convert.ToString(r["Servicio"])
+                })
+                .Where(x => !string.IsNullOrWhiteSpace(x.Id) && !string.IsNullOrWhiteSpace(x.Nombre))
+                .GroupBy(x => x.Id)
+                .Select(g => g.First())
+                .OrderBy(x => x.Nombre, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            ddlFiltroServicio.Items.Clear();
+            ddlFiltroServicio.Items.Add(new ListItem("Todos los servicios", string.Empty));
+            foreach (var item in servicios)
+                ddlFiltroServicio.Items.Add(new ListItem(item.Nombre, item.Id));
+
+            ListItem encontrado = ddlFiltroServicio.Items.FindByValue(seleccionActual);
+            if (encontrado != null) encontrado.Selected = true;
+        }
+
+        private static string FormatearResumenConteo(int total, string singular, string plural)
+        {
+            return total.ToString(CultureInfo.InvariantCulture) + " " + (total == 1 ? singular : plural);
+        }
+
+        private static void EnlazarGridPaginado(GridView grid, DataTable datos, Label lblConteo, Label lblPie, string singular, string plural)
+        {
+            int total = datos != null ? datos.Rows.Count : 0;
+            int pageSize = grid.PageSize > 0 ? grid.PageSize : 10;
+            int maxPage = total > 0 ? (total - 1) / pageSize : 0;
+            if (grid.PageIndex > maxPage) grid.PageIndex = maxPage;
+
+            grid.DataSource = datos;
+            grid.DataBind();
+
+            if (lblConteo != null)
+                lblConteo.Text = FormatearResumenConteo(total, singular, plural);
+
+            if (lblPie != null)
+            {
+                if (total == 0)
+                {
+                    lblPie.Text = "Sin " + plural + " para los filtros aplicados.";
+                }
+                else
+                {
+                    int inicio = (grid.PageIndex * pageSize) + 1;
+                    int fin = Math.Min(inicio + pageSize - 1, total);
+                    int totalPaginas = (total + pageSize - 1) / pageSize;
+                    lblPie.Text = string.Format(CultureInfo.InvariantCulture,
+                        "Mostrando {0}–{1} de {2} {3} · Página {4} de {5}",
+                        inicio, fin, total, total == 1 ? singular : plural, grid.PageIndex + 1, totalPaginas);
+                }
+            }
+        }
 
         private void Cargar()
         {
@@ -147,8 +263,24 @@ namespace AspxMvc.GestionTributaria
                     MostrarMensajePagina("Ejecute manualmente " + OrdenesDevolucionesGestionService.Script + " para habilitar estas etapas.", false);
                     return;
                 }
-                gvOrdenes.DataSource = OrdenesDevolucionesGestionService.Consultar(Bandeja, Area, Usuario, txtFiltro.Text);
-                gvOrdenes.DataBind();
+                int tamanoPagina;
+                if (ddlPageSizeOrdenes != null && int.TryParse(ddlPageSizeOrdenes.SelectedValue, out tamanoPagina) && tamanoPagina > 0)
+                    gvOrdenes.PageSize = tamanoPagina;
+
+                string servicioSel = ddlFiltroServicio != null ? ddlFiltroServicio.SelectedValue : string.Empty;
+                string etapaSel = ddlFiltroEtapa != null && pnlFiltroEtapa != null && pnlFiltroEtapa.Visible ? ddlFiltroEtapa.SelectedValue : string.Empty;
+                string pagoSel = ddlFiltroPago != null && pnlFiltroPago != null && pnlFiltroPago.Visible ? ddlFiltroPago.SelectedValue : string.Empty;
+
+                DataTable datos = OrdenesDevolucionesGestionService.Consultar(
+                    Bandeja, Area, Usuario, txtFiltro.Text, 0, servicioSel, etapaSel, pagoSel);
+
+                if (string.IsNullOrWhiteSpace(txtFiltro.Text) && string.IsNullOrEmpty(servicioSel)
+                    && string.IsNullOrEmpty(etapaSel) && string.IsNullOrEmpty(pagoSel))
+                {
+                    PoblarServiciosFiltro(datos);
+                }
+
+                EnlazarGridPaginado(gvOrdenes, datos, lblResumenOrdenes, lblPiePaginacion, "orden", "órdenes");
                 CargarBandejaLiquidacionesIvaComercial();
             }
             catch (Exception ex) { pnlContenido.Visible = false; MostrarMensajePagina(ex.Message, false); }
@@ -1359,16 +1491,41 @@ namespace AspxMvc.GestionTributaria
             pnlAlertaEsquemaLiqIva.Visible = !esquema;
             if (!esquema)
             {
-                gvLiqIvaComercial.DataSource = null;
-                gvLiqIvaComercial.DataBind();
+                EnlazarGridPaginado(gvLiqIvaComercial, null, lblResumenLiqIva, lblPiePaginacionLiqIva, "liquidación", "liquidaciones");
                 return;
             }
 
-            gvLiqIvaComercial.DataSource = PostLiquidacionIvaService.ListarParaComercial(Usuario, ddlFiltroLiqIva.SelectedValue);
-            gvLiqIvaComercial.DataBind();
+            int tamanoPagina;
+            if (ddlPageSizeLiqIva != null && int.TryParse(ddlPageSizeLiqIva.SelectedValue, out tamanoPagina) && tamanoPagina > 0)
+                gvLiqIvaComercial.PageSize = tamanoPagina;
+
+            string filtroTexto = txtFiltroLiqIva != null ? txtFiltroLiqIva.Text : string.Empty;
+            DataTable datosLiq = PostLiquidacionIvaService.ListarParaComercial(Usuario, ddlFiltroLiqIva.SelectedValue, false, filtroTexto);
+            EnlazarGridPaginado(gvLiqIvaComercial, datosLiq, lblResumenLiqIva, lblPiePaginacionLiqIva, "liquidación", "liquidaciones");
         }
 
-        protected void FiltroLiqIva_Changed(object sender, EventArgs e) { CargarBandejaLiquidacionesIvaComercial(); }
+        protected void FiltroLiqIva_Changed(object sender, EventArgs e) { gvLiqIvaComercial.PageIndex = 0; CargarBandejaLiquidacionesIvaComercial(); }
+        protected void BuscarLiqIva_Click(object sender, EventArgs e) { gvLiqIvaComercial.PageIndex = 0; CargarBandejaLiquidacionesIvaComercial(); }
+        protected void LimpiarLiqIva_Click(object sender, EventArgs e)
+        {
+            if (txtFiltroLiqIva != null) txtFiltroLiqIva.Text = string.Empty;
+            if (ddlFiltroLiqIva != null && ddlFiltroLiqIva.Items.Count > 0) ddlFiltroLiqIva.SelectedIndex = 0;
+            gvLiqIvaComercial.PageIndex = 0;
+            CargarBandejaLiquidacionesIvaComercial();
+        }
+        protected void CambiarTamanoPaginaLiqIva(object sender, EventArgs e)
+        {
+            int size;
+            if (ddlPageSizeLiqIva != null && int.TryParse(ddlPageSizeLiqIva.SelectedValue, out size) && size > 0)
+                gvLiqIvaComercial.PageSize = size;
+            gvLiqIvaComercial.PageIndex = 0;
+            CargarBandejaLiquidacionesIvaComercial();
+        }
+        protected void PaginarLiqIva(object sender, GridViewPageEventArgs e)
+        {
+            gvLiqIvaComercial.PageIndex = e.NewPageIndex;
+            CargarBandejaLiquidacionesIvaComercial();
+        }
         protected void RefrescarLiqIva_Click(object sender, EventArgs e) { CargarBandejaLiquidacionesIvaComercial(); }
 
         protected void CerrarModalLiqIva_Click(object sender, EventArgs e)

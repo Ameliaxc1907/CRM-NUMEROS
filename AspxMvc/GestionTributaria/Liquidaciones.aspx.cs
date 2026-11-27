@@ -26,10 +26,11 @@ namespace AspxMvc.GestionTributaria
         protected HiddenField hfModalIdDocOriginal, hfModalSaldoSnapshot, hfIndiceRetiroDeuda, hfTabActiva, hfAjustesAbierto, hfSegTramiteId, hfModoEdicionLiquidacion;
         protected LinkButton btnAbrirModalAgregarDeuda, btnCerrarSegX,
             btnKpiTotal, btnKpiPendientes, btnKpiRealizadas, btnKpiConNovedad,
-            btnChipPorPreparar, btnChipListasRemitir, btnChipEnviadasComercial, btnChipDevueltas;
+            btnChipEnCobranzas, btnChipPorPreparar, btnChipListasRemitir, btnChipEnviadasComercial, btnChipDevueltas,
+            btnChipEnPost, btnChipFinalizados, btnChipTodos;
         protected Label lblEstadoFlujoIva, lblMotivoFlujoIva,
             lblUltimaActualizacion, lblKpiTotal, lblKpiPendientes, lblKpiRealizadas, lblKpiConNovedad, lblKpiNovedadNota,
-            lblBandejaPorPreparar, lblBandejaListasRemitir, lblBandejaEnviadasComercial, lblBandejaDevueltas,
+            lblResumenFiltroBandeja,
             lblSelCliente, lblSelCodigoCliente, lblSelNumeroLiq, lblSelEstadoBadge, lblBadgeAjustesPendientes,
             lblTabControlBadge, lblCtrlUltimaActualizacion, lblCtrlTotalPorTransferir, lblCtrlTotalPorTransferirSub,
             lblCtrlCantListasTransferir, lblCtrlMontoEnPreparacion, lblCtrlTotalServicios, lblCtrlTotalServiciosSub,
@@ -106,7 +107,7 @@ namespace AspxMvc.GestionTributaria
             {
                 string filtro = (txtFiltroTexto.Text ?? string.Empty).Trim();
                 string servicio = ddlFiltroServicio.SelectedValue ?? string.Empty;
-                string estado = ddlFiltroEstado.SelectedValue ?? "PENDIENTES";
+                string estado = ddlFiltroEstado.SelectedValue ?? "EN_COBRANZAS";
 
                 DataTable dtTodos = NotasNegociacionesService.ListarTramitesLiquidaciones(filtro, "TODOS", servicio);
                 var kpi = NotasNegociacionesService.ObtenerIndicadoresBandeja(dtTodos);
@@ -120,32 +121,45 @@ namespace AspxMvc.GestionTributaria
                     : "Requiere esquema flujo IVA para novedades (atrasos sin SLA)";
                 lblUltimaActualizacion.Text = "Actualizado: " + kpi.FechaConsulta.ToString("dd/MM/yyyy HH:mm:ss", CultureInfo.InvariantCulture);
 
+                DataTable dtEnCobranzas = dtTodos.Clone();
                 DataTable dtPendientes = dtTodos.Clone();
                 DataTable dtFinalizados = dtTodos.Clone();
                 DataTable dtSituacion = dtTodos.Clone();
-                int cntPorPreparar = 0, cntListasRemitir = 0, cntEnviadasComercial = 0, cntDevueltas = 0;
+                int cntPorPreparar = 0, cntListasRemitir = 0, cntEnviadasComercial = 0, cntDevueltas = 0, cntEnPost = 0;
 
                 foreach (DataRow r in dtTodos.Rows)
                 {
                     string sit = dtTodos.Columns.Contains("SituacionBandeja") ? Convert.ToString(r["SituacionBandeja"]) : string.Empty;
+                    bool esFinalizado = string.Equals(Convert.ToString(r["EstadoCalculado"]), "F", StringComparison.OrdinalIgnoreCase);
+
                     if (sit == "PENDIENTE_PREPARAR") cntPorPreparar++;
                     else if (sit == "LISTA_REMITIR") cntListasRemitir++;
                     else if (sit == "ENVIADA_COMERCIAL") cntEnviadasComercial++;
                     else if (sit == "DEVUELTA_COBRANZAS") cntDevueltas++;
+                    else if (sit == "EN_PROCESO_POST") cntEnPost++;
 
-                    if (string.Equals(Convert.ToString(r["EstadoCalculado"]), "F", StringComparison.OrdinalIgnoreCase))
+                    if (esFinalizado)
+                    {
                         dtFinalizados.ImportRow(r);
+                    }
                     else
+                    {
                         dtPendientes.ImportRow(r);
+                        if (sit != "ENVIADA_COMERCIAL" && sit != "EN_PROCESO_POST")
+                            dtEnCobranzas.ImportRow(r);
+                    }
 
                     if (string.Equals(sit, estado, StringComparison.OrdinalIgnoreCase))
                         dtSituacion.ImportRow(r);
                 }
 
-                if (lblBandejaPorPreparar != null) lblBandejaPorPreparar.Text = cntPorPreparar.ToString(CultureInfo.InvariantCulture);
-                if (lblBandejaListasRemitir != null) lblBandejaListasRemitir.Text = cntListasRemitir.ToString(CultureInfo.InvariantCulture);
-                if (lblBandejaEnviadasComercial != null) lblBandejaEnviadasComercial.Text = cntEnviadasComercial.ToString(CultureInfo.InvariantCulture);
-                if (lblBandejaDevueltas != null) lblBandejaDevueltas.Text = cntDevueltas.ToString(CultureInfo.InvariantCulture);
+                if (btnChipEnCobranzas != null) btnChipEnCobranzas.Text = "Activas: <strong>" + dtEnCobranzas.Rows.Count.ToString(CultureInfo.InvariantCulture) + "</strong>";
+                if (btnChipPorPreparar != null) btnChipPorPreparar.Text = "Por preparar: <strong>" + cntPorPreparar.ToString(CultureInfo.InvariantCulture) + "</strong>";
+                if (btnChipListasRemitir != null) btnChipListasRemitir.Text = "Listas p/ remitir: <strong>" + cntListasRemitir.ToString(CultureInfo.InvariantCulture) + "</strong>";
+                if (btnChipEnviadasComercial != null) btnChipEnviadasComercial.Text = "Enviadas a Comercial: <strong>" + cntEnviadasComercial.ToString(CultureInfo.InvariantCulture) + "</strong>";
+                if (btnChipDevueltas != null) btnChipDevueltas.Text = "Devueltas p/ corrección: <strong>" + cntDevueltas.ToString(CultureInfo.InvariantCulture) + "</strong>";
+                if (btnChipEnPost != null) btnChipEnPost.Text = "En Contabilidad / Aceptadas: <strong>" + cntEnPost.ToString(CultureInfo.InvariantCulture) + "</strong>";
+                if (btnChipFinalizados != null) btnChipFinalizados.Text = "Finalizadas: <strong>" + dtFinalizados.Rows.Count.ToString(CultureInfo.InvariantCulture) + "</strong>";
 
                 DataTable dtPrincipal;
                 if (string.Equals(estado, "TODOS", StringComparison.OrdinalIgnoreCase))
@@ -154,8 +168,23 @@ namespace AspxMvc.GestionTributaria
                     dtPrincipal = dtFinalizados;
                 else if (string.Equals(estado, "PENDIENTES", StringComparison.OrdinalIgnoreCase))
                     dtPrincipal = dtPendientes;
+                else if (string.Equals(estado, "EN_COBRANZAS", StringComparison.OrdinalIgnoreCase))
+                    dtPrincipal = dtEnCobranzas;
                 else
                     dtPrincipal = dtSituacion;
+
+                if (lblResumenFiltroBandeja != null)
+                {
+                    int fueraCobranza = cntEnviadasComercial + cntEnPost;
+                    lblResumenFiltroBandeja.Text = string.Format(
+                        CultureInfo.InvariantCulture,
+                        "Mostrando {0} registro(s){1}",
+                        dtPrincipal.Rows.Count,
+                        fueraCobranza > 0 && string.Equals(estado, "EN_COBRANZAS", StringComparison.OrdinalIgnoreCase)
+                            ? string.Format(CultureInfo.InvariantCulture, " • {0} fuera de Cobranzas (Comercial / Contabilidad)", fueraCobranza)
+                            : string.Empty);
+                }
+                ActualizarEstiloChipsFiltro(estado);
 
                 gvLiquidaciones.DataSource = dtPrincipal;
                 gvLiquidaciones.DataBind();
@@ -254,10 +283,36 @@ namespace AspxMvc.GestionTributaria
             upLiquidaciones.Update();
         }
 
+        private void ActualizarEstiloChipsFiltro(string estadoActivo)
+        {
+            var mapa = new[]
+            {
+                new { Btn = btnChipEnCobranzas, Valor = "EN_COBRANZAS" },
+                new { Btn = btnChipPorPreparar, Valor = "PENDIENTE_PREPARAR" },
+                new { Btn = btnChipListasRemitir, Valor = "LISTA_REMITIR" },
+                new { Btn = btnChipDevueltas, Valor = "DEVUELTA_COBRANZAS" },
+                new { Btn = btnChipEnviadasComercial, Valor = "ENVIADA_COMERCIAL" },
+                new { Btn = btnChipEnPost, Valor = "EN_PROCESO_POST" },
+                new { Btn = btnChipFinalizados, Valor = "FINALIZADOS" },
+                new { Btn = btnChipTodos, Valor = "TODOS" }
+            };
+            foreach (var par in mapa)
+            {
+                if (par.Btn == null) continue;
+                string css = (par.Btn.CssClass ?? string.Empty).Replace(" nn-chip-active", string.Empty).Replace("nn-chip-active", string.Empty).Trim();
+                if (string.Equals(par.Valor, estadoActivo, StringComparison.OrdinalIgnoreCase))
+                    css = (css + " nn-chip-active").Trim();
+                par.Btn.CssClass = css;
+            }
+        }
+
         protected void btnLimpiar_Click(object sender, EventArgs e)
         {
             txtFiltroTexto.Text = string.Empty;
-            ddlFiltroEstado.SelectedIndex = 0;
+            if (ddlFiltroEstado.Items.FindByValue("EN_COBRANZAS") != null)
+                ddlFiltroEstado.SelectedValue = "EN_COBRANZAS";
+            else
+                ddlFiltroEstado.SelectedIndex = 0;
             ddlFiltroServicio.SelectedIndex = 0;
             LimpiarMensaje();
             CargarGrillas();

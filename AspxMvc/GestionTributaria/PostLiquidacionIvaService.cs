@@ -777,11 +777,12 @@ VALUES
         // ====================================================================
         // 2. COMERCIAL (BANDEJA, ENVÍO EMAIL, DEVOLUCIÓN, ACEPTACIÓN, CRUCE)
         // ====================================================================
-        public static DataTable ListarParaComercial(int usuarioId, string filtroEstado = "", bool soloMisClientes = false)
+        public static DataTable ListarParaComercial(int usuarioId, string filtroEstado = "", bool soloMisClientes = false, string filtroTexto = "")
         {
             if (!EsquemaDisponible()) return new DataTable();
             int tipoUsuario = ObtenerTipoUsuarioActivo(usuarioId);
             ValidarPermisoComercial(tipoUsuario);
+            string texto = (filtroTexto ?? string.Empty).Trim();
 
             using (var cn = new SqlConnection(CadenaConexion))
             using (var cmd = new SqlCommand(@"
@@ -810,12 +811,21 @@ LEFT JOIN dbo.GTCLIENTESSERVICIOS SV ON SV.sec = F.VentaId
 LEFT JOIN dbo.Usuario UV ON UV.usu_secuencial = F.VendedorAsignadoId
 WHERE (@est = '' OR F.EstadoLiquidacion = @est)
   AND (@soloMios = 0 OR F.VendedorAsignadoId = @u OR @esAdmin = 1)
+  AND (@txt = '' OR C.nombreRazonSocial LIKE @patron
+       OR ISNULL(C.numeroIdentificacion, '') LIKE @patron
+       OR ISNULL(SV.proceso, '') LIKE @patron
+       OR CAST(F.VentaId AS NVARCHAR(20)) LIKE @patron
+       OR S.descripcion LIKE @patron
+       OR CAST(F.ServicioId AS NVARCHAR(20)) LIKE @patron
+       OR ISNULL(UV.usu_nombre, '') LIKE @patron)
 ORDER BY F.FechaActualizacion DESC, F.Id DESC;", cn))
             {
                 cmd.Parameters.Add("@est", SqlDbType.NVarChar, 40).Value = (filtroEstado ?? string.Empty).Trim();
                 cmd.Parameters.Add("@soloMios", SqlDbType.Bit).Value = soloMisClientes;
                 cmd.Parameters.Add("@u", SqlDbType.Int).Value = usuarioId;
                 cmd.Parameters.Add("@esAdmin", SqlDbType.Bit).Value = EsAdmin(tipoUsuario);
+                cmd.Parameters.Add("@txt", SqlDbType.NVarChar, 120).Value = texto;
+                cmd.Parameters.Add("@patron", SqlDbType.NVarChar, 130).Value = "%" + texto + "%";
                 var dt = new DataTable();
                 new SqlDataAdapter(cmd).Fill(dt);
                 return dt;
