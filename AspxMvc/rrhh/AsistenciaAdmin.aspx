@@ -3543,6 +3543,676 @@
             grid-column: 1;
             grid-row: auto;
         }
+
+        /* === ETAPA 1: MODERNIZACION VISUAL MODULO ADMINISTRATIVO === */
+        .kpi-icon,
+        .horarios-card-icon,
+        .horarios-kpi-icon {
+            flex-shrink: 0;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .kpi-icon svg,
+        .horarios-card-icon svg,
+        .horarios-kpi-icon svg {
+            width: 18px;
+            height: 18px;
+            stroke: currentColor;
+            fill: none;
+            stroke-width: 1.9;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            display: block;
+        }
+
+        .compact-kpi .kpi-icon svg {
+            width: 20px;
+            height: 20px;
+        }
+
+        /* Evita recorte horizontal de tablas en Panel de Horarios */
+        #sec-horarios .horarios-pending-stack {
+            grid-template-columns: 1fr;
+            gap: 18px;
+        }
+
+        #sec-horarios .horarios-card,
+        #sec-horarios .horarios-pending-stack > * {
+            min-width: 0;
+        }
+
+        #sec-horarios .horarios-table-card {
+            overflow: hidden;
+        }
+
+        #sec-horarios .table-wrap {
+            width: 100%;
+            max-width: 100%;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+        }
+
+        #sec-horarios .horarios-card-head {
+            align-items: center;
+            gap: 14px;
+            flex-wrap: wrap;
+        }
+
+        .horarios-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            white-space: nowrap;
+            font-variant-numeric: tabular-nums;
+            border: 1px solid rgba(37, 99, 235, 0.16);
+        }
+
+        /* Tarjetas e indicadores con transiciones y sombras discretas */
+        .horarios-card,
+        .admin-card,
+        .compact-kpi {
+            transition: transform 0.18s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+        }
+
+        .horarios-card:hover,
+        .admin-card:hover {
+            box-shadow: 0 14px 30px rgba(15, 23, 42, 0.07);
+        }
+
+        .compact-kpi:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 14px 28px rgba(15, 23, 42, 0.08);
+            border-color: #cbd5e1;
+        }
+
+        /* Tablas con mejor legibilidad */
+        .rrhh-table th,
+        .admin-table th {
+            background: #f1f5f9;
+            color: #334155;
+            font-weight: 800;
+            white-space: nowrap;
+        }
+
+        .rrhh-table td,
+        .admin-table td {
+            transition: background-color 0.15s ease;
+            line-height: 1.4;
+        }
+
+        .rrhh-table tbody tr:hover td,
+        .admin-table tbody tr:hover td {
+            background: #f8fafc;
+        }
+
+        /* Modernizacion de botones, estados y microinteracciones */
+        .btn-primary-soft,
+        .btn-action {
+            min-height: 38px;
+            padding: 0 15px;
+            border-radius: 10px;
+            font-size: 0.82rem;
+            font-weight: 700;
+            letter-spacing: 0.01em;
+            line-height: 1.2;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+            transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease, transform 0.14s ease, opacity 0.18s ease;
+        }
+
+        .btn-primary-soft:hover,
+        .btn-action:hover {
+            transform: translateY(-1px);
+        }
+
+        .btn-primary-soft:active:not(:disabled),
+        .btn-action:active:not(:disabled) {
+            transform: translateY(0) scale(0.98);
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08) !important;
+        }
+
+        .btn-primary-soft:focus-visible,
+        .btn-action:focus-visible {
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.24) !important;
+        }
+
+        .btn-primary-soft:disabled,
+        .btn-primary-soft[disabled],
+        .btn-primary-soft.aspNetDisabled,
+        .btn-action:disabled,
+        .btn-action[disabled],
+        .btn-action.aspNetDisabled {
+            opacity: 0.52;
+            cursor: not-allowed;
+            pointer-events: none;
+            transform: none !important;
+            box-shadow: none !important;
+        }
+
+        .btn-action.btn-approve {
+            border-color: #059669 !important;
+            background: #ffffff !important;
+            color: #047857 !important;
+        }
+
+        .btn-action.btn-approve:hover {
+            border-color: #047857 !important;
+            background: #ecfdf5 !important;
+            color: #065f46 !important;
+            box-shadow: 0 6px 14px rgba(5, 150, 105, 0.16) !important;
+        }
+
+        .btn-action.btn-approve:focus-visible {
+            box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.24) !important;
+        }
+
+        .btn-action.btn-reject {
+            border-color: #e11d48 !important;
+            background: #ffffff !important;
+            color: #be123c !important;
+        }
+
+        .btn-action.btn-reject:hover {
+            border-color: #be123c !important;
+            background: #fff1f2 !important;
+            color: #9f1239 !important;
+            box-shadow: 0 6px 14px rgba(225, 29, 72, 0.15) !important;
+        }
+
+        .btn-action.btn-reject:focus-visible {
+            box-shadow: 0 0 0 3px rgba(225, 29, 72, 0.22) !important;
+        }
+
+        /* Botones compactos y alineados dentro de tablas */
+        .rrhh-table .btn-action,
+        .admin-table .btn-action,
+        #sec-horarios .rrhh-table .btn-action {
+            min-height: 31px;
+            padding: 0 11px;
+            border-radius: 8px;
+            font-size: 0.76rem;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        /* === ETAPA 2: MODERNIZACION VISUAL PANEL DE VESTIMENTA === */
+        #sec-vestimenta .vestimenta-users-tools {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 12px;
+        }
+
+        #sec-vestimenta .vestimenta-users-tools button svg {
+            width: 15px;
+            height: 15px;
+            stroke: currentColor;
+            fill: none;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            flex-shrink: 0;
+        }
+
+        #sec-vestimenta .vestimenta-users-tools button.btn-vest-select-all {
+            background: linear-gradient(135deg, #1D4ED8 0%, #2563EB 100%) !important;
+            border-color: #1D4ED8 !important;
+            color: #ffffff !important;
+        }
+
+        #sec-vestimenta .vestimenta-users-tools button.btn-vest-select-all:hover {
+            background: linear-gradient(135deg, #1E40AF 0%, #1D4ED8 100%) !important;
+            border-color: #1E40AF !important;
+            box-shadow: 0 8px 18px rgba(29, 78, 216, 0.22) !important;
+        }
+
+        #sec-vestimenta .vestimenta-users-tools button.btn-vest-clear {
+            background: #ffffff !important;
+            border: 1px solid #cbd5e1 !important;
+            color: #475569 !important;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05) !important;
+        }
+
+        #sec-vestimenta .vestimenta-users-tools button.btn-vest-clear:hover {
+            background: #f8fafc !important;
+            border-color: #94a3b8 !important;
+            color: #0f172a !important;
+            box-shadow: 0 4px 10px rgba(15, 23, 42, 0.08) !important;
+        }
+
+        #sec-vestimenta .vestimenta-users-panel {
+            padding: 14px;
+            border: 1px solid #e2e8f0;
+            border-radius: 16px;
+            background: #f8fafc;
+            max-height: 290px;
+            overflow-y: auto;
+        }
+
+        /* Cuadricula fluida para tarjetas de colaboradores (sin romper CheckBoxList) */
+        #sec-vestimenta .vestimenta-users-list table,
+        #sec-vestimenta .vestimenta-users-list tbody {
+            display: block !important;
+            width: 100% !important;
+            border-collapse: collapse !important;
+            border-spacing: 0 !important;
+        }
+
+        #sec-vestimenta .vestimenta-users-list tbody {
+            display: grid !important;
+            grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)) !important;
+            gap: 10px !important;
+        }
+
+        #sec-vestimenta .vestimenta-users-list tr {
+            display: contents !important;
+        }
+
+        #sec-vestimenta .vestimenta-users-list td {
+            display: block !important;
+            width: 100% !important;
+            min-width: 0 !important;
+            padding: 0 !important;
+            position: relative !important;
+        }
+
+        #sec-vestimenta .vestimenta-users-list td:empty {
+            display: none !important;
+        }
+
+        /* Checkbox ASP.NET preservado pero integrado visualmente dentro de la tarjeta */
+        #sec-vestimenta .vestimenta-users-list input[type="checkbox"] {
+            position: absolute !important;
+            left: 13px !important;
+            top: 50% !important;
+            transform: translateY(-50%) !important;
+            width: 18px !important;
+            height: 18px !important;
+            margin: 0 !important;
+            opacity: 0 !important;
+            z-index: 2 !important;
+            cursor: pointer !important;
+        }
+
+        #sec-vestimenta .vestimenta-users-list label {
+            position: relative !important;
+            display: flex !important;
+            align-items: center !important;
+            width: 100% !important;
+            min-height: 46px !important;
+            padding: 9px 12px 9px 40px !important;
+            border: 1px solid #dbe4ee !important;
+            border-radius: 12px !important;
+            background: #ffffff !important;
+            color: #1e293b !important;
+            font-size: 0.79rem !important;
+            font-weight: 700 !important;
+            line-height: 1.25 !important;
+            letter-spacing: 0.01em !important;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04) !important;
+            transition: border-color 0.18s ease, background-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease, transform 0.14s ease !important;
+            cursor: pointer !important;
+            user-select: none;
+        }
+
+        #sec-vestimenta .vestimenta-users-list label:hover {
+            border-color: #a78bfa !important;
+            background: #faf5ff !important;
+            transform: translateY(-1px);
+            box-shadow: 0 6px 14px rgba(124, 58, 237, 0.08) !important;
+        }
+
+        #sec-vestimenta .vestimenta-users-list label::before {
+            content: "" !important;
+            display: block !important;
+            position: absolute !important;
+            left: 12px !important;
+            top: 50% !important;
+            transform: translateY(-50%) !important;
+            width: 18px !important;
+            height: 18px !important;
+            border-radius: 6px !important;
+            border: 1.5px solid #94a3b8 !important;
+            background: #ffffff !important;
+            box-sizing: border-box !important;
+            transition: border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease !important;
+        }
+
+        #sec-vestimenta .vestimenta-users-list label::after {
+            content: "" !important;
+            display: block !important;
+            position: absolute !important;
+            left: 18px !important;
+            top: 50% !important;
+            width: 5px !important;
+            height: 9px !important;
+            border: solid #ffffff !important;
+            border-width: 0 2px 2px 0 !important;
+            transform: translateY(-62%) rotate(45deg) scale(0.4) !important;
+            opacity: 0 !important;
+            transition: transform 0.16s ease, opacity 0.16s ease !important;
+        }
+
+        #sec-vestimenta .vestimenta-users-list input[type="checkbox"]:checked + label {
+            background: #f5f3ff !important;
+            border-color: #7c3aed !important;
+            color: #3b0764 !important;
+            box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.12), 0 6px 14px rgba(15, 23, 42, 0.05) !important;
+        }
+
+        #sec-vestimenta .vestimenta-users-list input[type="checkbox"]:checked + label::before {
+            background: #7c3aed !important;
+            border-color: #7c3aed !important;
+        }
+
+        #sec-vestimenta .vestimenta-users-list input[type="checkbox"]:checked + label::after {
+            opacity: 1 !important;
+            transform: translateY(-62%) rotate(45deg) scale(1) !important;
+        }
+
+        #sec-vestimenta .vestimenta-users-list input[type="checkbox"]:focus-visible + label {
+            outline: none !important;
+            box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.28) !important;
+        }
+
+        /* Formulario de Estado del uniforme y botones inferiores */
+        #sec-vestimenta .sheet-box {
+            margin-top: 16px;
+            padding: 18px 20px;
+            border: 1px solid #e2e8f0;
+            border-radius: 16px;
+            background: #f8fafc;
+        }
+
+        #sec-vestimenta .sheet-box h4 {
+            margin: 0 0 14px 0;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #e2e8f0;
+            color: #0f2f44;
+            font-size: 0.96rem;
+            font-weight: 800;
+            letter-spacing: -0.01em;
+        }
+
+        #sec-vestimenta .sheet-box .field label {
+            display: block;
+            margin-bottom: 5px;
+            color: #475569;
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+
+        #sec-vestimenta .sheet-box .form-control,
+        #sec-vestimenta .sheet-box select.form-control,
+        #sec-vestimenta .sheet-box input.form-control {
+            min-height: 40px;
+            padding: 8px 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            background: #ffffff;
+            color: #0f172a;
+            font-size: 0.84rem;
+            transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+        }
+
+        #sec-vestimenta .sheet-box textarea.form-control,
+        #sec-vestimenta .sheet-box textarea.admin-textarea {
+            min-height: 78px;
+            padding: 10px 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            background: #ffffff;
+            color: #0f172a;
+            font-size: 0.84rem;
+            transition: border-color 0.18s ease, box-shadow 0.18s ease;
+        }
+
+        #sec-vestimenta .sheet-box .form-control:hover:not(:disabled),
+        #sec-vestimenta .sheet-box textarea:hover:not(:disabled) {
+            border-color: #94a3b8;
+        }
+
+        #sec-vestimenta .sheet-box .form-control:disabled,
+        #sec-vestimenta .sheet-box .form-control[readonly] {
+            background: #f1f5f9;
+            color: #64748b;
+            cursor: not-allowed;
+        }
+
+        #sec-vestimenta input[type="submit"].btn-action,
+        #sec-vestimenta button.btn-action:not(.btn-reject):not(.btn-vest-select-all):not(.btn-vest-clear) {
+            background: #ffffff !important;
+            border: 1px solid #cbd5e1 !important;
+            color: #1e293b !important;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05) !important;
+        }
+
+        #sec-vestimenta input[type="submit"].btn-action:hover,
+        #sec-vestimenta button.btn-action:not(.btn-reject):not(.btn-vest-select-all):not(.btn-vest-clear):hover {
+            background: #f8fafc !important;
+            border-color: #94a3b8 !important;
+            color: #0f172a !important;
+            box-shadow: 0 4px 10px rgba(15, 23, 42, 0.08) !important;
+        }
+
+        #sec-vestimenta input[type="submit"].btn-action.btn-reject {
+            border-color: #e11d48 !important;
+            background: #ffffff !important;
+            color: #be123c !important;
+        }
+
+        #sec-vestimenta input[type="submit"].btn-action.btn-reject:hover {
+            border-color: #be123c !important;
+            background: #fff1f2 !important;
+            color: #9f1239 !important;
+        }
+
+        /* === ETAPA 3: MODERNIZACION VISUAL PANEL DE EVENTOS === */
+        .admin-hero .dashboard-filter .form-control {
+            min-height: 38px;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            background: #ffffff;
+            color: #0f172a;
+            font-size: 0.84rem;
+            font-weight: 600;
+            transition: border-color 0.18s ease, box-shadow 0.18s ease;
+        }
+
+        .admin-hero .dashboard-filter .form-control:hover {
+            border-color: #94a3b8;
+        }
+
+        #sec-eventos .record-split-layout {
+            gap: 18px;
+            align-items: start;
+        }
+
+        #sec-eventos .admin-card {
+            min-width: 0;
+            padding: 20px 22px;
+        }
+
+        #sec-eventos .admin-card::before {
+            background: linear-gradient(90deg, #1d4ed8 0%, #0ea5e9 100%);
+        }
+
+        #sec-eventos .card-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 16px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .eventos-card-icon {
+            width: 38px;
+            height: 38px;
+            border-radius: 12px;
+            background: #eff6ff;
+            color: #1d4ed8;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .eventos-card-icon.is-history {
+            background: #f0f9ff;
+            color: #0284c7;
+        }
+
+        .eventos-card-icon svg {
+            width: 19px;
+            height: 19px;
+            stroke: currentColor;
+            fill: none;
+            stroke-width: 1.9;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        #sec-eventos .toolbar:first-of-type {
+            padding: 14px;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            background: #f8fafc;
+            margin-bottom: 14px;
+        }
+
+        #sec-eventos .toolbar:first-of-type .toolbar-group {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px;
+            width: 100%;
+        }
+
+        #sec-eventos .toolbar:first-of-type .field {
+            min-width: 0;
+            width: 100%;
+        }
+
+        #sec-eventos .field label {
+            display: block;
+            margin-bottom: 5px;
+            color: #475569;
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+
+        #sec-eventos .form-control,
+        #sec-eventos select.form-control,
+        #sec-eventos input.form-control {
+            width: 100%;
+            min-height: 40px;
+            padding: 8px 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            background: #ffffff;
+            color: #0f172a;
+            font-size: 0.84rem;
+            box-sizing: border-box;
+            transition: border-color 0.18s ease, box-shadow 0.18s ease;
+        }
+
+        #sec-eventos .form-control:hover:not(:disabled),
+        #sec-eventos .admin-textarea:hover:not(:disabled) {
+            border-color: #94a3b8;
+        }
+
+        #sec-eventos .admin-textarea {
+            width: 100%;
+            min-height: 92px;
+            max-height: 180px;
+            padding: 10px 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 12px;
+            background: #ffffff;
+            color: #0f172a;
+            font-size: 0.84rem;
+            line-height: 1.45;
+            resize: vertical;
+            box-sizing: border-box;
+            transition: border-color 0.18s ease, box-shadow 0.18s ease;
+        }
+
+        #sec-eventos .eventos-actions-bar {
+            margin-top: 14px !important;
+            padding: 0 !important;
+            border: none !important;
+            background: transparent !important;
+            display: flex;
+            justify-content: flex-start;
+        }
+
+        #sec-eventos input[type="submit"].btn-primary-soft {
+            min-height: 40px;
+            padding: 0 20px;
+            border-radius: 10px;
+            border: 1px solid #1d4ed8 !important;
+            background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 100%) !important;
+            color: #ffffff !important;
+            font-size: 0.84rem;
+            font-weight: 700;
+            box-shadow: 0 4px 12px rgba(29, 78, 216, 0.2) !important;
+            transition: transform 0.14s ease, box-shadow 0.18s ease, background 0.18s ease;
+        }
+
+        #sec-eventos input[type="submit"].btn-primary-soft:hover {
+            transform: translateY(-1px);
+            background: linear-gradient(135deg, #1e40af 0%, #1d4ed8 100%) !important;
+            box-shadow: 0 8px 18px rgba(29, 78, 216, 0.26) !important;
+        }
+
+        #sec-eventos input[type="submit"].btn-primary-soft:active:not(:disabled) {
+            transform: translateY(0) scale(0.98);
+        }
+
+        #sec-eventos .table-wrap {
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            background: #ffffff;
+            overflow-x: auto;
+        }
+
+        #sec-eventos .admin-table th:nth-child(1),
+        #sec-eventos .admin-table td:nth-child(1),
+        #sec-eventos .admin-table th:nth-child(2),
+        #sec-eventos .admin-table td:nth-child(2) {
+            white-space: nowrap;
+        }
+
+        #sec-eventos .admin-table td:nth-child(3) {
+            white-space: normal;
+            word-break: break-word;
+            overflow-wrap: anywhere;
+            min-width: 210px;
+            line-height: 1.45;
+        }
+
+        #sec-eventos .admin-table th:nth-child(4),
+        #sec-eventos .admin-table td:nth-child(4) {
+            width: 1%;
+            white-space: nowrap;
+            text-align: right;
+        }
+
+        @media (max-width: 640px) {
+            #sec-eventos .toolbar:first-of-type .toolbar-group {
+                grid-template-columns: 1fr;
+            }
+        }
     </style>
 </asp:Content>
 
@@ -3578,7 +4248,7 @@
         <section id="sec-personal" class="admin-section section-polished section-dashboard dashboard-compact">
             <div class="dashboard-kpi-row">
                 <div class="compact-kpi danger dashboard-nav-card" data-dashboard-tab="tab-horarios" data-dashboard-subtab="horarios-diario" role="button" tabindex="0">
-                    <span class="kpi-icon">&#128221;</span>
+                    <span class="kpi-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><line x1="10" y1="9" x2="8" y2="9"/></svg></span>
                     <div>
                         <small>Solicitudes pendientes</small>
                         <strong><%= TotalSolicitudesPendientes %></strong>
@@ -3586,7 +4256,7 @@
                     </div>
                 </div>
                 <div class="compact-kpi info dashboard-nav-card" data-dashboard-tab="tab-gerencial" role="button" tabindex="0">
-                    <span class="kpi-icon">&#128100;</span>
+                    <span class="kpi-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
                     <div>
                         <small>Personal operativo</small>
                         <strong><%= IndTrabajando %></strong>
@@ -3594,7 +4264,7 @@
                     </div>
                 </div>
                 <div class="compact-kpi warning dashboard-nav-card" data-dashboard-tab="tab-gerencial" role="button" tabindex="0">
-                    <span class="kpi-icon">&#128101;</span>
+                    <span class="kpi-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
                     <div>
                         <small>Personal ausente</small>
                         <strong><%= IndAusente %></strong>
@@ -3602,7 +4272,7 @@
                     </div>
                 </div>
                 <div class="compact-kpi warning dashboard-nav-card" data-dashboard-tab="tab-gerencial" role="button" tabindex="0">
-                    <span class="kpi-icon">&#9201;</span>
+                    <span class="kpi-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M5 3 2 6"/><path d="m22 6-3-3"/><path d="M10 2h4"/></svg></span>
                     <div>
                         <small>Mayor atraso</small>
                         <strong><%= DashboardMayorAtrasoMin %> min</strong>
@@ -3610,7 +4280,7 @@
                     </div>
                 </div>
                 <div class="compact-kpi danger dashboard-nav-card" data-dashboard-tab="topbar-mensajes" role="button" tabindex="0">
-                    <span class="kpi-icon">&#9993;</span>
+                    <span class="kpi-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg></span>
                     <div>
                         <small>Mensajes pendientes</small>
                         <strong><%= DashboardMensajesPendientesTotal %></strong>
@@ -3618,7 +4288,7 @@
                     </div>
                 </div>
                 <div class="compact-kpi info dashboard-nav-card" data-dashboard-tab="tab-eventos" role="button" tabindex="0">
-                    <span class="kpi-icon">&#128197;</span>
+                    <span class="kpi-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></span>
                     <div>
                         <small>Eventos próximos</small>
                         <strong><%= DashboardEventosProximosTotal %></strong>
@@ -3802,7 +4472,7 @@
                         <div class="horarios-card horarios-card-orange horarios-table-card">
                             <div class="horarios-card-head">
                                 <div class="horarios-card-title">
-                                    <span class="horarios-card-icon">&#128221;</span>
+                                    <span class="horarios-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><line x1="10" y1="9" x2="8" y2="9"/></svg></span>
                                     <div>
                                         <h3>Solicitudes del personal</h3>
                                         <p>Permisos, atrasos y novedades enviadas por cada colaborador para aprobar o rechazar.</p>
@@ -3827,7 +4497,7 @@
                                         <asp:BoundField DataField="Observacion" HeaderText="Motivo" />
                                         <asp:TemplateField HeaderText="Acciones">
                                             <ItemTemplate>
-                                                <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                                                <div style="display:flex; gap:6px; flex-wrap:nowrap; align-items:center;">
                                                     <asp:Button ID="btnAprobarDirecto" runat="server" CommandName="AprobarRapido" CommandArgument='<%# ((GridViewRow)Container).RowIndex %>' CssClass="btn-action btn-approve" Text="Aprobar" OnClientClick="mostrarLoadingOverlay('Aprobando...');" />
                                                     <asp:Button ID="btnRechazarDirecto" runat="server" CommandName="RechazarRapido" CommandArgument='<%# ((GridViewRow)Container).RowIndex %>' CssClass="btn-action btn-reject" Text="Rechazar" OnClientClick="mostrarLoadingOverlay('Rechazando...');" />
                                                     <asp:Button ID="btnCompletarEvento" runat="server" CommandName="CompletarRapido" CommandArgument='<%# ((GridViewRow)Container).RowIndex %>' CssClass="btn-action btn-approve" Text="Completar" OnClientClick="mostrarLoadingOverlay('Completando...');" />
@@ -3846,7 +4516,7 @@
                         <div class="horarios-card horarios-card-blue horarios-table-card">
                             <div class="horarios-card-head">
                                 <div class="horarios-card-title">
-                                    <span class="horarios-card-icon">&#128680;</span>
+                                    <span class="horarios-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span>
                                     <div>
                                         <h3>Ausencias automáticas</h3>
                                         <p>Inactividad detectada por el sistema para revisión rápida sin mezclarla con las solicitudes del colaborador.</p>
@@ -3865,7 +4535,7 @@
                                         <asp:BoundField DataField="Observacion" HeaderText="Motivo" />
                                         <asp:TemplateField HeaderText="Acciones">
                                             <ItemTemplate>
-                                                <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                                                <div style="display:flex; gap:6px; flex-wrap:nowrap; align-items:center;">
                                                     <asp:Button ID="btnAprobarDirecto" runat="server" CommandName="AprobarRapido" CommandArgument='<%# ((GridViewRow)Container).RowIndex %>' CssClass="btn-action btn-approve" Text="Aprobar" OnClientClick="mostrarLoadingOverlay('Aprobando...');" />
                                                     <asp:Button ID="btnRechazarDirecto" runat="server" CommandName="RechazarRapido" CommandArgument='<%# ((GridViewRow)Container).RowIndex %>' CssClass="btn-action btn-reject" Text="Rechazar" OnClientClick="mostrarLoadingOverlay('Rechazando...');" />
                                                     <asp:Button ID="btnCompletarEvento" runat="server" CommandName="CompletarRapido" CommandArgument='<%# ((GridViewRow)Container).RowIndex %>' CssClass="btn-action btn-approve" Text="Completar" OnClientClick="mostrarLoadingOverlay('Completando...');" />
@@ -3885,7 +4555,7 @@
                     <div class="horarios-card horarios-card-blue horarios-daily-summary">
                         <div class="horarios-card-head">
                             <div class="horarios-card-title">
-                                <span class="horarios-card-icon">&#128204;</span>
+                                <span class="horarios-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></span>
                                 <div>
                                     <h3>Resumen del control diario</h3>
                                     <p>Indicadores para saber si el módulo está al día.</p>
@@ -3894,10 +4564,10 @@
                         </div>
                         <div class="horarios-metrics-grid">
                             <div class="horarios-kpi">
-                                <div class="horarios-kpi-main"><span class="horarios-kpi-icon">&#128338;</span><div><strong><%= TotalPersonalConHorario %></strong><span>Horarios configurados</span></div></div>
+                                <div class="horarios-kpi-main"><span class="horarios-kpi-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></span><div><strong><%= TotalPersonalConHorario %></strong><span>Horarios configurados</span></div></div>
                             </div>
                             <div class="horarios-kpi kpi-green">
-                                <div class="horarios-kpi-main"><span class="horarios-kpi-icon">&#128205;</span><div><strong><%= TotalMarcacionesMes %></strong><span>Marcaciones del mes</span></div></div>
+                                <div class="horarios-kpi-main"><span class="horarios-kpi-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></span><div><strong><%= TotalMarcacionesMes %></strong><span>Marcaciones del mes</span></div></div>
                             </div>
                         </div>
                         <div class="horarios-summary-list">
@@ -3921,7 +4591,7 @@
                     <div class="horarios-card horarios-card-teal">
                         <div class="horarios-card-head">
                             <div class="horarios-card-title">
-                                <span class="horarios-card-icon">&#127760;</span>
+                                <span class="horarios-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></span>
                                 <div>
                                     <h3>Fin de semana global</h3>
                                     <p>Fechas habilitadas para marcar fuera de semana.</p>
@@ -3984,7 +4654,7 @@
                     <div class="horarios-card horarios-card-green">
                         <div class="horarios-card-head">
                             <div class="horarios-card-title">
-                                <span class="horarios-card-icon">&#128100;</span>
+                                <span class="horarios-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
                                 <div>
                                     <h3>Configuración del colaborador</h3>
                                     <p>Sueldo base, entradas tempranas y tipo de horario asignado.</p>
@@ -4101,7 +4771,7 @@
                 <div id="cardHorarioSemanal" class="horarios-card horarios-card-purple">
                     <div class="horarios-card-head">
                         <div class="horarios-card-title">
-                            <span class="horarios-card-icon">&#128344;</span>
+                            <span class="horarios-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></span>
                             <div>
                                 <h3>Horario semanal del colaborador</h3>
                                 <p>Configura el horario regular por día o aplica el mismo horario de lunes a viernes.</p>
@@ -4203,7 +4873,7 @@
                     <div class="horarios-card horarios-card-blue">
                         <div class="horarios-card-head">
                             <div class="horarios-card-title">
-                                <span class="horarios-card-icon">&#128200;</span>
+                                <span class="horarios-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg></span>
                                 <div>
                                     <h3>Reportes de jornadas y diferencias</h3>
                                     <p>Genera reportes diarios o mensuales y exporta a Excel sin cambiar el flujo actual.</p>
@@ -4346,7 +5016,7 @@
                     <div class="horarios-card horarios-card-red">
                         <div class="horarios-card-head">
                             <div class="horarios-card-title">
-                                <span class="horarios-card-icon">&#129534;</span>
+                                <span class="horarios-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg></span>
                                 <div>
                                     <h3>Auditoría e historial de modificaciones</h3>
                                     <p>Traza de cambios en horarios, configuraciones y aprobaciones.</p>
@@ -4478,8 +5148,14 @@
                             <div class="field vestimenta-users-field">
                                 <label>Colaboradores</label>
                                 <div class="vestimenta-users-tools">
-                                    <button type="button" class="btn-action" onclick="toggleVestimentaChecks(true); return false;">Marcar todos</button>
-                                    <button type="button" class="btn-action btn-reject" onclick="toggleVestimentaChecks(false); return false;">Limpiar</button>
+                                    <button type="button" class="btn-action btn-vest-select-all" onclick="toggleVestimentaChecks(true); return false;">
+                                        <svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                                        <span>Marcar todos</span>
+                                    </button>
+                                    <button type="button" class="btn-action btn-vest-clear" onclick="toggleVestimentaChecks(false); return false;">
+                                        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+                                        <span>Limpiar</span>
+                                    </button>
                                 </div>
                                 <div class="vestimenta-users-panel">
                                     <asp:CheckBoxList ID="cblVestimentaUsuarios" runat="server" CssClass="vestimenta-users-list people-check-list" RepeatColumns="6" RepeatDirection="Horizontal" RepeatLayout="Table"></asp:CheckBoxList>
@@ -4535,6 +5211,7 @@
             <div class="admin-grid record-split-layout">
                 <div class="admin-card span-5">
                     <div class="card-header">
+                        <span class="eventos-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="12" y1="14" x2="12" y2="18"/><line x1="10" y1="16" x2="14" y2="16"/></svg></span>
                         <div>
                             <h3>Eventos administrativos</h3>
                             <p>Registra eventos simples para que aparezcan en el dashboard.</p>
@@ -4573,7 +5250,7 @@
                         <label>Motivo</label>
                         <asp:TextBox ID="txtMotivoEvento" runat="server" CssClass="admin-textarea" TextMode="MultiLine"></asp:TextBox>
                     </div>
-                    <div class="toolbar" style="margin-top:14px;">
+                    <div class="toolbar eventos-actions-bar">
                         <div class="toolbar-group">
                             <asp:Button ID="btnGuardarEvento" runat="server" CssClass="btn-primary-soft" Text="Guardar evento" OnClick="btnGuardarEvento_Click" />
                         </div>
@@ -4581,6 +5258,7 @@
                 </div>
                 <div class="admin-card span-7">
                     <div class="card-header">
+                        <span class="eventos-card-icon is-history" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><path d="m9 16 2 2 4-4"/></svg></span>
                         <div>
                             <h3>Historial de eventos</h3>
                             <p>Eventos registrados manualmente desde administrativo.</p>

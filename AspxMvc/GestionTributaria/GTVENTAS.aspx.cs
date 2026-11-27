@@ -481,6 +481,7 @@ namespace AspxMvc
         protected Label lblEstadoSinAnticipo;
         protected HiddenField hdnRequiereAuthSinAnticipo, hdnEstadoSinAnticipo, hdnMotivoSinAnticipo;
         protected Button btnSolicitarSinAnticipo, btnRefrescarEstadoSinAnticipo;
+        protected System.Web.UI.HtmlControls.HtmlButton btnAbrirModalSinAnticipo;
         private static bool? _gtClientesServiciosTieneCantidad;
         int contProceso = 0;
 
@@ -6582,12 +6583,15 @@ namespace AspxMvc
                     string condBorrador = (!datos.VentaDefinitivaRegistradaPendienteAnticipo && estadoTarifaRetencion != null && estadoTarifaRetencion.UltimaSolicitud != null && estadoTarifaRetencion.UltimaSolicitud.Borrador != null)
                         ? estadoTarifaRetencion.UltimaSolicitud.Borrador.CondicionPago
                         : datos.CondicionPagoActual;
+                    bool exentoSinAnt = GestionTributaria.VentaSinAnticipoAutorizacionService.UsuarioEstaExento(usuarioId);
                     bool sinAnticipoAprobado = !datos.VentaDefinitivaRegistradaPendienteAnticipo
                         && GestionTributaria.VentaSinAnticipoAutorizacionService.ObtenerEstadoParaVenta(ventaId).TieneAutorizacionAprobada;
-                    ddlCondiciones.SelectedValue = (condBorrador == CondicionContado || sinAnticipoAprobado) && ddlCondiciones.Items.FindByValue(CondicionContado) != null
+                    bool permiteSinAnticipo = sinAnticipoAprobado || exentoSinAnt || !EsVentaDefinitivaSinAnticipoRestringida();
+                    ddlCondiciones.SelectedValue = (condBorrador == CondicionContado && permiteSinAnticipo) && ddlCondiciones.Items.FindByValue(CondicionContado) != null
                         ? CondicionContado
                         : CondicionCredito;
                 }
+                AplicarRestriccionesPagoServicio();
                 calculoTotal();
                 ConfigurarNegociacionConNumeros();
                 ActualizarEstadoDocumentoFirmadoVentaDefinitiva(datos.DocumentoFirmado);
@@ -6873,7 +6877,13 @@ namespace AspxMvc
 
             if (resumen.UltimaSolicitud == null)
             {
-                pnlEstadoSinAnticipo.Visible = false;
+                pnlEstadoSinAnticipo.Visible = true;
+                pnlEstadoSinAnticipo.Style["background"] = "#eff6ff";
+                pnlEstadoSinAnticipo.Style["border"] = "1px solid #bfdbfe";
+                pnlEstadoSinAnticipo.Style["color"] = "#1e3a8a";
+                lblEstadoSinAnticipo.Text = "Para registrar esta venta SIN ANTICIPO requiere autorización del Coordinador Comercial.";
+                if (btnAbrirModalSinAnticipo != null) btnAbrirModalSinAnticipo.Visible = true;
+                if (btnRefrescarEstadoSinAnticipo != null) btnRefrescarEstadoSinAnticipo.Visible = false;
                 return;
             }
 
@@ -6886,6 +6896,7 @@ namespace AspxMvc
                 pnlEstadoSinAnticipo.Style["color"] = "#065f46";
                 lblEstadoSinAnticipo.Text = string.Format("SIN ANTICIPO AUTORIZADO (Solicitud #{0} aprobada por {1} el {2}).",
                     sol.SolicitudId, sol.UsuarioResolucionNombre ?? "Coordinador Comercial", sol.FechaResolucionTexto ?? "");
+                if (btnAbrirModalSinAnticipo != null) btnAbrirModalSinAnticipo.Visible = false;
                 if (btnRefrescarEstadoSinAnticipo != null) btnRefrescarEstadoSinAnticipo.Visible = false;
             }
             else if (resumen.TieneSolicitudPendiente)
@@ -6895,6 +6906,7 @@ namespace AspxMvc
                 pnlEstadoSinAnticipo.Style["color"] = "#92400e";
                 lblEstadoSinAnticipo.Text = string.Format("Solicitud #{0} PENDIENTE de aprobación del Coordinador Comercial (enviada el {1}). La venta se mantiene CON ANTICIPO.",
                     sol.SolicitudId, sol.FechaSolicitudTexto ?? "");
+                if (btnAbrirModalSinAnticipo != null) btnAbrirModalSinAnticipo.Visible = false;
                 if (btnRefrescarEstadoSinAnticipo != null) btnRefrescarEstadoSinAnticipo.Visible = true;
             }
             else
@@ -6905,6 +6917,7 @@ namespace AspxMvc
                 lblEstadoSinAnticipo.Text = string.Format("Solicitud #{0} RECHAZADA por {1} el {2}{3}. Debe continuar CON ANTICIPO.",
                     sol.SolicitudId, sol.UsuarioResolucionNombre ?? "Coordinador Comercial", sol.FechaResolucionTexto ?? "",
                     string.IsNullOrWhiteSpace(sol.MotivoRechazo) ? "" : (" · Motivo: " + sol.MotivoRechazo));
+                if (btnAbrirModalSinAnticipo != null) btnAbrirModalSinAnticipo.Visible = true;
                 if (btnRefrescarEstadoSinAnticipo != null) btnRefrescarEstadoSinAnticipo.Visible = false;
             }
         }

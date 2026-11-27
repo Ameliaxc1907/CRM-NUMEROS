@@ -2499,7 +2499,10 @@
                                     <asp:Button ID="btnSolicitarSinAnticipo" runat="server" OnClick="btnSolicitarSinAnticipo_Click" CausesValidation="False" UseSubmitBehavior="False" Style="display:none;" />
                                     <asp:Panel ID="pnlEstadoSinAnticipo" runat="server" Visible="False" Style="margin-top:8px;padding:10px 12px;border-radius:8px;font-size:12px;line-height:1.45;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
                                         <asp:Label ID="lblEstadoSinAnticipo" runat="server" Style="font-weight:600;"></asp:Label>
-                                        <asp:Button ID="btnRefrescarEstadoSinAnticipo" runat="server" Text="Actualizar estado" OnClick="btnRefrescarEstadoSinAnticipo_Click" CausesValidation="False" UseSubmitBehavior="False" Visible="False" CssClass="btn-modern" Style="padding:4px 10px;font-size:11px;" />
+                                        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                                            <button id="btnAbrirModalSinAnticipo" runat="server" type="button" visible="false" onclick="abrirModalAutorizacionSinAnticipo()" class="btn-modern" style="padding:5px 12px;font-size:11.5px;background:#1557c0;color:#fff;border:1px solid #1557c0;">Solicitar autorización sin anticipo</button>
+                                            <asp:Button ID="btnRefrescarEstadoSinAnticipo" runat="server" Text="Actualizar estado" OnClick="btnRefrescarEstadoSinAnticipo_Click" CausesValidation="False" UseSubmitBehavior="False" Visible="False" CssClass="btn-modern" Style="padding:4px 10px;font-size:11px;" />
+                                        </div>
                                     </asp:Panel>
                                 </asp:Panel>
                                 <asp:Panel ID="pnlDatosComprobante" runat="server" CssClass="sales-payment-details" Visible="False">
@@ -2617,6 +2620,63 @@
                                             setTimeout(recalcularAnticipoContratoDef, 150);
                                         }
                                     </script>
+                                </asp:Panel>
+                                <!-- NEGOCIACIÓN CON NÚMEROS (DEBAJO DE ANTICIPO ACORDADO) -->
+                                <asp:Panel ID="pnlNegociacionConNumeros" runat="server" Visible="false" style="grid-column: 1 / -1; margin: 10px 0 4px 0; padding: 11px 16px; background: #f0f9ff; border: 1px solid #bae6fd; border-left: 4px solid #1d4ed8; border-radius: 10px; width: 100%; box-sizing: border-box;">
+                                    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+                                        <div style="display:inline-flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                                            <input type="checkbox" id="chkNegociacionConNumeros" runat="server" class="native-check"
+                                                style="width:18px;height:18px;accent-color:#1d4ed8;cursor:pointer;margin:0;flex-shrink:0;"
+                                                onserverchange="chkNegociacionConNumeros_ServerChange"
+                                                onclick="var uid=this.name; setTimeout(function(){ __doPostBack(uid,''); }, 0);" />
+                                            <label for="<%= chkNegociacionConNumeros.ClientID %>" style="margin:0;cursor:pointer;display:inline-flex;align-items:baseline;gap:8px;flex-wrap:wrap;text-transform:none;">
+                                                <span style="font-weight:700;font-size:13.5px;color:#075985;">Negociaci&oacute;n con N&uacute;meros</span>
+                                                <span style="font-size:12px;color:#475569;font-weight:400;">· Autoriza descuento en liquidaci&oacute;n (Carta PDF)</span>
+                                            </label>
+                                        </div>
+                                        <div id="pnlNegociacionAcciones" runat="server" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                                            <asp:HyperLink ID="lnkDescargarAutorizacionNegociacion" runat="server" Visible="false" Target="_blank"
+                                                CssClass="btn-modern btn-primary"
+                                                style="padding:6px 12px;font-size:12px;text-decoration:none;display:inline-flex;align-items:center;gap:5px;background:#0369a1;color:#fff;border-radius:6px;font-weight:600;">
+                                                <i class="fa fa-file-pdf-o"></i> Descargar Autorizaci&oacute;n PDF
+                                            </asp:HyperLink>
+                                            <asp:Label ID="lblMensajeAutorizacionNegociacion" runat="server" style="font-size:12px;font-weight:600;"></asp:Label>
+                                        </div>
+                                    </div>
+
+                                    <asp:Panel ID="pnlAutorizacionFirmada" runat="server" Visible="false" style="margin-top:10px;padding-top:10px;border-top:1px dashed #93c5fd;">
+                                        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
+                                            <div style="flex:1 1 260px;">
+                                                <span style="display:block;font-size:12px;font-weight:700;color:#075985;">
+                                                    <i class="fa fa-shield"></i> Carta de autorizaci&oacute;n firmada (PDF obligatorio)
+                                                </span>
+                                                <span style="display:block;font-size:11px;color:#475569;">
+                                                    Suba el PDF firmado por el cliente. Se respalda autom&aacute;ticamente en Cliente 360 y en el expediente de devoluci&oacute;n.
+                                                </span>
+                                            </div>
+
+                                            <asp:Panel ID="pnlCargaAutorizacionFirmada" runat="server" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                                                <asp:FileUpload ID="fuAutorizacionFirmada" runat="server" accept=".pdf,application/pdf"
+                                                    style="font-size:12px;max-width:260px;padding:4px;border:1px solid #93c5fd;border-radius:6px;background:#fff;" />
+                                                <asp:Button ID="btnSubirAutorizacionFirmada" runat="server" Text="Subir PDF firmado"
+                                                    OnClick="btnSubirAutorizacionFirmada_Click" CausesValidation="False"
+                                                    CssClass="btn-modern btn-primary"
+                                                    style="padding:6px 14px;font-size:12px;font-weight:600;background:#0284c7;color:#fff;border:none;border-radius:6px;cursor:pointer;" />
+                                            </asp:Panel>
+
+                                            <asp:Panel ID="pnlAutorizacionFirmadaExistente" runat="server" Visible="false" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#ecfdf5;border:1px solid #6ee7b7;padding:6px 12px;border-radius:6px;">
+                                                <span style="font-size:12px;font-weight:700;color:#047857;">
+                                                    <i class="fa fa-check-circle"></i> Respaldado en Cliente 360:
+                                                </span>
+                                                <asp:Label ID="lblNombreAutorizacionFirmada" runat="server" style="font-size:12px;color:#065f46;font-weight:600;"></asp:Label>
+                                                <asp:HyperLink ID="lnkDescargarAutorizacionFirmada" runat="server" Target="_blank"
+                                                    style="font-size:12px;font-weight:700;color:#0369a1;text-decoration:underline;margin-left:4px;">
+                                                    Ver PDF
+                                                </asp:HyperLink>
+                                            </asp:Panel>
+                                        </div>
+                                        <asp:Label ID="lblMensajeAutorizacionFirmada" runat="server" style="display:block;margin-top:6px;font-size:12px;"></asp:Label>
+                                    </asp:Panel>
                                 </asp:Panel>
                                 <asp:Panel ID="pnlAnticipoPagoDevolucion" runat="server" CssClass="sales-payment-details" Visible="False" style="margin-top:10px; grid-column: 1 / -1;">
                                     <div style="grid-column: 1 / -1; font-size: 12px; font-weight: 700; text-transform: uppercase; color: #075985; letter-spacing: .04em;">
@@ -4352,7 +4412,7 @@
                         <asp:Button ID="btnAgregarOtroServicio" runat="server" Text="+ Agregar otro servicio"
                             OnClick="btnAgregarOtroServicio_Click" CssClass="btn-add-another-service" />
 
-                        <asp:Panel ID="pnlDocumentoFirmadoVentaDefinitiva" runat="server" Visible="False" style="margin: 14px 0 10px 0; padding: 16px 18px; background: #f8fbff; border: 1px solid #bfdbfe; border-radius: 10px;">
+                        <asp:Panel ID="pnlDocumentoFirmadoVentaDefinitiva" runat="server" Visible="False" style="margin: 12px 0 14px 0; padding: 18px 20px; background: #f8fbff; border: 1px solid #bfdbfe; border-radius: 12px; width: 100%; box-sizing: border-box;">
                             <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid #dbeafe;">
                                 <div>
                                     <span style="font-size:13.5px;font-weight:800;letter-spacing:.04em;color:#075985;text-transform:uppercase;">DOCUMENTACI&Oacute;N Y RESPALDOS DE LA VENTA</span>
@@ -4403,7 +4463,7 @@
                                         <asp:Button ID="btnSubirDocumentoDevolucion" runat="server" Text="Guardar documentos en expediente" CssClass="btn-modern btn-primary" OnClick="btnSubirDocumentoDevolucion_Click" CausesValidation="False" Visible="false" />
                                     </div>
                                 </div>
-                                <span style="display:block;font-size:11px;color:#64748b;margin-top:6px;">Seleccione el tipo y agregue una fila por cada archivo. Los archivos agregados se guardar\u00e1n autom&aacute;ticamente en el expediente al registrar la venta.</span>
+                                <span style="display:block;font-size:11px;color:#64748b;margin-top:6px;">Seleccione el tipo y agregue una fila por cada archivo. Los archivos agregados se guardar&aacute;n autom&aacute;ticamente en el expediente al registrar la venta.</span>
                                 <div id="divDocumentosDevolucionPendientes" style="display:grid;gap:8px;margin-top:10px;"></div>
                                 <asp:Label ID="lblMensajeDocDevolucion" runat="server" style="display:block;margin-top:6px;font-size:12px;font-weight:600;color:#0369a1;"></asp:Label>
 
@@ -4477,7 +4537,7 @@
                                 </div>
 
                                 <!-- Verificación de Datos del Cliente (Consulta SRI + CRM) -->
-                                <asp:Panel ID="pnlDatosSriContrato" runat="server" Visible="False" style="background:#ffffff;border:1px solid #cbd5e1;border-radius:8px;padding:12px 14px;margin-bottom:12px;">
+                                <asp:Panel ID="pnlDatosSriContrato" runat="server" Visible="False" style="display:none;background:#ffffff;border:1px solid #cbd5e1;border-radius:8px;padding:12px 14px;margin-bottom:12px;">
                                     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
                                         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
                                             <span style="font-size:12.5px;font-weight:800;color:#0f172a;text-transform:uppercase;">DATOS DEL CLIENTE — CONSULTA SRI</span>
@@ -4585,65 +4645,6 @@
                                         <asp:HyperLink ID="hlDescargarContratoFirmado" runat="server" Target="_blank" Text="Ver / Descargar contrato firmado" style="display:inline-block;padding:6px 12px;border-radius:6px;background:#047857;color:#ffffff;font-size:12px;font-weight:700;text-decoration:none;" />
                                     </asp:Panel>
                                 </div>
-                            </asp:Panel>
-
-                            <!-- BLOQUE C: DOCUMENTOS ADICIONALES Y NEGOCIACIÓN -->
-                            <asp:Panel ID="pnlNegociacionConNumeros" runat="server" Visible="false" style="padding:12px 14px;background:#ffffff;border:1px solid #cbd5e1;border-radius:8px;">
-                                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
-                                    <span style="font-size:12.5px;font-weight:800;letter-spacing:.03em;color:#0f172a;text-transform:uppercase;">C. Documentos adicionales y negociaci&oacute;n</span>
-                                    <span style="font-size:11px;color:#64748b;font-weight:600;">Carta de Autorizaci&oacute;n (&uacute;nica carga)</span>
-                                </div>
-                                <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
-                                    <label class="custom-checkbox-wrapper" for="chkNegociacionConNumeros" style="margin:0;cursor:pointer;">
-                                        <input type="checkbox" id="chkNegociacionConNumeros" runat="server" class="native-check"
-                                            onserverchange="chkNegociacionConNumeros_ServerChange"
-                                            onclick="setTimeout(function(){ __doPostBack('ctl00$MainContent$chkNegociacionConNumeros',''); }, 0);" />
-                                        <span class="check-box-visual"></span>
-                                        <span class="check-label-text" style="font-weight:700;color:#0f172a;">Negociaci&oacute;n con N&uacute;meros</span>
-                                    </label>
-                                    <div id="pnlNegociacionAcciones" runat="server" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-                                        <asp:HyperLink ID="lnkDescargarAutorizacionNegociacion" runat="server" Visible="false" Target="_blank"
-                                            CssClass="btn-modern btn-primary"
-                                            style="padding:6px 14px;font-size:12px;text-decoration:none;display:inline-flex;align-items:center;gap:6px;background:#0369a1;color:#fff;border-radius:6px;font-weight:600;">
-                                            <i class="fa fa-file-pdf-o"></i> Descargar Autorizaci&oacute;n PDF
-                                        </asp:HyperLink>
-                                        <asp:Label ID="lblMensajeAutorizacionNegociacion" runat="server" style="font-size:12px;font-weight:600;"></asp:Label>
-                                    </div>
-                                </div>
-
-                                <asp:Panel ID="pnlAutorizacionFirmada" runat="server" Visible="false" style="margin-top:10px;padding-top:10px;border-top:1px dashed #cbd5e1;">
-                                    <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
-                                        <div style="flex:1 1 260px;">
-                                            <span style="display:block;font-size:12px;font-weight:700;color:#075985;">
-                                                <i class="fa fa-shield"></i> Carta de autorizaci&oacute;n firmada (PDF obligatorio)
-                                            </span>
-                                            <span style="display:block;font-size:11px;color:#475569;">
-                                                Suba el PDF firmado por el cliente. Se respalda autom&aacute;ticamente en Cliente 360 y en el expediente de devoluci&oacute;n.
-                                            </span>
-                                        </div>
-
-                                        <asp:Panel ID="pnlCargaAutorizacionFirmada" runat="server" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                                            <asp:FileUpload ID="fuAutorizacionFirmada" runat="server" accept=".pdf,application/pdf"
-                                                style="font-size:12px;max-width:260px;padding:4px;border:1px solid #93c5fd;border-radius:6px;background:#fff;" />
-                                            <asp:Button ID="btnSubirAutorizacionFirmada" runat="server" Text="Subir PDF firmado"
-                                                OnClick="btnSubirAutorizacionFirmada_Click" CausesValidation="False"
-                                                CssClass="btn-modern btn-primary"
-                                                style="padding:6px 14px;font-size:12px;font-weight:600;background:#0284c7;color:#fff;border:none;border-radius:6px;cursor:pointer;" />
-                                        </asp:Panel>
-
-                                        <asp:Panel ID="pnlAutorizacionFirmadaExistente" runat="server" Visible="false" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#ecfdf5;border:1px solid #6ee7b7;padding:6px 12px;border-radius:6px;">
-                                            <span style="font-size:12px;font-weight:700;color:#047857;">
-                                                <i class="fa fa-check-circle"></i> Respaldado en Cliente 360:
-                                            </span>
-                                            <asp:Label ID="lblNombreAutorizacionFirmada" runat="server" style="font-size:12px;color:#065f46;font-weight:600;"></asp:Label>
-                                            <asp:HyperLink ID="lnkDescargarAutorizacionFirmada" runat="server" Target="_blank"
-                                                style="font-size:12px;font-weight:700;color:#0369a1;text-decoration:underline;margin-left:4px;">
-                                                Ver PDF
-                                            </asp:HyperLink>
-                                        </asp:Panel>
-                                    </div>
-                                    <asp:Label ID="lblMensajeAutorizacionFirmada" runat="server" style="display:block;margin-top:6px;font-size:12px;"></asp:Label>
-                                </asp:Panel>
                             </asp:Panel>
 
                             <script type="text/javascript">

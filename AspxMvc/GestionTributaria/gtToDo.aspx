@@ -8,7 +8,7 @@
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
     <title>Gestión de Tareas</title>
     <script>(function(){try{var t=localStorage.getItem('crm-theme');if(t!=='dark'&&t!=='light'&&window.top&&window.top!==window){try{t=window.top.document.documentElement.getAttribute('data-theme');}catch(e){}}t=(t==='dark')?'dark':'light';document.documentElement.setAttribute('data-theme',t);document.documentElement.style.colorScheme=t;}catch(e){document.documentElement.setAttribute('data-theme','light');}})();</script>
-    <link href="~/Content/crm-dark-theme.css?v=20261119-darkfix" rel="stylesheet" runat="server" />
+    <link href="~/Content/crm-dark-theme.css?v=20261127-dark-v4" rel="stylesheet" runat="server" />
     <script src="../Scripts/crm-theme.js?v=20261118-v2"></script>
     <style>
         .dashboard-wrapper {

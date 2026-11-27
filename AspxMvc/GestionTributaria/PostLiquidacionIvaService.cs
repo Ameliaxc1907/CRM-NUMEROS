@@ -809,7 +809,11 @@ INNER JOIN dbo.CLIENTES C ON C.codCliente = F.ClienteId
 INNER JOIN dbo.GTSERVICIOS S ON S.idServicio = F.ServicioId
 LEFT JOIN dbo.GTCLIENTESSERVICIOS SV ON SV.sec = F.VentaId
 LEFT JOIN dbo.Usuario UV ON UV.usu_secuencial = F.VendedorAsignadoId
-WHERE (@est = '' OR F.EstadoLiquidacion = @est)
+WHERE (
+    @est = ''
+    OR (@est = 'PENDIENTES_COMERCIAL' AND F.EstadoLiquidacion IN ('PENDIENTE_COMERCIAL', 'LIQUIDACION_CORREGIDA', 'ENVIADA_CLIENTE', 'ACEPTADA_CLIENTE'))
+    OR (@est <> 'PENDIENTES_COMERCIAL' AND F.EstadoLiquidacion = @est)
+)
   AND (@soloMios = 0 OR F.VendedorAsignadoId = @u OR @esAdmin = 1)
   AND (@txt = '' OR C.nombreRazonSocial LIKE @patron
        OR ISNULL(C.numeroIdentificacion, '') LIKE @patron

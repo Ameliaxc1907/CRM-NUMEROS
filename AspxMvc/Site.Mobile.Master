@@ -1,4 +1,4 @@
-<%@ Master Language="C#" AutoEventWireup="true" CodeBehind="Site.Mobile.master.cs" Inherits="AspxMvc.Site_Mobile" %>
+﻿<%@ Master Language="C#" AutoEventWireup="true" CodeBehind="Site.Mobile.master.cs" Inherits="AspxMvc.Site_Mobile" %>
 <%@ Register Src="~/ViewSwitcher.ascx" TagPrefix="friendlyUrls" TagName="ViewSwitcher" %>
 
 <!DOCTYPE html>
@@ -8,7 +8,7 @@
     <title><%: string.IsNullOrWhiteSpace(Page.Title) ? "Números Asesores" : Page.Title %></title>
     <script>(function(){try{var t=localStorage.getItem('crm-theme');t=(t==='dark')?'dark':'light';document.documentElement.setAttribute('data-theme',t);document.documentElement.style.colorScheme=t;}catch(e){document.documentElement.setAttribute('data-theme','light');}})();</script>
     <link href="~/Content/app-loader.css?v=20260518a" rel="stylesheet" runat="server" />
-    <link href="~/Content/crm-dark-theme.css?v=20261119-darkfix" rel="stylesheet" runat="server" />
+    <link href="~/Content/crm-dark-theme.css?v=20261127-dark-v4" rel="stylesheet" runat="server" />
     <asp:ContentPlaceHolder runat="server" ID="HeadContent" />
 </head>
 <body>

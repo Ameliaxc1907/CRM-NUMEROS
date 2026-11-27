@@ -8,18 +8,33 @@ namespace AspxMvc.Clases
     public static class AccesoAdministrador
     {
         public const int TipoUsuarioAdministrador = 1;
+        public const int TipoUsuarioGerenciaGeneral = 13;
         public const string ConsultaUsuariosActivos = "SELECT usu_nombre,usu_secuencial FROM Usuario WHERE usu_estado='A' ORDER BY usu_nombre";
 
         public static bool Actual
         {
             get
             {
-                var sesion = HttpContext.Current == null ? null : HttpContext.Current.Session;
-                int usuario, perfil;
-                return sesion != null && !string.IsNullOrWhiteSpace(Convert.ToString(sesion["userName"]))
-                    && int.TryParse(Convert.ToString(sesion["userId"]), out usuario) && usuario > 0
-                    && int.TryParse(Convert.ToString(sesion["tipouser"]), out perfil) && perfil == TipoUsuarioAdministrador;
+                return TienePerfilEnSesion(TipoUsuarioAdministrador);
             }
+        }
+
+        public static bool PuedeGestionarNegociaciones
+        {
+            get
+            {
+                return TienePerfilEnSesion(TipoUsuarioAdministrador)
+                    || TienePerfilEnSesion(TipoUsuarioGerenciaGeneral);
+            }
+        }
+
+        private static bool TienePerfilEnSesion(int tipoPerfil)
+        {
+            var sesion = HttpContext.Current == null ? null : HttpContext.Current.Session;
+            int usuario, perfil;
+            return sesion != null && !string.IsNullOrWhiteSpace(Convert.ToString(sesion["userName"]))
+                && int.TryParse(Convert.ToString(sesion["userId"]), out usuario) && usuario > 0
+                && int.TryParse(Convert.ToString(sesion["tipouser"]), out perfil) && perfil == tipoPerfil;
         }
 
         public static bool EsAdministrador(Datos.DB_9AE444_facturacionAvEntities db, int usuario)

@@ -75,9 +75,12 @@ namespace AspxMvc.Clases
                     "gestiontributaria/xperticia360.aspx",
                     "gestiontributaria/liquidaciones.aspx"
                 };
-                if (AccesoAdministrador.Actual)
+                if (AccesoAdministrador.PuedeGestionarNegociaciones)
                 {
                     rutasPermitidas.Add("gestiontributaria/notasnegociaciones.aspx");
+                }
+                if (AccesoAdministrador.Actual)
+                {
                     rutasPermitidas.Add("gestiontributaria/liquidaciones.aspx");
                 }
             }
@@ -393,9 +396,11 @@ namespace AspxMvc.Clases
             }
         }
 
-        public static void CompletarNotasNegociaciones(DataTable menu)
+        public static void CompletarNotasNegociaciones(DataTable menu, string modulo = null)
         {
-            if (!AccesoAdministrador.Actual)
+            if (menu == null) return;
+
+            if (!AccesoAdministrador.PuedeGestionarNegociaciones)
             {
                 for (int i = menu.Rows.Count - 1; i >= 0; i--)
                 {

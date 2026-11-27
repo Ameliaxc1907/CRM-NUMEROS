@@ -371,8 +371,8 @@ ORDER BY FechaNegociacion DESC, Id DESC;", cn))
 
         public static void GuardarBolsaNegociacion(BolsaNegociacionDto item, int usuario)
         {
-            if (!AccesoAdministrador.Actual)
-                throw new UnauthorizedAccessException("Acceso exclusivo para el administrador.");
+            if (!AccesoAdministrador.PuedeGestionarNegociaciones)
+                throw new UnauthorizedAccessException("Acceso exclusivo para Administración o Gerencia General.");
 
             if (item == null) throw new ArgumentNullException("item");
             if (string.IsNullOrWhiteSpace(item.LiquidacionId))
@@ -1410,7 +1410,7 @@ WHERE EstadoLiquidacion IN ('CORRECCION_SOLICITADA', 'EN_CORRECCION_COBRANZAS')
         public static ResumenControlOperativoDto ObtenerResumenControlOperativo()
         {
             if (HttpContext.Current != null
-                && !AccesoAdministrador.Actual
+                && !AccesoAdministrador.PuedeGestionarNegociaciones
                 && !CobranzaAuthorization.PuedeGestionar(HttpContext.Current.Session))
             {
                 throw new UnauthorizedAccessException("Acceso no autorizado para consultar Control Operativo de Liquidaciones.");
@@ -1968,8 +1968,8 @@ WHERE cs.idCliente IN (SELECT DISTINCT idCliente FROM dbo.GTSEGUIMIENTOTRAMITES 
 
         public static void GuardarLiquidacionYPagos(NotaNegociacionDto dto, int usuario, bool cerrar)
         {
-            if (!AccesoAdministrador.Actual && (cerrar || !CobranzaAuthorization.PuedeGestionar(HttpContext.Current == null ? null : HttpContext.Current.Session)))
-                throw new UnauthorizedAccessException("La preparación de liquidaciones corresponde a Cobranza o Administración.");
+            if (!AccesoAdministrador.PuedeGestionarNegociaciones && (cerrar || !CobranzaAuthorization.PuedeGestionar(HttpContext.Current == null ? null : HttpContext.Current.Session)))
+                throw new UnauthorizedAccessException("La preparación de liquidaciones corresponde a Cobranza, Administración o Gerencia General.");
 
             if (dto == null) throw new ArgumentNullException("dto");
             if (dto.TramiteId <= 0)
@@ -2047,11 +2047,11 @@ WHERE cs.idCliente IN (SELECT DISTINCT idCliente FROM dbo.GTSEGUIMIENTOTRAMITES 
                 cn.Open();
                 using (var tx = cn.BeginTransaction())
                 {
-                    using (var permiso = new SqlCommand("SELECT COUNT(*) FROM dbo.Usuario WHERE usu_secuencial=@usuario AND usu_estado='A' AND tipoUsuario IN (1,14);", cn, tx))
+                    using (var permiso = new SqlCommand("SELECT COUNT(*) FROM dbo.Usuario WHERE usu_secuencial=@usuario AND usu_estado='A' AND tipoUsuario IN (1,13,14);", cn, tx))
                     {
                         permiso.Parameters.AddWithValue("@usuario", usuario);
                         if (Convert.ToInt32(permiso.ExecuteScalar()) != 1)
-                            throw new UnauthorizedAccessException("El usuario activo debe pertenecer a Cobranza o Administración.");
+                            throw new UnauthorizedAccessException("El usuario activo debe pertenecer a Cobranza, Administración o Gerencia General.");
                     }
                     ValidarDeudasLiquidacion(cn, tx, dto);
                     using (var cmd = new SqlCommand(@"
@@ -2781,8 +2781,8 @@ WHERE cs.idCliente = @cli
 
         public static void GuardarResolucionYNegociacion(NotaNegociacionDto dto, int usuario)
         {
-            if (!AccesoAdministrador.Actual)
-                throw new UnauthorizedAccessException("Acceso exclusivo para el administrador.");
+            if (!AccesoAdministrador.PuedeGestionarNegociaciones)
+                throw new UnauthorizedAccessException("Acceso exclusivo para Administración o Gerencia General.");
 
             if (dto == null) throw new ArgumentNullException("dto");
             if (dto.TramiteId <= 0)
@@ -3000,8 +3000,8 @@ VALUES (@sec, 'NEGOCIACION_ADMIN', @logMensaje);", cn, tx))
 
         public static void GuardarCierre(int tramiteId, DateTime? fechaAcreditacion, int usuario)
         {
-            if (!AccesoAdministrador.Actual)
-                throw new UnauthorizedAccessException("Acceso exclusivo para el administrador.");
+            if (!AccesoAdministrador.PuedeGestionarNegociaciones)
+                throw new UnauthorizedAccessException("Acceso exclusivo para Administración o Gerencia General.");
 
             if (tramiteId <= 0) throw new InvalidOperationException("Trámite no válido.");
 

@@ -35,163 +35,171 @@ html[data-theme="light"] {
    1. PALETA OFICIAL MODO OSCURO Y REMAPEO DE VARIABLES POR MÓDULO
    ========================================================================== */
 html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) {
-    --crm-bg-main: #121820;
-    --crm-bg-content: #1A2330;
-    --crm-bg-card: #202C3A;
-    --crm-bg-surface-2: #273547;
-    --crm-bg-elevated: #2C3C50;
-    --crm-bg-input: #16202C;
-    --crm-border: #3A4859;
-    --crm-border-strong: #52657C;
+    --crm-bg-main: #0B111B;
+    --crm-bg-content: #111C2A;
+    --crm-bg-topbar: #182638;
+    --crm-bg-sidebar: #172438;
+    --crm-bg-sidebar-end: #1B2B40;
+    --crm-bg-card: #1B2B3E;
+    --crm-bg-card-hover: #22354C;
+    --crm-bg-surface-2: #26394F;
+    --crm-bg-elevated: #30445C;
+    --crm-bg-section-header: #263E58;
+    --crm-bg-section-body: #30445C;
+    --crm-bg-input: #111D2C;
+    --crm-bg-input-focus: #16263A;
+    --crm-border: #455B73;
+    --crm-border-strong: #526982;
+    --crm-text-heading: #F8FAFC;
     --crm-text-primary: #F1F5F9;
-    --crm-text-secondary: #B8C4D3;
-    --crm-text-aux: #AAB8C8;
+    --crm-text-secondary: #C3D0DF;
+    --crm-text-aux: #94A3B8;
     --crm-text-table: #E2EAF3;
     --crm-text-link: #70B1F0;
     --crm-text-link-hover: #93C5FD;
-    --crm-text-placeholder: #8291A3;
-    --crm-text-disabled: #8291A3;
-    --crm-brand-blue: #4D9BE8;
-    --crm-brand-blue-hover: #70B1F0;
-    --crm-brand-blue-soft: rgba(77, 155, 232, 0.18);
+    --crm-text-placeholder: #8A9EB5;
+    --crm-text-disabled: #6E8299;
+    --crm-brand-blue: #3B82F6;
+    --crm-brand-blue-hover: #60A5FA;
+    --crm-brand-blue-soft: rgba(59, 130, 246, 0.22);
     --crm-success: #43B581;
-    --crm-success-soft: rgba(67, 181, 129, 0.18);
+    --crm-success-soft: rgba(67, 181, 129, 0.20);
     --crm-warning: #E9B44C;
-    --crm-warning-soft: rgba(233, 180, 76, 0.18);
+    --crm-warning-soft: rgba(233, 180, 76, 0.20);
     --crm-danger: #E66B73;
-    --crm-danger-soft: rgba(230, 107, 115, 0.18);
+    --crm-danger-soft: rgba(230, 107, 115, 0.20);
     --crm-info: #65A9E8;
-    --crm-info-soft: rgba(101, 169, 232, 0.18);
+    --crm-info-soft: rgba(101, 169, 232, 0.20);
 
-    --corp-bg: #121820;
-    --corp-bg-deep: #0E141B;
-    --corp-surface: #202C3A;
-    --corp-surface-soft: #273547;
-    --corp-border: #3A4859;
-    --corp-border-strong: #52657C;
+    --corp-bg: #0D131D;
+    --corp-bg-deep: #090E16;
+    --corp-surface: #26374C;
+    --corp-surface-soft: #30445C;
+    --corp-border: #35485E;
+    --corp-border-strong: #465C75;
     --corp-text: #F1F5F9;
-    --corp-muted: #B8C4D3;
+    --corp-muted: #B8C7D9;
     --corp-primary: #4D9BE8;
     --corp-primary-dark: #70B1F0;
-    --corp-primary-soft: rgba(77, 155, 232, 0.18);
+    --corp-primary-soft: rgba(77, 155, 232, 0.22);
     --corp-accent: #43B581;
-    --corp-accent-soft: rgba(67, 181, 129, 0.18);
+    --corp-accent-soft: rgba(67, 181, 129, 0.20);
     --corp-warning: #E9B44C;
-    --corp-warning-soft: rgba(233, 180, 76, 0.18);
+    --corp-warning-soft: rgba(233, 180, 76, 0.20);
     --corp-danger: #E66B73;
     --corp-success: #43B581;
-    --corp-shadow: 0 18px 46px rgba(0, 0, 0, 0.45);
-    --corp-shadow-soft: 0 10px 26px rgba(0, 0, 0, 0.32);
+    --corp-shadow: 0 18px 46px rgba(0, 0, 0, 0.50);
+    --corp-shadow-soft: 0 10px 26px rgba(0, 0, 0, 0.36);
     --corp-focus: 0 0 0 3px rgba(77, 155, 232, 0.35);
 
-    --field-border: #52657C;
+    --field-border: #465C75;
     --field-border-hover: #70B1F0;
-    --field-bg: #16202C;
-    --field-bg-soft: #1A2330;
+    --field-bg: #172537;
+    --field-bg-soft: #1D2E44;
     --field-focus: rgba(77, 155, 232, 0.28);
-    --field-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.25);
-    --field-shadow-hover: 0 6px 14px rgba(0, 0, 0, 0.25);
+    --field-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.28);
+    --field-shadow-hover: 0 6px 14px rgba(0, 0, 0, 0.28);
     --field-shadow-focus: 0 0 0 3px rgba(77, 155, 232, 0.28);
 
-    --home-navy: #F1F5F9;
+    --home-navy: #F8FAFC;
     --home-blue: #4D9BE8;
     --home-blue-strong: #70B1F0;
-    --home-surface: #202C3A;
-    --home-background: #121820;
-    --home-border: #3A4859;
+    --home-surface: #26374C;
+    --home-background: #0D131D;
+    --home-border: #465C75;
     --home-text: #F1F5F9;
-    --home-muted: #B8C4D3;
+    --home-muted: #B8C7D9;
     --home-success: #43B581;
     --home-danger: #E66B73;
-    --home-shadow: 0 14px 34px rgba(0, 0, 0, 0.4);
+    --home-shadow: 0 14px 34px rgba(0, 0, 0, 0.45);
 
     --primary: #4D9BE8;
     --primary-dark: #70B1F0;
     --accent: #43B581;
     --danger: #E66B73;
     --danger-hover: #F0858C;
-    --danger-light: rgba(230, 107, 115, 0.18);
+    --danger-light: rgba(230, 107, 115, 0.20);
     --success: #43B581;
     --success-hover: #5AC493;
-    --success-light: rgba(67, 181, 129, 0.18);
+    --success-light: rgba(67, 181, 129, 0.20);
     --warning: #E9B44C;
-    --warning-light: rgba(233, 180, 76, 0.18);
+    --warning-light: rgba(233, 180, 76, 0.20);
     --ink: #F1F5F9;
-    --muted: #B8C4D3;
-    --line: #3A4859;
-    --panel: #202C3A;
-    --bg-gray: #121820;
-    --surface: #202C3A;
-    --bg: #121820;
-    --page: #121820;
-    --navy: #F1F5F9;
+    --muted: #B8C7D9;
+    --line: #35485E;
+    --panel: #26374C;
+    --bg-gray: #0D131D;
+    --surface: #26374C;
+    --bg: #0D131D;
+    --page: #0D131D;
+    --navy: #F8FAFC;
     --blue: #4D9BE8;
-    --blue-soft: rgba(77, 155, 232, 0.18);
-    --blue-900: #F1F5F9;
+    --blue-soft: rgba(77, 155, 232, 0.22);
+    --blue-900: #F8FAFC;
     --blue-800: #93C5FD;
     --blue-700: #4D9BE8;
-    --blue-100: rgba(77, 155, 232, 0.18);
-    --blue-050: #273547;
+    --blue-100: rgba(77, 155, 232, 0.22);
+    --blue-050: #30445C;
     --green: #43B581;
-    --green-soft: rgba(67, 181, 129, 0.18);
+    --green-soft: rgba(67, 181, 129, 0.20);
     --amber: #E9B44C;
-    --amber-soft: rgba(233, 180, 76, 0.18);
+    --amber-soft: rgba(233, 180, 76, 0.20);
     --red: #E66B73;
-    --red-soft: rgba(230, 107, 115, 0.18);
+    --red-soft: rgba(230, 107, 115, 0.20);
     --violet: #A78BFA;
-    --violet-soft: rgba(167, 139, 250, 0.18);
-    --border-color: #3A4859;
-    --shadow: 0 18px 46px rgba(0, 0, 0, 0.42);
+    --violet-soft: rgba(167, 139, 250, 0.20);
+    --border-color: #465C75;
+    --shadow: 0 18px 46px rgba(0, 0, 0, 0.45);
 
-    --fa-navy: #F1F5F9;
+    --fa-navy: #F8FAFC;
     --fa-navy-2: #CBD5E1;
     --fa-blue: #4D9BE8;
     --fa-blue-strong: #70B1F0;
-    --fa-blue-soft: rgba(77, 155, 232, 0.18);
-    --fa-sky: #1A2330;
+    --fa-blue-soft: rgba(77, 155, 232, 0.22);
+    --fa-sky: #131D2A;
     --fa-gold: #E9B44C;
-    --fa-gold-soft: rgba(233, 180, 76, 0.18);
+    --fa-gold-soft: rgba(233, 180, 76, 0.20);
     --fa-ink: #F1F5F9;
-    --fa-muted: #B8C4D3;
-    --fa-border: #3A4859;
-    --fa-border-strong: #52657C;
-    --fa-white: #202C3A;
+    --fa-muted: #B8C7D9;
+    --fa-border: #35485E;
+    --fa-border-strong: #465C75;
+    --fa-white: #26374C;
     --fa-danger: #E66B73;
 
     --cob-blue: #4D9BE8;
-    --cob-navy: #F1F5F9;
-    --cob-border: #3A4859;
-    --cob-muted: #B8C4D3;
-    --cob-bg: #1A2330;
+    --cob-navy: #F8FAFC;
+    --cob-border: #465C75;
+    --cob-muted: #B8C7D9;
+    --cob-bg: #131D2A;
     --cartera-blue: #4D9BE8;
-    --cartera-navy: #F1F5F9;
-    --cartera-border: #3A4859;
-    --cartera-muted: #B8C4D3;
-    --cartera-bg: #1A2330;
-    --kpi-navy: #F1F5F9;
+    --cartera-navy: #F8FAFC;
+    --cartera-border: #465C75;
+    --cartera-muted: #B8C7D9;
+    --cartera-bg: #131D2A;
+    --kpi-navy: #F8FAFC;
     --kpi-blue: #4D9BE8;
-    --kpi-blue-soft: rgba(77, 155, 232, 0.18);
-    --kpi-border: #3A4859;
-    --kpi-muted: #B8C4D3;
+    --kpi-blue-soft: rgba(77, 155, 232, 0.22);
+    --kpi-border: #465C75;
+    --kpi-muted: #B8C7D9;
 
     --sales-blue: #4D9BE8;
     --sales-blue-dark: #70B1F0;
-    --sales-blue-soft: rgba(77, 155, 232, 0.18);
-    --sales-line: #3A4859;
+    --sales-blue-soft: rgba(77, 155, 232, 0.22);
+    --sales-line: #465C75;
     --sales-ink: #F1F5F9;
-    --sales-muted: #B8C4D3;
+    --sales-muted: #B8C7D9;
 
-    --rrhh-navy: #F1F5F9;
+    --rrhh-navy: #F8FAFC;
     --rrhh-blue: #4D9BE8;
-    --rrhh-border: #3A4859;
-    --rrhh-soft: #273547;
-    --rrhh-muted: #B8C4D3;
-    --corp-navy: #F1F5F9;
+    --rrhh-border: #465C75;
+    --rrhh-soft: #30445C;
+    --rrhh-muted: #B8C7D9;
+    --corp-navy: #F8FAFC;
     --corp-blue: #4D9BE8;
     --corp-blue-dark: #70B1F0;
     --corp-blue-hover: #93C5FD;
-    --corp-soft: rgba(77, 155, 232, 0.18);
-    --corp-soft-2: #273547;
+    --corp-soft: rgba(77, 155, 232, 0.22);
+    --corp-soft-2: #30445C;
 
     color-scheme: dark;
 }
@@ -310,11 +318,11 @@ html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) body.flow-report-c
 html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .modern-app-body {
     background: var(--crm-bg-main) !important;
     background-image:
-        radial-gradient(circle at 8% 0%, rgba(77, 155, 232, 0.08), transparent 30%),
-        radial-gradient(circle at 100% 8%, rgba(67, 181, 129, 0.06), transparent 28%),
-        linear-gradient(180deg, #121820 0%, #151D27 100%) !important;
+        radial-gradient(circle at 8% 0%, rgba(59, 130, 246, 0.08), transparent 30%),
+        radial-gradient(circle at 100% 8%, rgba(67, 181, 129, 0.05), transparent 28%),
+        linear-gradient(180deg, #0B111B 0%, #111C2A 100%) !important;
     color: var(--crm-text-primary) !important;
-    scrollbar-color: #4A5A70 #161F2A;
+    scrollbar-color: #526982 #111C2A;
 }
 
 html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-shell,
@@ -360,7 +368,7 @@ html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .portal-title,
 html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .main-title,
 html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .tw-admin-title,
 html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .flow-title {
-    color: var(--crm-text-primary) !important;
+    color: var(--crm-text-heading) !important;
 }
 
 html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-content h2,
@@ -404,9 +412,9 @@ html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .topbar,
 html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .portal-header,
 html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .system-header,
 html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) header:not(.my-3):not(.ingresos-header):not(.cob-page-header):not(.x360-documents-head):not(.crm-page-header):not(.crm-section-header):not(.patrimonial-header):not(.patrimonial-modal-header):not(.flow-stage-header):not(.flow-card-header) {
-    background: rgba(26, 35, 48, 0.95) !important;
+    background: rgba(25, 37, 54, 0.96) !important;
     border-bottom: 1px solid var(--crm-border) !important;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35) !important;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.38) !important;
 }
 
 html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .home-brand-copy strong,
@@ -532,8 +540,8 @@ html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) body.app-body .app
 html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .app-sidebar-panel,
 html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .admin-modules {
     background:
-        radial-gradient(circle at 85% 0%, rgba(77, 155, 232, 0.16), transparent 36%),
-        linear-gradient(180deg, #162130 0%, #111924 100%) !important;
+        radial-gradient(circle at 85% 0%, rgba(77, 155, 232, 0.14), transparent 36%),
+        linear-gradient(180deg, #172438 0%, #1B2B40 100%) !important;
     border-color: var(--crm-border) !important;
     box-shadow: 0 20px 42px rgba(0, 0, 0, 0.45) !important;
 }
@@ -632,7 +640,24 @@ html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .module-arrow {
 
 html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .module-card:hover {
     border-color: var(--crm-brand-blue) !important;
-    background: #243242 !important;
+    background: var(--crm-bg-card-hover) !important;
+    transform: translateY(-2px);
+    box-shadow: 0 16px 32px rgba(0, 0, 0, 0.42) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .metric-card {
+    transition: transform 0.18s ease, border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .metric-card:hover {
+    background: var(--crm-bg-card-hover) !important;
+    border-color: var(--crm-border-strong) !important;
+    transform: translateY(-2px);
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .metric-card::after {
+    background: var(--metric-accent, var(--crm-brand-blue)) !important;
+    opacity: 0.14 !important;
 }
 
 html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .module-card:hover .module-arrow {
@@ -759,10 +784,10 @@ html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .section-header-mo
 html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .sales-section-heading,
 html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) #divDetalleHeaderEdicion,
 html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .sales-edit-price-heading {
-    background: linear-gradient(135deg, #192A3D 0%, #213750 100%) !important;
-    border-color: var(--crm-border) !important;
+    background: var(--crm-bg-section-header) !important;
+    border-color: var(--crm-border-strong) !important;
     border-bottom: 1px solid var(--crm-border) !important;
-    color: var(--crm-text-primary) !important;
+    color: var(--crm-text-heading) !important;
 }
 
 html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) #salesClientHeader h2,
@@ -925,9 +950,10 @@ html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .choice-option,
 html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) button.choice-chip,
 html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) button.choice-option,
 html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .btn-add-another-service {
-    background: var(--crm-bg-card) !important;
-    border-color: var(--crm-border) !important;
+    background: var(--crm-bg-input) !important;
+    border-color: var(--crm-border-strong) !important;
     color: var(--crm-text-primary) !important;
+    transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
 }
 
 html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .iva-periodicity-options td::before,
@@ -1099,7 +1125,7 @@ html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) input:focus:not([t
 html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) select:focus,
 html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) textarea:focus,
 html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .riTextBox:focus {
-    background: #1B2736 !important;
+    background: var(--crm-bg-input-focus) !important;
     border-color: var(--crm-brand-blue) !important;
     box-shadow: 0 0 0 3px rgba(77, 155, 232, 0.28) !important;
     outline: none !important;
@@ -1119,8 +1145,8 @@ html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .val-readonly,
 html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .op-readonly,
 html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ctrl-readonly,
 html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .patrimonial-calc-input.is-readonly {
-    background: #18212C !important;
-    border-color: #2E3B4A !important;
+    background: #141D2B !important;
+    border-color: #2B394B !important;
     color: var(--crm-text-disabled) !important;
 }
 
@@ -1161,10 +1187,11 @@ html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadButton_Silk.rb
 html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .ve-boton,
 html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .firma-opcion-boton,
 html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .timbre-toast-btn.primary {
-    background: #1F4E78 !important;
-    border-color: #3B7CB8 !important;
-    color: #F1F5F9 !important;
-    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3) !important;
+    background: linear-gradient(135deg, #1D4ED8 0%, #2563EB 100%) !important;
+    border-color: #3B82F6 !important;
+    color: #FFFFFF !important;
+    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.35) !important;
+    transition: background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, transform 0.14s ease;
 }
 
 html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .btn-primary:hover,
@@ -1177,7 +1204,7 @@ html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadForm_Silk .rfd
 html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadForm_Silk.rfdButton input[type="button"]:hover,
 html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadForm_Silk.rfdButton input[type="submit"]:hover,
 html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .RadButton_Silk:hover {
-    background: #28649A !important;
+    background: linear-gradient(135deg, #2563EB 0%, #3B82F6 100%) !important;
     border-color: var(--crm-brand-blue-hover) !important;
     color: #FFFFFF !important;
 }
@@ -1532,7 +1559,7 @@ html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) #messageListContai
 }
 
 html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) table th {
-    background: #18222F !important;
+    background: var(--crm-bg-topbar) !important;
     border-color: var(--crm-border) !important;
     color: var(--crm-brand-blue-hover) !important;
 }
@@ -3893,6 +3920,330 @@ html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .odg tr.odg-pager 
     background: #2563EB !important;
     border-color: #3B82F6 !important;
     color: #FFFFFF !important;
+}
+
+/* ==========================================================================
+   20. REFINAMIENTO DE JERARQUÍA, CONDICIONES DE PAGO Y MÓDULO ADMINISTRATIVO
+   ========================================================================== */
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .choice-chip.is-active,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .choice-option.is-active {
+    background: linear-gradient(135deg, #1D4ED8 0%, #2563EB 100%) !important;
+    border-color: #60A5FA !important;
+    color: #FFFFFF !important;
+    box-shadow: 0 6px 16px rgba(29, 78, 216, 0.3) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .payment-condition-status {
+    color: var(--crm-text-secondary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) #sec-vestimenta .vestimenta-users-panel,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) #sec-vestimenta .sheet-box,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) #sec-eventos .toolbar:first-of-type {
+    background: var(--crm-bg-surface-2) !important;
+    border-color: var(--crm-border) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) #sec-vestimenta .vestimenta-users-list label {
+    background: var(--crm-bg-input) !important;
+    border-color: var(--crm-border-strong) !important;
+    color: var(--crm-text-primary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) #sec-vestimenta .vestimenta-users-list label::before {
+    background: var(--crm-bg-card) !important;
+    border-color: var(--crm-border-strong) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) #sec-vestimenta .vestimenta-users-list input[type="checkbox"]:checked + label {
+    background: rgba(124, 58, 237, 0.22) !important;
+    border-color: #A78BFA !important;
+    color: #F8FAFC !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) #sec-vestimenta .vestimenta-users-list input[type="checkbox"]:checked + label::before {
+    background: #7C3AED !important;
+    border-color: #A78BFA !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) #sec-horarios .table-wrap,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) #sec-eventos .table-wrap {
+    background: var(--crm-bg-card) !important;
+    border-color: var(--crm-border) !important;
+}
+
+/* ==========================================================================
+   21. PROFUNDIDAD Y DELIMITACIÓN DE GRÁFICOS Y PANELES EMBEDDED (PRINCIPAL)
+   ========================================================================== */
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x-panel,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .dashboard-chart-panel {
+    background: var(--crm-bg-card) !important;
+    border: 1px solid var(--crm-border-strong) !important;
+    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.42) !important;
+    transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x-panel:hover,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .dashboard-chart-panel:hover {
+    background: var(--crm-bg-card-hover) !important;
+    border-color: #5C7694 !important;
+    box-shadow: 0 18px 36px rgba(0, 0, 0, 0.5) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x-panel-header,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .dashboard-chart-header {
+    padding-bottom: 10px !important;
+    margin-bottom: 12px !important;
+    border-bottom: 1px solid var(--crm-border) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x-chart-box {
+    background: var(--crm-bg-content) !important;
+    border: 1px solid var(--crm-border) !important;
+    border-radius: 12px !important;
+    padding: 12px !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x-dashboard-hero {
+    background: linear-gradient(135deg, #182638 0%, #26374C 60%, #1F3044 100%) !important;
+    border: 1px solid var(--crm-border-strong) !important;
+    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.42) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x-priority-panel {
+    background: linear-gradient(135deg, rgba(127, 29, 29, 0.34) 0%, #26374C 100%) !important;
+    border: 1px solid rgba(230, 107, 115, 0.45) !important;
+}
+
+/* ==========================================================================
+   22. REGISTRO DE VENTAS (GTVENTAS): JERARQUÍA REAL DE 6 NIVELES
+   ========================================================================== */
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gtv-redesign .crm-section,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gtv-redesign .main-card-service.sales-service-card {
+    background: var(--crm-bg-card) !important;
+    border: 1px solid var(--crm-border-strong) !important;
+    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.42) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gtv-redesign .crm-section-body {
+    background: var(--crm-bg-section-body) !important;
+    border-top: 1px solid var(--crm-border) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gtv-redesign #salesClientHeader,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gtv-redesign #salesAssignmentHeader,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gtv-redesign #salesServiceHeader,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gtv-redesign #salesSummaryHeader {
+    background: var(--crm-bg-section-header) !important;
+    border-bottom: 1px solid var(--crm-border-strong) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gtv-redesign #salesClientHeader h3,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gtv-redesign #salesAssignmentHeader h3,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gtv-redesign #salesServiceHeader h3,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gtv-redesign #salesSummaryHeader h3 {
+    color: var(--crm-text-heading) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gtv-redesign #salesClientHeader p,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gtv-redesign #salesAssignmentHeader p,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gtv-redesign #salesServiceHeader p,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gtv-redesign #salesSummaryHeader p {
+    color: var(--crm-text-secondary) !important;
+}
+
+/* Condiciones de pago: contenedor secundario independiente */
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [id$="pnlCondicionesPago"] {
+    background: var(--crm-bg-surface-2) !important;
+    border: 1px solid var(--crm-border-strong) !important;
+    border-radius: 12px !important;
+    padding: 14px 16px !important;
+    margin-top: 12px !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [id$="pnlCondicionesPago"] > .label-modern {
+    color: var(--crm-text-heading) !important;
+    font-weight: 800 !important;
+    margin-bottom: 10px !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .sales-condiciones-choices .choice-chip:not(.is-active) {
+    background: var(--crm-bg-input) !important;
+    border-color: var(--crm-border) !important;
+    color: var(--crm-text-secondary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .sales-condiciones-choices .choice-chip:not(.is-active):hover {
+    background: var(--crm-bg-card-hover) !important;
+    border-color: var(--crm-brand-blue) !important;
+    color: var(--crm-text-heading) !important;
+}
+
+/* Detalle del servicio: bloque independiente con encabezado propio */
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) #asesoria-inputs-container {
+    background: var(--crm-bg-surface-2) !important;
+    border: 1px solid var(--crm-border-strong) !important;
+    border-radius: 14px !important;
+    padding: 16px 18px !important;
+    margin-top: 14px !important;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) [id$="divDetalleHeaderDevolucion"] {
+    background: var(--crm-bg-section-header) !important;
+    border: 1px solid var(--crm-border) !important;
+    border-left: 4px solid #3B82F6 !important;
+    border-radius: 10px !important;
+    padding: 10px 14px !important;
+    margin-bottom: 16px !important;
+    color: var(--crm-text-heading) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gtv-redesign label:not(.rfdCheckboxChecked):not(.rfdCheckboxUnchecked):not(.rfdRadioChecked):not(.rfdRadioUnchecked),
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gtv-redesign .label-modern {
+    color: var(--crm-text-secondary) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gtv-redesign .input-modern,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gtv-redesign .input-modern-full,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gtv-redesign .textarea-style,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gtv-redesign .RadInput input,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .gtv-redesign .RadPicker input {
+    background: var(--crm-bg-input) !important;
+    border: 1px solid var(--crm-border-strong) !important;
+    color: var(--crm-text-heading) !important;
+}
+
+/* ==========================================================================
+   23. REGISTRO DE CLIENTES (GTCLIENTESEDICION): COLORES DIRECTOS POR NIVEL
+   ========================================================================== */
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) body.page-gtclientesedicion {
+    background: #0B111B !important;
+    background-image: none !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) body.page-gtclientesedicion .app-content .crm-reference-layout.commercial-client-edit {
+    background: #152235 !important;
+    border: 1px solid #58738F !important;
+    border-radius: 16px !important;
+}
+
+/* Indicador de pasos: activo, completado, pendiente */
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) body.page-gtclientesedicion .crm-stage-flow,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) body.page-gtclientesedicion .crm-stepper {
+    background: #152235 !important;
+    border: 1px solid #58738F !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) body.page-gtclientesedicion .crm-stage-item,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) body.page-gtclientesedicion .commercial-step {
+    background: #1B2C42 !important;
+    border-color: #58738F !important;
+    color: #D0DCE9 !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) body.page-gtclientesedicion .crm-stage-item.is-completed,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) body.page-gtclientesedicion .commercial-step.is-completed {
+    background: #263E56 !important;
+    border-color: #607A94 !important;
+    color: #FFFFFF !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) body.page-gtclientesedicion .crm-stage-item.is-active,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) body.page-gtclientesedicion .commercial-step.is-active {
+    background: #263E56 !important;
+    border-color: #3182F6 !important;
+    box-shadow: inset 0 -3px 0 #3182F6 !important;
+    color: #FFFFFF !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) body.page-gtclientesedicion .crm-stage-item.is-active::before {
+    background: #3182F6 !important;
+    border-color: #3182F6 !important;
+    color: #FFFFFF !important;
+}
+
+/* Secciones: cuerpo #263E56, encabezado #345675, bordes #58738F */
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) body.page-gtclientesedicion .app-content .crm-reference-layout.commercial-client-edit .main-container-modern.crm-section,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) body.page-gtclientesedicion .app-content .crm-reference-layout.commercial-client-edit .main-card-service.crm-section-body {
+    background: #263E56 !important;
+    border: 1px solid #58738F !important;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.36) !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) body.page-gtclientesedicion .app-content .crm-reference-layout.commercial-client-edit .section-header-modern,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) body.page-gtclientesedicion .app-content .crm-reference-layout.commercial-client-edit .commercial-section-header,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) body.page-gtclientesedicion .app-content .crm-reference-layout.commercial-client-edit .crm-section-header {
+    background: #345675 !important;
+    border-bottom: 1px solid #58738F !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) body.page-gtclientesedicion .app-content .crm-reference-layout.commercial-client-edit .section-header-modern::before {
+    background: #3182F6 !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) body.page-gtclientesedicion .app-content .crm-reference-layout.commercial-client-edit .section-header-modern h3 {
+    color: #FFFFFF !important;
+}
+
+/* Tarjetas de seleccion (Persona natural / Sociedad) #304A65 y contenedores internos #354E68 */
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) body.page-gtclientesedicion .choice-option,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) body.page-gtclientesedicion button.choice-option {
+    background: #304A65 !important;
+    border: 1px solid #607A94 !important;
+    color: #FFFFFF !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) body.page-gtclientesedicion .choice-option:hover,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) body.page-gtclientesedicion button.choice-option:hover {
+    background: #354E68 !important;
+    border-color: #3182F6 !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) body.page-gtclientesedicion .choice-option.is-active,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) body.page-gtclientesedicion button.choice-option.is-active {
+    background: rgba(49, 130, 246, 0.28) !important;
+    border-color: #3182F6 !important;
+    box-shadow: 0 0 0 2px rgba(49, 130, 246, 0.25) !important;
+    color: #FFFFFF !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) body.page-gtclientesedicion .choice-option span,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) body.page-gtclientesedicion .choice-option small {
+    color: #D0DCE9 !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) body.page-gtclientesedicion .label-modern,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) body.page-gtclientesedicion .form-group > label {
+    color: #D0DCE9 !important;
+}
+
+/* Campos de entrada y observaciones #101C2B */
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) body.page-gtclientesedicion input[type="text"],
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) body.page-gtclientesedicion input[type="email"],
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) body.page-gtclientesedicion input[type="number"],
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) body.page-gtclientesedicion input[type="date"],
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) body.page-gtclientesedicion select,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) body.page-gtclientesedicion textarea,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) body.page-gtclientesedicion .input-modern-full,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) body.page-gtclientesedicion .textarea-style,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) body.page-gtclientesedicion .RadAutoCompleteBox,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) body.page-gtclientesedicion .RadAutoCompleteBox .racTokenList,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) body.page-gtclientesedicion .RadAutoCompleteBox input,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) body.page-gtclientesedicion .RadDatePicker .riTextBox,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) body.page-gtclientesedicion .RadPicker .rcCalPopup {
+    background: #101C2B !important;
+    border-color: #58738F !important;
+    color: #FFFFFF !important;
+}
+
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) body.page-gtclientesedicion input:focus,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) body.page-gtclientesedicion select:focus,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) body.page-gtclientesedicion textarea:focus {
+    border-color: #3182F6 !important;
+    box-shadow: 0 0 0 3px rgba(49, 130, 246, 0.28) !important;
 }
 
 

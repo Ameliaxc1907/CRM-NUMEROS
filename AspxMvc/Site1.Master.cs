@@ -497,7 +497,7 @@ namespace AspxMvc
             {
                 Clases.SidebarOrden.PromoverHistorialDevueltas(menu);
                 Clases.SidebarOrden.CompletarCliente360(menu);
-                Clases.SidebarOrden.CompletarNotasNegociaciones(menu);
+                Clases.SidebarOrden.CompletarNotasNegociaciones(menu, ObtenerModuloActual());
                 Clases.SidebarOrden.CompletarLiquidaciones(menu, ObtenerModuloActual());
                 if (string.Equals(Convert.ToString(Session["tipouser"]), "1", StringComparison.Ordinal))
                     menu = FiltrarMenuPorModulo(menu);
@@ -1033,7 +1033,7 @@ namespace AspxMvc
 
                 private void AsegurarPosicionNotasNegociaciones()
         {
-            if (!AspxMvc.Clases.AccesoAdministrador.Actual)
+            if (!AspxMvc.Clases.AccesoAdministrador.PuedeGestionarNegociaciones)
                 return;
 
             RadMenuItem analisis = BuscarItemPorTexto(RadMenu1.Items, "AN\u00C1LISIS") ?? BuscarItemPorTexto(RadMenu1.Items, "ANALISIS");

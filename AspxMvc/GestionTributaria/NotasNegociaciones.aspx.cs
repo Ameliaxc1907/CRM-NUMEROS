@@ -10,8 +10,8 @@ namespace AspxMvc.GestionTributaria
     {
         protected void Page_Load(object sender, EventArgs e)
         {
-            // Protección estricta de Backend: Solo Administrador autorizado
-            if (!AccesoAdministrador.Actual)
+            // Protección estricta de Backend: Administrador y Gerencia General autorizados
+            if (!AccesoAdministrador.PuedeGestionarNegociaciones)
             {
                 Response.Redirect("~/Principal.aspx", true);
                 return;

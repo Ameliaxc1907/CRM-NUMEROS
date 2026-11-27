@@ -1,4 +1,4 @@
-<%@ Master Language="C#" AutoEventWireup="true" CodeBehind="Site1.Master.cs" Inherits="AspxMvc.Site1" %>
+﻿<%@ Master Language="C#" AutoEventWireup="true" CodeBehind="Site1.Master.cs" Inherits="AspxMvc.Site1" %>
 <%@ Register Assembly="Telerik.Web.UI" Namespace="Telerik.Web.UI" TagPrefix="telerik" %>
 <!DOCTYPE html>
 <html lang="es">
@@ -841,7 +841,7 @@
             box-sizing: border-box !important;
         }
     </style>
-    <link href="~/Content/crm-dark-theme.css?v=20261127-odg-filtros" rel="stylesheet" runat="server" />
+    <link href="~/Content/crm-dark-theme.css?v=20261127-dark-v4" rel="stylesheet" runat="server" />
     <telerik:RadCodeBlock ID="renovacionesScriptBlock" runat="server">
         <script src="<%= ResolveUrl("~/Scripts/crm-theme.js?v=20261118-v2") %>"></script>
         <script src="<%= ResolveUrl("~/Scripts/renovaciones.js?v=20261020-norecordar") %>"></script>
