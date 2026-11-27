@@ -1,0 +1,331 @@
+using System;
+using System.Data;
+using System.Data.SqlClient;
+using System.Globalization;
+using System.Web;
+using System.Web.UI;
+
+namespace AspxMvc.GestionTributaria
+{
+    public partial class PreanalisisIvaProspectos : Page
+    {
+        private PreanalisisIvaProspectoService servicio;
+        private bool descargar;
+        private int usuarioId;
+        private bool ConexionSeguraSri { get { return Request.IsSecureConnection || (Request.IsLocal && Request.Url.IsLoopback); } }
+
+        protected override void OnInit(EventArgs e)
+        {
+            if (Session["userName"] == null || !int.TryParse(Convert.ToString(Session["userId"]), out usuarioId) || usuarioId <= 0)
+            {
+                Response.Redirect("~/PaginasUsuarios/IngresoSistema.aspx");
+                return;
+            }
+
+            ViewStateUserKey = Session.SessionID + ":" + usuarioId;
+            Response.Cache.SetCacheability(HttpCacheability.NoCache);
+            Response.Cache.SetNoStore();
+            Response.Headers["X-Content-Type-Options"] = "nosniff";
+            servicio = new PreanalisisIvaProspectoService(usuarioId);
+            if (!servicio.PuedeSolicitar && !servicio.EsAnalista)
+                throw new HttpException(403, "No tiene acceso al preanálisis.");
+            base.OnInit(e);
+            Page.Form.Enctype = "multipart/form-data";
+        }
+
+        protected void Page_Load(object sender, EventArgs e)
+        {
+            if (IsPostBack) return;
+            lnkProspectos.Visible = servicio.PuedeSolicitar;
+            pnlCapturaSri.Visible = ConexionSeguraSri;
+            lblConectarHttps.Visible = !ConexionSeguraSri;
+            try
+            {
+                int archivo = IdRuta("archivo");
+                if (archivo > 0)
+                {
+                    Descargar(archivo);
+                    return;
+                }
+
+                int solicitud = IdRuta("solicitud");
+                if (solicitud > 0)
+                {
+                    CargarSolicitud(solicitud);
+                    return;
+                }
+
+                bool potencial = IdRuta("potencial") > 0;
+                int prospecto = IdRuta(potencial ? "potencial" : "prospecto");
+                if (prospecto > 0)
+                {
+                    DataTable solicitudes = servicio.ObtenerProspecto(prospecto, potencial);
+                    DataRow fila = PrimeraFila(solicitudes);
+                    if (solicitudes.Rows.Count > 1)
+                    {
+                        CargarBandeja(prospecto, potencial);
+                        return;
+                    }
+                    if (fila["Id"] != DBNull.Value)
+                    {
+                        Redirigir(Ruta("solicitud", fila["Id"]));
+                        return;
+                    }
+                    pnlDetalle.Visible = pnlEnvio.Visible = true;
+                    litProspecto.Text = Identificacion(fila["ruc"], fila["nombre"]);
+                    litEstado.Text = "Nueva solicitud";
+                }
+                else
+                    CargarBandeja();
+            }
+            catch (SqlException ex) when (ex.Number == 208)
+            {
+                Mensaje("El módulo de preanálisis todavía requiere la actualización de base de datos.", true);
+            }
+        }
+
+        protected void Enviar_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                if (chkSri.Checked && !ConexionSeguraSri)
+                    throw new InvalidOperationException("Abra el CRM mediante HTTPS para utilizar las credenciales del SRI.");
+                int id = IdRuta("solicitud");
+                DataRow fila = id == 0 ? null : PrimeraFila(servicio.ObtenerSolicitud(id));
+                bool potencial = fila == null ? IdRuta("potencial") > 0 : (bool)fila["EsClientePotencial"];
+                int prospecto = fila == null ? IdRuta(potencial ? "potencial" : "prospecto") : (int)fila["ProspectoId"];
+                bool tieneAccesoSri = fila != null && (bool)fila["TieneSri"];
+                int solicitud = servicio.Enviar(prospecto, potencial, ddlTipo.SelectedValue, chkSri.Checked, txtUsuarioSri.Text, txtClaveSri.Text,
+                    fuDeclaraciones.PostedFiles, fuAdicionales.PostedFiles, id, VersionActual, tieneAccesoSri);
+                Redirigir(Ruta("solicitud", solicitud));
+            }
+            catch (InvalidOperationException ex) { Mensaje(ex.Message, true); }
+            finally { txtUsuarioSri.Text = txtClaveSri.Text = string.Empty; }
+        }
+
+        private void CargarSolicitud(int id)
+        {
+            DataRow fila = PrimeraFila(servicio.ObtenerSolicitud(id));
+            string estado = (string)fila["Estado"];
+            ViewState["VersionSolicitud"] = fila["VersionFila"];
+            pnlDetalle.Visible = true;
+            pnlDetalle.Attributes["data-estado"] = estado;
+            litProspecto.Text = Identificacion(fila["ruc"], fila["nombre"]);
+            litEstado.Text = EtiquetaEstado(estado);
+            ddlTipo.SelectedValue = (string)fila["TipoProspecto"];
+            litTipo.Text = EtiquetaTipo(fila["TipoProspecto"]);
+            pnlEnvio.Visible = servicio.PuedeSolicitar && estado == "INCOMPLETO" && (int)fila["VendedorId"] == usuarioId;
+            chkSri.Checked = (bool)fila["TieneSri"];
+            if (pnlEnvio.Visible)
+            {
+                btnEnviar.Text = "Reenviar a Análisis";
+                if (chkSri.Checked)
+                    litAyudaSri.Text = "Deje ambos campos vacíos para conservar el acceso guardado. Desmarque la casilla si ya no está disponible.";
+            }
+            var adjuntos = servicio.ListarAdjuntos(id);
+            rptAdjuntos.Visible = adjuntos.Rows.Count > 0;
+            rptAdjuntos.DataSource = adjuntos;
+            rptAdjuntos.DataBind();
+            CargarAcciones(fila);
+            CargarResultado(fila, estado);
+        }
+
+        private void CargarBandeja(int prospectoId = 0, bool potencial = false)
+        {
+            pnlBandeja.Visible = true;
+            lnkBandeja.Visible = prospectoId > 0;
+            int pagina = Math.Min(IdRuta("pagina"), int.MaxValue / 25 - 1);
+            var solicitudes = servicio.ListarSolicitudes(pagina, prospectoId, potencial);
+            string filtro = prospectoId > 0 ? "&" + (potencial ? "potencial" : "prospecto") + "=" + prospectoId : string.Empty;
+            lnkAnterior.Visible = pagina > 0;
+            lnkAnterior.NavigateUrl = Ruta("pagina", pagina - 1) + filtro;
+            lnkSiguiente.Visible = solicitudes.Rows.Count > 25;
+            lnkSiguiente.NavigateUrl = Ruta("pagina", pagina + 1) + filtro;
+            if (lnkSiguiente.Visible) solicitudes.Rows.RemoveAt(25);
+            lblVacia.Visible = solicitudes.Rows.Count == 0;
+            rptSolicitudes.Visible = !lblVacia.Visible;
+            rptSolicitudes.DataSource = solicitudes;
+            rptSolicitudes.DataBind();
+        }
+
+        private void CargarAcciones(DataRow fila)
+        {
+            string estado = (string)fila["Estado"];
+            int asignado = fila["AnalistaId"] == DBNull.Value ? 0 : (int)fila["AnalistaId"];
+            if (servicio.PuedeAsignar && (estado == "PENDIENTE" || estado == "ASIGNADO"))
+            {
+                pnlAsignacion.Visible = true;
+                ddlAnalista.DataSource = servicio.ListarAnalistas();
+                ddlAnalista.DataValueField = "usu_secuencial";
+                ddlAnalista.DataTextField = "usu_nombre";
+                ddlAnalista.DataBind();
+                ddlAnalista.Items.Insert(0, new System.Web.UI.WebControls.ListItem("Seleccione", ""));
+                string seleccion = asignado.ToString(CultureInfo.InvariantCulture);
+                if (ddlAnalista.Items.FindByValue(seleccion) != null) ddlAnalista.SelectedValue = seleccion;
+                btnTomar.Visible = servicio.EsCoordinador && asignado != usuarioId;
+            }
+            pnlRegistroResultado.Visible = servicio.EsAnalista && estado == "ASIGNADO" && asignado == usuarioId;
+            pnlAccesoSri.Visible = pnlRegistroResultado.Visible && ConexionSeguraSri && (bool)fila["TieneSri"];
+        }
+
+        private void CargarResultado(DataRow fila, string estado)
+        {
+            bool revisionAnterior = estado == "PENDIENTE" || estado == "ASIGNADO";
+            pnlResultado.Visible = fila["Observaciones"] != DBNull.Value;
+            if (!pnlResultado.Visible) return;
+
+            if (revisionAnterior) litTituloResultado.Text = "Información solicitada en la revisión anterior";
+            litObservaciones.Text = Convert.ToString(fila["Observaciones"]);
+            btnMarcarLeido.Visible = VerAviso(fila["ResultadoPendienteLectura"]);
+            pnlEstimacion.Visible = estado == "FAVORABLE";
+            if (!pnlEstimacion.Visible) return;
+
+            litValor.Text = "USD " + ((decimal)fila["Valor"]).ToString("N2", CultureInfo.CurrentCulture);
+            litPeriodo.Text = ((DateTime)fila["PeriodoInicial"]).ToString("MM/yyyy", CultureInfo.InvariantCulture)
+                + " a " + ((DateTime)fila["PeriodoFinal"]).ToString("MM/yyyy", CultureInfo.InvariantCulture);
+        }
+
+        protected void GuardarResultado_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                int id = IdRuta("solicitud");
+                decimal valor;
+                decimal? importe = decimal.TryParse(txtValor.Text, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out valor)
+                    ? (decimal?)valor : null;
+                servicio.RegistrarResultado(id, ddlResultado.SelectedValue, importe, LeerPeriodo(txtInicio.Text),
+                    LeerPeriodo(txtFin.Text), txtObservaciones.Text, VersionActual);
+                Redirigir(servicio.EsCoordinador || ddlResultado.SelectedValue != "INCOMPLETO"
+                    ? Ruta("solicitud", id) : ResolveUrl("~/GestionTributaria/PreanalisisIvaProspectos.aspx"));
+            }
+            catch (InvalidOperationException ex) { Mensaje(ex.Message, true); }
+        }
+
+        protected void MarcarLeido_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                int id = IdRuta("solicitud");
+                servicio.MarcarResultadoLeido(id, VersionActual);
+                Redirigir(Ruta("solicitud", id));
+            }
+            catch (InvalidOperationException ex) { Mensaje(ex.Message, true); }
+        }
+
+        private static DateTime? LeerPeriodo(string texto)
+        {
+            DateTime fecha;
+            return DateTime.TryParseExact(texto, "yyyy-MM", CultureInfo.InvariantCulture, DateTimeStyles.None, out fecha)
+                ? (DateTime?)fecha : null;
+        }
+
+        protected void Asignar_Click(object sender, EventArgs e)
+        {
+            int analista;
+            if (!int.TryParse(ddlAnalista.SelectedValue, out analista))
+            {
+                Mensaje("Seleccione un analista.", true);
+                return;
+            }
+            Asignar(analista);
+        }
+
+        protected void Tomar_Click(object sender, EventArgs e) { Asignar(usuarioId); }
+
+        private void Asignar(int analista)
+        {
+            try
+            {
+                int id = IdRuta("solicitud");
+                servicio.Asignar(id, analista, VersionActual);
+                Redirigir(Ruta("solicitud", id));
+            }
+            catch (InvalidOperationException ex) { Mensaje(ex.Message, true); }
+        }
+
+        protected void VerSri_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                if (!ConexionSeguraSri)
+                    throw new InvalidOperationException("Abra el CRM mediante HTTPS para consultar las credenciales del SRI.");
+                string[] datos = servicio.ConsultarAccesoSri(IdRuta("solicitud")).Split(new[] { '\n' }, 2);
+                litUsuarioSri.Text = datos[0];
+                litClaveSri.Text = datos[1];
+                pnlDatosSri.Visible = true;
+            }
+            catch (InvalidOperationException ex) { Mensaje(ex.Message, true); }
+        }
+
+        protected static string EtiquetaTipo(object tipo) { return Convert.ToString(tipo) == "NATURAL" ? "Persona natural" : "Empresa"; }
+        protected bool VerAviso(object pendiente) { return servicio.PuedeSolicitar && (bool)pendiente; }
+
+        private byte[] VersionActual { get { return ViewState["VersionSolicitud"] as byte[]; } }
+
+        private void Descargar(int archivo)
+        {
+            DataRow fila = PrimeraFila(servicio.DescargarAdjunto(archivo));
+            descargar = true;
+            Response.Clear();
+            Response.ContentType = "application/octet-stream";
+            string nombre = Uri.EscapeDataString((string)fila["Nombre"]).Replace("'", "%27");
+            Response.AddHeader("Content-Disposition", "attachment; filename*=UTF-8''" + nombre);
+            Response.BinaryWrite((byte[])fila["Contenido"]);
+            Context.ApplicationInstance.CompleteRequest();
+        }
+
+        protected override void Render(HtmlTextWriter writer)
+        {
+            if (!descargar) base.Render(writer);
+        }
+
+        protected string Ruta(string parametro, object id)
+        {
+            return ResolveUrl("~/GestionTributaria/PreanalisisIvaProspectos.aspx") + "?" + parametro + "=" + Convert.ToInt32(id);
+        }
+
+        private void Redirigir(string ruta)
+        {
+            Response.Redirect(ruta, false);
+            Context.ApplicationInstance.CompleteRequest();
+        }
+
+        private int IdRuta(string nombre)
+        {
+            int id;
+            return int.TryParse(Request.QueryString[nombre], out id) && id > 0 ? id : 0;
+        }
+
+        private static DataRow PrimeraFila(DataTable tabla)
+        {
+            if (tabla.Rows.Count == 0) throw new HttpException(404, "Registro no disponible.");
+            return tabla.Rows[0];
+        }
+
+        protected static string Identificacion(object ruc, object nombre)
+        {
+            string identificacion = Convert.ToString(ruc);
+            return string.IsNullOrWhiteSpace(identificacion) ? Convert.ToString(nombre) : identificacion + " · " + Convert.ToString(nombre);
+        }
+
+        protected static string EtiquetaEstado(object valor)
+        {
+            switch (Convert.ToString(valor))
+            {
+                case "PENDIENTE": return "Pendiente de asignación";
+                case "ASIGNADO": return "En análisis";
+                case "INCOMPLETO": return "Información incompleta";
+                case "FAVORABLE": return "Preanálisis favorable";
+                case "SIN_CREDITO": return "Sin crédito tributario identificado";
+                default: return string.Empty;
+            }
+        }
+
+        private void Mensaje(string texto, bool error)
+        {
+            lblMensaje.Text = HttpUtility.HtmlEncode(texto);
+            lblMensaje.CssClass = error ? "pa-message pa-message-error" : "pa-message";
+            lblMensaje.Visible = true;
+        }
+    }
+}

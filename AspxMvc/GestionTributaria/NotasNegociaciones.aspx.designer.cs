@@ -24,6 +24,7 @@ namespace AspxMvc.GestionTributaria
 
         protected global::System.Web.UI.WebControls.TextBox txtResNumero;
         protected global::System.Web.UI.WebControls.TextBox txtResFecha;
+        protected global::System.Web.UI.WebControls.TextBox txtResolucionEmision;
         protected global::System.Web.UI.WebControls.TextBox txtResCapital;
         protected global::System.Web.UI.WebControls.TextBox txtResTotal;
         protected global::System.Web.UI.WebControls.TextBox txtResInteres;

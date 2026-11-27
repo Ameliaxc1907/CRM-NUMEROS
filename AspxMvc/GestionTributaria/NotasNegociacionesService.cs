@@ -209,6 +209,7 @@ OUTER APPLY (
             public bool EsLiquidacionIva { get { return (ServicioId == 66 || ServicioId == 67) && NegociacionConNumeros != false; } }
             public string NumeroResolucion { get; set; }
             public DateTime? FechaResolucion { get; set; }
+            public DateTime? FechaEmisionResolucion { get; set; }
             public decimal ValorResolucion { get; set; } // Capital
             public decimal TotalConIntereses { get; set; }
             public decimal Interes { get; set; } // Total - Capital
@@ -2790,6 +2791,7 @@ WHERE cs.idCliente = @cli
             ExigirRutaNegociacion(dto.TramiteId);
 
             if (usuario <= 0) usuario = 54;
+            ComunicacionResolucionSriService.ExigirFechaEmision(dto.TramiteId, false, dto.NumeroResolucion, dto.FechaEmisionResolucion);
 
             // Recalculamos fórmulas del backend
             CalcularCampos(dto);
@@ -2924,6 +2926,8 @@ WHERE sec = @sec;", cn, tx))
                     }
                 }
             }
+
+            ComunicacionResolucionSriService.NotificarRegistro(dto.TramiteId, false, usuario, dto.FechaEmisionResolucion);
 
             // Si se ingresó código de endoso, sincronizarlo también con GTLiquidacionDevolucion si existe registro
             if (!string.IsNullOrWhiteSpace(dto.CodigoEndoso))

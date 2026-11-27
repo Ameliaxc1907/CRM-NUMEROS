@@ -255,6 +255,11 @@ namespace AspxMvc.GestionTributaria
             OportunidadActual = id;
             ClientePotencialActual = fila["ClientePotencialId"] == DBNull.Value ? 0 : Convert.ToInt32(fila["ClientePotencialId"]);
             hdnClienteId.Value = fila["ClienteId"] == DBNull.Value ? "" : Convert.ToString(fila["ClienteId"]);
+            int perfil;
+            lnkPreanalisisIva.Visible = ClientePotencialActual > 0 && fila["ClienteId"] == DBNull.Value
+                && int.TryParse(Convert.ToString(Session["tipouser"]), out perfil) && PreanalisisIvaProspectoService.EsPerfilSolicitante(perfil)
+                && (perfil == 1 || Convert.ToInt32(fila["ResponsableUsuarioId"]) == UsuarioActual);
+            lnkPreanalisisIva.NavigateUrl = "~/GestionTributaria/PreanalisisIvaProspectos.aspx?potencial=" + ClientePotencialActual;
             pnlFormulario.Visible = true;
             litTituloFormulario.Text = "Editar registro CRM #" + id;
             lblFechaCreacion.Text = Convert.ToDateTime(fila["FechaCreacion"]).ToString("dd/MM/yyyy HH:mm");

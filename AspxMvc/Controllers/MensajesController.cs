@@ -119,6 +119,8 @@ namespace AspxMvc.Controllers
                             EstadoSolicitud = estadoSol,
                             SolicitudAutorizacionId = string.Equals(tipoElem, "SOLICITUD_AUTORIZACION", StringComparison.Ordinal) ? padreId : null,
                             VentaBorradorId = NotificacionesAutomaticasService.EsAvisoBorradorParaVendedor(origen, estadoSol)
+                                && !r.IsDBNull(11) ? (int?)r.GetInt32(11) : null,
+                            VentaResolucionSriId = origen == AspxMvc.GestionTributaria.ComunicacionResolucionSriService.OrigenAviso
                                 && !r.IsDBNull(11) ? (int?)r.GetInt32(11) : null
                         });
                     }

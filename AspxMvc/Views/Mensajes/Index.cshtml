@@ -624,12 +624,15 @@
                     const solId = msg.SolicitudAutorizacionId || 0;
                     const txtRaw = msg.Message || '';
                     const preview = txtRaw.length > 90 ? (txtRaw.substring(0, 90) + '...') : txtRaw;
-                    const enlaceBorrador = msg.VentaBorradorId > 0
+                    const enlaceResolucion = msg.VentaResolucionSriId > 0;
+                    const enlace = enlaceResolucion || msg.VentaBorradorId > 0
                         ? $('<a/>', {
-                            href: '@Url.Content("~/GestionTributaria/VentasConsultas.aspx")' + '?borradores=' + encodeURIComponent(msg.VentaBorradorId),
+                            href: enlaceResolucion
+                                ? '@Url.Content("~/GestionTributaria/ComunicacionesResolucionesSri.aspx")' + '?venta=' + encodeURIComponent(msg.VentaResolucionSriId)
+                                : '@Url.Content("~/GestionTributaria/VentasConsultas.aspx")' + '?borradores=' + encodeURIComponent(msg.VentaBorradorId),
                             target: '_blank',
                             rel: 'noopener',
-                            text: 'Revisar borrador'
+                            text: enlaceResolucion ? 'Ver resoluciones SRI' : 'Revisar borrador'
                         }).attr('onclick', 'event.stopPropagation()')[0].outerHTML : '';
                     const clickFn = (tipo === 'SOLICITUD_AUTORIZACION' && solId > 0)
                         ? `openAuthorizationModal(${solId})`
@@ -637,7 +640,7 @@
                     html += `<tr class="${rowClass}" onclick="${clickFn}">
                                 <td>${badge}</td>
                                 <td>${escHtml(msg.SenderName)}</td>
-                                <td>${escHtml(preview)} ${enlaceBorrador}</td>
+                                <td>${escHtml(preview)} ${enlace}</td>
                                 <td style="white-space:nowrap;">${escHtml(msg.Date)}</td>
                              </tr>`;
                 });

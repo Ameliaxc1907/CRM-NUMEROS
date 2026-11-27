@@ -16,7 +16,7 @@ namespace AspxMvc.Legal
 {
     public partial class Calendario : Page
     {
-        private static readonly string CadenaConexionLegal =
+        internal static readonly string CadenaConexionLegal =
             @"Data Source=68.178.204.190;Initial Catalog=SistemaJuridicoLocal;User ID=numericasoft;Password=NumericaEcuador2026$;Connect Timeout=15;";
 
         private static bool _esquemaInicializado = false;

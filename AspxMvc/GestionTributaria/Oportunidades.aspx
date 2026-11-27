@@ -1,6 +1,7 @@
 <%@ Page Title="CRM" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="Oportunidades.aspx.cs" Inherits="AspxMvc.GestionTributaria.Oportunidades" Culture="es-EC" UICulture="es-EC" Async="true" %>
 
 <asp:Content ID="OportunidadesHead" ContentPlaceHolderID="head" runat="server">
+    <link href="<%= ResolveUrl("~/Content/crm-preanalisis.css") %>" rel="stylesheet" />
     <style>
         .op-page{max-width:1600px;margin:0 auto;padding:24px;color:#172235;font-family:Inter,Segoe UI,sans-serif}.op-header{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;margin-bottom:18px}.op-kicker{color:#0e6687;font-size:.72rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase}.op-header h1{margin:3px 0;font-size:1.65rem}.op-header p{margin:0;color:#66788a;font-size:.88rem}.op-btn{border:0;border-radius:8px;padding:10px 15px;font-weight:750;cursor:pointer;text-decoration:none;display:inline-block}.op-btn-primary{background:#0e6687;color:#fff}.op-btn-light{background:#edf5f8;color:#0a526e}.op-btn-danger{background:#fff1f2;color:#be123c;border:1px solid #fecdd3}.op-filter{background:#fff;border:1px solid #d7e3ec;border-radius:12px;padding:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px;box-shadow:0 6px 16px rgba(10,53,77,.05)}.op-input,.op-select,.op-textarea{width:100%;box-sizing:border-box;border:1px solid #cbdbe4;border-radius:7px;padding:9px;background:#fff;color:#172235;font:inherit}.op-input:focus,.op-select:focus,.op-textarea:focus{outline:2px solid rgba(14,102,135,.16);border-color:#0e6687}.op-filter .op-input{max-width:270px}.op-metric-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:18px}.op-metric{background:#fff;border:1px solid #dce8ee;border-radius:11px;padding:14px}.op-metric small{display:block;color:#66788a;font-weight:700}.op-metric strong{display:block;margin-top:5px;font-size:1.28rem;color:#0a354d}.op-board{display:grid;grid-template-columns:repeat(5,minmax(220px,1fr));gap:12px;overflow-x:auto;padding-bottom:6px}.op-stage{background:#f5f9fb;border:1px solid #dce8ee;border-radius:11px;min-height:300px;padding:10px}.op-stage-head{border-bottom:3px solid var(--stage);padding-bottom:8px;margin-bottom:9px}.op-stage-head strong{font-size:.84rem}.op-stage-head span{float:right;background:#fff;border-radius:999px;padding:2px 7px;font-size:.72rem;font-weight:800}.op-stage-head small{display:block;color:#66788a;margin-top:4px}.op-card{display:block;text-decoration:none;color:inherit;background:#fff;border:1px solid #dbe7ed;border-left:3px solid var(--stage);border-radius:8px;padding:10px;margin-bottom:8px;box-shadow:0 3px 8px rgba(10,53,77,.05);transition:.16s}.op-card:hover{transform:translateY(-1px);box-shadow:0 7px 16px rgba(10,53,77,.1);color:inherit}.op-card h4{margin:0 0 5px;font-size:.84rem}.op-card p{margin:0 0 6px;color:#64748b;font-size:.74rem;line-height:1.35}.op-card-value{font-size:.9rem;font-weight:850}.op-card-meta{display:flex;justify-content:space-between;color:#66788a;font-size:.68rem}.op-priority{border-radius:999px;padding:2px 6px;font-size:.64rem;font-weight:800}.op-priority.ALTA{background:#fee2e2;color:#b91c1c}.op-priority.MEDIA{background:#fef3c7;color:#a16207}.op-priority.BAJA{background:#dcfce7;color:#15803d}.op-analytics{display:grid;grid-template-columns:1.2fr 1fr 1.2fr;gap:14px;margin-top:18px}.op-analytics-card{background:#fff;border:1px solid #dce8ee;border-radius:12px;padding:15px}.op-analytics-card h3{margin:0 0 13px;font-size:.95rem}.op-funnel-row{display:flex;align-items:center;gap:10px;margin:7px 0;font-size:.74rem}.op-funnel-bar{height:20px;min-width:26px;border-radius:4px;background:linear-gradient(90deg,#0e6687,#21a1a9)}.op-funnel-row small{margin-left:auto;color:#486174;font-weight:700}.op-origin{display:flex;align-items:center;gap:14px}.op-donut{width:122px;height:122px;border-radius:50%;flex:0 0 auto;position:relative}.op-donut:after{content:'';position:absolute;inset:28px;background:#fff;border-radius:50%}.op-origin-list{margin:0;padding:0;list-style:none;width:100%;font-size:.76rem}.op-origin-list li{display:flex;justify-content:space-between;border-bottom:1px solid #edf2f5;padding:5px 0}.op-origin-list i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}.op-conv-row{margin:10px 0}.op-conv-label{display:flex;justify-content:space-between;font-size:.74rem;color:#486174;margin-bottom:4px}.op-progress{height:8px;background:#e8f0f4;border-radius:99px;overflow:hidden}.op-progress b{height:100%;display:block;background:#16a34a;border-radius:99px}.op-form{background:#fff;border:1px solid #cfe0e8;border-radius:13px;margin:0 0 18px;box-shadow:0 12px 30px rgba(10,53,77,.08)}.op-form-head{display:flex;justify-content:space-between;align-items:center;padding:15px 18px;border-bottom:1px solid #e3edf1}.op-form-head h2{margin:0;font-size:1.05rem}.op-form-body{padding:18px}.op-section-title{font-size:.78rem;text-transform:uppercase;letter-spacing:.06em;color:#0e6687;font-weight:850;margin:0 0 12px}.op-form-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 15px}.op-field label{display:block;font-size:.76rem;font-weight:750;color:#486174;margin-bottom:5px}.op-field-wide{grid-column:span 2}.op-field-full{grid-column:1/-1}.op-readonly{padding:9px;border-radius:7px;background:#f3f7f9;color:#486174;font-size:.85rem}.op-form-actions{display:flex;gap:9px;justify-content:flex-end;border-top:1px solid #e3edf1;padding:14px 18px;flex-wrap:wrap}.op-activity-list{margin-top:12px;padding:0;list-style:none}.op-activity-list li{padding:7px 0;border-bottom:1px solid #edf2f5;font-size:.76rem;color:#526878}.op-empty{color:#738799;font-size:.82rem;padding:12px 2px}.op-message{display:block;margin-bottom:10px;padding:10px;border-radius:8px;background:#eaf8ef;color:#166534;font-size:.82rem}.op-error{background:#fff1f2;color:#be123c}.op-search-action{position:relative}.op-client-suggestions{position:absolute;z-index:30;top:100%;left:0;right:0;background:#fff;border:1px solid #cbdbe4;border-radius:7px;box-shadow:0 10px 20px rgba(10,53,77,.15);overflow:hidden}.op-client-suggestion{display:block;width:100%;padding:9px 10px;text-align:left;border:0;border-bottom:1px solid #edf2f5;background:#fff;color:#172235;cursor:pointer;font:inherit;font-size:.8rem}.op-client-suggestion:hover{background:#eef8fb}.op-selected-client{display:block;margin-top:5px;color:#166534;font-size:.74rem;font-weight:700}.op-multi-help{display:block;margin-top:4px;color:#66788a;font-size:.7rem}.op-multi-select option{padding:5px 7px;border-bottom:1px solid #edf2f5;cursor:pointer}.op-multi-select option:checked{background:#d9f1f3 linear-gradient(0deg,#d9f1f3,#d9f1f3);color:#0a526e;font-weight:750}#opClientePotencial>.op-field:nth-child(n+7){display:none!important}@media(max-width:1000px){.op-board{grid-template-columns:repeat(5,240px)}.op-analytics{grid-template-columns:1fr}.op-metric-grid{grid-template-columns:repeat(2,1fr)}}@media(max-width:700px){.op-page{padding:14px}.op-header{display:block}.op-header .op-btn{margin-top:10px}.op-form-grid{grid-template-columns:1fr}.op-field-wide{grid-column:auto}.op-metric-grid{grid-template-columns:1fr}.op-form-actions{justify-content:stretch}.op-form-actions .op-btn{flex:1;text-align:center}}
     </style>
@@ -37,22 +38,23 @@
 </asp:Content>
 
 <asp:Content ID="OportunidadesBody" ContentPlaceHolderID="MainContent" runat="server">
-    <div class="op-page">
+    <div class="op-page crm-flow">
         <div class="op-header">
             <div><div class="op-kicker">Comercial · CRM</div><h1>CRM</h1><p>Gestione el avance comercial desde la cita hasta el cierre.</p></div>
             <asp:Button ID="btnNueva" runat="server" Text="+ Nuevo registro" CssClass="op-btn op-btn-primary" OnClick="btnNueva_Click" CausesValidation="false" />
         </div>
                 <asp:Panel ID="pnlFormulario" runat="server" Visible="false" CssClass="op-form">
-            <div class="op-form-head" style="display:flex; justify-content:space-between; align-items:center; background:#fff; padding:15px 20px; border-bottom:1px solid #e2e8f0; border-radius:8px 8px 0 0;">
-                <h2 style="margin:0; font-size:1.25rem; color:#0f172a; font-weight:600;"><asp:Literal ID="litTituloFormulario" runat="server" Text="Nueva oportunidad" /></h2>
-                <div style="display:flex; gap:10px; align-items:center;">
+            <div class="op-form-head">
+                <h2><asp:Literal ID="litTituloFormulario" runat="server" Text="Nueva oportunidad" /></h2>
+                <div class="op-form-actions crm-flow-actions">
                     <asp:HyperLink ID="lnkCliente360" runat="server" Text="Ver en Cliente 360" CssClass="op-btn op-btn-light" Target="_blank" Visible="false" />
+                    <asp:HyperLink ID="lnkPreanalisisIva" runat="server" Text="Preanálisis IVA" CssClass="crm-flow-button" Visible="false" />
                     <asp:Button ID="btnAvanzar" runat="server" Text="Avanzar etapa" CssClass="op-btn op-btn-light" OnClick="btnAvanzar_Click" CausesValidation="false" Visible="false" />
                     <asp:Button ID="btnGenerarCotizacion" runat="server" Text="Generar cotización" CssClass="op-btn op-btn-light" OnClick="btnGenerarCotizacion_Click" CausesValidation="false" Visible="false" />
                     <asp:Button ID="btnGenerarVenta" runat="server" Text="Generar venta" CssClass="op-btn op-btn-primary" OnClick="btnGenerarVenta_Click" CausesValidation="false" Visible="false" />
                     <asp:Button ID="btnGuardar" runat="server" Text="Guardar Cambios" CssClass="op-btn op-btn-primary" OnClick="btnGuardar_Click" />
                     <asp:Button ID="btnEliminar" runat="server" Text="Eliminar" CssClass="op-btn op-btn-danger" OnClick="btnEliminar_Click" CausesValidation="false" Visible="false" OnClientClick="return confirm('¿Eliminar esta oportunidad?');" />
-                    <asp:Button ID="btnCerrarFormulario" runat="server" Text="&times;" CssClass="op-btn op-btn-light" OnClick="btnCerrarFormulario_Click" CausesValidation="false" style="padding: 6px 14px; font-size: 18px; line-height:1;" />
+                    <asp:Button ID="btnCerrarFormulario" runat="server" Text="Cerrar" CssClass="op-btn op-btn-light" OnClick="btnCerrarFormulario_Click" CausesValidation="false" />
                 </div>
             </div>
             
@@ -155,24 +157,22 @@
                     </ul>
                     
                     <div id="tabWhatsapp" class="hub-content active">
-                        <div style="display:flex; gap:15px; align-items:flex-start;">
-                            <div style="flex:1; border-right:1px solid #e2e8f0; padding-right:15px;">
-                                <div class="crm-section-header" style="font-size:12px; color:#64748b; font-weight:bold; margin-bottom:5px; padding:0; border:none;">ENVIAR MENSAJE</div>
-                                <div class="op-field" style="margin-bottom:5px;"><asp:TextBox ID="txtCrmMensajeWA" runat="server" CssClass="op-textarea" TextMode="MultiLine" Rows="2" placeholder="Escribe tu mensaje para WhatsApp..." style="min-height:50px; font-size:12px;" /></div>
-                                <div style="display:flex; justify-content:space-between; margin-top:5px; align-items:center;">
-                                    <asp:FileUpload ID="fuCrmEnviadoWA" runat="server" style="font-size:11px; max-width:130px;" />
-                                    <div style="display:flex; gap:5px;">
-                                        <asp:Button ID="btnRegistrarWAEnviado" runat="server" Text="?? Confirmar" CssClass="op-btn op-btn-light" style="font-size:11px; padding:3px 8px;" OnClick="btnRegistrarWAEnviado_Click" CausesValidation="false" />
-                                        <button type="button" class="op-btn op-btn-primary" onclick="sendWhatsApp()" style="background: #e8f2ff; font-size:11px; padding:3px 8px; color: #1e527a;">?? Abrir Web</button>
-                                    </div>
+                        <div class="op-channel-grid">
+                            <div class="op-channel">
+                                <asp:Label runat="server" AssociatedControlID="txtCrmMensajeWA" Text="Enviar mensaje" />
+                                <asp:TextBox ID="txtCrmMensajeWA" runat="server" CssClass="op-textarea" TextMode="MultiLine" Rows="2" placeholder="Escribe tu mensaje para WhatsApp" />
+                                <asp:FileUpload ID="fuCrmEnviadoWA" runat="server" aria-label="Adjunto del mensaje enviado" />
+                                <div class="crm-flow-actions">
+                                    <asp:Button ID="btnRegistrarWAEnviado" runat="server" Text="Confirmar envío" CssClass="crm-flow-button" OnClick="btnRegistrarWAEnviado_Click" CausesValidation="false" />
+                                    <button type="button" class="crm-flow-button" onclick="sendWhatsApp()">Abrir WhatsApp</button>
                                 </div>
                             </div>
-                            <div style="flex:1;">
-                                <div class="crm-section-header" style="font-size:12px; color:#64748b; font-weight:bold; margin-bottom:5px; padding:0; border:none;">REGISTRAR RESPUESTA</div>
-                                <div class="op-field" style="margin-bottom:5px;"><asp:TextBox ID="txtCrmRespuestaWA" runat="server" CssClass="op-textarea" TextMode="MultiLine" Rows="2" placeholder="Pega aqu la respuesta del cliente..." style="min-height:50px; font-size:12px;" /></div>
-                                <div style="display:flex; justify-content:space-between; align-items:center;">
-                                    <asp:FileUpload ID="fuCrmRecibidoWA" runat="server" style="font-size:11px; max-width:140px;" />
-                                    <asp:Button ID="btnCrmGuardarRespuestaWA" runat="server" Text="?? Guardar" CssClass="op-btn op-btn-light" style="font-size:11px; padding:3px 8px;" OnClick="btnCrmGuardarRespuestaWA_Click" CausesValidation="false" />
+                            <div class="op-channel">
+                                <asp:Label runat="server" AssociatedControlID="txtCrmRespuestaWA" Text="Registrar respuesta" />
+                                <asp:TextBox ID="txtCrmRespuestaWA" runat="server" CssClass="op-textarea" TextMode="MultiLine" Rows="2" placeholder="Pega la respuesta del prospecto" />
+                                <asp:FileUpload ID="fuCrmRecibidoWA" runat="server" aria-label="Adjunto de la respuesta" />
+                                <div class="crm-flow-actions">
+                                    <asp:Button ID="btnCrmGuardarRespuestaWA" runat="server" Text="Guardar respuesta" CssClass="crm-flow-button" OnClick="btnCrmGuardarRespuestaWA_Click" CausesValidation="false" />
                                 </div>
                             </div>
                         </div>
