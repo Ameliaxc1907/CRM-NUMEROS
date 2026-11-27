@@ -71,41 +71,49 @@
 
         /* GRILLA SEMANA / DÍA */
         .cal-grid-scroll { overflow-x: auto; position: relative; }
-        .cal-week-hdr { display: grid; grid-template-columns: 60px repeat(5, minmax(145px, 1fr)); gap: 8px; padding: 10px 10px 10px 0; border-bottom: 1px solid #E2E8F0; background: #FFFFFF; align-items: stretch; }
+        .cal-week-hdr { display: grid; grid-template-columns: 60px repeat(7, minmax(0, 1fr)); gap: 8px; padding: 10px 10px 10px 0; border-bottom: 1px solid #E2E8F0; background: #FFFFFF; align-items: stretch; }
         .cal-day-hdr { display: grid; grid-template-columns: 60px 1fr; gap: 8px; padding: 10px 10px 10px 0; border-bottom: 1px solid #E2E8F0; background: #FFFFFF; }
-        .cal-col-hdr { border-radius: 16px; padding: 8px 12px; text-align: center; border: 1px solid transparent; font-size: 12px; font-weight: 700; color: #475569; cursor: pointer; transition: all .14s; }
+        .cal-col-hdr { min-width: 0; overflow: hidden; border-radius: 16px; padding: 8px 10px; text-align: center; border: 1px solid transparent; font-size: 12px; font-weight: 700; color: #475569; cursor: pointer; transition: all .14s; }
         .cal-col-hdr:hover { background: #f8fafc; }
         .cal-col-hdr.sel { background: #f1f5f9; border: 1px solid #e2e8f0; color: #0f172a; }
         .cal-col-hdr.today:not(.sel) { background: #EFF6FF; border: 1px solid #BFDBFE; color: #0f4c81; }
         .cal-col-hdr .dnum { display: block; font-size: 16px; font-weight: 800; color: #0f172a; margin-top: 2px; }
         .cal-col-hdr.today .dnum { color: #0f4c81; }
-        .cal-fer-badge { display: inline-block; margin-top: 3px; background: #ffe4e6; color: #be123c; border: 1px solid #fecdd3; border-radius: 9999px; font-size: 9.5px; font-weight: 800; padding: 1px 7px; }
+        .cal-fer-badge { display: inline-flex; align-items: center; gap: 4px; margin-top: 3px; background: #ffe4e6; color: #be123c; border: 1px solid #fecdd3; border-radius: 9999px; font-size: 9.5px; font-weight: 800; padding: 2px 7px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; box-sizing: border-box; }
 
-        .cal-hour-row { display: grid; grid-template-columns: 60px repeat(5, minmax(145px, 1fr)); min-height: 58px; border-bottom: 1px solid #F1F5F9; position: relative; }
+        .cal-hour-row { display: grid; grid-template-columns: 60px repeat(7, minmax(0, 1fr)); min-height: 58px; border-bottom: 1px solid #F1F5F9; position: relative; }
         .cal-hour-row.day-mode { grid-template-columns: 60px 1fr; }
         .cal-hour-lbl { font-size: 10.5px; font-weight: 700; color: #94A3B8; text-align: right; padding: 6px 8px 0 0; font-family: 'JetBrains Mono', monospace; }
-        .cal-cell { border-left: 1px solid #F1F5F9; padding: 4px 5px; position: relative; display: flex; flex-direction: column; gap: 4px; cursor: pointer; }
+        .cal-cell { min-width: 0; border-left: 1px solid #F1F5F9; padding: 4px 5px; position: relative; display: flex; flex-direction: column; gap: 4px; cursor: pointer; }
         .cal-cell:hover { background: #F8FAFC; }
         .cal-cell.holiday { background: #FFFBEB; }
         .cal-now-line { position: absolute; left: 56px; right: 0; border-top: 2px solid #fb7185; z-index: 20; pointer-events: none; }
         .cal-now-dot { position: absolute; left: -5px; top: -5px; width: 8px; height: 8px; border-radius: 9999px; background: #f43f5e; }
 
         /* TARJETAS DE EVENTO */
-        .cal-ev { border-radius: 16px; padding: 10px 12px; font-size: 11px; line-height: 1.3; cursor: pointer; box-shadow: 0 2px 6px rgba(15, 23, 42, .05); transition: transform .12s, box-shadow .12s; }
+        .cal-ev { border-radius: 16px; padding: 10px 12px; font-size: 11px; line-height: 1.3; cursor: pointer; background-color: #f8fafc; border: 1px solid #cbd5e1; color: #0f172a; box-shadow: 0 2px 6px rgba(15, 23, 42, .05); transition: transform .12s, box-shadow .12s; }
         .cal-ev:hover { transform: translateY(-1px); box-shadow: 0 6px 14px rgba(15, 23, 42, .11); }
-        .cal-ev--PLAZO { background-color: #fff1f2; border: 1px solid #fecdd3; color: #881337; }
-        .cal-ev--PLAZO .cal-ev-tit { color: #881337; }
-        .cal-ev--PLAZO .cal-ev-time, .cal-ev--PLAZO .cal-ev-pais { color: #be123c; }
-        .cal-ev--REUNION { background-color: #f0f9ff; border: 1px solid #bae6fd; color: #0c4a6e; }
-        .cal-ev--REUNION .cal-ev-tit { color: #0c4a6e; }
-        .cal-ev--REUNION .cal-ev-time, .cal-ev--REUNION .cal-ev-pais { color: #0369a1; }
-        .cal-ev--PODER { background-color: #eef2ff; border: 1px solid #c7d2fe; color: #1e1b4b; }
-        .cal-ev--PODER .cal-ev-tit { color: #1e1b4b; }
-        .cal-ev--PODER .cal-ev-time, .cal-ev--PODER .cal-ev-pais { color: #4338ca; }
-        .cal-ev--NOTARIAL, .cal-ev--CONTRATO { background-color: #fffbeb; border: 1px solid #fde68a; color: #78350f; }
-        .cal-ev--NOTARIAL .cal-ev-tit, .cal-ev--CONTRATO .cal-ev-tit { color: #78350f; }
+        .cal-ev.is-done { opacity: .66; border-style: dashed; }
+        .cal-ev.is-done .cal-ev-tit { text-decoration: line-through; }
+        .cal-ev.is-overdue { border-color: #FDA4AF !important; box-shadow: 0 2px 8px rgba(225, 29, 72, .12); }
+        .cal-ev--PLAZO, .cal-ev--ADMINISTRATIVO { background-color: #fff1f2; border: 1px solid #fecdd3; color: #881337; }
+        .cal-ev--PLAZO .cal-ev-tit, .cal-ev--ADMINISTRATIVO .cal-ev-tit { color: #881337; }
+        .cal-ev--PLAZO .cal-ev-time, .cal-ev--PLAZO .cal-ev-pais,
+        .cal-ev--ADMINISTRATIVO .cal-ev-time, .cal-ev--ADMINISTRATIVO .cal-ev-pais { color: #be123c; }
+        .cal-ev--REUNION, .cal-ev--AUDIENCIA { background-color: #f0f9ff; border: 1px solid #bae6fd; color: #0c4a6e; }
+        .cal-ev--REUNION .cal-ev-tit, .cal-ev--AUDIENCIA .cal-ev-tit { color: #0c4a6e; }
+        .cal-ev--REUNION .cal-ev-time, .cal-ev--REUNION .cal-ev-pais,
+        .cal-ev--AUDIENCIA .cal-ev-time, .cal-ev--AUDIENCIA .cal-ev-pais { color: #0369a1; }
+        .cal-ev--PODER, .cal-ev--SOCIETARIO { background-color: #eef2ff; border: 1px solid #c7d2fe; color: #1e1b4b; }
+        .cal-ev--PODER .cal-ev-tit, .cal-ev--SOCIETARIO .cal-ev-tit { color: #1e1b4b; }
+        .cal-ev--PODER .cal-ev-time, .cal-ev--PODER .cal-ev-pais,
+        .cal-ev--SOCIETARIO .cal-ev-time, .cal-ev--SOCIETARIO .cal-ev-pais { color: #4338ca; }
+        .cal-ev--NOTARIAL, .cal-ev--CONTRATO, .cal-ev--DECLARACION, .cal-ev--RENOVACION { background-color: #fffbeb; border: 1px solid #fde68a; color: #78350f; }
+        .cal-ev--NOTARIAL .cal-ev-tit, .cal-ev--CONTRATO .cal-ev-tit, .cal-ev--DECLARACION .cal-ev-tit, .cal-ev--RENOVACION .cal-ev-tit { color: #78350f; }
         .cal-ev--NOTARIAL .cal-ev-time, .cal-ev--NOTARIAL .cal-ev-pais,
-        .cal-ev--CONTRATO .cal-ev-time, .cal-ev--CONTRATO .cal-ev-pais { color: #b45309; }
+        .cal-ev--CONTRATO .cal-ev-time, .cal-ev--CONTRATO .cal-ev-pais,
+        .cal-ev--DECLARACION .cal-ev-time, .cal-ev--DECLARACION .cal-ev-pais,
+        .cal-ev--RENOVACION .cal-ev-time, .cal-ev--RENOVACION .cal-ev-pais { color: #b45309; }
 
         .cal-ev-tit { font-size: 12px; font-weight: 800; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-bottom: 4px; }
         .cal-ev-time { font-size: 11px; font-weight: 600; margin-bottom: 7px; white-space: nowrap; }
@@ -116,10 +124,11 @@
         .cal-ev-pais { font-size: 10.5px; font-weight: 700; white-space: nowrap; }
 
         /* VISTA MENSUAL */
-        .cal-month-grid { display: grid; grid-template-columns: repeat(7, 1fr); }
-        .cal-month-dow { background: #F8FAFC; padding: 8px; text-align: center; font-size: 11px; font-weight: 800; color: #64748B; border-bottom: 1px solid #E2E8F0; border-right: 1px solid #F1F5F9; }
-        .cal-month-cell { min-height: 98px; border-right: 1px solid #F1F5F9; border-bottom: 1px solid #F1F5F9; padding: 6px; display: flex; flex-direction: column; gap: 4px; cursor: pointer; }
+        .cal-month-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); width: 100%; }
+        .cal-month-dow { background: #F8FAFC; padding: 8px; text-align: center; font-size: 11px; font-weight: 800; color: #64748B; border-bottom: 1px solid #E2E8F0; border-right: 1px solid #F1F5F9; min-width: 0; }
+        .cal-month-cell { min-width: 0; overflow: hidden; min-height: 98px; border-right: 1px solid #F1F5F9; border-bottom: 1px solid #F1F5F9; padding: 6px; display: flex; flex-direction: column; gap: 4px; cursor: pointer; }
         .cal-month-cell:hover { background: #F8FAFC; }
+        .cal-month-cell.holiday { background: #FFF8F8; }
         .cal-month-cell.muted { background: #FAFAFA; color: #94A3B8; }
 
         /* HOVER POPOVER */
@@ -173,9 +182,32 @@
             <!-- COLUMNA IZQUIERDA (275px) -->
             <div class="cal-side">
                 <!-- Minicalendario mensual interactivo -->
-                <div class="cal-card">
-                    <div class="cal-mini-head">
-                        <span id="lblMiniMes">Noviembre 2026</span>
+                <div class="cal-card" style="overflow:visible;position:relative;z-index:35;">
+                    <div class="cal-mini-head" style="gap:6px;">
+                        <span id="lblMiniMes" style="display:none;">Noviembre 2026</span>
+                        <div style="display:flex;align-items:center;gap:4px;flex:1;min-width:0;position:relative;">
+                            <div id="miniMesWrap" style="position:relative;">
+                                <div id="miniMesBtn" role="button" tabindex="0" onclick="toggleMiniMesMenu(event)" style="height:26px;border:1px solid #E2E8F0;border-radius:8px;padding:0 8px;font-size:12px;font-weight:800;color:#0b2545;background:#F8FAFC;cursor:pointer;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;">
+                                    <span id="miniMesLbl">Noviembre</span>
+                                    <span style="font-size:9px;color:#64748b;">▼</span>
+                                </div>
+                                <div id="miniMesMenu" class="cal-pais-menu" style="width:130px;top:30px;padding:4px;" onclick="event.stopPropagation()">
+                                    <div class="cal-pais-opt" onclick="selMiniMes(0)">Enero</div>
+                                    <div class="cal-pais-opt" onclick="selMiniMes(1)">Febrero</div>
+                                    <div class="cal-pais-opt" onclick="selMiniMes(2)">Marzo</div>
+                                    <div class="cal-pais-opt" onclick="selMiniMes(3)">Abril</div>
+                                    <div class="cal-pais-opt" onclick="selMiniMes(4)">Mayo</div>
+                                    <div class="cal-pais-opt" onclick="selMiniMes(5)">Junio</div>
+                                    <div class="cal-pais-opt" onclick="selMiniMes(6)">Julio</div>
+                                    <div class="cal-pais-opt" onclick="selMiniMes(7)">Agosto</div>
+                                    <div class="cal-pais-opt" onclick="selMiniMes(8)">Septiembre</div>
+                                    <div class="cal-pais-opt" onclick="selMiniMes(9)">Octubre</div>
+                                    <div class="cal-pais-opt" onclick="selMiniMes(10)">Noviembre</div>
+                                    <div class="cal-pais-opt" onclick="selMiniMes(11)">Diciembre</div>
+                                </div>
+                            </div>
+                            <input type="number" id="miniInpAnio" min="2000" max="2099" onchange="irAMesAnioMini()" onkeydown="if(event.key==='Enter'){event.preventDefault();irAMesAnioMini();}" style="width:60px;height:26px;border:1px solid #E2E8F0;border-radius:8px;padding:0 6px;font-size:12px;font-weight:800;color:#0b2545;background:#F8FAFC;box-sizing:border-box;" />
+                        </div>
                         <div class="cal-mini-nav">
                             <button type="button" class="cal-mini-btn" onclick="moverMiniMes(-1)">‹</button>
                             <button type="button" class="cal-mini-btn" onclick="moverMiniMes(1)">›</button>
@@ -202,11 +234,33 @@
                 <div class="cal-card" style="overflow:visible;position:relative;z-index:30;">
                     <div class="cal-flt-box">
                         <div class="cal-flt-title">Filtrar por actuación</div>
-                        <label class="cal-chk-row"><input type="checkbox" class="flt-tipo" value="PLAZO" checked="checked" onchange="renderCalendario()" /><span class="cal-dot" style="background:#f43f5e;"></span>Plazos Procesales</label>
-                        <label class="cal-chk-row"><input type="checkbox" class="flt-tipo" value="REUNION" checked="checked" onchange="renderCalendario()" /><span class="cal-dot" style="background:#0ea5e9;"></span>Reuniones Zoom / Teams</label>
-                        <label class="cal-chk-row"><input type="checkbox" class="flt-tipo" value="PODER" checked="checked" onchange="renderCalendario()" /><span class="cal-dot" style="background:#6366f1;"></span>Poderes y Nombramientos</label>
-                        <label class="cal-chk-row"><input type="checkbox" class="flt-tipo" value="NOTARIAL" checked="checked" onchange="renderCalendario()" /><span class="cal-dot" style="background:#f59e0b;"></span>Citas Notariales / Presenciales</label>
-                        <label class="cal-chk-row"><input type="checkbox" class="flt-tipo" value="CONTRATO" checked="checked" onchange="renderCalendario()" /><span class="cal-dot" style="background:#f59e0b;"></span>Contratos y Renovaciones</label>
+                        <input type="hidden" id="fltTipoCal" value="" />
+                        <div class="cal-pais-dd" id="fltActCalWrap">
+                            <div class="cal-pais-btn" role="button" tabindex="0" onclick="toggleActDropdown(event)">
+                                <span id="fltActCalLbl" style="display:flex;align-items:center;gap:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+                                    <span style="display:inline-flex;gap:3px;flex-shrink:0;"><span class="cal-dot" style="background:#f43f5e;"></span><span class="cal-dot" style="background:#0ea5e9;"></span><span class="cal-dot" style="background:#6366f1;"></span><span class="cal-dot" style="background:#f59e0b;"></span></span>
+                                    Todas las actuaciones
+                                </span>
+                                <span style="font-size:10px;color:#64748b;">▼</span>
+                            </div>
+                            <div class="cal-pais-menu" id="fltActCalMenu" style="padding:6px;max-height:260px;" onclick="event.stopPropagation()">
+                                <input type="text" id="txtBuscaActFlt" class="cal-inp" style="width:100%;height:30px;font-size:12px;margin-bottom:5px;" placeholder="Buscar actuación..." oninput="filtrarListaActuacion()" />
+                                <div id="fltActItemsWrap">
+                                    <div class="cal-pais-opt cal-act-item active" onclick="seleccionarActFiltro('','Todas las actuaciones','')"><span style="display:inline-flex;gap:3px;flex-shrink:0;"><span class="cal-dot" style="background:#f43f5e;"></span><span class="cal-dot" style="background:#0ea5e9;"></span><span class="cal-dot" style="background:#6366f1;"></span><span class="cal-dot" style="background:#f59e0b;"></span></span> Todas las actuaciones</div>
+                                    <div class="cal-pais-opt cal-act-item" onclick="seleccionarActFiltro('PLAZO','Plazos Procesales','#f43f5e')"><span class="cal-dot" style="background:#f43f5e;"></span> Plazos Procesales</div>
+                                    <div class="cal-pais-opt cal-act-item" onclick="seleccionarActFiltro('ADMINISTRATIVO','Plazos Administrativos','#e11d48')"><span class="cal-dot" style="background:#e11d48;"></span> Plazos Administrativos</div>
+                                    <div class="cal-pais-opt cal-act-item" onclick="seleccionarActFiltro('AUDIENCIA','Audiencias','#0284c7')"><span class="cal-dot" style="background:#0284c7;"></span> Audiencias</div>
+                                    <div class="cal-pais-opt cal-act-item" onclick="seleccionarActFiltro('REUNION','Reuniones Zoom / Teams','#0ea5e9')"><span class="cal-dot" style="background:#0ea5e9;"></span> Reuniones Zoom / Teams</div>
+                                    <div class="cal-pais-opt cal-act-item" onclick="seleccionarActFiltro('PODER','Poderes y Nombramientos','#6366f1')"><span class="cal-dot" style="background:#6366f1;"></span> Poderes y Nombramientos</div>
+                                    <div class="cal-pais-opt cal-act-item" onclick="seleccionarActFiltro('SOCIETARIO','Vencimientos Societarios','#4f46e5')"><span class="cal-dot" style="background:#4f46e5;"></span> Vencimientos Societarios</div>
+                                    <div class="cal-pais-opt cal-act-item" onclick="seleccionarActFiltro('NOTARIAL','Citas Notariales / Presenciales','#f59e0b')"><span class="cal-dot" style="background:#f59e0b;"></span> Citas Notariales / Presenciales</div>
+                                    <div class="cal-pais-opt cal-act-item" onclick="seleccionarActFiltro('CONTRATO','Contratos y Renovaciones','#d97706')"><span class="cal-dot" style="background:#d97706;"></span> Contratos y Renovaciones</div>
+                                    <div class="cal-pais-opt cal-act-item" onclick="seleccionarActFiltro('RENOVACION','Renovaciones / Licencias','#b45309')"><span class="cal-dot" style="background:#b45309;"></span> Renovaciones / Licencias</div>
+                                    <div class="cal-pais-opt cal-act-item" onclick="seleccionarActFiltro('DECLARACION','Declaraciones','#f59e0b')"><span class="cal-dot" style="background:#f59e0b;"></span> Declaraciones</div>
+                                    <div class="cal-pais-opt cal-act-item" onclick="seleccionarActFiltro('OTRO','Otros tipos','#64748b')"><span class="cal-dot" style="background:#64748b;"></span> Otros tipos</div>
+                                </div>
+                            </div>
+                        </div>
 
                         <div class="cal-flt-title" style="margin-top:6px;">País / Jurisdicción</div>
                         <input type="hidden" id="fltPaisCal" value="" />
@@ -215,21 +269,24 @@
                                 <span id="fltPaisCalLbl" style="display:flex;align-items:center;gap:7px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#0f4c81" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg> Todos los países</span>
                                 <span style="font-size:10px;color:#64748b;">▼</span>
                             </div>
-                            <div class="cal-pais-menu" id="fltPaisCalMenu">
-                                <div class="cal-pais-opt active" onclick="seleccionarPaisFiltro('','Todos los países')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#0f4c81" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg> Todos los países</div>
-                                <div class="cal-pais-opt" onclick="seleccionarPaisFiltro('EC','Ecuador')"><img class="cal-flag-img" src="https://flagcdn.com/w20/ec.png" alt="EC" /> Ecuador</div>
-                                <div class="cal-pais-opt" onclick="seleccionarPaisFiltro('BR','Brasil')"><img class="cal-flag-img" src="https://flagcdn.com/w20/br.png" alt="BR" /> Brasil</div>
-                                <div class="cal-pais-opt" onclick="seleccionarPaisFiltro('CO','Colombia')"><img class="cal-flag-img" src="https://flagcdn.com/w20/co.png" alt="CO" /> Colombia</div>
-                                <div class="cal-pais-opt" onclick="seleccionarPaisFiltro('PE','Perú')"><img class="cal-flag-img" src="https://flagcdn.com/w20/pe.png" alt="PE" /> Perú</div>
-                                <div class="cal-pais-opt" onclick="seleccionarPaisFiltro('MX','México')"><img class="cal-flag-img" src="https://flagcdn.com/w20/mx.png" alt="MX" /> México</div>
-                                <div class="cal-pais-opt" onclick="seleccionarPaisFiltro('ES','España')"><img class="cal-flag-img" src="https://flagcdn.com/w20/es.png" alt="ES" /> España</div>
+                            <div class="cal-pais-menu" id="fltPaisCalMenu" style="padding:6px;max-height:260px;" onclick="event.stopPropagation()">
+                                <input type="text" id="txtBuscaPaisFlt" class="cal-inp" style="width:100%;height:30px;font-size:12px;margin-bottom:5px;" placeholder="Buscar país..." oninput="filtrarListaPais()" />
+                                <div id="fltPaisItemsWrap">
+                                    <div class="cal-pais-opt active" onclick="seleccionarPaisFiltro('','Todos los países')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#0f4c81" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg> Todos los países</div>
+                                    <div class="cal-pais-opt" onclick="seleccionarPaisFiltro('EC','Ecuador')"><img class="cal-flag-img" src="https://flagcdn.com/w20/ec.png" alt="EC" /> Ecuador</div>
+                                    <div class="cal-pais-opt" onclick="seleccionarPaisFiltro('BR','Brasil')"><img class="cal-flag-img" src="https://flagcdn.com/w20/br.png" alt="BR" /> Brasil</div>
+                                    <div class="cal-pais-opt" onclick="seleccionarPaisFiltro('CO','Colombia')"><img class="cal-flag-img" src="https://flagcdn.com/w20/co.png" alt="CO" /> Colombia</div>
+                                    <div class="cal-pais-opt" onclick="seleccionarPaisFiltro('PE','Perú')"><img class="cal-flag-img" src="https://flagcdn.com/w20/pe.png" alt="PE" /> Perú</div>
+                                    <div class="cal-pais-opt" onclick="seleccionarPaisFiltro('MX','México')"><img class="cal-flag-img" src="https://flagcdn.com/w20/mx.png" alt="MX" /> México</div>
+                                    <div class="cal-pais-opt" onclick="seleccionarPaisFiltro('ES','España')"><img class="cal-flag-img" src="https://flagcdn.com/w20/es.png" alt="ES" /> España</div>
+                                </div>
                             </div>
                         </div>
                     </div>
                 </div>
 
                 <!-- Tarjeta inferior izquierda: Agendas y Feriados -->
-                <div class="cal-card">
+                <div class="cal-card" style="overflow:visible;position:relative;z-index:35;">
                     <div class="cal-flt-box">
                         <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
                             <span style="font-size:13px;font-weight:800;color:#0f172a;">Agendas y Feriados</span>
@@ -258,7 +315,7 @@
                             <button type="button" class="cal-view-btn active" data-v="SEMANA" onclick="cambiarVistaCal('SEMANA', this)">Semana</button>
                             <button type="button" class="cal-view-btn" data-v="MES" onclick="cambiarVistaCal('MES', this)">Mes</button>
                         </div>
-                        <span role="button" tabindex="0" class="cal-btn-gold" onclick="abrirModalAgendar('PLAZO', '')">＋ Agendar</span>
+                        <span role="button" tabindex="0" class="cal-btn-gold" onclick="abrirModalAgendar('PLAZO', '')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="12" y1="14" x2="12" y2="18"/><line x1="10" y1="16" x2="14" y2="16"/></svg> Agendar</span>
                     </div>
                 </div>
                 <div class="cal-grid-scroll" id="calGridContainer"></div>
@@ -270,7 +327,7 @@
     <div id="eventHoverPopover" class="cal-popover" onmouseenter="cancelarCierrePopover()" onmouseleave="programarCierrePopover()"></div>
 
     <!-- MODAL COMPACTO (+ AGENDAR) CON 2 PESTAÑAS -->
-    <div id="modalAgendarBg" class="cal-modal-bg" onclick="if(event.target===this)cerrarModalAgendar();">
+    <div id="modalAgendarBg" class="cal-modal-bg">
         <div class="cal-modal">
             <div class="cal-modal-head">
                 <div>
@@ -289,21 +346,28 @@
                 <!-- CAMPOS COMUNES SUPERIORES -->
                 <div>
                     <label class="cal-lbl" id="lblAgTitulo">Título del Plazo / Actuación *</label>
-                    <input type="text" id="agTitulo" class="cal-inp" style="width:100%;" placeholder="Ej. Contestación de demanda o vencimiento de poder" />
+                    <input type="text" id="agTitulo" class="cal-inp" maxlength="200" style="width:100%;" placeholder="Ej. Contestación de demanda o vencimiento de poder" />
                 </div>
                 <div class="cal-g2">
                     <div>
                         <label class="cal-lbl">Expediente / Asunto vinculado</label>
-                        <select id="agExpediente" class="cal-inp" style="width:100%;"></select>
+                        <select id="agExpediente" class="cal-inp" style="width:100%;" onchange="alCambiarExpedienteModal()"></select>
                     </div>
                     <div id="wrapAgTipoAct">
                         <label class="cal-lbl">Tipo de Actuación *</label>
-                        <select id="agTipoAct" class="cal-inp" style="width:100%;" onchange="actualizarPreviewAlertas()">
+                        <select id="agTipoAct" class="cal-inp" style="width:100%;" onchange="alCambiarTipoActuacion()">
                             <option value="PLAZO">Plazo Procesal (30/15/7/3/1d)</option>
+                            <option value="ADMINISTRATIVO">Plazo / Término Administrativo (30/15/7/3/1d)</option>
+                            <option value="AUDIENCIA">Audiencia / Comparecencia (30/15/7/3/1d)</option>
                             <option value="PODER">Poder / Nombramiento (90/60d)</option>
+                            <option value="SOCIETARIO">Vencimiento Societario (90/60d)</option>
                             <option value="NOTARIAL">Cita Notarial / Trámite (30/15/7/3/1d)</option>
                             <option value="CONTRATO">Vencimiento Contrato (30/15/7/3/1d)</option>
+                            <option value="RENOVACION">Renovación / Licencia (30/15/7/3/1d)</option>
+                            <option value="DECLARACION">Declaración (30/15/7/3/1d)</option>
+                            <option value="OTRO">Otro (especificar...)</option>
                         </select>
+                        <input type="text" id="agTipoOtro" class="cal-inp" maxlength="30" style="width:100%;margin-top:6px;display:none;" placeholder="Ej. Registro Sanitario, Trámite IESS" />
                     </div>
                     <div id="wrapAgModalidad" style="display:none;">
                         <label class="cal-lbl">Modalidad *</label>
@@ -335,7 +399,7 @@
                         </div>
                         <div>
                             <label class="cal-lbl">Días de Plazo / Término</label>
-                            <input type="number" id="agDiasPlazo" class="cal-inp" style="width:100%;" min="1" max="730" placeholder="Ej. 10" oninput="recalcularVencimientoPlazo()" />
+                            <input type="number" id="agDiasPlazo" class="cal-inp" style="width:100%;" min="1" max="730" placeholder="Ej. 10" oninput="if(this.value!==''){var n=parseInt(this.value,10);if(n>730)this.value=730;else if(n<1)this.value=1;}recalcularVencimientoPlazo()" />
                         </div>
                     </div>
                     <div class="cal-g2" style="align-items:center;">
@@ -356,7 +420,7 @@
                     <div class="cal-g2" style="align-items:end;">
                         <div>
                             <label class="cal-lbl" id="lblEnlaceDir">Enlace Zoom / Teams</label>
-                            <input type="text" id="agEnlace" class="cal-inp" style="width:100%;" placeholder="https://zoom.us/j/... o dirección física" />
+                            <input type="text" id="agEnlace" class="cal-inp" maxlength="400" style="width:100%;" placeholder="https://zoom.us/j/... o dirección física" />
                         </div>
                         <div id="wrapBotonesVideo" style="display:flex;gap:6px;flex-wrap:wrap;">
                             <span role="button" class="cal-btn-sec" onclick="generarEnlaceVideoAutomatico()" style="background:#eff6ff;border-color:#93c5fd;color:#0f4c81;flex:1;justify-content:center;gap:5px;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg> Generar</span>
@@ -428,7 +492,7 @@
             <div class="cal-modal-head">
                 <div>
                     <div id="fichaEvTipo" style="font-size:10.5px;font-weight:800;color:#BAE6FD;text-transform:uppercase;"></div>
-                    <h3 id="fichaEvTit">Detalle de Actuación</h3>
+                    <h3 id="fichaEvTit" style="color:#ffffff !important;">Detalle de Actuación</h3>
                 </div>
                 <span role="button" tabindex="0" class="cal-modal-close" onclick="cerrarFichaEvento()">✕</span>
             </div>
@@ -449,11 +513,20 @@
                     <div style="font-size:11px;font-weight:800;color:#0b2545;text-transform:uppercase;">＋ Agregar Feriado / Decreto</div>
                     <div class="cal-g2">
                         <select id="ferPais" class="cal-inp">
-                            <option value="EC|Ecuador">🇪🇨 Ecuador</option>
-                            <option value="BR|Brasil">🇧🇷 Brasil</option>
-                            <option value="CO|Colombia">🇨🇴 Colombia</option>
-                            <option value="PE|Perú">🇵🇪 Perú</option>
-                            <option value="MX|México">🇲🇽 México</option>
+                            <option value="EC|Ecuador">Ecuador</option>
+                            <option value="AR|Argentina">Argentina</option>
+                            <option value="BR|Brasil">Brasil</option>
+                            <option value="CL|Chile">Chile</option>
+                            <option value="CO|Colombia">Colombia</option>
+                            <option value="CR|Costa Rica">Costa Rica</option>
+                            <option value="ES|España">España</option>
+                            <option value="US|Estados Unidos">Estados Unidos</option>
+                            <option value="MX|México">México</option>
+                            <option value="PA|Panamá">Panamá</option>
+                            <option value="PY|Paraguay">Paraguay</option>
+                            <option value="PE|Perú">Perú</option>
+                            <option value="UY|Uruguay">Uruguay</option>
+                            <option value="BO|Bolivia">Bolivia</option>
                         </select>
                         <input type="date" id="ferFecha" class="cal-inp" />
                     </div>
@@ -467,15 +540,47 @@
                         <span role="button" tabindex="0" class="cal-btn-hero" onclick="guardarFeriado()">Agregar</span>
                     </div>
                 </div>
+                <div style="background:#EFF6FF;border:1px solid #BFDBFE;border-radius:12px;padding:11px 12px;display:flex;flex-direction:column;gap:8px;">
+                    <div style="font-size:11px;font-weight:800;color:#0f4c81;text-transform:uppercase;">Importar Feriados Oficiales por País</div>
+                    <div style="display:flex;gap:8px;align-items:center;">
+                        <select id="impFerPais" class="cal-inp" style="flex:1.4;">
+                            <option value="EC|Ecuador">Ecuador (EC)</option>
+                            <option value="AR|Argentina">Argentina (AR)</option>
+                            <option value="BO|Bolivia">Bolivia (BO)</option>
+                            <option value="BR|Brasil">Brasil (BR)</option>
+                            <option value="CL|Chile">Chile (CL)</option>
+                            <option value="CO|Colombia">Colombia (CO)</option>
+                            <option value="CR|Costa Rica">Costa Rica (CR)</option>
+                            <option value="ES|España">España (ES)</option>
+                            <option value="US|Estados Unidos">Estados Unidos (US)</option>
+                            <option value="MX|México">México (MX)</option>
+                            <option value="PA|Panamá">Panamá (PA)</option>
+                            <option value="PY|Paraguay">Paraguay (PY)</option>
+                            <option value="PE|Perú">Perú (PE)</option>
+                            <option value="UY|Uruguay">Uruguay (UY)</option>
+                        </select>
+                        <input type="number" id="impFerAnio" class="cal-inp" min="2020" max="2035" value="2026" style="width:78px;" oninput="if(this.value.length>4)this.value=this.value.slice(0,4);" />
+                        <span role="button" tabindex="0" class="cal-btn-hero" onclick="importarFeriadosPais()">Importar</span>
+                    </div>
+                </div>
                 <div style="display:flex;justify-content:space-between;align-items:center;">
                     <span class="cal-lbl" style="margin:0;">Feriados activos (<span id="lblFerCnt">0</span>)</span>
                     <select id="filFerPais" class="cal-inp" style="padding:4px 8px;font-size:11.5px;" onchange="renderListaFeriados()">
                         <option value="">Todos</option>
                         <option value="EC">Ecuador</option>
+                        <option value="AR">Argentina</option>
+                        <option value="BO">Bolivia</option>
                         <option value="BR">Brasil</option>
+                        <option value="CL">Chile</option>
                         <option value="CO">Colombia</option>
-                        <option value="PE">Perú</option>
+                        <option value="CR">Costa Rica</option>
+                        <option value="ES">España</option>
+                        <option value="US">Estados Unidos</option>
                         <option value="MX">México</option>
+                        <option value="PA">Panamá</option>
+                        <option value="PY">Paraguay</option>
+                        <option value="PE">Perú</option>
+                        <option value="UY">Uruguay</option>
                     </select>
                 </div>
                 <div id="listaFeriadosWrap" style="display:flex;flex-direction:column;gap:6px;"></div>
@@ -528,12 +633,14 @@
         }
 
         function eventosFiltrados() {
-            var tipos = {};
-            var chks = document.querySelectorAll('.flt-tipo');
-            for (var i = 0; i < chks.length; i++) if (chks[i].checked) tipos[chks[i].value] = true;
+            var ft = document.getElementById('fltTipoCal') ? document.getElementById('fltTipoCal').value : '';
+            var tiposConocidos = { PLAZO: 1, ADMINISTRATIVO: 1, AUDIENCIA: 1, REUNION: 1, PODER: 1, SOCIETARIO: 1, NOTARIAL: 1, CONTRATO: 1, RENOVACION: 1, DECLARACION: 1 };
             var fp = document.getElementById('fltPaisCal').value;
             return (CAL_DATA.eventos || []).filter(function (e) {
-                if (!tipos[e.tipoActuacion]) return false;
+                if (ft) {
+                    if (ft === 'OTRO') { if (tiposConocidos[e.tipoActuacion]) return false; }
+                    else if (e.tipoActuacion !== ft) return false;
+                }
                 if (fp && e.codigoPais !== fp) return false;
                 return true;
             });
@@ -548,6 +655,13 @@
         function renderMiniCalendario() {
             var y = miniCalMes.getFullYear(), m = miniCalMes.getMonth();
             document.getElementById('lblMiniMes').textContent = MESES_ES[m] + ' ' + y;
+            var lblM = document.getElementById('miniMesLbl');
+            var inpA = document.getElementById('miniInpAnio');
+            if (lblM) lblM.textContent = MESES_ES[m];
+            if (inpA) inpA.value = String(y);
+            document.querySelectorAll('#miniMesMenu .cal-pais-opt').forEach(function (el, idx) {
+                el.classList.toggle('active', idx === m);
+            });
             var grid = document.getElementById('miniCalGrid');
             var html = ['L', 'M', 'X', 'J', 'V', 'S', 'D'].map(function (d) { return '<div class="cal-mini-dow">' + d + '</div>'; }).join('');
 
@@ -582,29 +696,61 @@
 
         function moverMiniMes(delta) {
             miniCalMes = new Date(miniCalMes.getFullYear(), miniCalMes.getMonth() + delta, 1);
-            renderMiniCalendario();
+            calFechaRef = new Date(miniCalMes.getFullYear(), miniCalMes.getMonth(), 1);
+            renderCalendario();
+        }
+
+        function toggleMiniMesMenu(ev) {
+            if (ev) ev.stopPropagation();
+            var m = document.getElementById('miniMesMenu');
+            if (m) m.classList.toggle('open');
+        }
+        function selMiniMes(m) {
+            var y = parseInt((document.getElementById('miniInpAnio') || {}).value, 10) || miniCalMes.getFullYear();
+            var menu = document.getElementById('miniMesMenu');
+            if (menu) menu.classList.remove('open');
+            calFechaRef = new Date(y, m, 1);
+            miniCalMes = new Date(y, m, 1);
+            renderCalendario();
+        }
+        document.addEventListener('click', function (ev) {
+            var w = document.getElementById('miniMesWrap');
+            var m = document.getElementById('miniMesMenu');
+            if (m && w && !w.contains(ev.target)) m.classList.remove('open');
+        });
+        function irAMesAnioMini() {
+            var m = miniCalMes.getMonth();
+            var y = parseInt((document.getElementById('miniInpAnio') || {}).value, 10);
+            if (isNaN(y) || y < 2000 || y > 2099) return;
+            calFechaRef = new Date(y, m, 1);
+            miniCalMes = new Date(y, m, 1);
+            renderCalendario();
+        }
+
+        function irAMesAnio(ym) {
+            if (!ym || ym.indexOf('-') < 0) return;
+            var p = ym.split('-');
+            var y = parseInt(p[0], 10), m = parseInt(p[1], 10) - 1;
+            if (isNaN(y) || isNaN(m)) return;
+            calFechaRef = new Date(y, m, 1);
+            miniCalMes = new Date(y, m, 1);
+            renderCalendario();
         }
 
         function saltarAFecha(iso) {
             var p = iso.split('-');
             calFechaRef = new Date(parseInt(p[0], 10), parseInt(p[1], 10) - 1, parseInt(p[2], 10));
             miniCalMes = new Date(calFechaRef.getFullYear(), calFechaRef.getMonth(), 1);
-            var dow = calFechaRef.getDay();
-            if (calVistaActual === 'SEMANA' && (dow === 0 || dow === 6)) {
-                calVistaActual = 'DIA';
-                document.querySelectorAll('.cal-view-btn').forEach(function (b) {
-                    b.classList.toggle('active', b.getAttribute('data-v') === 'DIA');
-                });
-            }
             renderCalendario();
         }
 
         function renderProximaCritica() {
             var hoyIso = toIsoDate(new Date());
             var prox = null;
-            var evs = (CAL_DATA.eventos || []).filter(function (e) { return e.fechaEvento >= hoyIso; });
+            var pendientes = (CAL_DATA.eventos || []).filter(function (e) { return e.estadoEvento !== 'CUMPLIDO'; });
+            var evs = pendientes.filter(function (e) { return e.fechaEvento >= hoyIso; });
             if (evs.length) prox = evs[0];
-            else if ((CAL_DATA.eventos || []).length) prox = CAL_DATA.eventos[0];
+            else if (pendientes.length) prox = pendientes[0];
 
             if (!prox) {
                 proxCriticaId = 0;
@@ -617,7 +763,9 @@
             proxCriticaId = prox.idEvento;
             document.getElementById('critTit').textContent = prox.titulo;
             document.getElementById('critMeta').textContent = prox.fechaEventoFmt + ' · ' + (prox.horaInicioTxt || (String(prox.horaInicio).padStart(2, '0') + ':00')) + ' · ' + (prox.codigoExpediente || prox.tipoActuacion);
-            document.getElementById('critConfBadge').textContent = prox.confirmadoPorAbogada ? '✓ Confirmado' : '⚠ Por confirmar';
+            document.getElementById('critConfBadge').innerHTML = prox.confirmadoPorAbogada
+                ? ('<span style="display:inline-flex;align-items:center;gap:4px;">' + SVG_CHECK + ' Confirmado</span>')
+                : ('<span style="display:inline-flex;align-items:center;gap:4px;color:#FDE68A;">' + SVG_ALERT + ' Por confirmar</span>');
             document.getElementById('critAvatars').innerHTML =
                 '<span class="cal-av" title="Titular: ' + escC(prox.nombreTitular) + '">' + iniciales(prox.nombreTitular) + '</span>' +
                 '<span class="cal-av" title="Suplente: ' + escC(prox.nombreSuplente) + '">' + iniciales(prox.nombreSuplente) + '</span>' +
@@ -653,6 +801,21 @@
             var cont = document.getElementById('calGridContainer');
             var evs = eventosFiltrados();
             var hoyIso = toIsoDate(new Date());
+            var fp = document.getElementById('fltPaisCal').value;
+            var fMapList = {};
+            (CAL_DATA.feriados || []).forEach(function (f) {
+                if (fp && f.codigoPais !== fp) return;
+                if (!fMapList[f.fecha]) fMapList[f.fecha] = [];
+                fMapList[f.fecha].push(f);
+            });
+            var renderFerBadges = function (iso) {
+                var list = fMapList[iso] || [];
+                if (!list.length) return '';
+                return list.map(function (f) {
+                    var tit = (f.nombrePais || f.codigoPais) + ': ' + f.nombreFeriado + (f.ambito ? ' (' + f.ambito + ')' : '');
+                    return '<span class="cal-fer-badge" title="' + escC(tit) + '" onclick="event.stopPropagation();abrirDrawerFeriados();">' + flagImg(f.codigoPais) + ' ' + escC(f.codigoPais) + ' · ' + escC(f.nombreFeriado) + '</span>';
+                }).join('');
+            };
 
             if (calVistaActual === 'MES') {
                 var y = calFechaRef.getFullYear(), m = calFechaRef.getMonth();
@@ -667,13 +830,16 @@
                 for (var c = 0; c < 42; c++) {
                     var dc = new Date(ini.getFullYear(), ini.getMonth(), ini.getDate() + c);
                     var iso = toIsoDate(dc);
+                    var fersDia = fMapList[iso] || [];
                     var evDia = evs.filter(function (e) { return e.fechaEvento === iso; });
                     var cards = evDia.map(function (e) {
-                        return '<div class="cal-ev cal-ev--' + escC(e.tipoActuacion) + '" onmouseenter="mostrarPopover(event,' + e.idEvento + ')" onmouseleave="programarCierrePopover()" onclick="event.stopPropagation();abrirFichaEvento(' + e.idEvento + ')">' +
+                        var isDone = (e.estadoEvento === 'CUMPLIDO');
+                        var isOver = esEventoVencido(e);
+                        return '<div class="cal-ev cal-ev--' + escC(e.tipoActuacion) + (isDone ? ' is-done' : (isOver ? ' is-overdue' : '')) + '" onmouseenter="mostrarPopover(event,' + e.idEvento + ')" onmouseleave="programarCierrePopover()" onclick="event.stopPropagation();abrirFichaEvento(' + e.idEvento + ')">' +
                             '<div class="cal-ev-tit">' + String(e.horaInicio).padStart(2, '0') + ':00 · ' + escC(e.titulo) + '</div></div>';
                     }).join('');
-                    htmlM += '<div class="cal-month-cell' + (dc.getMonth() !== m ? ' muted' : '') + '" onclick="abrirModalAgendar(\'PLAZO\',\'\',\'' + iso + '\',9)">' +
-                        '<div style="font-size:11.5px;font-weight:' + (iso === hoyIso ? '900;color:#0f4c81' : '700') + ';">' + dc.getDate() + '</div>' + cards + '</div>';
+                    htmlM += '<div class="cal-month-cell' + (dc.getMonth() !== m ? ' muted' : '') + (fersDia.length ? ' holiday' : '') + '" onclick="abrirModalAgendar(\'PLAZO\',\'\',\'' + iso + '\',9)">' +
+                        '<div style="font-size:11.5px;font-weight:' + (iso === hoyIso ? '900;color:#0f4c81' : '700') + ';">' + dc.getDate() + '</div>' + renderFerBadges(iso) + cards + '</div>';
                 }
                 cont.innerHTML = htmlM + '</div>';
                 return;
@@ -690,22 +856,18 @@
             } else {
                 var dow = (calFechaRef.getDay() + 6) % 7;
                 var lunes = new Date(calFechaRef.getFullYear(), calFechaRef.getMonth(), calFechaRef.getDate() - dow);
-                for (var k = 0; k < 5; k++) dias.push(new Date(lunes.getFullYear(), lunes.getMonth(), lunes.getDate() + k));
+                for (var k = 0; k < 7; k++) dias.push(new Date(lunes.getFullYear(), lunes.getMonth(), lunes.getDate() + k));
             }
-
-            var fMap = {};
-            (CAL_DATA.feriados || []).forEach(function (f) { fMap[f.fecha] = f; });
 
             var hdrCls = calVistaActual === 'DIA' ? 'cal-day-hdr' : 'cal-week-hdr';
             var htmlG = '<div class="' + hdrCls + '"><div></div>';
             dias.forEach(function (d) {
                 var iso = toIsoDate(d);
-                var fer = fMap[iso];
                 var colCls = 'cal-col-hdr' + (iso === selIso ? ' sel' : '') + (iso === hoyIso ? ' today' : '');
                 htmlG += '<div class="' + colCls + '" onclick="saltarAFecha(\'' + iso + '\')">' +
                     '<span>' + DIAS_LARGOS[d.getDay()] + '</span>' +
                     '<span class="dnum">' + d.getDate() + '</span>' +
-                    (fer ? '<span class="cal-fer-badge" title="' + escC(fer.nombrePais + ': ' + fer.nombreFeriado) + '">' + escC(fer.codigoPais) + ' Feriado</span>' : '') +
+                    renderFerBadges(iso) +
                 '</div>';
             });
             htmlG += '</div>';
@@ -724,7 +886,7 @@
                     '<div class="cal-hour-lbl">' + String(h).padStart(2, '0') + ':00</div>';
                 dias.forEach(function (d) {
                     var iso = toIsoDate(d);
-                    var fer = fMap[iso];
+                    var fer = (fMapList[iso] || []).length > 0;
                     var evCel = evs.filter(function (e) { return e.fechaEvento === iso && e.horaInicio === h; });
                     var cards = evCel.map(function (e) {
                         return renderTarjetaEventoGrilla(e);
@@ -813,16 +975,70 @@
         var SVG_GLOBE = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>';
         var SVG_CLOCK = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;flex-shrink:0;"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>';
         var SVG_BELL = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#0f4c81" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px;"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>';
+        var SVG_CHECK = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>';
+        var SVG_REOPEN = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>';
+        var SVG_ALERT = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
+        var SVG_CAL = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>';
+        var SVG_DL = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>';
 
-        var PAIS_FLAG = { 'EC': 'ec', 'BR': 'br', 'CO': 'co', 'PE': 'pe', 'MX': 'mx', 'ES': 'es' };
+        var PAIS_FLAG = { 'EC': 'ec', 'BR': 'br', 'CO': 'co', 'PE': 'pe', 'MX': 'mx', 'ES': 'es', 'AR': 'ar', 'CL': 'cl', 'CR': 'cr', 'US': 'us', 'PA': 'pa', 'PY': 'py', 'UY': 'uy', 'BO': 'bo' };
         function flagImg(code) {
             var iso = PAIS_FLAG[String(code || '').toUpperCase()];
             return iso ? '<img class="cal-flag-img" src="https://flagcdn.com/w20/' + iso + '.png" alt="' + escC(code) + '" />' : SVG_GLOBE;
         }
+        function toggleActDropdown(ev) {
+            if (ev) ev.stopPropagation();
+            var mp = document.getElementById('fltPaisCalMenu');
+            if (mp) mp.classList.remove('open');
+            var m = document.getElementById('fltActCalMenu');
+            if (m) {
+                m.classList.toggle('open');
+                if (m.classList.contains('open')) {
+                    var inp = document.getElementById('txtBuscaActFlt');
+                    if (inp) { inp.value = ''; filtrarListaActuacion(); inp.focus(); }
+                }
+            }
+        }
+        function filtrarListaActuacion() {
+            var q = (document.getElementById('txtBuscaActFlt').value || '').trim().toLowerCase();
+            document.querySelectorAll('#fltActItemsWrap .cal-act-item').forEach(function (el) {
+                var txt = (el.textContent || '').toLowerCase();
+                el.style.display = (!q || txt.indexOf(q) >= 0) ? 'flex' : 'none';
+            });
+        }
+        function seleccionarActFiltro(val, nom, color) {
+            document.getElementById('fltTipoCal').value = val;
+            var lbl = document.getElementById('fltActCalLbl');
+            if (lbl) {
+                lbl.innerHTML = val
+                    ? ('<span class="cal-dot" style="background:' + color + ';"></span> ' + escC(nom))
+                    : '<span style="display:inline-flex;gap:3px;flex-shrink:0;"><span class="cal-dot" style="background:#f43f5e;"></span><span class="cal-dot" style="background:#0ea5e9;"></span><span class="cal-dot" style="background:#6366f1;"></span><span class="cal-dot" style="background:#f59e0b;"></span></span> Todas las actuaciones';
+            }
+            document.querySelectorAll('#fltActItemsWrap .cal-act-item').forEach(function (el, idx) {
+                el.classList.toggle('active', (!val && idx === 0) || (val && el.textContent.trim() === nom));
+            });
+            document.getElementById('fltActCalMenu').classList.remove('open');
+            renderCalendario();
+        }
         function togglePaisDropdown(ev) {
             if (ev) ev.stopPropagation();
+            var ma = document.getElementById('fltActCalMenu');
+            if (ma) ma.classList.remove('open');
             var m = document.getElementById('fltPaisCalMenu');
-            if (m) m.classList.toggle('open');
+            if (m) {
+                m.classList.toggle('open');
+                if (m.classList.contains('open')) {
+                    var inp = document.getElementById('txtBuscaPaisFlt');
+                    if (inp) { inp.value = ''; filtrarListaPais(); inp.focus(); }
+                }
+            }
+        }
+        function filtrarListaPais() {
+            var q = (document.getElementById('txtBuscaPaisFlt').value || '').trim().toLowerCase();
+            document.querySelectorAll('#fltPaisItemsWrap .cal-pais-opt').forEach(function (el) {
+                var txt = (el.textContent || '').toLowerCase();
+                el.style.display = (!q || txt.indexOf(q) >= 0) ? 'flex' : 'none';
+            });
         }
         function seleccionarPaisFiltro(code, nom) {
             document.getElementById('fltPaisCal').value = code;
@@ -837,6 +1053,9 @@
             var w = document.getElementById('fltPaisCalWrap');
             var m = document.getElementById('fltPaisCalMenu');
             if (m && w && !w.contains(ev.target)) m.classList.remove('open');
+            var wa = document.getElementById('fltActCalWrap');
+            var ma = document.getElementById('fltActCalMenu');
+            if (ma && wa && !wa.contains(ev.target)) ma.classList.remove('open');
         });
 
         function fmtHora12(h) {
@@ -855,11 +1074,21 @@
             return String(hr).padStart(2, '0') + ':' + String(m).padStart(2, '0') + ' ' + suf;
         }
 
+        function esEventoVencido(e) {
+            return e && e.estadoEvento !== 'CUMPLIDO' && e.fechaEvento && e.fechaEvento < toIsoDate(new Date());
+        }
+
         function renderTarjetaEventoGrilla(e) {
             var flag = flagImg(e.codigoPais);
             var hIniLbl = fmtHora12(e.horaInicioTxt || e.horaInicio);
             var hFinLbl = fmtHora12(e.horaFinTxt || e.horaFin);
-            return '<div class="cal-ev cal-ev--' + escC(e.tipoActuacion) + '" onmouseenter="mostrarPopover(event,' + e.idEvento + ')" onmouseleave="programarCierrePopover()" onclick="event.stopPropagation();abrirFichaEvento(' + e.idEvento + ')">' +
+            var isDone = (e.estadoEvento === 'CUMPLIDO');
+            var isOver = esEventoVencido(e);
+            var badgeEst = isDone
+                ? ('<span style="display:inline-flex;align-items:center;gap:3px;color:#047857;font-size:10px;font-weight:800;margin-bottom:3px;">' + SVG_CHECK + ' Cumplido</span>')
+                : (isOver ? ('<span style="display:inline-flex;align-items:center;gap:3px;background:#FFE4E6;color:#BE123C;border:1px solid #FECDD3;border-radius:9999px;padding:1px 6px;font-size:9.5px;font-weight:800;margin-bottom:4px;width:fit-content;">' + SVG_ALERT + ' Vencido</span>') : '');
+            return '<div class="cal-ev cal-ev--' + escC(e.tipoActuacion) + (isDone ? ' is-done' : (isOver ? ' is-overdue' : '')) + '" onmouseenter="mostrarPopover(event,' + e.idEvento + ')" onmouseleave="programarCierrePopover()" onclick="event.stopPropagation();abrirFichaEvento(' + e.idEvento + ')">' +
+                badgeEst +
                 '<div class="cal-ev-tit">' + escC(e.titulo) + '</div>' +
                 '<div class="cal-ev-time" style="display:flex;align-items:center;gap:4px;">' + SVG_CLOCK + ' ' + hIniLbl + ' - ' + hFinLbl + '</div>' +
                 '<div class="cal-ev-foot">' +
@@ -883,10 +1112,18 @@
                 ? '<a href="' + escC(e.enlaceODireccion) + '" target="_blank" class="cal-btn-hero" style="padding:4px 10px;font-size:11px;text-decoration:none;">Unirse ↗</a>'
                 : '';
 
+            var isDone = (e.estadoEvento === 'CUMPLIDO');
+            var isOver = esEventoVencido(e);
+            var nextEst = isDone ? 'PENDIENTE' : 'CUMPLIDO';
+            var estPill = isDone
+                ? ('<span class="cal-pill cal-pill--green">' + SVG_CHECK + ' Cumplido</span>')
+                : (isOver
+                    ? ('<span class="cal-pill cal-pill--red">' + SVG_ALERT + ' Vencido</span>')
+                    : (e.tipoComputo ? '<span class="cal-pill cal-pill--amber">' + escC(e.tipoComputo) + '</span>' : ''));
             pop.innerHTML =
-                '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">' +
+                '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;gap:4px;flex-wrap:wrap;">' +
                     '<span class="cal-pill cal-pill--blue">' + escC(e.tipoActuacion) + '</span>' +
-                    (e.tipoComputo ? '<span class="cal-pill cal-pill--amber">' + escC(e.tipoComputo) + '</span>' : '') +
+                    estPill +
                 '</div>' +
                 '<div class="cal-pop-tit">' + escC(e.titulo) + '</div>' +
                 '<div class="cal-pop-row"><span>Expediente:</span><strong>' + escC(e.codigoExpediente || 'General') + '</strong></div>' +
@@ -898,6 +1135,8 @@
                     joinBtn +
                     '<a href="' + urlGoogleCal(e) + '" target="_blank" class="cal-btn-sec" style="padding:4px 8px;font-size:11px;">G-Cal</a>' +
                     '<a href="Calendario?op=descargar_ics&id=' + e.idEvento + '" class="cal-btn-sec" style="padding:4px 8px;font-size:11px;">.ICS</a>' +
+                    '<span role="button" class="cal-btn-sec" style="padding:4px 8px;font-size:11px;" onclick="cambiarEstadoEvento(' + e.idEvento + ',\'' + nextEst + '\',false)">' + (isDone ? (SVG_REOPEN + ' Reabrir') : (SVG_CHECK + ' Cumplido')) + '</span>' +
+                    '<span role="button" class="cal-btn-sec" style="padding:4px 8px;font-size:11px;" onclick="editarEvento(' + e.idEvento + ')">Editar</span>' +
                     '<span role="button" class="cal-btn-sec" style="padding:4px 8px;font-size:11px;" onclick="abrirFichaEvento(' + e.idEvento + ')">Ficha / Acuerdos</span>' +
                 '</div>';
 
@@ -930,13 +1169,14 @@
             document.getElementById('agExpediente').innerHTML = expOpts;
 
             var resps = CAL_DATA.responsables || [];
-            var rOpts = resps.map(function (r) { return '<option value="' + r.id + '">' + escC(r.nombre) + '</option>'; }).join('');
+            var rOpts = '<option value="">-- Seleccionar --</option>' +
+                resps.map(function (r) { return '<option value="' + r.id + '">' + escC(r.nombre) + '</option>'; }).join('');
             var selTit = document.getElementById('agTitular');
             var selSup = document.getElementById('agSuplente');
             selTit.innerHTML = rOpts;
             selSup.innerHTML = rOpts;
-            if (selTit.options.length > 0) selTit.selectedIndex = 0;
-            if (selSup.options.length >= 2) selSup.selectedIndex = 1;
+            selTit.value = '';
+            selSup.value = '';
         }
 
         function cambiarTabModalAg(tab) {
@@ -1024,9 +1264,16 @@
             actualizarConversionHoraria();
         }
 
+        function alCambiarTipoActuacion() {
+            var sel = document.getElementById('agTipoAct');
+            var inp = document.getElementById('agTipoOtro');
+            if (inp) inp.style.display = (sel && sel.value === 'OTRO') ? '' : 'none';
+            actualizarPreviewAlertas();
+        }
+
         function actualizarPreviewAlertas() {
             var tipo = modalTabActual === 'REUNION' ? 'REUNION' : document.getElementById('agTipoAct').value;
-            var txt = tipo === 'PODER'
+            var txt = (tipo === 'PODER' || tipo === 'SOCIETARIO')
                 ? 'Alertas automáticas para Titular y Suplente: 90 días y 60 días antes del vencimiento.'
                 : 'Alertas escalonadas para Titular y Suplente: 30, 15, 7, 3 y 1 día antes.';
             document.getElementById('lblAlertasPreview').innerHTML = SVG_BELL + escC(txt);
@@ -1072,6 +1319,9 @@
             document.getElementById('hdEvId').value = '0';
             document.getElementById('lblModalAgTit').textContent = 'Agendar Actuación o Reunión';
             document.getElementById('agTitulo').value = '';
+            document.getElementById('agTipoAct').value = 'PLAZO';
+            document.getElementById('agTipoOtro').value = '';
+            document.getElementById('agTipoOtro').style.display = 'none';
             document.getElementById('agExpediente').value = codigoAsunto || '';
             document.getElementById('agFechaNotif').value = '';
             document.getElementById('agDiasPlazo').value = '';
@@ -1088,6 +1338,7 @@
             document.getElementById('agEnlace').value = '';
             listaCorreosInv = [];
             document.getElementById('agCorreoInput').value = '';
+            alCambiarExpedienteModal();
             renderChipsCorreosInv();
             document.getElementById('chkConfirmadoAbogada').checked = true;
             document.getElementById('chkDescargarIcs').checked = false;
@@ -1099,11 +1350,86 @@
             document.getElementById('modalAgendarBg').classList.add('open');
         }
 
+        function editarEvento(idEv) {
+            var e = buscarEvento(idEv);
+            if (!e) return;
+            document.getElementById('eventHoverPopover').classList.remove('open');
+            cerrarFichaEvento();
+            poblarSelectsModalAg();
+
+            var tab = (e.tipoActuacion === 'REUNION') ? 'REUNION' : 'PLAZO';
+            document.getElementById('hdEvId').value = String(e.idEvento);
+            document.getElementById('lblModalAgTit').textContent = 'Editar Actuación o Reunión';
+            document.getElementById('agTitulo').value = e.titulo || '';
+
+            var selExp = document.getElementById('agExpediente');
+            var codExp = e.codigoExpediente || '';
+            if (codExp && !Array.prototype.some.call(selExp.options, function (o) { return o.value === codExp; })) {
+                var opt = document.createElement('option');
+                opt.value = codExp;
+                opt.textContent = codExp;
+                selExp.appendChild(opt);
+            }
+            selExp.value = codExp;
+
+            if (tab === 'PLAZO') {
+                var selTipo = document.getElementById('agTipoAct');
+                var tipoVal = e.tipoActuacion || 'PLAZO';
+                var esConocido = Array.prototype.some.call(selTipo.options, function (o) { return o.value === tipoVal && o.value !== 'OTRO'; });
+                if (esConocido) {
+                    selTipo.value = tipoVal;
+                    document.getElementById('agTipoOtro').value = '';
+                    document.getElementById('agTipoOtro').style.display = 'none';
+                } else {
+                    selTipo.value = 'OTRO';
+                    document.getElementById('agTipoOtro').value = tipoVal;
+                    document.getElementById('agTipoOtro').style.display = '';
+                }
+                document.getElementById('agPaisPlazo').value = e.codigoPais || 'EC';
+                document.getElementById('agFechaNotif').value = e.fechaNotificacion || '';
+                document.getElementById('agDiasPlazo').value = (e.diasPlazo != null) ? String(e.diasPlazo) : '';
+                document.getElementById('agTipoComputo').value = e.tipoComputo || 'HABILES';
+                document.getElementById('lblCalcDetalle').textContent = '';
+            } else {
+                document.getElementById('agModalidad').value = (e.modalidad && e.modalidad !== 'NINGUNA') ? e.modalidad : 'ZOOM';
+                document.getElementById('agEnlace').value = e.enlaceODireccion || '';
+                listaCorreosInv = (e.correosInvitados || '').split(/[;,\n]/).map(function (x) { return x.trim(); }).filter(Boolean);
+                document.getElementById('agCorreoInput').value = '';
+                renderChipsCorreosInv();
+            }
+
+            document.getElementById('agFechaFinal').value = e.fechaEvento || '';
+            document.getElementById('agHoraIni').value = e.horaInicioTxt || (String(e.horaInicio || 9).padStart(2, '0') + ':00');
+            document.getElementById('agHoraFin').value = e.horaFinTxt || (String(e.horaFin || 10).padStart(2, '0') + ':00');
+            document.getElementById('agTitular').value = String(e.idResponsableTitular || '');
+            document.getElementById('agSuplente').value = String(e.idResponsableSuplente || '');
+            document.getElementById('chkConfirmadoAbogada').checked = !!e.confirmadoPorAbogada;
+            document.getElementById('chkDescargarIcs').checked = false;
+
+            cambiarTabModalAg(tab);
+            alCambiarModalidadReunion();
+            actualizarConversionHoraria();
+            document.getElementById('modalAgendarBg').classList.add('open');
+        }
+
         function cerrarModalAgendar() {
             document.getElementById('modalAgendarBg').classList.remove('open');
         }
 
         var listaCorreosInv = [];
+
+        function alCambiarExpedienteModal() {
+            var cod = (document.getElementById('agExpediente').value || '').trim();
+            if (!cod) return;
+            var asu = (CAL_DATA.asuntos || []).find(function (a) { return a.codigo === cod; });
+            if (!asu || !asu.correos || !asu.correos.length) return;
+            asu.correos.forEach(function (em) {
+                if (em && !listaCorreosInv.some(function (x) { return x.toLowerCase() === em.toLowerCase(); })) {
+                    listaCorreosInv.push(em);
+                }
+            });
+            renderChipsCorreosInv();
+        }
 
         function agregarCorreoInvitado() {
             var inp = document.getElementById('agCorreoInput');
@@ -1174,6 +1500,14 @@
 
             var pais = modalTabActual === 'PLAZO' ? document.getElementById('agPaisPlazo').value : 'EC';
             var tipoAct = modalTabActual === 'REUNION' ? 'REUNION' : document.getElementById('agTipoAct').value;
+            if (modalTabActual !== 'REUNION' && tipoAct === 'OTRO') {
+                var customTipo = (document.getElementById('agTipoOtro').value || '').trim().toUpperCase();
+                if (!customTipo) {
+                    Swal.fire({ icon: 'warning', title: 'Tipo requerido', text: 'Especifica el tipo de actuación.' });
+                    return;
+                }
+                tipoAct = customTipo.substring(0, 30);
+            }
             var tpIni = parseTimeParts(document.getElementById('agHoraIni').value, 9);
             var tpFin = parseTimeParts(document.getElementById('agHoraFin').value, Math.min(23, tpIni.h + 1));
             var hIniTxt = String(tpIni.h).padStart(2, '0') + ':' + String(tpIni.m).padStart(2, '0');
@@ -1272,19 +1606,28 @@
                 }).join('')
                 : '<div style="font-size:12px;color:#94A3B8;">Sin acuerdos registrados aún.</div>';
 
+            var isDone = (e.estadoEvento === 'CUMPLIDO');
+            var isOver = esEventoVencido(e);
+            var nextEst = isDone ? 'PENDIENTE' : 'CUMPLIDO';
+            var estFicha = isDone
+                ? ('<span class="cal-pill cal-pill--green">' + SVG_CHECK + ' Cumplido' + (e.fechaCumplimientoFmt ? ' (' + escC(e.fechaCumplimientoFmt) + ')' : '') + '</span>')
+                : (isOver
+                    ? ('<span class="cal-pill cal-pill--red">' + SVG_ALERT + ' Vencido (fecha pasada)</span>')
+                    : '<span class="cal-pill cal-pill--amber">Pendiente</span>');
             document.getElementById('fichaEvBody').innerHTML =
                 '<div class="cal-g2" style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:12px;padding:12px;font-size:12.5px;">' +
                     '<div><span class="cal-lbl">Fecha y Hora</span><strong>' + escC(e.fechaEventoFmt) + ' · ' + escC(e.horaInicioTxt || (String(e.horaInicio).padStart(2, '0') + ':00')) + '–' + escC(e.horaFinTxt || (String(e.horaFin).padStart(2, '0') + ':00')) + '</strong></div>' +
                     '<div><span class="cal-lbl">País / Cómputo</span><strong>' + escC(PAIS_NOMBRE[e.codigoPais] || e.codigoPais) + (e.tipoComputo ? ' · ' + escC(e.tipoComputo) : '') + '</strong></div>' +
                     '<div><span class="cal-lbl">Abogada Titular</span><strong>' + escC(e.nombreTitular) + '</strong></div>' +
                     '<div><span class="cal-lbl">Responsable Suplente</span><strong>' + escC(e.nombreSuplente) + '</strong></div>' +
+                    '<div style="grid-column:1/-1;"><span class="cal-lbl">Estado</span>' + estFicha + '</div>' +
                     (e.enlaceODireccion ? '<div style="grid-column:1/-1;"><span class="cal-lbl">Enlace / Ubicación</span><strong>' + escC(e.enlaceODireccion) + '</strong></div>' : '') +
                     (e.resumenHorasLocales ? '<div style="grid-column:1/-1;"><span class="cal-lbl">Zonas Horarias</span><strong style="color:#0f4c81;display:inline-flex;align-items:center;gap:5px;">' + SVG_GLOBE + ' ' + escC(e.resumenHorasLocales) + '</strong></div>' : '') +
                 '</div>' +
                 '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
                     ((e.modalidad === 'ZOOM' || e.modalidad === 'TEAMS') && e.enlaceODireccion ? '<a href="' + escC(e.enlaceODireccion) + '" target="_blank" class="cal-btn-hero" style="text-decoration:none;">Unirse a ' + escC(e.modalidad) + ' ↗</a>' : '') +
-                    '<a href="' + urlGoogleCal(e) + '" target="_blank" class="cal-btn-sec">📅 Agregar a Google Calendar</a>' +
-                    '<a href="Calendario?op=descargar_ics&id=' + e.idEvento + '" class="cal-btn-sec">⬇ Descargar .ICS (Outlook / Apple)</a>' +
+                    '<a href="' + urlGoogleCal(e) + '" target="_blank" class="cal-btn-sec">' + SVG_CAL + ' Agregar a Google Calendar</a>' +
+                    '<a href="Calendario?op=descargar_ics&id=' + e.idEvento + '" class="cal-btn-sec">' + SVG_DL + ' Descargar .ICS (Outlook / Apple)</a>' +
                 '</div>' +
                 '<div style="background:#F8FAFC;border:1px solid #CBD5E1;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;">' +
                     '<div style="font-size:11.5px;font-weight:800;color:#0b2545;text-transform:uppercase;">Minuta de Acuerdos → Tareas</div>' +
@@ -1296,6 +1639,8 @@
                 '</div>';
 
             document.getElementById('fichaEvFoot').innerHTML =
+                '<span role="button" class="cal-btn-sec" style="' + (isDone ? '' : 'color:#047857;border-color:#A7F3D0;background:#ECFDF5;') + '" onclick="cambiarEstadoEvento(' + e.idEvento + ',\'' + nextEst + '\',true)">' + (isDone ? (SVG_REOPEN + ' Reabrir') : (SVG_CHECK + ' Marcar Cumplido')) + '</span>' +
+                '<span role="button" class="cal-btn-hero" onclick="editarEvento(' + e.idEvento + ')">Editar</span>' +
                 '<span role="button" class="cal-btn-sec" style="color:#DC2626;border-color:#FECACA;" onclick="eliminarEvento(' + e.idEvento + ')">Eliminar evento</span>' +
                 '<span role="button" class="cal-btn-sec" onclick="cerrarFichaEvento()">Cerrar</span>';
 
@@ -1304,6 +1649,29 @@
 
         function cerrarFichaEvento() {
             document.getElementById('modalFichaEvBg').classList.remove('open');
+        }
+
+        function cambiarEstadoEvento(idEv, nuevoEstado, desdeFicha) {
+            fetch('Calendario?op=cambiar_estado_evento', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+                body: new URLSearchParams({ idEvento: String(idEv), estado: nuevoEstado }).toString()
+            }).then(function (r) { return r.json(); }).then(function (res) {
+                if (res && res.success) {
+                    CAL_DATA = res.payload || CAL_DATA;
+                    renderCalendario();
+                    if (desdeFicha) abrirFichaEvento(idEv);
+                    else document.getElementById('eventHoverPopover').classList.remove('open');
+                    Swal.fire({
+                        icon: 'success',
+                        title: nuevoEstado === 'CUMPLIDO' ? 'Marcado como cumplido' : 'Evento reabierto',
+                        timer: 1300,
+                        showConfirmButton: false
+                    });
+                } else {
+                    Swal.fire({ icon: 'error', title: 'Error', text: (res && res.error) ? res.error : 'No se pudo actualizar el estado.' });
+                }
+            });
         }
 
         function agregarAcuerdoEvento(idEv) {
@@ -1362,6 +1730,23 @@
             document.getElementById('ferFecha').value = toIsoDate(new Date());
             renderListaFeriados();
             document.getElementById('drawerFeriadosBg').classList.add('open');
+            if (!window._nagerCountriesLoaded) {
+                window._nagerCountriesLoaded = true;
+                fetch('https://date.nager.at/api/v3/AvailableCountries')
+                    .then(function (r) { return r.json(); })
+                    .then(function (arr) {
+                        if (!Array.isArray(arr) || !arr.length) return;
+                        var sel = document.getElementById('impFerPais');
+                        if (!sel) return;
+                        var cur = sel.value;
+                        arr.sort(function (a, b) { return String(a.name).localeCompare(String(b.name)); });
+                        sel.innerHTML = arr.map(function (c) {
+                            return '<option value="' + escC(c.countryCode + '|' + c.name) + '">' + escC(c.name + ' (' + c.countryCode + ')') + '</option>';
+                        }).join('');
+                        if (cur) sel.value = cur;
+                    })
+                    .catch(function () { window._nagerCountriesLoaded = false; });
+            }
         }
 
         function cerrarDrawerFeriados() {
@@ -1399,6 +1784,42 @@
                     renderListaFeriados();
                     renderCalendario();
                 }
+            });
+        }
+
+        function importarFeriadosPais() {
+            var pVal = (document.getElementById('impFerPais').value || 'EC|Ecuador').split('|');
+            var anio = parseInt(document.getElementById('impFerAnio').value, 10) || new Date().getFullYear();
+            if (anio < 2020 || anio > 2035) {
+                Swal.fire({ icon: 'warning', title: 'Año inválido', text: 'Ingresa un año entre 2020 y 2035.' });
+                return;
+            }
+            Swal.fire({ title: 'Importando feriados de ' + pVal[1] + '...', allowOutsideClick: false, didOpen: function () { Swal.showLoading(); } });
+            fetch('Calendario?op=importar_feriados_pais', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+                body: new URLSearchParams({ codigoPais: pVal[0], nombrePais: pVal[1], anio: String(anio) }).toString()
+            }).then(function (r) { return r.json(); }).then(function (res) {
+                if (res && res.success) {
+                    CAL_DATA = res.payload || CAL_DATA;
+                    var fil = document.getElementById('filFerPais');
+                    if (fil && !Array.prototype.some.call(fil.options, function (o) { return o.value === pVal[0]; })) {
+                        var op = document.createElement('option');
+                        op.value = pVal[0]; op.textContent = pVal[1];
+                        fil.appendChild(op);
+                    }
+                    renderListaFeriados();
+                    renderCalendario();
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Feriados importados',
+                        text: 'Nuevos: ' + res.insertados + ' · Ya existentes: ' + res.omitidos
+                    });
+                } else {
+                    Swal.fire({ icon: 'error', title: 'No se pudo importar', text: (res && res.error) ? res.error : 'Intenta nuevamente.' });
+                }
+            }).catch(function () {
+                Swal.fire({ icon: 'error', title: 'Sin conexión', text: 'No se pudo consultar la API de feriados.' });
             });
         }
 
@@ -1440,6 +1861,9 @@
             var abrir = (qs.get('abrir') || '').toUpperCase();
             if (asunto || abrir) {
                 abrirModalAgendar(abrir === 'MEETING' ? 'REUNION' : 'PLAZO', asunto);
+                if (window.history && window.history.replaceState) {
+                    window.history.replaceState(null, '', window.location.pathname);
+                }
             }
             setInterval(refrescarCalendarioTiempoReal, 30000);
             setInterval(function () {

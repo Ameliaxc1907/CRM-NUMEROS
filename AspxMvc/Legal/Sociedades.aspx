@@ -402,7 +402,7 @@
                 <div class="soc-grid-3">
                     <div>
                         <label class="soc-lbl">RUC / Tax ID</label>
-                        <input type="text" id="socRuc" class="soc-inp" style="width:100%;" />
+                        <input type="text" id="socRuc" class="soc-inp" maxlength="25" oninput="this.value=this.value.replace(/[^A-Za-z0-9-]/g,'').slice(0,25)" style="width:100%;" />
                     </div>
                     <div>
                         <label class="soc-lbl">País *</label>

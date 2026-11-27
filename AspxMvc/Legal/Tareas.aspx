@@ -602,14 +602,14 @@
         </div>
     </div>
 
-    <div id="modalTarBg" class="tar-modal-bg" onclick="if(event.target===this){cerrarModalTar();}else{cerrarCSelectsTar(event.target);}">
+    <div id="modalTarBg" class="tar-modal-bg" onclick="if(event.target!==this){cerrarCSelectsTar(event.target);}else{cerrarCSelectsTar();}">
         <div class="tar-modal">
             <h3 id="lblModalTarTit">Nueva tarea</h3>
             <input type="hidden" id="hdTarId" value="0" />
             <div class="tar-grid">
                 <div class="tar-field tar-full">
                     <label>Título de la tarea *</label>
-                    <input type="text" id="txtTarTitulo" class="tar-input" placeholder="Ej. Presentar escrito de contestación" oninput="limpiarErrTar()" />
+                    <input type="text" id="txtTarTitulo" class="tar-input" maxlength="200" placeholder="Ej. Presentar escrito de contestación" oninput="limpiarErrTar()" />
                     <div id="errTarTitulo" class="tar-field-err">Este campo es obligatorio.</div>
                 </div>
                 <div class="tar-field tar-full">
@@ -622,7 +622,7 @@
                 </div>
                 <div class="tar-field">
                     <label>Colaboradoras</label>
-                    <input type="text" id="txtTarColab" class="tar-input" placeholder="Ej. Asistente Legal" />
+                    <input type="text" id="txtTarColab" class="tar-input" maxlength="150" placeholder="Ej. Asistente Legal" />
                 </div>
                 <div class="tar-field">
                     <label>Prioridad</label>
@@ -634,7 +634,7 @@
                 </div>
                 <div class="tar-field">
                     <label>Avance (%)</label>
-                    <input type="number" id="txtTarAvance" class="tar-input" min="0" max="100" value="0" oninput="syncEstadoPorAvance(this.value)" />
+                    <input type="number" id="txtTarAvance" class="tar-input" min="0" max="100" value="0" oninput="if(this.value!==''){var n=parseInt(this.value,10);if(isNaN(n)||n<0)this.value=0;else if(n>100)this.value=100;}syncEstadoPorAvance(this.value)" />
                 </div>
                 <div class="tar-field">
                     <label>Fecha límite *</label>
@@ -642,7 +642,7 @@
                 </div>
                 <div class="tar-field tar-full">
                     <label>Dependencia (opcional)</label>
-                    <input type="text" id="txtTarDep" class="tar-input" placeholder="Ej. No se puede presentar hasta recibir poder apostillado" />
+                    <input type="text" id="txtTarDep" class="tar-input" maxlength="150" placeholder="Ej. No se puede presentar hasta recibir poder apostillado" />
                 </div>
                 <div class="tar-field tar-full">
                     <label>Siguiente acción</label>

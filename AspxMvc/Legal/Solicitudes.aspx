@@ -545,14 +545,14 @@
     </div>
 
     <!-- MODAL CREAR / EDITAR SOLICITUD -->
-    <div id="modalSolBg" class="sol-modal-bg" onclick="if(event.target===this){cerrarModalSol();}else{cerrarCSelectsSol(event.target);}">
+    <div id="modalSolBg" class="sol-modal-bg" onclick="if(event.target!==this){cerrarCSelectsSol(event.target);}else{cerrarCSelectsSol();}">
         <div class="sol-modal">
             <h3 id="lblModalSolTitulo">Nueva solicitud</h3>
             <input type="hidden" id="hdSolId" value="0" />
             <div class="sol-grid">
                 <div class="sol-field sol-full">
                     <label>Asunto / requerimiento *</label>
-                    <input type="text" id="txtSolTitulo" class="sol-input" placeholder="Ej. Revisión de contrato de distribución Perú" oninput="limpiarErrSol()" />
+                    <input type="text" id="txtSolTitulo" class="sol-input" maxlength="200" placeholder="Ej. Revisión de contrato de distribución Perú" oninput="limpiarErrSol()" />
                     <div id="errSolTitulo" class="sol-field-err">Este campo es obligatorio.</div>
                 </div>
                 <div class="sol-field">
@@ -569,7 +569,7 @@
                 </div>
                 <div class="sol-field">
                     <label>O solicitante libre</label>
-                    <input type="text" id="txtSolSolicitante" class="sol-input" placeholder="Ej. Gerencia / Juan Pérez" />
+                    <input type="text" id="txtSolSolicitante" class="sol-input" maxlength="120" placeholder="Ej. Gerencia / Juan Pérez" />
                 </div>
                 <div class="sol-field">
                     <label>Ámbito</label>
@@ -589,7 +589,7 @@
                 </div>
                 <div class="sol-field sol-full">
                     <label>Detalle / notas del pedido</label>
-                    <textarea id="txtSolDesc" class="sol-input" rows="3" placeholder="Resume qué pidió el cliente o gerencia..."></textarea>
+                    <textarea id="txtSolDesc" class="sol-input" rows="3" maxlength="1000" placeholder="Resume qué pidió el cliente o gerencia..."></textarea>
                 </div>
             </div>
             <div id="errSolGeneral" class="sol-err-banner"></div>

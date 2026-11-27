@@ -567,13 +567,13 @@
             var paisInit = c ? c.pais : 'Perú';
             abrirPDrawer(c ? 'Editar Profesional Externo' : 'Nuevo Profesional por País',
                 '<div><label class="p-lbl">País *</label><select id="crPais" class="p-inp" style="width:100%;" onchange="actualizarTelPaisCor(this.value)">' + optsPais(paisInit) + '</select></div>' +
-                '<div><label class="p-lbl">Nombre del profesional *</label><input id="crNom" class="p-inp" style="width:100%;" value="' + escP(c ? c.nombre : '') + '" placeholder="Ej. Dr. Carlos Mendoza" /></div>' +
-                '<div><label class="p-lbl">Firma / Estudio jurídico</label><input id="crFir" class="p-inp" style="width:100%;" value="' + escP(c ? c.firma : '') + '" /></div>' +
-                '<div><label class="p-lbl">Especialidad</label><input id="crEsp" class="p-inp" style="width:100%;" value="' + escP(c ? c.especialidad : '') + '" placeholder="Ej. Societario / Tributario / Laboral" /></div>' +
+                '<div><label class="p-lbl">Nombre del profesional *</label><input id="crNom" class="p-inp" maxlength="120" style="width:100%;" value="' + escP(c ? c.nombre : '') + '" placeholder="Ej. Dr. Carlos Mendoza" /></div>' +
+                '<div><label class="p-lbl">Firma / Estudio jurídico</label><input id="crFir" class="p-inp" maxlength="150" style="width:100%;" value="' + escP(c ? c.firma : '') + '" /></div>' +
+                '<div><label class="p-lbl">Especialidad</label><input id="crEsp" class="p-inp" maxlength="120" style="width:100%;" value="' + escP(c ? c.especialidad : '') + '" placeholder="Ej. Societario / Tributario / Laboral" /></div>' +
                 '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">' +
-                '<div><label class="p-lbl">Correo</label><input type="email" id="crCor" class="p-inp" style="width:100%;" value="' + escP(c ? c.correo : '') + '" placeholder="abogado@estudio.com" /></div>' +
-                '<div><label class="p-lbl">Teléfono</label><input type="tel" id="crTel" class="p-inp" style="width:100%;" value="' + escP(c ? c.telefono : '') + '" placeholder="' + escP(placeholderTelPais(paisInit)) + '" /></div></div>' +
-                '<div><label class="p-lbl">Notas</label><textarea id="crNot" class="p-inp" rows="2" style="width:100%;">' + escP(c ? c.notas : '') + '</textarea></div>',
+                '<div><label class="p-lbl">Correo</label><input type="email" id="crCor" class="p-inp" maxlength="120" style="width:100%;" value="' + escP(c ? c.correo : '') + '" placeholder="abogado@estudio.com" /></div>' +
+                '<div><label class="p-lbl">Teléfono</label><input type="tel" id="crTel" class="p-inp" maxlength="18" oninput="this.value=this.value.replace(/[^0-9+\\s()-]/g,\'\').slice(0,18)" style="width:100%;" value="' + escP(c ? c.telefono : '') + '" placeholder="' + escP(placeholderTelPais(paisInit)) + '" /></div></div>' +
+                '<div><label class="p-lbl">Notas</label><textarea id="crNot" class="p-inp" maxlength="500" rows="2" style="width:100%;">' + escP(c ? c.notas : '') + '</textarea></div>',
                 '<span role="button" class="p-btn-sec" onclick="cerrarPDrawer()">Cancelar</span>' +
                 '<span role="button" class="p-btn-hero" onclick="guardarCor(' + id + ')">Guardar profesional</span>');
         }
@@ -584,7 +584,8 @@
             var tel = (document.getElementById('crTel').value || '').trim();
             if (nom.length < 3) { Swal.fire({ icon: 'warning', title: 'Nombre inválido', text: 'Ingresa el nombre completo del profesional (mín. 3 caracteres).' }); return; }
             if (cor && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(cor)) { Swal.fire({ icon: 'warning', title: 'Correo inválido', text: 'Ingresa un correo electrónico válido (ej. abogado@estudio.com).' }); return; }
-            if (tel && (!/^[\d\s+\-().]{7,20}$/.test(tel) || tel.replace(/\D/g, '').length < 7)) { Swal.fire({ icon: 'warning', title: 'Teléfono inválido', text: 'Ingresa un teléfono válido de al menos 7 dígitos (ej. +57 300 123 4567).' }); return; }
+            var digTel = tel.replace(/\D/g, '');
+            if (tel && (!/^[\d\s+\-().]{7,18}$/.test(tel) || digTel.length < 7 || digTel.length > 15 || /^(\d)\1+$/.test(digTel))) { Swal.fire({ icon: 'warning', title: 'Teléfono inválido', text: 'Ingresa un teléfono válido de 7 a 15 dígitos (ej. +57 300 123 4567).' }); return; }
             fetch('PaisOperacion.ashx', {
                 method: 'POST', headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
