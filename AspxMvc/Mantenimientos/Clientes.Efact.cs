@@ -385,6 +385,11 @@ namespace AspxMvc
                 VincularOportunidadYContinuar(clienteId);
                 return;
             }
+            if (PreanalisisOrigenId > 0)
+            {
+                urlContinuacionOportunidad = ResolveUrl("~/GestionTributaria/GTVENTAS.aspx?modo=VENTA&idCli=" + clienteId + "&preanalisisId=" + PreanalisisOrigenId);
+                return;
+            }
             string redirectUrl = "../Mantenimientos/Clientes.aspx";
             string redirectServicios = "../Mantenimientos/ServiciosCliente.aspx?idCli=" + clienteId;
             string confirmacionEfact = string.Empty;

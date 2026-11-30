@@ -62,7 +62,11 @@
                     <div class="pa-metric"><span>Período</span><strong><asp:Literal ID="litPeriodo" runat="server" Mode="Encode" /></strong></div>
                 </asp:Panel>
                 <p class="pa-notes"><asp:Literal ID="litObservaciones" runat="server" Mode="Encode" /></p>
-                <asp:Button ID="btnMarcarLeido" runat="server" Text="Marcar resultado como leído" OnClick="MarcarLeido_Click" CssClass="crm-flow-button" />
+                <div class="crm-flow-actions pa-footer">
+                    <asp:Button ID="btnMarcarLeido" runat="server" Text="Marcar resultado como leído" OnClick="MarcarLeido_Click" CssClass="crm-flow-button" />
+                    <asp:Button ID="btnCrearClienteContinuar" runat="server" Text="Crear cliente y continuar"
+                        OnClick="CrearClienteContinuar_Click" CssClass="crm-flow-button crm-flow-primary" Visible="false" CausesValidation="false" />
+                </div>
             </asp:Panel>
 
             <asp:Repeater ID="rptAdjuntos" runat="server">
@@ -74,8 +78,13 @@
                 <ItemTemplate>
                     <li>
                         <div><strong><%#: Eval("Nombre") %></strong><span><%# (bool)Eval("Declaracion") ? "Declaración de IVA" : "Documento adicional" %></span></div>
-                        <a class="crm-flow-button" href="<%# Ruta("archivo", Eval("Id")) %>"
-                            aria-label='<%#: Eval("Nombre", "Descargar {0}") %>'>Descargar</a>
+                        <div class="crm-flow-actions">
+                            <a class="crm-flow-button" href="<%# Ruta("archivo", Eval("Id")) + "&ver=1" %>" target="_blank" rel="noopener noreferrer"
+                                style="<%# EsPrevisualizable(Eval("Nombre")) ? "" : "display:none;" %>"
+                                aria-label='<%#: Eval("Nombre", "Ver {0}") %>'>Ver</a>
+                            <a class="crm-flow-button" href="<%# Ruta("archivo", Eval("Id")) %>"
+                                aria-label='<%#: Eval("Nombre", "Descargar {0}") %>'>Descargar</a>
+                        </div>
                     </li>
                 </ItemTemplate>
                 <FooterTemplate></ul></section></FooterTemplate>

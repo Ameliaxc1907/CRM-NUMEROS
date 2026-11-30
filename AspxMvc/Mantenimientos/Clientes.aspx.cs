@@ -97,6 +97,7 @@ namespace AspxMvc
                     }
 
                     CargarClienteDesdeOportunidad();
+                    CargarDatosDesdePreanalisis();
                 }
                 catch
                 {
@@ -148,6 +149,11 @@ namespace AspxMvc
         private int CotizacionOrigenOportunidadId
         {
             get { return v.validaNumInt(Request.QueryString["cotizacionId"]); }
+        }
+
+        private int PreanalisisOrigenId
+        {
+            get { return v.validaNumInt(Request.QueryString["preanalisisId"]); }
         }
 
         private bool EsClienteDesdeOportunidad()
@@ -213,7 +219,7 @@ namespace AspxMvc
             if (string.IsNullOrWhiteSpace(txtNombresContactoSoc.Text))
                 txtNombresContactoSoc.Text = nombre;
             if (string.IsNullOrWhiteSpace(txtNombre1.Text) && string.IsNullOrWhiteSpace(txtApellidoP.Text))
-                PrecargarNombreNatural(nombre);
+                PrecargarNombreNatural(nombre, true);
 
             string responsable = Convert.ToString(fila["ResponsableUsuarioId"]);
             if (cbxVendedor.Items.FindByValue(responsable) != null)
@@ -226,7 +232,83 @@ namespace AspxMvc
                 ddlCanal.SelectedValue = canal.Value;
         }
 
-        private void PrecargarNombreNatural(string nombreCompleto)
+        private void CargarDatosDesdePreanalisis()
+        {
+            int preanalisisId = PreanalisisOrigenId;
+            if (preanalisisId <= 0)
+                return;
+
+            int usuarioId = v.validaNumInt(Convert.ToString(Session["userId"]));
+            if (usuarioId <= 0)
+                return;
+
+            var servicioPre = new GestionTributaria.PreanalisisIvaProspectoService(usuarioId);
+            var datos = servicioPre.ObtenerDatosContinuacion(preanalisisId);
+            if (datos == null)
+                return;
+
+            string tipoCliente = string.Equals(datos.TipoProspecto, "EMPRESA", StringComparison.OrdinalIgnoreCase) ? "2" : "1";
+            if (cbxTCliente.Items.FindByValue(tipoCliente) != null && cbxTCliente.SelectedValue != tipoCliente)
+            {
+                cbxTCliente.SelectedValue = tipoCliente;
+                cbxTCliente_SelectedIndexChanged(null, null);
+            }
+
+            if (OportunidadOrigenId <= 0)
+                btnGuardarSuperior.Text = "Guardar y continuar a la venta";
+
+            if (!string.IsNullOrWhiteSpace(datos.Nombre))
+            {
+                if (string.IsNullOrWhiteSpace(txtNombre.Text))
+                    txtNombre.Text = datos.Nombre;
+                if (string.IsNullOrWhiteSpace(txtRazonSocialSoc.Text))
+                    txtRazonSocialSoc.Text = datos.Nombre;
+                if (string.IsNullOrWhiteSpace(txtNombresContactoSoc.Text))
+                    txtNombresContactoSoc.Text = datos.Nombre;
+                if (string.IsNullOrWhiteSpace(txtNombre1.Text) && string.IsNullOrWhiteSpace(txtApellidoP.Text))
+                    PrecargarNombreNatural(datos.Nombre, datos.EsClientePotencial);
+            }
+            if (!string.IsNullOrWhiteSpace(datos.Correo))
+            {
+                if (string.IsNullOrWhiteSpace(txtCorreoNat.Text))
+                    txtCorreoNat.Text = datos.Correo;
+                if (string.IsNullOrWhiteSpace(txtEmailSoc.Text))
+                    txtEmailSoc.Text = datos.Correo;
+            }
+            if (!string.IsNullOrWhiteSpace(datos.Telefono))
+            {
+                if (string.IsNullOrWhiteSpace(txtMovilNat.Text))
+                    txtMovilNat.Text = datos.Telefono;
+                if (string.IsNullOrWhiteSpace(txtMovilSoc.Text))
+                    txtMovilSoc.Text = datos.Telefono;
+            }
+            if (!string.IsNullOrWhiteSpace(datos.Ruc))
+            {
+                string codigoTipoId = datos.Ruc.Length == 13 ? "04" : "05";
+                if (tipoCliente == "2")
+                {
+                    if (string.IsNullOrWhiteSpace(txtNumIdSoc.Text))
+                        txtNumIdSoc.Text = datos.Ruc;
+                    if (ddlTipoIdSoc.Items.FindByValue("04") != null)
+                        ddlTipoIdSoc.SelectedValue = "04";
+                }
+                else
+                {
+                    if (string.IsNullOrWhiteSpace(txtNIdentNat.Text))
+                        txtNIdentNat.Text = datos.Ruc;
+                    if (cbxTIdentNat.Items.FindByValue(codigoTipoId) != null)
+                        cbxTIdentNat.SelectedValue = codigoTipoId;
+                }
+            }
+
+            string refValor = datos.Valor.HasValue ? "USD " + datos.Valor.Value.ToString("N2") : "-";
+            string refPeriodo = (datos.PeriodoInicial.HasValue && datos.PeriodoFinal.HasValue)
+                ? datos.PeriodoInicial.Value.ToString("MM/yyyy") + " a " + datos.PeriodoFinal.Value.ToString("MM/yyyy")
+                : "-";
+            Mensaje("Datos precargados desde Preanálisis de IVA favorable (Valor ref.: " + refValor + " | Período: " + refPeriodo + "). Complete únicamente los campos obligatorios faltantes.");
+        }
+
+        private void PrecargarNombreNatural(string nombreCompleto, bool ordenNombreApellido = false)
         {
             string[] partes = (nombreCompleto ?? string.Empty).Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
             if (partes.Length == 0)
@@ -234,6 +316,27 @@ namespace AspxMvc
             if (partes.Length == 1)
             {
                 txtNombre1.Text = partes[0];
+                return;
+            }
+
+            if (ordenNombreApellido)
+            {
+                txtNombre1.Text = partes[0];
+                if (partes.Length == 2)
+                {
+                    txtApellidoP.Text = partes[1];
+                    return;
+                }
+                if (partes.Length == 3)
+                {
+                    txtApellidoP.Text = partes[1];
+                    txtApellidoM.Text = partes[2];
+                    return;
+                }
+
+                txtNombre2.Text = partes[1];
+                txtApellidoP.Text = partes[2];
+                txtApellidoM.Text = string.Join(" ", partes.Skip(3));
                 return;
             }
 
@@ -1425,9 +1528,10 @@ namespace AspxMvc
                 return false;
             }
             int idActual = v.validaNumInt(lblIdCliente.Text);
-            if (ClienteExistentePorIdentificacion(txtNIdentNat.Text, idActual) != 0)
+            int idExistente = ClienteExistentePorIdentificacion(txtNIdentNat.Text, idActual);
+            if (idExistente != 0)
             {
-                Mensaje("Cliente existente, revise en edición");
+                ManejarClienteExistente(idExistente);
                 return false;
             }
             if (txtNombre1.Text.Trim() == "" || txtApellidoP.Text.Trim() == "")
@@ -1485,9 +1589,10 @@ namespace AspxMvc
                 return false;
             }
             int idActual = v.validaNumInt(lblIdCliente.Text);
-            if (ClienteExistentePorIdentificacion(txtNumIdSoc.Text, idActual) != 0)
+            int idExistente = ClienteExistentePorIdentificacion(txtNumIdSoc.Text, idActual);
+            if (idExistente != 0)
             {
-                Mensaje("Cliente existente, revise en edición");
+                ManejarClienteExistente(idExistente);
                 return false;
             }
             if (txtRazonSocialSoc.Text.Trim() == "")
@@ -1525,9 +1630,33 @@ namespace AspxMvc
             return true;
         }
 
+        private void ManejarClienteExistente(int idExistente)
+        {
+            if (OportunidadOrigenId > 0 || PreanalisisOrigenId > 0)
+            {
+                var cli = db.CLIENTES.FirstOrDefault(a => a.codCliente == idExistente);
+                string nombreExistente = cli == null ? string.Empty : (cli.nombreRazonSocial ?? string.Empty).Trim();
+                Mensaje("Ya existe un cliente registrado con esa identificación (#" + idExistente
+                    + (string.IsNullOrEmpty(nombreExistente) ? "" : " - " + nombreExistente)
+                    + "). Se abrirá el registro existente para evitar duplicados.");
+                string url = ResolveUrl("~/Mantenimientos/Clientes.aspx?nhcl=" + idExistente);
+                if (OportunidadOrigenId > 0) url += "&oportunidadId=" + OportunidadOrigenId;
+                if (PreanalisisOrigenId > 0) url += "&preanalisisId=" + PreanalisisOrigenId;
+                if (!string.IsNullOrWhiteSpace(DestinoOportunidad)) url += "&destino=" + HttpUtility.UrlEncode(DestinoOportunidad);
+                if (CotizacionOrigenOportunidadId > 0) url += "&cotizacionId=" + CotizacionOrigenOportunidadId;
+                urlContinuacionOportunidad = url;
+                return;
+            }
+            Mensaje("Cliente existente, revise en edición");
+        }
+
         bool ValidaClavesPendientes()
         {
-            if (InstitucionSeleccionada() == "" && txtUsuario.Text.Trim() == "" && txtContrasena.Text.Trim() == "")
+            bool sinDatosCredencial = UsuarioCredencialActual() == ""
+                && txtContrasena.Text.Trim() == ""
+                && txtAdicional.Text.Trim() == ""
+                && txtDatosAdicionales.Text.Trim() == "";
+            if (sinDatosCredencial)
                 return true;
             if (!InstitucionCredencialCompleta() || UsuarioCredencialActual() == "" || txtContrasena.Text.Trim() == "")
             {
@@ -3131,7 +3260,8 @@ namespace AspxMvc
                 ? ResolveUrl("~/GestionTributaria/Oportunidades.aspx?vista=crear&id=" + oportunidadId)
                 : ResolveUrl("~/GestionTributaria/GTVENTAS.aspx?modo=" + HttpUtility.UrlEncode(destino)
                     + "&idCli=" + clienteId + "&oportunidadId=" + oportunidadId
-                    + (CotizacionOrigenOportunidadId > 0 ? "&cotizacionId=" + CotizacionOrigenOportunidadId : string.Empty));
+                    + (CotizacionOrigenOportunidadId > 0 ? "&cotizacionId=" + CotizacionOrigenOportunidadId : string.Empty)
+                    + (PreanalisisOrigenId > 0 ? "&preanalisisId=" + PreanalisisOrigenId : string.Empty));
         }
 
         protected void ImageButton5_Click(object sender, ImageClickEventArgs e)

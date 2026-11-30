@@ -10,6 +10,7 @@ namespace AspxMvc.GestionTributaria
     public partial class PreanalisisIvaProspectos : Page
     {
         private PreanalisisIvaProspectoService servicio;
+        protected System.Web.UI.WebControls.Button btnCrearClienteContinuar;
         private bool descargar;
         private int usuarioId;
         private bool ConexionSeguraSri { get { return Request.IsSecureConnection || (Request.IsLocal && Request.Url.IsLoopback); } }
@@ -44,7 +45,7 @@ namespace AspxMvc.GestionTributaria
                 int archivo = IdRuta("archivo");
                 if (archivo > 0)
                 {
-                    Descargar(archivo);
+                    Descargar(archivo, string.Equals(Request.QueryString["ver"], "1", StringComparison.Ordinal));
                     return;
                 }
 
@@ -178,11 +179,61 @@ namespace AspxMvc.GestionTributaria
             litObservaciones.Text = Convert.ToString(fila["Observaciones"]);
             btnMarcarLeido.Visible = VerAviso(fila["ResultadoPendienteLectura"]);
             pnlEstimacion.Visible = estado == "FAVORABLE";
+            ConfigurarContinuacionComercial(estado);
             if (!pnlEstimacion.Visible) return;
 
             litValor.Text = "USD " + ((decimal)fila["Valor"]).ToString("N2", CultureInfo.CurrentCulture);
             litPeriodo.Text = ((DateTime)fila["PeriodoInicial"]).ToString("MM/yyyy", CultureInfo.InvariantCulture)
                 + " a " + ((DateTime)fila["PeriodoFinal"]).ToString("MM/yyyy", CultureInfo.InvariantCulture);
+        }
+
+        private void ConfigurarContinuacionComercial(string estado)
+        {
+            if (btnCrearClienteContinuar == null) return;
+            btnCrearClienteContinuar.Visible = false;
+            if (estado != "FAVORABLE" || !servicio.PuedeSolicitar)
+                return;
+
+            var cont = servicio.ObtenerDatosContinuacion(IdRuta("solicitud"));
+            if (cont == null || (cont.EsClientePotencial && cont.OportunidadId <= 0))
+                return;
+
+            btnCrearClienteContinuar.Visible = true;
+            if (cont.ClienteId > 0 && cont.ClienteCompleto)
+                btnCrearClienteContinuar.Text = "Continuar a venta";
+            else if (cont.ClienteId > 0)
+                btnCrearClienteContinuar.Text = "Completar cliente y continuar";
+            else
+                btnCrearClienteContinuar.Text = "Crear cliente y continuar";
+        }
+
+        protected void CrearClienteContinuar_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                int id = IdRuta("solicitud");
+                var cont = servicio.ObtenerDatosContinuacion(id);
+                if (cont == null)
+                    throw new InvalidOperationException("El preanálisis no está disponible para continuar.");
+
+                if (cont.ClienteId > 0 && cont.ClienteCompleto)
+                {
+                    string urlVenta = "~/GestionTributaria/GTVENTAS.aspx?modo=VENTA&idCli=" + cont.ClienteId + "&preanalisisId=" + id;
+                    if (cont.OportunidadId > 0) urlVenta += "&oportunidadId=" + cont.OportunidadId;
+                    Redirigir(ResolveUrl(urlVenta));
+                    return;
+                }
+
+                int oportunidadId = cont.OportunidadId > 0 ? servicio.PrepararOportunidadParaConversion(id) : 0;
+                string urlCliente = "~/Mantenimientos/Clientes.aspx?destino=VENTA&preanalisisId=" + id;
+                if (oportunidadId > 0) urlCliente += "&oportunidadId=" + oportunidadId;
+                if (cont.ClienteId > 0) urlCliente += "&nhcl=" + cont.ClienteId;
+                Redirigir(ResolveUrl(urlCliente));
+            }
+            catch (InvalidOperationException ex)
+            {
+                Mensaje(ex.Message, true);
+            }
         }
 
         protected void GuardarResultado_Click(object sender, EventArgs e)
@@ -262,16 +313,38 @@ namespace AspxMvc.GestionTributaria
 
         private byte[] VersionActual { get { return ViewState["VersionSolicitud"] as byte[]; } }
 
-        private void Descargar(int archivo)
+        private void Descargar(int archivo, bool vistaPrevia)
         {
             DataRow fila = PrimeraFila(servicio.DescargarAdjunto(archivo));
             descargar = true;
             Response.Clear();
-            Response.ContentType = "application/octet-stream";
-            string nombre = Uri.EscapeDataString((string)fila["Nombre"]).Replace("'", "%27");
-            Response.AddHeader("Content-Disposition", "attachment; filename*=UTF-8''" + nombre);
+            string nombreOriginal = Convert.ToString(fila["Nombre"]);
+            bool inline = vistaPrevia && EsPrevisualizable(nombreOriginal);
+            Response.ContentType = inline ? ObtenerContentType(nombreOriginal) : "application/octet-stream";
+            string nombre = Uri.EscapeDataString(nombreOriginal).Replace("'", "%27");
+            Response.AddHeader("Content-Disposition", (inline ? "inline" : "attachment") + "; filename*=UTF-8''" + nombre);
             Response.BinaryWrite((byte[])fila["Contenido"]);
             Context.ApplicationInstance.CompleteRequest();
+        }
+
+        protected static bool EsPrevisualizable(object nombreObj)
+        {
+            string ext = System.IO.Path.GetExtension(Convert.ToString(nombreObj)).ToLowerInvariant();
+            return ext == ".pdf" || ext == ".png" || ext == ".jpg" || ext == ".jpeg" || ext == ".xml" || ext == ".csv";
+        }
+
+        private static string ObtenerContentType(string nombre)
+        {
+            switch (System.IO.Path.GetExtension(nombre).ToLowerInvariant())
+            {
+                case ".pdf": return "application/pdf";
+                case ".png": return "image/png";
+                case ".jpg":
+                case ".jpeg": return "image/jpeg";
+                case ".xml": return "application/xml; charset=utf-8";
+                case ".csv": return "text/csv; charset=utf-8";
+                default: return "application/octet-stream";
+            }
         }
 
         protected override void Render(HtmlTextWriter writer)

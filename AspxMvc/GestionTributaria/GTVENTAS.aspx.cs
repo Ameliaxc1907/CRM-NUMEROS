@@ -568,6 +568,7 @@ namespace AspxMvc
                 {
                     SeleccionarClienteDesdeQuery();
                     CargarOportunidadDesdeQuery();
+            CargarReferenciaPreanalisisIva();
                     CargarOrigenDeclaracionRentaDesdeQuery();
                 }
 
@@ -1082,6 +1083,26 @@ namespace AspxMvc
             SeleccionarServicioOportunidad(servicioPrincipalId);
             ActualizarBotonServiciosOportunidad();
             ActualizarResumenValorOportunidad();
+        }
+
+        void CargarReferenciaPreanalisisIva()
+        {
+            int preanalisisId = v.validaNumInt(Request.QueryString["preanalisisId"]);
+            int usuarioId = v.validaNumInt(Convert.ToString(Session["userId"]));
+            if (preanalisisId <= 0 || usuarioId <= 0)
+                return;
+
+            var datos = new GestionTributaria.PreanalisisIvaProspectoService(usuarioId).ObtenerDatosContinuacion(preanalisisId);
+            if (datos == null)
+                return;
+
+            string refValor = datos.Valor.HasValue ? "USD " + datos.Valor.Value.ToString("N2") : "-";
+            string refPeriodo = (datos.PeriodoInicial.HasValue && datos.PeriodoFinal.HasValue)
+                ? datos.PeriodoInicial.Value.ToString("MM/yyyy") + " a " + datos.PeriodoFinal.Value.ToString("MM/yyyy")
+                : "-";
+            lblMensaje.Text = "Referencia de Preanálisis IVA #" + preanalisisId
+                + ": Valor tentativo " + refValor + " | Período: " + refPeriodo
+                + " (valor referencial; configure tarifa y condiciones según las reglas de venta).";
         }
 
         private int ObtenerOrigenDeclaracionRenta()

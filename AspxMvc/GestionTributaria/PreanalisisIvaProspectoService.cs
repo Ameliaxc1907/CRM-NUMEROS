@@ -181,6 +181,160 @@ namespace AspxMvc.GestionTributaria
             throw new InvalidOperationException("No se pudo recuperar el acceso. Solicite que Comercial vuelva a proporcionarlo.");
         }
 
+        internal sealed class PreanalisisContinuacionDto
+        {
+            internal int SolicitudId;
+            internal bool EsClientePotencial;
+            internal string TipoProspecto;
+            internal string Ruc;
+            internal string Nombre;
+            internal string Correo;
+            internal string Telefono;
+            internal int OportunidadId;
+            internal int ClienteId;
+            internal bool ClienteCompleto;
+            internal decimal? Valor;
+            internal DateTime? PeriodoInicial;
+            internal DateTime? PeriodoFinal;
+        }
+
+        private const string SqlClienteCompleto = @"
+            CASE WHEN c.codCliente IS NOT NULL
+                      AND NULLIF(LTRIM(RTRIM(c.nombreRazonSocial)),'') IS NOT NULL
+                      AND NULLIF(LTRIM(RTRIM(c.numeroIdentificacion)),'') IS NOT NULL
+                      AND NULLIF(LTRIM(RTRIM(c.tipoIdentificacion)),'') IS NOT NULL
+                      AND NULLIF(LTRIM(RTRIM(c.celular)),'') IS NOT NULL
+                      AND c.fechaIngreso IS NOT NULL AND NULLIF(LTRIM(RTRIM(c.canal)),'') IS NOT NULL
+                      AND NULLIF(LTRIM(RTRIM(c.grupo)),'') IS NOT NULL AND ISNULL(c.idVendedor,0)>0
+                      AND ISNULL(c.origen,0)>0 AND ISNULL(c.idEjecutivoCuenta,0)>0 AND ISNULL(c.regimen,0)>0
+                      AND NULLIF(LTRIM(RTRIM(c.actividadEconomica)),'') IS NOT NULL
+                      AND ((c.tipo_cliente='1' AND NULLIF(LTRIM(RTRIM(c.nombre1)),'') IS NOT NULL
+                            AND NULLIF(LTRIM(RTRIM(c.apellidoPaterno)),'') IS NOT NULL
+                            AND c.fechaNacimiento IS NOT NULL AND LEN(LTRIM(RTRIM(ISNULL(c.direccion,''))))>=10)
+                           OR (c.tipo_cliente='2')) THEN 1 ELSE 0 END";
+
+        internal PreanalisisContinuacionDto ObtenerDatosContinuacion(int solicitudId)
+        {
+            if (!PuedeSolicitar || solicitudId <= 0)
+                return null;
+
+            DataTable tabla = Consultar(@"
+                SELECT TOP (1)
+                    s.Id, s.EsClientePotencial, s.TipoProspecto, s.Valor, s.PeriodoInicial, s.PeriodoFinal,
+                    COALESCE(p.ruc, cliExist.numeroIdentificacion, '') AS Ruc,
+                    COALESCE(p.nombre, cp.NombreCompleto, '') AS Nombre,
+                    COALESCE(cp.Correo, '') AS Correo,
+                    COALESCE(cp.Telefono, '') AS Telefono,
+                    ISNULL(op.Id, 0) AS OportunidadId,
+                    COALESCE(op.ClienteId, cliExist.codCliente, 0) AS ClienteId,
+                    " + SqlClienteCompleto + @" AS ClienteCompleto
+                FROM dbo.PreanalisisIvaProspecto s
+                LEFT JOIN dbo.GTSUPERINTENDENCIACLIENTES p
+                    ON s.EsClientePotencial=0 AND p.idClienteSuperintendencia=s.ProspectoId
+                LEFT JOIN dbo.ComercialClientePotencial cp
+                    ON s.EsClientePotencial=1 AND cp.Id=s.ProspectoId
+                OUTER APPLY (
+                    SELECT TOP (1) o.Id, o.ClienteId
+                    FROM dbo.ComercialOportunidad o
+                    WHERE s.EsClientePotencial=1 AND o.ClientePotencialId=s.ProspectoId AND o.Estado='ACTIVA'
+                    ORDER BY CASE WHEN o.ResponsableUsuarioId=s.VendedorId THEN 0 ELSE 1 END, o.Id DESC
+                ) op
+                OUTER APPLY (
+                    SELECT TOP (1) c0.*
+                    FROM dbo.CLIENTES c0
+                    WHERE c0.codCliente = op.ClienteId
+                       OR (s.EsClientePotencial=0 AND NULLIF(LTRIM(RTRIM(p.ruc)),'') IS NOT NULL
+                           AND LTRIM(RTRIM(c0.numeroIdentificacion)) = LTRIM(RTRIM(p.ruc)))
+                    ORDER BY CASE WHEN c0.codCliente = op.ClienteId THEN 0 ELSE 1 END, c0.codCliente DESC
+                ) cliExist
+                LEFT JOIN dbo.CLIENTES c ON c.codCliente = COALESCE(op.ClienteId, cliExist.codCliente)
+                WHERE s.Id=@id AND s.Estado='FAVORABLE' AND " + AccesoSolicitud, solicitudId);
+
+            if (tabla.Rows.Count == 0)
+                return null;
+
+            DataRow row = tabla.Rows[0];
+            return new PreanalisisContinuacionDto
+            {
+                SolicitudId = Convert.ToInt32(row["Id"]),
+                EsClientePotencial = Convert.ToBoolean(row["EsClientePotencial"]),
+                TipoProspecto = Convert.ToString(row["TipoProspecto"]),
+                Ruc = Convert.ToString(row["Ruc"]).Trim(),
+                Nombre = Convert.ToString(row["Nombre"]).Trim(),
+                Correo = Convert.ToString(row["Correo"]).Trim(),
+                Telefono = Convert.ToString(row["Telefono"]).Trim(),
+                OportunidadId = Convert.ToInt32(row["OportunidadId"]),
+                ClienteId = Convert.ToInt32(row["ClienteId"]),
+                ClienteCompleto = Convert.ToInt32(row["ClienteCompleto"]) == 1,
+                Valor = row["Valor"] == DBNull.Value ? (decimal?)null : Convert.ToDecimal(row["Valor"]),
+                PeriodoInicial = row["PeriodoInicial"] == DBNull.Value ? (DateTime?)null : Convert.ToDateTime(row["PeriodoInicial"]),
+                PeriodoFinal = row["PeriodoFinal"] == DBNull.Value ? (DateTime?)null : Convert.ToDateTime(row["PeriodoFinal"])
+            };
+        }
+
+        internal int PrepararOportunidadParaConversion(int solicitudId)
+        {
+            ExigirComercial();
+            PreanalisisContinuacionDto datos = ObtenerDatosContinuacion(solicitudId);
+            if (datos == null)
+                throw new InvalidOperationException("El preanálisis no está disponible o no tiene resultado favorable.");
+            if (datos.OportunidadId <= 0)
+                return 0;
+
+            using (var cn = Abrir())
+            using (var tx = cn.BeginTransaction(IsolationLevel.Serializable))
+            {
+                string etapaActual = null;
+                using (var cmd = new SqlCommand(@"
+                    SELECT Etapa FROM dbo.ComercialOportunidad WITH (UPDLOCK,ROWLOCK)
+                    WHERE Id=@id AND Estado='ACTIVA'", cn, tx))
+                {
+                    cmd.Parameters.Add("@id", SqlDbType.Int).Value = datos.OportunidadId;
+                    object val = cmd.ExecuteScalar();
+                    if (val == null)
+                        throw new InvalidOperationException("La oportunidad asociada ya no está activa.");
+                    etapaActual = Convert.ToString(val);
+                }
+
+                if (!string.Equals(etapaActual, "GANADA", StringComparison.OrdinalIgnoreCase))
+                {
+                    using (var cmdUpd = new SqlCommand(@"
+                        UPDATE dbo.ComercialOportunidad
+                        SET Etapa='GANADA', FechaActualizacion=GETDATE()
+                        WHERE Id=@id AND Estado='ACTIVA'", cn, tx))
+                    {
+                        cmdUpd.Parameters.Add("@id", SqlDbType.Int).Value = datos.OportunidadId;
+                        cmdUpd.ExecuteNonQuery();
+                    }
+
+                    using (var cmdDet = new SqlCommand(@"
+                        UPDATE dbo.ComercialOportunidadDetalle
+                        SET GanadaFecha=ISNULL(GanadaFecha, CAST(GETDATE() AS DATE)), FechaActualizacion=GETDATE()
+                        WHERE OportunidadId=@id", cn, tx))
+                    {
+                        cmdDet.Parameters.Add("@id", SqlDbType.Int).Value = datos.OportunidadId;
+                        cmdDet.ExecuteNonQuery();
+                    }
+
+                    using (var cmdHist = new SqlCommand(@"
+                        INSERT INTO dbo.ComercialOportunidadEtapaHistorial
+                            (OportunidadId, EtapaOrigen, EtapaDestino, UsuarioId)
+                        VALUES (@id, @anterior, 'GANADA', @usuario)", cn, tx))
+                    {
+                        cmdHist.Parameters.Add("@id", SqlDbType.Int).Value = datos.OportunidadId;
+                        cmdHist.Parameters.Add("@anterior", SqlDbType.VarChar, 40).Value =
+                            string.IsNullOrWhiteSpace(etapaActual) ? (object)DBNull.Value : etapaActual;
+                        cmdHist.Parameters.Add("@usuario", SqlDbType.Int).Value = usuarioId;
+                        cmdHist.ExecuteNonQuery();
+                    }
+                }
+
+                tx.Commit();
+            }
+
+            return datos.OportunidadId;
+        }
+
         internal static void TrasladarAccesoSriAlCliente(SqlConnection cn, SqlTransaction tx, int oportunidadId, int clienteId, int actorId)
         {
             int solicitudId;
@@ -507,12 +661,24 @@ namespace AspxMvc.GestionTributaria
                         if (extension == ".pdf") DevolucionDocumentalService.ValidarArchivo(nombre, contenido);
                         archivos.Add(new Adjunto
                         {
-                            Declaracion = esDeclaracion, Nombre = nombre, Contenido = contenido, Huella = sha.ComputeHash(contenido)
+                            Declaracion = esDeclaracion,
+                            Nombre = nombre,
+                            Contenido = contenido,
+                            Huella = CalcularHuellaArchivo(sha, nombre, contenido)
                         });
                     }
                 }
             }
             return archivos;
+        }
+
+        private static byte[] CalcularHuellaArchivo(SHA256 sha, string nombre, byte[] contenido)
+        {
+            byte[] prefijo = Encoding.UTF8.GetBytes((nombre ?? string.Empty).ToLowerInvariant() + "|");
+            byte[] buffer = new byte[prefijo.Length + contenido.Length];
+            Buffer.BlockCopy(prefijo, 0, buffer, 0, prefijo.Length);
+            Buffer.BlockCopy(contenido, 0, buffer, prefijo.Length, contenido.Length);
+            return sha.ComputeHash(buffer);
         }
 
         private sealed class Adjunto

@@ -48,7 +48,7 @@ namespace AspxMvc.GestionTributaria
             set { ViewState["PaginaDocumentos"] = value; }
         }
 
-        private const int TamanoPaginaHistorial = 25;
+        private const int TamanoPaginaHistorial = 10;
 
         private int PaginaHistorial
         {
@@ -1284,6 +1284,8 @@ ORDER BY Nombre;", new SqlParameter("@cliente", clienteId));
                 }
 
                 string tipoAtencion = Convert.ToString(row["TipoAtencion"]);
+                if (!esModuloExterno)
+                    row["Comentario"] = FormatearComentarioAutorizacionTarifa(tipoAtencion, Convert.ToString(row["Comentario"]));
                 bool esCorreoAutomatico = !esModuloExterno && !esEstructurada && nat == "CONVERSACION"
                     && String.Equals(tipoAtencion, "Actividad automática", StringComparison.OrdinalIgnoreCase);
 
@@ -1361,6 +1363,81 @@ ORDER BY Nombre;", new SqlParameter("@cliente", clienteId));
                     && (Convert.ToInt32(row["UsuarioId"]) == UsuarioActual || esAdmin);
             }
             return tabla;
+        }
+
+        private static string FormatearComentarioAutorizacionTarifa(string tipoAtencion, string comentario)
+        {
+            if (string.IsNullOrWhiteSpace(comentario))
+                return comentario;
+
+            string raw = comentario.Trim();
+            if (!raw.StartsWith("{", StringComparison.Ordinal) || !raw.EndsWith("}", StringComparison.Ordinal))
+                return comentario;
+
+            if (!string.Equals(tipoAtencion, "Autorización cambio tarifa", StringComparison.OrdinalIgnoreCase)
+                && raw.IndexOf("\"SolicitudId\"", StringComparison.OrdinalIgnoreCase) < 0)
+                return comentario;
+
+            try
+            {
+                var ser = new JavaScriptSerializer { MaxJsonLength = int.MaxValue };
+                var data = ser.Deserialize<Dictionary<string, object>>(raw);
+                if (data == null || !data.ContainsKey("SolicitudId"))
+                    return comentario;
+
+                Func<string, string> str = k => data.ContainsKey(k) && data[k] != null ? Convert.ToString(data[k], CultureInfo.InvariantCulture).Trim() : string.Empty;
+                Func<string, string> money = k =>
+                {
+                    if (!data.ContainsKey(k) || data[k] == null) return string.Empty;
+                    decimal v;
+                    return decimal.TryParse(Convert.ToString(data[k], CultureInfo.InvariantCulture), NumberStyles.Any, CultureInfo.InvariantCulture, out v)
+                        ? v.ToString("N2", new CultureInfo("es-EC"))
+                        : string.Empty;
+                };
+
+                var partes = new List<string>();
+                string sol = str("SolicitudId");
+                string venta = str("VentaId");
+                string orden = str("OrdenId");
+                string estado = str("Estado");
+                string cab = "Solicitud #" + sol;
+                if (!string.IsNullOrEmpty(venta) && venta != "0") cab += " · Venta #" + venta;
+                if (!string.IsNullOrEmpty(orden) && orden != "0") cab += " · Orden #" + orden;
+                if (!string.IsNullOrEmpty(estado)) cab += " · Estado: " + estado;
+                partes.Add(cab);
+
+                string srv = str("ServicioNombre");
+                string per = str("PeriodoFiscal");
+                if (!string.IsNullOrEmpty(srv) || !string.IsNullOrEmpty(per))
+                    partes.Add(string.IsNullOrEmpty(per) ? srv : (srv + " (" + per + ")"));
+
+                string baseRec = money("ValorRecuperableBase");
+                string tOrig = str("TarifaOriginal");
+                string hOrig = money("HonorariosOriginalesTotal");
+                string tSol = str("TarifaSolicitada");
+                string hSol = money("HonorariosSolicitadosTotal");
+                string dif = money("DiferenciaTotal");
+                var detalleTarifa = new List<string>();
+                if (!string.IsNullOrEmpty(baseRec)) detalleTarifa.Add("Base: $" + baseRec);
+                if (!string.IsNullOrEmpty(tOrig)) detalleTarifa.Add("Tarifa original: " + tOrig + "%" + (!string.IsNullOrEmpty(hOrig) ? " ($" + hOrig + ")" : ""));
+                if (!string.IsNullOrEmpty(tSol)) detalleTarifa.Add("Tarifa solicitada: " + tSol + "%" + (!string.IsNullOrEmpty(hSol) ? " ($" + hSol + ")" : ""));
+                if (!string.IsNullOrEmpty(dif)) detalleTarifa.Add("Diferencia: $" + dif);
+                string tAut = str("TarifaAutorizada");
+                if (!string.IsNullOrEmpty(tAut)) detalleTarifa.Add("Tarifa autorizada: " + tAut + "%");
+                if (detalleTarifa.Count > 0)
+                    partes.Add(string.Join(" | ", detalleTarifa));
+
+                string motivo = str("MotivoSolicitud");
+                if (!string.IsNullOrEmpty(motivo)) partes.Add("Motivo: " + motivo);
+                string rechazo = str("MotivoRechazo");
+                if (!string.IsNullOrEmpty(rechazo)) partes.Add("Motivo rechazo: " + rechazo);
+
+                return string.Join("\n", partes);
+            }
+            catch
+            {
+                return comentario;
+            }
         }
 
         private static string EtiquetaCanal(string canal, string otro)
