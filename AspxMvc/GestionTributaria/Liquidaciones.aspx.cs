@@ -515,7 +515,7 @@ namespace AspxMvc.GestionTributaria
         {
             if (dto == null) return true;
             FlujoPostLiquidacionResumenDto flujo = null;
-            if (dto.EsLiquidacionIva && (dto.ServicioId == 66 || dto.ServicioId == 67) && PostLiquidacionIvaService.EsquemaDisponible())
+            if (dto.AplicaFlujoPostLiquidacion && PostLiquidacionIvaService.EsquemaDisponible())
             {
                 flujo = PostLiquidacionIvaService.ObtenerEstadoFlujoPorTramite(dto.TramiteId);
             }
@@ -763,13 +763,13 @@ namespace AspxMvc.GestionTributaria
             CargarDocumentoLiquidacion(dto, null, false);
             btnGuardarLiquidacion.Enabled=btnGuardarBorrador.Enabled=dto.EstadoCrm!="FINALIZADO";
 
-            bool esServicioIva = dto.EsLiquidacionIva && (dto.ServicioId == 66 || dto.ServicioId == 67);
-            pnlFlujoIvaPost.Visible = esServicioIva;
+            bool aplicaFlujoPost = dto.AplicaFlujoPostLiquidacion;
+            pnlFlujoIvaPost.Visible = aplicaFlujoPost;
             btnRemitirAComercial.Visible = false;
             hlVerPdfLiquidacion.Visible = false;
             lblMotivoFlujoIva.Visible = false;
 
-            if (!esServicioIva) return;
+            if (!aplicaFlujoPost) return;
 
             int usuarioActual = Session["userId"] != null ? Convert.ToInt32(Session["userId"]) : 0;
             bool esquemaOk = PostLiquidacionIvaService.EsquemaDisponible();
@@ -1001,12 +1001,12 @@ namespace AspxMvc.GestionTributaria
             try
             {
                 var dto = ObtenerTramiteActualDesdeVista();
-                if (dto.EsLiquidacionIva)
+                if (dto.AplicaFlujoPostLiquidacion)
                 {
                     ddlModoOrigenDeuda.SelectedValue = "CARTERA";
                     pnlModalCartera.Visible = true;
                     pnlModalManual.Visible = false;
-                    MostrarErrorEnModalDeuda("En liquidaciones de IVA (66/67) solo se permiten documentos reales de cartera (CobranzaDocumento).");
+                    MostrarErrorEnModalDeuda("En liquidaciones con flujo post-liquidación (66/67/68/69) solo se permiten documentos reales de cartera (CobranzaDocumento).");
                     return;
                 }
 

@@ -146,6 +146,19 @@ namespace AspxMvc.GestionTributaria
                 throw new InvalidOperationException("Este flujo aplica exclusivamente para devoluciones de IVA (Servicios 66 y 67).");
         }
 
+        public static void ValidarServicioPostLiquidacion(int servicioId, bool? negociacionConNumeros)
+        {
+            if (servicioId == 66 || servicioId == 67)
+                return;
+            if (servicioId == 68 || servicioId == 69)
+            {
+                if (negociacionConNumeros != true)
+                    throw new InvalidOperationException("Para Reclamo de Renta (Servicios 68 y 69), el flujo post-liquidación aplica únicamente cuando Negociación con Números está habilitada.");
+                return;
+            }
+            throw new InvalidOperationException("Este flujo aplica exclusivamente para servicios habilitados (66, 67, 68 y 69).");
+        }
+
         public static void ValidarDatosBancariosBeneficiario(string banco, string tipoCuenta, string numeroCuenta)
         {
             string b = (banco ?? string.Empty).Trim();
@@ -180,9 +193,10 @@ namespace AspxMvc.GestionTributaria
             string banco,
             string tipoCuenta,
             string numeroCuenta,
-            decimal valorNetoTransferir)
+            decimal valorNetoTransferir,
+            bool? negociacionConNumeros = null)
         {
-            ValidarEsServicioIva(servicioId);
+            ValidarServicioPostLiquidacion(servicioId, negociacionConNumeros);
             if (string.Equals(estadoCrm, PostLiquidacionIvaEstados.Finalizado, StringComparison.OrdinalIgnoreCase))
                 throw new InvalidOperationException("El trámite ya se encuentra FINALIZADO.");
             if (!liquidacionPreparada)
@@ -428,7 +442,7 @@ THEN 1 ELSE 0 END;", cn))
             if (detalle == null)
                 throw new InvalidOperationException("No se encontró el trámite de liquidación #" + tramiteId + ".");
 
-            ValidarEsServicioIva(detalle.ServicioId);
+            ValidarServicioPostLiquidacion(detalle.ServicioId, detalle.NegociacionConNumeros);
 
             string identificacion = string.Empty;
             string clienteNombre = detalle.Cliente ?? string.Empty;
@@ -507,10 +521,10 @@ WHERE C.codCliente = @c;", cn))
                 ValorAprobadoSri = detalle.ValorResolucion,
                 ValorNetoSri = detalle.NetoSri,
                 PorcentajeHonorarios = detalle.PorcentajeComision,
-                HonorariosTotales = detalle.ValorServicio,
+                HonorariosTotales = detalle.EsLiquidacionIva ? detalle.ValorServicio : detalle.ValorComision,
                 DescuentoMonto = detalle.ValorDescuento,
                 PagosPrevios = detalle.PagosServicio,
-                SaldoHonorarioBase = detalle.SaldoServicio,
+                SaldoHonorarioBase = detalle.EsLiquidacionIva ? detalle.SaldoServicio : detalle.ValorComision,
                 TotalDeudasCompensar = detalle.ValorPendienteNumeros,
                 ValorNetoTransferir = detalle.LiquidoATransferir,
                 BancoBeneficiario = detalle.Banco,
@@ -656,7 +670,8 @@ WHERE TramiteId = @t;", cn, tx))
                         detalle.Banco,
                         detalle.TipoCuenta,
                         detalle.NumeroCuenta,
-                        detalle.LiquidoATransferir);
+                        detalle.LiquidoATransferir,
+                        detalle.NegociacionConNumeros);
 
                     var pdfDto = ConstruirPdfDtoDesdeTramite(tramiteId, usuarioId, siguienteVersion);
                     if (!string.IsNullOrWhiteSpace(observacion))

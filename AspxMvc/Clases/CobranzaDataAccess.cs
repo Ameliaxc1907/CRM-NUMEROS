@@ -692,6 +692,7 @@ WHERE d.OrigenDocumento='GTCLIENTESSERVICIOS' AND d.IdOrigen=@VentaId;", cn, tx)
                       ON documento.IdDocumentoCartera = cartera.IdDocumentoCartera
                   WHERE documento.Activo = 1
                     AND documento.SaldoPendiente > 0
+                    AND documento.OrigenDocumento = 'GTCLIENTESSERVICIOS'
                     AND EXISTS
                   (
                       SELECT 1

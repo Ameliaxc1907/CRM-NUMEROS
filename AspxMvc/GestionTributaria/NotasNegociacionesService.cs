@@ -207,6 +207,8 @@ OUTER APPLY (
             public bool LiquidacionPreparada { get; set; }
             internal bool DetalleDeudasRegistrado { get; set; }
             public bool EsLiquidacionIva { get { return (ServicioId == 66 || ServicioId == 67) && NegociacionConNumeros != false; } }
+            public bool EsPostLiquidacionRenta { get { return (ServicioId == 68 || ServicioId == 69) && NegociacionConNumeros == true; } }
+            public bool AplicaFlujoPostLiquidacion { get { return EsLiquidacionIva || EsPostLiquidacionRenta; } }
             public string NumeroResolucion { get; set; }
             public DateTime? FechaResolucion { get; set; }
             public DateTime? FechaEmisionResolucion { get; set; }
@@ -1026,7 +1028,7 @@ LEFT JOIN dbo.GTLiquidacionIvaVersion V WITH (NOLOCK) ON V.FlujoId = F.Id AND V.
                     ValorServicio=Convert.ToDecimal(row["ValorServicio"]),PagosServicio=Convert.ToDecimal(row["PagosServicio"])
                 };
                 AplicarMetaNegociacion(calculo,obs);
-                bool tieneNegociacion = (calculo.EsLiquidacionIva && Convert.ToBoolean(row["ResolucionValidada"]))
+                bool tieneNegociacion = (calculo.AplicaFlujoPostLiquidacion && Convert.ToBoolean(row["ResolucionValidada"]))
                     || !string.IsNullOrWhiteSpace(meta.LiquidacionId) || meta.TasaDescuento > 0;
                 if (!tieneNegociacion || calculo.NegociacionConNumeros == false)
                 {
@@ -1121,7 +1123,7 @@ LEFT JOIN dbo.GTLiquidacionIvaVersion V WITH (NOLOCK) ON V.FlujoId = F.Id AND V.
                 else if (meta.LiquidacionPreparada)
                 {
                     situacion = "LISTA_REMITIR";
-                    etiquetaBandeja = calculo.EsLiquidacionIva ? "Preparada (lista p/ remitir)" : "Preparada";
+                    etiquetaBandeja = calculo.AplicaFlujoPostLiquidacion ? "Preparada (lista p/ remitir)" : "Preparada";
                     areaResp = "Cobranza";
                 }
                 else
@@ -1693,7 +1695,7 @@ WHERE cs.idCliente IN (SELECT DISTINCT idCliente FROM dbo.GTSEGUIMIENTOTRAMITES 
                 decimal pctPactado = row["PorcentajePactado"] == DBNull.Value ? 0m : Convert.ToDecimal(row["PorcentajePactado"], CultureInfo.InvariantCulture);
                 AplicarMetaNegociacion(dto, obs);
 
-                bool tieneNegociacion = (dto.EsLiquidacionIva && dto.ResolucionValidada)
+                bool tieneNegociacion = (dto.AplicaFlujoPostLiquidacion && dto.ResolucionValidada)
                     || !string.IsNullOrWhiteSpace(meta.LiquidacionId)
                     || meta.TasaDescuento > 0m;
                 if (!tieneNegociacion || dto.NegociacionConNumeros == false)
@@ -1706,7 +1708,7 @@ WHERE cs.idCliente IN (SELECT DISTINCT idCliente FROM dbo.GTSEGUIMIENTOTRAMITES 
                 {
                     var deudasAuto = new List<DeudaCarteraItem>();
                     List<CobranzaDocBatchRow> docsCli;
-                    int ventaExcluir = dto.EsLiquidacionIva ? dto.VentaId : 0;
+                    int ventaExcluir = dto.AplicaFlujoPostLiquidacion ? dto.VentaId : 0;
                     if (docsPorCliente.TryGetValue(dto.ClienteId, out docsCli))
                     {
                         foreach (var d in docsCli)
@@ -1789,7 +1791,7 @@ WHERE cs.idCliente IN (SELECT DISTINCT idCliente FROM dbo.GTSEGUIMIENTOTRAMITES 
 
                 bool listaParaTransferencia = !finalizada
                     && saldoPendienteTransferir > 0m
-                    && (dto.EsLiquidacionIva ? enEtapaTransferenciaContable : (dto.LiquidacionPreparada || totalPagado > 0m));
+                    && (dto.AplicaFlujoPostLiquidacion ? enEtapaTransferenciaContable : (dto.LiquidacionPreparada || totalPagado > 0m));
 
                 string claveEstado;
                 if (finalizada)
@@ -1852,7 +1854,7 @@ WHERE cs.idCliente IN (SELECT DISTINCT idCliente FROM dbo.GTSEGUIMIENTOTRAMITES 
                     Cliente = dto.Cliente ?? string.Empty,
                     TipoTramite = dto.TipoTramite ?? string.Empty,
                     ServicioId = dto.ServicioId,
-                    EsLiquidacionIva = dto.EsLiquidacionIva,
+                    EsLiquidacionIva = dto.AplicaFlujoPostLiquidacion,
                     ResolucionValidada = dto.ResolucionValidada,
                     LiquidacionPreparada = dto.LiquidacionPreparada,
                     ValorSri = Math.Round(valorSri, 2, MidpointRounding.AwayFromZero),
@@ -1868,7 +1870,7 @@ WHERE cs.idCliente IN (SELECT DISTINCT idCliente FROM dbo.GTSEGUIMIENTOTRAMITES 
                     EstadoCompensacion = estComp,
                     EstadoContabilidad = estCont,
                     EstadoOperativoClave = claveEstado,
-                    EstadoOperativoEtiqueta = ObtenerEtiquetaEstadoOperativo(claveEstado, dto.EsLiquidacionIva, dto.LiquidacionPreparada),
+                    EstadoOperativoEtiqueta = ObtenerEtiquetaEstadoOperativo(claveEstado, dto.AplicaFlujoPostLiquidacion, dto.LiquidacionPreparada),
                     TieneNovedadReal = novedadReal,
                     ListaParaTransferencia = listaParaTransferencia,
                     DetalleNovedad = detalleNov
@@ -1980,13 +1982,13 @@ WHERE cs.idCliente IN (SELECT DISTINCT idCliente FROM dbo.GTSEGUIMIENTOTRAMITES 
                 throw new InvalidOperationException("La liquidación requiere la contestación y resolución validada del SRI.");
             if (actual.EstadoCrm == "FINALIZADO")
                 throw new InvalidOperationException("El trámite ya está finalizado; su liquidación no puede modificarse desde Cobranza.");
-            if (actual.EsLiquidacionIva && PostLiquidacionIvaService.EsquemaDisponible())
+            if (actual.AplicaFlujoPostLiquidacion && PostLiquidacionIvaService.EsquemaDisponible())
             {
                 var flujoIva = PostLiquidacionIvaService.ObtenerEstadoFlujoPorTramite(dto.TramiteId);
                 if (EstaBloqueadaParaEdicion(actual, flujoIva))
                     throw new InvalidOperationException("La liquidación ya fue aceptada por el cliente, compensada o finalizada y no puede modificarse.");
             }
-            if (actual.EsLiquidacionIva && cerrar)
+            if (actual.AplicaFlujoPostLiquidacion && cerrar)
                 throw new InvalidOperationException("La confirmación de recepción y pago por Contable está pendiente. Guarde la preparación sin cerrar el trámite.");
             // Los importes oficiales y del servicio se recuperan del servidor, nunca del formulario.
             dto.ClienteId = actual.ClienteId; dto.VentaId = actual.VentaId; dto.OrdenId = actual.OrdenId;
@@ -2122,8 +2124,8 @@ VALUES (@sec, 'LIQUIDACION_ADMIN', @logMensaje);", cn, tx))
                 if (deuda == null || deuda.Monto <= 0 || decimal.Round(deuda.Monto,2) != deuda.Monto
                     || string.IsNullOrWhiteSpace(deuda.Servicio) || (deuda.IdDocumentoCartera > 0 && !documentos.Add(deuda.IdDocumentoCartera)))
                     throw new InvalidOperationException("Revise las deudas: deben tener servicio, importe positivo con dos decimales y documentos sin repetir.");
-                if (dto.EsLiquidacionIva && deuda.IdDocumentoCartera <= 0)
-                    throw new InvalidOperationException("En liquidaciones de IVA (Servicios 66 y 67) todas las deudas deben corresponder a un documento real de cartera (CobranzaDocumento).");
+                if (dto.AplicaFlujoPostLiquidacion && deuda.IdDocumentoCartera <= 0)
+                    throw new InvalidOperationException("En liquidaciones con flujo post-liquidación (Servicios 66, 67, 68 y 69) todas las deudas deben corresponder a un documento real de cartera (CobranzaDocumento).");
             }
             if (dto.LiquidacionPreparada && (dto.LiquidoATransferir < 0 || dto.ValorServicio < 0 || dto.PagosServicio < 0))
                 throw new InvalidOperationException("Los descuentos no pueden superar el neto del SRI. Revise honorarios, pagos previos y deudas antes de preparar la liquidación.");
@@ -2359,7 +2361,7 @@ WHERE g.sec = @sec AND " + FiltroRutaNegociacionSql + ";";
 
                     if (!dto.DetalleDeudasRegistrado)
                     {
-                        var deudasAuto = ObtenerDeudasCarteraCliente(dto.ClienteId, dto.EsLiquidacionIva ? dto.VentaId : 0);
+                        var deudasAuto = ObtenerDeudasCarteraCliente(dto.ClienteId, dto.AplicaFlujoPostLiquidacion ? dto.VentaId : 0);
                         if (deudasAuto != null && deudasAuto.Count > 0)
                         {
                             dto.DeudasCartera = deudasAuto;

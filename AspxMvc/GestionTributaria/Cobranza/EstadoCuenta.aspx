@@ -15,7 +15,7 @@
         .cob-search-card { border-top:3px solid #00b0f0; }
         .cob-search-heading { display:flex;align-items:center;gap:9px;margin:0 0 14px;color:#0f172a;font-size:15px;font-weight:800; }
         .cob-search-heading i { width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center;border-radius:8px;background:#e0f2fe;color:#0284c7; }
-        .cob-form-grid { display:grid;grid-template-columns:minmax(0,1fr) auto auto auto auto;gap:12px;align-items:end; }
+        .cob-form-grid { display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;align-items:end; }
         .cob-field { padding:10px 12px;border:1px solid #e2e8f0;border-radius:10px;background:#f8fafc; }
         .cob-check-field { display:flex;align-items:center;min-height:42px;padding:0 12px;border:1px solid #cbd5e1;border-radius:10px;background:#f8fafc;font-size:12.5px;font-weight:700;color:#0f172a;white-space:nowrap; }
         .cob-check-field input { margin-right:7px;cursor:pointer;accent-color:#0284c7; }
@@ -35,14 +35,21 @@
         .cob-note { display:block;padding:11px 13px;border-radius:9px;margin-bottom:14px;font-size:13px;background:#fff8db;color:#6b5a09;border:1px solid #ecd46b; }
         .cob-info { display:block;padding:10px 13px;border-radius:9px;margin-bottom:14px;font-size:12.5px;background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe; }
 
-        .cob-summary { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:0 0 18px; }
-        .cob-summary-box { position:relative;overflow:hidden;min-height:82px;border:1px solid #e2e8f0;border-radius:10px;background:#fff;padding:14px 18px;box-shadow:0 2px 10px rgba(15,23,42,.04); }
+        .cob-summary { display:grid;grid-template-columns:minmax(0,1.4fr) minmax(220px,1fr) minmax(200px,1fr);gap:14px;margin:0 0 18px; }
+        .cob-summary-box { position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:center;min-height:84px;border:1px solid #dbe6f2;border-radius:12px;background:linear-gradient(145deg,#ffffff 62%,#f4f9ff 100%);padding:15px 18px 15px 20px;box-shadow:0 4px 14px rgba(15,23,42,.05); }
         .cob-summary-box:before { content:'';position:absolute;left:0;top:0;bottom:0;width:4px;background:#00b0f0; }
         .cob-summary-box:after { display:none; }
+        .cob-summary-box:nth-child(2) { background:linear-gradient(145deg,#ffffff 62%,#eefcf5 100%); }
         .cob-summary-box:nth-child(2):before { background:#10b981; }
+        .cob-summary-box:nth-child(3) { background:linear-gradient(145deg,#ffffff 62%,#fff9eb 100%); }
         .cob-summary-box:nth-child(3):before { background:#f59e0b; }
-        .cob-summary-box strong { display:block;color:#64748b;font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px; }
-        .cob-summary-box span { display:block;color:#0f172a;font-size:23px;font-weight:900;letter-spacing:-.3px;word-break:break-word; }
+        .cob-summary-box strong { display:block;color:#5b6f86;font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px; }
+        .cob-summary-box > span { display:block;color:#0f172a;font-size:22px;line-height:1.2;font-weight:900;letter-spacing:-.2px; }
+        .cob-summary-box > span span { display:inline;font-size:inherit;font-weight:inherit;color:inherit; }
+        .cob-summary-box.is-currency > span { white-space:nowrap;font-variant-numeric:tabular-nums; }
+        html[data-theme="dark"] .cob-summary-box { border-color:var(--crm-border,#3A4859);background:var(--crm-bg-surface,#1f2b3a); }
+        html[data-theme="dark"] .cob-summary-box strong { color:var(--crm-text-secondary,#94a3b8); }
+        html[data-theme="dark"] .cob-summary-box > span { color:var(--crm-text-primary,#F1F5F9); }
 
         /* Hoja oficial estilo HTML de referencia */
         .ec-sheet { background:#fff;color:#0f172a;border:1px solid #cbd5e1;border-radius:12px;overflow:hidden;box-shadow:0 10px 25px rgba(15,23,42,.07); }
@@ -193,14 +200,12 @@
                     <asp:TextBox ID="txtCliente" runat="server" CssClass="cob-input" AutoPostBack="true" OnTextChanged="txtCliente_TextChanged" placeholder="Buscar por código, nombre, razón social, RUC o cédula"></asp:TextBox>
                     <asp:HiddenField ID="hfClienteId" runat="server" />
                     <asp:Literal ID="litClientesDatalist" runat="server"></asp:Literal>
-                    <div class="cob-help">Escriba el código interno, nombre o RUC/cédula y seleccione una sugerencia o presione Consultar.</div>
+                    <div class="cob-help">Escriba el código interno, nombre o RUC/cédula; la consulta se actualiza automáticamente al seleccionar o cambiar el cliente.</div>
                 </div>
                 <div class="cob-check-field">
                     <asp:CheckBox ID="chkIncluirPagados" runat="server" Text="Incluir documentos pagados" AutoPostBack="true" OnCheckedChanged="chkIncluirPagados_CheckedChanged" />
                 </div>
-                <div class="cob-form-action">
-                    <asp:Button ID="btnConsultar" runat="server" Text="Consultar" CssClass="cob-btn" OnClick="btnConsultar_Click" CausesValidation="false" />
-                </div>
+                <asp:Button ID="btnConsultar" runat="server" Text="Consultar" CssClass="cob-btn" OnClick="btnConsultar_Click" CausesValidation="false" Visible="false" />
                 <div class="cob-form-action">
                     <asp:Button ID="btnDescargarPdf" runat="server" Text="Descargar PDF" CssClass="cob-btn cob-btn-secondary" OnClick="btnDescargarPdf_Click" CausesValidation="false" />
                 </div>
@@ -210,8 +215,8 @@
         <div class="print-area" id="estadoCuentaPrintArea">
             <div class="cob-summary">
                 <div class="cob-summary-box"><strong>Cliente</strong><span><asp:Label ID="lblCliente" runat="server" Text="-"></asp:Label></span></div>
-                <div class="cob-summary-box"><strong>Total pendiente</strong><span>$ <asp:Label ID="lblTotalPendiente" runat="server" Text="0.00"></asp:Label></span></div>
-                <div class="cob-summary-box"><strong>Documentos vencidos</strong><span><asp:Label ID="lblVencidos" runat="server" Text="0"></asp:Label></span></div>
+                <div class="cob-summary-box is-currency"><strong>Total pendiente</strong><span>$&nbsp;<asp:Label ID="lblTotalPendiente" runat="server" Text="0.00"></asp:Label></span></div>
+                <div class="cob-summary-box is-currency"><strong>Documentos vencidos</strong><span><asp:Label ID="lblVencidos" runat="server" Text="0"></asp:Label></span></div>
             </div>
 
             <div class="ec-sheet">

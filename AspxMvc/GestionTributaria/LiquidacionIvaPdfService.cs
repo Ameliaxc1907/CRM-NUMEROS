@@ -90,8 +90,8 @@ namespace AspxMvc.GestionTributaria
         public static byte[] GenerarPdfDesdeDto(LiquidacionIvaPdfDto dto, out string motorPdf)
         {
             if (dto == null) throw new ArgumentNullException("dto");
-            if (dto.ServicioId != 66 && dto.ServicioId != 67)
-                throw new InvalidOperationException("El documento PDF de liquidación aplica únicamente para los servicios 66 y 67.");
+            if (dto.ServicioId != 66 && dto.ServicioId != 67 && dto.ServicioId != 68 && dto.ServicioId != 69)
+                throw new InvalidOperationException("El documento PDF de liquidación aplica únicamente para los servicios 66, 67, 68 y 69.");
 
             LiquidacionDocumentoDto docCobranza = null;
             if (dto.TramiteId > 0)
@@ -126,7 +126,7 @@ namespace AspxMvc.GestionTributaria
                 NumeroLiquidacion = dto.TramiteId > 0 ? ("TRM-" + dto.TramiteId.ToString("D6", CultureInfo.InvariantCulture)) : "—",
                 ClienteNombreCompleto = dto.ClienteNombre ?? string.Empty,
                 ClienteIdentificacion = dto.ClienteIdentificacion ?? string.Empty,
-                EsLiquidacionIva = true,
+                EsLiquidacionIva = dto.ServicioId == 66 || dto.ServicioId == 67,
                 ValorSolicitadoSri = dto.ValorSolicitadoSri,
                 ValorFavorSri = dto.ValorAprobadoSri,
                 InteresAFavor = interes,
