@@ -486,8 +486,9 @@ namespace AspxMvc
             dt.Rows.Add(6, DBNull.Value, "Tareas", "~/Legal/Tareas.aspx");
             dt.Rows.Add(7, DBNull.Value, "Calendario", "~/Legal/Calendario.aspx");
             dt.Rows.Add(8, DBNull.Value, "Pa\u00EDses", "~/Legal/Paises.aspx");
-            dt.Rows.Add(9, DBNull.Value, "Reportes", "~/Legal/Reportes.aspx");
-            dt.Rows.Add(10, DBNull.Value, "Configuraci\u00F3n", "~/Legal/Configuracion.aspx");
+            dt.Rows.Add(9, DBNull.Value, "Biblioteca Jur\u00EDdica", "~/Legal/BibliotecaJuridica.aspx");
+            dt.Rows.Add(10, DBNull.Value, "Reportes", "~/Legal/Reportes.aspx");
+            dt.Rows.Add(11, DBNull.Value, "Configuraci\u00F3n", "~/Legal/Configuracion.aspx");
             return dt;
         }
 

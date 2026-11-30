@@ -1,4 +1,4 @@
-<%@ WebHandler Language="C#" Class="CorreoExpediente" %>
+﻿<%@ WebHandler Language="C#" Class="CorreoExpediente" %>
 
 using System;
 using System.Collections.Generic;
@@ -42,14 +42,14 @@ public class CorreoExpediente : IHttpHandler, IRequiresSessionState
                 Host               NVARCHAR(150) NOT NULL,
                 Puerto             INT NOT NULL DEFAULT 587,
                 CorreoRemitente    NVARCHAR(150) NOT NULL,
-                NombreRemitente    NVARCHAR(150) NOT NULL DEFAULT 'Área Legal - Números One',
+                NombreRemitente    NVARCHAR(150) NOT NULL DEFAULT 'Numeros-Asesoría Legal y Tributaria',
                 ClaveApp           NVARCHAR(250) NOT NULL,
                 UsarSsl            BIT NOT NULL DEFAULT 1,
                 FechaActualizacion DATETIME NOT NULL DEFAULT GETDATE()
             );
             IF NOT EXISTS (SELECT 1 FROM dbo.LegalConfigSmtp WHERE ConfigId = 1)
                 INSERT INTO dbo.LegalConfigSmtp (ConfigId, Host, Puerto, CorreoRemitente, NombreRemitente, ClaveApp, UsarSsl)
-                VALUES (1, 'smtp.gmail.com', 587, 'abgnumber7@gmail.com', N'Área Legal - Números One', 'jdxawdrxgqbrwhzu', 1);
+                VALUES (1, 'smtp.gmail.com', 587, 'abgnumber7@gmail.com', N'Numeros-Asesoría Legal y Tributaria', 'jdxawdrxgqbrwhzu', 1);
             IF OBJECT_ID('dbo.LegalCorreos', 'U') IS NULL
             BEGIN
                 CREATE TABLE dbo.LegalCorreos (
@@ -136,7 +136,7 @@ public class CorreoExpediente : IHttpHandler, IRequiresSessionState
                     int expId = 0;
                     int.TryParse(context.Request.QueryString["expedienteId"], out expId);
 
-                    string remCorreo = "", remNombre = "Área Legal - Números One";
+                    string remCorreo = "", remNombre = "Numeros-Asesoría Legal y Tributaria";
                     bool smtpOk = false;
                     if (new SqlCommand("SELECT OBJECT_ID('dbo.LegalConfigSmtp','U')", con).ExecuteScalar() != DBNull.Value)
                     {
@@ -296,7 +296,7 @@ public class CorreoExpediente : IHttpHandler, IRequiresSessionState
                         using (SqlCommand cmdIns = new SqlCommand(@"
                             INSERT INTO dbo.LegalCorreos (ExpedienteId, Direccion, Categoria, De, Para, Cc, Asunto, Cuerpo, AdjuntosJson, EnBitacora, FechaEvento)
                             OUTPUT INSERTED.CorreoId
-                            VALUES (@E, 'RECIBIDO', @Cat, @De, N'Área Legal - Números One', '', @Asu, @Cue, @Adj, @Bit, @Fec)", con))
+                            VALUES (@E, 'RECIBIDO', @Cat, @De, N'Numeros-Asesoría Legal y Tributaria', '', @Asu, @Cue, @Adj, @Bit, @Fec)", con))
                         {
                             cmdIns.Parameters.AddWithValue("@E", expIdM);
                             cmdIns.Parameters.AddWithValue("@Cat", string.IsNullOrWhiteSpace(catM) ? "Notificación Judicial" : catM);
@@ -538,7 +538,7 @@ public class CorreoExpediente : IHttpHandler, IRequiresSessionState
                 {
                     if (string.IsNullOrWhiteSpace(para)) throw new InvalidOperationException("Ingresa al menos un destinatario.");
 
-                    string host = "", remCorreo = "", remNombre = "Área Legal - Números One", clave = "";
+                    string host = "", remCorreo = "", remNombre = "Numeros-Asesoría Legal y Tributaria", clave = "";
                     int puerto = 587;
                     bool usarSsl = true;
 
@@ -638,7 +638,7 @@ public class CorreoExpediente : IHttpHandler, IRequiresSessionState
                 else
                 {
                     if (string.IsNullOrWhiteSpace(deFinal)) throw new InvalidOperationException("Ingresa el remitente del correo recibido.");
-                    if (string.IsNullOrWhiteSpace(para)) para = "Área Legal - Números One";
+                    if (string.IsNullOrWhiteSpace(para)) para = "Numeros-Asesoría Legal y Tributaria";
                 }
 
                 int newId;

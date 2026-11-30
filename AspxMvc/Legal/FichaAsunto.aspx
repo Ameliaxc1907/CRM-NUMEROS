@@ -1,4 +1,4 @@
-<%@ Page Title="Ficha de Asunto - Área Legal" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" %>
+﻿<%@ Page Title="Ficha de Asunto - Área Legal" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" %>
 <%@ Import Namespace="System.Data" %>
 <%@ Import Namespace="System.Data.SqlClient" %>
 <%@ Import Namespace="System.Collections.Generic" %>
@@ -1571,7 +1571,7 @@
         }
 
         /* ===== MÓDULO 2.10: CORREOS DEL EXPEDIENTE (SMTP + ARCHIVAR EXTERNO) ===== */
-        var CORREOS_STATE = { items: [], filtro: 'ALL', bus: '', selId: 0, smtpOk: false, remCorreo: '', remNombre: 'Área Legal - Números One', docsExp: [] };
+        var CORREOS_STATE = { items: [], filtro: 'ALL', bus: '', selId: 0, smtpOk: false, remCorreo: '', remNombre: 'Numeros-Asesoría Legal y Tributaria', docsExp: [] };
 
         function estilosCorreos() {
             if (document.getElementById('corV2Style')) return;
@@ -1634,7 +1634,7 @@
                     CORREOS_STATE.items = res.items || [];
                     CORREOS_STATE.smtpOk = !!res.smtpOk;
                     CORREOS_STATE.remCorreo = res.remitenteCorreo || '';
-                    CORREOS_STATE.remNombre = res.remitenteNombre || 'Área Legal - Números One';
+                    CORREOS_STATE.remNombre = res.remitenteNombre || 'Numeros-Asesoría Legal y Tributaria';
                     if (!CORREOS_STATE.selId && CORREOS_STATE.items.length) CORREOS_STATE.selId = CORREOS_STATE.items[0].id;
                     var badge = document.getElementById('badgeCorreos');
                     if (badge) badge.textContent = CORREOS_STATE.items.length;
@@ -2709,6 +2709,7 @@
         <button type="button" class="ficha-tab-btn" data-tab="tab-correos"><svg width="15" height="15" viewBox="0 0 24 24" fill="#DBEAFE" stroke="#0A54A9" stroke-width="2" style="vertical-align:-2px;margin-right:5px;"><rect x="2" y="4" width="20" height="16" rx="2"/><polyline points="22 6 12 13 2 6"/></svg>Correos <span class="tab-badge" id="badgeCorreos">0</span></button>
         <button type="button" class="ficha-tab-btn" data-tab="tab-reuniones"><svg width="15" height="15" viewBox="0 0 24 24" fill="#DBEAFE" stroke="#0A54A9" stroke-width="2" style="vertical-align:-2px;margin-right:5px;"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>Reuniones <span class="tab-badge" id="badgeReuniones">0</span></button>
         <button type="button" class="ficha-tab-btn" data-tab="tab-relacionados"><svg width="15" height="15" viewBox="0 0 24 24" fill="#DBEAFE" stroke="#0A54A9" stroke-width="2" style="vertical-align:-2px;margin-right:5px;"><circle cx="8" cy="12" r="4"/><circle cx="16" cy="12" r="4"/></svg>Relacionados <span class="tab-badge" id="badgeRelacionados">1</span></button>
+        <button type="button" class="ficha-tab-btn" data-tab="tab-biblioteca" onclick="cargarBibliotecaAsunto()"><svg width="15" height="15" viewBox="0 0 24 24" fill="#DBEAFE" stroke="#0A54A9" stroke-width="2" style="vertical-align:-2px;margin-right:5px;"><path d="M12 3v18"/><path d="M5 7h14"/><path d="M3 14l2-7 2 7a2 2 0 0 1-4 0z"/><path d="M17 14l2-7 2 7a2 2 0 0 1-4 0z"/></svg>Biblioteca Jurídica <span class="tab-badge" id="badgeBiblioteca">0</span></button>
     </div>
 
     <!-- ================= PESTAÑA 1: RESUMEN ================= -->
@@ -2890,6 +2891,22 @@
         </div>
     </div>
 
+    <!-- ================= PESTAÑA BIBLIOTECA JURÍDICA ================= -->
+    <div id="tab-biblioteca" class="tab-pane">
+        <div class="panel-card">
+            <div class="panel-card-header">
+                <div>
+                    <h2>Normativa y Jurisprudencia Vinculada</h2>
+                    <p style="font-size:0.78rem;color:#64748b;margin:3px 0 0;">Normas, sentencias, tratados o matrices de la Biblioteca Jurídica asociadas a este asunto</p>
+                </div>
+                <a href="BibliotecaJuridica.aspx" target="_blank" style="display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:9999px;background:#0f4c81;color:#fff;font-size:12px;font-weight:700;text-decoration:none;">Ir a Biblioteca Jurídica ↗</a>
+            </div>
+            <div class="panel-card-body" id="contenedorBibliotecaAsunto">
+                <div style="color:#64748b;font-size:13px;">Cargando normativa vinculada...</div>
+            </div>
+        </div>
+    </div>
+
     <!-- ================= PESTAÑA 4: BITÁCORA CRONOLÓGICA ================= -->
     <div id="tab-bitacora" class="tab-pane">
         <div class="panel-card">
@@ -3020,7 +3037,7 @@
             <div class="client-report-sheet">
                 <div class="client-report-head">
                     <div>
-                        <div class="client-report-brand">Números One · Área Legal</div>
+                        <div class="client-report-brand">Numeros-Asesoría Legal y Tributaria</div>
                         <h2 class="client-report-title" id="rptTituloAsunto">Estado del Asunto</h2>
                         <p class="client-report-sub" id="rptSubtitulo">Operación Legal</p>
                     </div>
@@ -3064,7 +3081,7 @@
                 </div>
 
                 <div style="margin-top:22px; padding-top:14px; border-top:1px solid #e2e8f0; font-size:0.74rem; color:#64748b; text-align:center;">
-                    Documento generado por Números One Legal para uso informativo exclusivo del cliente.
+                    Documento generado por Numeros-Asesoría Legal y Tributaria para uso informativo exclusivo del cliente.
                 </div>
             </div>
 
@@ -4629,7 +4646,7 @@
         }
 
         /* ===== MÓDULO 2.10: CORREOS DEL EXPEDIENTE (SMTP + ARCHIVAR EXTERNO) ===== */
-        var CORREOS_STATE = { items: [], filtro: 'ALL', bus: '', selId: 0, smtpOk: false, remCorreo: '', remNombre: 'Área Legal - Números One', docsExp: [] };
+        var CORREOS_STATE = { items: [], filtro: 'ALL', bus: '', selId: 0, smtpOk: false, remCorreo: '', remNombre: 'Numeros-Asesoría Legal y Tributaria', docsExp: [] };
 
         function estilosCorreos() {
             if (document.getElementById('corV2Style')) return;
@@ -4692,7 +4709,7 @@
                     CORREOS_STATE.items = res.items || [];
                     CORREOS_STATE.smtpOk = !!res.smtpOk;
                     CORREOS_STATE.remCorreo = res.remitenteCorreo || '';
-                    CORREOS_STATE.remNombre = res.remitenteNombre || 'Área Legal - Números One';
+                    CORREOS_STATE.remNombre = res.remitenteNombre || 'Numeros-Asesoría Legal y Tributaria';
                     if (!CORREOS_STATE.selId && CORREOS_STATE.items.length) CORREOS_STATE.selId = CORREOS_STATE.items[0].id;
                     var badge = document.getElementById('badgeCorreos');
                     if (badge) badge.textContent = CORREOS_STATE.items.length;
@@ -5725,4 +5742,61 @@
 
     setTimeout(cargarDocumentosExpediente, 250);
 </script>
+    <script>
+        (function () {
+            function resolverExpedienteIdBiblioteca() {
+                var cur = window.CURRENT_ASUNTO_ID || new URLSearchParams(window.location.search || '').get('id') || '';
+                if (window.ASUNTOS_DB && window.ASUNTOS_DB[cur] && window.ASUNTOS_DB[cur].expedienteId) {
+                    return window.ASUNTOS_DB[cur].expedienteId;
+                }
+                var num = parseInt(cur, 10);
+                return isNaN(num) ? 0 : num;
+            }
+
+            window.cargarBibliotecaAsunto = function () {
+                var expId = resolverExpedienteIdBiblioteca();
+                var cont = document.getElementById('contenedorBibliotecaAsunto');
+                var badge = document.getElementById('badgeBiblioteca');
+                if (!expId) {
+                    if (cont) cont.innerHTML = '<div style="color:#64748b;font-size:13px;">No se pudo identificar el expediente.</div>';
+                    return;
+                }
+                fetch('BibliotecaOperacion.ashx?accion=por_asunto&expedienteId=' + expId, { credentials: 'same-origin' })
+                    .then(function (r) { return r.json(); })
+                    .then(function (res) {
+                        var docs = (res && res.ok && res.documentos) ? res.documentos : [];
+                        if (badge) badge.textContent = docs.length;
+                        if (!cont) return;
+                        if (!docs.length) {
+                            cont.innerHTML = '<div style="padding:24px;text-align:center;color:#64748b;font-size:13px;">No hay normas o sentencias vinculadas a este asunto todavía. Puedes vincularlas desde <strong>Biblioteca Jurídica</strong>.</div>';
+                            return;
+                        }
+                        cont.innerHTML = docs.map(function (d) {
+                            var flag = (window.getLegalFlagHtml && d.pais) ? window.getLegalFlagHtml(d.pais) : '';
+                            var stColor = d.estado === 'Vigente' ? '#047857;background:#ECFDF5;' : (d.estado === 'Derogada' ? '#B91C1C;background:#FEF2F2;' : '#1D4ED8;background:#EFF6FF;');
+                            return '<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 14px;border:1px solid #e2e8f0;border-radius:12px;margin-bottom:10px;background:#fff;">' +
+                                '<div>' +
+                                '<div style="font-weight:700;color:#0f172a;font-size:13.5px;">' + d.titulo + '</div>' +
+                                '<div style="font-size:12px;color:#64748b;margin-top:3px;">' + flag + (d.pais || '') + (d.fuente ? ' · ' + d.fuente : '') + (d.verificadoPor ? ' · Verificado por ' + d.verificadoPor : '') + '</div>' +
+                                '</div>' +
+                                '<div style="display:flex;align-items:center;gap:8px;">' +
+                                (d.tieneAvisoReforma ? '<span style="font-size:11px;font-weight:700;padding:3px 9px;border-radius:9999px;background:#FEF3C7;color:#92400E;">Reforma reportada</span>' : '') +
+                                '<span style="font-size:11px;font-weight:700;padding:3px 10px;border-radius:9999px;color:' + stColor + '">' + d.estado + '</span>' +
+                                (d.archivoNombre ? '<a href="BibliotecaOperacion.ashx?accion=descargar&id=' + d.id + '" style="font-size:12px;font-weight:700;color:#0f4c81;text-decoration:none;">Descargar</a>' : '') +
+                                (d.urlExterna ? '<a href="' + d.urlExterna + '" target="_blank" rel="noopener" style="font-size:12px;font-weight:700;color:#0f4c81;text-decoration:none;">Enlace ↗</a>' : '') +
+                                '</div></div>';
+                        }).join('');
+                    })
+                    .catch(function () {
+                        if (cont) cont.innerHTML = '<div style="color:#b91c1c;font-size:13px;">No fue posible cargar la Biblioteca Jurídica.</div>';
+                    });
+            };
+
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', window.cargarBibliotecaAsunto);
+            } else {
+                setTimeout(window.cargarBibliotecaAsunto, 300);
+            }
+        })();
+    </script>
 </asp:Content>

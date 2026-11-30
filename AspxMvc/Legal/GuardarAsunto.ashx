@@ -1,4 +1,4 @@
-<%@ WebHandler Language="C#" Class="GuardarAsuntoHandler" %>
+﻿<%@ WebHandler Language="C#" Class="GuardarAsuntoHandler" %>
 
 using System;
 using System.Collections.Generic;
@@ -292,7 +292,7 @@ public class GuardarAsuntoHandler : IHttpHandler, IRequiresSessionState
 
         string fechaGen = DateTime.UtcNow.AddHours(-5).ToString("dd/MM/yyyy HH:mm");
         sb.AppendLine("<table>");
-        sb.AppendLine("<tr><td colspan=\"8\" style=\"background:#0F294A;color:#FFFFFF;font-size:13pt;font-weight:bold;padding:12px 10px;border:1px solid #0F294A;\">CATÁLOGO DE ASUNTOS LEGALES — NÚMEROS ONE</td></tr>");
+        sb.AppendLine("<tr><td colspan=\"8\" style=\"background:#0F294A;color:#FFFFFF;font-size:13pt;font-weight:bold;padding:12px 10px;border:1px solid #0F294A;\">CATÁLOGO DE ASUNTOS LEGALES — Numeros-Asesoría Legal y Tributaria</td></tr>");
         sb.AppendLine("<tr><td colspan=\"8\" style=\"background:#EFF6FF;color:#334155;font-size:9.5pt;padding:6px 10px;border:1px solid #D1D5DB;\">Generado el: " + HttpUtility.HtmlEncode(fechaGen) + "</td></tr>");
         sb.AppendLine("<tr>");
         sb.AppendLine("<th style=\"width:110px;\">Código</th>");

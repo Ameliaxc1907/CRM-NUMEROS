@@ -373,31 +373,6 @@
         </div>
 
         <div class="resp-card" style="margin-top:18px;">
-            <div class="resp-card-header" style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
-                <div>
-                    <h2>Integraciones Corporativas (Zoom y Microsoft Teams)</h2>
-                    <div style="font-size:12px;color:#64748b;margin-top:2px;">Credenciales institucionales para generar enlaces de reunión automáticamente desde el Calendario Legal</div>
-                </div>
-                <span role="button" tabindex="0" class="btn-primary-legal" onclick="guardarIntegracionesVideo()">Guardar integraciones</span>
-            </div>
-            <div style="padding:18px 20px;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px;">
-                <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:14px;">
-                    <div style="font-size:13px;font-weight:800;color:#0f4c81;margin-bottom:10px;">🎥 Zoom Empresarial (OAuth Server-to-Server)</div>
-                    <div class="resp-field"><label>Account ID</label><input type="text" id="cfgZoomAcc" value="<%= HttpUtility.HtmlAttributeEncode(CfgZoomAccountId) %>" placeholder="Account ID de Zoom" /></div>
-                    <div class="resp-field"><label>Client ID</label><input type="text" id="cfgZoomCli" value="<%= HttpUtility.HtmlAttributeEncode(CfgZoomClientId) %>" placeholder="Client ID de Zoom" /></div>
-                    <div class="resp-field" style="margin-bottom:0;"><label>Client Secret</label><input type="password" id="cfgZoomSec" value="<%= HttpUtility.HtmlAttributeEncode(CfgZoomClientSecret) %>" placeholder="••••••••••••" /></div>
-                </div>
-                <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:14px;">
-                    <div style="font-size:13px;font-weight:800;color:#0f4c81;margin-bottom:10px;">💼 Microsoft Teams / 365 (Graph API)</div>
-                    <div class="resp-field"><label>Tenant ID</label><input type="text" id="cfgTeamsTen" value="<%= HttpUtility.HtmlAttributeEncode(CfgTeamsTenantId) %>" placeholder="Tenant ID de Azure / M365" /></div>
-                    <div class="resp-field"><label>Client ID</label><input type="text" id="cfgTeamsCli" value="<%= HttpUtility.HtmlAttributeEncode(CfgTeamsClientId) %>" placeholder="Application (Client) ID" /></div>
-                    <div class="resp-field"><label>Client Secret</label><input type="password" id="cfgTeamsSec" value="<%= HttpUtility.HtmlAttributeEncode(CfgTeamsClientSecret) %>" placeholder="••••••••••••" /></div>
-                    <div class="resp-field" style="margin-bottom:0;"><label>Correo Organizador M365</label><input type="email" id="cfgTeamsOrg" value="<%= HttpUtility.HtmlAttributeEncode(CfgTeamsOrg) %>" placeholder="legal@tuempresa.com" /></div>
-                </div>
-            </div>
-        </div>
-
-        <div class="resp-card" style="margin-top:18px;">
             <div class="resp-card-header">
                 <h2>Auditoría de seguridad (últimos 25 eventos)</h2>
             </div>

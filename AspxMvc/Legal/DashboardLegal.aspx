@@ -1,4 +1,4 @@
-<%@ Page Title="Área Legal" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="DashboardLegal.aspx.cs" Inherits="AspxMvc.Legal.DashboardLegal" %>
+﻿<%@ Page Title="Área Legal" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="DashboardLegal.aspx.cs" Inherits="AspxMvc.Legal.DashboardLegal" %>
 <script runat="server">
     protected override void OnPreInit(EventArgs e)
     {
@@ -1151,7 +1151,7 @@
             '.mini-row{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #f1f5f9;font-size:12px;} .mini-row:last-child{border-bottom:none;}' +
             '.rpt-foot{margin-top:18px;padding-top:8px;border-top:1px solid #e2e8f0;font-size:10.5px;color:#94a3b8;display:flex;justify-content:space-between;}' +
             '</style></head><body>' +
-            '<div class="rpt-head"><div><div class="rpt-brand">Números One · Área Legal</div><div class="rpt-sub">Informe Ejecutivo de Gestión — <%= HttpUtility.JavaScriptStringEncode(PeriodoEtiqueta) %></div></div>' +
+            '<div class="rpt-head"><div><div class="rpt-brand">Numeros-Asesoría Legal y Tributaria</div><div class="rpt-sub">Informe Ejecutivo de Gestión — <%= HttpUtility.JavaScriptStringEncode(PeriodoEtiqueta) %></div></div>' +
             '<div class="rpt-meta">Emitido: ' + fechaHoy + '<br/>Responsable: ' + usuario + '</div></div>' +
             '<div class="kpis">' +
             '  <div class="kpi"><div class="kpi-l">Asuntos Activos</div><div class="kpi-v"><%= KpiActivos %></div></div>' +
@@ -1165,7 +1165,7 @@
             '  <div class="box"><h2 style="margin-top:0;">Distribución por País (' + '<%= TotalExpedientes %>' + ')</h2>' + (paisHtml || '<div style="color:#64748b;">Sin datos</div>') + '</div>' +
             '  <div class="box"><h2 style="margin-top:0;">Carga por Abogada</h2>' + (cargaHtml || '<div style="color:#64748b;">Sin datos</div>') + '</div>' +
             '</div>' +
-            '<div class="rpt-foot"><span>Números One · Módulo Legal</span><span>Documento interno de gestión</span></div>' +
+            '<div class="rpt-foot"><span>Numeros-Asesoría Legal y Tributaria</span><span>Documento interno de gestión</span></div>' +
             '</body></html>';
 
         var frm = document.getElementById('frmPrintLegal');
@@ -1393,4 +1393,34 @@
         </div>
     </div>
 </div>
+<script>
+(function () {
+    fetch('BibliotecaOperacion.ashx?accion=avisos_resumen', { credentials: 'same-origin' })
+        .then(function (r) { return r.json(); })
+        .then(function (res) {
+            if (!res || !res.ok || !res.total) return;
+            var list = document.getElementById('listNotifItems');
+            var empty = document.getElementById('lblNotifEmpty');
+            if (!list) return;
+            if (empty) empty.style.display = 'none';
+            var item = document.createElement('div');
+            item.className = 'legal-notif-item';
+            item.onclick = function () { window.location.href = 'BibliotecaJuridica.aspx?tab=AVISOS'; };
+            item.innerHTML = '<span class="legal-notif-dot" style="background:#f59e0b;"></span>' +
+                '<div style="flex:1;min-width:0;"><strong>' + res.total + ' norma(s) con aviso de reforma</strong><br />' +
+                '<span style="color:#64748b;font-size:11.5px;">' + (res.enUso > 0 ? (res.enUso + ' vinculada(s) a asuntos · ') : '') + 'Requiere verificación manual</span></div>';
+            list.insertBefore(item, list.firstChild);
+
+            var bell = document.getElementById('btnLegalBell');
+            if (bell && !bell.querySelector('.legal-bell-dot')) {
+                var dot = document.createElement('span');
+                dot.className = 'legal-bell-dot';
+                dot.style.cssText = 'position:absolute;top:6px;right:6px;width:8px;height:8px;border-radius:9999px;background:#ef4444;';
+                bell.style.position = 'relative';
+                bell.appendChild(dot);
+            }
+        })
+        .catch(function () { });
+})();
+</script>
 </asp:Content>

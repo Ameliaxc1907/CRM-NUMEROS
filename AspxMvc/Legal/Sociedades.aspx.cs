@@ -1,4 +1,4 @@
-
+﻿
 using System;
 using System.Collections.Generic;
 using System.Data;
@@ -1216,7 +1216,7 @@ namespace AspxMvc.Legal
 
             string fGen = DateTime.UtcNow.AddHours(-5).ToString("dd/MM/yyyy HH:mm");
             sb.AppendLine("<table>");
-            sb.AppendLine("<tr><td colspan=\"8\" style=\"background:#0F294A;color:#FFFFFF;font-size:13pt;font-weight:bold;padding:11px;\">GOBIERNO SOCIETARIO, PODERES Y LIBRO DE ACTAS — NÚMEROS ONE</td></tr>");
+            sb.AppendLine("<tr><td colspan=\"8\" style=\"background:#0F294A;color:#FFFFFF;font-size:13pt;font-weight:bold;padding:11px;\">GOBIERNO SOCIETARIO, PODERES Y LIBRO DE ACTAS — Numeros-Asesoría Legal y Tributaria</td></tr>");
             sb.AppendLine("<tr><td colspan=\"8\" style=\"background:#EFF6FF;color:#334155;font-size:9.5pt;padding:6px 10px;\">Generado el: " + HttpUtility.HtmlEncode(fGen) + "</td></tr>");
             sb.AppendLine("<tr><th>Código</th><th>Razón Social</th><th>RUC / Tax ID</th><th>País</th><th>Tipo Societario</th><th>Matriz (% Control)</th><th>Capital Suscrito</th><th>Representante / Estado</th></tr>");
 
