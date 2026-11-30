@@ -80,9 +80,6 @@
                                 <telerik:GridTemplateColumn HeaderText="Acciones" UniqueName="Acciones">
                                     <ItemTemplate>
                                         <div class="crm-flow-actions pro-row-actions">
-                                            <asp:HyperLink runat="server" Text="Preanálisis IVA" CssClass="crm-flow-button crm-flow-primary"
-                                                Visible='<%# PuedeAbrirPreanalisis %>'
-                                                NavigateUrl='<%# Eval("idClienteSuperintendencia", "~/GestionTributaria/PreanalisisIvaProspectos.aspx?prospecto={0}") %>' />
                                             <asp:Button ID="btnGestionar" runat="server" CommandName="Gestionar" Text="Gestionar llamada" CssClass="crm-flow-button" />
                                             <asp:Button ID="btnConvert" runat="server" CommandName="Convertir" Text="Convertir a oportunidad" CssClass="crm-flow-button" />
                                         </div>

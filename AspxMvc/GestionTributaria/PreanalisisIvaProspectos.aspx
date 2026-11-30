@@ -101,12 +101,12 @@
                         <div class="pa-fields pa-fields-two">
                             <div class="crm-flow-field">
                                 <asp:Label runat="server" AssociatedControlID="txtUsuarioSri" Text="Usuario del SRI" />
-                                <asp:TextBox ID="txtUsuarioSri" runat="server" EnableViewState="false" MaxLength="150" autocomplete="off" CssClass="crm-flow-control" />
+                                <asp:TextBox ID="txtUsuarioSri" runat="server" EnableViewState="false" MaxLength="50" autocomplete="off" CssClass="crm-flow-control" />
                             </div>
                             <div class="crm-flow-field">
                                 <asp:Label runat="server" AssociatedControlID="txtClaveSri" Text="Contraseña del SRI" />
                                 <asp:TextBox ID="txtClaveSri" runat="server" EnableViewState="false" ValidateRequestMode="Disabled"
-                                    MaxLength="256" TextMode="Password" autocomplete="new-password" CssClass="crm-flow-control" />
+                                    MaxLength="50" TextMode="Password" autocomplete="new-password" CssClass="crm-flow-control" />
                             </div>
                         </div>
                     </div>

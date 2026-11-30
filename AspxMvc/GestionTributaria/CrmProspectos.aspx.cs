@@ -12,16 +12,6 @@ namespace AspxMvc.GestionTributaria
     {
         private readonly string connString = ConfigurationManager.ConnectionStrings["DB_9AE444_facturacionAvConnectionString"].ConnectionString;
 
-        protected bool PuedeAbrirPreanalisis
-        {
-            get
-            {
-                int perfil;
-                return Session["userName"] != null && int.TryParse(Convert.ToString(Session["tipouser"]), out perfil)
-                    && PreanalisisIvaProspectoService.EsPerfilSolicitante(perfil);
-            }
-        }
-
         protected void Page_Load(object sender, EventArgs e)
         {
             if (!IsPostBack)
