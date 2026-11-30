@@ -99,6 +99,12 @@ namespace AspxMvc.GestionTributaria
                 : area == "COBRANZA" && perfil == 14;
         }
 
+        internal static bool EsModuloAnalisis(string modulo)
+        {
+            return string.Equals(modulo, "ANALISIS", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(modulo, "ANÁLISIS", StringComparison.OrdinalIgnoreCase);
+        }
+
         internal static bool PuedeGestionarAnalisis(int perfil, int usuario, int? responsable)
         {
             return usuario > 0 && PerfilDelArea(perfil, "ANALISIS")

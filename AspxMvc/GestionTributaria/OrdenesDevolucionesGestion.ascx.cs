@@ -106,6 +106,10 @@ namespace AspxMvc.GestionTributaria
             if (Usuario <= 0) { Visible = false; return; }
             if (string.IsNullOrEmpty(Bandeja)) Bandeja = "DEVUELTAS";
             if (string.IsNullOrEmpty(Area)) Area = "COMERCIAL";
+            if (Bandeja == "ACEPTADAS"
+                && (!OrdenesDevolucionesGestionService.EsModuloAnalisis(Convert.ToString(Session["modulo"]))
+                    || !OrdenesDevolucionesGestionService.PerfilDelArea(PerfilUsuario, "ANALISIS")))
+                throw new System.Web.HttpException(403, "Órdenes Aceptadas está disponible en el módulo de Análisis.");
             lblTitulo.Text = Bandeja == "ANALISIS" ? "Órdenes en Análisis — Preanálisis"
                 : Bandeja == "ACEPTADAS" ? "Órdenes Aceptadas" : Bandeja == "COBRANZA" ? "Órdenes en Cobranza" : "Órdenes Devueltas";
             var manager = ScriptManager.GetCurrent(Page);
@@ -132,6 +136,13 @@ namespace AspxMvc.GestionTributaria
             {
                 ConfigurarFiltrosBandeja();
                 Cargar();
+                string confirmacion = Convert.ToString(Session["od_mensaje"]);
+                if (!string.IsNullOrWhiteSpace(confirmacion))
+                {
+                    Session.Remove("od_mensaje");
+                    if (lblMensaje != null && string.IsNullOrWhiteSpace(lblMensaje.Text))
+                        MostrarMensajePagina(confirmacion, true);
+                }
             }
         }
 

@@ -306,19 +306,15 @@ namespace AspxMvc
                 string rawAprox = (txtValorAproximadoSolicitar.Text ?? string.Empty).Trim();
                 if (!string.IsNullOrEmpty(rawAprox))
                 {
-                    string normAprox = rawAprox.Replace(',', '.');
-                    decimal parsedAprox;
-                    if (!decimal.TryParse(normAprox, NumberStyles.Number, CultureInfo.InvariantCulture, out parsedAprox))
+                    try
                     {
-                        mostrarMensaje("INGRESE UN VALOR APROXIMADO A SOLICITAR VÁLIDO.");
+                        valorAproximadoPreanalisis = GestionTributaria.OrdenesDevolucionesGestionService.Importe(rawAprox, true);
+                    }
+                    catch (InvalidOperationException)
+                    {
+                        mostrarMensaje("INGRESE UN VALOR APROXIMADO A SOLICITAR VÁLIDO, CON HASTA DOS DECIMALES.");
                         return false;
                     }
-                    if (parsedAprox < 0m)
-                    {
-                        mostrarMensaje("EL VALOR APROXIMADO A SOLICITAR NO PUEDE SER NEGATIVO.");
-                        return false;
-                    }
-                    valorAproximadoPreanalisis = decimal.Round(parsedAprox, 2, MidpointRounding.AwayFromZero);
                 }
             }
 

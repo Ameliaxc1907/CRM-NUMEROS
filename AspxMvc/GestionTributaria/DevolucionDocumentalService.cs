@@ -290,7 +290,7 @@ namespace AspxMvc.GestionTributaria
             // T-2.13: Validación antes de tocar BD
             ValidarTipoDocumento(tipoDoc);
             tipoDoc = tipoDoc.Trim().ToUpperInvariant();
-            bool cargaObligatoriaRenta = tipoDoc == "F701" || tipoDoc == "CARTA_AUTORIZACION";
+            bool cargaObligatoriaRenta = tipoDoc == "CEDULA_PAPELETA" || tipoDoc == "F701" || tipoDoc == "CARTA_AUTORIZACION";
 
             VerificarEstructura();
             ValidarOrdenExiste(ordenId);
