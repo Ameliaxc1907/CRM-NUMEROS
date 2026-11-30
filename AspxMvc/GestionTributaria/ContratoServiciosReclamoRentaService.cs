@@ -231,7 +231,7 @@ namespace AspxMvc.GestionTributaria
                     idRep,
                     actContrib,
                     actEcon,
-                    ResolverCorreoValido(correoPri, correoOfi),
+                    ResolverCorreoCliente(cn, clienteId, servicioId, correoPri, correoOfi),
                     forzarReconsultaSri,
                     proveedorSriOverride,
                     out sriDto,
@@ -487,7 +487,7 @@ namespace AspxMvc.GestionTributaria
                     idRep,
                     actContrib,
                     actEcon,
-                    ResolverCorreoValido(correoPri, correoOfi),
+                    ResolverCorreoCliente(cn, clienteId, servicioId, correoPri, correoOfi),
                     forzarReconsulta,
                     proveedorSriOverride,
                     out sriDto,
@@ -1408,6 +1408,32 @@ namespace AspxMvc.GestionTributaria
                 return "smorales@numerosasesores.com";
 
             return ResolverCorreoValido(correosCrm);
+        }
+
+        private static string ResolverCorreoCliente(SqlConnection cn, int clienteId, int servicioId, string correoPrincipal, string correoOficina)
+        {
+            string correo = ResolverCorreoValido(correoPrincipal, correoOficina);
+            if (correo.Length > 0 || servicioId != OrdenesDevolucionesService.ServicioReclamoRentaNaturalesId)
+                return correo;
+
+            using (var cmd = new SqlCommand(@"
+                SELECT descripcion
+                FROM dbo.GTEMAILPARAM
+                WHERE idCliente=@cliente AND estado=1 AND area='natural'
+                ORDER BY sec DESC;", cn))
+            {
+                cmd.Parameters.Add("@cliente", SqlDbType.Int).Value = clienteId;
+                using (var rd = cmd.ExecuteReader())
+                {
+                    while (rd.Read())
+                    {
+                        correo = ResolverCorreoValido(Convert.ToString(rd[0]));
+                        if (correo.Length > 0)
+                            return correo;
+                    }
+                }
+            }
+            return string.Empty;
         }
 
         private static string ResolverCorreoValido(params string[] candidatos)

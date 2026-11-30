@@ -3103,6 +3103,8 @@ namespace AspxMvc
                         actualizar.Parameters.AddWithValue("@id", oportunidadId);
                         actualizar.ExecuteNonQuery();
                     }
+                    GestionTributaria.PreanalisisIvaProspectoService.TrasladarAccesoSriAlCliente(
+                        conexion, transaccion, oportunidadId, clienteId, v.validaNumInt(Convert.ToString(Session["userId"])));
                     transaccion.Commit();
                 }
                 catch (Exception ex)

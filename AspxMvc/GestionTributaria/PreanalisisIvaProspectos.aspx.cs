@@ -152,7 +152,7 @@ namespace AspxMvc.GestionTributaria
         {
             string estado = (string)fila["Estado"];
             int asignado = fila["AnalistaId"] == DBNull.Value ? 0 : (int)fila["AnalistaId"];
-            if (servicio.PuedeAsignar && (estado == "PENDIENTE" || estado == "ASIGNADO"))
+            if (servicio.EsCoordinador && (estado == "PENDIENTE" || estado == "ASIGNADO"))
             {
                 pnlAsignacion.Visible = true;
                 ddlAnalista.DataSource = servicio.ListarAnalistas();
@@ -162,7 +162,7 @@ namespace AspxMvc.GestionTributaria
                 ddlAnalista.Items.Insert(0, new System.Web.UI.WebControls.ListItem("Seleccione", ""));
                 string seleccion = asignado.ToString(CultureInfo.InvariantCulture);
                 if (ddlAnalista.Items.FindByValue(seleccion) != null) ddlAnalista.SelectedValue = seleccion;
-                btnTomar.Visible = servicio.EsCoordinador && asignado != usuarioId;
+                btnTomar.Visible = asignado != usuarioId;
             }
             pnlRegistroResultado.Visible = servicio.EsAnalista && estado == "ASIGNADO" && asignado == usuarioId;
             pnlAccesoSri.Visible = pnlRegistroResultado.Visible && ConexionSeguraSri && (bool)fila["TieneSri"];

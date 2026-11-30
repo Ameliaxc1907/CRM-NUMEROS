@@ -15,6 +15,7 @@ namespace AspxMvc.GestionTributaria
     {
         private const int MaxBytesEnvio = 8 * 1024 * 1024;
         private const int MaxAdjuntos = 30;
+        private const int MaxLongitudCredencialSri = 50;
         private const string PropositoSri = "AspxMvc.PreanalisisIvaProspecto.Sri";
         private readonly int usuarioId;
         private readonly int perfil;
@@ -34,7 +35,6 @@ namespace AspxMvc.GestionTributaria
         internal bool PuedeSolicitar { get { return EsPerfilSolicitante(perfil); } }
         internal bool EsCoordinador { get { return perfil == 4; } }
         internal bool EsAnalista { get { return perfil == 10 || EsCoordinador; } }
-        internal bool PuedeAsignar { get { return perfil == 1 || EsCoordinador; } }
 
         private const string ProspectoDisponible = @"
             SELECT Id, CAST('' AS nvarchar(30)) AS ruc, NombreCompleto AS nombre
@@ -60,8 +60,36 @@ namespace AspxMvc.GestionTributaria
                 AND (@perfil=1 OR s.VendedorId=@usuario) ORDER BY s.Id", prospectoId, potencial);
         }
 
+        private const string SolicitudConOrigen = @"(s.EsClientePotencial=0 OR EXISTS
+            (SELECT 1 FROM dbo.ComercialOportunidad o WHERE o.ClientePotencialId=s.ProspectoId))";
+
+        private const string BloqueoProspectoPotencial = @"IF @potencial=1
+            BEGIN
+                DECLARE @prospectoBloqueado int;
+                SELECT @prospectoBloqueado=Id FROM dbo.ComercialClientePotencial WITH (UPDLOCK,HOLDLOCK) WHERE Id=@id;
+            END; ";
+
         private const string AccesoSolicitud = @"((@perfil IN (2,3) AND s.VendedorId=@usuario)
-            OR @perfil IN (1,4) OR (@perfil=10 AND s.AnalistaId=@usuario))";
+            OR @perfil IN (1,4) OR (@perfil=10 AND s.AnalistaId=@usuario)) AND " + SolicitudConOrigen;
+
+        internal static void EliminarSolicitudesSinOportunidad(SqlConnection cn, SqlTransaction tx, int prospectoId)
+        {
+            using (var cmd = new SqlCommand(@"IF OBJECT_ID(N'dbo.PreanalisisIvaProspecto',N'U') IS NOT NULL
+                AND NOT EXISTS (SELECT 1 FROM dbo.ComercialOportunidad WITH (HOLDLOCK) WHERE ClientePotencialId=@prospecto)
+                BEGIN
+                    DECLARE @solicitudes TABLE (Id int PRIMARY KEY);
+                    INSERT @solicitudes (Id)
+                    SELECT Id FROM dbo.PreanalisisIvaProspecto WITH (UPDLOCK,HOLDLOCK)
+                    WHERE EsClientePotencial=1 AND ProspectoId=@prospecto;
+
+                    DELETE a FROM dbo.PreanalisisIvaProspectoAdjunto a INNER JOIN @solicitudes ids ON ids.Id=a.SolicitudId;
+                    DELETE s FROM dbo.PreanalisisIvaProspecto s INNER JOIN @solicitudes ids ON ids.Id=s.Id;
+                END", cn, tx))
+            {
+                cmd.Parameters.Add("@prospecto", SqlDbType.Int).Value = prospectoId;
+                cmd.ExecuteNonQuery();
+            }
+        }
 
         private const string AvisoPropio = "CONVERT(bit,CASE WHEN s.VendedorId=@usuario THEN s.ResultadoPendienteLectura ELSE 0 END) AS ResultadoPendienteLectura";
 
@@ -109,8 +137,9 @@ namespace AspxMvc.GestionTributaria
                 FechaActualizacion=SYSUTCDATETIME()
                 FROM dbo.PreanalisisIvaProspecto s
                 WHERE s.Id=@id AND s.Estado IN ('PENDIENTE','ASIGNADO') AND s.VersionFila=@version
-                AND EXISTS (SELECT 1 FROM dbo.Usuario WHERE usu_secuencial=@usuario AND usu_estado='A' AND tipoUsuario IN (1,4))
-                AND EXISTS (SELECT 1 FROM dbo.Usuario WHERE usu_secuencial=@analista AND usu_estado='A' AND tipoUsuario IN (4,10))", cn))
+                AND EXISTS (SELECT 1 FROM dbo.Usuario WHERE usu_secuencial=@usuario AND usu_estado='A' AND tipoUsuario=4)
+                AND EXISTS (SELECT 1 FROM dbo.Usuario WHERE usu_secuencial=@analista AND usu_estado='A' AND tipoUsuario IN (4,10))
+                AND " + SolicitudConOrigen, cn))
             {
                 cmd.Parameters.Add("@id", SqlDbType.Int).Value = solicitudId;
                 cmd.Parameters.Add("@usuario", SqlDbType.Int).Value = usuarioId;
@@ -122,22 +151,27 @@ namespace AspxMvc.GestionTributaria
 
         private void ExigirAsignacion()
         {
-            if (!PuedeAsignar) throw new HttpException(403, "Acceso reservado al coordinador de Análisis y al administrador.");
+            if (!EsCoordinador) throw new HttpException(403, "Acceso reservado al coordinador de Análisis.");
         }
 
         internal string ConsultarAccesoSri(int id)
         {
             if (!EsAnalista) throw new HttpException(403, "Acceso reservado a Análisis.");
-            var resultado = Consultar(@"SELECT AccesoSri,ProspectoId,EsClientePotencial,VendedorId FROM dbo.PreanalisisIvaProspecto
-                WHERE Id=@id AND AnalistaId=@usuario AND Estado='ASIGNADO' AND AccesoSri IS NOT NULL", id);
+            var resultado = Consultar(@"SELECT AccesoSri,ProspectoId,EsClientePotencial,VendedorId FROM dbo.PreanalisisIvaProspecto s
+                WHERE Id=@id AND AnalistaId=@usuario AND Estado='ASIGNADO' AND AccesoSri IS NOT NULL AND " + SolicitudConOrigen, id);
             if (resultado.Rows.Count != 1)
                 throw new InvalidOperationException("El acceso al SRI no está disponible para esta solicitud.");
 
             DataRow fila = resultado.Rows[0];
+            return DescifrarAccesoSri((byte[])fila["AccesoSri"], (int)fila["ProspectoId"],
+                (bool)fila["EsClientePotencial"], (int)fila["VendedorId"]);
+        }
+
+        private static string DescifrarAccesoSri(byte[] cifrado, int prospectoId, bool potencial, int vendedorId)
+        {
             try
             {
-                byte[] datos = MachineKey.Unprotect((byte[])fila["AccesoSri"],
-                    ContextoSri((int)fila["ProspectoId"], (bool)fila["EsClientePotencial"], (int)fila["VendedorId"]));
+                byte[] datos = MachineKey.Unprotect(cifrado, ContextoSri(prospectoId, potencial, vendedorId));
                 if (datos != null) return Encoding.UTF8.GetString(datos);
             }
             catch (CryptographicException ex)
@@ -145,6 +179,89 @@ namespace AspxMvc.GestionTributaria
                 throw new InvalidOperationException("No se pudo recuperar el acceso. Solicite que Comercial vuelva a proporcionarlo.", ex);
             }
             throw new InvalidOperationException("No se pudo recuperar el acceso. Solicite que Comercial vuelva a proporcionarlo.");
+        }
+
+        internal static void TrasladarAccesoSriAlCliente(SqlConnection cn, SqlTransaction tx, int oportunidadId, int clienteId, int actorId)
+        {
+            int solicitudId;
+            int prospectoId;
+            int vendedorId;
+            byte[] cifrado;
+            using (var cmd = new SqlCommand(@"IF OBJECT_ID(N'dbo.PreanalisisIvaProspecto',N'U') IS NOT NULL
+                SELECT TOP (1) s.Id,s.ProspectoId,s.VendedorId,s.AccesoSri
+                FROM dbo.ComercialOportunidad o
+                INNER JOIN dbo.Usuario actor ON actor.usu_secuencial=@actor AND actor.usu_estado='A'
+                INNER JOIN dbo.PreanalisisIvaProspecto s WITH (UPDLOCK)
+                    ON s.EsClientePotencial=1 AND s.ProspectoId=o.ClientePotencialId
+                LEFT JOIN dbo.Usuario autor ON autor.usu_secuencial=s.VendedorId
+                WHERE o.Id=@oportunidad AND o.ClienteId=@cliente AND o.Estado='ACTIVA' AND o.Etapa='GANADA'
+                    AND (actor.tipoUsuario=1 OR (actor.tipoUsuario IN (2,3) AND o.ResponsableUsuarioId=@actor))
+                    AND (s.VendedorId=o.ResponsableUsuarioId OR autor.tipoUsuario=1) AND s.AccesoSri IS NOT NULL
+                ORDER BY CASE WHEN s.VendedorId=o.ResponsableUsuarioId THEN 0 ELSE 1 END, s.FechaActualizacion DESC,s.Id DESC", cn, tx))
+            {
+                cmd.Parameters.Add("@oportunidad", SqlDbType.Int).Value = oportunidadId;
+                cmd.Parameters.Add("@cliente", SqlDbType.Int).Value = clienteId;
+                cmd.Parameters.Add("@actor", SqlDbType.Int).Value = actorId;
+                using (var lector = cmd.ExecuteReader())
+                {
+                    if (!lector.Read()) return;
+                    solicitudId = lector.GetInt32(0);
+                    prospectoId = lector.GetInt32(1);
+                    vendedorId = lector.GetInt32(2);
+                    cifrado = (byte[])lector[3];
+                }
+            }
+
+            using (var cmd = new SqlCommand(@"SELECT TOP (1) sec, CONVERT(bit, CASE WHEN
+                    NULLIF(LTRIM(RTRIM(NombreUsuario)),'') IS NOT NULL AND NULLIF(LTRIM(RTRIM([Password])),'') IS NOT NULL THEN 1 ELSE 0 END)
+                FROM dbo.CLIENTEPASSWORD WITH (UPDLOCK,HOLDLOCK)
+                WHERE idCliente=@cliente AND (Institucion=@institucion OR Institucion='SRI')
+                ORDER BY 2 DESC,sec", cn, tx))
+            {
+                cmd.Parameters.Add("@cliente", SqlDbType.Int).Value = clienteId;
+                cmd.Parameters.Add("@institucion", SqlDbType.VarChar, 150).Value = OrdenesDevolucionesService.InstitucionSri;
+                int credencialId = 0;
+                bool completa = false;
+                using (var lector = cmd.ExecuteReader())
+                {
+                    if (lector.Read())
+                    {
+                        credencialId = lector.GetInt32(0);
+                        completa = lector.GetBoolean(1);
+                    }
+                }
+
+                if (!completa)
+                {
+                    string[] datos = DescifrarAccesoSri(cifrado, prospectoId, true, vendedorId).Split(new[] { '\n' }, 2);
+                    cmd.CommandText = @"IF EXISTS (SELECT 1 FROM (VALUES (@usuarioSri),(@claveSri)) v(texto)
+                        WHERE DATALENGTH(CONVERT(varchar(max),v.texto))>@limite
+                            OR CONVERT(varbinary(max),v.texto)<>CONVERT(varbinary(max),CONVERT(nvarchar(max),CONVERT(varchar(max),v.texto))))
+                        SELECT 0;
+                        ELSE BEGIN
+                            IF @credencial=0
+                                INSERT dbo.CLIENTEPASSWORD (idCliente,Institucion,NombreUsuario,[Password],adicional,DatosAdicionales)
+                                VALUES (@cliente,@institucion,@usuarioSri,@claveSri,'','');
+                            ELSE
+                                UPDATE dbo.CLIENTEPASSWORD SET NombreUsuario=@usuarioSri,[Password]=@claveSri
+                                WHERE sec=@credencial AND idCliente=@cliente;
+                            SELECT @@ROWCOUNT;
+                        END";
+                    cmd.Parameters.Add("@credencial", SqlDbType.Int).Value = credencialId;
+                    cmd.Parameters.Add("@limite", SqlDbType.Int).Value = MaxLongitudCredencialSri;
+                    cmd.Parameters.Add("@usuarioSri", SqlDbType.NVarChar, -1).Value = datos[0];
+                    cmd.Parameters.Add("@claveSri", SqlDbType.NVarChar, -1).Value = datos[1];
+                    if (Convert.ToInt32(cmd.ExecuteScalar()) != 1)
+                        throw new InvalidOperationException("El acceso al SRI no cabe en los campos de credenciales del cliente. Revise el acceso en la ficha.");
+                }
+            }
+
+            using (var cmd = new SqlCommand(@"UPDATE dbo.PreanalisisIvaProspecto SET AccesoSri=NULL
+                WHERE Id=@id AND Estado IN ('FAVORABLE','SIN_CREDITO')", cn, tx))
+            {
+                cmd.Parameters.Add("@id", SqlDbType.Int).Value = solicitudId;
+                cmd.ExecuteNonQuery();
+            }
         }
 
         internal void RegistrarResultado(int id, string estado, decimal? valor, DateTime? inicio, DateTime? fin,
@@ -170,11 +287,11 @@ namespace AspxMvc.GestionTributaria
             }
 
             using (var cn = Abrir())
-            using (var cmd = new SqlCommand(@"UPDATE dbo.PreanalisisIvaProspecto SET Estado=@estado,
+            using (var cmd = new SqlCommand(@"UPDATE s SET Estado=@estado,
                 Valor=@valor,PeriodoInicial=@inicio,PeriodoFinal=@fin,Observaciones=@observaciones,
-                AccesoSri=CASE WHEN @estado='INCOMPLETO' THEN AccesoSri ELSE NULL END,
                 FechaActualizacion=SYSUTCDATETIME(),ResultadoPendienteLectura=1
-                WHERE Id=@id AND Estado='ASIGNADO' AND AnalistaId=@usuario AND VersionFila=@version", cn))
+                FROM dbo.PreanalisisIvaProspecto s
+                WHERE Id=@id AND Estado='ASIGNADO' AND AnalistaId=@usuario AND VersionFila=@version AND " + SolicitudConOrigen, cn))
             {
                 cmd.Parameters.Add("@id", SqlDbType.Int).Value = id;
                 cmd.Parameters.Add("@usuario", SqlDbType.Int).Value = usuarioId;
@@ -195,8 +312,8 @@ namespace AspxMvc.GestionTributaria
         {
             ExigirComercial();
             using (var cn = Abrir())
-            using (var cmd = new SqlCommand(@"UPDATE dbo.PreanalisisIvaProspecto SET ResultadoPendienteLectura=0
-                WHERE Id=@id AND VendedorId=@usuario AND ResultadoPendienteLectura=1 AND VersionFila=@version", cn))
+            using (var cmd = new SqlCommand(@"UPDATE s SET ResultadoPendienteLectura=0 FROM dbo.PreanalisisIvaProspecto s
+                WHERE Id=@id AND VendedorId=@usuario AND ResultadoPendienteLectura=1 AND VersionFila=@version AND " + SolicitudConOrigen, cn))
             {
                 cmd.Parameters.Add("@id", SqlDbType.Int).Value = id;
                 cmd.Parameters.Add("@usuario", SqlDbType.Int).Value = usuarioId;
@@ -208,7 +325,7 @@ namespace AspxMvc.GestionTributaria
         internal static int ContarResultadosNuevos(SqlConnection cn, int vendedorId)
         {
             using (var cmd = new SqlCommand(@"IF OBJECT_ID(N'dbo.PreanalisisIvaProspecto', N'U') IS NOT NULL
-                SELECT COUNT(*) FROM dbo.PreanalisisIvaProspecto WHERE VendedorId=@usuario AND ResultadoPendienteLectura=1", cn))
+                SELECT COUNT(*) FROM dbo.PreanalisisIvaProspecto s WHERE VendedorId=@usuario AND ResultadoPendienteLectura=1 AND " + SolicitudConOrigen, cn))
             {
                 cmd.Parameters.Add("@usuario", SqlDbType.Int).Value = vendedorId;
                 return Convert.ToInt32(cmd.ExecuteScalar());
@@ -234,9 +351,10 @@ namespace AspxMvc.GestionTributaria
             if (usaSri && !conservarSri)
             {
                 usuarioSri = usuarioSri.Trim();
-                if (usuarioSri.Length == 0 || usuarioSri.Length > 150 || usuarioSri.IndexOfAny(new[] { '\r', '\n' }) >= 0 ||
-                    string.IsNullOrWhiteSpace(claveSri) || claveSri.Length > 256)
+                if (usuarioSri.Length == 0 || usuarioSri.IndexOfAny(new[] { '\r', '\n' }) >= 0 || string.IsNullOrWhiteSpace(claveSri))
                     throw new InvalidOperationException("Indique el usuario y la contraseña del SRI.");
+                if (usuarioSri.Length > MaxLongitudCredencialSri || claveSri.Length > MaxLongitudCredencialSri)
+                    throw new InvalidOperationException("El usuario y la contraseña del SRI admiten hasta 50 caracteres cada uno.");
                 accesoSri = MachineKey.Protect(Encoding.UTF8.GetBytes(usuarioSri + "\n" + claveSri),
                     ContextoSri(prospectoId, potencial, usuarioId));
             }
@@ -247,7 +365,7 @@ namespace AspxMvc.GestionTributaria
             {
                 if (solicitudId == 0)
                 {
-                    using (var cmd = new SqlCommand(@"INSERT dbo.PreanalisisIvaProspecto (ProspectoId,EsClientePotencial,VendedorId,TipoProspecto,AccesoSri,Estado)
+                    using (var cmd = new SqlCommand(BloqueoProspectoPotencial + @"INSERT dbo.PreanalisisIvaProspecto (ProspectoId,EsClientePotencial,VendedorId,TipoProspecto,AccesoSri,Estado)
                         OUTPUT inserted.Id
                         SELECT p.Id,@potencial,@usuario,@tipo,@sri,'PENDIENTE' FROM (" + ProspectoDisponible + @") p
                         WHERE NOT EXISTS (SELECT 1 FROM dbo.PreanalisisIvaProspecto WITH (UPDLOCK,HOLDLOCK)
@@ -261,13 +379,14 @@ namespace AspxMvc.GestionTributaria
                 }
                 else
                 {
-                    using (var cmd = new SqlCommand(@"UPDATE dbo.PreanalisisIvaProspecto
+                    using (var cmd = new SqlCommand(BloqueoProspectoPotencial + @"UPDATE s
                         SET TipoProspecto=@tipo, AccesoSri=CASE WHEN @conservar=1 THEN AccesoSri ELSE @sri END,
                             Estado='PENDIENTE', CoordinadorId=NULL, AnalistaId=NULL,
                             FechaActualizacion=SYSUTCDATETIME(), ResultadoPendienteLectura=0
+                        FROM dbo.PreanalisisIvaProspecto s
                         WHERE Id=@solicitud AND ProspectoId=@id AND EsClientePotencial=@potencial AND VendedorId=@usuario
                         AND Estado='INCOMPLETO' AND VersionFila=@version
-                        AND (@conservar=0 OR AccesoSri IS NOT NULL)", cn, tx))
+                        AND (@conservar=0 OR AccesoSri IS NOT NULL) AND " + SolicitudConOrigen, cn, tx))
                     {
                         ParametrosEnvio(cmd, prospectoId, potencial, tipo, accesoSri);
                         cmd.Parameters.Add("@solicitud", SqlDbType.Int).Value = solicitudId;

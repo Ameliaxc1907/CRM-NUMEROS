@@ -953,13 +953,29 @@ namespace AspxMvc.GestionTributaria
                 SqlTransaction transaccion = conexion.BeginTransaction();
                 try
                 {
-                    foreach (string tabla in new[] { "ComercialOportunidadActividad", "ComercialOportunidadEtapaHistorial", "ComercialOportunidad" })
+                    using (SqlCommand eliminar = CrearComando(conexion, transaccion, @"
+                        DECLARE @eliminada TABLE (ProspectoId int);
+                        -- Serializa eliminaciones de oportunidades que compartan prospecto.
+                        DECLARE @prospectoBloqueado int;
+                        SELECT @prospectoBloqueado=p.Id
+                        FROM dbo.ComercialOportunidad o
+                        INNER JOIN dbo.ComercialClientePotencial p WITH (UPDLOCK,HOLDLOCK) ON p.Id=o.ClientePotencialId
+                        WHERE o.Id=@id;
+
+                        DELETE dbo.ComercialOportunidadActividad WHERE OportunidadId=@id;
+                        DELETE dbo.ComercialOportunidadEtapaHistorial WHERE OportunidadId=@id;
+                        DELETE dbo.ComercialOportunidad
+                            OUTPUT deleted.ClientePotencialId INTO @eliminada
+                            WHERE Id=@id;
+                        SELECT ProspectoId FROM @eliminada;"))
                     {
-                        SqlCommand eliminar = CrearComando(conexion, transaccion, "DELETE FROM " + tabla + " WHERE " + (tabla == "ComercialOportunidad" ? "Id" : "OportunidadId") + "=@id");
-                        eliminar.Parameters.AddWithValue("@id", OportunidadActual);
-                        eliminar.ExecuteNonQuery();
+                        eliminar.Parameters.Add("@id", SqlDbType.Int).Value = OportunidadActual;
+                        object prospecto = eliminar.ExecuteScalar();
+                        if (prospecto is int prospectoId)
+                            PreanalisisIvaProspectoService.EliminarSolicitudesSinOportunidad(conexion, transaccion, prospectoId);
                     }
-                    Cliente360ActividadService.RegistrarOportunidad(conexion, transaccion, OportunidadActual, UsuarioActual, "Oportunidad eliminada", false); transaccion.Commit();
+                    Cliente360ActividadService.RegistrarOportunidad(conexion, transaccion, OportunidadActual, UsuarioActual, "Oportunidad eliminada", false);
+                    transaccion.Commit();
                     Response.Redirect("Oportunidades.aspx", false);
                     Context.ApplicationInstance.CompleteRequest();
                 }

@@ -6803,7 +6803,7 @@ namespace AspxMvc
                 else
                 {
                     Session["od_mensaje"] = "Venta definitiva registrada al CONTADO. La orden fue enviada a Órdenes Aceptadas para el trámite SRI.";
-                    Response.Redirect("~/GestionTributaria/OrdenesDevueltas.aspx?bandeja=ACEPTADAS&area=ANALISIS", false);
+                    Response.Redirect(RutaRetornoVentaEnOrdenesAceptadas(Convert.ToString(Session["modulo"])), false);
                 }
                 Context.ApplicationInstance.CompleteRequest();
             }
@@ -6811,6 +6811,15 @@ namespace AspxMvc
             {
                 mostrarMensaje(ex.Message);
             }
+        }
+
+        private static string RutaRetornoVentaEnOrdenesAceptadas(string modulo)
+        {
+            const string ruta = "~/GestionTributaria/OrdenesDevueltas.aspx";
+            if (GestionTributaria.OrdenesDevolucionesGestionService.EsModuloAnalisis(modulo))
+                return ruta + "?bandeja=ACEPTADAS&area=ANALISIS";
+            return ruta + (string.Equals(modulo, "EXPERTICIA", StringComparison.OrdinalIgnoreCase)
+                ? "?area=SERVICIO_CLIENTE" : "?area=COMERCIAL");
         }
 
         private void MostrarMensajePanelDocumentacion(Label destino, string mensaje, bool esError)

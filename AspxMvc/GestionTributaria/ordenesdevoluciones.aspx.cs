@@ -56,6 +56,8 @@ namespace AspxMvc.GestionTributaria
             }
             int usuario;
             UsuarioActual = int.TryParse(Convert.ToString(Session["userId"]), out usuario) ? usuario : 0;
+            if (TabActiva == "aceptadas" && !OrdenesDevolucionesGestionService.EsModuloAnalisis(Convert.ToString(Session["modulo"])))
+                throw new HttpException(403, "Órdenes Aceptadas está disponible en el módulo de Análisis.");
             perfilActual = OrdenesDevolucionesGestionService.Perfil(UsuarioActual);
             if (perfilActual == 0 && Session["tipouser"] != null)
             {

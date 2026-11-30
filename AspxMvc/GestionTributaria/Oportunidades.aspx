@@ -142,7 +142,7 @@
                     <asp:Button ID="btnGenerarCotizacion" runat="server" Text="Generar cotización" CssClass="op-btn op-btn-light" OnClick="btnGenerarCotizacion_Click" CausesValidation="false" Visible="false" />
                     <asp:Button ID="btnGenerarVenta" runat="server" Text="Generar venta" CssClass="op-btn op-btn-primary" OnClick="btnGenerarVenta_Click" CausesValidation="false" Visible="false" />
                     <asp:Button ID="btnGuardar" runat="server" Text="Guardar Cambios" CssClass="op-btn op-btn-primary" OnClick="btnGuardar_Click" />
-                    <asp:Button ID="btnEliminar" runat="server" Text="Eliminar" CssClass="op-btn op-btn-danger" OnClick="btnEliminar_Click" CausesValidation="false" Visible="false" OnClientClick="return confirm('¿Eliminar esta oportunidad?');" />
+                    <asp:Button ID="btnEliminar" runat="server" Text="Eliminar" CssClass="op-btn op-btn-danger" OnClick="btnEliminar_Click" CausesValidation="false" Visible="false" OnClientClick="return confirm('¿Eliminar esta oportunidad? Si es la última del prospecto, también se eliminarán sus solicitudes de preanálisis de IVA y sus adjuntos.');" />
                     <asp:Button ID="btnCerrarFormulario" runat="server" Text="Cerrar" CssClass="op-btn op-btn-light" OnClick="btnCerrarFormulario_Click" CausesValidation="false" />
                 </div>
             </div>
@@ -172,7 +172,7 @@
                         <summary class="op-section-title" title="Clic para expandir/contraer">2. Información del Negocio</summary>
                         <div class="op-form-grid" style="padding-top:10px;">
                             <div class="op-field"><label>Servicio principal</label><asp:DropDownList ID="ddlServicioPrincipal" runat="server" CssClass="op-select" /></div>
-                            <div class="op-field"><label>Adicionales</label><asp:ListBox ID="lstServiciosAdicionales" runat="server" SelectionMode="Multiple" CssClass="op-select op-multi-select" style="height:60px" /></div>
+                            <div class="op-field" style="display:none"><label>Adicionales</label><asp:ListBox ID="lstServiciosAdicionales" runat="server" SelectionMode="Multiple" CssClass="op-select op-multi-select" style="height:60px" /></div>
                             <div class="op-field" style="display:flex; gap:10px;">
                                 <div style="flex:1;"><label>Valor est.</label><asp:TextBox ID="txtValorEstimado" runat="server" CssClass="op-input" TextMode="Number" /></div>
                                 <div style="flex:1;"><label>Moneda</label><asp:DropDownList ID="ddlMoneda" runat="server" CssClass="op-select"><asp:ListItem Value="USD">USD ($)</asp:ListItem><asp:ListItem Value="EUR">EUR (€)</asp:ListItem></asp:DropDownList></div>

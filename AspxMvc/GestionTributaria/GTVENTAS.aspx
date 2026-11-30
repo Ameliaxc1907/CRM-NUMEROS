@@ -3346,7 +3346,7 @@
                                     <div class="valor-aproximado-grid">
                                         <div class="form-item" style="margin-bottom: 0;">
                                             <label for="<%= txtValorAproximadoSolicitar.ClientID %>" class="label-modern" style="font-weight: 700; color: #075985; white-space: nowrap;">VALOR APROXIMADO A SOLICITAR (USD)</label>
-                                            <asp:TextBox ID="txtValorAproximadoSolicitar" runat="server" CssClass="input-modern-full" MaxLength="19" placeholder="0.00" oninput="filtrarNumeroDecimal(this)" onkeypress="return permitirNumeroDecimal(event,this)" inputmode="decimal" />
+                                            <asp:TextBox ID="txtValorAproximadoSolicitar" runat="server" CssClass="input-modern-full" MaxLength="24" placeholder="0.00" inputmode="decimal" />
                                         </div>
                                         <small class="text-help" style="display: block; margin: 0; color: #475569; font-size: 12.5px; line-height: 1.45;">Ingrese un valor estimado de devolución que el cliente considera que podría recuperar. Análisis verificará y confirmará el importe durante el preanálisis.</small>
                                     </div>
@@ -4489,9 +4489,9 @@
                                             <asp:TemplateField HeaderText="Tipo">
                                                 <ItemTemplate><%# FormatearTipoDocumentoDevolucion(Eval("TipoDocumento")) %></ItemTemplate>
                                             </asp:TemplateField>
-                                            <asp:BoundField DataField="NombreOriginal" HeaderText="Archivo" />
+                                            <asp:BoundField DataField="NombreArchivo" HeaderText="Archivo" />
                                             <asp:BoundField DataField="EstadoDocumento" HeaderText="Estado" />
-                                            <asp:BoundField DataField="FechaSubida" HeaderText="Fecha" DataFormatString="{0:dd/MM/yyyy HH:mm}" />
+                                            <asp:BoundField DataField="FechaCarga" HeaderText="Fecha" DataFormatString="{0:dd/MM/yyyy HH:mm}" />
                                             <asp:TemplateField HeaderText="Acciones">
                                                 <ItemTemplate>
                                                     <a href='<%# ResolveUrl("~/GestionTributaria/DescargaExpedienteDevolucion.ashx?id=" + Eval("Id")) %>' target="_blank" style="color:#0284c7;font-weight:600;margin-right:10px;">Ver PDF</a>
