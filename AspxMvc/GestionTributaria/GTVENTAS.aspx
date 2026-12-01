@@ -2772,7 +2772,13 @@
 
                                 <div class="form-item mt-3" id="divProyeccionAnioFiscal" runat="server" visible="false">
                                     <label class="label-modern" style="color: #2a52be; font-weight: bold; font-size: 13px;">A&ntilde;o Fiscal <span style="color: red;">*</span></label>
+                                    <asp:HiddenField ID="hfRentaPeriodos" runat="server" />
                                     <telerik:RadDatePicker ID="txtProyeccionAnioFiscal" runat="server" Width="100%" Culture="es-EC" DateInput-DateFormat="yyyy" DateInput-DisplayDateFormat="yyyy"></telerik:RadDatePicker>
+                                    <div id="pnlRentaMultiAnios" style="display:none;margin-top:6px;padding:10px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc;">
+                                        <div id="divRentaAniosOpciones" style="display:flex;flex-wrap:wrap;gap:8px;"></div>
+                                        <div id="lblRentaAniosResumen" style="margin-top:8px;font-size:12px;font-weight:600;color:#0f4c81;"></div>
+                                        <div style="margin-top:4px;font-size:11px;color:#64748b;">Puede seleccionar uno o varios ejercicios fiscales (rango operativo: últimos 3 años + año actual).</div>
+                                    </div>
                                     <select id="pgFiscalYearSelect" name="pgFiscalYearSelect" class="input-modern-full" aria-label="Año Fiscal" style="display:none">
                                         <option value="">Seleccione a&ntilde;o</option>
                                         <option value="2026">2026</option>
@@ -5401,9 +5407,72 @@
                         });
 
                         // Selector de solo anios sin calendario
+                        var esMultiRenta = divAnioFiscal.classList.contains('renta-year-only');
                         var selector = document.getElementById('pgFiscalYearSelect');
+                        var multiBox = document.getElementById('pnlRentaMultiAnios');
+                        var multiOpc = document.getElementById('divRentaAniosOpciones');
+                        var multiRes = document.getElementById('lblRentaAniosResumen');
+                        var hfPeriodos = document.getElementById('<%= hfRentaPeriodos.ClientID %>');
                         var fecha = window.$find && $find('<%= txtProyeccionAnioFiscal.ClientID %>');
-                        if (selector) {
+
+                        if (esMultiRenta && multiBox && multiOpc && hfPeriodos) {
+                            if (selector) selector.style.display = 'none';
+                            if (fecha && fecha.get_element()) fecha.get_element().style.display = 'none';
+                            multiBox.style.display = 'block';
+
+                            var actualAnio = new Date().getFullYear();
+                            var minAnio = actualAnio - 3;
+                            var bloqueado = !!divAnioFiscal.getAttribute('data-ejercicio-confirmado');
+                            var confirmadosAttr = divAnioFiscal.getAttribute('data-ejercicios-confirmados') || divAnioFiscal.getAttribute('data-ejercicio-confirmado') || '';
+                            var inicialesRaw = (confirmadosAttr || hfPeriodos.value || '').split(',').map(function (x) { return parseInt(x.trim(), 10); }).filter(function (n) { return !isNaN(n) && n >= minAnio && n <= actualAnio; });
+                            if (inicialesRaw.length === 0 && fecha && fecha.get_selectedDate()) {
+                                var y = fecha.get_selectedDate().getFullYear();
+                                if (y >= minAnio && y <= actualAnio) inicialesRaw.push(y);
+                            }
+                            var elegidosSet = {};
+                            inicialesRaw.forEach(function (n) { elegidosSet[n] = true; });
+
+                            var syncMulti = function () {
+                                var lista = [];
+                                multiOpc.querySelectorAll('input[type="checkbox"]').forEach(function (chk) {
+                                    if (chk.checked) {
+                                        var val = parseInt(chk.value, 10);
+                                        if (!isNaN(val) && lista.indexOf(val) === -1) lista.push(val);
+                                    }
+                                });
+                                lista.sort(function (a, b) { return a - b; });
+                                hfPeriodos.value = lista.join(',');
+                                if (multiRes) {
+                                    multiRes.textContent = lista.length > 0
+                                        ? 'Períodos seleccionados (' + lista.length + '): ' + lista.join(', ')
+                                        : 'Ningún período seleccionado.';
+                                }
+                                if (fecha) {
+                                    if (lista.length > 0) fecha.set_selectedDate(new Date(lista[0], 0, 1));
+                                    else fecha.clear();
+                                }
+                            };
+
+                            multiOpc.innerHTML = '';
+                            for (var a = actualAnio; a >= minAnio; a--) {
+                                var lbl = document.createElement('label');
+                                lbl.style.cssText = 'display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border:1px solid #93c5fd;border-radius:999px;background:#ffffff;font-size:13px;font-weight:600;color:#1e3a8a;cursor:' + (bloqueado ? 'not-allowed' : 'pointer') + ';';
+                                var chk = document.createElement('input');
+                                chk.type = 'checkbox';
+                                chk.value = String(a);
+                                chk.checked = !!elegidosSet[a];
+                                chk.disabled = bloqueado;
+                                chk.addEventListener('change', syncMulti);
+                                lbl.appendChild(chk);
+                                lbl.appendChild(document.createTextNode(String(a)));
+                                multiOpc.appendChild(lbl);
+                            }
+                            syncMulti();
+                        } else if (multiBox) {
+                            multiBox.style.display = 'none';
+                        }
+
+                        if (!esMultiRenta && selector) {
                             selector.style.display = 'block';
                             if (selector.options.length <= 1) {
                                 var actualAnio = new Date().getFullYear();

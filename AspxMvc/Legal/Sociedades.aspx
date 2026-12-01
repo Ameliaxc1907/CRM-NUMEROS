@@ -1,4 +1,4 @@
-<%@ Page Title="Sociedades, Poderes y Actas - Área Legal" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="Sociedades.aspx.cs" Inherits="AspxMvc.Legal.Sociedades" %>
+﻿<%@ Page Title="Sociedades, Poderes y Actas - Área Legal" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="Sociedades.aspx.cs" Inherits="AspxMvc.Legal.Sociedades" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
     <link href="LegalTypography.css" rel="stylesheet" />
@@ -1557,7 +1557,7 @@
             var hdrHtml =
                 '<div style="display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #0f4c81;padding-bottom:6px;margin-bottom:8px;">' +
                     '<div>' +
-                        '<h2 style="color:#0f4c81;margin:0;font-size:15.5px;font-weight:800;">Números One · Reporte Oficial de Estructura Societaria</h2>' +
+                        '<h2 style="color:#0f4c81;margin:0;font-size:15.5px;font-weight:800;">Numeros-Asesoría Legal y Tributaria · Reporte Oficial de Estructura Societaria</h2>' +
                         '<div style="font-size:11px;color:#475569;font-weight:600;margin-top:2px;">Grupo filtrado: <strong style="color:#0F172A;">' + escS(filtroResumen) + '</strong></div>' +
                     '</div>' +
                     '<div style="font-size:11px;color:#475569;font-weight:700;">Fecha de corte: ' + fechaCorte + '</div>' +
@@ -1571,7 +1571,7 @@
             var iw = iframe.contentWindow || iframe;
             var idoc = iw.document || iframe.contentDocument;
             idoc.open();
-            idoc.write('<!DOCTYPE html><html><head><meta charset="utf-8" /><title>Números One · Estructura Corporativa Matriz–Subsidiarias</title>' +
+            idoc.write('<!DOCTYPE html><html><head><meta charset="utf-8" /><title>Numeros-Asesoría Legal y Tributaria · Estructura Corporativa Matriz–Subsidiarias</title>' +
                 stylesHtml + printRules + '</head><body>' +
                 hdrHtml +
                 '<div class="org-canvas">' + clone.innerHTML + '</div>' +

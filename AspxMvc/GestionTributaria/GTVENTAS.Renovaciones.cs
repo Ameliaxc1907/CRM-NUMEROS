@@ -13,14 +13,6 @@ namespace AspxMvc
 {
     public partial class GTVENTAS
     {
-        protected Panel pnlRenovacion;
-        protected PlaceHolder phRenovacionPopupHead;
-        protected HyperLink lnkVolverRenovaciones;
-        protected Label lblRenovacion;
-        protected Literal litLoteRenovaciones;
-        protected CheckBox chkRenovacionAceptada;
-        protected Button btnGuardarBorradorRenovacion, btnConfirmarLoteRenovaciones;
-        protected DropDownList ddlAccionRenovacion;
         private RenovacionPendiente renovacionActual;
         private bool? modoDevolucionRenovacion;
         private bool ventaRenovacionCreada;

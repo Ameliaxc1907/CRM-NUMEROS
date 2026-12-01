@@ -51,8 +51,17 @@ namespace AspxMvc.GestionTributaria
                 gridRenovaciones.MasterTableView.GetColumn("InicioServicio").Visible = !Gestion;
                 gridRenovaciones.MasterTableView.GetColumn("Gestion").HeaderText = Gestion ? "GESTIÓN" : "HISTORIAL";
                 if (!Gestion) pnlActividad.Visible = false;
-                try { RenovacionesService.Sincronizar(Usuario, DateTime.Today); }
-            catch (Exception ex) { System.Diagnostics.Trace.TraceWarning("Renovaciones sincronizar: {0}", ex); }
+                string claveSync = "SC_Renovaciones.UltimaSync";
+            DateTime ultimaSync;
+            if (Session[claveSync] is DateTime && (DateTime)Session[claveSync] == DateTime.Today)
+            {
+                // Ya sincronizado hoy; evitar trabajo repetido.
+            }
+            else
+            {
+                try { RenovacionesService.Sincronizar(Usuario, DateTime.Today); Session[claveSync] = DateTime.Today; }
+                catch (Exception ex) { System.Diagnostics.Trace.TraceWarning("Renovaciones sincronizar: {0}", ex); }
+            }
                 if (Gestion)
                 {
                     seleccionados = RenovacionesService.Seleccionados(Usuario);

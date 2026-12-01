@@ -182,7 +182,7 @@
             <!-- COLUMNA IZQUIERDA (275px) -->
             <div class="cal-side">
                 <!-- Minicalendario mensual interactivo -->
-                <div class="cal-card" style="overflow:visible;position:relative;z-index:35;">
+                <div class="cal-card" style="overflow:visible;position:relative;z-index:40;">
                     <div class="cal-mini-head" style="gap:6px;">
                         <span id="lblMiniMes" style="display:none;">Noviembre 2026</span>
                         <div style="display:flex;align-items:center;gap:4px;flex:1;min-width:0;position:relative;">
@@ -206,7 +206,7 @@
                                     <div class="cal-pais-opt" onclick="selMiniMes(11)">Diciembre</div>
                                 </div>
                             </div>
-                            <input type="number" id="miniInpAnio" min="2000" max="2099" onchange="irAMesAnioMini()" onkeydown="if(event.key==='Enter'){event.preventDefault();irAMesAnioMini();}" style="width:60px;height:26px;border:1px solid #E2E8F0;border-radius:8px;padding:0 6px;font-size:12px;font-weight:800;color:#0b2545;background:#F8FAFC;box-sizing:border-box;" />
+                            <input type="number" id="miniInpAnio" min="2000" max="2050" maxlength="4" oninput="this.value=this.value.replace(/\D/g,'').slice(0,4);" onchange="irAMesAnioMini()" onkeydown="if(event.key==='Enter'){event.preventDefault();irAMesAnioMini();}" style="width:60px;height:26px;border:1px solid #E2E8F0;border-radius:8px;padding:0 6px;font-size:12px;font-weight:800;color:#0b2545;background:#F8FAFC;box-sizing:border-box;" />
                         </div>
                         <div class="cal-mini-nav">
                             <button type="button" class="cal-mini-btn" onclick="moverMiniMes(-1)">‹</button>
@@ -231,7 +231,7 @@
                 </div>
 
                 <!-- Filtros por tipo y país -->
-                <div class="cal-card" style="overflow:visible;position:relative;z-index:30;">
+                <div class="cal-card" style="overflow:visible;position:relative;z-index:45;">
                     <div class="cal-flt-box">
                         <div class="cal-flt-title">Filtrar por actuación</div>
                         <input type="hidden" id="fltTipoCal" value="" />
@@ -286,7 +286,7 @@
                 </div>
 
                 <!-- Tarjeta inferior izquierda: Agendas y Feriados -->
-                <div class="cal-card" style="overflow:visible;position:relative;z-index:35;">
+                <div class="cal-card" style="overflow:visible;position:relative;z-index:20;">
                     <div class="cal-flt-box">
                         <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
                             <span style="font-size:13px;font-weight:800;color:#0f172a;">Agendas y Feriados</span>
@@ -295,7 +295,6 @@
                         <div style="font-size:11px;color:#64748B;">Sincronización Google / Outlook / Móvil</div>
                         <span role="button" tabindex="0" onclick="abrirModalQrSync()" style="display:flex;align-items:center;justify-content:center;gap:7px;background:#0f4c81;color:#ffffff;border-radius:12px;padding:9px 12px;font-size:12px;font-weight:700;cursor:pointer;text-align:center;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg> Sincronizar Celular (QR)</span>
                         <span role="button" tabindex="0" onclick="abrirModalResumenDiario()" style="display:flex;align-items:center;justify-content:center;gap:7px;background:#f8fafc;color:#0f4c81;border:1px solid #bfdbfe;border-radius:12px;padding:8px 12px;font-size:12px;font-weight:700;cursor:pointer;text-align:center;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg> Resumen Diario de Alertas</span>
-                        <span role="button" tabindex="0" onclick="abrirDrawerFeriados()" style="display:flex;align-items:center;justify-content:center;gap:7px;background:#ffffff;color:#0f172a;border:1px solid #cbd5e1;border-radius:12px;padding:8px 12px;font-size:12px;font-weight:700;cursor:pointer;text-align:center;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg> Gestionar Feriados por País</span>
                     </div>
                 </div>
             </div>
@@ -417,15 +416,13 @@
 
                 <!-- BLOQUE PESTAÑA 2: REUNIÓN ZOOM / TEAMS / PRESENCIAL -->
                 <div id="secAgReunion" style="display:none;background:#F8FAFC;border:1px solid #CBD5E1;border-radius:12px;padding:12px;flex-direction:column;gap:9px;">
-                    <div class="cal-g2" style="align-items:end;">
-                        <div>
-                            <label class="cal-lbl" id="lblEnlaceDir">Enlace Zoom / Teams</label>
-                            <input type="text" id="agEnlace" class="cal-inp" maxlength="400" style="width:100%;" placeholder="https://zoom.us/j/... o dirección física" />
+                    <div style="display:flex;gap:8px;align-items:end;">
+                        <div style="flex:1;min-width:0;">
+                            <label class="cal-lbl" id="lblEnlaceDir">Enlace de Zoom</label>
+                            <input type="text" id="agEnlace" class="cal-inp" maxlength="400" style="width:100%;" placeholder="https://zoom.us/j/..." />
                         </div>
-                        <div id="wrapBotonesVideo" style="display:flex;gap:6px;flex-wrap:wrap;">
-                            <span role="button" class="cal-btn-sec" onclick="generarEnlaceVideoAutomatico()" style="background:#eff6ff;border-color:#93c5fd;color:#0f4c81;flex:1;justify-content:center;gap:5px;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg> Generar</span>
-                            <a href="https://zoom.us/start/videomeeting" target="_blank" class="cal-btn-sec" style="flex:1;justify-content:center;gap:5px;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg> Zoom ↗</a>
-                            <a href="https://teams.microsoft.com/l/meeting/new" target="_blank" class="cal-btn-sec" style="flex:1;justify-content:center;gap:5px;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg> Teams ↗</a>
+                        <div id="wrapBotonesVideo" style="display:flex;flex:0 0 auto;">
+                            <span role="button" class="cal-btn-sec" onclick="generarEnlaceVideoAutomatico()" style="background:#eff6ff;border-color:#93c5fd;color:#0f4c81;height:36px;padding:0 16px;justify-content:center;gap:6px;white-space:nowrap;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg> Generar</span>
                         </div>
                     </div>
                     <div>
@@ -436,7 +433,6 @@
                         </div>
                         <div id="agCorreosChips" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;"></div>
                     </div>
-                    <div id="lblZonasConv" style="background:#EFF6FF;border:1px solid #BFDBFE;border-radius:8px;padding:7px 10px;font-size:11.5px;color:#0b2545;font-weight:700;"></div>
                 </div>
 
                 <!-- FECHA FINAL, HORA Y RESPONSABLES TITULAR + SUPLENTE -->
@@ -458,11 +454,31 @@
                 <div class="cal-g2">
                     <div>
                         <label class="cal-lbl">Abogada Titular *</label>
-                        <select id="agTitular" class="cal-inp" style="width:100%;"></select>
+                        <input type="hidden" id="agTitular" value="" />
+                        <div class="cal-pais-dd" id="wrapAgTitular">
+                            <div class="cal-pais-btn" role="button" tabindex="0" onclick="toggleRespDropdown('agTitular', event)">
+                                <span id="lblAgTitular" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">-- Seleccionar --</span>
+                                <span style="font-size:10px;color:#64748b;">▼</span>
+                            </div>
+                            <div class="cal-pais-menu" id="menuAgTitular" style="padding:6px;max-height:190px;z-index:80;" onclick="event.stopPropagation()">
+                                <input type="text" id="txtBuscaAgTitular" class="cal-inp" style="width:100%;height:30px;font-size:12px;margin-bottom:5px;" placeholder="Buscar abogada..." oninput="renderRespDropdown('agTitular')" />
+                                <div id="listAgTitular" style="max-height:130px;overflow-y:auto;"></div>
+                            </div>
+                        </div>
                     </div>
                     <div>
                         <label class="cal-lbl">Responsable Suplente * (distinto)</label>
-                        <select id="agSuplente" class="cal-inp" style="width:100%;"></select>
+                        <input type="hidden" id="agSuplente" value="" />
+                        <div class="cal-pais-dd" id="wrapAgSuplente">
+                            <div class="cal-pais-btn" role="button" tabindex="0" onclick="toggleRespDropdown('agSuplente', event)">
+                                <span id="lblAgSuplente" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">-- Seleccionar --</span>
+                                <span style="font-size:10px;color:#64748b;">▼</span>
+                            </div>
+                            <div class="cal-pais-menu" id="menuAgSuplente" style="padding:6px;max-height:190px;z-index:80;" onclick="event.stopPropagation()">
+                                <input type="text" id="txtBuscaAgSuplente" class="cal-inp" style="width:100%;height:30px;font-size:12px;margin-bottom:5px;" placeholder="Buscar responsable..." oninput="renderRespDropdown('agSuplente')" />
+                                <div id="listAgSuplente" style="max-height:130px;overflow-y:auto;"></div>
+                            </div>
+                        </div>
                     </div>
                 </div>
 
@@ -538,29 +554,6 @@
                             <option value="Decreto">Decreto</option>
                         </select>
                         <span role="button" tabindex="0" class="cal-btn-hero" onclick="guardarFeriado()">Agregar</span>
-                    </div>
-                </div>
-                <div style="background:#EFF6FF;border:1px solid #BFDBFE;border-radius:12px;padding:11px 12px;display:flex;flex-direction:column;gap:8px;">
-                    <div style="font-size:11px;font-weight:800;color:#0f4c81;text-transform:uppercase;">Importar Feriados Oficiales por País</div>
-                    <div style="display:flex;gap:8px;align-items:center;">
-                        <select id="impFerPais" class="cal-inp" style="flex:1.4;">
-                            <option value="EC|Ecuador">Ecuador (EC)</option>
-                            <option value="AR|Argentina">Argentina (AR)</option>
-                            <option value="BO|Bolivia">Bolivia (BO)</option>
-                            <option value="BR|Brasil">Brasil (BR)</option>
-                            <option value="CL|Chile">Chile (CL)</option>
-                            <option value="CO|Colombia">Colombia (CO)</option>
-                            <option value="CR|Costa Rica">Costa Rica (CR)</option>
-                            <option value="ES|España">España (ES)</option>
-                            <option value="US|Estados Unidos">Estados Unidos (US)</option>
-                            <option value="MX|México">México (MX)</option>
-                            <option value="PA|Panamá">Panamá (PA)</option>
-                            <option value="PY|Paraguay">Paraguay (PY)</option>
-                            <option value="PE|Perú">Perú (PE)</option>
-                            <option value="UY|Uruguay">Uruguay (UY)</option>
-                        </select>
-                        <input type="number" id="impFerAnio" class="cal-inp" min="2020" max="2035" value="2026" style="width:78px;" oninput="if(this.value.length>4)this.value=this.value.slice(0,4);" />
-                        <span role="button" tabindex="0" class="cal-btn-hero" onclick="importarFeriadosPais()">Importar</span>
                     </div>
                 </div>
                 <div style="display:flex;justify-content:space-between;align-items:center;">
@@ -646,7 +639,25 @@
             });
         }
 
+        var aniosFeriadosAsegurados = {};
+        function asegurarFeriadosAnio(anio) {
+            if (!anio || anio < 2000 || anio > 2050 || aniosFeriadosAsegurados[anio]) return;
+            aniosFeriadosAsegurados[anio] = true;
+            fetch('Calendario?op=asegurar_feriados&anio=' + anio, { cache: 'no-store' })
+                .then(function (r) { return r.json(); })
+                .then(function (res) {
+                    if (res && res.feriados && typeof CAL_DATA !== 'undefined') {
+                        CAL_DATA.feriados = res.feriados;
+                        renderMiniCalendario();
+                        renderGrillaPrincipal();
+                    }
+                })
+                .catch(function () { });
+        }
+
         function renderCalendario() {
+            if (typeof calFechaRef !== 'undefined' && calFechaRef) asegurarFeriadosAnio(calFechaRef.getFullYear());
+            if (typeof miniCalMes !== 'undefined' && miniCalMes) asegurarFeriadosAnio(miniCalMes.getFullYear());
             renderMiniCalendario();
             renderProximaCritica();
             renderGrillaPrincipal();
@@ -1171,13 +1182,65 @@
             var resps = CAL_DATA.responsables || [];
             var rOpts = '<option value="">-- Seleccionar --</option>' +
                 resps.map(function (r) { return '<option value="' + r.id + '">' + escC(r.nombre) + '</option>'; }).join('');
-            var selTit = document.getElementById('agTitular');
-            var selSup = document.getElementById('agSuplente');
-            selTit.innerHTML = rOpts;
-            selSup.innerHTML = rOpts;
-            selTit.value = '';
-            selSup.value = '';
+            document.getElementById('agTitular').value = '';
+            document.getElementById('agSuplente').value = '';
+            sincronizarLabelResp('agTitular');
+            sincronizarLabelResp('agSuplente');
+            renderRespDropdown('agTitular');
+            renderRespDropdown('agSuplente');
         }
+
+        function toggleRespDropdown(campo, ev) {
+            if (ev) ev.stopPropagation();
+            var otro = (campo === 'agTitular') ? 'agSuplente' : 'agTitular';
+            var mOtro = document.getElementById('menu' + (otro === 'agTitular' ? 'AgTitular' : 'AgSuplente'));
+            if (mOtro) mOtro.classList.remove('open');
+            var suf = (campo === 'agTitular' ? 'AgTitular' : 'AgSuplente');
+            var menu = document.getElementById('menu' + suf);
+            if (!menu) return;
+            var open = !menu.classList.contains('open');
+            menu.classList.toggle('open', open);
+            if (open) {
+                var inp = document.getElementById('txtBusca' + suf);
+                if (inp) { inp.value = ''; renderRespDropdown(campo); setTimeout(function () { inp.focus(); }, 25); }
+            }
+        }
+
+        function renderRespDropdown(campo) {
+            var suf = (campo === 'agTitular' ? 'AgTitular' : 'AgSuplente');
+            var q = (document.getElementById('txtBusca' + suf).value || '').toLowerCase().trim();
+            var actual = document.getElementById(campo).value || '';
+            var resps = (CAL_DATA.responsables || []).filter(function (r) {
+                return !q || (r.nombre || '').toLowerCase().indexOf(q) !== -1;
+            });
+            var html = resps.map(function (r) {
+                var act = String(r.id) === String(actual) ? ' active' : '';
+                return '<div class="cal-pais-opt' + act + '" onclick="seleccionarRespDropdown(\'' + campo + '\', \'' + r.id + '\')">' + escC(r.nombre) + '</div>';
+            }).join('');
+            if (!resps.length) html = '<div style="padding:8px;text-align:center;font-size:12px;color:#64748b;">Sin coincidencias</div>';
+            document.getElementById('list' + suf).innerHTML = html;
+        }
+
+        function seleccionarRespDropdown(campo, val) {
+            document.getElementById(campo).value = val;
+            sincronizarLabelResp(campo);
+            var suf = (campo === 'agTitular' ? 'AgTitular' : 'AgSuplente');
+            document.getElementById('menu' + suf).classList.remove('open');
+        }
+
+        function sincronizarLabelResp(campo) {
+            var suf = (campo === 'agTitular' ? 'AgTitular' : 'AgSuplente');
+            var val = document.getElementById(campo).value || '';
+            var r = (CAL_DATA.responsables || []).find(function (x) { return String(x.id) === String(val); });
+            document.getElementById('lbl' + suf).textContent = r ? r.nombre : '-- Seleccionar --';
+        }
+
+        document.addEventListener('click', function () {
+            ['menuAgTitular', 'menuAgSuplente'].forEach(function (id) {
+                var el = document.getElementById(id);
+                if (el) el.classList.remove('open');
+            });
+        });
 
         function cambiarTabModalAg(tab) {
             modalTabActual = tab;
@@ -1188,6 +1251,7 @@
             document.getElementById('wrapAgTipoAct').style.display = tab === 'PLAZO' ? '' : 'none';
             document.getElementById('wrapAgModalidad').style.display = tab === 'REUNION' ? '' : 'none';
             document.getElementById('lblAgTitulo').textContent = tab === 'PLAZO' ? 'Título del Plazo / Actuación *' : 'Tema de la Reunión o Cita *';
+            if (tab === 'REUNION') alCambiarModalidadReunion();
             actualizarConversionHoraria();
             actualizarPreviewAlertas();
         }
@@ -1226,10 +1290,22 @@
 
         function alCambiarModalidadReunion() {
             var m = document.getElementById('agModalidad').value;
-            var isPres = (m === 'PRESENCIAL');
-            document.getElementById('lblEnlaceDir').textContent = isPres ? 'Dirección Física / Notaría' : 'Enlace Zoom / Teams';
-            document.getElementById('agEnlace').placeholder = isPres ? 'Ej. Av. Amazonas y Naciones Unidas, Piso 4' : 'https://zoom.us/j/... o enlace de Teams';
-            document.getElementById('wrapBotonesVideo').style.display = isPres ? 'none' : 'flex';
+            var lbl = document.getElementById('lblEnlaceDir');
+            var inp = document.getElementById('agEnlace');
+            var wrap = document.getElementById('wrapBotonesVideo');
+            if (m === 'ZOOM') {
+                lbl.textContent = 'Enlace de Zoom';
+                inp.placeholder = 'https://zoom.us/j/...';
+                wrap.style.display = 'flex';
+            } else if (m === 'TEAMS') {
+                lbl.textContent = 'Enlace de Microsoft Teams';
+                inp.placeholder = 'https://teams.microsoft.com/l/meetup-join/...';
+                wrap.style.display = 'none';
+            } else {
+                lbl.textContent = 'Dirección Física / Notaría';
+                inp.placeholder = 'Ej. Av. Amazonas y Naciones Unidas, Piso 4';
+                wrap.style.display = 'none';
+            }
         }
 
         function recalcularVencimientoPlazo() {
@@ -1299,9 +1375,11 @@
         }
 
         function actualizarConversionHoraria() {
+            var lz = document.getElementById('lblZonasConv');
+            if (!lz) return;
             var valIni = document.getElementById('agHoraIni').value;
             if (!valIni) {
-                document.getElementById('lblZonasConv').innerHTML = SVG_GLOBE + ' Selecciona una hora de inicio para ver la conversión por país.';
+                lz.innerHTML = SVG_GLOBE + ' Selecciona una hora de inicio para ver la conversión por país.';
                 return;
             }
             var tp = parseTimeParts(valIni, 9);
@@ -1311,7 +1389,7 @@
                 return String(x).padStart(2, '0') + ':' + mm;
             };
             var resumen = 'EC/CO/PE ' + f(0) + ' · BR ' + f(2) + ' · MX ' + f(-1) + ' · ES ' + f(6);
-            document.getElementById('lblZonasConv').innerHTML = SVG_GLOBE + ' Hora local automática: ' + escC(resumen);
+            lz.innerHTML = SVG_GLOBE + ' Hora local automática: ' + escC(resumen);
         }
 
         function abrirModalAgendar(tab, codigoAsunto, fechaIso, hora) {
@@ -1403,6 +1481,8 @@
             document.getElementById('agHoraFin').value = e.horaFinTxt || (String(e.horaFin || 10).padStart(2, '0') + ':00');
             document.getElementById('agTitular').value = String(e.idResponsableTitular || '');
             document.getElementById('agSuplente').value = String(e.idResponsableSuplente || '');
+            sincronizarLabelResp('agTitular');
+            sincronizarLabelResp('agSuplente');
             document.getElementById('chkConfirmadoAbogada').checked = !!e.confirmadoPorAbogada;
             document.getElementById('chkDescargarIcs').checked = false;
 

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Data.SqlClient;
@@ -89,6 +89,21 @@ namespace AspxMvc.Legal
 
                     if (op == "listar")
                     {
+                        int anioReq = 0;
+                        int.TryParse(Request["anio"], out anioReq);
+                        if (anioReq < 2000 || anioReq > 2050) anioReq = DateTime.Today.Year;
+                        AsegurarFeriadosAutomaticos(con, anioReq, js);
+                        Response.Write(js.Serialize(ObtenerPayloadCompleto(con)));
+                        Response.End();
+                        return;
+                    }
+
+                    if (op == "asegurar_feriados")
+                    {
+                        int anioReq = 0;
+                        int.TryParse(Request["anio"], out anioReq);
+                        if (anioReq >= 2000 && anioReq <= 2050)
+                            AsegurarFeriadosAutomaticos(con, anioReq, js);
                         Response.Write(js.Serialize(ObtenerPayloadCompleto(con)));
                         Response.End();
                         return;
@@ -533,7 +548,7 @@ namespace AspxMvc.Legal
             var sb = new StringBuilder();
             sb.AppendLine("BEGIN:VCALENDAR");
             sb.AppendLine("VERSION:2.0");
-            sb.AppendLine("PRODID:-//Numeros One//Modulo Legal//ES");
+            sb.AppendLine("PRODID:-//Numeros-Asesoría Legal y Tributaria//Modulo Legal//ES");
             sb.AppendLine("METHOD:REQUEST");
             sb.AppendLine("BEGIN:VEVENT");
             sb.AppendLine("UID:legal-evt-" + id + "@" + uidDomain);
@@ -561,7 +576,7 @@ namespace AspxMvc.Legal
             sb.AppendLine("BEGIN:VALARM");
             sb.AppendLine("TRIGGER:-P1D");
             sb.AppendLine("ACTION:DISPLAY");
-            sb.AppendLine("DESCRIPTION:Recordatorio Legal Números One");
+            sb.AppendLine("DESCRIPTION:Recordatorio Legal Numeros-Asesoría Legal y Tributaria");
             sb.AppendLine("END:VALARM");
             sb.AppendLine("END:VEVENT");
             sb.AppendLine("END:VCALENDAR");
@@ -571,7 +586,7 @@ namespace AspxMvc.Legal
         private static int DespacharInvitacionCorreoAsync(SqlConnection con, int idEvento, string titulo, string codExp, string tipoAct,
             DateTime fecha, string hIniTxt, string hFinTxt, string modalidad, string enlace, string resumenHoras, string correos)
         {
-            string host = "", remCorreo = "", remNombre = "Área Legal - Números One", clave = "";
+            string host = "", remCorreo = "", remNombre = "Numeros-Asesoría Legal y Tributaria", clave = "";
             int puerto = 587;
             bool usarSsl = true;
 
@@ -637,43 +652,45 @@ namespace AspxMvc.Legal
                 "<p style='margin:14px 0 0;font-size:12px;color:#64748b;'>Atentamente,<br/>" + HttpUtility.HtmlEncode(remNombre) + "</p>" +
                 "</div></div></body></html>";
 
-            System.Threading.Tasks.Task.Run(() =>
-            {
-                try
-                {
                     ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12 | SecurityProtocolType.Tls11 | SecurityProtocolType.Tls;
                     using (var smtp = new SmtpClient(host, puerto))
                     {
                         smtp.EnableSsl = usarSsl;
                         smtp.UseDefaultCredentials = false;
                         smtp.Credentials = new NetworkCredential(remCorreo, clave);
-                        smtp.Timeout = 20000;
+                        smtp.DeliveryMethod = SmtpDeliveryMethod.Network;
+                        smtp.Timeout = 15000;
 
                         foreach (string d in destinos)
                         {
                             using (var mail = new MailMessage())
                             {
-                                mail.From = new MailAddress(remCorreo, remNombre, Encoding.UTF8);
-                                mail.ReplyToList.Add(new MailAddress(remCorreo, remNombre));
+                                var fromAddr = new MailAddress(remCorreo, remNombre, Encoding.UTF8);
+                                mail.From = fromAddr;
+                                mail.Sender = fromAddr;
+                                mail.ReplyToList.Add(fromAddr);
                                 mail.To.Add(d);
                                 mail.Subject = subject;
                                 mail.SubjectEncoding = Encoding.UTF8;
                                 mail.BodyEncoding = Encoding.UTF8;
                                 mail.Priority = MailPriority.Normal;
+                                mail.Headers.Add("X-Auto-Response-Suppress", "OOF, AutoReply");
 
                                 mail.AlternateViews.Add(AlternateView.CreateAlternateViewFromString(plainBody, Encoding.UTF8, "text/plain"));
                                 mail.AlternateViews.Add(AlternateView.CreateAlternateViewFromString(htmlBody, Encoding.UTF8, "text/html"));
 
                                 string icsIndiv = ConstruirIcsTexto(idEvento, titulo, codExp, tipoAct, fecha, hIniTxt, hFinTxt, modalidad, enlace, correos, resumenHoras, remCorreo, remNombre, d);
-                                byte[] icsBytes = Encoding.UTF8.GetBytes(icsIndiv);
-                                mail.Attachments.Add(new Attachment(new MemoryStream(icsBytes), "Invitacion_Legal_" + idEvento + ".ics", "text/calendar; charset=utf-8; method=REQUEST"));
+                                var calType = new System.Net.Mime.ContentType("text/calendar");
+                                calType.Parameters.Add("method", "REQUEST");
+                                calType.Parameters.Add("charset", "utf-8");
+                                var calView = AlternateView.CreateAlternateViewFromString(icsIndiv, calType);
+                                calView.TransferEncoding = System.Net.Mime.TransferEncoding.SevenBit;
+                                mail.AlternateViews.Add(calView);
+
                                 smtp.Send(mail);
                             }
                         }
                     }
-                }
-                catch { }
-            });
 
             return destinos.Count;
         }
@@ -786,7 +803,7 @@ namespace AspxMvc.Legal
 
         private static object EnviarResumenDiarioAlertas(SqlConnection con)
         {
-            string host = "", remCorreo = "", remNombre = "Área Legal - Números One", clave = "";
+            string host = "", remCorreo = "", remNombre = "Numeros-Asesoría Legal y Tributaria", clave = "";
             int puerto = 587;
             bool usarSsl = true;
             if (new SqlCommand("SELECT OBJECT_ID('dbo.LegalConfigSmtp','U')", con).ExecuteScalar() != DBNull.Value)
@@ -1038,7 +1055,7 @@ namespace AspxMvc.Legal
                 if (y - rowH < 56)
                 {
                     page.SetTextAndFillColor(100, 116, 139);
-                    page.AddText("Area Legal - Numeros One (Uso Confidencial)", 8, new UglyToad.PdfPig.Core.PdfPoint(36, 28), fontReg);
+                    page.AddText("Numeros-Asesoría Legal y Tributaria (Uso Confidencial)", 8, new UglyToad.PdfPig.Core.PdfPoint(36, 28), fontReg);
                     page = nuevaPagina();
                     y = 702;
                 }
@@ -1073,8 +1090,79 @@ namespace AspxMvc.Legal
             }
 
             page.SetTextAndFillColor(100, 116, 139);
-            page.AddText("Area Legal - Numeros One (Documento Confidencial)", 8, new UglyToad.PdfPig.Core.PdfPoint(36, 28), fontReg);
+            page.AddText("Numeros-Asesoría Legal y Tributaria (Documento Confidencial)", 8, new UglyToad.PdfPig.Core.PdfPoint(36, 28), fontReg);
             return builder.Build();
+        }
+
+        private static void AsegurarFeriadosAutomaticos(SqlConnection con, int anio, JavaScriptSerializer js)
+        {
+            try
+            {
+                var faltantes = new List<Tuple<string, string>>();
+                using (SqlCommand cmd = new SqlCommand(@"
+                    SELECT DISTINCT UPPER(LTRIM(RTRIM(p.CodigoISO))) AS Cod, LTRIM(RTRIM(p.Nombre)) AS Nom
+                    FROM dbo.LegalPaises p
+                    WHERE ISNULL(p.Activo, 1) = 1
+                      AND LEN(LTRIM(RTRIM(ISNULL(p.CodigoISO, '')))) = 2
+                      AND NOT EXISTS (
+                          SELECT 1 FROM dbo.Legal_FeriadosPais f
+                          WHERE f.CodigoPais = UPPER(LTRIM(RTRIM(p.CodigoISO)))
+                            AND YEAR(f.FechaFeriado) = @Anio
+                      )", con))
+                {
+                    cmd.Parameters.AddWithValue("@Anio", anio);
+                    using (SqlDataReader r = cmd.ExecuteReader())
+                    {
+                        while (r.Read())
+                            faltantes.Add(Tuple.Create(Convert.ToString(r["Cod"]), Convert.ToString(r["Nom"])));
+                    }
+                }
+                if (faltantes.Count == 0) return;
+
+                ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12 | SecurityProtocolType.Tls11 | SecurityProtocolType.Tls;
+                foreach (var p in faltantes)
+                {
+                    try
+                    {
+                        var req = (HttpWebRequest)WebRequest.Create("https://date.nager.at/api/v3/PublicHolidays/" + anio + "/" + p.Item1);
+                        req.Method = "GET";
+                        req.Timeout = 3500;
+                        string jsonApi;
+                        using (var resp = (HttpWebResponse)req.GetResponse())
+                        using (var sr = new StreamReader(resp.GetResponseStream(), Encoding.UTF8))
+                            jsonApi = sr.ReadToEnd();
+
+                        var lista = js.Deserialize<List<Dictionary<string, object>>>(jsonApi);
+                        if (lista == null) continue;
+                        foreach (var item in lista)
+                        {
+                            DateTime? fFer = ParseFecha(Str(item, "date"));
+                            if (!fFer.HasValue) continue;
+                            string nomFer = Str(item, "localName");
+                            if (string.IsNullOrWhiteSpace(nomFer)) nomFer = Str(item, "name");
+                            if (string.IsNullOrWhiteSpace(nomFer)) continue;
+                            if (nomFer.Length > 140) nomFer = nomFer.Substring(0, 140);
+                            bool esGlobal = !item.ContainsKey("global") || item["global"] == null || Convert.ToBoolean(item["global"]);
+                            string ambito = esGlobal ? "Nacional" : "Local / Regional";
+
+                            using (SqlCommand cmdIns = new SqlCommand(@"
+                                IF NOT EXISTS (SELECT 1 FROM dbo.Legal_FeriadosPais WHERE CodigoPais = @Cod AND FechaFeriado = @Fec)
+                                    INSERT INTO dbo.Legal_FeriadosPais (CodigoPais, NombrePais, FechaFeriado, NombreFeriado, Ambito, Activo)
+                                    VALUES (@Cod, @NomP, @Fec, @NomF, @Amb, 1);", con))
+                            {
+                                cmdIns.Parameters.AddWithValue("@Cod", p.Item1);
+                                cmdIns.Parameters.AddWithValue("@NomP", p.Item2);
+                                cmdIns.Parameters.AddWithValue("@Fec", fFer.Value);
+                                cmdIns.Parameters.AddWithValue("@NomF", nomFer);
+                                cmdIns.Parameters.AddWithValue("@Amb", ambito);
+                                cmdIns.ExecuteNonQuery();
+                            }
+                        }
+                    }
+                    catch { }
+                }
+            }
+            catch { }
         }
 
         private static object GenerarEnlaceVideoCorporativo(SqlConnection con, Dictionary<string, object> data, JavaScriptSerializer js)
@@ -1181,9 +1269,24 @@ namespace AspxMvc.Legal
                 req.ContentLength = bytes.Length;
                 using (var s = req.GetRequestStream()) s.Write(bytes, 0, bytes.Length);
             }
-            using (var resp = (HttpWebResponse)req.GetResponse())
-            using (var sr = new StreamReader(resp.GetResponseStream(), Encoding.UTF8))
-                return sr.ReadToEnd();
+            try
+            {
+                using (var resp = (HttpWebResponse)req.GetResponse())
+                using (var sr = new StreamReader(resp.GetResponseStream(), Encoding.UTF8))
+                    return sr.ReadToEnd();
+            }
+            catch (WebException wex)
+            {
+                if (wex.Response != null)
+                {
+                    using (var sr = new StreamReader(wex.Response.GetResponseStream(), Encoding.UTF8))
+                    {
+                        string errBody = sr.ReadToEnd();
+                        throw new Exception("Error API Video: " + errBody);
+                    }
+                }
+                throw;
+            }
         }
 
         private static string HttpFormPost(string url, string formBody)

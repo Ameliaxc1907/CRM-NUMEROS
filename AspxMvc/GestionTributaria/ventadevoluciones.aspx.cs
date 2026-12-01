@@ -7,8 +7,7 @@ namespace AspxMvc.GestionTributaria
     {
         protected void Page_Load(object sender, EventArgs e)
         {
-            Response.Redirect("~/GestionTributaria/GTVENTAS.aspx?modo=DEVOLUCIONES", false);
-            Context.ApplicationInstance.CompleteRequest();
+            Response.Redirect("~/GestionTributaria/GTVENTAS.aspx?modo=DEVOLUCIONES", true);
         }
     }
 }

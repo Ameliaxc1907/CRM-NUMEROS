@@ -857,7 +857,7 @@ namespace AspxMvc.GestionTributaria
         {
             return (Bandeja == "ANALISIS" || Bandeja == "DEVUELTAS" || Bandeja == "ACEPTADAS")
                 && Convert.ToString(fila["Etapa"]) != "EN_SEGUIMIENTO"
-                && (Bandeja != "DEVUELTAS" || Convert.ToString(fila["EstadoOrden"]) != OrdenesDevolucionesService.EstadoPreanalisis)
+                && Convert.ToString(fila["EstadoOrden"]) != OrdenesDevolucionesService.EstadoPreanalisis
                 && OrdenesDevolucionesService.EsServicioRentaPorDescripcion(Convert.ToString(fila["Servicio"]));
         }
 

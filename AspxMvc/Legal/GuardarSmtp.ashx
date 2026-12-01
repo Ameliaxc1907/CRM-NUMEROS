@@ -1,4 +1,4 @@
-<%@ WebHandler Language="C#" Class="GuardarSmtp" %>
+﻿<%@ WebHandler Language="C#" Class="GuardarSmtp" %>
 
 using System;
 using System.Collections.Generic;
@@ -35,7 +35,7 @@ public class GuardarSmtp : IHttpHandler, IRequiresSessionState
                 Host               NVARCHAR(150) NOT NULL,
                 Puerto             INT NOT NULL DEFAULT 587,
                 CorreoRemitente    NVARCHAR(150) NOT NULL,
-                NombreRemitente    NVARCHAR(150) NOT NULL DEFAULT 'Área Legal - Números One',
+                NombreRemitente    NVARCHAR(150) NOT NULL DEFAULT 'Numeros-Asesoría Legal y Tributaria',
                 ClaveApp           NVARCHAR(250) NOT NULL,
                 UsarSsl            BIT NOT NULL DEFAULT 1,
                 FechaActualizacion DATETIME NOT NULL DEFAULT GETDATE()
@@ -87,7 +87,7 @@ public class GuardarSmtp : IHttpHandler, IRequiresSessionState
                             return;
                         }
                     }
-                    context.Response.Write(js.Serialize(new { success = true, host = "smtp.gmail.com", puerto = 587, correo = "", nombre = "Área Legal - Números One", tieneClave = false, usarSsl = true }));
+                    context.Response.Write(js.Serialize(new { success = true, host = "smtp.gmail.com", puerto = 587, correo = "", nombre = "Numeros-Asesoría Legal y Tributaria", tieneClave = false, usarSsl = true }));
                     return;
                 }
 
@@ -98,7 +98,7 @@ public class GuardarSmtp : IHttpHandler, IRequiresSessionState
                 string host = data != null && data.ContainsKey("host") ? Convert.ToString(data["host"] ?? "").Trim() : "";
                 int puerto = data != null && data.ContainsKey("puerto") && data["puerto"] != null ? Convert.ToInt32(data["puerto"]) : 587;
                 string correo = data != null && data.ContainsKey("correo") ? Convert.ToString(data["correo"] ?? "").Trim() : "";
-                string nombre = data != null && data.ContainsKey("nombre") ? Convert.ToString(data["nombre"] ?? "").Trim() : "Área Legal - Números One";
+                string nombre = data != null && data.ContainsKey("nombre") ? Convert.ToString(data["nombre"] ?? "").Trim() : "Numeros-Asesoría Legal y Tributaria";
                 string clave = data != null && data.ContainsKey("clave") ? Convert.ToString(data["clave"] ?? "").Replace(" ", "").Trim() : "";
                 bool usarSsl = data == null || !data.ContainsKey("usarSsl") || data["usarSsl"] == null || Convert.ToBoolean(data["usarSsl"]);
 
@@ -122,7 +122,7 @@ public class GuardarSmtp : IHttpHandler, IRequiresSessionState
                         cmd.Parameters.AddWithValue("@H", host);
                         cmd.Parameters.AddWithValue("@P", puerto > 0 ? puerto : 587);
                         cmd.Parameters.AddWithValue("@C", correo);
-                        cmd.Parameters.AddWithValue("@N", string.IsNullOrWhiteSpace(nombre) ? "Área Legal - Números One" : nombre);
+                        cmd.Parameters.AddWithValue("@N", string.IsNullOrWhiteSpace(nombre) ? "Numeros-Asesoría Legal y Tributaria" : nombre);
                         cmd.Parameters.AddWithValue("@S", usarSsl);
                         if (!string.IsNullOrWhiteSpace(clave)) cmd.Parameters.AddWithValue("@K", clave);
                         cmd.ExecuteNonQuery();
@@ -136,7 +136,7 @@ public class GuardarSmtp : IHttpHandler, IRequiresSessionState
                         cmd.Parameters.AddWithValue("@H", host);
                         cmd.Parameters.AddWithValue("@P", puerto > 0 ? puerto : 587);
                         cmd.Parameters.AddWithValue("@C", correo);
-                        cmd.Parameters.AddWithValue("@N", string.IsNullOrWhiteSpace(nombre) ? "Área Legal - Números One" : nombre);
+                        cmd.Parameters.AddWithValue("@N", string.IsNullOrWhiteSpace(nombre) ? "Numeros-Asesoría Legal y Tributaria" : nombre);
                         cmd.Parameters.AddWithValue("@K", clave);
                         cmd.Parameters.AddWithValue("@S", usarSsl);
                         cmd.ExecuteNonQuery();

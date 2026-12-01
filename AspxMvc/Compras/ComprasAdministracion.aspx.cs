@@ -5,6 +5,7 @@ using AspxMvc.Clases;
 using System;
 using System.Collections.Generic;
 using System.Data;
+using System.Data.SqlClient;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -80,11 +81,15 @@ namespace AspxMvc.Compras
                 string filtro = "%" + e.FilterString.Trim();
                 filtro = filtro.Replace(" ", "%");
                 filtro = filtro + "%";
-                SqlDataSource1.SelectCommand = "SELECT [idProveedor], [NOMBRE] FROM [PROVEEDORES] where NOMBRE like '" + filtro + "' and estado = 'S'";
+                SqlDataSource1.SelectCommand = "SELECT [idProveedor], [NOMBRE] FROM [PROVEEDORES] where NOMBRE like @filtro and estado = 'S'";
+                SqlDataSource1.SelectParameters.Clear();
+                SqlDataSource1.SelectParameters.Add("filtro", filtro);
             }
             else
             {
-                SqlDataSource1.SelectCommand = "SELECT [idProveedor], [NOMBRE] FROM [PROVEEDORES] where RUC like '%" + e.FilterString + "%' and estado = 'S'";
+                SqlDataSource1.SelectCommand = "SELECT [idProveedor], [NOMBRE] FROM [PROVEEDORES] where RUC like @filtro and estado = 'S'";
+                SqlDataSource1.SelectParameters.Clear();
+                SqlDataSource1.SelectParameters.Add("filtro", "%" + e.FilterString + "%");
             }
         }
 
@@ -402,11 +407,11 @@ namespace AspxMvc.Compras
                     //        {
                     //            if (lblObsProd.Text == "")
                     //            {
-                    //                lblObsProd.Text += "Producto " + gvDetalle.Rows[i].Cells[4].Text + " sobrepasa el máximo permitido. Stock actual: " + stockActual + " Stock máximo: " + stockMaximo;
+                    //                lblObsProd.Text += "Producto " + gvDetalle.Rows[i].Cells[4].Text + " sobrepasa el mï¿½ximo permitido. Stock actual: " + stockActual + " Stock mï¿½ximo: " + stockMaximo;
                     //            }
                     //            else
                     //            {
-                    //                lblObsProd.Text += "<br>" + "Producto " + gvDetalle.Rows[i].Cells[4].Text + " sobrepasa el máximo permitido. Stock actual: " + stockActual + " Stock máximo: " + stockMaximo;
+                    //                lblObsProd.Text += "<br>" + "Producto " + gvDetalle.Rows[i].Cells[4].Text + " sobrepasa el mï¿½ximo permitido. Stock actual: " + stockActual + " Stock mï¿½ximo: " + stockMaximo;
                     //            }
                     //        }
                     //    }
@@ -748,9 +753,17 @@ namespace AspxMvc.Compras
             filtro = filtro + "%";
             bool? clasificacion = db.PARAMETROSGLOBALES.Single().clasificacionProdFac;
             if (clasificacion == true)
-                SqlDataSource2.SelectCommand = "SELECT PRODUCTO.CODIGO, PRODUCTO.nombre + ' ' + PRODUCTOTIPO.descripción AS caracteristicas FROM PRODUCTO INNER JOIN PRODUCTOTIPO ON PRODUCTO.idClasificacion = PRODUCTOTIPO.idTipoProducto WHERE (PRODUCTO.nombre LIKE '" + filtro + "') AND (PRODUCTO.estado = 'A')";
+            {
+                SqlDataSource2.SelectCommand = "SELECT PRODUCTO.CODIGO, PRODUCTO.nombre + ' ' + PRODUCTOTIPO.descripciÃ³n AS caracteristicas FROM PRODUCTO INNER JOIN PRODUCTOTIPO ON PRODUCTO.idClasificacion = PRODUCTOTIPO.idTipoProducto WHERE (PRODUCTO.nombre LIKE @filtro) AND (PRODUCTO.estado = 'A')";
+                SqlDataSource2.SelectParameters.Clear();
+                SqlDataSource2.SelectParameters.Add("filtro", filtro);
+            }
             else
-                SqlDataSource2.SelectCommand = "SELECT PRODUCTO.CODIGO, PRODUCTO.nombre as caracteristicas FROM PRODUCTO where cod_Auxiliar + PRODUCTO.nombre like '" + filtro + "' and estado = 'A'";
+            {
+                SqlDataSource2.SelectCommand = "SELECT PRODUCTO.CODIGO, PRODUCTO.nombre as caracteristicas FROM PRODUCTO where cod_Auxiliar + PRODUCTO.nombre like @filtro and estado = 'A'";
+                SqlDataSource2.SelectParameters.Clear();
+                SqlDataSource2.SelectParameters.Add("filtro", filtro);
+            }
 
 
             //string filtro = "%" + e.FilterString.Trim();
@@ -758,7 +771,7 @@ namespace AspxMvc.Compras
             //filtro = filtro + "%";
             //bool? clasificacion = db.PARAMETROSGLOBALES.Single().clasificacionProdFac;
             //if (clasificacion == true)
-            //    SqlDataSource2.SelectCommand = "SELECT PRODUCTO.CODIGO, PRODUCTO.nombre + ' ' + PRODUCTOTIPO.descripción AS caracteristicas FROM PRODUCTO INNER JOIN PRODUCTOTIPO ON PRODUCTO.idClasificacion = PRODUCTOTIPO.idTipoProducto WHERE(PRODUCTO.nombre LIKE '" + filtro + "') AND (PRODUCTO.estado = 'A')";
+            //    SqlDataSource2.SelectCommand = "SELECT PRODUCTO.CODIGO, PRODUCTO.nombre + ' ' + PRODUCTOTIPO.descripciÃ³n AS caracteristicas FROM PRODUCTO INNER JOIN PRODUCTOTIPO ON PRODUCTO.idClasificacion = PRODUCTOTIPO.idTipoProducto WHERE(PRODUCTO.nombre LIKE '" + filtro + "') AND (PRODUCTO.estado = 'A')";
             //else
             //    SqlDataSource2.SelectCommand = "SELECT PRODUCTO.CODIGO, PRODUCTO.nombre as caracteristicas FROM producto where PRODUCTO.nombre like '" + filtro + "' and estado = 'A'";
 
@@ -882,7 +895,7 @@ namespace AspxMvc.Compras
             {
                 if (!(txtAutorizacion.Text.Length == 10 || txtAutorizacion.Text.Length == 49))
                 {
-                    ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Autorización debe tener 10 o 49 dígitos');", true);
+                    ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Autorizaciï¿½n debe tener 10 o 49 dï¿½gitos');", true);
                     return;
                 }
             }
@@ -890,7 +903,7 @@ namespace AspxMvc.Compras
             int codFac = 0;
             if (txtTIdentificacion.Text.Trim() == "")
             {
-                ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Ingrese Identificación del proveedor')", true);
+                ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Ingrese Identificaciï¿½n del proveedor')", true);
                 return;
             }
 
@@ -924,11 +937,11 @@ namespace AspxMvc.Compras
                 if (ddlTipoDocumento.SelectedValue == "03")
                 {
                     lblCAcceso.Text = claveAccesoLiq();
-                    f.numAutorización = "0";
+                    f.numAutorizaciÃ³n = "0";
                 }
                 else
                 {
-                    f.numAutorización = txtAutorizacion.Text;
+                    f.numAutorizaciÃ³n = txtAutorizacion.Text;
                 }
                 f.codClave = lblCAcceso.Text;
                 f.tiempoCredito = v.validaNumInt(txtDiasPlazo.Text);
@@ -1191,8 +1204,8 @@ namespace AspxMvc.Compras
                         {
                             mensaje = "Estimado(a) cliente,</br>";
                             mensaje += txtNombre.Text + "</br>";
-                            mensaje += "Gracias por preferirnos, adjunto encontrará su factura electrónica generado exitosamente (archivo .XML y .PDF)</br>";
-                            mensaje += "No. " + txtSerie.Text + "-" + txtNumDocumento.Text + " No. autorización: " + respuesta.NumeroAutorizacion + " Fecha autorización: " + respuesta.FechaAutorizacion + "</br>";
+                            mensaje += "Gracias por preferirnos, adjunto encontrarï¿½ su factura electrï¿½nica generado exitosamente (archivo .XML y .PDF)</br>";
+                            mensaje += "No. " + txtSerie.Text + "-" + txtNumDocumento.Text + " No. autorizaciï¿½n: " + respuesta.NumeroAutorizacion + " Fecha autorizaciï¿½n: " + respuesta.FechaAutorizacion + "</br>";
                             mensaje += "Recuerde que este documento digital tiene validez tributaria, por lo que le sugerimos conservarlo para los fines fiscales pertinentes.</br>";
                             mensaje += "Saludos Cordiales.";
                             lblEstadoFactura.Text = "S";
@@ -1204,8 +1217,8 @@ namespace AspxMvc.Compras
                     {
                         mensaje = "Estimado(a) cliente,</br>";
                         mensaje += txtNombre.Text + "</br>";
-                        mensaje += "Gracias por preferirnos, adjunto encontrará su factura electrónica generado exitosamente (archivo .XML y .PDF)</br>";
-                        mensaje += "No. " + txtSerie.Text + "-" + txtNumDocumento.Text + " No. autorización: " + m.autorizacion + " Fecha autorización: " + m.fecha + "</br>";
+                        mensaje += "Gracias por preferirnos, adjunto encontrarï¿½ su factura electrï¿½nica generado exitosamente (archivo .XML y .PDF)</br>";
+                        mensaje += "No. " + txtSerie.Text + "-" + txtNumDocumento.Text + " No. autorizaciï¿½n: " + m.autorizacion + " Fecha autorizaciï¿½n: " + m.fecha + "</br>";
                         mensaje += "Recuerde que este documento digital tiene validez tributaria, por lo que le sugerimos conservarlo para los fines fiscales pertinentes.</br>";
                         mensaje += "Saludos Cordiales.";
                         lblEstadoFactura.Text = "S";
@@ -1219,7 +1232,7 @@ namespace AspxMvc.Compras
                 {
                     string mens = ex.Message;
                     actualizaEstadoFac("errorFirma", codFac, "I", m.mensaje, "", "");
-                    ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Sri no devolvió respuesta, la liquidación se generó localmente, porfavor verifique el inconveniente y vuela a enviarla desde consulta liquidaciones, si el inconveniente continúa, comuníquese con el administrador del sistema');", true);
+                    ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Sri no devolviï¿½ respuesta, la liquidaciï¿½n se generï¿½ localmente, porfavor verifique el inconveniente y vuela a enviarla desde consulta liquidaciones, si el inconveniente continï¿½a, comunï¿½quese con el administrador del sistema');", true);
                     lblEstadoFactura.Text = "N";
                     return;
                 }
@@ -1235,7 +1248,7 @@ namespace AspxMvc.Compras
                 try
                 {
                     Clases.EnvioEmail email = new Clases.EnvioEmail();
-                    email.EnviarMail(txtCorreo.Text, "", "Liquidación Electrónica Números Asesores", mensaje, Server.MapPath(@"\archivosFirmados\" + nombreArchivoLiq()), Server.MapPath(@"\rideDoc\" + nombreArchivoRidePdf()), codFac, "factura", Server.MapPath(@"\archivosAutorizados\" + nombreArchivoLiq()));
+                    email.EnviarMail(txtCorreo.Text, "", "Liquidaciï¿½n Electrï¿½nica Nï¿½meros Asesores", mensaje, Server.MapPath(@"\archivosFirmados\" + nombreArchivoLiq()), Server.MapPath(@"\rideDoc\" + nombreArchivoRidePdf()), codFac, "factura", Server.MapPath(@"\archivosAutorizados\" + nombreArchivoLiq()));
 
                 }
                 catch (Exception ex)
@@ -1252,7 +1265,7 @@ namespace AspxMvc.Compras
             f = db.COMPRASFACTURA.Single(a => a.codFactura == codFactura);
             f.autorizado = estado;
             f.mensaje = mensaje;
-            f.numAutorización = numAtorizacion;
+            f.numAutorizaciÃ³n = numAtorizacion;
             f.fechaAutoSRI = fechaAutorizacionSRI;
             f.estadoEnvioSRI = estadoEnvAut;
             db.SaveChanges();
@@ -1528,7 +1541,7 @@ namespace AspxMvc.Compras
                     valorHaber = 0;
                     if (a.GrabaAsientoTransaccional(numFac, fechaAsiento, cuentaDebe, concepto, p.ruc, "Factura", "Compras", "", db, valorDebe, valorHaber, v.validaNumInt(c.codClientes.ToString()), 0, numAsiento, 0, 0, idEmpresa, 0, 0, "") == "Error")
                     {
-                        scriptext = "alert('Error, la transacción no se realizó. Inténtelo nuevamente o comuníquese con sistemas..!!!');";
+                        scriptext = "alert('Error, la transacciï¿½n no se realizï¿½. Intï¿½ntelo nuevamente o comunï¿½quese con sistemas..!!!');";
                         ScriptManager.RegisterClientScriptBlock(Page, typeof(Page), "mensaje", scriptext, true);
                         return;
                     }
@@ -1552,7 +1565,7 @@ namespace AspxMvc.Compras
                     valorHaber = 0;
                     if (a.GrabaAsientoTransaccional(numFac, fechaAsiento, cuentaDebe, concepto, p.ruc, "Factura", "Compras", "", db, valorDebe, valorHaber, v.validaNumInt(c.codClientes.ToString()), 0, numAsiento, 0, 0, idEmpresa, 0, 0, "") == "Error")
                     {
-                        scriptext = "alert('Error, la transacción no se realizó. Inténtelo nuevamente o comuníquese con sistemas..!!!');";
+                        scriptext = "alert('Error, la transacciï¿½n no se realizï¿½. Intï¿½ntelo nuevamente o comunï¿½quese con sistemas..!!!');";
                         ScriptManager.RegisterClientScriptBlock(Page, typeof(Page), "mensaje", scriptext, true);
                         return;
                     }
@@ -1565,7 +1578,7 @@ namespace AspxMvc.Compras
                         valorHaber = 0;
                         if (a.GrabaAsientoTransaccional(numFac, fechaAsiento, cuentaDebe, concepto, txtTIdentificacion.Text, "Factura", "Compras", "", db, valorDebe, valorHaber, v.validaNumInt(c.codClientes.ToString()), 0, numAsiento, 0, 0, idEmpresa, 0, 0, "") == "Error")
                         {
-                            scriptext = "alert('Error, la transacción no se realizó. Inténtelo nuevamente o comuníquese con sistemas..!!!');";
+                            scriptext = "alert('Error, la transacciï¿½n no se realizï¿½. Intï¿½ntelo nuevamente o comunï¿½quese con sistemas..!!!');";
                             ScriptManager.RegisterClientScriptBlock(Page, typeof(Page), "mensaje", scriptext, true);
                             return;
                         }
@@ -1585,7 +1598,7 @@ namespace AspxMvc.Compras
                 valorHaber = v.validaNum(txtSTSImpuesto.Text);
                 if (a.GrabaAsientoTransaccional(numFac, fechaAsiento, cuentaHaber, concepto, p.ruc, "Factura", "Compras", "", db, valorDebe, valorHaber, v.validaNumInt(c.codClientes.ToString()), 0, numAsiento, 0, 0, idEmpresa, 0, 0, "") == "Error")
                 {
-                    scriptext = "alert('Error, la transacción no se realizó. Inténtelo nuevamente o comuníquese con sistemas..!!!');";
+                    scriptext = "alert('Error, la transacciï¿½n no se realizï¿½. Intï¿½ntelo nuevamente o comunï¿½quese con sistemas..!!!');";
                     ScriptManager.RegisterClientScriptBlock(Page, typeof(Page), "mensaje", scriptext, true);
                     return;
                 }
@@ -1618,7 +1631,7 @@ namespace AspxMvc.Compras
         public DataTable TablaIvaDesglose()
         {
             DataTable dt = new DataTable();
-            dt.Columns.Add("Código", typeof(string));
+            dt.Columns.Add("Cï¿½digo", typeof(string));
             dt.Columns.Add("Concepto", typeof(string));
             dt.Columns.Add("Valor", typeof(string));
             return dt;
@@ -1626,7 +1639,7 @@ namespace AspxMvc.Compras
         public DataTable TablaRet()
         {
             DataTable dt = new DataTable();
-            dt.Columns.Add("Código", typeof(string));
+            dt.Columns.Add("Cï¿½digo", typeof(string));
             dt.Columns.Add("Base Parcial", typeof(string));
             dt.Columns.Add("Porcentaje", typeof(string));
             dt.Columns.Add("Detalle", typeof(string));
@@ -1636,7 +1649,7 @@ namespace AspxMvc.Compras
         public DataTable TablaCuotas()
         {
             DataTable dt = new DataTable();
-            dt.Columns.Add("Nº Cuota", typeof(string));
+            dt.Columns.Add("Nï¿½ Cuota", typeof(string));
             dt.Columns.Add("Fecha Pago", typeof(string));
             dt.Columns.Add("Valor", typeof(string));
             return dt;
@@ -1649,7 +1662,7 @@ namespace AspxMvc.Compras
                 dt = TablaCuotas();
                 DataRow Row1;
                 Row1 = dt.NewRow();
-                Row1["Nº Cuota"] = numCuota;
+                Row1["Nï¿½ Cuota"] = numCuota;
                 Row1["Fecha Pago"] = fecha;
                 Row1["Valor"] = valor;
                 dt.Rows.Add(Row1);
@@ -1660,7 +1673,7 @@ namespace AspxMvc.Compras
             {
                 DataRow Row1;
                 Row1 = dt.NewRow();
-                Row1["Nº Cuota"] = numCuota;
+                Row1["Nï¿½ Cuota"] = numCuota;
                 Row1["Fecha Pago"] = fecha;
                 Row1["Valor"] = valor;
                 dt.Rows.Add(Row1);
@@ -1675,7 +1688,7 @@ namespace AspxMvc.Compras
                 dt = TablaRet();
                 DataRow Row1;
                 Row1 = dt.NewRow();
-                Row1["Código"] = codigo;
+                Row1["Cï¿½digo"] = codigo;
                 Row1["Base Parcial"] = baseP;
                 Row1["Porcentaje"] = porcentaje;
                 Row1["Detalle"] = detalle;
@@ -1688,7 +1701,7 @@ namespace AspxMvc.Compras
             {
                 DataRow Row1;
                 Row1 = dt.NewRow();
-                Row1["Código"] = codigo;
+                Row1["Cï¿½digo"] = codigo;
                 Row1["Base Parcial"] = baseP;
                 Row1["Porcentaje"] = porcentaje;
                 Row1["Detalle"] = detalle;
@@ -1705,7 +1718,7 @@ namespace AspxMvc.Compras
                 dt = TablaIvaDesglose();
                 DataRow Row1;
                 Row1 = dt.NewRow();
-                Row1["Código"] = codigo;
+                Row1["Cï¿½digo"] = codigo;
                 Row1["Concepto"] = concepto;
                 Row1["Valor"] = valor;
                 dt.Rows.Add(Row1);
@@ -1716,7 +1729,7 @@ namespace AspxMvc.Compras
             {
                 DataRow Row1;
                 Row1 = dt.NewRow();
-                Row1["Código"] = codigo;
+                Row1["Cï¿½digo"] = codigo;
                 Row1["Concepto"] = concepto;
                 Row1["Valor"] = valor;
                 dt.Rows.Add(Row1);
@@ -1763,7 +1776,7 @@ namespace AspxMvc.Compras
             {
                 res += v.validaNum(grdCuotas.Items[i].Cells[5].Text);
             }
-            //sumar el valor de la retención nueva para el cálculo de las cuotas
+            //sumar el valor de la retenciï¿½n nueva para el cï¿½lculo de las cuotas
             //for (int i = 0; i < grdRete.Items.Count; i++)
             //{
             //    rete += v.validaNum(grdRete.Items[i].Cells[7].Text);
@@ -1997,7 +2010,7 @@ namespace AspxMvc.Compras
             }
             else
             {
-                ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Ingrese una clave válida');", true);
+                ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Ingrese una clave vï¿½lida');", true);
 
             }
         }
@@ -2721,7 +2734,7 @@ namespace AspxMvc.Compras
         {
             if (ddlClasificacion.SelectedIndex == 0)
             {
-                ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Ingrese clasificación');", true);
+                ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Ingrese clasificaciï¿½n');", true);
                 string script = "function f(){$find(\"" + rdwNoHomologados.ClientID + "\").show(); Sys.Application.remove_load(f);}Sys.Application.add_load(f);";
                 ScriptManager.RegisterStartupScript(Page, Page.GetType(), "key", script, true);
                 return;
@@ -2830,12 +2843,12 @@ namespace AspxMvc.Compras
         {
             try
             {
-                var t = db.PRODUCTOTIPO.Where(a => a.estado == "S").OrderBy(a => a.descripción).ToList();
-                ddlClasificacion.DataTextField = "descripción";
+                var t = db.PRODUCTOTIPO.Where(a => a.estado == "S").OrderBy(a => a.descripciÃ³n).ToList();
+                ddlClasificacion.DataTextField = "descripciÃ³n";
                 ddlClasificacion.DataValueField = "idtipoProducto";
                 ddlClasificacion.DataSource = t;
                 ddlClasificacion.DataBind();
-                ddlClasificacion.Items.Insert(0, "Seleccione Clasificación");
+                ddlClasificacion.Items.Insert(0, "Seleccione Clasificaciï¿½n");
                 if (ddlClasificacion.Items.Count == 1)
                 {
                     ddlClasificacion.Enabled = false;
@@ -2877,7 +2890,7 @@ namespace AspxMvc.Compras
             ddlSubClasificacion.DataValueField = "idsubTipo";
             ddlSubClasificacion.DataSource = db.PRODUCTOSUBTIPO.Where(a => a.estado == "S" && a.idTipoProducto == idClasificacion).OrderBy(a => a.descripcion).ToList();
             ddlSubClasificacion.DataBind();
-            ddlSubClasificacion.Items.Insert(0, "Seleccione Subclasificación");
+            ddlSubClasificacion.Items.Insert(0, "Seleccione Subclasificaciï¿½n");
             if (ddlSubClasificacion.Items.Count == 1)
             {
                 ddlSubClasificacion.Enabled = false;
@@ -2895,7 +2908,7 @@ namespace AspxMvc.Compras
         {
             if (txtRazon.Text.Trim() == "")
             {
-                ScriptManager.RegisterStartupScript(Page, GetType(), "mensaje", "alert('Ingrese Razón Social');", true);
+                ScriptManager.RegisterStartupScript(Page, GetType(), "mensaje", "alert('Ingrese Razï¿½n Social');", true);
                 return;
             }
             if (v.validaNumInt(lblIdCliente.Text) == 0)
@@ -2947,7 +2960,7 @@ namespace AspxMvc.Compras
             }
             else
             {
-                ScriptManager.RegisterStartupScript(Page, GetType(), "mensaje", "alert('Error de conexión. inténtelo mas tarde. Si el problema continua comuníquese con Enlace Central - www.enlacecentral.net');", true);
+                ScriptManager.RegisterStartupScript(Page, GetType(), "mensaje", "alert('Error de conexiï¿½n. intï¿½ntelo mas tarde. Si el problema continua comunï¿½quese con Enlace Central - www.enlacecentral.net');", true);
             }
         }
         protected Boolean grabaProv()
@@ -2998,7 +3011,7 @@ namespace AspxMvc.Compras
         {
             if (txtBanco.Text.Trim() == "")
             {
-                ScriptManager.RegisterStartupScript(Page, GetType(), "mensaje", "alert('Ingrese una descripción');", true);
+                ScriptManager.RegisterStartupScript(Page, GetType(), "mensaje", "alert('Ingrese una descripciÃ³n');", true);
                 return;
             }
             int idEmpresa = (int)Session["idEmpresa"];
@@ -3096,7 +3109,7 @@ namespace AspxMvc.Compras
                 if (e.Row.RowType == DataControlRowType.DataRow)
                 {
                     LinkButton ctrlEliminar = (LinkButton)e.Row.Cells[0].Controls[0];
-                    ctrlEliminar.OnClientClick = "return confirm('¿Esta seguro de eliminar este registro?');";
+                    ctrlEliminar.OnClientClick = "return confirm('ï¿½Esta seguro de eliminar este registro?');";
                 }
             }
             catch
@@ -3163,20 +3176,20 @@ namespace AspxMvc.Compras
             //}
             if (radAutoComplete1.Entries.Count == 0)
             {
-                string scriptext = "alert('por favor añadir retención');";
+                string scriptext = "alert('por favor aï¿½adir retenciï¿½n');";
                 ScriptManager.RegisterClientScriptBlock(Page, typeof(Page), "mensaje", scriptext, true);
                 return;
             }
 
             if (decimal.Parse(txtValor.Text) == 0)
             {
-                string scriptext = "alert('por favor añadir valor');";
+                string scriptext = "alert('por favor aï¿½adir valor');";
                 ScriptManager.RegisterClientScriptBlock(Page, typeof(Page), "mensaje", scriptext, true);
                 return;
             }
             if (txtFecha.SelectedDate == null)
             {
-                string scriptext = "alert('por favor ingrese fecha de retención');";
+                string scriptext = "alert('por favor ingrese fecha de retenciï¿½n');";
                 ScriptManager.RegisterClientScriptBlock(Page, typeof(Page), "mensaje", scriptext, true);
                 return;
             }
@@ -3206,14 +3219,14 @@ namespace AspxMvc.Compras
             var db = new Datos.DB_9AE444_facturacionAvEntities();
             if (radAutoComplete1.Entries.Count == 0)
             {
-                string scriptext = "alert('por favor añadir cuenta contable');";
+                string scriptext = "alert('por favor aï¿½adir cuenta contable');";
                 ScriptManager.RegisterClientScriptBlock(Page, typeof(Page), "mensaje", scriptext, true);
                 return false;
             }
 
             if (decimal.Parse(txtValor.Text) == 0)
             {
-                string scriptext = "alert('por favor añadir valor');";
+                string scriptext = "alert('por favor aï¿½adir valor');";
                 ScriptManager.RegisterClientScriptBlock(Page, typeof(Page), "mensaje", scriptext, true);
                 return false;
             }
@@ -3267,7 +3280,7 @@ namespace AspxMvc.Compras
                     valorHaber = decimal.Round(Convert.ToDecimal(relacionERP.rt1_por) / 100 * Convert.ToDecimal(txtValor.Text), 2);
                     if (a.GrabaAsientoTransaccional(numFac, fechaAsiento, cuentaHaber, concepto, p.ruc, "Retencion", "Compras", "", db, valorDebe, valorHaber, v.validaNumInt(c.codClientes.ToString()), 0, numAsiento, v.validaNum(txtValor.Text), idRet, idEmpresa, 0, 0, "") == "Error")
                     {
-                        scriptext = "alert('Error, la transacción no se realizó. Inténtelo nuevamente o comuníquese con sistemas..!!!');";
+                        scriptext = "alert('Error, la transacciï¿½n no se realizï¿½. Intï¿½ntelo nuevamente o comunï¿½quese con sistemas..!!!');";
                         ScriptManager.RegisterClientScriptBlock(Page, typeof(Page), "mensaje", scriptext, true);
                         return;
                     }
@@ -3298,8 +3311,8 @@ namespace AspxMvc.Compras
                 {
                     if (iva > 0m)
                     {
-                        consulta = "SELECT SUM(BASE) FROM COMPRASRETVALOR WHERE idcompra = '" + lblidFactura.Text + "' and tipo = 'IVA' ";
-                        DataSet dsDatos = sql.EjecutarConsulta(consulta, null);
+                        consulta = "SELECT SUM(BASE) FROM COMPRASRETVALOR WHERE idcompra = @idcompra and tipo = 'IVA' ";
+                        DataSet dsDatos = sql.EjecutarConsulta(consulta, new SqlParameter[] { new SqlParameter("@idcompra", lblidFactura.Text) });
                         if (dsDatos.Tables[0].Rows.Count > 0)
                         {
                             var dt = dsDatos.Tables[0];
@@ -3313,8 +3326,8 @@ namespace AspxMvc.Compras
                 }
                 if (tipo == "RENTA")
                 {
-                    consulta = "SELECT SUM(BASE) FROM COMPRASRETVALOR WHERE idcompra = '" + lblidFactura.Text + "' and tipo = 'RENTA' ";
-                    DataSet dsDatos1 = sql.EjecutarConsulta(consulta, null);
+                    consulta = "SELECT SUM(BASE) FROM COMPRASRETVALOR WHERE idcompra = @idcompra and tipo = 'RENTA' ";
+                    DataSet dsDatos1 = sql.EjecutarConsulta(consulta, new SqlParameter[] { new SqlParameter("@idcompra", lblidFactura.Text) });
                     if (dsDatos1.Tables[0].Rows.Count > 0)
                     {
                         var dt = dsDatos1.Tables[0];
@@ -3366,8 +3379,8 @@ namespace AspxMvc.Compras
             lblDesglose.Text = "";
             decimal suma = 0;
             decimal iva = v.validaNum(lblValorIVA.Text);
-            consulta = "SELECT SUM(BASE) FROM COMPRASDESGLOSEIVAVALOR WHERE idcompra = '" + lblidFactura.Text + "'";
-            DataSet dsDatos1 = sql.EjecutarConsulta(consulta, null);
+            consulta = "SELECT SUM(BASE) FROM COMPRASDESGLOSEIVAVALOR WHERE idcompra = @idcompra";
+            DataSet dsDatos1 = sql.EjecutarConsulta(consulta, new SqlParameter[] { new SqlParameter("@idcompra", lblidFactura.Text) });
             if (dsDatos1.Tables[0].Rows.Count > 0)
             {
                 var dt = dsDatos1.Tables[0];
@@ -3442,13 +3455,13 @@ namespace AspxMvc.Compras
                 }
                 if (fechaDesde.SelectedDate is null)
                 {
-                    scriptext = "alert('Ingrese desde que fecha se realizará la consulta..!!!');";
+                    scriptext = "alert('Ingrese desde que fecha se realizarï¿½ la consulta..!!!');";
                     ScriptManager.RegisterClientScriptBlock(Page, typeof(Page), "mensaje", scriptext, true);
                     return;
                 }
                 if (fechaHasta.SelectedDate is null)
                 {
-                    scriptext = "alert('Ingrese hasta que fecha se realizará la consulta..!!!');";
+                    scriptext = "alert('Ingrese hasta que fecha se realizarï¿½ la consulta..!!!');";
                     ScriptManager.RegisterClientScriptBlock(Page, typeof(Page), "mensaje", scriptext, true);
                     return;
                 }
@@ -3552,15 +3565,21 @@ namespace AspxMvc.Compras
         {
             if (chkRenta.Checked == true && chkIva.Checked == false)
             {
-                SqlDataSource4.SelectCommand = "SELECT COMPRASRETPARAMETROS.RT1_ID, RT1_DES FROM COMPRASRETPARAMETROS WHERE rt1_condt + ' ' + rt1_des like '%" + e.FilterString + "%' and RT1_EST = 'S' and rt1_tipo = 'RENTA'";
+                SqlDataSource4.SelectCommand = "SELECT COMPRASRETPARAMETROS.RT1_ID, RT1_DES FROM COMPRASRETPARAMETROS WHERE rt1_condt + ' ' + rt1_des like @filtro and RT1_EST = 'S' and rt1_tipo = 'RENTA'";
+                SqlDataSource4.SelectParameters.Clear();
+                SqlDataSource4.SelectParameters.Add("filtro", "%" + e.FilterString + "%");
                 return;
             }
             if (chkIva.Checked == true && chkRenta.Checked == false)
             {
-                SqlDataSource4.SelectCommand = "SELECT COMPRASRETPARAMETROS.RT1_ID, RT1_DES FROM COMPRASRETPARAMETROS WHERE rt1_condt + ' ' + rt1_des like '%" + e.FilterString + "%' and RT1_EST = 'S' and rt1_tipo = 'IVA'";
+                SqlDataSource4.SelectCommand = "SELECT COMPRASRETPARAMETROS.RT1_ID, RT1_DES FROM COMPRASRETPARAMETROS WHERE rt1_condt + ' ' + rt1_des like @filtro and RT1_EST = 'S' and rt1_tipo = 'IVA'";
+                SqlDataSource4.SelectParameters.Clear();
+                SqlDataSource4.SelectParameters.Add("filtro", "%" + e.FilterString + "%");
                 return;
             }
-            SqlDataSource4.SelectCommand = "SELECT COMPRASRETPARAMETROS.RT1_ID, RT1_DES FROM COMPRASRETPARAMETROS WHERE rt1_condt + ' ' + rt1_des like '%" + e.FilterString + "%' and RT1_EST = 'S'";
+            SqlDataSource4.SelectCommand = "SELECT COMPRASRETPARAMETROS.RT1_ID, RT1_DES FROM COMPRASRETPARAMETROS WHERE rt1_condt + ' ' + rt1_des like @filtro and RT1_EST = 'S'";
+            SqlDataSource4.SelectParameters.Clear();
+            SqlDataSource4.SelectParameters.Add("filtro", "%" + e.FilterString + "%");
 
         }
 
@@ -3622,7 +3641,7 @@ namespace AspxMvc.Compras
         {
             if (RadGridRetenciones.Items.Count == 0)
             {
-                ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Ingrese retención');", true);
+                ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Ingrese retenciï¿½n');", true);
                 return;
             }
             if (lblEstadoSRI.Text != "S")
@@ -3651,14 +3670,14 @@ namespace AspxMvc.Compras
                     if (m.estado == "errorFirma")
                     {
                         actualizaEstadoRet("errorFirma", idRete, "I", m.mensaje, "", "");
-                        ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Error al firmar archivo XML: " + m.mensaje + ", porfavor porfavor verifique el inconveniente y vuela a enviar la Retención desde consulta Retención.');", true);
+                        ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Error al firmar archivo XML: " + m.mensaje + ", porfavor porfavor verifique el inconveniente y vuela a enviar la Retenciï¿½n desde consulta Retenciï¿½n.');", true);
                         txtNroComprob.Text = devuelveNum();
                         return;
                     }
                     if (m.estado == "I")
                     {
                         actualizaEstadoRet(m.estado, idRete, "I", m.mensaje, "", "");
-                        ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Error al enviar archivo XML: " + m.mensaje + ", porfavor verifique el inconveniente y vuela a enviar la Retención desde consulta Retención.');", true);
+                        ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Error al enviar archivo XML: " + m.mensaje + ", porfavor verifique el inconveniente y vuela a enviar la Retenciï¿½n desde consulta Retenciï¿½n.');", true);
                         txtNroComprob.Text = devuelveNum();
                         return;
                     }
@@ -3674,7 +3693,7 @@ namespace AspxMvc.Compras
                         if (respuesta.Estado != "AUTORIZADO")
                         {
                             actualizaEstadoRet(m.estado, idRete, "N", m.mensaje, "", m.fecha);
-                            ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Error al autorizar archivo XML: " + m.mensaje + ", porfavor verifique el inconveniente y vuela a enviar la Retención desde consulta Retención.');", true);
+                            ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Error al autorizar archivo XML: " + m.mensaje + ", porfavor verifique el inconveniente y vuela a enviar la Retenciï¿½n desde consulta Retenciï¿½n.');", true);
                             txtNroComprob.Text = devuelveNum();
                             return;
                         }
@@ -3682,10 +3701,10 @@ namespace AspxMvc.Compras
                         {
                             mensaje = "Estimado(a) cliente,</br>";
                             mensaje += cli.nombre + "</br>";
-                            mensaje += "Gracias por preferirnos, adjunto encontrará su retención electrónica generada exitosamente (archivo .XML y .PDF)</br>";
-                            mensaje += "No. " + lblSerie.Text + "-" + txtNroComprob.Text + " No. autorización: " + respuesta.NumeroAutorizacion + " Fecha autorización: " + respuesta.FechaAutorizacion + "</br>";
+                            mensaje += "Gracias por preferirnos, adjunto encontrarï¿½ su retenciï¿½n electrï¿½nica generada exitosamente (archivo .XML y .PDF)</br>";
+                            mensaje += "No. " + lblSerie.Text + "-" + txtNroComprob.Text + " No. autorizaciï¿½n: " + respuesta.NumeroAutorizacion + " Fecha autorizaciï¿½n: " + respuesta.FechaAutorizacion + "</br>";
                             mensaje += "Recuerde que este documento digital tiene validez tributaria, por lo que le sugerimos conservarlo para los fines fiscales pertinentes.</br>";
-                            //mensaje += "Si requiere actualizar su correo electrónico para recepción de este documento por favor actualice sus datos al siguiente numero +593 2 3350355 o correo contabilidad@bsd.com.ec</br>";
+                            //mensaje += "Si requiere actualizar su correo electrï¿½nico para recepciï¿½n de este documento por favor actualice sus datos al siguiente numero +593 2 3350355 o correo contabilidad@bsd.com.ec</br>";
                             mensaje += "Saludos Cordiales.";
                             actualizaEstadoRet("ok", idRete, "S", respuesta.Estado, respuesta.NumeroAutorizacion, respuesta.FechaAutorizacion);
                         }
@@ -3694,10 +3713,10 @@ namespace AspxMvc.Compras
                     {
                         mensaje = "Estimado(a) cliente,</br>";
                         mensaje += cli.nombre + "</br>";
-                        mensaje += "Gracias por preferirnos, adjunto encontrará su retención electrónica generada exitosamente (archivo .XML y .PDF)</br>";
-                        mensaje += "No. " + lblSerie.Text + "-" + txtNroComprob.Text + " No. autorización: " + m.autorizacion + " Fecha autorización: " + m.fecha + "</br>";
+                        mensaje += "Gracias por preferirnos, adjunto encontrarï¿½ su retenciï¿½n electrï¿½nica generada exitosamente (archivo .XML y .PDF)</br>";
+                        mensaje += "No. " + lblSerie.Text + "-" + txtNroComprob.Text + " No. autorizaciï¿½n: " + m.autorizacion + " Fecha autorizaciï¿½n: " + m.fecha + "</br>";
                         mensaje += "Recuerde que este documento digital tiene validez tributaria, por lo que le sugerimos conservarlo para los fines fiscales pertinentes.</br>";
-                        //mensaje += "Si requiere actualizar su correo electrónico para recepción de este documento por favor actualice sus datos al siguiente numero +593 2 3350355 o correo contabilidad@bsd.com.ec</br>";
+                        //mensaje += "Si requiere actualizar su correo electrï¿½nico para recepciï¿½n de este documento por favor actualice sus datos al siguiente numero +593 2 3350355 o correo contabilidad@bsd.com.ec</br>";
                         mensaje += "Saludos Cordiales.";
                         actualizaEstadoRet("ok", idRete, "S", m.estado, m.autorizacion, m.fecha);
                     }
@@ -3706,7 +3725,7 @@ namespace AspxMvc.Compras
                 catch
                 {
                     actualizaEstadoRet("errorFirma", idRete, "I", m.mensaje, "", "");
-                    ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Sri no devolvió respuesta, la Retención se generó localmente, porfavor verifique el inconveniente y vuela a enviarla desde consulta Retención, si el inconveniente continúa, comuníquese con el administrador del sistema');", true);
+                    ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Sri no devolviï¿½ respuesta, la Retenciï¿½n se generï¿½ localmente, porfavor verifique el inconveniente y vuela a enviarla desde consulta Retenciï¿½n, si el inconveniente continï¿½a, comunï¿½quese con el administrador del sistema');", true);
 
                     txtNroComprob.Text = devuelveNum();
                     return;
@@ -3715,7 +3734,7 @@ namespace AspxMvc.Compras
                 //try
                 //{
                 //    Clases.EnvioEmail email = new Clases.EnvioEmail();
-                //    email.EnviarMail(cli.email, "", "Retención Electrónica WodyPallets", "Muchas gracias por confiar en nosotros", Server.MapPath(@"\archivosFirmados\" + nombreArchivo()), Server.MapPath(@"\rideDoc\" + nombreArchivoRide()), idRete, "retencion", Server.MapPath(@"\archivosAutorizados\" + nombreArchivo()));
+                //    email.EnviarMail(cli.email, "", "Retenciï¿½n Electrï¿½nica WodyPallets", "Muchas gracias por confiar en nosotros", Server.MapPath(@"\archivosFirmados\" + nombreArchivo()), Server.MapPath(@"\rideDoc\" + nombreArchivoRide()), idRete, "retencion", Server.MapPath(@"\archivosAutorizados\" + nombreArchivo()));
 
                 //}
                 //catch
@@ -3724,13 +3743,13 @@ namespace AspxMvc.Compras
 
                 //}
                 txtNroComprob.Text = devuelveNum();
-                ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Retención generada');", true);
+                ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Retenciï¿½n generada');", true);
 
 
             }
             else
             {
-                ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Retención ya fue registrada en el SRI');", true);
+                ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Retenciï¿½n ya fue registrada en el SRI');", true);
             }
         }
         public void rideLiquidacion(int codFac)
@@ -3743,7 +3762,7 @@ namespace AspxMvc.Compras
             //using (Datasets.DsFacturas ds = new Datasets.DsFacturas())
             //{
             consulta = " SELECT     COMPRASFACTURA.codFactura, PROVEEDORES.nombre, COMPRASFACTURA.numFactura, COMPRASFACTURA.subtotal12, COMPRASFACTURA.subtotal0, COMPRASFACTURA.descuentos, COMPRASFACTURA.iva,";
-            consulta += " COMPRASFACTURA.subtotal, COMPRASFACTURA.valorTotal, COMPRASFACTURA.autorizado, COMPRASFACTURA.fchAutorizacion, COMPRASFACTURA.numAutorización, COMPRASFACTURA.noImp,";
+            consulta += " COMPRASFACTURA.subtotal, COMPRASFACTURA.valorTotal, COMPRASFACTURA.autorizado, COMPRASFACTURA.fchAutorizacion, COMPRASFACTURA.numAutorizaciÃ³n, COMPRASFACTURA.noImp,";
             consulta += " COMPRASFACTURA.exIva, COMPRASFACTURA.valorICE, PROVEEDORES.RUC, PROVEEDORES.direccion, PROVEEDORES.telefono, PROVEEDORES.EMAIL, PRODUCTO.CODIGO, ";
             consulta += " PRODUCTO.CODIGO_PRINCIPAL, PRODUCTO.NOMBRE, PRODUCTO.VALOR_UNITARIO, EMISOR.razonSocial, EMISOR.RUC, EMISOR.nomComercial, COMPRASFACTURA.serie,";
             consulta += " EMISOR.codPuntoEmision, EMISOR.TIPO_AMBIENTE, EMISOR.tipoEmision, EMISOR.codEstablecimiento, EMISOR.DIRECCION_MATRIZ,";
