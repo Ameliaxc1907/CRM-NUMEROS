@@ -75,6 +75,11 @@ namespace AspxMvc.GestionTributaria
                     pnlDetalle.Visible = pnlEnvio.Visible = true;
                     litProspecto.Text = Identificacion(fila["ruc"], fila["nombre"]);
                     litEstado.Text = "Nueva solicitud";
+                    int srvNuevo = fila.Table.Columns.Contains("ServicioPrincipalId") && fila["ServicioPrincipalId"] != DBNull.Value
+                        ? Convert.ToInt32(fila["ServicioPrincipalId"]) : 0;
+                    ViewState["ServicioPrincipalId"] = srvNuevo;
+                    ConfigurarPeriodosRentaEnvio(srvNuevo, null);
+                    ucAnalisisRentaPre.Ocultar();
                 }
                 else
                     CargarBandeja();
@@ -96,8 +101,12 @@ namespace AspxMvc.GestionTributaria
                 bool potencial = fila == null ? IdRuta("potencial") > 0 : (bool)fila["EsClientePotencial"];
                 int prospecto = fila == null ? IdRuta(potencial ? "potencial" : "prospecto") : (int)fila["ProspectoId"];
                 bool tieneAccesoSri = fila != null && (bool)fila["TieneSri"];
+                int srvEnvio = ViewState["ServicioPrincipalId"] is int sId ? sId : 0;
+                System.Collections.Generic.List<int> periodosRenta = null;
+                if (srvEnvio == OrdenesDevolucionesService.ServicioReclamoRentaEmpresasId && pnlRentaPeriodosEnvio.Visible)
+                    periodosRenta = LeerPeriodosRentaEnvio();
                 int solicitud = servicio.Enviar(prospecto, potencial, ddlTipo.SelectedValue, chkSri.Checked, txtUsuarioSri.Text, txtClaveSri.Text,
-                    fuDeclaraciones.PostedFiles, fuAdicionales.PostedFiles, id, VersionActual, tieneAccesoSri);
+                    fuDeclaraciones.PostedFiles, fuAdicionales.PostedFiles, id, VersionActual, tieneAccesoSri, periodosRenta);
                 Redirigir(Ruta("solicitud", solicitud));
             }
             catch (InvalidOperationException ex) { Mensaje(ex.Message, true); }
@@ -129,6 +138,30 @@ namespace AspxMvc.GestionTributaria
             rptAdjuntos.DataBind();
             CargarAcciones(fila);
             CargarResultado(fila, estado);
+            int srvId = fila.Table.Columns.Contains("ServicioPrincipalId") && fila["ServicioPrincipalId"] != DBNull.Value
+                ? Convert.ToInt32(fila["ServicioPrincipalId"]) : 0;
+            ViewState["ServicioPrincipalId"] = srvId;
+            if (srvId == OrdenesDevolucionesService.ServicioReclamoRentaEmpresasId)
+            {
+                var periodosRenta = ReclamoRentaPeriodosService.ObtenerPeriodosPreanalisis(id);
+                if (pnlEnvio.Visible)
+                    ConfigurarPeriodosRentaEnvio(srvId, periodosRenta);
+                int asignado = fila["AnalistaId"] == DBNull.Value ? 0 : (int)fila["AnalistaId"];
+                bool puedeEditar = servicio.EsAnalista && estado == "ASIGNADO" && asignado == usuarioId;
+                ucAnalisisRentaPre.Cargar(
+                    AnalisisDocumentalRentaService.OrigenPreanalisis,
+                    id,
+                    srvId,
+                    Convert.ToString(fila["ruc"]),
+                    Convert.ToString(fila["nombre"]),
+                    periodosRenta,
+                    !puedeEditar);
+            }
+            else
+            {
+                pnlRentaPeriodosEnvio.Visible = false;
+                ucAnalisisRentaPre.Ocultar();
+            }
         }
 
         private void CargarBandeja(int prospectoId = 0, bool potencial = false)
@@ -246,8 +279,20 @@ namespace AspxMvc.GestionTributaria
                 decimal valor;
                 decimal? importe = decimal.TryParse(txtValor.Text, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out valor)
                     ? (decimal?)valor : null;
-                servicio.RegistrarResultado(id, ddlResultado.SelectedValue, importe, LeerPeriodo(txtInicio.Text),
-                    LeerPeriodo(txtFin.Text), txtObservaciones.Text, VersionActual);
+                DateTime? inicio = LeerPeriodo(txtInicio.Text);
+                DateTime? fin = LeerPeriodo(txtFin.Text);
+                if (ddlResultado.SelectedValue == "FAVORABLE"
+                    && ViewState["ServicioPrincipalId"] is int srvRes && srvRes == OrdenesDevolucionesService.ServicioReclamoRentaEmpresasId
+                    && (!inicio.HasValue || !fin.HasValue))
+                {
+                    var periodosRes = ReclamoRentaPeriodosService.ObtenerPeriodosPreanalisis(id);
+                    if (periodosRes.Count > 0)
+                    {
+                        inicio = new DateTime(periodosRes[0], 1, 1);
+                        fin = new DateTime(periodosRes[periodosRes.Count - 1], 12, 1);
+                    }
+                }
+                servicio.RegistrarResultado(id, ddlResultado.SelectedValue, importe, inicio, fin, txtObservaciones.Text, VersionActual);
                 Redirigir(servicio.EsCoordinador || ddlResultado.SelectedValue != "INCOMPLETO"
                     ? Ruta("solicitud", id) : ResolveUrl("~/GestionTributaria/PreanalisisIvaProspectos.aspx"));
             }
@@ -263,6 +308,38 @@ namespace AspxMvc.GestionTributaria
                 Redirigir(Ruta("solicitud", id));
             }
             catch (InvalidOperationException ex) { Mensaje(ex.Message, true); }
+        }
+
+        private void ConfigurarPeriodosRentaEnvio(int servicioId, System.Collections.Generic.List<int> seleccionados)
+        {
+            if (pnlRentaPeriodosEnvio == null || cblRentaPeriodosEnvio == null) return;
+            bool esRentaEmp = servicioId == OrdenesDevolucionesService.ServicioReclamoRentaEmpresasId;
+            pnlRentaPeriodosEnvio.Visible = esRentaEmp;
+            if (!esRentaEmp) return;
+
+            cblRentaPeriodosEnvio.Items.Clear();
+            foreach (int anio in ReclamoRentaPeriodosService.ObtenerAniosDisponibles())
+            {
+                string s = anio.ToString(CultureInfo.InvariantCulture);
+                cblRentaPeriodosEnvio.Items.Add(new System.Web.UI.WebControls.ListItem(s, s)
+                {
+                    Selected = seleccionados != null && seleccionados.Contains(anio)
+                });
+            }
+        }
+
+        private System.Collections.Generic.List<int> LeerPeriodosRentaEnvio()
+        {
+            var raw = new System.Collections.Generic.List<int>();
+            if (cblRentaPeriodosEnvio != null)
+            {
+                foreach (System.Web.UI.WebControls.ListItem item in cblRentaPeriodosEnvio.Items)
+                {
+                    if (item.Selected && int.TryParse(item.Value, out int anio))
+                        raw.Add(anio);
+                }
+            }
+            return ReclamoRentaPeriodosService.ValidarYNormalizarPeriodos(raw);
         }
 
         private static DateTime? LeerPeriodo(string texto)

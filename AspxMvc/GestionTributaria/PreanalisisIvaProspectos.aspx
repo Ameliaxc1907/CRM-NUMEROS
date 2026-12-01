@@ -1,4 +1,5 @@
 <%@ Page Title="Preanálisis de IVA de prospectos" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="PreanalisisIvaProspectos.aspx.cs" Inherits="AspxMvc.GestionTributaria.PreanalisisIvaProspectos" Culture="es-EC" UICulture="es-EC" %>
+<%@ Register Src="~/GestionTributaria/AnalisisDocumentalRentaControl.ascx" TagPrefix="uc" TagName="AnalisisDocumentalRenta" %>
 
 <asp:Content ID="EstilosPreanalisis" ContentPlaceHolderID="head" runat="server">
     <link href="<%= ResolveUrl("~/Content/crm-preanalisis.css") %>" rel="stylesheet" />
@@ -123,6 +124,12 @@
                 <asp:Label ID="lblConectarHttps" runat="server" Visible="false" CssClass="crm-flow-help"
                     Text="Para utilizar credenciales del SRI, abra el CRM mediante HTTPS." />
 
+                <asp:Panel ID="pnlRentaPeriodosEnvio" runat="server" Visible="false" style="margin:10px 0;padding:10px;border:1px solid #bfdbfe;border-radius:8px;background:#f8fafc;">
+                    <div style="font-size:12px;font-weight:700;color:#0c4a6e;margin-bottom:6px;">Ejercicios fiscales solicitados — Reclamo de Renta Empresas *</div>
+                    <asp:CheckBoxList ID="cblRentaPeriodosEnvio" runat="server" RepeatDirection="Horizontal" RepeatLayout="Flow" />
+                    <p class="crm-flow-help" style="margin:4px 0 0 0;">Seleccione uno o varios años dentro de los últimos 3 años y el año actual.</p>
+                </asp:Panel>
+
                 <div class="pa-uploads">
                     <div class="pa-upload-head"><h3>Documentos para revisión</h3><p class="crm-flow-help">Hasta 8 MB en total por envío</p></div>
                     <div class="pa-fields pa-fields-two">
@@ -168,6 +175,8 @@
                     <div class="pa-metric"><span>Contraseña</span><strong><asp:Literal ID="litClaveSri" runat="server" Mode="Encode" /></strong></div>
                 </asp:Panel>
             </asp:Panel>
+
+            <uc:AnalisisDocumentalRenta ID="ucAnalisisRentaPre" runat="server" />
 
             <asp:Panel ID="pnlRegistroResultado" runat="server" Visible="false" CssClass="crm-flow-card pa-section pa-review">
                 <h2>Registrar resultado</h2>

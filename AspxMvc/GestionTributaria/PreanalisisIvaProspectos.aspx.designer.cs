@@ -23,6 +23,9 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.Button btnMarcarLeido;
         protected global::System.Web.UI.WebControls.Repeater rptAdjuntos;
         protected global::System.Web.UI.WebControls.Panel pnlEnvio;
+        protected global::System.Web.UI.WebControls.Panel pnlRentaPeriodosEnvio;
+        protected global::System.Web.UI.WebControls.CheckBoxList cblRentaPeriodosEnvio;
+        protected global::AspxMvc.GestionTributaria.AnalisisDocumentalRentaControl ucAnalisisRentaPre;
         protected global::System.Web.UI.WebControls.DropDownList ddlTipo;
         protected global::System.Web.UI.WebControls.Panel pnlCapturaSri;
         protected global::System.Web.UI.WebControls.CheckBox chkSri;

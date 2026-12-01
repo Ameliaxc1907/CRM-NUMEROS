@@ -1170,6 +1170,16 @@ namespace AspxMvc
                 if (txtProyeccionAnioFiscal != null && !txtProyeccionAnioFiscal.SelectedDate.HasValue)
                     txtProyeccionAnioFiscal.SelectedDate = new DateTime(datos.PeriodoFinal.Value.Year, 1, 1);
             }
+            if (EsServicioRentaSeleccionado() && hfRentaPeriodos != null && string.IsNullOrWhiteSpace(hfRentaPeriodos.Value))
+            {
+                var periodosPre = GestionTributaria.ReclamoRentaPeriodosService.ObtenerPeriodosPreanalisis(preanalisisId);
+                if (periodosPre.Count > 0)
+                {
+                    hfRentaPeriodos.Value = string.Join(",", periodosPre);
+                    if (txtProyeccionAnioFiscal != null)
+                        txtProyeccionAnioFiscal.SelectedDate = new DateTime(periodosPre[0], 1, 1);
+                }
+            }
 
             string descOportunidad = Convert.ToString(ViewState["OportunidadDescripcion"]).Trim();
             if (txtDetalle != null && string.IsNullOrWhiteSpace(txtDetalle.Text) && !string.IsNullOrWhiteSpace(descOportunidad))
@@ -4434,6 +4444,27 @@ namespace AspxMvc
             return fecha.HasValue && fecha.Value.Year >= 2000 && fecha.Value.Year <= 2100;
         }
 
+        private List<int> LeerPeriodosRentaSeleccionados()
+        {
+            var raw = new List<int>();
+            if (hfRentaPeriodos != null && !string.IsNullOrWhiteSpace(hfRentaPeriodos.Value))
+                raw.AddRange(GestionTributaria.ReclamoRentaPeriodosService.ParsearAnios(hfRentaPeriodos.Value));
+            else if (EsAnioFiscalValido(txtProyeccionAnioFiscal.SelectedDate))
+                raw.Add(txtProyeccionAnioFiscal.SelectedDate.Value.Year);
+            else if (Request != null && Request.Form != null && int.TryParse(Convert.ToString(Request.Form["pgFiscalYearSelect"]).Trim(), out int anioForm) && anioForm >= 2000)
+                raw.Add(anioForm);
+
+            return GestionTributaria.ReclamoRentaPeriodosService.ValidarYNormalizarPeriodos(raw);
+        }
+
+        private void GuardarPeriodosRentaVentaSiAplica(int ventaId, int servicioId, int usuarioId)
+        {
+            if (ventaId <= 0 || !GestionTributaria.OrdenesDevolucionesService.EsReclamoRentaId(servicioId))
+                return;
+            var periodos = LeerPeriodosRentaSeleccionados();
+            GestionTributaria.ReclamoRentaPeriodosService.GuardarPeriodosVenta(ventaId, periodos, usuarioId);
+        }
+
         private string LeerAnioFiscalSeleccionado()
         {
             DateTime? fecha = txtProyeccionAnioFiscal.SelectedDate;
@@ -4444,7 +4475,17 @@ namespace AspxMvc
 
         private void AplicarPeriodoVenta(Datos.GTCLIENTESSERVICIOS venta, bool soloCamposVisibles = false)
         {
-            if (UsaAnioFiscal(venta.idServicio.GetValueOrDefault()))
+            int servicioId = venta.idServicio.GetValueOrDefault();
+            if (GestionTributaria.OrdenesDevolucionesService.EsReclamoRentaId(servicioId))
+            {
+                var periodos = LeerPeriodosRentaSeleccionados();
+                venta.anio = periodos.First().ToString(CultureInfo.InvariantCulture);
+                venta.anioHasta = periodos.Count > 1 ? periodos.Last().ToString(CultureInfo.InvariantCulture) : null;
+                venta.mes = null;
+                venta.mesHasta = null;
+                return;
+            }
+            if (UsaAnioFiscal(servicioId))
             {
                 venta.anio = LeerAnioFiscalSeleccionado();
                 venta.mes = null;
@@ -4541,9 +4582,16 @@ namespace AspxMvc
                 calculoTotal();
             SincronizarAnioFiscalDesdeFormulario();
             SincronizarValoresRentaDesdeFormulario();
-            if (UsaAnioFiscal(v.validaNumInt(ddlServicios.SelectedValue)))
+            int idSrvPeriodo = v.validaNumInt(ddlServicios.SelectedValue);
+            if (UsaAnioFiscal(idSrvPeriodo))
             {
-                try { LeerAnioFiscalSeleccionado(); }
+                try
+                {
+                    if (GestionTributaria.OrdenesDevolucionesService.EsReclamoRentaId(idSrvPeriodo))
+                        LeerPeriodosRentaSeleccionados();
+                    else
+                        LeerAnioFiscalSeleccionado();
+                }
                 catch (InvalidOperationException ex) { mostrarMensaje(ex.Message); return false; }
             }
             if (string.IsNullOrWhiteSpace(ddlCondiciones.SelectedValue))
@@ -4858,6 +4906,7 @@ namespace AspxMvc
                 //}
                 grabaRequisitos(c.sec);
                 GuardarDocumentoDevolucionSiExiste(c.sec);
+                GuardarPeriodosRentaVentaSiAplica(c.sec, c.idServicio.GetValueOrDefault(), idUser);
                 string mensajeFlujoAnalisis = "Venta en flujo, Cliente: " + txtNombreC.Entries[0].Text + " valor: " + lblSaldo.Text + "";
                 if (estado == "Espera")
                 {
@@ -5907,6 +5956,7 @@ namespace AspxMvc
                 GuardarDatosRevisionVenta(c.sec);
                 grabaRequisitos(c.sec);
                 GuardarDocumentoDevolucionSiExiste(c.sec);
+                GuardarPeriodosRentaVentaSiAplica(c.sec, c.idServicio.GetValueOrDefault(), v.validaNumInt(Convert.ToString(Session["userId"])));
                 limpiarDespuesDeGuardar();
                 mostrarMensaje("TRANSACCI\u00d3N REGISTRADA");
                 return;
@@ -6202,6 +6252,7 @@ namespace AspxMvc
                         GuardarCantidadVenta(c.sec, cantidadVenta);
                         grabaRequisitos(c.sec);
                 GuardarDocumentoDevolucionSiExiste(c.sec);
+                GuardarPeriodosRentaVentaSiAplica(c.sec, c.idServicio.GetValueOrDefault(), idUser);
                     }
                 }
             }
@@ -6316,6 +6367,7 @@ namespace AspxMvc
                 GuardarDatosRevisionVenta(c.sec);
                 grabaRequisitos(c.sec);
                 GuardarDocumentoDevolucionSiExiste(c.sec);
+                GuardarPeriodosRentaVentaSiAplica(c.sec, c.idServicio.GetValueOrDefault(), v.validaNumInt(Convert.ToString(Session["userId"])));
                 limpiarDespuesDeGuardar();
                 mostrarMensaje("TRANSACCI\u00d3N ACTUALIZADA");
             }
@@ -6560,8 +6612,16 @@ namespace AspxMvc
 
                 if (EsServicioRentaSeleccionado())
                 {
-                    int ejercicio;
-                    if (int.TryParse(datos.AnioInicio, out ejercicio) && ejercicio >= 2000 && ejercicio <= 2100)
+                    var periodosExistentes = GestionTributaria.ReclamoRentaPeriodosService.ObtenerPeriodosVenta(ventaId);
+                    if (periodosExistentes.Count > 0)
+                    {
+                        if (hfRentaPeriodos != null)
+                            hfRentaPeriodos.Value = string.Join(",", periodosExistentes);
+                        txtProyeccionAnioFiscal.SelectedDate = new DateTime(periodosExistentes[0], 1, 1);
+                        divProyeccionAnioFiscal.Attributes["data-ejercicio-confirmado"] = periodosExistentes[0].ToString(CultureInfo.InvariantCulture);
+                        divProyeccionAnioFiscal.Attributes["data-ejercicios-confirmados"] = string.Join(",", periodosExistentes);
+                    }
+                    else if (int.TryParse(datos.AnioInicio, out int ejercicio) && ejercicio >= 2000 && ejercicio <= 2100)
                     {
                         txtProyeccionAnioFiscal.SelectedDate = new DateTime(ejercicio, 1, 1);
                         divProyeccionAnioFiscal.Attributes["data-ejercicio-confirmado"] = datos.AnioInicio;
@@ -6796,6 +6856,7 @@ namespace AspxMvc
                 mesHastaStr = datosPre.PeriodoFinal.Value.Month.ToString(CultureInfo.InvariantCulture);
             }
 
+            List<int> periodosRentaBorrador = null;
             DateTime fechaDesde;
             DateTime fechaHasta;
             if (esRetencionIva)
@@ -6811,17 +6872,26 @@ namespace AspxMvc
             }
             else
             {
-                int anioRenta = v.validaNumInt(anioHastaStr);
-                if (anioRenta <= 0) anioRenta = v.validaNumInt(anioInicioStr);
-                if (anioRenta <= 0 && txtProyeccionAnioFiscal != null && txtProyeccionAnioFiscal.SelectedDate.HasValue)
-                    anioRenta = txtProyeccionAnioFiscal.SelectedDate.Value.Year;
-                if (anioRenta <= 0) anioRenta = DateTime.Today.Year;
-                anioInicioStr = anioRenta.ToString(CultureInfo.InvariantCulture);
-                anioHastaStr = anioInicioStr;
+                var preList = GestionTributaria.ReclamoRentaPeriodosService.ObtenerPeriodosPreanalisis(preanalisisId);
+                if (preList.Count > 0)
+                    periodosRentaBorrador = GestionTributaria.ReclamoRentaPeriodosService.ValidarYNormalizarPeriodos(preList);
+                else if (hfRentaPeriodos != null && !string.IsNullOrWhiteSpace(hfRentaPeriodos.Value))
+                    periodosRentaBorrador = LeerPeriodosRentaSeleccionados();
+                else
+                {
+                    int anioRenta = v.validaNumInt(anioHastaStr);
+                    if (anioRenta <= 0) anioRenta = v.validaNumInt(anioInicioStr);
+                    if (anioRenta <= 0 && txtProyeccionAnioFiscal != null && txtProyeccionAnioFiscal.SelectedDate.HasValue)
+                        anioRenta = txtProyeccionAnioFiscal.SelectedDate.Value.Year;
+                    if (anioRenta <= 0) anioRenta = DateTime.Today.Year;
+                    periodosRentaBorrador = GestionTributaria.ReclamoRentaPeriodosService.ValidarYNormalizarPeriodos(new[] { anioRenta });
+                }
+                anioInicioStr = periodosRentaBorrador.First().ToString(CultureInfo.InvariantCulture);
+                anioHastaStr = periodosRentaBorrador.Last().ToString(CultureInfo.InvariantCulture);
                 mesInicioStr = "1";
                 mesHastaStr = "12";
-                fechaDesde = new DateTime(anioRenta, 1, 1);
-                fechaHasta = new DateTime(anioRenta, 12, 31);
+                fechaDesde = new DateTime(periodosRentaBorrador.First(), 1, 1);
+                fechaHasta = new DateTime(periodosRentaBorrador.Last(), 12, 31);
             }
 
             decimal valorReclamo = v.validaNum(txtValorReclamo != null ? txtValorReclamo.Text : "0");
@@ -6884,6 +6954,9 @@ namespace AspxMvc
 
                 var cn = (SqlConnection)contexto.Database.Connection;
                 var sqlTx = (SqlTransaction)tx.UnderlyingTransaction;
+
+                if (periodosRentaBorrador != null && periodosRentaBorrador.Count > 0)
+                    GestionTributaria.ReclamoRentaPeriodosService.GuardarPeriodosVenta(cn, sqlTx, ventaId, periodosRentaBorrador, usuarioId);
 
                 int ordenId;
                 using (var cmdOrden = new SqlCommand(@"

@@ -40,6 +40,7 @@ namespace AspxMvc.GestionTributaria
         protected Label lblLiqIvaTitulo, lblLiqIvaResumen, lblMsgModalLiqIva;
         protected TextBox txtCorreoLiqCliente, txtCorreoLiqCc, txtAsuntoLiqCliente, txtCuerpoLiqCliente, txtMotivoDevLiq, txtObsAceptacionLiq;
         protected HtmlIframe ifrVisor;
+        protected AnalisisDocumentalRentaControl ucAnalisisRentaOrden;
         private int Usuario { get { int id; return int.TryParse(Convert.ToString(Session["userId"]), out id) ? id : 0; } }
 
         protected string TituloGestion
@@ -493,6 +494,34 @@ namespace AspxMvc.GestionTributaria
                 pnlPeriodoPreanalisis.Visible = Bandeja == "ANALISIS" && OrdenesDevolucionesService.EsServicioRetencionIvaId(servicioId);
                 if (pnlPeriodoPreanalisis.Visible)
                     ConfigurarPeriodoPreanalisis(fila);
+            }
+            if (ucAnalisisRentaOrden != null)
+            {
+                if (servicioId == OrdenesDevolucionesService.ServicioReclamoRentaEmpresasId
+                    && (Bandeja == "ANALISIS" || Bandeja == "DEVUELTAS" || Bandeja == "ACEPTADAS"))
+                {
+                    int ventaIdRenta = fila.Table.Columns.Contains("VentaId") && fila["VentaId"] != DBNull.Value
+                        ? Convert.ToInt32(fila["VentaId"])
+                        : (int.TryParse(hfVenta.Value, out int vId) ? vId : 0);
+                    int ordenIdRenta = fila.Table.Columns.Contains("OrdenId") && fila["OrdenId"] != DBNull.Value
+                        ? Convert.ToInt32(fila["OrdenId"])
+                        : DevolucionDocumentalService.ObtenerOrdenIdPorVenta(ventaIdRenta);
+                    string rucRenta = fila.Table.Columns.Contains("ClienteIdentificacion") ? Convert.ToString(fila["ClienteIdentificacion"]) : string.Empty;
+                    string razonRenta = fila.Table.Columns.Contains("Cliente") ? Convert.ToString(fila["Cliente"]) : string.Empty;
+                    var periodosRenta = ReclamoRentaPeriodosService.ObtenerPeriodosVenta(ventaIdRenta);
+                    ucAnalisisRentaOrden.Cargar(
+                        AnalisisDocumentalRentaService.OrigenOrden,
+                        ordenIdRenta,
+                        servicioId,
+                        rucRenta,
+                        razonRenta,
+                        periodosRenta,
+                        Bandeja != "ANALISIS");
+                }
+                else
+                {
+                    ucAnalisisRentaOrden.Ocultar();
+                }
             }
             pnlDecision.Visible = Bandeja == "DEVUELTAS";
             pnlObservaciones.Visible = !(Bandeja == "DEVUELTAS" && esIvaEspecial);

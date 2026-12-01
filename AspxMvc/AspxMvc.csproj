@@ -403,6 +403,7 @@
     <Content Include="GestionTributaria\ventadevoluciones.aspx" />
     <Content Include="GestionTributaria\ordenesdevoluciones.aspx" />
     <Content Include="GestionTributaria\OrdenesDevueltas.aspx" />
+    <Content Include="GestionTributaria\AnalisisDocumentalRentaControl.ascx" />
     <Content Include="GestionTributaria\OrdenesDevolucionesGestion.ascx" />
     <Content Include="db\20261008_001_flujo_ordenes_devoluciones.sql" />
     <Content Include="db\20261030_001_servicios_saldo_favor_renta.sql" />
@@ -2202,6 +2203,18 @@
     <Compile Include="GestionTributaria\OrdenesDevolucionesService.cs" />
     <Compile Include="GestionTributaria\CalculoDeclaracionRenta.cs" />
     <Compile Include="GestionTributaria\SaldoFavorRentaService.cs" />
+    <Compile Include="GestionTributaria\ReclamoRentaPeriodosService.cs" />
+    <Compile Include="GestionTributaria\RentaCasilleroCatalogo.cs" />
+    <Compile Include="GestionTributaria\RentaDeclaracionPdfExtractorService.cs" />
+    <Compile Include="GestionTributaria\AnalisisDocumentalRentaService.cs" />
+    <Compile Include="GestionTributaria\AnalisisDocumentalRentaPdfService.cs" />
+    <Compile Include="GestionTributaria\AnalisisDocumentalRentaControl.ascx.cs">
+      <DependentUpon>AnalisisDocumentalRentaControl.ascx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\AnalisisDocumentalRentaControl.ascx.designer.cs">
+      <DependentUpon>AnalisisDocumentalRentaControl.ascx</DependentUpon>
+    </Compile>
     <Compile Include="GestionTributaria\ServiciosSaldoFavor.aspx.cs">
       <DependentUpon>ServiciosSaldoFavor.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>

@@ -386,7 +386,7 @@ namespace AspxMvc.GestionTributaria
             }
         }
 
-        private static string ResolverRutaTessData(string rutaExplicita)
+        internal static string ResolverRutaTessData(string rutaExplicita)
         {
             if (!string.IsNullOrWhiteSpace(rutaExplicita) && File.Exists(Path.Combine(rutaExplicita, "spa.traineddata")))
                 return rutaExplicita;
@@ -406,7 +406,7 @@ namespace AspxMvc.GestionTributaria
         [DllImport("kernel32.dll", CharSet = CharSet.Auto, SetLastError = true)]
         private static extern bool SetDllDirectory(string lpPathName);
 
-        private static void ConfigurarRutaNativa()
+        internal static void ConfigurarRutaNativa()
         {
             string binDir = HttpRuntime.AppDomainAppId != null ? HttpRuntime.BinDirectory : AppDomain.CurrentDomain.BaseDirectory;
             if (!string.IsNullOrWhiteSpace(binDir) && Directory.Exists(binDir))

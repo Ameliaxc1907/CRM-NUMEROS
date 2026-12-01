@@ -55,7 +55,10 @@ namespace AspxMvc.GestionTributaria
         internal DataTable ObtenerProspecto(int prospectoId, bool potencial)
         {
             ExigirComercial();
-            return Consultar("SELECT TOP (2) p.ruc,p.nombre,s.Id FROM (" + ProspectoDisponible + @") p
+            return Consultar(@"SELECT TOP (2) p.ruc,p.nombre,s.Id,
+                ISNULL((SELECT TOP (1) o.ServicioPrincipalId FROM dbo.ComercialOportunidad o
+                        WHERE @potencial=1 AND o.ClientePotencialId=p.Id AND o.Estado='ACTIVA' ORDER BY o.Id DESC), 0) AS ServicioPrincipalId
+                FROM (" + ProspectoDisponible + @") p
                 LEFT JOIN dbo.PreanalisisIvaProspecto s ON s.ProspectoId=p.Id AND s.EsClientePotencial=@potencial
                 AND (@perfil=1 OR s.VendedorId=@usuario) ORDER BY s.Id", prospectoId, potencial);
         }
@@ -97,6 +100,8 @@ namespace AspxMvc.GestionTributaria
         {
             return Consultar(@"SELECT s.Id,s.ProspectoId,s.EsClientePotencial,s.TipoProspecto,s.Estado,s.VendedorId,s.AnalistaId,s.VersionFila,s.Valor,
                 s.PeriodoInicial,s.PeriodoFinal,s.Observaciones," + AvisoPropio + @",
+                ISNULL((SELECT TOP (1) o.ServicioPrincipalId FROM dbo.ComercialOportunidad o
+                        WHERE s.EsClientePotencial=1 AND o.ClientePotencialId=s.ProspectoId AND o.Estado='ACTIVA' ORDER BY o.Id DESC), 0) AS ServicioPrincipalId,
                 CONVERT(bit,CASE WHEN s.AccesoSri IS NULL THEN 0 ELSE 1 END) AS TieneSri," + IdentidadProspecto
                 + DesdeSolicitud + " WHERE s.Id=@id AND " + AccesoSolicitud, id);
         }
@@ -573,7 +578,8 @@ namespace AspxMvc.GestionTributaria
         }
 
         internal int Enviar(int prospectoId, bool potencial, string tipo, bool usaSri, string usuarioSri, string claveSri,
-            IEnumerable<HttpPostedFile> declaraciones, IEnumerable<HttpPostedFile> adicionales, int solicitudId, byte[] version, bool tieneAccesoSri)
+            IEnumerable<HttpPostedFile> declaraciones, IEnumerable<HttpPostedFile> adicionales, int solicitudId, byte[] version, bool tieneAccesoSri,
+            IEnumerable<int> periodosRenta = null)
         {
             ExigirComercial();
             if (tipo != "NATURAL" && tipo != "EMPRESA")
@@ -628,6 +634,9 @@ namespace AspxMvc.GestionTributaria
                         ExigirCambio(cmd);
                     }
                 }
+
+                if (periodosRenta != null)
+                    ReclamoRentaPeriodosService.GuardarPeriodosPreanalisis(cn, tx, solicitudId, periodosRenta, usuarioId);
 
                 using (var cmd = new SqlCommand(@"INSERT dbo.PreanalisisIvaProspectoAdjunto (SolicitudId,Declaracion,Nombre,Huella,Contenido)
                     SELECT @id,@declaracion,@nombre,@huella,@contenido

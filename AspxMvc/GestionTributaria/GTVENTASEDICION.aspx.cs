@@ -771,16 +771,8 @@ namespace AspxMvc.GestionTributaria
 
                 }
                 txtAnioInicio.Text = c.anio;
-                //if(txtAnioInicio.Text.Trim() != "")
-                //{
-                //    lblPeriodo.Visible = true;
-                //    txtAnioInicio.Visible = true;
-                //}
                 txtAnioFinal.Text = c.anioHasta;
-                //if (txtAnioFinal.Text.Trim() != "")
-                //{
-                //    txtAnioFinal.Visible = true;
-                //}
+                ConfigurarPeriodosRentaEdicion(c.sec, c.idServicio.GetValueOrDefault(), c.anio);
                 try
                 {
                     ddlMesInicio.SelectedValue = c.mes;
@@ -1252,12 +1244,23 @@ namespace AspxMvc.GestionTributaria
                 c.valor = v.validaNum(txtValorSolicitar.Text);
                 c.rebaja = ObtenerDescuentoPorcentajeEdicion().ToString(System.Globalization.CultureInfo.InvariantCulture);
 
-                c.anio = txtAnioInicio.Text;
-                if (ddlMesInicio.SelectedIndex > 0)
-                    c.mes = ddlMesInicio.SelectedValue;
-                c.anioHasta = txtAnioFinal.Text;
-                if (ddlMesFinal.SelectedIndex > 0)
-                    c.mesHasta = ddlMesFinal.SelectedValue;
+                if (pnlRentaMultiPeriodosEdicion != null && pnlRentaMultiPeriodosEdicion.Visible && GestionTributaria.OrdenesDevolucionesService.EsReclamoRentaId(c.idServicio.GetValueOrDefault()))
+                {
+                    var periodosRenta = LeerPeriodosRentaEdicion();
+                    c.anio = periodosRenta.First().ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    c.anioHasta = periodosRenta.Count > 1 ? periodosRenta.Last().ToString(System.Globalization.CultureInfo.InvariantCulture) : null;
+                    c.mes = null;
+                    c.mesHasta = null;
+                }
+                else
+                {
+                    c.anio = txtAnioInicio.Text;
+                    if (ddlMesInicio.SelectedIndex > 0)
+                        c.mes = ddlMesInicio.SelectedValue;
+                    c.anioHasta = txtAnioFinal.Text;
+                    if (ddlMesFinal.SelectedIndex > 0)
+                        c.mesHasta = ddlMesFinal.SelectedValue;
+                }
                 PrepararDetalleProveedorFacturacionElectronica();
                 c.Detalle = txtDetalle.Text;
                 c.cargoExtra = v.validaNum(txtExtra.Text);
@@ -1291,6 +1294,8 @@ namespace AspxMvc.GestionTributaria
                     transaccion.Commit();
                 }
                 GuardarConfiguracionServicio(db, c.sec);
+                if (pnlRentaMultiPeriodosEdicion != null && pnlRentaMultiPeriodosEdicion.Visible && GestionTributaria.OrdenesDevolucionesService.EsReclamoRentaId(c.idServicio.GetValueOrDefault()))
+                    GestionTributaria.ReclamoRentaPeriodosService.GuardarPeriodosVenta(c.sec, LeerPeriodosRentaEdicion(), v.validaNumInt(Convert.ToString(Session["userId"])));
                 GuardarDatosRevisionVenta(c.sec);
                 grabaRequisitos(c.sec);
 
@@ -1752,6 +1757,8 @@ namespace AspxMvc.GestionTributaria
                     db.GTCLIENTESSERVICIOS.Add(c);
                 db.SaveChanges();
                 GuardarConfiguracionServicio(db, c.sec);
+                if (pnlRentaMultiPeriodosEdicion != null && pnlRentaMultiPeriodosEdicion.Visible && GestionTributaria.OrdenesDevolucionesService.EsReclamoRentaId(c.idServicio.GetValueOrDefault()))
+                    GestionTributaria.ReclamoRentaPeriodosService.GuardarPeriodosVenta(c.sec, LeerPeriodosRentaEdicion(), v.validaNumInt(Convert.ToString(Session["userId"])));
                 GuardarDatosRevisionVenta(c.sec);
                 grabaRequisitos(c.sec);
                 limpiar();
@@ -2103,12 +2110,23 @@ namespace AspxMvc.GestionTributaria
                 c.valor = v.validaNum(txtValorSolicitar.Text);
                 c.rebaja = ObtenerDescuentoPorcentajeEdicion().ToString(System.Globalization.CultureInfo.InvariantCulture);
 
-                c.anio = txtAnioInicio.Text;
-                if (ddlMesInicio.SelectedIndex > 0)
-                    c.mes = ddlMesInicio.SelectedValue;
-                c.anioHasta = txtAnioFinal.Text;
-                if (ddlMesFinal.SelectedIndex > 0)
-                    c.mesHasta = ddlMesFinal.SelectedValue;
+                if (pnlRentaMultiPeriodosEdicion != null && pnlRentaMultiPeriodosEdicion.Visible && GestionTributaria.OrdenesDevolucionesService.EsReclamoRentaId(c.idServicio.GetValueOrDefault()))
+                {
+                    var periodosRenta = LeerPeriodosRentaEdicion();
+                    c.anio = periodosRenta.First().ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    c.anioHasta = periodosRenta.Count > 1 ? periodosRenta.Last().ToString(System.Globalization.CultureInfo.InvariantCulture) : null;
+                    c.mes = null;
+                    c.mesHasta = null;
+                }
+                else
+                {
+                    c.anio = txtAnioInicio.Text;
+                    if (ddlMesInicio.SelectedIndex > 0)
+                        c.mes = ddlMesInicio.SelectedValue;
+                    c.anioHasta = txtAnioFinal.Text;
+                    if (ddlMesFinal.SelectedIndex > 0)
+                        c.mesHasta = ddlMesFinal.SelectedValue;
+                }
                 PrepararDetalleProveedorFacturacionElectronica();
                 c.Detalle = txtDetalle.Text;
                 c.cargoExtra = v.validaNum(txtExtra.Text);
@@ -2127,6 +2145,8 @@ namespace AspxMvc.GestionTributaria
                 }
                 db.SaveChanges();
                 GuardarConfiguracionServicio(db, c.sec);
+                if (pnlRentaMultiPeriodosEdicion != null && pnlRentaMultiPeriodosEdicion.Visible && GestionTributaria.OrdenesDevolucionesService.EsReclamoRentaId(c.idServicio.GetValueOrDefault()))
+                    GestionTributaria.ReclamoRentaPeriodosService.GuardarPeriodosVenta(c.sec, LeerPeriodosRentaEdicion(), v.validaNumInt(Convert.ToString(Session["userId"])));
                 GuardarDatosRevisionVenta(c.sec);
                 grabaRequisitos(c.sec);
                 if (!esCotizacion)
@@ -2492,6 +2512,47 @@ namespace AspxMvc.GestionTributaria
             txtNombreC.Entries.Insert(0, new AutoCompleteBoxEntry(db.CLIENTES.Single(a => a.codCliente == idCliente).nombreRazonSocial, idCliente.ToString()));
             txtNombreC_EntryAdded1(null, null);
             txtValorReclamo.Text = item["valor"].Text;
+        }
+
+        private void ConfigurarPeriodosRentaEdicion(int ventaId, int servicioId, string anioFallback)
+        {
+            if (pnlRentaMultiPeriodosEdicion == null || cblRentaPeriodosEdicion == null) return;
+            bool esRenta = GestionTributaria.OrdenesDevolucionesService.EsReclamoRentaId(servicioId);
+            pnlRentaMultiPeriodosEdicion.Visible = esRenta;
+            if (!esRenta) return;
+
+            cblRentaPeriodosEdicion.Items.Clear();
+            var disponibles = GestionTributaria.ReclamoRentaPeriodosService.ObtenerAniosDisponibles();
+            var seleccionados = ventaId > 0
+                ? GestionTributaria.ReclamoRentaPeriodosService.ObtenerPeriodosVenta(ventaId)
+                : new System.Collections.Generic.List<int>();
+            if (seleccionados.Count == 0 && int.TryParse((anioFallback ?? "").Trim(), out int a) && a >= 2000)
+                seleccionados.Add(a);
+
+            foreach (int anio in disponibles)
+            {
+                string s = anio.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                var item = new ListItem(s, s) { Selected = seleccionados.Contains(anio) };
+                cblRentaPeriodosEdicion.Items.Add(item);
+            }
+            if (txtAnioInicio != null) txtAnioInicio.Visible = false;
+            if (txtAnioFinal != null) txtAnioFinal.Visible = false;
+            if (lblAnioInicio != null) lblAnioInicio.Visible = false;
+            if (lblAnioHasta != null) lblAnioHasta.Visible = false;
+        }
+
+        private System.Collections.Generic.List<int> LeerPeriodosRentaEdicion()
+        {
+            var raw = new System.Collections.Generic.List<int>();
+            if (cblRentaPeriodosEdicion != null)
+            {
+                foreach (ListItem item in cblRentaPeriodosEdicion.Items)
+                {
+                    if (item.Selected && int.TryParse(item.Value, out int anio))
+                        raw.Add(anio);
+                }
+            }
+            return GestionTributaria.ReclamoRentaPeriodosService.ValidarYNormalizarPeriodos(raw);
         }
 
         private bool EsServicioRentaSeleccionadoEdicion()

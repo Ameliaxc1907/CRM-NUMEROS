@@ -1553,6 +1553,10 @@
                                         <asp:DropDownList ID="txtAnioFinal" runat="server" Visible="False" CssClass="input-modern-small service-year-select"></asp:DropDownList>
                                         <asp:Label ID="lblMesHasta" runat="server" Text="Mes:" Visible="False"></asp:Label>
                                         <asp:DropDownList ID="ddlMesFinal" runat="server" Visible="False" CssClass="input-modern-mid"></asp:DropDownList>
+                                        <asp:Panel ID="pnlRentaMultiPeriodosEdicion" runat="server" Visible="False" style="margin-top:6px;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc;width:100%;">
+                                            <div style="font-size:12px;font-weight:700;color:#1e3a8a;margin-bottom:4px;">Ejercicios fiscales (últimos 3 años + año actual)</div>
+                                            <asp:CheckBoxList ID="cblRentaPeriodosEdicion" runat="server" RepeatDirection="Horizontal" RepeatLayout="Flow" CssClass="d-flex flex-wrap gap-3" />
+                                        </asp:Panel>
 
                                         <!-- TIPO DE DECLARACIÓN (ANEXO PATRIMONIAL ESTILO DIMM SRI) -->
                                         <asp:Panel ID="pnlPatrimonialTipoDecCol" runat="server" Visible="False">
