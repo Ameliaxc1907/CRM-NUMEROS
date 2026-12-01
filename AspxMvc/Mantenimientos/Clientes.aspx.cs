@@ -110,11 +110,7 @@ namespace AspxMvc
             ScriptManager.RegisterStartupScript(this, GetType(), "credencialesInstitucion", "inicializarCamposInstitucion();", true);
             base.OnPreRender(e);
             if (!string.IsNullOrWhiteSpace(urlContinuacionOportunidad))
-            {
-                ScriptManager.RegisterStartupScript(Page, GetType(), "continuarOportunidad",
-                    "window.location.replace(" + HttpUtility.JavaScriptStringEncode(urlContinuacionOportunidad, true) + ");", true);
                 return;
-            }
 
             if (!IsPostBack || hdnPasoCliente == null)
                 return;
@@ -132,6 +128,16 @@ namespace AspxMvc
                 "window.setTimeout(function(){ updateTabs('" + seccion + "'," + paso + ",true); },0);", true);
         }
 
+        protected override void OnPreRenderComplete(EventArgs e)
+        {
+            base.OnPreRenderComplete(e);
+            if (!string.IsNullOrWhiteSpace(urlContinuacionOportunidad))
+            {
+                ScriptManager.RegisterStartupScript(this, GetType(), "continuarOportunidad",
+                    "window.location.replace(" + HttpUtility.JavaScriptStringEncode(urlContinuacionOportunidad, true) + ");", true);
+            }
+        }
+
         private int OportunidadOrigenId
         {
             get { return v.validaNumInt(Request.QueryString["oportunidadId"]); }
@@ -142,7 +148,7 @@ namespace AspxMvc
             get
             {
                 string destino = (Request.QueryString["destino"] ?? string.Empty).Trim().ToUpperInvariant();
-                return destino == "VENTA" || destino == "COTIZACION" ? destino : string.Empty;
+                return destino == "VENTA" || destino == "DEVOLUCIONES" || destino == "COTIZACION" ? destino : string.Empty;
             }
         }
 
@@ -188,7 +194,7 @@ namespace AspxMvc
                 return;
             }
 
-            if (DestinoOportunidad == "VENTA")
+            if (DestinoOportunidad == "VENTA" || DestinoOportunidad == "DEVOLUCIONES")
                 btnGuardarSuperior.Text = "Guardar y continuar a la venta";
             else if (DestinoOportunidad == "COTIZACION")
                 btnGuardarSuperior.Text = "Guardar y continuar a la cotización";
@@ -298,6 +304,46 @@ namespace AspxMvc
                         txtNIdentNat.Text = datos.Ruc;
                     if (cbxTIdentNat.Items.FindByValue(codigoTipoId) != null)
                         cbxTIdentNat.SelectedValue = codigoTipoId;
+                }
+            }
+
+            string usuarioSri;
+            string claveSri;
+            if (servicioPre.ObtenerAccesoSriParaConversion(preanalisisId, out usuarioSri, out claveSri))
+            {
+                string instSri = GestionTributaria.OrdenesDevolucionesService.InstitucionSri;
+                DataTable dtClaves = TablaPendiente(PendClavesKey);
+                DataRow filaSri = dtClaves.Rows.Cast<DataRow>().FirstOrDefault(r =>
+                    string.Equals(Convert.ToString(r["institucion"]).Trim(), instSri, StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(Convert.ToString(r["institucion"]).Trim(), "SRI", StringComparison.OrdinalIgnoreCase));
+                int secSri;
+                if (filaSri == null)
+                {
+                    secSri = NuevoSecPendiente(dtClaves);
+                    filaSri = dtClaves.NewRow();
+                    filaSri["sec"] = secSri;
+                    filaSri["institucion"] = instSri;
+                    filaSri["nombreusuario"] = usuarioSri;
+                    filaSri["adicional"] = string.Empty;
+                    filaSri["datosadicionales"] = string.Empty;
+                    filaSri["password"] = claveSri;
+                    dtClaves.Rows.Add(filaSri);
+                    cargarUsuarios();
+                }
+                else
+                {
+                    secSri = v.validaNumInt(Convert.ToString(filaSri["sec"]));
+                }
+
+                lblIdClaves.Text = secSri.ToString();
+                SeleccionarInstitucion(instSri);
+                if (string.IsNullOrWhiteSpace(txtUsuario.Text))
+                    txtUsuario.Text = usuarioSri;
+                if (string.IsNullOrWhiteSpace(txtContrasena.Text) && !string.IsNullOrEmpty(claveSri))
+                {
+                    txtContrasena.TextMode = TextBoxMode.Password;
+                    txtContrasena.Attributes["value"] = claveSri;
+                    txtContrasena.Text = claveSri;
                 }
             }
 
@@ -642,6 +688,8 @@ namespace AspxMvc
             txtUsuario.Text = "";
             txtAdicional.Text = "";
             txtDatosAdicionales.Text = "";
+            txtContrasena.TextMode = TextBoxMode.SingleLine;
+            txtContrasena.Attributes.Remove("value");
             txtContrasena.Text = "";
             lblIdClaves.Text = "";
         }
@@ -1632,16 +1680,31 @@ namespace AspxMvc
 
         private void ManejarClienteExistente(int idExistente)
         {
-            if (OportunidadOrigenId > 0 || PreanalisisOrigenId > 0)
+            if (PreanalisisOrigenId > 0)
+            {
+                var cli = db.CLIENTES.FirstOrDefault(a => a.codCliente == idExistente);
+                string nombreExistente = cli == null ? string.Empty : (cli.nombreRazonSocial ?? string.Empty).Trim();
+                Mensaje("Se detectó el cliente existente (#" + idExistente
+                    + (string.IsNullOrEmpty(nombreExistente) ? "" : " - " + nombreExistente)
+                    + "). Se continuará directamente a la venta sin duplicar registros.");
+                if (OportunidadOrigenId > 0)
+                {
+                    VincularOportunidadYContinuar(idExistente);
+                    return;
+                }
+                string modo = string.IsNullOrWhiteSpace(DestinoOportunidad) ? "VENTA" : DestinoOportunidad;
+                urlContinuacionOportunidad = ResolveUrl("~/GestionTributaria/GTVENTAS.aspx?modo=" + HttpUtility.UrlEncode(modo)
+                    + "&idCli=" + idExistente + "&preanalisisId=" + PreanalisisOrigenId);
+                return;
+            }
+            if (OportunidadOrigenId > 0)
             {
                 var cli = db.CLIENTES.FirstOrDefault(a => a.codCliente == idExistente);
                 string nombreExistente = cli == null ? string.Empty : (cli.nombreRazonSocial ?? string.Empty).Trim();
                 Mensaje("Ya existe un cliente registrado con esa identificación (#" + idExistente
                     + (string.IsNullOrEmpty(nombreExistente) ? "" : " - " + nombreExistente)
                     + "). Se abrirá el registro existente para evitar duplicados.");
-                string url = ResolveUrl("~/Mantenimientos/Clientes.aspx?nhcl=" + idExistente);
-                if (OportunidadOrigenId > 0) url += "&oportunidadId=" + OportunidadOrigenId;
-                if (PreanalisisOrigenId > 0) url += "&preanalisisId=" + PreanalisisOrigenId;
+                string url = ResolveUrl("~/Mantenimientos/Clientes.aspx?nhcl=" + idExistente + "&oportunidadId=" + OportunidadOrigenId);
                 if (!string.IsNullOrWhiteSpace(DestinoOportunidad)) url += "&destino=" + HttpUtility.UrlEncode(DestinoOportunidad);
                 if (CotizacionOrigenOportunidadId > 0) url += "&cotizacionId=" + CotizacionOrigenOportunidadId;
                 urlContinuacionOportunidad = url;

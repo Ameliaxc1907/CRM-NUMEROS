@@ -199,7 +199,7 @@ namespace AspxMvc.GestionTributaria
                 return;
 
             btnCrearClienteContinuar.Visible = true;
-            if (cont.ClienteId > 0 && cont.ClienteCompleto)
+            if (cont.ClienteId > 0 && cont.ClienteFormal)
                 btnCrearClienteContinuar.Text = "Continuar a venta";
             else if (cont.ClienteId > 0)
                 btnCrearClienteContinuar.Text = "Completar cliente y continuar";
@@ -216,17 +216,19 @@ namespace AspxMvc.GestionTributaria
                 if (cont == null)
                     throw new InvalidOperationException("El preanálisis no está disponible para continuar.");
 
-                if (cont.ClienteId > 0 && cont.ClienteCompleto)
+                string modoVenta = cont.EsServicioDevolucion ? "DEVOLUCIONES" : "VENTA";
+                if (cont.ClienteId > 0 && cont.ClienteFormal)
                 {
-                    string urlVenta = "~/GestionTributaria/GTVENTAS.aspx?modo=VENTA&idCli=" + cont.ClienteId + "&preanalisisId=" + id;
-                    if (cont.OportunidadId > 0) urlVenta += "&oportunidadId=" + cont.OportunidadId;
+                    int oportunidadId = cont.OportunidadId > 0 ? servicio.PrepararOportunidadParaConversion(id, cont.ClienteId) : 0;
+                    string urlVenta = "~/GestionTributaria/GTVENTAS.aspx?modo=" + modoVenta + "&idCli=" + cont.ClienteId + "&preanalisisId=" + id;
+                    if (oportunidadId > 0) urlVenta += "&oportunidadId=" + oportunidadId;
                     Redirigir(ResolveUrl(urlVenta));
                     return;
                 }
 
-                int oportunidadId = cont.OportunidadId > 0 ? servicio.PrepararOportunidadParaConversion(id) : 0;
-                string urlCliente = "~/Mantenimientos/Clientes.aspx?destino=VENTA&preanalisisId=" + id;
-                if (oportunidadId > 0) urlCliente += "&oportunidadId=" + oportunidadId;
+                int opId = cont.OportunidadId > 0 ? servicio.PrepararOportunidadParaConversion(id) : 0;
+                string urlCliente = "~/Mantenimientos/Clientes.aspx?destino=" + modoVenta + "&preanalisisId=" + id;
+                if (opId > 0) urlCliente += "&oportunidadId=" + opId;
                 if (cont.ClienteId > 0) urlCliente += "&nhcl=" + cont.ClienteId;
                 Redirigir(ResolveUrl(urlCliente));
             }

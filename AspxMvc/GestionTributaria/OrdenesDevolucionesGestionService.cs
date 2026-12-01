@@ -2430,8 +2430,6 @@ ORDER BY T.sec DESC;", cn))
                 {
                     if (!PropuestaComercialRetencionIvaService.TienePropuestaAlmacenadaEnCliente360(input.VentaId))
                         throw new InvalidOperationException("Debe generar y almacenar la propuesta comercial en Cliente 360 antes de registrar la venta definitiva.");
-                    if (!DocumentoFirmadoClienteService.TieneDocumentoFirmadoAlmacenadoEnCliente360(input.VentaId))
-                        throw new InvalidOperationException("Debe adjuntar y almacenar en Cliente 360 la propuesta firmada por el cliente para cerrar la venta definitiva.");
                     if (!ContratoServiciosRetencionIvaService.TieneContratoFirmadoAlmacenadoEnCliente360(input.VentaId))
                         throw new InvalidOperationException("Debe adjuntar y almacenar en Cliente 360 el contrato firmado por el cliente para cerrar la venta definitiva.");
 

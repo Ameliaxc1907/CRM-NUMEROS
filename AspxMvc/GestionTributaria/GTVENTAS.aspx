@@ -2500,7 +2500,6 @@
                                     <asp:Panel ID="pnlEstadoSinAnticipo" runat="server" Visible="False" Style="margin-top:8px;padding:10px 12px;border-radius:8px;font-size:12px;line-height:1.45;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
                                         <asp:Label ID="lblEstadoSinAnticipo" runat="server" Style="font-weight:600;"></asp:Label>
                                         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-                                            <button id="btnAbrirModalSinAnticipo" runat="server" type="button" visible="false" onclick="abrirModalAutorizacionSinAnticipo()" class="btn-modern" style="padding:5px 12px;font-size:11.5px;background:#1557c0;color:#fff;border:1px solid #1557c0;">Solicitar autorización sin anticipo</button>
                                             <asp:Button ID="btnRefrescarEstadoSinAnticipo" runat="server" Text="Actualizar estado" OnClick="btnRefrescarEstadoSinAnticipo_Click" CausesValidation="False" UseSubmitBehavior="False" Visible="False" CssClass="btn-modern" Style="padding:4px 10px;font-size:11px;" />
                                         </div>
                                     </asp:Panel>
@@ -3561,25 +3560,6 @@
                                 </asp:Panel>
 
 
-                                <asp:Panel ID="pnlValorOportunidad" runat="server" Visible="False" CssClass="opportunity-value-reference" role="note">
-                                    <strong>Referencia del valor global de la oportunidad</strong>
-                                    <p>Este valor corresponde al conjunto de servicios. Ajuste los precios individuales hasta alcanzar el valor previsto; no se asigna autom&aacute;ticamente a ning&uacute;n servicio.</p>
-                                    <div class="opportunity-value-metrics">
-                                        <div class="opportunity-value-metric">
-                                            Valor estimado de la oportunidad
-                                        <asp:Label ID="lblValorEstimadoOportunidad" runat="server"></asp:Label>
-                                        </div>
-                                        <div class="opportunity-value-metric">
-                                            Valor configurado sin IVA
-                                        <asp:Label ID="lblValorConfiguradoOportunidad" runat="server"></asp:Label>
-                                        </div>
-                                        <asp:Panel ID="pnlDiferenciaOportunidad" runat="server" CssClass="opportunity-value-metric opportunity-value-difference">
-                                            Diferencia
-                                        <asp:Label ID="lblDiferenciaOportunidad" runat="server"></asp:Label>
-                                        </asp:Panel>
-                                    </div>
-                                </asp:Panel>
-
                                 <asp:Panel ID="pnlRecurrenciaGrupo1" runat="server" Visible="false" CssClass="crm-summary-panel" style="margin-bottom:14px;padding:14px 16px;border:1px solid #bfdcf4;border-radius:10px;background:#f8fbfe;" aria-label="Servicios recurrentes del cliente">
                                     <asp:Literal ID="litRecurrenciaGrupo1" runat="server" />
                                 </asp:Panel>
@@ -4600,7 +4580,7 @@
                                 <asp:Panel ID="pnlBloquePropuestaFirmada" runat="server" style="background:#ffffff;border:1px solid #cbd5e1;border-radius:8px;padding:12px 14px;margin-bottom:12px;">
                                     <div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end;">
                                         <div class="form-item" style="margin:0;">
-                                            <label class="label-modern" style="font-weight:700;color:#0f172a;">Propuesta firmada por el cliente * (obligatoria)</label>
+                                            <label class="label-modern" style="font-weight:700;color:#0f172a;">Propuesta firmada por el cliente (opcional)</label>
                                             <asp:FileUpload ID="fuDocumentoFirmadoVenta" runat="server" CssClass="input-modern-full" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp" onchange="mostrarArchivoFirmadoSeleccionado(this, 'spnArchivoFirmadoSel')" />
                                             <div style="font-size:11px;color:#64748b;margin-top:4px;">
                                                 Formatos permitidos: PDF, JPG, JPEG, PNG, WEBP &middot; Tama&ntilde;o m&aacute;ximo: 10 MB &middot;

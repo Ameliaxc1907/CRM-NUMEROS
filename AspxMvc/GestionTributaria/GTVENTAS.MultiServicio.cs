@@ -208,7 +208,7 @@ namespace AspxMvc
                 }
             }
 
-            if (EsModoVentaDefinitivaDevolucion())
+            if (EsFlujoVentaDefinitivaOContinuacionPreanalisis())
             {
                 if (ddlCondiciones.Items.FindByValue(CondicionContado) == null)
                     cargaCondiciones();
@@ -508,7 +508,6 @@ namespace AspxMvc
                 ENTREGA = item.FechaEntrega
             }).ToList();
             RadGridServiciosPendientes.DataBind();
-            ActualizarResumenValorOportunidad();
         }
 
         private void LimpiarServiciosPendientes()
@@ -517,11 +516,8 @@ namespace AspxMvc
             ViewState["OportunidadServiciosPendientes"] = null;
             ViewState["OportunidadDescripcion"] = null;
             ViewState["OportunidadPrioridad"] = null;
-            ViewState["OportunidadValorEstimado"] = null;
             if (pnlServiciosPendientes != null)
                 pnlServiciosPendientes.Visible = false;
-            if (pnlValorOportunidad != null)
-                pnlValorOportunidad.Visible = false;
         }
 
         private static string ClaveUnicaVenta(VentaServicioPendiente servicio)

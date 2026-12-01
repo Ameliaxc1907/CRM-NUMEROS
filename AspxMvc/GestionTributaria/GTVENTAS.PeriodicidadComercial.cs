@@ -10,7 +10,7 @@ namespace AspxMvc
         private bool UsarPeriodicidadComercial()
         {
             return !EsSolicitudPreanalisisReclamo()
-                && (string.Equals(Convert.ToString(Session["modulo"]), "COMERCIAL", StringComparison.OrdinalIgnoreCase) || EsSolicitudRenovacion || EsModoVentaDefinitivaDevolucion())
+                && (string.Equals(Convert.ToString(Session["modulo"]), "COMERCIAL", StringComparison.OrdinalIgnoreCase) || EsSolicitudRenovacion || EsFlujoVentaDefinitivaOContinuacionPreanalisis())
                 && !EsModoCotizacion() && PeriodicidadComercialServicio.Opciones(v.validaNumInt(ddlServicios.SelectedValue)) != null;
         }
 

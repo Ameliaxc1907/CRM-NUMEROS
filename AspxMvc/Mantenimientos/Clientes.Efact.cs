@@ -387,7 +387,8 @@ namespace AspxMvc
             }
             if (PreanalisisOrigenId > 0)
             {
-                urlContinuacionOportunidad = ResolveUrl("~/GestionTributaria/GTVENTAS.aspx?modo=VENTA&idCli=" + clienteId + "&preanalisisId=" + PreanalisisOrigenId);
+                string modo = string.IsNullOrWhiteSpace(DestinoOportunidad) ? "VENTA" : DestinoOportunidad;
+                urlContinuacionOportunidad = ResolveUrl("~/GestionTributaria/GTVENTAS.aspx?modo=" + System.Web.HttpUtility.UrlEncode(modo) + "&idCli=" + clienteId + "&preanalisisId=" + PreanalisisOrigenId);
                 return;
             }
             string redirectUrl = "../Mantenimientos/Clientes.aspx";

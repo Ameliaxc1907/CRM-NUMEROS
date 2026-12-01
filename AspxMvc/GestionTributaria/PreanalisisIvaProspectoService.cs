@@ -191,12 +191,21 @@ namespace AspxMvc.GestionTributaria
             internal string Correo;
             internal string Telefono;
             internal int OportunidadId;
+            internal int ServicioPrincipalId;
+            internal bool EsServicioDevolucion;
             internal int ClienteId;
+            internal bool ClienteFormal;
             internal bool ClienteCompleto;
             internal decimal? Valor;
             internal DateTime? PeriodoInicial;
             internal DateTime? PeriodoFinal;
         }
+
+        private const string SqlClienteFormal = @"
+            CASE WHEN c.codCliente IS NOT NULL
+                      AND NULLIF(LTRIM(RTRIM(c.numeroIdentificacion)),'') IS NOT NULL
+                      AND NULLIF(LTRIM(RTRIM(c.nombreRazonSocial)),'') IS NOT NULL
+                 THEN 1 ELSE 0 END";
 
         private const string SqlClienteCompleto = @"
             CASE WHEN c.codCliente IS NOT NULL
@@ -226,7 +235,9 @@ namespace AspxMvc.GestionTributaria
                     COALESCE(cp.Correo, '') AS Correo,
                     COALESCE(cp.Telefono, '') AS Telefono,
                     ISNULL(op.Id, 0) AS OportunidadId,
+                    ISNULL(op.ServicioPrincipalId, 0) AS ServicioPrincipalId,
                     COALESCE(op.ClienteId, cliExist.codCliente, 0) AS ClienteId,
+                    " + SqlClienteFormal + @" AS ClienteFormal,
                     " + SqlClienteCompleto + @" AS ClienteCompleto
                 FROM dbo.PreanalisisIvaProspecto s
                 LEFT JOIN dbo.GTSUPERINTENDENCIACLIENTES p
@@ -234,7 +245,7 @@ namespace AspxMvc.GestionTributaria
                 LEFT JOIN dbo.ComercialClientePotencial cp
                     ON s.EsClientePotencial=1 AND cp.Id=s.ProspectoId
                 OUTER APPLY (
-                    SELECT TOP (1) o.Id, o.ClienteId
+                    SELECT TOP (1) o.Id, o.ClienteId, o.ServicioPrincipalId
                     FROM dbo.ComercialOportunidad o
                     WHERE s.EsClientePotencial=1 AND o.ClientePotencialId=s.ProspectoId AND o.Estado='ACTIVA'
                     ORDER BY CASE WHEN o.ResponsableUsuarioId=s.VendedorId THEN 0 ELSE 1 END, o.Id DESC
@@ -254,6 +265,7 @@ namespace AspxMvc.GestionTributaria
                 return null;
 
             DataRow row = tabla.Rows[0];
+            int servicioPrincipalId = Convert.ToInt32(row["ServicioPrincipalId"]);
             return new PreanalisisContinuacionDto
             {
                 SolicitudId = Convert.ToInt32(row["Id"]),
@@ -264,7 +276,10 @@ namespace AspxMvc.GestionTributaria
                 Correo = Convert.ToString(row["Correo"]).Trim(),
                 Telefono = Convert.ToString(row["Telefono"]).Trim(),
                 OportunidadId = Convert.ToInt32(row["OportunidadId"]),
+                ServicioPrincipalId = servicioPrincipalId,
+                EsServicioDevolucion = OrdenesDevolucionesService.EsServicioDevolucionId(servicioPrincipalId),
                 ClienteId = Convert.ToInt32(row["ClienteId"]),
+                ClienteFormal = Convert.ToInt32(row["ClienteFormal"]) == 1,
                 ClienteCompleto = Convert.ToInt32(row["ClienteCompleto"]) == 1,
                 Valor = row["Valor"] == DBNull.Value ? (decimal?)null : Convert.ToDecimal(row["Valor"]),
                 PeriodoInicial = row["PeriodoInicial"] == DBNull.Value ? (DateTime?)null : Convert.ToDateTime(row["PeriodoInicial"]),
@@ -272,7 +287,50 @@ namespace AspxMvc.GestionTributaria
             };
         }
 
-        internal int PrepararOportunidadParaConversion(int solicitudId)
+        internal bool ObtenerAccesoSriParaConversion(int solicitudId, out string usuarioSri, out string claveSri)
+        {
+            usuarioSri = string.Empty;
+            claveSri = string.Empty;
+            if (!PuedeSolicitar || solicitudId <= 0)
+                return false;
+
+            DataTable tabla = Consultar(@"
+                SELECT TOP (1) s.ProspectoId, s.EsClientePotencial, s.VendedorId, s.AccesoSri
+                FROM dbo.PreanalisisIvaProspecto s
+                WHERE s.Id=@id
+                  AND s.AccesoSri IS NOT NULL
+                  AND s.Estado IN ('FAVORABLE','SIN_CREDITO')
+                  AND " + AccesoSolicitud + @"
+                  AND (@perfil=1 OR s.VendedorId=@usuario OR EXISTS (
+                      SELECT 1 FROM dbo.ComercialOportunidad o
+                      WHERE s.EsClientePotencial=1
+                        AND o.ClientePotencialId=s.ProspectoId
+                        AND o.Estado='ACTIVA'
+                        AND o.ResponsableUsuarioId=@usuario))",
+                solicitudId);
+
+            if (tabla.Rows.Count == 0)
+                return false;
+
+            DataRow fila = tabla.Rows[0];
+            try
+            {
+                string plano = DescifrarAccesoSri((byte[])fila["AccesoSri"], (int)fila["ProspectoId"],
+                    (bool)fila["EsClientePotencial"], (int)fila["VendedorId"]);
+                string[] partes = (plano ?? string.Empty).Split(new[] { '\n' }, 2);
+                usuarioSri = partes.Length > 0 ? (partes[0] ?? string.Empty).Trim() : string.Empty;
+                claveSri = partes.Length > 1 ? (partes[1] ?? string.Empty).Trim() : string.Empty;
+                return !string.IsNullOrEmpty(usuarioSri) || !string.IsNullOrEmpty(claveSri);
+            }
+            catch (InvalidOperationException)
+            {
+                usuarioSri = string.Empty;
+                claveSri = string.Empty;
+                return false;
+            }
+        }
+
+        internal int PrepararOportunidadParaConversion(int solicitudId, int clienteIdExistente = 0)
         {
             ExigirComercial();
             PreanalisisContinuacionDto datos = ObtenerDatosContinuacion(solicitudId);
@@ -285,15 +343,32 @@ namespace AspxMvc.GestionTributaria
             using (var tx = cn.BeginTransaction(IsolationLevel.Serializable))
             {
                 string etapaActual = null;
+                int clienteActual = 0;
                 using (var cmd = new SqlCommand(@"
-                    SELECT Etapa FROM dbo.ComercialOportunidad WITH (UPDLOCK,ROWLOCK)
+                    SELECT Etapa, ISNULL(ClienteId, 0) FROM dbo.ComercialOportunidad WITH (UPDLOCK,ROWLOCK)
                     WHERE Id=@id AND Estado='ACTIVA'", cn, tx))
                 {
                     cmd.Parameters.Add("@id", SqlDbType.Int).Value = datos.OportunidadId;
-                    object val = cmd.ExecuteScalar();
-                    if (val == null)
-                        throw new InvalidOperationException("La oportunidad asociada ya no está activa.");
-                    etapaActual = Convert.ToString(val);
+                    using (var lector = cmd.ExecuteReader())
+                    {
+                        if (!lector.Read())
+                            throw new InvalidOperationException("La oportunidad asociada ya no está activa.");
+                        etapaActual = Convert.ToString(lector[0]);
+                        clienteActual = lector.GetInt32(1);
+                    }
+                }
+
+                if (clienteIdExistente > 0 && clienteActual == 0)
+                {
+                    using (var cmdVinc = new SqlCommand(@"
+                        UPDATE dbo.ComercialOportunidad
+                        SET ClienteId=@cliente, FechaActualizacion=GETDATE()
+                        WHERE Id=@id AND Estado='ACTIVA' AND ClienteId IS NULL", cn, tx))
+                    {
+                        cmdVinc.Parameters.Add("@cliente", SqlDbType.Int).Value = clienteIdExistente;
+                        cmdVinc.Parameters.Add("@id", SqlDbType.Int).Value = datos.OportunidadId;
+                        cmdVinc.ExecuteNonQuery();
+                    }
                 }
 
                 if (!string.Equals(etapaActual, "GANADA", StringComparison.OrdinalIgnoreCase))
@@ -328,6 +403,10 @@ namespace AspxMvc.GestionTributaria
                         cmdHist.ExecuteNonQuery();
                     }
                 }
+
+                int clienteParaSri = clienteIdExistente > 0 ? clienteIdExistente : clienteActual;
+                if (clienteParaSri > 0)
+                    TrasladarAccesoSriAlCliente(cn, tx, datos.OportunidadId, clienteParaSri, usuarioId);
 
                 tx.Commit();
             }
