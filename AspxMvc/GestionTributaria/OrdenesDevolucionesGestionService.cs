@@ -820,10 +820,10 @@ WHERE O.Id=@orden AND ISNULL(V.estadoEliminado,'NO')<>'SI' AND ISNULL(V.estado,'
         {
             var partes = new List<string>();
             if (recAnterior != recNuevo)
-                partes.Add("Recuperable: " + (recAnterior.HasValue ? "$" + recAnterior.Value.ToString("N2") : "N/A") + " -> $" + recNuevo.ToString("N2"));
+                partes.Add("Valor recuperable confirmado: USD " + recNuevo.ToString("N2") + ".");
             if (honAnterior != honNuevo)
-                partes.Add("Honorarios: " + (honAnterior.HasValue ? "$" + honAnterior.Value.ToString("N2") : "N/A") + " -> $" + honNuevo.ToString("N2"));
-            return partes.Count == 0 ? string.Empty : " [" + string.Join(" | ", partes) + "]";
+                partes.Add("Honorarios del servicio: USD " + honNuevo.ToString("N2") + ".");
+            return partes.Count == 0 ? string.Empty : " " + string.Join(" ", partes);
         }
 
         private static void ValidarNoEsGrupo1SinPreanalisis(Datos.GTCLIENTESSERVICIOS venta, Orden orden)
@@ -1062,8 +1062,8 @@ WHERE O.Id=@orden AND ISNULL(V.estadoEliminado,'NO')<>'SI' AND ISNULL(V.estado,'
             if (enviarADestino)
             {
                 var destinoInfo = ResolverDestinoPreanalisis(ventaId);
-                string mensaje = "Preanálisis confirmado. Recuperable: USD " + resumen.ValorRecuperable.ToString("N2", CultureInfo.GetCultureInfo("es-EC"))
-                    + " · Honorarios: USD " + resumen.Total.ToString("N2", CultureInfo.GetCultureInfo("es-EC"))
+                string mensaje = "Preanálisis confirmado. Valor recuperable confirmado: USD " + resumen.ValorRecuperable.ToString("N2", CultureInfo.GetCultureInfo("es-EC"))
+                    + ". Honorarios del servicio: USD " + resumen.Total.ToString("N2", CultureInfo.GetCultureInfo("es-EC"))
                     + ". " + (observacion ?? string.Empty).Trim();
                 Transferir(ventaId, destinoInfo.Departamento, mensaje, usuario, (db, venta) =>
                 {

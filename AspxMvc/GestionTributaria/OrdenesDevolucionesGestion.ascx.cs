@@ -389,7 +389,7 @@ namespace AspxMvc.GestionTributaria
                 chkEnLinea.Checked = false;
                 ddlDecision.SelectedValue = fila["Aceptacion"] == DBNull.Value ? "" : Convert.ToString(fila["Aceptacion"]);
                 ConfigurarAcciones(fila);
-                txtObservacion.Text = pnlObservaciones.Visible ? obs : string.Empty;
+                txtObservacion.Text = pnlObservaciones.Visible ? FormatearObservacionLegible(obs) : string.Empty;
                 if (Bandeja == "ANALISIS" && lblDestinoCalculado != null)
                     lblDestinoCalculado.Text = OrdenesDevolucionesGestionService.ResolverDestinoPreanalisis(venta).EtiquetaDestino;
                 ConfigurarCuadroCalculoYResumen(fila);
@@ -416,6 +416,17 @@ namespace AspxMvc.GestionTributaria
                 MostrarMensajePagina("", false);
             }
             catch (Exception ex) { pnlModal.Visible = false; MostrarMensajePagina(ex.Message, false); Cargar(); }
+        }
+
+        private static string FormatearObservacionLegible(string obs)
+        {
+            if (string.IsNullOrWhiteSpace(obs)) return string.Empty;
+            // Reemplazar en vista únicamente la etiqueta legada [Recuperable: ... | Honorarios: ...] sin alterar BD histórica
+            return System.Text.RegularExpressions.Regex.Replace(
+                obs,
+                @"\s*\[Recuperable:\s*[^|\]]*->\s*\$?([^|\]]+)\s*\|\s*Honorarios:\s*[^|\]]*->\s*\$?([^\]]+)\]",
+                m => " Valor recuperable confirmado: USD " + m.Groups[1].Value.Trim()
+                   + ". Honorarios del servicio: USD " + m.Groups[2].Value.Trim() + ".");
         }
 
         private static bool EsGrupo1SinPreanalisis(DataRow fila)
