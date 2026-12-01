@@ -4600,7 +4600,7 @@
                                 <asp:Panel ID="pnlBloquePropuestaFirmada" runat="server" style="background:#ffffff;border:1px solid #cbd5e1;border-radius:8px;padding:12px 14px;margin-bottom:12px;">
                                     <div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end;">
                                         <div class="form-item" style="margin:0;">
-                                            <label class="label-modern" style="font-weight:700;color:#0f172a;">Propuesta firmada por el cliente * (obligatoria)</label>
+                                            <label class="label-modern" style="font-weight:700;color:#0f172a;">Propuesta firmada por el cliente * (obligatoria para devolucion de IVA)</label>
                                             <asp:FileUpload ID="fuDocumentoFirmadoVenta" runat="server" CssClass="input-modern-full" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp" onchange="mostrarArchivoFirmadoSeleccionado(this, 'spnArchivoFirmadoSel')" />
                                             <div style="font-size:11px;color:#64748b;margin-top:4px;">
                                                 Formatos permitidos: PDF, JPG, JPEG, PNG, WEBP &middot; Tama&ntilde;o m&aacute;ximo: 10 MB &middot;

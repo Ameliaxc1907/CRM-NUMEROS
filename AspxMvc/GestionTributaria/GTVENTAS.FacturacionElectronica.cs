@@ -9,9 +9,7 @@ namespace AspxMvc
 {
     public partial class GTVENTAS
     {
-        protected GestionTributaria.VentaElectronicaDatos datosElectronicos;
-        protected System.Web.UI.HtmlControls.HtmlGenericControl pnlFirmaEleccion;
-        protected System.Web.UI.WebControls.Literal requisitosFirmaNatural, requisitosFirmaJuridica;
+
 
         private void PrepararDatosElectronicos()
         {

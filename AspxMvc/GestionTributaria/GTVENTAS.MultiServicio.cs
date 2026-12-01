@@ -1177,6 +1177,8 @@ namespace AspxMvc
             EnlazarServiciosPendientes();
 
             string mensajeFinal;
+            bool esPreanalisisDevolucion = estadoOrdenDevolucion == GestionTributaria.OrdenesDevolucionesService.EstadoPreanalisis
+                || EsSolicitudPreanalisisRetencionIva();
             if (esCotizacion)
             {
                 mensajeFinal = cantidadGuardada == 1
@@ -1186,6 +1188,12 @@ namespace AspxMvc
             else if (idCotizacionOrigen > 0)
             {
                 mensajeFinal = "VENTA CREADA DESDE LA COTIZACIÓN";
+            }
+            else if (esPreanalisisDevolucion)
+            {
+                mensajeFinal = cantidadGuardada == 1
+                    ? "PREANÁLISIS ENVIADO CORRECTAMENTE"
+                    : cantidadGuardada + " PREANÁLISIS ENVIADOS CORRECTAMENTE";
             }
             else
             {
