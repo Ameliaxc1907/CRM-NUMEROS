@@ -1,4 +1,5 @@
 <%@ WebHandler Language="C#" Class="GuardarTareaHandler" %>
+<%@ Assembly Name="AspxMvc" %>
 
 using System;
 using System.Collections.Generic;
@@ -7,6 +8,7 @@ using System.IO;
 using System.Web;
 using System.Web.Script.Serialization;
 using System.Web.SessionState;
+using AspxMvc.Legal.Datos;
 
 public class GuardarTareaHandler : IHttpHandler, IRequiresSessionState
 {
@@ -121,6 +123,27 @@ public class GuardarTareaHandler : IHttpHandler, IRequiresSessionState
                         cmd.ExecuteNonQuery();
                     }
                     RegistrarAuditoria(con, context, usuario, "CAMBIAR_ESTADO", tareaId, nuevoEst + " (" + nuevoAv + "%)");
+                    string codExpT = "", titT = "Tarea #" + tareaId, respT = "";
+                    DateTime? limT = null;
+                    using (SqlCommand cmdInfo = new SqlCommand(@"
+                        SELECT t.Titulo, ISNULL(t.Responsable,''), t.FechaLimite, ISNULL(e.CodigoIdentificador,'')
+                        FROM dbo.LegalTareas t
+                        LEFT JOIN dbo.LegalExpedientes e ON e.ExpedienteId = t.ExpedienteId
+                        WHERE t.TareaId = @Id", con))
+                    {
+                        cmdInfo.Parameters.AddWithValue("@Id", tareaId);
+                        using (SqlDataReader rInfo = cmdInfo.ExecuteReader())
+                        {
+                            if (rInfo.Read())
+                            {
+                                titT = rInfo.IsDBNull(0) ? titT : rInfo.GetString(0);
+                                respT = rInfo.IsDBNull(1) ? "" : rInfo.GetString(1);
+                                limT = rInfo.IsDBNull(2) ? (DateTime?)null : rInfo.GetDateTime(2);
+                                codExpT = rInfo.IsDBNull(3) ? "" : rInfo.GetString(3);
+                            }
+                        }
+                    }
+                    NotionSyncService.SincronizarTareaAsync(tareaId, codExpT, titT, nuevoEst, respT, limT);
                     context.Response.Write(js.Serialize(new { success = true, tareaId = tareaId, estado = nuevoEst, avance = nuevoAv }));
                     return;
                 }
@@ -206,6 +229,16 @@ public class GuardarTareaHandler : IHttpHandler, IRequiresSessionState
                 object fechaLim = FechaParam(Str(data, "fechaLimite"));
                 string dep = Str(data, "dependencia");
                 string sig = Str(data, "siguienteAccion");
+                string codExp = "";
+                if (expId > 0)
+                {
+                    using (SqlCommand cmdCod = new SqlCommand("SELECT ISNULL(CodigoIdentificador,'') FROM dbo.LegalExpedientes WHERE ExpedienteId = @E", con))
+                    {
+                        cmdCod.Parameters.AddWithValue("@E", expId);
+                        object oCod = cmdCod.ExecuteScalar();
+                        if (oCod != null && oCod != DBNull.Value) codExp = Convert.ToString(oCod);
+                    }
+                }
 
                 if (accion == "editar")
                 {
@@ -244,6 +277,7 @@ public class GuardarTareaHandler : IHttpHandler, IRequiresSessionState
                         }
                     }
                     RegistrarAuditoria(con, context, usuario, "EDITAR", tareaId, titulo);
+                    NotionSyncService.SincronizarTareaAsync(tareaId, codExp, titulo, est, resp, fechaLim is DateTime ? (DateTime?)fechaLim : null);
                     context.Response.Write(js.Serialize(new { success = true, tareaId = tareaId }));
                     return;
                 }
@@ -284,6 +318,7 @@ public class GuardarTareaHandler : IHttpHandler, IRequiresSessionState
                     }
                 }
                 RegistrarAuditoria(con, context, usuario, "CREAR", tareaId, titulo);
+                NotionSyncService.SincronizarTareaAsync(tareaId, codExp, titulo, est, resp, fechaLim is DateTime ? (DateTime?)fechaLim : null);
                 context.Response.Write(js.Serialize(new { success = true, tareaId = tareaId }));
             }
         }

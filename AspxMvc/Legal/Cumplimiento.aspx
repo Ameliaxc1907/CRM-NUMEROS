@@ -444,8 +444,6 @@
                     allowOutsideClick: true,
                     allowEscapeKey: true
                 });
-            } else {
-                alert(texto || titulo);
             }
         }
 

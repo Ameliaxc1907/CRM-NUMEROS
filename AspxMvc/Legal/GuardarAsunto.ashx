@@ -1,4 +1,5 @@
 ﻿<%@ WebHandler Language="C#" Class="GuardarAsuntoHandler" %>
+<%@ Assembly Name="AspxMvc" %>
 
 using System;
 using System.Collections.Generic;
@@ -7,6 +8,7 @@ using System.IO;
 using System.Web;
 using System.Web.Script.Serialization;
 using System.Web.SessionState;
+using AspxMvc.Legal.Datos;
 
 public class GuardarAsuntoHandler : IHttpHandler, IRequiresSessionState
 {
@@ -168,6 +170,8 @@ public class GuardarAsuntoHandler : IHttpHandler, IRequiresSessionState
                         if (rows <= 0) throw new Exception("No se encontró el expediente.");
                     }
 
+                    NotionSyncService.SincronizarAsuntoAsync(expId, "", titulo, estado, responsable, fechaCierre);
+
                     context.Response.Write(js.Serialize(new
                     {
                         success = true,
@@ -232,6 +236,8 @@ public class GuardarAsuntoHandler : IHttpHandler, IRequiresSessionState
                     object o = cmdP.ExecuteScalar();
                     if (o != null && o != DBNull.Value) paisNombre = Convert.ToString(o);
                 }
+
+                NotionSyncService.SincronizarAsuntoAsync(newExpId, codigo, titulo, estado, responsable, fechaCierre);
 
                 context.Response.Write(js.Serialize(new
                 {

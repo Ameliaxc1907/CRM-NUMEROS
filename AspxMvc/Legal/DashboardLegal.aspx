@@ -9,6 +9,7 @@
 
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
     <link href="LegalTypography.css" rel="stylesheet" />
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script src="LegalSwalFix.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
@@ -1335,11 +1336,11 @@
                 aplicarPerfilGuardado();
                 cerrarModalPerfilLegal();
             } else {
-                alert((res && res.error) ? res.error : 'No se pudo guardar el perfil.');
+                Swal.fire({ icon: 'error', title: 'No se pudo guardar', text: (res && res.error) ? res.error : 'No se pudo guardar el perfil.', confirmButtonColor: '#0f4c81' });
             }
         })
         .catch(function () {
-            alert('Error de conexión al guardar el perfil.');
+            Swal.fire({ icon: 'error', title: 'Error de conexión', text: 'Error de conexión al guardar el perfil.', confirmButtonColor: '#0f4c81' });
         });
     }
 

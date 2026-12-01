@@ -857,6 +857,8 @@
     <Compile Include="App_Start\RouteConfig.cs" />
     <Compile Include="Clases\Administracion.cs" />
     <Compile Include="Clases\CambioPasswordService.cs" />
+    <Compile Include="Legal\Datos\NotionSyncService.cs" />
+    <Compile Include="Legal\Datos\LegalAiService.cs" />
     <Compile Include="Legal\DashboardLegal.aspx.cs">
       <DependentUpon>DashboardLegal.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
