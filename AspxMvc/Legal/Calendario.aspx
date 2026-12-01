@@ -1534,13 +1534,26 @@
             renderChipsCorreosInv();
         }
 
+        function editarCorreoInvitado(idx) {
+            var em = listaCorreosInv[idx];
+            if (!em) return;
+            listaCorreosInv.splice(idx, 1);
+            renderChipsCorreosInv();
+            var inp = document.getElementById('agCorreoInput');
+            if (inp) {
+                inp.value = em;
+                inp.focus();
+                inp.select();
+            }
+        }
+
         function renderChipsCorreosInv() {
             var wrap = document.getElementById('agCorreosChips');
             if (!wrap) return;
             wrap.innerHTML = listaCorreosInv.map(function (em, i) {
                 return '<span class="cal-pill cal-pill--blue" style="padding:3px 9px;font-size:11.5px;gap:6px;">' +
-                    escC(em) +
-                    '<span role="button" style="cursor:pointer;font-weight:900;color:#be123c;" onclick="quitarCorreoInvitado(' + i + ')">✕</span>' +
+                    '<span role="button" style="cursor:pointer;" title="Clic para editar este correo" onclick="editarCorreoInvitado(' + i + ')">' + escC(em) + '</span>' +
+                    '<span role="button" style="cursor:pointer;font-weight:900;color:#be123c;" title="Quitar correo" onclick="quitarCorreoInvitado(' + i + ')">✕</span>' +
                 '</span>';
             }).join('');
         }

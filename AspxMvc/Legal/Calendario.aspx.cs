@@ -40,6 +40,7 @@ namespace AspxMvc.Legal
 
             try
             {
+                AspxMvc.Legal.Datos.NotionSyncService.ImportarDesdeNotionSiCorresponde(15, 4000);
                 using (SqlConnection con = new SqlConnection(CadenaConexionLegal))
                 {
                     con.Open();
@@ -232,6 +233,7 @@ namespace AspxMvc.Legal
                         }
 
                         RegenerarAlertasEvento(con, id, tipoAct, fEv.Value);
+                        AspxMvc.Legal.Datos.NotionSyncService.SincronizarEventoAsync(id, tipoAct, codExp, titulo, "PENDIENTE", "", fEv.Value, horaIniTxt, enlace);
 
                         int correosEnviados = 0;
                         string avisoSmtp = "";
@@ -294,6 +296,27 @@ namespace AspxMvc.Legal
                             cmd.Parameters.AddWithValue("@Id", id);
                             cmd.ExecuteNonQuery();
                         }
+                        string evTipo = "EVENTO", evCod = "", evTit = "Evento #" + id, evHora = "", evEnl = "";
+                        DateTime evFecha = DateTime.Today;
+                        using (SqlCommand cmdEv = new SqlCommand(@"
+                            SELECT ISNULL(TipoActuacion,'EVENTO'), ISNULL(CodigoExpediente,''), ISNULL(Titulo,''), FechaEvento, ISNULL(HoraInicioTexto,''), ISNULL(EnlaceODireccion,'')
+                            FROM dbo.Legal_CalendarioEventos WHERE IdEvento = @Id;", con))
+                        {
+                            cmdEv.Parameters.AddWithValue("@Id", id);
+                            using (SqlDataReader rEv = cmdEv.ExecuteReader())
+                            {
+                                if (rEv.Read())
+                                {
+                                    evTipo = rEv.GetString(0);
+                                    evCod = rEv.GetString(1);
+                                    evTit = rEv.GetString(2);
+                                    evFecha = rEv.GetDateTime(3);
+                                    evHora = rEv.GetString(4);
+                                    evEnl = rEv.GetString(5);
+                                }
+                            }
+                        }
+                        AspxMvc.Legal.Datos.NotionSyncService.SincronizarEventoAsync(id, evTipo, evCod, evTit, estado, "", evFecha, evHora, evEnl);
                         Response.Write(js.Serialize(new { success = true, estado = estado, payload = ObtenerPayloadCompleto(con) }));
                         Response.End();
                         return;

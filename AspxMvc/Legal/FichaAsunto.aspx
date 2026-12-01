@@ -3848,7 +3848,6 @@
             }).then(function (r) { return r.json(); }).then(function (d) {
                 if (!d || !d.success) {
                     if (window.Swal) Swal.fire({ icon: 'warning', title: 'No se pudo cambiar', text: (d && d.mensaje) || 'No se pudo cambiar el responsable.', showConfirmButton: false });
-                    else alert((d && d.mensaje) || 'No se pudo cambiar el responsable.');
                     return;
                 }
                 a.responsable = d.responsable || window._selectedQuickResp;
@@ -3866,7 +3865,6 @@
                 if (window.Swal) Swal.fire({ icon: 'success', title: 'Responsable actualizado', text: a.responsable, showConfirmButton: false });
             }).catch(function () {
                 if (window.Swal) Swal.fire({ icon: 'error', title: 'Error de conexión', text: 'No se pudo guardar el cambio de responsable.', showConfirmButton: false });
-                else alert('Error de conexión al guardar.');
             });
         });
     }
@@ -4225,10 +4223,10 @@
             "Resumen: " + a.descripcion;
         if (navigator.clipboard) {
             navigator.clipboard.writeText(texto).then(function () {
-                alert('Resumen para el cliente copiado al portapapeles.');
+                if (window.Swal) Swal.fire({ icon: 'success', title: 'Copiado', text: 'Resumen para el cliente copiado al portapapeles.', timer: 1600, showConfirmButton: false });
             });
         } else {
-            alert('Texto copiado.');
+            if (window.Swal) Swal.fire({ icon: 'info', title: 'Resumen listo', text: texto, confirmButtonColor: '#0f4c81' });
         }
     }
 
@@ -4389,8 +4387,6 @@
                     timer: 2000,
                     showConfirmButton: false
                 });
-            } else {
-                alert('Registro guardado correctamente');
             }
         }).catch(function (err) {
             console.warn('Registro local creado. Error enviando a SQL:', err);

@@ -1,4 +1,5 @@
 <%@ Page Title="Tareas y Pendientes - Área Legal" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" %>
+<%@ Assembly Name="AspxMvc" %>
 <%@ Import Namespace="System.Data.SqlClient" %>
 <%@ Import Namespace="System.Collections.Generic" %>
 <%@ Import Namespace="System.Text" %>
@@ -26,6 +27,7 @@
 
     protected void Page_Load(object sender, EventArgs e)
     {
+        AspxMvc.Legal.Datos.NotionSyncService.ImportarDesdeNotionSiCorresponde(15, 4000);
         CargarTareas();
     }
 

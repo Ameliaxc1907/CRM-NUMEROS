@@ -176,7 +176,6 @@
             width: auto !important;
             min-width: 160px !important;
             max-width: 220px !important;
-            display: inline-flex !important;
             flex: 0 0 auto !important;
             margin: 0 !important;
         }
