@@ -78,6 +78,17 @@ namespace AspxMvc.GestionTributaria
             int anioFiscalEsperado,
             string rutaTessData = null)
         {
+            return ProcesarPdf(bytes, nombreArchivo, rucContribuyenteEsperado, anioFiscalEsperado, rutaTessData, TipoContribuyenteRenta.Sociedad);
+        }
+
+        public static ResultadoExtraccionDeclaracionRenta ProcesarPdf(
+            byte[] bytes,
+            string nombreArchivo,
+            string rucContribuyenteEsperado,
+            int anioFiscalEsperado,
+            string rutaTessData,
+            TipoContribuyenteRenta tipoContribuyente)
+        {
             var res = new ResultadoExtraccionDeclaracionRenta
             {
                 NombreArchivo = Path.GetFileName(nombreArchivo ?? "declaracion.pdf"),
@@ -135,8 +146,8 @@ namespace AspxMvc.GestionTributaria
             }
 
             ExtraerMetadatos(todoTexto, res);
-            ValidarDocumento(res, rucContribuyenteEsperado, anioFiscalEsperado);
-            ExtraerCasilleros(paginasTexto, anioFiscalEsperado, res);
+            ValidarDocumento(res, rucContribuyenteEsperado, anioFiscalEsperado, tipoContribuyente);
+            ExtraerCasilleros(paginasTexto, anioFiscalEsperado, res, tipoContribuyente);
 
             return res;
         }
@@ -229,19 +240,24 @@ namespace AspxMvc.GestionTributaria
                 res.TipoFormulario = "101 / 1021 (Sociedades)";
                 res.EsFormularioSociedades = true;
             }
-            else if (Regex.IsMatch(texto, @"102\s*-|1011\s*-|PERSONAS\s+NATURALES", RegexOptions.IgnoreCase))
+            else if (Regex.IsMatch(texto, @"FORMULARIO\s+102A|102A\s*-|NO\s+OBLIGAD[OA]S\s+A\s+LLEVAR\s+CONTABILIDAD|1012\s*-\s*DECLARACI[ÓO]N", RegexOptions.IgnoreCase))
             {
-                res.TipoFormulario = "102 (Personas Naturales)";
+                res.TipoFormulario = "102A (Personas Naturales No Obligadas)";
+                res.EsFormularioNaturales = true;
+            }
+            else if (Regex.IsMatch(texto, @"FORMULARIO\s+102\b|102\s*-|1011\s*-|OBLIGAD[OA]S\s+A\s+LLEVAR\s+CONTABILIDAD|PERSONAS\s+NATURALES", RegexOptions.IgnoreCase))
+            {
+                res.TipoFormulario = "102 (Personas Naturales Obligadas)";
                 res.EsFormularioNaturales = true;
             }
 
-            var mRuc = Regex.Match(texto, @"Identificaci[óo]n:\s*(\d{13})\b", RegexOptions.IgnoreCase);
+            var mRuc = Regex.Match(texto, @"Identificaci[óo]n:\s*(\d{10,13})\b", RegexOptions.IgnoreCase);
             if (!mRuc.Success)
                 mRuc = Regex.Match(texto, @"\b(\d{10}001)\b");
             if (mRuc.Success)
                 res.RucExtraido = mRuc.Groups[1].Value.Trim();
 
-            var mRazon = Regex.Match(texto, @"Raz[óo]n\s+Social:\s*([^\r\n]+)", RegexOptions.IgnoreCase);
+            var mRazon = Regex.Match(texto, @"(?:Raz[óo]n\s+Social|Apellidos\s+y\s+Nombres):\s*([^\r\n]+)", RegexOptions.IgnoreCase);
             if (mRazon.Success)
                 res.RazonSocialExtraida = mRazon.Groups[1].Value.Trim();
 
@@ -264,24 +280,30 @@ namespace AspxMvc.GestionTributaria
                 res.FechaRecaudacion = fRec;
         }
 
-        private static void ValidarDocumento(ResultadoExtraccionDeclaracionRenta res, string rucEsperado, int anioEsperado)
+        private static void ValidarDocumento(ResultadoExtraccionDeclaracionRenta res, string rucEsperado, int anioEsperado, TipoContribuyenteRenta tipoEsperado)
         {
-            if (res.EsFormularioNaturales)
+            if (tipoEsperado == TipoContribuyenteRenta.Sociedad)
             {
-                res.Errores.Add("El PDF corresponde a una declaración de Personas Naturales. Esta solicitud es de Reclamo de Renta Empresas (Formulario 101 / 1021).");
+                if (res.EsFormularioNaturales)
+                    res.Errores.Add("El PDF corresponde a una declaración de Personas Naturales. Esta solicitud es de Reclamo de Renta Empresas (Formulario 101 / 1021).");
+                else if (!res.EsFormularioSociedades)
+                    res.Errores.Add("No se pudo confirmar que el PDF corresponda al Formulario 101 / 1021 de Impuesto a la Renta Sociedades.");
             }
-            else if (!res.EsFormularioSociedades)
+            else
             {
-                res.Errores.Add("No se pudo confirmar que el PDF corresponda al Formulario 101 / 1021 de Impuesto a la Renta Sociedades.");
+                if (res.EsFormularioSociedades)
+                    res.Errores.Add("El PDF corresponde a una declaración de Sociedades (Formulario 101 / 1021). Esta solicitud es de Reclamo de Renta Naturales (Formulario 102 / 102A).");
+                else if (!res.EsFormularioNaturales)
+                    res.Errores.Add("No se pudo confirmar que el PDF corresponda al Formulario 102 o 102A de Impuesto a la Renta Personas Naturales.");
             }
 
             string rucEsp = (rucEsperado ?? string.Empty).Trim();
             if (!string.IsNullOrEmpty(rucEsp))
             {
                 if (string.IsNullOrEmpty(res.RucExtraido))
-                    res.Advertencias.Add("No se pudo identificar automáticamente el RUC en el documento; verifique que corresponda a " + rucEsp + ".");
-                else if (!string.Equals(res.RucExtraido, rucEsp, StringComparison.Ordinal))
-                    res.Errores.Add("El RUC del documento (" + res.RucExtraido + ") no coincide con el contribuyente de la solicitud (" + rucEsp + ").");
+                    res.Advertencias.Add("No se pudo identificar automáticamente la identificación en el documento; verifique que corresponda a " + rucEsp + ".");
+                else if (!IdentificacionCoincide(res.RucExtraido, rucEsp, tipoEsperado))
+                    res.Errores.Add("La identificación del documento (" + res.RucExtraido + ") no coincide con el contribuyente de la solicitud (" + rucEsp + ").");
             }
 
             if (anioEsperado > 0)
@@ -293,9 +315,21 @@ namespace AspxMvc.GestionTributaria
             }
         }
 
-        private static void ExtraerCasilleros(List<string> paginasTexto, int anioFiscal, ResultadoExtraccionDeclaracionRenta res)
+        private static bool IdentificacionCoincide(string extraido, string esperado, TipoContribuyenteRenta tipo)
         {
-            var catalogo = RentaCasilleroCatalogo.ObtenerCatalogo(TipoContribuyenteRenta.Sociedad, anioFiscal);
+            if (string.Equals(extraido, esperado, StringComparison.Ordinal)) return true;
+            if (tipo == TipoContribuyenteRenta.PersonaNatural && extraido.Length >= 10 && esperado.Length >= 10)
+            {
+                string baseExt = extraido.Length == 13 && extraido.EndsWith("001", StringComparison.Ordinal) ? extraido.Substring(0, 10) : extraido;
+                string baseEsp = esperado.Length == 13 && esperado.EndsWith("001", StringComparison.Ordinal) ? esperado.Substring(0, 10) : esperado;
+                return string.Equals(baseExt, baseEsp, StringComparison.Ordinal);
+            }
+            return false;
+        }
+
+        private static void ExtraerCasilleros(List<string> paginasTexto, int anioFiscal, ResultadoExtraccionDeclaracionRenta res, TipoContribuyenteRenta tipoContribuyente)
+        {
+            var catalogo = RentaCasilleroCatalogo.ObtenerCatalogo(tipoContribuyente, anioFiscal, res.TipoFormulario);
             var lineas = paginasTexto
                 .Where(p => !string.IsNullOrWhiteSpace(p))
                 .SelectMany(p => p.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries))

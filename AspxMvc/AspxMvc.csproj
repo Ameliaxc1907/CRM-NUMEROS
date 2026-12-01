@@ -333,6 +333,7 @@
     <Content Include="GestionTributaria\ContabilidadPagosLiquidaciones.aspx" />
     <Content Include="GestionTributaria\ContratoRetencionIva.ashx" />
     <Content Include="baseFormato\Plantilla_Propuesta_Credito_Tributario_IVA.docx" />
+    <Content Include="baseFormato\1. MODELO INFORME DIAGNOSTICO1.docx" />
     <Content Include="baseFormato\Contrato - IVA.docx" />
     <Content Include="baseFormato\Contrato Madre - Renta.docx" />
     <Content Include="GestionTributaria\ContratoFormato.ashx" />
@@ -403,6 +404,7 @@
     <Content Include="GestionTributaria\ventadevoluciones.aspx" />
     <Content Include="GestionTributaria\ordenesdevoluciones.aspx" />
     <Content Include="GestionTributaria\OrdenesDevueltas.aspx" />
+    <Content Include="GestionTributaria\AnalisisDocumentalRenta.aspx" />
     <Content Include="GestionTributaria\AnalisisDocumentalRentaControl.ascx" />
     <Content Include="GestionTributaria\OrdenesDevolucionesGestion.ascx" />
     <Content Include="db\20261008_001_flujo_ordenes_devoluciones.sql" />
@@ -2208,6 +2210,14 @@
     <Compile Include="GestionTributaria\RentaDeclaracionPdfExtractorService.cs" />
     <Compile Include="GestionTributaria\AnalisisDocumentalRentaService.cs" />
     <Compile Include="GestionTributaria\AnalisisDocumentalRentaPdfService.cs" />
+    <Compile Include="GestionTributaria\RentaInformeDiagnosticoWordService.cs" />
+    <Compile Include="GestionTributaria\AnalisisDocumentalRenta.aspx.cs">
+      <DependentUpon>AnalisisDocumentalRenta.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\AnalisisDocumentalRenta.aspx.designer.cs">
+      <DependentUpon>AnalisisDocumentalRenta.aspx</DependentUpon>
+    </Compile>
     <Compile Include="GestionTributaria\AnalisisDocumentalRentaControl.ascx.cs">
       <DependentUpon>AnalisisDocumentalRentaControl.ascx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>

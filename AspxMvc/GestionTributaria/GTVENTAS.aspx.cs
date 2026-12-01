@@ -6999,6 +6999,12 @@ namespace AspxMvc
             {
                 GestionTributaria.PropuestaComercialRetencionIvaService.GenerarYAlmacenarEnCliente360(ventaId, usuarioId, false);
             }
+            if (GestionTributaria.OrdenesDevolucionesService.EsReclamoRentaId(servicioId))
+            {
+                int ordenRentaId = GestionTributaria.DevolucionDocumentalService.ObtenerOrdenIdPorVenta(ventaId);
+                GestionTributaria.RentaInformeDiagnosticoWordService.SincronizarInformePreanalisisEnCliente360(
+                    preanalisisId, ventaId, ordenRentaId, usuarioId, Server.MapPath("~/"));
+            }
 
             VentaDefinitivaDevolucionId = ventaId;
             if (lblIdVenta != null)

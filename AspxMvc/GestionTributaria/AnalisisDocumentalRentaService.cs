@@ -89,6 +89,8 @@ namespace AspxMvc.GestionTributaria
     {
         public string OrigenTipo { get; set; }
         public int OrigenId { get; set; }
+        public int ServicioId { get; set; }
+        public TipoContribuyenteRenta TipoContribuyente { get; set; }
         public List<int> Periodos { get; private set; }
         public Dictionary<int, DocumentoRentaResumenDto> DocumentosPorAnio { get; private set; }
         public List<FilaMatrizRentaDto> Filas { get; private set; }
@@ -121,7 +123,7 @@ namespace AspxMvc.GestionTributaria
         public const string OrigenOrden = "ORDEN";
         public const string OrigenPreanalisis = "PREANALISIS";
 
-        private static string CadenaConexion
+        internal static string CadenaConexion
         {
             get
             {
@@ -305,10 +307,21 @@ namespace AspxMvc.GestionTributaria
 
         public static MatrizAnalisisRentaDto ObtenerMatriz(string origenTipo, int origenId, List<int> periodos)
         {
+            return ObtenerMatriz(origenTipo, origenId, periodos, OrdenesDevolucionesService.ServicioReclamoRentaEmpresasId);
+        }
+
+        public static MatrizAnalisisRentaDto ObtenerMatriz(string origenTipo, int origenId, List<int> periodos, int servicioId)
+        {
+            var tipoContribuyente = servicioId == OrdenesDevolucionesService.ServicioReclamoRentaNaturalesId
+                ? TipoContribuyenteRenta.PersonaNatural
+                : TipoContribuyenteRenta.Sociedad;
+
             var matriz = new MatrizAnalisisRentaDto
             {
                 OrigenTipo = origenTipo,
-                OrigenId = origenId
+                OrigenId = origenId,
+                ServicioId = servicioId > 0 ? servicioId : OrdenesDevolucionesService.ServicioReclamoRentaEmpresasId,
+                TipoContribuyente = tipoContribuyente
             };
             if (periodos != null)
                 matriz.Periodos.AddRange(periodos.Distinct().OrderBy(a => a));
@@ -415,7 +428,13 @@ namespace AspxMvc.GestionTributaria
                 }
 
                 // 4. Ensamblar matriz
-                foreach (var def in RentaCasilleroCatalogo.ObtenerCatalogoSociedadesMatriz())
+                string tipoFormNatural = matriz.DocumentosPorAnio.Values.Any(d =>
+                    d.TipoFormulario.IndexOf("102", StringComparison.OrdinalIgnoreCase) >= 0 &&
+                    d.TipoFormulario.IndexOf("102A", StringComparison.OrdinalIgnoreCase) < 0)
+                    ? "102"
+                    : (matriz.DocumentosPorAnio.Values.Any(d => d.TipoFormulario.IndexOf("102A", StringComparison.OrdinalIgnoreCase) >= 0) ? "102A" : null);
+
+                foreach (var def in RentaCasilleroCatalogo.ObtenerCatalogoMatriz(matriz.TipoContribuyente, tipoFormNatural))
                 {
                     bool aplicaAlgunPeriodo = matriz.Periodos.Count == 0 || matriz.Periodos.Any(p => def.EsVigenteEn(p));
                     if (!aplicaAlgunPeriodo) continue;
@@ -471,7 +490,7 @@ namespace AspxMvc.GestionTributaria
 
         private static void ConstruirFilasVacias(MatrizAnalisisRentaDto matriz)
         {
-            foreach (var def in RentaCasilleroCatalogo.ObtenerCatalogoSociedadesMatriz())
+            foreach (var def in RentaCasilleroCatalogo.ObtenerCatalogoMatriz(matriz.TipoContribuyente))
             {
                 if (matriz.Periodos.Count > 0 && !matriz.Periodos.Any(p => def.EsVigenteEn(p))) continue;
                 var fila = new FilaMatrizRentaDto
@@ -500,15 +519,46 @@ namespace AspxMvc.GestionTributaria
 
             foreach (int anio in matriz.Periodos)
             {
-                decimal impCausadoAj = Valor("850", anio, true) + Valor("063", anio, true);
-                decimal retAj = Valor("857", anio, true) + Valor("859", anio, true);
-                decimal credAntAj = Valor("861", anio, true);
-                decimal credIsdAj = Valor("862", anio, true) + Valor("863", anio, true);
-                decimal benefAj = Valor("048", anio, true) + Valor("1149", anio, true);
+                if (matriz.TipoContribuyente == TipoContribuyenteRenta.PersonaNatural)
+                {
+                    decimal impCausadoAj = Valor("839", anio, true) + Valor("857", anio, true);
+                    decimal retAj = Valor("845", anio, true) + Valor("846", anio, true)
+                        + Valor("847", anio, true) + Valor("848", anio, true)
+                        + Valor("849", anio, true) + Valor("858", anio, true);
+                    decimal credAntAj = Valor("850", anio, true);
+                    decimal credIsdAj = Valor("851", anio, true);
+                    decimal benefAj = Valor("852", anio, true) + Valor("840", anio, true) + Valor("843", anio, true);
 
-                decimal neto = impCausadoAj - retAj - credAntAj - credIsdAj - benefAj;
-                decimal saldoFavorCalc = neto < 0m ? Math.Abs(neto) : 0m;
-                decimal impPagarCalc = neto > 0m ? neto : 0m;
+                    decimal neto = impCausadoAj - retAj - credAntAj - credIsdAj - benefAj;
+                    matriz.ResumenPorAnio[anio] = new ResumenCalculoPeriodoRentaDto
+                    {
+                        AnioFiscal = anio,
+                        ImpuestoCausadoDeclarado = Valor("839", anio, false) + Valor("857", anio, false),
+                        RetencionesDeclarado = Valor("845", anio, false) + Valor("846", anio, false)
+                            + Valor("847", anio, false) + Valor("848", anio, false)
+                            + Valor("849", anio, false) + Valor("858", anio, false),
+                        CreditoAniosAntDeclarado = Valor("850", anio, false),
+                        CreditoIsdDeclarado = Valor("851", anio, false),
+                        SaldoFavorDeclarado = Valor("869", anio, false) > 0m ? Valor("869", anio, false) : Valor("856", anio, false),
+                        ImpuestoCausadoAjustado = impCausadoAj,
+                        RetencionesAjustado = retAj,
+                        CreditoAniosAntAjustado = credAntAj,
+                        CreditoIsdAjustado = credIsdAj,
+                        SaldoFavorCalculado = neto < 0m ? Math.Abs(neto) : 0m,
+                        ImpuestoPagarCalculado = neto > 0m ? neto : 0m
+                    };
+                    continue;
+                }
+
+                decimal impCausadoAjS = Valor("850", anio, true) + Valor("063", anio, true);
+                decimal retAjS = Valor("857", anio, true) + Valor("859", anio, true);
+                decimal credAntAjS = Valor("861", anio, true);
+                decimal credIsdAjS = Valor("862", anio, true) + Valor("863", anio, true);
+                decimal benefAjS = Valor("048", anio, true) + Valor("1149", anio, true);
+
+                decimal netoS = impCausadoAjS - retAjS - credAntAjS - credIsdAjS - benefAjS;
+                decimal saldoFavorCalc = netoS < 0m ? Math.Abs(netoS) : 0m;
+                decimal impPagarCalc = netoS > 0m ? netoS : 0m;
 
                 matriz.ResumenPorAnio[anio] = new ResumenCalculoPeriodoRentaDto
                 {
@@ -518,10 +568,10 @@ namespace AspxMvc.GestionTributaria
                     CreditoAniosAntDeclarado = Valor("861", anio, false),
                     CreditoIsdDeclarado = Valor("862", anio, false) + Valor("863", anio, false),
                     SaldoFavorDeclarado = Valor("870", anio, false) > 0m ? Valor("870", anio, false) : Valor("866", anio, false),
-                    ImpuestoCausadoAjustado = impCausadoAj,
-                    RetencionesAjustado = retAj,
-                    CreditoAniosAntAjustado = credAntAj,
-                    CreditoIsdAjustado = credIsdAj,
+                    ImpuestoCausadoAjustado = impCausadoAjS,
+                    RetencionesAjustado = retAjS,
+                    CreditoAniosAntAjustado = credAntAjS,
+                    CreditoIsdAjustado = credIsdAjS,
                     SaldoFavorCalculado = saldoFavorCalc,
                     ImpuestoPagarCalculado = impPagarCalc
                 };
@@ -633,6 +683,23 @@ namespace AspxMvc.GestionTributaria
             }
         }
 
+        public static bool DocumentoPerteneceAOrigen(int documentoId, string origenTipo, int origenId)
+        {
+            if (documentoId <= 0 || origenId <= 0 || string.IsNullOrWhiteSpace(origenTipo)) return false;
+            using (var cn = new SqlConnection(CadenaConexion))
+            {
+                cn.Open();
+                using (var cmd = new SqlCommand(
+                    "SELECT COUNT(*) FROM dbo.GTRentaDeclaracionDocumento WITH (NOLOCK) WHERE Id = @id AND OrigenTipo = @ot AND OrigenId = @oi", cn))
+                {
+                    cmd.Parameters.Add("@id", SqlDbType.Int).Value = documentoId;
+                    cmd.Parameters.Add("@ot", SqlDbType.VarChar, 20).Value = origenTipo;
+                    cmd.Parameters.Add("@oi", SqlDbType.Int).Value = origenId;
+                    return Convert.ToInt32(cmd.ExecuteScalar(), CultureInfo.InvariantCulture) > 0;
+                }
+            }
+        }
+
         public static byte[] ObtenerContenidoPdfDocumento(int documentoId, out string nombreArchivo)
         {
             nombreArchivo = "declaracion.pdf";
@@ -702,5 +769,112 @@ namespace AspxMvc.GestionTributaria
                 cmd.ExecuteNonQuery();
             }
         }
+
+        internal static List<VersionDocumentoRentaDto> ObtenerVersionesDocumentos(string origenTipo, int origenId)
+        {
+            var lista = new List<VersionDocumentoRentaDto>();
+            if (origenId <= 0) return lista;
+
+            using (var cn = new SqlConnection(CadenaConexion))
+            using (var cmd = new SqlCommand(@"
+                IF OBJECT_ID(N'dbo.GTRentaDeclaracionDocumento', N'U') IS NOT NULL
+                BEGIN
+                    SELECT Id, AnioFiscal, NombreArchivo, ISNULL(TipoDeclaracion,'') AS TipoDeclaracion,
+                           ISNULL(NumeroSerial,'') AS NumeroSerial, OrigenLectura, EstadoValidacion, EsActivo, FechaCarga
+                    FROM dbo.GTRentaDeclaracionDocumento
+                    WHERE OrigenTipo = @ot AND OrigenId = @oi
+                    ORDER BY AnioFiscal ASC, Id DESC;
+                END", cn))
+            {
+                cmd.Parameters.Add("@ot", SqlDbType.VarChar, 20).Value = origenTipo;
+                cmd.Parameters.Add("@oi", SqlDbType.Int).Value = origenId;
+                cn.Open();
+                using (var rd = cmd.ExecuteReader())
+                {
+                    while (rd.Read())
+                    {
+                        lista.Add(new VersionDocumentoRentaDto
+                        {
+                            Id = rd.GetInt32(0),
+                            AnioFiscal = rd.GetInt32(1),
+                            NombreArchivo = rd.GetString(2),
+                            TipoDeclaracion = rd.GetString(3),
+                            NumeroSerial = rd.GetString(4),
+                            OrigenLectura = rd.GetString(5),
+                            EstadoValidacion = rd.GetString(6),
+                            EsActivo = rd.GetBoolean(7),
+                            FechaCarga = rd.GetDateTime(8)
+                        });
+                    }
+                }
+            }
+            return lista;
+        }
+
+        internal static List<HistorialAnalisisRentaDto> ObtenerHistorialAnalisis(string origenTipo, int origenId)
+        {
+            var lista = new List<HistorialAnalisisRentaDto>();
+            if (origenId <= 0) return lista;
+
+            using (var cn = new SqlConnection(CadenaConexion))
+            using (var cmd = new SqlCommand(@"
+                IF OBJECT_ID(N'dbo.GTRentaAnalisisHistorial', N'U') IS NOT NULL
+                BEGIN
+                    SELECT TOP (40) Id, AnioFiscal, Casillero, Accion, ValorAnterior, ValorNuevo, Observacion, UsuarioNombre, Fecha
+                    FROM dbo.GTRentaAnalisisHistorial
+                    WHERE OrigenTipo = @ot AND OrigenId = @oi
+                    ORDER BY Id DESC;
+                END", cn))
+            {
+                cmd.Parameters.Add("@ot", SqlDbType.VarChar, 20).Value = origenTipo;
+                cmd.Parameters.Add("@oi", SqlDbType.Int).Value = origenId;
+                cn.Open();
+                using (var rd = cmd.ExecuteReader())
+                {
+                    while (rd.Read())
+                    {
+                        lista.Add(new HistorialAnalisisRentaDto
+                        {
+                            Id = rd.GetInt32(0),
+                            AnioFiscal = rd.IsDBNull(1) ? (int?)null : rd.GetInt32(1),
+                            Casillero = rd.IsDBNull(2) ? string.Empty : rd.GetString(2),
+                            Accion = rd.GetString(3),
+                            ValorAnterior = rd.IsDBNull(4) ? (decimal?)null : rd.GetDecimal(4),
+                            ValorNuevo = rd.IsDBNull(5) ? (decimal?)null : rd.GetDecimal(5),
+                            Observacion = rd.IsDBNull(6) ? string.Empty : rd.GetString(6),
+                            UsuarioNombre = rd.IsDBNull(7) ? string.Empty : rd.GetString(7),
+                            Fecha = rd.GetDateTime(8)
+                        });
+                    }
+                }
+            }
+            return lista;
+        }
+    }
+
+    public sealed class VersionDocumentoRentaDto
+    {
+        public int Id { get; set; }
+        public int AnioFiscal { get; set; }
+        public string NombreArchivo { get; set; }
+        public string TipoDeclaracion { get; set; }
+        public string NumeroSerial { get; set; }
+        public string OrigenLectura { get; set; }
+        public string EstadoValidacion { get; set; }
+        public bool EsActivo { get; set; }
+        public DateTime FechaCarga { get; set; }
+    }
+
+    public sealed class HistorialAnalisisRentaDto
+    {
+        public int Id { get; set; }
+        public int? AnioFiscal { get; set; }
+        public string Casillero { get; set; }
+        public string Accion { get; set; }
+        public decimal? ValorAnterior { get; set; }
+        public decimal? ValorNuevo { get; set; }
+        public string Observacion { get; set; }
+        public string UsuarioNombre { get; set; }
+        public DateTime Fecha { get; set; }
     }
 }

@@ -79,7 +79,7 @@ namespace AspxMvc.GestionTributaria
                         ? Convert.ToInt32(fila["ServicioPrincipalId"]) : 0;
                     ViewState["ServicioPrincipalId"] = srvNuevo;
                     ConfigurarPeriodosRentaEnvio(srvNuevo, null);
-                    ucAnalisisRentaPre.Ocultar();
+                    pnlAccesoAnalisisRentaPre.Visible = false;
                 }
                 else
                     CargarBandeja();
@@ -103,7 +103,7 @@ namespace AspxMvc.GestionTributaria
                 bool tieneAccesoSri = fila != null && (bool)fila["TieneSri"];
                 int srvEnvio = ViewState["ServicioPrincipalId"] is int sId ? sId : 0;
                 System.Collections.Generic.List<int> periodosRenta = null;
-                if (srvEnvio == OrdenesDevolucionesService.ServicioReclamoRentaEmpresasId && pnlRentaPeriodosEnvio.Visible)
+                if (OrdenesDevolucionesService.EsReclamoRentaId(srvEnvio) && pnlRentaPeriodosEnvio.Visible)
                     periodosRenta = LeerPeriodosRentaEnvio();
                 int solicitud = servicio.Enviar(prospecto, potencial, ddlTipo.SelectedValue, chkSri.Checked, txtUsuarioSri.Text, txtClaveSri.Text,
                     fuDeclaraciones.PostedFiles, fuAdicionales.PostedFiles, id, VersionActual, tieneAccesoSri, periodosRenta);
@@ -141,26 +141,26 @@ namespace AspxMvc.GestionTributaria
             int srvId = fila.Table.Columns.Contains("ServicioPrincipalId") && fila["ServicioPrincipalId"] != DBNull.Value
                 ? Convert.ToInt32(fila["ServicioPrincipalId"]) : 0;
             ViewState["ServicioPrincipalId"] = srvId;
-            if (srvId == OrdenesDevolucionesService.ServicioReclamoRentaEmpresasId)
+            if (OrdenesDevolucionesService.EsReclamoRentaId(srvId))
             {
+                if (servicio.EsAnalista && !pnlEnvio.Visible && Request.QueryString["ficha"] != "1")
+                {
+                    Redirigir(ResolveUrl("~/GestionTributaria/AnalisisDocumentalRenta.aspx?origen=" + AnalisisDocumentalRentaService.OrigenPreanalisis + "&id=" + id));
+                    return;
+                }
                 var periodosRenta = ReclamoRentaPeriodosService.ObtenerPeriodosPreanalisis(id);
                 if (pnlEnvio.Visible)
                     ConfigurarPeriodosRentaEnvio(srvId, periodosRenta);
-                int asignado = fila["AnalistaId"] == DBNull.Value ? 0 : (int)fila["AnalistaId"];
-                bool puedeEditar = servicio.EsAnalista && estado == "ASIGNADO" && asignado == usuarioId;
-                ucAnalisisRentaPre.Cargar(
-                    AnalisisDocumentalRentaService.OrigenPreanalisis,
-                    id,
-                    srvId,
-                    Convert.ToString(fila["ruc"]),
-                    Convert.ToString(fila["nombre"]),
-                    periodosRenta,
-                    !puedeEditar);
+                pnlAccesoAnalisisRentaPre.Visible = true;
+                litResumenRentaPre.Text = "Ejercicios fiscales: " + (periodosRenta.Count > 0 ? string.Join(", ", periodosRenta) : "Sin definir")
+                    + " · Abrir en vista dedicada de pantalla completa para cargar declaraciones SRI, analizar casilleros y exportar PDF.";
+                hlAbrirAnalisisRentaPre.NavigateUrl = ResolveUrl(
+                    "~/GestionTributaria/AnalisisDocumentalRenta.aspx?origen=" + AnalisisDocumentalRentaService.OrigenPreanalisis + "&id=" + id);
             }
             else
             {
                 pnlRentaPeriodosEnvio.Visible = false;
-                ucAnalisisRentaPre.Ocultar();
+                pnlAccesoAnalisisRentaPre.Visible = false;
             }
         }
 
@@ -282,7 +282,7 @@ namespace AspxMvc.GestionTributaria
                 DateTime? inicio = LeerPeriodo(txtInicio.Text);
                 DateTime? fin = LeerPeriodo(txtFin.Text);
                 if (ddlResultado.SelectedValue == "FAVORABLE"
-                    && ViewState["ServicioPrincipalId"] is int srvRes && srvRes == OrdenesDevolucionesService.ServicioReclamoRentaEmpresasId
+                    && ViewState["ServicioPrincipalId"] is int srvRes && OrdenesDevolucionesService.EsReclamoRentaId(srvRes)
                     && (!inicio.HasValue || !fin.HasValue))
                 {
                     var periodosRes = ReclamoRentaPeriodosService.ObtenerPeriodosPreanalisis(id);
@@ -313,9 +313,9 @@ namespace AspxMvc.GestionTributaria
         private void ConfigurarPeriodosRentaEnvio(int servicioId, System.Collections.Generic.List<int> seleccionados)
         {
             if (pnlRentaPeriodosEnvio == null || cblRentaPeriodosEnvio == null) return;
-            bool esRentaEmp = servicioId == OrdenesDevolucionesService.ServicioReclamoRentaEmpresasId;
-            pnlRentaPeriodosEnvio.Visible = esRentaEmp;
-            if (!esRentaEmp) return;
+            bool esRenta = OrdenesDevolucionesService.EsReclamoRentaId(servicioId);
+            pnlRentaPeriodosEnvio.Visible = esRenta;
+            if (!esRenta) return;
 
             cblRentaPeriodosEnvio.Items.Clear();
             foreach (int anio in ReclamoRentaPeriodosService.ObtenerAniosDisponibles())

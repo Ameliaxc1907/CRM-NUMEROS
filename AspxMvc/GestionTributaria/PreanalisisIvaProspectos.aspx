@@ -1,5 +1,4 @@
 <%@ Page Title="Preanálisis de IVA de prospectos" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="PreanalisisIvaProspectos.aspx.cs" Inherits="AspxMvc.GestionTributaria.PreanalisisIvaProspectos" Culture="es-EC" UICulture="es-EC" %>
-<%@ Register Src="~/GestionTributaria/AnalisisDocumentalRentaControl.ascx" TagPrefix="uc" TagName="AnalisisDocumentalRenta" %>
 
 <asp:Content ID="EstilosPreanalisis" ContentPlaceHolderID="head" runat="server">
     <link href="<%= ResolveUrl("~/Content/crm-preanalisis.css") %>" rel="stylesheet" />
@@ -176,7 +175,15 @@
                 </asp:Panel>
             </asp:Panel>
 
-            <uc:AnalisisDocumentalRenta ID="ucAnalisisRentaPre" runat="server" />
+            <asp:Panel ID="pnlAccesoAnalisisRentaPre" runat="server" Visible="false" CssClass="crm-flow-card pa-section" style="background:#f0f9ff;border-color:#7dd3fc;">
+                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+                    <div>
+                        <h2 style="margin:0 0 4px 0;color:#0c4a6e;">Análisis Documental de Renta (Servicio 68)</h2>
+                        <p class="crm-flow-help" style="margin:0;"><asp:Literal ID="litResumenRentaPre" runat="server" Mode="Encode" /></p>
+                    </div>
+                    <asp:HyperLink ID="hlAbrirAnalisisRentaPre" runat="server" CssClass="crm-flow-button crm-flow-primary" Text="Abrir análisis de Renta" />
+                </div>
+            </asp:Panel>
 
             <asp:Panel ID="pnlRegistroResultado" runat="server" Visible="false" CssClass="crm-flow-card pa-section pa-review">
                 <h2>Registrar resultado</h2>

@@ -40,7 +40,10 @@ namespace AspxMvc.GestionTributaria
         protected Label lblLiqIvaTitulo, lblLiqIvaResumen, lblMsgModalLiqIva;
         protected TextBox txtCorreoLiqCliente, txtCorreoLiqCc, txtAsuntoLiqCliente, txtCuerpoLiqCliente, txtMotivoDevLiq, txtObsAceptacionLiq;
         protected HtmlIframe ifrVisor;
-        protected AnalisisDocumentalRentaControl ucAnalisisRentaOrden;
+        protected Panel pnlAccesoAnalisisRentaOrden;
+        protected Literal litResumenRentaOrden;
+        protected Button btnDescargarInformeRentaOrden;
+        protected Label lblSinInformeRentaOrden;
         private int Usuario { get { int id; return int.TryParse(Convert.ToString(Session["userId"]), out id) ? id : 0; } }
 
         protected string TituloGestion
@@ -117,7 +120,7 @@ namespace AspxMvc.GestionTributaria
             if (manager != null)
             {
                 foreach (var boton in new[] { btnGuardar, btnDevolver, btnRecalculo, btnGuardarCalculo, btnAplicarTasa9Calc, btnAnalizarLectorDoc, btnConfirmarLectorDoc, btnCancelarLectorDoc, btnCobranza, btnAnalisis, btnSeguimiento, btnSubirDocumento, btnConfirmarRechazo, btnCancelarRechazo, btnCerrarVisor, btnGenerarPropuesta, btnConfirmarGuardarPropuesta, btnConfirmarGuardarVisor, btnVerPropuesta360, btnRegenerarPropuesta, btnReintentarPropuesta,
-                    btnRefrescarLiqIva, btnCerrarModalLiqIva, btnEnviarLiqCliente, btnDevolverLiqCobranzas, btnRegistrarAceptacionLiq, btnAutorizarCruceLiq })
+                    btnRefrescarLiqIva, btnCerrarModalLiqIva, btnEnviarLiqCliente, btnDevolverLiqCobranzas, btnRegistrarAceptacionLiq, btnAutorizarCruceLiq, btnDescargarInformeRentaOrden })
                 {
                     if (boton != null) manager.RegisterPostBackControl(boton);
                 }
@@ -339,6 +342,22 @@ namespace AspxMvc.GestionTributaria
                 DataTable datos = OrdenesDevolucionesGestionService.Consultar(Bandeja, Area, Usuario, "", venta);
                 if (datos.Rows.Count != 1) throw new InvalidOperationException("La orden ya cambió de etapa o está asignada a otro usuario.");
                 DataRow fila = datos.Rows[0];
+                int servicioIdDirecto = fila.Table.Columns.Contains("ServicioId") && fila["ServicioId"] != DBNull.Value
+                    ? Convert.ToInt32(fila["ServicioId"]) : 0;
+                if (Bandeja == "ANALISIS" && OrdenesDevolucionesService.EsReclamoRentaId(servicioIdDirecto))
+                {
+                    int ordenIdDirecto = fila.Table.Columns.Contains("OrdenId") && fila["OrdenId"] != DBNull.Value
+                        ? Convert.ToInt32(fila["OrdenId"])
+                        : DevolucionDocumentalService.ObtenerOrdenIdPorVenta(venta);
+                    pnlModal.Visible = false;
+                    Response.Redirect(
+                        "~/GestionTributaria/AnalisisDocumentalRenta.aspx?origen=" + AnalisisDocumentalRentaService.OrigenOrden
+                        + "&id=" + ordenIdDirecto
+                        + "&bandeja=" + Server.UrlEncode(Bandeja ?? string.Empty)
+                        + "&area=" + Server.UrlEncode(Area ?? string.Empty), false);
+                    Context.ApplicationInstance.CompleteRequest();
+                    return;
+                }
                 hfVenta.Value = venta.ToString();
                 lblCaso.Text = "<strong>" + Server.HtmlEncode(Convert.ToString(fila["Cliente"])) + "</strong><br />"
                     + Server.HtmlEncode("Proceso " + fila["Proceso"] + " · " + fila["Periodo"]) + "<br />"
@@ -495,10 +514,10 @@ namespace AspxMvc.GestionTributaria
                 if (pnlPeriodoPreanalisis.Visible)
                     ConfigurarPeriodoPreanalisis(fila);
             }
-            if (ucAnalisisRentaOrden != null)
+            if (pnlAccesoAnalisisRentaOrden != null)
             {
-                if (servicioId == OrdenesDevolucionesService.ServicioReclamoRentaEmpresasId
-                    && (Bandeja == "ANALISIS" || Bandeja == "DEVUELTAS" || Bandeja == "ACEPTADAS"))
+                if (OrdenesDevolucionesService.EsReclamoRentaId(servicioId)
+                    && (Bandeja == "DEVUELTAS" || Bandeja == "ACEPTADAS"))
                 {
                     int ventaIdRenta = fila.Table.Columns.Contains("VentaId") && fila["VentaId"] != DBNull.Value
                         ? Convert.ToInt32(fila["VentaId"])
@@ -506,21 +525,58 @@ namespace AspxMvc.GestionTributaria
                     int ordenIdRenta = fila.Table.Columns.Contains("OrdenId") && fila["OrdenId"] != DBNull.Value
                         ? Convert.ToInt32(fila["OrdenId"])
                         : DevolucionDocumentalService.ObtenerOrdenIdPorVenta(ventaIdRenta);
-                    string rucRenta = fila.Table.Columns.Contains("ClienteIdentificacion") ? Convert.ToString(fila["ClienteIdentificacion"]) : string.Empty;
-                    string razonRenta = fila.Table.Columns.Contains("Cliente") ? Convert.ToString(fila["Cliente"]) : string.Empty;
+
                     var periodosRenta = ReclamoRentaPeriodosService.ObtenerPeriodosVenta(ventaIdRenta);
-                    ucAnalisisRentaOrden.Cargar(
-                        AnalisisDocumentalRentaService.OrigenOrden,
-                        ordenIdRenta,
-                        servicioId,
-                        rucRenta,
-                        razonRenta,
-                        periodosRenta,
-                        Bandeja != "ANALISIS");
+                    decimal? valorConfirmado = fila.Table.Columns.Contains("ValorRecuperable") && fila["ValorRecuperable"] != DBNull.Value
+                        ? (decimal?)Convert.ToDecimal(fila["ValorRecuperable"])
+                        : null;
+                    string responsableAnalisis = fila.Table.Columns.Contains("Responsable") ? Convert.ToString(fila["Responsable"]) : string.Empty;
+                    DateTime? fechaFin = fila.Table.Columns.Contains("FechaActualizacion") && fila["FechaActualizacion"] != DBNull.Value
+                        ? (DateTime?)Convert.ToDateTime(fila["FechaActualizacion"])
+                        : null;
+
+                    var informeFinal = RentaInformeDiagnosticoWordService.ObtenerInformeFinalEnviado(
+                        AnalisisDocumentalRentaService.OrigenOrden, ordenIdRenta);
+
+                    if (informeFinal != null && informeFinal.ValorRecuperableFinal.HasValue && (!valorConfirmado.HasValue || valorConfirmado.Value <= 0m))
+                        valorConfirmado = informeFinal.ValorRecuperableFinal;
+                    if (informeFinal != null && string.IsNullOrWhiteSpace(responsableAnalisis))
+                        responsableAnalisis = !string.IsNullOrWhiteSpace(informeFinal.UsuarioModificaNombre)
+                            ? informeFinal.UsuarioModificaNombre
+                            : informeFinal.UsuarioGeneraNombre;
+
+                    string valorTxt = valorConfirmado.HasValue && valorConfirmado.Value > 0m
+                        ? "USD " + valorConfirmado.Value.ToString("N2", CultureInfo.GetCultureInfo("es-EC"))
+                        : "Pendiente de confirmación por Análisis";
+                    string estadoTxt = informeFinal != null ? "Finalizado y enviado a Comercial" : (etapa == "PENDIENTE_ACEPTACION" ? "Finalizado por Análisis" : Server.HtmlEncode(etapa));
+                    string fechaTxt = (informeFinal != null ? (informeFinal.FechaEnvioComercial ?? informeFinal.FechaModificacion ?? informeFinal.FechaGeneracion) : fechaFin)?.ToString("dd/MM/yyyy HH:mm") ?? "Pendiente";
+
+                    pnlAccesoAnalisisRentaOrden.Visible = true;
+                    string tituloRenta = servicioId == OrdenesDevolucionesService.ServicioReclamoRentaNaturalesId
+                        ? "RESULTADO CONFIRMADO — RECLAMO DE RENTA NATURALES"
+                        : "ANÁLISIS DE RENTA — RESULTADO CONFIRMADO";
+                    litResumenRentaOrden.Text = string.Format(CultureInfo.InvariantCulture,
+                        "<div style='font-weight:800;color:#0c4a6e;margin-bottom:4px;'>{0}</div>"
+                        + "<strong>Valor recuperable confirmado:</strong> {1}<br />"
+                        + "<strong>Ejercicios fiscales analizados:</strong> {2}<br />"
+                        + "<strong>Estado del análisis:</strong> {3} · <strong>Fecha:</strong> {4}<br />"
+                        + "<strong>Analista responsable:</strong> {5}",
+                        tituloRenta,
+                        Server.HtmlEncode(valorTxt),
+                        Server.HtmlEncode(periodosRenta.Count > 0 ? string.Join(", ", periodosRenta) : "Sin definir"),
+                        Server.HtmlEncode(estadoTxt),
+                        Server.HtmlEncode(fechaTxt),
+                        Server.HtmlEncode(string.IsNullOrWhiteSpace(responsableAnalisis) ? "No registrado" : responsableAnalisis));
+
+                    bool hayInforme = informeFinal != null && informeFinal.Contenido != null && informeFinal.Contenido.Length > 0;
+                    if (btnDescargarInformeRentaOrden != null)
+                        btnDescargarInformeRentaOrden.Visible = hayInforme;
+                    if (lblSinInformeRentaOrden != null)
+                        lblSinInformeRentaOrden.Visible = !hayInforme;
                 }
                 else
                 {
-                    ucAnalisisRentaOrden.Ocultar();
+                    pnlAccesoAnalisisRentaOrden.Visible = false;
                 }
             }
             pnlDecision.Visible = Bandeja == "DEVUELTAS";
@@ -1707,6 +1763,52 @@ namespace AspxMvc.GestionTributaria
                 CargarBandejaLiquidacionesIvaComercial();
             }
             catch (Exception ex) { AbrirModalLiqIva(flujoId, ex.Message, false); }
+        }
+
+        protected void btnDescargarInformeRentaOrden_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                if (Usuario <= 0) throw new UnauthorizedAccessException("Inicie sesión para descargar el informe.");
+                int ventaId;
+                if (!int.TryParse(hfVenta.Value, out ventaId) || ventaId <= 0)
+                    throw new InvalidOperationException("No se identificó la orden seleccionada.");
+
+                DataTable datos = OrdenesDevolucionesGestionService.Consultar(Bandeja, Area, Usuario, "", ventaId);
+                if (datos.Rows.Count != 1)
+                    throw new InvalidOperationException("No tiene permisos para descargar el informe de esta orden.");
+
+                DataRow fila = datos.Rows[0];
+                int servicioId = fila.Table.Columns.Contains("ServicioId") && fila["ServicioId"] != DBNull.Value
+                    ? Convert.ToInt32(fila["ServicioId"]) : 0;
+                if (!OrdenesDevolucionesService.EsReclamoRentaId(servicioId))
+                    throw new InvalidOperationException("El informe de diagnóstico aplica únicamente a Reclamo de Renta (68 / 69).");
+
+                int ordenId = fila.Table.Columns.Contains("OrdenId") && fila["OrdenId"] != DBNull.Value
+                    ? Convert.ToInt32(fila["OrdenId"])
+                    : DevolucionDocumentalService.ObtenerOrdenIdPorVenta(ventaId);
+
+                var informeFinal = RentaInformeDiagnosticoWordService.ObtenerInformeFinalEnviado(
+                    AnalisisDocumentalRentaService.OrigenOrden, ordenId);
+                if (informeFinal == null || informeFinal.Contenido == null || informeFinal.Contenido.Length == 0)
+                    throw new InvalidOperationException("El informe de diagnóstico todavía no está disponible.");
+
+                string nombreArchivo = Path.GetFileName((informeFinal.NombreArchivo ?? ("Informe_Diagnostico_Orden_" + ordenId + ".docx")).Replace("\"", ""));
+                Response.Clear();
+                Response.ClearHeaders();
+                Response.ClearContent();
+                Response.Cache.SetCacheability(System.Web.HttpCacheability.NoCache);
+                Response.Cache.SetNoStore();
+                Response.ContentType = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+                Response.AddHeader("Content-Disposition", "attachment; filename=\"" + nombreArchivo + "\"");
+                Response.BinaryWrite(informeFinal.Contenido);
+                Response.Flush();
+                Context.ApplicationInstance.CompleteRequest();
+            }
+            catch (Exception ex)
+            {
+                MostrarMensajeModal(ex.Message, false);
+            }
         }
     }
 }

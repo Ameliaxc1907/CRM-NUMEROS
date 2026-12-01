@@ -118,7 +118,9 @@ CASE WHEN (A.TipoAtencion=N'Formulario 104 original' AND A.Comentario LIKE N'Doc
    OR A.TipoAtencion=N'Propuesta comercial'
    OR A.TipoAtencion=N'Documento firmado del cliente'
    OR A.TipoAtencion=N'Contrato de servicios'
-   OR A.TipoAtencion=N'Contrato firmado')
+   OR A.TipoAtencion=N'Contrato firmado'
+   OR A.TipoAtencion=N'Informe de Diagnóstico — Reclamo de Renta Empresas'
+   OR A.TipoAtencion=N'Informe de Diagnóstico — Reclamo de Renta Naturales')
  AND CHARINDEX(N'Venta #'+CONVERT(nvarchar(20),V.sec)+N'.',A.Comentario)>0
 WHERE A.ClienteId=@cliente AND NULLIF(LTRIM(RTRIM(A.ArchivoRuta)),'') IS NOT NULL");
             }
@@ -135,7 +137,8 @@ WHERE V.idCliente=@cliente AND NULLIF(D.RutaArchivo,'') IS NOT NULL");
                 consultas.Add(@"SELECT 'DEVOLUCION_GESTION',H.Id,V.sec,N'Evidencia de gestión de devolución',NULL,H.Evidencia,
 H.Fecha,H.UsuarioId,H.Etapa,NULL FROM dbo.GTOrdenDevolucionHistorial H
 JOIN dbo.GTORDENESDEVOLUCIONES O ON O.Id=H.OrdenId JOIN dbo.GTCLIENTESSERVICIOS V ON V.sec=O.VentaId
-WHERE V.idCliente=@cliente AND NULLIF(H.Evidencia,'') IS NOT NULL");
+WHERE V.idCliente=@cliente AND NULLIF(H.Evidencia,'') IS NOT NULL
+ AND NOT EXISTS (SELECT 1 FROM dbo.Xperticia360Atencion AX WHERE AX.ClienteId=@cliente AND AX.ArchivoRuta=H.Evidencia)");
 
             if (tiene("GTCLIENTESSERVICIOS", "ContratoArchivoNombre,ContratoArchivoRuta,FechaContratoCarga,UsuarioContratoCarga"))
                 consultas.Add(@"SELECT 'CONTRATO',V.sec,V.sec,N'Contrato firmado',V.ContratoArchivoNombre,V.ContratoArchivoRuta,
