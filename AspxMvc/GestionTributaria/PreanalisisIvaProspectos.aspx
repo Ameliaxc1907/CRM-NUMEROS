@@ -26,7 +26,11 @@
                 </HeaderTemplate>
                 <ItemTemplate>
                     <tr>
-                        <th scope="row"><%#: Identificacion(Eval("ruc"), Eval("nombre")) %></th>
+                        <th scope="row">
+                            <%#: Identificacion(Eval("ruc"), Eval("nombre")) %>
+                            <asp:Label runat="server" CssClass="crm-flow-help" Visible='<%# Eval("OportunidadId") != DBNull.Value %>'
+                                Text='<%# Eval("OportunidadId", " · Oportunidad #{0}") %>' />
+                        </th>
                         <td><%# EtiquetaTipo(Eval("TipoProspecto")) %></td>
                         <td>
                             <span class="pa-status" data-estado="<%#: Eval("Estado") %>"><%# EtiquetaEstado(Eval("Estado")) %></span>
@@ -77,7 +81,7 @@
                 </HeaderTemplate>
                 <ItemTemplate>
                     <li>
-                        <div><strong><%#: Eval("Nombre") %></strong><span><%# (bool)Eval("Declaracion") ? "Declaración de IVA" : "Documento adicional" %></span></div>
+                        <div><strong><%#: Eval("Nombre") %></strong><span><%# (bool)Eval("Declaracion") ? (EsRentaSolicitud ? "Declaración de Renta" : "Declaración de IVA") : "Documento adicional" %></span></div>
                         <div class="crm-flow-actions">
                             <a class="crm-flow-button" href="<%# Ruta("archivo", Eval("Id")) + "&ver=1" %>" target="_blank" rel="noopener noreferrer"
                                 style="<%# EsPrevisualizable(Eval("Nombre")) ? "" : "display:none;" %>"
@@ -124,7 +128,7 @@
                     Text="Para utilizar credenciales del SRI, abra el CRM mediante HTTPS." />
 
                 <asp:Panel ID="pnlRentaPeriodosEnvio" runat="server" Visible="false" style="margin:10px 0;padding:10px;border:1px solid #bfdbfe;border-radius:8px;background:#f8fafc;">
-                    <div style="font-size:12px;font-weight:700;color:#0c4a6e;margin-bottom:6px;">Ejercicios fiscales solicitados — Reclamo de Renta Empresas *</div>
+                    <div style="font-size:12px;font-weight:700;color:#0c4a6e;margin-bottom:6px;">Ejercicios fiscales solicitados *</div>
                     <asp:CheckBoxList ID="cblRentaPeriodosEnvio" runat="server" RepeatDirection="Horizontal" RepeatLayout="Flow" />
                     <p class="crm-flow-help" style="margin:4px 0 0 0;">Seleccione uno o varios años dentro de los últimos 3 años y el año actual.</p>
                 </asp:Panel>
@@ -133,8 +137,8 @@
                     <div class="pa-upload-head"><h3>Documentos para revisión</h3><p class="crm-flow-help">Hasta 8 MB en total por envío</p></div>
                     <div class="pa-fields pa-fields-two">
                         <div class="crm-flow-field pa-upload">
-                            <asp:Label runat="server" AssociatedControlID="fuDeclaraciones" Text="Tres últimas declaraciones de IVA" />
-                            <p class="crm-flow-help">PDF. Requeridas si el prospecto no proporciona acceso al SRI.</p>
+                            <label for="<%= fuDeclaraciones.ClientID %>"><%= EsRentaSolicitud ? "Declaraciones de Impuesto a la Renta" : "Tres últimas declaraciones de IVA" %></label>
+                            <p class="crm-flow-help"><%= EsRentaSolicitud ? "PDF de los ejercicios seleccionados, si están disponibles." : "PDF. Requeridas si el prospecto no proporciona acceso al SRI." %></p>
                             <asp:FileUpload ID="fuDeclaraciones" runat="server" AllowMultiple="true" accept=".pdf" />
                         </div>
                         <div class="crm-flow-field pa-upload">
@@ -178,7 +182,7 @@
             <asp:Panel ID="pnlAccesoAnalisisRentaPre" runat="server" Visible="false" CssClass="crm-flow-card pa-section" style="background:#f0f9ff;border-color:#7dd3fc;">
                 <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
                     <div>
-                        <h2 style="margin:0 0 4px 0;color:#0c4a6e;">Análisis Documental de Renta (Servicio 68)</h2>
+                        <h2 style="margin:0 0 4px 0;color:#0c4a6e;">Análisis documental de renta</h2>
                         <p class="crm-flow-help" style="margin:0;"><asp:Literal ID="litResumenRentaPre" runat="server" Mode="Encode" /></p>
                     </div>
                     <asp:HyperLink ID="hlAbrirAnalisisRentaPre" runat="server" CssClass="crm-flow-button crm-flow-primary" Text="Abrir análisis de Renta" />

@@ -9,11 +9,12 @@ namespace AspxMvc.GestionTributaria
 {
     public partial class PreanalisisIvaProspectos : Page
     {
+        private const string MensajeEsquemaPendiente = "El módulo de preanálisis requiere una actualización de la base de datos. Solicite a soporte que la aplique y vuelva a abrir la solicitud.";
         private PreanalisisIvaProspectoService servicio;
         protected System.Web.UI.WebControls.Button btnCrearClienteContinuar;
         private bool descargar;
         private int usuarioId;
-        private bool ConexionSeguraSri { get { return Request.IsSecureConnection || (Request.IsLocal && Request.Url.IsLoopback); } }
+        private bool ConexionSeguraSri { get { return PreanalisisIvaProspectoService.ConexionSeguraSri(Request); } }
 
         protected override void OnInit(EventArgs e)
         {
@@ -60,11 +61,12 @@ namespace AspxMvc.GestionTributaria
                 int prospecto = IdRuta(potencial ? "potencial" : "prospecto");
                 if (prospecto > 0)
                 {
-                    DataTable solicitudes = servicio.ObtenerProspecto(prospecto, potencial);
+                    int oportunidad = IdRuta("oportunidad");
+                    DataTable solicitudes = servicio.ObtenerProspecto(prospecto, potencial, oportunidad);
                     DataRow fila = PrimeraFila(solicitudes);
                     if (solicitudes.Rows.Count > 1)
                     {
-                        CargarBandeja(prospecto, potencial);
+                        CargarBandeja(prospecto, potencial, oportunidad);
                         return;
                     }
                     if (fila["Id"] != DBNull.Value)
@@ -75,18 +77,18 @@ namespace AspxMvc.GestionTributaria
                     pnlDetalle.Visible = pnlEnvio.Visible = true;
                     litProspecto.Text = Identificacion(fila["ruc"], fila["nombre"]);
                     litEstado.Text = "Nueva solicitud";
-                    int srvNuevo = fila.Table.Columns.Contains("ServicioPrincipalId") && fila["ServicioPrincipalId"] != DBNull.Value
-                        ? Convert.ToInt32(fila["ServicioPrincipalId"]) : 0;
+                    int srvNuevo = Convert.ToInt32(fila["ServicioPrincipalId"]);
                     ViewState["ServicioPrincipalId"] = srvNuevo;
+                    ViewState["OportunidadId"] = oportunidad;
                     ConfigurarPeriodosRentaEnvio(srvNuevo, null);
                     pnlAccesoAnalisisRentaPre.Visible = false;
                 }
                 else
                     CargarBandeja();
             }
-            catch (SqlException ex) when (ex.Number == 208)
+            catch (SqlException ex) when (FaltaEsquemaPreanalisis(ex))
             {
-                Mensaje("El módulo de preanálisis todavía requiere la actualización de base de datos.", true);
+                Mensaje(MensajeEsquemaPendiente, true);
             }
         }
 
@@ -101,23 +103,34 @@ namespace AspxMvc.GestionTributaria
                 bool potencial = fila == null ? IdRuta("potencial") > 0 : (bool)fila["EsClientePotencial"];
                 int prospecto = fila == null ? IdRuta(potencial ? "potencial" : "prospecto") : (int)fila["ProspectoId"];
                 bool tieneAccesoSri = fila != null && (bool)fila["TieneSri"];
-                int srvEnvio = ViewState["ServicioPrincipalId"] is int sId ? sId : 0;
-                System.Collections.Generic.List<int> periodosRenta = null;
-                if (OrdenesDevolucionesService.EsReclamoRentaId(srvEnvio) && pnlRentaPeriodosEnvio.Visible)
-                    periodosRenta = LeerPeriodosRentaEnvio();
+                int srvEnvio = Convert.ToInt32(ViewState["ServicioPrincipalId"]);
+                if (fila != null && srvEnvio != Convert.ToInt32(fila["ServicioPrincipalId"]))
+                    throw new InvalidOperationException("Cambió el servicio. Vuelva a abrir la solicitud.");
+                int oportunidad = Convert.ToInt32(ViewState["OportunidadId"]);
                 int solicitud = servicio.Enviar(prospecto, potencial, ddlTipo.SelectedValue, chkSri.Checked, txtUsuarioSri.Text, txtClaveSri.Text,
-                    fuDeclaraciones.PostedFiles, fuAdicionales.PostedFiles, id, VersionActual, tieneAccesoSri, periodosRenta);
+                    fuDeclaraciones.PostedFiles, fuAdicionales.PostedFiles, id, VersionActual, tieneAccesoSri, oportunidad, srvEnvio,
+                    EsRentaSolicitud ? LeerPeriodosRentaEnvio() : null);
                 Redirigir(Ruta("solicitud", solicitud));
             }
             catch (InvalidOperationException ex) { Mensaje(ex.Message, true); }
+            catch (SqlException ex) when (FaltaEsquemaPreanalisis(ex)) { Mensaje(MensajeEsquemaPendiente, true); }
             finally { txtUsuarioSri.Text = txtClaveSri.Text = string.Empty; }
+        }
+
+        private static bool FaltaEsquemaPreanalisis(SqlException ex)
+        {
+            return ex.Number == 208 || (ex.Number == 207
+                && (ex.Message.IndexOf("'OportunidadId'", StringComparison.OrdinalIgnoreCase) >= 0
+                    || ex.Message.IndexOf("'ServicioPrincipalId'", StringComparison.OrdinalIgnoreCase) >= 0));
         }
 
         private void CargarSolicitud(int id)
         {
             DataRow fila = PrimeraFila(servicio.ObtenerSolicitud(id));
             string estado = (string)fila["Estado"];
+            int srvId = Convert.ToInt32(fila["ServicioPrincipalId"]);
             ViewState["VersionSolicitud"] = fila["VersionFila"];
+            ViewState["ServicioPrincipalId"] = srvId;
             pnlDetalle.Visible = true;
             pnlDetalle.Attributes["data-estado"] = estado;
             litProspecto.Text = Identificacion(fila["ruc"], fila["nombre"]);
@@ -132,45 +145,43 @@ namespace AspxMvc.GestionTributaria
                 if (chkSri.Checked)
                     litAyudaSri.Text = "Deje ambos campos vacíos para conservar el acceso guardado. Desmarque la casilla si ya no está disponible.";
             }
+            if (EsRentaSolicitud)
+            {
+                bool desdeAnalisis = servicio.PuedeVerAnalisisRenta(Convert.ToString(Session["modulo"]));
+                string urlRenta = ResolveUrl("~/GestionTributaria/AnalisisDocumentalRenta.aspx?origen="
+                    + AnalisisDocumentalRentaService.OrigenPreanalisis + "&id=" + id);
+                if (desdeAnalisis && Request.QueryString["ficha"] != "1")
+                {
+                    Redirigir(urlRenta);
+                    return;
+                }
+                if (pnlEnvio.Visible || desdeAnalisis)
+                {
+                    var periodosRenta = ReclamoRentaPeriodosService.ObtenerPeriodosPreanalisis(id);
+                    if (pnlEnvio.Visible)
+                        ConfigurarPeriodosRentaEnvio(srvId, periodosRenta);
+                    pnlAccesoAnalisisRentaPre.Visible = desdeAnalisis;
+                    litResumenRentaPre.Text = "Ejercicios fiscales: " + (periodosRenta.Count > 0 ? string.Join(", ", periodosRenta) : "Sin definir");
+                    hlAbrirAnalisisRentaPre.NavigateUrl = urlRenta;
+                }
+            }
             var adjuntos = servicio.ListarAdjuntos(id);
             rptAdjuntos.Visible = adjuntos.Rows.Count > 0;
             rptAdjuntos.DataSource = adjuntos;
             rptAdjuntos.DataBind();
             CargarAcciones(fila);
             CargarResultado(fila, estado);
-            int srvId = fila.Table.Columns.Contains("ServicioPrincipalId") && fila["ServicioPrincipalId"] != DBNull.Value
-                ? Convert.ToInt32(fila["ServicioPrincipalId"]) : 0;
-            ViewState["ServicioPrincipalId"] = srvId;
-            if (OrdenesDevolucionesService.EsReclamoRentaId(srvId))
-            {
-                if (servicio.EsAnalista && !pnlEnvio.Visible && Request.QueryString["ficha"] != "1")
-                {
-                    Redirigir(ResolveUrl("~/GestionTributaria/AnalisisDocumentalRenta.aspx?origen=" + AnalisisDocumentalRentaService.OrigenPreanalisis + "&id=" + id));
-                    return;
-                }
-                var periodosRenta = ReclamoRentaPeriodosService.ObtenerPeriodosPreanalisis(id);
-                if (pnlEnvio.Visible)
-                    ConfigurarPeriodosRentaEnvio(srvId, periodosRenta);
-                pnlAccesoAnalisisRentaPre.Visible = true;
-                litResumenRentaPre.Text = "Ejercicios fiscales: " + (periodosRenta.Count > 0 ? string.Join(", ", periodosRenta) : "Sin definir")
-                    + " · Abrir en vista dedicada de pantalla completa para cargar declaraciones SRI, analizar casilleros y exportar PDF.";
-                hlAbrirAnalisisRentaPre.NavigateUrl = ResolveUrl(
-                    "~/GestionTributaria/AnalisisDocumentalRenta.aspx?origen=" + AnalisisDocumentalRentaService.OrigenPreanalisis + "&id=" + id);
-            }
-            else
-            {
-                pnlRentaPeriodosEnvio.Visible = false;
-                pnlAccesoAnalisisRentaPre.Visible = false;
-            }
         }
 
-        private void CargarBandeja(int prospectoId = 0, bool potencial = false)
+        private void CargarBandeja(int prospectoId = 0, bool potencial = false, int oportunidadId = 0)
         {
             pnlBandeja.Visible = true;
             lnkBandeja.Visible = prospectoId > 0;
             int pagina = Math.Min(IdRuta("pagina"), int.MaxValue / 25 - 1);
-            var solicitudes = servicio.ListarSolicitudes(pagina, prospectoId, potencial);
+            var solicitudes = servicio.ListarSolicitudes(pagina, prospectoId, potencial, oportunidadId);
             string filtro = prospectoId > 0 ? "&" + (potencial ? "potencial" : "prospecto") + "=" + prospectoId : string.Empty;
+            if (oportunidadId > 0)
+                filtro += "&oportunidad=" + oportunidadId;
             lnkAnterior.Visible = pagina > 0;
             lnkAnterior.NavigateUrl = Ruta("pagina", pagina - 1) + filtro;
             lnkSiguiente.Visible = solicitudes.Rows.Count > 25;
@@ -186,7 +197,7 @@ namespace AspxMvc.GestionTributaria
         {
             string estado = (string)fila["Estado"];
             int asignado = fila["AnalistaId"] == DBNull.Value ? 0 : (int)fila["AnalistaId"];
-            if (servicio.EsCoordinador && (estado == "PENDIENTE" || estado == "ASIGNADO"))
+            if (!EsRentaSolicitud && servicio.PuedeAsignar(estado))
             {
                 pnlAsignacion.Visible = true;
                 ddlAnalista.DataSource = servicio.ListarAnalistas();
@@ -198,7 +209,8 @@ namespace AspxMvc.GestionTributaria
                 if (ddlAnalista.Items.FindByValue(seleccion) != null) ddlAnalista.SelectedValue = seleccion;
                 btnTomar.Visible = asignado != usuarioId;
             }
-            pnlRegistroResultado.Visible = servicio.EsAnalista && estado == "ASIGNADO" && asignado == usuarioId;
+            bool puedeRegistrar = servicio.EsAnalista && estado == "ASIGNADO" && asignado == usuarioId;
+            pnlRegistroResultado.Visible = puedeRegistrar && !EsRentaSolicitud;
             pnlAccesoSri.Visible = pnlRegistroResultado.Visible && ConexionSeguraSri && (bool)fila["TieneSri"];
         }
 
@@ -281,17 +293,6 @@ namespace AspxMvc.GestionTributaria
                     ? (decimal?)valor : null;
                 DateTime? inicio = LeerPeriodo(txtInicio.Text);
                 DateTime? fin = LeerPeriodo(txtFin.Text);
-                if (ddlResultado.SelectedValue == "FAVORABLE"
-                    && ViewState["ServicioPrincipalId"] is int srvRes && OrdenesDevolucionesService.EsReclamoRentaId(srvRes)
-                    && (!inicio.HasValue || !fin.HasValue))
-                {
-                    var periodosRes = ReclamoRentaPeriodosService.ObtenerPeriodosPreanalisis(id);
-                    if (periodosRes.Count > 0)
-                    {
-                        inicio = new DateTime(periodosRes[0], 1, 1);
-                        fin = new DateTime(periodosRes[periodosRes.Count - 1], 12, 1);
-                    }
-                }
                 servicio.RegistrarResultado(id, ddlResultado.SelectedValue, importe, inicio, fin, txtObservaciones.Text, VersionActual);
                 Redirigir(servicio.EsCoordinador || ddlResultado.SelectedValue != "INCOMPLETO"
                     ? Ruta("solicitud", id) : ResolveUrl("~/GestionTributaria/PreanalisisIvaProspectos.aspx"));
@@ -339,7 +340,12 @@ namespace AspxMvc.GestionTributaria
                         raw.Add(anio);
                 }
             }
-            return ReclamoRentaPeriodosService.ValidarYNormalizarPeriodos(raw);
+            return raw;
+        }
+
+        protected bool EsRentaSolicitud
+        {
+            get { return OrdenesDevolucionesService.EsReclamoRentaId(Convert.ToInt32(ViewState["ServicioPrincipalId"])); }
         }
 
         private static DateTime? LeerPeriodo(string texto)
@@ -379,9 +385,9 @@ namespace AspxMvc.GestionTributaria
             {
                 if (!ConexionSeguraSri)
                     throw new InvalidOperationException("Abra el CRM mediante HTTPS para consultar las credenciales del SRI.");
-                string[] datos = servicio.ConsultarAccesoSri(IdRuta("solicitud")).Split(new[] { '\n' }, 2);
-                litUsuarioSri.Text = datos[0];
-                litClaveSri.Text = datos[1];
+                servicio.ConsultarAccesoSri(IdRuta("solicitud"), out string usuario, out string clave);
+                litUsuarioSri.Text = usuario;
+                litClaveSri.Text = clave;
                 pnlDatosSri.Visible = true;
             }
             catch (InvalidOperationException ex) { Mensaje(ex.Message, true); }
@@ -406,7 +412,7 @@ namespace AspxMvc.GestionTributaria
             Context.ApplicationInstance.CompleteRequest();
         }
 
-        protected static bool EsPrevisualizable(object nombreObj)
+        public static bool EsPrevisualizable(object nombreObj)
         {
             string ext = System.IO.Path.GetExtension(Convert.ToString(nombreObj)).ToLowerInvariant();
             return ext == ".pdf" || ext == ".png" || ext == ".jpg" || ext == ".jpeg" || ext == ".xml" || ext == ".csv";

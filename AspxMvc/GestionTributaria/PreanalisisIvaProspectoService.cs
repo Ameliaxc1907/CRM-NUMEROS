@@ -36,15 +36,37 @@ namespace AspxMvc.GestionTributaria
         internal bool EsCoordinador { get { return perfil == 4; } }
         internal bool EsAnalista { get { return perfil == 10 || EsCoordinador; } }
 
+        internal bool PuedeAsignar(string estado)
+        {
+            return EsCoordinador && (estado == "PENDIENTE" || estado == "ASIGNADO");
+        }
+
+        internal bool PuedeVerAnalisisRenta(string modulo)
+        {
+            return (EsAnalista || perfil == 1) && OrdenesDevolucionesGestionService.EsModuloAnalisis(modulo);
+        }
+
+        internal static bool ConexionSeguraSri(HttpRequest request)
+        {
+            return request.IsSecureConnection || (request.IsLocal && request.Url.IsLoopback);
+        }
+
         private const string ProspectoDisponible = @"
-            SELECT Id, CAST('' AS nvarchar(30)) AS ruc, NombreCompleto AS nombre
+            SELECT p.Id, CAST('' AS nvarchar(30)) AS ruc, p.NombreCompleto AS nombre,
+                o.Id AS OportunidadId, o.ServicioPrincipalId
             FROM dbo.ComercialClientePotencial p
-            WHERE @potencial=1 AND p.Id=@id AND EXISTS
-                (SELECT 1 FROM dbo.ComercialOportunidad o WHERE o.ClientePotencialId=p.Id
-                 AND o.ClienteId IS NULL AND o.Estado='ACTIVA' AND (@perfil=1 OR o.ResponsableUsuarioId=@usuario))
+            CROSS APPLY (
+                SELECT TOP (1) op.Id,op.ServicioPrincipalId
+                FROM dbo.ComercialOportunidad op
+                WHERE op.ClientePotencialId=p.Id AND op.ClienteId IS NULL AND op.Estado='ACTIVA'
+                  AND (@perfil=1 OR op.ResponsableUsuarioId=@usuario)
+                  AND (@oportunidad=0 OR op.Id=@oportunidad)
+                ORDER BY op.Id DESC
+            ) o
+            WHERE @potencial=1 AND p.Id=@id
             UNION ALL
-            SELECT idClienteSuperintendencia,ruc,nombre FROM dbo.GTSUPERINTENDENCIACLIENTES
-            WHERE @potencial=0 AND idClienteSuperintendencia=@id";
+            SELECT idClienteSuperintendencia,ruc,nombre,NULL,0 FROM dbo.GTSUPERINTENDENCIACLIENTES
+            WHERE @potencial=0 AND @oportunidad=0 AND idClienteSuperintendencia=@id";
 
         private const string DesdeSolicitud = @" FROM dbo.PreanalisisIvaProspecto s
             LEFT JOIN dbo.GTSUPERINTENDENCIACLIENTES p ON s.EsClientePotencial=0 AND p.idClienteSuperintendencia=s.ProspectoId
@@ -52,19 +74,19 @@ namespace AspxMvc.GestionTributaria
 
         private const string IdentidadProspecto = "p.ruc,COALESCE(p.nombre,c.NombreCompleto) AS nombre";
 
-        internal DataTable ObtenerProspecto(int prospectoId, bool potencial)
+        internal DataTable ObtenerProspecto(int prospectoId, bool potencial, int oportunidadId)
         {
             ExigirComercial();
-            return Consultar(@"SELECT TOP (2) p.ruc,p.nombre,s.Id,
-                ISNULL((SELECT TOP (1) o.ServicioPrincipalId FROM dbo.ComercialOportunidad o
-                        WHERE @potencial=1 AND o.ClientePotencialId=p.Id AND o.Estado='ACTIVA' ORDER BY o.Id DESC), 0) AS ServicioPrincipalId
+            return Consultar(@"SELECT TOP (2) p.ruc,p.nombre,p.ServicioPrincipalId,s.Id
                 FROM (" + ProspectoDisponible + @") p
                 LEFT JOIN dbo.PreanalisisIvaProspecto s ON s.ProspectoId=p.Id AND s.EsClientePotencial=@potencial
-                AND (@perfil=1 OR s.VendedorId=@usuario) ORDER BY s.Id", prospectoId, potencial);
+                AND (@oportunidad=0 OR s.OportunidadId=@oportunidad)
+                AND (@perfil=1 OR s.VendedorId=@usuario) ORDER BY s.Id", prospectoId, potencial, oportunidadId: oportunidadId);
         }
 
         private const string SolicitudConOrigen = @"(s.EsClientePotencial=0 OR EXISTS
-            (SELECT 1 FROM dbo.ComercialOportunidad o WHERE o.ClientePotencialId=s.ProspectoId))";
+            (SELECT 1 FROM dbo.ComercialOportunidad o WHERE o.ClientePotencialId=s.ProspectoId
+             AND (s.OportunidadId IS NULL OR o.Id=s.OportunidadId)))";
 
         private const string BloqueoProspectoPotencial = @"IF @potencial=1
             BEGIN
@@ -83,7 +105,7 @@ namespace AspxMvc.GestionTributaria
                     DECLARE @solicitudes TABLE (Id int PRIMARY KEY);
                     INSERT @solicitudes (Id)
                     SELECT Id FROM dbo.PreanalisisIvaProspecto WITH (UPDLOCK,HOLDLOCK)
-                    WHERE EsClientePotencial=1 AND ProspectoId=@prospecto;
+                    WHERE EsClientePotencial=1 AND ProspectoId=@prospecto AND OportunidadId IS NULL;
 
                     DELETE a FROM dbo.PreanalisisIvaProspectoAdjunto a INNER JOIN @solicitudes ids ON ids.Id=a.SolicitudId;
                     DELETE s FROM dbo.PreanalisisIvaProspecto s INNER JOIN @solicitudes ids ON ids.Id=s.Id;
@@ -99,11 +121,15 @@ namespace AspxMvc.GestionTributaria
         internal DataTable ObtenerSolicitud(int id)
         {
             return Consultar(@"SELECT s.Id,s.ProspectoId,s.EsClientePotencial,s.TipoProspecto,s.Estado,s.VendedorId,s.AnalistaId,s.VersionFila,s.Valor,
+                s.OportunidadId,o.ValorEstimado,o.Moneda,c.Telefono,c.Correo,
                 s.PeriodoInicial,s.PeriodoFinal,s.Observaciones," + AvisoPropio + @",
-                ISNULL((SELECT TOP (1) o.ServicioPrincipalId FROM dbo.ComercialOportunidad o
+                COALESCE(s.ServicioPrincipalId,(SELECT TOP (1) o.ServicioPrincipalId FROM dbo.ComercialOportunidad o
                         WHERE s.EsClientePotencial=1 AND o.ClientePotencialId=s.ProspectoId AND o.Estado='ACTIVA' ORDER BY o.Id DESC), 0) AS ServicioPrincipalId,
+                u.usu_nombre AS Analista,
                 CONVERT(bit,CASE WHEN s.AccesoSri IS NULL THEN 0 ELSE 1 END) AS TieneSri," + IdentidadProspecto
-                + DesdeSolicitud + " WHERE s.Id=@id AND " + AccesoSolicitud, id);
+                + DesdeSolicitud + @" LEFT JOIN dbo.Usuario u ON u.usu_secuencial=s.AnalistaId
+                LEFT JOIN dbo.ComercialOportunidad o ON o.Id=s.OportunidadId
+                WHERE s.Id=@id AND " + AccesoSolicitud, id);
         }
 
         internal DataTable ListarAdjuntos(int id)
@@ -113,18 +139,19 @@ namespace AspxMvc.GestionTributaria
                 WHERE a.SolicitudId=@id AND " + AccesoSolicitud + " ORDER BY a.Declaracion DESC,a.Id", id);
         }
 
-        internal DataTable ListarSolicitudes(int pagina, int prospectoId = 0, bool potencial = false)
+        internal DataTable ListarSolicitudes(int pagina, int prospectoId = 0, bool potencial = false, int oportunidadId = 0)
         {
-            return Consultar(@"SELECT s.Id,s.TipoProspecto,s.Estado,
+            return Consultar(@"SELECT s.Id,s.TipoProspecto,s.Estado,s.OportunidadId,
                 u.usu_nombre AS Analista,v.usu_nombre AS Solicitante," + AvisoPropio + "," + IdentidadProspecto + DesdeSolicitud
                 + @" LEFT JOIN dbo.Usuario u ON u.usu_secuencial=s.AnalistaId
                 LEFT JOIN dbo.Usuario v ON v.usu_secuencial=s.VendedorId
                 WHERE " + AccesoSolicitud + @"
                 AND (@prospecto=0 OR (s.ProspectoId=@prospecto AND s.EsClientePotencial=@potencial))
+                AND (@oportunidad=0 OR s.OportunidadId=@oportunidad)
                 ORDER BY CASE WHEN @perfil IN (1,4) AND s.Estado='PENDIENTE' THEN 0
                               WHEN @perfil IN (2,3) AND s.ResultadoPendienteLectura=1 THEN 0 ELSE 1 END,
                     s.FechaActualizacion DESC,s.Id DESC
-                OFFSET @id ROWS FETCH NEXT 26 ROWS ONLY", pagina * 25, potencial, prospectoId);
+                OFFSET @id ROWS FETCH NEXT 26 ROWS ONLY", pagina * 25, potencial, prospectoId, oportunidadId);
         }
 
         internal DataTable ListarAnalistas()
@@ -159,7 +186,7 @@ namespace AspxMvc.GestionTributaria
             if (!EsCoordinador) throw new HttpException(403, "Acceso reservado al coordinador de Análisis.");
         }
 
-        internal string ConsultarAccesoSri(int id)
+        internal void ConsultarAccesoSri(int id, out string usuario, out string clave)
         {
             if (!EsAnalista) throw new HttpException(403, "Acceso reservado a Análisis.");
             var resultado = Consultar(@"SELECT AccesoSri,ProspectoId,EsClientePotencial,VendedorId FROM dbo.PreanalisisIvaProspecto s
@@ -168,8 +195,10 @@ namespace AspxMvc.GestionTributaria
                 throw new InvalidOperationException("El acceso al SRI no está disponible para esta solicitud.");
 
             DataRow fila = resultado.Rows[0];
-            return DescifrarAccesoSri((byte[])fila["AccesoSri"], (int)fila["ProspectoId"],
-                (bool)fila["EsClientePotencial"], (int)fila["VendedorId"]);
+            string[] datos = DescifrarAccesoSri((byte[])fila["AccesoSri"], (int)fila["ProspectoId"],
+                (bool)fila["EsClientePotencial"], (int)fila["VendedorId"]).Split(new[] { '\n' }, 2);
+            usuario = datos[0];
+            clave = datos[1];
         }
 
         private static string DescifrarAccesoSri(byte[] cifrado, int prospectoId, bool potencial, int vendedorId)
@@ -240,7 +269,7 @@ namespace AspxMvc.GestionTributaria
                     COALESCE(cp.Correo, '') AS Correo,
                     COALESCE(cp.Telefono, '') AS Telefono,
                     ISNULL(op.Id, 0) AS OportunidadId,
-                    ISNULL(op.ServicioPrincipalId, 0) AS ServicioPrincipalId,
+                    COALESCE(s.ServicioPrincipalId, op.ServicioPrincipalId, 0) AS ServicioPrincipalId,
                     COALESCE(op.ClienteId, cliExist.codCliente, 0) AS ClienteId,
                     " + SqlClienteFormal + @" AS ClienteFormal,
                     " + SqlClienteCompleto + @" AS ClienteCompleto
@@ -253,6 +282,7 @@ namespace AspxMvc.GestionTributaria
                     SELECT TOP (1) o.Id, o.ClienteId, o.ServicioPrincipalId
                     FROM dbo.ComercialOportunidad o
                     WHERE s.EsClientePotencial=1 AND o.ClientePotencialId=s.ProspectoId AND o.Estado='ACTIVA'
+                      AND (s.OportunidadId IS NULL OR o.Id=s.OportunidadId)
                     ORDER BY CASE WHEN o.ResponsableUsuarioId=s.VendedorId THEN 0 ELSE 1 END, o.Id DESC
                 ) op
                 OUTER APPLY (
@@ -431,11 +461,13 @@ namespace AspxMvc.GestionTributaria
                 INNER JOIN dbo.Usuario actor ON actor.usu_secuencial=@actor AND actor.usu_estado='A'
                 INNER JOIN dbo.PreanalisisIvaProspecto s WITH (UPDLOCK)
                     ON s.EsClientePotencial=1 AND s.ProspectoId=o.ClientePotencialId
+                    AND (s.OportunidadId IS NULL OR s.OportunidadId=o.Id)
                 LEFT JOIN dbo.Usuario autor ON autor.usu_secuencial=s.VendedorId
                 WHERE o.Id=@oportunidad AND o.ClienteId=@cliente AND o.Estado='ACTIVA' AND o.Etapa='GANADA'
                     AND (actor.tipoUsuario=1 OR (actor.tipoUsuario IN (2,3) AND o.ResponsableUsuarioId=@actor))
                     AND (s.VendedorId=o.ResponsableUsuarioId OR autor.tipoUsuario=1) AND s.AccesoSri IS NOT NULL
-                ORDER BY CASE WHEN s.VendedorId=o.ResponsableUsuarioId THEN 0 ELSE 1 END, s.FechaActualizacion DESC,s.Id DESC", cn, tx))
+                ORDER BY CASE WHEN s.OportunidadId=o.Id THEN 0 ELSE 1 END,
+                    CASE WHEN s.VendedorId=o.ResponsableUsuarioId THEN 0 ELSE 1 END, s.FechaActualizacion DESC,s.Id DESC", cn, tx))
             {
                 cmd.Parameters.Add("@oportunidad", SqlDbType.Int).Value = oportunidadId;
                 cmd.Parameters.Add("@cliente", SqlDbType.Int).Value = clienteId;
@@ -579,9 +611,10 @@ namespace AspxMvc.GestionTributaria
 
         internal int Enviar(int prospectoId, bool potencial, string tipo, bool usaSri, string usuarioSri, string claveSri,
             IEnumerable<HttpPostedFile> declaraciones, IEnumerable<HttpPostedFile> adicionales, int solicitudId, byte[] version, bool tieneAccesoSri,
-            IEnumerable<int> periodosRenta = null)
+            int oportunidadId, int servicioId, IEnumerable<int> periodosRenta)
         {
             ExigirComercial();
+            bool esRenta = OrdenesDevolucionesService.EsReclamoRentaId(servicioId);
             if (tipo != "NATURAL" && tipo != "EMPRESA")
                 throw new InvalidOperationException("Seleccione el tipo de prospecto.");
 
@@ -604,17 +637,23 @@ namespace AspxMvc.GestionTributaria
             {
                 if (solicitudId == 0)
                 {
-                    using (var cmd = new SqlCommand(BloqueoProspectoPotencial + @"INSERT dbo.PreanalisisIvaProspecto (ProspectoId,EsClientePotencial,VendedorId,TipoProspecto,AccesoSri,Estado)
+                    using (var cmd = new SqlCommand(BloqueoProspectoPotencial + @"INSERT dbo.PreanalisisIvaProspecto
+                        (ProspectoId,EsClientePotencial,VendedorId,TipoProspecto,AccesoSri,Estado,OportunidadId,ServicioPrincipalId)
                         OUTPUT inserted.Id
-                        SELECT p.Id,@potencial,@usuario,@tipo,@sri,'PENDIENTE' FROM (" + ProspectoDisponible + @") p
-                        WHERE NOT EXISTS (SELECT 1 FROM dbo.PreanalisisIvaProspecto WITH (UPDLOCK,HOLDLOCK)
-                            WHERE EsClientePotencial=@potencial AND ProspectoId=@id AND VendedorId=@usuario)", cn, tx))
+                        SELECT p.Id,@potencial,@usuario,@tipo,@sri,'PENDIENTE',p.OportunidadId,p.ServicioPrincipalId
+                        FROM (" + ProspectoDisponible + @") p
+                        WHERE p.ServicioPrincipalId=@servicio AND NOT EXISTS (
+                            SELECT 1 FROM dbo.PreanalisisIvaProspecto s WITH (UPDLOCK,HOLDLOCK)
+                            WHERE s.EsClientePotencial=@potencial AND s.ProspectoId=@id AND s.VendedorId=@usuario
+                              AND (s.OportunidadId=p.OportunidadId OR (p.OportunidadId IS NULL AND s.OportunidadId IS NULL)))", cn, tx))
                     {
                         ParametrosEnvio(cmd, prospectoId, potencial, tipo, accesoSri);
+                        cmd.Parameters.Add("@oportunidad", SqlDbType.Int).Value = oportunidadId;
+                        cmd.Parameters.Add("@servicio", SqlDbType.Int).Value = servicioId;
                         solicitudId = Convert.ToInt32(cmd.ExecuteScalar());
                     }
                     if (solicitudId == 0)
-                        throw new InvalidOperationException("El prospecto ya tiene una solicitud o dejó de estar disponible. Vuelva a abrir su ficha.");
+                        throw new InvalidOperationException("Ya existe una solicitud o cambió el servicio o la disponibilidad. Vuelva a abrir la ficha.");
                 }
                 else
                 {
@@ -635,7 +674,7 @@ namespace AspxMvc.GestionTributaria
                     }
                 }
 
-                if (periodosRenta != null)
+                if (esRenta)
                     ReclamoRentaPeriodosService.GuardarPeriodosPreanalisis(cn, tx, solicitudId, periodosRenta, usuarioId);
 
                 using (var cmd = new SqlCommand(@"INSERT dbo.PreanalisisIvaProspectoAdjunto (SolicitudId,Declaracion,Nombre,Huella,Contenido)
@@ -667,7 +706,7 @@ namespace AspxMvc.GestionTributaria
                         lector.Read();
                         if (lector.GetInt32(0) > MaxAdjuntos)
                             throw new InvalidOperationException("La solicitud admite hasta 30 archivos.");
-                        if (!usaSri && lector.GetInt32(1) < 3)
+                        if (!esRenta && !usaSri && lector.GetInt32(1) < 3)
                             throw new InvalidOperationException("Sin acceso al SRI, adjunte las tres últimas declaraciones de IVA en archivos distintos.");
                     }
                 }
@@ -777,7 +816,7 @@ namespace AspxMvc.GestionTributaria
             internal byte[] Huella;
         }
 
-        private DataTable Consultar(string sql, int id, bool potencial = false, int prospectoId = 0)
+        private DataTable Consultar(string sql, int id, bool potencial = false, int prospectoId = 0, int oportunidadId = 0)
         {
             using (var cn = Abrir())
             using (var cmd = new SqlCommand(sql, cn))
@@ -788,6 +827,7 @@ namespace AspxMvc.GestionTributaria
                 cmd.Parameters.Add("@perfil", SqlDbType.Int).Value = perfil;
                 cmd.Parameters.Add("@potencial", SqlDbType.Bit).Value = potencial;
                 cmd.Parameters.Add("@prospecto", SqlDbType.Int).Value = prospectoId;
+                cmd.Parameters.Add("@oportunidad", SqlDbType.Int).Value = oportunidadId;
                 var tabla = new DataTable();
                 adapter.Fill(tabla);
                 return tabla;
