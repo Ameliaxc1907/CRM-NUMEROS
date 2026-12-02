@@ -23,6 +23,18 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.Panel pnlDestinoPre;
         protected global::System.Web.UI.WebControls.Literal litDestinoPre;
         protected global::System.Web.UI.WebControls.HyperLink hlMovimientos;
+        protected global::System.Web.UI.WebControls.Panel pnlAsignacionOportunidad;
+        protected global::System.Web.UI.WebControls.DropDownList ddlAnalistaOportunidad;
+        protected global::System.Web.UI.WebControls.Button btnAsignarOportunidad;
+        protected global::System.Web.UI.WebControls.Button btnTomarOportunidad;
+        protected global::System.Web.UI.WebControls.Panel pnlSriOportunidad;
+        protected global::System.Web.UI.WebControls.Literal litEstadoSriOportunidad;
+        protected global::System.Web.UI.WebControls.Button btnVerSriOportunidad;
+        protected global::System.Web.UI.WebControls.Panel pnlDatosSriOportunidad;
+        protected global::System.Web.UI.WebControls.Literal litUsuarioSriOportunidad;
+        protected global::System.Web.UI.WebControls.Literal litClaveSriOportunidad;
+        protected global::System.Web.UI.WebControls.Panel pnlAdjuntosOportunidad;
+        protected global::System.Web.UI.WebControls.Repeater rptAdjuntosOportunidad;
         protected global::AspxMvc.GestionTributaria.AnalisisDocumentalRentaControl ucAnalisisRenta;
         protected global::System.Web.UI.WebControls.Panel pnlPrepararPreanalisisOrden;
         protected global::System.Web.UI.WebControls.TextBox txtValorRecuperablePre;

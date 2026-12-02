@@ -1135,6 +1135,8 @@ namespace AspxMvc.GestionTributaria
             return anticipo;
         }
 
+        protected System.Web.UI.WebControls.Literal litHistorialVenta;
+
         private bool EsContadoAlFinalizarEdicion()
         {
             return GTVENTAS.EsContadoAlFinalizar(ddlCondiciones.SelectedValue,
@@ -1153,6 +1155,16 @@ namespace AspxMvc.GestionTributaria
 
                 cargaServicio(v.validaNumInt(lblIdVenta.Text));
                 calculoTotal();
+                var litHist = litHistorialVenta ?? FindControl("litHistorialVenta") as System.Web.UI.WebControls.Literal;
+                if (litHist != null)
+                {
+                    int idV = v.validaNumInt(lblIdVenta.Text);
+                    var tabla = GestionTributaria.VentaHistorialService.Consultar(idV);
+                    var sb = new System.Text.StringBuilder();
+                    foreach (System.Data.DataRow r in tabla.Rows)
+                        sb.Append(System.Web.HttpUtility.HtmlEncode(Convert.ToString(r["Fecha"]) + " - " + Convert.ToString(r["Usuario"]) + ": " + Convert.ToString(r["EstadoAnterior"]) + " -> " + Convert.ToString(r["EstadoNuevo"]) + " (" + Convert.ToString(r["Detalle"]) + ")") + "<br/>");
+                    litHist.Text = sb.Length == 0 ? "Sin historial." : sb.ToString();
+                }
                 ScriptManager.RegisterStartupScript(Page, Page.GetType(), "scrollToTopEdicion", "window.scrollTo({top: 0, behavior: 'smooth'});", true);
             }
             if (e.CommandName == "Eliminar")

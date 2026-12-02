@@ -1049,6 +1049,10 @@
                                     <div class="form-item">
                                         <label class="label-modern">Numero del proceso: *</label>
                                         <asp:TextBox ID="lblNumProceso" runat="server" CssClass="controlPersonalizado input-modern" aria-required="true"></asp:TextBox>
+                                     </div>
+                                     <div class="form-item">
+                                         <label class="label-modern">Historial de la venta:</label>
+                                         <asp:Literal ID="litHistorialVenta" runat="server" />
                                     </div>
                                 </div>
                             </div>

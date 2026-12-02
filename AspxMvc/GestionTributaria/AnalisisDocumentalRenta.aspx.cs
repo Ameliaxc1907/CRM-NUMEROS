@@ -34,12 +34,32 @@ namespace AspxMvc.GestionTributaria
                 return;
             }
 
+            if (string.Equals(Request.QueryString["origen"]?.Trim(), AnalisisDocumentalRentaService.OrigenPreanalisis, StringComparison.OrdinalIgnoreCase)
+                || ViewState["PreanalisisId"] is int)
+            {
+                if (!OrdenesDevolucionesGestionService.EsModuloAnalisis(Convert.ToString(Session["modulo"])))
+                {
+                    if (IsPostBack)
+                        throw new HttpException(403, "El análisis documental de esta solicitud se consulta desde Análisis.");
+
+                    int.TryParse(Request.QueryString["id"], out int solicitudId);
+                    Response.Redirect(ResolveUrl("~/GestionTributaria/PreanalisisIvaProspectos.aspx?solicitud=" + solicitudId + "&ficha=1"), false);
+                    Context.ApplicationInstance.CompleteRequest();
+                    return;
+                }
+                Response.Cache.SetCacheability(HttpCacheability.NoCache);
+                Response.Cache.SetNoStore();
+            }
+
             var sm = ScriptManager.GetCurrent(Page);
             if (sm != null)
             {
                 if (btnGuardarBorradorPre != null) sm.RegisterPostBackControl(btnGuardarBorradorPre);
                 if (btnEnviarPreanalisis != null) sm.RegisterPostBackControl(btnEnviarPreanalisis);
                 if (btnGuardarResultadoOportunidad != null) sm.RegisterPostBackControl(btnGuardarResultadoOportunidad);
+                sm.RegisterPostBackControl(btnAsignarOportunidad);
+                sm.RegisterPostBackControl(btnTomarOportunidad);
+                sm.RegisterPostBackControl(btnVerSriOportunidad);
             }
 
             if (!IsPostBack)
@@ -284,13 +304,15 @@ namespace AspxMvc.GestionTributaria
         private void CargarDesdePreanalisis(int preanalisisId, int usuarioId)
         {
             var servicio = new PreanalisisIvaProspectoService(usuarioId);
+            if (!servicio.PuedeVerAnalisisRenta(Convert.ToString(Session["modulo"])))
+                throw new InvalidOperationException("No tiene permisos para consultar el análisis documental de esta solicitud.");
+
             DataTable tabla = servicio.ObtenerSolicitud(preanalisisId);
             if (tabla == null || tabla.Rows.Count == 0)
                 throw new InvalidOperationException("No se encontró la solicitud de preanálisis #" + preanalisisId + " o no tiene permisos para consultarla.");
 
             DataRow fila = tabla.Rows[0];
-            int servicioId = fila.Table.Columns.Contains("ServicioPrincipalId") && fila["ServicioPrincipalId"] != DBNull.Value
-                ? Convert.ToInt32(fila["ServicioPrincipalId"]) : 0;
+            int servicioId = Convert.ToInt32(fila["ServicioPrincipalId"]);
             if (!OrdenesDevolucionesService.EsReclamoRentaId(servicioId))
                 throw new InvalidOperationException("El análisis de Renta aplica únicamente a Reclamo de Renta Empresas (68) o Naturales (69).");
 
@@ -300,35 +322,45 @@ namespace AspxMvc.GestionTributaria
             string estado = Convert.ToString(fila["Estado"]);
             int asignado = fila["AnalistaId"] == DBNull.Value ? 0 : Convert.ToInt32(fila["AnalistaId"]);
             bool puedeEditar = servicio.EsAnalista && estado == "ASIGNADO" && asignado == usuarioId;
-            string analistaNombre = fila.Table.Columns.Contains("Analista") ? Convert.ToString(fila["Analista"]) : string.Empty;
+            string analistaNombre = Convert.ToString(fila["Analista"]);
             if (string.IsNullOrWhiteSpace(analistaNombre))
-                analistaNombre = Convert.ToString(Session["userName"] ?? Session["nombreUsuario"] ?? string.Empty);
+                analistaNombre = "Por asignar";
 
             var periodos = ReclamoRentaPeriodosService.ObtenerPeriodosPreanalisis(preanalisisId);
             string ruc = Convert.ToString(fila["ruc"]).Trim();
             string nombre = Convert.ToString(fila["nombre"]).Trim();
             decimal? valorEst = fila["Valor"] == DBNull.Value ? (decimal?)null : Convert.ToDecimal(fila["Valor"]);
             string obs = fila["Observaciones"] == DBNull.Value ? string.Empty : Convert.ToString(fila["Observaciones"]);
+            string oportunidad = fila["OportunidadId"] == DBNull.Value ? string.Empty : " · Oportunidad #" + fila["OportunidadId"];
+            string telefono = Convert.ToString(fila["Telefono"]);
+            string correo = Convert.ToString(fila["Correo"]);
+            decimal? valorComercial = fila.Field<decimal?>("ValorEstimado");
+            string moneda = Convert.ToString(fila["Moneda"]);
 
             ViewState["OrigenTipo"] = AnalisisDocumentalRentaService.OrigenPreanalisis;
             ViewState["PreanalisisId"] = preanalisisId;
             ViewState["VersionSolicitud"] = fila["VersionFila"];
 
             hlRegresarSolicitud.NavigateUrl = ResolveUrl("~/GestionTributaria/PreanalisisIvaProspectos.aspx?solicitud=" + preanalisisId + "&ficha=1");
+            hlRegresarSolicitud.Text = "← Ver ficha de solicitud";
             litOrigenResumen.Text = string.Format(CultureInfo.InvariantCulture,
-                "Preanálisis de Oportunidad #{0} · Estado: {1} · Analista: {2}", preanalisisId, estado, analistaNombre);
+                "Solicitud #{0}{1} · Estado: {2} · Analista: {3}", preanalisisId, oportunidad, estado, analistaNombre);
 
             pnlInfoOrdenCompleta.Visible = true;
             litContribuyente.Text = string.IsNullOrWhiteSpace(nombre) ? "N/D" : nombre;
             litRucInfo.Text = string.IsNullOrWhiteSpace(ruc) ? "Pendiente" : ruc;
-            litProcesoInfo.Text = "Preanálisis #" + preanalisisId;
+            litProcesoInfo.Text = "Preanálisis #" + preanalisisId + oportunidad;
             litPeriodosInfo.Text = periodos.Count > 0 ? string.Join(", ", periodos) : "Sin definir";
             litServicioInfo.Text = esEmpresas ? "RECLAMO DE RENTA EMPRESAS (68)" : "RECLAMO DE RENTA NATURALES (69)";
             litResponsableInfo.Text = analistaNombre;
-            litContactoInfo.Text = "Prospecto / Oportunidad";
-            litValorComercial.Text = "N/D (Oportunidad)";
-            litValorRecuperable.Text = valorEst.HasValue ? "USD " + valorEst.Value.ToString("N2", CultureInfo.CurrentCulture) : "Pendiente";
-            litValorDiferencia.Text = "-";
+            litContactoInfo.Text = (string.IsNullOrWhiteSpace(telefono) ? "Sin teléfono" : telefono)
+                + (string.IsNullOrWhiteSpace(correo) ? "" : " · " + correo);
+            var cultura = CultureInfo.CurrentCulture;
+            litValorComercial.Text = valorComercial.HasValue ? moneda + " " + valorComercial.Value.ToString("N2", cultura) : "N/D";
+            litValorRecuperable.Text = valorEst.HasValue ? "USD " + valorEst.Value.ToString("N2", cultura) : "Pendiente";
+            litValorDiferencia.Text = valorComercial.HasValue && valorEst.HasValue && moneda == "USD"
+                ? "USD " + (valorComercial.Value - valorEst.Value).ToString("N2", cultura)
+                : "-";
 
             pnlResultadoPreanalisisOportunidad.Visible = puedeEditar;
             if (puedeEditar)
@@ -344,6 +376,15 @@ namespace AspxMvc.GestionTributaria
             ViewState["PeriodosTexto"] = string.Join(",", periodos);
             if (ProcesarDescargaDirecta(AnalisisDocumentalRentaService.OrigenPreanalisis, preanalisisId, servicioId, ruc, nombre, periodos, analistaNombre, !puedeEditar))
                 return;
+
+            CargarAccesoSriOportunidad((bool)fila["TieneSri"], estado, puedeEditar);
+            if (servicio.PuedeAsignar(estado))
+                CargarAsignacionOportunidad(servicio, asignado);
+            var adjuntos = servicio.ListarAdjuntos(preanalisisId);
+            pnlAdjuntosOportunidad.Visible = adjuntos.Rows.Count > 0;
+            rptAdjuntosOportunidad.DataSource = adjuntos;
+            rptAdjuntosOportunidad.DataBind();
+
             ucAnalisisRenta.Cargar(
                 AnalisisDocumentalRentaService.OrigenPreanalisis,
                 preanalisisId,
@@ -353,6 +394,93 @@ namespace AspxMvc.GestionTributaria
                 periodos,
                 !puedeEditar,
                 analistaNombre);
+        }
+
+        private void CargarAsignacionOportunidad(PreanalisisIvaProspectoService servicio, int asignado)
+        {
+            pnlAsignacionOportunidad.Visible = true;
+            ddlAnalistaOportunidad.DataSource = servicio.ListarAnalistas();
+            ddlAnalistaOportunidad.DataBind();
+            string seleccion = asignado.ToString(CultureInfo.InvariantCulture);
+            if (ddlAnalistaOportunidad.Items.FindByValue(seleccion) != null)
+                ddlAnalistaOportunidad.SelectedValue = seleccion;
+            btnTomarOportunidad.Visible = asignado != UsuarioId;
+        }
+
+        protected void btnAsignarOportunidad_Click(object sender, EventArgs e)
+        {
+            int.TryParse(ddlAnalistaOportunidad.SelectedValue, out int analistaId);
+            AsignarOportunidad(analistaId);
+        }
+
+        protected void btnTomarOportunidad_Click(object sender, EventArgs e)
+        {
+            AsignarOportunidad(UsuarioId);
+        }
+
+        private void AsignarOportunidad(int analistaId)
+        {
+            try
+            {
+                if (analistaId <= 0)
+                    throw new InvalidOperationException("Seleccione un analista.");
+                if (!(ViewState["PreanalisisId"] is int solicitudId))
+                    throw new InvalidOperationException("No se identificó la solicitud de preanálisis.");
+
+                var servicio = new PreanalisisIvaProspectoService(UsuarioId);
+                servicio.Asignar(solicitudId, analistaId, ViewState["VersionSolicitud"] as byte[]);
+                Response.Redirect(ResolveUrl("~/GestionTributaria/AnalisisDocumentalRenta.aspx?origen="
+                    + AnalisisDocumentalRentaService.OrigenPreanalisis + "&id=" + solicitudId), false);
+                Context.ApplicationInstance.CompleteRequest();
+            }
+            catch (InvalidOperationException ex)
+            {
+                pnlErrorAcceso.Visible = true;
+                litErrorAcceso.Text = ex.Message;
+            }
+        }
+
+        private void CargarAccesoSriOportunidad(bool tieneSri, string estado, bool puedeEditar)
+        {
+            pnlSriOportunidad.Visible = true;
+
+            bool conexionSegura = PreanalisisIvaProspectoService.ConexionSeguraSri(Request);
+            btnVerSriOportunidad.Visible = tieneSri && puedeEditar && conexionSegura;
+
+            if (!tieneSri)
+                litEstadoSriOportunidad.Text = "La solicitud no tiene credenciales del SRI registradas.";
+            else if (estado == "PENDIENTE")
+                litEstadoSriOportunidad.Text = "Credenciales recibidas. El coordinador de Análisis debe asignar la solicitud para que el analista pueda consultarlas.";
+            else if (estado != "ASIGNADO")
+                litEstadoSriOportunidad.Text = "Credenciales recibidas. Están disponibles durante la revisión de una solicitud asignada.";
+            else if (!puedeEditar)
+                litEstadoSriOportunidad.Text = "Credenciales recibidas. Solo el analista asignado puede consultarlas.";
+            else if (!conexionSegura)
+                litEstadoSriOportunidad.Text = "Credenciales recibidas. Abra el CRM mediante HTTPS para consultarlas.";
+            else
+                litEstadoSriOportunidad.Text = "Credenciales recibidas.";
+        }
+
+        protected void btnVerSriOportunidad_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                if (!PreanalisisIvaProspectoService.ConexionSeguraSri(Request))
+                    throw new InvalidOperationException("Abra el CRM mediante HTTPS para consultar las credenciales del SRI.");
+                if (!(ViewState["PreanalisisId"] is int solicitudId))
+                    throw new InvalidOperationException("No se identificó la solicitud de preanálisis.");
+
+                var servicio = new PreanalisisIvaProspectoService(UsuarioId);
+                servicio.ConsultarAccesoSri(solicitudId, out string usuario, out string clave);
+                litUsuarioSriOportunidad.Text = usuario;
+                litClaveSriOportunidad.Text = clave;
+                pnlDatosSriOportunidad.Visible = true;
+            }
+            catch (InvalidOperationException ex)
+            {
+                pnlErrorAcceso.Visible = true;
+                litErrorAcceso.Text = ex.Message;
+            }
         }
 
         private bool ProcesarDescargaDirecta(
