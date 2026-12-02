@@ -1,274 +1,206 @@
 <%@ Page Title="Themis IA - Asistente Jurídico" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" %>
 <script runat="server">
+    protected string NombreUsuario = "Abogada";
+    protected string SaludoEcuador = "Buenas tardes";
     protected override void OnPreInit(EventArgs e)
     {
         Session["modulo"] = "LEGAL";
         base.OnPreInit(e);
     }
+    protected void Page_Load(object sender, EventArgs e)
+    {
+        string u = Convert.ToString(Session["userName"] ?? Session["usuario"] ?? "").Trim();
+        if (!string.IsNullOrEmpty(u)) NombreUsuario = u;
+        int h = DateTime.UtcNow.AddHours(-5).Hour;
+        SaludoEcuador = h < 12 ? "Buenos días" : (h < 19 ? "Buenas tardes" : "Buenas noches");
+    }
 </script>
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-    <style>
-        .swal2-container { z-index: 20000 !important; }
-        .th-scope {
-            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-            color: #0f172a;
-            padding: 18px 22px 32px;
-            background: #f4f7fb;
-            min-height: calc(100vh - 80px);
-            box-sizing: border-box;
-        }
-        .th-scope *, .th-scope *::before, .th-scope *::after { box-sizing: border-box; }
-        .th-scope button, .th-scope input, .th-scope select, .th-scope textarea {
-            font-family: inherit;
-            background-image: none;
-            box-shadow: none;
-        }
-        .th-hero {
-            background: linear-gradient(135deg, #0b2447 0%, #133b6e 100%);
-            color: #fff;
-            border-radius: 16px;
-            padding: 16px 22px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 16px;
-            margin-bottom: 18px;
-            border: 1px solid rgba(212, 175, 55, 0.35);
-        }
-        .th-hero-left { display: flex; align-items: center; gap: 14px; }
-        .th-avatar {
-            width: 62px; height: 62px; border-radius: 16px;
-            object-fit: cover; background: #fff;
-            border: 2px solid #eab308; padding: 2px;
-        }
-        .th-title { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -0.01em; color: #fff; }
-        .th-sub { margin: 4px 0 0; font-size: 12.5px; color: #dbeafe; }
-        .th-badge-rule {
-            background: rgba(250, 204, 21, 0.16);
-            border: 1px solid rgba(250, 204, 21, 0.55);
-            color: #fef08a;
-            padding: 6px 12px;
-            border-radius: 999px;
-            font-size: 11.5px;
-            font-weight: 700;
-            white-space: nowrap;
-        }
-        .th-grid {
-            display: grid;
-            grid-template-columns: 370px 1fr;
-            gap: 18px;
-            align-items: start;
-        }
-        @media (max-width: 1050px) { .th-grid { grid-template-columns: 1fr; } }
-        .th-card {
-            background: #fff;
-            border: 1px solid #e2e8f0;
-            border-radius: 14px;
-            padding: 16px;
-        }
-        .th-card-title {
-            font-size: 13.5px; font-weight: 800; color: #0f294a;
-            margin: 0 0 12px; display: flex; align-items: center; justify-content: space-between;
-        }
-        .th-lbl { display: block; font-size: 11px; font-weight: 700; color: #475569; text-transform: uppercase; margin: 10px 0 4px; }
-        .th-inp, .th-sel, .th-txt {
-            width: 100%; border: 1px solid #cbd5e1; border-radius: 10px;
-            padding: 8px 10px; font-size: 13px; color: #0f172a; background: #fff;
-        }
-        .th-txt { min-height: 76px; resize: vertical; }
-        .th-inp:focus, .th-sel:focus, .th-txt:focus { outline: none; border-color: #1d4ed8; }
-        .th-modes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 6px; }
-        .th-mode-btn {
-            border: 1px solid #cbd5e1; background: #f8fafc; color: #1e293b;
-            border-radius: 10px; padding: 8px 9px; font-size: 12px; font-weight: 700;
-            cursor: pointer; text-align: left; transition: all .15s;
-        }
-        .th-mode-btn.active {
-            background: #0f3460; color: #fff; border-color: #0f3460;
-        }
-        .th-btn-primary {
-            width: 100%; margin-top: 12px; padding: 11px 16px;
-            background: #0f3460; color: #fff; border: none; border-radius: 11px;
-            font-size: 13.5px; font-weight: 800; cursor: pointer;
-            display: flex; align-items: center; justify-content: center; gap: 8px;
-        }
-        .th-btn-primary:hover { background: #164882; }
-        .th-btn-primary:disabled { opacity: .6; cursor: not-allowed; }
-        .th-priv-box {
-            margin-top: 8px; padding: 8px 10px; border-radius: 10px;
-            background: #f8fafc; border: 1px solid #e2e8f0;
-            display: flex; align-items: center; justify-content: space-between; gap: 8px;
-            font-size: 12px;
-        }
-        .th-btn-sm {
-            border: 1px solid #cbd5e1; background: #fff; color: #0f172a;
-            border-radius: 8px; padding: 5px 10px; font-size: 11.5px; font-weight: 700; cursor: pointer;
-        }
-        .th-btn-approve {
-            background: #059669; color: #fff; border: none; border-radius: 10px;
-            padding: 8px 14px; font-size: 12.5px; font-weight: 800; cursor: pointer;
-        }
-        .th-btn-approve:hover { background: #047857; }
-        .th-pill {
-            display: inline-flex; align-items: center; padding: 3px 9px;
-            border-radius: 999px; font-size: 11px; font-weight: 700;
-        }
-        .th-pill-warn { background: #fef3c7; color: #92400e; }
-        .th-pill-ok { background: #dcfce7; color: #166534; }
-        .th-pill-red { background: #fee2e2; color: #991b1b; }
-        .th-pill-blue { background: #dbeafe; color: #1e40af; }
-        .th-sec { margin-top: 14px; border-top: 1px solid #e2e8f0; padding-top: 12px; }
-        .th-sec h4 { margin: 0 0 8px; font-size: 13px; font-weight: 800; color: #0f294a; }
-        .th-item {
-            background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px;
-            padding: 10px 12px; margin-bottom: 8px; font-size: 12.5px; line-height: 1.45;
-        }
-        .th-cite { display: block; margin-top: 4px; font-size: 11.5px; color: #0369a1; font-weight: 600; }
-        .th-hist-item {
-            padding: 9px 10px; border: 1px solid #e2e8f0; border-radius: 10px;
-            margin-bottom: 7px; cursor: pointer; background: #fff; font-size: 12px;
-        }
-        .th-hist-item:hover { border-color: #2563eb; background: #f8fafc; }
-        .th-empty {
-            text-align: center; padding: 48px 20px; color: #64748b;
-        }
-        .th-alert-key {
-            background: #fffbeb; border: 1px solid #fcd34d; color: #92400e;
-            border-radius: 12px; padding: 10px 14px; font-size: 12.5px; margin-bottom: 14px;
-        }
-    </style>
+    <link href="<%= ResolveUrl("~/Legal/themis-ia.css?v=20261202-v2") %>" rel="stylesheet" />
 </asp:Content>
 <asp:Content ID="Content2" ContentPlaceHolderID="MainContent" runat="server">
-    <div class="th-scope">
-        <div class="th-hero">
-            <div class="th-hero-left">
-                <img src="<%= ResolveUrl("~/Legal/img/themis-avatar.png") %>" alt="Themis IA" class="th-avatar" />
-                <div>
-                    <h1 class="th-title">Themis IA · Asistente Jurídico</h1>
-                    <p class="th-sub">Revisión de contratos, comparación de versiones, extracción de plazos y primeros borradores con citas verificables.</p>
+    <div id="thRoot" class="themis-ui">
+        <!-- Panel de historial -->
+        <aside class="th-rail" id="thRail" aria-label="Historial de consultas">
+            <button type="button" id="thBtnNew" class="th-btn-new">+ Nueva consulta</button>
+
+            <input type="search" id="thSearchHist" class="th-search-inp" placeholder="Buscar en mis consultas" aria-label="Buscar en mis consultas" />
+
+            <div class="th-hist-list" id="thHistorial">
+                <div style="font-size:13px;color:var(--text-sec);padding:6px;">Cargando...</div>
+            </div>
+
+            <div class="th-rail-foot">
+                <div class="th-pii-row">
+                    <div>
+                        <div class="th-pii-title" id="thPiiLbl">Proteger RUC y cédulas</div>
+                        <div class="th-pii-help">Oculta datos personales antes de analizar</div>
+                    </div>
+                    <input type="hidden" id="thChkPii" value="1" />
+                    <button type="button" id="thSwitchPii" class="th-switch" role="switch" aria-checked="true" aria-labelledby="thPiiLbl"></button>
+                </div>
+                <div class="th-foot-row" id="thPrivRow">
+                    <span>Autorización</span>
+                    <button type="button" id="thPrivBtn" class="th-priv-pill th-priv-ok">Permitido</button>
                 </div>
             </div>
-            <div class="th-badge-rule">Sugerencia IA · La versión final siempre la aprueba una abogada</div>
-        </div>
+        </aside>
 
-        <div id="thAlertKey" class="th-alert-key" style="display:none;">
-            <strong>Falta la OpenAI API Key:</strong> pega tu clave real en <code>Web.config</code> (clave <code>OpenAI:ApiKey</code>) para activar las consultas en vivo con <span id="thModelName"></span>.
-        </div>
-
-        <div class="th-grid">
-            <!-- Panel de control -->
-            <div>
-                <div class="th-card">
-                    <div class="th-card-title">1. Qué deseas hacer</div>
-                    <div class="th-modes" id="thModes">
-                        <button type="button" class="th-mode-btn active" data-modo="REVISAR_CONTRATO">Revisar contrato</button>
-                        <button type="button" class="th-mode-btn" data-modo="COMPARAR_VERSIONES">Comparar versiones</button>
-                        <button type="button" class="th-mode-btn" data-modo="EXTRAER_FECHAS">Extraer fechas y oblig.</button>
-                        <button type="button" class="th-mode-btn" data-modo="RESUMIR">Resumir expediente</button>
-                        <button type="button" class="th-mode-btn" data-modo="BORRADOR_BIBLIOTECA" style="grid-column:span 2;">Primer borrador desde Biblioteca</button>
+        <!-- Área principal de conversación -->
+        <section class="th-main is-home" id="thMain">
+            <header class="th-topbar">
+                <div class="th-topbar-left">
+                    <button type="button" id="thBtnMobHist" class="th-icon-btn th-mob-hist" aria-label="Mostrar historial">☰</button>
+                    <h2 class="th-brand-title">Themis</h2>
+                    <span class="th-model-pill" id="thModelPill">Asistente jurídico</span>
+                </div>
+                <div class="th-topbar-right">
+                    <div class="th-warn-pill">
+                        <span>⚠ Borrador de apoyo: requiere validación de abogada</span>
                     </div>
+                </div>
+            </header>
 
-                    <label class="th-lbl">Contrato (opcional)</label>
-                    <select id="thContrato" class="th-sel"><option value="0">-- Ninguno --</option></select>
+            <div id="thAlertKey" class="th-alert-key" style="display:none;">
+                <strong>Falta la OpenAI API Key:</strong> pega tu clave real en <code>Web.config</code> (clave <code>OpenAI:ApiKey</code>) para activar consultas en vivo.
+            </div>
 
-                    <div id="thVersionesWrap" style="display:none;">
-                        <label class="th-lbl">Versión principal</label>
-                        <select id="thVersion1" class="th-sel"><option value="0">-- Última versión --</option></select>
-                        <div id="thVersion2Wrap" style="display:none;">
-                            <label class="th-lbl">Comparar contra versión</label>
-                            <select id="thVersion2" class="th-sel"><option value="0">-- Seleccionar versión --</option></select>
+            <div class="th-stream" id="thStream">
+                <div class="th-welcome" id="thWelcome">
+                    <div class="th-home-hello">
+                        <img src="<%= ResolveUrl("~/Legal/img/themis-avatar.png") %>" alt="Themis IA" class="th-avatar-lg" />
+                        <h1><%= Server.HtmlEncode(SaludoEcuador) %>, <%= Server.HtmlEncode(NombreUsuario) %></h1>
+                    </div>
+                </div>
+
+                <div class="th-thread" id="thThread" style="display:none;"></div>
+            </div>
+
+            <!-- Compositor fijo abajo -->
+            <div class="th-composer-wrap">
+                <div class="th-composer">
+                    <div id="thCtxPanel" class="th-ctx-pills" style="display:none;">
+                        <div class="th-modo-wrap">
+                            <input type="hidden" id="thModo" value="REVISAR_CONTRATO" />
+                            <button type="button" id="thModoBtn" class="th-btn-sm">Revisar contrato ▾</button>
+                            <div id="thModoMenu" class="th-modo-menu">
+                                <button type="button" class="th-modo-opt" data-val="REVISAR_CONTRATO">Revisar contrato</button>
+                                <button type="button" class="th-modo-opt" data-val="COMPARAR_VERSIONES">Comparar versiones</button>
+                                <button type="button" class="th-modo-opt" data-val="EXTRAER_FECHAS">Extraer fechas y oblig.</button>
+                                <button type="button" class="th-modo-opt" data-val="RESUMIR">Resumir expediente</button>
+                                <button type="button" class="th-modo-opt" data-val="BORRADOR_BIBLIOTECA">Borrador / Biblioteca</button>
+                            </div>
                         </div>
+                        <select id="thExpediente" class="th-ctx-sel" title="Expediente"><option value="0">Sin expediente</option></select>
+                        <select id="thContrato" class="th-ctx-sel" title="Contrato"><option value="0">Sin contrato</option></select>
+                        <select id="thVersion1" class="th-ctx-sel" style="display:none;" title="Versión principal"><option value="0">Última versión</option></select>
+                        <select id="thVersion2" class="th-ctx-sel" style="display:none;" title="Comparar contra"><option value="0">Comparar vs...</option></select>
+                        <select id="thBiblioteca" class="th-ctx-sel" title="Biblioteca Jurídica"><option value="0">Biblioteca general</option></select>
                     </div>
 
-                    <label class="th-lbl">Expediente / Asunto (opcional)</label>
-                    <select id="thExpediente" class="th-sel"><option value="0">-- Ninguno --</option></select>
+                    <div id="thFileChip" style="display:none;margin-bottom:8px;"></div>
+                    <textarea id="thPrompt" class="th-prompt-inp" rows="2" placeholder="Escribe tu consulta legal o pide revisar un contrato…"></textarea>
 
-                    <div id="thPrivBox" class="th-priv-box" style="display:none;">
-                        <span id="thPrivText">IA habilitada</span>
-                        <button type="button" id="thPrivBtn" class="th-btn-sm">Bloquear IA</button>
+                    <div class="th-composer-foot">
+                        <div class="th-attach-zone">
+                            <input type="file" id="thArchivo" accept=".pdf,.docx,.txt,.csv,.md,.png,.jpg,.jpeg,.webp" style="display:none;" />
+                            <button type="button" id="thBtnAttach" class="th-btn-attach" title="Adjuntar PDF, Word, texto o imagen">📎 Adjuntar</button>
+                            <button type="button" id="thBtnCtx" class="th-btn-attach" aria-expanded="false" title="Seleccionar expediente, contrato o biblioteca">📄 Contexto</button>
+                            <button type="button" id="thBtnWeb" class="th-btn-attach" data-on="0" aria-pressed="false" title="Buscar leyes o artículos vigentes en internet">🌐 Web</button>
+                        </div>
+                        <button type="button" id="thBtnEnviar" class="th-btn-send">Enviar →</button>
                     </div>
-
-                    <label class="th-lbl">Modelo / Norma de Biblioteca (opcional)</label>
-                    <select id="thBiblioteca" class="th-sel"><option value="0">-- Consultar biblioteca general --</option></select>
-
-                    <label class="th-lbl">Adjuntar .docx o .txt adicional (opcional)</label>
-                    <input type="file" id="thArchivo" class="th-inp" accept=".docx,.txt,.csv,.md" />
-
-                    <label class="th-lbl">Texto / cláusula pegada (opcional)</label>
-                    <textarea id="thTextoExtra" class="th-txt" placeholder="Pega aquí un extracto o cláusula si no está subida como archivo..."></textarea>
-
-                    <label class="th-lbl">Instrucción para Themis</label>
-                    <textarea id="thInstruccion" class="th-txt" placeholder="Ej.: Señala riesgos, cláusulas ausentes y cita página o sección exacta."></textarea>
-
-                    <button type="button" id="thBtnAnalizar" class="th-btn-primary">Consultar a Themis IA</button>
                 </div>
 
-                <div class="th-card" style="margin-top:14px;">
-                    <div class="th-card-title">Historial reciente</div>
-                    <div id="thHistorial"><div style="font-size:12px;color:#64748b;">Cargando...</div></div>
+                <div class="th-legal-foot">
+                    Themis trabaja únicamente sobre expedientes autorizados y la Biblioteca Jurídica · Hora de Ecuador. Siempre valida con una abogada antes de actuar.
                 </div>
             </div>
-
-            <!-- Panel amplio de resultados -->
-            <div class="th-card" id="thResultadoCard">
-                <div class="th-empty" id="thEmptyState">
-                    <img src="<%= ResolveUrl("~/Legal/img/themis-avatar.png") %>" alt="Themis IA" style="width:92px;height:92px;border-radius:20px;margin-bottom:10px;border:2px solid #eab308;" />
-                    <h3 style="margin:0 0 6px;color:#0f294a;">Lista para revisar contigo</h3>
-                    <p style="margin:0;font-size:13px;max-width:480px;margin-inline:auto;">
-                        Selecciona un contrato, expediente o documento de Biblioteca y elige qué análisis necesitas. Todas las respuestas incluyen citas verificables y requieren aprobación de una abogada.
-                    </p>
-                </div>
-                <div id="thResultadoBody" style="display:none;"></div>
-            </div>
-        </div>
+        </section>
     </div>
 
     <script>
         (function () {
             var HANDLER = '<%= ResolveUrl("~/Legal/ThemisIaHandler.ashx") %>';
+            var AVATAR_URL = '<%= ResolveUrl("~/Legal/img/themis-avatar.png") %>';
             var DATA = { expedientes: [], contratos: [], biblioteca: [], historial: [] };
-            var MODO = 'REVISAR_CONTRATO';
-            var ANALISIS_ACTUAL = null;
+            var CONVERSACION = [];
+            var CHAT_ID_ACTUAL = '';
+            var TAB_SEQ = 0;
 
             function esc(s) {
                 return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
             }
 
-            document.querySelectorAll('#thModes .th-mode-btn').forEach(function (btn) {
-                btn.addEventListener('click', function () {
-                    document.querySelectorAll('#thModes .th-mode-btn').forEach(function (b) { b.classList.remove('active'); });
-                    btn.classList.add('active');
-                    MODO = btn.getAttribute('data-modo');
-                    actualizarVisibilidadVersiones();
+            // Drawer móvil historial <=980px
+            document.getElementById('thBtnMobHist').addEventListener('click', function () {
+                document.getElementById('thRail').classList.toggle('open');
+            });
+
+            // Switch accesible PII sincronizado con #thChkPii
+            var chkPii = document.getElementById('thChkPii');
+            var swPii = document.getElementById('thSwitchPii');
+            swPii.addEventListener('click', function () {
+                var activo = chkPii.value === '1';
+                chkPii.value = activo ? '0' : '1';
+                swPii.setAttribute('aria-checked', chkPii.value === '1' ? 'true' : 'false');
+            });
+
+            // Buscador visual en historial
+            document.getElementById('thSearchHist').addEventListener('input', function () {
+                var q = (this.value || '').trim().toLowerCase();
+                document.querySelectorAll('#thHistorial .th-hist-item').forEach(function (el) {
+                    var txt = (el.getAttribute('data-search') || '').toLowerCase();
+                    el.style.display = (!q || txt.indexOf(q) !== -1) ? '' : 'none';
                 });
+            });
+
+            // Selector de modo
+            var modoBtn = document.getElementById('thModoBtn');
+            var modoMenu = document.getElementById('thModoMenu');
+            function setModo(val, label) {
+                document.getElementById('thModo').value = val;
+                if (!label) {
+                    var opt = modoMenu.querySelector('[data-val="' + val + '"]');
+                    label = opt ? opt.textContent : val;
+                }
+                modoBtn.textContent = label + ' ▾';
+                modoMenu.style.display = 'none';
+                actualizarVisibilidadVersiones();
+            }
+            modoBtn.addEventListener('click', function (e) {
+                e.stopPropagation();
+                modoMenu.style.display = (modoMenu.style.display === 'block') ? 'none' : 'block';
+            });
+            document.addEventListener('click', function () { modoMenu.style.display = 'none'; });
+            modoMenu.querySelectorAll('.th-modo-opt').forEach(function (o) {
+                o.addEventListener('click', function () { setModo(o.getAttribute('data-val'), o.textContent); });
             });
 
             function actualizarVisibilidadVersiones() {
                 var cId = parseInt(document.getElementById('thContrato').value, 10) || 0;
-                document.getElementById('thVersionesWrap').style.display = cId > 0 ? 'block' : 'none';
-                document.getElementById('thVersion2Wrap').style.display = (cId > 0 && MODO === 'COMPARAR_VERSIONES') ? 'block' : 'none';
+                var modo = document.getElementById('thModo').value;
+                document.getElementById('thVersion1').style.display = cId > 0 ? 'inline-block' : 'none';
+                document.getElementById('thVersion2').style.display = (cId > 0 && modo === 'COMPARAR_VERSIONES') ? 'inline-block' : 'none';
             }
 
             function actualizarPrivacidadUI() {
                 var cId = parseInt(document.getElementById('thContrato').value, 10) || 0;
                 var eId = parseInt(document.getElementById('thExpediente').value, 10) || 0;
-                var box = document.getElementById('thPrivBox');
-                if (!cId && !eId) { box.style.display = 'none'; return; }
-
-                var obj = cId ? DATA.contratos.find(function (x) { return x.id === cId; }) : DATA.expedientes.find(function (x) { return x.id === eId; });
-                if (!obj) { box.style.display = 'none'; return; }
-
-                box.style.display = 'flex';
-                var txt = document.getElementById('thPrivText');
                 var btn = document.getElementById('thPrivBtn');
-                if (obj.iaHabilitada) {
-                    txt.innerHTML = '<span class="th-pill th-pill-ok">IA habilitada</span>';
-                    btn.textContent = 'Bloquear IA';
-                } else {
-                    txt.innerHTML = '<span class="th-pill th-pill-red">IA bloqueada (Confidencial)</span>';
-                    btn.textContent = 'Habilitar IA';
+                var lbl = document.querySelector('#thPrivRow span');
+                var obj = cId ? DATA.contratos.find(function (x) { return x.id === cId; }) : (eId ? DATA.expedientes.find(function (x) { return x.id === eId; }) : null);
+                if (!obj) {
+                    lbl.textContent = 'Privacidad (General)';
+                    btn.textContent = 'Permitido';
+                    btn.className = 'th-priv-pill th-priv-ok';
+                    btn.onclick = null;
+                    return;
                 }
+                lbl.textContent = cId ? 'Privacidad (Contrato)' : 'Privacidad (Expediente)';
+                btn.textContent = obj.iaHabilitada ? 'Permitido' : 'Bloqueado';
+                btn.className = 'th-priv-pill ' + (obj.iaHabilitada ? 'th-priv-ok' : 'th-priv-off');
                 btn.onclick = function () {
                     var fd = new FormData();
                     fd.append('op', 'toggle_privacidad');
@@ -286,16 +218,17 @@
                 };
             }
 
+            document.getElementById('thExpediente').addEventListener('change', actualizarPrivacidadUI);
             document.getElementById('thContrato').addEventListener('change', function () {
                 var cId = parseInt(this.value, 10) || 0;
                 var v1 = document.getElementById('thVersion1');
                 var v2 = document.getElementById('thVersion2');
-                v1.innerHTML = '<option value="0">-- Última versión --</option>';
-                v2.innerHTML = '<option value="0">-- Seleccionar versión --</option>';
+                v1.innerHTML = '<option value="0">Última versión</option>';
+                v2.innerHTML = '<option value="0">Comparar vs...</option>';
                 var ctr = DATA.contratos.find(function (x) { return x.id === cId; });
                 if (ctr && ctr.versiones) {
                     ctr.versiones.forEach(function (v) {
-                        var opt = '<option value="' + v.versionId + '">' + esc(v.numero + ' · ' + v.archivo + ' (' + v.fecha + ')') + '</option>';
+                        var opt = '<option value="' + v.versionId + '">' + esc(v.numero + ' · ' + v.archivo) + '</option>';
                         v1.insertAdjacentHTML('beforeend', opt);
                         v2.insertAdjacentHTML('beforeend', opt);
                     });
@@ -304,140 +237,447 @@
                 actualizarPrivacidadUI();
             });
 
-            document.getElementById('thExpediente').addEventListener('change', actualizarPrivacidadUI);
+            document.getElementById('thBtnNew').addEventListener('click', function () {
+                CONVERSACION = [];
+                CHAT_ID_ACTUAL = '';
+                document.getElementById('thMain').classList.add('is-home');
+                document.getElementById('thWelcome').style.display = 'block';
+                document.getElementById('thThread').style.display = 'none';
+                document.getElementById('thThread').innerHTML = '';
+                document.getElementById('thRail').classList.remove('open');
+                renderHistorial();
+                var p = document.getElementById('thPrompt');
+                p.value = '';
+                p.placeholder = 'Escribe tu consulta legal o pide revisar un contrato…';
+                p.focus();
+            });
+
+            document.getElementById('thBtnCtx').addEventListener('click', function () {
+                var panel = document.getElementById('thCtxPanel');
+                var show = (panel.style.display === 'none' || !panel.style.display);
+                panel.style.display = show ? 'flex' : 'none';
+                this.setAttribute('aria-expanded', show ? 'true' : 'false');
+            });
+
+            document.getElementById('thBtnWeb').addEventListener('click', function () {
+                var on = this.getAttribute('data-on') === '1';
+                this.setAttribute('data-on', on ? '0' : '1');
+                this.setAttribute('aria-pressed', on ? 'false' : 'true');
+                this.textContent = on ? '🌐 Web' : '🌐 Web activa';
+            });
+
+            document.getElementById('thBtnAttach').addEventListener('click', function () {
+                document.getElementById('thArchivo').click();
+            });
+            document.getElementById('thArchivo').addEventListener('change', function () {
+                var chip = document.getElementById('thFileChip');
+                if (this.files && this.files.length > 0) {
+                    var fname = this.files[0].name;
+                    var ext = (fname.split('.').pop() || 'DOC').toUpperCase();
+                    chip.style.display = 'flex';
+                    chip.innerHTML =
+                        '<span style="display:inline-flex;align-items:center;gap:8px;background:var(--surface-alt);border:1px solid var(--border);border-radius:10px;padding:6px 10px;font-size:12.5px;font-weight:600;color:var(--text);">' +
+                            '<span style="background:var(--navy);color:#fff;font-size:10px;font-weight:700;padding:2px 6px;border-radius:5px;">' + esc(ext) + '</span>' +
+                            '<span>' + esc(fname) + '</span>' +
+                            '<span style="cursor:pointer;color:var(--risk-high-fg);font-weight:700;margin-left:2px;" id="thRmFile" title="Quitar archivo">✕</span>' +
+                        '</span>';
+                    document.getElementById('thRmFile').onclick = function () {
+                        document.getElementById('thArchivo').value = '';
+                        chip.style.display = 'none';
+                        chip.innerHTML = '';
+                    };
+                } else {
+                    chip.style.display = 'none';
+                    chip.innerHTML = '';
+                }
+            });
 
             function cargarCatalogos() {
                 fetch(HANDLER + '?op=catalogos')
                     .then(function (r) { return r.json(); })
                     .then(function (res) {
-                        if (!res.success) return;
+                        if (!res || !res.success) {
+                            document.getElementById('thHistorial').innerHTML = '<div style="font-size:12.5px;color:var(--risk-high-fg);padding:6px;">No se pudo cargar historial.</div>';
+                            return;
+                        }
                         DATA = res;
-                        document.getElementById('thModelName').textContent = res.modelo || 'gpt-4.1-mini';
+                        document.getElementById('thModelPill').textContent = 'Asistente jurídico';
                         document.getElementById('thAlertKey').style.display = res.apiKeyConfigurada ? 'none' : 'block';
 
                         var selC = document.getElementById('thContrato');
-                        selC.innerHTML = '<option value="0">-- Ninguno --</option>';
+                        selC.innerHTML = '<option value="0">Sin contrato</option>';
                         (res.contratos || []).forEach(function (c) {
                             selC.insertAdjacentHTML('beforeend', '<option value="' + c.id + '">' + esc(c.codigo + ' · ' + c.titulo) + '</option>');
                         });
 
                         var selE = document.getElementById('thExpediente');
-                        selE.innerHTML = '<option value="0">-- Ninguno --</option>';
+                        selE.innerHTML = '<option value="0">Sin expediente</option>';
                         (res.expedientes || []).forEach(function (e) {
-                            selE.insertAdjacentHTML('beforeend', '<option value="' + e.id + '">' + esc(e.codigo + ' · ' + e.titulo + ' (' + e.pais + ')') + '</option>');
+                            selE.insertAdjacentHTML('beforeend', '<option value="' + e.id + '">' + esc(e.codigo + ' · ' + e.titulo) + '</option>');
                         });
 
                         var selB = document.getElementById('thBiblioteca');
-                        selB.innerHTML = '<option value="0">-- Consultar biblioteca general --</option>';
+                        selB.innerHTML = '<option value="0">Biblioteca general</option>';
                         (res.biblioteca || []).forEach(function (b) {
                             selB.insertAdjacentHTML('beforeend', '<option value="' + b.id + '">' + esc('[' + b.pais + '] ' + b.titulo) + '</option>');
                         });
 
                         renderHistorial();
+                        actualizarPrivacidadUI();
+                    })
+                    .catch(function () {
+                        document.getElementById('thHistorial').innerHTML = '<div style="font-size:12.5px;color:var(--text-sec);padding:6px;">Sin historial disponible.</div>';
                     });
+            }
+
+            function etiquetaModo(m) {
+                var map = {
+                    REVISAR_CONTRATO: 'Revisión de contrato',
+                    COMPARAR_VERSIONES: 'Comparación',
+                    EXTRAER_FECHAS: 'Fechas y oblig.',
+                    RESUMIR: 'Expediente',
+                    BORRADOR_BIBLIOTECA: 'Borrador legal',
+                    CHAT_CONVERSACIONAL: 'Consulta general'
+                };
+                return map[m] || m;
             }
 
             function renderHistorial() {
                 var wrap = document.getElementById('thHistorial');
                 var list = DATA.historial || [];
                 if (!list.length) {
-                    wrap.innerHTML = '<div style="font-size:12px;color:#64748b;">Aún no hay análisis guardados.</div>';
+                    wrap.innerHTML = '<div style="font-size:12.5px;color:var(--text-sec);padding:6px;">Sin consultas aún.</div>';
                     return;
                 }
-                wrap.innerHTML = list.map(function (h, idx) {
-                    var badge = h.estadoRevision === 'APROBADO_ABOGADA'
-                        ? '<span class="th-pill th-pill-ok">Aprobado</span>'
-                        : '<span class="th-pill th-pill-warn">Pendiente revisión</span>';
-                    return '<div class="th-hist-item" data-idx="' + idx + '">' +
-                        '<div style="display:flex;justify-content:space-between;gap:6px;align-items:center;">' +
-                        '<strong>' + esc(h.tituloContexto) + '</strong>' + badge + '</div>' +
-                        '<div style="color:#64748b;font-size:11px;margin-top:3px;">' + esc(h.modo + ' · ' + h.fechaCreacion) + '</div>' +
+                var grupos = [];
+                var mapa = {};
+                list.forEach(function (h) {
+                    var cid = h.chatId || ('msg_' + h.analisisId);
+                    if (!mapa[cid]) {
+                        mapa[cid] = { chatId: cid, items: [], ultimo: h };
+                        grupos.push(mapa[cid]);
+                    }
+                    mapa[cid].items.push(h);
+                });
+
+                var html = '<div class="th-rail-lbl">Hoy / Recientes</div>';
+                html += grupos.map(function (g) {
+                    var h = g.ultimo;
+                    var tituloMostrar = (h.tituloContexto && h.tituloContexto !== 'Consulta Themis IA')
+                        ? h.tituloContexto
+                        : (g.items[g.items.length - 1].prompt || h.tituloContexto || h.modo);
+                    var actCls = (CHAT_ID_ACTUAL && CHAT_ID_ACTUAL === g.chatId) ? ' active' : '';
+                    var horaCorta = (h.fechaCreacion || '').split(' ').pop() || h.fechaCreacion;
+                    var modoLbl = etiquetaModo(h.modo);
+                    return '<div class="th-hist-item' + actCls + '" data-cid="' + esc(g.chatId) + '" data-search="' + esc(tituloMostrar + ' ' + modoLbl) + '">' +
+                        '<div class="th-hist-top">' +
+                            '<div class="th-hist-title" title="' + esc(tituloMostrar) + '">' + esc(tituloMostrar) + '</div>' +
+                            '<div class="th-hist-actions">' +
+                                '<button type="button" class="th-hist-act ren" data-cid="' + esc(g.chatId) + '" data-tit="' + esc(tituloMostrar) + '" aria-label="Renombrar consulta" title="Renombrar">✎</button>' +
+                                '<button type="button" class="th-hist-act del" data-cid="' + esc(g.chatId) + '" aria-label="Eliminar consulta" title="Eliminar">✕</button>' +
+                            '</div>' +
+                        '</div>' +
+                        '<div class="th-hist-meta"><span>' + esc(horaCorta) + '</span><span>·</span><span>' + esc(modoLbl) + '</span></div>' +
                     '</div>';
                 }).join('');
+                wrap.innerHTML = html;
+
                 wrap.querySelectorAll('.th-hist-item').forEach(function (el) {
-                    el.addEventListener('click', function () {
-                        var h = DATA.historial[parseInt(el.getAttribute('data-idx'), 10)];
-                        if (h) mostrarResultado(h);
+                    el.addEventListener('click', function (ev) {
+                        if (ev.target && ev.target.closest && ev.target.closest('.th-hist-act')) return;
+                        mostrarConversacion(el.getAttribute('data-cid'));
+                        document.getElementById('thRail').classList.remove('open');
+                        renderHistorial();
+                    });
+                });
+
+                wrap.querySelectorAll('.th-hist-act.ren').forEach(function (btnR) {
+                    btnR.addEventListener('click', function (ev) {
+                        ev.stopPropagation();
+                        var cid = btnR.getAttribute('data-cid');
+                        var titActual = btnR.getAttribute('data-tit') || '';
+                        Swal.fire({
+                            title: 'Renombrar conversación',
+                            input: 'text',
+                            inputValue: titActual,
+                            showCancelButton: true,
+                            confirmButtonText: 'Guardar',
+                            cancelButtonText: 'Cancelar'
+                        }).then(function (ans) {
+                            if (!ans.isConfirmed || !(ans.value || '').trim()) return;
+                            var fd = new FormData();
+                            fd.append('op', 'renombrar_chat');
+                            fd.append('chatId', cid);
+                            fd.append('titulo', ans.value.trim());
+                            fetch(HANDLER, { method: 'POST', body: fd })
+                                .then(function (r) { return r.json(); })
+                                .then(function (res) {
+                                    if (!res.success) return;
+                                    (DATA.historial || []).forEach(function (x) {
+                                        if ((x.chatId || ('msg_' + x.analisisId)) === cid) x.tituloContexto = res.titulo;
+                                    });
+                                    renderHistorial();
+                                });
+                        });
+                    });
+                });
+
+                wrap.querySelectorAll('.th-hist-act.del').forEach(function (btnD) {
+                    btnD.addEventListener('click', function (ev) {
+                        ev.stopPropagation();
+                        var cid = btnD.getAttribute('data-cid');
+                        Swal.fire({
+                            title: '¿Eliminar conversación?',
+                            text: 'Se borrará este historial de consultas en Themis IA.',
+                            icon: 'warning',
+                            showCancelButton: true,
+                            confirmButtonColor: '#b42318',
+                            confirmButtonText: 'Sí, eliminar',
+                            cancelButtonText: 'Cancelar'
+                        }).then(function (ans) {
+                            if (!ans.isConfirmed) return;
+                            var fd = new FormData();
+                            fd.append('op', 'eliminar_chat');
+                            fd.append('chatId', cid);
+                            fetch(HANDLER, { method: 'POST', body: fd })
+                                .then(function (r) { return r.json(); })
+                                .then(function (res) {
+                                    if (!res.success) return;
+                                    DATA.historial = (DATA.historial || []).filter(function (x) {
+                                        return (x.chatId || ('msg_' + x.analisisId)) !== cid;
+                                    });
+                                    if (CHAT_ID_ACTUAL === cid) document.getElementById('thBtnNew').click();
+                                    renderHistorial();
+                                });
+                        });
                     });
                 });
             }
 
-            function mostrarResultado(item) {
-                ANALISIS_ACTUAL = item;
-                document.getElementById('thEmptyState').style.display = 'none';
-                var body = document.getElementById('thResultadoBody');
-                body.style.display = 'block';
-
+            function renderRespuestaNodo(item) {
                 var r = item.resultado || {};
                 if (typeof r === 'string') { try { r = JSON.parse(r); } catch (e) { r = { resumenEjecutivo: r }; } }
 
+                var riesgos = r.riesgos || [];
+                var clausulas = r.clausulasAusentesOInconsistentes || [];
+                var diffs = r.diferenciasVersiones || [];
+                var fechas = r.fechasYObligaciones || [];
+                var fuentes = r.fuentesCitadas || [];
+                var advs = r.advertencias || [];
+                var borrador = (r.borradorSugerido || '').trim();
+
+                var accion = (r.accionPropuesta && r.accionPropuesta.tipo) ? r.accionPropuesta : null;
+                var tieneEstructurado = riesgos.length || clausulas.length || diffs.length || fechas.length || borrador || fuentes.length;
+
+                var wrap = document.createElement('div');
+                wrap.className = 'th-msg-ai';
+
+                function buildAccionHtml(ac) {
+                    if (!ac) return '';
+                    return '<div class="th-item th-accion-box" style="margin-top:12px;border-left:4px solid var(--teal);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">' +
+                        '<div><div style="font-size:12px;font-weight:700;color:var(--teal);">Acción propuesta (' + esc(ac.codigo || ac.tipo) + ')</div>' +
+                        '<div style="font-size:13.5px;margin-top:2px;">' + esc(ac.resumen || '') + '</div></div>' +
+                        '<button type="button" class="th-btn-approve th-btn-aplicar">✓ Aplicar cambio</button>' +
+                    '</div>';
+                }
+
+                function bindAccion(container, ac) {
+                    if (!ac) return;
+                    var btnAcc = container.querySelector('.th-btn-aplicar');
+                    if (!btnAcc) return;
+                    btnAcc.addEventListener('click', function () {
+                        var fd = new FormData();
+                        fd.append('op', 'aplicar_accion');
+                        fd.append('tipo', ac.tipo || '');
+                        fd.append('codigo', ac.codigo || '');
+                        var cmp = ac.campos || {};
+                        fd.append('titulo', cmp.titulo || '');
+                        fd.append('estado', cmp.estado || '');
+                        fd.append('responsable', cmp.responsable || '');
+                        fd.append('fecha', cmp.fecha || '');
+                        btnAcc.disabled = true;
+                        btnAcc.textContent = 'Aplicando…';
+                        fetch(HANDLER, { method: 'POST', body: fd })
+                            .then(function (resp) { return resp.json(); })
+                            .then(function (res) {
+                                if (res.success) {
+                                    btnAcc.textContent = '✓ Aplicado';
+                                    Swal.fire('Actualizado', res.mensaje || 'Cambio aplicado correctamente.', 'success');
+                                } else {
+                                    btnAcc.disabled = false;
+                                    btnAcc.textContent = '✓ Aplicar cambio';
+                                    Swal.fire('No permitido', res.error || 'No se pudo aplicar el cambio.', 'warning');
+                                }
+                            });
+                    });
+                }
+
+                if (!tieneEstructurado) {
+                    var txtResp = r.resumenEjecutivo || 'Listo. ¿En qué más te ayudo?';
+                    wrap.innerHTML =
+                        '<img src="' + AVATAR_URL + '" class="th-avatar-sm" alt="Themis" />' +
+                        '<div class="th-ai-card" style="padding:14px 18px;">' +
+                            '<div class="th-prose">' + esc(txtResp).replace(/\n/g, '<br/>') + '</div>' +
+                            buildAccionHtml(accion) +
+                        '</div>';
+                    bindAccion(wrap, accion);
+                    return wrap;
+                }
+
+                // Contadores calculados en cliente a partir de riesgos reales
+                var cAlto = 0, cMedio = 0, cBajo = 0;
+                riesgos.forEach(function (x) {
+                    var nv = (x.nivel || '').toUpperCase();
+                    if (nv === 'ALTO') cAlto++;
+                    else if (nv === 'MEDIO') cMedio++;
+                    else cBajo++;
+                });
+
+                var verdictCls = cAlto > 0 ? 'high' : (cMedio > 0 ? 'med' : '');
+                var verdictTxt = cAlto > 0
+                    ? (cAlto + (cAlto === 1 ? ' riesgo alto requiere atención' : ' riesgos altos requieren atención'))
+                    : (cMedio > 0 ? (cMedio + ' observación(es) de nivel medio por revisar') : 'Sin riesgos altos detectados');
+                if (clausulas.length > 0) verdictTxt += ' · ' + clausulas.length + ' cláusula(s) por revisar';
+
                 var estadoHtml = item.estadoRevision === 'APROBADO_ABOGADA'
-                    ? '<span class="th-pill th-pill-ok">Aprobado por ' + esc(item.aprobadoPor) + ' (' + esc(item.fechaAprobacion) + ')</span>'
-                    : '<span class="th-pill th-pill-warn">Borrador IA · Pendiente de revisión por abogada</span>' +
-                      ' <button type="button" class="th-btn-approve" id="thBtnAprobar">Aprobar versión por Abogada</button>';
+                    ? '<span class="th-pill th-pill-ok">✓ Aprobado por ' + esc(item.aprobadoPor) + ' (' + esc(item.fechaAprobacion) + ')</span>'
+                    : '<span class="th-pill th-pill-warn">Pendiente de revisión</span>' +
+                      ' <button type="button" class="th-btn-approve">✓ Aprobar como abogada</button>';
 
-                var html = '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">' +
-                    '<div><h3 style="margin:0;color:#0f294a;">' + esc(item.tituloContexto) + '</h3>' +
-                    '<div style="font-size:11.5px;color:#64748b;margin-top:2px;">Modo: ' + esc(item.modo) + ' · Modelo: ' + esc(item.modelo) + '</div></div>' +
-                    '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' + estadoHtml + '</div></div>';
+                var tid = ++TAB_SEQ;
+                var bodyHtml =
+                    '<div class="th-ai-head">' +
+                        '<div>' +
+                            '<h3 class="th-ai-title">' + esc(item.tituloContexto || etiquetaModo(item.modo)) + '</h3>' +
+                            '<div class="th-ai-sub">Respondido ' + esc(item.fechaCreacion || 'Ahora') + ' · Hora de Ecuador</div>' +
+                        '</div>' +
+                        '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' + estadoHtml + '</div>' +
+                    '</div>' +
+                    '<div class="th-verdict ' + verdictCls + '">' +
+                        '<span class="th-verdict-txt">' + esc(verdictTxt) + '</span>' +
+                        '<div class="th-verdict-counts">' +
+                            '<span class="th-pill th-pill-red">' + cAlto + ' Alto</span>' +
+                            '<span class="th-pill th-pill-warn">' + cMedio + ' Medio</span>' +
+                            '<span class="th-pill th-pill-ok">' + cBajo + ' Bajo</span>' +
+                        '</div>' +
+                    '</div>' +
+                    '<div class="th-tabs" role="tablist" aria-label="Secciones del análisis">' +
+                        '<button type="button" class="th-tab" role="tab" id="tab-res-' + tid + '" aria-controls="panel-res-' + tid + '" aria-selected="true" tabindex="0">Resumen</button>' +
+                        '<button type="button" class="th-tab" role="tab" id="tab-rie-' + tid + '" aria-controls="panel-rie-' + tid + '" aria-selected="false" tabindex="-1">Riesgos (' + riesgos.length + ')</button>' +
+                        '<button type="button" class="th-tab" role="tab" id="tab-cla-' + tid + '" aria-controls="panel-cla-' + tid + '" aria-selected="false" tabindex="-1">Cláusulas faltantes (' + clausulas.length + ')</button>' +
+                        '<button type="button" class="th-tab" role="tab" id="tab-fue-' + tid + '" aria-controls="panel-fue-' + tid + '" aria-selected="false" tabindex="-1">Fuentes (' + (fuentes.length + fechas.length) + ')</button>' +
+                    '</div>';
 
-                if (r.resumenEjecutivo) {
-                    html += '<div class="th-sec"><h4>Resumen / Análisis</h4><div class="th-item">' + esc(r.resumenEjecutivo).replace(/\n/g, '<br/>') + '</div></div>';
-                }
-
-                if (r.riesgos && r.riesgos.length) {
-                    html += '<div class="th-sec"><h4>Riesgos detectados</h4>' + r.riesgos.map(function (x) {
-                        var cls = (x.nivel || '').toUpperCase() === 'ALTO' ? 'th-pill-red' : ((x.nivel || '').toUpperCase() === 'MEDIO' ? 'th-pill-warn' : 'th-pill-blue');
-                        return '<div class="th-item"><span class="th-pill ' + cls + '">' + esc(x.nivel || 'RIESGO') + '</span> <strong>' + esc(x.titulo) + '</strong>' +
-                            '<div style="margin-top:4px;">' + esc(x.detalle) + '</div>' +
-                            '<span class="th-cite">Fuente / Cita: ' + esc(x.cita || 'No verificable') + '</span></div>';
+                // Panel Resumen
+                bodyHtml += '<div class="th-tabpanel" role="tabpanel" id="panel-res-' + tid + '" aria-labelledby="tab-res-' + tid + '">';
+                if (r.resumenEjecutivo)
+                    bodyHtml += '<div class="th-prose">' + esc(r.resumenEjecutivo).replace(/\n/g, '<br/>') + '</div>';
+                if (diffs.length) {
+                    bodyHtml += '<div style="margin-top:14px;">' + diffs.map(function (x) {
+                        return '<details class="th-det" open><summary><span>' + esc(x.aspecto) + '</span><span class="th-pill th-pill-blue">Cambio</span></summary>' +
+                            '<div class="th-det-body"><div><strong>Antes:</strong> ' + esc(x.antes) + '</div><div><strong>Ahora:</strong> ' + esc(x.ahora) + '</div>' +
+                            '<span class="th-cite-chip">' + esc(x.impacto) + '</span></div></details>';
                     }).join('') + '</div>';
                 }
+                if (borrador)
+                    bodyHtml += '<div style="margin-top:14px;"><div style="font-weight:700;font-size:13px;margin-bottom:6px;">Primer borrador sugerido</div><div class="th-item" style="white-space:pre-wrap;">' + esc(borrador) + '</div></div>';
+                if (fuentes.length)
+                    bodyHtml += '<div style="margin-top:10px;"><span class="th-cite-chip">' + esc(fuentes[0]) + '</span></div>';
+                bodyHtml += '</div>';
 
-                if (r.clausulasAusentesOInconsistentes && r.clausulasAusentesOInconsistentes.length) {
-                    html += '<div class="th-sec"><h4>Cláusulas ausentes o inconsistentes</h4>' + r.clausulasAusentesOInconsistentes.map(function (x) {
-                        return '<div class="th-item"><strong>' + esc(x.clausula) + '</strong><div>' + esc(x.detalle) + '</div>' +
-                            '<span class="th-cite">Fuente / Cita: ' + esc(x.cita || 'No verificable') + '</span></div>';
-                    }).join('') + '</div>';
+                // Panel Riesgos
+                bodyHtml += '<div class="th-tabpanel" role="tabpanel" id="panel-rie-' + tid + '" aria-labelledby="tab-rie-' + tid + '" hidden>';
+                if (!riesgos.length) bodyHtml += '<div class="th-prose" style="color:var(--text-sec);">No se detectaron riesgos en este análisis.</div>';
+                else bodyHtml += riesgos.map(function (x, idx) {
+                    var nv = (x.nivel || 'BAJO').toUpperCase();
+                    var cls = nv === 'ALTO' ? 'th-pill-red' : (nv === 'MEDIO' ? 'th-pill-warn' : 'th-pill-ok');
+                    var lbl = nv === 'ALTO' ? 'Alto' : (nv === 'MEDIO' ? 'Medio' : 'Bajo');
+                    return '<details class="th-det"' + (idx === 0 ? ' open' : '') + '>' +
+                        '<summary><span>' + esc(x.titulo) + '</span><span class="th-pill ' + cls + '">' + lbl + '</span></summary>' +
+                        '<div class="th-det-body"><div>' + esc(x.detalle) + '</div>' +
+                        '<span class="th-cite-chip">Fuente: ' + esc(x.cita || 'No verificable con la fuente provista') + '</span></div>' +
+                    '</details>';
+                }).join('');
+                bodyHtml += '</div>';
+
+                // Panel Cláusulas faltantes
+                bodyHtml += '<div class="th-tabpanel" role="tabpanel" id="panel-cla-' + tid + '" aria-labelledby="tab-cla-' + tid + '" hidden>';
+                if (!clausulas.length) bodyHtml += '<div class="th-prose" style="color:var(--text-sec);">No se reportaron cláusulas ausentes o inconsistentes.</div>';
+                else bodyHtml += clausulas.map(function (x, idx) {
+                    return '<details class="th-det"' + (idx === 0 ? ' open' : '') + '>' +
+                        '<summary><span>' + esc(x.clausula) + '</span><span class="th-pill th-pill-warn">Por revisar</span></summary>' +
+                        '<div class="th-det-body"><div>' + esc(x.detalle) + '</div>' +
+                        '<span class="th-cite-chip">Fuente: ' + esc(x.cita || 'No verificable con la fuente provista') + '</span></div>' +
+                    '</details>';
+                }).join('');
+                bodyHtml += '</div>';
+
+                // Panel Fuentes y Fechas/Obligaciones reales
+                bodyHtml += '<div class="th-tabpanel" role="tabpanel" id="panel-fue-' + tid + '" aria-labelledby="tab-fue-' + tid + '" hidden>';
+                if (fechas.length) {
+                    bodyHtml += fechas.map(function (x, i) {
+                        return '<div class="th-item" style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;">' +
+                            '<div style="flex:1;min-width:200px;"><span class="th-pill th-pill-blue">' + esc(x.fecha || 'Sin fecha') + '</span> <strong>' + esc(x.obligacion) + '</strong>' +
+                            '<div style="font-size:12px;color:var(--text-sec);margin-top:3px;">Responsable: ' + esc(x.responsable || 'Por asignar') + '</div>' +
+                            '<span class="th-cite-chip">' + esc(x.cita || '-') + '</span></div>' +
+                            '<div style="display:flex;gap:6px;">' +
+                                '<button type="button" class="th-btn-sm th-btn-tarea" data-tidx="' + i + '">+ Tarea</button>' +
+                                '<button type="button" class="th-btn-sm th-btn-cal" data-cidx="' + i + '">+ Calendario</button>' +
+                            '</div></div>';
+                    }).join('');
                 }
+                if (fuentes.length)
+                    bodyHtml += '<div class="th-item">' + fuentes.map(function (f) { return '• ' + esc(f); }).join('<br/>') + '</div>';
+                if (advs.length)
+                    bodyHtml += '<div class="th-item" style="background:var(--risk-med-bg);color:var(--risk-med-fg);">' + advs.map(function (a) { return '⚠ ' + esc(a); }).join('<br/>') + '</div>';
+                if (!fechas.length && !fuentes.length && !advs.length)
+                    bodyHtml += '<div class="th-prose" style="color:var(--text-sec);">Sin fuentes adicionales registradas.</div>';
+                bodyHtml += '</div>';
 
-                if (r.diferenciasVersiones && r.diferenciasVersiones.length) {
-                    html += '<div class="th-sec"><h4>Diferencias entre versiones</h4>' + r.diferenciasVersiones.map(function (x) {
-                        return '<div class="th-item"><strong>' + esc(x.aspecto) + '</strong>' +
-                            '<div><strong>Antes:</strong> ' + esc(x.antes) + '</div>' +
-                            '<div><strong>Ahora:</strong> ' + esc(x.ahora) + '</div>' +
-                            '<span class="th-cite">Impacto: ' + esc(x.impacto) + '</span></div>';
-                    }).join('') + '</div>';
+                // Atajos reales existentes + redirección 1-clic a Contratos / Expedientes detectados
+                var linksHtml = '';
+                var textoBusquedaCods = (r.resumenEjecutivo || '') + ' ' + (fuentes || []).join(' ') + ' ' + (item.tituloContexto || '');
+                var codsCtr = (textoBusquedaCods.match(/CTR-[A-Z0-9-]+/gi) || []).filter(function (v, i, a) { return a.indexOf(v.toUpperCase()) === i && a.findIndex(function (x) { return x.toUpperCase() === v.toUpperCase(); }) === i; });
+                var codsExp = (textoBusquedaCods.match(/EXP-[A-Z0-9-]+/gi) || []).filter(function (v, i, a) { return a.findIndex(function (x) { return x.toUpperCase() === v.toUpperCase(); }) === i; });
+                codsCtr.slice(0, 3).forEach(function (cod) {
+                    linksHtml += '<a class="th-btn-sm" style="text-decoration:none;display:inline-flex;align-items:center;" href="<%= ResolveUrl("~/Legal/Contratos.aspx") %>">↗ Ir a ' + esc(cod.toUpperCase()) + '</a>';
+                });
+                codsExp.slice(0, 3).forEach(function (cod) {
+                    var expObj = (DATA.expedientes || []).find(function (e) { return (e.codigo || '').toUpperCase() === cod.toUpperCase(); });
+                    var hrefExp = expObj ? ('<%= ResolveUrl("~/Legal/FichaAsunto.aspx") %>?id=' + expObj.id) : '<%= ResolveUrl("~/Legal/Asuntos.aspx") %>';
+                    linksHtml += '<a class="th-btn-sm" style="text-decoration:none;display:inline-flex;align-items:center;" href="' + hrefExp + '">↗ Ir a ' + esc(cod.toUpperCase()) + '</a>';
+                });
+
+                bodyHtml += '<div class="th-shortcuts">' +
+                    '<button type="button" class="th-btn-sm th-btn-copy-res">Copiar resumen</button>' +
+                    (borrador ? '<button type="button" class="th-btn-sm th-btn-copy">Copiar borrador</button>' : '') +
+                    linksHtml +
+                '</div>';
+
+                bodyHtml += buildAccionHtml(accion);
+                wrap.innerHTML = '<img src="' + AVATAR_URL + '" class="th-avatar-sm" alt="Themis" /><div class="th-ai-card">' + bodyHtml + '</div>';
+                bindAccion(wrap, accion);
+
+                // Lógica de pestañas accesibles
+                var tabs = wrap.querySelectorAll('[role="tab"]');
+                var panels = wrap.querySelectorAll('[role="tabpanel"]');
+                function activarTab(tabEl) {
+                    tabs.forEach(function (t) { t.setAttribute('aria-selected', 'false'); t.setAttribute('tabindex', '-1'); });
+                    panels.forEach(function (p) { p.hidden = true; });
+                    tabEl.setAttribute('aria-selected', 'true');
+                    tabEl.setAttribute('tabindex', '0');
+                    var target = wrap.querySelector('#' + tabEl.getAttribute('aria-controls'));
+                    if (target) target.hidden = false;
                 }
+                tabs.forEach(function (t, idx) {
+                    t.addEventListener('click', function () { activarTab(t); });
+                    t.addEventListener('keydown', function (ev) {
+                        if (ev.key === 'ArrowRight') { var n = tabs[(idx + 1) % tabs.length]; n.focus(); activarTab(n); }
+                        else if (ev.key === 'ArrowLeft') { var p = tabs[(idx - 1 + tabs.length) % tabs.length]; p.focus(); activarTab(p); }
+                    });
+                });
 
-                if (r.fechasYObligaciones && r.fechasYObligaciones.length) {
-                    html += '<div class="th-sec"><h4>Fechas y obligaciones extraídas</h4>' + r.fechasYObligaciones.map(function (x, i) {
-                        return '<div class="th-item" style="display:flex;justify-content:space-between;gap:10px;align-items:center;">' +
-                            '<div><span class="th-pill th-pill-blue">' + esc(x.fecha || 'Sin fecha') + '</span> <strong>' + esc(x.obligacion) + '</strong>' +
-                            '<div style="font-size:11.5px;color:#475569;margin-top:2px;">Responsable sugerido: ' + esc(x.responsable || 'Por asignar') + '</div>' +
-                            '<span class="th-cite">Fuente: ' + esc(x.cita || '-') + '</span></div>' +
-                            '<button type="button" class="th-btn-sm th-btn-tarea" data-tidx="' + i + '">+ Crear Tarea</button></div>';
-                    }).join('') + '</div>';
-                }
-
-                if (r.borradorSugerido) {
-                    html += '<div class="th-sec"><h4>Primer borrador sugerido</h4>' +
-                        '<div class="th-item" style="white-space:pre-wrap;background:#fff;">' + esc(r.borradorSugerido) + '</div></div>';
-                }
-
-                if (r.fuentesCitadas && r.fuentesCitadas.length) {
-                    html += '<div class="th-sec"><h4>Fuentes citadas</h4><div class="th-item">' +
-                        r.fuentesCitadas.map(function (f) { return '• ' + esc(f); }).join('<br/>') + '</div></div>';
-                }
-
-                if (r.advertencias && r.advertencias.length) {
-                    html += '<div class="th-sec"><h4>Advertencias legales</h4><div class="th-item" style="background:#fffbeb;border-color:#fde68a;">' +
-                        r.advertencias.map(function (a) { return '⚠ ' + esc(a); }).join('<br/>') + '</div></div>';
-                }
-
-                body.innerHTML = html;
-
-                var btnAp = document.getElementById('thBtnAprobar');
+                var btnAp = wrap.querySelector('.th-btn-approve');
                 if (btnAp) {
                     btnAp.addEventListener('click', function () {
                         Swal.fire({
@@ -462,7 +702,8 @@
                                     item.estadoRevision = 'APROBADO_ABOGADA';
                                     item.aprobadoPor = res.aprobadoPor;
                                     item.fechaAprobacion = res.fecha;
-                                    mostrarResultado(item);
+                                    var nuevoNodo = renderRespuestaNodo(item);
+                                    wrap.parentNode.replaceChild(nuevoNodo, wrap);
                                     renderHistorial();
                                     Swal.fire('Aprobado', 'Constancia registrada en auditoría.', 'success');
                                 });
@@ -470,9 +711,9 @@
                     });
                 }
 
-                body.querySelectorAll('.th-btn-tarea').forEach(function (btnT) {
+                wrap.querySelectorAll('.th-btn-tarea').forEach(function (btnT) {
                     btnT.addEventListener('click', function () {
-                        var ob = r.fechasYObligaciones[parseInt(btnT.getAttribute('data-tidx'), 10)];
+                        var ob = fechas[parseInt(btnT.getAttribute('data-tidx'), 10)];
                         if (!ob) return;
                         var fd = new FormData();
                         fd.append('op', 'crear_tarea');
@@ -484,60 +725,202 @@
                         fetch(HANDLER, { method: 'POST', body: fd })
                             .then(function (resp) { return resp.json(); })
                             .then(function (res) {
-                                if (res.success) Swal.fire('Tarea creada', 'Se creó la tarea #' + res.tareaId + ' en Legal.', 'success');
-                                else Swal.fire('Error', res.error || 'No se pudo crear la tarea', 'error');
+                                if (res.success) { btnT.textContent = '✓ Tarea #' + res.tareaId; btnT.disabled = true; }
                             });
                     });
                 });
+
+                wrap.querySelectorAll('.th-btn-cal').forEach(function (btnC) {
+                    btnC.addEventListener('click', function () {
+                        var ob = fechas[parseInt(btnC.getAttribute('data-cidx'), 10)];
+                        if (!ob) return;
+                        var fd = new FormData();
+                        fd.append('op', 'crear_evento');
+                        fd.append('expedienteId', item.expedienteId || document.getElementById('thExpediente').value || 0);
+                        fd.append('titulo', ob.obligacion || '');
+                        fd.append('fecha', ob.fecha || '');
+                        fetch(HANDLER, { method: 'POST', body: fd })
+                            .then(function (resp) { return resp.json(); })
+                            .then(function (res) {
+                                if (res.success) { btnC.textContent = '✓ Agendado'; btnC.disabled = true; }
+                            });
+                    });
+                });
+
+                var btnCopyRes = wrap.querySelector('.th-btn-copy-res');
+                if (btnCopyRes && navigator.clipboard) {
+                    btnCopyRes.addEventListener('click', function () {
+                        navigator.clipboard.writeText(r.resumenEjecutivo || '').then(function () {
+                            btnCopyRes.textContent = '✓ Copiado';
+                            setTimeout(function () { btnCopyRes.textContent = 'Copiar resumen'; }, 1600);
+                        });
+                    });
+                }
+                var btnCopy = wrap.querySelector('.th-btn-copy');
+                if (btnCopy && navigator.clipboard) {
+                    btnCopy.addEventListener('click', function () {
+                        navigator.clipboard.writeText(borrador).then(function () {
+                            btnCopy.textContent = '✓ Copiado';
+                            setTimeout(function () { btnCopy.textContent = 'Copiar borrador'; }, 1600);
+                        });
+                    });
+                }
+
+                return wrap;
             }
 
-            document.getElementById('thBtnAnalizar').addEventListener('click', function () {
-                var btn = this;
+            function mostrarConversacion(chatId) {
+                var items = (DATA.historial || []).filter(function (x) {
+                    return (x.chatId || ('msg_' + x.analisisId)) === chatId;
+                }).slice().reverse();
+                if (!items.length) return;
+
+                CHAT_ID_ACTUAL = chatId;
+                document.getElementById('thMain').classList.remove('is-home');
+                document.getElementById('thWelcome').style.display = 'none';
+                document.getElementById('thPrompt').placeholder = 'Responder a Themis…';
+                var thread = document.getElementById('thThread');
+                thread.style.display = 'flex';
+                thread.innerHTML = '';
+                CONVERSACION = [];
+
+                items.forEach(function (item) {
+                    if (item.prompt) {
+                        var uDiv = document.createElement('div');
+                        uDiv.className = 'th-msg-user';
+                        uDiv.textContent = item.prompt;
+                        thread.appendChild(uDiv);
+                        CONVERSACION.push({ role: 'user', content: item.prompt });
+                    }
+                    var r = item.resultado || {};
+                    if (typeof r === 'string') { try { r = JSON.parse(r); } catch (e) { r = { resumenEjecutivo: r }; } }
+                    if (r.resumenEjecutivo) CONVERSACION.push({ role: 'assistant', content: r.resumenEjecutivo });
+                    thread.appendChild(renderRespuestaNodo(item));
+                });
+
+                var stream = document.getElementById('thStream');
+                stream.scrollTop = stream.scrollHeight;
+            }
+
+            function enviarConsulta() {
+                var btn = document.getElementById('thBtnEnviar');
+                var promptInp = document.getElementById('thPrompt');
+                var promptTxt = (promptInp.value || '').trim();
+                var arch = document.getElementById('thArchivo');
+                var cId = parseInt(document.getElementById('thContrato').value, 10) || 0;
+                var eId = parseInt(document.getElementById('thExpediente').value, 10) || 0;
+                var bId = parseInt(document.getElementById('thBiblioteca').value, 10) || 0;
+
+                if (!promptTxt && (!arch.files || !arch.files.length) && !cId && !eId && !bId) {
+                    promptInp.focus();
+                    return;
+                }
+                try {
+                    if (document.body) document.body.classList.remove('app-is-loading');
+                    if (window.AppGlobalLoader && window.AppGlobalLoader.hide) window.AppGlobalLoader.hide();
+                    if (window.parent && window.parent.AppGlobalLoader && window.parent.AppGlobalLoader.hide) window.parent.AppGlobalLoader.hide();
+                } catch (e) { }
+
+                document.getElementById('thMain').classList.remove('is-home');
+                document.getElementById('thWelcome').style.display = 'none';
+                promptInp.placeholder = 'Responder a Themis…';
+                var thread = document.getElementById('thThread');
+                thread.style.display = 'flex';
+                var stream = document.getElementById('thStream');
+
+                var fileAdj = (arch.files && arch.files.length > 0) ? arch.files[0] : null;
+                if (promptTxt || fileAdj) {
+                    var uDiv = document.createElement('div');
+                    uDiv.className = 'th-msg-user';
+                    var uHtml = '';
+                    if (fileAdj) {
+                        uHtml += '<div style="display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,0.16);padding:4px 9px;border-radius:8px;font-size:12px;font-weight:600;margin-bottom:' + (promptTxt ? '6px' : '0') + ';">📎 ' + esc(fileAdj.name) + '</div>';
+                    }
+                    if (promptTxt) uHtml += '<div>' + esc(promptTxt).replace(/\n/g, '<br/>') + '</div>';
+                    uDiv.innerHTML = uHtml;
+                    thread.appendChild(uDiv);
+                }
+
+                var typing = document.createElement('div');
+                typing.className = 'th-msg-ai';
+                typing.innerHTML =
+                    '<img src="' + AVATAR_URL + '" class="th-avatar-sm" alt="Themis" />' +
+                    '<div class="th-ai-card" style="padding:12px 16px;">' +
+                        '<div class="th-typing">Themis está analizando…</div>' +
+                    '</div>';
+                thread.appendChild(typing);
+                stream.scrollTop = stream.scrollHeight;
+
                 var fd = new FormData();
                 fd.append('op', 'analizar');
-                fd.append('modo', MODO);
-                fd.append('contratoId', document.getElementById('thContrato').value);
+                fd.append('chatId', CHAT_ID_ACTUAL);
+                fd.append('modo', document.getElementById('thModo').value);
+                fd.append('contratoId', cId);
                 fd.append('versionId1', document.getElementById('thVersion1').value);
                 fd.append('versionId2', document.getElementById('thVersion2').value);
-                fd.append('expedienteId', document.getElementById('thExpediente').value);
-                fd.append('bibliotecaId', document.getElementById('thBiblioteca').value);
-                fd.append('textoExtra', document.getElementById('thTextoExtra').value);
-                fd.append('instruccion', document.getElementById('thInstruccion').value);
-                var arch = document.getElementById('thArchivo');
-                if (arch.files && arch.files.length > 0) fd.append('archivo', arch.files[0]);
+                fd.append('expedienteId', eId);
+                fd.append('bibliotecaId', bId);
+                fd.append('instruccion', promptTxt);
+                fd.append('ocultarPii', document.getElementById('thChkPii').value === '1' ? '1' : '0');
+                fd.append('usarWeb', document.getElementById('thBtnWeb').getAttribute('data-on') === '1' ? '1' : '0');
+                fd.append('historialChat', JSON.stringify(CONVERSACION.slice(-8)));
+                if (fileAdj) fd.append('archivo', fileAdj);
 
+                arch.value = '';
+                var chipEl = document.getElementById('thFileChip');
+                if (chipEl) { chipEl.style.display = 'none'; chipEl.innerHTML = ''; }
+                promptInp.value = '';
                 btn.disabled = true;
-                btn.textContent = 'Analizando con Themis IA...';
 
                 fetch(HANDLER, { method: 'POST', body: fd })
                     .then(function (r) { return r.json(); })
                     .then(function (res) {
                         btn.disabled = false;
-                        btn.textContent = 'Consultar a Themis IA';
                         if (!res.success) {
-                            Swal.fire('No se pudo analizar', res.error || 'Error inesperado', 'warning');
+                            typing.innerHTML = '<img src="' + AVATAR_URL + '" class="th-avatar-sm" alt="Themis" /><div class="th-ai-card" style="background:var(--risk-med-bg);color:var(--risk-med-fg);padding:12px 16px;"><div>' + esc(res.error || 'No pude completar el análisis.') + '</div></div>';
+                            stream.scrollTop = stream.scrollHeight;
                             return;
                         }
+                        if (res.chatId) CHAT_ID_ACTUAL = res.chatId;
                         var nuevo = {
+                            chatId: res.chatId || CHAT_ID_ACTUAL,
                             analisisId: res.analisisId,
-                            expedienteId: parseInt(document.getElementById('thExpediente').value, 10) || 0,
-                            contratoId: parseInt(document.getElementById('thContrato').value, 10) || 0,
-                            modo: MODO,
+                            expedienteId: eId,
+                            contratoId: cId,
+                            modo: document.getElementById('thModo').value,
                             tituloContexto: res.tituloContexto,
+                            prompt: promptTxt,
                             modelo: res.modelo,
                             estadoRevision: res.estadoRevision,
-                            fechaCreacion: 'Ahora',
+                            fechaCreacion: res.fechaCreacion || 'Ahora',
                             resultado: res.resultado
                         };
+                        if (promptTxt) CONVERSACION.push({ role: 'user', content: promptTxt });
+                        var rr = res.resultado || {};
+                        if (typeof rr === 'string') { try { rr = JSON.parse(rr); } catch (e) { rr = { resumenEjecutivo: rr }; } }
+                        if (rr.resumenEjecutivo) CONVERSACION.push({ role: 'assistant', content: rr.resumenEjecutivo });
+
+                        var nodo = renderRespuestaNodo(nuevo);
+                        if (typing.parentNode) typing.parentNode.replaceChild(nodo, typing);
+                        else thread.appendChild(nodo);
+                        stream.scrollTop = stream.scrollHeight;
+
                         DATA.historial.unshift(nuevo);
-                        mostrarResultado(nuevo);
                         renderHistorial();
                     })
                     .catch(function (err) {
                         btn.disabled = false;
-                        btn.textContent = 'Consultar a Themis IA';
-                        Swal.fire('Error de conexión', err.message || 'No fue posible consultar a Themis IA', 'error');
+                        typing.innerHTML = '<img src="' + AVATAR_URL + '" class="th-avatar-sm" alt="Themis" /><div class="th-ai-card" style="background:var(--risk-high-bg);color:var(--risk-high-fg);padding:12px 16px;"><div>Error de conexión: ' + esc(err.message || 'No fue posible consultar a Themis IA') + '</div></div>';
+                        stream.scrollTop = stream.scrollHeight;
                     });
+            }
+
+            document.getElementById('thBtnEnviar').addEventListener('click', enviarConsulta);
+            document.getElementById('thPrompt').addEventListener('keydown', function (e) {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    enviarConsulta();
+                }
             });
 
             cargarCatalogos();

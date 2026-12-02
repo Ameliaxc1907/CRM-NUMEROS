@@ -51,3 +51,75 @@ h1, h2, h3,
 @keyframes spin {
     to { transform: rotate(360deg); }
 }
+
+/* Normalización de barras de filtros en módulo Legal (neutraliza width:100% de theme-polish.css) */
+.app-content .c-toolbar,
+.app-content .asuntos-row-filters,
+.app-content .asuntos-toolbar,
+.app-content .bj-toolbar,
+.app-content .cli-filters,
+.app-content .p-toolbar-inline,
+.app-content .soc-toolbar,
+.app-content .sol-filters,
+.app-content .tar-filters,
+.app-content .md-toolbar {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 8px !important;
+}
+
+.app-content .c-toolbar select,
+.app-content .asuntos-row-filters select,
+.app-content .asuntos-toolbar select,
+.app-content .bj-toolbar select,
+.app-content .cli-filters select,
+.app-content .p-toolbar-inline select,
+.app-content .soc-toolbar select,
+.app-content .sol-filters select,
+.app-content .tar-filters select,
+.app-content .md-toolbar select {
+    width: auto !important;
+    min-width: 135px;
+    max-width: 240px !important;
+    flex: 0 0 auto !important;
+    display: inline-block !important;
+    height: 36px !important;
+    margin: 0 !important;
+}
+
+.app-content .c-toolbar input[type="text"],
+.app-content .c-toolbar input[type="search"],
+.app-content .cli-filters input[type="text"],
+.app-content .p-toolbar-inline input[type="text"],
+.app-content .soc-toolbar input[type="text"],
+.app-content .sol-filters input[type="text"],
+.app-content .tar-filters input[type="text"],
+.app-content .md-toolbar input[type="text"] {
+    width: auto !important;
+    min-width: 190px;
+    max-width: 320px;
+    flex: 1 1 200px !important;
+    height: 36px !important;
+    margin: 0 !important;
+}
+
+.app-content .c-toolbar button,
+.app-content .asuntos-row-filters button,
+.app-content .cli-filters button,
+.app-content .soc-toolbar button,
+.app-content .sol-filters button,
+.app-content .tar-filters button {
+    width: auto !important;
+    flex: 0 0 auto !important;
+    height: 36px !important;
+    margin: 0 !important;
+}
+
+.app-content .c-card-head {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 10px !important;
+}
