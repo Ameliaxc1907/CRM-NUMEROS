@@ -261,7 +261,7 @@ namespace AspxMvc.GestionTributaria
             if (mRazon.Success)
                 res.RazonSocialExtraida = mRazon.Groups[1].Value.Trim();
 
-            var mAnio = Regex.Match(texto, @"Per[ií]odo\s+Fiscal:\s*(?:A[ÑN]O\s*)?(\d{4})\b", RegexOptions.IgnoreCase);
+            var mAnio = Regex.Match(texto, @"(?:Per[ií]odo|Ejercicio)\s+Fiscal:\s*(?:A[ÑN]O\s*)?(\d{4})\b", RegexOptions.IgnoreCase);
             if (mAnio.Success && int.TryParse(mAnio.Groups[1].Value, out int anio))
                 res.AnioFiscalDetectado = anio;
 
@@ -376,12 +376,23 @@ namespace AspxMvc.GestionTributaria
 
         private static decimal? BuscarValorCasillero(List<string> lineas, List<string> codigos, string[] patronesTexto)
         {
+            const string patronNumero = @"(?:[$USD\s]*)?([0-9]{1,3}(?:[.,][0-9]{3})*(?:[.,][0-9]{1,2})|[0-9]+(?:[.,][0-9]{1,2})?)";
+
             foreach (string linea in lineas)
             {
                 foreach (string codigo in codigos)
                 {
-                    string patronCodigo = @"\b" + Regex.Escape(codigo) + @"\s+([0-9]{1,3}(?:,[0-9]{3})*(?:\.[0-9]{1,2})|[0-9]+(?:\.[0-9]{1,2})?)\b";
-                    var m = Regex.Match(linea, patronCodigo);
+                    // 1. Formato clásico SRI: descripción + código + valor inmediato (ej. "Saldo utilidad gravable 849 80,152.47")
+                    string patronDirecto = @"\b" + Regex.Escape(codigo) + @"\s+" + patronNumero + @"(?:\s|$)";
+                    var m = Regex.Match(linea, patronDirecto, RegexOptions.IgnoreCase);
+
+                    // 2. Formato tabular: código al inicio + descripción + valor al final (ej. "849 Saldo utilidad gravable 80,152.47")
+                    if (!m.Success)
+                    {
+                        string patronTabular = @"^\s*" + Regex.Escape(codigo) + @"\b.+\s" + patronNumero + @"\s*$";
+                        m = Regex.Match(linea, patronTabular, RegexOptions.IgnoreCase);
+                    }
+
                     if (!m.Success) continue;
 
                     if (patronesTexto != null && patronesTexto.Length > 0)
@@ -389,18 +400,50 @@ namespace AspxMvc.GestionTributaria
                         bool coincideTexto = patronesTexto.Any(p => Regex.IsMatch(linea, p, RegexOptions.IgnoreCase));
                         if (!coincideTexto)
                         {
-                            // Aceptar si el código es >= 800 (sección de liquidación IR única) o si es exacto con 2 decimales
+                            // Aceptar si el código es >= 800 (sección de liquidación IR única)
                             if (int.TryParse(codigo, out int num) && num < 800)
                                 continue;
                         }
                     }
 
-                    string rawNum = m.Groups[1].Value.Replace(",", "");
-                    if (decimal.TryParse(rawNum, NumberStyles.Number, CultureInfo.InvariantCulture, out decimal valor))
-                        return valor;
+                    decimal? parsed = ParsearImporteFlexible(m.Groups[1].Value);
+                    if (parsed.HasValue)
+                        return parsed.Value;
                 }
             }
             return null;
+        }
+
+        private static decimal? ParsearImporteFlexible(string raw)
+        {
+            if (string.IsNullOrWhiteSpace(raw)) return null;
+            string s = raw.Trim();
+            int lastDot = s.LastIndexOf('.');
+            int lastComma = s.LastIndexOf(',');
+
+            if (lastDot >= 0 && lastComma >= 0)
+            {
+                // El último separador es el decimal
+                if (lastComma > lastDot)
+                    s = s.Replace(".", "").Replace(",", ".");
+                else
+                    s = s.Replace(",", "");
+            }
+            else if (lastComma >= 0)
+            {
+                int decLen = s.Length - lastComma - 1;
+                s = (decLen == 1 || decLen == 2) ? s.Replace(",", ".") : s.Replace(",", "");
+            }
+            else if (lastDot >= 0)
+            {
+                int decLen = s.Length - lastDot - 1;
+                if (decLen == 3 && s.Count(c => c == '.') >= 1 && s.Length > 4)
+                    s = s.Replace(".", "");
+            }
+
+            return decimal.TryParse(s, NumberStyles.Number, CultureInfo.InvariantCulture, out decimal valor)
+                ? (decimal?)decimal.Round(valor, 2)
+                : null;
         }
     }
 }

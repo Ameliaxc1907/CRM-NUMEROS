@@ -377,6 +377,7 @@
     <Content Include="GestionTributaria\GTVENTAS.aspx" />
     <Content Include="GestionTributaria\AnalisisArrastre.aspx" />
     <Content Include="GestionTributaria\AnalisisReclamoRenta.aspx" />
+    <Content Include="GestionTributaria\AnalisisRentaEmpresasFlujo.aspx" />
     <Content Include="GestionTributaria\AnexoPatrimonialAnalisis.aspx" />
     <Content Include="GestionTributaria\RdepAnalisis.aspx" />
     <Content Include="GestionTributaria\ProyeccionGastosAnalisis.aspx" />
@@ -2003,6 +2004,13 @@
       <DependentUpon>AnalisisReclamoRenta.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
     </Compile>
+    <Compile Include="GestionTributaria\AnalisisRentaEmpresasFlujo.aspx.cs">
+      <DependentUpon>AnalisisRentaEmpresasFlujo.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\AnalisisRentaEmpresasFlujo.aspx.designer.cs">
+      <DependentUpon>AnalisisRentaEmpresasFlujo.aspx</DependentUpon>
+    </Compile>
     <Compile Include="GestionTributaria\ArrastreIvaModelos.cs" />
     <Compile Include="GestionTributaria\ArrastreIvaCalculatorService.cs" />
     <Compile Include="GestionTributaria\ArrastreIvaConciliacionService.cs" />
@@ -2213,6 +2221,8 @@
     <Compile Include="GestionTributaria\AnalisisDocumentalRentaService.cs" />
     <Compile Include="GestionTributaria\AnalisisDocumentalRentaPdfService.cs" />
     <Compile Include="GestionTributaria\RentaInformeDiagnosticoWordService.cs" />
+    <Compile Include="GestionTributaria\RentaEmpresasFlujoService.cs" />
+    <Compile Include="GestionTributaria\RentaDocumentosGeneracionService.cs" />
     <Compile Include="GestionTributaria\AnalisisDocumentalRenta.aspx.cs">
       <DependentUpon>AnalisisDocumentalRenta.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>

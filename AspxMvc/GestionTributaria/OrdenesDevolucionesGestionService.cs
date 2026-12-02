@@ -24,7 +24,7 @@ namespace AspxMvc.GestionTributaria
                     AND ((V.idServicio IN (66,67) AND G.OrdenId IS NULL)
                         OR (G.Departamento='ANALISIS' AND G.Etapa='" + EtapaAnalisisEnFlujo + @"'
                             AND (V.idServicio IN (66,67) OR (V.idServicio IN (68,69)
-                                AND G.Aceptacion='ACEPTADA' AND LTRIM(RTRIM(V.condicionesPago))='2'))))))";
+                                AND G.Aceptacion='ACEPTADA'))))))";
         internal const string ServicioDevolucionLiquidacionSql = "(S.idServicio IN (68,69,97,98) OR UPPER(S.descripcion) LIKE '%RENTA%')";
         // V es la venta. 60 y 61 Grupo 2 (nuevos) cobran al aceptar propuesta; 61 Grupo 1 (antiguos) y 66-69 sin negociación cobran tras acreditación.
         internal const string CobroDevolucionHabilitadoSql = @"(V.idServicio NOT IN (60,61,66,67,68,69)
@@ -1380,13 +1380,16 @@ WHERE O.Id=@orden AND ISNULL(V.estadoEliminado,'NO')<>'SI' AND ISNULL(V.estado,'
                     if (honorarios > 0m && (!venta.total.HasValue || venta.total.Value <= 0m))
                         venta.total = honorarios;
 
-                    Guardar(db, venta, orden, requiereArrastre ? "ACEPTADA" : "ORDENES_ACEPTADAS", "ANALISIS", "ACEPTADA",
+                    bool requiereFlujo = requiereArrastre || OrdenesDevolucionesService.EsReclamoRentaId(orden.ServicioId);
+                    Guardar(db, venta, orden, requiereFlujo ? "ACEPTADA" : "ORDENES_ACEPTADAS", "ANALISIS", "ACEPTADA",
                         recuperable > 0 ? (decimal?)recuperable : null,
                         honorarios > 0 ? (decimal?)honorarios : null,
                         requiereArrastre ? "Aceptación del cliente: enviada a Flujo para análisis de arrastre (pasos 1 al 9)."
-                            : "Aceptación del cliente: enviada a Trámite SRI (Órdenes Aceptadas).", evidencia, usuario);
+                            : (OrdenesDevolucionesService.EsReclamoRentaId(orden.ServicioId)
+                                ? "Aceptación del cliente: enviada a Flujo para análisis de Renta."
+                                : "Aceptación del cliente: enviada a Trámite SRI (Órdenes Aceptadas)."), evidencia, usuario);
                 });
-                return requiereArrastre ? "FLUJO" : "ANALISIS";
+                return requiereArrastre || OrdenesDevolucionesService.EsReclamoRentaId(ventaServicioId) ? "FLUJO" : "ANALISIS";
             }
             if (decision == "PENDIENTE" || decision == "PENDIENTE_CONTACTO")
             {
@@ -1483,11 +1486,14 @@ WHERE O.Id=@orden AND ISNULL(V.estadoEliminado,'NO')<>'SI' AND ISNULL(V.estado,'
                 db.Database.ExecuteSqlCommand("UPDATE dbo.GTORDENESDEVOLUCIONES SET Estado='PROCESAR',FechaActualizacion=GETDATE(),ActualizadoPor=@usuario WHERE Id=@orden",
                     new SqlParameter("@orden", orden.Id), new SqlParameter("@usuario", usuario));
                 venta.asignacionUsuario = orden.ResponsableAnalisisId;
-                bool requiereAnalisisRenta = desdeCobranza && OrdenesDevolucionesService.EsReclamoRentaId(orden.ServicioId)
-                    && EsReclamoConAnticipo(orden.ServicioId, venta.condicionesPago);
+                bool requiereAnalisisRenta = OrdenesDevolucionesService.EsReclamoRentaId(orden.ServicioId)
+                    && (!desdeCobranza || EsReclamoConAnticipo(orden.ServicioId, venta.condicionesPago));
                 Guardar(db, venta, orden, requiereArrastre || requiereAnalisisRenta ? EtapaAnalisisEnFlujo : "ORDENES_ACEPTADAS",
                     "ANALISIS", "ACEPTADA", null, null,
-                    requiereAnalisisRenta ? "Anticipo confirmado. Orden enviada a Flujo para análisis de Renta."
+                    requiereAnalisisRenta
+                        ? (desdeCobranza
+                            ? "Anticipo confirmado. Orden enviada a Flujo para análisis de Renta."
+                            : "Orden sin anticipo enviada a Flujo para análisis de Renta.")
                         : requiereArrastre ? "Orden aceptada enviada a Flujo para análisis de arrastre." : "Envío manual a Órdenes Aceptadas.", null, usuario);
             });
         }
@@ -1587,7 +1593,6 @@ WHERE O.Id=@orden AND ISNULL(V.estadoEliminado,'NO')<>'SI' AND ISNULL(V.estado,'
                 Autorizar(db, venta, usuario, "ANALISIS");
                 var orden = Cargar(db, ventaId);
                 if (!OrdenesDevolucionesService.EsReclamoRentaId(orden.ServicioId)
-                    || !EsReclamoConAnticipo(orden.ServicioId, venta.condicionesPago)
                     || (venta.estadoProceso != 2 && venta.estadoProceso != 6)
                     || orden.Estado != OrdenesDevolucionesService.EstadoProcesar
                     || orden.Departamento != "ANALISIS" || orden.Aceptacion != "ACEPTADA")
@@ -1595,8 +1600,41 @@ WHERE O.Id=@orden AND ISNULL(V.estadoEliminado,'NO')<>'SI' AND ISNULL(V.estado,'
 
                 ExigirEtapa(orden, EtapaAnalisisEnFlujo);
                 if (finalizar)
-                    Guardar(db, venta, orden, "ORDENES_ACEPTADAS", "ANALISIS", "ACEPTADA", null, null,
-                        "Etapa provisional de análisis de Renta completada. Continúa al trámite SRI.", null, usuario);
+                {
+                    bool conAnticipo = EsReclamoConAnticipo(orden.ServicioId, venta.condicionesPago);
+                    if (conAnticipo)
+                    {
+                        Guardar(db, venta, orden, "ORDENES_ACEPTADAS", "ANALISIS", "ACEPTADA", null, null,
+                            "Análisis de Renta con anticipo completado. Continúa al trámite SRI.", null, usuario);
+                    }
+                    else
+                    {
+                        Guardar(db, venta, orden, "PENDIENTE_ACEPTACION", "COMERCIAL", null,
+                            orden.ValorRecuperable, orden.ValorServicioPropuesto,
+                            "Análisis de Renta sin anticipo completado. Transferida a Comercial para gestión de cobro.", null, usuario);
+                    }
+                }
+                transaccion.Commit();
+            }
+        }
+
+        internal static void DevolverRentaEmpresasAComercial(int ventaId, string observacion, int usuario)
+        {
+            if (string.IsNullOrWhiteSpace(observacion))
+                throw new InvalidOperationException("Debe indicar el motivo o detalle para devolver la orden a Comercial.");
+
+            using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+            using (var transaccion = db.Database.BeginTransaction())
+            {
+                var venta = HistorialDevueltasService.CargarVenta(db, ventaId);
+                Autorizar(db, venta, usuario, "ANALISIS");
+                var orden = Cargar(db, ventaId);
+                if (orden.ServicioId != OrdenesDevolucionesService.ServicioReclamoRentaEmpresasId)
+                    throw new InvalidOperationException("Solo aplica para Reclamo de Renta Empresas (servicio 68).");
+                ExigirEtapa(orden, EtapaAnalisisEnFlujo);
+
+                Guardar(db, venta, orden, "PENDIENTE_ACEPTACION", "COMERCIAL", null,
+                    orden.ValorRecuperable, orden.ValorServicioPropuesto, observacion.Trim(), null, usuario);
                 transaccion.Commit();
             }
         }
@@ -2060,7 +2098,7 @@ ORDER BY T.sec DESC;", cn))
             Clases.CobranzaDataAccess.InvalidarSincronizacionOrdenes();
         }
 
-        private static void Autorizar(Datos.DB_9AE444_facturacionAvEntities db, Datos.GTCLIENTESSERVICIOS venta, int usuario, string area, bool seguimiento = false)
+        internal static void Autorizar(Datos.DB_9AE444_facturacionAvEntities db, Datos.GTCLIENTESSERVICIOS venta, int usuario, string area, bool seguimiento = false)
         {
             if (venta == null) throw new InvalidOperationException("No existe la venta.");
             ExigirAreaPermitidaServicio(venta.idServicio.GetValueOrDefault(), area);
@@ -2410,6 +2448,7 @@ ORDER BY T.sec DESC;", cn))
 
             string departamentoOrigen;
             bool requiereArrastre;
+            bool requiereRentaFlujo;
             using (var consulta = new Datos.DB_9AE444_facturacionAvEntities())
             {
                 var ordenCheck = Cargar(consulta, input.VentaId);
@@ -2426,6 +2465,7 @@ ORDER BY T.sec DESC;", cn))
                     throw new InvalidOperationException("Ingrese un valor recuperable mayor a cero y una tasa válida para el reclamo.");
                 departamentoOrigen = ordenCheck.Departamento;
                 requiereArrastre = ArrastreIvaRepository.EsServicioAutorizado(ordenCheck.ServicioId);
+                requiereRentaFlujo = OrdenesDevolucionesService.EsReclamoRentaId(ordenCheck.ServicioId);
                 if (OrdenesDevolucionesService.EsServicioRetencionIvaId(ordenCheck.ServicioId))
                 {
                     if (!PropuestaComercialRetencionIvaService.TienePropuestaAlmacenadaEnCliente360(input.VentaId))
@@ -2477,11 +2517,12 @@ ORDER BY T.sec DESC;", cn))
                 return "PENDIENTE_ANTICIPO";
             }
 
+            bool requiereFlujo = requiereArrastre || requiereRentaFlujo;
             string destino = conAnticipo ? "COBRANZA" : "ANALISIS";
             string mensajeTransfer = conAnticipo
                 ? "Venta definitiva registrada CON ANTICIPO. Enviada a Cobranza para verificación y asignación del anticipo."
-                : (requiereArrastre
-                    ? "Venta definitiva registrada al CONTADO. Enviada a Análisis (Flujo) para continuar el proceso."
+                : (requiereFlujo
+                    ? "Venta definitiva registrada SIN ANTICIPO. Enviada a Análisis (Flujo) para realizar el análisis tributario."
                     : "Venta definitiva registrada al CONTADO. Enviada a Órdenes Aceptadas para el trámite SRI.");
 
             Transferir(input.VentaId, destino, mensajeTransfer, usuario, (db, venta) =>
@@ -2504,14 +2545,14 @@ ORDER BY T.sec DESC;", cn))
                     db.Database.ExecuteSqlCommand("UPDATE dbo.GTORDENESDEVOLUCIONES SET Estado='PROCESAR',FechaActualizacion=GETDATE(),ActualizadoPor=@usuario WHERE Id=@orden;",
                         new SqlParameter("@orden", orden.Id), new SqlParameter("@usuario", usuario));
                     venta.asignacionUsuario = orden.ResponsableAnalisisId;
-                    Guardar(db, venta, orden, requiereArrastre ? "ACEPTADA" : "ORDENES_ACEPTADAS", "ANALISIS", "ACEPTADA",
+                    Guardar(db, venta, orden, requiereFlujo ? "ACEPTADA" : "ORDENES_ACEPTADAS", "ANALISIS", "ACEPTADA",
                         input.ValorReclamo > 0m ? (decimal?)input.ValorReclamo : null,
                         input.Total, mensajeTransfer, null, usuario);
                     PrepararOportunidad(db, venta, usuario);
                 }
             });
 
-            return !conAnticipo && requiereArrastre ? "FLUJO" : destino;
+            return !conAnticipo && requiereFlujo ? "FLUJO" : destino;
         }
 
         internal static void RegistrarAnticipoVentaDefinitivaReclamo(int ventaId, DatosPagoClienteOrden pago, int usuario)

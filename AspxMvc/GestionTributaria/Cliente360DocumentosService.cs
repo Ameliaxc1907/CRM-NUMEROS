@@ -133,6 +133,15 @@ JOIN dbo.GTORDENESDEVOLUCIONES O ON O.Id=D.OrdenId
 JOIN dbo.GTCLIENTESSERVICIOS V ON V.sec=O.VentaId
 WHERE V.idCliente=@cliente AND NULLIF(D.RutaArchivo,'') IS NOT NULL");
 
+            if (tiene("GTRentaEmpresaDocContable", "Id,OrdenId,NombreTipo,NombreArchivo,RutaArchivo,FechaCarga,UsuarioCarga,EstadoRevision,HashSha256,EsActivo")
+                && tiene("GTORDENESDEVOLUCIONES", "Id,VentaId"))
+                consultas.Add(@"SELECT 'RENTA_CONTABLE',D.Id,V.sec,D.NombreTipo,D.NombreArchivo,D.RutaArchivo,
+D.FechaCarga,D.UsuarioCarga,D.EstadoRevision,D.HashSha256 FROM dbo.GTRentaEmpresaDocContable D
+JOIN dbo.GTORDENESDEVOLUCIONES O ON O.Id=D.OrdenId
+JOIN dbo.GTCLIENTESSERVICIOS V ON V.sec=O.VentaId
+WHERE V.idCliente=@cliente AND D.EsActivo=1 AND NULLIF(D.RutaArchivo,'') IS NOT NULL
+AND NOT EXISTS (SELECT 1 FROM dbo.Xperticia360Atencion AX WHERE AX.ClienteId=@cliente AND AX.ArchivoRuta=D.RutaArchivo)");
+
             if (tiene("GTOrdenDevolucionHistorial", "Id,OrdenId,Etapa,Evidencia,Fecha,UsuarioId") && tiene("GTORDENESDEVOLUCIONES", "Id,VentaId"))
                 consultas.Add(@"SELECT 'DEVOLUCION_GESTION',H.Id,V.sec,N'Evidencia de gestión de devolución',NULL,H.Evidencia,
 H.Fecha,H.UsuarioId,H.Etapa,NULL FROM dbo.GTOrdenDevolucionHistorial H

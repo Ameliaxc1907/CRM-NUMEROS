@@ -1,0 +1,596 @@
+using System;
+using System.Collections.Generic;
+using System.Data;
+using System.Data.SqlClient;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Text.RegularExpressions;
+using System.Web.Hosting;
+using System.Xml.Linq;
+using DocumentFormat.OpenXml.Packaging;
+using DocumentFormat.OpenXml.Wordprocessing;
+using OfficeOpenXml;
+
+namespace AspxMvc.GestionTributaria
+{
+    public sealed class DatosCertificadoRentaDto
+    {
+        public string RazonSocial { get; set; }
+        public string Ruc { get; set; }
+        public string Ciudad { get; set; }
+        public string NombreRepresentante { get; set; }
+        public string CargoRepresentante { get; set; }
+    }
+
+    public sealed class ComprobanteRetencionRentaDto
+    {
+        public string NumeroComprobante { get; set; }
+        public string NumeroAutorizacion { get; set; }
+        public DateTime FechaEmision { get; set; }
+        public string RucAgente { get; set; }
+        public decimal BaseImponible { get; set; }
+        public decimal PorcentajeRetencion { get; set; }
+        public decimal ValorRetenido { get; set; }
+        public string Origen { get; set; }
+    }
+
+    /// <summary>
+    /// Servicio independiente de solo lectura para generar el Certificado de Documentación (Word)
+    /// y el Detalle de Comprobantes de Retención en la Fuente de IR por ejercicio (Excel),
+    /// reutilizando sin modificar la información descargada por el módulo IVA.
+    /// </summary>
+    public static class RentaDocumentosGeneracionService
+    {
+        public const string PlantillaCertificadoRel = "~/baseFormato/2. CERTIFICADO DE DOCUMENTACION.docx";
+        public const string PlantillaDetalleRetRel = "~/baseFormato/3. Detalle comprobantes.xlsx";
+
+        public static DatosCertificadoRentaDto ObtenerDatosCertificadoCliente(int clienteId)
+        {
+            var dto = new DatosCertificadoRentaDto
+            {
+                Ciudad = "Quito",
+                CargoRepresentante = "Representante Legal"
+            };
+            if (clienteId <= 0) return dto;
+
+            using (var cn = new SqlConnection(AnalisisDocumentalRentaService.CadenaConexion))
+            using (var cmd = new SqlCommand(@"
+                SELECT TOP (1)
+                    ISNULL(nombreRazonSocial, ''),
+                    ISNULL(numeroIdentificacion, ''),
+                    ISNULL(representante, ''),
+                    ISNULL(direccion, '')
+                FROM dbo.CLIENTES WITH (NOLOCK)
+                WHERE codCliente = @cli", cn))
+            {
+                cmd.Parameters.Add("@cli", SqlDbType.Int).Value = clienteId;
+                cn.Open();
+                using (var rd = cmd.ExecuteReader())
+                {
+                    if (rd.Read())
+                    {
+                        dto.RazonSocial = rd.GetString(0).Trim();
+                        dto.Ruc = rd.GetString(1).Trim();
+                        dto.NombreRepresentante = rd.GetString(2).Trim();
+                        string dir = rd.GetString(3).Trim();
+                        if (dir.IndexOf("GUAYAQUIL", StringComparison.OrdinalIgnoreCase) >= 0) dto.Ciudad = "Guayaquil";
+                        else if (dir.IndexOf("CUENCA", StringComparison.OrdinalIgnoreCase) >= 0) dto.Ciudad = "Cuenca";
+                    }
+                }
+            }
+            return dto;
+        }
+
+        /// <summary>
+        /// Lee en modo exclusivamente de solo lectura los comprobantes de retención de Impuesto a la Renta
+        /// desde dbo.GTINGRESORETE y desde el caché XML SRI (App_Data/SriRecibidos/{ruc}), sin alterar el módulo IVA.
+        /// </summary>
+        public static List<ComprobanteRetencionRentaDto> ObtenerRetencionesRentaPorEjercicio(
+            int clienteId,
+            string rucContribuyente,
+            int anioFiscal,
+            string raizAplicacion = null)
+        {
+            var lista = new List<ComprobanteRetencionRentaDto>();
+            var vistos = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            string rucNorm = NormalizarDigitos(rucContribuyente);
+
+            // 1. Fuente BD CRM (GTINGRESORETE - solo lectura, activos, valorRetRenta > 0)
+            if (clienteId > 0)
+            {
+                using (var cn = new SqlConnection(AnalisisDocumentalRentaService.CadenaConexion))
+                using (var cmd = new SqlCommand(@"
+                    SELECT
+                        ISNULL(serie, '') AS Serie,
+                        ISNULL(numComprobRetencion, '') AS NumRet,
+                        ISNULL(numAutorizacion, '') AS Autorizacion,
+                        fechaEmision,
+                        ISNULL(ruc, '') AS RucAgente,
+                        ISNULL(baseRet, 0) AS BaseRet,
+                        ISNULL(porRete, 0) AS PorRete,
+                        ISNULL(valorRetRenta, 0) AS ValorRetRenta
+                    FROM dbo.GTINGRESORETE WITH (NOLOCK)
+                    WHERE idCliente = @cli
+                      AND YEAR(fechaEmision) = @anio
+                      AND ISNULL(estado, 1) = 1
+                      AND ISNULL(valorRetRenta, 0) > 0
+                    ORDER BY fechaEmision ASC, sec ASC", cn))
+                {
+                    cmd.Parameters.Add("@cli", SqlDbType.Int).Value = clienteId;
+                    cmd.Parameters.Add("@anio", SqlDbType.Int).Value = anioFiscal;
+                    cn.Open();
+                    using (var rd = cmd.ExecuteReader())
+                    {
+                        while (rd.Read())
+                        {
+                            string comp = FormatearComprobante(rd.GetString(0), rd.GetString(1));
+                            string aut = rd.GetString(2).Trim();
+                            DateTime fec = rd.IsDBNull(3) ? new DateTime(anioFiscal, 1, 1) : rd.GetDateTime(3);
+                            string rucAg = rd.GetString(4).Trim();
+                            decimal baseImp = decimal.Round(rd.GetDecimal(5), 2);
+                            decimal pct = decimal.Round(rd.GetDecimal(6), 2);
+                            decimal valRet = decimal.Round(rd.GetDecimal(7), 2);
+
+                            AgregarSiNoDuplicado(lista, vistos, new ComprobanteRetencionRentaDto
+                            {
+                                NumeroComprobante = comp,
+                                NumeroAutorizacion = aut,
+                                FechaEmision = fec,
+                                RucAgente = rucAg,
+                                BaseImponible = baseImp,
+                                PorcentajeRetencion = pct,
+                                ValorRetenido = valRet,
+                                Origen = "GTINGRESORETE"
+                            });
+                        }
+                    }
+                }
+            }
+
+            // 2. Fuente caché XML SRI de la automatización existente (solo lectura, exclusivo codigo == "1" Renta)
+            if (!string.IsNullOrEmpty(rucNorm))
+            {
+                string raiz = raizAplicacion ?? HostingEnvironment.MapPath("~/") ?? AppDomain.CurrentDomain.BaseDirectory;
+                string dirSri = Path.Combine(raiz, "App_Data", "SriRecibidos", rucNorm);
+                if (Directory.Exists(dirSri))
+                {
+                    foreach (string xmlPath in Directory.GetFiles(dirSri, "*.xml"))
+                    {
+                        try
+                        {
+                            var items = ExtraerRetencionesRentaDesdeXml(xmlPath, rucNorm, anioFiscal);
+                            foreach (var it in items)
+                                AgregarSiNoDuplicado(lista, vistos, it);
+                        }
+                        catch
+                        {
+                            // Ignorar XML corrupto sin afectar otros comprobantes válidos
+                        }
+                    }
+                }
+            }
+
+            return lista.OrderBy(x => x.FechaEmision).ThenBy(x => x.NumeroComprobante).ToList();
+        }
+
+        public static List<ComprobanteRetencionRentaDto> ExtraerRetencionesRentaDesdeXml(
+            string xmlPath,
+            string rucContribuyente,
+            int anioFiscal)
+        {
+            if (string.IsNullOrWhiteSpace(xmlPath) || !File.Exists(xmlPath))
+                return new List<ComprobanteRetencionRentaDto>();
+            return ExtraerRetencionesRentaDesdeXmlContenido(File.ReadAllText(xmlPath), Path.GetFileNameWithoutExtension(xmlPath), rucContribuyente, anioFiscal);
+        }
+
+        public static List<ComprobanteRetencionRentaDto> ExtraerRetencionesRentaDesdeXmlContenido(
+            string xmlContenido,
+            string autorizacionFallback,
+            string rucContribuyente,
+            int anioFiscal)
+        {
+            var res = new List<ComprobanteRetencionRentaDto>();
+            if (string.IsNullOrWhiteSpace(xmlContenido)) return res;
+
+            XDocument doc = XDocument.Parse(xmlContenido);
+            XElement root = doc.Root;
+            if (root == null) return res;
+
+            string estadoAut = Texto(root, "estado");
+            if (!string.IsNullOrEmpty(estadoAut) &&
+                (estadoAut.IndexOf("ANULAD", StringComparison.OrdinalIgnoreCase) >= 0
+                 || estadoAut.IndexOf("NO AUTORIZ", StringComparison.OrdinalIgnoreCase) >= 0))
+                return res;
+
+            string numAut = Texto(root, "numeroAutorizacion");
+            XElement compRoot = root;
+            if (!string.Equals(root.Name.LocalName, "comprobanteRetencion", StringComparison.OrdinalIgnoreCase))
+            {
+                string inner = Texto(root, "comprobante");
+                if (!string.IsNullOrWhiteSpace(inner) && inner.TrimStart().StartsWith("<", StringComparison.Ordinal))
+                {
+                    compRoot = XDocument.Parse(inner).Root;
+                }
+                else
+                {
+                    compRoot = root.Descendants().FirstOrDefault(e => string.Equals(e.Name.LocalName, "comprobanteRetencion", StringComparison.OrdinalIgnoreCase));
+                }
+            }
+            if (compRoot == null || !string.Equals(compRoot.Name.LocalName, "comprobanteRetencion", StringComparison.OrdinalIgnoreCase))
+                return res;
+
+            XElement infoTrib = compRoot.Elements().FirstOrDefault(e => string.Equals(e.Name.LocalName, "infoTributaria", StringComparison.OrdinalIgnoreCase));
+            XElement infoComp = compRoot.Elements().FirstOrDefault(e => string.Equals(e.Name.LocalName, "infoCompRetencion", StringComparison.OrdinalIgnoreCase));
+            if (infoTrib == null || infoComp == null) return res;
+
+            string rucSujeto = NormalizarDigitos(Texto(infoComp, "identificacionSujetoRetenido"));
+            string rucEsperado = NormalizarDigitos(rucContribuyente);
+            if (!string.IsNullOrEmpty(rucEsperado) && !string.IsNullOrEmpty(rucSujeto) && rucSujeto != rucEsperado)
+                return res;
+
+            string fechaStr = Texto(infoComp, "fechaEmision");
+            DateTime fechaEmi;
+            if (!DateTime.TryParseExact(fechaStr, new[] { "dd/MM/yyyy", "yyyy-MM-dd", "dd-MM-yyyy" }, CultureInfo.InvariantCulture, DateTimeStyles.None, out fechaEmi))
+                return res;
+            if (fechaEmi.Year != anioFiscal)
+                return res;
+
+            string estab = Texto(infoTrib, "estab").PadLeft(3, '0');
+            string pto = Texto(infoTrib, "ptoEmi").PadLeft(3, '0');
+            string sec = Texto(infoTrib, "secuencial").PadLeft(9, '0');
+            string numComp = estab + "-" + pto + "-" + sec;
+            string rucAgente = Texto(infoTrib, "ruc");
+            if (string.IsNullOrEmpty(numAut))
+                numAut = Texto(infoTrib, "claveAcceso");
+            if (string.IsNullOrEmpty(numAut))
+                numAut = autorizacionFallback ?? string.Empty;
+
+            // Soportar esquema v1 (<impuestos><impuesto>) y v2 (<docsSustento><docSustento><retenciones><retencion>)
+            var nodosImp = compRoot.Descendants()
+                .Where(e => string.Equals(e.Name.LocalName, "impuesto", StringComparison.OrdinalIgnoreCase)
+                         || string.Equals(e.Name.LocalName, "retencion", StringComparison.OrdinalIgnoreCase))
+                .ToList();
+
+            foreach (var imp in nodosImp)
+            {
+                string cod = Texto(imp, "codigo");
+                if (cod != "1") continue; // Exclusivo Impuesto a la Renta (excluye 2=IVA y 6=ISD)
+
+                decimal baseImp = ParseDecimal(Texto(imp, "baseImponible"));
+                decimal pct = ParseDecimal(Texto(imp, "porcentajeRetener"));
+                decimal valRet = ParseDecimal(Texto(imp, "valorRetenido"));
+                if (valRet <= 0m && baseImp <= 0m) continue;
+
+                res.Add(new ComprobanteRetencionRentaDto
+                {
+                    NumeroComprobante = numComp,
+                    NumeroAutorizacion = numAut,
+                    FechaEmision = fechaEmi,
+                    RucAgente = rucAgente,
+                    BaseImponible = decimal.Round(baseImp, 2),
+                    PorcentajeRetencion = decimal.Round(pct, 2),
+                    ValorRetenido = decimal.Round(valRet, 2),
+                    Origen = "XML_SRI"
+                });
+            }
+            return res;
+        }
+
+        public static byte[] GenerarCertificadoWordBytes(
+            DatosCertificadoRentaDto datos,
+            DateTime fechaEmision,
+            string raizAplicacion = null)
+        {
+            if (datos == null) throw new InvalidOperationException("Datos del contribuyente requeridos.");
+            if (string.IsNullOrWhiteSpace(datos.RazonSocial) || string.IsNullOrWhiteSpace(datos.Ruc))
+                throw new InvalidOperationException("Razón social y RUC del contribuyente son obligatorios.");
+            if (string.IsNullOrWhiteSpace(datos.NombreRepresentante))
+                throw new InvalidOperationException("Ingrese el nombre del representante legal antes de generar el certificado.");
+
+            string ciudad = string.IsNullOrWhiteSpace(datos.Ciudad) ? "Quito" : datos.Ciudad.Trim();
+            string cargo = string.IsNullOrWhiteSpace(datos.CargoRepresentante) ? "Representante Legal" : datos.CargoRepresentante.Trim();
+            string rep = datos.NombreRepresentante.Trim();
+            string empresa = datos.RazonSocial.Trim();
+            string empresaConRuc = empresa + " (RUC: " + datos.Ruc.Trim() + ")";
+            string fechaTexto = ciudad + ", " + fechaEmision.ToString("dd 'de' MMMM 'de' yyyy", CultureInfo.GetCultureInfo("es-EC"));
+
+            string raiz = raizAplicacion ?? HostingEnvironment.MapPath("~/") ?? AppDomain.CurrentDomain.BaseDirectory;
+            string tplPath = ResolverRutaPlantilla(PlantillaCertificadoRel, raiz);
+            byte[] tplBytes = File.ReadAllBytes(tplPath);
+
+            using (var ms = new MemoryStream())
+            {
+                ms.Write(tplBytes, 0, tplBytes.Length);
+                ms.Position = 0;
+                using (var doc = WordprocessingDocument.Open(ms, true))
+                {
+                    var body = doc.MainDocumentPart.Document.Body;
+                    var paragraphs = body.Elements<Paragraph>().ToList();
+                    foreach (var p in paragraphs)
+                    {
+                        LimpiarCamposMergeYReemplazar(p, rep, empresa, empresaConRuc, cargo, fechaTexto);
+                    }
+                    doc.MainDocumentPart.Document.Save();
+                }
+                return ms.ToArray();
+            }
+        }
+
+        public static int GenerarYGuardarCertificadoWord(
+            ContextoOrdenRentaFlujoDto ctx,
+            DatosCertificadoRentaDto datos,
+            int usuarioId,
+            string usuarioNombre,
+            string raizAplicacion = null)
+        {
+            ExigirNoValidado(ctx.OrdenId, 0, "CERTIFICADO_DOC");
+            byte[] bytes = GenerarCertificadoWordBytes(datos, DateTime.Now, raizAplicacion);
+            string nombre = "Certificado_Documentacion_" + ctx.Ruc + ".docx";
+            return RentaEmpresasFlujoService.GuardarDocumentoContable(
+                ctx.OrdenId, ctx.VentaId, 0, "CERTIFICADO_DOC", nombre, bytes, null,
+                "Certificado de documentación generado automáticamente desde plantilla oficial.",
+                usuarioId, usuarioNombre, raizAplicacion);
+        }
+
+        public static byte[] GenerarDetalleRetencionesExcelBytes(
+            string razonSocial,
+            string ruc,
+            int anioFiscal,
+            List<ComprobanteRetencionRentaDto> comprobantes,
+            decimal? valorDeclarado857 = null,
+            string justificacionInicial = null,
+            string raizAplicacion = null)
+        {
+            if (string.IsNullOrWhiteSpace(razonSocial) || string.IsNullOrWhiteSpace(ruc))
+                throw new InvalidOperationException("Razón social y RUC son obligatorios.");
+
+            string raiz = raizAplicacion ?? HostingEnvironment.MapPath("~/") ?? AppDomain.CurrentDomain.BaseDirectory;
+            string tplPath = ResolverRutaPlantilla(PlantillaDetalleRetRel, raiz);
+            byte[] tplBytes = File.ReadAllBytes(tplPath);
+            var lista = comprobantes ?? new List<ComprobanteRetencionRentaDto>();
+
+            using (var ms = new MemoryStream(tplBytes))
+            using (var pkg = new ExcelPackage(ms))
+            {
+                var ws = pkg.Workbook.Worksheets["Hoja1"] ?? pkg.Workbook.Worksheets.First();
+                ws.Cells["B3"].Value = razonSocial.Trim();
+                ws.Cells["B4"].Value = ruc.Trim();
+                ws.Cells["B5"].Value = anioFiscal;
+
+                int filasBase = 12; // Filas 9..20 en plantilla original
+                int extra = Math.Max(0, lista.Count - filasBase);
+                if (extra > 0)
+                {
+                    ws.InsertRow(21, extra, 20);
+                    for (int r = 21; r < 21 + extra; r++)
+                    {
+                        for (int c = 1; c <= 7; c++)
+                            ws.Cells[r, c].StyleID = ws.Cells[20, c].StyleID;
+                        ws.Row(r).Height = ws.Row(20).Height;
+                    }
+                }
+
+                int rowTotalRet = 21 + extra;
+                int rowTotalDecl = 22 + extra;
+                int rowDiff = 23 + extra;
+                int rowJustIni = 24 + extra;
+                int rowJustFin = 26 + extra;
+                int ultimaFilaDatos = 20 + extra;
+
+                for (int i = 0; i < lista.Count; i++)
+                {
+                    int r = 9 + i;
+                    var item = lista[i];
+                    ws.Cells[r, 1].Value = item.NumeroComprobante;
+                    ws.Cells[r, 2].Value = item.NumeroAutorizacion;
+                    ws.Cells[r, 3].Value = item.FechaEmision.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
+                    ws.Cells[r, 4].Value = item.RucAgente;
+                    ws.Cells[r, 5].Value = item.BaseImponible;
+                    ws.Cells[r, 5].Style.Numberformat.Format = "#,##0.00";
+                    ws.Cells[r, 6].Value = item.PorcentajeRetencion / 100m;
+                    ws.Cells[r, 6].Style.Numberformat.Format = "0.00%";
+                    ws.Cells[r, 7].Value = item.ValorRetenido;
+                    ws.Cells[r, 7].Style.Numberformat.Format = "#,##0.00";
+                }
+
+                // Reasegurar merges y fórmulas exactas de totales y diferencia
+                AsegurarMerge(ws, "A" + rowTotalRet + ":F" + rowTotalRet);
+                AsegurarMerge(ws, "A" + rowTotalDecl + ":F" + rowTotalDecl);
+                AsegurarMerge(ws, "A" + rowDiff + ":F" + rowDiff);
+                AsegurarMerge(ws, "A" + rowJustIni + ":G" + rowJustFin);
+
+                ws.Cells[rowTotalRet, 7].Formula = "SUM(G9:G" + ultimaFilaDatos + ")";
+                ws.Cells[rowTotalRet, 7].Style.Numberformat.Format = "#,##0.00";
+                ws.Cells[rowTotalDecl, 7].Value = valorDeclarado857.HasValue ? valorDeclarado857.Value : 0m;
+                ws.Cells[rowTotalDecl, 7].Style.Numberformat.Format = "#,##0.00";
+                ws.Cells[rowDiff, 7].Formula = "+G" + rowTotalRet + "-G" + rowTotalDecl;
+                ws.Cells[rowDiff, 7].Style.Numberformat.Format = "#,##0.00";
+
+                if (!string.IsNullOrWhiteSpace(justificacionInicial))
+                    ws.Cells[rowJustIni, 1].Value = "Justificación de diferencia: " + justificacionInicial.Trim();
+
+                return pkg.GetAsByteArray();
+            }
+        }
+
+        public static int GenerarYGuardarDetalleRetencionesExcel(
+            ContextoOrdenRentaFlujoDto ctx,
+            int anioFiscal,
+            decimal? valorDeclarado857,
+            int usuarioId,
+            string usuarioNombre,
+            string raizAplicacion = null)
+        {
+            ExigirNoValidado(ctx.OrdenId, anioFiscal, "COMPROBANTES_RETENCION");
+            var retenciones = ObtenerRetencionesRentaPorEjercicio(ctx.ClienteId, ctx.Ruc, anioFiscal, raizAplicacion);
+            byte[] bytes = GenerarDetalleRetencionesExcelBytes(
+                ctx.RazonSocial, ctx.Ruc, anioFiscal, retenciones, valorDeclarado857, null, raizAplicacion);
+            decimal totalRet = retenciones.Sum(r => r.ValorRetenido);
+            string nombre = string.Format(CultureInfo.InvariantCulture, "Detalle_Retenciones_Renta_{0}.xlsx", anioFiscal);
+            return RentaEmpresasFlujoService.GuardarDocumentoContable(
+                ctx.OrdenId, ctx.VentaId, anioFiscal, "COMPROBANTES_RETENCION", nombre, bytes,
+                totalRet > 0m ? (decimal?)totalRet : null,
+                string.Format(CultureInfo.InvariantCulture, "Detalle de retenciones IR {0} generado ({1} comprobantes).", anioFiscal, retenciones.Count),
+                usuarioId, usuarioNombre, raizAplicacion);
+        }
+
+        public static int CargarVersionEditadaDocumentoGenerado(
+            ContextoOrdenRentaFlujoDto ctx,
+            int anioFiscal,
+            string codigoTipo,
+            string nombreArchivo,
+            byte[] bytes,
+            int usuarioId,
+            string usuarioNombre,
+            string raizAplicacion = null)
+        {
+            ExigirNoValidado(ctx.OrdenId, anioFiscal, codigoTipo);
+            if (bytes == null || bytes.Length == 0)
+                throw new InvalidOperationException("Seleccione un archivo válido para cargar la versión editada.");
+
+            string ext = (Path.GetExtension(nombreArchivo ?? string.Empty) ?? string.Empty).ToLowerInvariant();
+            if (codigoTipo == "CERTIFICADO_DOC")
+            {
+                if (ext != ".docx" && ext != ".pdf")
+                    throw new InvalidOperationException("El certificado editado debe ser Word (.docx) o PDF firmado (.pdf).");
+                if (ext == ".docx")
+                {
+                    try { using (var ms = new MemoryStream(bytes, false)) using (var d = WordprocessingDocument.Open(ms, false)) { if (d.MainDocumentPart == null) throw new Exception(); } }
+                    catch { throw new InvalidOperationException("El archivo Word (.docx) está dañado o no es válido."); }
+                }
+            }
+            else if (codigoTipo == "COMPROBANTES_RETENCION")
+            {
+                if (ext != ".xlsx" && ext != ".xlsm")
+                    throw new InvalidOperationException("El detalle de retenciones editado debe estar en formato Excel (.xlsx o .xlsm).");
+                try { using (var ms = new MemoryStream(bytes, false)) using (var p = new ExcelPackage(ms)) { if (p.Workbook.Worksheets.Count == 0) throw new Exception(); } }
+                catch { throw new InvalidOperationException("El archivo Excel está dañado o no es válido."); }
+            }
+
+            int nuevoId = RentaEmpresasFlujoService.GuardarDocumentoContable(
+                ctx.OrdenId, ctx.VentaId, anioFiscal, codigoTipo, nombreArchivo, bytes, null,
+                "Versión editada cargada por el analista.", usuarioId, usuarioNombre, raizAplicacion);
+
+            RentaEmpresasFlujoService.ActualizarRevisionDocumento(
+                ctx.OrdenId, ctx.VentaId, anioFiscal, codigoTipo, RentaEmpresasFlujoService.EstadoEnRevision,
+                string.Empty, "Versión editada cargada para revisión.", null, usuarioId, usuarioNombre);
+            return nuevoId;
+        }
+
+        private static void ExigirNoValidado(int ordenId, int anioFiscal, string codigoTipo)
+        {
+            var docs = RentaEmpresasFlujoService.ListarDocumentosContables(ordenId);
+            var actual = docs.FirstOrDefault(d => d.CodigoTipo == codigoTipo && d.AnioFiscal == anioFiscal);
+            if (actual != null && actual.EstadoRevision == RentaEmpresasFlujoService.EstadoValidado)
+                throw new InvalidOperationException("El documento ya se encuentra VALIDADO y no puede sobrescribirse.");
+        }
+
+        private static void LimpiarCamposMergeYReemplazar(
+            Paragraph p,
+            string rep,
+            string empresa,
+            string empresaConRuc,
+            string cargo,
+            string fechaTexto)
+        {
+            string full = p.InnerText ?? string.Empty;
+            if (string.IsNullOrWhiteSpace(full)) return;
+
+            var firstRun = p.Elements<Run>().FirstOrDefault();
+            RunProperties rPr = firstRun != null && firstRun.RunProperties != null
+                ? (RunProperties)firstRun.RunProperties.CloneNode(true)
+                : null;
+
+            string nuevoTexto = null;
+            if (full.TrimStart().StartsWith("Quito,", StringComparison.OrdinalIgnoreCase) && full.Contains("202"))
+            {
+                nuevoTexto = fechaTexto;
+            }
+            else if (full.Contains("certifico que toda la información impresa"))
+            {
+                nuevoTexto = "Yo, " + rep + " en calidad de " + cargo + " de la empresa " + empresaConRuc
+                    + ", certifico que toda la información impresa como la contenida en medio magnético ingresada guarda absoluta correspondencia con la documentación que reposa en los archivos de la compañía y que es fiel copia de la original.";
+            }
+            else if (full.Contains("MENENDEZ GUERRERO") || full.Contains("MERGEFIELD NOMBRE"))
+            {
+                nuevoTexto = rep;
+            }
+            else if (string.Equals(full.Trim(), "Representante Legal", StringComparison.OrdinalIgnoreCase))
+            {
+                nuevoTexto = cargo;
+            }
+            else if (full.Contains("VERIFICADORA DE CALIDAD") || full.Contains("MERGEFIELD EMPRESA"))
+            {
+                nuevoTexto = empresaConRuc;
+            }
+
+            if (nuevoTexto != null)
+            {
+                p.RemoveAllChildren<Run>();
+                p.RemoveAllChildren<SimpleField>();
+                var r = new Run();
+                if (rPr != null) r.AppendChild(rPr);
+                r.AppendChild(new Text(nuevoTexto) { Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve });
+                p.AppendChild(r);
+            }
+        }
+
+        private static void AsegurarMerge(ExcelWorksheet ws, string range)
+        {
+            if (!ws.MergedCells.Contains(range))
+            {
+                try { ws.Cells[range].Merge = true; } catch { }
+            }
+        }
+
+        private static string ResolverRutaPlantilla(string rel, string raiz)
+        {
+            string clean = rel.Replace("~/", "").Replace('/', Path.DirectorySeparatorChar);
+            string path = Path.Combine(raiz, clean);
+            if (!File.Exists(path))
+                throw new InvalidOperationException("No se encontró la plantilla oficial: " + clean);
+            return path;
+        }
+
+        private static void AgregarSiNoDuplicado(List<ComprobanteRetencionRentaDto> lista, HashSet<string> vistos, ComprobanteRetencionRentaDto item)
+        {
+            string k1 = !string.IsNullOrEmpty(item.NumeroAutorizacion) ? "AUT|" + item.NumeroAutorizacion : string.Empty;
+            string k2 = "COMP|" + NormalizarDigitos(item.RucAgente) + "|" + item.NumeroComprobante;
+            if ((!string.IsNullOrEmpty(k1) && vistos.Contains(k1)) || vistos.Contains(k2))
+                return;
+            if (!string.IsNullOrEmpty(k1)) vistos.Add(k1);
+            vistos.Add(k2);
+            lista.Add(item);
+        }
+
+        private static string FormatearComprobante(string serie, string num)
+        {
+            string s = NormalizarDigitos(serie);
+            string n = NormalizarDigitos(num);
+            if (s.Length == 6) s = s.Substring(0, 3) + "-" + s.Substring(3, 3);
+            else if (string.IsNullOrEmpty(s)) s = "001-001";
+            if (!string.IsNullOrEmpty(n)) n = n.PadLeft(9, '0');
+            return string.IsNullOrEmpty(n) ? (serie ?? string.Empty).Trim() : s + "-" + n;
+        }
+
+        private static string NormalizarDigitos(string v)
+        {
+            return Regex.Replace(v ?? string.Empty, "[^0-9]", "");
+        }
+
+        private static string Texto(XElement el, string localName)
+        {
+            if (el == null) return string.Empty;
+            var child = el.Elements().FirstOrDefault(x => string.Equals(x.Name.LocalName, localName, StringComparison.OrdinalIgnoreCase));
+            return child != null ? child.Value.Trim() : string.Empty;
+        }
+
+        private static decimal ParseDecimal(string v)
+        {
+            if (string.IsNullOrWhiteSpace(v)) return 0m;
+            decimal d;
+            return decimal.TryParse(v.Trim().Replace(",", "."), NumberStyles.Any, CultureInfo.InvariantCulture, out d) ? d : 0m;
+        }
+    }
+}
