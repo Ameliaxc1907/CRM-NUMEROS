@@ -1,0 +1,1263 @@
+<%@ Page Title="Themis IA - Asistente Jurídico" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" %>
+<script runat="server">
+    protected string NombreUsuario = "Abogada";
+    protected string SaludoEcuador = "Buenas tardes";
+    protected override void OnPreInit(EventArgs e)
+    {
+        Session["modulo"] = "LEGAL";
+        base.OnPreInit(e);
+    }
+    protected void Page_Load(object sender, EventArgs e)
+    {
+        string u = Convert.ToString(Session["userName"] ?? Session["usuario"] ?? "").Trim();
+        if (!string.IsNullOrEmpty(u)) NombreUsuario = u;
+        int h = DateTime.UtcNow.AddHours(-5).Hour;
+        SaludoEcuador = h < 12 ? "Buenos días" : (h < 19 ? "Buenas tardes" : "Buenas noches");
+    }
+</script>
+<asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <style>
+        .swal2-container { z-index: 20000 !important; }
+        #appGlobalLoader, .app-global-loader { display: none !important; visibility: hidden !important; opacity: 0 !important; pointer-events: none !important; }
+        body.app-is-loading, body.app-is-loading *, #thRoot, #thRoot * { cursor: auto !important; }
+        #thRoot textarea, #thRoot input[type="text"] { cursor: text !important; }
+        #thRoot button, #thRoot select, #thRoot a, #thRoot .th-hist-item, #thRoot label { cursor: pointer !important; }
+        .th-scope {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            color: #0f172a;
+            background: #f8fafc;
+            height: calc(100vh - 82px);
+            max-height: calc(100vh - 82px);
+            min-height: 540px;
+            display: flex;
+            overflow: hidden;
+            border-top: 1px solid #e2e8f0;
+        }
+        .th-scope *, .th-scope *::before, .th-scope *::after { box-sizing: border-box; }
+        .th-scope button, .th-scope input, .th-scope select, .th-scope textarea,
+        #thRoot button, #thRoot input, #thRoot select, #thRoot textarea {
+            font-family: inherit !important;
+            background-image: none !important;
+            box-shadow: none !important;
+        }
+        #thRoot select.th-ctx-sel {
+            width: auto !important;
+            display: inline-block !important;
+            min-width: 110px !important;
+            max-width: 215px !important;
+            height: 30px !important;
+        }
+        #thRoot button.th-btn-new, #thRoot button.th-btn-send {
+            background: #0f3460 !important;
+            background-color: #0f3460 !important;
+            color: #ffffff !important;
+        }
+        #thRoot button.th-card-prompt {
+            background: #ffffff !important;
+            background-color: #ffffff !important;
+            color: #0f172a !important;
+        }
+        #thRoot button.th-btn-attach {
+            background: #f8fafc !important;
+            background-color: #f8fafc !important;
+            color: #334155 !important;
+        }
+
+        /* Rail izquierdo */
+        .th-rail {
+            width: 260px;
+            flex-shrink: 0;
+            height: 100%;
+            min-height: 0;
+            background: #ffffff;
+            border-right: 1px solid #e2e8f0;
+            display: flex;
+            flex-direction: column;
+            padding: 14px 12px;
+            overflow: hidden;
+        }
+        .th-scope button.th-btn-new {
+            width: 100%;
+            background: #0f3460 !important;
+            color: #ffffff !important;
+            border: none !important;
+            border-radius: 10px !important;
+            padding: 10px 12px !important;
+            font-size: 13px !important;
+            font-weight: 700 !important;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: background .15s;
+        }
+        .th-scope button.th-btn-new:hover { background: #164882 !important; }
+        .th-new-tag {
+            background: rgba(255,255,255,0.18);
+            padding: 2px 6px;
+            border-radius: 6px;
+            font-size: 10px;
+            font-weight: 800;
+        }
+        .th-rail-lbl {
+            font-size: 10.5px;
+            font-weight: 800;
+            letter-spacing: 0.06em;
+            color: #94a3b8;
+            text-transform: uppercase;
+            margin: 16px 6px 8px;
+        }
+        .th-hist-list {
+            flex: 1;
+            overflow-y: auto;
+            padding-right: 2px;
+        }
+        .th-hist-item {
+            padding: 8px 10px;
+            border-radius: 10px;
+            margin-bottom: 4px;
+            cursor: pointer;
+            border: 1px solid transparent;
+            transition: all .12s;
+            position: relative;
+        }
+        .th-hist-item:hover { background: #f1f5f9; }
+        .th-hist-item.active { background: #eff6ff; border-color: #bfdbfe; }
+        .th-hist-top { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+        .th-hist-title {
+            font-size: 12.5px;
+            font-weight: 600;
+            color: #0f172a;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            flex: 1;
+        }
+        .th-hist-actions { display: none; align-items: center; gap: 2px; flex-shrink: 0; }
+        .th-hist-item:hover .th-hist-actions, .th-hist-item.active .th-hist-actions { display: inline-flex; }
+        #thRoot button.th-hist-act {
+            background: transparent !important; border: none !important; color: #64748b !important;
+            padding: 2px 5px !important; border-radius: 5px !important; font-size: 11px !important; cursor: pointer;
+        }
+        #thRoot button.th-hist-act:hover { background: #e2e8f0 !important; color: #0f172a !important; }
+        #thRoot button.th-hist-act.del:hover { background: #fee2e2 !important; color: #b91c1c !important; }
+        .th-hist-meta {
+            font-size: 11px;
+            color: #64748b;
+            margin-top: 2px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+        }
+        .th-rail-foot {
+            border-top: 1px solid #e2e8f0;
+            padding-top: 10px;
+            margin-top: 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            font-size: 12px;
+            color: #475569;
+        }
+        .th-foot-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+        .th-scope button.th-priv-pill {
+            border: none !important;
+            border-radius: 999px !important;
+            padding: 3px 10px !important;
+            font-size: 11px !important;
+            font-weight: 700 !important;
+            cursor: pointer;
+        }
+        .th-priv-ok { background: #dcfce7 !important; color: #166534 !important; }
+        .th-priv-off { background: #fee2e2 !important; color: #991b1b !important; }
+
+        /* Área principal */
+        .th-main {
+            flex: 1;
+            height: 100%;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+            background: #ffffff;
+            min-width: 0;
+            overflow: hidden;
+        }
+        .th-topbar {
+            height: 52px;
+            border-bottom: 1px solid #f1f5f9;
+            padding: 0 22px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-shrink: 0;
+        }
+        .th-topbar-left { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 15px; color: #0f172a; }
+        .th-model-pill {
+            background: #f1f5f9; color: #334155; border: 1px solid #e2e8f0;
+            border-radius: 999px; padding: 3px 10px; font-size: 11px; font-weight: 700;
+        }
+        .th-warn-pill {
+            background: #fef9c3; color: #854d0e; border: 1px solid #fde047;
+            border-radius: 999px; padding: 4px 12px; font-size: 11.5px; font-weight: 700;
+            display: inline-flex; align-items: center; gap: 6px;
+        }
+        .th-dot-warn { width: 7px; height: 7px; border-radius: 50%; background: #eab308; }
+
+        .th-alert-key {
+            margin: 10px 22px 0;
+            background: #fffbeb; border: 1px solid #fcd34d; color: #92400e;
+            border-radius: 10px; padding: 9px 14px; font-size: 12.5px; flex-shrink: 0;
+        }
+
+        /* Estado inicial centrado estilo Claude */
+        .th-main.is-home { justify-content: flex-start; }
+        .th-main.is-home .th-stream {
+            flex: 0 0 auto;
+            margin-top: auto;
+            padding-bottom: 10px;
+        }
+        .th-main.is-home .th-composer-wrap {
+            margin-bottom: auto;
+            padding-top: 0;
+        }
+        .th-home-hello {
+            display: flex; align-items: center; justify-content: center; gap: 14px;
+            margin: 0 auto 14px; max-width: 720px;
+        }
+        .th-home-hello h1 {
+            margin: 0; font-size: 28px; font-weight: 700; color: #0f294a; letter-spacing: -0.02em;
+        }
+        .th-home-chips {
+            display: flex; flex-wrap: wrap; justify-content: center; gap: 8px;
+            max-width: 780px; margin: 12px auto 0;
+        }
+        #thRoot button.th-chip-quick {
+            background: #ffffff !important; color: #334155 !important;
+            border: 1px solid #e2e8f0 !important; border-radius: 999px !important;
+            padding: 6px 13px !important; font-size: 12px !important; font-weight: 600 !important;
+            cursor: pointer; transition: all .15s;
+        }
+        #thRoot button.th-chip-quick:hover {
+            border-color: #0f3460 !important; color: #0f3460 !important; background: #f8fafc !important;
+        }
+        .th-main:not(.is-home) .th-home-chips { display: none; }
+
+        /* Stream central */
+        .th-stream {
+            flex: 1 1 auto;
+            min-height: 0;
+            overflow-y: auto;
+            padding: 24px 24px 14px;
+            display: flex;
+            flex-direction: column;
+        }
+        .th-welcome {
+            margin: auto;
+            max-width: 680px;
+            width: 100%;
+            text-align: center;
+            padding: 12px 0;
+        }
+        .th-avatar-wrap {
+            position: relative;
+            display: inline-block;
+            margin-bottom: 14px;
+        }
+        .th-avatar-lg {
+            width: 82px; height: 82px; border-radius: 22px;
+            object-fit: cover; background: #fff;
+            border: 2px solid #cbd5e1; padding: 3px;
+        }
+        .th-online-pill {
+            position: absolute; bottom: -6px; left: 50%; transform: translateX(-50%);
+            background: #10b981; color: #fff; font-size: 9.5px; font-weight: 800;
+            padding: 2px 8px; border-radius: 999px; border: 2px solid #fff; white-space: nowrap;
+        }
+        .th-welcome h1 {
+            margin: 8px 0 8px; font-size: 26px; font-weight: 800; color: #0f172a; letter-spacing: -0.02em;
+        }
+        .th-welcome p {
+            margin: 0 auto 24px; font-size: 13.5px; color: #64748b; max-width: 520px; line-height: 1.5;
+        }
+        .th-cards-2x2 {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px;
+            text-align: left;
+        }
+        @media (max-width: 760px) {
+            .th-rail { display: none; }
+            .th-cards-2x2 { grid-template-columns: 1fr; }
+        }
+        .th-scope button.th-card-prompt {
+            background: #ffffff !important;
+            border: 1px solid #e2e8f0 !important;
+            border-radius: 14px !important;
+            padding: 14px 16px !important;
+            cursor: pointer;
+            text-align: left !important;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            transition: all .15s;
+            position: relative;
+        }
+        .th-scope button.th-card-prompt:hover {
+            border-color: #0f3460 !important;
+            background: #f8fafc !important;
+        }
+        .th-card-prompt-head {
+            display: flex; align-items: center; justify-content: space-between; width: 100%;
+            font-size: 13.5px; font-weight: 700; color: #0f172a;
+        }
+        .th-card-prompt-desc { font-size: 12px; color: #64748b; line-height: 1.4; font-weight: 400; }
+
+        /* Hilo de respuesta */
+        .th-thread { max-width: 820px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+        .th-msg-user {
+            align-self: flex-end;
+            background: #0f3460; color: #ffffff;
+            padding: 11px 16px; border-radius: 16px 16px 4px 16px;
+            max-width: 78%; font-size: 13.5px; line-height: 1.45;
+        }
+        .th-msg-ai {
+            display: flex; gap: 12px; align-items: flex-start;
+        }
+        .th-avatar-sm {
+            width: 36px; height: 36px; border-radius: 10px;
+            object-fit: cover; border: 1px solid #cbd5e1; flex-shrink: 0;
+        }
+        .th-ai-card {
+            flex: 1; background: #f8fafc; border: 1px solid #e2e8f0;
+            border-radius: 16px; padding: 16px 18px; min-width: 0;
+        }
+        .th-ai-head {
+            display: flex; align-items: center; justify-content: space-between;
+            flex-wrap: wrap; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid #e2e8f0;
+        }
+        .th-pill { display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+        .th-pill-warn { background: #fef3c7; color: #92400e; }
+        .th-pill-ok { background: #dcfce7; color: #166534; }
+        .th-pill-red { background: #fee2e2; color: #991b1b; }
+        .th-pill-blue { background: #dbeafe; color: #1e40af; }
+        .th-scope button.th-btn-approve {
+            background: #059669 !important; color: #fff !important; border: none !important;
+            border-radius: 9px !important; padding: 7px 13px !important; font-size: 12px !important; font-weight: 700 !important; cursor: pointer;
+        }
+        .th-scope button.th-btn-approve:hover { background: #047857 !important; }
+        .th-sec { margin-top: 14px; }
+        .th-sec h4 { margin: 0 0 8px; font-size: 12.5px; font-weight: 800; color: #0f294a; text-transform: uppercase; letter-spacing: 0.03em; }
+        .th-item {
+            background: #fff; border: 1px solid #e2e8f0; border-radius: 10px;
+            padding: 10px 12px; margin-bottom: 8px; font-size: 13px; line-height: 1.5;
+        }
+        .th-cite { display: block; margin-top: 5px; font-size: 11.5px; color: #0369a1; font-weight: 600; }
+        .th-scope button.th-btn-sm {
+            background: #eff6ff !important; color: #0f3460 !important; border: 1px solid #bfdbfe !important;
+            border-radius: 8px !important; padding: 5px 10px !important; font-size: 11.5px !important; font-weight: 700 !important; cursor: pointer;
+        }
+
+        /* Composer inferior */
+        .th-composer-wrap {
+            padding: 8px 24px 14px;
+            background: #ffffff;
+            flex-shrink: 0;
+        }
+        .th-composer {
+            max-width: 820px;
+            margin: 0 auto;
+            border: 1px solid #cbd5e1;
+            border-radius: 16px;
+            background: #ffffff;
+            padding: 10px 14px;
+            box-shadow: 0 4px 18px rgba(15, 41, 74, 0.06) !important;
+        }
+        .th-ctx-pills {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-bottom: 8px;
+        }
+        .th-ctx-sel {
+            border: 1px solid #e2e8f0 !important;
+            background: #f8fafc !important;
+            color: #1e293b !important;
+            border-radius: 8px !important;
+            padding: 4px 8px !important;
+            font-size: 12px !important;
+            font-weight: 600 !important;
+            max-width: 215px;
+            cursor: pointer;
+        }
+        .th-ctx-sel:focus { outline: none; border-color: #0f3460 !important; }
+        .th-prompt-inp {
+            width: 100%;
+            border: none !important;
+            outline: none !important;
+            resize: none;
+            font-size: 13.5px !important;
+            color: #0f172a !important;
+            background: transparent !important;
+            min-height: 48px;
+            max-height: 150px;
+            line-height: 1.45;
+        }
+        .th-composer-foot {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-top: 8px;
+            padding-top: 8px;
+            border-top: 1px solid #f1f5f9;
+        }
+        .th-attach-zone { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .th-scope button.th-btn-attach {
+            background: #f8fafc !important;
+            color: #334155 !important;
+            border: 1px solid #e2e8f0 !important;
+            border-radius: 9px !important;
+            padding: 6px 11px !important;
+            font-size: 12px !important;
+            font-weight: 600 !important;
+            cursor: pointer;
+        }
+        .th-scope button.th-btn-attach:hover { background: #f1f5f9 !important; }
+        .th-scope button.th-btn-send {
+            background: #0f3460 !important;
+            color: #ffffff !important;
+            border: none !important;
+            border-radius: 10px !important;
+            padding: 8px 18px !important;
+            font-size: 13px !important;
+            font-weight: 700 !important;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .th-scope button.th-btn-send:hover { background: #164882 !important; }
+        .th-scope button.th-btn-send:disabled { opacity: 0.6; cursor: not-allowed; }
+        .th-legal-foot {
+            text-align: center;
+            font-size: 11px;
+            color: #94a3b8;
+            margin-top: 7px;
+        }
+        .th-typing {
+            display: inline-flex; align-items: center; gap: 6px;
+            font-size: 13px; color: #475569; font-weight: 600;
+        }
+        .th-dots span {
+            display: inline-block; width: 6px; height: 6px; border-radius: 50%;
+            background: #0f3460; margin: 0 1px; animation: thBounce 1.2s infinite ease-in-out;
+        }
+        .th-dots span:nth-child(2) { animation-delay: .2s; }
+        .th-dots span:nth-child(3) { animation-delay: .4s; }
+        @keyframes thBounce {
+            0%, 80%, 100% { transform: scale(0.5); opacity: .4; }
+            40% { transform: scale(1); opacity: 1; }
+        }
+        .th-modo-wrap { position: relative; display: inline-block; }
+        .th-modo-menu {
+            position: absolute; bottom: 36px; left: 0; z-index: 500;
+            background: #fff; border: 1px solid #cbd5e1; border-radius: 10px;
+            padding: 4px; min-width: 210px; box-shadow: 0 8px 24px rgba(15,41,74,0.14) !important;
+            display: none;
+        }
+        #thRoot button.th-modo-opt {
+            width: 100%; text-align: left !important; background: transparent !important;
+            color: #0f172a !important; border: none !important; border-radius: 7px !important;
+            padding: 7px 10px !important; font-size: 12.5px !important; font-weight: 600 !important;
+            cursor: pointer; display: block;
+        }
+        #thRoot button.th-modo-opt:hover { background: #eff6ff !important; color: #0f3460 !important; }
+    </style>
+</asp:Content>
+<asp:Content ID="Content2" ContentPlaceHolderID="MainContent" runat="server">
+    <div id="thRoot" class="th-scope">
+        <!-- Rail izquierdo -->
+        <aside class="th-rail">
+            <button type="button" id="thBtnNew" class="th-btn-new">
+                <span>+ Nueva consulta</span>
+                <span class="th-new-tag">IA</span>
+            </button>
+
+            <div class="th-rail-lbl">Consultas recientes</div>
+            <div class="th-hist-list" id="thHistorial">
+                <div style="font-size:12px;color:#94a3b8;padding:6px;">Cargando...</div>
+            </div>
+
+            <div class="th-rail-foot">
+                <div class="th-foot-row" id="thPrivRow">
+                    <span>Privacidad (Permitida)</span>
+                    <button type="button" id="thPrivBtn" class="th-priv-pill th-priv-ok">Permitido</button>
+                </div>
+                <label class="th-foot-row" style="cursor:pointer;margin:0;">
+                    <span>Ocultar RUC / Cédulas (PII)</span>
+                    <input type="checkbox" id="thChkPii" checked="checked" />
+                </label>
+            </div>
+        </aside>
+
+        <!-- Panel principal -->
+        <section class="th-main is-home" id="thMain">
+            <header class="th-topbar">
+                <div class="th-topbar-left">
+                    <span>Themis</span>
+                    <span class="th-model-pill" id="thModelPill">Legal AI · gpt-4.1-mini</span>
+                </div>
+                <div class="th-warn-pill">
+                    <span class="th-dot-warn"></span>
+                    <span>Borrador de apoyo · Requiere validación de abogada</span>
+                </div>
+            </header>
+
+            <div id="thAlertKey" class="th-alert-key" style="display:none;">
+                <strong>Falta la OpenAI API Key:</strong> pega tu clave real en <code>Web.config</code> (clave <code>OpenAI:ApiKey</code>) para activar consultas en vivo.
+            </div>
+
+            <div class="th-stream" id="thStream">
+                <!-- Estado de bienvenida centrado estilo Claude -->
+                <div class="th-welcome" id="thWelcome" style="padding:4px 0;">
+                    <div class="th-home-hello">
+                        <div class="th-avatar-wrap" style="margin:0;">
+                            <img src="<%= ResolveUrl("~/Legal/img/themis-avatar.png") %>" alt="Themis IA" class="th-avatar-lg" style="width:52px;height:52px;border-radius:14px;" />
+                        </div>
+                        <h1><%= Server.HtmlEncode(SaludoEcuador) %>, <%= Server.HtmlEncode(NombreUsuario) %></h1>
+                    </div>
+                </div>
+
+                <!-- Hilo activo -->
+                <div class="th-thread" id="thThread" style="display:none;"></div>
+            </div>
+
+            <!-- Composer -->
+            <div class="th-composer-wrap">
+                <div class="th-composer">
+                    <div id="thCtxPanel" class="th-ctx-pills" style="display:none;padding-bottom:8px;border-bottom:1px solid #f1f5f9;">
+                        <div class="th-modo-wrap">
+                            <input type="hidden" id="thModo" value="REVISAR_CONTRATO" />
+                            <button type="button" id="thModoBtn" class="th-ctx-sel" style="background:#eff6ff !important;color:#0f3460 !important;border:1px solid #bfdbfe !important;border-radius:8px !important;padding:4px 10px !important;font-size:12px !important;font-weight:700 !important;cursor:pointer;">Revisar contrato ▾</button>
+                            <div id="thModoMenu" class="th-modo-menu">
+                                <button type="button" class="th-modo-opt" data-val="REVISAR_CONTRATO">Revisar contrato</button>
+                                <button type="button" class="th-modo-opt" data-val="COMPARAR_VERSIONES">Comparar versiones</button>
+                                <button type="button" class="th-modo-opt" data-val="EXTRAER_FECHAS">Extraer fechas y oblig.</button>
+                                <button type="button" class="th-modo-opt" data-val="RESUMIR">Resumir expediente</button>
+                                <button type="button" class="th-modo-opt" data-val="BORRADOR_BIBLIOTECA">Borrador / Biblioteca</button>
+                            </div>
+                        </div>
+                        <select id="thExpediente" class="th-ctx-sel" title="Expediente"><option value="0">Sin expediente</option></select>
+                        <select id="thContrato" class="th-ctx-sel" title="Contrato"><option value="0">Sin contrato</option></select>
+                        <select id="thVersion1" class="th-ctx-sel" style="display:none;" title="Versión principal"><option value="0">Última versión</option></select>
+                        <select id="thVersion2" class="th-ctx-sel" style="display:none;" title="Comparar contra"><option value="0">Comparar vs...</option></select>
+                        <select id="thBiblioteca" class="th-ctx-sel" title="Biblioteca Jurídica"><option value="0">Biblioteca general</option></select>
+                    </div>
+
+                    <div id="thFileChip" style="display:none;margin-bottom:8px;"></div>
+                    <textarea id="thPrompt" class="th-prompt-inp" rows="2" placeholder="¿Cómo puedo ayudarte hoy?"></textarea>
+
+                    <div class="th-composer-foot">
+                        <div class="th-attach-zone">
+                            <input type="file" id="thArchivo" accept=".pdf,.docx,.txt,.csv,.md,.png,.jpg,.jpeg,.webp" style="display:none;" />
+                            <button type="button" id="thBtnAttach" class="th-btn-attach" title="Adjuntar PDF, Word, texto o imagen">📎 Adjuntar</button>
+                            <button type="button" id="thBtnCtx" class="th-btn-attach" title="Seleccionar expediente, contrato o biblioteca manualmente">⚙ Contexto</button>
+                            <button type="button" id="thBtnWeb" class="th-btn-attach" data-on="0" title="Buscar leyes o artículos oficiales vigentes en internet">🌐 Web</button>
+                        </div>
+                        <button type="button" id="thBtnEnviar" class="th-btn-send">Enviar →</button>
+                    </div>
+                </div>
+
+                <div class="th-legal-foot">
+                    Themis IA opera exclusivamente sobre expedientes autorizados y Biblioteca Jurídica · Hora Ecuador (UTC-5)
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        (function () {
+            var HANDLER = '<%= ResolveUrl("~/Legal/ThemisIaHandler.ashx") %>';
+            var AVATAR_URL = '<%= ResolveUrl("~/Legal/img/themis-avatar.png") %>';
+            var DATA = { expedientes: [], contratos: [], biblioteca: [], historial: [] };
+            var CONVERSACION = [];
+            var CHAT_ID_ACTUAL = '';
+
+            var modoBtn = document.getElementById('thModoBtn');
+            var modoMenu = document.getElementById('thModoMenu');
+            function setModo(val, label) {
+                document.getElementById('thModo').value = val;
+                if (!label) {
+                    var opt = modoMenu.querySelector('[data-val="' + val + '"]');
+                    label = opt ? opt.textContent : val;
+                }
+                modoBtn.textContent = label + ' ▾';
+                modoMenu.style.display = 'none';
+                actualizarVisibilidadVersiones();
+            }
+            modoBtn.addEventListener('click', function (e) {
+                e.stopPropagation();
+                modoMenu.style.display = (modoMenu.style.display === 'block') ? 'none' : 'block';
+            });
+            document.addEventListener('click', function () { modoMenu.style.display = 'none'; });
+            modoMenu.querySelectorAll('.th-modo-opt').forEach(function (o) {
+                o.addEventListener('click', function () { setModo(o.getAttribute('data-val'), o.textContent); });
+            });
+
+            function esc(s) {
+                return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+            }
+
+            function actualizarVisibilidadVersiones() {
+                var cId = parseInt(document.getElementById('thContrato').value, 10) || 0;
+                var modo = document.getElementById('thModo').value;
+                document.getElementById('thVersion1').style.display = cId > 0 ? 'inline-block' : 'none';
+                document.getElementById('thVersion2').style.display = (cId > 0 && modo === 'COMPARAR_VERSIONES') ? 'inline-block' : 'none';
+            }
+
+            function actualizarPrivacidadUI() {
+                var cId = parseInt(document.getElementById('thContrato').value, 10) || 0;
+                var eId = parseInt(document.getElementById('thExpediente').value, 10) || 0;
+                var btn = document.getElementById('thPrivBtn');
+                var lbl = document.querySelector('#thPrivRow span');
+                var obj = cId ? DATA.contratos.find(function (x) { return x.id === cId; }) : (eId ? DATA.expedientes.find(function (x) { return x.id === eId; }) : null);
+                if (!obj) {
+                    lbl.textContent = 'Privacidad (General)';
+                    btn.textContent = 'Permitido';
+                    btn.className = 'th-priv-pill th-priv-ok';
+                    btn.onclick = null;
+                    return;
+                }
+                lbl.textContent = cId ? 'Privacidad (Contrato)' : 'Privacidad (Expediente)';
+                btn.textContent = obj.iaHabilitada ? 'Permitido' : 'Bloqueado';
+                btn.className = 'th-priv-pill ' + (obj.iaHabilitada ? 'th-priv-ok' : 'th-priv-off');
+                btn.onclick = function () {
+                    var fd = new FormData();
+                    fd.append('op', 'toggle_privacidad');
+                    fd.append('tipo', cId ? 'CONTRATO' : 'EXPEDIENTE');
+                    fd.append('id', cId || eId);
+                    fd.append('habilitada', obj.iaHabilitada ? '0' : '1');
+                    fetch(HANDLER, { method: 'POST', body: fd })
+                        .then(function (r) { return r.json(); })
+                        .then(function (res) {
+                            if (res.success) {
+                                obj.iaHabilitada = res.habilitada;
+                                actualizarPrivacidadUI();
+                            }
+                        });
+                };
+            }
+
+            document.getElementById('thModo').addEventListener('change', actualizarVisibilidadVersiones);
+            document.getElementById('thExpediente').addEventListener('change', actualizarPrivacidadUI);
+            document.getElementById('thContrato').addEventListener('change', function () {
+                var cId = parseInt(this.value, 10) || 0;
+                var v1 = document.getElementById('thVersion1');
+                var v2 = document.getElementById('thVersion2');
+                v1.innerHTML = '<option value="0">Última versión</option>';
+                v2.innerHTML = '<option value="0">Comparar vs...</option>';
+                var ctr = DATA.contratos.find(function (x) { return x.id === cId; });
+                if (ctr && ctr.versiones) {
+                    ctr.versiones.forEach(function (v) {
+                        var opt = '<option value="' + v.versionId + '">' + esc(v.numero + ' · ' + v.archivo) + '</option>';
+                        v1.insertAdjacentHTML('beforeend', opt);
+                        v2.insertAdjacentHTML('beforeend', opt);
+                    });
+                }
+                actualizarVisibilidadVersiones();
+                actualizarPrivacidadUI();
+            });
+
+            document.querySelectorAll('.th-card-prompt').forEach(function (card) {
+                card.addEventListener('click', function () {
+                    setModo(card.getAttribute('data-modo'));
+                    var p = document.getElementById('thPrompt');
+                    p.value = card.getAttribute('data-hint') || '';
+                    p.focus();
+                });
+            });
+
+            document.getElementById('thBtnNew').addEventListener('click', function () {
+                CONVERSACION = [];
+                CHAT_ID_ACTUAL = '';
+                document.getElementById('thMain').classList.add('is-home');
+                document.getElementById('thWelcome').style.display = 'block';
+                document.getElementById('thThread').style.display = 'none';
+                document.getElementById('thThread').innerHTML = '';
+                document.querySelectorAll('.th-hist-item').forEach(function (el) { el.classList.remove('active'); });
+                var p = document.getElementById('thPrompt');
+                p.value = '';
+                p.placeholder = '¿Cómo puedo ayudarte hoy?';
+                p.focus();
+            });
+
+            document.getElementById('thBtnCtx').addEventListener('click', function () {
+                var panel = document.getElementById('thCtxPanel');
+                panel.style.display = (panel.style.display === 'none' || !panel.style.display) ? 'flex' : 'none';
+            });
+
+            document.getElementById('thBtnWeb').addEventListener('click', function () {
+                var on = this.getAttribute('data-on') === '1';
+                this.setAttribute('data-on', on ? '0' : '1');
+                if (on) {
+                    this.style.cssText = '';
+                    this.textContent = '🌐 Web';
+                } else {
+                    this.style.cssText = 'background:#dbeafe !important;color:#1e40af !important;border-color:#93c5fd !important;';
+                    this.textContent = '🌐 Web activa';
+                }
+            });
+
+            document.getElementById('thBtnAttach').addEventListener('click', function () {
+                document.getElementById('thArchivo').click();
+            });
+            document.getElementById('thArchivo').addEventListener('change', function () {
+                var chip = document.getElementById('thFileChip');
+                if (this.files && this.files.length > 0) {
+                    var fname = this.files[0].name;
+                    var ext = (fname.split('.').pop() || 'DOC').toUpperCase();
+                    chip.style.display = 'flex';
+                    chip.innerHTML =
+                        '<span style="display:inline-flex;align-items:center;gap:8px;background:#f1f5f9;border:1px solid #cbd5e1;border-radius:10px;padding:6px 10px;font-size:12px;font-weight:600;color:#0f172a;">' +
+                            '<span style="background:#0f3460;color:#fff;font-size:10px;font-weight:800;padding:2px 6px;border-radius:5px;">' + esc(ext) + '</span>' +
+                            '<span>' + esc(fname) + '</span>' +
+                            '<span style="cursor:pointer;color:#be123c;font-weight:800;margin-left:2px;" id="thRmFile" title="Quitar archivo">✕</span>' +
+                        '</span>';
+                    document.getElementById('thRmFile').onclick = function () {
+                        document.getElementById('thArchivo').value = '';
+                        chip.style.display = 'none';
+                        chip.innerHTML = '';
+                    };
+                } else {
+                    chip.style.display = 'none';
+                    chip.innerHTML = '';
+                }
+            });
+
+            function cargarCatalogos() {
+                fetch(HANDLER + '?op=catalogos')
+                    .then(function (r) { return r.json(); })
+                    .then(function (res) {
+                        if (!res || !res.success) {
+                            document.getElementById('thHistorial').innerHTML = '<div style="font-size:12px;color:#b91c1c;padding:6px;">No se pudo cargar historial.</div>';
+                            return;
+                        }
+                        DATA = res;
+                        document.getElementById('thModelPill').textContent = 'Legal AI · ' + (res.modelo || 'gpt-4.1-mini');
+                        document.getElementById('thAlertKey').style.display = res.apiKeyConfigurada ? 'none' : 'block';
+
+                        var selC = document.getElementById('thContrato');
+                        selC.innerHTML = '<option value="0">Sin contrato</option>';
+                        (res.contratos || []).forEach(function (c) {
+                            selC.insertAdjacentHTML('beforeend', '<option value="' + c.id + '">' + esc(c.codigo + ' · ' + c.titulo) + '</option>');
+                        });
+
+                        var selE = document.getElementById('thExpediente');
+                        selE.innerHTML = '<option value="0">Sin expediente</option>';
+                        (res.expedientes || []).forEach(function (e) {
+                            selE.insertAdjacentHTML('beforeend', '<option value="' + e.id + '">' + esc(e.codigo + ' · ' + e.titulo) + '</option>');
+                        });
+
+                        var selB = document.getElementById('thBiblioteca');
+                        selB.innerHTML = '<option value="0">Biblioteca general</option>';
+                        (res.biblioteca || []).forEach(function (b) {
+                            selB.insertAdjacentHTML('beforeend', '<option value="' + b.id + '">' + esc('[' + b.pais + '] ' + b.titulo) + '</option>');
+                        });
+
+                        renderHistorial();
+                        actualizarPrivacidadUI();
+                    })
+                    .catch(function () {
+                        document.getElementById('thHistorial').innerHTML = '<div style="font-size:12px;color:#94a3b8;padding:6px;">Sin historial disponible.</div>';
+                    });
+            }
+
+            function renderHistorial() {
+                var wrap = document.getElementById('thHistorial');
+                var list = DATA.historial || [];
+                if (!list.length) {
+                    wrap.innerHTML = '<div style="font-size:12px;color:#94a3b8;padding:6px;">Sin consultas aún.</div>';
+                    return;
+                }
+                var grupos = [];
+                var mapa = {};
+                list.forEach(function (h) {
+                    var cid = h.chatId || ('msg_' + h.analisisId);
+                    if (!mapa[cid]) {
+                        mapa[cid] = { chatId: cid, items: [], ultimo: h };
+                        grupos.push(mapa[cid]);
+                    }
+                    mapa[cid].items.push(h);
+                });
+
+                wrap.innerHTML = grupos.map(function (g) {
+                    var h = g.ultimo;
+                    var dot = g.items.some(function (x) { return x.estadoRevision === 'APROBADO_ABOGADA'; }) ? '✅' : '💬';
+                    var tituloMostrar = (h.tituloContexto && h.tituloContexto !== 'Consulta Themis IA')
+                        ? h.tituloContexto
+                        : (g.items[g.items.length - 1].prompt || h.tituloContexto || h.modo);
+                    var actCls = (CHAT_ID_ACTUAL && CHAT_ID_ACTUAL === g.chatId) ? ' active' : '';
+                    var cntLbl = g.items.length > 1 ? (' (' + g.items.length + ')') : '';
+                    return '<div class="th-hist-item' + actCls + '" data-cid="' + esc(g.chatId) + '">' +
+                        '<div class="th-hist-top">' +
+                            '<div class="th-hist-title" title="' + esc(tituloMostrar) + '">' + esc(tituloMostrar) + '</div>' +
+                            '<div class="th-hist-actions">' +
+                                '<button type="button" class="th-hist-act ren" data-cid="' + esc(g.chatId) + '" data-tit="' + esc(tituloMostrar) + '" title="Renombrar">✎</button>' +
+                                '<button type="button" class="th-hist-act del" data-cid="' + esc(g.chatId) + '" title="Eliminar">✕</button>' +
+                            '</div>' +
+                        '</div>' +
+                        '<div class="th-hist-meta"><span>' + dot + cntLbl + '</span><span>' + esc(h.fechaCreacion) + '</span></div>' +
+                    '</div>';
+                }).join('');
+
+                wrap.querySelectorAll('.th-hist-item').forEach(function (el) {
+                    el.addEventListener('click', function (ev) {
+                        if (ev.target && ev.target.closest && ev.target.closest('.th-hist-act')) return;
+                        var cid = el.getAttribute('data-cid');
+                        mostrarConversacion(cid);
+                        renderHistorial();
+                    });
+                });
+
+                wrap.querySelectorAll('.th-hist-act.ren').forEach(function (btnR) {
+                    btnR.addEventListener('click', function (ev) {
+                        ev.stopPropagation();
+                        var cid = btnR.getAttribute('data-cid');
+                        var titActual = btnR.getAttribute('data-tit') || '';
+                        Swal.fire({
+                            title: 'Renombrar conversación',
+                            input: 'text',
+                            inputValue: titActual,
+                            showCancelButton: true,
+                            confirmButtonText: 'Guardar',
+                            cancelButtonText: 'Cancelar'
+                        }).then(function (ans) {
+                            if (!ans.isConfirmed || !(ans.value || '').trim()) return;
+                            var fd = new FormData();
+                            fd.append('op', 'renombrar_chat');
+                            fd.append('chatId', cid);
+                            fd.append('titulo', ans.value.trim());
+                            fetch(HANDLER, { method: 'POST', body: fd })
+                                .then(function (r) { return r.json(); })
+                                .then(function (res) {
+                                    if (!res.success) return;
+                                    (DATA.historial || []).forEach(function (x) {
+                                        if ((x.chatId || ('msg_' + x.analisisId)) === cid) x.tituloContexto = res.titulo;
+                                    });
+                                    renderHistorial();
+                                });
+                        });
+                    });
+                });
+
+                wrap.querySelectorAll('.th-hist-act.del').forEach(function (btnD) {
+                    btnD.addEventListener('click', function (ev) {
+                        ev.stopPropagation();
+                        var cid = btnD.getAttribute('data-cid');
+                        Swal.fire({
+                            title: '¿Eliminar conversación?',
+                            text: 'Se borrará este historial de consultas en Themis IA.',
+                            icon: 'warning',
+                            showCancelButton: true,
+                            confirmButtonColor: '#dc2626',
+                            confirmButtonText: 'Sí, eliminar',
+                            cancelButtonText: 'Cancelar'
+                        }).then(function (ans) {
+                            if (!ans.isConfirmed) return;
+                            var fd = new FormData();
+                            fd.append('op', 'eliminar_chat');
+                            fd.append('chatId', cid);
+                            fetch(HANDLER, { method: 'POST', body: fd })
+                                .then(function (r) { return r.json(); })
+                                .then(function (res) {
+                                    if (!res.success) return;
+                                    DATA.historial = (DATA.historial || []).filter(function (x) {
+                                        return (x.chatId || ('msg_' + x.analisisId)) !== cid;
+                                    });
+                                    if (CHAT_ID_ACTUAL === cid) document.getElementById('thBtnNew').click();
+                                    renderHistorial();
+                                });
+                        });
+                    });
+                });
+            }
+
+            function renderRespuestaNodo(item) {
+                var r = item.resultado || {};
+                if (typeof r === 'string') { try { r = JSON.parse(r); } catch (e) { r = { resumenEjecutivo: r }; } }
+
+                var tieneEstructurado =
+                    (r.riesgos && r.riesgos.length) ||
+                    (r.clausulasAusentesOInconsistentes && r.clausulasAusentesOInconsistentes.length) ||
+                    (r.diferenciasVersiones && r.diferenciasVersiones.length) ||
+                    (r.fechasYObligaciones && r.fechasYObligaciones.length) ||
+                    (r.borradorSugerido && r.borradorSugerido.trim()) ||
+                    (r.fuentesCitadas && r.fuentesCitadas.length);
+
+                var wrap = document.createElement('div');
+                wrap.className = 'th-msg-ai';
+
+                if (!tieneEstructurado) {
+                    var txtResp = r.resumenEjecutivo || 'Listo. ¿En qué más te ayudo?';
+                    wrap.innerHTML =
+                        '<img src="' + AVATAR_URL + '" class="th-avatar-sm" alt="Themis" />' +
+                        '<div class="th-ai-card" style="padding:12px 16px;">' +
+                            '<div style="font-size:13.5px;line-height:1.55;color:#0f172a;">' + esc(txtResp).replace(/\n/g, '<br/>') + '</div>' +
+                        '</div>';
+                    wrap.querySelectorAll('.th-btn-cal').forEach(function (btnC) {
+                    btnC.addEventListener('click', function () {
+                        var ob = r.fechasYObligaciones[parseInt(btnC.getAttribute('data-cidx'), 10)];
+                        if (!ob) return;
+                        var fd = new FormData();
+                        fd.append('op', 'crear_evento');
+                        fd.append('expedienteId', item.expedienteId || document.getElementById('thExpediente').value || 0);
+                        fd.append('titulo', ob.obligacion || '');
+                        fd.append('fecha', ob.fecha || '');
+                        fetch(HANDLER, { method: 'POST', body: fd })
+                            .then(function (resp) { return resp.json(); })
+                            .then(function (res) {
+                                if (res.success) {
+                                    btnC.textContent = '✓ Agendado';
+                                    btnC.disabled = true;
+                                }
+                            });
+                    });
+                });
+
+                var btnCopy = wrap.querySelector('.th-btn-copy');
+                if (btnCopy) {
+                    btnCopy.addEventListener('click', function () {
+                        var txt = (r.borradorSugerido || '').trim();
+                        if (!txt) return;
+                        if (navigator.clipboard && navigator.clipboard.writeText) {
+                            navigator.clipboard.writeText(txt).then(function () {
+                                btnCopy.textContent = '✓ Copiado';
+                                setTimeout(function () { btnCopy.textContent = '📋 Copiar borrador'; }, 1800);
+                            });
+                        }
+                    });
+                }
+
+                return wrap;
+                }
+
+                var estadoHtml = item.estadoRevision === 'APROBADO_ABOGADA'
+                    ? '<span class="th-pill th-pill-ok">Aprobado por ' + esc(item.aprobadoPor) + ' (' + esc(item.fechaAprobacion) + ')</span>'
+                    : '<span class="th-pill th-pill-warn">Borrador IA · Pendiente de revisión</span>' +
+                      ' <button type="button" class="th-btn-approve">Aprobar versión por Abogada</button>';
+
+                var bodyHtml = '<div class="th-ai-head">' +
+                    '<div><strong style="font-size:14px;color:#0f294a;">' + esc(item.tituloContexto) + '</strong>' +
+                    '<div style="font-size:11px;color:#64748b;margin-top:2px;">' + esc(item.modo + ' · ' + item.modelo) + '</div></div>' +
+                    '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' + estadoHtml + '</div></div>';
+
+                if (r.resumenEjecutivo)
+                    bodyHtml += '<div class="th-sec"><h4>Análisis / Resumen</h4><div class="th-item">' + esc(r.resumenEjecutivo).replace(/\n/g, '<br/>') + '</div></div>';
+
+                if (r.riesgos && r.riesgos.length) {
+                    bodyHtml += '<div class="th-sec"><h4>Riesgos detectados</h4>' + r.riesgos.map(function (x) {
+                        var cls = (x.nivel || '').toUpperCase() === 'ALTO' ? 'th-pill-red' : ((x.nivel || '').toUpperCase() === 'MEDIO' ? 'th-pill-warn' : 'th-pill-blue');
+                        return '<div class="th-item"><span class="th-pill ' + cls + '">' + esc(x.nivel || 'RIESGO') + '</span> <strong>' + esc(x.titulo) + '</strong>' +
+                            '<div style="margin-top:4px;">' + esc(x.detalle) + '</div>' +
+                            '<span class="th-cite">Fuente / Cita: ' + esc(x.cita || 'No verificable con la fuente provista') + '</span></div>';
+                    }).join('') + '</div>';
+                }
+
+                if (r.clausulasAusentesOInconsistentes && r.clausulasAusentesOInconsistentes.length) {
+                    bodyHtml += '<div class="th-sec"><h4>Cláusulas ausentes o inconsistentes</h4>' + r.clausulasAusentesOInconsistentes.map(function (x) {
+                        return '<div class="th-item"><strong>' + esc(x.clausula) + '</strong><div>' + esc(x.detalle) + '</div>' +
+                            '<span class="th-cite">Fuente / Cita: ' + esc(x.cita || 'No verificable con la fuente provista') + '</span></div>';
+                    }).join('') + '</div>';
+                }
+
+                if (r.diferenciasVersiones && r.diferenciasVersiones.length) {
+                    bodyHtml += '<div class="th-sec"><h4>Diferencias entre versiones</h4>' + r.diferenciasVersiones.map(function (x) {
+                        return '<div class="th-item"><strong>' + esc(x.aspecto) + '</strong>' +
+                            '<div><strong>Antes:</strong> ' + esc(x.antes) + '</div>' +
+                            '<div><strong>Ahora:</strong> ' + esc(x.ahora) + '</div>' +
+                            '<span class="th-cite">Impacto: ' + esc(x.impacto) + '</span></div>';
+                    }).join('') + '</div>';
+                }
+
+                if (r.fechasYObligaciones && r.fechasYObligaciones.length) {
+                    bodyHtml += '<div class="th-sec"><h4>Fechas y obligaciones extraídas</h4>' + r.fechasYObligaciones.map(function (x, i) {
+                        return '<div class="th-item" style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;">' +
+                            '<div style="flex:1;min-width:200px;"><span class="th-pill th-pill-blue">' + esc(x.fecha || 'Sin fecha') + '</span> <strong>' + esc(x.obligacion) + '</strong>' +
+                            '<div style="font-size:11.5px;color:#475569;margin-top:2px;">Responsable: ' + esc(x.responsable || 'Por asignar') + '</div>' +
+                            '<span class="th-cite">Fuente: ' + esc(x.cita || '-') + '</span></div>' +
+                            '<div style="display:flex;gap:6px;flex-shrink:0;">' +
+                                '<button type="button" class="th-btn-sm th-btn-tarea" data-tidx="' + i + '">+ Tarea</button>' +
+                                '<button type="button" class="th-btn-sm th-btn-cal" data-cidx="' + i + '">+ Calendario</button>' +
+                            '</div></div>';
+                    }).join('') + '</div>';
+                }
+
+                if (r.borradorSugerido)
+                    bodyHtml += '<div class="th-sec"><h4 style="display:flex;justify-content:space-between;align-items:center;"><span>Primer borrador sugerido</span><button type="button" class="th-btn-sm th-btn-copy">📋 Copiar borrador</button></h4><div class="th-item th-draft-txt" style="white-space:pre-wrap;">' + esc(r.borradorSugerido) + '</div></div>';
+
+                if (r.fuentesCitadas && r.fuentesCitadas.length)
+                    bodyHtml += '<div class="th-sec"><h4>Fuentes citadas</h4><div class="th-item">' + r.fuentesCitadas.map(function (f) { return '• ' + esc(f); }).join('<br/>') + '</div></div>';
+
+                if (r.advertencias && r.advertencias.length)
+                    bodyHtml += '<div class="th-sec"><h4>Advertencias legales</h4><div class="th-item" style="background:#fffbeb;border-color:#fde68a;">' + r.advertencias.map(function (a) { return '⚠ ' + esc(a); }).join('<br/>') + '</div></div>';
+
+                wrap.innerHTML = '<img src="' + AVATAR_URL + '" class="th-avatar-sm" alt="Themis" /><div class="th-ai-card">' + bodyHtml + '</div>';
+
+                var btnAp = wrap.querySelector('.th-btn-approve');
+                if (btnAp) {
+                    btnAp.addEventListener('click', function () {
+                        Swal.fire({
+                            title: 'Aprobar versión revisada',
+                            text: 'Se registrará en auditoría que una abogada revisó y aprobó este resultado.',
+                            input: 'text',
+                            inputPlaceholder: 'Observación opcional...',
+                            icon: 'question',
+                            showCancelButton: true,
+                            confirmButtonText: 'Sí, aprobar',
+                            cancelButtonText: 'Cancelar'
+                        }).then(function (ans) {
+                            if (!ans.isConfirmed) return;
+                            var fd = new FormData();
+                            fd.append('op', 'aprobar');
+                            fd.append('analisisId', item.analisisId);
+                            fd.append('observacion', ans.value || '');
+                            fetch(HANDLER, { method: 'POST', body: fd })
+                                .then(function (resp) { return resp.json(); })
+                                .then(function (res) {
+                                    if (!res.success) { Swal.fire('Error', res.error || 'No se pudo aprobar', 'error'); return; }
+                                    item.estadoRevision = 'APROBADO_ABOGADA';
+                                    item.aprobadoPor = res.aprobadoPor;
+                                    item.fechaAprobacion = res.fecha;
+                                    var nuevoNodo = renderRespuestaNodo(item);
+                                    wrap.parentNode.replaceChild(nuevoNodo, wrap);
+                                    renderHistorial();
+                                    Swal.fire('Aprobado', 'Constancia registrada en auditoría.', 'success');
+                                });
+                        });
+                    });
+                }
+
+                wrap.querySelectorAll('.th-btn-tarea').forEach(function (btnT) {
+                    btnT.addEventListener('click', function () {
+                        var ob = r.fechasYObligaciones[parseInt(btnT.getAttribute('data-tidx'), 10)];
+                        if (!ob) return;
+                        var fd = new FormData();
+                        fd.append('op', 'crear_tarea');
+                        fd.append('expedienteId', item.expedienteId || document.getElementById('thExpediente').value || 0);
+                        fd.append('titulo', ob.obligacion || '');
+                        fd.append('responsable', ob.responsable || 'Por asignar');
+                        fd.append('fecha', ob.fecha || '');
+                        fd.append('cita', ob.cita || '');
+                        fetch(HANDLER, { method: 'POST', body: fd })
+                            .then(function (resp) { return resp.json(); })
+                            .then(function (res) {
+                                if (res.success) Swal.fire('Tarea creada', 'Se creó la tarea #' + res.tareaId + ' en Legal.', 'success');
+                                else Swal.fire('Error', res.error || 'No se pudo crear la tarea', 'error');
+                            });
+                    });
+                });
+
+                wrap.querySelectorAll('.th-btn-cal').forEach(function (btnC) {
+                    btnC.addEventListener('click', function () {
+                        var ob = r.fechasYObligaciones[parseInt(btnC.getAttribute('data-cidx'), 10)];
+                        if (!ob) return;
+                        var fd = new FormData();
+                        fd.append('op', 'crear_evento');
+                        fd.append('expedienteId', item.expedienteId || document.getElementById('thExpediente').value || 0);
+                        fd.append('titulo', ob.obligacion || '');
+                        fd.append('fecha', ob.fecha || '');
+                        fetch(HANDLER, { method: 'POST', body: fd })
+                            .then(function (resp) { return resp.json(); })
+                            .then(function (res) {
+                                if (res.success) {
+                                    btnC.textContent = '✓ Agendado';
+                                    btnC.disabled = true;
+                                }
+                            });
+                    });
+                });
+
+                var btnCopy = wrap.querySelector('.th-btn-copy');
+                if (btnCopy) {
+                    btnCopy.addEventListener('click', function () {
+                        var txt = (r.borradorSugerido || '').trim();
+                        if (!txt) return;
+                        if (navigator.clipboard && navigator.clipboard.writeText) {
+                            navigator.clipboard.writeText(txt).then(function () {
+                                btnCopy.textContent = '✓ Copiado';
+                                setTimeout(function () { btnCopy.textContent = '📋 Copiar borrador'; }, 1800);
+                            });
+                        }
+                    });
+                }
+
+                return wrap;
+            }
+
+            function mostrarConversacion(chatId) {
+                var items = (DATA.historial || []).filter(function (x) {
+                    return (x.chatId || ('msg_' + x.analisisId)) === chatId;
+                }).slice().reverse();
+                if (!items.length) return;
+
+                CHAT_ID_ACTUAL = chatId;
+                document.getElementById('thMain').classList.remove('is-home');
+                document.getElementById('thWelcome').style.display = 'none';
+                document.getElementById('thPrompt').placeholder = 'Responder a Themis...';
+                var thread = document.getElementById('thThread');
+                thread.style.display = 'flex';
+                thread.innerHTML = '';
+                CONVERSACION = [];
+
+                items.forEach(function (item) {
+                    if (item.prompt) {
+                        var uDiv = document.createElement('div');
+                        uDiv.className = 'th-msg-user';
+                        uDiv.textContent = item.prompt;
+                        thread.appendChild(uDiv);
+                        CONVERSACION.push({ role: 'user', content: item.prompt });
+                    }
+                    var r = item.resultado || {};
+                    if (typeof r === 'string') { try { r = JSON.parse(r); } catch (e) { r = { resumenEjecutivo: r }; } }
+                    if (r.resumenEjecutivo) CONVERSACION.push({ role: 'assistant', content: r.resumenEjecutivo });
+                    thread.appendChild(renderRespuestaNodo(item));
+                });
+
+                var stream = document.getElementById('thStream');
+                stream.scrollTop = stream.scrollHeight;
+            }
+
+            function enviarConsulta() {
+                var btn = document.getElementById('thBtnEnviar');
+                var promptInp = document.getElementById('thPrompt');
+                var promptTxt = (promptInp.value || '').trim();
+                var arch = document.getElementById('thArchivo');
+                var cId = parseInt(document.getElementById('thContrato').value, 10) || 0;
+                var eId = parseInt(document.getElementById('thExpediente').value, 10) || 0;
+                var bId = parseInt(document.getElementById('thBiblioteca').value, 10) || 0;
+
+                if (!promptTxt && (!arch.files || !arch.files.length) && !cId && !eId && !bId) {
+                    promptInp.focus();
+                    return;
+                }
+                try {
+                    if (document.body) document.body.classList.remove('app-is-loading');
+                    if (window.AppGlobalLoader && window.AppGlobalLoader.hide) window.AppGlobalLoader.hide();
+                    if (window.parent && window.parent.AppGlobalLoader && window.parent.AppGlobalLoader.hide) window.parent.AppGlobalLoader.hide();
+                } catch (e) { }
+
+                document.getElementById('thMain').classList.remove('is-home');
+                document.getElementById('thWelcome').style.display = 'none';
+                promptInp.placeholder = 'Responder a Themis...';
+                var thread = document.getElementById('thThread');
+                thread.style.display = 'flex';
+                var stream = document.getElementById('thStream');
+
+                var fileAdj = (arch.files && arch.files.length > 0) ? arch.files[0] : null;
+                if (promptTxt || fileAdj) {
+                    var uDiv = document.createElement('div');
+                    uDiv.className = 'th-msg-user';
+                    var uHtml = '';
+                    if (fileAdj) {
+                        uHtml += '<div style="display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,0.16);padding:4px 9px;border-radius:8px;font-size:11.5px;font-weight:700;margin-bottom:' + (promptTxt ? '6px' : '0') + ';">📎 ' + esc(fileAdj.name) + '</div>';
+                    }
+                    if (promptTxt) uHtml += '<div>' + esc(promptTxt).replace(/\n/g, '<br/>') + '</div>';
+                    uDiv.innerHTML = uHtml;
+                    thread.appendChild(uDiv);
+                }
+
+                var typing = document.createElement('div');
+                typing.className = 'th-msg-ai';
+                typing.innerHTML =
+                    '<img src="' + AVATAR_URL + '" class="th-avatar-sm" alt="Themis" />' +
+                    '<div class="th-ai-card" style="padding:12px 16px;">' +
+                        '<div class="th-typing"><span>Themis está procesando</span><span class="th-dots"><span></span><span></span><span></span></span></div>' +
+                    '</div>';
+                thread.appendChild(typing);
+                stream.scrollTop = stream.scrollHeight;
+
+                var fd = new FormData();
+                fd.append('op', 'analizar');
+                fd.append('chatId', CHAT_ID_ACTUAL);
+                fd.append('modo', document.getElementById('thModo').value);
+                fd.append('contratoId', cId);
+                fd.append('versionId1', document.getElementById('thVersion1').value);
+                fd.append('versionId2', document.getElementById('thVersion2').value);
+                fd.append('expedienteId', eId);
+                fd.append('bibliotecaId', bId);
+                fd.append('instruccion', promptTxt);
+                fd.append('ocultarPii', document.getElementById('thChkPii').checked ? '1' : '0');
+                fd.append('usarWeb', document.getElementById('thBtnWeb').getAttribute('data-on') === '1' ? '1' : '0');
+                fd.append('historialChat', JSON.stringify(CONVERSACION.slice(-8)));
+                if (fileAdj) fd.append('archivo', fileAdj);
+
+                arch.value = '';
+                var chipEl = document.getElementById('thFileChip');
+                if (chipEl) { chipEl.style.display = 'none'; chipEl.innerHTML = ''; }
+                promptInp.value = '';
+                btn.disabled = true;
+
+                fetch(HANDLER, { method: 'POST', body: fd })
+                    .then(function (r) { return r.json(); })
+                    .then(function (res) {
+                        btn.disabled = false;
+                        if (!res.success) {
+                            var errHtml = '<img src="' + AVATAR_URL + '" class="th-avatar-sm" alt="Themis" /><div class="th-ai-card" style="background:#fffbeb;border-color:#fde68a;padding:12px 16px;"><div style="font-size:13px;color:#92400e;">' + esc(res.error || 'No pude completar el análisis.') + '</div></div>';
+                            typing.innerHTML = errHtml;
+                            stream.scrollTop = stream.scrollHeight;
+                            return;
+                        }
+                        if (res.chatId) CHAT_ID_ACTUAL = res.chatId;
+                        var nuevo = {
+                            chatId: res.chatId || CHAT_ID_ACTUAL,
+                            analisisId: res.analisisId,
+                            expedienteId: eId,
+                            contratoId: cId,
+                            modo: document.getElementById('thModo').value,
+                            tituloContexto: res.tituloContexto,
+                            prompt: promptTxt,
+                            modelo: res.modelo,
+                            estadoRevision: res.estadoRevision,
+                            fechaCreacion: res.fechaCreacion || 'Ahora',
+                            resultado: res.resultado
+                        };
+                        if (promptTxt) CONVERSACION.push({ role: 'user', content: promptTxt });
+                        var rr = res.resultado || {};
+                        if (typeof rr === 'string') { try { rr = JSON.parse(rr); } catch (e) { rr = { resumenEjecutivo: rr }; } }
+                        if (rr.resumenEjecutivo) CONVERSACION.push({ role: 'assistant', content: rr.resumenEjecutivo });
+
+                        var nodo = renderRespuestaNodo(nuevo);
+                        if (typing.parentNode) typing.parentNode.replaceChild(nodo, typing);
+                        else thread.appendChild(nodo);
+                        stream.scrollTop = stream.scrollHeight;
+
+                        DATA.historial.unshift(nuevo);
+                        renderHistorial();
+                    })
+                    .catch(function (err) {
+                        btn.disabled = false;
+                        typing.innerHTML = '<img src="' + AVATAR_URL + '" class="th-avatar-sm" alt="Themis" /><div class="th-ai-card" style="background:#fef2f2;border-color:#fecaca;padding:12px 16px;"><div style="font-size:13px;color:#991b1b;">Error de conexión: ' + esc(err.message || 'No fue posible consultar a Themis IA') + '</div></div>';
+                        stream.scrollTop = stream.scrollHeight;
+                    });
+            }
+
+            document.getElementById('thBtnEnviar').addEventListener('click', enviarConsulta);
+            document.getElementById('thPrompt').addEventListener('keydown', function (e) {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    enviarConsulta();
+                }
+            });
+
+            cargarCatalogos();
+        })();
+    </script>
+</asp:Content>
