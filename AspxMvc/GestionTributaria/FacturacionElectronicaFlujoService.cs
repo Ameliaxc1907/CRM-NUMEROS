@@ -1169,11 +1169,14 @@ namespace AspxMvc.GestionTributaria
                         new SqlParameter("@venta", ventaId));
                 }
 
+                int estadoAnteriorFinalizacion = venta.estadoProceso.GetValueOrDefault();
                 venta.estadoProceso = 1;
                 venta.asignacionUsuario = null;
                 venta.fechaAnalisis = fechaFinalizacion.Date;
                 venta.observacionAnalisis = Limitar(resultado.Trim(), 500);
                 db.SaveChanges();
+                GestionTributaria.VentaHistorialService.Registrar(ventaId, usuarioId, estadoAnteriorFinalizacion.ToString(), "1",
+                    "Servicio E-fact finalizado", "ANALISIS");
                 db.Database.ExecuteSqlCommand(@"
                     UPDATE GTCLIENTESSERVICIOS
                        SET FechaFinalizacionAnalisis = COALESCE(FechaFinalizacionAnalisis, GETDATE()),
@@ -1228,6 +1231,8 @@ namespace AspxMvc.GestionTributaria
                     estadoOrigenHistorial, nombreEmisor, motivo);
                 venta.estadoProceso = 7;
                 venta.asignacionUsuario = null;
+                GestionTributaria.VentaHistorialService.Registrar(ventaId, usuarioId, estadoOrigenHistorial.ToString(), "7",
+                    "Devuelto a Comercial: " + motivo, "SERVICIO_CLIENTE");
                 venta.observacionAnalisis = Limitar(motivo.Trim(), 500);
                 venta.fechaObsAnalisis = DateTime.Now;
                 db.Database.ExecuteSqlCommand(@"

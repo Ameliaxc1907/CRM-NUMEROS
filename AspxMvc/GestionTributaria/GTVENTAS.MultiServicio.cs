@@ -957,6 +957,10 @@ namespace AspxMvc
 
                     contexto.SaveChanges();
 
+                    foreach (var guardado in guardados)
+                        GestionTributaria.VentaHistorialService.Registrar(guardado.Value.sec, idUsuario, null, guardado.Value.estado,
+                            "Venta registrada por Comercial", "COMERCIAL");
+
                     foreach (var guardado in guardados.Where(g => g.Key.ObligadoContabilidadIva.HasValue))
                         GestionTributaria.ArrastreIvaRepository.GuardarObligacionContable(
                             contexto, guardado.Value.sec, guardado.Key.IdServicio, guardado.Key.ObligadoContabilidadIva.Value);

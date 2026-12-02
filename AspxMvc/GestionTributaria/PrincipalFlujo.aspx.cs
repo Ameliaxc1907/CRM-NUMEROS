@@ -2202,7 +2202,10 @@ namespace AspxMvc.GestionTributaria
             int ventaId = v.validaNumInt(fila["COD"].Text);
             int analistaId = v.validaNumInt(seleccion.SelectedValue);
             int coordinadorId = v.validaNumInt(Convert.ToString(Session["userId"]));
-            if (!VentasFlujoService.AsignarVentaAnalisis(ventaId, analistaId, coordinadorId))
+            if (VentasFlujoService.AsignarVentaAnalisis(ventaId, analistaId, coordinadorId))
+                GestionTributaria.VentaHistorialService.Registrar(ventaId, coordinadorId, null, "ASIGNADA",
+                    "Asignación de analista: " + analistaId, "ANALISIS");
+            else
                 ScriptManager.RegisterClientScriptBlock(this, GetType(), "asignacionInvalida",
                     "alert('No se pudo asignar: revise el estado de la venta y que el analista esté activo.');", true);
             RadGrid1.Rebind();

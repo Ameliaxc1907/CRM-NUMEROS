@@ -78,6 +78,7 @@ namespace AspxMvc
                 bool requiereAprobacionCoordinador = EsCondicionSinAnticipo(venta);
                 if (requiereAprobacionCoordinador)
                 {
+                    string estadoAnterior = venta.estado;
                     venta.anticipo = 0m;
                     venta.estado = "COORDINADORC";
                     venta.estadoAprobado = EstadoIncompleta;
@@ -88,6 +89,8 @@ namespace AspxMvc
                         "Venta sin anticipo pendiente de aprobaciÃ³n, cliente: " + cliente,
                         "VENTAS", null, null);
                     db.SaveChanges();
+                    GestionTributaria.VentaHistorialService.Registrar(idVenta, idEmisor, estadoAnterior, "COORDINADORC",
+                        "Sin anticipo: requiere aprobación coordinador comercial", "COMERCIAL");
                     if (esDevolucion)
                         GestionTributaria.OrdenesDevolucionesService.CrearOrdenDesdeVentaRegistrada(
                             idVenta, idEmisor, estadoFinalDevolucion, valorSaldoFavorEstimado, ordenOrigenId);
