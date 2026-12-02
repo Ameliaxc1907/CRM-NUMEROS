@@ -16,6 +16,7 @@ namespace AspxMvc.GestionTributaria
         public string Codigo { get; set; }
         public string Nombre { get; set; }
         public string Categoria { get; set; } // PRINCIPAL | COMPLEMENTARIA
+        public string Ambito { get; set; } // LEGAL_ADMIN | CONTABLE_TRIBUTARIO
         public bool PorEjercicio { get; set; }
         public bool ObligatorioPorDefecto { get; set; }
     }
@@ -142,27 +143,57 @@ namespace AspxMvc.GestionTributaria
             EstadoPendiente, EstadoCargado, EstadoEnRevision, EstadoValidado, EstadoObservado, EstadoNoAplica
         };
 
+        public const string AmbitoLegalAdmin = "LEGAL_ADMIN";
+        public const string AmbitoContableTributario = "CONTABLE_TRIBUTARIO";
+        public const string AmbitoExpedienteFinal = "EXPEDIENTE_SRI";
+
         public static readonly IReadOnlyList<TipoDocContableRentaDef> CatalogoDocumentos = new List<TipoDocContableRentaDef>
         {
-            // A. Documentación Principal
-            new TipoDocContableRentaDef { Codigo = "CERTIFICADO_DOC", Nombre = "Carta de certificación de documentación (firmada)", Categoria = "PRINCIPAL", PorEjercicio = false, ObligatorioPorDefecto = true },
-            new TipoDocContableRentaDef { Codigo = "MAYOR_RETENCIONES_IR", Nombre = "Libro mayor de retenciones en la fuente de IR", Categoria = "PRINCIPAL", PorEjercicio = true, ObligatorioPorDefecto = true },
-            new TipoDocContableRentaDef { Codigo = "MAYOR_CREDITO_ANT", Nombre = "Libro mayor de crédito tributario de años anteriores", Categoria = "PRINCIPAL", PorEjercicio = true, ObligatorioPorDefecto = true },
-            new TipoDocContableRentaDef { Codigo = "ESTADO_SITUACION", Nombre = "Estado de situación financiera", Categoria = "PRINCIPAL", PorEjercicio = true, ObligatorioPorDefecto = true },
-            new TipoDocContableRentaDef { Codigo = "ESTADO_RESULTADOS", Nombre = "Estado de resultados", Categoria = "PRINCIPAL", PorEjercicio = true, ObligatorioPorDefecto = true },
-            new TipoDocContableRentaDef { Codigo = "ASIENTO_COMPENSACION", Nombre = "Asientos de compensación", Categoria = "PRINCIPAL", PorEjercicio = true, ObligatorioPorDefecto = false },
-            new TipoDocContableRentaDef { Codigo = "PLAN_CUENTAS", Nombre = "Plan de cuentas de la empresa", Categoria = "PRINCIPAL", PorEjercicio = false, ObligatorioPorDefecto = true },
-            new TipoDocContableRentaDef { Codigo = "COMPROBANTES_RETENCION", Nombre = "Comprobantes de retención (detalle / soportes)", Categoria = "PRINCIPAL", PorEjercicio = true, ObligatorioPorDefecto = true },
+            // Documentación Legal y Administrativa (Pestaña 2)
+            new TipoDocContableRentaDef { Codigo = "CERTIFICADO_DOC", Nombre = "Carta de certificación de documentación (Word generado)", Categoria = "PRINCIPAL", Ambito = AmbitoLegalAdmin, PorEjercicio = false, ObligatorioPorDefecto = true },
+            new TipoDocContableRentaDef { Codigo = "CERTIFICADO_DOC_FIRMADO", Nombre = "Certificado de documentación firmado por el cliente (PDF)", Categoria = "PRINCIPAL", Ambito = AmbitoLegalAdmin, PorEjercicio = false, ObligatorioPorDefecto = false },
+            new TipoDocContableRentaDef { Codigo = "CERT_BANCARIA", Nombre = "Certificación bancaria", Categoria = "COMPLEMENTARIA", Ambito = AmbitoLegalAdmin, PorEjercicio = false, ObligatorioPorDefecto = false },
+            new TipoDocContableRentaDef { Codigo = "NOMBRAMIENTO_REP_LEGAL", Nombre = "Nombramiento del representante legal", Categoria = "COMPLEMENTARIA", Ambito = AmbitoLegalAdmin, PorEjercicio = false, ObligatorioPorDefecto = false },
+            new TipoDocContableRentaDef { Codigo = "PODER_REPRESENTACION", Nombre = "Poder de representación", Categoria = "COMPLEMENTARIA", Ambito = AmbitoLegalAdmin, PorEjercicio = false, ObligatorioPorDefecto = false },
 
-            // B. Documentación Complementaria
-            new TipoDocContableRentaDef { Codigo = "MAYOR_ISD", Nombre = "Libro mayor de retenciones de ISD", Categoria = "COMPLEMENTARIA", PorEjercicio = true, ObligatorioPorDefecto = false },
-            new TipoDocContableRentaDef { Codigo = "COMPROBANTES_ISD", Nombre = "Comprobantes de retención de ISD", Categoria = "COMPLEMENTARIA", PorEjercicio = true, ObligatorioPorDefecto = false },
-            new TipoDocContableRentaDef { Codigo = "CARTA_EXPLICATIVA_CREDITO", Nombre = "Carta explicativa del crédito tributario de años anteriores", Categoria = "COMPLEMENTARIA", PorEjercicio = false, ObligatorioPorDefecto = false },
-            new TipoDocContableRentaDef { Codigo = "SOPORTES_CREDITO_ARRASTRE", Nombre = "Comprobantes de respaldo de créditos tributarios arrastrados", Categoria = "COMPLEMENTARIA", PorEjercicio = false, ObligatorioPorDefecto = false },
-            new TipoDocContableRentaDef { Codigo = "CERT_BANCARIA", Nombre = "Certificación bancaria", Categoria = "COMPLEMENTARIA", PorEjercicio = false, ObligatorioPorDefecto = false },
-            new TipoDocContableRentaDef { Codigo = "NOMBRAMIENTO_REP_LEGAL", Nombre = "Nombramiento del representante legal", Categoria = "COMPLEMENTARIA", PorEjercicio = false, ObligatorioPorDefecto = false },
-            new TipoDocContableRentaDef { Codigo = "PODER_REPRESENTACION", Nombre = "Poder de representación", Categoria = "COMPLEMENTARIA", PorEjercicio = false, ObligatorioPorDefecto = false }
+            // Documentación Contable y Tributaria (Pestaña 3)
+            new TipoDocContableRentaDef { Codigo = "MAYOR_RETENCIONES_IR", Nombre = "Libro mayor de retenciones en la fuente de IR", Categoria = "PRINCIPAL", Ambito = AmbitoContableTributario, PorEjercicio = true, ObligatorioPorDefecto = true },
+            new TipoDocContableRentaDef { Codigo = "MAYOR_CREDITO_ANT", Nombre = "Libro mayor de crédito tributario de años anteriores", Categoria = "PRINCIPAL", Ambito = AmbitoContableTributario, PorEjercicio = true, ObligatorioPorDefecto = true },
+            new TipoDocContableRentaDef { Codigo = "ESTADO_SITUACION", Nombre = "Estado de situación financiera", Categoria = "PRINCIPAL", Ambito = AmbitoContableTributario, PorEjercicio = true, ObligatorioPorDefecto = true },
+            new TipoDocContableRentaDef { Codigo = "ESTADO_RESULTADOS", Nombre = "Estado de resultados", Categoria = "PRINCIPAL", Ambito = AmbitoContableTributario, PorEjercicio = true, ObligatorioPorDefecto = true },
+            new TipoDocContableRentaDef { Codigo = "ASIENTO_COMPENSACION", Nombre = "Asientos de compensación", Categoria = "PRINCIPAL", Ambito = AmbitoContableTributario, PorEjercicio = true, ObligatorioPorDefecto = false },
+            new TipoDocContableRentaDef { Codigo = "PLAN_CUENTAS", Nombre = "Plan de cuentas de la empresa", Categoria = "PRINCIPAL", Ambito = AmbitoContableTributario, PorEjercicio = false, ObligatorioPorDefecto = true },
+            new TipoDocContableRentaDef { Codigo = "COMPROBANTES_RETENCION", Nombre = "Comprobantes de retención (detalle / soportes)", Categoria = "PRINCIPAL", Ambito = AmbitoContableTributario, PorEjercicio = true, ObligatorioPorDefecto = true },
+            new TipoDocContableRentaDef { Codigo = "MAYOR_ISD", Nombre = "Libro mayor de retenciones de ISD", Categoria = "COMPLEMENTARIA", Ambito = AmbitoContableTributario, PorEjercicio = true, ObligatorioPorDefecto = false },
+            new TipoDocContableRentaDef { Codigo = "COMPROBANTES_ISD", Nombre = "Comprobantes de retención de ISD", Categoria = "COMPLEMENTARIA", Ambito = AmbitoContableTributario, PorEjercicio = true, ObligatorioPorDefecto = false },
+            new TipoDocContableRentaDef { Codigo = "CARTA_EXPLICATIVA_CREDITO", Nombre = "Carta explicativa del crédito tributario de años anteriores", Categoria = "COMPLEMENTARIA", Ambito = AmbitoContableTributario, PorEjercicio = false, ObligatorioPorDefecto = false },
+            new TipoDocContableRentaDef { Codigo = "SOPORTES_CREDITO_ARRASTRE", Nombre = "Comprobantes de respaldo de créditos tributarios arrastrados", Categoria = "COMPLEMENTARIA", Ambito = AmbitoContableTributario, PorEjercicio = false, ObligatorioPorDefecto = false },
+
+            // Expediente Definitivo SRI (Pestaña 4)
+            new TipoDocContableRentaDef { Codigo = "ESCRITO_INICIAL_RENTA", Nombre = "Escrito inicial de reclamo de Impuesto a la Renta (Word)", Categoria = "PRINCIPAL", Ambito = AmbitoExpedienteFinal, PorEjercicio = true, ObligatorioPorDefecto = false },
+            new TipoDocContableRentaDef { Codigo = "ESCRITO_INICIAL_FIRMADO", Nombre = "Escrito inicial de reclamo firmado", Categoria = "PRINCIPAL", Ambito = AmbitoExpedienteFinal, PorEjercicio = true, ObligatorioPorDefecto = false },
+            new TipoDocContableRentaDef { Codigo = "CARTA_CD_SRI", Nombre = "Carta CD de certificación y responsabilidad digital (Word)", Categoria = "PRINCIPAL", Ambito = AmbitoExpedienteFinal, PorEjercicio = false, ObligatorioPorDefecto = false },
+            new TipoDocContableRentaDef { Codigo = "LISTADO_MD5_EXCEL", Nombre = "Listado de documentos digitales y códigos MD5 (Excel)", Categoria = "PRINCIPAL", Ambito = AmbitoExpedienteFinal, PorEjercicio = false, ObligatorioPorDefecto = false }
         };
+
+        public static IReadOnlyList<TipoDocContableRentaDef> CatalogoLegalAdministrativo
+        {
+            get { return CatalogoDocumentos.Where(d => d.Ambito == AmbitoLegalAdmin).ToList(); }
+        }
+
+        public static IReadOnlyList<TipoDocContableRentaDef> CatalogoContableTributario
+        {
+            get { return CatalogoDocumentos.Where(d => d.Ambito == AmbitoContableTributario).ToList(); }
+        }
+
+        public static void ExigirAmbitoDocumento(string codigoTipo, string ambitoEsperado)
+        {
+            var def = CatalogoDocumentos.FirstOrDefault(x => string.Equals(x.Codigo, codigoTipo, StringComparison.OrdinalIgnoreCase));
+            if (def == null)
+                throw new InvalidOperationException("Tipo de documento no reconocido: " + codigoTipo);
+            if (!string.Equals(def.Ambito, ambitoEsperado, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException("El documento '" + def.Nombre + "' no corresponde a esta pestaña (" + ambitoEsperado + ").");
+        }
 
         public static bool TablasExisten()
         {
@@ -394,12 +425,70 @@ namespace AspxMvc.GestionTributaria
                     fs.Write(bytes, 0, bytes.Length);
             }
 
-            // Extraer registros contables si es Excel (.xlsx/.xlsm)
-            var registros = (ext == ".xlsx" || ext == ".xlsm")
-                ? ExtraerRegistrosExcel(bytes, anioFiscal, def.Codigo)
-                : new List<RegistroContableRentaDto>();
-
+            // Análisis inteligente (Nivel A/B) para documentos contables y tributarios
+            AnalisisDocInteligenteDto analisis = null;
+            List<RegistroContableRentaDto> registros;
             decimal? montoFinal = montoSustentadoManual;
+            string estadoInicialDoc = EstadoCargado;
+            string obsFinal = (observaciones ?? string.Empty).Trim();
+
+            if (!string.Equals(def.Codigo, "CERTIFICADO_DOC", StringComparison.OrdinalIgnoreCase) &&
+                !string.Equals(def.Codigo, "CERTIFICADO_DOC_FIRMADO", StringComparison.OrdinalIgnoreCase))
+            {
+                string rucCli = string.Empty, razonCli = string.Empty;
+                using (var cnCli = new SqlConnection(AnalisisDocumentalRentaService.CadenaConexion))
+                {
+                    cnCli.Open();
+                    using (var cmdCli = new SqlCommand(@"
+                        SELECT TOP (1) ISNULL(c.numeroIdentificacion,''), ISNULL(c.nombreRazonSocial,'')
+                        FROM dbo.GTORDENESDEVOLUCIONES od WITH (NOLOCK)
+                        INNER JOIN dbo.GTCLIENTESSERVICIOS v WITH (NOLOCK) ON v.sec = od.VentaId
+                        INNER JOIN dbo.CLIENTES c WITH (NOLOCK) ON c.codCliente = v.idCliente
+                        WHERE od.Id = @oi", cnCli))
+                    {
+                        cmdCli.Parameters.Add("@oi", SqlDbType.Int).Value = ordenId;
+                        using (var rd = cmdCli.ExecuteReader())
+                        {
+                            if (rd.Read()) { rucCli = rd.GetString(0); razonCli = rd.GetString(1); }
+                        }
+                    }
+                }
+
+                analisis = RentaDocumentosInteligenciaService.AnalizarDocumento(
+                    ordenId, ventaId, anioFiscal, def.Codigo, limpio, bytes, rucCli, razonCli, raiz);
+
+                registros = analisis.RegistrosExtraidos ?? new List<RegistroContableRentaDto>();
+                if (!montoFinal.HasValue && analisis.MontoPrincipal.HasValue)
+                    montoFinal = analisis.MontoPrincipal.Value;
+
+                if (analisis.EstadoLectura == DocumentoLecturaUniversalService.LecturaVacio ||
+                    analisis.EstadoLectura == DocumentoLecturaUniversalService.LecturaCorrupto ||
+                    analisis.EstadoLectura == DocumentoLecturaUniversalService.LecturaNoLegible ||
+                    analisis.EstadoValidacion == RentaDocumentosInteligenciaService.ValOtroContribuyente ||
+                    analisis.EstadoValidacion == RentaDocumentosInteligenciaService.ValOtroEjercicio)
+                {
+                    estadoInicialDoc = EstadoObservado;
+                }
+                else if (analisis.EstadoLectura == DocumentoLecturaUniversalService.LecturaRevisionHumana ||
+                         analisis.EstadoValidacion == RentaDocumentosInteligenciaService.ValDiferencias ||
+                         analisis.EstadoValidacion == RentaDocumentosInteligenciaService.ValPendienteRevision)
+                {
+                    estadoInicialDoc = EstadoEnRevision;
+                }
+
+                if (analisis.Alertas.Count > 0)
+                {
+                    string alertaTxt = string.Join(" ", analisis.Alertas);
+                    obsFinal = string.IsNullOrEmpty(obsFinal) ? alertaTxt : obsFinal + " | " + alertaTxt;
+                }
+            }
+            else
+            {
+                registros = (ext == ".xlsx" || ext == ".xlsm")
+                    ? ExtraerRegistrosExcel(bytes, anioFiscal, def.Codigo)
+                    : new List<RegistroContableRentaDto>();
+            }
+
             if (!montoFinal.HasValue && registros.Count > 0)
             {
                 decimal sumDeb = registros.Sum(r => r.Debito);
@@ -448,7 +537,7 @@ namespace AspxMvc.GestionTributaria
                          UsuarioCarga, UsuarioCargaNombre)
                         OUTPUT inserted.Id
                         VALUES
-                        (@oi, @vi, @anio, @cat, @cod, @ntip, @narc, @ruta, @hash, @tam, 'CARGADO', @obs, @monto, 1, @ver, @uc, @ucn)", cn, tx))
+                        (@oi, @vi, @anio, @cat, @cod, @ntip, @narc, @ruta, @hash, @tam, @estIni, @obs, @monto, 1, @ver, @uc, @ucn)", cn, tx))
                     {
                         cmdIns.Parameters.Add("@oi", SqlDbType.Int).Value = ordenId;
                         cmdIns.Parameters.Add("@vi", SqlDbType.Int).Value = ventaId;
@@ -460,7 +549,8 @@ namespace AspxMvc.GestionTributaria
                         cmdIns.Parameters.Add("@ruta", SqlDbType.NVarChar, 500).Value = rutaRel;
                         cmdIns.Parameters.Add("@hash", SqlDbType.Char, 64).Value = hash;
                         cmdIns.Parameters.Add("@tam", SqlDbType.BigInt).Value = (long)bytes.Length;
-                        cmdIns.Parameters.Add("@obs", SqlDbType.NVarChar, 1000).Value = (object)(observaciones ?? string.Empty).Trim();
+                        cmdIns.Parameters.Add("@estIni", SqlDbType.VarChar, 20).Value = estadoInicialDoc;
+                        cmdIns.Parameters.Add("@obs", SqlDbType.NVarChar, 1000).Value = (object)(obsFinal.Length > 1000 ? obsFinal.Substring(0, 1000) : obsFinal);
                         var pMon = cmdIns.Parameters.Add("@monto", SqlDbType.Decimal); pMon.Precision = 18; pMon.Scale = 2; pMon.Value = (object)montoFinal ?? DBNull.Value;
                         cmdIns.Parameters.Add("@ver", SqlDbType.Int).Value = versionPrev + 1;
                         cmdIns.Parameters.Add("@uc", SqlDbType.Int).Value = usuarioId;
@@ -496,6 +586,11 @@ namespace AspxMvc.GestionTributaria
                     }
 
                     tx.Commit();
+                    if (analisis != null)
+                    {
+                        analisis.DocumentoContableId = nuevoId;
+                        RentaDocumentosInteligenciaService.GuardarAnalisis(analisis);
+                    }
                     return nuevoId;
                 }
             }
@@ -778,11 +873,18 @@ namespace AspxMvc.GestionTributaria
             }
 
             var infWord = RentaInformeDiagnosticoWordService.ObtenerInformeActivo(AnalisisDocumentalRentaService.OrigenOrden, ctx.OrdenId);
-            if (infWord == null || infWord.Contenido == null || infWord.Contenido.Length == 0)
-                throw new InvalidOperationException("Debe generar el Informe de Diagnóstico Word con los valores finales antes de cerrar.");
+            bool tieneEscrito = docs.Any(d => d.CodigoTipo == "ESCRITO_INICIAL_RENTA" || d.CodigoTipo == "ESCRITO_INICIAL_FIRMADO");
+            if ((infWord == null || infWord.Contenido == null || infWord.Contenido.Length == 0) && !tieneEscrito)
+                throw new InvalidOperationException("Debe generar el Escrito Inicial de Reclamo o el Informe de Diagnóstico antes de cerrar.");
 
-            var validaciones = CalcularValidacionesYResumen(matriz, docs, ListarRegistrosContables(ctx.OrdenId));
-            int difPendientes = validaciones.Sum(v => v.Alertas.Count);
+            var regsActuales = ListarRegistrosContables(ctx.OrdenId);
+            var validaciones = CalcularValidacionesYResumen(matriz, docs, regsActuales);
+            var analisisPorDoc = RentaDocumentosInteligenciaService.ListarAnalisisActivosPorOrden(ctx.OrdenId);
+            var conciliaciones = RentaDocumentosInteligenciaService.ConstruirMatrizConciliacion(matriz, docs, regsActuales, analisisPorDoc);
+            int difConciliacion = conciliaciones.Count(c => c.Estado == "CON_DIFERENCIA");
+            if (difConciliacion > 0 && string.IsNullOrWhiteSpace(observacionCierre))
+                throw new InvalidOperationException("Existen " + difConciliacion + " diferencia(s) en la matriz de conciliación documental. Registre una justificación en el cierre antes de finalizar.");
+            int difPendientes = validaciones.Sum(v => v.Alertas.Count) + difConciliacion;
 
             using (var cn = new SqlConnection(AnalisisDocumentalRentaService.CadenaConexion))
             {

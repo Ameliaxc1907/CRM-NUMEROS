@@ -233,6 +233,9 @@
     <Reference Include="EPPlus, Version=4.5.3.3, Culture=neutral, PublicKeyToken=ea159fdaa78159a1, processorArchitecture=MSIL">
       <HintPath>..\packages\EPPlus.4.5.3.3\lib\net40\EPPlus.dll</HintPath>
     </Reference>
+    <Reference Include="ExcelDataReader, Version=3.7.0.0, Culture=neutral, PublicKeyToken=93517dbe6a4012fa, processorArchitecture=MSIL">
+      <HintPath>..\packages\ExcelDataReader.3.7.0\lib\net462\ExcelDataReader.dll</HintPath>
+    </Reference>
     <Reference Include="UglyToad.PdfPig">
       <HintPath>..\packages\PdfPig.0.1.9\lib\net471\UglyToad.PdfPig.dll</HintPath>
     </Reference>
@@ -2224,6 +2227,11 @@
     <Compile Include="GestionTributaria\RentaInformeDiagnosticoWordService.cs" />
     <Compile Include="GestionTributaria\RentaEmpresasFlujoService.cs" />
     <Compile Include="GestionTributaria\RentaDocumentosGeneracionService.cs" />
+    <Compile Include="GestionTributaria\PdfFirmaElectronicaValidator.cs" />
+    <Compile Include="GestionTributaria\CertificadoFirmadoRentaService.cs" />
+    <Compile Include="GestionTributaria\DocumentoLecturaUniversalService.cs" />
+    <Compile Include="GestionTributaria\RentaDocumentosInteligenciaService.cs" />
+    <Compile Include="GestionTributaria\RentaExpedienteDefinitivoService.cs" />
     <Compile Include="GestionTributaria\AnalisisDocumentalRenta.aspx.cs">
       <DependentUpon>AnalisisDocumentalRenta.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>

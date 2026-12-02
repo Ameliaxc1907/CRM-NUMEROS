@@ -325,6 +325,46 @@
                 <asp:Panel ID="pnlHoja2" runat="server" Visible="false">
                     <h3 class="ref-title">Análisis Tributario y Conciliación</h3>
                     <p class="ref-desc">Cruce de valores declarados, respaldo contable, cálculo real y ajustes justificados del analista.</p>
+
+                    <div class="h4-card" style="border-top:3px solid #0c4a6e;margin-bottom:14px;">
+                        <div class="h4-card-head">
+                            <h4 class="h4-card-title">FUENTES DOCUMENTALES DEL ANÁLISIS</h4>
+                            <span class="h4-card-sub">Documentos del expediente organizados por ejercicio fiscal (única fuente compartida con Documentación y Validación).</span>
+                        </div>
+                        <div class="h4-card-body">
+                            <div class="h4-table-wrap"><asp:Literal ID="litFuentesDocumentalesTab3" runat="server" /></div>
+                            <details class="h4-details" style="margin-top:10px;">
+                                <summary><span>Cargar documento contable o tributario faltante</span><span class="h4-sum-hint">Exclusivo catálogo contable/tributario · mismo expediente y versionado</span></summary>
+                                <div class="h4-card-body">
+                                    <div class="h4-subgrid" style="align-items:end;">
+                                        <div class="ref-field h4-col-4">
+                                            <label>Tipo de documento</label>
+                                            <asp:DropDownList ID="ddlTipoDocTab3" runat="server" CssClass="ref-input" />
+                                        </div>
+                                        <div class="ref-field h4-col-2">
+                                            <label>Ejercicio fiscal</label>
+                                            <asp:DropDownList ID="ddlAnioDocTab3" runat="server" CssClass="ref-input" />
+                                        </div>
+                                        <div class="ref-field h4-col-2">
+                                            <label>Monto (opcional)</label>
+                                            <asp:TextBox ID="txtMontoDocTab3" runat="server" CssClass="ref-input" placeholder="0.00" />
+                                        </div>
+                                        <div class="ref-field h4-col-4">
+                                            <label>Archivo</label>
+                                            <asp:FileUpload ID="fuDocTab3" runat="server" accept=".pdf,.xlsx,.xlsm,.xls,.docx,.png,.jpg,.jpeg" CssClass="ref-input" />
+                                        </div>
+                                        <div class="ref-field h4-col-12">
+                                            <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+                                                <asp:TextBox ID="txtObsDocTab3" runat="server" CssClass="ref-input" MaxLength="500" style="flex:1;min-width:220px;" placeholder="Observación de carga (opcional)..." />
+                                                <asp:Button ID="btnSubirDocTab3" runat="server" Text="Cargar y analizar documento" CssClass="ref-btn ref-btn-pri" CausesValidation="false" OnClick="btnSubirDocTab3_Click" />
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </details>
+                        </div>
+                    </div>
+
                     <div class="ref-sec-head"><span>Diferencias e inconsistencias detectadas</span></div>
                     <div class="ref-table-wrap"><asp:Literal ID="litTablaHoja2" runat="server" /></div>
                 </asp:Panel>
@@ -337,8 +377,8 @@
                 <asp:Panel ID="pnlHoja4" runat="server" Visible="false">
                     <div class="h4-head">
                         <div class="h4-head-text">
-                            <h3 class="ref-title">Levantamiento Documental y Contable</h3>
-                            <p class="ref-desc" style="margin-bottom:0;">Carga y revisión explícita de documentación principal y complementaria. Ningún documento se valida automáticamente al cargarse.</p>
+                            <h3 class="ref-title">Expediente Legal y Administrativo</h3>
+                            <p class="ref-desc" style="margin-bottom:0;">Certificado de documentación, firma electrónica, nombramiento, poder de representación y certificación bancaria.</p>
                         </div>
                         <asp:Literal ID="litKpisHoja4" runat="server" />
                     </div>
@@ -346,7 +386,7 @@
                     <div class="h4-card" style="border-top:3px solid #0c4a6e;">
                         <div class="h4-card-head">
                             <h4 class="h4-card-title">Documentos Generados (Expediente SRI)</h4>
-                            <span class="h4-card-sub">Generación desde plantillas oficiales, descarga editable, carga de versión modificada y trazabilidad en Cliente 360.</span>
+                            <span class="h4-card-sub">Generación desde plantillas oficiales, recepción con validación de firma electrónica y trazabilidad en Cliente 360.</span>
                         </div>
                         <div class="h4-card-body">
                             <div class="h4-subgrid">
@@ -355,27 +395,27 @@
                                         <span>A. Certificado de documentación (Word)</span>
                                         <asp:Label ID="lblEstadoCertificado" runat="server" CssClass="ref-badge ref-badge-warn" Text="Pendiente de generación" />
                                     </div>
-                                    <div class="h4-inline-2">
-                                        <div class="ref-field">
-                                            <label>Ciudad de emisión</label>
-                                            <asp:TextBox ID="txtCertCiudad" runat="server" CssClass="ref-input" MaxLength="80" />
-                                        </div>
-                                        <div class="ref-field">
-                                            <label>Cargo del representante</label>
-                                            <asp:TextBox ID="txtCertCargoRep" runat="server" CssClass="ref-input" MaxLength="120" />
-                                        </div>
-                                    </div>
-                                    <div class="ref-field">
-                                        <label>Nombre del representante legal</label>
-                                        <asp:TextBox ID="txtCertRepLegal" runat="server" CssClass="ref-input" MaxLength="180" placeholder="Complete el nombre si no consta en CLIENTES" />
-                                    </div>
+                                    <asp:Literal ID="litResumenDatosCertificado" runat="server" />
                                     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
                                         <asp:Button ID="btnGenerarCertificado" runat="server" Text="Generar certificado" CssClass="ref-btn ref-btn-pri" CausesValidation="false" OnClick="btnGenerarCertificado_Click" />
                                         <asp:HyperLink ID="hlDescargarCertificado" runat="server" Target="_blank" Visible="false" CssClass="ref-btn" Text="Descargar Word (.docx)" />
                                     </div>
-                                    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;border-top:1px dashed #cbd5e1;padding-top:8px;">
-                                        <asp:FileUpload ID="fuCertEditado" runat="server" CssClass="ref-input" style="flex:1;min-width:170px;" />
-                                        <asp:Button ID="btnSubirCertEditado" runat="server" Text="Subir versión editada" CssClass="ref-btn" CausesValidation="false" OnClick="btnSubirCertEditado_Click" />
+                                    <div style="border-top:1px dashed #cbd5e1;padding-top:10px;margin-top:4px;display:flex;flex-direction:column;gap:8px;">
+                                        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+                                            <strong style="font-size:12px;color:#0c4a6e;letter-spacing:.3px;">SUBIR CERTIFICADO FIRMADO (PDF)</strong>
+                                            <asp:Label ID="lblEstadoCertFirmado" runat="server" CssClass="ref-badge ref-badge-warn" Text="PENDIENTE_RECEPCION" />
+                                        </div>
+                                        <span style="font-size:11.5px;color:#475569;">Adjunte el certificado en PDF (con firma electrónica o escaneado con firma manuscrita). El Word original no se sobrescribe.</span>
+                                        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                                            <asp:FileUpload ID="fuCertFirmado" runat="server" accept=".pdf,application/pdf" CssClass="ref-input" style="flex:1;min-width:170px;" />
+                                            <asp:Button ID="btnValidarRecibirCertFirmado" runat="server" Text="Validar firma y recibir documento" CssClass="ref-btn ref-btn-pri" CausesValidation="false" OnClick="btnValidarRecibirCertFirmado_Click" />
+                                        </div>
+                                        <asp:Literal ID="litDetalleCertFirmado" runat="server" />
+                                        <asp:Panel ID="pnlRevisionCertFirmado" runat="server" Visible="false" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:8px;">
+                                            <asp:HyperLink ID="hlDescargarCertFirmado" runat="server" Target="_blank" Visible="false" CssClass="ref-btn" Text="Descargar PDF recibido" />
+                                            <asp:TextBox ID="txtObsCertFirmado" runat="server" CssClass="ref-input" placeholder="Observación de revisión manual (obligatoria si observa)" style="flex:1;min-width:160px;" />
+                                            <asp:Button ID="btnValidarManualCertFirmado" runat="server" Text="Validar manualmente" CssClass="ref-btn" CausesValidation="false" OnClick="btnValidarManualCertFirmado_Click" />
+                                        </asp:Panel>
                                     </div>
                                 </div>
 
@@ -408,7 +448,7 @@
                     </div>
 
                     <details class="h4-details" open="open">
-                        <summary><span>Cargar documento contable</span><span class="h4-sum-hint">PDF, Excel (.xlsx, .xlsm, .xls), Word o imagen · máx. 15 MB</span></summary>
+                        <summary><span>Cargar documento legal o administrativo</span><span class="h4-sum-hint">Nombramiento, poder, certificación bancaria · PDF, Word o imagen · máx. 15 MB</span></summary>
                         <div class="h4-card-body">
                             <div class="h4-subgrid">
                                 <div class="h4-subblock h4-col-5">
@@ -502,12 +542,15 @@
                     </details>
 
                     <div class="h4-table-wrap"><asp:Literal ID="litTablaDocsContables" runat="server" /></div>
-                    <h4 style="margin:12px 0 6px;font-size:13px;font-weight:800;color:#0c4a6e;">Detalle contable y comprobantes extraídos</h4>
-                    <div class="ref-table-wrap"><asp:Literal ID="litRegistrosContables" runat="server" /></div>
                 </asp:Panel>
 
                 <!-- HOJA 5: RESUMEN DEL ANÁLISIS -->
                 <asp:Panel ID="pnlHoja5" runat="server" Visible="false">
+                    <asp:Literal ID="litCalculosOrganizadosTab3" runat="server" />
+                    <div class="ref-sec-head"><span>Matriz de conciliación documental y tributaria por ejercicio</span></div>
+                    <div class="h4-table-wrap" style="margin-bottom:14px;"><asp:Literal ID="litMatrizConciliacionDocs" runat="server" /></div>
+                    <div class="ref-sec-head"><span>Detalle contable y comprobantes extraídos</span></div>
+                    <div class="ref-table-wrap" style="margin-bottom:14px;"><asp:Literal ID="litRegistrosContables" runat="server" /></div>
                     <div class="ref-sec-head"><span>Resumen consolidado por ejercicio fiscal</span></div>
                     <div class="ref-table-wrap"><asp:Literal ID="litTablaHoja5" runat="server" /></div>
                 </asp:Panel>
@@ -536,15 +579,122 @@
 
                 <!-- APARTADO 4: RESULTADO Y CIERRE -->
                 <asp:Panel ID="pnlHoja9" runat="server" Visible="false">
-                    <h3 class="ref-title">Resultado Final, Informe Word y Cierre</h3>
-                    <p class="ref-desc">Resumen ejecutivo del expediente, generación/descarga del Informe Diagnóstico Word y finalización hacia Trámite SRI o devolución a Comercial.</p>
+                    <h3 class="ref-title">Preparación Documental Definitiva y Cierre SRI</h3>
+                    <p class="ref-desc">Generación de Escrito Inicial, Carta CD con códigos MD5 reales, Listado Excel MD5, control de integridad y paquete final para ingreso ante el SRI.</p>
 
                     <asp:Literal ID="litResumenEjecutivo" runat="server" />
 
-                    <div class="ref-toolbar">
-                        <asp:Button ID="btnGenerarWordFlujo" runat="server" Text="Generar / Actualizar Informe Word" CssClass="ref-btn ref-btn-pri" CausesValidation="false" OnClick="btnGenerarWordFlujo_Click" />
-                        <asp:HyperLink ID="hlDescargarWordFlujo" runat="server" Target="_blank" Visible="false" CssClass="ref-btn" Text="Descargar Informe Word (.docx)" />
-                        <asp:Label ID="lblEstadoWordFlujo" runat="server" CssClass="ref-badge ref-badge-info" />
+                    <div class="h4-subgrid" style="margin-bottom:14px;">
+                        <div class="h4-subblock h4-col-6">
+                            <div class="h4-subblock-title" style="display:flex;justify-content:space-between;align-items:center;">
+                                <span>A. Escrito inicial de reclamo de renta</span>
+                                <asp:Label ID="lblEstadoEscritoInicial" runat="server" CssClass="ref-badge ref-badge-warn" Text="Pendiente" />
+                            </div>
+                            <div class="h4-inline-2">
+                                <div class="ref-field">
+                                    <label>Ejercicio fiscal</label>
+                                    <asp:DropDownList ID="ddlAnioEscrito" runat="server" CssClass="ref-input" />
+                                </div>
+                                <div class="ref-field">
+                                    <label>Tipo de reclamo</label>
+                                    <asp:DropDownList ID="ddlTipoPagoEscrito" runat="server" CssClass="ref-input">
+                                        <asp:ListItem Value="EXCESO" Text="Pago en Exceso (Art. 123 CT)" />
+                                        <asp:ListItem Value="INDEBIDO" Text="Pago Indebido (Art. 122 CT)" />
+                                    </asp:DropDownList>
+                                </div>
+                            </div>
+                            <div class="h4-inline-2">
+                                <div class="ref-field">
+                                    <label>Cédula Rep. Legal</label>
+                                    <asp:TextBox ID="txtCedulaRepEscrito" runat="server" CssClass="ref-input" MaxLength="20" placeholder="Ej. 0200061766" />
+                                </div>
+                                <div class="ref-field">
+                                    <label>Correo de notificación</label>
+                                    <asp:TextBox ID="txtCorreoEscrito" runat="server" CssClass="ref-input" MaxLength="150" placeholder="correo@empresa.com" />
+                                </div>
+                            </div>
+                            <div class="ref-field">
+                                <label>Domicilio de notificación</label>
+                                <asp:TextBox ID="txtDomicilioNotifEscrito" runat="server" CssClass="ref-input" MaxLength="300" />
+                            </div>
+                            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                                <asp:Button ID="btnGenerarEscritoInicial" runat="server" Text="Generar Escrito Inicial" CssClass="ref-btn ref-btn-pri" CausesValidation="false" OnClick="btnGenerarEscritoInicial_Click" />
+                                <asp:HyperLink ID="hlDescargarEscritoInicial" runat="server" Target="_blank" Visible="false" CssClass="ref-btn" Text="Descargar Word (.docx)" />
+                            </div>
+                            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;border-top:1px dashed #cbd5e1;padding-top:8px;margin-top:4px;">
+                                <asp:FileUpload ID="fuEscritoFirmado" runat="server" accept=".pdf,.docx" CssClass="ref-input" style="flex:1;min-width:160px;" />
+                                <asp:Button ID="btnSubirEscritoFirmado" runat="server" Text="Subir escrito firmado" CssClass="ref-btn" CausesValidation="false" OnClick="btnSubirEscritoFirmado_Click" />
+                            </div>
+                        </div>
+
+                        <div class="h4-subblock h4-col-6">
+                            <div class="h4-subblock-title" style="display:flex;justify-content:space-between;align-items:center;">
+                                <span>B. Carta CD — Certificación de documentación digital</span>
+                                <asp:Label ID="lblEstadoCartaCd" runat="server" CssClass="ref-badge ref-badge-warn" Text="Pendiente" />
+                            </div>
+                            <div class="h4-inline-2">
+                                <div class="ref-field">
+                                    <label>Canal de presentación SRI</label>
+                                    <asp:DropDownList ID="ddlCanalPresentacionCd" runat="server" CssClass="ref-input">
+                                        <asp:ListItem Value="VENTANILLA" Text="Presentación por ventanilla (CD)" />
+                                        <asp:ListItem Value="CANAL_ELECTRONICO" Text="Canales electrónicos SRI" />
+                                    </asp:DropDownList>
+                                </div>
+                                <div class="ref-field">
+                                    <label>N.º Requerimiento SRI (si aplica)</label>
+                                    <asp:TextBox ID="txtNumReqSriCd" runat="server" CssClass="ref-input" MaxLength="80" placeholder="Opcional / N/A" />
+                                </div>
+                            </div>
+                            <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;">
+                                <div class="ref-field">
+                                    <label>Marca medio</label>
+                                    <asp:TextBox ID="txtMarcaMedioCd" runat="server" CssClass="ref-input" Text="VERBATIM" />
+                                </div>
+                                <div class="ref-field">
+                                    <label>Tipo medio</label>
+                                    <asp:TextBox ID="txtTipoMedioCd" runat="server" CssClass="ref-input" Text="CD" />
+                                </div>
+                                <div class="ref-field">
+                                    <label>N.º / Serie</label>
+                                    <asp:TextBox ID="txtSerieMedioCd" runat="server" CssClass="ref-input" placeholder="S/N" />
+                                </div>
+                            </div>
+                            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                                <asp:Button ID="btnGenerarCartaCd" runat="server" Text="Generar Carta CD" CssClass="ref-btn ref-btn-pri" CausesValidation="false" OnClick="btnGenerarCartaCd_Click" />
+                                <asp:HyperLink ID="hlDescargarCartaCd" runat="server" Target="_blank" Visible="false" CssClass="ref-btn" Text="Descargar Carta CD (.docx)" />
+                            </div>
+
+                            <div class="h4-subblock-title" style="display:flex;justify-content:space-between;align-items:center;border-top:1px dashed #cbd5e1;padding-top:10px;margin-top:6px;">
+                                <span>C. Listado de documentos y códigos MD5 (Excel)</span>
+                                <asp:Label ID="lblEstadoListadoMd5" runat="server" CssClass="ref-badge ref-badge-warn" Text="Pendiente" />
+                            </div>
+                            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                                <asp:Button ID="btnGenerarListadoMd5" runat="server" Text="Generar Listado MD5" CssClass="ref-btn ref-btn-pri" CausesValidation="false" OnClick="btnGenerarListadoMd5_Click" />
+                                <asp:HyperLink ID="hlDescargarListadoMd5" runat="server" Target="_blank" Visible="false" CssClass="ref-btn" Text="Descargar Excel MD5 (.xlsx)" />
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="h4-card" style="border-top:3px solid #0c4a6e;margin-bottom:14px;">
+                        <div class="h4-card-head">
+                            <h4 class="h4-card-title">D. Control de integridad del expediente</h4>
+                            <span class="h4-card-sub">Verificación streaming MD5 sobre archivos originales almacenados.</span>
+                        </div>
+                        <div class="h4-card-body">
+                            <asp:Literal ID="litKpisIntegridadTab4" runat="server" />
+                            <div class="h4-table-wrap"><asp:Literal ID="litTablaIntegridadTab4" runat="server" /></div>
+                        </div>
+                    </div>
+
+                    <div class="h4-card" style="border-top:3px solid #059669;margin-bottom:14px;">
+                        <div class="h4-card-head">
+                            <h4 class="h4-card-title">E. Preparación del paquete final para el SRI</h4>
+                            <span class="h4-card-sub">Empaquetado ZIP con nombres normalizados, Carta CD, Excel MD5 y manifiesto externo.</span>
+                        </div>
+                        <div class="h4-card-body" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+                            <asp:Literal ID="litEstadoPaqueteFinal" runat="server" />
+                            <asp:Button ID="btnPrepararPaqueteSri" runat="server" Text="Preparar y descargar paquete ZIP SRI" CssClass="ref-btn ref-btn-ok" CausesValidation="false" OnClick="btnPrepararPaqueteSri_Click" />
+                        </div>
                     </div>
 
                     <div class="ref-toolbar" style="flex-direction:column;align-items:stretch;">
@@ -564,6 +714,52 @@
                         </div>
                     </div>
                 </asp:Panel>
+
+                <div id="modalDetalleDocAnalisis" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:10050;align-items:center;justify-content:center;padding:16px;">
+                    <div style="background:#ffffff;border-radius:12px;max-width:760px;width:100%;max-height:85vh;display:flex;flex-direction:column;box-shadow:0 20px 50px rgba(0,0,0,.25);border:1px solid #cbd5e1;">
+                        <div style="padding:12px 16px;border-bottom:1px solid #e2e8f0;display:flex;justify-content:space-between;align-items:center;background:#f8fafc;border-radius:12px 12px 0 0;">
+                            <strong id="mdlDocTitulo" style="color:#0c4a6e;font-size:14px;">Detalle de lectura y validación</strong>
+                            <button type="button" onclick="document.getElementById('modalDetalleDocAnalisis').style.display='none';" style="border:1px solid #cbd5e1;background:#fff;border-radius:6px;padding:4px 10px;cursor:pointer;font-weight:700;">Cerrar</button>
+                        </div>
+                        <div id="mdlDocBody" style="padding:14px 16px;overflow-y:auto;font-size:12.5px;line-height:1.5;color:#1e293b;"></div>
+                    </div>
+                </div>
+                <script type="text/javascript">
+                    function abrirDetalleDocRenta(btn) {
+                        var raw = btn.getAttribute('data-det');
+                        if (!raw) return;
+                        try {
+                            var d = JSON.parse(raw);
+                            document.getElementById('mdlDocTitulo').textContent = d.titulo || 'Detalle documental';
+                            var h = '';
+                            h += '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:10px;margin-bottom:10px;">';
+                            h += '<div><strong>Archivo:</strong> ' + (d.archivo || '—') + '</div>';
+                            h += '<div><strong>Formato / Confianza:</strong> ' + (d.formato || '—') + ' (' + (d.confianza || '0') + '%)</div>';
+                            h += '<div><strong>Tipo esperado:</strong> ' + (d.tipoEsp || '—') + '</div>';
+                            h += '<div><strong>Tipo detectado:</strong> ' + (d.tipoDet || '—') + '</div>';
+                            h += '<div><strong>Estado lectura:</strong> ' + (d.lectura || '—') + '</div>';
+                            h += '<div><strong>Estado validación:</strong> ' + (d.validacion || '—') + '</div>';
+                            h += '<div><strong>Razón social:</strong> ' + (d.razon || '—') + '</div>';
+                            h += '<div><strong>RUC / Ejercicio:</strong> ' + (d.ruc || '—') + ' / ' + (d.ejercicio || '—') + '</div>';
+                            h += '<div><strong>Cuenta contable:</strong> ' + (d.cuenta || '—') + '</div>';
+                            h += '<div><strong>Registros / Monto:</strong> ' + (d.registros || '0') + ' / ' + (d.monto || '—') + '</div>';
+                            h += '</div>';
+                            if (d.balances) h += '<div style="margin-bottom:8px;"><strong>Totales Financieros:</strong> ' + d.balances + '</div>';
+                            if (d.validaciones && d.validaciones.length) {
+                                h += '<div style="margin-bottom:8px;"><strong>Validaciones ejecutadas:</strong><ul style="margin:4px 0 0 18px;">' + d.validaciones.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul></div>';
+                            }
+                            if (d.alertas && d.alertas.length) {
+                                h += '<div style="margin-bottom:8px;background:#fffbeb;border:1px solid #fde68a;border-radius:6px;padding:8px;"><strong style="color:#92400e;">Alertas:</strong><ul style="margin:4px 0 0 18px;color:#92400e;">' + d.alertas.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul></div>';
+                            }
+                            if (d.errores) {
+                                h += '<div style="margin-bottom:8px;background:#fef2f2;border:1px solid #fecaca;border-radius:6px;padding:8px;color:#991b1b;"><strong>Errores de lectura:</strong> ' + d.errores + '</div>';
+                            }
+                            h += '<div><strong>Observaciones del analista:</strong> ' + (d.obs || '—') + '</div>';
+                            document.getElementById('mdlDocBody').innerHTML = h;
+                            document.getElementById('modalDetalleDocAnalisis').style.display = 'flex';
+                        } catch (e) { }
+                    }
+                </script>
             </div>
         </asp:Panel>
     </div>

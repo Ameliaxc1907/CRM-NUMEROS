@@ -19,8 +19,19 @@ namespace AspxMvc.GestionTributaria
         public string RazonSocial { get; set; }
         public string Ruc { get; set; }
         public string Ciudad { get; set; }
+        public string Direccion { get; set; }
         public string NombreRepresentante { get; set; }
         public string CargoRepresentante { get; set; }
+        public bool EsPersonaNatural { get; set; }
+        public string OrigenDatos { get; set; }
+        public string MensajeConsultaExterna { get; set; }
+        public List<string> DatosFaltantes { get; private set; }
+        public bool TieneDatosCompletos { get { return DatosFaltantes.Count == 0; } }
+
+        public DatosCertificadoRentaDto()
+        {
+            DatosFaltantes = new List<string>();
+        }
     }
 
     public sealed class ComprobanteRetencionRentaDto
@@ -47,12 +58,12 @@ namespace AspxMvc.GestionTributaria
 
         public static DatosCertificadoRentaDto ObtenerDatosCertificadoCliente(int clienteId)
         {
-            var dto = new DatosCertificadoRentaDto
+            var dto = new DatosCertificadoRentaDto();
+            if (clienteId <= 0)
             {
-                Ciudad = "Quito",
-                CargoRepresentante = "Representante Legal"
-            };
-            if (clienteId <= 0) return dto;
+                dto.DatosFaltantes.Add("Cliente no asociado a la orden");
+                return dto;
+            }
 
             using (var cn = new SqlConnection(AnalisisDocumentalRentaService.CadenaConexion))
             using (var cmd = new SqlCommand(@"
@@ -60,7 +71,9 @@ namespace AspxMvc.GestionTributaria
                     ISNULL(nombreRazonSocial, ''),
                     ISNULL(numeroIdentificacion, ''),
                     ISNULL(representante, ''),
-                    ISNULL(direccion, '')
+                    ISNULL(direccion, ''),
+                    ISNULL(direccionOfi, ''),
+                    ISNULL(personaNatural, '')
                 FROM dbo.CLIENTES WITH (NOLOCK)
                 WHERE codCliente = @cli", cn))
             {
@@ -72,14 +85,89 @@ namespace AspxMvc.GestionTributaria
                     {
                         dto.RazonSocial = rd.GetString(0).Trim();
                         dto.Ruc = rd.GetString(1).Trim();
-                        dto.NombreRepresentante = rd.GetString(2).Trim();
+                        string rep = rd.GetString(2).Trim();
                         string dir = rd.GetString(3).Trim();
-                        if (dir.IndexOf("GUAYAQUIL", StringComparison.OrdinalIgnoreCase) >= 0) dto.Ciudad = "Guayaquil";
-                        else if (dir.IndexOf("CUENCA", StringComparison.OrdinalIgnoreCase) >= 0) dto.Ciudad = "Cuenca";
+                        string dirOfi = rd.GetString(4).Trim();
+                        dto.EsPersonaNatural = string.Equals(rd.GetString(5).Trim(), "SI", StringComparison.OrdinalIgnoreCase);
+                        dto.Direccion = !string.IsNullOrWhiteSpace(dirOfi) ? dirOfi : dir;
+
+                        dto.NombreRepresentante = !string.IsNullOrWhiteSpace(rep)
+                            ? rep
+                            : string.Empty;
+                        dto.CargoRepresentante = dto.EsPersonaNatural ? "Contribuyente" : "Representante Legal";
+                        dto.Ciudad = ExtraerCiudadDesdeDireccion(dir, dirOfi);
+                        dto.OrigenDatos = "CLIENTES";
                     }
                 }
             }
+
+            // Reutilizar el mecanismo existente de consulta por RUC del módulo IVA (solo lectura)
+            if (ConsultaIdentificacionService.EsRucValido(dto.Ruc))
+            {
+                try
+                {
+                    var sriDto = ConsultaIdentificacionService.ConsultarRucSriDetallado(dto.Ruc, false);
+                    if (sriDto != null && sriDto.ConsultaExitosa)
+                    {
+                        if (string.IsNullOrWhiteSpace(dto.RazonSocial) && !string.IsNullOrWhiteSpace(sriDto.RazonSocial))
+                            dto.RazonSocial = sriDto.RazonSocial.Trim();
+
+                        string repSri = !string.IsNullOrWhiteSpace(sriDto.RepresentanteLegalNombre)
+                            ? sriDto.RepresentanteLegalNombre.Trim()
+                            : (sriDto.RepresentantesLegales != null && sriDto.RepresentantesLegales.Count > 0
+                                ? (sriDto.RepresentantesLegales[0].Nombre ?? string.Empty).Trim()
+                                : string.Empty);
+                        if (string.IsNullOrWhiteSpace(dto.NombreRepresentante) && !string.IsNullOrWhiteSpace(repSri))
+                            dto.NombreRepresentante = repSri;
+
+                        if (string.IsNullOrWhiteSpace(dto.Direccion) && !string.IsNullOrWhiteSpace(sriDto.DireccionEstablecimientoPrincipal))
+                            dto.Direccion = sriDto.DireccionEstablecimientoPrincipal.Trim();
+
+                        if (string.IsNullOrWhiteSpace(dto.Ciudad) && !string.IsNullOrWhiteSpace(sriDto.DireccionEstablecimientoPrincipal))
+                            dto.Ciudad = ExtraerCiudadDesdeDireccion(sriDto.DireccionEstablecimientoPrincipal, string.Empty);
+
+                        dto.OrigenDatos = "SRI (ConsultaIdentificacionService) + CLIENTES";
+                    }
+                    else if (sriDto != null && !string.IsNullOrWhiteSpace(sriDto.MensajeError))
+                    {
+                        dto.MensajeConsultaExterna = sriDto.MensajeError;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    dto.MensajeConsultaExterna = "Consulta externa por RUC no disponible: " + ex.Message;
+                }
+            }
+
+            if (string.IsNullOrWhiteSpace(dto.NombreRepresentante) && dto.EsPersonaNatural)
+                dto.NombreRepresentante = dto.RazonSocial;
+
+            if (string.IsNullOrWhiteSpace(dto.RazonSocial)) dto.DatosFaltantes.Add("Razón social");
+            if (string.IsNullOrWhiteSpace(dto.Ruc)) dto.DatosFaltantes.Add("RUC / identificación");
+            if (string.IsNullOrWhiteSpace(dto.NombreRepresentante)) dto.DatosFaltantes.Add("Nombre del representante legal");
+            if (string.IsNullOrWhiteSpace(dto.Ciudad)) dto.DatosFaltantes.Add("Ciudad / localidad en la dirección registrada");
+
             return dto;
+        }
+
+        private static string ExtraerCiudadDesdeDireccion(string dir, string dirOfi)
+        {
+            string fuente = ((dirOfi ?? string.Empty) + " " + (dir ?? string.Empty)).Trim();
+            if (string.IsNullOrEmpty(fuente)) return string.Empty;
+
+            var ciudades = new[]
+            {
+                "Quito", "Guayaquil", "Cuenca", "Santo Domingo", "Ambato", "Manta", "Portoviejo",
+                "Machala", "Loja", "Ibarra", "Riobamba", "Esmeraldas", "Latacunga", "Tulcán",
+                "Azogues", "Babahoyo", "Quevedo", "Milagro", "Salinas", "Santa Elena", "Otavalo",
+                "Sangolquí", "Cayambe", "Daule", "Durán", "Samborondón"
+            };
+            foreach (var c in ciudades)
+            {
+                if (fuente.IndexOf(c, StringComparison.OrdinalIgnoreCase) >= 0)
+                    return c;
+            }
+            return string.Empty;
         }
 
         /// <summary>
@@ -283,12 +371,15 @@ namespace AspxMvc.GestionTributaria
             string raizAplicacion = null)
         {
             if (datos == null) throw new InvalidOperationException("Datos del contribuyente requeridos.");
-            if (string.IsNullOrWhiteSpace(datos.RazonSocial) || string.IsNullOrWhiteSpace(datos.Ruc))
-                throw new InvalidOperationException("Razón social y RUC del contribuyente son obligatorios.");
-            if (string.IsNullOrWhiteSpace(datos.NombreRepresentante))
-                throw new InvalidOperationException("Ingrese el nombre del representante legal antes de generar el certificado.");
+            var faltantes = new List<string>();
+            if (string.IsNullOrWhiteSpace(datos.RazonSocial)) faltantes.Add("Razón social");
+            if (string.IsNullOrWhiteSpace(datos.Ruc)) faltantes.Add("RUC / identificación");
+            if (string.IsNullOrWhiteSpace(datos.NombreRepresentante)) faltantes.Add("Nombre del representante legal");
+            if (string.IsNullOrWhiteSpace(datos.Ciudad)) faltantes.Add("Ciudad / localidad en la dirección registrada");
+            if (faltantes.Count > 0)
+                throw new InvalidOperationException("No se puede generar el certificado porque faltan datos en la ficha del cliente: " + string.Join(", ", faltantes) + ". Actualice la ficha en Clientes o Cliente 360.");
 
-            string ciudad = string.IsNullOrWhiteSpace(datos.Ciudad) ? "Quito" : datos.Ciudad.Trim();
+            string ciudad = datos.Ciudad.Trim();
             string cargo = string.IsNullOrWhiteSpace(datos.CargoRepresentante) ? "Representante Legal" : datos.CargoRepresentante.Trim();
             string rep = datos.NombreRepresentante.Trim();
             string empresa = datos.RazonSocial.Trim();
@@ -311,6 +402,7 @@ namespace AspxMvc.GestionTributaria
                     {
                         LimpiarCamposMergeYReemplazar(p, rep, empresa, empresaConRuc, cargo, fechaTexto);
                     }
+                    DesvincularCombinacionCorrespondencia(doc);
                     doc.MainDocumentPart.Document.Save();
                 }
                 return ms.ToArray();
@@ -534,6 +626,38 @@ namespace AspxMvc.GestionTributaria
                 r.AppendChild(new Text(nuevoTexto) { Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve });
                 p.AppendChild(r);
             }
+        }
+
+        internal static void DesvincularCombinacionCorrespondencia(WordprocessingDocument doc)
+        {
+            if (doc == null || doc.MainDocumentPart == null) return;
+
+            var settingsPart = doc.MainDocumentPart.DocumentSettingsPart;
+            if (settingsPart != null)
+            {
+                if (settingsPart.Settings != null)
+                {
+                    foreach (var mm in settingsPart.Settings.Elements<MailMerge>().ToList())
+                        mm.Remove();
+                    settingsPart.Settings.Save();
+                }
+
+                var extRels = settingsPart.ExternalRelationships
+                    .Where(r => r.RelationshipType != null &&
+                                r.RelationshipType.IndexOf("mailMerge", StringComparison.OrdinalIgnoreCase) >= 0)
+                    .Select(r => r.Id)
+                    .ToList();
+                foreach (string relId in extRels)
+                    settingsPart.DeleteExternalRelationship(relId);
+            }
+
+            var mainExtRels = doc.MainDocumentPart.ExternalRelationships
+                .Where(r => r.RelationshipType != null &&
+                            r.RelationshipType.IndexOf("mailMerge", StringComparison.OrdinalIgnoreCase) >= 0)
+                .Select(r => r.Id)
+                .ToList();
+            foreach (string relId in mainExtRels)
+                doc.MainDocumentPart.DeleteExternalRelationship(relId);
         }
 
         private static void AsegurarMerge(ExcelWorksheet ws, string range)
