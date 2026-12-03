@@ -3180,7 +3180,7 @@ VALUES(@orden,@anio,@mes,@rubro,@dec,@sri,@mayor,@dm,@ds,@sm,@estado,@obs,@valid
 
             var definiciones = new[]
             {
-                new { Id = 1, Tipo = "LISTADO_OFICIAL_SRI", Descripcion = "Listado Oficial de Retenciones SRI (Excel)", Nombre = string.Format("Listado_Oficial_Retenciones_SRI_Orden_{0}.xlsx", targetId), Formato = "XLSX" },
+                new { Id = 1, Tipo = "LISTADO_OFICIAL_SRI", Descripcion = "Listado Oficial de Retenciones SRI", Nombre = "Listado Oficial de Retenciones SRI.xlsx", Formato = "XLSX" },
                 new { Id = 2, Tipo = "LISTADO_DELIMITADO_CSV", Descripcion = "Listado Retenciones Delimitado (CSV UTF-8 BOM)", Nombre = string.Format("Listado_Oficial_Retenciones_SRI_Orden_{0}.csv", targetId), Formato = "CSV" },
                 new { Id = 3, Tipo = "REPORTE_CONSOLIDADO", Descripcion = "Reporte Consolidado Integral (8 Hojas Metodológicas)", Nombre = string.Format("Reporte_Consolidado_Arrastre_IVA_Orden_{0}.xlsx", targetId), Formato = "XLSX" },
                 new { Id = 4, Tipo = "MAYORES_CONTABLES", Descripcion = "Libros Mayores Contables de Cuentas de IVA", Nombre = string.Format("Mayores_Contables_IVA_Orden_{0}.xlsx", targetId), Formato = "XLSX" },
@@ -3226,6 +3226,210 @@ VALUES(@orden,@anio,@mes,@rubro,@dec,@sri,@mayor,@dm,@ds,@sm,@estado,@obs,@valid
             }
 
             return lista;
+        }
+
+        public ResultadoAprobacionMasivaDto AprobarTodoElegibles(
+            int ordenId,
+            int usuarioId,
+            out int yaAprobados,
+            out int omitidosNoElegibles,
+            out List<string> motivosOmitidos)
+        {
+            yaAprobados = 0;
+            omitidosNoElegibles = 0;
+            motivosOmitidos = new List<string>();
+            if (ordenId <= 0)
+                throw new ArgumentException("El OrdenId debe ser mayor a cero.");
+
+            ExigirAsesor(usuarioId);
+            var todos = ObtenerComprobantes(ordenId) ?? new List<ArrastreComprobanteDto>();
+            ArrastreIvaConciliacionService.ConciliarComprobantesIndividuales(todos);
+            foreach (var c in todos)
+                ArrastreIvaCalculatorService.EvaluarElegibilidadYCaducidad(c, DateTime.Today);
+
+            var elegiblesIds = new List<int>();
+            foreach (var c in todos)
+            {
+                if (c.EsAprobado)
+                {
+                    yaAprobados++;
+                    continue;
+                }
+                if (string.Equals(c.EstadoAprobacion, EstadoAprobacionComprobante.Rechazado, StringComparison.OrdinalIgnoreCase))
+                {
+                    omitidosNoElegibles++;
+                    continue;
+                }
+
+                string motivo;
+                if (ArrastreIvaConciliacionService.ValidarAprobacionMasiva(c, c.PeriodoFiscalAnio, c.PeriodoFiscalMes, out motivo))
+                {
+                    elegiblesIds.Add(c.Id);
+                }
+                else
+                {
+                    omitidosNoElegibles++;
+                    if (motivosOmitidos.Count < 8)
+                        motivosOmitidos.Add(string.Format("{0} ({1:D2}/{2}): {3}", c.NumeroComprobanteRetencionFormateado, c.PeriodoFiscalMes, c.PeriodoFiscalAnio, motivo));
+                }
+            }
+
+            if (elegiblesIds.Count == 0)
+                return new ResultadoAprobacionMasivaDto();
+
+            var res = AprobarComprobantesMasivo(ordenId, elegiblesIds, usuarioId, "Aprobación masiva (Aprobar Todo).");
+            if (res.Mensajes != null && res.Mensajes.Count > 0)
+                motivosOmitidos.AddRange(res.Mensajes.Take(5));
+            return res;
+        }
+
+        public int GuardarAvanceIncompletoRetenciones(
+            int ordenId,
+            int usuarioId,
+            IEnumerable<int> idsSeleccionados,
+            IDictionary<int, string> notasPendientes,
+            string mesesAbiertos)
+        {
+            if (ordenId <= 0) throw new ArgumentException("OrdenId inválido.");
+            if (!TablasDisponiblesEnBd()) return 0;
+
+            int usrId = usuarioId > 0 ? usuarioId : 54;
+            var comps = ObtenerComprobantes(ordenId) ?? new List<ArrastreComprobanteDto>();
+            var porId = comps.ToDictionary(c => c.Id);
+
+            var idsValidos = (idsSeleccionados ?? Enumerable.Empty<int>())
+                .Where(id => porId.ContainsKey(id)
+                    && !porId[id].EsAprobado
+                    && !string.Equals(porId[id].EstadoAprobacion, EstadoAprobacionComprobante.Rechazado, StringComparison.OrdinalIgnoreCase))
+                .Distinct()
+                .ToList();
+
+            int notasActualizadas = 0;
+            using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+            using (var tx = db.Database.BeginTransaction())
+            {
+                if (notasPendientes != null)
+                {
+                    foreach (var kv in notasPendientes)
+                    {
+                        if (string.IsNullOrWhiteSpace(kv.Value)) continue;
+                        ArrastreComprobanteDto comp;
+                        if (!porId.TryGetValue(kv.Key, out comp) || comp == null) continue;
+                        if (comp.EsAprobado || string.Equals(comp.EstadoAprobacion, EstadoAprobacionComprobante.Rechazado, StringComparison.OrdinalIgnoreCase))
+                            continue;
+
+                        string nota = kv.Value.Trim();
+                        if (nota.Length > 450) nota = nota.Substring(0, 450);
+                        if (string.Equals((comp.ObservacionesAuditoria ?? "").Trim(), nota, StringComparison.Ordinal))
+                            continue;
+
+                        db.Database.ExecuteSqlCommand(
+                            "UPDATE dbo.GTArrastreIvaComprobante SET ObservacionesAuditoria = @obs WHERE Id = @id AND OrdenId = @ordenId AND UPPER(ISNULL(EstadoAuditoria,'')) = 'PENDIENTE';",
+                            new SqlParameter("@obs", nota),
+                            new SqlParameter("@id", kv.Key),
+                            new SqlParameter("@ordenId", ordenId));
+                        notasActualizadas++;
+                    }
+                }
+
+                if (comps.Count > 0)
+                {
+                    int compAnchorId = comps[0].Id;
+                    string estadoAnchor = string.IsNullOrWhiteSpace(comps[0].EstadoAuditoria) ? "PENDIENTE" : comps[0].EstadoAuditoria.Trim();
+                    string loteKey = "BORRADOR_" + DateTime.UtcNow.Ticks.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    string idsCsv = string.Join(",", idsValidos);
+                    string mesesClean = (mesesAbiertos ?? "").Trim();
+                    if (mesesClean.Length > 180) mesesClean = mesesClean.Substring(0, 180);
+
+                    var fragmentos = new List<string>();
+                    string carga = "SEL:" + idsCsv + "|MES:" + mesesClean;
+                    for (int idx = 0; idx < carga.Length; idx += 450)
+                        fragmentos.Add(carga.Substring(idx, Math.Min(450, carga.Length - idx)));
+                    if (fragmentos.Count == 0) fragmentos.Add("SEL:|MES:" + mesesClean);
+
+                    foreach (string frag in fragmentos)
+                    {
+                        db.Database.ExecuteSqlCommand(@"
+                            INSERT INTO dbo.GTArrastreIvaMovimientoComprobante (
+                                ComprobanteId, OrdenId, FechaMovimiento, UsuarioId, TipoMovimiento,
+                                MontoMovimiento, SaldoDisponibleResultante, EstadoAnterior, EstadoNuevo,
+                                TipoDocumentoSustento, NumeroDocumentoSustento, ExpedienteDocumentoId, Observaciones
+                            ) VALUES (
+                                @compId, @ordenId, GETDATE(), @usr, 'AVANCE_BORRADOR',
+                                0, 0, @estAnt, @estNvo,
+                                'BORRADOR_HOJA4', @lote, NULL, @obs
+                            );",
+                            new SqlParameter("@compId", compAnchorId),
+                            new SqlParameter("@ordenId", ordenId),
+                            new SqlParameter("@usr", usrId),
+                            new SqlParameter("@estAnt", estadoAnchor),
+                            new SqlParameter("@estNvo", estadoAnchor),
+                            new SqlParameter("@lote", loteKey),
+                            new SqlParameter("@obs", frag));
+                    }
+                }
+
+                tx.Commit();
+            }
+
+            return idsValidos.Count + notasActualizadas;
+        }
+
+        public void ObtenerAvanceIncompletoRetenciones(
+            int ordenId,
+            out HashSet<int> idsSeleccionados,
+            out HashSet<string> mesesAbiertos)
+        {
+            idsSeleccionados = new HashSet<int>();
+            mesesAbiertos = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            if (ordenId <= 0 || !TablasDisponiblesEnBd()) return;
+
+            try
+            {
+                using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+                {
+                    string ultimoLote = db.Database.SqlQuery<string>(@"
+                        SELECT TOP (1) NumeroDocumentoSustento
+                        FROM dbo.GTArrastreIvaMovimientoComprobante WITH (NOLOCK)
+                        WHERE OrdenId = @ordenId AND TipoMovimiento = 'AVANCE_BORRADOR'
+                        ORDER BY FechaMovimiento DESC, Id DESC;",
+                        new SqlParameter("@ordenId", ordenId)).FirstOrDefault();
+
+                    if (string.IsNullOrWhiteSpace(ultimoLote)) return;
+
+                    var fragmentos = db.Database.SqlQuery<string>(@"
+                        SELECT Observaciones
+                        FROM dbo.GTArrastreIvaMovimientoComprobante WITH (NOLOCK)
+                        WHERE OrdenId = @ordenId AND TipoMovimiento = 'AVANCE_BORRADOR' AND NumeroDocumentoSustento = @lote
+                        ORDER BY Id ASC;",
+                        new SqlParameter("@ordenId", ordenId),
+                        new SqlParameter("@lote", ultimoLote)).ToList();
+
+                    string completo = string.Concat(fragmentos.Select(f => f ?? ""));
+                    if (string.IsNullOrWhiteSpace(completo)) return;
+
+                    string selPart = "";
+                    string mesPart = "";
+                    foreach (var seg in completo.Split('|'))
+                    {
+                        if (seg.StartsWith("SEL:", StringComparison.OrdinalIgnoreCase)) selPart = seg.Substring(4);
+                        else if (seg.StartsWith("MES:", StringComparison.OrdinalIgnoreCase)) mesPart = seg.Substring(4);
+                    }
+
+                    foreach (var s in selPart.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries))
+                    {
+                        int idVal;
+                        if (int.TryParse(s.Trim(), out idVal) && idVal > 0) idsSeleccionados.Add(idVal);
+                    }
+                    foreach (var m in mesPart.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries))
+                    {
+                        if (!string.IsNullOrWhiteSpace(m)) mesesAbiertos.Add(m.Trim());
+                    }
+                }
+            }
+            catch
+            {
+            }
         }
 
         #endregion

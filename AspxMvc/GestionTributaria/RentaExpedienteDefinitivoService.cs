@@ -154,15 +154,45 @@ namespace AspxMvc.GestionTributaria
             return dto;
         }
 
+        private static readonly Dictionary<string, string> NombresNaturalesSri = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            { "CERTIFICADO_DOC", "Certificado de documentación" },
+            { "CERTIFICADO_DOC_FIRMADO", "Certificado de documentación firmado" },
+            { "CERT_BANCARIA", "Certificación bancaria" },
+            { "NOMBRAMIENTO_REP_LEGAL", "Nombramiento del representante legal" },
+            { "PODER_REPRESENTACION", "Poder de representación" },
+            { "MAYOR_RETENCIONES_IR", "Mayor de retenciones de Impuesto a la Renta" },
+            { "MAYOR_CREDITO_ANT", "Mayor de crédito tributario de años anteriores" },
+            { "ESTADO_SITUACION", "Estado de situación financiera" },
+            { "ESTADO_RESULTADOS", "Estado de resultados" },
+            { "ASIENTO_COMPENSACION", "Asientos de compensación" },
+            { "PLAN_CUENTAS", "Plan de cuentas" },
+            { "COMPROBANTES_RETENCION", "Detalle de comprobantes de retención" },
+            { "MAYOR_ISD", "Mayor de retenciones de ISD" },
+            { "COMPROBANTES_ISD", "Comprobantes de retención de ISD" },
+            { "CARTA_EXPLICATIVA_CREDITO", "Carta explicativa de crédito tributario de años anteriores" },
+            { "SOPORTES_CREDITO_ARRASTRE", "Comprobantes de respaldo de créditos tributarios arrastrados" },
+            { "ESCRITO_INICIAL_RENTA", "Escrito inicial de reclamo de Impuesto a la Renta" },
+            { "ESCRITO_INICIAL_FIRMADO", "Escrito inicial de reclamo de Impuesto a la Renta firmado" },
+            { "CARTA_CD", "Carta CD de certificación de documentación digital" },
+            { "CARTA_CD_SRI", "Carta CD de certificación de documentación digital" },
+            { "LISTADO_MD5", "Listado de documentos digitales y códigos MD5" },
+            { "LISTADO_MD5_EXCEL", "Listado de documentos digitales y códigos MD5" }
+        };
+
         public static string FormatearNombreSri(string ruc, string codigoTipo, int anioFiscal, DateTime fechaRef, string nombreOriginal)
         {
-            string rucClean = Regex.Replace(ruc ?? string.Empty, "[^0-9]", "");
-            if (string.IsNullOrEmpty(rucClean)) rucClean = "CONTRIBUYENTE";
-            string tipoLimpio = Regex.Replace(codigoTipo ?? "DOC", "[^A-Za-z0-9]", "");
-            int anio = anioFiscal > 0 ? anioFiscal : fechaRef.Year;
-            string mes = fechaRef.Month.ToString("00", CultureInfo.InvariantCulture);
+            string clave = (codigoTipo ?? string.Empty).Trim();
+            string nombreBase;
+            if (!NombresNaturalesSri.TryGetValue(clave, out nombreBase))
+            {
+                nombreBase = Regex.Replace(clave.Replace("_", " "), @"\s+", " ").Trim();
+                if (string.IsNullOrEmpty(nombreBase)) nombreBase = "Documento del expediente";
+            }
+            string sufijoAnio = anioFiscal > 0 ? " " + anioFiscal.ToString(CultureInfo.InvariantCulture) : string.Empty;
             string ext = (Path.GetExtension(nombreOriginal ?? ".pdf") ?? ".pdf").ToLowerInvariant();
-            return string.Format(CultureInfo.InvariantCulture, "{0}_{1}_{2}_{3}{4}", rucClean, tipoLimpio, anio, mes, ext);
+            if (string.IsNullOrEmpty(ext)) ext = ".pdf";
+            return nombreBase + sufijoAnio + ext;
         }
 
         public static ControlIntegridadResumenDto ObtenerControlIntegridad(ContextoOrdenRentaFlujoDto ctx, string raizAplicacion = null)

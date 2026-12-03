@@ -680,27 +680,47 @@ namespace AspxMvc.GestionTributaria
                     .ToList();
 
                 var periodosVenta = ObtenerPeriodosFiscalesVentaActual();
+                HashSet<int> idsSelGuardados;
+                HashSet<string> mesesAbiertosGuardados;
+                ObtenerEstadoSeleccion41(targetId, out idsSelGuardados, out mesesAbiertosGuardados);
+                _idsSeleccionadosRender41 = idsSelGuardados;
+
                 if (compsOperativos.Count > 0 || periodosVenta.Count > 0)
                 {
                     if (pnlSinComprobantes != null) pnlSinComprobantes.Visible = (compsOperativos.Count == 0 && compsRechazados.Count == 0);
+                    var gruposMes = AgruparRetencionesOperativasPorMes(
+                        periodosVenta, compsOperativos, _resultadosPorMesCarga, mesesAbiertosGuardados, compsRechazados);
+
+                    if (litTotalElegiblesGlobal41 != null)
+                        litTotalElegiblesGlobal41.Text = gruposMes.Sum(g => g.CantidadAprobables).ToString(CultureInfo.InvariantCulture);
+
                     if (rptComprobantesPorMes != null)
                     {
                         rptComprobantesPorMes.Visible = true;
-                        rptComprobantesPorMes.DataSource = AgruparRetencionesOperativasPorMes(periodosVenta, compsOperativos);
+                        rptComprobantesPorMes.DataSource = gruposMes;
                         rptComprobantesPorMes.DataBind();
                     }
                 }
                 else
                 {
                     if (pnlSinComprobantes != null) pnlSinComprobantes.Visible = true;
+                    if (litTotalElegiblesGlobal41 != null) litTotalElegiblesGlobal41.Text = "0";
                     if (rptComprobantesPorMes != null)
                     {
                         rptComprobantesPorMes.Visible = false;
                     }
                 }
 
+                // Sincronizar hidden field únicamente con IDs aún pendientes
+                var idsPendientesActivos = new HashSet<int>(compsOperativos.Where(c => !c.EsAprobado).Select(c => c.Id));
+                if (hdnIdsSeleccionados41 != null)
+                {
+                    var filtrados = (_idsSeleccionadosRender41 ?? new HashSet<int>()).Where(id => idsPendientesActivos.Contains(id)).ToList();
+                    hdnIdsSeleccionados41.Value = string.Join(",", filtrados);
+                    Session["Arrastre41_Seleccion_" + targetId] = new HashSet<int>(filtrados);
+                }
+
                 CargarHistorialRechazados(repo, targetId, compsRechazados);
-                CargarCargaMensualRetenciones(compsOperativos);
 
                 // 3. Resumen y conciliación tripartita (XML vs SRI vs Formulario 104)
                 var conciliacionService = new ArrastreIvaConciliacionService();
@@ -921,6 +941,8 @@ namespace AspxMvc.GestionTributaria
             }
         }
 
+        private HashSet<int> _idsSeleccionadosRender41;
+
         public class RetencionMensualGrupoItem
         {
             public int Anio { get; set; }
@@ -928,8 +950,12 @@ namespace AspxMvc.GestionTributaria
             public string ClavePeriodo { get; set; }
             public string NombreMes { get; set; }
             public int CantidadComprobantes { get; set; }
+            public int CantidadPendientes { get; set; }
+            public int CantidadAprobados { get; set; }
             public int CantidadAprobables { get; set; }
+            public int CantidadObservadosRechazados { get; set; }
             public decimal TotalRetenido { get; set; }
+            public string ResultadoCargaHtml { get; set; }
             public bool AbrirDetalle { get; set; }
             public List<ArrastreComprobanteDto> Comprobantes { get; set; }
         }
@@ -952,10 +978,16 @@ namespace AspxMvc.GestionTributaria
 
         public static List<RetencionMensualGrupoItem> AgruparRetencionesOperativasPorMes(
             List<PeriodoCargaMensualItem> periodosVenta,
-            List<ArrastreComprobanteDto> comprobantes)
+            List<ArrastreComprobanteDto> comprobantes,
+            Dictionary<string, List<string>> resultadosPorMesCarga = null,
+            HashSet<string> mesesAbiertosGuardados = null,
+            List<ArrastreComprobanteDto> comprobantesRechazados = null)
         {
             var activos = (comprobantes ?? new List<ArrastreComprobanteDto>())
                 .Where(c => c != null && !string.Equals(c.EstadoAprobacion, EstadoAprobacionComprobante.Rechazado, StringComparison.OrdinalIgnoreCase))
+                .ToList();
+            var rechazados = (comprobantesRechazados ?? new List<ArrastreComprobanteDto>())
+                .Where(c => c != null)
                 .ToList();
 
             var periodosDatos = activos
@@ -972,6 +1004,25 @@ namespace AspxMvc.GestionTributaria
                     .OrderBy(c => c.FechaEmisionRetencion)
                     .ThenBy(c => c.Id)
                     .ToList();
+                int rechMes = rechazados.Count(c => c.PeriodoFiscalAnio == b.Anio && c.PeriodoFiscalMes == b.Mes);
+                int aprobadosMes = delMes.Count(x => x.EsAprobado);
+                int pendientesMes = delMes.Count(x => !x.EsAprobado);
+                int obsRechMes = rechMes + delMes.Count(x => !x.EsAprobado
+                    && !ArrastreIvaConciliacionService.ValidarAprobacionMasiva(x, b.Anio, b.Mes, out _));
+
+                string htmlCarga = "";
+                List<string> msgs = null;
+                bool tieneResultadoCarga = resultadosPorMesCarga != null
+                    && resultadosPorMesCarga.TryGetValue(b.ClavePeriodo, out msgs)
+                    && msgs != null && msgs.Count > 0;
+                if (tieneResultadoCarga)
+                {
+                    htmlCarga = "<ul style='margin:4px 0 0 16px; padding:0;'>" +
+                        string.Join("", msgs.Select(x => "<li>" + x + "</li>")) +
+                        "</ul>";
+                }
+
+                bool abrirPorUsuario = mesesAbiertosGuardados != null && mesesAbiertosGuardados.Contains(b.ClavePeriodo);
 
                 resultado.Add(new RetencionMensualGrupoItem
                 {
@@ -980,9 +1031,13 @@ namespace AspxMvc.GestionTributaria
                     ClavePeriodo = b.ClavePeriodo,
                     NombreMes = b.NombreMes,
                     CantidadComprobantes = delMes.Count,
+                    CantidadPendientes = pendientesMes,
+                    CantidadAprobados = aprobadosMes,
                     CantidadAprobables = delMes.Count(x => ArrastreIvaConciliacionService.ValidarAprobacionMasiva(x, b.Anio, b.Mes, out _)),
+                    CantidadObservadosRechazados = obsRechMes,
                     TotalRetenido = delMes.Sum(x => x.ValorRetenidoTotal),
-                    AbrirDetalle = delMes.Count > 0,
+                    ResultadoCargaHtml = htmlCarga,
+                    AbrirDetalle = delMes.Count > 0 || tieneResultadoCarga || abrirPorUsuario,
                     Comprobantes = delMes
                 });
             }
@@ -999,14 +1054,52 @@ namespace AspxMvc.GestionTributaria
                     ClavePeriodo = "SIN-PERIODO",
                     NombreMes = "SIN PERÍODO FISCAL ASIGNADO",
                     CantidadComprobantes = sinPeriodo.Count,
+                    CantidadPendientes = sinPeriodo.Count(x => !x.EsAprobado),
+                    CantidadAprobados = sinPeriodo.Count(x => x.EsAprobado),
                     CantidadAprobables = 0,
+                    CantidadObservadosRechazados = sinPeriodo.Count,
                     TotalRetenido = sinPeriodo.Sum(x => x.ValorRetenidoTotal),
+                    ResultadoCargaHtml = "",
                     AbrirDetalle = true,
                     Comprobantes = sinPeriodo
                 });
             }
 
             return resultado;
+        }
+
+        private void ObtenerEstadoSeleccion41(int ordenId, out HashSet<int> idsSel, out HashSet<string> mesesAbiertos)
+        {
+            idsSel = new HashSet<int>();
+            mesesAbiertos = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+            if (hdnIdsSeleccionados41 != null && !string.IsNullOrWhiteSpace(hdnIdsSeleccionados41.Value))
+            {
+                foreach (var p in hdnIdsSeleccionados41.Value.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries))
+                {
+                    int v;
+                    if (int.TryParse(p.Trim(), out v) && v > 0) idsSel.Add(v);
+                }
+            }
+            else if (!IsPostBack && Session != null && Session["Arrastre41_Seleccion_" + ordenId] is HashSet<int> sessSel)
+            {
+                idsSel = new HashSet<int>(sessSel);
+            }
+
+            if (hdnMesesAbiertos41 != null && !string.IsNullOrWhiteSpace(hdnMesesAbiertos41.Value))
+            {
+                foreach (var m in hdnMesesAbiertos41.Value.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries))
+                {
+                    if (!string.IsNullOrWhiteSpace(m)) mesesAbiertos.Add(m.Trim());
+                }
+            }
+
+            if (idsSel.Count == 0 && !IsPostBack)
+            {
+                new ArrastreIvaRepository().ObtenerAvanceIncompletoRetenciones(ordenId, out HashSet<int> bdIds, out HashSet<string> bdMeses);
+                if (bdIds.Count > 0) idsSel = bdIds;
+                if (mesesAbiertos.Count == 0 && bdMeses.Count > 0) mesesAbiertos = bdMeses;
+            }
         }
 
         private void CargarHistorialRechazados(ArrastreIvaRepository repo, int ordenId, List<ArrastreComprobanteDto> compsRechazados)
@@ -1069,40 +1162,6 @@ namespace AspxMvc.GestionTributaria
             sb.Append("</tbody></table></div></details>");
             litHistorialRechazados.Text = sb.ToString();
             pnlHistorialRechazados.Visible = true;
-        }
-
-        private void CargarCargaMensualRetenciones(List<ArrastreComprobanteDto> comps)
-        {
-            if (rptCargaMensualRetenciones == null) return;
-            var meses = ObtenerPeriodosFiscalesVentaActual();
-            var listaComps = comps ?? new List<ArrastreComprobanteDto>();
-
-            foreach (var m in meses)
-            {
-                var delMes = listaComps.Where(c =>
-                {
-                    int anioComp = c.PeriodoFiscalAnio > 0 ? c.PeriodoFiscalAnio : (c.FechaEmisionRetencion > DateTime.MinValue ? c.FechaEmisionRetencion.Year : 0);
-                    int mesComp = (c.PeriodoFiscalMes >= 1 && c.PeriodoFiscalMes <= 12) ? c.PeriodoFiscalMes : (c.FechaEmisionRetencion > DateTime.MinValue ? c.FechaEmisionRetencion.Month : 0);
-                    return anioComp == m.Anio && mesComp == m.Mes;
-                }).ToList();
-                m.CantidadCargados = delMes.Count;
-                m.TotalRetenido = delMes.Sum(c => c.ValorRetenidoTotal);
-
-                if (_resultadosPorMesCarga != null && _resultadosPorMesCarga.TryGetValue(m.ClavePeriodo, out List<string> msgs) && msgs != null && msgs.Count > 0)
-                {
-                    m.AbrirDetalle = true;
-                    m.ResultadoHtml = "<ul style='margin:4px 0 0 16px; padding:0;'>" +
-                        string.Join("", msgs.Select(x => "<li>" + x + "</li>")) +
-                        "</ul>";
-                }
-                else
-                {
-                    m.ResultadoHtml = "";
-                }
-            }
-
-            rptCargaMensualRetenciones.DataSource = meses;
-            rptCargaMensualRetenciones.DataBind();
         }
 
         protected void btnProcesarCargaMensual_Click(object sender, EventArgs e)
@@ -1488,7 +1547,7 @@ namespace AspxMvc.GestionTributaria
                 int targetId = TargetOrdenId;
                 if (targetId <= 0)
                 {
-                    MostrarError("El trámite actual (Venta #" + VentaId + ") no cuenta con una Orden de Devolución asociada en GTORDENESDEVOLUCIONES. Se requiere una Orden para registrar comprobantes.");
+                    MostrarMensajeRevisionComprobantes("El trámite actual (Venta #" + VentaId + ") no cuenta con una Orden de Devolución asociada en GTORDENESDEVOLUCIONES. Se requiere una Orden para registrar comprobantes.", Color.FromArgb(185, 28, 28), true);
                     return;
                 }
 
@@ -1612,7 +1671,7 @@ namespace AspxMvc.GestionTributaria
                 int targetId = TargetOrdenId;
                 if (targetId <= 0)
                 {
-                    MostrarError("El trámite actual (Venta #" + VentaId + ") no cuenta con una Orden de Devolución asociada en GTORDENESDEVOLUCIONES. Se requiere una Orden para registrar comprobantes.");
+                    MostrarMensajeRevisionComprobantes("El trámite actual (Venta #" + VentaId + ") no cuenta con una Orden de Devolución asociada en GTORDENESDEVOLUCIONES. Se requiere una Orden para registrar comprobantes.", Color.FromArgb(185, 28, 28), true);
                     return;
                 }
 
@@ -1679,7 +1738,7 @@ namespace AspxMvc.GestionTributaria
                 int targetId = TargetOrdenId;
                 if (targetId <= 0)
                 {
-                    MostrarError("Se requiere una orden válida para ejecutar el cotejo multi-fuente.");
+                    MostrarMensajeRevisionComprobantes("Se requiere una orden válida para ejecutar el cotejo multi-fuente.", Color.FromArgb(185, 28, 28), true);
                     return;
                 }
 
@@ -1690,14 +1749,17 @@ namespace AspxMvc.GestionTributaria
                 var comps = repo.ObtenerComprobantes(targetId);
 
                 var res = conciliacionService.ConciliarMultiFuente(targetId, periodos, comps, usuarioId);
-                MostrarExito(string.Format("Cotejo tripartito completado: {0} conciliados plenamente, {1} con diferencias de valor, {2} sin respaldo XML, {3} no incluidos en listado SRI.",
-                    res.TotalConciliados, res.TotalConDiferencias, res.TotalSinRespaldo, res.TotalNoIncluidosListado));
+                MostrarMensajeRevisionComprobantes(
+                    string.Format("Cotejo tripartito completado: {0} conciliados plenamente, {1} con diferencias de valor, {2} sin respaldo XML, {3} no incluidos en listado SRI.",
+                        res.TotalConciliados, res.TotalConDiferencias, res.TotalSinRespaldo, res.TotalNoIncluidosListado),
+                    Color.FromArgb(22, 101, 52),
+                    false);
 
                 CargarComprobantes();
             }
             catch (Exception ex)
             {
-                MostrarError("Error al ejecutar cotejo tripartito: " + ex.Message);
+                MostrarMensajeRevisionComprobantes("Error al ejecutar cotejo tripartito: " + ex.Message, Color.FromArgb(185, 28, 28), true);
             }
         }
 
@@ -1712,20 +1774,20 @@ namespace AspxMvc.GestionTributaria
 
                 if (string.IsNullOrEmpty(ruc) || ruc.Length != 13)
                 {
-                    MostrarError("El RUC del emisor debe tener exactamente 13 dígitos.");
+                    MostrarMensajeRevisionComprobantes("El RUC del emisor debe tener exactamente 13 dígitos.", Color.FromArgb(185, 28, 28), true);
                     return;
                 }
 
                 if (string.IsNullOrEmpty(razon))
                 {
-                    MostrarError("Ingrese la razón social o nombre del emisor.");
+                    MostrarMensajeRevisionComprobantes("Ingrese la razón social o nombre del emisor.", Color.FromArgb(185, 28, 28), true);
                     return;
                 }
 
                 DateTime fechaEmision;
                 if (!DateTime.TryParseExact((txtManFecha.Text ?? "").Trim(), new[] { "dd/MM/yyyy", "yyyy-MM-dd", "d/M/yyyy" }, CultureInfo.InvariantCulture, DateTimeStyles.None, out fechaEmision))
                 {
-                    MostrarError("Formato de fecha de emisión inválido. Utilice dd/MM/yyyy.");
+                    MostrarMensajeRevisionComprobantes("Formato de fecha de emisión inválido. Utilice dd/MM/yyyy.", Color.FromArgb(185, 28, 28), true);
                     return;
                 }
 
@@ -1744,7 +1806,7 @@ namespace AspxMvc.GestionTributaria
                 int targetId = TargetOrdenId;
                 if (targetId <= 0)
                 {
-                    MostrarError("El trámite actual (Venta #" + VentaId + ") no cuenta con una Orden de Devolución asociada en GTORDENESDEVOLUCIONES. Se requiere una Orden para registrar comprobantes.");
+                    MostrarMensajeRevisionComprobantes("El trámite actual (Venta #" + VentaId + ") no cuenta con una Orden de Devolución asociada en GTORDENESDEVOLUCIONES. Se requiere una Orden para registrar comprobantes.", Color.FromArgb(185, 28, 28), true);
                     return;
                 }
                 int usuarioId = ObtenerUsuarioActualId();
@@ -1788,7 +1850,7 @@ namespace AspxMvc.GestionTributaria
                 var repo = new ArrastreIvaRepository();
                 repo.AgregarComprobante(targetId, comp, usuarioId);
 
-                MostrarExito("Comprobante físico agregado exitosamente a la auditoría.");
+                MostrarMensajeRevisionComprobantes("Comprobante físico agregado exitosamente a la auditoría.", Color.FromArgb(22, 101, 52), false);
                 txtManRuc.Text = "";
                 txtManRazon.Text = "";
                 txtManRetencion.Text = "";
@@ -1801,7 +1863,7 @@ namespace AspxMvc.GestionTributaria
             }
             catch (Exception ex)
             {
-                MostrarError("Error al registrar comprobante manual: " + ex.Message);
+                MostrarMensajeRevisionComprobantes("Error al registrar comprobante manual: " + ex.Message, Color.FromArgb(185, 28, 28), true);
             }
         }
 
@@ -1845,28 +1907,20 @@ namespace AspxMvc.GestionTributaria
                 if (lblMensajeCargaXml != null) lblMensajeCargaXml.Text = string.Empty;
                 if (lblMensajeCargaPdf != null) lblMensajeCargaPdf.Text = string.Empty;
 
+                if (hdnIdsSeleccionados41 != null) hdnIdsSeleccionados41.Value = string.Empty;
+                if (Session != null) Session["Arrastre41_Seleccion_" + targetId] = new HashSet<int>();
+
                 string msg = retirados > 0
                     ? string.Format("Limpieza completada: se retiraron {0} comprobante(s) pendiente(s) sin auditar de la carga activa. Los registros históricos aprobados o rechazados se conservan intactos.", retirados)
                     : "Sección de retenciones limpiada. No existían comprobantes pendientes sin auditar por retirar; los registros históricos se conservan intactos.";
 
-                if (lblMensajeRevisionComprobantes != null)
-                {
-                    lblMensajeRevisionComprobantes.Text = Server.HtmlEncode(msg);
-                    lblMensajeRevisionComprobantes.ForeColor = Color.FromArgb(22, 101, 52);
-                }
-
-                MostrarExito(msg);
+                MostrarMensajeRevisionComprobantes(msg, Color.FromArgb(22, 101, 52), false);
                 CargarComprobantes();
                 ActualizarEstadoEtapas(targetId, AplicaCriterioContable);
             }
             catch (Exception ex)
             {
-                if (lblMensajeRevisionComprobantes != null)
-                {
-                    lblMensajeRevisionComprobantes.Text = Server.HtmlEncode(ex.Message);
-                    lblMensajeRevisionComprobantes.ForeColor = Color.FromArgb(185, 28, 28);
-                }
-                MostrarError("Error al limpiar la sección de retenciones: " + ex.Message);
+                MostrarMensajeRevisionComprobantes("Error al limpiar la sección de retenciones: " + ex.Message, Color.FromArgb(185, 28, 28), true);
             }
         }
 
@@ -1884,6 +1938,163 @@ namespace AspxMvc.GestionTributaria
             }
             if (esErrorTop) MostrarError(mensaje);
             else MostrarExito(mensaje);
+        }
+
+        protected void rptComprobantesPorMes_ItemDataBound(object sender, RepeaterItemEventArgs e)
+        {
+            // Reservado para extensibilidad de bloques mensuales unificados.
+        }
+
+        protected void rptComprobantesMes_ItemDataBound(object sender, RepeaterItemEventArgs e)
+        {
+            if (e.Item.ItemType != ListItemType.Item && e.Item.ItemType != ListItemType.AlternatingItem) return;
+            var comp = e.Item.DataItem as ArrastreComprobanteDto;
+            if (comp == null) return;
+
+            var chk = e.Item.FindControl("chkSeleccionarComprobante") as CheckBox;
+            if (chk != null && _idsSeleccionadosRender41 != null && !comp.EsAprobado
+                && !string.Equals(comp.EstadoAprobacion, EstadoAprobacionComprobante.Rechazado, StringComparison.OrdinalIgnoreCase))
+            {
+                chk.Checked = _idsSeleccionadosRender41.Contains(comp.Id);
+            }
+
+            var txtJust = e.Item.FindControl("txtJustificacionComprobante") as TextBox;
+            if (txtJust != null && string.IsNullOrWhiteSpace(txtJust.Text)
+                && !comp.EsAprobado
+                && !string.Equals(comp.EstadoAprobacion, EstadoAprobacionComprobante.Rechazado, StringComparison.OrdinalIgnoreCase)
+                && !string.IsNullOrWhiteSpace(comp.ObservacionesAuditoria)
+                && !comp.ObservacionesAuditoria.StartsWith("Doc.Modif.SRI:", StringComparison.OrdinalIgnoreCase))
+            {
+                txtJust.Text = comp.ObservacionesAuditoria;
+            }
+        }
+
+        private List<int> RecolectarIdsSeleccionadosDesdeControles(out Dictionary<int, string> notasPorId)
+        {
+            notasPorId = new Dictionary<int, string>();
+            var ids = new HashSet<int>();
+            var idsRenderizados = new HashSet<int>();
+
+            if (rptComprobantesPorMes != null)
+            {
+                foreach (RepeaterItem itemMes in rptComprobantesPorMes.Items)
+                {
+                    var rptMes = itemMes.FindControl("rptComprobantesMes") as Repeater;
+                    if (rptMes == null) continue;
+                    foreach (RepeaterItem fila in rptMes.Items)
+                    {
+                        var hdn = fila.FindControl("hdnComprobanteId") as HiddenField;
+                        int compId;
+                        if (hdn == null || !int.TryParse(hdn.Value, out compId) || compId <= 0) continue;
+
+                        idsRenderizados.Add(compId);
+                        var chk = fila.FindControl("chkSeleccionarComprobante") as CheckBox;
+                        if (chk != null && chk.Checked) ids.Add(compId);
+
+                        var txt = fila.FindControl("txtJustificacionComprobante") as TextBox;
+                        if (txt != null && !string.IsNullOrWhiteSpace(txt.Text))
+                            notasPorId[compId] = txt.Text.Trim();
+                    }
+                }
+            }
+
+            if (hdnIdsSeleccionados41 != null && !string.IsNullOrWhiteSpace(hdnIdsSeleccionados41.Value))
+            {
+                foreach (var p in hdnIdsSeleccionados41.Value.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries))
+                {
+                    int v;
+                    if (int.TryParse(p.Trim(), out v) && v > 0 && !idsRenderizados.Contains(v)) ids.Add(v);
+                }
+            }
+
+            return ids.ToList();
+        }
+
+        protected void btnAprobarTodo_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                int targetId = TargetOrdenId;
+                if (targetId <= 0)
+                {
+                    MostrarMensajeRevisionComprobantes("El trámite actual no cuenta con una Orden de Devolución válida.", Color.FromArgb(185, 28, 28));
+                    return;
+                }
+
+                int usuarioId = ObtenerUsuarioAsesorId();
+                var repo = new ArrastreIvaRepository();
+                int yaAprobados, omitidos;
+                List<string> motivos;
+                var res = repo.AprobarTodoElegibles(targetId, usuarioId, out yaAprobados, out omitidos, out motivos);
+
+                int errores = Math.Max(0, res.TotalSeleccionados - res.Aprobados - res.OmitidosPorDuplicado - res.OmitidosPorDiferencia - res.OmitidosOtros);
+                int totalOmitidos = yaAprobados + omitidos + res.OmitidosPorDuplicado + res.OmitidosPorDiferencia + res.OmitidosOtros;
+                string detalleMotivos = motivos != null && motivos.Count > 0
+                    ? " Motivos de exclusión/error: " + string.Join(" | ", motivos.Take(4)) + (motivos.Count > 4 ? " (+" + (motivos.Count - 4) + " más)" : "")
+                    : "";
+
+                string msg = string.Format(
+                    "APROBAR TODO completado: {0} aprobado(s) | {1} omitido(s) ({2} ya aprobados conservados, {3} no elegibles/sin respaldo/observados) | {4} error(es).{5}",
+                    res.Aprobados,
+                    totalOmitidos,
+                    yaAprobados,
+                    omitidos + res.OmitidosPorDuplicado + res.OmitidosPorDiferencia + res.OmitidosOtros,
+                    errores,
+                    detalleMotivos);
+
+                Color color = res.Aprobados > 0
+                    ? Color.FromArgb(22, 101, 52)
+                    : (totalOmitidos > 0 ? Color.FromArgb(180, 83, 9) : Color.FromArgb(185, 28, 28));
+
+                if (hdnIdsSeleccionados41 != null) hdnIdsSeleccionados41.Value = string.Empty;
+                Session["Arrastre41_Seleccion_" + targetId] = new HashSet<int>();
+
+                MostrarMensajeRevisionComprobantes(msg, color, false);
+                CargarComprobantes();
+                ActualizarEstadoEtapas(targetId, AplicaCriterioContable);
+            }
+            catch (Exception ex)
+            {
+                MostrarMensajeRevisionComprobantes("Error en Aprobar Todo: " + ex.Message, Color.FromArgb(185, 28, 28));
+            }
+        }
+
+        protected void btnGuardarIncompleto_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                int targetId = TargetOrdenId;
+                if (targetId <= 0)
+                {
+                    MostrarMensajeRevisionComprobantes("El trámite actual no cuenta con una Orden de Devolución válida.", Color.FromArgb(185, 28, 28));
+                    return;
+                }
+
+                int usuarioId = ObtenerUsuarioActualId();
+                Dictionary<int, string> notas;
+                var idsSeleccionados = RecolectarIdsSeleccionadosDesdeControles(out notas);
+                string mesesAbiertos = hdnMesesAbiertos41 != null ? (hdnMesesAbiertos41.Value ?? "") : "";
+
+                var repo = new ArrastreIvaRepository();
+                repo.GuardarAvanceIncompletoRetenciones(targetId, usuarioId, idsSeleccionados, notas, mesesAbiertos);
+                Session["Arrastre41_Seleccion_" + targetId] = new HashSet<int>(idsSeleccionados);
+
+                var compsActuales = repo.ObtenerComprobantes(targetId) ?? new List<ArrastreComprobanteDto>();
+                int pendientesCount = compsActuales.Count(c => !c.EsAprobado && !string.Equals(c.EstadoAprobacion, EstadoAprobacionComprobante.Rechazado, StringComparison.OrdinalIgnoreCase));
+
+                string msg = string.Format(
+                    "Avance guardado (incompleto): se conservaron {0} comprobante(s) cargado(s), {1} selección(es) y observaciones vigentes. Permanecen {2} comprobante(s) pendiente(s) sin aprobar para continuar luego.",
+                    compsActuales.Count,
+                    idsSeleccionados.Count,
+                    pendientesCount);
+
+                MostrarMensajeRevisionComprobantes(msg, Color.FromArgb(3, 105, 161), false);
+                CargarComprobantes();
+            }
+            catch (Exception ex)
+            {
+                MostrarMensajeRevisionComprobantes("Error al guardar avance incompleto: " + ex.Message, Color.FromArgb(185, 28, 28));
+            }
         }
 
         protected void rptComprobantesPorMes_ItemCommand(object source, RepeaterCommandEventArgs e)
@@ -3620,7 +3831,7 @@ namespace AspxMvc.GestionTributaria
                 int targetId = TargetOrdenId;
                 if (targetId <= 0)
                 {
-                    MostrarError("El trámite actual (Venta #" + VentaId + ") no cuenta con una Orden de Devolución asociada en GTORDENESDEVOLUCIONES. Se requiere una Orden para registrar comprobantes.");
+                    MostrarMensajeRevisionComprobantes("El trámite actual (Venta #" + VentaId + ") no cuenta con una Orden de Devolución asociada en GTORDENESDEVOLUCIONES. Se requiere una Orden para registrar comprobantes.", Color.FromArgb(185, 28, 28), true);
                     return;
                 }
                 int usuarioId = ObtenerUsuarioActualId();
@@ -4392,7 +4603,7 @@ namespace AspxMvc.GestionTributaria
                 int targetId = TargetOrdenId;
                 if (targetId <= 0)
                 {
-                    MostrarError("El trámite actual (Venta #" + VentaId + ") no cuenta con una Orden de Devolución asociada en GTORDENESDEVOLUCIONES. Se requiere una Orden para registrar comprobantes.");
+                    MostrarMensajeRevisionComprobantes("El trámite actual (Venta #" + VentaId + ") no cuenta con una Orden de Devolución asociada en GTORDENESDEVOLUCIONES. Se requiere una Orden para registrar comprobantes.", Color.FromArgb(185, 28, 28), true);
                     return;
                 }
                 int usuarioId = ObtenerUsuarioActualId();
@@ -4467,7 +4678,7 @@ namespace AspxMvc.GestionTributaria
                 int targetId = TargetOrdenId;
                 if (targetId <= 0)
                 {
-                    MostrarError("El trámite actual (Venta #" + VentaId + ") no cuenta con una Orden de Devolución asociada en GTORDENESDEVOLUCIONES. Se requiere una Orden para registrar comprobantes.");
+                    MostrarMensajeRevisionComprobantes("El trámite actual (Venta #" + VentaId + ") no cuenta con una Orden de Devolución asociada en GTORDENESDEVOLUCIONES. Se requiere una Orden para registrar comprobantes.", Color.FromArgb(185, 28, 28), true);
                     return;
                 }
                 int usuarioId = ObtenerUsuarioActualId();
@@ -6342,7 +6553,7 @@ namespace AspxMvc.GestionTributaria
             {
                 int targetId = TargetOrdenId > 0 ? TargetOrdenId : VentaId;
                 byte[] bytes = ArrastreIvaExportService.GenerarListadoOficialRetencionesExcel(targetId, VentaId);
-                string filename = string.Format("Listado_Oficial_Retenciones_SRI_Orden_{0}.xlsx", targetId);
+                string filename = "Listado Oficial de Retenciones SRI.xlsx";
                 ArrastreIvaRepository.GuardarEntregableFisico(targetId, filename, bytes);
                 EnviarArchivoDescarga(bytes, filename, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
             }
@@ -6508,7 +6719,7 @@ namespace AspxMvc.GestionTributaria
 
                 // 2. Listado Oficial Retenciones SRI Excel
                 byte[] bRetXls = ArrastreIvaExportService.GenerarListadoOficialRetencionesExcel(targetId, VentaId);
-                ArrastreIvaRepository.GuardarEntregableFisico(targetId, string.Format("Listado_Oficial_Retenciones_SRI_Orden_{0}.xlsx", targetId), bRetXls);
+                ArrastreIvaRepository.GuardarEntregableFisico(targetId, "Listado Oficial de Retenciones SRI.xlsx", bRetXls);
 
                 // 3. Listado Retenciones Delimitado CSV
                 byte[] bRetCsv = ArrastreIvaExportService.GenerarListadoOficialRetencionesCsv(targetId, VentaId);

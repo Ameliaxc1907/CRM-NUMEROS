@@ -174,7 +174,7 @@
             top: 0;
             z-index: 2;
         }
-        /* Checkboxes nativos limpios en tabla de comprobantes (neutraliza RadFormDecorator Telerik) */
+        /* Checkboxes nativos limpios en toda la sección 4.1 (neutraliza RadFormDecorator Telerik) */
         th.aa-chk-th,
         td.aa-chk-cell {
             width: 36px;
@@ -183,10 +183,8 @@
             vertical-align: middle !important;
             padding: 6px 4px !important;
         }
-        th.aa-chk-th .aa-chk-comp,
-        td.aa-chk-cell .aa-chk-comp,
-        th.aa-chk-th .rfdCheckbox,
-        td.aa-chk-cell .rfdCheckbox {
+        #divSeccionRetenciones41 .aa-chk-comp,
+        #divSeccionRetenciones41 .rfdCheckbox {
             display: inline-flex !important;
             align-items: center !important;
             justify-content: center !important;
@@ -201,23 +199,24 @@
             box-shadow: none !important;
             position: static !important;
         }
-        th.aa-chk-th .rfdCheckbox::before,
-        th.aa-chk-th .rfdCheckbox::after,
-        td.aa-chk-cell .rfdCheckbox::before,
-        td.aa-chk-cell .rfdCheckbox::after,
+        #divSeccionRetenciones41 .rfdCheckbox::before,
+        #divSeccionRetenciones41 .rfdCheckbox::after,
+        #divSeccionRetenciones41 .rfdCheckboxUnchecked,
+        #divSeccionRetenciones41 .rfdCheckboxChecked,
+        .RadForm_Silk #divSeccionRetenciones41 .rfdCheckboxUnchecked,
+        .RadForm_Silk #divSeccionRetenciones41 .rfdCheckboxChecked,
         th.aa-chk-th .aa-chk-comp::before,
         th.aa-chk-th .aa-chk-comp::after,
         td.aa-chk-cell .aa-chk-comp::before,
         td.aa-chk-cell .aa-chk-comp::after,
         th.aa-chk-th label,
         td.aa-chk-cell label,
-        th.aa-chk-th .rfdToggle,
-        td.aa-chk-cell .rfdToggle {
+        #divSeccionRetenciones41 label.rfdInputLabel,
+        #divSeccionRetenciones41 .rfdToggle {
             display: none !important;
             content: none !important;
         }
-        th.aa-chk-th input[type="checkbox"],
-        td.aa-chk-cell input[type="checkbox"] {
+        #divSeccionRetenciones41 input[type="checkbox"] {
             position: static !important;
             opacity: 1 !important;
             visibility: visible !important;
@@ -234,12 +233,13 @@
             vertical-align: middle !important;
             accent-color: #0284c7 !important;
             cursor: pointer !important;
+            pointer-events: auto !important;
             background: transparent !important;
             border: none !important;
             box-shadow: none !important;
             outline-offset: 2px;
         }
-        td.aa-chk-cell input[type="checkbox"]:disabled {
+        #divSeccionRetenciones41 input[type="checkbox"]:disabled {
             opacity: 0.45 !important;
             cursor: not-allowed !important;
         }
@@ -1252,315 +1252,269 @@
                 <!-- Ayuda Contextual Hoja 4 -->
                 <asp:Literal ID="litAyudaContextualLevantamiento" runat="server" />
 
-                <!-- SECCIÓN 4.1: COMPROBANTES DE RETENCIÓN SRI -->
-                <div style="margin-bottom:20px;">
+                <!-- SECCIÓN 4.1: COMPROBANTES DE RETENCIÓN SRI (UNIFICADA) -->
+                <div id="divSeccionRetenciones41" style="margin-bottom:20px;">
                     <h3 style="font-size:0.96rem; font-weight:700; color:#0c4a6e; margin-bottom:10px;">
                         <i class="fa fa-file-text-o"></i> 4.1 Comprobantes de Retención del SRI (XML / Listado Digital / Físico)
                     </h3>
-                    <div class="aa-toolbar">
-                        <div class="aa-toolbar-group">
-                            <label style="font-weight:700; font-size:0.78rem;">LISTADO SRI (EXCEL/CSV/TXT):</label>
-                            <asp:FileUpload ID="fuExcelSri" runat="server" CssClass="aa-input" accept=".xlsx,.xls,.csv,.txt" style="padding-top:4px;" />
-                            <asp:Button ID="btnCargarExcelSri" runat="server" Text="Importar SRI" CssClass="aa-btn aa-btn-primary" OnClick="btnCargarExcelSri_Click" />
-                        </div>
-                        <div class="aa-toolbar-group">
-                            <label style="font-weight:700; font-size:0.78rem;">Archivos XML masivos:</label>
-                            <asp:FileUpload ID="fuXmlRetenciones" runat="server" AllowMultiple="true" CssClass="aa-input" style="padding-top:4px;" />
-                            <asp:Button ID="btnCargarXml" runat="server" Text="Cargar XMLs" CssClass="aa-btn aa-btn-secondary" OnClick="btnCargarXml_Click" />
-                        </div>
-                        <div class="aa-toolbar-group">
-                            <label style="font-weight:700; font-size:0.78rem;">Comprobantes PDF (RIDE / Físicos):</label>
-                            <asp:FileUpload ID="fuPdfRetenciones" runat="server" AllowMultiple="true" CssClass="aa-input" style="padding-top:4px;" />
-                            <asp:Button ID="btnCargarPdf" runat="server" Text="Cargar PDFs" CssClass="aa-btn aa-btn-secondary" OnClick="btnCargarPdf_Click" ToolTip="Procesa comprobantes PDF digitales RIDE o físicos escaneados" />
-                        </div>
-                        <div class="aa-toolbar-group" style="margin-left:auto;">
-                            <asp:Button ID="btnLimpiarRetenciones" runat="server" Text="Limpiar" CssClass="aa-btn"
-                                style="background:#fff1f2; border:1px solid #fecdd3; color:#be123c; font-weight:700;"
-                                OnClick="btnLimpiarRetenciones_Click"
-                                OnClientClick="return confirmarLimpiarRetenciones(this);"
-                                CausesValidation="false"
-                                ToolTip="Retira los archivos seleccionados y los comprobantes pendientes sin auditar de esta sección" />
-                        </div>
-                    </div>
+                    <asp:UpdatePanel ID="upRetenciones41" runat="server" UpdateMode="Conditional" ChildrenAsTriggers="true">
+                        <ContentTemplate>
+                            <asp:HiddenField ID="hdnIdsSeleccionados41" runat="server" />
+                            <asp:HiddenField ID="hdnMesesAbiertos41" runat="server" />
+                            <asp:HiddenField ID="hdnScrollPos41" runat="server" />
+                            <asp:FileUpload ID="fuCargaMensualBridge" runat="server" AllowMultiple="true" style="display:none;" />
+                            <asp:HiddenField ID="hdnMapaCargaMensual" runat="server" />
+                            <asp:Button ID="btnProcesarCargaMensual" runat="server" Text="Procesar" style="display:none;" OnClick="btnProcesarCargaMensual_Click" CausesValidation="false" />
 
-                    <div>
-                        <asp:Label ID="lblMensajeExcelSri" runat="server" style="font-size:0.82rem; font-weight:600; display:block; margin-bottom:4px;" />
-                        <asp:Label ID="lblMensajeCargaXml" runat="server" style="font-size:0.82rem; font-weight:600; display:block; margin-bottom:4px;" />
-                        <asp:Label ID="lblMensajeCargaPdf" runat="server" style="font-size:0.82rem; font-weight:600; display:block; margin-bottom:6px;" />
-                        <asp:Label ID="lblMensajeRevisionComprobantes" runat="server" style="font-size:0.84rem; font-weight:700; display:block; margin-bottom:6px;" />
-                    </div>
+                            <div class="aa-toolbar">
+                                <div class="aa-toolbar-group">
+                                    <label style="font-weight:700; font-size:0.78rem;">LISTADO SRI (EXCEL/CSV/TXT):</label>
+                                    <asp:FileUpload ID="fuExcelSri" runat="server" CssClass="aa-input" accept=".xlsx,.xls,.csv,.txt" style="padding-top:4px;" />
+                                    <asp:Button ID="btnCargarExcelSri" runat="server" Text="Importar SRI" CssClass="aa-btn aa-btn-primary" OnClick="btnCargarExcelSri_Click" OnClientClick="prepararEnvioHoja4();" />
+                                </div>
+                                <div class="aa-toolbar-group">
+                                    <label style="font-weight:700; font-size:0.78rem;">Archivos XML masivos:</label>
+                                    <asp:FileUpload ID="fuXmlRetenciones" runat="server" AllowMultiple="true" CssClass="aa-input" style="padding-top:4px;" />
+                                    <asp:Button ID="btnCargarXml" runat="server" Text="Cargar XMLs" CssClass="aa-btn aa-btn-secondary" OnClick="btnCargarXml_Click" OnClientClick="prepararEnvioHoja4();" />
+                                </div>
+                                <div class="aa-toolbar-group">
+                                    <label style="font-weight:700; font-size:0.78rem;">Comprobantes PDF (RIDE / Físicos):</label>
+                                    <asp:FileUpload ID="fuPdfRetenciones" runat="server" AllowMultiple="true" CssClass="aa-input" style="padding-top:4px;" />
+                                    <asp:Button ID="btnCargarPdf" runat="server" Text="Cargar PDFs" CssClass="aa-btn aa-btn-secondary" OnClick="btnCargarPdf_Click" OnClientClick="prepararEnvioHoja4();" ToolTip="Procesa comprobantes PDF digitales RIDE o físicos escaneados" />
+                                </div>
+                                <div class="aa-toolbar-group" style="margin-left:auto;">
+                                    <asp:Button ID="btnLimpiarRetenciones" runat="server" Text="Limpiar" CssClass="aa-btn"
+                                        style="background:#fff1f2; border:1px solid #fecdd3; color:#be123c; font-weight:700;"
+                                        OnClick="btnLimpiarRetenciones_Click"
+                                        OnClientClick="return confirmarLimpiarRetenciones(this);"
+                                        CausesValidation="false"
+                                        ToolTip="Retira los archivos seleccionados y los comprobantes pendientes sin auditar de esta sección" />
+                                </div>
+                            </div>
 
-                    <!-- Carga Masiva Organizada por Período Fiscal Mensual -->
-                    <div id="divCargaMensualRetenciones" style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:12px 14px; margin-bottom:14px;">
-                        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
                             <div>
-                                <h4 style="font-size:0.88rem; font-weight:700; color:#0f172a; margin:0;">
-                                    <i class="fa fa-calendar"></i> Carga masiva organizada por período fiscal mensual
-                                </h4>
-                                <span style="font-size:0.75rem; color:#475569;">Cada bloque corresponde a un mes de la venta original. El sistema valida y conserva el período fiscal real del documento.</span>
+                                <asp:Label ID="lblMensajeExcelSri" runat="server" style="font-size:0.82rem; font-weight:600; display:block; margin-bottom:4px;" />
+                                <asp:Label ID="lblMensajeCargaXml" runat="server" style="font-size:0.82rem; font-weight:600; display:block; margin-bottom:4px;" />
+                                <asp:Label ID="lblMensajeCargaPdf" runat="server" style="font-size:0.82rem; font-weight:600; display:block; margin-bottom:4px;" />
+                                <asp:Label ID="lblMensajeCargaMensual" runat="server" style="font-size:0.82rem; font-weight:600; display:block; margin-bottom:4px;" />
+                                <asp:Label ID="lblMensajeRevisionComprobantes" runat="server" style="font-size:0.84rem; font-weight:700; display:block; margin-bottom:6px;" />
                             </div>
-                            <button type="button" class="aa-btn aa-btn-primary" onclick="procesarCargaMensualTodos();" style="font-size:0.78rem;">
-                                <i class="fa fa-upload"></i> Incorporar todos los meses con archivos
-                            </button>
-                        </div>
 
-                        <asp:FileUpload ID="fuCargaMensualBridge" runat="server" AllowMultiple="true" style="display:none;" />
-                        <asp:HiddenField ID="hdnMapaCargaMensual" runat="server" />
-                        <asp:Button ID="btnProcesarCargaMensual" runat="server" Text="Procesar" style="display:none;" OnClick="btnProcesarCargaMensual_Click" CausesValidation="false" />
-                        <asp:Label ID="lblMensajeCargaMensual" runat="server" style="font-size:0.82rem; font-weight:600; display:block; margin-bottom:8px;" />
-
-                        <div style="display:flex; flex-direction:column; gap:8px;">
-                            <asp:Repeater ID="rptCargaMensualRetenciones" runat="server">
-                                <ItemTemplate>
-                                    <details class="aa-mes-card" data-periodo='<%# Eval("ClavePeriodo") %>' <%# (bool)Eval("AbrirDetalle") ? "open='open'" : "" %> style="background:#ffffff; border:1px solid #cbd5e1; border-radius:6px; padding:8px 12px;">
-                                        <summary style="cursor:pointer; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; font-weight:700; font-size:0.82rem; color:#0c4a6e;">
-                                            <span><i class="fa fa-folder-open-o"></i> <%# Eval("NombreMes") %></span>
-                                            <span style="display:flex; gap:8px; align-items:center; font-weight:600; font-size:0.74rem;">
-                                                <span class="aa-badge aa-badge-secondary"><%# Eval("CantidadCargados") %> cargado(s) &bull; $<%# string.Format("{0:N2}", Eval("TotalRetenido")) %></span>
-                                                <span class="aa-badge aa-badge-info aa-mes-cola-badge" data-periodo='<%# Eval("ClavePeriodo") %>'>0 en cola</span>
-                                            </span>
-                                        </summary>
-                                        <div style="margin-top:10px; padding-top:10px; border-top:1px solid #e2e8f0;">
-                                            <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:8px;">
-                                                <input type="file" multiple="multiple" accept=".xml,.zip,.pdf" class="aa-input aa-mes-file-input" data-periodo='<%# Eval("ClavePeriodo") %>' onchange="agregarArchivosAColaMensual(this);" style="padding-top:4px; max-width:340px;" />
-                                                <button type="button" class="aa-btn aa-btn-primary" data-periodo='<%# Eval("ClavePeriodo") %>' onclick="procesarCargaMensualMes(this);" style="font-size:0.76rem;">
-                                                    <i class="fa fa-check"></i> Incorporar <%# Eval("NombreMes") %>
-                                                </button>
-                                                <button type="button" class="aa-btn aa-btn-secondary" data-periodo='<%# Eval("ClavePeriodo") %>' onclick="limpiarColaMensual(this);" style="font-size:0.76rem;">
-                                                    Vaciar selección
-                                                </button>
-                                            </div>
-                                            <div class="aa-mes-cola-list" data-periodo='<%# Eval("ClavePeriodo") %>' style="font-size:0.76rem; color:#334155;"></div>
-                                            <div class="aa-mes-resultado" style="font-size:0.76rem; margin-top:6px;"><%# Eval("ResultadoHtml") %></div>
-                                        </div>
-                                    </details>
-                                </ItemTemplate>
-                            </asp:Repeater>
-                        </div>
-                    </div>
-
-                    <script type="text/javascript">
-                        (function () {
-                            if (!window._colaArchivosPorMes) window._colaArchivosPorMes = {};
-
-                            function actualizarVistaColaMes(periodo) {
-                                var lista = window._colaArchivosPorMes[periodo] || [];
-                                var badge = document.querySelector('.aa-mes-cola-badge[data-periodo="' + periodo + '"]');
-                                if (badge) badge.textContent = lista.length + ' en cola';
-
-                                var cont = document.querySelector('.aa-mes-cola-list[data-periodo="' + periodo + '"]');
-                                if (!cont) return;
-                                if (lista.length === 0) {
-                                    cont.innerHTML = '<span style="color:#94a3b8;">Sin archivos seleccionados en espera.</span>';
-                                    return;
-                                }
-                                var html = '<ul style="margin:4px 0 0 0; padding:0; list-style:none; display:flex; flex-direction:column; gap:4px;">';
-                                for (var i = 0; i < lista.length; i++) {
-                                    var f = lista[i];
-                                    var kb = Math.max(1, Math.round((f.size || 0) / 1024));
-                                    var safeName = String(f.name || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-                                    html += '<li style="display:flex; justify-content:space-between; align-items:center; background:#f1f5f9; padding:4px 8px; border-radius:4px;">' +
-                                        '<span><i class="fa fa-file-o"></i> ' + safeName + ' <small style="color:#64748b;">(' + kb + ' KB)</small></span>' +
-                                        '<button type="button" onclick="retirarArchivoColaMensual(\'' + periodo + '\',' + i + ');" style="border:none; background:transparent; color:#be123c; font-weight:700; cursor:pointer;">&times; Retirar</button>' +
-                                        '</li>';
-                                }
-                                html += '</ul>';
-                                cont.innerHTML = html;
-                            }
-
-                            window.agregarArchivosAColaMensual = function (input) {
-                                var periodo = input.getAttribute('data-periodo');
-                                if (!periodo || !input.files || input.files.length === 0) return;
-                                if (!window._colaArchivosPorMes[periodo]) window._colaArchivosPorMes[periodo] = [];
-                                var cola = window._colaArchivosPorMes[periodo];
-                                for (var i = 0; i < input.files.length; i++) {
-                                    var f = input.files[i];
-                                    var existe = cola.some(function (x) { return x.name === f.name && x.size === f.size && x.lastModified === f.lastModified; });
-                                    if (!existe) cola.push(f);
-                                }
-                                input.value = '';
-                                actualizarVistaColaMes(periodo);
-                            };
-
-                            window.retirarArchivoColaMensual = function (periodo, idx) {
-                                var cola = window._colaArchivosPorMes[periodo];
-                                if (!cola) return;
-                                cola.splice(idx, 1);
-                                actualizarVistaColaMes(periodo);
-                            };
-
-                            window.limpiarColaMensual = function (btn) {
-                                var periodo = btn.getAttribute('data-periodo');
-                                window._colaArchivosPorMes[periodo] = [];
-                                actualizarVistaColaMes(periodo);
-                            };
-
-                            function enviarArchivosCola(periodos) {
-                                var dt = new DataTransfer();
-                                var mapa = [];
-                                for (var p = 0; p < periodos.length; p++) {
-                                    var per = periodos[p];
-                                    var cola = window._colaArchivosPorMes[per] || [];
-                                    for (var i = 0; i < cola.length; i++) {
-                                        dt.items.add(cola[i]);
-                                        mapa.push(cola[i].name + '|' + per);
-                                    }
-                                }
-                                if (dt.files.length === 0) {
-                                    alert('Seleccione al menos un archivo XML, ZIP o PDF antes de incorporar.');
-                                    return;
-                                }
-                                var bridge = document.getElementById('<%= fuCargaMensualBridge.ClientID %>');
-                                var hdn = document.getElementById('<%= hdnMapaCargaMensual.ClientID %>');
-                                var btnPost = document.getElementById('<%= btnProcesarCargaMensual.ClientID %>');
-                                if (!bridge || !hdn || !btnPost) return;
-                                bridge.files = dt.files;
-                                hdn.value = mapa.join('\n');
-                                btnPost.click();
-                            }
-
-                            window.procesarCargaMensualMes = function (btn) {
-                                var periodo = btn.getAttribute('data-periodo');
-                                enviarArchivosCola([periodo]);
-                            };
-
-                            window.procesarCargaMensualTodos = function () {
-                                var periodos = Object.keys(window._colaArchivosPorMes || {});
-                                enviarArchivosCola(periodos);
-                            };
-                        })();
-                    </script>
-
-                    <!-- Ingreso Manual de Comprobante Físico -->
-                    <details style="margin-bottom:12px; font-size:0.82rem; border:1px solid #e2e8f0; border-radius:6px; padding:8px 12px; background:#f8fafc;">
-                        <summary style="font-weight:700; color:#0369a1; cursor:pointer;">+ Registrar Comprobante de Retención Físico (Preimpreso)</summary>
-                        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(130px, 1fr)); gap:8px; margin-top:8px;">
-                            <div><label style="font-size:0.70rem; font-weight:700;">RUC Emisor:</label><asp:TextBox ID="txtManRuc" runat="server" CssClass="aa-input" MaxLength="13" /></div>
-                            <div><label style="font-size:0.70rem; font-weight:700;">Razón Social:</label><asp:TextBox ID="txtManRazon" runat="server" CssClass="aa-input" /></div>
-                            <div><label style="font-size:0.70rem; font-weight:700;">N° Retención (001-001-...):</label><asp:TextBox ID="txtManRetencion" runat="server" CssClass="aa-input" /></div>
-                            <div><label style="font-size:0.70rem; font-weight:700;">N° Autorización:</label><asp:TextBox ID="txtManAutorizacion" runat="server" CssClass="aa-input" /></div>
-                            <div><label style="font-size:0.70rem; font-weight:700;">Fecha Emisión:</label><asp:TextBox ID="txtManFecha" runat="server" CssClass="aa-input" placeholder="dd/MM/yyyy" /></div>
-                            <div><label style="font-size:0.70rem; font-weight:700;">Base Imp.:</label><asp:TextBox ID="txtManBase" runat="server" CssClass="aa-input" /></div>
-                            <div>
-                                <label style="font-size:0.70rem; font-weight:700;">% Ret:</label>
-                                <asp:DropDownList ID="ddlManPorc" runat="server" CssClass="aa-input">
-                                    <asp:ListItem Value="30" Text="30 % (Bienes)" />
-                                    <asp:ListItem Value="70" Text="70 % (Servicios)" />
-                                    <asp:ListItem Value="100" Text="100 % (Honorarios/Liq)" />
-                                    <asp:ListItem Value="20" Text="20 %" />
-                                    <asp:ListItem Value="10" Text="10 %" />
-                                </asp:DropDownList>
-                            </div>
-                            <div><label style="font-size:0.70rem; font-weight:700;">Valor Ret:</label><asp:TextBox ID="txtManValor" runat="server" CssClass="aa-input" /></div>
-                            <div style="display:flex; align-items:flex-end;">
-                                <asp:Button ID="btnAgregarManual" runat="server" Text="Guardar Físico" CssClass="aa-btn aa-btn-primary" OnClick="btnAgregarManual_Click" style="width:100%;" />
-                            </div>
-                        </div>
-                    </details>
-
-                    <div class="aa-toolbar">
-                        <asp:Button ID="btnConciliarMultiFuente" runat="server" Text="Revisar cotejo de fuentes" CssClass="aa-btn aa-btn-secondary" OnClick="btnConciliarMultiFuente_Click" CausesValidation="false" />
-                        <span>El cotejo técnico y la aprobación del asesor son estados distintos. Para aprobar con discrepancias o rechazar/justificar, ingrese el motivo en la fila.</span>
-                    </div>
-                    <asp:Label ID="lblMensajeRevisionTabla" runat="server" EnableViewState="false" style="display:block; margin:4px 0 8px 0; font-size:0.78rem; font-weight:600;" />
-                    <div style="width:100%; max-width:100%; margin-bottom:14px;">
-                        <asp:Panel ID="pnlSinComprobantes" runat="server" Visible="false" style="padding:20px; text-align:center; color:#64748b; border:1px solid #cbd5e1; border-radius:8px; background:#fff;">
-                            <i class="fa fa-info-circle"></i> No existen comprobantes de retención operativos cargados para este trámite.
-                        </asp:Panel>
-                        <asp:Repeater ID="rptComprobantesPorMes" runat="server" OnItemCommand="rptComprobantesPorMes_ItemCommand">
-                            <ItemTemplate>
-                                <details class="aa-mayor-mes-bloque" <%# Convert.ToBoolean(Eval("AbrirDetalle")) ? "open='open'" : "" %>>
-                                    <summary style="padding:8px 12px; background:#f8fafc; cursor:pointer; font-weight:700; font-size:0.82rem; color:#0f172a; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid #e2e8f0;">
-                                        <span class="aa-mes-titulo"><i class="fa fa-calendar-o"></i> <%#: Eval("NombreMes") %></span>
-                                        <span style="font-size:0.75rem; font-weight:600; color:#475569;"><%# Eval("CantidadComprobantes") %> comprobante(s) &bull; $<%# string.Format("{0:N2}", Eval("TotalRetenido")) %></span>
-                                    </summary>
-                                    <asp:PlaceHolder ID="phToolbarMasivoMes" runat="server" Visible='<%# Convert.ToInt32(Eval("CantidadComprobantes")) > 0 %>'>
-                                        <div class="aa-mes-masivo-bar" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; padding:8px 12px; background:#f1f5f9; border-bottom:1px solid #cbd5e1; font-size:0.76rem;">
-                                            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                                                <button type="button" class="aa-btn aa-btn-secondary" style="font-size:0.74rem; padding:4px 10px;" onclick="seleccionarPendientesMes(this); return false;">
-                                                    <i class="fa fa-check-square-o"></i> Seleccionar pendientes
-                                                </button>
-                                                <button type="button" class="aa-btn aa-btn-secondary" style="font-size:0.74rem; padding:4px 10px;" onclick="limpiarSeleccionMes(this); return false;">
-                                                    Limpiar selección
-                                                </button>
-                                                <span style="color:#334155;">
-                                                    Seleccionados: <strong class="aa-sel-count" style="color:#0c4a6e;">0</strong>
-                                                    &nbsp;|&nbsp;
-                                                    Aprobables en el mes: <strong class="aa-aprobables-count" style="color:#15803d;"><%# Eval("CantidadAprobables") %></strong>
-                                                    &nbsp;|&nbsp;
-                                                    Válidos en selección: <strong class="aa-sel-validos-count" style="color:#1d4ed8;">0</strong>
-                                                </span>
-                                            </div>
-                                            <div>
-                                                <asp:LinkButton ID="btnAprobarSeleccionadosMes" runat="server" Text="Aprobar seleccionados" CssClass="aa-btn aa-btn-primary" style="font-size:0.75rem; padding:5px 12px;" CommandName="AprobarSeleccionados" CommandArgument='<%# Eval("ClavePeriodo") %>' OnClientClick="return confirmarAprobarSeleccionadosMes(this);" CausesValidation="false" />
-                                            </div>
-                                        </div>
-                                    </asp:PlaceHolder>
-                                    <div class="aa-mayor-table-scroll">
-                                        <table class="aa-excel-table">
-                                            <thead>
-                                                <tr>
-                                                    <th class="center aa-chk-th" style="width:36px;"><input type="checkbox" class="aa-chk-all-mes" title="Seleccionar pendientes de este mes" onclick="togglePendientesMes(this);" /></th>
-                                                    <th>RUC Emisor</th>
-                                                    <th>Razón Social Emisor</th>
-                                                    <th>N° Comprobante</th>
-                                                    <th>Autorización / Clave</th>
-                                                    <th>Emisión</th>
-                                                    <th class="num">Base Imp.</th>
-                                                    <th class="center">%</th>
-                                                    <th class="num">Valor Retenido</th>
-                                                    <th class="center">Fuente</th>
-                                                    <th class="center">Cotejo</th>
-                                                    <th class="center">Aprobación</th>
-                                                    <th>Revisión del asesor</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody>
-                                                <asp:Repeater ID="rptComprobantesMes" runat="server" DataSource='<%# Eval("Comprobantes") %>' OnItemCommand="rptComprobantes_ItemCommand">
-                                                    <ItemTemplate>
-                                                        <tr>
-                                                            <td class="center aa-chk-cell"
-                                                                data-aprobable='<%# EsComprobanteAprobableMasivo(Container.DataItem) ? "1" : "0" %>'
-                                                                data-estado='<%# HttpUtility.HtmlAttributeEncode(Convert.ToString(Eval("EstadoAprobacion"))) %>'
-                                                                data-numero='<%# HttpUtility.HtmlAttributeEncode(Convert.ToString(Eval("NumeroComprobanteRetencionFormateado"))) %>'
-                                                                data-motivo-excl='<%# HttpUtility.HtmlAttributeEncode(ObtenerMotivoNoAprobableMasivo(Container.DataItem)) %>'>
-                                                                <asp:HiddenField ID="hdnComprobanteId" runat="server" Value='<%# Eval("Id") %>' />
-                                                                <asp:CheckBox ID="chkSeleccionarComprobante" runat="server" CssClass="aa-chk-comp" onclick="actualizarContadoresMesDesdeEl(this);" />
-                                                            </td>
-                                                            <td><%#: Eval("RucEmisor") %></td>
-                                                            <td><%#: Eval("RazonSocialEmisor") %></td>
-                                                            <td><%#: Eval("NumeroComprobanteRetencionFormateado") %></td>
-                                                            <td style="font-size:0.72rem;"><%#: Eval("NumeroAutorizacionSRI") %></td>
-                                                            <td><%# string.Format("{0:dd/MM/yyyy}", Eval("FechaEmisionRetencion")) %></td>
-                                                            <td class="num"><%# FormatearDatoEconomicoComprobante(Container.DataItem, "BASE") %></td>
-                                                            <td class="center"><%# FormatearDatoEconomicoComprobante(Container.DataItem, "PORC") %></td>
-                                                            <td class="num" style="font-weight:700; color:#166534;"><%# FormatearDatoEconomicoComprobante(Container.DataItem, "RET") %></td>
-                                                            <td class="center"><span class="aa-badge aa-badge-info"><%#: Eval("FuentesRegistradas") %></span></td>
-                                                            <td><span class='<%# ObtenerClaseBadgeConciliacion(Eval("EstadoConciliacion")) %>'><%#: Eval("EstadoConciliacion") %></span><div style="font-size:0.75rem;"><%#: Eval("ObservacionConciliacion") %></div></td>
-                                                            <td class="center"><span class='<%# ObtenerClaseBadgeAprobacion(Eval("EstadoAprobacion")) %>'><%#: Eval("EstadoAprobacion") %></span></td>
-                                                            <td style="min-width:260px;">
-                                                                <asp:TextBox ID="txtJustificacionComprobante" runat="server" TextMode="MultiLine" Rows="2" CssClass="aa-input" style="width:100%;" placeholder="Motivo o justificación (máximo 450 caracteres)" />
-                                                                <asp:LinkButton ID="btnAprobarComprobante" runat="server" Text="Aprobar" CssClass="aa-btn aa-btn-primary" CommandName="Aprobar" CommandArgument='<%# Eval("Id") %>' Enabled='<%# !Convert.ToBoolean(Eval("EsAprobado")) %>' OnClientClick="return confirmarAprobarComprobante(this);" CausesValidation="false" />
-                                                                <asp:LinkButton ID="btnRechazarComprobante" runat="server" Text="Rechazar" CssClass="aa-btn aa-btn-secondary" CommandName="Rechazar" CommandArgument='<%# Eval("Id") %>' Enabled='<%# !string.Equals(Convert.ToString(Eval("EstadoAprobacion")), "RECHAZADO", StringComparison.OrdinalIgnoreCase) %>' OnClientClick="return confirmarRechazarComprobante(this);" CausesValidation="false" />
-                                                                <asp:LinkButton ID="btnJustificarComprobante" runat="server" Text="Justificar cotejo" CssClass="aa-btn aa-btn-secondary" CommandName="Justificar" CommandArgument='<%# Eval("Id") %>' CausesValidation="false" />
-                                                            </td>
-                                                        </tr>
-                                                    </ItemTemplate>
-                                                </asp:Repeater>
-                                                <asp:PlaceHolder ID="phSinComprobantesMes" runat="server" Visible='<%# Convert.ToInt32(Eval("CantidadComprobantes")) == 0 %>'>
-                                                    <tr><td colspan="13" style="padding:8px 10px; text-align:center; color:#64748b; font-size:0.76rem;">Sin comprobantes operativos en este período fiscal.</td></tr>
-                                                </asp:PlaceHolder>
-                                            </tbody>
-                                        </table>
+                            <!-- Barra Unificada de Gestión Masiva, Selección Global, Aprobar Todo y Guardar Incompleto -->
+                            <div id="divToolbarGlobal41" style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:12px 14px; margin-bottom:12px;">
+                                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:8px;">
+                                    <div>
+                                        <h4 style="font-size:0.88rem; font-weight:700; color:#0f172a; margin:0;">
+                                            <i class="fa fa-calendar"></i> Gestión mensual unificada por período fiscal
+                                        </h4>
+                                        <span style="font-size:0.75rem; color:#475569;">Cada bloque mensual concentra carga documental (XML/ZIP/PDF), detalle de comprobantes, selección y aprobación.</span>
                                     </div>
-                                </details>
-                            </ItemTemplate>
-                        </asp:Repeater>
+                                    <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+                                        <button type="button" class="aa-btn aa-btn-secondary" onclick="procesarCargaMensualTodos();" style="font-size:0.78rem;">
+                                            <i class="fa fa-upload"></i> Incorporar todos los meses con archivos
+                                        </button>
+                                        <asp:Button ID="btnGuardarIncompleto" runat="server" Text="GUARDAR INCOMPLETO" CssClass="aa-btn aa-btn-secondary"
+                                            style="font-size:0.78rem; font-weight:700; border-color:#0284c7; color:#0369a1;"
+                                            OnClick="btnGuardarIncompleto_Click" OnClientClick="prepararEnvioHoja4();" CausesValidation="false"
+                                            ToolTip="Guarda el avance actual, selecciones y observaciones sin aprobar comprobantes pendientes" />
+                                        <asp:Button ID="btnAprobarTodo" runat="server" Text="APROBAR TODO" CssClass="aa-btn aa-btn-primary"
+                                            style="font-size:0.78rem; font-weight:700; background:#15803d; border-color:#15803d;"
+                                            OnClick="btnAprobarTodo_Click" OnClientClick="return confirmarAprobarTodo41(this);" CausesValidation="false"
+                                            ToolTip="Aprueba en todos los meses únicamente los comprobantes elegibles que cumplen validaciones" />
+                                    </div>
+                                </div>
+                                <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; padding-top:8px; border-top:1px solid #e2e8f0; font-size:0.78rem;">
+                                    <div style="display:flex; flex-wrap:wrap; align-items:center; gap:10px;">
+                                        <span style="display:inline-flex; align-items:center; gap:6px; font-weight:700; color:#0c4a6e; cursor:pointer; margin:0;">
+                                            <input type="checkbox" id="chkSeleccionarGlobal41" data-rfd-skip="true" />
+                                            <label for="chkSeleccionarGlobal41" style="margin:0; cursor:pointer; font-weight:700; color:#0c4a6e;">Seleccionar todos los elegibles (todos los meses)</label>
+                                        </span>
+                                        <button type="button" class="aa-btn aa-btn-secondary" style="font-size:0.74rem; padding:4px 10px;" onclick="limpiarSeleccionGlobal41(); return false;">
+                                            Limpiar selección global
+                                        </button>
+                                    </div>
+                                    <div style="color:#334155;">
+                                        Importados: <strong id="lblGlobalImportados41" style="color:#0f172a;">0</strong>
+                                        &nbsp;|&nbsp;
+                                        Pendientes: <strong id="lblGlobalPendientes41" style="color:#b45309;">0</strong>
+                                        &nbsp;|&nbsp;
+                                        Con respaldo: <strong id="lblGlobalRespaldo41" style="color:#0369a1;">0</strong>
+                                        &nbsp;|&nbsp;
+                                        Elegibles: <strong id="lblGlobalElegibles41" style="color:#15803d;"><asp:Literal ID="litTotalElegiblesGlobal41" runat="server" Text="0" /></strong>
+                                        &nbsp;|&nbsp;
+                                        Seleccionados: <strong id="lblGlobalSel41" style="color:#0c4a6e;">0</strong>
+                                        &nbsp;|&nbsp;
+                                        Válidos en selección: <strong id="lblGlobalValidos41" style="color:#1d4ed8;">0</strong>
+                                    </div>
+                                </div>
+                            </div>
 
-                        <asp:Panel ID="pnlHistorialRechazados" runat="server" Visible="false" style="margin-top:12px;">
-                            <asp:Literal ID="litHistorialRechazados" runat="server" />
-                        </asp:Panel>
-                    </div>
+                            <!-- Ingreso Manual de Comprobante Físico -->
+                            <details style="margin-bottom:12px; font-size:0.82rem; border:1px solid #e2e8f0; border-radius:6px; padding:8px 12px; background:#f8fafc;">
+                                <summary style="font-weight:700; color:#0369a1; cursor:pointer;">+ Registrar Comprobante de Retención Físico (Preimpreso)</summary>
+                                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(130px, 1fr)); gap:8px; margin-top:8px;">
+                                    <div><label style="font-size:0.70rem; font-weight:700;">RUC Emisor:</label><asp:TextBox ID="txtManRuc" runat="server" CssClass="aa-input" MaxLength="13" /></div>
+                                    <div><label style="font-size:0.70rem; font-weight:700;">Razón Social:</label><asp:TextBox ID="txtManRazon" runat="server" CssClass="aa-input" /></div>
+                                    <div><label style="font-size:0.70rem; font-weight:700;">N° Retención (001-001-...):</label><asp:TextBox ID="txtManRetencion" runat="server" CssClass="aa-input" /></div>
+                                    <div><label style="font-size:0.70rem; font-weight:700;">N° Autorización:</label><asp:TextBox ID="txtManAutorizacion" runat="server" CssClass="aa-input" /></div>
+                                    <div><label style="font-size:0.70rem; font-weight:700;">Fecha Emisión:</label><asp:TextBox ID="txtManFecha" runat="server" CssClass="aa-input" placeholder="dd/MM/yyyy" /></div>
+                                    <div><label style="font-size:0.70rem; font-weight:700;">Base Imp.:</label><asp:TextBox ID="txtManBase" runat="server" CssClass="aa-input" /></div>
+                                    <div>
+                                        <label style="font-size:0.70rem; font-weight:700;">% Ret:</label>
+                                        <asp:DropDownList ID="ddlManPorc" runat="server" CssClass="aa-input">
+                                            <asp:ListItem Value="30" Text="30 % (Bienes)" />
+                                            <asp:ListItem Value="70" Text="70 % (Servicios)" />
+                                            <asp:ListItem Value="100" Text="100 % (Honorarios/Liq)" />
+                                            <asp:ListItem Value="20" Text="20 %" />
+                                            <asp:ListItem Value="10" Text="10 %" />
+                                        </asp:DropDownList>
+                                    </div>
+                                    <div><label style="font-size:0.70rem; font-weight:700;">Valor Ret:</label><asp:TextBox ID="txtManValor" runat="server" CssClass="aa-input" /></div>
+                                    <div style="display:flex; align-items:flex-end;">
+                                        <asp:Button ID="btnAgregarManual" runat="server" Text="Guardar Físico" CssClass="aa-btn aa-btn-primary" OnClick="btnAgregarManual_Click" OnClientClick="prepararEnvioHoja4();" style="width:100%;" />
+                                    </div>
+                                </div>
+                            </details>
+
+                            <div class="aa-toolbar">
+                                <asp:Button ID="btnConciliarMultiFuente" runat="server" Text="Revisar cotejo de fuentes" CssClass="aa-btn aa-btn-secondary" OnClick="btnConciliarMultiFuente_Click" OnClientClick="prepararEnvioHoja4();" CausesValidation="false" />
+                                <span>El cotejo técnico y la aprobación del asesor son estados distintos. Para aprobar con discrepancias o rechazar/justificar, ingrese el motivo en la fila.</span>
+                            </div>
+                            <asp:Label ID="lblMensajeRevisionTabla" runat="server" EnableViewState="false" style="display:block; margin:4px 0 8px 0; font-size:0.80rem; font-weight:700;" />
+
+                            <div style="width:100%; max-width:100%; margin-bottom:14px;">
+                                <asp:Panel ID="pnlSinComprobantes" runat="server" Visible="false" style="padding:14px; text-align:center; color:#64748b; border:1px solid #cbd5e1; border-radius:8px; background:#fff; margin-bottom:10px;">
+                                    <i class="fa fa-info-circle"></i> No existen comprobantes de retención operativos cargados aún en los períodos de este trámite.
+                                </asp:Panel>
+                                <asp:Repeater ID="rptComprobantesPorMes" runat="server" OnItemCommand="rptComprobantesPorMes_ItemCommand" OnItemDataBound="rptComprobantesPorMes_ItemDataBound">
+                                    <ItemTemplate>
+                                        <details class="aa-mayor-mes-bloque aa-mes-card" data-periodo='<%# Eval("ClavePeriodo") %>' <%# Convert.ToBoolean(Eval("AbrirDetalle")) ? "open='open'" : "" %>>
+                                            <summary style="padding:9px 12px; background:#f8fafc; cursor:pointer; font-weight:700; font-size:0.82rem; color:#0f172a; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; border-bottom:1px solid #e2e8f0;">
+                                                <span class="aa-mes-titulo"><i class="fa fa-calendar-o"></i> <%#: Eval("NombreMes") %></span>
+                                                <span style="display:flex; gap:6px; align-items:center; flex-wrap:wrap; font-size:0.74rem; font-weight:600;">
+                                                    <span class="aa-badge aa-badge-secondary"><%# Eval("CantidadComprobantes") %> cargado(s) &bull; $<%# string.Format("{0:N2}", Eval("TotalRetenido")) %></span>
+                                                    <span class="aa-badge aa-badge-warn"><%# Eval("CantidadPendientes") %> pend.</span>
+                                                    <span class="aa-badge aa-badge-info"><%# Eval("CantidadAprobables") %> válido(s)</span>
+                                                    <span class="aa-badge aa-badge-success"><%# Eval("CantidadAprobados") %> aprob.</span>
+                                                    <%# Convert.ToInt32(Eval("CantidadObservadosRechazados")) > 0 ? "<span class=\"aa-badge aa-badge-error\">" + Eval("CantidadObservadosRechazados") + " obs./rech.</span>" : "" %>
+                                                    <span class="aa-badge aa-badge-info aa-mes-cola-badge" data-periodo='<%# Eval("ClavePeriodo") %>'>0 en cola</span>
+                                                </span>
+                                            </summary>
+                                            <div style="padding:10px 12px; background:#ffffff; border-bottom:1px solid #e2e8f0;">
+                                                <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+                                                    <input type="file" multiple="multiple" accept=".xml,.zip,.pdf" class="aa-input aa-mes-file-input" data-periodo='<%# Eval("ClavePeriodo") %>' onchange="agregarArchivosAColaMensual(this);" style="padding-top:4px; max-width:340px;" />
+                                                    <button type="button" class="aa-btn aa-btn-primary" data-periodo='<%# Eval("ClavePeriodo") %>' onclick="procesarCargaMensualMes(this);" style="font-size:0.76rem;">
+                                                        <i class="fa fa-check"></i> Incorporar archivos de <%# Eval("NombreMes") %>
+                                                    </button>
+                                                    <button type="button" class="aa-btn aa-btn-secondary" data-periodo='<%# Eval("ClavePeriodo") %>' onclick="limpiarColaMensual(this);" style="font-size:0.76rem;">
+                                                        Vaciar cola
+                                                    </button>
+                                                </div>
+                                                <div class="aa-mes-cola-list" data-periodo='<%# Eval("ClavePeriodo") %>' style="font-size:0.76rem; color:#334155; margin-top:6px;"></div>
+                                                <div class="aa-mes-resultado" style="font-size:0.76rem; margin-top:6px;"><%# Eval("ResultadoCargaHtml") %></div>
+                                            </div>
+                                            <asp:PlaceHolder ID="phToolbarMasivoMes" runat="server" Visible='<%# Convert.ToInt32(Eval("CantidadComprobantes")) > 0 %>'>
+                                                <div class="aa-mes-masivo-bar" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; padding:8px 12px; background:#f1f5f9; border-bottom:1px solid #cbd5e1; font-size:0.76rem;">
+                                                    <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                                                        <span style="display:inline-flex; align-items:center; gap:5px; font-weight:700; color:#0f172a; cursor:pointer; margin:0;">
+                                                            <input type="checkbox" id='<%# "chkSelMes_" + Eval("ClavePeriodo") %>' class="aa-chk-all-mes" data-periodo='<%# Eval("ClavePeriodo") %>' data-rfd-skip="true" />
+                                                            <label for='<%# "chkSelMes_" + Eval("ClavePeriodo") %>' style="margin:0; cursor:pointer; font-weight:700; color:#0f172a;">Seleccionar mes</label>
+                                                        </span>
+                                                        <span style="color:#334155;">
+                                                            Importados: <strong class="aa-imp-count" style="color:#0f172a;"><%# Eval("CantidadComprobantes") %></strong>
+                                                            &nbsp;|&nbsp;
+                                                            Pendientes: <strong class="aa-pend-count" style="color:#b45309;"><%# Eval("CantidadPendientes") %></strong>
+                                                            &nbsp;|&nbsp;
+                                                            Con respaldo: <strong class="aa-resp-count" style="color:#0369a1;">0</strong>
+                                                            &nbsp;|&nbsp;
+                                                            Elegibles: <strong class="aa-aprobables-count" style="color:#15803d;"><%# Eval("CantidadAprobables") %></strong>
+                                                            &nbsp;|&nbsp;
+                                                            Seleccionados: <strong class="aa-sel-count" style="color:#0c4a6e;">0</strong>
+                                                            &nbsp;|&nbsp;
+                                                            Válidos en selección: <strong class="aa-sel-validos-count" style="color:#1d4ed8;">0</strong>
+                                                        </span>
+                                                    </div>
+                                                    <div>
+                                                        <asp:LinkButton ID="btnAprobarSeleccionadosMes" runat="server" Text="Aprobar seleccionados" CssClass="aa-btn aa-btn-primary" style="font-size:0.75rem; padding:5px 12px;" CommandName="AprobarSeleccionados" CommandArgument='<%# Eval("ClavePeriodo") %>' OnClientClick="return confirmarAprobarSeleccionadosMes(this);" CausesValidation="false" />
+                                                    </div>
+                                                </div>
+                                            </asp:PlaceHolder>
+                                            <div class="aa-mayor-table-scroll">
+                                                <table class="aa-excel-table">
+                                                    <thead>
+                                                        <tr>
+                                                            <th class="center aa-chk-th" style="width:36px;">Sel.</th>
+                                                            <th>RUC Emisor</th>
+                                                            <th>Razón Social Emisor</th>
+                                                            <th>N° Comprobante</th>
+                                                            <th>Clave de Acceso / Autorización</th>
+                                                            <th>Emisión</th>
+                                                            <th class="num">Base Imp.</th>
+                                                            <th class="center">%</th>
+                                                            <th class="num">Valor Retenido</th>
+                                                            <th class="center">Fuente</th>
+                                                            <th class="center">Estado Validación</th>
+                                                            <th class="center">Aprobación</th>
+                                                            <th>Revisión del asesor / Acciones</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                        <asp:Repeater ID="rptComprobantesMes" runat="server" DataSource='<%# Eval("Comprobantes") %>' OnItemCommand="rptComprobantes_ItemCommand" OnItemDataBound="rptComprobantesMes_ItemDataBound">
+                                                            <ItemTemplate>
+                                                                <tr>
+                                                                    <td class="center aa-chk-cell"
+                                                                        data-comp-id='<%# Eval("Id") %>'
+                                                                        data-periodo='<%# string.Format("{0:0000}-{1:00}", Eval("PeriodoFiscalAnio"), Eval("PeriodoFiscalMes")) %>'
+                                                                        data-respaldo='<%# (Convert.ToBoolean(Eval("ExisteEnXml")) || Convert.ToBoolean(Eval("ExisteEnPdf")) || !Convert.ToBoolean(Eval("EsElectronico"))) ? "1" : "0" %>'
+                                                                        data-aprobable='<%# EsComprobanteAprobableMasivo(Container.DataItem) ? "1" : "0" %>'
+                                                                        data-estado='<%# HttpUtility.HtmlAttributeEncode(Convert.ToString(Eval("EstadoAprobacion"))) %>'
+                                                                        data-numero='<%# HttpUtility.HtmlAttributeEncode(Convert.ToString(Eval("NumeroComprobanteRetencionFormateado"))) %>'
+                                                                        data-motivo-excl='<%# HttpUtility.HtmlAttributeEncode(ObtenerMotivoNoAprobableMasivo(Container.DataItem)) %>'>
+                                                                        <asp:HiddenField ID="hdnComprobanteId" runat="server" Value='<%# Eval("Id") %>' />
+                                                                        <asp:CheckBox ID="chkSeleccionarComprobante" runat="server" CssClass="aa-chk-comp" />
+                                                                    </td>
+                                                                    <td><%#: Eval("RucEmisor") %></td>
+                                                                    <td><%#: Eval("RazonSocialEmisor") %></td>
+                                                                    <td><%#: Eval("NumeroComprobanteRetencionFormateado") %></td>
+                                                                    <td style="font-size:0.72rem;"><%#: Eval("NumeroAutorizacionSRI") %></td>
+                                                                    <td><%# string.Format("{0:dd/MM/yyyy}", Eval("FechaEmisionRetencion")) %></td>
+                                                                    <td class="num"><%# FormatearDatoEconomicoComprobante(Container.DataItem, "BASE") %></td>
+                                                                    <td class="center"><%# FormatearDatoEconomicoComprobante(Container.DataItem, "PORC") %></td>
+                                                                    <td class="num" style="font-weight:700; color:#166534;"><%# FormatearDatoEconomicoComprobante(Container.DataItem, "RET") %></td>
+                                                                    <td class="center"><span class="aa-badge aa-badge-info"><%#: Eval("FuentesRegistradas") %></span></td>
+                                                                    <td><span class='<%# ObtenerClaseBadgeConciliacion(Eval("EstadoConciliacion")) %>'><%#: Eval("EstadoConciliacion") %></span><div style="font-size:0.75rem;"><%#: Eval("ObservacionConciliacion") %></div></td>
+                                                                    <td class="center"><span class='<%# ObtenerClaseBadgeAprobacion(Eval("EstadoAprobacion")) %>'><%#: Eval("EstadoAprobacion") %></span></td>
+                                                                    <td style="min-width:260px;">
+                                                                        <asp:TextBox ID="txtJustificacionComprobante" runat="server" TextMode="MultiLine" Rows="2" CssClass="aa-input" style="width:100%;" placeholder="Motivo o justificación (máximo 450 caracteres)" />
+                                                                        <asp:LinkButton ID="btnAprobarComprobante" runat="server" Text="Aprobar" CssClass="aa-btn aa-btn-primary" CommandName="Aprobar" CommandArgument='<%# Eval("Id") %>' Enabled='<%# !Convert.ToBoolean(Eval("EsAprobado")) %>' OnClientClick="return confirmarAprobarComprobante(this);" CausesValidation="false" />
+                                                                        <asp:LinkButton ID="btnRechazarComprobante" runat="server" Text="Rechazar" CssClass="aa-btn aa-btn-secondary" CommandName="Rechazar" CommandArgument='<%# Eval("Id") %>' Enabled='<%# !string.Equals(Convert.ToString(Eval("EstadoAprobacion")), "RECHAZADO", StringComparison.OrdinalIgnoreCase) %>' OnClientClick="return confirmarRechazarComprobante(this);" CausesValidation="false" />
+                                                                        <asp:LinkButton ID="btnJustificarComprobante" runat="server" Text="Justificar cotejo" CssClass="aa-btn aa-btn-secondary" CommandName="Justificar" CommandArgument='<%# Eval("Id") %>' OnClientClick="prepararEnvioHoja4();" CausesValidation="false" />
+                                                                    </td>
+                                                                </tr>
+                                                            </ItemTemplate>
+                                                        </asp:Repeater>
+                                                        <asp:PlaceHolder ID="phSinComprobantesMes" runat="server" Visible='<%# Convert.ToInt32(Eval("CantidadComprobantes")) == 0 %>'>
+                                                            <tr><td colspan="13" style="padding:8px 10px; text-align:center; color:#64748b; font-size:0.76rem;">Sin comprobantes operativos en este período fiscal.</td></tr>
+                                                        </asp:PlaceHolder>
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                        </details>
+                                    </ItemTemplate>
+                                </asp:Repeater>
+
+                                <asp:Panel ID="pnlHistorialRechazados" runat="server" Visible="false" style="margin-top:12px;">
+                                    <asp:Literal ID="litHistorialRechazados" runat="server" />
+                                </asp:Panel>
+                            </div>
+                        </ContentTemplate>
+                        <Triggers>
+                            <asp:PostBackTrigger ControlID="btnCargarExcelSri" />
+                            <asp:PostBackTrigger ControlID="btnCargarXml" />
+                            <asp:PostBackTrigger ControlID="btnCargarPdf" />
+                            <asp:PostBackTrigger ControlID="btnProcesarCargaMensual" />
+                        </Triggers>
+                    </asp:UpdatePanel>
                 </div>
 
                 <!-- SECCIÓN 4.2: MAYORES CONTABLES (5 CUENTAS) -->
@@ -2829,13 +2783,285 @@
             }
         })();
 
+        (function () {
+            if (!window._colaArchivosPorMes) window._colaArchivosPorMes = {};
+
+            function actualizarVistaColaMes(periodo) {
+                var lista = window._colaArchivosPorMes[periodo] || [];
+                var badge = document.querySelector('.aa-mes-cola-badge[data-periodo="' + periodo + '"]');
+                if (badge) badge.textContent = lista.length + ' en cola';
+
+                var cont = document.querySelector('.aa-mes-cola-list[data-periodo="' + periodo + '"]');
+                if (!cont) return;
+                if (lista.length === 0) {
+                    cont.innerHTML = '<span style="color:#94a3b8;">Sin archivos seleccionados en espera.</span>';
+                    return;
+                }
+                var html = '<ul style="margin:4px 0 0 0; padding:0; list-style:none; display:flex; flex-direction:column; gap:4px;">';
+                for (var i = 0; i < lista.length; i++) {
+                    var f = lista[i];
+                    var kb = Math.max(1, Math.round((f.size || 0) / 1024));
+                    var safeName = String(f.name || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                    html += '<li style="display:flex; justify-content:space-between; align-items:center; background:#f1f5f9; padding:4px 8px; border-radius:4px;">' +
+                        '<span><i class="fa fa-file-o"></i> ' + safeName + ' <small style="color:#64748b;">(' + kb + ' KB)</small></span>' +
+                        '<button type="button" onclick="retirarArchivoColaMensual(\'' + periodo + '\',' + i + ');" style="border:none; background:transparent; color:#be123c; font-weight:700; cursor:pointer;">&times; Retirar</button>' +
+                        '</li>';
+                }
+                html += '</ul>';
+                cont.innerHTML = html;
+            }
+
+            window.agregarArchivosAColaMensual = function (input) {
+                var periodo = input.getAttribute('data-periodo');
+                if (!periodo || !input.files || input.files.length === 0) return;
+                if (!window._colaArchivosPorMes[periodo]) window._colaArchivosPorMes[periodo] = [];
+                var cola = window._colaArchivosPorMes[periodo];
+                for (var i = 0; i < input.files.length; i++) {
+                    var f = input.files[i];
+                    var existe = cola.some(function (x) { return x.name === f.name && x.size === f.size && x.lastModified === f.lastModified; });
+                    if (!existe) cola.push(f);
+                }
+                input.value = '';
+                actualizarVistaColaMes(periodo);
+            };
+
+            window.retirarArchivoColaMensual = function (periodo, idx) {
+                var cola = window._colaArchivosPorMes[periodo];
+                if (!cola) return;
+                cola.splice(idx, 1);
+                actualizarVistaColaMes(periodo);
+            };
+
+            window.limpiarColaMensual = function (btn) {
+                var periodo = btn.getAttribute('data-periodo');
+                window._colaArchivosPorMes[periodo] = [];
+                actualizarVistaColaMes(periodo);
+            };
+
+            function enviarArchivosCola(periodos) {
+                var dt = new DataTransfer();
+                var mapa = [];
+                for (var p = 0; p < periodos.length; p++) {
+                    var per = periodos[p];
+                    var cola = window._colaArchivosPorMes[per] || [];
+                    for (var i = 0; i < cola.length; i++) {
+                        dt.items.add(cola[i]);
+                        mapa.push(cola[i].name + '|' + per);
+                    }
+                }
+                if (dt.files.length === 0) {
+                    alert('Seleccione al menos un archivo XML, ZIP o PDF antes de incorporar.');
+                    return;
+                }
+                window.prepararEnvioHoja4();
+                var bridge = document.getElementById('<%= fuCargaMensualBridge.ClientID %>');
+                var hdn = document.getElementById('<%= hdnMapaCargaMensual.ClientID %>');
+                var btnPost = document.getElementById('<%= btnProcesarCargaMensual.ClientID %>');
+                if (!bridge || !hdn || !btnPost) return;
+                bridge.files = dt.files;
+                hdn.value = mapa.join('\n');
+                btnPost.click();
+            }
+
+            window.procesarCargaMensualMes = function (btn) {
+                enviarArchivosCola([btn.getAttribute('data-periodo')]);
+            };
+
+            window.procesarCargaMensualTodos = function () {
+                enviarArchivosCola(Object.keys(window._colaArchivosPorMes || {}));
+            };
+
+            window.refrescarTodasColasMensuales = function () {
+                var badges = document.querySelectorAll('.aa-mes-cola-badge[data-periodo]');
+                for (var i = 0; i < badges.length; i++) {
+                    actualizarVistaColaMes(badges[i].getAttribute('data-periodo'));
+                }
+            };
+        })();
+
+        // ====================================================================
+        // PRESERVACIÓN DE DESPLAZAMIENTO Y ACORDEONES + SELECCIÓN 3 NIVELES (HOJA 4)
+        // ====================================================================
+        (function () {
+            var keySuffix = window.location.search || window.location.pathname;
+            var SK_SCROLL = 'aa_scroll41_' + keySuffix;
+            var SK_MESES = 'aa_meses41_' + keySuffix;
+
+            function obtenerContenedoresScroll() {
+                var list = [];
+                var sels = ['.app-content', '.app-workspace', 'main', '.main-content'];
+                for (var i = 0; i < sels.length; i++) {
+                    var els = document.querySelectorAll(sels[i]);
+                    for (var j = 0; j < els.length; j++) {
+                        if (els[j].scrollHeight > els[j].clientHeight + 2) list.push(els[j]);
+                    }
+                }
+                return list;
+            }
+
+            function capturarScrollActual() {
+                var yWin = window.pageYOffset || document.documentElement.scrollTop || document.body.scrollTop || 0;
+                var contenedores = obtenerContenedoresScroll().map(function (c, idx) { return { idx: idx, top: c.scrollTop || 0 }; });
+                return { win: yWin, cont: contenedores, ts: Date.now() };
+            }
+
+            function capturarMesesAbiertos() {
+                var bloques = document.querySelectorAll('#divSeccionRetenciones41 details.aa-mayor-mes-bloque[data-periodo]');
+                var abiertos = [];
+                for (var i = 0; i < bloques.length; i++) {
+                    if (bloques[i].open) abiertos.push(bloques[i].getAttribute('data-periodo'));
+                }
+                return abiertos;
+            }
+
+            window.guardarEstadoScroll41 = function () {
+                if (!document.getElementById('divSeccionRetenciones41')) return;
+                try {
+                    var s = capturarScrollActual();
+                    sessionStorage.setItem(SK_SCROLL, JSON.stringify(s));
+                    var hScroll = document.getElementById('<%= hdnScrollPos41.ClientID %>');
+                    if (hScroll) hScroll.value = String(Math.round(s.win || 0));
+
+                    var meses = capturarMesesAbiertos();
+                    sessionStorage.setItem(SK_MESES, JSON.stringify(meses));
+                    var hMeses = document.getElementById('<%= hdnMesesAbiertos41.ClientID %>');
+                    if (hMeses) hMeses.value = meses.join(',');
+                } catch (e) { }
+            };
+
+            window.prepararEnvioHoja4 = function () {
+                window.sincronizarSeleccionHidden41();
+                window.guardarEstadoScroll41();
+            };
+
+            function aplicarRestauracionScrollYMeses() {
+                if (!document.getElementById('divSeccionRetenciones41')) return;
+                try {
+                    var mesesStr = null;
+                    var hMeses = document.getElementById('<%= hdnMesesAbiertos41.ClientID %>');
+                    if (hMeses && hMeses.value) mesesStr = hMeses.value;
+                    else {
+                        var rawM = sessionStorage.getItem(SK_MESES);
+                        if (rawM) {
+                            var arr = JSON.parse(rawM);
+                            if (Array.isArray(arr)) mesesStr = arr.join(',');
+                        }
+                    }
+                    if (mesesStr !== null && mesesStr !== '') {
+                        var setM = {};
+                        mesesStr.split(',').forEach(function (k) { if (k) setM[k] = true; });
+                        var bloques = document.querySelectorAll('#divSeccionRetenciones41 details.aa-mayor-mes-bloque[data-periodo]');
+                        for (var i = 0; i < bloques.length; i++) {
+                            var per = bloques[i].getAttribute('data-periodo');
+                            if (per && setM[per]) bloques[i].open = true;
+                        }
+                    }
+
+                    var rawS = sessionStorage.getItem(SK_SCROLL);
+                    if (rawS) {
+                        var obj = JSON.parse(rawS);
+                        if (obj && (Date.now() - (obj.ts || 0)) < 120000) {
+                            var restoreFn = function () {
+                                if (typeof obj.win === 'number' && obj.win > 0) window.scrollTo(0, obj.win);
+                                if (Array.isArray(obj.cont)) {
+                                    var curConts = obtenerContenedoresScroll();
+                                    obj.cont.forEach(function (item) {
+                                        if (curConts[item.idx] && item.top > 0) curConts[item.idx].scrollTop = item.top;
+                                    });
+                                }
+                            };
+                            restoreFn();
+                            if (window.requestAnimationFrame) {
+                                window.requestAnimationFrame(function () { restoreFn(); setTimeout(restoreFn, 40); });
+                            } else {
+                                setTimeout(restoreFn, 40);
+                            }
+                        }
+                    }
+                } catch (e) { }
+            }
+
+            document.addEventListener('toggle', function (ev) {
+                var t = ev && ev.target;
+                if (t && t.classList && t.classList.contains('aa-mayor-mes-bloque')) {
+                    window.guardarEstadoScroll41();
+                }
+            }, true);
+
+            document.addEventListener('submit', function () {
+                window.prepararEnvioHoja4();
+            }, true);
+
+            if (typeof Sys !== 'undefined' && Sys.WebForms && Sys.WebForms.PageRequestManager) {
+                var prm = Sys.WebForms.PageRequestManager.getInstance();
+                prm.add_beginRequest(function () {
+                    window.prepararEnvioHoja4();
+                });
+                prm.add_endRequest(function () {
+                    if (window.ejecutarLimpiezaYReengancheHoja4) window.ejecutarLimpiezaYReengancheHoja4();
+                    if (window.refrescarTodasColasMensuales) window.refrescarTodasColasMensuales();
+                    window.restaurarSeleccionesDesdeHidden41();
+                    window.sincronizarTodosContadores41();
+                    aplicarRestauracionScrollYMeses();
+                });
+            }
+
+            function onDomReadyHoja4() {
+                if (window.ejecutarLimpiezaYReengancheHoja4) window.ejecutarLimpiezaYReengancheHoja4();
+                if (window.refrescarTodasColasMensuales) window.refrescarTodasColasMensuales();
+                window.sincronizarTodosContadores41();
+                aplicarRestauracionScrollYMeses();
+            }
+
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', onDomReadyHoja4);
+            } else {
+                onDomReadyHoja4();
+            }
+        })();
+
         function obtenerBloqueMes(el) {
             return el ? el.closest('.aa-mayor-mes-bloque') : null;
         }
 
+        window.sincronizarSeleccionHidden41 = function () {
+            var hdn = document.getElementById('<%= hdnIdsSeleccionados41.ClientID %>');
+            if (!hdn) return;
+            var celdas = document.querySelectorAll('#divSeccionRetenciones41 td.aa-chk-cell');
+            var ids = [];
+            for (var i = 0; i < celdas.length; i++) {
+                var chk = celdas[i].querySelector('input[type="checkbox"]');
+                var cid = celdas[i].getAttribute('data-comp-id');
+                if (chk && chk.checked && cid) ids.push(cid);
+            }
+            hdn.value = ids.join(',');
+        };
+
+        window.restaurarSeleccionesDesdeHidden41 = function () {
+            var hdn = document.getElementById('<%= hdnIdsSeleccionados41.ClientID %>');
+            if (!hdn) return;
+            var setIds = {};
+            (hdn.value || '').split(',').forEach(function (v) { if (v && v.trim()) setIds[v.trim()] = true; });
+            var celdas = document.querySelectorAll('#divSeccionRetenciones41 td.aa-chk-cell');
+            for (var i = 0; i < celdas.length; i++) {
+                var cid = celdas[i].getAttribute('data-comp-id');
+                var est = (celdas[i].getAttribute('data-estado') || '').toUpperCase();
+                var chk = celdas[i].querySelector('input[type="checkbox"]');
+                if (!chk) continue;
+                if (est === 'APROBADO' || est === 'RECHAZADO') {
+                    chk.checked = false;
+                    continue;
+                }
+                chk.checked = !!(cid && setIds[cid]);
+            }
+        };
+
         function actualizarContadoresMes(bloque) {
             if (!bloque) return;
             var celdas = bloque.querySelectorAll('td.aa-chk-cell');
+            var totalImportados = celdas.length;
+            var totalPendientes = 0;
+            var totalRespaldo = 0;
             var selTotal = 0;
             var selValidos = 0;
             var totalAprobables = 0;
@@ -2843,7 +3069,11 @@
             for (var i = 0; i < celdas.length; i++) {
                 var td = celdas[i];
                 var chk = td.querySelector('input[type="checkbox"]');
+                var est = (td.getAttribute('data-estado') || '').toUpperCase();
+                var tieneResp = td.getAttribute('data-respaldo') === '1';
                 var esAprobable = td.getAttribute('data-aprobable') === '1';
+                if (est !== 'APROBADO' && est !== 'RECHAZADO') totalPendientes++;
+                if (tieneResp) totalRespaldo++;
                 if (esAprobable) totalAprobables++;
                 if (chk && chk.checked) {
                     selTotal++;
@@ -2853,52 +3083,215 @@
                     }
                 }
             }
+            var lblImp = bloque.querySelector('.aa-imp-count');
+            var lblPend = bloque.querySelector('.aa-pend-count');
+            var lblResp = bloque.querySelector('.aa-resp-count');
+            var lblAprob = bloque.querySelector('.aa-aprobables-count');
             var lblSel = bloque.querySelector('.aa-sel-count');
             var lblVal = bloque.querySelector('.aa-sel-validos-count');
-            var chkAll = bloque.querySelector('.aa-chk-all-mes');
+            if (lblImp) lblImp.textContent = totalImportados;
+            if (lblPend) lblPend.textContent = totalPendientes;
+            if (lblResp) lblResp.textContent = totalRespaldo;
+            if (lblAprob) lblAprob.textContent = totalAprobables;
             if (lblSel) lblSel.textContent = selTotal;
             if (lblVal) lblVal.textContent = selValidos;
-            if (chkAll) chkAll.checked = (totalAprobables > 0 && aprobablesMarcados === totalAprobables);
+
+            var masters = bloque.querySelectorAll('.aa-chk-all-mes');
+            for (var m = 0; m < masters.length; m++) {
+                masters[m].checked = (totalAprobables > 0 && aprobablesMarcados === totalAprobables);
+                masters[m].indeterminate = (aprobablesMarcados > 0 && aprobablesMarcados < totalAprobables);
+            }
         }
 
-        function actualizarContadoresMesDesdeEl(el) {
-            actualizarContadoresMes(obtenerBloqueMes(el));
-        }
+        window.sincronizarTodosContadores41 = function () {
+            var bloques = document.querySelectorAll('#divSeccionRetenciones41 details.aa-mayor-mes-bloque');
+            for (var b = 0; b < bloques.length; b++) {
+                actualizarContadoresMes(bloques[b]);
+            }
 
-        function seleccionarPendientesMes(btn) {
-            var bloque = obtenerBloqueMes(btn);
-            if (!bloque) return;
-            var celdas = bloque.querySelectorAll('td.aa-chk-cell');
+            var celdas = document.querySelectorAll('#divSeccionRetenciones41 td.aa-chk-cell');
+            var totImp = celdas.length, totPend = 0, totResp = 0, totSel = 0, totEleg = 0, totVal = 0, elegMarcados = 0;
             for (var i = 0; i < celdas.length; i++) {
                 var td = celdas[i];
                 var chk = td.querySelector('input[type="checkbox"]');
-                if (chk) {
-                    chk.checked = (td.getAttribute('data-aprobable') === '1');
+                var est = (td.getAttribute('data-estado') || '').toUpperCase();
+                var resp = td.getAttribute('data-respaldo') === '1';
+                var aprob = td.getAttribute('data-aprobable') === '1';
+                if (est !== 'APROBADO' && est !== 'RECHAZADO') totPend++;
+                if (resp) totResp++;
+                if (aprob) totEleg++;
+                if (chk && chk.checked) {
+                    totSel++;
+                    if (aprob) { totVal++; elegMarcados++; }
                 }
             }
-            actualizarContadoresMes(bloque);
+            var eImp = document.getElementById('lblGlobalImportados41');
+            var ePend = document.getElementById('lblGlobalPendientes41');
+            var eResp = document.getElementById('lblGlobalRespaldo41');
+            var eSel = document.getElementById('lblGlobalSel41');
+            var eEleg = document.getElementById('lblGlobalElegibles41');
+            var eVal = document.getElementById('lblGlobalValidos41');
+            if (eImp) eImp.textContent = totImp;
+            if (ePend) ePend.textContent = totPend;
+            if (eResp) eResp.textContent = totResp;
+            if (eSel) eSel.textContent = totSel;
+            if (eEleg) eEleg.textContent = totEleg;
+            if (eVal) eVal.textContent = totVal;
+
+            var gChk = document.getElementById('chkSeleccionarGlobal41');
+            if (gChk) {
+                gChk.checked = (totEleg > 0 && elegMarcados === totEleg);
+                gChk.indeterminate = (elegMarcados > 0 && elegMarcados < totEleg);
+            }
+            window.sincronizarSeleccionHidden41();
+        };
+
+        function actualizarContadoresMesDesdeEl(el) {
+            actualizarContadoresMes(obtenerBloqueMes(el));
+            window.sincronizarTodosContadores41();
         }
 
-        function limpiarSeleccionMes(btn) {
-            var bloque = obtenerBloqueMes(btn);
-            if (!bloque) return;
-            var chks = bloque.querySelectorAll('td.aa-chk-cell input[type="checkbox"]');
-            for (var i = 0; i < chks.length; i++) chks[i].checked = false;
-            actualizarContadoresMes(bloque);
+        function mostrarAvisoSeleccion41(mensaje) {
+            var lbl = document.getElementById('<%= lblMensajeRevisionTabla.ClientID %>')
+                || document.getElementById('<%= lblMensajeRevisionComprobantes.ClientID %>');
+            if (lbl) {
+                lbl.textContent = mensaje;
+                lbl.style.color = '#b45309';
+            }
         }
 
         function togglePendientesMes(chkAll) {
-            var bloque = obtenerBloqueMes(chkAll);
+            if (!chkAll) return;
+            var clavePeriodo = chkAll.getAttribute('data-periodo') || '';
+            var bloque = (clavePeriodo
+                ? document.querySelector('#divSeccionRetenciones41 details.aa-mayor-mes-bloque[data-periodo="' + clavePeriodo + '"]')
+                : null) || obtenerBloqueMes(chkAll);
             if (!bloque) return;
-            if (chkAll.checked) {
-                seleccionarPendientesMes(chkAll);
-            } else {
-                limpiarSeleccionMes(chkAll);
+            var marcar = !!chkAll.checked;
+            var celdas = bloque.querySelectorAll('td.aa-chk-cell');
+            var totalMes = 0, pendientesMes = 0, elegiblesMes = 0;
+            for (var i = 0; i < celdas.length; i++) {
+                var td = celdas[i];
+                var tdPer = td.getAttribute('data-periodo') || '';
+                if (clavePeriodo && tdPer && tdPer !== clavePeriodo) continue;
+                var chk = td.querySelector('input[type="checkbox"]');
+                if (!chk) continue;
+                totalMes++;
+                var est = (td.getAttribute('data-estado') || '').toUpperCase();
+                if (est !== 'APROBADO' && est !== 'RECHAZADO') pendientesMes++;
+                var esAprob = (td.getAttribute('data-aprobable') === '1');
+                if (esAprob) elegiblesMes++;
+                if (marcar) {
+                    // Unión aditiva: nunca desmarca selecciones individuales previas
+                    if (esAprob) chk.checked = true;
+                } else {
+                    chk.checked = false;
+                }
             }
+            if (marcar && elegiblesMes === 0) {
+                chkAll.checked = false;
+                chkAll.indeterminate = false;
+                if (pendientesMes > 0) {
+                    mostrarAvisoSeleccion41('Este período tiene ' + pendientesMes + ' comprobante(s) importado(s) pendiente(s) sin respaldo XML/PDF (' + totalMes + ' en total). Ninguno es elegible para aprobación masiva hasta cargar su XML o PDF; sus selecciones individuales se conservan intactas.');
+                } else {
+                    mostrarAvisoSeleccion41('Este período no tiene comprobantes pendientes elegibles para aprobación masiva (' + totalMes + ' comprobante(s) registrado(s)).');
+                }
+            }
+            window.sincronizarTodosContadores41();
+        }
+
+        function toggleSeleccionGlobal41(chkGlobal) {
+            var marcar = !!(chkGlobal && chkGlobal.checked);
+            var celdas = document.querySelectorAll('#divSeccionRetenciones41 td.aa-chk-cell');
+            var totalImportados = celdas.length, totalPendientes = 0, totalElegibles = 0;
+            for (var i = 0; i < celdas.length; i++) {
+                var td = celdas[i];
+                var chk = td.querySelector('input[type="checkbox"]');
+                if (!chk) continue;
+                var est = (td.getAttribute('data-estado') || '').toUpperCase();
+                if (est !== 'APROBADO' && est !== 'RECHAZADO') totalPendientes++;
+                var esAprob = (td.getAttribute('data-aprobable') === '1');
+                if (esAprob) totalElegibles++;
+                if (marcar) {
+                    // Unión aditiva: conserva selecciones individuales previas en todos los meses
+                    if (esAprob) chk.checked = true;
+                } else {
+                    chk.checked = false;
+                }
+            }
+            if (marcar && totalElegibles === 0) {
+                if (chkGlobal) {
+                    chkGlobal.checked = false;
+                    chkGlobal.indeterminate = false;
+                }
+                if (totalPendientes > 0) {
+                    mostrarAvisoSeleccion41('Existen ' + totalPendientes + ' comprobante(s) importado(s) pendiente(s) sin respaldo XML/PDF (' + totalImportados + ' importados en total). Ninguno es elegible para aprobación masiva hasta cargar su XML o PDF; sus selecciones individuales se conservan intactas.');
+                } else {
+                    mostrarAvisoSeleccion41('No existen comprobantes pendientes elegibles para aprobación masiva (' + totalImportados + ' comprobante(s) importado(s)).');
+                }
+            }
+            window.sincronizarTodosContadores41();
+        }
+
+        function limpiarSeleccionGlobal41() {
+            var celdas = document.querySelectorAll('#divSeccionRetenciones41 td.aa-chk-cell');
+            for (var i = 0; i < celdas.length; i++) {
+                var chk = celdas[i].querySelector('input[type="checkbox"]');
+                if (chk) chk.checked = false;
+            }
+            window.sincronizarTodosContadores41();
+        }
+
+        (function registrarDelegacionCheckboxesHoja4() {
+            if (window._hoja4ChkEventsBound) return;
+            window._hoja4ChkEventsBound = true;
+            document.addEventListener('change', function (ev) {
+                var t = ev && ev.target;
+                if (!t || t.tagName !== 'INPUT' || t.type !== 'checkbox') return;
+                var sec = document.getElementById('divSeccionRetenciones41');
+                if (!sec || !sec.contains(t)) return;
+
+                if (t.id === 'chkSeleccionarGlobal41') {
+                    toggleSeleccionGlobal41(t);
+                } else if (t.classList && t.classList.contains('aa-chk-all-mes')) {
+                    togglePendientesMes(t);
+                } else if (t.closest && t.closest('td.aa-chk-cell')) {
+                    actualizarContadoresMesDesdeEl(t);
+                }
+            }, false);
+        })();
+
+        function confirmarAprobarTodo41(btn) {
+            if (!btn || btn.getAttribute('data-submitting') === '1') return false;
+            window.prepararEnvioHoja4();
+            var celdas = document.querySelectorAll('#divSeccionRetenciones41 td.aa-chk-cell');
+            var elegibles = 0, yaAprobados = 0, excluidos = 0;
+            for (var i = 0; i < celdas.length; i++) {
+                var est = (celdas[i].getAttribute('data-estado') || '').toUpperCase();
+                if (est === 'APROBADO') yaAprobados++;
+                else if (celdas[i].getAttribute('data-aprobable') === '1') elegibles++;
+                else excluidos++;
+            }
+            if (elegibles === 0) {
+                alert('No existen comprobantes elegibles pendientes por aprobar en los períodos de la orden (Ya aprobados: ' + yaAprobados + ', Excluidos/Observados/Sin respaldo: ' + excluidos + ').');
+                return false;
+            }
+            var msg = 'APROBAR TODO (ALCANCE COMPLETO DE LA ORDEN)\n\n' +
+                '• Comprobantes elegibles a aprobar: ' + elegibles + '\n' +
+                '• Ya aprobados (se conservan intactos): ' + yaAprobados + '\n' +
+                '• Excluidos / observados / sin respaldo XML-PDF: ' + excluidos + '\n\n' +
+                'Se aplicarán todas las validaciones tributarias vigentes.\n¿Confirma ejecutar la aprobación masiva?';
+            if (!confirm(msg)) return false;
+
+            btn.setAttribute('data-submitting', '1');
+            btn.style.opacity = '0.6';
+            btn.style.pointerEvents = 'none';
+            return true;
         }
 
         function confirmarAprobarSeleccionadosMes(btn) {
             if (!btn || btn.getAttribute('data-submitting') === '1') return false;
+            window.prepararEnvioHoja4();
             var bloque = obtenerBloqueMes(btn);
             if (!bloque) return false;
             var tituloEl = bloque.querySelector('.aa-mes-titulo');
@@ -2965,6 +3358,7 @@
                 }
                 txt.value = justif.trim().substring(0, 450);
             }
+            window.prepararEnvioHoja4();
             btn.setAttribute('data-submitting', '1');
             btn.style.opacity = '0.6';
             btn.style.pointerEvents = 'none';
@@ -2998,6 +3392,7 @@
             } else {
                 if (!confirm('¿Confirma rechazar este comprobante de retención?')) return false;
             }
+            window.prepararEnvioHoja4();
             btn.setAttribute('data-submitting', '1');
             btn.style.opacity = '0.6';
             btn.style.pointerEvents = 'none';
@@ -3009,6 +3404,7 @@
             var ok = confirm('¿Está seguro de limpiar la sección de retenciones? Se retirarán todos los archivos seleccionados y los comprobantes pendientes sin auditar de esta orden, conservando intactos los registros históricos aprobados o rechazados.');
             if (!ok) return false;
 
+            window.prepararEnvioHoja4();
             var ids = ['<%= fuExcelSri.ClientID %>', '<%= fuXmlRetenciones.ClientID %>', '<%= fuPdfRetenciones.ClientID %>'];
             for (var i = 0; i < ids.length; i++) {
                 var el = document.getElementById(ids[i]);
@@ -3019,37 +3415,52 @@
         }
 
         function limpiarDecoracionTelerikCheckboxes() {
-            var celdas = document.querySelectorAll('th.aa-chk-th, td.aa-chk-cell, .aa-chk-sociedades-wrap');
-            for (var i = 0; i < celdas.length; i++) {
-                var celda = celdas[i];
-                var nodos = celda.querySelectorAll('input[type="checkbox"], span, label');
-                for (var j = 0; j < nodos.length; j++) {
-                    var el = nodos[j];
-                    if (el.tagName === 'LABEL' && (!el.textContent || el.textContent.trim() === '')) {
-                        el.style.display = 'none';
+            var clonesTelerik = document.querySelectorAll(
+                '#divSeccionRetenciones41 label.rfdCheckboxUnchecked, #divSeccionRetenciones41 label.rfdCheckboxChecked, ' +
+                '#divSeccionRetenciones41 span.rfdCheckboxUnchecked, #divSeccionRetenciones41 span.rfdCheckboxChecked, ' +
+                '#divSeccionRetenciones41 .rfdToggle, #divSeccionRetenciones41 label.rfdInputLabel'
+            );
+            for (var k = 0; k < clonesTelerik.length; k++) {
+                var clon = clonesTelerik[k];
+                if (clon && clon.parentNode) clon.parentNode.removeChild(clon);
+            }
+
+            var nodos = document.querySelectorAll('#divSeccionRetenciones41 input[type="checkbox"], #divSeccionRetenciones41 .rfdCheckbox, th.aa-chk-th label, td.aa-chk-cell label, .aa-chk-sociedades-wrap input[type="checkbox"], .aa-chk-sociedades-wrap span, .aa-chk-sociedades-wrap label');
+            for (var j = 0; j < nodos.length; j++) {
+                var el = nodos[j];
+                if (el.tagName === 'LABEL') {
+                    var txtL = (el.textContent || '').replace(/\u00a0/g, '').trim();
+                    if (txtL === '') {
+                        if (el.parentNode) el.parentNode.removeChild(el);
                         continue;
                     }
-                    if (el.className && typeof el.className === 'string' && el.className.indexOf('rfd') >= 0) {
-                        if (el.className.indexOf('rfdToggle') >= 0) {
-                            el.style.display = 'none';
-                        } else {
-                            el.className = el.className.replace(/\brfd\S*/g, '').replace(/\s+/g, ' ').trim();
-                        }
-                    }
-                    if (el.tagName === 'INPUT' && el.type === 'checkbox') {
-                        el.setAttribute('data-rfd-skip', 'true');
-                    }
+                }
+                if (el.className && typeof el.className === 'string' && el.className.indexOf('rfd') >= 0) {
+                    el.className = el.className.replace(/\brfd\S*/g, '').replace(/\s+/g, ' ').trim();
+                }
+                if (el.tagName === 'INPUT' && el.type === 'checkbox') {
+                    el.setAttribute('data-rfd-skip', 'true');
+                    el.style.position = 'static';
+                    el.style.opacity = '1';
+                    el.style.visibility = 'visible';
+                    el.style.display = 'inline-block';
+                    el.style.pointerEvents = 'auto';
                 }
             }
         }
 
-        if (document.readyState === 'loading') {
-            document.addEventListener('DOMContentLoaded', limpiarDecoracionTelerikCheckboxes);
-        } else {
+        window.ejecutarLimpiezaYReengancheHoja4 = function () {
             limpiarDecoracionTelerikCheckboxes();
+            setTimeout(limpiarDecoracionTelerikCheckboxes, 0);
+        };
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', window.ejecutarLimpiezaYReengancheHoja4);
+        } else {
+            window.ejecutarLimpiezaYReengancheHoja4();
         }
         if (window.Sys && Sys.Application && Sys.Application.add_load) {
-            Sys.Application.add_load(limpiarDecoracionTelerikCheckboxes);
+            Sys.Application.add_load(window.ejecutarLimpiezaYReengancheHoja4);
         }
     </script>
 </asp:Content>

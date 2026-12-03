@@ -192,6 +192,7 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.Button btnCargarXml;
         protected global::System.Web.UI.WebControls.Label lblMensajeCargaXml;
 
+        protected global::System.Web.UI.UpdatePanel upRetenciones41;
         protected global::System.Web.UI.WebControls.FileUpload fuPdfRetenciones;
         protected global::System.Web.UI.WebControls.Button btnCargarPdf;
         protected global::System.Web.UI.WebControls.Label lblMensajeCargaPdf;
@@ -200,9 +201,14 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.Label lblMensajeRevisionTabla;
         protected global::System.Web.UI.WebControls.FileUpload fuCargaMensualBridge;
         protected global::System.Web.UI.WebControls.HiddenField hdnMapaCargaMensual;
+        protected global::System.Web.UI.WebControls.HiddenField hdnIdsSeleccionados41;
+        protected global::System.Web.UI.WebControls.HiddenField hdnMesesAbiertos41;
+        protected global::System.Web.UI.WebControls.HiddenField hdnScrollPos41;
         protected global::System.Web.UI.WebControls.Button btnProcesarCargaMensual;
+        protected global::System.Web.UI.WebControls.Button btnGuardarIncompleto;
+        protected global::System.Web.UI.WebControls.Button btnAprobarTodo;
+        protected global::System.Web.UI.WebControls.Literal litTotalElegiblesGlobal41;
         protected global::System.Web.UI.WebControls.Label lblMensajeCargaMensual;
-        protected global::System.Web.UI.WebControls.Repeater rptCargaMensualRetenciones;
 
         protected global::System.Web.UI.WebControls.Panel pnlSinComprobantes;
         protected global::System.Web.UI.WebControls.Repeater rptComprobantesPorMes;

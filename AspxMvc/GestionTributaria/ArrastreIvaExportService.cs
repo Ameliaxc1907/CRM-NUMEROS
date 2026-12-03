@@ -45,194 +45,94 @@ namespace AspxMvc.GestionTributaria
                 .ThenBy(c => c.FechaEmisionRetencion)
                 .ToList();
 
-            var excluidos = comps
-                .Where(c => !c.EsSoporteAprobado || c.AlertaCaducidad5Anios || string.Equals(c.EstadoCaducidad, "CADUCADO", StringComparison.OrdinalIgnoreCase))
-                .ToList();
-
-            using (var package = new ExcelPackage())
+            string tplPath = ObtenerRutaPlantilla("Plantilla_Listado_Oficial_Retenciones_SRI.xlsx");
+            if (string.IsNullOrEmpty(tplPath) || !File.Exists(tplPath))
             {
-                // Hoja 1: Retenciones Válidas Aprobadas
-                var ws = package.Workbook.Worksheets.Add("Retenciones_Sustento_SRI");
-                ws.View.ShowGridLines = true;
+                throw new FileNotFoundException("No se encontró la plantilla oficial de Listado SRI en: " + (tplPath ?? "baseFormato\\Plantilla_Listado_Oficial_Retenciones_SRI.xlsx"));
+            }
 
-                // Títulos institucionales
-                ws.Cells["A1:L1"].Merge = true;
-                ws.Cells["A1"].Value = "LISTADO OFICIAL DE RETENCIONES EN LA FUENTE DE IVA (SOPORTE DE DEVOLUCIÓN)";
-                ws.Cells["A1"].Style.Font.Bold = true;
-                ws.Cells["A1"].Style.Font.Size = 13;
-                ws.Cells["A1"].Style.Font.Color.SetColor(Color.White);
-                ws.Cells["A1"].Style.Fill.PatternType = ExcelFillStyle.Solid;
-                ws.Cells["A1"].Style.Fill.BackgroundColor.SetColor(Color.FromArgb(14, 102, 135));
-                ws.Cells["A1"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Center;
+            byte[] tplBytes = File.ReadAllBytes(tplPath);
+            using (var msTpl = new MemoryStream(tplBytes))
+            using (var package = new ExcelPackage(msTpl))
+            {
+                // Hoja 1: LISTADO COMPROBANTES RETENCIÓN (se conserva 100% la plantilla oficial SRI; Hoja 2 INDICACIONES DE LLENADO con logotipo SRI no se toca)
+                var ws = package.Workbook.Worksheets["LISTADO COMPROBANTES RETENCIÓN"] ?? package.Workbook.Worksheets[1];
+                const int primeraFilaDatos = 2;
+                const int filasMuestraPlantilla = 14; // Filas 2..15 en la plantilla original; Fila 16 es el total
+                const int filaTotalPlantilla = 16;
 
-                ws.Cells["A2"].Value = "CONTRIBUYENTE:";
-                ws.Cells["B2:E2"].Merge = true;
-                ws.Cells["B2"].Value = consolidado.RazonSocialContribuyente;
-                ws.Cells["F2"].Value = "RUC:";
-                ws.Cells["G2:H2"].Merge = true;
-                ws.Cells["G2"].Value = consolidado.RucContribuyente;
-                ws.Cells["I2"].Value = "PERÍODO:";
-                ws.Cells["J2:L2"].Merge = true;
-                ws.Cells["J2"].Value = string.Format("{0} a {1}", consolidado.PeriodoDesde, consolidado.PeriodoHasta);
+                double alturaFilaDato = ws.Row(primeraFilaDatos).Height > 0 ? ws.Row(primeraFilaDatos).Height : 9.6;
+                int cantidad = aprobadosVigentes.Count;
 
-                ws.Cells["A3"].Value = "ORDEN:";
-                ws.Cells["B3:E3"].Merge = true;
-                ws.Cells["B3"].Value = string.Format("Venta #{0} / Orden #{1}", consolidado.VentaId, consolidado.OrdenId);
-                ws.Cells["F3"].Value = "TOTAL RETENIDO:";
-                ws.Cells["G3:H3"].Merge = true;
-                ws.Cells["G3"].Value = aprobadosVigentes.Sum(c => c.ValorRetenidoTotal);
-                ws.Cells["G3"].Style.Numberformat.Format = "$#,##0.00";
-                ws.Cells["G3"].Style.Font.Bold = true;
-                ws.Cells["I3"].Value = "COMPROBANTES:";
-                ws.Cells["J3:L3"].Merge = true;
-                ws.Cells["J3"].Value = aprobadosVigentes.Count;
-
-                using (var rngMeta = ws.Cells["A2:L3"])
+                // Limpiar valores de ejemplo de la plantilla antes de ajustar filas
+                for (int r = primeraFilaDatos; r <= filaTotalPlantilla - 1; r++)
                 {
-                    rngMeta.Style.Font.Size = 9;
-                    rngMeta.Style.Font.Bold = false;
+                    for (int col = 1; col <= 8; col++)
+                        ws.Cells[r, col].Value = null;
                 }
 
-                // Encabezados de tabla oficial
-                string[] headers = new[]
+                if (cantidad < filasMuestraPlantilla)
                 {
-                    "No.", "RUC Agente", "Razón Social Agente", "Tipo Comp.",
-                    "Factura Afectada", "No. Retención", "No. Autorización / Clave Acceso",
-                    "Fecha Emisión", "Período Fiscal", "Base Imponible",
-                    "% Ret.", "Valor Retenido IVA"
-                };
-
-                int startRow = 5;
-                for (int c = 0; c < headers.Length; c++)
+                    int filasAEliminar = filasMuestraPlantilla - cantidad;
+                    int filaInicioEliminar = primeraFilaDatos + cantidad;
+                    ws.DeleteRow(filaInicioEliminar, filasAEliminar);
+                }
+                else if (cantidad > filasMuestraPlantilla)
                 {
-                    var cell = ws.Cells[startRow, c + 1];
-                    cell.Value = headers[c];
-                    cell.Style.Font.Bold = true;
-                    cell.Style.Font.Size = 9;
-                    cell.Style.Fill.PatternType = ExcelFillStyle.Solid;
-                    cell.Style.Fill.BackgroundColor.SetColor(Color.FromArgb(2, 132, 199));
-                    cell.Style.Font.Color.SetColor(Color.White);
-                    cell.Style.Border.BorderAround(ExcelBorderStyle.Thin, Color.FromArgb(186, 230, 253));
-                    cell.Style.HorizontalAlignment = ExcelHorizontalAlignment.Center;
+                    int filasExtra = cantidad - filasMuestraPlantilla;
+                    ws.InsertRow(filaTotalPlantilla, filasExtra, primeraFilaDatos);
+                    for (int r = filaTotalPlantilla; r < filaTotalPlantilla + filasExtra; r++)
+                    {
+                        ws.Row(r).Height = alturaFilaDato;
+                    }
                 }
 
-                int currRow = startRow + 1;
-                for (int i = 0; i < aprobadosVigentes.Count; i++)
+                for (int i = 0; i < cantidad; i++)
                 {
                     var item = aprobadosVigentes[i];
-                    ws.Cells[currRow, 1].Value = i + 1;
-                    ws.Cells[currRow, 1].Style.HorizontalAlignment = ExcelHorizontalAlignment.Center;
-                    ws.Cells[currRow, 2].Value = item.RucEmisor;
-                    ws.Cells[currRow, 3].Value = item.RazonSocialEmisor;
-                    ws.Cells[currRow, 4].Value = item.TipoComprobanteRetenido ?? "01";
-                    ws.Cells[currRow, 4].Style.HorizontalAlignment = ExcelHorizontalAlignment.Center;
-                    ws.Cells[currRow, 5].Value = item.NumeroFacturaFormateado;
-                    ws.Cells[currRow, 6].Value = item.NumeroComprobanteRetencionFormateado;
-                    ws.Cells[currRow, 7].Value = item.NumeroAutorizacionSRI ?? item.NumeroAutorizacionFisica;
-                    ws.Cells[currRow, 8].Value = item.FechaEmisionRetencion.ToString("dd/MM/yyyy");
-                    ws.Cells[currRow, 8].Style.HorizontalAlignment = ExcelHorizontalAlignment.Center;
-                    ws.Cells[currRow, 9].Value = string.Format("{0:D2}/{1}", item.PeriodoFiscalMes, item.PeriodoFiscalAnio);
-                    ws.Cells[currRow, 9].Style.HorizontalAlignment = ExcelHorizontalAlignment.Center;
+                    int currRow = primeraFilaDatos + i;
+                    ws.Row(currRow).Height = alturaFilaDato;
 
-                    ws.Cells[currRow, 10].Value = item.BaseImponible;
-                    ws.Cells[currRow, 10].Style.Numberformat.Format = "#,##0.00";
-                    ws.Cells[currRow, 11].Value = item.PorcentajeRetencion;
-                    ws.Cells[currRow, 11].Style.Numberformat.Format = "0.00\\%";
-                    ws.Cells[currRow, 11].Style.HorizontalAlignment = ExcelHorizontalAlignment.Right;
-                    ws.Cells[currRow, 12].Value = item.ValorRetenidoTotal;
-                    ws.Cells[currRow, 12].Style.Numberformat.Format = "$#,##0.00";
+                    string rucAgente = (item.RucEmisor ?? "").Trim();
+                    string serieComp = string.Format("{0}-{1}",
+                        ArrastreIvaRepository.NormalizarSerie(item.EstablecimientoRetencion, 3),
+                        ArrastreIvaRepository.NormalizarSerie(item.PuntoEmisionRetencion, 3));
+                    string secComp = ArrastreIvaRepository.NormalizarSerie(item.SecuencialRetencion, 9);
+                    string autorizacion = !string.IsNullOrWhiteSpace(item.NumeroAutorizacionSRI)
+                        ? item.NumeroAutorizacionSRI.Trim()
+                        : (item.NumeroAutorizacionFisica ?? "").Trim();
+                    decimal pctDecimal = item.PorcentajeRetencion > 1m
+                        ? Math.Round(item.PorcentajeRetencion / 100m, 4)
+                        : item.PorcentajeRetencion;
 
-                    using (var rRow = ws.Cells[currRow, 1, currRow, 12])
-                    {
-                        rRow.Style.Font.Size = 9;
-                        rRow.Style.Border.BorderAround(ExcelBorderStyle.Hair, Color.FromArgb(226, 232, 240));
-                    }
-                    currRow++;
+                    ws.Cells[currRow, 1].Value = rucAgente;
+                    ws.Cells[currRow, 1].Style.Numberformat.Format = "@";
+                    ws.Cells[currRow, 2].Value = item.FechaEmisionRetencion.Date;
+                    ws.Cells[currRow, 3].Value = serieComp;
+                    ws.Cells[currRow, 3].Style.Numberformat.Format = "@";
+                    ws.Cells[currRow, 4].Value = secComp;
+                    ws.Cells[currRow, 4].Style.Numberformat.Format = "@";
+                    ws.Cells[currRow, 5].Value = autorizacion;
+                    ws.Cells[currRow, 5].Style.Numberformat.Format = "@";
+                    ws.Cells[currRow, 6].Value = item.BaseImponible;
+                    ws.Cells[currRow, 7].Value = pctDecimal;
+                    ws.Cells[currRow, 8].Value = item.ValorRetenidoTotal;
                 }
 
-                // Fila de Total
-                if (aprobadosVigentes.Count > 0)
+                int totalRow = primeraFilaDatos + cantidad;
+                if (!ws.Cells[totalRow, 1, totalRow, 7].Merge)
+                    ws.Cells[totalRow, 1, totalRow, 7].Merge = true;
+                ws.Cells[totalRow, 1].Value = " TOTAL VALORES SOLICITADOS CORRESPONDIENTES A ESTE MES";
+
+                if (cantidad > 0)
                 {
-                    ws.Cells[currRow, 1, currRow, 9].Merge = true;
-                    ws.Cells[currRow, 1].Value = "TOTALES DE RETENCIONES APROBADAS Y VIGENTES:";
-                    ws.Cells[currRow, 1].Style.Font.Bold = true;
-                    ws.Cells[currRow, 1].Style.HorizontalAlignment = ExcelHorizontalAlignment.Right;
-
-                    ws.Cells[currRow, 10].Formula = string.Format("SUM(J{0}:J{1})", startRow + 1, currRow - 1);
-                    ws.Cells[currRow, 10].Style.Numberformat.Format = "#,##0.00";
-                    ws.Cells[currRow, 10].Style.Font.Bold = true;
-
-                    ws.Cells[currRow, 12].Formula = string.Format("SUM(L{0}:L{1})", startRow + 1, currRow - 1);
-                    ws.Cells[currRow, 12].Style.Numberformat.Format = "$#,##0.00";
-                    ws.Cells[currRow, 12].Style.Font.Bold = true;
-
-                    using (var rTotal = ws.Cells[currRow, 1, currRow, 12])
-                    {
-                        rTotal.Style.Fill.PatternType = ExcelFillStyle.Solid;
-                        rTotal.Style.Fill.BackgroundColor.SetColor(Color.FromArgb(241, 245, 249));
-                        rTotal.Style.Border.Top.Style = ExcelBorderStyle.Thin;
-                        rTotal.Style.Border.Bottom.Style = ExcelBorderStyle.Double;
-                    }
+                    ws.Cells[totalRow, 8].Formula = string.Format("SUM(H2:H{0})", totalRow - 1);
                 }
-
-                ws.Cells[ws.Dimension.Address].AutoFitColumns();
-
-                // Hoja 2: Comprobantes Excluidos y Auditoría
-                var wsEx = package.Workbook.Worksheets.Add("Comprobantes_Excluidos_Control");
-                wsEx.View.ShowGridLines = true;
-
-                wsEx.Cells["A1:H1"].Merge = true;
-                wsEx.Cells["A1"].Value = "REGISTRO DE COMPROBANTES EXCLUIDOS DE LA SOLICITUD (ART. 69 LRTI / AUDITORÍA)";
-                wsEx.Cells["A1"].Style.Font.Bold = true;
-                wsEx.Cells["A1"].Style.Font.Size = 11;
-                wsEx.Cells["A1"].Style.Font.Color.SetColor(Color.White);
-                wsEx.Cells["A1"].Style.Fill.PatternType = ExcelFillStyle.Solid;
-                wsEx.Cells["A1"].Style.Fill.BackgroundColor.SetColor(Color.FromArgb(185, 28, 28));
-                wsEx.Cells["A1"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Center;
-
-                string[] exHeaders = new[]
+                else
                 {
-                    "No.", "RUC Agente", "No. Retención", "Fecha Emisión", "Monto Retenido",
-                    "Estado Auditoría", "Estado Caducidad", "Motivo Legal de Exclusión"
-                };
-
-                for (int c = 0; c < exHeaders.Length; c++)
-                {
-                    var cell = wsEx.Cells[3, c + 1];
-                    cell.Value = exHeaders[c];
-                    cell.Style.Font.Bold = true;
-                    cell.Style.Font.Size = 9;
-                    cell.Style.Fill.PatternType = ExcelFillStyle.Solid;
-                    cell.Style.Fill.BackgroundColor.SetColor(Color.FromArgb(254, 226, 226));
-                    cell.Style.Font.Color.SetColor(Color.FromArgb(153, 27, 27));
-                    cell.Style.Border.BorderAround(ExcelBorderStyle.Thin, Color.FromArgb(252, 165, 165));
+                    ws.Cells[totalRow, 8].Formula = null;
+                    ws.Cells[totalRow, 8].Value = 0m;
                 }
-
-                int exRow = 4;
-                for (int i = 0; i < excluidos.Count; i++)
-                {
-                    var item = excluidos[i];
-                    wsEx.Cells[exRow, 1].Value = i + 1;
-                    wsEx.Cells[exRow, 2].Value = item.RucEmisor;
-                    wsEx.Cells[exRow, 3].Value = item.NumeroComprobanteRetencionFormateado;
-                    wsEx.Cells[exRow, 4].Value = item.FechaEmisionRetencion.ToString("dd/MM/yyyy");
-                    wsEx.Cells[exRow, 5].Value = item.ValorRetenidoTotal;
-                    wsEx.Cells[exRow, 5].Style.Numberformat.Format = "$#,##0.00";
-                    wsEx.Cells[exRow, 6].Value = item.EstadoAuditoria ?? "PENDIENTE";
-                    wsEx.Cells[exRow, 7].Value = item.EstadoCaducidad ?? "VIGENTE";
-                    wsEx.Cells[exRow, 8].Value = !string.IsNullOrEmpty(item.MotivoExclusionElegibilidad)
-                        ? item.MotivoExclusionElegibilidad
-                        : (item.AlertaCaducidad5Anios ? "Caducado según Art. 69 LRTI (> 5 años)" : "Pendiente de aprobación formal del asesor");
-
-                    using (var r = wsEx.Cells[exRow, 1, exRow, 8])
-                    {
-                        r.Style.Font.Size = 9;
-                        r.Style.Border.BorderAround(ExcelBorderStyle.Hair, Color.FromArgb(226, 232, 240));
-                    }
-                    exRow++;
-                }
-
-                wsEx.Cells[wsEx.Dimension.Address].AutoFitColumns();
 
                 return package.GetAsByteArray();
             }
@@ -2117,7 +2017,10 @@ namespace AspxMvc.GestionTributaria
                                     var cells = newRow.Elements(w + "tc").ToList();
                                     if (cells.Count >= 2)
                                     {
-                                        AsignarTextoCelda(cells[0], w, arch.NombreArchivo);
+                                        string nombreCarta = string.Equals(arch.TipoDocumento, "LISTADO_OFICIAL_SRI", StringComparison.OrdinalIgnoreCase)
+                                            ? "Listado Oficial de Retenciones SRI"
+                                            : arch.NombreArchivo;
+                                        AsignarTextoCelda(cells[0], w, nombreCarta);
                                         AsignarTextoCelda(cells[1], w, arch.HashMd5);
                                     }
                                     tbl.Add(newRow);
@@ -2856,7 +2759,7 @@ namespace AspxMvc.GestionTributaria
                 ArrastreIvaRepository.GuardarEntregableFisico(targetId, fRep, b);
             }
 
-            string fRetXls = string.Format("Listado_Oficial_Retenciones_SRI_Orden_{0}.xlsx", targetId);
+            string fRetXls = "Listado Oficial de Retenciones SRI.xlsx";
             if (ArrastreIvaRepository.ObtenerEntregableFisico(targetId, fRetXls) == null)
             {
                 byte[] b = GenerarListadoOficialRetencionesExcel(targetId, ventaId);
