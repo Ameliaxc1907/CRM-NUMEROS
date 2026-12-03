@@ -337,6 +337,7 @@
     <Content Include="GestionTributaria\ContratoRetencionIva.ashx" />
     <Content Include="baseFormato\Plantilla_Propuesta_Credito_Tributario_IVA.docx" />
     <Content Include="baseFormato\1. MODELO INFORME DIAGNOSTICO1.docx" />
+    <Content Include="baseFormato\3. Detalle comprobantes.xlsx" />
     <Content Include="baseFormato\Contrato - IVA.docx" />
     <Content Include="baseFormato\Contrato Madre - Renta.docx" />
     <Content Include="GestionTributaria\ContratoFormato.ashx" />

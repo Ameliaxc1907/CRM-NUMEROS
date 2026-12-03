@@ -1,7 +1,7 @@
 <%@ Page Title="Themis IA - Asistente Jurídico" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" %>
 <script runat="server">
     protected string NombreUsuario = "Abogada";
-    protected string SaludoEcuador = "Buenas tardes";
+    protected string SaludoLocal = "Buenas tardes";
     protected override void OnPreInit(EventArgs e)
     {
         Session["modulo"] = "LEGAL";
@@ -11,13 +11,13 @@
     {
         string u = Convert.ToString(Session["userName"] ?? Session["usuario"] ?? "").Trim();
         if (!string.IsNullOrEmpty(u)) NombreUsuario = u;
-        int h = DateTime.UtcNow.AddHours(-5).Hour;
-        SaludoEcuador = h < 12 ? "Buenos días" : (h < 19 ? "Buenas tardes" : "Buenas noches");
+        int h = DateTime.Now.Hour;
+        SaludoLocal = h < 12 ? "Buenos días" : (h < 19 ? "Buenas tardes" : "Buenas noches");
     }
 </script>
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-    <link href="<%= ResolveUrl("~/Legal/themis-ia.css?v=20261202-v2") %>" rel="stylesheet" />
+    <link href="<%= ResolveUrl("~/Legal/themis-ia.css?v=20261203-v4") %>" rel="stylesheet" />
 </asp:Content>
 <asp:Content ID="Content2" ContentPlaceHolderID="MainContent" runat="server">
     <div id="thRoot" class="themis-ui">
@@ -56,9 +56,8 @@
                     <span class="th-model-pill" id="thModelPill">Asistente jurídico</span>
                 </div>
                 <div class="th-topbar-right">
-                    <div class="th-warn-pill">
-                        <span>⚠ Borrador de apoyo: requiere validación de abogada</span>
-                    </div>
+                    <button type="button" id="thBtnToggleRail" class="th-icon-btn" title="Mostrar u ocultar historial" aria-label="Mostrar u ocultar historial">◧</button>
+                    <button type="button" id="thBtnFull" class="th-icon-btn" title="Pantalla completa" aria-label="Pantalla completa">⛶</button>
                 </div>
             </header>
 
@@ -70,7 +69,7 @@
                 <div class="th-welcome" id="thWelcome">
                     <div class="th-home-hello">
                         <img src="<%= ResolveUrl("~/Legal/img/themis-avatar.png") %>" alt="Themis IA" class="th-avatar-lg" />
-                        <h1><%= Server.HtmlEncode(SaludoEcuador) %>, <%= Server.HtmlEncode(NombreUsuario) %></h1>
+                        <h1 id="thSaludo"><%= Server.HtmlEncode(SaludoLocal) %>, <%= Server.HtmlEncode(NombreUsuario) %></h1>
                     </div>
                 </div>
 
@@ -114,7 +113,7 @@
                 </div>
 
                 <div class="th-legal-foot">
-                    Themis trabaja únicamente sobre expedientes autorizados y la Biblioteca Jurídica · Hora de Ecuador. Siempre valida con una abogada antes de actuar.
+                    Themis IA puede cometer errores. Verifica la información importante antes de tomar decisiones.
                 </div>
             </div>
         </section>
@@ -123,6 +122,12 @@
     <script>
         (function () {
             var HANDLER = '<%= ResolveUrl("~/Legal/ThemisIaHandler.ashx") %>';
+            (function () {
+                var h = new Date().getHours();
+                var sal = h < 12 ? 'Buenos días' : (h < 19 ? 'Buenas tardes' : 'Buenas noches');
+                var el = document.getElementById('thSaludo');
+                if (el) el.textContent = sal + ', <%= Server.HtmlEncode(NombreUsuario) %>';
+            })();
             var AVATAR_URL = '<%= ResolveUrl("~/Legal/img/themis-avatar.png") %>';
             var DATA = { expedientes: [], contratos: [], biblioteca: [], historial: [] };
             var CONVERSACION = [];
@@ -131,6 +136,65 @@
 
             function esc(s) {
                 return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+            }
+
+            function renderInlineMd(s) {
+                return esc(s)
+                    .replace(/`([^`]+)`/g, '<code>$1</code>')
+                    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+                    .replace(/\*([^*]+)\*/g, '<em>$1</em>');
+            }
+
+            function renderMarkdown(md) {
+                var lines = String(md || '').replace(/\r\n/g, '\n').split('\n');
+                var html = [], inUl = false, inOl = false, inTbl = false, tblHeadDone = false;
+                function closeLists() {
+                    if (inUl) { html.push('</ul>'); inUl = false; }
+                    if (inOl) { html.push('</ol>'); inOl = false; }
+                    if (inTbl) { html.push('</tbody></table></div>'); inTbl = false; tblHeadDone = false; }
+                }
+                for (var i = 0; i < lines.length; i++) {
+                    var ln = lines[i], tr = ln.trim();
+                    if (!tr) { closeLists(); continue; }
+                    if (/^\|.+\|$/.test(tr)) {
+                        if (inUl) { html.push('</ul>'); inUl = false; }
+                        if (inOl) { html.push('</ol>'); inOl = false; }
+                        if (/^\|[\s:-]+\|$/.test(tr.replace(/\|/g, '|').replace(/[^|\s:-]/g, ''))) { continue; }
+                        var cells = tr.slice(1, -1).split('|').map(function (c) { return renderInlineMd(c.trim()); });
+                        if (!inTbl) {
+                            html.push('<div class="th-md-tbl-wrap"><table class="th-md-tbl"><thead><tr>' + cells.map(function (c) { return '<th>' + c + '</th>'; }).join('') + '</tr></thead><tbody>');
+                            inTbl = true; tblHeadDone = true;
+                        } else {
+                            html.push('<tr>' + cells.map(function (c) { return '<td>' + c + '</td>'; }).join('') + '</tr>');
+                        }
+                        continue;
+                    }
+                    if (/^#{1,4}\s+/.test(tr)) {
+                        closeLists();
+                        var lvl = tr.match(/^(#{1,4})/)[1].length;
+                        var tag = lvl <= 2 ? 'h3' : 'h4';
+                        html.push('<' + tag + '>' + renderInlineMd(tr.replace(/^#{1,4}\s+/, '')) + '</' + tag + '>');
+                        continue;
+                    }
+                    if (/^[-*•]\s+/.test(tr)) {
+                        if (inOl) { html.push('</ol>'); inOl = false; }
+                        if (inTbl) { html.push('</tbody></table></div>'); inTbl = false; }
+                        if (!inUl) { html.push('<ul>'); inUl = true; }
+                        html.push('<li>' + renderInlineMd(tr.replace(/^[-*•]\s+/, '')) + '</li>');
+                        continue;
+                    }
+                    if (/^\d+\.\s+/.test(tr)) {
+                        if (inUl) { html.push('</ul>'); inUl = false; }
+                        if (inTbl) { html.push('</tbody></table></div>'); inTbl = false; }
+                        if (!inOl) { html.push('<ol>'); inOl = true; }
+                        html.push('<li>' + renderInlineMd(tr.replace(/^\d+\.\s+/, '')) + '</li>');
+                        continue;
+                    }
+                    closeLists();
+                    html.push('<p>' + renderInlineMd(tr) + '</p>');
+                }
+                closeLists();
+                return html.join('');
             }
 
             // Drawer móvil historial <=980px
@@ -207,7 +271,9 @@
                     fd.append('tipo', cId ? 'CONTRATO' : 'EXPEDIENTE');
                     fd.append('id', cId || eId);
                     fd.append('habilitada', obj.iaHabilitada ? '0' : '1');
-                    fetch(HANDLER, { method: 'POST', body: fd })
+                    var pageUnloading = false;
+                window.addEventListener('beforeunload', function () { pageUnloading = true; });
+                fetch(HANDLER, { method: 'POST', body: fd })
                         .then(function (r) { return r.json(); })
                         .then(function (res) {
                             if (res.success) {
@@ -324,6 +390,10 @@
 
                         renderHistorial();
                         actualizarPrivacidadUI();
+                        try {
+                            var cidParam = new URLSearchParams(window.location.search || '').get('chatId');
+                            if (cidParam) mostrarConversacion(cidParam);
+                        } catch (e) { }
                     })
                     .catch(function () {
                         document.getElementById('thHistorial').innerHTML = '<div style="font-size:12.5px;color:var(--text-sec);padding:6px;">Sin historial disponible.</div>';
@@ -409,7 +479,9 @@
                             fd.append('op', 'renombrar_chat');
                             fd.append('chatId', cid);
                             fd.append('titulo', ans.value.trim());
-                            fetch(HANDLER, { method: 'POST', body: fd })
+                            var pageUnloading = false;
+                window.addEventListener('beforeunload', function () { pageUnloading = true; });
+                fetch(HANDLER, { method: 'POST', body: fd })
                                 .then(function (r) { return r.json(); })
                                 .then(function (res) {
                                     if (!res.success) return;
@@ -439,7 +511,9 @@
                             var fd = new FormData();
                             fd.append('op', 'eliminar_chat');
                             fd.append('chatId', cid);
-                            fetch(HANDLER, { method: 'POST', body: fd })
+                            var pageUnloading = false;
+                window.addEventListener('beforeunload', function () { pageUnloading = true; });
+                fetch(HANDLER, { method: 'POST', body: fd })
                                 .then(function (r) { return r.json(); })
                                 .then(function (res) {
                                     if (!res.success) return;
@@ -463,11 +537,21 @@
                 var diffs = r.diferenciasVersiones || [];
                 var fechas = r.fechasYObligaciones || [];
                 var fuentes = r.fuentesCitadas || [];
-                var advs = r.advertencias || [];
+                var advs = (r.advertencias || []).filter(function (a) {
+                    return !/(no se genera.*pdf|procesador de texto|borrador de apoyo|validaci[oó]n de abogada|plantilla b[aá]sica|debe ser revisado.*abogado)/i.test(String(a || ''));
+                });
                 var borrador = (r.borradorSugerido || '').trim();
 
                 var accion = (r.accionPropuesta && r.accionPropuesta.tipo) ? r.accionPropuesta : null;
-                var tieneEstructurado = riesgos.length || clausulas.length || diffs.length || fechas.length || borrador || fuentes.length;
+                var promptLower = (item.prompt || '').toLowerCase();
+                var textoAccion = accion ? ((accion.tipo || '') + ' ' + (accion.resumen || '')) : '';
+                var esOperacionExterna = /\b(notion|calendario|reunion|reunión|agenda|agendar|tarea)\b/i.test(promptLower + ' ' + textoAccion)
+                    && !riesgos.length && !clausulas.length && !diffs.length && !borrador;
+                var pideExportar = /\b(pdf|word|doc|docx|exporta|exportar|descarga|descargar|imprim|informe|reporte|resumen|contrato|borrador|clausul|cláusul|riesgo)\b/i.test(promptLower);
+                var tieneContenidoDocumental = riesgos.length || clausulas.length || diffs.length || fechas.length || borrador;
+                var tieneContextoFormal = (parseInt(item.contratoId, 10) > 0 || parseInt(item.expedienteId, 10) > 0)
+                    || /\b(contrato|cláusula|clausula|expediente|adenda|rescisi|incumplim|revisar documento|comparar versi)\b/i.test(promptLower);
+                var tieneEstructurado = Boolean(tieneContenidoDocumental || (tieneContextoFormal && fuentes.length && !esOperacionExterna && !accion));
 
                 var wrap = document.createElement('div');
                 wrap.className = 'th-msg-ai';
@@ -497,7 +581,9 @@
                         fd.append('fecha', cmp.fecha || '');
                         btnAcc.disabled = true;
                         btnAcc.textContent = 'Aplicando…';
-                        fetch(HANDLER, { method: 'POST', body: fd })
+                        var pageUnloading = false;
+                window.addEventListener('beforeunload', function () { pageUnloading = true; });
+                fetch(HANDLER, { method: 'POST', body: fd })
                             .then(function (resp) { return resp.json(); })
                             .then(function (res) {
                                 if (res.success) {
@@ -517,7 +603,7 @@
                     wrap.innerHTML =
                         '<img src="' + AVATAR_URL + '" class="th-avatar-sm" alt="Themis" />' +
                         '<div class="th-ai-card" style="padding:14px 18px;">' +
-                            '<div class="th-prose">' + esc(txtResp).replace(/\n/g, '<br/>') + '</div>' +
+                            '<div class="th-prose">' + renderMarkdown(txtResp) + '</div>' +
                             buildAccionHtml(accion) +
                         '</div>';
                     bindAccion(wrap, accion);
@@ -549,7 +635,7 @@
                     '<div class="th-ai-head">' +
                         '<div>' +
                             '<h3 class="th-ai-title">' + esc(item.tituloContexto || etiquetaModo(item.modo)) + '</h3>' +
-                            '<div class="th-ai-sub">Respondido ' + esc(item.fechaCreacion || 'Ahora') + ' · Hora de Ecuador</div>' +
+                            '<div class="th-ai-sub">Respondido ' + esc(item.fechaCreacion || 'Ahora') + '</div>' +
                         '</div>' +
                         '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' + estadoHtml + '</div>' +
                     '</div>' +
@@ -571,7 +657,7 @@
                 // Panel Resumen
                 bodyHtml += '<div class="th-tabpanel" role="tabpanel" id="panel-res-' + tid + '" aria-labelledby="tab-res-' + tid + '">';
                 if (r.resumenEjecutivo)
-                    bodyHtml += '<div class="th-prose">' + esc(r.resumenEjecutivo).replace(/\n/g, '<br/>') + '</div>';
+                    bodyHtml += '<div class="th-prose">' + renderMarkdown(r.resumenEjecutivo) + '</div>';
                 if (diffs.length) {
                     bodyHtml += '<div style="margin-top:14px;">' + diffs.map(function (x) {
                         return '<details class="th-det" open><summary><span>' + esc(x.aspecto) + '</span><span class="th-pill th-pill-blue">Cambio</span></summary>' +
@@ -648,11 +734,23 @@
                     linksHtml += '<a class="th-btn-sm" style="text-decoration:none;display:inline-flex;align-items:center;" href="' + hrefExp + '">↗ Ir a ' + esc(cod.toUpperCase()) + '</a>';
                 });
 
-                bodyHtml += '<div class="th-shortcuts">' +
-                    '<button type="button" class="th-btn-sm th-btn-copy-res">Copiar resumen</button>' +
-                    (borrador ? '<button type="button" class="th-btn-sm th-btn-copy">Copiar borrador</button>' : '') +
-                    linksHtml +
-                '</div>';
+                var permitirExportar = !esOperacionExterna && (borrador || riesgos.length || clausulas.length || diffs.length || pideExportar);
+                var shortcutsHtml = '';
+                if (!esOperacionExterna && tieneContenidoDocumental) {
+                    shortcutsHtml += '<button type="button" class="th-btn-sm th-btn-copy-res">Copiar resumen</button>';
+                }
+                if (borrador) {
+                    shortcutsHtml += '<button type="button" class="th-btn-sm th-btn-copy">Copiar borrador</button>';
+                }
+                if (permitirExportar) {
+                    shortcutsHtml += '<button type="button" class="th-btn-sm th-btn-word">⬇ Word</button>' +
+                        '<button type="button" class="th-btn-sm th-btn-pdf">🖨 PDF</button>';
+                }
+                shortcutsHtml += linksHtml;
+
+                if (shortcutsHtml) {
+                    bodyHtml += '<div class="th-shortcuts">' + shortcutsHtml + '</div>';
+                }
 
                 bodyHtml += buildAccionHtml(accion);
                 wrap.innerHTML = '<img src="' + AVATAR_URL + '" class="th-avatar-sm" alt="Themis" /><div class="th-ai-card">' + bodyHtml + '</div>';
@@ -695,7 +793,9 @@
                             fd.append('op', 'aprobar');
                             fd.append('analisisId', item.analisisId);
                             fd.append('observacion', ans.value || '');
-                            fetch(HANDLER, { method: 'POST', body: fd })
+                            var pageUnloading = false;
+                window.addEventListener('beforeunload', function () { pageUnloading = true; });
+                fetch(HANDLER, { method: 'POST', body: fd })
                                 .then(function (resp) { return resp.json(); })
                                 .then(function (res) {
                                     if (!res.success) { Swal.fire('Error', res.error || 'No se pudo aprobar', 'error'); return; }
@@ -722,7 +822,9 @@
                         fd.append('responsable', ob.responsable || 'Por asignar');
                         fd.append('fecha', ob.fecha || '');
                         fd.append('cita', ob.cita || '');
-                        fetch(HANDLER, { method: 'POST', body: fd })
+                        var pageUnloading = false;
+                window.addEventListener('beforeunload', function () { pageUnloading = true; });
+                fetch(HANDLER, { method: 'POST', body: fd })
                             .then(function (resp) { return resp.json(); })
                             .then(function (res) {
                                 if (res.success) { btnT.textContent = '✓ Tarea #' + res.tareaId; btnT.disabled = true; }
@@ -739,7 +841,9 @@
                         fd.append('expedienteId', item.expedienteId || document.getElementById('thExpediente').value || 0);
                         fd.append('titulo', ob.obligacion || '');
                         fd.append('fecha', ob.fecha || '');
-                        fetch(HANDLER, { method: 'POST', body: fd })
+                        var pageUnloading = false;
+                window.addEventListener('beforeunload', function () { pageUnloading = true; });
+                fetch(HANDLER, { method: 'POST', body: fd })
                             .then(function (resp) { return resp.json(); })
                             .then(function (res) {
                                 if (res.success) { btnC.textContent = '✓ Agendado'; btnC.disabled = true; }
@@ -763,6 +867,64 @@
                             btnCopy.textContent = '✓ Copiado';
                             setTimeout(function () { btnCopy.textContent = 'Copiar borrador'; }, 1600);
                         });
+                    });
+                }
+
+                function construirDocHtml() {
+                    var estLbl = item.estadoRevision === 'APROBADO_ABOGADA'
+                        ? ('Aprobado por ' + esc(item.aprobadoPor) + ' (' + esc(item.fechaAprobacion) + ')')
+                        : 'Borrador de apoyo · Pendiente de validación por abogada';
+                    var logoUrl = '<%= Request.Url.GetLeftPart(UriPartial.Authority) + ResolveUrl("~/Legal/img/numeros-one-logo.jpg") %>';
+                    var d = '<!DOCTYPE html><html><head><meta charset="utf-8"><title>' + esc(item.tituloContexto || 'Documento Legal') + '</title>' +
+                        '<style>body{font-family:Calibri,Arial,sans-serif;color:#16222f;margin:32px;line-height:1.5;}h1{color:#0d2744;font-size:20px;margin-bottom:4px;}h2{color:#143a63;font-size:14px;border-bottom:1px solid #dde3ea;padding-bottom:4px;margin-top:18px;}.meta{font-size:12px;color:#4a5a6b;margin-bottom:16px;}.box{background:#f7f9fb;border:1px solid #dde3ea;padding:10px 12px;margin:8px 0;border-radius:6px;}</style></head><body>' +
+                        '<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #0d2744;padding-bottom:10px;margin-bottom:14px;">' +
+                        '<img src="' + logoUrl + '" alt="Números One · Asesoría Legal y Tributaria" style="height:50px;width:auto;" />' +
+                        '<div style="font-size:11.5px;color:#4a5a6b;text-align:right;"><strong>N&Uacute;MEROS ONE</strong><br/>Asesor&iacute;a Legal y Tributaria</div></div>' +
+                        '<h1>' + esc(item.tituloContexto || 'Análisis Jurídico - Themis') + '</h1>' +
+                        '<div class="meta">Fecha: ' + esc(item.fechaCreacion || 'Ahora') + ' · Estado: <strong>' + estLbl + '</strong></div>';
+                    if (r.resumenEjecutivo) d += '<h2>Resumen / Análisis</h2><p>' + esc(r.resumenEjecutivo).replace(/\n/g, '<br/>') + '</p>';
+                    if (riesgos.length) {
+                        d += '<h2>Riesgos detectados</h2>';
+                        riesgos.forEach(function (x) { d += '<div class="box"><strong>[' + esc(x.nivel) + '] ' + esc(x.titulo) + '</strong><br/>' + esc(x.detalle) + '<br/><em>Fuente: ' + esc(x.cita) + '</em></div>'; });
+                    }
+                    if (clausulas.length) {
+                        d += '<h2>Cláusulas faltantes o inconsistentes</h2>';
+                        clausulas.forEach(function (x) { d += '<div class="box"><strong>' + esc(x.clausula) + '</strong><br/>' + esc(x.detalle) + '<br/><em>Fuente: ' + esc(x.cita) + '</em></div>'; });
+                    }
+                    if (fechas.length) {
+                        d += '<h2>Fechas y obligaciones</h2>';
+                        fechas.forEach(function (x) { d += '<div class="box"><strong>' + esc(x.fecha) + '</strong> — ' + esc(x.obligacion) + ' (Resp: ' + esc(x.responsable) + ')</div>'; });
+                    }
+                    if (borrador) d += '<h2>Primer borrador sugerido</h2><div class="box" style="white-space:pre-wrap;">' + esc(borrador) + '</div>';
+                    if (fuentes.length) d += '<h2>Fuentes citadas</h2><ul>' + fuentes.map(function (f) { return '<li>' + esc(f) + '</li>'; }).join('') + '</ul>';
+                    d += '</body></html>';
+                    return d;
+                }
+
+                var btnWord = wrap.querySelector('.th-btn-word');
+                if (btnWord) {
+                    btnWord.addEventListener('click', function () {
+                        var blob = new Blob(['\ufeff', construirDocHtml()], { type: 'application/msword' });
+                        var url = URL.createObjectURL(blob);
+                        var a = document.createElement('a');
+                        a.href = url;
+                        a.download = ((item.tituloContexto || 'Themis_Legal').replace(/[^a-z0-9_-]/gi, '_').substring(0, 40)) + '.doc';
+                        document.body.appendChild(a);
+                        a.click();
+                        document.body.removeChild(a);
+                        setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+                    });
+                }
+
+                var btnPdf = wrap.querySelector('.th-btn-pdf');
+                if (btnPdf) {
+                    btnPdf.addEventListener('click', function () {
+                        var w = window.open('', '_blank', 'width=860,height=720');
+                        if (!w) return;
+                        w.document.open();
+                        w.document.write(construirDocHtml());
+                        w.document.close();
+                        setTimeout(function () { w.focus(); w.print(); }, 250);
                     });
                 }
 
@@ -799,7 +961,7 @@
                 });
 
                 var stream = document.getElementById('thStream');
-                stream.scrollTop = stream.scrollHeight;
+                requestAnimationFrame(function () { stream.scrollTop = stream.scrollHeight; });
             }
 
             function enviarConsulta() {
@@ -872,9 +1034,21 @@
                 promptInp.value = '';
                 btn.disabled = true;
 
+                try {
+                    if ('Notification' in window && Notification.permission === 'default') {
+                        Notification.requestPermission();
+                    }
+                    var maxId = 0;
+                    (DATA.historial || []).forEach(function (h) { if ((h.analisisId || 0) > maxId) maxId = h.analisisId; });
+                    localStorage.setItem('themis_pending_req', JSON.stringify({ chatId: CHAT_ID_ACTUAL || '', ultimoId: maxId, ts: Date.now() }));
+                } catch (e) { }
+
+                var pageUnloading = false;
+                window.addEventListener('beforeunload', function () { pageUnloading = true; });
                 fetch(HANDLER, { method: 'POST', body: fd })
                     .then(function (r) { return r.json(); })
                     .then(function (res) {
+                        try { localStorage.removeItem('themis_pending_req'); } catch (e) { }
                         btn.disabled = false;
                         if (!res.success) {
                             typing.innerHTML = '<img src="' + AVATAR_URL + '" class="th-avatar-sm" alt="Themis" /><div class="th-ai-card" style="background:var(--risk-med-bg);color:var(--risk-med-fg);padding:12px 16px;"><div>' + esc(res.error || 'No pude completar el análisis.') + '</div></div>';
@@ -903,12 +1077,20 @@
                         var nodo = renderRespuestaNodo(nuevo);
                         if (typing.parentNode) typing.parentNode.replaceChild(nodo, typing);
                         else thread.appendChild(nodo);
-                        stream.scrollTop = stream.scrollHeight;
+                        requestAnimationFrame(function () { stream.scrollTop = stream.scrollHeight; });
+
+                        if (document.hidden && window.themisNotifyBrowser) {
+                            var prev = (rr.resumenEjecutivo || 'Tu consulta está lista.').slice(0, 110);
+                            window.themisNotifyBrowser('Themis ha respondido', prev);
+                        }
 
                         DATA.historial.unshift(nuevo);
                         renderHistorial();
                     })
                     .catch(function (err) {
+                        if (!pageUnloading) {
+                            try { localStorage.removeItem('themis_pending_req'); } catch (e) { }
+                        }
                         btn.disabled = false;
                         typing.innerHTML = '<img src="' + AVATAR_URL + '" class="th-avatar-sm" alt="Themis" /><div class="th-ai-card" style="background:var(--risk-high-bg);color:var(--risk-high-fg);padding:12px 16px;"><div>Error de conexión: ' + esc(err.message || 'No fue posible consultar a Themis IA') + '</div></div>';
                         stream.scrollTop = stream.scrollHeight;
@@ -922,6 +1104,32 @@
                     enviarConsulta();
                 }
             });
+
+            var thRootEl = document.getElementById('thRoot');
+            var btnToggleRail = document.getElementById('thBtnToggleRail');
+            var btnFull = document.getElementById('thBtnFull');
+            if (btnToggleRail && thRootEl) {
+                btnToggleRail.addEventListener('click', function () {
+                    var hid = thRootEl.classList.toggle('rail-hidden');
+                    btnToggleRail.title = hid ? 'Mostrar historial' : 'Ocultar historial';
+                });
+            }
+            if (btnFull && thRootEl) {
+                btnFull.addEventListener('click', function () {
+                    var full = thRootEl.classList.toggle('is-fullscreen');
+                    btnFull.textContent = full ? '✕' : '⛶';
+                    btnFull.title = full ? 'Salir de pantalla completa (Esc)' : 'Pantalla completa';
+                    var st = document.getElementById('thStream');
+                    if (st) requestAnimationFrame(function () { st.scrollTop = st.scrollHeight; });
+                });
+                document.addEventListener('keydown', function (e) {
+                    if (e.key === 'Escape' && thRootEl.classList.contains('is-fullscreen')) {
+                        thRootEl.classList.remove('is-fullscreen');
+                        btnFull.textContent = '⛶';
+                        btnFull.title = 'Pantalla completa';
+                    }
+                });
+            }
 
             cargarCatalogos();
         })();

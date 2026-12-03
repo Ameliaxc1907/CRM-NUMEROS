@@ -708,5 +708,64 @@ namespace AspxMvc.Legal.Datos
                 }
             }
         }
+
+        /// <summary>
+        /// Devuelve un resumen en vivo de las bases configuradas en Notion (columnas reales y últimos registros)
+        /// para que Themis IA pueda verificar lo que existe en Notion y guiar al usuario.
+        /// </summary>
+        public static async Task<string> ObtenerResumenNotionParaIaAsync()
+        {
+            string token = (ConfigurationManager.AppSettings["Notion:ApiToken"] ?? "").Trim();
+            string dbTareas = (ConfigurationManager.AppSettings["Notion:DatabaseId"] ?? "").Trim();
+            string dbReuniones = (ConfigurationManager.AppSettings["Notion:ReunionesDatabaseId"] ?? "").Trim();
+            if (string.IsNullOrEmpty(token)) return "(Notion no está configurado).";
+
+            var sb = new StringBuilder();
+            sb.AppendLine("=== ESTADO EN VIVO DE NOTION ===");
+            try
+            {
+                if (!string.IsNullOrEmpty(dbTareas))
+                    await AgregarResumenDbNotionAsync(token, dbTareas, "Base Tareas en Notion", sb).ConfigureAwait(false);
+                if (!string.IsNullOrEmpty(dbReuniones))
+                    await AgregarResumenDbNotionAsync(token, dbReuniones, "Base Reuniones en Notion", sb).ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                sb.AppendLine("(No se pudo consultar Notion en este momento: " + ex.Message + ")");
+            }
+            return sb.ToString();
+        }
+
+        private static async Task AgregarResumenDbNotionAsync(string token, string dbId, string nombreDb, StringBuilder sb)
+        {
+            var schema = await ObtenerEsquemaDatabaseAsync(token, dbId).ConfigureAwait(false);
+            if (schema == null) { sb.AppendLine(nombreDb + ": sin acceso o token inválido."); return; }
+
+            var cols = new List<string>();
+            foreach (var kv in schema.Tipos)
+                cols.Add(kv.Key + " (" + kv.Value + ")");
+            sb.AppendLine(nombreDb + " — Columnas: " + string.Join(", ", cols));
+            if (schema.StatusOptions != null && schema.StatusOptions.Count > 0)
+                sb.AppendLine("  Opciones válidas de Estado: " + string.Join(", ", schema.StatusOptions));
+
+            var rows = await ConsultarDatabaseNotionAsync(token, dbId).ConfigureAwait(false);
+            if (rows == null || rows.Count == 0) { sb.AppendLine("  (Sin registros recientes)"); return; }
+
+            int cnt = 0;
+            foreach (var item in rows)
+            {
+                if (cnt >= 8) break;
+                var page = item as Dictionary<string, object>;
+                if (page == null) continue;
+                if (page.ContainsKey("archived") && Convert.ToBoolean(page["archived"])) continue;
+                if (page.ContainsKey("in_trash") && Convert.ToBoolean(page["in_trash"])) continue;
+                var props = page.ContainsKey("properties") ? page["properties"] as Dictionary<string, object> : null;
+                string tit, est, fec, resp, url;
+                LeerPropiedadesPagina(props, out tit, out est, out fec, out resp, out url);
+                if (string.IsNullOrWhiteSpace(tit)) continue;
+                sb.AppendLine("  • " + tit + (string.IsNullOrEmpty(est) ? "" : " | Estado: " + est) + (string.IsNullOrEmpty(fec) ? "" : " | Fecha: " + fec) + (string.IsNullOrEmpty(resp) ? "" : " | Resp: " + resp));
+                cnt++;
+            }
+        }
     }
 }

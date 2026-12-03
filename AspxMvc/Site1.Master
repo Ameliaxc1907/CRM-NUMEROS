@@ -860,6 +860,10 @@
         <telerik:RadSkinManager ID="RadSkinManager1" runat="server" Skin="Silk"></telerik:RadSkinManager>
         <telerik:RadFormDecorator ID="RadFormDecorator1" runat="server" Skin="Silk" RenderMode="Lightweight" DecoratedControls="All" ControlsToSkip="Scrollbars" EnableRoundedCorners="true"></telerik:RadFormDecorator>
         <div class="app-shell">
+            <% if ((Request.AppRelativeCurrentExecutionFilePath ?? "").StartsWith("~/Legal/", StringComparison.OrdinalIgnoreCase)) { %>
+            <link href="<%= ResolveUrl("~/Legal/LegalTypography.css?v=20261203-v4") %>" rel="stylesheet" />
+            <script src="<%= ResolveUrl("~/Legal/LegalSwalFix.js?v=20261203-v3") %>"></script>
+            <% } %>
             <header class="app-topbar">
                 <div class="app-topbar-inner">
                     <div class="app-topbar-left">
@@ -1156,6 +1160,8 @@
     </script>
     <script type="text/javascript">window.crmWorkerCompletionEndpoint = '<%= ResolveUrl("~/GestionTributaria/WorkerFinalizacion.ashx") %>';</script>
     <script src="<%= ResolveUrl("~/Scripts/worker-finalizacion.js?v=20261030a") %>"></script>
+    <script type="text/javascript">window.themisHandlerEndpoint = '<%= ResolveUrl("~/Legal/ThemisIaHandler.ashx") %>'; window.themisPageUrl = '<%= ResolveUrl("~/Legal/ThemisIA.aspx") %>';</script>
+    <script src="<%= ResolveUrl("~/Scripts/themis-notifier.js?v=20261203a") %>" defer></script>
     <script src="<%= ResolveUrl("~/Scripts/sidebar-navigation.js?v=20261118-unified") %>" defer></script>
     <script src="<%= ResolveUrl("~/Scripts/commercial-reference-ui.js?v=20260716d") %>" defer></script>
     <script src="<%= ResolveUrl("~/Scripts/app-loader.js?v=20261006b") %>" defer></script>
@@ -1225,6 +1231,7 @@
 
             var protoDesc = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value');
             function enhanceSelect(sel) {
+                if (/^\/Legal\//i.test(window.location.pathname || '')) return;
                 if (!sel || sel.dataset.crmSdd || sel.dataset.noSearch === '1' || sel.multiple || sel.size > 1 || sel.disabled) return;
                 if (sel.className && /Rad|rfd/i.test(sel.className)) return;
                 if (sel.style && sel.style.display === 'none') return;

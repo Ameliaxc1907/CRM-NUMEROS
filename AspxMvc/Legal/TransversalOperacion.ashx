@@ -1,0 +1,596 @@
+<%@ WebHandler Language="C#" Class="TransversalOperacion" %>
+<%@ Assembly Name="AspxMvc" %>
+
+using System;
+using System.Collections.Generic;
+using System.Data.SqlClient;
+using System.IO;
+using System.IO.Compression;
+using System.Text;
+using System.Web;
+using System.Web.Script.Serialization;
+using System.Web.SessionState;
+
+public class TransversalOperacion : IHttpHandler, IReadOnlySessionState
+{
+    private static readonly string CadenaConexionLegal =
+        @"Data Source=68.178.204.190;Initial Catalog=SistemaJuridicoLocal;User ID=numericasoft;Password=NumericaEcuador2026$;Connect Timeout=15;";
+
+    public bool IsReusable { get { return false; } }
+
+    public void ProcessRequest(HttpContext context)
+    {
+        var js = new JavaScriptSerializer { MaxJsonLength = int.MaxValue };
+        object sesUsu = context.Session != null
+            ? (context.Session["userName"] ?? context.Session["usuario"] ?? context.Session["userId"])
+            : null;
+
+        if (sesUsu == null || string.IsNullOrWhiteSpace(Convert.ToString(sesUsu)))
+        {
+            context.Response.ContentType = "application/json; charset=utf-8";
+            context.Response.StatusCode = 401;
+            context.Response.Write(js.Serialize(new { success = false, error = "Sesión expirada." }));
+            return;
+        }
+
+        string usuario = Convert.ToString(sesUsu).Trim();
+        string op = (context.Request["op"] ?? "buscar").Trim().ToLowerInvariant();
+
+        try
+        {
+            using (var con = new SqlConnection(CadenaConexionLegal))
+            {
+                con.Open();
+
+                if (op == "buscar")
+                {
+                    context.Response.ContentType = "application/json; charset=utf-8";
+                    string q = (context.Request["q"] ?? "").Trim();
+                    if (q.Length < 2)
+                    {
+                        context.Response.Write(js.Serialize(new { success = true, resultados = new List<object>() }));
+                        return;
+                    }
+                    var res = BuscarGlobal(con, q);
+                    context.Response.Write(js.Serialize(new { success = true, total = res.Count, resultados = res }));
+                    return;
+                }
+
+                if (op == "auditoria")
+                {
+                    context.Response.ContentType = "application/json; charset=utf-8";
+                    var rows = ConsultarAuditoria(con,
+                        context.Request["q"],
+                        context.Request["accion"],
+                        context.Request["entidad"],
+                        context.Request["desde"],
+                        context.Request["hasta"],
+                        200);
+                    context.Response.Write(js.Serialize(new { success = true, total = rows.Count, registros = rows }));
+                    return;
+                }
+
+                if (op == "auditoria_csv")
+                {
+                    var rows = ConsultarAuditoria(con,
+                        context.Request["q"],
+                        context.Request["accion"],
+                        context.Request["entidad"],
+                        context.Request["desde"],
+                        context.Request["hasta"],
+                        1000);
+                    RegistrarAuditoria(con, context, usuario, "EXPORTAR_AUDITORIA", "LegalAuditoria", 0, "Descarga CSV auditoría (" + rows.Count + " filas)");
+
+                    var sb = new StringBuilder();
+                    sb.AppendLine("Fecha,Usuario,Modulo,Accion,Entidad,RegistroId,Detalle,IP");
+                    foreach (var r in rows)
+                    {
+                        sb.AppendLine(string.Join(",",
+                            Csv(r["fecha"]), Csv(r["usuario"]), Csv(r["modulo"]),
+                            Csv(r["accion"]), Csv(r["entidad"]), Csv(r["registroId"]),
+                            Csv(r["detalle"]), Csv(r["ip"])));
+                    }
+                    byte[] bytes = Encoding.UTF8.GetPreamble().Length > 0
+                        ? Combine(Encoding.UTF8.GetPreamble(), Encoding.UTF8.GetBytes(sb.ToString()))
+                        : Encoding.UTF8.GetBytes(sb.ToString());
+                    context.Response.ContentType = "text/csv; charset=utf-8";
+                    context.Response.AddHeader("Content-Disposition", "attachment; filename=Auditoria_Legal_" + DateTime.Now.ToString("yyyyMMdd_HHmm") + ".csv");
+                    context.Response.BinaryWrite(bytes);
+                    return;
+                }
+
+                if (op == "exportar_zip")
+                {
+                    int expId = 0;
+                    int.TryParse(context.Request["expedienteId"], out expId);
+                    if (expId <= 0) throw new InvalidOperationException("Expediente inválido.");
+
+                    ExportarExpedienteZip(con, context, usuario, expId);
+                    return;
+                }
+
+                throw new InvalidOperationException("Operación no reconocida.");
+            }
+        }
+        catch (Exception ex)
+        {
+            context.Response.ContentType = "application/json; charset=utf-8";
+            context.Response.StatusCode = 500;
+            context.Response.Write(js.Serialize(new { success = false, error = ex.Message }));
+        }
+    }
+
+    private static List<Dictionary<string, object>> BuscarGlobal(SqlConnection con, string q)
+    {
+        string like = "%" + q + "%";
+        var lista = new List<Dictionary<string, object>>();
+
+        // 1. Expedientes
+        using (var cmd = new SqlCommand(@"
+            SELECT TOP 15 e.ExpedienteId, ISNULL(e.CodigoIdentificador,''), ISNULL(e.Titulo,''), ISNULL(e.Materia,''),
+                   ISNULL(e.Estado,''), ISNULL(e.AbogadaResponsable,''), ISNULL(c.NombreRazonSocial,'')
+            FROM dbo.LegalExpedientes e
+            LEFT JOIN dbo.LegalClientes c ON c.ClienteId = e.ClienteId
+            WHERE e.CodigoIdentificador LIKE @Q OR e.Titulo LIKE @Q OR e.Materia LIKE @Q
+               OR e.NumeroProceso LIKE @Q OR e.AbogadaResponsable LIKE @Q OR c.NombreRazonSocial LIKE @Q
+            ORDER BY e.ExpedienteId DESC", con))
+        {
+            cmd.Parameters.AddWithValue("@Q", like);
+            using (var r = cmd.ExecuteReader())
+            {
+                while (r.Read())
+                {
+                    int id = r.GetInt32(0);
+                    lista.Add(new Dictionary<string, object>
+                    {
+                        ["tipo"] = "Expediente",
+                        ["titulo"] = (r.GetString(1) + " · " + r.GetString(2)).Trim(' ', '·'),
+                        ["subtitulo"] = r.GetString(6) + " | " + r.GetString(3) + " | Estado: " + r.GetString(4) + " | Resp: " + r.GetString(5),
+                        ["url"] = "FichaAsunto.aspx?id=" + id
+                    });
+                }
+            }
+        }
+
+        // 2. Documentos
+        using (var cmd = new SqlCommand(@"
+            SELECT TOP 15 d.DocumentoId, d.ExpedienteId, ISNULL(d.NombreArchivo,''), ISNULL(d.TipoDocumento,''),
+                   ISNULL(d.Version,'1.0'), ISNULL(d.SubidoPor,''), ISNULL(e.CodigoIdentificador,'')
+            FROM dbo.LegalDocumentos d
+            LEFT JOIN dbo.LegalExpedientes e ON e.ExpedienteId = d.ExpedienteId
+            WHERE d.NombreArchivo LIKE @Q OR d.TipoDocumento LIKE @Q OR d.SubidoPor LIKE @Q
+            ORDER BY d.DocumentoId DESC", con))
+        {
+            cmd.Parameters.AddWithValue("@Q", like);
+            using (var r = cmd.ExecuteReader())
+            {
+                while (r.Read())
+                {
+                    int docId = r.GetInt32(0);
+                    int expId = r.GetInt32(1);
+                    lista.Add(new Dictionary<string, object>
+                    {
+                        ["tipo"] = "Documento",
+                        ["titulo"] = r.GetString(2) + " (v" + r.GetString(4) + ")",
+                        ["subtitulo"] = "Asunto: " + r.GetString(6) + " | Tipo: " + r.GetString(3) + " | Subido por: " + r.GetString(5),
+                        ["url"] = expId > 0 ? ("FichaAsunto.aspx?id=" + expId) : ("DocumentoExpediente.ashx?accion=descargar&documentoId=" + docId)
+                    });
+                }
+            }
+        }
+
+        // 3. Correos
+        using (var cmd = new SqlCommand(@"
+            SELECT TOP 15 c.CorreoId, c.ExpedienteId, ISNULL(c.Asunto,''), ISNULL(c.De,''), ISNULL(c.Para,''),
+                   ISNULL(e.CodigoIdentificador,''), c.FechaEvento
+            FROM dbo.LegalCorreos c
+            LEFT JOIN dbo.LegalExpedientes e ON e.ExpedienteId = c.ExpedienteId
+            WHERE c.Asunto LIKE @Q OR c.Cuerpo LIKE @Q OR c.De LIKE @Q OR c.Para LIKE @Q
+            ORDER BY c.CorreoId DESC", con))
+        {
+            cmd.Parameters.AddWithValue("@Q", like);
+            using (var r = cmd.ExecuteReader())
+            {
+                while (r.Read())
+                {
+                    int expId = r.GetInt32(1);
+                    string fec = r[6] != DBNull.Value ? Convert.ToDateTime(r[6]).ToString("dd/MM/yyyy HH:mm") : "";
+                    lista.Add(new Dictionary<string, object>
+                    {
+                        ["tipo"] = "Correo",
+                        ["titulo"] = r.GetString(2),
+                        ["subtitulo"] = "Asunto: " + r.GetString(5) + " | De: " + r.GetString(3) + " → " + r.GetString(4) + " (" + fec + ")",
+                        ["url"] = "FichaAsunto.aspx?id=" + expId
+                    });
+                }
+            }
+        }
+
+        // 4. Tareas
+        using (var cmd = new SqlCommand(@"
+            SELECT TOP 15 t.TareaId, ISNULL(t.ExpedienteId,0), ISNULL(t.Titulo,''), ISNULL(t.Responsable,''),
+                   ISNULL(t.Estado,''), ISNULL(t.Prioridad,''), t.FechaLimite
+            FROM dbo.LegalTareas t
+            WHERE t.Titulo LIKE @Q OR t.Descripcion LIKE @Q OR t.Responsable LIKE @Q OR t.SiguienteAccion LIKE @Q
+            ORDER BY t.TareaId DESC", con))
+        {
+            cmd.Parameters.AddWithValue("@Q", like);
+            using (var r = cmd.ExecuteReader())
+            {
+                while (r.Read())
+                {
+                    int expId = r.GetInt32(1);
+                    string lim = r[6] != DBNull.Value ? Convert.ToDateTime(r[6]).ToString("dd/MM/yyyy") : "Sin fecha";
+                    lista.Add(new Dictionary<string, object>
+                    {
+                        ["tipo"] = "Tarea",
+                        ["titulo"] = r.GetString(2),
+                        ["subtitulo"] = "Resp: " + r.GetString(3) + " | " + r.GetString(4) + " | Prioridad: " + r.GetString(5) + " | Límite: " + lim,
+                        ["url"] = expId > 0 ? ("FichaAsunto.aspx?id=" + expId) : "Tareas.aspx"
+                    });
+                }
+            }
+        }
+
+        // 5. Contratos
+        using (var cmd = new SqlCommand(@"
+            SELECT TOP 10 ContratoId, ISNULL(CodigoContrato,''), ISNULL(Titulo,''), ISNULL(ClienteNombre,''),
+                   ISNULL(EtapaActual,''), ISNULL(Pais,'')
+            FROM dbo.LegalContratos
+            WHERE CodigoContrato LIKE @Q OR Titulo LIKE @Q OR ClienteNombre LIKE @Q OR Pais LIKE @Q
+            ORDER BY ContratoId DESC", con))
+        {
+            cmd.Parameters.AddWithValue("@Q", like);
+            using (var r = cmd.ExecuteReader())
+            {
+                while (r.Read())
+                {
+                    lista.Add(new Dictionary<string, object>
+                    {
+                        ["tipo"] = "Contrato",
+                        ["titulo"] = (r.GetString(1) + " · " + r.GetString(2)).Trim(' ', '·'),
+                        ["subtitulo"] = r.GetString(3) + " | País: " + r.GetString(5) + " | Etapa: " + r.GetString(4),
+                        ["url"] = "Contratos.aspx"
+                    });
+                }
+            }
+        }
+
+        return lista;
+    }
+
+    private static List<Dictionary<string, object>> ConsultarAuditoria(
+        SqlConnection con, string q, string accion, string entidad, string desde, string hasta, int top)
+    {
+        var sql = new StringBuilder();
+        sql.Append("SELECT TOP " + top + " AuditoriaId, ISNULL(Usuario,''), ISNULL(Modulo,''), ISNULL(Accion,''), ISNULL(Entidad,''), ISNULL(RegistroId,0), ISNULL(Detalle,''), ISNULL(IpCliente,''), FechaEvento FROM dbo.LegalAuditoria WHERE 1=1 ");
+        var pars = new List<SqlParameter>();
+
+        q = (q ?? "").Trim();
+        if (!string.IsNullOrEmpty(q))
+        {
+            sql.Append(" AND (Usuario LIKE @Q OR Detalle LIKE @Q OR Accion LIKE @Q OR Entidad LIKE @Q) ");
+            pars.Add(new SqlParameter("@Q", "%" + q + "%"));
+        }
+        accion = (accion ?? "").Trim();
+        if (!string.IsNullOrEmpty(accion))
+        {
+            sql.Append(" AND Accion LIKE @Acc ");
+            pars.Add(new SqlParameter("@Acc", "%" + accion + "%"));
+        }
+        entidad = (entidad ?? "").Trim();
+        if (!string.IsNullOrEmpty(entidad))
+        {
+            sql.Append(" AND Entidad LIKE @Ent ");
+            pars.Add(new SqlParameter("@Ent", "%" + entidad + "%"));
+        }
+        DateTime dDesde;
+        if (DateTime.TryParse(desde, out dDesde))
+        {
+            sql.Append(" AND FechaEvento >= @Desde ");
+            pars.Add(new SqlParameter("@Desde", dDesde.Date));
+        }
+        DateTime dHasta;
+        if (DateTime.TryParse(hasta, out dHasta))
+        {
+            sql.Append(" AND FechaEvento < @Hasta ");
+            pars.Add(new SqlParameter("@Hasta", dHasta.Date.AddDays(1)));
+        }
+
+        sql.Append(" ORDER BY AuditoriaId DESC");
+        var list = new List<Dictionary<string, object>>();
+        using (var cmd = new SqlCommand(sql.ToString(), con))
+        {
+            foreach (var p in pars) cmd.Parameters.Add(p);
+            using (var r = cmd.ExecuteReader())
+            {
+                while (r.Read())
+                {
+                    list.Add(new Dictionary<string, object>
+                    {
+                        ["id"] = r.GetInt32(0),
+                        ["usuario"] = r.GetString(1),
+                        ["modulo"] = r.GetString(2),
+                        ["accion"] = r.GetString(3),
+                        ["entidad"] = r.GetString(4),
+                        ["registroId"] = r.GetInt32(5),
+                        ["detalle"] = r.GetString(6),
+                        ["ip"] = r.GetString(7),
+                        ["fecha"] = r[8] != DBNull.Value ? Convert.ToDateTime(r[8]).ToString("dd/MM/yyyy HH:mm:ss") : ""
+                    });
+                }
+            }
+        }
+        return list;
+    }
+
+    private static string ConstruirExcelHtml(string tituloReporte, string subtitulo, string[] headers, List<string[]> rows)
+    {
+        var sb = new StringBuilder();
+        sb.AppendLine("<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:x='urn:schemas-microsoft-com:office:excel' xmlns='http://www.w3.org/TR/REC-html40'>");
+        sb.AppendLine("<head><meta charset='utf-8' /><style>");
+        sb.AppendLine("body{font-family:Calibri,Segoe UI,Arial,sans-serif;font-size:11pt;color:#1e293b;}");
+        sb.AppendLine("table{border-collapse:collapse;width:100%;}");
+        sb.AppendLine(".brand{background:#0d2744;color:#ffffff;font-size:14pt;font-weight:bold;padding:10px 14px;}");
+        sb.AppendLine(".sub{background:#f1f5f9;color:#475569;font-size:10pt;padding:6px 14px;border-bottom:2px solid #0f7f8c;}");
+        sb.AppendLine("th{background:#143a63;color:#ffffff;font-weight:bold;padding:8px 10px;border:1px solid #cbd5e1;text-align:left;}");
+        sb.AppendLine("td{padding:7px 10px;border:1px solid #cbd5e1;vertical-align:top;}");
+        sb.AppendLine(".alt td{background:#f8fafc;}");
+        sb.AppendLine("</style></head><body><table>");
+        sb.AppendLine("<tr><td class='brand' colspan='" + headers.Length + "'>N&Uacute;MEROS ONE &middot; ASESOR&Iacute;A LEGAL Y TRIBUTARIA &mdash; " + HttpUtility.HtmlEncode(tituloReporte) + "</td></tr>");
+        sb.AppendLine("<tr><td class='sub' colspan='" + headers.Length + "'>" + HttpUtility.HtmlEncode(subtitulo) + "</td></tr>");
+        sb.AppendLine("<tr>");
+        foreach (string h in headers) sb.Append("<th>" + HttpUtility.HtmlEncode(h) + "</th>");
+        sb.AppendLine("</tr>");
+        if (rows.Count == 0)
+        {
+            sb.AppendLine("<tr><td colspan='" + headers.Length + "' style='text-align:center;color:#64748b;padding:12px;'>Sin registros asociados en este expediente.</td></tr>");
+        }
+        else
+        {
+            for (int i = 0; i < rows.Count; i++)
+            {
+                sb.AppendLine(i % 2 == 1 ? "<tr class='alt'>" : "<tr>");
+                foreach (string c in rows[i]) sb.Append("<td>" + HttpUtility.HtmlEncode(c ?? "").Replace("\n", "<br/>") + "</td>");
+                sb.AppendLine("</tr>");
+            }
+        }
+        sb.AppendLine("</table></body></html>");
+        return sb.ToString();
+    }
+
+    private static void ExportarExpedienteZip(SqlConnection con, HttpContext context, string usuario, int expId)
+    {
+        string codigo = "EXP-" + expId;
+        string titulo = "", cliente = "", ambito = "", pais = "", materia = "", judicatura = "", proceso = "", estado = "", abogada = "", fechaAp = "";
+
+        using (var cmd = new SqlCommand(@"
+            SELECT TOP 1 ISNULL(e.CodigoIdentificador,''), ISNULL(e.Titulo,''), ISNULL(c.NombreRazonSocial,''),
+                   ISNULL(e.Ambito,''), ISNULL(p.Nombre,'Ecuador'), ISNULL(e.Materia,''), ISNULL(e.EntidadJudicatura,''),
+                   ISNULL(e.NumeroProceso,''), ISNULL(e.Estado,''), ISNULL(e.AbogadaResponsable,''), e.FechaApertura
+            FROM dbo.LegalExpedientes e
+            LEFT JOIN dbo.LegalClientes c ON c.ClienteId = e.ClienteId
+            LEFT JOIN dbo.LegalPaises p ON p.PaisId = e.PaisId
+            WHERE e.ExpedienteId = @Id", con))
+        {
+            cmd.Parameters.AddWithValue("@Id", expId);
+            using (var r = cmd.ExecuteReader())
+            {
+                if (!r.Read()) throw new InvalidOperationException("No se encontró el expediente.");
+                if (!string.IsNullOrWhiteSpace(r.GetString(0))) codigo = r.GetString(0).Trim();
+                titulo = r.GetString(1);
+                cliente = r.GetString(2);
+                ambito = r.GetString(3);
+                pais = r.GetString(4);
+                materia = r.GetString(5);
+                judicatura = r.GetString(6);
+                proceso = r.GetString(7);
+                estado = r.GetString(8);
+                abogada = r.GetString(9);
+                fechaAp = r[10] != DBNull.Value ? Convert.ToDateTime(r[10]).ToString("dd/MM/yyyy") : "";
+            }
+        }
+
+        string subtitulo = "Expediente: " + codigo + " · " + titulo + " | Generado el " + DateTime.Now.ToString("dd/MM/yyyy HH:mm") + " por " + usuario;
+
+        // Bitácora
+        var bitRows = new List<string[]>();
+        using (var cmd = new SqlCommand(@"
+            SELECT FechaActuacion, ISNULL(TipoActuacion,''), ISNULL(UsuarioResponsable,''), ISNULL(EsNotaInterna,0), ISNULL(Descripcion,'')
+            FROM dbo.LegalBitacora WHERE ExpedienteId = @Id ORDER BY FechaActuacion DESC, BitacoraId DESC", con))
+        {
+            cmd.Parameters.AddWithValue("@Id", expId);
+            using (var r = cmd.ExecuteReader())
+            {
+                while (r.Read())
+                {
+                    string f = r[0] != DBNull.Value ? Convert.ToDateTime(r[0]).ToString("dd/MM/yyyy HH:mm") : "";
+                    bitRows.Add(new[] { f, r.GetString(1), r.GetString(2), Convert.ToBoolean(r[3]) ? "Nota interna" : "General", r.GetString(4) });
+                }
+            }
+        }
+
+        // Tareas (numeradas 1, 2, 3... sin IDs técnicos)
+        var tarRows = new List<string[]>();
+        using (var cmd = new SqlCommand(@"
+            SELECT ISNULL(Titulo,''), ISNULL(Responsable,''), ISNULL(Prioridad,''), ISNULL(Estado,''),
+                   ISNULL(PorcentajeAvance,0), FechaLimite, ISNULL(SiguienteAccion,'')
+            FROM dbo.LegalTareas WHERE ExpedienteId = @Id ORDER BY TareaId DESC", con))
+        {
+            cmd.Parameters.AddWithValue("@Id", expId);
+            using (var r = cmd.ExecuteReader())
+            {
+                int num = 1;
+                while (r.Read())
+                {
+                    string fl = r[5] != DBNull.Value ? Convert.ToDateTime(r[5]).ToString("dd/MM/yyyy") : "Por definir";
+                    tarRows.Add(new[] { num++.ToString(), r.GetString(0), r.GetString(1), r.GetString(2), r.GetString(3), r.GetInt32(4) + "%", fl, r.GetString(6) });
+                }
+            }
+        }
+
+        // Correos
+        var corRows = new List<string[]>();
+        using (var cmd = new SqlCommand(@"
+            SELECT FechaEvento, ISNULL(Direccion,''), ISNULL(De,''), ISNULL(Para,''), ISNULL(Asunto,''), ISNULL(Cuerpo,'')
+            FROM dbo.LegalCorreos WHERE ExpedienteId = @Id ORDER BY CorreoId DESC", con))
+        {
+            cmd.Parameters.AddWithValue("@Id", expId);
+            using (var r = cmd.ExecuteReader())
+            {
+                while (r.Read())
+                {
+                    string fc = r[0] != DBNull.Value ? Convert.ToDateTime(r[0]).ToString("dd/MM/yyyy HH:mm") : "";
+                    corRows.Add(new[] { fc, r.GetString(1), r.GetString(2), r.GetString(3), r.GetString(4), r.GetString(5) });
+                }
+            }
+        }
+
+        string safeCod = LimpiarNombreArchivo(codigo);
+        string bitXls = ConstruirExcelHtml("Bitácora Cronológica", subtitulo, new[] { "Fecha y hora", "Tipo de actuación", "Responsable", "Visibilidad", "Descripción" }, bitRows);
+        string tarXls = ConstruirExcelHtml("Tareas del Expediente", subtitulo, new[] { "N°", "Tarea", "Responsable", "Prioridad", "Estado", "Avance", "Fecha límite", "Próxima acción" }, tarRows);
+        string corXls = ConstruirExcelHtml("Historial de Correos", subtitulo, new[] { "Fecha y hora", "Tipo", "De", "Para", "Asunto", "Mensaje" }, corRows);
+
+        string logoDataUri = "";
+        try
+        {
+            string logoPath = context.Server.MapPath("~/Legal/img/numeros-one-logo.jpg");
+            if (!string.IsNullOrEmpty(logoPath) && File.Exists(logoPath))
+                logoDataUri = "data:image/jpeg;base64," + Convert.ToBase64String(File.ReadAllBytes(logoPath));
+        }
+        catch { }
+
+        var fichaHtml = new StringBuilder();
+        fichaHtml.AppendLine("<!DOCTYPE html><html><head><meta charset='utf-8' /><title>Expediente " + HttpUtility.HtmlEncode(codigo) + " - Números One</title>");
+        fichaHtml.AppendLine("<style>body{font-family:'Segoe UI',Calibri,Arial,sans-serif;background:#f4f7fb;color:#16222f;margin:0;padding:28px;}");
+        fichaHtml.AppendLine(".wrap{max-width:960px;margin:0 auto;background:#fff;border:1px solid #dde3ea;border-radius:14px;overflow:hidden;box-shadow:0 6px 20px rgba(13,39,68,.06);}");
+        fichaHtml.AppendLine(".brandbar{background:#fff;padding:16px 28px;border-bottom:3px solid #0d2744;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;}");
+        fichaHtml.AppendLine(".brandbar img{height:58px;width:auto;object-fit:contain;}");
+        fichaHtml.AppendLine(".hd{background:linear-gradient(135deg,#0d2744,#143a63);color:#fff;padding:18px 28px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;}");
+        fichaHtml.AppendLine(".hd h1{margin:0;font-size:20px;}.hd small{opacity:.9;font-size:12.5px;}");
+        fichaHtml.AppendLine(".bd{padding:24px 28px;}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:22px;}");
+        fichaHtml.AppendLine(".kv{background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 14px;}.kv span{display:block;font-size:11.5px;color:#64748b;font-weight:700;text-transform:uppercase;}.kv strong{font-size:14px;color:#0d2744;}");
+        fichaHtml.AppendLine("h2{font-size:15px;color:#0d2744;border-bottom:2px solid #0f7f8c;padding-bottom:5px;margin:22px 0 10px;}");
+        fichaHtml.AppendLine("table{width:100%;border-collapse:collapse;font-size:13px;margin-bottom:14px;}th{background:#0d2744;color:#fff;padding:8px 10px;text-align:left;}td{border:1px solid #e2e8f0;padding:7px 10px;vertical-align:top;}tr:nth-child(even) td{background:#f8fafc;}");
+        fichaHtml.AppendLine("@media print{body{background:#fff;padding:0;}.wrap{box-shadow:none;border:none;}}</style></head><body><div class='wrap'>");
+        fichaHtml.AppendLine("<div class='brandbar'>" + (string.IsNullOrEmpty(logoDataUri) ? "<strong style='font-size:16px;color:#0d2744;'>N&Uacute;MEROS ONE &middot; ASESOR&Iacute;A LEGAL Y TRIBUTARIA</strong>" : "<img src='" + logoDataUri + "' alt='Números One · Asesoría Legal y Tributaria' />") + "<div style='text-align:right;font-size:12px;color:#475569;'><strong>INFORME EJECUTIVO DE EXPEDIENTE</strong><br/>Generado: " + DateTime.Now.ToString("dd/MM/yyyy HH:mm") + " &middot; " + HttpUtility.HtmlEncode(usuario) + "</div></div>");
+        fichaHtml.AppendLine("<div class='hd'><div><small>N&Uacute;MEROS ONE &middot; ASESOR&Iacute;A LEGAL Y TRIBUTARIA</small><h1>" + HttpUtility.HtmlEncode(codigo + " — " + titulo) + "</h1></div><small>Estado: " + HttpUtility.HtmlEncode(estado) + "</small></div>");
+        fichaHtml.AppendLine("<div class='bd'><div class='grid'>" +
+            "<div class='kv'><span>Cliente</span><strong>" + HttpUtility.HtmlEncode(cliente) + "</strong></div>" +
+            "<div class='kv'><span>Estado</span><strong>" + HttpUtility.HtmlEncode(estado) + "</strong></div>" +
+            "<div class='kv'><span>&Aacute;mbito / Pa&iacute;s</span><strong>" + HttpUtility.HtmlEncode(ambito + " · " + pais) + "</strong></div>" +
+            "<div class='kv'><span>Materia</span><strong>" + HttpUtility.HtmlEncode(materia) + "</strong></div>" +
+            "<div class='kv'><span>Entidad / Judicatura</span><strong>" + HttpUtility.HtmlEncode(judicatura) + "</strong></div>" +
+            "<div class='kv'><span>N&deg; Proceso / Tr&aacute;mite</span><strong>" + HttpUtility.HtmlEncode(proceso) + "</strong></div>" +
+            "<div class='kv'><span>Abogada Responsable</span><strong>" + HttpUtility.HtmlEncode(abogada) + "</strong></div>" +
+            "<div class='kv'><span>Fecha de Apertura</span><strong>" + HttpUtility.HtmlEncode(fechaAp) + "</strong></div></div>");
+
+        Action<string, string[], List<string[]>> appendTbl = (secTitle, hdrs, rws) =>
+        {
+            fichaHtml.AppendLine("<h2>" + HttpUtility.HtmlEncode(secTitle) + " (" + rws.Count + ")</h2><table><thead><tr>");
+            foreach (var h in hdrs) fichaHtml.Append("<th>" + HttpUtility.HtmlEncode(h) + "</th>");
+            fichaHtml.AppendLine("</tr></thead><tbody>");
+            if (rws.Count == 0) fichaHtml.AppendLine("<tr><td colspan='" + hdrs.Length + "' style='text-align:center;color:#64748b;'>Sin registros.</td></tr>");
+            else foreach (var rw in rws) { fichaHtml.Append("<tr>"); foreach (var c in rw) fichaHtml.Append("<td>" + HttpUtility.HtmlEncode(c ?? "").Replace("\n", "<br/>") + "</td>"); fichaHtml.AppendLine("</tr>"); }
+            fichaHtml.AppendLine("</tbody></table>");
+        };
+        appendTbl("Bitácora Cronológica", new[] { "Fecha y hora", "Actuación", "Responsable", "Visibilidad", "Descripción" }, bitRows);
+        appendTbl("Tareas", new[] { "N°", "Tarea", "Responsable", "Prioridad", "Estado", "Avance", "Límite", "Próxima acción" }, tarRows);
+        appendTbl("Correos", new[] { "Fecha y hora", "Tipo", "De", "Para", "Asunto", "Mensaje" }, corRows);
+        fichaHtml.AppendLine("</div></div></body></html>");
+
+        using (var ms = new MemoryStream())
+        {
+            using (var zip = new ZipArchive(ms, ZipArchiveMode.Create, true))
+            {
+                AgregarTextoZip(zip, "00_Ficha_Ejecutiva_" + safeCod + ".html", fichaHtml.ToString());
+                AgregarTextoZip(zip, "01_Bitacora_Cronologica.xls", bitXls);
+                AgregarTextoZip(zip, "02_Tareas.xls", tarXls);
+                AgregarTextoZip(zip, "03_Correos.xls", corXls);
+
+                var usados = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                using (var cmd = new SqlCommand(@"
+                    SELECT DocumentoId, ISNULL(NombreArchivo,'archivo.bin'), ISNULL(Version,'1.0'), Contenido
+                    FROM dbo.LegalDocumentos WHERE ExpedienteId = @Id ORDER BY DocumentoId ASC", con))
+                {
+                    cmd.Parameters.AddWithValue("@Id", expId);
+                    using (var r = cmd.ExecuteReader())
+                    {
+                        while (r.Read())
+                        {
+                            if (r[3] == DBNull.Value) continue;
+                            byte[] bin = (byte[])r[3];
+                            if (bin.Length == 0) continue;
+                            string nom = LimpiarNombreArchivo(r.GetString(1));
+                            string ver = LimpiarNombreArchivo(r.GetString(2));
+                            string entryName = "Documentos/v" + ver + "_" + nom;
+                            if (!usados.Add(entryName))
+                                entryName = "Documentos/" + r.GetInt32(0) + "_v" + ver + "_" + nom;
+
+                            var entry = zip.CreateEntry(entryName, CompressionLevel.Optimal);
+                            using (var es = entry.Open()) es.Write(bin, 0, bin.Length);
+                        }
+                    }
+                }
+            }
+
+            RegistrarAuditoria(con, context, usuario, "EXPORTAR_ZIP", "LegalExpedientes", expId, "Descarga ZIP expediente " + codigo);
+            byte[] zipBytes = ms.ToArray();
+            context.Response.ContentType = "application/zip";
+            context.Response.AddHeader("Content-Disposition", "attachment; filename=Expediente_" + safeCod + "_" + DateTime.Now.ToString("yyyyMMdd") + ".zip");
+            context.Response.BinaryWrite(zipBytes);
+        }
+    }
+
+    private static void AgregarTextoZip(ZipArchive zip, string nombre, string contenido)
+    {
+        var entry = zip.CreateEntry(nombre, CompressionLevel.Optimal);
+        using (var s = entry.Open())
+        {
+            byte[] bom = Encoding.UTF8.GetPreamble();
+            byte[] data = Encoding.UTF8.GetBytes(contenido ?? "");
+            s.Write(bom, 0, bom.Length);
+            s.Write(data, 0, data.Length);
+        }
+    }
+
+    private static string LimpiarNombreArchivo(string s)
+    {
+        foreach (char c in Path.GetInvalidFileNameChars()) s = s.Replace(c, '_');
+        return string.IsNullOrWhiteSpace(s) ? "archivo" : s.Trim();
+    }
+
+    private static string Csv(object v)
+    {
+        string s = Convert.ToString(v ?? "").Replace("\r", " ").Replace("\n", " ");
+        return "\"" + s.Replace("\"", "\"\"") + "\"";
+    }
+
+    private static byte[] Combine(byte[] a, byte[] b)
+    {
+        byte[] r = new byte[a.Length + b.Length];
+        Buffer.BlockCopy(a, 0, r, 0, a.Length);
+        Buffer.BlockCopy(b, 0, r, a.Length, b.Length);
+        return r;
+    }
+
+    private static void RegistrarAuditoria(SqlConnection con, HttpContext ctx, string usuario, string accion, string entidad, int regId, string detalle)
+    {
+        try
+        {
+            using (var cmd = new SqlCommand(@"
+                INSERT INTO dbo.LegalAuditoria (Usuario, Modulo, Accion, Entidad, RegistroId, Detalle, IpCliente)
+                VALUES (@U, 'LEGAL', @A, @E, @Id, @D, @Ip)", con))
+            {
+                cmd.Parameters.AddWithValue("@U", usuario);
+                cmd.Parameters.AddWithValue("@A", accion);
+                cmd.Parameters.AddWithValue("@E", entidad);
+                cmd.Parameters.AddWithValue("@Id", regId);
+                cmd.Parameters.AddWithValue("@D", detalle ?? "");
+                cmd.Parameters.AddWithValue("@Ip", ctx.Request.UserHostAddress ?? "");
+                cmd.ExecuteNonQuery();
+            }
+        }
+        catch { }
+    }
+}

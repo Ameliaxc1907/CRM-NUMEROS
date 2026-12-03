@@ -106,6 +106,16 @@ namespace AspxMvc
             return string.Empty;
         }
 
+        protected override void OnInit(EventArgs e)
+        {
+            base.OnInit(e);
+            if (ObtenerModuloActual().Equals("LEGAL", StringComparison.OrdinalIgnoreCase) && RadFormDecorator1 != null)
+            {
+                RadFormDecorator1.DecoratedControls = Telerik.Web.UI.FormDecoratorDecoratedControls.None;
+                RadFormDecorator1.Visible = false;
+            }
+        }
+
         protected void Page_Load(object sender, EventArgs e)
         {
             if (Request.QueryString["accion"] == "keepalive")
@@ -114,6 +124,11 @@ namespace AspxMvc
             }
 
             AsegurarTituloPagina();
+
+            if (ObtenerModuloActual().Equals("LEGAL", StringComparison.OrdinalIgnoreCase) && RadFormDecorator1 != null)
+            {
+                RadFormDecorator1.Visible = false;
+            }
 
             if (Session["userName"] == null)
             {
