@@ -521,7 +521,12 @@
                         <div class="h4-head-text">
                             <h3 class="ref-title">2.1 Retenciones de Impuesto a la Renta</h3>
                             <p class="ref-desc" style="margin-bottom:0;">Consulta, revisión previa, confirmación por ejercicio fiscal y generación independiente de Excel desde la plantilla oficial.</p>
-                            <p class="ref-desc" role="status"><asp:Literal ID="litEstadoConsultaRetenciones" runat="server" Mode="Encode" /></p>
+                            <asp:UpdatePanel ID="upEstadoConsultaRetenciones" runat="server" UpdateMode="Conditional">
+                                <ContentTemplate>
+                                    <p class="ref-desc" role="status"><asp:Literal ID="litEstadoConsultaRetenciones" runat="server" Mode="Encode" /></p>
+                                    <asp:Timer ID="tmrConsultaRetenciones" runat="server" Enabled="false" Interval="5000" OnTick="tmrConsultaRetenciones_Tick" />
+                                </ContentTemplate>
+                            </asp:UpdatePanel>
                         </div>
                         <asp:Button ID="btnConsultarRetencionesSri" runat="server" Text="Consultar retenciones del SRI"
                             CssClass="ref-btn ref-btn-pri" CausesValidation="false" OnClick="btnConsultarRetencionesSri_Click" />

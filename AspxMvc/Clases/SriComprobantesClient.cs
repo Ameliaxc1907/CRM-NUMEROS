@@ -17,7 +17,8 @@ namespace AspxMvc.Clases
             return ConsultarRecibidos(peticion, CancellationToken.None);
         }
 
-        internal static SriConsultaRespuesta ConsultarRecibidos(SriConsultaPeticion peticion, CancellationToken cancelacion)
+        internal static SriConsultaRespuesta ConsultarRecibidos(SriConsultaPeticion peticion, CancellationToken cancelacion,
+            Action<DateTime> informarFecha = null, bool detenerSiServicioNoDisponible = false)
         {
             DateTime fechaInicial;
             DateTime fechaFinal;
@@ -69,7 +70,9 @@ namespace AspxMvc.Clases
                             peticion.TipoComprobante,
                             peticion.DescargarXml,
                             peticion.DescargarPdf,
-                            cancelacion).GetAwaiter().GetResult();
+                            cancelacion,
+                            informarFecha,
+                            detenerSiServicioNoDisponible).GetAwaiter().GetResult();
                     }
                     catch (Exception ex) when (!cancelacion.IsCancellationRequested)
                     {
@@ -93,6 +96,17 @@ namespace AspxMvc.Clases
                     if (respuestaMes.DetenerPorCredenciales)
                     {
                         resumen.CredencialesRechazadas = true;
+                        break;
+                    }
+                    if (respuestaMes.RequiereVerificacionManual)
+                    {
+                        resumen.RequiereVerificacionManual = true;
+                        break;
+                    }
+                    if (respuestaMes.ServicioNoDisponible)
+                    {
+                        resumen.ServicioNoDisponible = true;
+                        resumen.PortalSinRespuesta = respuestaMes.PortalSinRespuesta;
                         break;
                     }
                 }
@@ -815,6 +829,9 @@ namespace AspxMvc.Clases
     public class SriConsultaResumen
     {
         public bool CredencialesRechazadas { get; set; }
+        public bool RequiereVerificacionManual { get; set; }
+        public bool ServicioNoDisponible { get; set; }
+        public bool PortalSinRespuesta { get; set; }
         public int TotalDiasConsultados { get; set; }
         public int DiasExitosos { get; set; }
         public int DiasSinDatos { get; set; }

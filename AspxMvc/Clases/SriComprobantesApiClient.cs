@@ -123,6 +123,11 @@ namespace AspxMvc.Clases
                             if (!response.IsSuccessStatusCode)
                             {
                                 resultado.EsErrorCredenciales = EsErrorCredenciales(resultado.Mensaje, response.StatusCode);
+                                resultado.RequiereVerificacionManual = response.StatusCode == HttpStatusCode.Conflict;
+                                resultado.ServicioNoDisponible = response.StatusCode == HttpStatusCode.BadGateway
+                                    || response.StatusCode == HttpStatusCode.ServiceUnavailable
+                                    || response.StatusCode == HttpStatusCode.GatewayTimeout
+                                    || response.StatusCode == HttpStatusCode.InternalServerError;
                                 resultado.SinDatos = EsRespuestaSinDatos(resultado.Mensaje, response.StatusCode);
                                 return resultado;
                             }
@@ -170,6 +175,7 @@ namespace AspxMvc.Clases
                     }
                 }
 
+                resultado.ServicioNoDisponible = true;
                 resultado.Mensaje = erroresTransporte.FirstOrDefault() ?? "No fue posible conectar con la API del SRI.";
                 return resultado;
             }
@@ -202,7 +208,9 @@ namespace AspxMvc.Clases
             int comprobante,
             bool descargarXml,
             bool descargarPdf,
-            CancellationToken cancelacion)
+            CancellationToken cancelacion,
+            Action<DateTime> informarFecha,
+            bool detenerSiServicioNoDisponible)
         {
             SriApiConsultaMesResultado resultado = new SriApiConsultaMesResultado
             {
@@ -245,7 +253,9 @@ namespace AspxMvc.Clases
                     comprobante,
                     true,
                     ultimoDia,
-                    cancelacion).ConfigureAwait(false);
+                    cancelacion,
+                    informarFecha,
+                    detenerSiServicioNoDisponible).ConfigureAwait(false);
                 if (detener)
                     return FinalizarResultadoMensual(resultado, acumulados, estadosPorDia);
             }
@@ -264,7 +274,9 @@ namespace AspxMvc.Clases
                     comprobante,
                     false,
                     ultimoDia,
-                    cancelacion).ConfigureAwait(false);
+                    cancelacion,
+                    informarFecha,
+                    detenerSiServicioNoDisponible).ConfigureAwait(false);
                 if (detener)
                     return FinalizarResultadoMensual(resultado, acumulados, estadosPorDia);
             }
@@ -284,11 +296,14 @@ namespace AspxMvc.Clases
             int comprobante,
             bool xmlpdf,
             int ultimoDia,
-            CancellationToken cancelacion)
+            CancellationToken cancelacion,
+            Action<DateTime> informarFecha,
+            bool detenerSiServicioNoDisponible)
         {
             for (int dia = 1; dia <= ultimoDia; dia++)
             {
                 cancelacion.ThrowIfCancellationRequested();
+                informarFecha?.Invoke(new DateTime(anio, mes, dia));
                 SriApiConsultaDiaResultado respuestaDia = await ConsultarDiaAsync(
                     usuario,
                     usuarioAdicional,
@@ -365,6 +380,17 @@ namespace AspxMvc.Clases
                         resultado.Mensaje = "Credenciales SRI incorrectas o rechazadas por la API.";
                         return true;
                     }
+                    if (respuestaDia.RequiereVerificacionManual)
+                    {
+                        resultado.RequiereVerificacionManual = true;
+                        return true;
+                    }
+                    if (detenerSiServicioNoDisponible && respuestaDia.ServicioNoDisponible)
+                    {
+                        resultado.ServicioNoDisponible = true;
+                        resultado.PortalSinRespuesta = respuestaDia.CodigoEstadoHttp == (int)HttpStatusCode.GatewayTimeout;
+                        return true;
+                    }
                 }
             }
 
@@ -376,15 +402,9 @@ namespace AspxMvc.Clases
             Dictionary<string, SriComprobante> acumulados,
             Dictionary<int, SriApiEstadoDia> estadosPorDia)
         {
-            for (int dia = 1; dia <= resultado.TotalDiasConsultados; dia++)
+            resultado.TotalDiasConsultados = estadosPorDia.Count;
+            foreach (var estadoDia in estadosPorDia.Values)
             {
-                SriApiEstadoDia estadoDia;
-                if (!estadosPorDia.TryGetValue(dia, out estadoDia))
-                {
-                    resultado.DiasSinDatos++;
-                    continue;
-                }
-
                 if (estadoDia.TuvoDatos)
                 {
                     resultado.DiasExitosos++;
@@ -851,6 +871,8 @@ namespace AspxMvc.Clases
         public bool Exitoso { get; set; }
         public bool SinDatos { get; set; }
         public bool EsErrorCredenciales { get; set; }
+        public bool RequiereVerificacionManual { get; set; }
+        public bool ServicioNoDisponible { get; set; }
         public int CodigoEstadoHttp { get; set; }
         public string Mensaje { get; set; }
         public string RUC { get; set; }
@@ -868,6 +890,9 @@ namespace AspxMvc.Clases
         public string RazonSocial { get; set; }
         public string Mensaje { get; set; }
         public bool DetenerPorCredenciales { get; set; }
+        public bool RequiereVerificacionManual { get; set; }
+        public bool ServicioNoDisponible { get; set; }
+        public bool PortalSinRespuesta { get; set; }
         public int TotalDiasConsultados { get; set; }
         public int DiasExitosos { get; set; }
         public int DiasSinDatos { get; set; }

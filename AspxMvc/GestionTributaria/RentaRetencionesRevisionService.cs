@@ -110,7 +110,7 @@ namespace AspxMvc.GestionTributaria
             try
             {
                 var peticion = ObtenerPeticionSri(ctx.ClienteId, ctx.Ruc);
-                HttpRuntime.Cache.Insert(claveEstado, "Consulta al SRI iniciada. Actualice la vista para ver el avance.");
+                HttpRuntime.Cache.Insert(claveEstado, "Iniciando la consulta al SRI…");
                 HostingEnvironment.QueueBackgroundWorkItem(token => ConsultarEjerciciosSri(ctx, peticion, raiz, claveEstado, token));
                 encolada = true;
             }
@@ -167,10 +167,13 @@ namespace AspxMvc.GestionTributaria
                 foreach (int anio in ctx.Periodos.Distinct().OrderByDescending(a => a))
                 {
                     cancelacion.ThrowIfCancellationRequested();
-                    HttpRuntime.Cache.Insert(claveEstado, string.Join(" · ", resultados.Concat(new[] { "Consultando el ejercicio " + anio + "…" })));
+                    string avances = resultados.Count == 0 ? string.Empty : string.Join(" · ", resultados) + " · ";
                     peticion.Fecha = new DateTime(anio, 1, 1);
                     peticion.FechaHasta = new DateTime(anio, 12, 31);
-                    var respuesta = SriComprobantesClient.ConsultarRecibidos(peticion, cancelacion);
+                    var respuesta = SriComprobantesClient.ConsultarRecibidos(peticion, cancelacion,
+                        fecha => HttpRuntime.Cache.Insert(claveEstado, avances + "Consultando el SRI: "
+                            + fecha.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture) + "…"),
+                        detenerSiServicioNoDisponible: true);
                     var resumen = respuesta.ResumenConsulta;
                     if (resumen == null || resumen.TotalDiasConsultados == 0)
                     {
@@ -183,6 +186,11 @@ namespace AspxMvc.GestionTributaria
                         resultados.Add(anio + ": el SRI rechazó las credenciales. Se detuvo la consulta.");
                         break;
                     }
+                    if (resumen.RequiereVerificacionManual)
+                    {
+                        resultados.Add(anio + ": el portal del SRI requiere completar una verificación manual. La búsqueda se detuvo.");
+                        break;
+                    }
                     if (!string.IsNullOrWhiteSpace(respuesta.RUC) && !string.Equals(respuesta.RUC.Trim(), ctx.Ruc, StringComparison.Ordinal))
                     {
                         resultados.Add(anio + ": el RUC devuelto por el SRI no coincide con el cliente de la orden.");
@@ -190,6 +198,14 @@ namespace AspxMvc.GestionTributaria
                     }
 
                     int documentos = ConsolidarXmlRetenciones(respuesta.listaComprobantes, peticion.Usuario, ctx.Ruc, anio, out int sinXml);
+
+                    if (resumen.ServicioNoDisponible)
+                    {
+                        resultados.Add(anio + (resumen.PortalSinRespuesta
+                            ? ": la automatización está activa, pero el portal del SRI no respondió a tiempo."
+                            : ": la automatización no pudo completar la consulta al SRI. La búsqueda se detuvo."));
+                        break;
+                    }
 
                     if (resumen.DiasConError == 0 && sinXml == 0)
                         RegistrarConsultaExtraccion(ctx.OrdenId, anio, raiz);
@@ -201,7 +217,7 @@ namespace AspxMvc.GestionTributaria
             }
             catch (OperationCanceledException) when (cancelacion.IsCancellationRequested)
             {
-                resultados.Add("Consulta interrumpida. Actualice y vuelva a consultar los ejercicios.");
+                resultados.Add("Consulta interrumpida. Vuelva a consultar las retenciones.");
             }
             catch (Exception ex)
             {

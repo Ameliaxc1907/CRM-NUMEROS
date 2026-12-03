@@ -74,7 +74,9 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.TextBox txtObsCertFirmado;
         protected global::System.Web.UI.WebControls.Button btnValidarManualCertFirmado;
         protected global::System.Web.UI.WebControls.Panel pnlHoja21;
+        protected global::System.Web.UI.UpdatePanel upEstadoConsultaRetenciones;
         protected global::System.Web.UI.WebControls.Literal litEstadoConsultaRetenciones;
+        protected global::System.Web.UI.Timer tmrConsultaRetenciones;
         protected global::System.Web.UI.WebControls.Button btnConsultarRetencionesSri;
         protected global::System.Web.UI.WebControls.Repeater rptRetencionesTab21;
         protected global::System.Web.UI.WebControls.Literal litTablaDocsContables;

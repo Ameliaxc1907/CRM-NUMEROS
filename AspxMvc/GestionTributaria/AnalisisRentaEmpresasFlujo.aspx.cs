@@ -51,6 +51,8 @@ namespace AspxMvc.GestionTributaria
                     return;
                 }
                 hfVentaId.Value = ventaId.ToString(CultureInfo.InvariantCulture);
+                if (Request.QueryString["tab"] == "21")
+                    hfTabActiva.Value = "21";
                 CargarInicial(ventaId);
             }
         }
@@ -528,13 +530,11 @@ namespace AspxMvc.GestionTributaria
         {
             string raiz = Server.MapPath("~/");
             var inv = CultureInfo.InvariantCulture;
-            bool consultaEnCurso = RentaRetencionesRevisionService.ConsultaEnCurso(ctx.ClienteId);
-            litEstadoConsultaRetenciones.Text = RentaRetencionesRevisionService.EstadoConsultaSri(ctx.OrdenId);
-            if (consultaEnCurso && string.IsNullOrEmpty(litEstadoConsultaRetenciones.Text))
-                litEstadoConsultaRetenciones.Text = "Hay una consulta de retenciones en curso para este cliente.";
-            btnConsultarRetencionesSri.Text = consultaEnCurso ? "Actualizar vista" : "Consultar retenciones del SRI";
-            btnConsultarRetencionesSri.CommandArgument = consultaEnCurso ? "ACTUALIZAR" : "CONSULTAR";
-            btnConsultarRetencionesSri.Enabled = ctx.Periodos.Count > 0;
+            ViewState["RetencionesOrden"] = ctx.OrdenId;
+            ViewState["RetencionesCliente"] = ctx.ClienteId;
+            bool consultaEnCurso = MostrarEstadoConsultaRetenciones(ctx.OrdenId, ctx.ClienteId);
+            btnConsultarRetencionesSri.Text = consultaEnCurso ? "Consultando SRI…" : "Consultar retenciones del SRI";
+            btnConsultarRetencionesSri.Enabled = !consultaEnCurso && ctx.Periodos.Count > 0;
             var items = ctx.Periodos.Select(anio =>
             {
                 var st = RentaRetencionesRevisionService.ObtenerEstadoEjercicio(ctx.OrdenId, ctx.VentaId, ctx.ClienteId, ctx.Ruc, anio, docs, raiz);
@@ -638,8 +638,7 @@ namespace AspxMvc.GestionTributaria
             try
             {
                 var ctx = RentaEmpresasFlujoService.CargarContextoOrden(int.Parse(hfVentaId.Value, CultureInfo.InvariantCulture), UsuarioId);
-                if (btnConsultarRetencionesSri.CommandArgument == "CONSULTAR")
-                    RentaRetencionesRevisionService.IniciarConsultaSri(ctx, Server.MapPath("~/"));
+                RentaRetencionesRevisionService.IniciarConsultaSri(ctx, Server.MapPath("~/"));
                 RefrescarHojas(ctx);
             }
             catch (InvalidOperationException ex) { MostrarMensaje(ex.Message, true); }
@@ -648,6 +647,31 @@ namespace AspxMvc.GestionTributaria
                 System.Diagnostics.Trace.TraceError("Inicio de consulta de retenciones SRI: {0}.", ex.GetType().Name);
                 MostrarMensaje("No fue posible iniciar o actualizar la consulta de retenciones.", true);
             }
+        }
+
+        private bool MostrarEstadoConsultaRetenciones(int ordenId, int clienteId)
+        {
+            bool enCurso = RentaRetencionesRevisionService.ConsultaEnCurso(clienteId);
+            litEstadoConsultaRetenciones.Text = RentaRetencionesRevisionService.EstadoConsultaSri(ordenId);
+            if (enCurso && string.IsNullOrEmpty(litEstadoConsultaRetenciones.Text))
+                litEstadoConsultaRetenciones.Text = "Hay una consulta de retenciones en curso para este cliente.";
+            tmrConsultaRetenciones.Enabled = enCurso;
+            return enCurso;
+        }
+
+        protected void tmrConsultaRetenciones_Tick(object sender, EventArgs e)
+        {
+            if (UsuarioId <= 0 || !(ViewState["RetencionesOrden"] is int ordenId)
+                || !(ViewState["RetencionesCliente"] is int clienteId))
+                return;
+
+            if (MostrarEstadoConsultaRetenciones(ordenId, clienteId))
+                return;
+
+            string url = ResolveUrl("~/GestionTributaria/AnalisisRentaEmpresasFlujo.aspx?venta="
+                + int.Parse(hfVentaId.Value, CultureInfo.InvariantCulture) + "&tab=21");
+            ScriptManager.RegisterStartupScript(upEstadoConsultaRetenciones, GetType(), "ActualizarRetencionesSRI",
+                "window.location.replace(" + HttpUtility.JavaScriptStringEncode(url, true) + ");", true);
         }
 
         protected void rptRetencionesTab21_ItemCommand(object source, RepeaterCommandEventArgs e)
