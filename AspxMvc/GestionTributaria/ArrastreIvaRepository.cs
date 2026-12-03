@@ -1379,16 +1379,33 @@ SELECT CASE WHEN EXISTS(SELECT 1 FROM dbo.GTArrastreIvaComprobante WHERE Id=@id 
             return true;
         }
 
-        public ResultadoImportacionListadoSriDto ImportarListadoSri(int ordenId, List<ArrastreComprobanteDto> comprobantesSri, int usuarioId)
+        public ResultadoImportacionListadoSriDto ImportarListadoSri(int ordenId, List<ArrastreComprobanteDto> comprobantesSri, int usuarioId, ResultadoExtraccionListadoSriDto extraccionInfo = null)
         {
             var res = new ResultadoImportacionListadoSriDto();
-            if (comprobantesSri == null || comprobantesSri.Count == 0 || ordenId <= 0)
+            if (extraccionInfo != null)
             {
-                res.Mensaje = "No hay registros para importar.";
+                res.TotalLeidos = extraccionInfo.TotalFilasDetectadas;
+                res.ComprobantesValidos = extraccionInfo.ComprobantesValidos;
+                res.DuplicadosDetectados = extraccionInfo.DuplicadosEnArchivo;
+                res.RegistrosInvalidos = extraccionInfo.RegistrosConErrores;
+                if (extraccionInfo.ColumnasDetectadas != null) res.ColumnasDetectadas.AddRange(extraccionInfo.ColumnasDetectadas);
+                if (extraccionInfo.PeriodosIdentificados != null) res.PeriodosFiscalesIdentificados.AddRange(extraccionInfo.PeriodosIdentificados);
+                if (extraccionInfo.Errores != null) res.Errores.AddRange(extraccionInfo.Errores);
+            }
+
+            if ((comprobantesSri == null || comprobantesSri.Count == 0) || ordenId <= 0)
+            {
+                res.Mensaje = res.RegistrosInvalidos > 0
+                    ? string.Format("No se incorporaron registros ({0} filas detectadas, {1} duplicados, {2} con errores).", res.TotalLeidos, res.DuplicadosDetectados, res.RegistrosInvalidos)
+                    : "No hay registros para importar.";
                 return res;
             }
 
-            res.TotalLeidos = comprobantesSri.Count;
+            if (extraccionInfo == null)
+            {
+                res.TotalLeidos = comprobantesSri.Count;
+                res.ComprobantesValidos = comprobantesSri.Count;
+            }
             int usrId = usuarioId > 0 ? usuarioId : 54;
             var clavesProcesadas = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
@@ -1396,7 +1413,7 @@ SELECT CASE WHEN EXISTS(SELECT 1 FROM dbo.GTArrastreIvaComprobante WHERE Id=@id 
             {
                 try
                 {
-                    res.TotalMontoRetenido += cSri.ValorRetenidoTotal;
+                    res.TotalMontoRetenido += (cSri.ValorRetenidoSri ?? cSri.ValorRetenidoTotal);
 
                     // 1. Control de duplicados intra-lote
                     string claveLote = !string.IsNullOrEmpty(cSri.ClaveAccesoSRI)
@@ -1410,12 +1427,20 @@ SELECT CASE WHEN EXISTS(SELECT 1 FROM dbo.GTArrastreIvaComprobante WHERE Id=@id 
                     }
                     clavesProcesadas.Add(claveLote);
 
-                    // 2. Buscar si ya existe en la orden (XML o importación previa)
+                    // 2. Evitar reimportar comprobantes ya registrados desde Listado SRI en la misma orden
+                    var existente = BuscarComprobanteExistente(ordenId, cSri.ClaveAccesoSRI, cSri.RucEmisor,
+                        cSri.EstablecimientoRetencion, cSri.PuntoEmisionRetencion, cSri.SecuencialRetencion);
+                    if (existente != null && existente.OrdenId == ordenId && existente.ExisteEnLevantamientoSri)
+                    {
+                        res.DuplicadosDetectados++;
+                        continue;
+                    }
+
+                    // 3. Incorporar nuevo o complementar XML/PDF previo sin duplicar
                     bool actualizado;
                     IncorporarComprobante(ordenId, cSri, usrId, out actualizado);
                     if (actualizado) res.ComprobantesCoincidentesActualizados++;
                     else res.ComprobantesNuevosPersistidos++;
-
                 }
                 catch (Exception ex)
                 {
@@ -1425,8 +1450,15 @@ SELECT CASE WHEN EXISTS(SELECT 1 FROM dbo.GTArrastreIvaComprobante WHERE Id=@id 
             }
 
             res.EsExitoso = (res.ComprobantesCoincidentesActualizados > 0 || res.ComprobantesNuevosPersistidos > 0);
-            res.Mensaje = string.Format("Listado SRI procesado: {0} registros leídos ({1} conciliados con existentes, {2} nuevos incorporados sin respaldo XML, {3} duplicados omitidos).",
-                res.TotalLeidos, res.ComprobantesCoincidentesActualizados, res.ComprobantesNuevosPersistidos, res.DuplicadosDetectados);
+            res.Mensaje = string.Format(
+                "Listado SRI procesado: {0} filas detectadas, {1} válidas, {2} incorporadas ({3} nuevas, {4} conciliadas con XML/PDF), {5} duplicados omitidos, {6} con errores.",
+                res.TotalLeidos,
+                res.ComprobantesValidos,
+                res.ComprobantesNuevosPersistidos + res.ComprobantesCoincidentesActualizados,
+                res.ComprobantesNuevosPersistidos,
+                res.ComprobantesCoincidentesActualizados,
+                res.DuplicadosDetectados,
+                res.RegistrosInvalidos);
 
             return res;
         }

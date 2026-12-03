@@ -617,10 +617,17 @@ namespace AspxMvc.GestionTributaria
         public decimal? ValorRetenidoXml { get; set; }
         public decimal? ValorRetenidoSri { get; set; }
         public decimal? ValorRetenidoPdf { get; set; }
-        public string OrigenDato { get; set; } // "XML", "SRI_EXCEL", "FISICO_MANUAL", "MAYOR"
+        public string OrigenDato { get; set; } // "XML", "SRI_EXCEL", "SRI_TXT", "FISICO_MANUAL", "MAYOR"
         public decimal DiferenciaValorSriVsXml { get; set; }
         public string ObservacionConciliacion { get; set; }
         public string ObservacionesAuditoria { get; set; }
+        public string IdentificacionReceptor { get; set; }
+        public string NumeroDocumentoModificado { get; set; }
+
+        public bool TieneImporteEconomicoDisponible
+        {
+            get { return ExisteEnXml || ExisteEnPdf || (ValorRetenidoSri.HasValue && ValorRetenidoSri.Value > 0m) || ValorRetenidoTotal > 0m; }
+        }
 
         // Estados Separados: Conciliación Técnica vs Aprobación Asesor
         public string EstadoConciliacion { get; set; }
@@ -800,13 +807,39 @@ namespace AspxMvc.GestionTributaria
         public int ComprobantesCoincidentesActualizados { get; set; }
         public int DuplicadosDetectados { get; set; }
         public int RegistrosInvalidos { get; set; }
+        public int ComprobantesValidos { get; set; }
         public decimal TotalMontoRetenido { get; set; }
         public List<string> ColumnasDetectadas { get; set; }
+        public List<string> PeriodosFiscalesIdentificados { get; set; }
         public List<string> Errores { get; set; }
 
         public ResultadoImportacionListadoSriDto()
         {
             ColumnasDetectadas = new List<string>();
+            PeriodosFiscalesIdentificados = new List<string>();
+            Errores = new List<string>();
+        }
+    }
+
+    [Serializable]
+    public class ResultadoExtraccionListadoSriDto
+    {
+        public List<ArrastreComprobanteDto> Comprobantes { get; set; }
+        public int TotalFilasDetectadas { get; set; }
+        public int ComprobantesValidos { get; set; }
+        public int DuplicadosEnArchivo { get; set; }
+        public int RegistrosConErrores { get; set; }
+        public string CodificacionDetectada { get; set; }
+        public string DelimitadorDetectado { get; set; }
+        public List<string> ColumnasDetectadas { get; set; }
+        public List<string> PeriodosIdentificados { get; set; }
+        public List<string> Errores { get; set; }
+
+        public ResultadoExtraccionListadoSriDto()
+        {
+            Comprobantes = new List<ArrastreComprobanteDto>();
+            ColumnasDetectadas = new List<string>();
+            PeriodosIdentificados = new List<string>();
             Errores = new List<string>();
         }
     }

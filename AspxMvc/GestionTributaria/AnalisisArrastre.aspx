@@ -1259,8 +1259,8 @@
                     </h3>
                     <div class="aa-toolbar">
                         <div class="aa-toolbar-group">
-                            <label style="font-weight:700; font-size:0.78rem;">Listado SRI (Excel/CSV):</label>
-                            <asp:FileUpload ID="fuExcelSri" runat="server" CssClass="aa-input" style="padding-top:4px;" />
+                            <label style="font-weight:700; font-size:0.78rem;">LISTADO SRI (EXCEL/CSV/TXT):</label>
+                            <asp:FileUpload ID="fuExcelSri" runat="server" CssClass="aa-input" accept=".xlsx,.xls,.csv,.txt" style="padding-top:4px;" />
                             <asp:Button ID="btnCargarExcelSri" runat="server" Text="Importar SRI" CssClass="aa-btn aa-btn-primary" OnClick="btnCargarExcelSri_Click" />
                         </div>
                         <div class="aa-toolbar-group">
@@ -1532,9 +1532,9 @@
                                                             <td><%#: Eval("NumeroComprobanteRetencionFormateado") %></td>
                                                             <td style="font-size:0.72rem;"><%#: Eval("NumeroAutorizacionSRI") %></td>
                                                             <td><%# string.Format("{0:dd/MM/yyyy}", Eval("FechaEmisionRetencion")) %></td>
-                                                            <td class="num"><%# string.Format("{0:N2}", Eval("BaseImponible")) %></td>
-                                                            <td class="center"><%# string.Format("{0:N0}%", Eval("PorcentajeRetencion")) %></td>
-                                                            <td class="num" style="font-weight:700; color:#166534;"><%# string.Format("{0:N2}", Eval("ValorRetenidoTotal")) %></td>
+                                                            <td class="num"><%# FormatearDatoEconomicoComprobante(Container.DataItem, "BASE") %></td>
+                                                            <td class="center"><%# FormatearDatoEconomicoComprobante(Container.DataItem, "PORC") %></td>
+                                                            <td class="num" style="font-weight:700; color:#166534;"><%# FormatearDatoEconomicoComprobante(Container.DataItem, "RET") %></td>
                                                             <td class="center"><span class="aa-badge aa-badge-info"><%#: Eval("FuentesRegistradas") %></span></td>
                                                             <td><span class='<%# ObtenerClaseBadgeConciliacion(Eval("EstadoConciliacion")) %>'><%#: Eval("EstadoConciliacion") %></span><div style="font-size:0.75rem;"><%#: Eval("ObservacionConciliacion") %></div></td>
                                                             <td class="center"><span class='<%# ObtenerClaseBadgeAprobacion(Eval("EstadoAprobacion")) %>'><%#: Eval("EstadoAprobacion") %></span></td>

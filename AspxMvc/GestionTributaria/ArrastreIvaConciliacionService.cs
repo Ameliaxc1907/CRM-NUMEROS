@@ -451,7 +451,23 @@ namespace AspxMvc.GestionTributaria
             if (fuente.ExisteEnLevantamientoSri)
             {
                 destino.ExisteEnLevantamientoSri = true;
-                destino.ValorRetenidoSri = fuente.ValorRetenidoTotal;
+                if (fuente.ValorRetenidoSri.HasValue)
+                    destino.ValorRetenidoSri = fuente.ValorRetenidoSri;
+                else if (fuente.ValorRetenidoTotal > 0m && !string.Equals(fuente.OrigenDato, "SRI_TXT", StringComparison.OrdinalIgnoreCase))
+                    destino.ValorRetenidoSri = fuente.ValorRetenidoTotal;
+                // No sobrescribir datos válidos previos; completar únicamente si faltaban
+                if (string.IsNullOrWhiteSpace(destino.RucEmisor) && !string.IsNullOrWhiteSpace(fuente.RucEmisor))
+                    destino.RucEmisor = fuente.RucEmisor;
+                if (string.IsNullOrWhiteSpace(destino.RazonSocialEmisor) && !string.IsNullOrWhiteSpace(fuente.RazonSocialEmisor))
+                    destino.RazonSocialEmisor = fuente.RazonSocialEmisor;
+                if (string.IsNullOrWhiteSpace(destino.ClaveAccesoSRI) && !string.IsNullOrWhiteSpace(fuente.ClaveAccesoSRI))
+                    destino.ClaveAccesoSRI = fuente.ClaveAccesoSRI;
+                if (destino.FechaEmisionRetencion <= DateTime.MinValue && fuente.FechaEmisionRetencion > DateTime.MinValue)
+                    destino.FechaEmisionRetencion = fuente.FechaEmisionRetencion;
+                if (destino.PeriodoFiscalAnio <= 0 && fuente.PeriodoFiscalAnio > 0)
+                    destino.PeriodoFiscalAnio = fuente.PeriodoFiscalAnio;
+                if (destino.PeriodoFiscalMes <= 0 && fuente.PeriodoFiscalMes > 0)
+                    destino.PeriodoFiscalMes = fuente.PeriodoFiscalMes;
             }
             if (fuente.ExisteEnPdf)
             {
@@ -513,7 +529,9 @@ namespace AspxMvc.GestionTributaria
                 else if (c.TieneRespaldo && c.ExisteEnLevantamientoSri)
                 {
                     c.EstadoConciliacion = EstadoConciliacionComprobante.Conciliado;
-                    c.ObservacionConciliacion = "Importes de las fuentes registradas coinciden.";
+                    c.ObservacionConciliacion = !c.ValorRetenidoSri.HasValue && string.Equals(c.OrigenDato, "SRI_TXT", StringComparison.OrdinalIgnoreCase)
+                        ? "Listado TXT SRI enlazado y complementado con XML/PDF de sustento."
+                        : (c.ValorRetenidoSri.HasValue ? "Importes de las fuentes registradas coinciden." : "Comprobante conciliado con listado TXT SRI (importes económicos provistos por XML/PDF).");
                 }
                 else if (c.TieneRespaldo)
                 {
@@ -523,7 +541,9 @@ namespace AspxMvc.GestionTributaria
                 else if (c.ExisteEnLevantamientoSri)
                 {
                     c.EstadoConciliacion = EstadoConciliacionComprobante.SinRespaldo;
-                    c.ObservacionConciliacion = "Listado SRI sin comprobante XML, PDF o físico de sustento.";
+                    c.ObservacionConciliacion = !c.ValorRetenidoSri.HasValue && string.Equals(c.OrigenDato, "SRI_TXT", StringComparison.OrdinalIgnoreCase)
+                        ? "Listado TXT SRI incorporado (importes no disponibles en TXT; cargar XML/PDF de sustento)."
+                        : "Listado SRI sin comprobante XML, PDF o físico de sustento.";
                 }
                 else
                 {

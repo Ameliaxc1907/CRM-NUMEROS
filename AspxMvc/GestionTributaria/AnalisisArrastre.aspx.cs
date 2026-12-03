@@ -1577,17 +1577,35 @@ namespace AspxMvc.GestionTributaria
             }
         }
 
+        protected static string FormatearDatoEconomicoComprobante(object item, string campo)
+        {
+            var c = item as ArrastreComprobanteDto;
+            if (c == null) return "";
+            if (!c.TieneImporteEconomicoDisponible) return "N/D";
+            if (campo == "BASE") return string.Format("{0:N2}", c.BaseImponible);
+            if (campo == "PORC") return string.Format("{0:N0}%", c.PorcentajeRetencion);
+            return string.Format("{0:N2}", c.ValorRetenidoTotal);
+        }
+
         protected void btnCargarExcelSri_Click(object sender, EventArgs e)
         {
             if (fuExcelSri == null || !fuExcelSri.HasFile)
             {
-                lblMensajeExcelSri.Text = "Seleccione el archivo Excel o CSV con el listado descargado del SRI.";
+                lblMensajeExcelSri.Text = "Seleccione el archivo Excel, CSV o TXT con el listado descargado del SRI.";
                 lblMensajeExcelSri.ForeColor = Color.FromArgb(185, 28, 28);
                 return;
             }
 
             try
             {
+                string ext = Path.GetExtension(fuExcelSri.FileName ?? "").ToLowerInvariant();
+                if (ext != ".xlsx" && ext != ".xlsm" && ext != ".xls" && ext != ".csv" && ext != ".txt" && ext != ".tsv")
+                {
+                    lblMensajeExcelSri.Text = "Formato no admitido (" + HttpUtility.HtmlEncode(ext) + "). Seleccione .xlsx, .xls, .csv o .txt.";
+                    lblMensajeExcelSri.ForeColor = Color.FromArgb(185, 28, 28);
+                    return;
+                }
+
                 var extractor = new ArrastreIvaExtractorService();
                 var repo = new ArrastreIvaRepository();
                 int usuarioId = ObtenerUsuarioActualId();
@@ -1598,37 +1616,52 @@ namespace AspxMvc.GestionTributaria
                     return;
                 }
 
-                var comprobantesSri = extractor.ExtraerDesdeExcelSri(fuExcelSri.FileContent, targetId, usuarioId, fuExcelSri.FileName);
+                var extraccion = extractor.ExtraerListadoSriDetallado(fuExcelSri.FileContent, targetId, usuarioId, fuExcelSri.FileName);
+                var comprobantesSri = extraccion != null ? extraccion.Comprobantes : new List<ArrastreComprobanteDto>();
+                var resultadoImport = repo.ImportarListadoSri(targetId, comprobantesSri, usuarioId, extraccion);
 
-                if (comprobantesSri == null || comprobantesSri.Count == 0)
+                int conciliados = 0, conDif = 0, sinResp = 0;
+                if (resultadoImport.EsExitoso || (comprobantesSri != null && comprobantesSri.Count > 0))
                 {
-                    lblMensajeExcelSri.Text = "No se encontraron registros de retención válidos en el archivo proporcionado.";
-                    lblMensajeExcelSri.ForeColor = Color.FromArgb(185, 28, 28);
-                    return;
+                    var conciliacionService = new ArrastreIvaConciliacionService();
+                    var periodos = repo.ObtenerPeriodos(targetId);
+                    var comps = repo.ObtenerComprobantes(targetId);
+                    var resultadoConcil = conciliacionService.ConciliarMultiFuente(targetId, periodos, comps, usuarioId);
+                    conciliados = resultadoConcil.TotalConciliados;
+                    conDif = resultadoConcil.TotalConDiferencias;
+                    sinResp = resultadoConcil.TotalSinRespaldo;
                 }
 
-                var resultadoImport = repo.ImportarListadoSri(targetId, comprobantesSri, usuarioId);
-
-                // Ejecutar conciliación multi-fuente técnica
-                var conciliacionService = new ArrastreIvaConciliacionService();
-                var periodos = repo.ObtenerPeriodos(targetId);
-                var comps = repo.ObtenerComprobantes(targetId);
-                var resultadoConcil = conciliacionService.ConciliarMultiFuente(targetId, periodos, comps, usuarioId);
+                int incorporados = resultadoImport.ComprobantesNuevosPersistidos + resultadoImport.ComprobantesCoincidentesActualizados;
+                string periodosTxt = (resultadoImport.PeriodosFiscalesIdentificados != null && resultadoImport.PeriodosFiscalesIdentificados.Count > 0)
+                    ? string.Join(", ", resultadoImport.PeriodosFiscalesIdentificados)
+                    : "Ninguno";
 
                 lblMensajeExcelSri.Text = string.Format(
-                    "Importación SRI completada: {0} registros procesados ({1} nuevos incorporados sin XML, {2} coincidentes con XML actualizados, {3} duplicados omitidos). " +
-                    "Cotejo tripartito: {4} conciliados plenamente, {5} con diferencias de valor, {6} sin respaldo.",
+                    "Importación SRI ({0}): Total filas detectadas: {1} | Comprobantes válidos: {2} | Incorporados: {3} ({4} nuevos, {5} conciliados con XML/PDF) | Duplicados: {6} | Registros con errores: {7} | Períodos fiscales identificados: {8}. " +
+                    "Cotejo tripartito: {9} conciliados, {10} diferencias, {11} sin respaldo.",
+                    HttpUtility.HtmlEncode(ext.TrimStart('.').ToUpperInvariant()),
                     resultadoImport.TotalLeidos,
+                    resultadoImport.ComprobantesValidos,
+                    incorporados,
                     resultadoImport.ComprobantesNuevosPersistidos,
                     resultadoImport.ComprobantesCoincidentesActualizados,
                     resultadoImport.DuplicadosDetectados,
-                    resultadoConcil.TotalConciliados,
-                    resultadoConcil.TotalConDiferencias,
-                    resultadoConcil.TotalSinRespaldo);
-                if (resultadoImport.RegistrosInvalidos > 0)
-                    lblMensajeExcelSri.Text += " No incorporados: " + resultadoImport.RegistrosInvalidos + ". " +
-                        Server.HtmlEncode(string.Join(" | ", resultadoImport.Errores.Take(3)));
-                lblMensajeExcelSri.ForeColor = resultadoImport.EsExitoso ? Color.FromArgb(22, 101, 52) : Color.FromArgb(185, 28, 28);
+                    resultadoImport.RegistrosInvalidos,
+                    HttpUtility.HtmlEncode(periodosTxt),
+                    conciliados,
+                    conDif,
+                    sinResp);
+
+                if (resultadoImport.Errores != null && resultadoImport.Errores.Count > 0)
+                {
+                    lblMensajeExcelSri.Text += " Detalle errores: " +
+                        HttpUtility.HtmlEncode(string.Join(" | ", resultadoImport.Errores.Take(3)));
+                }
+
+                lblMensajeExcelSri.ForeColor = (resultadoImport.EsExitoso || resultadoImport.DuplicadosDetectados > 0)
+                    ? Color.FromArgb(22, 101, 52)
+                    : Color.FromArgb(185, 28, 28);
 
                 CargarComprobantes();
                 ActualizarEstadoEtapas(targetId, AplicaCriterioContable);
