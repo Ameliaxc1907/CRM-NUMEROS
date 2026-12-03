@@ -10,7 +10,6 @@ using System.Net;
 using System.Net.Http;
 using System.Security.Cryptography;
 using System.Text;
-using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Web;
@@ -22,8 +21,6 @@ namespace AspxMvc.GestionTributaria
 {
     public sealed class RetencionFilaRevisionDto
     {
-        internal string ClaveAjuste { get; set; }
-        internal decimal BaseOriginal { get; set; }
         public int Indice { get; set; }
         public string NumeroComprobante { get; set; }
         public string NumeroAutorizacion { get; set; }
@@ -56,7 +53,6 @@ namespace AspxMvc.GestionTributaria
     public sealed class EstadoRetencionesEjercicioDto
     {
         internal List<ComprobanteRetencionRentaDto> LineasExcel { get; set; }
-        internal Dictionary<string, decimal> AjustesBase { get; set; }
         public int AnioFiscal { get; set; }
         public List<RetencionFilaRevisionDto> Comprobantes { get; set; } = new List<RetencionFilaRevisionDto>();
         public int CantidadComprobantes { get; set; }
@@ -71,15 +67,13 @@ namespace AspxMvc.GestionTributaria
         public DocContableRentaDto DocumentoExcel { get; set; }
         public string EstadoVisual { get; set; }
         public string BadgeCss { get; set; }
-        public bool PuedeConfirmar { get { return CantidadComprobantes > 0 && InconsistenciasCount == 0; } }
-        public bool PuedeEditarBase { get { return CantidadComprobantes > 0 && (DocumentoExcel == null || DocumentoExcel.EstadoRevision != RentaEmpresasFlujoService.EstadoValidado); } }
-        public bool PuedeGenerarExcel { get { return ConfirmacionVigente && InconsistenciasCount == 0 && (DocumentoExcel == null || DocumentoExcel.EstadoRevision != RentaEmpresasFlujoService.EstadoValidado); } }
+        public bool PuedeConfirmar { get { return CantidadComprobantes > 0; } }
+        public bool PuedeGenerarExcel { get { return ConfirmacionVigente && (DocumentoExcel == null || DocumentoExcel.EstadoRevision != RentaEmpresasFlujoService.EstadoValidado); } }
     }
 
     public static class RentaRetencionesRevisionService
     {
         private static readonly ConcurrentDictionary<int, byte> ConsultasActivas = new ConcurrentDictionary<int, byte>();
-        private static readonly object BloqueoAjustesBase = new object();
 
         public const string EstadoPendienteExtraccion = "PENDIENTE DE EXTRACCIÓN";
         public const string EstadoDatosExtraidos = "DATOS EXTRAÍDOS";
@@ -303,22 +297,10 @@ namespace AspxMvc.GestionTributaria
 
             var filas = new List<RetencionFilaRevisionDto>();
             var inconsistencias = new List<string>();
-            var ajustes = LeerAjustesBase(ordenId, anioFiscal, raiz);
-            var repeticiones = new Dictionary<string, int>(StringComparer.Ordinal);
 
             for (int i = 0; i < extraidos.Count; i++)
             {
                 var r = extraidos[i];
-                string datosLinea = JsonConvert.SerializeObject(new object[] {
-                    r.NumeroAutorizacion, r.NumeroComprobante, r.FechaEmision, r.RucAgente,
-                    r.BaseImponible, r.PorcentajeRetencion, r.ValorRetenido
-                });
-                repeticiones.TryGetValue(datosLinea, out int repeticion);
-                repeticiones[datosLinea] = repeticion + 1;
-                string claveAjuste = CalcularSha256(datosLinea + "|" + repeticion.ToString(CultureInfo.InvariantCulture));
-                decimal baseOriginal = r.BaseImponible;
-                if (ajustes.TryGetValue(claveAjuste, out decimal baseAjustada))
-                    r.BaseImponible = baseAjustada;
                 var obs = new List<string>();
                 if (string.IsNullOrWhiteSpace(r.NumeroComprobante)) obs.Add("Sin N.° comprobante");
                 if (string.IsNullOrWhiteSpace(r.NumeroAutorizacion)) obs.Add("Sin N.° autorización");
@@ -333,8 +315,6 @@ namespace AspxMvc.GestionTributaria
 
                 filas.Add(new RetencionFilaRevisionDto
                 {
-                    ClaveAjuste = claveAjuste,
-                    BaseOriginal = baseOriginal,
                     Indice = i + 1,
                     NumeroComprobante = r.NumeroComprobante ?? string.Empty,
                     NumeroAutorizacion = r.NumeroAutorizacion ?? string.Empty,
@@ -350,8 +330,8 @@ namespace AspxMvc.GestionTributaria
 
             string huella = CalcularHuella(filas);
             var conf = LeerConfirmacion(ordenId, anioFiscal, raiz);
-            bool confVigente = conf != null && string.Equals(conf.HuellaComprobantes, huella, StringComparison.OrdinalIgnoreCase) && inconsistencias.Count == 0;
-            bool reqAct = conf != null && !string.Equals(conf.HuellaComprobantes, huella, StringComparison.OrdinalIgnoreCase);
+            bool confVigente = conf != null && string.Equals(conf.HuellaComprobantes, huella, StringComparison.OrdinalIgnoreCase);
+            bool reqAct = conf != null && !confVigente;
 
             var docs = docsExistentes ?? RentaEmpresasFlujoService.ListarDocumentosContables(ordenId);
             var docExcel = docs.FirstOrDefault(d => d.CodigoTipo == "COMPROBANTES_RETENCION" && d.AnioFiscal == anioFiscal && !string.IsNullOrEmpty(d.RutaArchivo));
@@ -398,7 +378,6 @@ namespace AspxMvc.GestionTributaria
             {
                 AnioFiscal = anioFiscal,
                 LineasExcel = extraidos,
-                AjustesBase = ajustes,
                 Comprobantes = filas,
                 CantidadComprobantes = filas.Select(IdentidadComprobante).Distinct(StringComparer.OrdinalIgnoreCase).Count(),
                 TotalBaseImponible = decimal.Round(filas.Sum(x => x.BaseImponible), 2),
@@ -413,76 +392,6 @@ namespace AspxMvc.GestionTributaria
                 EstadoVisual = estVisual,
                 BadgeCss = badgeCss
             };
-        }
-
-        internal static int GuardarAjustesBase(ContextoOrdenRentaFlujoDto ctx, int anio, string huella,
-            Dictionary<string, string> cambios, string raiz)
-        {
-            if (cambios == null || cambios.Count == 0)
-                return 0;
-
-            lock (BloqueoAjustesBase)
-            {
-                var estado = ObtenerEstadoEjercicio(ctx.OrdenId, ctx.VentaId, ctx.ClienteId, ctx.Ruc, anio, null, raiz);
-                if (!estado.PuedeEditarBase)
-                    throw new InvalidOperationException("La base imponible de este ejercicio no está disponible para edición.");
-                if (!string.Equals(estado.HuellaActual, huella, StringComparison.Ordinal))
-                    throw new InvalidOperationException("Las retenciones cambiaron. Actualice la vista antes de guardar los ajustes.");
-
-                var filas = estado.Comprobantes.ToDictionary(f => f.ClaveAjuste, StringComparer.Ordinal);
-                var ajustes = estado.AjustesBase;
-                foreach (var cambio in cambios)
-                {
-                    if (!filas.TryGetValue(cambio.Key, out var fila))
-                        throw new InvalidOperationException("Uno de los comprobantes modificados no pertenece al ejercicio.");
-                    string valor = (cambio.Value ?? string.Empty).Trim();
-                    if (!Regex.IsMatch(valor, @"^[0-9]{1,12}([.,][0-9]{1,2})?\z", RegexOptions.CultureInvariant))
-                        throw new InvalidOperationException("Ingrese una base imponible válida, con hasta dos decimales, para el comprobante " + fila.NumeroComprobante + ".");
-
-                    decimal monto = decimal.Parse(valor.Replace(',', '.'), CultureInfo.InvariantCulture);
-                    if (monto == fila.BaseOriginal)
-                        ajustes.Remove(cambio.Key);
-                    else
-                        ajustes[cambio.Key] = monto;
-                }
-
-                string ruta = RutaAjustesBase(ctx.OrdenId, anio, raiz);
-                Directory.CreateDirectory(Path.GetDirectoryName(ruta));
-                string temporal = ruta + "." + Guid.NewGuid().ToString("N") + ".tmp";
-                try
-                {
-                    File.WriteAllText(temporal, JsonConvert.SerializeObject(ajustes), Encoding.UTF8);
-                    if (File.Exists(ruta))
-                        File.Replace(temporal, ruta, null);
-                    else
-                        File.Move(temporal, ruta);
-                }
-                finally
-                {
-                    if (File.Exists(temporal))
-                        File.Delete(temporal);
-                }
-                return cambios.Count;
-            }
-        }
-
-        private static Dictionary<string, decimal> LeerAjustesBase(int ordenId, int anio, string raiz)
-        {
-            string ruta = RutaAjustesBase(ordenId, anio, raiz);
-            if (!File.Exists(ruta))
-                return new Dictionary<string, decimal>(StringComparer.Ordinal);
-
-            // Permite reemplazar el archivo de forma atómica mientras una vista lo lee.
-            using (var fs = File.Open(ruta, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete))
-            using (var reader = new StreamReader(fs, Encoding.UTF8))
-                return JsonConvert.DeserializeObject<Dictionary<string, decimal>>(reader.ReadToEnd())
-                    ?? new Dictionary<string, decimal>(StringComparer.Ordinal);
-        }
-
-        private static string RutaAjustesBase(int ordenId, int anio, string raiz)
-        {
-            return Path.Combine(raiz, "App_Data", "RentaRetenciones", ordenId.ToString(CultureInfo.InvariantCulture),
-                "base_" + anio.ToString(CultureInfo.InvariantCulture) + ".json");
         }
 
         public static void RegistrarConsultaExtraccion(int ordenId, int anioFiscal, string raizAplicacion = null)
@@ -503,10 +412,8 @@ namespace AspxMvc.GestionTributaria
             if (ctx == null) throw new InvalidOperationException("Contexto de orden no válido.");
             string raiz = raizAplicacion ?? HostingEnvironment.MapPath("~/") ?? AppDomain.CurrentDomain.BaseDirectory;
             var estado = ObtenerEstadoEjercicio(ctx.OrdenId, ctx.VentaId, ctx.ClienteId, ctx.Ruc, anioFiscal, null, raiz);
-            if (estado.CantidadComprobantes == 0)
+            if (!estado.PuedeConfirmar)
                 throw new InvalidOperationException("No existen comprobantes de retención IR extraídos para confirmar en el ejercicio " + anioFiscal + ".");
-            if (estado.InconsistenciasCount > 0)
-                throw new InvalidOperationException("Existen " + estado.InconsistenciasCount + " inconsistencias en los comprobantes del ejercicio " + anioFiscal + ". Corrija o depure la fuente antes de confirmar.");
 
             var conf = new ConfirmacionRetencionesEjercicioDto
             {

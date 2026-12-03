@@ -148,7 +148,6 @@
         .ref-scope .ref-btn-warn { background: #fffbeb; border-color: #f59e0b; color: #92400e; }
         .ref-scope .ref-btn:disabled, .ref-scope .ref-btn[disabled] { opacity: .55; cursor: not-allowed; filter: grayscale(0.2); }
         .ref-scope .ref-input { min-height: 36px; }
-        .ref-scope .tbl-ret-21 .ret-base { width: 100%; max-width: 116px; min-height: 30px; padding: 4px 7px; text-align: right; }
         .ref-scope .ref-sec-head { margin: 14px 0 8px; padding-bottom: 4px; border-bottom: 1px solid #e2e8f0; font-size: 13.5px; font-weight: 800; color: #0c4a6e; display: flex; justify-content: space-between; align-items: center; }
         .ref-scope .ref-decl-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
         .ref-scope .ref-decl-chip { padding: 6px 11px; border-radius: 7px; border: 1px solid #cbd5e1; background: #f8fafc; font-size: 12px; color: #1e293b; display: inline-flex; align-items: center; gap: 8px; }
@@ -521,7 +520,7 @@
                     <div class="h4-head">
                         <div class="h4-head-text">
                             <h3 class="ref-title">2.1 Retenciones de Impuesto a la Renta</h3>
-                            <p class="ref-desc" style="margin-bottom:0;">Consulta, revisión previa, confirmación por ejercicio fiscal y generación independiente de Excel desde la plantilla oficial.</p>
+                            <p class="ref-desc" style="margin-bottom:0;">Descarga todas las retenciones cargadas en un Excel con una hoja por ejercicio fiscal.</p>
                             <asp:UpdatePanel ID="upEstadoConsultaRetenciones" runat="server" UpdateMode="Conditional">
                                 <ContentTemplate>
                                     <p class="ref-desc" role="status"><asp:Literal ID="litEstadoConsultaRetenciones" runat="server" Mode="Encode" /></p>
@@ -529,15 +528,17 @@
                                 </ContentTemplate>
                             </asp:UpdatePanel>
                         </div>
-                        <asp:Button ID="btnConsultarRetencionesSri" runat="server" Text="Consultar retenciones del SRI"
-                            CssClass="ref-btn ref-btn-pri" CausesValidation="false" OnClick="btnConsultarRetencionesSri_Click" />
+                        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                            <asp:Button ID="btnConsultarRetencionesSri" runat="server" Text="Consultar retenciones del SRI"
+                                CssClass="ref-btn" CausesValidation="false" OnClick="btnConsultarRetencionesSri_Click" />
+                            <asp:HyperLink ID="hlGenerarExcelRet21" runat="server" Text="Generar Excel" Target="_blank"
+                                CssClass="ref-btn ref-btn-pri" />
+                        </div>
                     </div>
 
                     <asp:Repeater ID="rptRetencionesTab21" runat="server" OnItemCommand="rptRetencionesTab21_ItemCommand">
                         <ItemTemplate>
-                            <div class="h4-card" data-ret-ejercicio='<%# Eval("AnioFiscal") %>' style="border-top:3px solid #0c4a6e;margin-bottom:16px;">
-                                <input type="hidden" name='ret_huella_<%# Eval("AnioFiscal") %>' value='<%# Eval("HuellaActual") %>' />
-                                <input type="hidden" name='ret_bases_<%# Eval("AnioFiscal") %>' data-ret-cambios />
+                            <div class="h4-card" style="border-top:3px solid #0c4a6e;margin-bottom:16px;">
                                 <div class="h4-card-head" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
                                     <div>
                                         <h4 class="h4-card-title">EJERCICIO FISCAL <%# Eval("AnioFiscal") %> — <%#: Eval("RazonSocial") %> (RUC <%#: Eval("Ruc") %>)</h4>
@@ -549,12 +550,9 @@
                                     </div>
                                     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
                                         <span class='ref-badge <%# Eval("BadgeCss") %>'><%# Eval("EstadoVisual") %></span>
-                                        <asp:Button ID="btnGuardarBaseRet21" runat="server" Text="Guardar bases" CommandName="GUARDAR_BASE" CommandArgument='<%# Eval("AnioFiscal") %>' Visible='<%# (bool)Eval("PuedeEditarBase") %>' CssClass="ref-btn" CausesValidation="false" OnClientClick="if (!prepararAjustesRetenciones(this)) return false;" />
-                                        <asp:HyperLink ID="hlExportarRet21" runat="server" Text="Generar Excel" Target="_blank" Visible='<%# (bool)Eval("PuedeExportar") %>' NavigateUrl='<%# Eval("UrlExportar") %>' CssClass="ref-btn ref-btn-pri" onclick="return comprobarBasesGuardadas(this);" />
                                     </div>
                                 </div>
                                 <div class="h4-card-body">
-                                    <p class="ref-desc" role="status" data-ret-aviso hidden></p>
                                     <%# Eval("AlertasHtml") %>
                                     <div class="h4-table-wrap" style="margin-bottom:10px;">
                                         <%# Eval("TablaComprobantesHtml") %>
@@ -563,11 +561,10 @@
                                         <div style="font-size:12px;color:#1e293b;">
                                             <%# Eval("ConfirmacionInfoHtml") %>
                                         </div>
-                                        <asp:Button ID="btnConfirmarRet21" runat="server" Text="CONFIRMAR RETENCIONES DEL EJERCICIO" CommandName="CONFIRMAR" CommandArgument='<%# Eval("AnioFiscal") %>' Enabled='<%# (bool)Eval("PuedeConfirmar") %>' CssClass="ref-btn ref-btn-ok" CausesValidation="false" OnClientClick="if (!comprobarBasesGuardadas(this)) return false;" />
+                                        <asp:Button ID="btnConfirmarRet21" runat="server" Text="CONFIRMAR RETENCIONES DEL EJERCICIO" CommandName="CONFIRMAR" CommandArgument='<%# Eval("AnioFiscal") %>' Enabled='<%# (bool)Eval("PuedeConfirmar") %>' CssClass="ref-btn ref-btn-ok" CausesValidation="false" />
                                     </div>
                                     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;padding:10px 12px;background:#ffffff;border:1px solid #cbd5e1;border-radius:8px;">
                                         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-                                            <asp:Button ID="btnGenerarExcelRet21" runat="server" Text="Guardar Excel en expediente" CommandName="GENERAR" CommandArgument='<%# Eval("AnioFiscal") %>' Enabled='<%# (bool)Eval("PuedeGenerarExcel") %>' CssClass="ref-btn ref-btn-pri" CausesValidation="false" OnClientClick="if (!comprobarBasesGuardadas(this)) return false;" />
                                             <asp:HyperLink ID="hlDescargarExcelRet21" runat="server" Target="_blank" Visible='<%# (bool)Eval("TieneArchivo") %>' NavigateUrl='<%# Eval("UrlDescarga") %>' CssClass="ref-btn" Text='<%# "Descargar Excel (" + Server.HtmlEncode(Convert.ToString(Eval("NombreArchivo"))) + ")" %>' />
                                         </div>
                                         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
@@ -900,41 +897,6 @@
             vincularVisibilidadMonto('<%= ddlRevTipoDoc.ClientID %>', 'divRevMontoDoc');
             vincularVisibilidadMonto('<%= ddlTipoDocTab3.ClientID %>', 'divMontoDocTab3');
 
-            function mostrarAvisoBases(ejercicio, mensaje) {
-                var aviso = ejercicio.querySelector('[data-ret-aviso]');
-                aviso.textContent = mensaje;
-                aviso.hidden = !mensaje;
-            }
-
-            window.comprobarBasesGuardadas = function (enlace) {
-                var ejercicio = enlace.closest('[data-ret-ejercicio]');
-                var hayCambios = Array.prototype.some.call(ejercicio.querySelectorAll('[data-ret-base]'), function (campo) {
-                    return campo.value.trim() !== campo.defaultValue;
-                });
-                mostrarAvisoBases(ejercicio, hayCambios ? 'Guarde las bases imponibles editadas antes de continuar.' : '');
-                return !hayCambios;
-            };
-
-            window.prepararAjustesRetenciones = function (boton) {
-                var ejercicio = boton.closest('[data-ret-ejercicio]');
-                var cambios = {};
-                var invalido = null;
-                ejercicio.querySelectorAll('[data-ret-base]').forEach(function (campo) {
-                    var valor = campo.value.trim();
-                    if (valor === campo.defaultValue) return;
-                    if (!/^[0-9]{1,12}([.,][0-9]{1,2})?$/.test(valor) && !invalido) {
-                        invalido = campo;
-                    }
-                    cambios[campo.dataset.retBase] = valor;
-                });
-                if (invalido) {
-                    mostrarAvisoBases(ejercicio, invalido.getAttribute('aria-label') + '. Ingrese un importe con hasta dos decimales.');
-                    return false;
-                }
-                ejercicio.querySelector('[data-ret-cambios]').value = JSON.stringify(cambios);
-                return true;
-            };
-
             // Paginacion ligera cliente para tablas extensas de retenciones 2.1 (manteniendo total general visible)
             document.querySelectorAll('table.tbl-ret-21').forEach(function (tbl) {
                 var tbody = tbl.querySelector('tbody');
@@ -960,7 +922,7 @@
                     var start = (page - 1) * pageSize;
                     var end = start + pageSize;
                     rows.forEach(function (r, idx) { r.style.display = (idx >= start && idx < end) ? '' : 'none'; });
-                    info.textContent = 'Mostrando ' + (start + 1) + '–' + Math.min(end, rows.length) + ' de ' + rows.length + ' comprobantes (Página ' + page + '/' + totalPages + ')';
+                    info.textContent = 'Mostrando ' + (start + 1) + '–' + Math.min(end, rows.length) + ' de ' + rows.length + ' líneas (Página ' + page + '/' + totalPages + ')';
                     prev.disabled = page <= 1;
                     next.disabled = page >= totalPages;
                 }

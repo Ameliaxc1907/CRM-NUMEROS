@@ -435,71 +435,101 @@ namespace AspxMvc.GestionTributaria
             string justificacionInicial = null,
             string raizAplicacion = null)
         {
+            return GenerarDetalleRetencionesOrdenExcelBytes(razonSocial, ruc,
+                new Dictionary<int, List<ComprobanteRetencionRentaDto>> { { anioFiscal, comprobantes ?? new List<ComprobanteRetencionRentaDto>() } },
+                new Dictionary<int, decimal?> { { anioFiscal, valorDeclarado857 } }, raizAplicacion, justificacionInicial);
+        }
+
+        internal static byte[] GenerarDetalleRetencionesOrdenExcelBytes(
+            string razonSocial, string ruc, IDictionary<int, List<ComprobanteRetencionRentaDto>> retencionesPorAnio,
+            IDictionary<int, decimal?> declaracionesPorAnio, string raizAplicacion, string justificacionInicial = null)
+        {
             if (string.IsNullOrWhiteSpace(razonSocial) || string.IsNullOrWhiteSpace(ruc))
                 throw new InvalidOperationException("Razón social y RUC son obligatorios.");
 
             string raiz = raizAplicacion ?? HostingEnvironment.MapPath("~/") ?? AppDomain.CurrentDomain.BaseDirectory;
             string tplPath = ResolverRutaPlantilla(PlantillaDetalleRetRel, raiz);
             byte[] tplBytes = File.ReadAllBytes(tplPath);
-            var lista = comprobantes ?? new List<ComprobanteRetencionRentaDto>();
-
             using (var ms = new MemoryStream(tplBytes))
             using (var pkg = new ExcelPackage(ms))
             {
-                var ws = pkg.Workbook.Worksheets["Hoja1"] ?? pkg.Workbook.Worksheets.First();
-                ws.Cells["B3"].Value = razonSocial.Trim();
-                ws.Cells["B4"].Value = ruc.Trim();
-                ws.Cells["B5"].Value = anioFiscal;
-
-                int filasBase = 12; // Filas 9..20 en plantilla original
-                int extra = Math.Max(0, lista.Count - filasBase);
-                if (extra > 0)
+                var hojas = pkg.Workbook.Worksheets;
+                var plantilla = hojas["Hoja1"] ?? hojas.First();
+                var ejercicios = retencionesPorAnio.OrderByDescending(a => a.Key).ToList();
+                var hojasEjercicio = new List<ExcelWorksheet> { plantilla };
+                for (int i = 1; i < ejercicios.Count; i++)
                 {
-                    ws.InsertRow(21, extra, 20);
-                    for (int r = 21; r < 21 + extra; r++)
-                    {
-                        for (int c = 1; c <= 7; c++)
-                            ws.Cells[r, c].StyleID = ws.Cells[20, c].StyleID;
-                        ws.Row(r).Height = ws.Row(20).Height;
-                    }
+                    var hoja = hojas.Copy(plantilla.Name, ejercicios[i].Key.ToString(CultureInfo.InvariantCulture));
+                    hojas.MoveAfter(hoja.Name, hojasEjercicio[i - 1].Name);
+                    hojasEjercicio.Add(hoja);
                 }
+                if (ejercicios.Count > 1)
+                    plantilla.Name = ejercicios[0].Key.ToString(CultureInfo.InvariantCulture);
 
-                int rowTotalRet = 21 + extra;
-                int rowTotalDecl = 22 + extra;
-                int rowDiff = 23 + extra;
-                int rowJustIni = 24 + extra;
-                int rowJustFin = 26 + extra;
-                int ultimaFilaDatos = 20 + extra;
-
-                for (int i = 0; i < lista.Count; i++)
+                for (int i = 0; i < ejercicios.Count; i++)
                 {
-                    int r = 9 + i;
-                    var item = lista[i];
-                    ws.Cells[r, 1].Value = item.NumeroComprobante;
-                    ws.Cells[r, 2].Value = item.NumeroAutorizacion;
-                    if (item.FechaEmision != DateTime.MinValue)
-                        ws.Cells[r, 3].Value = item.FechaEmision.ToOADate();
-                    ws.Cells[r, 4].Value = item.RucAgente;
-                    ws.Cells[r, 5].Value = item.BaseImponible;
-                    ws.Cells[r, 6].Value = item.PorcentajeRetencion / 100m;
-                    ws.Cells[r, 7].Value = item.ValorRetenido;
+                    var ejercicio = ejercicios[i];
+                    declaracionesPorAnio.TryGetValue(ejercicio.Key, out decimal? valorDeclarado);
+                    LlenarHojaRetenciones(hojasEjercicio[i], razonSocial, ruc, ejercicio.Key, ejercicio.Value, valorDeclarado, justificacionInicial);
                 }
-
-                // Reasegurar merges y fórmulas exactas de totales y diferencia
-                AsegurarMerge(ws, "A" + rowTotalRet + ":F" + rowTotalRet);
-                AsegurarMerge(ws, "A" + rowTotalDecl + ":F" + rowTotalDecl);
-                AsegurarMerge(ws, "A" + rowDiff + ":F" + rowDiff);
-                AsegurarMerge(ws, "A" + rowJustIni + ":G" + rowJustFin);
-
-                ws.Cells[rowTotalRet, 7].Formula = "SUM(G9:G" + ultimaFilaDatos + ")";
-                ws.Cells[rowTotalDecl, 7].Value = valorDeclarado857;
-                ws.Cells[rowDiff, 7].Formula = "IF(ISNUMBER(G" + rowTotalDecl + "),G" + rowTotalRet + "-G" + rowTotalDecl + ",\"\")";
-
-                if (!string.IsNullOrWhiteSpace(justificacionInicial))
-                    ws.Cells[rowJustIni, 1].Value = "Justificación de diferencia: " + justificacionInicial.Trim();
-
+                pkg.Workbook.Calculate();
                 return pkg.GetAsByteArray();
             }
+        }
+
+        private static void LlenarHojaRetenciones(ExcelWorksheet ws, string razonSocial, string ruc, int anioFiscal,
+            List<ComprobanteRetencionRentaDto> lista, decimal? valorDeclarado857, string justificacionInicial)
+        {
+            ws.Cells["B3"].Value = razonSocial.Trim();
+            ws.Cells["B4"].Value = ruc.Trim();
+            ws.Cells["B5"].Value = anioFiscal;
+
+            int filasBase = 12; // Filas 9..20 en plantilla original
+            int extra = Math.Max(0, lista.Count - filasBase);
+            if (extra > 0)
+            {
+                ws.InsertRow(21, extra, 20);
+                for (int r = 21; r < 21 + extra; r++)
+                {
+                    for (int c = 1; c <= 7; c++)
+                        ws.Cells[r, c].StyleID = ws.Cells[20, c].StyleID;
+                    ws.Row(r).Height = ws.Row(20).Height;
+                }
+            }
+
+            int rowTotalRet = 21 + extra;
+            int rowTotalDecl = 22 + extra;
+            int rowDiff = 23 + extra;
+            int rowJustIni = 24 + extra;
+            int rowJustFin = 26 + extra;
+            int ultimaFilaDatos = 20 + extra;
+
+            for (int i = 0; i < lista.Count; i++)
+            {
+                int r = 9 + i;
+                var item = lista[i];
+                ws.Cells[r, 1].Value = item.NumeroComprobante;
+                ws.Cells[r, 2].Value = item.NumeroAutorizacion;
+                if (item.FechaEmision != DateTime.MinValue)
+                    ws.Cells[r, 3].Value = item.FechaEmision.ToOADate();
+                ws.Cells[r, 4].Value = item.RucAgente;
+                ws.Cells[r, 5].Value = item.BaseImponible;
+                ws.Cells[r, 6].Value = item.PorcentajeRetencion / 100m;
+                ws.Cells[r, 7].Value = item.ValorRetenido;
+            }
+
+            // Reasegurar merges y fórmulas exactas de totales y diferencia
+            AsegurarMerge(ws, "A" + rowTotalRet + ":F" + rowTotalRet);
+            AsegurarMerge(ws, "A" + rowTotalDecl + ":F" + rowTotalDecl);
+            AsegurarMerge(ws, "A" + rowDiff + ":F" + rowDiff);
+            AsegurarMerge(ws, "A" + rowJustIni + ":G" + rowJustFin);
+
+            ws.Cells[rowTotalRet, 7].Formula = "SUM(G9:G" + ultimaFilaDatos + ")";
+            ws.Cells[rowTotalDecl, 7].Value = (double?)valorDeclarado857;
+            ws.Cells[rowDiff, 7].Formula = "IF(ISNUMBER(G" + rowTotalDecl + "),SUM(G" + rowTotalRet + ",-G" + rowTotalDecl + "),\"\")";
+
+            if (!string.IsNullOrWhiteSpace(justificacionInicial))
+                ws.Cells[rowJustIni, 1].Value = "Justificación de diferencia: " + justificacionInicial.Trim();
         }
 
         public static int GenerarYGuardarDetalleRetencionesExcel(
