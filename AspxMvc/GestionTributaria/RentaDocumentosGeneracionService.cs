@@ -477,14 +477,12 @@ namespace AspxMvc.GestionTributaria
                     var item = lista[i];
                     ws.Cells[r, 1].Value = item.NumeroComprobante;
                     ws.Cells[r, 2].Value = item.NumeroAutorizacion;
-                    ws.Cells[r, 3].Value = item.FechaEmision.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
+                    if (item.FechaEmision != DateTime.MinValue)
+                        ws.Cells[r, 3].Value = item.FechaEmision.ToOADate();
                     ws.Cells[r, 4].Value = item.RucAgente;
                     ws.Cells[r, 5].Value = item.BaseImponible;
-                    ws.Cells[r, 5].Style.Numberformat.Format = "#,##0.00";
                     ws.Cells[r, 6].Value = item.PorcentajeRetencion / 100m;
-                    ws.Cells[r, 6].Style.Numberformat.Format = "0.00%";
                     ws.Cells[r, 7].Value = item.ValorRetenido;
-                    ws.Cells[r, 7].Style.Numberformat.Format = "#,##0.00";
                 }
 
                 // Reasegurar merges y fórmulas exactas de totales y diferencia
@@ -494,11 +492,8 @@ namespace AspxMvc.GestionTributaria
                 AsegurarMerge(ws, "A" + rowJustIni + ":G" + rowJustFin);
 
                 ws.Cells[rowTotalRet, 7].Formula = "SUM(G9:G" + ultimaFilaDatos + ")";
-                ws.Cells[rowTotalRet, 7].Style.Numberformat.Format = "#,##0.00";
                 ws.Cells[rowTotalDecl, 7].Value = valorDeclarado857;
-                ws.Cells[rowTotalDecl, 7].Style.Numberformat.Format = "#,##0.00";
                 ws.Cells[rowDiff, 7].Formula = "IF(ISNUMBER(G" + rowTotalDecl + "),G" + rowTotalRet + "-G" + rowTotalDecl + ",\"\")";
-                ws.Cells[rowDiff, 7].Style.Numberformat.Format = "#,##0.00";
 
                 if (!string.IsNullOrWhiteSpace(justificacionInicial))
                     ws.Cells[rowJustIni, 1].Value = "Justificación de diferencia: " + justificacionInicial.Trim();

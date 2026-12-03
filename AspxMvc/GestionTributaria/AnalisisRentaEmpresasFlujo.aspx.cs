@@ -7,6 +7,7 @@ using System.Text;
 using System.Web;
 using System.Web.UI;
 using System.Web.UI.WebControls;
+using Newtonsoft.Json;
 
 namespace AspxMvc.GestionTributaria
 {
@@ -73,6 +74,32 @@ namespace AspxMvc.GestionTributaria
                     Response.ContentType = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
                     Response.AddHeader("Content-Disposition", "attachment; filename=\"" + (inf.NombreArchivo ?? "Informe_Diagnostico.docx").Replace("\"", "") + "\"");
                     Response.BinaryWrite(inf.Contenido); Response.Flush(); Context.ApplicationInstance.CompleteRequest();
+                    return;
+                }
+
+                if (Request.QueryString["descargarRetenciones"] != null)
+                {
+                    if (!int.TryParse(Request.QueryString["descargarRetenciones"], NumberStyles.None, CultureInfo.InvariantCulture, out int ejercicio)
+                        || !ctx.Periodos.Contains(ejercicio))
+                        throw new InvalidOperationException("El ejercicio seleccionado no pertenece a la orden.");
+
+                    string raiz = Server.MapPath("~/");
+                    if (RentaRetencionesRevisionService.ConsultaEnCurso(ctx.ClienteId))
+                        throw new InvalidOperationException("Espere a que termine la consulta al SRI antes de generar el Excel.");
+                    var estado = RentaRetencionesRevisionService.ObtenerEstadoEjercicio(ctx.OrdenId, ctx.VentaId, ctx.ClienteId, ctx.Ruc, ejercicio, null, raiz);
+                    if (estado.CantidadComprobantes == 0)
+                        throw new InvalidOperationException("No hay retenciones disponibles para generar el Excel de este ejercicio.");
+
+                    byte[] bytes = RentaDocumentosGeneracionService.GenerarDetalleRetencionesExcelBytes(
+                        ctx.RazonSocial, ctx.Ruc, ejercicio, estado.LineasExcel, ObtenerDeclarado857(ctx, ejercicio), raizAplicacion: raiz);
+                    Response.Clear(); Response.ClearHeaders(); Response.ClearContent();
+                    Response.Cache.SetCacheability(HttpCacheability.NoCache); Response.Cache.SetNoStore();
+                    Response.ContentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+                    Response.AddHeader("Content-Disposition", "attachment; filename=\"Detalle_Retenciones_Renta_" + ejercicio.ToString(CultureInfo.InvariantCulture) + ".xlsx\"");
+                    Response.BinaryWrite(bytes);
+                    Response.Flush();
+                    Response.SuppressContent = true;
+                    Context.ApplicationInstance.CompleteRequest();
                     return;
                 }
 
@@ -538,11 +565,12 @@ namespace AspxMvc.GestionTributaria
             var items = ctx.Periodos.Select(anio =>
             {
                 var st = RentaRetencionesRevisionService.ObtenerEstadoEjercicio(ctx.OrdenId, ctx.VentaId, ctx.ClienteId, ctx.Ruc, anio, docs, raiz);
+                bool puedeEditarBase = !consultaEnCurso && st.PuedeEditarBase;
                 string alertasHtml = string.Empty;
                 if (st.RequiereActualizacion)
                 {
                     alertasHtml += "<div style='margin-bottom:10px;padding:8px 10px;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;color:#991b1b;font-size:12px;'>"
-                        + "<strong>Actualización requerida:</strong> Los comprobantes extraídos cambiaron respecto a la última confirmación. Revise y confirme nuevamente antes de generar el Excel.</div>";
+                        + "<strong>Actualización requerida:</strong> Las retenciones cambiaron desde la última confirmación. Confirme nuevamente para registrar el Excel en el expediente.</div>";
                 }
                 if (st.InconsistenciasCount > 0)
                 {
@@ -554,13 +582,13 @@ namespace AspxMvc.GestionTributaria
 
                 var sbTbl = new StringBuilder();
                 sbTbl.Append("<table class='h4-table tbl-ret-21'><thead><tr>"
-                    + "<th style='width:120px;'>A. Comprobante</th>"
-                    + "<th style='min-width:190px;'>B. N.° Autorización</th>"
-                    + "<th style='width:95px;'>C. Fecha</th>"
-                    + "<th style='width:115px;'>D. RUC Agente</th>"
-                    + "<th class='ref-num' style='width:105px;'>E. Base Imp.</th>"
-                    + "<th class='ref-num' style='width:80px;'>F. % Ret.</th>"
-                    + "<th class='ref-num' style='width:105px;'>G. Valor Ret.</th>"
+                    + "<th style='width:120px;'>Comprobante</th>"
+                    + "<th style='min-width:190px;'>N.° de autorización</th>"
+                    + "<th style='width:95px;'>Fecha de emisión</th>"
+                    + "<th style='width:115px;'>RUC del agente</th>"
+                    + "<th class='ref-num' style='width:125px;'>Base imponible</th>"
+                    + "<th class='ref-num' style='width:100px;'>% de retención</th>"
+                    + "<th class='ref-num' style='width:120px;'>Valor retenido</th>"
                     + "<th style='width:125px;'>Revisión</th>"
                     + "</tr></thead><tbody>");
 
@@ -576,14 +604,19 @@ namespace AspxMvc.GestionTributaria
                         string badge = f.TieneInconsistencia
                             ? "<span class='ref-badge ref-badge-err'>" + Server.HtmlEncode(f.ObservacionValidacion) + "</span>"
                             : "<span class='ref-badge ref-badge-ok'>OK</span>";
+                        string baseHtml = puedeEditarBase
+                            ? string.Format(inv,
+                                "<input class='ref-input ret-base' type='text' inputmode='decimal' maxlength='15' data-ret-base='{0}' value='{1:0.00}' aria-label='Base imponible del comprobante {2}'>",
+                                f.ClaveAjuste, f.BaseImponible, HttpUtility.HtmlAttributeEncode(f.NumeroComprobante))
+                            : f.BaseImponible.ToString("N2", inv);
                         sbTbl.AppendFormat(inv,
-                            "<tr{0}><td>{1}</td><td style='font-family:monospace;font-size:11px;'>{2}</td><td>{3}</td><td>{4}</td><td class='ref-num'>{5:N2}</td><td class='ref-num'>{6:N2}%</td><td class='ref-num'><strong>{7:N2}</strong></td><td>{8}</td></tr>",
+                            "<tr{0}><td>{1}</td><td style='font-family:monospace;font-size:11px;'>{2}</td><td>{3}</td><td>{4}</td><td class='ref-num'>{5}</td><td class='ref-num'>{6:N2}%</td><td class='ref-num'><strong>{7:N2}</strong></td><td>{8}</td></tr>",
                             rowCls,
                             Server.HtmlEncode(string.IsNullOrWhiteSpace(f.NumeroComprobante) ? "—" : f.NumeroComprobante),
                             Server.HtmlEncode(string.IsNullOrWhiteSpace(f.NumeroAutorizacion) ? "—" : f.NumeroAutorizacion),
                             f.FechaEmision == DateTime.MinValue ? "—" : f.FechaEmision.ToString("dd/MM/yyyy", inv),
                             Server.HtmlEncode(string.IsNullOrWhiteSpace(f.RucAgente) ? "—" : f.RucAgente),
-                            f.BaseImponible,
+                            baseHtml,
                             f.PorcentajeRetencion,
                             f.ValorRetenido,
                             badge);
@@ -602,8 +635,8 @@ namespace AspxMvc.GestionTributaria
                         st.Confirmacion.CantidadComprobantes,
                         st.Confirmacion.TotalRetenciones)
                     : (st.RequiereActualizacion
-                        ? "<span style='color:#991b1b;'><strong>Confirmación invalidada por cambios en fuente.</strong> Confirme nuevamente.</span>"
-                        : "<span style='color:#475569;'>Revise la tabla y presione <strong>CONFIRMAR RETENCIONES DEL EJERCICIO</strong> para habilitar la generación del Excel.</span>");
+                        ? "<span style='color:#991b1b;'><strong>Confirmación invalidada.</strong> Confirme nuevamente.</span>"
+                        : "<span style='color:#475569;'>Confirme las retenciones para registrar el Excel en el expediente.</span>");
 
                 return new
                 {
@@ -618,6 +651,10 @@ namespace AspxMvc.GestionTributaria
                     AlertasHtml = alertasHtml,
                     TablaComprobantesHtml = sbTbl.ToString(),
                     ConfirmacionInfoHtml = confInfo,
+                    HuellaActual = st.HuellaActual,
+                    PuedeEditarBase = puedeEditarBase,
+                    PuedeExportar = !consultaEnCurso && st.CantidadComprobantes > 0,
+                    UrlExportar = ResolveUrl("~/GestionTributaria/AnalisisRentaEmpresasFlujo.aspx?venta=" + ctx.VentaId + "&tab=21&descargarRetenciones=" + anio),
                     PuedeConfirmar = !consultaEnCurso && st.PuedeConfirmar,
                     PuedeGenerarExcel = !consultaEnCurso && st.PuedeGenerarExcel,
                     TieneArchivo = st.DocumentoExcel != null,
@@ -685,25 +722,29 @@ namespace AspxMvc.GestionTributaria
                     throw new InvalidOperationException("El ejercicio seleccionado no pertenece a la orden.");
                 string raiz = Server.MapPath("~/");
 
-                if (e.CommandName == "CONFIRMAR" || e.CommandName == "GENERAR")
+                if (e.CommandName == "CONFIRMAR" || e.CommandName == "GENERAR" || e.CommandName == "GUARDAR_BASE")
                 {
                     if (RentaRetencionesRevisionService.ConsultaEnCurso(ctx.ClienteId))
                         throw new InvalidOperationException("Espere a que termine la consulta al SRI y actualice la vista.");
                 }
 
-                if (e.CommandName == "CONFIRMAR")
+                if (e.CommandName == "GUARDAR_BASE")
+                {
+                    string sufijo = anio.ToString(CultureInfo.InvariantCulture);
+                    string json = Request.Form["ret_bases_" + sufijo];
+                    var cambios = string.IsNullOrEmpty(json) ? null : JsonConvert.DeserializeObject<Dictionary<string, string>>(json);
+                    int cantidad = RentaRetencionesRevisionService.GuardarAjustesBase(ctx, anio, Request.Form["ret_huella_" + sufijo], cambios, raiz);
+                    MostrarMensaje(cantidad == 0 ? "No hay cambios de base imponible por guardar."
+                        : "Cambios de base imponible guardados para " + anio + ".", false);
+                }
+                else if (e.CommandName == "CONFIRMAR")
                 {
                     var conf = RentaRetencionesRevisionService.ConfirmarRetencionesEjercicio(ctx, anio, UsuarioId, UsuarioNombre, raiz);
                     MostrarMensaje("Retenciones del ejercicio " + anio + " confirmadas (" + conf.CantidadComprobantes + " comprobantes · $ " + conf.TotalRetenciones.ToString("N2", CultureInfo.InvariantCulture) + ").", false);
                 }
                 else if (e.CommandName == "GENERAR")
                 {
-                    var matriz = AnalisisDocumentalRentaService.ObtenerMatriz(
-                        AnalisisDocumentalRentaService.OrigenOrden, ctx.OrdenId, ctx.Periodos, 68);
-                    var fila857 = matriz.Filas.FirstOrDefault(f => f.Casillero == "857");
-                    decimal? decl857 = fila857 != null && fila857.PorAnio.TryGetValue(anio, out var celda)
-                        ? celda.ValorDeclarado : null;
-                    RentaRetencionesRevisionService.GenerarExcelConfirmadoEjercicio(ctx, anio, decl857, UsuarioId, UsuarioNombre, raiz);
+                    RentaRetencionesRevisionService.GenerarExcelConfirmadoEjercicio(ctx, anio, ObtenerDeclarado857(ctx, anio), UsuarioId, UsuarioNombre, raiz);
                     MostrarMensaje("Detalle_Retenciones_Renta_" + anio + ".xlsx generado desde la plantilla oficial y registrado en el expediente.", false);
                 }
                 else if (e.CommandName == "SUBIR_EDITADO")
@@ -720,6 +761,14 @@ namespace AspxMvc.GestionTributaria
                 RefrescarHojas(ctx);
             }
             catch (Exception ex) { MostrarMensaje(ex.Message, true); }
+        }
+
+        private static decimal? ObtenerDeclarado857(ContextoOrdenRentaFlujoDto ctx, int anio)
+        {
+            var matriz = AnalisisDocumentalRentaService.ObtenerMatriz(
+                AnalisisDocumentalRentaService.OrigenOrden, ctx.OrdenId, ctx.Periodos, ctx.ServicioId);
+            var fila857 = matriz.Filas.FirstOrDefault(f => f.Casillero == "857");
+            return fila857 != null && fila857.PorAnio.TryGetValue(anio, out var celda) ? celda.ValorDeclarado : null;
         }
 
         protected void btnGuardarAjustesHoja8_Click(object sender, EventArgs e)
