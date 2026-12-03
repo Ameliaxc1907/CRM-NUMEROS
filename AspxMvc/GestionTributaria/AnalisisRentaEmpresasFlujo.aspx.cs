@@ -234,6 +234,7 @@ namespace AspxMvc.GestionTributaria
             litResumenEjecutivo.Text = RenderResumenEjecutivo(ctx, totalCred, obsPendientes, totalRecResumen, cierre);
 
             RefrescarDocumentosGenerados(ctx, docs);
+            RefrescarRetencionesTab21(ctx, docs);
             RefrescarExpedienteDefinitivoTab4(ctx, docs);
 
             decimal totalRec = vals.Sum(v => v.ValorRecuperableRecomendado);
@@ -248,11 +249,13 @@ namespace AspxMvc.GestionTributaria
             string t = hfTabActiva.Value;
             bool esDecl = t == "1";
             bool esDocs = t == "4";
+            bool esRet = t == "21";
             bool esCierre = t == "9";
-            bool esAnalisis = !esDecl && !esDocs && !esCierre;
+            bool esAnalisis = !esDecl && !esDocs && !esRet && !esCierre;
 
             pnlHoja1.Visible = esDecl;
             pnlHoja4.Visible = esDocs;
+            pnlHoja21.Visible = esRet;
             pnlHoja2.Visible = esAnalisis;
             pnlHoja3.Visible = false;
             pnlHoja5.Visible = esAnalisis;
@@ -263,6 +266,7 @@ namespace AspxMvc.GestionTributaria
 
             btnTab1.CssClass = esDecl ? "ref-tab-btn active" : "ref-tab-btn";
             btnTab4.CssClass = esDocs ? "ref-tab-btn active" : "ref-tab-btn";
+            btnTab21.CssClass = esRet ? "ref-tab-btn active" : "ref-tab-btn";
             btnTab5.CssClass = esAnalisis ? "ref-tab-btn active" : "ref-tab-btn";
             btnTab9.CssClass = esCierre ? "ref-tab-btn active" : "ref-tab-btn";
         }
@@ -316,7 +320,10 @@ namespace AspxMvc.GestionTributaria
                 var ctx = RentaEmpresasFlujoService.CargarContextoOrden(int.Parse(hfVentaId.Value, CultureInfo.InvariantCulture), UsuarioId);
                 if (fu == null || !fu.HasFile) throw new InvalidOperationException("Seleccione un archivo contable.");
                 int anio = int.Parse(ddlAnio.SelectedValue, CultureInfo.InvariantCulture);
-                decimal? monto = decimal.TryParse((txtMonto.Text ?? "").Replace(",", ""), NumberStyles.Any, CultureInfo.InvariantCulture, out decimal mVal) ? (decimal?)decimal.Round(mVal, 2) : null;
+                decimal? monto = RentaEmpresasFlujoService.RequiereMontoSustentado(ddlTipo.SelectedValue)
+                    && decimal.TryParse((txtMonto.Text ?? "").Replace(",", ""), NumberStyles.Any, CultureInfo.InvariantCulture, out decimal mVal)
+                    ? (decimal?)decimal.Round(mVal, 2)
+                    : null;
                 byte[] bytes;
                 using (var ms = new MemoryStream()) { fu.PostedFile.InputStream.CopyTo(ms); bytes = ms.ToArray(); }
 
@@ -339,7 +346,10 @@ namespace AspxMvc.GestionTributaria
             {
                 var ctx = RentaEmpresasFlujoService.CargarContextoOrden(int.Parse(hfVentaId.Value, CultureInfo.InvariantCulture), UsuarioId);
                 int anio = int.Parse(ddlRevAnioDoc.SelectedValue, CultureInfo.InvariantCulture);
-                decimal? monto = decimal.TryParse((txtRevMonto.Text ?? "").Replace(",", ""), NumberStyles.Any, CultureInfo.InvariantCulture, out decimal mVal) ? (decimal?)decimal.Round(mVal, 2) : null;
+                decimal? monto = RentaEmpresasFlujoService.RequiereMontoSustentado(ddlRevTipoDoc.SelectedValue)
+                    && decimal.TryParse((txtRevMonto.Text ?? "").Replace(",", ""), NumberStyles.Any, CultureInfo.InvariantCulture, out decimal mVal)
+                    ? (decimal?)decimal.Round(mVal, 2)
+                    : null;
 
                 RentaEmpresasFlujoService.ActualizarRevisionDocumento(
                     ctx.OrdenId, ctx.VentaId, anio, ddlRevTipoDoc.SelectedValue, ddlRevEstado.SelectedValue,
@@ -385,27 +395,6 @@ namespace AspxMvc.GestionTributaria
                 hlDescargarCertificado.NavigateUrl = ResolveUrl("~/GestionTributaria/AnalisisRentaEmpresasFlujo.aspx?venta=" + ctx.VentaId + "&descargarGen=CERT&v=" + cert.Version);
 
             RefrescarEstadoCertificadoFirmado(ctx);
-
-            string raiz = Server.MapPath("~/");
-            var itemsRet = ctx.Periodos.Select(anio =>
-            {
-                var docRet = docs.FirstOrDefault(d => d.CodigoTipo == "COMPROBANTES_RETENCION" && d.AnioFiscal == anio && !string.IsNullOrEmpty(d.RutaArchivo));
-                int cnt = RentaDocumentosGeneracionService.ObtenerRetencionesRentaPorEjercicio(ctx.ClienteId, ctx.Ruc, anio, raiz).Count;
-                return new
-                {
-                    Anio = anio,
-                    RetencionesCount = cnt,
-                    TieneArchivo = docRet != null,
-                    EstadoVisual = ObtenerTextoEstadoGenerado(docRet),
-                    BadgeCss = ObtenerBadgeCssGenerado(docRet),
-                    UrlDescarga = docRet != null
-                        ? ResolveUrl("~/GestionTributaria/AnalisisRentaEmpresasFlujo.aspx?venta=" + ctx.VentaId + "&descargarGen=RET&anio=" + anio + "&v=" + docRet.Version)
-                        : "#"
-                };
-            }).ToList();
-
-            rptRetencionesGeneradas.DataSource = itemsRet;
-            rptRetencionesGeneradas.DataBind();
         }
 
         private static string ObtenerTextoEstadoGenerado(DocContableRentaDto d)
@@ -535,30 +524,144 @@ namespace AspxMvc.GestionTributaria
                 revHtml);
         }
 
-        protected void rptRetencionesGeneradas_ItemCommand(object source, RepeaterCommandEventArgs e)
+        private void RefrescarRetencionesTab21(ContextoOrdenRentaFlujoDto ctx, List<DocContableRentaDto> docs)
         {
-            hfTabActiva.Value = "4";
+            string raiz = Server.MapPath("~/");
+            var inv = CultureInfo.InvariantCulture;
+            var items = ctx.Periodos.Select(anio =>
+            {
+                var st = RentaRetencionesRevisionService.ObtenerEstadoEjercicio(ctx.OrdenId, ctx.VentaId, ctx.ClienteId, ctx.Ruc, anio, docs, raiz);
+                string alertasHtml = string.Empty;
+                if (st.RequiereActualizacion)
+                {
+                    alertasHtml += "<div style='margin-bottom:10px;padding:8px 10px;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;color:#991b1b;font-size:12px;'>"
+                        + "<strong>Actualización requerida:</strong> Los comprobantes extraídos cambiaron respecto a la última confirmación. Revise y confirme nuevamente antes de generar el Excel.</div>";
+                }
+                if (st.InconsistenciasCount > 0)
+                {
+                    alertasHtml += "<div style='margin-bottom:10px;padding:8px 10px;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;color:#92400e;font-size:12px;'>"
+                        + "<strong>Inconsistencias detectadas (" + st.InconsistenciasCount + "):</strong><ul style='margin:4px 0 0 18px;'>"
+                        + string.Join("", st.Inconsistencias.Take(10).Select(x => "<li>" + Server.HtmlEncode(x) + "</li>"))
+                        + "</ul></div>";
+                }
+
+                var sbTbl = new StringBuilder();
+                sbTbl.Append("<table class='h4-table tbl-ret-21'><thead><tr>"
+                    + "<th style='width:120px;'>A. Comprobante</th>"
+                    + "<th style='min-width:190px;'>B. N.° Autorización</th>"
+                    + "<th style='width:95px;'>C. Fecha</th>"
+                    + "<th style='width:115px;'>D. RUC Agente</th>"
+                    + "<th class='ref-num' style='width:105px;'>E. Base Imp.</th>"
+                    + "<th class='ref-num' style='width:80px;'>F. % Ret.</th>"
+                    + "<th class='ref-num' style='width:105px;'>G. Valor Ret.</th>"
+                    + "<th style='width:125px;'>Revisión</th>"
+                    + "</tr></thead><tbody>");
+
+                if (st.Comprobantes.Count == 0)
+                {
+                    sbTbl.Append("<tr><td colspan='8' style='text-align:center;color:#64748b;padding:12px;'>No se encontraron comprobantes de retención IR (código 1) en GTINGRESORETE ni en App_Data/SriRecibidos/" + Server.HtmlEncode(ctx.Ruc) + " para el ejercicio " + anio + ".</td></tr>");
+                }
+                else
+                {
+                    foreach (var f in st.Comprobantes)
+                    {
+                        string rowCls = f.TieneInconsistencia ? " class='ret-data-row h4-row-obs'" : " class='ret-data-row'";
+                        string badge = f.TieneInconsistencia
+                            ? "<span class='ref-badge ref-badge-err'>" + Server.HtmlEncode(f.ObservacionValidacion) + "</span>"
+                            : "<span class='ref-badge ref-badge-ok'>OK</span>";
+                        sbTbl.AppendFormat(inv,
+                            "<tr{0}><td>{1}</td><td style='font-family:monospace;font-size:11px;'>{2}</td><td>{3}</td><td>{4}</td><td class='ref-num'>{5:N2}</td><td class='ref-num'>{6:N2}%</td><td class='ref-num'><strong>{7:N2}</strong></td><td>{8}</td></tr>",
+                            rowCls,
+                            Server.HtmlEncode(string.IsNullOrWhiteSpace(f.NumeroComprobante) ? "—" : f.NumeroComprobante),
+                            Server.HtmlEncode(string.IsNullOrWhiteSpace(f.NumeroAutorizacion) ? "—" : f.NumeroAutorizacion),
+                            f.FechaEmision == DateTime.MinValue ? "—" : f.FechaEmision.ToString("dd/MM/yyyy", inv),
+                            Server.HtmlEncode(string.IsNullOrWhiteSpace(f.RucAgente) ? "—" : f.RucAgente),
+                            f.BaseImponible,
+                            f.PorcentajeRetencion,
+                            f.ValorRetenido,
+                            badge);
+                    }
+                    sbTbl.AppendFormat(inv,
+                        "<tr style='background:#f1f5f9;font-weight:700;border-top:2px solid #94a3b8;'><td colspan='4'>TOTAL GENERAL EJERCICIO {0} ({1} comprobantes)</td><td class='ref-num'>{2:N2}</td><td class='ref-num'>—</td><td class='ref-num'>{3:N2}</td><td></td></tr>",
+                        anio, st.CantidadComprobantes, st.TotalBaseImponible, st.TotalRetenciones);
+                }
+                sbTbl.Append("</tbody></table>");
+
+                string confInfo = st.ConfirmacionVigente && st.Confirmacion != null
+                    ? string.Format(inv,
+                        "<strong style='color:#166534;'>Confirmado por {0}</strong> el {1} · {2} comprobantes · Total IR: $ {3:N2}",
+                        Server.HtmlEncode(st.Confirmacion.UsuarioNombre),
+                        st.Confirmacion.FechaConfirmacionUtc.ToLocalTime().ToString("dd/MM/yyyy HH:mm", inv),
+                        st.Confirmacion.CantidadComprobantes,
+                        st.Confirmacion.TotalRetenciones)
+                    : (st.RequiereActualizacion
+                        ? "<span style='color:#991b1b;'><strong>Confirmación invalidada por cambios en fuente.</strong> Confirme nuevamente.</span>"
+                        : "<span style='color:#475569;'>Revise la tabla y presione <strong>CONFIRMAR RETENCIONES DEL EJERCICIO</strong> para habilitar la generación del Excel.</span>");
+
+                return new
+                {
+                    AnioFiscal = anio,
+                    RazonSocial = ctx.RazonSocial,
+                    Ruc = ctx.Ruc,
+                    CantidadComprobantes = st.CantidadComprobantes,
+                    TotalBaseTexto = st.TotalBaseImponible.ToString("N2", inv),
+                    TotalRetencionesTexto = st.TotalRetenciones.ToString("N2", inv),
+                    EstadoVisual = st.EstadoVisual,
+                    BadgeCss = st.BadgeCss,
+                    AlertasHtml = alertasHtml,
+                    TablaComprobantesHtml = sbTbl.ToString(),
+                    ConfirmacionInfoHtml = confInfo,
+                    PuedeConfirmar = st.PuedeConfirmar,
+                    PuedeGenerarExcel = st.PuedeGenerarExcel,
+                    TieneArchivo = st.DocumentoExcel != null,
+                    NombreArchivo = st.DocumentoExcel != null ? st.DocumentoExcel.NombreArchivo : string.Empty,
+                    UrlDescarga = st.DocumentoExcel != null
+                        ? ResolveUrl("~/GestionTributaria/AnalisisRentaEmpresasFlujo.aspx?venta=" + ctx.VentaId + "&descargarGen=RET&anio=" + anio + "&v=" + st.DocumentoExcel.Version)
+                        : "#"
+                };
+            }).ToList();
+
+            rptRetencionesTab21.DataSource = items;
+            rptRetencionesTab21.DataBind();
+        }
+
+        protected void rptRetencionesTab21_ItemCommand(object source, RepeaterCommandEventArgs e)
+        {
+            hfTabActiva.Value = "21";
             try
             {
                 var ctx = RentaEmpresasFlujoService.CargarContextoOrden(int.Parse(hfVentaId.Value, CultureInfo.InvariantCulture), UsuarioId);
                 int anio = int.Parse(Convert.ToString(e.CommandArgument), CultureInfo.InvariantCulture);
-                if (e.CommandName == "GENERAR")
+                string raiz = Server.MapPath("~/");
+
+                if (e.CommandName == "CONSULTAR")
+                {
+                    RentaRetencionesRevisionService.RegistrarConsultaExtraccion(ctx.OrdenId, anio, raiz);
+                    var st = RentaRetencionesRevisionService.ObtenerEstadoEjercicio(ctx.OrdenId, ctx.VentaId, ctx.ClienteId, ctx.Ruc, anio, null, raiz);
+                    MostrarMensaje("Extracción consultada para " + anio + ": " + st.CantidadComprobantes + " comprobantes IR (Total $ " + st.TotalRetenciones.ToString("N2", CultureInfo.InvariantCulture) + ").", false);
+                }
+                else if (e.CommandName == "CONFIRMAR")
+                {
+                    var conf = RentaRetencionesRevisionService.ConfirmarRetencionesEjercicio(ctx, anio, UsuarioId, UsuarioNombre, raiz);
+                    MostrarMensaje("Retenciones del ejercicio " + anio + " confirmadas (" + conf.CantidadComprobantes + " comprobantes · $ " + conf.TotalRetenciones.ToString("N2", CultureInfo.InvariantCulture) + ").", false);
+                }
+                else if (e.CommandName == "GENERAR")
                 {
                     var matriz = AnalisisDocumentalRentaService.ObtenerMatriz(
                         AnalisisDocumentalRentaService.OrigenOrden, ctx.OrdenId, ctx.Periodos, 68);
                     decimal? decl857 = matriz.ResumenPorAnio.TryGetValue(anio, out var rAnio) ? (decimal?)rAnio.RetencionesDeclarado : null;
-                    RentaDocumentosGeneracionService.GenerarYGuardarDetalleRetencionesExcel(ctx, anio, decl857, UsuarioId, UsuarioNombre, Server.MapPath("~/"));
-                    MostrarMensaje("Detalle de retenciones de Renta " + anio + " generado en Excel y guardado en el expediente.", false);
+                    RentaRetencionesRevisionService.GenerarExcelConfirmadoEjercicio(ctx, anio, decl857, UsuarioId, UsuarioNombre, raiz);
+                    MostrarMensaje("Detalle_Retenciones_Renta_" + anio + ".xlsx generado desde la plantilla oficial y registrado en el expediente.", false);
                 }
                 else if (e.CommandName == "SUBIR_EDITADO")
                 {
-                    var fu = e.Item.FindControl("fuRetEditado") as FileUpload;
+                    var fu = e.Item.FindControl("fuRetEditado21") as FileUpload;
                     if (fu == null || !fu.HasFile)
                         throw new InvalidOperationException("Seleccione el archivo Excel (.xlsx/.xlsm) editado del ejercicio " + anio + ".");
                     byte[] bytes;
                     using (var ms = new MemoryStream()) { fu.PostedFile.InputStream.CopyTo(ms); bytes = ms.ToArray(); }
                     RentaDocumentosGeneracionService.CargarVersionEditadaDocumentoGenerado(
-                        ctx, anio, "COMPROBANTES_RETENCION", fu.FileName, bytes, UsuarioId, UsuarioNombre, Server.MapPath("~/"));
+                        ctx, anio, "COMPROBANTES_RETENCION", fu.FileName, bytes, UsuarioId, UsuarioNombre, raiz);
                     MostrarMensaje("Versión editada del Detalle de Retenciones " + anio + " cargada para revisión.", false);
                 }
                 RefrescarHojas(ctx);
@@ -944,10 +1047,20 @@ namespace AspxMvc.GestionTributaria
                             : (ana != null && ana.EstadoLectura == DocumentoLecturaUniversalService.LecturaOk ? "ref-badge-ok"
                             : (ana != null && (ana.EstadoLectura == DocumentoLecturaUniversalService.LecturaVacio || ana.EstadoLectura == DocumentoLecturaUniversalService.LecturaCorrupto || ana.EstadoLectura == DocumentoLecturaUniversalService.LecturaNoLegible) ? "ref-badge-err" : "h4-badge-load"));
 
-                        string valTxt = d == null ? "Pendiente de validación" : (ana != null ? ana.EstadoValidacion : estLabel);
+                        bool tieneResolucionAnalista = d != null && (
+                            d.EstadoRevision == RentaEmpresasFlujoService.EstadoValidado ||
+                            d.EstadoRevision == RentaEmpresasFlujoService.EstadoObservado ||
+                            d.EstadoRevision == RentaEmpresasFlujoService.EstadoNoAplica ||
+                            estLabel == PdfFirmaElectronicaValidator.EstadoFirmaElectronicaValida ||
+                            estLabel == PdfFirmaElectronicaValidator.EstadoValidadoManualmente ||
+                            estLabel == PdfFirmaElectronicaValidator.EstadoFirmaElectronicaInvalida ||
+                            estLabel == PdfFirmaElectronicaValidator.EstadoObservado);
+                        string valTxt = d == null ? "Pendiente de validación" : (tieneResolucionAnalista ? estLabel : (ana != null ? ana.EstadoValidacion : estLabel));
                         string valCls = d == null ? "ref-badge-warn"
-                            : (ana != null && ana.EstadoValidacion == RentaDocumentosInteligenciaService.ValOk ? "ref-badge-ok"
-                            : (ana != null && (ana.EstadoValidacion == RentaDocumentosInteligenciaService.ValOtroContribuyente || ana.EstadoValidacion == RentaDocumentosInteligenciaService.ValOtroEjercicio || ana.EstadoValidacion == RentaDocumentosInteligenciaService.ValSinDatos) ? "ref-badge-err" : "h4-badge-rev"));
+                            : (tieneResolucionAnalista
+                                ? clsBadge
+                                : (ana != null && ana.EstadoValidacion == RentaDocumentosInteligenciaService.ValOk ? "ref-badge-ok"
+                                : (ana != null && (ana.EstadoValidacion == RentaDocumentosInteligenciaService.ValOtroContribuyente || ana.EstadoValidacion == RentaDocumentosInteligenciaService.ValOtroEjercicio || ana.EstadoValidacion == RentaDocumentosInteligenciaService.ValSinDatos) ? "ref-badge-err" : "h4-badge-rev")));
 
                         string rowCls = est == "OBSERVADO" ? " class='h4-row-obs'" : (est == "PENDIENTE" ? " class='h4-row-pend'" : "");
                         string catCls = def.ObligatorioPorDefecto ? "h4-cat-pill" : "h4-cat-pill h4-cat-comp";
@@ -960,8 +1073,8 @@ namespace AspxMvc.GestionTributaria
                         string acciones = "<span style='color:#94a3b8;'>—</span>";
                         if (d != null)
                         {
-                            string detJson = ConstruirDetalleJsonDoc(def, a, d, ana, lecTxt, valTxt, revText);
                             string urlDesc = ResolveUrl("~/GestionTributaria/AnalisisRentaEmpresasFlujo.aspx?venta=" + ventaId + "&descargarDocId=" + d.Id);
+                            string detJson = ConstruirDetalleJsonDoc(def, a, d, ana, estLabel, lecTxt, valTxt, revText, urlDesc, true);
                             acciones = "<div style='display:flex;gap:4px;flex-wrap:wrap;'>"
                                 + "<button type='button' class='ref-btn' style='padding:3px 7px;font-size:11px;' data-det='" + Server.HtmlEncode(detJson) + "' onclick='abrirDetalleDocRenta(this)'>Ver detalle</button>"
                                 + (!string.IsNullOrEmpty(d.RutaArchivo) ? "<a class='ref-btn' style='padding:3px 7px;font-size:11px;' target='_blank' href='" + urlDesc + "'>Descargar</a>" : "")
@@ -983,7 +1096,17 @@ namespace AspxMvc.GestionTributaria
             return sb.Append("</tbody></table>").ToString();
         }
 
-        private static string ConstruirDetalleJsonDoc(TipoDocContableRentaDef def, int anio, DocContableRentaDto d, AnalisisDocInteligenteDto ana, string lecTxt, string valTxt, string revText)
+        private static string ConstruirDetalleJsonDoc(
+            TipoDocContableRentaDef def,
+            int anio,
+            DocContableRentaDto d,
+            AnalisisDocInteligenteDto ana,
+            string estRevisionLabel,
+            string lecTxt,
+            string valTxt,
+            string revText,
+            string urlDescarga,
+            bool puedeRevisar)
         {
             string balTxt = ana != null && (ana.TotalActivos.HasValue || ana.Ingresos.HasValue)
                 ? string.Format(CultureInfo.InvariantCulture, "Activos: {0} | Pasivos: {1} | Patrimonio: {2} | Ingresos: {3} | Utilidad: {4}",
@@ -993,27 +1116,89 @@ namespace AspxMvc.GestionTributaria
                     ana.Ingresos.HasValue ? ana.Ingresos.Value.ToString("N2") : "—",
                     ana.Utilidad.HasValue ? ana.Utilidad.Value.ToString("N2") : "—")
                 : string.Empty;
+
+            string lecHumana = "Sin lectura automática";
+            if (ana != null)
+            {
+                if (ana.EstadoLectura == DocumentoLecturaUniversalService.LecturaOk) lecHumana = "Lectura correcta";
+                else if (ana.EstadoLectura == DocumentoLecturaUniversalService.LecturaAdvertencias) lecHumana = "Lectura parcial";
+                else if (ana.EstadoLectura == DocumentoLecturaUniversalService.LecturaRevisionHumana) lecHumana = "Requiere revisión humana";
+                else if (ana.EstadoLectura == DocumentoLecturaUniversalService.LecturaNoLegible
+                    || ana.EstadoLectura == DocumentoLecturaUniversalService.LecturaVacio
+                    || ana.EstadoLectura == DocumentoLecturaUniversalService.LecturaCorrupto)
+                    lecHumana = "No se pudo leer";
+                else lecHumana = ana.EstadoLectura;
+            }
+
+            bool sinDatos = ana == null || (string.IsNullOrWhiteSpace(ana.RazonSocialDetectada)
+                && string.IsNullOrWhiteSpace(ana.RucDetectado)
+                && !ana.EjercicioDetectado.HasValue
+                && string.IsNullOrWhiteSpace(ana.CuentaContable)
+                && !d.MontoSustentado.HasValue
+                && string.IsNullOrEmpty(balTxt));
+            string sinDatosMsg = sinDatos
+                ? "No se pudo extraer información estructurada automáticamente (por ejemplo, PDF escaneado sin OCR o documento sin tabla contable). La lectura automática no determina la validez documental; requiere verificación visual."
+                : string.Empty;
+
+            string integridad = ana == null
+                ? (!string.IsNullOrEmpty(d.RutaArchivo) ? "Archivo recibido en expediente" : "Archivo no disponible")
+                : (ana.EstadoLectura == DocumentoLecturaUniversalService.LecturaCorrupto || ana.EstadoLectura == DocumentoLecturaUniversalService.LecturaVacio
+                    ? "Archivo vacío o dañado (" + ana.EstadoLectura + ")"
+                    : "Archivo íntegro y legible en formato " + (string.IsNullOrEmpty(ana.FormatoReal) ? "adjunto" : ana.FormatoReal));
+
+            string corrCliente = ana == null ? "Pendiente de verificación visual"
+                : (ana.EstadoValidacion == RentaDocumentosInteligenciaService.ValOtroContribuyente ? "No coincide con el RUC/Razón social del cliente"
+                : (!string.IsNullOrWhiteSpace(ana.RucDetectado) || !string.IsNullOrWhiteSpace(ana.RazonSocialDetectada) ? "Coincide con el contribuyente" : "Sin datos de contribuyente extraídos (verificar manualmente)"));
+
+            string corrTipo = ana == null ? "Según selección del analista (" + def.Nombre + ")"
+                : (!string.IsNullOrWhiteSpace(ana.TipoDetectado) && string.Equals(ana.TipoDetectado, def.Codigo, StringComparison.OrdinalIgnoreCase)
+                    ? "Coincide con el tipo documental esperado"
+                    : (!string.IsNullOrWhiteSpace(ana.TipoDetectado) ? "Tipo detectado: " + ana.TipoDetectado + " (esperado: " + def.Codigo + ")" : "Tipo no identificado automáticamente (verificar manualmente)"));
+
+            string corrEjercicio = anio == 0 ? "General / Transversal"
+                : (ana != null && ana.EstadoValidacion == RentaDocumentosInteligenciaService.ValOtroEjercicio ? "No coincide con el ejercicio " + anio
+                : (ana != null && ana.EjercicioDetectado.HasValue ? (ana.EjercicioDetectado.Value == anio ? "Coincide con ejercicio " + anio : "Detectado " + ana.EjercicioDetectado.Value + " (esperado " + anio + ")") : "Ejercicio no detectado automáticamente (verificar manualmente)"));
+
+            string queCorregir = "Sin correcciones pendientes.";
+            if (d.EstadoRevision == RentaEmpresasFlujoService.EstadoObservado)
+                queCorregir = !string.IsNullOrWhiteSpace(revText) ? "Corregir observación del analista: " + revText : "Documento observado; cargar una versión corregida.";
+            else if (ana != null && ana.Alertas != null && ana.Alertas.Count > 0 && d.EstadoRevision != RentaEmpresasFlujoService.EstadoValidado)
+                queCorregir = "Revisar alertas de lectura o validar manualmente el respaldo.";
+
+            bool reqMonto = RentaEmpresasFlujoService.RequiereMontoSustentado(def.Codigo);
             return Newtonsoft.Json.JsonConvert.SerializeObject(new
             {
                 titulo = def.Nombre + (anio > 0 ? " (" + anio + ")" : ""),
+                codigoTipo = def.Codigo,
+                anioFiscal = anio,
                 archivo = d.NombreArchivo,
-                formato = ana != null ? ana.FormatoReal : "",
-                confianza = ana != null ? ana.ConfianzaLectura.ToString("N0", CultureInfo.InvariantCulture) : "—",
-                tipoEsp = def.Codigo,
-                tipoDet = ana != null ? ana.TipoDetectado : "—",
-                lectura = lecTxt,
-                validacion = valTxt,
-                razon = ana != null ? ana.RazonSocialDetectada : "—",
-                ruc = ana != null ? ana.RucDetectado : "—",
-                ejercicio = ana != null && ana.EjercicioDetectado.HasValue ? ana.EjercicioDetectado.Value.ToString(CultureInfo.InvariantCulture) : "—",
-                cuenta = ana != null ? ana.CuentaContable : "—",
-                registros = ana != null ? ana.TotalRegistros : 0,
-                monto = d.MontoSustentado.HasValue ? "$ " + d.MontoSustentado.Value.ToString("N2", CultureInfo.InvariantCulture) : "—",
+                version = d.Version,
+                tipoNombre = def.Nombre,
+                ejercicioTexto = anio > 0 ? anio.ToString(CultureInfo.InvariantCulture) : "General / Transversal",
+                fechaCarga = d.FechaCarga.ToLocalTime().ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture),
+                responsableCarga = string.IsNullOrEmpty(d.UsuarioCargaNombre) ? "—" : d.UsuarioCargaNombre,
+                lecturaHumana = lecHumana,
+                lecturaCodigo = lecTxt,
+                sinDatosMsg = sinDatosMsg,
+                razon = ana != null ? ana.RazonSocialDetectada : "",
+                ruc = ana != null ? ana.RucDetectado : "",
+                cuenta = ana != null ? ana.CuentaContable : "",
+                ejercicioDet = ana != null && ana.EjercicioDetectado.HasValue ? ana.EjercicioDetectado.Value.ToString(CultureInfo.InvariantCulture) : "",
+                reqMonto = reqMonto,
+                monto = reqMonto && d.MontoSustentado.HasValue ? "$ " + d.MontoSustentado.Value.ToString("N2", CultureInfo.InvariantCulture) : "",
                 balances = balTxt,
-                validaciones = ana != null ? ana.ValidacionesEjecutadas : new List<string>(),
+                integridad = integridad,
+                corrCliente = corrCliente,
+                corrTipo = corrTipo,
+                corrEjercicio = corrEjercicio,
+                resultadoAnalista = estRevisionLabel,
+                estadoValidacionTabla = valTxt,
                 alertas = ana != null ? ana.Alertas : new List<string>(),
                 errores = ana != null ? ana.ErroresLectura : string.Empty,
-                obs = revText
+                obs = string.IsNullOrWhiteSpace(revText) ? "Sin observaciones registradas." : revText,
+                queCorregir = queCorregir,
+                urlDescarga = !string.IsNullOrEmpty(d.RutaArchivo) ? urlDescarga : string.Empty,
+                puedeRevisar = puedeRevisar
             });
         }
 
@@ -1050,17 +1235,18 @@ namespace AspxMvc.GestionTributaria
 
                     AnalisisDocInteligenteDto ana = d != null && analisisPorDoc != null && analisisPorDoc.TryGetValue(d.Id, out var aDto) ? aDto : null;
                     string lec = d == null ? "No recibido" : (ana != null ? ana.EstadoLectura : "Sin lectura");
-                    string val = d == null ? "Pendiente de validación" : (d.EstadoRevision == "VALIDADO" ? "VALIDADO" : (ana != null ? ana.EstadoValidacion : d.EstadoRevision));
+                    bool tieneRes = d != null && (d.EstadoRevision == RentaEmpresasFlujoService.EstadoValidado || d.EstadoRevision == RentaEmpresasFlujoService.EstadoObservado || d.EstadoRevision == RentaEmpresasFlujoService.EstadoNoAplica);
+                    string val = d == null ? "Pendiente de validación" : (tieneRes ? d.EstadoRevision : (ana != null ? ana.EstadoValidacion : d.EstadoRevision));
                     string clsL = d == null ? "ref-badge-warn" : (lec == DocumentoLecturaUniversalService.LecturaOk ? "ref-badge-ok" : "h4-badge-load");
                     string clsV = d == null ? "ref-badge-warn" : (val == "VALIDADO" || val == RentaDocumentosInteligenciaService.ValOk ? "ref-badge-ok" : (val == "OBSERVADO" || val.StartsWith("NO_") ? "ref-badge-err" : "h4-badge-rev"));
                     string valExtraidos = d == null ? "Falta cargar en expediente"
                         : (d.MontoSustentado.HasValue ? "$ " + d.MontoSustentado.Value.ToString("N2", CultureInfo.InvariantCulture) + (ana != null && ana.TotalRegistros > 0 ? " (" + ana.TotalRegistros + " reg.)" : "") : (ana != null && ana.TotalRegistros > 0 ? ana.TotalRegistros + " reg." : "—"));
                     string fechaProc = d != null ? d.FechaCarga.ToLocalTime().ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture) : "—";
-                    string acc = "<span style='color:#94a3b8;'>Falta cargar abajo</span>";
+                    string acc = "<span style='color:#94a3b8;'>Falta cargar arriba</span>";
                     if (d != null)
                     {
-                        string detJson = ConstruirDetalleJsonDoc(def, anio, d, ana, lec, val, d.ObservacionesAnalista);
                         string urlDesc = ResolveUrl("~/GestionTributaria/AnalisisRentaEmpresasFlujo.aspx?venta=" + ctx.VentaId + "&descargarDocId=" + d.Id);
+                        string detJson = ConstruirDetalleJsonDoc(def, anio, d, ana, d.EstadoRevision, lec, val, d.ObservacionesAnalista, urlDesc, false);
                         acc = "<div style='display:flex;gap:4px;flex-wrap:wrap;'>"
                             + "<a class='ref-btn' style='padding:3px 7px;font-size:11px;' target='_blank' href='" + urlDesc + "'>Original</a>"
                             + "<button type='button' class='ref-btn' style='padding:3px 7px;font-size:11px;' data-det='" + Server.HtmlEncode(detJson) + "' onclick='abrirDetalleDocRenta(this)'>Lectura</button>"
@@ -1091,16 +1277,19 @@ namespace AspxMvc.GestionTributaria
             var concil = RentaDocumentosInteligenciaService.ConstruirMatrizConciliacion(matriz, docs, regs, analisisPorDoc);
 
             // A. Conciliación de retenciones IR
-            sb.Append("<div class='ref-sec-head'><span>A. Conciliación de retenciones IR</span></div><div class='ref-table-wrap'><table class='ref-table'><thead><tr><th>Año</th><th class='ref-num'>Ret. Declaradas (857)</th><th class='ref-num'>Ret. Mayor IR</th><th class='ref-num'>Ret. Comprobantes</th><th class='ref-num'>Diferencia Mayor vs Comp.</th><th>Comprobantes sin correspondencia / Alerta</th></tr></thead><tbody>");
+            string raizTab3 = Server.MapPath("~/");
+            sb.Append("<div class='ref-sec-head'><span>A. Conciliación de retenciones IR</span></div><div class='ref-table-wrap'><table class='ref-table'><thead><tr><th>Año</th><th class='ref-num'>Ret. Declaradas (857)</th><th class='ref-num'>Ret. Extraídas (2.1)</th><th class='ref-num'>Ret. Mayor IR</th><th class='ref-num'>Ret. Comprobantes</th><th class='ref-num'>Ret. Sustentadas (Val.)</th><th class='ref-num'>Diferencia Mayor vs Comp.</th><th>Estado 2.1 / Alerta</th></tr></thead><tbody>");
             foreach (var v in vals)
             {
+                var st21 = RentaRetencionesRevisionService.ObtenerEstadoEjercicio(ctx.OrdenId, ctx.VentaId, ctx.ClienteId, ctx.Ruc, v.AnioFiscal, docs, raizTab3);
                 var cRow = concil.FirstOrDefault(c => c.AnioFiscal == v.AnioFiscal && c.Comparacion.Contains("Mayor IR vs. Detalle"));
                 decimal diffMC = Math.Abs(v.RetencionesMayor - v.RetencionesComprobantes);
                 string alerta = cRow != null && !string.IsNullOrEmpty(cRow.ComprobantesAfectados)
                     ? cRow.ComprobantesAfectados
                     : (v.RetencionesMayor == 0m || v.RetencionesComprobantes == 0m ? "Falta Mayor IR o Detalle de Comprobantes para conciliar." : (diffMC <= 0.01m ? "Conciliado" : "Revisar diferencia"));
-                sb.AppendFormat("<tr><td>{0}</td><td class='ref-num'>{1:N2}</td><td class='ref-num'>{2:N2}</td><td class='ref-num'>{3:N2}</td><td class='ref-num'>{4:N2}</td><td>{5}</td></tr>",
-                    v.AnioFiscal, v.RetencionesDeclaradas, v.RetencionesMayor, v.RetencionesComprobantes, diffMC, Server.HtmlEncode(alerta));
+                string tag21 = st21.ConfirmacionVigente ? "Confirmado 2.1" : (st21.RequiereActualizacion ? "Requiere actualización 2.1" : "Sin confirmar 2.1");
+                sb.AppendFormat("<tr><td>{0}</td><td class='ref-num'>{1:N2}</td><td class='ref-num'>{2:N2}</td><td class='ref-num'>{3:N2}</td><td class='ref-num'>{4:N2}</td><td class='ref-num'>{5:N2}</td><td class='ref-num'>{6:N2}</td><td>{7} · {8}</td></tr>",
+                    v.AnioFiscal, v.RetencionesDeclaradas, st21.TotalRetenciones, v.RetencionesMayor, v.RetencionesComprobantes, v.RetencionesSustentadas, diffMC, Server.HtmlEncode(tag21), Server.HtmlEncode(alerta));
             }
             sb.Append("</tbody></table></div>");
 

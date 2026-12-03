@@ -63,6 +63,7 @@
         html body main.app-content div.ref-scope div.ref-tabs input[type="submit"].ref-tab-btn,
         #MainContent_btnTab1,
         #MainContent_btnTab4,
+        #MainContent_btnTab21,
         #MainContent_btnTab5,
         #MainContent_btnTab9 {
             appearance: none !important;
@@ -92,6 +93,7 @@
         html body main.app-content div.ref-scope div.ref-tabs input[type="submit"].ref-tab-btn:hover,
         #MainContent_btnTab1:hover,
         #MainContent_btnTab4:hover,
+        #MainContent_btnTab21:hover,
         #MainContent_btnTab5:hover,
         #MainContent_btnTab9:hover {
             background: #e0edf7 !important;
@@ -106,10 +108,12 @@
         html body main.app-content div.ref-scope div.ref-tabs input[type="submit"].ref-tab-btn.active:hover,
         #MainContent_btnTab1.active,
         #MainContent_btnTab4.active,
+        #MainContent_btnTab21.active,
         #MainContent_btnTab5.active,
         #MainContent_btnTab9.active,
         #MainContent_btnTab1.active:hover,
         #MainContent_btnTab4.active:hover,
+        #MainContent_btnTab21.active:hover,
         #MainContent_btnTab5.active:hover,
         #MainContent_btnTab9.active:hover {
             background: #0c4a6e !important;
@@ -292,6 +296,7 @@
             <div class="ref-tabs">
                 <asp:Button ID="btnTab1" runat="server" Text="1. DECLARACIONES" CommandArgument="1" OnClick="CambiarTab_Click" CausesValidation="false" CssClass="ref-tab-btn" />
                 <asp:Button ID="btnTab4" runat="server" Text="2. DOCUMENTACIÓN Y VALIDACIÓN" CommandArgument="4" OnClick="CambiarTab_Click" CausesValidation="false" CssClass="ref-tab-btn" />
+                <asp:Button ID="btnTab21" runat="server" Text="2.1 RETENCIONES" CommandArgument="21" OnClick="CambiarTab_Click" CausesValidation="false" CssClass="ref-tab-btn" />
                 <asp:Button ID="btnTab5" runat="server" Text="3. ANÁLISIS TRIBUTARIO" CommandArgument="5" OnClick="CambiarTab_Click" CausesValidation="false" CssClass="ref-tab-btn" />
                 <asp:Button ID="btnTab9" runat="server" Text="4. RESULTADO Y CIERRE" CommandArgument="9" OnClick="CambiarTab_Click" CausesValidation="false" CssClass="ref-tab-btn" />
                 <asp:Button ID="btnTab2" runat="server" Visible="false" CommandArgument="2" OnClick="CambiarTab_Click" CausesValidation="false" />
@@ -326,47 +331,38 @@
                     <h3 class="ref-title">Análisis Tributario y Conciliación</h3>
                     <p class="ref-desc">Cruce de valores declarados, respaldo contable, cálculo real y ajustes justificados del analista.</p>
 
-                    <div class="h4-card" style="border-top:3px solid #0c4a6e;margin-bottom:14px;">
-                        <div class="h4-card-head">
-                            <h4 class="h4-card-title">FUENTES DOCUMENTALES DEL ANÁLISIS</h4>
-                            <span class="h4-card-sub">Documentos del expediente organizados por ejercicio fiscal (única fuente compartida con Documentación y Validación).</span>
-                        </div>
+                    <div class="ref-sec-head"><span>Diferencias e inconsistencias detectadas</span></div>
+                    <div class="ref-table-wrap" style="margin-bottom:14px;"><asp:Literal ID="litTablaHoja2" runat="server" /></div>
+
+                    <details class="h4-details" open="open" style="margin-bottom:14px;">
+                        <summary><span>Cargar documento contable o tributario faltante</span><span class="h4-sum-hint">Exclusivo catálogo contable/tributario · mismo expediente y versionado</span></summary>
                         <div class="h4-card-body">
-                            <div class="h4-table-wrap"><asp:Literal ID="litFuentesDocumentalesTab3" runat="server" /></div>
-                            <details class="h4-details" style="margin-top:10px;">
-                                <summary><span>Cargar documento contable o tributario faltante</span><span class="h4-sum-hint">Exclusivo catálogo contable/tributario · mismo expediente y versionado</span></summary>
-                                <div class="h4-card-body">
-                                    <div class="h4-subgrid" style="align-items:end;">
-                                        <div class="ref-field h4-col-4">
-                                            <label>Tipo de documento</label>
-                                            <asp:DropDownList ID="ddlTipoDocTab3" runat="server" CssClass="ref-input" />
-                                        </div>
-                                        <div class="ref-field h4-col-2">
-                                            <label>Ejercicio fiscal</label>
-                                            <asp:DropDownList ID="ddlAnioDocTab3" runat="server" CssClass="ref-input" />
-                                        </div>
-                                        <div class="ref-field h4-col-2">
-                                            <label>Monto (opcional)</label>
-                                            <asp:TextBox ID="txtMontoDocTab3" runat="server" CssClass="ref-input" placeholder="0.00" />
-                                        </div>
-                                        <div class="ref-field h4-col-4">
-                                            <label>Archivo</label>
-                                            <asp:FileUpload ID="fuDocTab3" runat="server" accept=".pdf,.xlsx,.xlsm,.xls,.docx,.png,.jpg,.jpeg" CssClass="ref-input" />
-                                        </div>
-                                        <div class="ref-field h4-col-12">
-                                            <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
-                                                <asp:TextBox ID="txtObsDocTab3" runat="server" CssClass="ref-input" MaxLength="500" style="flex:1;min-width:220px;" placeholder="Observación de carga (opcional)..." />
-                                                <asp:Button ID="btnSubirDocTab3" runat="server" Text="Cargar y analizar documento" CssClass="ref-btn ref-btn-pri" CausesValidation="false" OnClick="btnSubirDocTab3_Click" />
-                                            </div>
-                                        </div>
+                            <div class="h4-subgrid" style="align-items:end;">
+                                <div class="ref-field h4-col-4">
+                                    <label>Tipo de documento</label>
+                                    <asp:DropDownList ID="ddlTipoDocTab3" runat="server" CssClass="ref-input" />
+                                </div>
+                                <div class="ref-field h4-col-2">
+                                    <label>Ejercicio fiscal</label>
+                                    <asp:DropDownList ID="ddlAnioDocTab3" runat="server" CssClass="ref-input" />
+                                </div>
+                                <div class="ref-field h4-col-2" id="divMontoDocTab3">
+                                    <label>Monto sustentado (opcional)</label>
+                                    <asp:TextBox ID="txtMontoDocTab3" runat="server" CssClass="ref-input" placeholder="0.00" />
+                                </div>
+                                <div class="ref-field h4-col-4">
+                                    <label>Archivo</label>
+                                    <asp:FileUpload ID="fuDocTab3" runat="server" accept=".pdf,.xlsx,.xlsm,.xls,.docx,.png,.jpg,.jpeg" CssClass="ref-input" />
+                                </div>
+                                <div class="ref-field h4-col-12">
+                                    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+                                        <asp:TextBox ID="txtObsDocTab3" runat="server" CssClass="ref-input" MaxLength="500" style="flex:1;min-width:220px;" placeholder="Observación de carga (opcional)..." />
+                                        <asp:Button ID="btnSubirDocTab3" runat="server" Text="Cargar y analizar documento" CssClass="ref-btn ref-btn-pri" CausesValidation="false" OnClick="btnSubirDocTab3_Click" />
                                     </div>
                                 </div>
-                            </details>
+                            </div>
                         </div>
-                    </div>
-
-                    <div class="ref-sec-head"><span>Diferencias e inconsistencias detectadas</span></div>
-                    <div class="ref-table-wrap"><asp:Literal ID="litTablaHoja2" runat="server" /></div>
+                    </details>
                 </asp:Panel>
 
                 <asp:Panel ID="pnlHoja3" runat="server" Visible="false">
@@ -390,7 +386,7 @@
                         </div>
                         <div class="h4-card-body">
                             <div class="h4-subgrid">
-                                <div class="h4-subblock h4-col-6">
+                                <div class="h4-subblock h4-col-12">
                                     <div class="h4-subblock-title" style="display:flex;justify-content:space-between;align-items:center;">
                                         <span>A. Certificado de documentación (Word)</span>
                                         <asp:Label ID="lblEstadoCertificado" runat="server" CssClass="ref-badge ref-badge-warn" Text="Pendiente de generación" />
@@ -418,31 +414,6 @@
                                         </asp:Panel>
                                     </div>
                                 </div>
-
-                                <div class="h4-subblock h4-col-6">
-                                    <div class="h4-subblock-title">B. Detalle de retenciones de Renta (Excel por ejercicio)</div>
-                                    <asp:Repeater ID="rptRetencionesGeneradas" runat="server" OnItemCommand="rptRetencionesGeneradas_ItemCommand">
-                                        <ItemTemplate>
-                                            <div style="background:#ffffff;border:1px solid #cbd5e1;border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;">
-                                                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
-                                                    <div>
-                                                        <strong style="color:#0c4a6e;font-size:13px;">Ejercicio <%# Eval("Anio") %></strong>
-                                                        <span style="font-size:11.5px;color:#64748b;margin-left:6px;">(<%# Eval("RetencionesCount") %> retenciones IR encontradas)</span>
-                                                    </div>
-                                                    <span class='ref-badge <%# Eval("BadgeCss") %>'><%# Eval("EstadoVisual") %></span>
-                                                </div>
-                                                <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-                                                    <asp:Button ID="btnGenRet" runat="server" Text="Generar Excel" CommandName="GENERAR" CommandArgument='<%# Eval("Anio") %>' CssClass="ref-btn ref-btn-pri" CausesValidation="false" />
-                                                    <asp:HyperLink ID="hlDescRet" runat="server" Target="_blank" Visible='<%# (bool)Eval("TieneArchivo") %>' NavigateUrl='<%# Eval("UrlDescarga") %>' CssClass="ref-btn" Text="Descargar Excel" />
-                                                </div>
-                                                <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;border-top:1px dashed #e2e8f0;padding-top:6px;">
-                                                    <asp:FileUpload ID="fuRetEditado" runat="server" CssClass="ref-input" style="flex:1;min-width:160px;" />
-                                                    <asp:Button ID="btnSubirRetEdit" runat="server" Text="Cargar versión editada" CommandName="SUBIR_EDITADO" CommandArgument='<%# Eval("Anio") %>' CssClass="ref-btn" CausesValidation="false" />
-                                                </div>
-                                            </div>
-                                        </ItemTemplate>
-                                    </asp:Repeater>
-                                </div>
                             </div>
                         </div>
                     </div>
@@ -462,7 +433,7 @@
                                             <label>Ejercicio fiscal</label>
                                             <asp:DropDownList ID="ddlAnioDocContable" runat="server" CssClass="ref-input" />
                                         </div>
-                                        <div class="ref-field">
+                                        <div class="ref-field" id="divMontoDocContable" style="display:none;">
                                             <label>Monto sustentado (opcional)</label>
                                             <asp:TextBox ID="txtMontoDocContable" runat="server" CssClass="ref-input" placeholder="Ej. 13937.75" />
                                         </div>
@@ -526,7 +497,7 @@
                                         <asp:ListItem Value="PENDIENTE" Text="PENDIENTE" />
                                     </asp:DropDownList>
                                 </div>
-                                <div class="ref-field h4-col-2">
+                                <div class="ref-field h4-col-2" id="divRevMontoDoc" style="display:none;">
                                     <label>Monto sustentado (USD)</label>
                                     <asp:TextBox ID="txtRevMonto" runat="server" CssClass="ref-input" placeholder="0.00" />
                                 </div>
@@ -544,15 +515,66 @@
                     <div class="h4-table-wrap"><asp:Literal ID="litTablaDocsContables" runat="server" /></div>
                 </asp:Panel>
 
-                <!-- HOJA 5: RESUMEN DEL ANÁLISIS -->
+                <!-- APARTADO 2.1: RETENCIONES POR EJERCICIO -->
+                <asp:Panel ID="pnlHoja21" runat="server" Visible="false">
+                    <div class="h4-head">
+                        <div class="h4-head-text">
+                            <h3 class="ref-title">2.1 Retenciones de Impuesto a la Renta</h3>
+                            <p class="ref-desc" style="margin-bottom:0;">Consulta, revisión previa, confirmación por ejercicio fiscal y generación independiente de Excel desde la plantilla oficial.</p>
+                        </div>
+                    </div>
+
+                    <asp:Repeater ID="rptRetencionesTab21" runat="server" OnItemCommand="rptRetencionesTab21_ItemCommand">
+                        <ItemTemplate>
+                            <div class="h4-card" style="border-top:3px solid #0c4a6e;margin-bottom:16px;">
+                                <div class="h4-card-head" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+                                    <div>
+                                        <h4 class="h4-card-title">EJERCICIO FISCAL <%# Eval("AnioFiscal") %> — <%# Eval("RazonSocial") %> (RUC <%# Eval("Ruc") %>)</h4>
+                                        <span class="h4-card-sub">
+                                            Comprobantes: <strong><%# Eval("CantidadComprobantes") %></strong> &nbsp;·&nbsp;
+                                            Total Base Imponible: <strong>$ <%# Eval("TotalBaseTexto") %></strong> &nbsp;·&nbsp;
+                                            Total Retenciones IR: <strong>$ <%# Eval("TotalRetencionesTexto") %></strong>
+                                        </span>
+                                    </div>
+                                    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                                        <span class='ref-badge <%# Eval("BadgeCss") %>'><%# Eval("EstadoVisual") %></span>
+                                        <asp:Button ID="btnConsultarRet21" runat="server" Text="Consultar / Actualizar extracción" CommandName="CONSULTAR" CommandArgument='<%# Eval("AnioFiscal") %>' CssClass="ref-btn" CausesValidation="false" />
+                                    </div>
+                                </div>
+                                <div class="h4-card-body">
+                                    <%# Eval("AlertasHtml") %>
+                                    <div class="h4-table-wrap" style="margin-bottom:10px;">
+                                        <%# Eval("TablaComprobantesHtml") %>
+                                    </div>
+                                    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;padding:10px 12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;margin-bottom:10px;">
+                                        <div style="font-size:12px;color:#1e293b;">
+                                            <%# Eval("ConfirmacionInfoHtml") %>
+                                        </div>
+                                        <asp:Button ID="btnConfirmarRet21" runat="server" Text="CONFIRMAR RETENCIONES DEL EJERCICIO" CommandName="CONFIRMAR" CommandArgument='<%# Eval("AnioFiscal") %>' Enabled='<%# (bool)Eval("PuedeConfirmar") %>' CssClass="ref-btn ref-btn-ok" CausesValidation="false" />
+                                    </div>
+                                    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;padding:10px 12px;background:#ffffff;border:1px solid #cbd5e1;border-radius:8px;">
+                                        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                                            <asp:Button ID="btnGenerarExcelRet21" runat="server" Text="GENERAR EXCEL DEL EJERCICIO" CommandName="GENERAR" CommandArgument='<%# Eval("AnioFiscal") %>' Enabled='<%# (bool)Eval("PuedeGenerarExcel") %>' CssClass="ref-btn ref-btn-pri" CausesValidation="false" />
+                                            <asp:HyperLink ID="hlDescargarExcelRet21" runat="server" Target="_blank" Visible='<%# (bool)Eval("TieneArchivo") %>' NavigateUrl='<%# Eval("UrlDescarga") %>' CssClass="ref-btn" Text='<%# "Descargar Excel (" + Eval("NombreArchivo") + ")" %>' />
+                                        </div>
+                                        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                                            <asp:FileUpload ID="fuRetEditado21" runat="server" CssClass="ref-input" style="max-width:260px;" />
+                                            <asp:Button ID="btnSubirRetEdit21" runat="server" Text="Cargar versión editada" CommandName="SUBIR_EDITADO" CommandArgument='<%# Eval("AnioFiscal") %>' CssClass="ref-btn" CausesValidation="false" />
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </ItemTemplate>
+                    </asp:Repeater>
+                </asp:Panel>
+
+                <!-- HOJA 5: TABLAS DE CONCILIACIÓN Y ANÁLISIS TRIBUTARIO -->
                 <asp:Panel ID="pnlHoja5" runat="server" Visible="false">
                     <asp:Literal ID="litCalculosOrganizadosTab3" runat="server" />
                     <div class="ref-sec-head"><span>Matriz de conciliación documental y tributaria por ejercicio</span></div>
                     <div class="h4-table-wrap" style="margin-bottom:14px;"><asp:Literal ID="litMatrizConciliacionDocs" runat="server" /></div>
                     <div class="ref-sec-head"><span>Detalle contable y comprobantes extraídos</span></div>
                     <div class="ref-table-wrap" style="margin-bottom:14px;"><asp:Literal ID="litRegistrosContables" runat="server" /></div>
-                    <div class="ref-sec-head"><span>Resumen consolidado por ejercicio fiscal</span></div>
-                    <div class="ref-table-wrap"><asp:Literal ID="litTablaHoja5" runat="server" /></div>
                 </asp:Panel>
 
                 <!-- HOJA 6: TABLAS COMPARATIVAS -->
@@ -561,20 +583,32 @@
                     <div class="ref-table-wrap"><asp:Literal ID="litTablaHoja6" runat="server" /></div>
                 </asp:Panel>
 
-                <!-- HOJA 7: CÁLCULO REAL -->
-                <asp:Panel ID="pnlHoja7" runat="server" Visible="false">
-                    <div class="ref-sec-head"><span>Cálculo del valor recuperable sustentado</span></div>
-                    <div class="ref-table-wrap"><asp:Literal ID="litTablaHoja7" runat="server" /></div>
-                </asp:Panel>
-
-                <!-- HOJA 8: DECLARACIÓN RECALCULADA -->
+                <!-- HOJA 8: DECLARACIÓN RECALCULADA Y DOCUMENTOS RELACIONADOS -->
                 <asp:Panel ID="pnlHoja8" runat="server" Visible="false">
                     <div class="ref-sec-head"><span>Declaración recalculada y ajustes del analista</span></div>
                     <p class="ref-desc">Los valores originales extraídos del SRI permanecen inmutables. Registre ajustes justificados cuando corresponda.</p>
                     <div class="ref-table-wrap"><asp:Literal ID="litTablaHoja8" runat="server" /></div>
-                    <div style="text-align:right;">
+                    <div style="text-align:right;margin-bottom:14px;">
                         <asp:Button ID="btnGuardarAjustesHoja8" runat="server" Text="Guardar análisis y ajustes" CssClass="ref-btn ref-btn-pri" CausesValidation="false" OnClick="btnGuardarAjustesHoja8_Click" />
                     </div>
+
+                    <div class="h4-card" style="border-top:3px solid #0c4a6e;margin-bottom:14px;">
+                        <div class="h4-card-head">
+                            <h4 class="h4-card-title">DOCUMENTOS RECIBIDOS Y RESULTADOS DE LECTURA DEL ANÁLISIS</h4>
+                            <span class="h4-card-sub">Documentos contables/tributarios del expediente organizados por ejercicio fiscal (única fuente compartida con Documentación y Validación).</span>
+                        </div>
+                        <div class="h4-card-body">
+                            <div class="h4-table-wrap"><asp:Literal ID="litFuentesDocumentalesTab3" runat="server" /></div>
+                        </div>
+                    </div>
+                </asp:Panel>
+
+                <!-- HOJA 7: RESUMEN CONSOLIDADO Y CÁLCULO DEL VALOR RECUPERABLE -->
+                <asp:Panel ID="pnlHoja7" runat="server" Visible="false">
+                    <div class="ref-sec-head"><span>Resumen consolidado por ejercicio fiscal</span></div>
+                    <div class="ref-table-wrap" style="margin-bottom:14px;"><asp:Literal ID="litTablaHoja5" runat="server" /></div>
+                    <div class="ref-sec-head"><span>Cálculo del valor recuperable sustentado</span></div>
+                    <div class="ref-table-wrap"><asp:Literal ID="litTablaHoja7" runat="server" /></div>
                 </asp:Panel>
 
                 <!-- APARTADO 4: RESULTADO Y CIERRE -->
@@ -725,6 +759,9 @@
                     </div>
                 </div>
                 <script type="text/javascript">
+                    function escHtmlDoc(v) {
+                        return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+                    }
                     function abrirDetalleDocRenta(btn) {
                         var raw = btn.getAttribute('data-det');
                         if (!raw) return;
@@ -732,32 +769,82 @@
                             var d = JSON.parse(raw);
                             document.getElementById('mdlDocTitulo').textContent = d.titulo || 'Detalle documental';
                             var h = '';
-                            h += '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:10px;margin-bottom:10px;">';
-                            h += '<div><strong>Archivo:</strong> ' + (d.archivo || '—') + '</div>';
-                            h += '<div><strong>Formato / Confianza:</strong> ' + (d.formato || '—') + ' (' + (d.confianza || '0') + '%)</div>';
-                            h += '<div><strong>Tipo esperado:</strong> ' + (d.tipoEsp || '—') + '</div>';
-                            h += '<div><strong>Tipo detectado:</strong> ' + (d.tipoDet || '—') + '</div>';
-                            h += '<div><strong>Estado lectura:</strong> ' + (d.lectura || '—') + '</div>';
-                            h += '<div><strong>Estado validación:</strong> ' + (d.validacion || '—') + '</div>';
-                            h += '<div><strong>Razón social:</strong> ' + (d.razon || '—') + '</div>';
-                            h += '<div><strong>RUC / Ejercicio:</strong> ' + (d.ruc || '—') + ' / ' + (d.ejercicio || '—') + '</div>';
-                            h += '<div><strong>Cuenta contable:</strong> ' + (d.cuenta || '—') + '</div>';
-                            h += '<div><strong>Registros / Monto:</strong> ' + (d.registros || '0') + ' / ' + (d.monto || '—') + '</div>';
-                            h += '</div>';
-                            if (d.balances) h += '<div style="margin-bottom:8px;"><strong>Totales Financieros:</strong> ' + d.balances + '</div>';
-                            if (d.validaciones && d.validaciones.length) {
-                                h += '<div style="margin-bottom:8px;"><strong>Validaciones ejecutadas:</strong><ul style="margin:4px 0 0 18px;">' + d.validaciones.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul></div>';
+                            // A. IDENTIFICACION DEL DOCUMENTO
+                            h += '<div style="margin-bottom:10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:10px 12px;">';
+                            h += '<div style="font-size:11.5px;font-weight:700;color:#0c4a6e;margin-bottom:6px;text-transform:uppercase;">A. Identificación del documento</div>';
+                            h += '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px;">';
+                            h += '<div><strong>Nombre del archivo:</strong> ' + escHtmlDoc(d.archivo || '—') + (d.version ? ' (v' + escHtmlDoc(d.version) + ')' : '') + '</div>';
+                            h += '<div><strong>Tipo documental esperado:</strong> ' + escHtmlDoc(d.tipoNombre || '—') + '</div>';
+                            h += '<div><strong>Ejercicio fiscal:</strong> ' + escHtmlDoc(d.ejercicioTexto || 'General') + '</div>';
+                            h += '<div><strong>Fecha de carga:</strong> ' + escHtmlDoc(d.fechaCarga || '—') + '</div>';
+                            h += '<div><strong>Responsable de carga:</strong> ' + escHtmlDoc(d.responsableCarga || '—') + '</div>';
+                            h += '</div></div>';
+
+                            // B. RESULTADO DE LECTURA
+                            h += '<div style="margin-bottom:10px;background:#ffffff;border:1px solid #e2e8f0;border-radius:8px;padding:10px 12px;">';
+                            h += '<div style="font-size:11.5px;font-weight:700;color:#0c4a6e;margin-bottom:6px;text-transform:uppercase;">B. Resultado de lectura</div>';
+                            h += '<div style="margin-bottom:6px;"><strong>Estado de lectura:</strong> <span class="ref-badge h4-badge-load">' + escHtmlDoc(d.lecturaHumana || 'Sin lectura automática') + '</span></div>';
+                            if (d.sinDatosMsg) {
+                                h += '<div style="padding:7px 9px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;color:#475569;font-size:12px;">' + escHtmlDoc(d.sinDatosMsg) + '</div>';
+                            } else {
+                                h += '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px;">';
+                                if (d.razon) h += '<div><strong>Razón social identificada:</strong> ' + escHtmlDoc(d.razon) + '</div>';
+                                if (d.ruc) h += '<div><strong>RUC identificado:</strong> ' + escHtmlDoc(d.ruc) + '</div>';
+                                if (d.cuenta) h += '<div><strong>Número / cuenta identificada:</strong> ' + escHtmlDoc(d.cuenta) + '</div>';
+                                if (d.ejercicioDet) h += '<div><strong>Ejercicio fiscal identificado:</strong> ' + escHtmlDoc(d.ejercicioDet) + '</div>';
+                                if (d.reqMonto && d.monto) h += '<div><strong>Importe sustentado:</strong> ' + escHtmlDoc(d.monto) + '</div>';
+                                h += '</div>';
+                                if (d.balances) h += '<div style="margin-top:6px;"><strong>Importes identificados:</strong> ' + escHtmlDoc(d.balances) + '</div>';
                             }
+                            h += '</div>';
+
+                            // C. VALIDACION DOCUMENTAL
+                            h += '<div style="margin-bottom:10px;background:#ffffff;border:1px solid #e2e8f0;border-radius:8px;padding:10px 12px;">';
+                            h += '<div style="font-size:11.5px;font-weight:700;color:#0c4a6e;margin-bottom:6px;text-transform:uppercase;">C. Validación documental</div>';
+                            h += '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px;">';
+                            h += '<div><strong>Integridad del archivo:</strong> ' + escHtmlDoc(d.integridad || '—') + '</div>';
+                            h += '<div><strong>Correspondencia con el cliente:</strong> ' + escHtmlDoc(d.corrCliente || '—') + '</div>';
+                            h += '<div><strong>Correspondencia con tipo documental:</strong> ' + escHtmlDoc(d.corrTipo || '—') + '</div>';
+                            h += '<div><strong>Correspondencia del ejercicio fiscal:</strong> ' + escHtmlDoc(d.corrEjercicio || '—') + '</div>';
+                            h += '<div style="grid-column:1 / -1;"><strong>Resultado de validación del analista:</strong> <span class="ref-badge ' + (d.resultadoAnalista === 'VALIDADO' || d.resultadoAnalista === 'FIRMA_ELECTRONICA_VALIDA' || d.resultadoAnalista === 'VALIDADO_MANUALMENTE' ? 'ref-badge-ok' : (d.resultadoAnalista === 'OBSERVADO' ? 'ref-badge-err' : 'h4-badge-rev')) + '">' + escHtmlDoc(d.resultadoAnalista || 'PENDIENTE') + '</span></div>';
+                            h += '</div></div>';
+
+                            // D. OBSERVACIONES Y ACCIONES
+                            h += '<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:10px 12px;">';
+                            h += '<div style="font-size:11.5px;font-weight:700;color:#0c4a6e;margin-bottom:6px;text-transform:uppercase;">D. Observaciones y acciones</div>';
                             if (d.alertas && d.alertas.length) {
-                                h += '<div style="margin-bottom:8px;background:#fffbeb;border:1px solid #fde68a;border-radius:6px;padding:8px;"><strong style="color:#92400e;">Alertas:</strong><ul style="margin:4px 0 0 18px;color:#92400e;">' + d.alertas.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul></div>';
+                                h += '<div style="margin-bottom:8px;background:#fffbeb;border:1px solid #fde68a;border-radius:6px;padding:8px;"><strong style="color:#92400e;">Alertas encontradas:</strong><ul style="margin:4px 0 0 18px;color:#92400e;">' + d.alertas.map(function (x) { return '<li>' + escHtmlDoc(x) + '</li>'; }).join('') + '</ul></div>';
                             }
                             if (d.errores) {
-                                h += '<div style="margin-bottom:8px;background:#fef2f2;border:1px solid #fecaca;border-radius:6px;padding:8px;color:#991b1b;"><strong>Errores de lectura:</strong> ' + d.errores + '</div>';
+                                h += '<div style="margin-bottom:8px;background:#fef2f2;border:1px solid #fecaca;border-radius:6px;padding:8px;color:#991b1b;"><strong>Error técnico de lectura:</strong> ' + escHtmlDoc(d.errores) + '</div>';
                             }
-                            h += '<div><strong>Observaciones del analista:</strong> ' + (d.obs || '—') + '</div>';
+                            h += '<div style="margin-bottom:4px;"><strong>Observaciones del analista:</strong> ' + escHtmlDoc(d.obs || 'Sin observaciones registradas.') + '</div>';
+                            h += '<div style="margin-bottom:8px;"><strong>Qué debe corregirse:</strong> ' + escHtmlDoc(d.queCorregir || 'Sin correcciones pendientes.') + '</div>';
+                            h += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">';
+                            if (d.urlDescarga) h += '<a class="ref-btn" target="_blank" href="' + escHtmlDoc(d.urlDescarga) + '">Descargar archivo</a>';
+                            if (d.puedeRevisar) {
+                                h += '<button type="button" class="ref-btn ref-btn-pri" onclick="irARevisionDocRenta(\'' + escHtmlDoc(d.codigoTipo || '') + '\',\'' + escHtmlDoc(d.anioFiscal != null ? d.anioFiscal : 0) + '\')">Revisar / cambiar estado</button>';
+                            }
+                            h += '</div></div>';
+
                             document.getElementById('mdlDocBody').innerHTML = h;
                             document.getElementById('modalDetalleDocAnalisis').style.display = 'flex';
                         } catch (e) { }
+                    }
+                    function irARevisionDocRenta(codigo, anio) {
+                        document.getElementById('modalDetalleDocAnalisis').style.display = 'none';
+                        var ddlT = document.getElementById('<%= ddlRevTipoDoc.ClientID %>');
+                        var ddlA = document.getElementById('<%= ddlRevAnioDoc.ClientID %>');
+                        if (ddlT && codigo) {
+                            ddlT.value = codigo;
+                            ddlT.dispatchEvent(new Event('change'));
+                        }
+                        if (ddlA && anio !== '') ddlA.value = anio;
+                        var detRev = ddlT ? ddlT.closest('details') : null;
+                        if (detRev) {
+                            detRev.setAttribute('open', 'open');
+                            detRev.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        }
                     }
                 </script>
             </div>
@@ -774,6 +861,65 @@
                         : 'Ningún archivo seleccionado';
                 });
             }
+            var tiposConMonto = {
+                'MAYOR_RETENCIONES_IR': true,
+                'MAYOR_CREDITO_ANT': true,
+                'ESTADO_SITUACION': true,
+                'ESTADO_RESULTADOS': true,
+                'ASIENTO_COMPENSACION': true,
+                'COMPROBANTES_RETENCION': true,
+                'MAYOR_ISD': true,
+                'COMPROBANTES_ISD': true,
+                'SOPORTES_CREDITO_ARRASTRE': true
+            };
+            function vincularVisibilidadMonto(ddlId, wrapId) {
+                var ddl = document.getElementById(ddlId);
+                var wrap = document.getElementById(wrapId);
+                if (!ddl || !wrap) return;
+                function sync() {
+                    var val = (ddl.value || '').toUpperCase();
+                    wrap.style.display = tiposConMonto[val] ? '' : 'none';
+                }
+                ddl.addEventListener('change', sync);
+                sync();
+            }
+            vincularVisibilidadMonto('<%= ddlTipoDocContable.ClientID %>', 'divMontoDocContable');
+            vincularVisibilidadMonto('<%= ddlRevTipoDoc.ClientID %>', 'divRevMontoDoc');
+            vincularVisibilidadMonto('<%= ddlTipoDocTab3.ClientID %>', 'divMontoDocTab3');
+
+            // Paginacion ligera cliente para tablas extensas de retenciones 2.1 (manteniendo total general visible)
+            document.querySelectorAll('table.tbl-ret-21').forEach(function (tbl) {
+                var tbody = tbl.querySelector('tbody');
+                if (!tbody) return;
+                var rows = Array.prototype.slice.call(tbody.querySelectorAll('tr.ret-data-row'));
+                var pageSize = 25;
+                if (rows.length <= pageSize) return;
+                var page = 1;
+                var totalPages = Math.ceil(rows.length / pageSize);
+                var pager = document.createElement('div');
+                pager.style.cssText = 'display:flex;justify-content:space-between;align-items:center;padding:6px 4px;font-size:11.5px;color:#475569;';
+                var info = document.createElement('span');
+                var btns = document.createElement('div');
+                btns.style.cssText = 'display:flex;gap:6px;';
+                var prev = document.createElement('button');
+                prev.type = 'button'; prev.className = 'ref-btn'; prev.textContent = 'Anterior';
+                var next = document.createElement('button');
+                next.type = 'button'; next.className = 'ref-btn'; next.textContent = 'Siguiente';
+                btns.appendChild(prev); btns.appendChild(next);
+                pager.appendChild(info); pager.appendChild(btns);
+                tbl.parentNode.appendChild(pager);
+                function renderPage() {
+                    var start = (page - 1) * pageSize;
+                    var end = start + pageSize;
+                    rows.forEach(function (r, idx) { r.style.display = (idx >= start && idx < end) ? '' : 'none'; });
+                    info.textContent = 'Mostrando ' + (start + 1) + '–' + Math.min(end, rows.length) + ' de ' + rows.length + ' comprobantes (Página ' + page + '/' + totalPages + ')';
+                    prev.disabled = page <= 1;
+                    next.disabled = page >= totalPages;
+                }
+                prev.addEventListener('click', function () { if (page > 1) { page--; renderPage(); } });
+                next.addEventListener('click', function () { if (page < totalPages) { page++; renderPage(); } });
+                renderPage();
+            });
         })();
     </script>
 </asp:Content>

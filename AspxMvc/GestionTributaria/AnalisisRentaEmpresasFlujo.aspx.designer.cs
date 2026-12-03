@@ -23,6 +23,7 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.Button btnTab2;
         protected global::System.Web.UI.WebControls.Button btnTab3;
         protected global::System.Web.UI.WebControls.Button btnTab4;
+        protected global::System.Web.UI.WebControls.Button btnTab21;
         protected global::System.Web.UI.WebControls.Button btnTab5;
         protected global::System.Web.UI.WebControls.Button btnTab6;
         protected global::System.Web.UI.WebControls.Button btnTab7;
@@ -72,7 +73,8 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.HyperLink hlDescargarCertFirmado;
         protected global::System.Web.UI.WebControls.TextBox txtObsCertFirmado;
         protected global::System.Web.UI.WebControls.Button btnValidarManualCertFirmado;
-        protected global::System.Web.UI.WebControls.Repeater rptRetencionesGeneradas;
+        protected global::System.Web.UI.WebControls.Panel pnlHoja21;
+        protected global::System.Web.UI.WebControls.Repeater rptRetencionesTab21;
         protected global::System.Web.UI.WebControls.Literal litTablaDocsContables;
         protected global::System.Web.UI.WebControls.Literal litMatrizConciliacionDocs;
         protected global::System.Web.UI.WebControls.Literal litRegistrosContables;

@@ -2232,6 +2232,7 @@
     <Compile Include="GestionTributaria\DocumentoLecturaUniversalService.cs" />
     <Compile Include="GestionTributaria\RentaDocumentosInteligenciaService.cs" />
     <Compile Include="GestionTributaria\RentaExpedienteDefinitivoService.cs" />
+    <Compile Include="GestionTributaria\RentaRetencionesRevisionService.cs" />
     <Compile Include="GestionTributaria\AnalisisDocumentalRenta.aspx.cs">
       <DependentUpon>AnalisisDocumentalRenta.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>

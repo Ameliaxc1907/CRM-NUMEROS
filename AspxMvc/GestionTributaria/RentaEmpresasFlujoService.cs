@@ -186,6 +186,24 @@ namespace AspxMvc.GestionTributaria
             get { return CatalogoDocumentos.Where(d => d.Ambito == AmbitoContableTributario).ToList(); }
         }
 
+        private static readonly HashSet<string> CodigosConMontoSustentado = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "MAYOR_RETENCIONES_IR",
+            "MAYOR_CREDITO_ANT",
+            "ESTADO_SITUACION",
+            "ESTADO_RESULTADOS",
+            "ASIENTO_COMPENSACION",
+            "COMPROBANTES_RETENCION",
+            "MAYOR_ISD",
+            "COMPROBANTES_ISD",
+            "SOPORTES_CREDITO_ARRASTRE"
+        };
+
+        public static bool RequiereMontoSustentado(string codigoTipo)
+        {
+            return !string.IsNullOrWhiteSpace(codigoTipo) && CodigosConMontoSustentado.Contains(codigoTipo.Trim());
+        }
+
         public static void ExigirAmbitoDocumento(string codigoTipo, string ambitoEsperado)
         {
             var def = CatalogoDocumentos.FirstOrDefault(x => string.Equals(x.Codigo, codigoTipo, StringComparison.OrdinalIgnoreCase));
