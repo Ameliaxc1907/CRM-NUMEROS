@@ -521,7 +521,10 @@
                         <div class="h4-head-text">
                             <h3 class="ref-title">2.1 Retenciones de Impuesto a la Renta</h3>
                             <p class="ref-desc" style="margin-bottom:0;">Consulta, revisión previa, confirmación por ejercicio fiscal y generación independiente de Excel desde la plantilla oficial.</p>
+                            <p class="ref-desc" role="status"><asp:Literal ID="litEstadoConsultaRetenciones" runat="server" Mode="Encode" /></p>
                         </div>
+                        <asp:Button ID="btnConsultarRetencionesSri" runat="server" Text="Consultar retenciones del SRI"
+                            CssClass="ref-btn ref-btn-pri" CausesValidation="false" OnClick="btnConsultarRetencionesSri_Click" />
                     </div>
 
                     <asp:Repeater ID="rptRetencionesTab21" runat="server" OnItemCommand="rptRetencionesTab21_ItemCommand">
@@ -529,7 +532,7 @@
                             <div class="h4-card" style="border-top:3px solid #0c4a6e;margin-bottom:16px;">
                                 <div class="h4-card-head" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
                                     <div>
-                                        <h4 class="h4-card-title">EJERCICIO FISCAL <%# Eval("AnioFiscal") %> — <%# Eval("RazonSocial") %> (RUC <%# Eval("Ruc") %>)</h4>
+                                        <h4 class="h4-card-title">EJERCICIO FISCAL <%# Eval("AnioFiscal") %> — <%#: Eval("RazonSocial") %> (RUC <%#: Eval("Ruc") %>)</h4>
                                         <span class="h4-card-sub">
                                             Comprobantes: <strong><%# Eval("CantidadComprobantes") %></strong> &nbsp;·&nbsp;
                                             Total Base Imponible: <strong>$ <%# Eval("TotalBaseTexto") %></strong> &nbsp;·&nbsp;
@@ -538,7 +541,6 @@
                                     </div>
                                     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
                                         <span class='ref-badge <%# Eval("BadgeCss") %>'><%# Eval("EstadoVisual") %></span>
-                                        <asp:Button ID="btnConsultarRet21" runat="server" Text="Consultar / Actualizar extracción" CommandName="CONSULTAR" CommandArgument='<%# Eval("AnioFiscal") %>' CssClass="ref-btn" CausesValidation="false" />
                                     </div>
                                 </div>
                                 <div class="h4-card-body">
@@ -555,7 +557,7 @@
                                     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;padding:10px 12px;background:#ffffff;border:1px solid #cbd5e1;border-radius:8px;">
                                         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
                                             <asp:Button ID="btnGenerarExcelRet21" runat="server" Text="GENERAR EXCEL DEL EJERCICIO" CommandName="GENERAR" CommandArgument='<%# Eval("AnioFiscal") %>' Enabled='<%# (bool)Eval("PuedeGenerarExcel") %>' CssClass="ref-btn ref-btn-pri" CausesValidation="false" />
-                                            <asp:HyperLink ID="hlDescargarExcelRet21" runat="server" Target="_blank" Visible='<%# (bool)Eval("TieneArchivo") %>' NavigateUrl='<%# Eval("UrlDescarga") %>' CssClass="ref-btn" Text='<%# "Descargar Excel (" + Eval("NombreArchivo") + ")" %>' />
+                                            <asp:HyperLink ID="hlDescargarExcelRet21" runat="server" Target="_blank" Visible='<%# (bool)Eval("TieneArchivo") %>' NavigateUrl='<%# Eval("UrlDescarga") %>' CssClass="ref-btn" Text='<%# "Descargar Excel (" + Server.HtmlEncode(Convert.ToString(Eval("NombreArchivo"))) + ")" %>' />
                                         </div>
                                         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
                                             <asp:FileUpload ID="fuRetEditado21" runat="server" CssClass="ref-input" style="max-width:260px;" />

@@ -528,6 +528,13 @@ namespace AspxMvc.GestionTributaria
         {
             string raiz = Server.MapPath("~/");
             var inv = CultureInfo.InvariantCulture;
+            bool consultaEnCurso = RentaRetencionesRevisionService.ConsultaEnCurso(ctx.ClienteId);
+            litEstadoConsultaRetenciones.Text = RentaRetencionesRevisionService.EstadoConsultaSri(ctx.OrdenId);
+            if (consultaEnCurso && string.IsNullOrEmpty(litEstadoConsultaRetenciones.Text))
+                litEstadoConsultaRetenciones.Text = "Hay una consulta de retenciones en curso para este cliente.";
+            btnConsultarRetencionesSri.Text = consultaEnCurso ? "Actualizar vista" : "Consultar retenciones del SRI";
+            btnConsultarRetencionesSri.CommandArgument = consultaEnCurso ? "ACTUALIZAR" : "CONSULTAR";
+            btnConsultarRetencionesSri.Enabled = ctx.Periodos.Count > 0;
             var items = ctx.Periodos.Select(anio =>
             {
                 var st = RentaRetencionesRevisionService.ObtenerEstadoEjercicio(ctx.OrdenId, ctx.VentaId, ctx.ClienteId, ctx.Ruc, anio, docs, raiz);
@@ -559,7 +566,7 @@ namespace AspxMvc.GestionTributaria
 
                 if (st.Comprobantes.Count == 0)
                 {
-                    sbTbl.Append("<tr><td colspan='8' style='text-align:center;color:#64748b;padding:12px;'>No se encontraron comprobantes de retención IR (código 1) en GTINGRESORETE ni en App_Data/SriRecibidos/" + Server.HtmlEncode(ctx.Ruc) + " para el ejercicio " + anio + ".</td></tr>");
+                    sbTbl.Append("<tr><td colspan='8' style='text-align:center;color:#64748b;padding:12px;'>No hay comprobantes de retención de Renta disponibles para el ejercicio " + anio + ".</td></tr>");
                 }
                 else
                 {
@@ -611,8 +618,8 @@ namespace AspxMvc.GestionTributaria
                     AlertasHtml = alertasHtml,
                     TablaComprobantesHtml = sbTbl.ToString(),
                     ConfirmacionInfoHtml = confInfo,
-                    PuedeConfirmar = st.PuedeConfirmar,
-                    PuedeGenerarExcel = st.PuedeGenerarExcel,
+                    PuedeConfirmar = !consultaEnCurso && st.PuedeConfirmar,
+                    PuedeGenerarExcel = !consultaEnCurso && st.PuedeGenerarExcel,
                     TieneArchivo = st.DocumentoExcel != null,
                     NombreArchivo = st.DocumentoExcel != null ? st.DocumentoExcel.NombreArchivo : string.Empty,
                     UrlDescarga = st.DocumentoExcel != null
@@ -625,6 +632,24 @@ namespace AspxMvc.GestionTributaria
             rptRetencionesTab21.DataBind();
         }
 
+        protected void btnConsultarRetencionesSri_Click(object sender, EventArgs e)
+        {
+            hfTabActiva.Value = "21";
+            try
+            {
+                var ctx = RentaEmpresasFlujoService.CargarContextoOrden(int.Parse(hfVentaId.Value, CultureInfo.InvariantCulture), UsuarioId);
+                if (btnConsultarRetencionesSri.CommandArgument == "CONSULTAR")
+                    RentaRetencionesRevisionService.IniciarConsultaSri(ctx, Server.MapPath("~/"));
+                RefrescarHojas(ctx);
+            }
+            catch (InvalidOperationException ex) { MostrarMensaje(ex.Message, true); }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceError("Inicio de consulta de retenciones SRI: {0}.", ex.GetType().Name);
+                MostrarMensaje("No fue posible iniciar o actualizar la consulta de retenciones.", true);
+            }
+        }
+
         protected void rptRetencionesTab21_ItemCommand(object source, RepeaterCommandEventArgs e)
         {
             hfTabActiva.Value = "21";
@@ -632,15 +657,17 @@ namespace AspxMvc.GestionTributaria
             {
                 var ctx = RentaEmpresasFlujoService.CargarContextoOrden(int.Parse(hfVentaId.Value, CultureInfo.InvariantCulture), UsuarioId);
                 int anio = int.Parse(Convert.ToString(e.CommandArgument), CultureInfo.InvariantCulture);
+                if (!ctx.Periodos.Contains(anio))
+                    throw new InvalidOperationException("El ejercicio seleccionado no pertenece a la orden.");
                 string raiz = Server.MapPath("~/");
 
-                if (e.CommandName == "CONSULTAR")
+                if (e.CommandName == "CONFIRMAR" || e.CommandName == "GENERAR")
                 {
-                    RentaRetencionesRevisionService.RegistrarConsultaExtraccion(ctx.OrdenId, anio, raiz);
-                    var st = RentaRetencionesRevisionService.ObtenerEstadoEjercicio(ctx.OrdenId, ctx.VentaId, ctx.ClienteId, ctx.Ruc, anio, null, raiz);
-                    MostrarMensaje("Extracción consultada para " + anio + ": " + st.CantidadComprobantes + " comprobantes IR (Total $ " + st.TotalRetenciones.ToString("N2", CultureInfo.InvariantCulture) + ").", false);
+                    if (RentaRetencionesRevisionService.ConsultaEnCurso(ctx.ClienteId))
+                        throw new InvalidOperationException("Espere a que termine la consulta al SRI y actualice la vista.");
                 }
-                else if (e.CommandName == "CONFIRMAR")
+
+                if (e.CommandName == "CONFIRMAR")
                 {
                     var conf = RentaRetencionesRevisionService.ConfirmarRetencionesEjercicio(ctx, anio, UsuarioId, UsuarioNombre, raiz);
                     MostrarMensaje("Retenciones del ejercicio " + anio + " confirmadas (" + conf.CantidadComprobantes + " comprobantes · $ " + conf.TotalRetenciones.ToString("N2", CultureInfo.InvariantCulture) + ").", false);
@@ -649,7 +676,9 @@ namespace AspxMvc.GestionTributaria
                 {
                     var matriz = AnalisisDocumentalRentaService.ObtenerMatriz(
                         AnalisisDocumentalRentaService.OrigenOrden, ctx.OrdenId, ctx.Periodos, 68);
-                    decimal? decl857 = matriz.ResumenPorAnio.TryGetValue(anio, out var rAnio) ? (decimal?)rAnio.RetencionesDeclarado : null;
+                    var fila857 = matriz.Filas.FirstOrDefault(f => f.Casillero == "857");
+                    decimal? decl857 = fila857 != null && fila857.PorAnio.TryGetValue(anio, out var celda)
+                        ? celda.ValorDeclarado : null;
                     RentaRetencionesRevisionService.GenerarExcelConfirmadoEjercicio(ctx, anio, decl857, UsuarioId, UsuarioNombre, raiz);
                     MostrarMensaje("Detalle_Retenciones_Renta_" + anio + ".xlsx generado desde la plantilla oficial y registrado en el expediente.", false);
                 }

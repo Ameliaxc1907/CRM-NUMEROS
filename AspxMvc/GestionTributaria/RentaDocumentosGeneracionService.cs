@@ -184,7 +184,30 @@ namespace AspxMvc.GestionTributaria
             var vistos = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             string rucNorm = NormalizarDigitos(rucContribuyente);
 
-            // 1. Fuente BD CRM (GTINGRESORETE - solo lectura, activos, valorRetRenta > 0)
+            // El XML tiene prioridad porque conserva todas las líneas del comprobante.
+            if (!string.IsNullOrEmpty(rucNorm))
+            {
+                string raiz = raizAplicacion ?? HostingEnvironment.MapPath("~/") ?? AppDomain.CurrentDomain.BaseDirectory;
+                string dirSri = Path.Combine(raiz, "App_Data", "SriRecibidos", rucNorm);
+                if (Directory.Exists(dirSri))
+                {
+                    foreach (string xmlPath in Directory.GetFiles(dirSri, "*.xml"))
+                    {
+                        try
+                        {
+                            var items = ExtraerRetencionesRentaDesdeXml(xmlPath, rucNorm, anioFiscal);
+                            if (items.Count > 0 && RegistrarComprobante(vistos, items[0]))
+                                lista.AddRange(items);
+                        }
+                        catch
+                        {
+                            // Ignorar XML corrupto sin afectar otros comprobantes válidos
+                        }
+                    }
+                }
+            }
+
+            // Usar registros CRM cuando no se dispone del comprobante XML completo.
             if (clienteId > 0)
             {
                 using (var cn = new SqlConnection(AnalisisDocumentalRentaService.CadenaConexion))
@@ -220,7 +243,7 @@ namespace AspxMvc.GestionTributaria
                             decimal pct = decimal.Round(rd.GetDecimal(6), 2);
                             decimal valRet = decimal.Round(rd.GetDecimal(7), 2);
 
-                            AgregarSiNoDuplicado(lista, vistos, new ComprobanteRetencionRentaDto
+                            var item = new ComprobanteRetencionRentaDto
                             {
                                 NumeroComprobante = comp,
                                 NumeroAutorizacion = aut,
@@ -230,30 +253,8 @@ namespace AspxMvc.GestionTributaria
                                 PorcentajeRetencion = pct,
                                 ValorRetenido = valRet,
                                 Origen = "GTINGRESORETE"
-                            });
-                        }
-                    }
-                }
-            }
-
-            // 2. Fuente caché XML SRI de la automatización existente (solo lectura, exclusivo codigo == "1" Renta)
-            if (!string.IsNullOrEmpty(rucNorm))
-            {
-                string raiz = raizAplicacion ?? HostingEnvironment.MapPath("~/") ?? AppDomain.CurrentDomain.BaseDirectory;
-                string dirSri = Path.Combine(raiz, "App_Data", "SriRecibidos", rucNorm);
-                if (Directory.Exists(dirSri))
-                {
-                    foreach (string xmlPath in Directory.GetFiles(dirSri, "*.xml"))
-                    {
-                        try
-                        {
-                            var items = ExtraerRetencionesRentaDesdeXml(xmlPath, rucNorm, anioFiscal);
-                            foreach (var it in items)
-                                AgregarSiNoDuplicado(lista, vistos, it);
-                        }
-                        catch
-                        {
-                            // Ignorar XML corrupto sin afectar otros comprobantes válidos
+                            };
+                            if (RegistrarComprobante(vistos, item)) lista.Add(item);
                         }
                     }
                 }
@@ -314,7 +315,7 @@ namespace AspxMvc.GestionTributaria
 
             string rucSujeto = NormalizarDigitos(Texto(infoComp, "identificacionSujetoRetenido"));
             string rucEsperado = NormalizarDigitos(rucContribuyente);
-            if (!string.IsNullOrEmpty(rucEsperado) && !string.IsNullOrEmpty(rucSujeto) && rucSujeto != rucEsperado)
+            if (!string.IsNullOrEmpty(rucEsperado) && rucSujeto != rucEsperado)
                 return res;
 
             string fechaStr = Texto(infoComp, "fechaEmision");
@@ -494,9 +495,9 @@ namespace AspxMvc.GestionTributaria
 
                 ws.Cells[rowTotalRet, 7].Formula = "SUM(G9:G" + ultimaFilaDatos + ")";
                 ws.Cells[rowTotalRet, 7].Style.Numberformat.Format = "#,##0.00";
-                ws.Cells[rowTotalDecl, 7].Value = valorDeclarado857.HasValue ? valorDeclarado857.Value : 0m;
+                ws.Cells[rowTotalDecl, 7].Value = valorDeclarado857;
                 ws.Cells[rowTotalDecl, 7].Style.Numberformat.Format = "#,##0.00";
-                ws.Cells[rowDiff, 7].Formula = "+G" + rowTotalRet + "-G" + rowTotalDecl;
+                ws.Cells[rowDiff, 7].Formula = "IF(ISNUMBER(G" + rowTotalDecl + "),G" + rowTotalRet + "-G" + rowTotalDecl + ",\"\")";
                 ws.Cells[rowDiff, 7].Style.Numberformat.Format = "#,##0.00";
 
                 if (!string.IsNullOrWhiteSpace(justificacionInicial))
@@ -514,8 +515,21 @@ namespace AspxMvc.GestionTributaria
             string usuarioNombre,
             string raizAplicacion = null)
         {
+            return GenerarYGuardarDetalleRetencionesExcel(ctx, anioFiscal,
+                ObtenerRetencionesRentaPorEjercicio(ctx.ClienteId, ctx.Ruc, anioFiscal, raizAplicacion),
+                valorDeclarado857, usuarioId, usuarioNombre, raizAplicacion);
+        }
+
+        internal static int GenerarYGuardarDetalleRetencionesExcel(
+            ContextoOrdenRentaFlujoDto ctx,
+            int anioFiscal,
+            List<ComprobanteRetencionRentaDto> retenciones,
+            decimal? valorDeclarado857,
+            int usuarioId,
+            string usuarioNombre,
+            string raizAplicacion = null)
+        {
             ExigirNoValidado(ctx.OrdenId, anioFiscal, "COMPROBANTES_RETENCION");
-            var retenciones = ObtenerRetencionesRentaPorEjercicio(ctx.ClienteId, ctx.Ruc, anioFiscal, raizAplicacion);
             byte[] bytes = GenerarDetalleRetencionesExcelBytes(
                 ctx.RazonSocial, ctx.Ruc, anioFiscal, retenciones, valorDeclarado857, null, raizAplicacion);
             decimal totalRet = retenciones.Sum(r => r.ValorRetenido);
@@ -523,7 +537,7 @@ namespace AspxMvc.GestionTributaria
             return RentaEmpresasFlujoService.GuardarDocumentoContable(
                 ctx.OrdenId, ctx.VentaId, anioFiscal, "COMPROBANTES_RETENCION", nombre, bytes,
                 totalRet > 0m ? (decimal?)totalRet : null,
-                string.Format(CultureInfo.InvariantCulture, "Detalle de retenciones IR {0} generado ({1} comprobantes).", anioFiscal, retenciones.Count),
+                string.Format(CultureInfo.InvariantCulture, "Detalle de retenciones IR {0} generado ({1} líneas de retención).", anioFiscal, retenciones.Count),
                 usuarioId, usuarioNombre, raizAplicacion);
         }
 
@@ -677,15 +691,15 @@ namespace AspxMvc.GestionTributaria
             return path;
         }
 
-        private static void AgregarSiNoDuplicado(List<ComprobanteRetencionRentaDto> lista, HashSet<string> vistos, ComprobanteRetencionRentaDto item)
+        private static bool RegistrarComprobante(HashSet<string> vistos, ComprobanteRetencionRentaDto item)
         {
             string k1 = !string.IsNullOrEmpty(item.NumeroAutorizacion) ? "AUT|" + item.NumeroAutorizacion : string.Empty;
             string k2 = "COMP|" + NormalizarDigitos(item.RucAgente) + "|" + item.NumeroComprobante;
             if ((!string.IsNullOrEmpty(k1) && vistos.Contains(k1)) || vistos.Contains(k2))
-                return;
+                return false;
             if (!string.IsNullOrEmpty(k1)) vistos.Add(k1);
             vistos.Add(k2);
-            lista.Add(item);
+            return true;
         }
 
         private static string FormatearComprobante(string serie, string num)
