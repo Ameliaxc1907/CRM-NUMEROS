@@ -8,6 +8,7 @@ using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Net.Security;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Web;
@@ -18,13 +19,20 @@ namespace AspxMvc.Clases
     {
         const string HeaderApiKey = "XApiKey";
         const string ConfigBaseUrl = "SriApiBaseUrl";
+        const string ConfigRetencionesBaseUrl = "SriRetencionesApiBaseUrl";
+        const string RetencionesBaseUrlLocal = "http://127.0.0.1:8081/";
+        const string RutaConsulta = "api/ConsultaComprobantes2/consultar";
         const string ConfigApiKey = "SriApiKey";
         const string ConfigTimeoutMinutes = "SriApiTimeoutMinutes";
 
         readonly List<Uri> _baseUris;
         readonly string _apiKey;
         readonly TimeSpan _timeout;
-        readonly JsonSerializerSettings _jsonSettings;
+        static readonly JsonSerializerSettings JsonSettings = new JsonSerializerSettings
+        {
+            MissingMemberHandling = MissingMemberHandling.Ignore,
+            NullValueHandling = NullValueHandling.Ignore
+        };
 
         internal SriComprobantesApiClient()
         {
@@ -42,11 +50,74 @@ namespace AspxMvc.Clases
 
             _apiKey = (ConfigurationManager.AppSettings[ConfigApiKey] ?? string.Empty).Trim();
             _timeout = TimeSpan.FromMinutes(timeoutMinutes);
-            _jsonSettings = new JsonSerializerSettings
+        }
+
+        internal static Uri ObtenerApiRetenciones()
+        {
+            string configurada = ConfigurationManager.AppSettings[ConfigRetencionesBaseUrl];
+            string baseUrl = string.IsNullOrWhiteSpace(configurada) ? RetencionesBaseUrlLocal : configurada.Trim();
+            if (!Uri.TryCreate(baseUrl, UriKind.Absolute, out Uri uri)
+                || !string.IsNullOrEmpty(uri.UserInfo)
+                || (uri.Scheme != Uri.UriSchemeHttps && !(uri.IsLoopback && uri.Scheme == Uri.UriSchemeHttp)))
+                throw new InvalidOperationException("Configure SriRetencionesApiBaseUrl con la dirección HTTPS o local de la automatización de IVA.");
+
+            return new Uri(uri, RutaConsulta);
+        }
+
+        internal static async Task<SriApiConsultaDiaResultado> ConsultarRetencionesPorEjercicioAsync(
+            Uri api, SriConsultaPeticion peticion, int anio, int ultimoMes, CancellationToken cancelacion)
+        {
+            string ejercicio = anio.ToString(CultureInfo.InvariantCulture);
+            string cuerpo = JsonConvert.SerializeObject(new
             {
-                MissingMemberHandling = MissingMemberHandling.Ignore,
-                NullValueHandling = NullValueHandling.Ignore
-            };
+                peticion.Usuario,
+                peticion.UsuarioAdicional,
+                peticion.Password,
+                Dia = 0,
+                Anio = ejercicio,
+                Mes = 1,
+                Comprobante = peticion.TipoComprobante,
+                XMLpdf = peticion.DescargarXml,
+                Periodos = Enumerable.Range(1, ultimoMes).Select(mes => new { Anio = ejercicio, Mes = mes })
+            });
+
+            var resultado = new SriApiConsultaDiaResultado { Comprobantes = new List<SriComprobante>() };
+            using (var handler = new HttpClientHandler { AllowAutoRedirect = false, UseProxy = !api.IsLoopback })
+            using (var client = new HttpClient(handler) { Timeout = TimeSpan.FromHours(1) })
+            using (var request = new HttpRequestMessage(HttpMethod.Post, api))
+            {
+                request.Content = new StringContent(cuerpo, Encoding.UTF8, "application/json");
+                AplicarApiKey(request, (ConfigurationManager.AppSettings[ConfigApiKey] ?? string.Empty).Trim());
+                using (var response = await client.SendAsync(request, cancelacion).ConfigureAwait(false))
+                {
+                    resultado.CodigoEstadoHttp = (int)response.StatusCode;
+                    string body = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+                    if (!response.IsSuccessStatusCode)
+                    {
+                        resultado.EsErrorCredenciales = EsErrorCredenciales(ExtraerMensajeRespuesta(body, response.StatusCode), response.StatusCode);
+                        resultado.RequiereVerificacionManual = response.StatusCode == HttpStatusCode.Conflict;
+                        return resultado;
+                    }
+
+                    var json = JObject.Parse(body);
+                    string estado = (string)json.GetValue("mensaje", StringComparison.OrdinalIgnoreCase);
+                    JToken lista = json.GetValue("listaComprobantes", StringComparison.OrdinalIgnoreCase);
+                    resultado.EsErrorCredenciales = EsErrorCredenciales(estado, response.StatusCode);
+                    resultado.RequiereVerificacionManual = (estado ?? string.Empty).IndexOf("captcha", StringComparison.OrdinalIgnoreCase) >= 0;
+                    resultado.Exitoso = string.IsNullOrWhiteSpace(estado)
+                        || estado.StartsWith("Proceso completo", StringComparison.OrdinalIgnoreCase)
+                        || EsRespuestaSinDatos(estado, response.StatusCode);
+                    resultado.Exitoso = resultado.Exitoso && (lista is JArray || EsRespuestaSinDatos(estado, response.StatusCode));
+                    resultado.RUC = (string)json.GetValue("ruc", StringComparison.OrdinalIgnoreCase);
+
+                    if (lista is JArray)
+                    {
+                        var items = lista.ToObject<List<SriApiComprobanteDto>>(JsonSerializer.Create(JsonSettings));
+                        resultado.Comprobantes.AddRange(items.Select(MapearComprobante).Where(item => item != null));
+                    }
+                }
+            }
+            return resultado;
         }
 
         static List<Uri> ObtenerBaseUris(string baseUrlConfigurada)
@@ -113,7 +184,7 @@ namespace AspxMvc.Clases
                         using (HttpClient client = CrearHttpClient())
                         using (HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Get, requestUri))
                         {
-                            AplicarApiKey(request);
+                            AplicarApiKey(request, _apiKey);
                             HttpResponseMessage response = await client.SendAsync(request, cancelacion).ConfigureAwait(false);
                             string body = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
 
@@ -139,7 +210,7 @@ namespace AspxMvc.Clases
                                 return resultado;
                             }
 
-                            SriApiUsuarioDto dto = JsonConvert.DeserializeObject<SriApiUsuarioDto>(body, _jsonSettings);
+                            SriApiUsuarioDto dto = JsonConvert.DeserializeObject<SriApiUsuarioDto>(body, JsonSettings);
                             if (dto == null)
                             {
                                 resultado.Mensaje = "JSON invalido o vacio.";
@@ -490,7 +561,7 @@ namespace AspxMvc.Clases
 
         Uri ConstruirUriConsulta(Uri baseUri, string usuario, string usuarioAdicional, string password, int anio, int mes, int dia, int comprobante, bool xmlpdf)
         {
-            UriBuilder builder = new UriBuilder(new Uri(baseUri, "api/ConsultaComprobantes2/consultar"));
+            UriBuilder builder = new UriBuilder(new Uri(baseUri, RutaConsulta));
             var query = HttpUtility.ParseQueryString(string.Empty);
             query["usuario"] = (usuario ?? string.Empty).Trim();
             if (!string.IsNullOrWhiteSpace(usuarioAdicional))
@@ -505,16 +576,16 @@ namespace AspxMvc.Clases
             return builder.Uri;
         }
 
-        void AplicarApiKey(HttpRequestMessage request)
+        static void AplicarApiKey(HttpRequestMessage request, string apiKey)
         {
-            if (request == null || string.IsNullOrWhiteSpace(_apiKey))
+            if (request == null || string.IsNullOrWhiteSpace(apiKey))
                 return;
 
             request.Headers.Remove(HeaderApiKey);
-            request.Headers.TryAddWithoutValidation(HeaderApiKey, _apiKey);
+            request.Headers.TryAddWithoutValidation(HeaderApiKey, apiKey);
         }
 
-        SriComprobante MapearComprobante(SriApiComprobanteDto dto)
+        static SriComprobante MapearComprobante(SriApiComprobanteDto dto)
         {
             if (dto == null)
                 return null;

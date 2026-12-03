@@ -1,15 +1,17 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
-using System.Configuration;
 using System.Data;
 using System.Data.SqlClient;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Net;
+using System.Net.Http;
 using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
+using System.Threading.Tasks;
 using System.Web;
 using System.Web.Hosting;
 using AspxMvc.Clases;
@@ -98,9 +100,7 @@ namespace AspxMvc.GestionTributaria
                 throw new InvalidOperationException("La orden no tiene ejercicios fiscales para consultar.");
             if (!ConsultaIdentificacionService.EsRucValido(ctx.Ruc))
                 throw new InvalidOperationException("El cliente debe tener un RUC válido para consultar retenciones.");
-            if (!Uri.TryCreate(ConfigurationManager.AppSettings["SriApiBaseUrl"], UriKind.Absolute, out Uri api)
-                || (api.Scheme != Uri.UriSchemeHttps && !(api.IsLoopback && api.Scheme == Uri.UriSchemeHttp)))
-                throw new InvalidOperationException("Configure la automatización del SRI con una dirección HTTPS o local.");
+            Uri api = SriComprobantesApiClient.ObtenerApiRetenciones();
 
             if (!ConsultasActivas.TryAdd(ctx.ClienteId, 0))
                 return;
@@ -111,7 +111,7 @@ namespace AspxMvc.GestionTributaria
             {
                 var peticion = ObtenerPeticionSri(ctx.ClienteId, ctx.Ruc);
                 HttpRuntime.Cache.Insert(claveEstado, "Iniciando la consulta al SRI…");
-                HostingEnvironment.QueueBackgroundWorkItem(token => ConsultarEjerciciosSri(ctx, peticion, raiz, claveEstado, token));
+                HostingEnvironment.QueueBackgroundWorkItem(token => ConsultarEjerciciosSri(ctx, api, peticion, raiz, claveEstado, token));
                 encolada = true;
             }
             finally
@@ -158,35 +158,32 @@ namespace AspxMvc.GestionTributaria
             throw new InvalidOperationException("El cliente no tiene credenciales del SRI completas en su ficha.");
         }
 
-        private static void ConsultarEjerciciosSri(ContextoOrdenRentaFlujoDto ctx, SriConsultaPeticion peticion,
+        private static async Task ConsultarEjerciciosSri(ContextoOrdenRentaFlujoDto ctx, Uri api, SriConsultaPeticion peticion,
             string raiz, string claveEstado, CancellationToken cancelacion)
         {
             var resultados = new List<string>();
             try
             {
+                DateTime hoy = DateTime.Today;
                 foreach (int anio in ctx.Periodos.Distinct().OrderByDescending(a => a))
                 {
                     cancelacion.ThrowIfCancellationRequested();
-                    string avances = resultados.Count == 0 ? string.Empty : string.Join(" · ", resultados) + " · ";
-                    peticion.Fecha = new DateTime(anio, 1, 1);
-                    peticion.FechaHasta = new DateTime(anio, 12, 31);
-                    var respuesta = SriComprobantesClient.ConsultarRecibidos(peticion, cancelacion,
-                        fecha => HttpRuntime.Cache.Insert(claveEstado, avances + "Consultando el SRI: "
-                            + fecha.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture) + "…"),
-                        detenerSiServicioNoDisponible: true);
-                    var resumen = respuesta.ResumenConsulta;
-                    if (resumen == null || resumen.TotalDiasConsultados == 0)
+                    if (anio > hoy.Year)
                     {
-                        resultados.Add(anio + ": no se pudo consultar el ejercicio.");
+                        resultados.Add(anio + ": el ejercicio aún no comienza.");
                         continue;
                     }
-
-                    if (resumen.CredencialesRechazadas)
+                    string avances = resultados.Count == 0 ? string.Empty : string.Join(" · ", resultados) + " · ";
+                    HttpRuntime.Cache.Insert(claveEstado, avances + "Consultando retenciones del ejercicio " + anio + "…");
+                    int ultimoMes = anio == hoy.Year ? hoy.Month : 12;
+                    var respuesta = await SriComprobantesApiClient.ConsultarRetencionesPorEjercicioAsync(api, peticion, anio, ultimoMes, cancelacion)
+                        .ConfigureAwait(false);
+                    if (respuesta.EsErrorCredenciales)
                     {
                         resultados.Add(anio + ": el SRI rechazó las credenciales. Se detuvo la consulta.");
                         break;
                     }
-                    if (resumen.RequiereVerificacionManual)
+                    if (respuesta.RequiereVerificacionManual)
                     {
                         resultados.Add(anio + ": el portal del SRI requiere completar una verificación manual. La búsqueda se detuvo.");
                         break;
@@ -197,27 +194,34 @@ namespace AspxMvc.GestionTributaria
                         break;
                     }
 
-                    int documentos = ConsolidarXmlRetenciones(respuesta.listaComprobantes, peticion.Usuario, ctx.Ruc, anio, out int sinXml);
-
-                    if (resumen.ServicioNoDisponible)
+                    int documentos = ConsolidarXmlRetenciones(respuesta.Comprobantes, ctx.Ruc, anio, out int sinXml);
+                    if (!respuesta.Exitoso)
                     {
-                        resultados.Add(anio + (resumen.PortalSinRespuesta
-                            ? ": la automatización está activa, pero el portal del SRI no respondió a tiempo."
-                            : ": la automatización no pudo completar la consulta al SRI. La búsqueda se detuvo."));
+                        resultados.Add(anio + (respuesta.CodigoEstadoHttp == (int)HttpStatusCode.GatewayTimeout
+                            ? ": el portal del SRI no respondió a tiempo."
+                            : ": la automatización de IVA no completó la consulta.")
+                            + (documentos > 0 ? " Se guardaron " + documentos + " comprobante(s) de Renta." : string.Empty));
                         break;
                     }
 
-                    if (resumen.DiasConError == 0 && sinXml == 0)
+                    if (sinXml == 0)
                         RegistrarConsultaExtraccion(ctx.OrdenId, anio, raiz);
 
                     resultados.Add(anio + ": " + documentos + " comprobante(s) de Renta en XML"
-                        + (resumen.DiasConError > 0 ? " · " + resumen.DiasConError + " día(s) sin consultar" : string.Empty)
-                        + (sinXml > 0 ? " · " + sinXml + " comprobante(s) sin XML legible" : string.Empty) + ".");
+                        + (sinXml > 0 ? " · " + sinXml + " comprobante(s) sin XML accesible desde el servidor" : string.Empty) + ".");
                 }
             }
             catch (OperationCanceledException) when (cancelacion.IsCancellationRequested)
             {
                 resultados.Add("Consulta interrumpida. Vuelva a consultar las retenciones.");
+            }
+            catch (OperationCanceledException)
+            {
+                resultados.Add("La automatización de IVA agotó el tiempo de espera. Los archivos ya descargados quedan disponibles.");
+            }
+            catch (HttpRequestException)
+            {
+                resultados.Add("No se pudo conectar con la automatización de IVA configurada en el servidor.");
             }
             catch (Exception ex)
             {
@@ -231,35 +235,47 @@ namespace AspxMvc.GestionTributaria
             }
         }
 
-        private static int ConsolidarXmlRetenciones(IEnumerable<SriComprobante> comprobantes, string usuario, string ruc, int anio, out int sinXml)
+        private static int ConsolidarXmlRetenciones(IEnumerable<SriComprobante> comprobantes, string ruc, int anio, out int sinXml)
         {
-            string origen = SriComprobantesXmlCache.ObtenerDirectorioTrabajo(usuario);
             string destino = SriComprobantesXmlCache.ObtenerDirectorioTrabajo(ruc);
             int cantidad = 0;
             sinXml = 0;
+            var autorizaciones = new HashSet<string>(StringComparer.Ordinal);
             foreach (var comprobante in comprobantes)
             {
-                string nombre = Path.GetFileName(comprobante.XmlLink ?? string.Empty);
-                string archivo = Path.Combine(origen, nombre);
-                if (!string.Equals(Path.GetExtension(nombre), ".xml", StringComparison.OrdinalIgnoreCase) || !File.Exists(archivo))
+                string autorizacion = comprobante.NumeroAutorizacion;
+                if (string.IsNullOrEmpty(autorizacion) || autorizacion.Length != 49 || autorizacion.Any(c => c < '0' || c > '9')
+                    || !Uri.TryCreate(comprobante.XmlLink, UriKind.Absolute, out Uri referencia) || !referencia.IsFile || referencia.IsUnc
+                    || !string.Equals(Path.GetFileName(referencia.LocalPath), autorizacion + ".xml", StringComparison.OrdinalIgnoreCase))
                 {
                     sinXml++;
                     continue;
                 }
 
-                List<ComprobanteRetencionRentaDto> filas;
-                try { filas = RentaDocumentosGeneracionService.ExtraerRetencionesRentaDesdeXml(archivo, ruc, anio); }
-                catch (System.Xml.XmlException) { sinXml++; continue; }
-                if (filas.Count == 0)
+                if (autorizaciones.Contains(autorizacion))
                     continue;
 
-                string copia = Path.Combine(destino, nombre);
-                if (!File.Exists(copia))
+                string archivo = referencia.LocalPath;
+                try
                 {
-                    try { File.Copy(archivo, copia); }
-                    catch (IOException) when (File.Exists(copia)) { }
+                    var filas = RentaDocumentosGeneracionService.ExtraerRetencionesRentaDesdeXmlContenido(
+                        File.ReadAllText(archivo), autorizacion, ruc, anio);
+                    if (filas.Count == 0)
+                        continue;
+
+                    string copia = Path.Combine(destino, autorizacion + ".xml");
+                    if (!File.Exists(copia))
+                    {
+                        try { File.Copy(archivo, copia); }
+                        catch (IOException) when (File.Exists(copia)) { }
+                    }
+                    autorizaciones.Add(autorizacion);
+                    cantidad++;
                 }
-                cantidad++;
+                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is System.Xml.XmlException)
+                {
+                    sinXml++;
+                }
             }
             return cantidad;
         }
