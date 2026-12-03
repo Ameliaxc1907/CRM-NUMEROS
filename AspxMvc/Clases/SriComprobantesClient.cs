@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using System.Web;
 
 namespace AspxMvc.Clases
@@ -12,6 +13,11 @@ namespace AspxMvc.Clases
         public const string SessionResultadosKey = "SriConsultaResultadosInicio";
         public const string SessionPrefillKey = "SriDocumentoPrefill";
         public static SriConsultaRespuesta ConsultarRecibidos(SriConsultaPeticion peticion)
+        {
+            return ConsultarRecibidos(peticion, CancellationToken.None);
+        }
+
+        internal static SriConsultaRespuesta ConsultarRecibidos(SriConsultaPeticion peticion, CancellationToken cancelacion)
         {
             DateTime fechaInicial;
             DateTime fechaFinal;
@@ -50,6 +56,7 @@ namespace AspxMvc.Clases
             {
                 foreach (var mes in ObtenerMesesEnRango(fechaInicial, fechaFinal))
                 {
+                    cancelacion.ThrowIfCancellationRequested();
                     SriApiConsultaMesResultado respuestaMes;
                     try
                     {
@@ -61,9 +68,10 @@ namespace AspxMvc.Clases
                             mes.Value,
                             peticion.TipoComprobante,
                             peticion.DescargarXml,
-                            peticion.DescargarPdf).GetAwaiter().GetResult();
+                            peticion.DescargarPdf,
+                            cancelacion).GetAwaiter().GetResult();
                     }
-                    catch (Exception ex)
+                    catch (Exception ex) when (!cancelacion.IsCancellationRequested)
                     {
                         RegistrarLogSri("Error consultando " + mes.Value.ToString("00", CultureInfo.InvariantCulture) + "/" + mes.Key.ToString(CultureInfo.InvariantCulture), ex);
                         errores.Add(mes.Value.ToString("00", CultureInfo.InvariantCulture) + "/" + mes.Key.ToString(CultureInfo.InvariantCulture) + ": " + ex.Message);
@@ -83,7 +91,10 @@ namespace AspxMvc.Clases
                         errores.Add(mes.Value.ToString("00", CultureInfo.InvariantCulture) + "/" + mes.Key.ToString(CultureInfo.InvariantCulture) + ": " + respuestaMes.Mensaje);
 
                     if (respuestaMes.DetenerPorCredenciales)
+                    {
+                        resumen.CredencialesRechazadas = true;
                         break;
+                    }
                 }
             }
 
@@ -273,6 +284,8 @@ namespace AspxMvc.Clases
                 try
                 {
                     string origen = (comprobante == null ? string.Empty : comprobante.XmlLink) ?? string.Empty;
+                    if (Uri.TryCreate(origen, UriKind.Absolute, out Uri referencia) && referencia.IsFile)
+                        origen = referencia.LocalPath;
                     if (string.IsNullOrWhiteSpace(origen) || !File.Exists(origen) || !origen.EndsWith(".xml", StringComparison.OrdinalIgnoreCase))
                         continue;
 
@@ -801,6 +814,7 @@ namespace AspxMvc.Clases
     [Serializable]
     public class SriConsultaResumen
     {
+        public bool CredencialesRechazadas { get; set; }
         public int TotalDiasConsultados { get; set; }
         public int DiasExitosos { get; set; }
         public int DiasSinDatos { get; set; }

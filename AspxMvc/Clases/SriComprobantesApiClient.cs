@@ -8,6 +8,7 @@ using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Net.Security;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Web;
 
@@ -92,7 +93,8 @@ namespace AspxMvc.Clases
             int mes,
             int dia,
             int comprobante,
-            bool xmlpdf)
+            bool xmlpdf,
+            CancellationToken cancelacion)
         {
             SriApiConsultaDiaResultado resultado = new SriApiConsultaDiaResultado
             {
@@ -112,7 +114,7 @@ namespace AspxMvc.Clases
                         using (HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Get, requestUri))
                         {
                             AplicarApiKey(request);
-                            HttpResponseMessage response = await client.SendAsync(request).ConfigureAwait(false);
+                            HttpResponseMessage response = await client.SendAsync(request, cancelacion).ConfigureAwait(false);
                             string body = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
 
                             resultado.CodigoEstadoHttp = (int)response.StatusCode;
@@ -161,7 +163,7 @@ namespace AspxMvc.Clases
                     {
                         erroresTransporte.Add(string.IsNullOrWhiteSpace(ex.Message) ? "No fue posible conectar con la API del SRI." : ex.Message);
                     }
-                    catch (TaskCanceledException ex)
+                    catch (TaskCanceledException ex) when (!cancelacion.IsCancellationRequested)
                     {
                         erroresTransporte.Add("Timeout al consultar la API del SRI.");
                         resultado.Excepcion = ex;
@@ -171,7 +173,7 @@ namespace AspxMvc.Clases
                 resultado.Mensaje = erroresTransporte.FirstOrDefault() ?? "No fue posible conectar con la API del SRI.";
                 return resultado;
             }
-            catch (TaskCanceledException ex)
+            catch (TaskCanceledException ex) when (!cancelacion.IsCancellationRequested)
             {
                 resultado.Mensaje = "Timeout al consultar la API del SRI.";
                 resultado.Excepcion = ex;
@@ -183,7 +185,7 @@ namespace AspxMvc.Clases
                 resultado.Excepcion = ex;
                 return resultado;
             }
-            catch (Exception ex)
+            catch (Exception ex) when (!cancelacion.IsCancellationRequested)
             {
                 resultado.Mensaje = string.IsNullOrWhiteSpace(ex.Message) ? "Error al consultar la API del SRI." : ex.Message;
                 resultado.Excepcion = ex;
@@ -199,7 +201,8 @@ namespace AspxMvc.Clases
             int mes,
             int comprobante,
             bool descargarXml,
-            bool descargarPdf)
+            bool descargarPdf,
+            CancellationToken cancelacion)
         {
             SriApiConsultaMesResultado resultado = new SriApiConsultaMesResultado
             {
@@ -241,7 +244,8 @@ namespace AspxMvc.Clases
                     mes,
                     comprobante,
                     true,
-                    ultimoDia).ConfigureAwait(false);
+                    ultimoDia,
+                    cancelacion).ConfigureAwait(false);
                 if (detener)
                     return FinalizarResultadoMensual(resultado, acumulados, estadosPorDia);
             }
@@ -259,7 +263,8 @@ namespace AspxMvc.Clases
                     mes,
                     comprobante,
                     false,
-                    ultimoDia).ConfigureAwait(false);
+                    ultimoDia,
+                    cancelacion).ConfigureAwait(false);
                 if (detener)
                     return FinalizarResultadoMensual(resultado, acumulados, estadosPorDia);
             }
@@ -278,10 +283,12 @@ namespace AspxMvc.Clases
             int mes,
             int comprobante,
             bool xmlpdf,
-            int ultimoDia)
+            int ultimoDia,
+            CancellationToken cancelacion)
         {
             for (int dia = 1; dia <= ultimoDia; dia++)
             {
+                cancelacion.ThrowIfCancellationRequested();
                 SriApiConsultaDiaResultado respuestaDia = await ConsultarDiaAsync(
                     usuario,
                     usuarioAdicional,
@@ -290,7 +297,8 @@ namespace AspxMvc.Clases
                     mes,
                     dia,
                     comprobante,
-                    xmlpdf).ConfigureAwait(false);
+                    xmlpdf,
+                    cancelacion).ConfigureAwait(false);
 
                 SriApiEstadoDia estadoDia;
                 if (!estadosPorDia.TryGetValue(dia, out estadoDia))
