@@ -1,0 +1,20 @@
+﻿{
+  "OrdenId": 1001078,
+  "VentaId": 4389,
+  "ClienteId": 5392,
+  "ServicioId": 68,
+  "AnioFiscal": 2025,
+  "UsuarioId": 54,
+  "UsuarioNombre": "admin",
+  "FechaConfirmacionUtc": "2026-12-03T15:27:41.028167Z",
+  "CantidadComprobantes": 4,
+  "TotalBaseImponible": 415000.00,
+  "TotalRetenciones": 8900.00,
+  "HuellaComprobantes": "90ac09836cf7e1e2f63649e6a8c93ead3eae3d30c0be88f64dc1d2078638d1c4",
+  "RegistrosIds": [
+    "1802202507179001122300120010010000020010000000414",
+    "2505202507099123456700120010010000020020000000515",
+    "1408202507179088899900120010010000020030000000616",
+    "3010202507099200011100120010010000020040000000717"
+  ]
+}
