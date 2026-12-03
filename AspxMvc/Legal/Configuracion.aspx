@@ -373,8 +373,16 @@
         </div>
 
         <div class="resp-card" style="margin-top:18px;">
-            <div class="resp-card-header">
-                <h2>Auditoría de seguridad (últimos 25 eventos)</h2>
+            <div class="resp-card-header" style="flex-wrap:wrap;gap:10px;">
+                <h2>Auditoría de seguridad</h2>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                    <input type="search" id="audQ" placeholder="Usuario, detalle o entidad..." style="padding:6px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:12.5px;" />
+                    <input type="text" id="audAccion" placeholder="Acción (ej. EXPORTAR, OAUTH)" style="padding:6px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:12.5px;width:170px;" />
+                    <input type="date" id="audDesde" title="Desde" style="padding:5px 8px;border:1px solid #cbd5e1;border-radius:8px;font-size:12.5px;" />
+                    <input type="date" id="audHasta" title="Hasta" style="padding:5px 8px;border:1px solid #cbd5e1;border-radius:8px;font-size:12.5px;" />
+                    <span role="button" tabindex="0" class="btn-save-legal" style="padding:6px 12px;font-size:12.5px;cursor:pointer;" onclick="filtrarAuditoriaLegal()">Filtrar</span>
+                    <span role="button" tabindex="0" class="btn-cancel-legal" style="padding:6px 12px;font-size:12.5px;cursor:pointer;" onclick="exportarAuditoriaCsv()">⬇ CSV</span>
+                </div>
             </div>
             <table class="resp-table">
                 <thead>
@@ -387,11 +395,57 @@
                         <th>IP</th>
                     </tr>
                 </thead>
-                <tbody>
+                <tbody id="tbodyAuditoriaLegal">
                     <%= HtmlFilasAuditoria %>
                 </tbody>
             </table>
         </div>
+        <script>
+            function escAudHtml(s) {
+                return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+            }
+            function construirParamsAuditoria() {
+                var p = new URLSearchParams();
+                var q = (document.getElementById('audQ').value || '').trim();
+                var acc = (document.getElementById('audAccion').value || '').trim();
+                var d1 = document.getElementById('audDesde').value || '';
+                var d2 = document.getElementById('audHasta').value || '';
+                if (q) p.set('q', q);
+                if (acc) p.set('accion', acc);
+                if (d1) p.set('desde', d1);
+                if (d2) p.set('hasta', d2);
+                return p.toString();
+            }
+            function filtrarAuditoriaLegal() {
+                var tb = document.getElementById('tbodyAuditoriaLegal');
+                if (!tb) return;
+                tb.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#64748b;padding:12px;">Consultando auditoría...</td></tr>';
+                var qs = construirParamsAuditoria();
+                fetch('TransversalOperacion.ashx?op=auditoria' + (qs ? ('&' + qs) : ''), { credentials: 'same-origin' })
+                    .then(function (r) { return r.json(); })
+                    .then(function (res) {
+                        if (!res || !res.success) {
+                            tb.innerHTML = '<tr><td colspan="6" style="color:#dc2626;">No se pudo consultar la auditoría.</td></tr>';
+                            return;
+                        }
+                        var rows = res.registros || [];
+                        if (!rows.length) {
+                            tb.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#64748b;padding:14px;">Sin eventos para los filtros aplicados.</td></tr>';
+                            return;
+                        }
+                        tb.innerHTML = rows.map(function (x) {
+                            return '<tr><td>' + escAudHtml(x.fecha) + '</td><td><strong>' + escAudHtml(x.usuario) + '</strong></td>' +
+                                '<td><span style="font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:999px;background:#eff6ff;color:#1d4ed8;">' + escAudHtml(x.accion) + '</span></td>' +
+                                '<td>' + escAudHtml(x.entidad) + (x.registroId ? (' #' + x.registroId) : '') + '</td>' +
+                                '<td>' + escAudHtml(x.detalle) + '</td><td>' + escAudHtml(x.ip) + '</td></tr>';
+                        }).join('');
+                    });
+            }
+            function exportarAuditoriaCsv() {
+                var qs = construirParamsAuditoria();
+                window.location.href = 'TransversalOperacion.ashx?op=auditoria_csv' + (qs ? ('&' + qs) : '');
+            }
+        </script>
     </div>
 
     <div id="modalResp" class="resp-modal-backdrop" onclick="if(event.target===this){cerrarModalResp();}else{var cs=document.getElementById('cselectRespCargo');if(cs&&!cs.contains(event.target))cs.classList.remove('open');}">

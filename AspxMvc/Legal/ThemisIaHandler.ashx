@@ -10,7 +10,7 @@ using System.Web.Script.Serialization;
 using System.Web.SessionState;
 using AspxMvc.Legal.Datos;
 
-public class ThemisIaHandler : IHttpHandler, IRequiresSessionState
+public class ThemisIaHandler : IHttpHandler, IReadOnlySessionState
 {
     private static readonly string CadenaConexionLegal =
         @"Data Source=68.178.204.190;Initial Catalog=SistemaJuridicoLocal;User ID=numericasoft;Password=NumericaEcuador2026$;Connect Timeout=15;";
@@ -42,6 +42,48 @@ public class ThemisIaHandler : IHttpHandler, IRequiresSessionState
                 if (op == "catalogos")
                 {
                     context.Response.Write(js.Serialize(ObtenerCatalogos(con)));
+                    return;
+                }
+
+                if (op == "estado_pendiente")
+                {
+                    string chatId = (context.Request["chatId"] ?? "").Trim();
+                    int ultimoId = ParseInt(context.Request["ultimoId"]);
+                    using (var cmdP = new SqlCommand(@"
+                        SELECT TOP 1 AnalisisId, ISNULL(TituloContexto,''), RespuestaJson, ISNULL(ChatId,'')
+                        FROM dbo.Legal_IaAnalisis
+                        WHERE AnalisisId > @UltimoId AND (@ChatId = '' OR ChatId = @ChatId)
+                        ORDER BY AnalisisId DESC", con))
+                    {
+                        cmdP.Parameters.AddWithValue("@UltimoId", ultimoId);
+                        cmdP.Parameters.AddWithValue("@ChatId", chatId);
+                        using (var rp = cmdP.ExecuteReader())
+                        {
+                            if (rp.Read())
+                            {
+                                string preview = "";
+                                try
+                                {
+                                    var obj = js.DeserializeObject(rp.GetString(2)) as Dictionary<string, object>;
+                                    if (obj != null && obj.ContainsKey("resumenEjecutivo"))
+                                        preview = Convert.ToString(obj["resumenEjecutivo"] ?? "").Trim();
+                                }
+                                catch { }
+                                if (preview.Length > 110) preview = preview.Substring(0, 110) + "…";
+                                context.Response.Write(js.Serialize(new
+                                {
+                                    success = true,
+                                    listo = true,
+                                    analisisId = rp.GetInt32(0),
+                                    titulo = rp.GetString(1),
+                                    resumenPreview = preview,
+                                    chatId = rp.GetString(3)
+                                }));
+                                return;
+                            }
+                        }
+                    }
+                    context.Response.Write(js.Serialize(new { success = true, listo = false }));
                     return;
                 }
 
@@ -491,6 +533,64 @@ public class ThemisIaHandler : IHttpHandler, IRequiresSessionState
                         return;
                     }
 
+                    if (tipo == "SINCRONIZAR_NOTION")
+                    {
+                        if (string.IsNullOrEmpty(codigo)) throw new InvalidOperationException("Código de expediente, tarea o evento obligatorio.");
+                        string codUp = codigo.ToUpperInvariant();
+                        if (codUp.StartsWith("EXP-"))
+                        {
+                            using (var cmd = new SqlCommand("SELECT TOP 1 ExpedienteId, CodigoIdentificador, Titulo, ISNULL(Estado,'ACTIVO'), ISNULL(AbogadaResponsable,''), FechaCierre FROM dbo.LegalExpedientes WHERE UPPER(CodigoIdentificador)=@C", con))
+                            {
+                                cmd.Parameters.AddWithValue("@C", codUp);
+                                using (var r = cmd.ExecuteReader())
+                                {
+                                    if (!r.Read()) throw new InvalidOperationException("No se encontró el expediente " + codigo);
+                                    NotionSyncService.SincronizarAsuntoAsync(r.GetInt32(0), r.GetString(1), r.GetString(2), r.GetString(3), r.GetString(4), r.IsDBNull(5) ? (DateTime?)null : r.GetDateTime(5));
+                                }
+                            }
+                            RegistrarAuditoria(con, context, usuario, "IA_SYNC_NOTION", "LegalExpedientes", 0, codUp);
+                            context.Response.Write(js.Serialize(new { success = true, mensaje = "Expediente " + codUp + " enviado a Notion." }));
+                            return;
+                        }
+                        if (codUp.StartsWith("TR-"))
+                        {
+                            int tId = 0;
+                            var mT = System.Text.RegularExpressions.Regex.Match(codUp, @"\d+");
+                            if (mT.Success) int.TryParse(mT.Value, out tId);
+                            using (var cmd = new SqlCommand("SELECT t.TareaId, ISNULL(e.CodigoIdentificador,''), t.Titulo, ISNULL(t.Estado,'PENDIENTE'), ISNULL(t.Responsable,''), t.FechaLimite FROM dbo.LegalTareas t LEFT JOIN dbo.LegalExpedientes e ON e.ExpedienteId=t.ExpedienteId WHERE t.TareaId=@Id", con))
+                            {
+                                cmd.Parameters.AddWithValue("@Id", tId);
+                                using (var r = cmd.ExecuteReader())
+                                {
+                                    if (!r.Read()) throw new InvalidOperationException("No se encontró la tarea " + codigo);
+                                    NotionSyncService.SincronizarTareaAsync(r.GetInt32(0), r.GetString(1), r.GetString(2), r.GetString(3), r.GetString(4), r.IsDBNull(5) ? (DateTime?)null : r.GetDateTime(5));
+                                }
+                            }
+                            RegistrarAuditoria(con, context, usuario, "IA_SYNC_NOTION", "LegalTareas", tId, codUp);
+                            context.Response.Write(js.Serialize(new { success = true, mensaje = "Tarea " + codUp + " enviada a Notion." }));
+                            return;
+                        }
+                        if (codUp.StartsWith("EV-"))
+                        {
+                            int evId = 0;
+                            var mE = System.Text.RegularExpressions.Regex.Match(codUp, @"\d+");
+                            if (mE.Success) int.TryParse(mE.Value, out evId);
+                            using (var cmd = new SqlCommand("SELECT IdEvento, ISNULL(TipoActuacion,'REUNION'), ISNULL(CodigoExpediente,''), Titulo, ISNULL(EstadoEvento,'PENDIENTE'), FechaEvento, ISNULL(HoraInicioTexto,''), ISNULL(EnlaceODireccion,'') FROM dbo.Legal_CalendarioEventos WHERE IdEvento=@Id", con))
+                            {
+                                cmd.Parameters.AddWithValue("@Id", evId);
+                                using (var r = cmd.ExecuteReader())
+                                {
+                                    if (!r.Read()) throw new InvalidOperationException("No se encontró el evento " + codigo);
+                                    NotionSyncService.SincronizarEventoAsync(r.GetInt32(0), r.GetString(1), r.GetString(2), r.GetString(3), r.GetString(4), "", r.GetDateTime(5), r.GetString(6), r.GetString(7));
+                                }
+                            }
+                            RegistrarAuditoria(con, context, usuario, "IA_SYNC_NOTION", "Legal_CalendarioEventos", evId, codUp);
+                            context.Response.Write(js.Serialize(new { success = true, mensaje = "Evento " + codUp + " enviado a Notion." }));
+                            return;
+                        }
+                        throw new InvalidOperationException("Solo puedes sincronizar con Notion expedientes (EXP-), tareas (TR-) o eventos (EV-).");
+                    }
+
                     throw new InvalidOperationException("Acción no permitida por seguridad (" + tipo + ").");
                 }
 
@@ -535,6 +635,16 @@ public class ThemisIaHandler : IHttpHandler, IRequiresSessionState
                     string tituloContexto = "Consulta Themis IA";
                     var sbCtx = new StringBuilder();
                     AgregarResumenGlobalLegal(con, sbCtx);
+
+                    if (!string.IsNullOrWhiteSpace(instruccion) && instruccion.ToLowerInvariant().Contains("notion"))
+                    {
+                        try
+                        {
+                            var tNot = NotionSyncService.ObtenerResumenNotionParaIaAsync();
+                            if (tNot.Wait(3500)) sbCtx.AppendLine(tNot.Result);
+                        }
+                        catch { }
+                    }
 
                     if (expId > 0)
                         AgregarContextoExpediente(con, expId, sbCtx, ref tituloContexto);
@@ -911,6 +1021,20 @@ public class ThemisIaHandler : IHttpHandler, IRequiresSessionState
             sb.AppendLine("Próximos eventos:");
             while (rev.Read())
                 sb.AppendLine("- [EV-" + rev.GetInt32(0) + "] " + rev.GetString(1) + " (" + rev.GetString(2) + " · " + rev.GetDateTime(3).ToString("yyyy-MM-dd") + " " + rev.GetString(4) + ")");
+        }
+        using (var cmdR = new SqlCommand("SELECT TOP 20 Nombre, ISNULL(Cargo,'') FROM dbo.LegalResponsables WHERE ISNULL(Activo,1)=1 ORDER BY Nombre", con))
+        using (var rr = cmdR.ExecuteReader())
+        {
+            var lstR = new List<string>();
+            while (rr.Read()) lstR.Add(rr.GetString(0) + (string.IsNullOrEmpty(rr.GetString(1)) ? "" : " (" + rr.GetString(1) + ")"));
+            if (lstR.Count > 0) sb.AppendLine("Abogadas/Responsables disponibles: " + string.Join(", ", lstR));
+        }
+        using (var cmdCl = new SqlCommand("SELECT TOP 20 NombreRazonSocial, ISNULL(TipoCliente,'') FROM dbo.LegalClientes WHERE ISNULL(Activo,1)=1 ORDER BY ClienteId DESC", con))
+        using (var rcl = cmdCl.ExecuteReader())
+        {
+            var lstC = new List<string>();
+            while (rcl.Read()) lstC.Add(rcl.GetString(0));
+            if (lstC.Count > 0) sb.AppendLine("Clientes activos (solo nombres, sin datos personales): " + string.Join(", ", lstC));
         }
     }
 

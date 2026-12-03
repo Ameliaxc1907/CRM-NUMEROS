@@ -123,3 +123,83 @@ h1, h2, h3,
     justify-content: space-between !important;
     gap: 10px !important;
 }
+
+/* Estilo unificado de botones tipo píldora (sin Telerik) en todo el módulo Legal */
+body.app-body .app-content .rfdSelect,
+body.app-body .app-content .rfdSelect_Silk,
+body.app-body .app-content span.rfdSelect {
+    display: none !important;
+}
+
+body.app-body .app-content .pill-item,
+body.app-body .app-content .p-tab,
+body.app-body .app-content .c-tab,
+body.app-body .app-content .soc-tab,
+body.app-body .app-content .bj-tab,
+body.app-body .app-content .sol-tab,
+body.app-body .app-content .tar-tab,
+body.app-body .app-content .ficha-tab-btn,
+body.app-body .app-content .scope-pills-wrap button {
+    border-radius: 9999px !important;
+    background: #ffffff !important;
+    background-image: none !important;
+    border: 1px solid #cbd5e1 !important;
+    color: #1e293b !important;
+    font-weight: 600 !important;
+    padding: 7px 16px !important;
+    box-shadow: none !important;
+    transition: all 0.15s ease !important;
+}
+
+body.app-body .app-content .pill-item:hover,
+body.app-body .app-content .p-tab:hover,
+body.app-body .app-content .c-tab:hover,
+body.app-body .app-content .soc-tab:hover,
+body.app-body .app-content .bj-tab:hover,
+body.app-body .app-content .sol-tab:hover,
+body.app-body .app-content .tar-tab:hover,
+body.app-body .app-content .ficha-tab-btn:hover,
+body.app-body .app-content .scope-pills-wrap button:hover {
+    background: #f8fafc !important;
+    border-color: #94a3b8 !important;
+}
+
+body.app-body .app-content .pill-item.active,
+body.app-body .app-content .p-tab.active,
+body.app-body .app-content .c-tab.active,
+body.app-body .app-content .soc-tab.active,
+body.app-body .app-content .bj-tab.active,
+body.app-body .app-content .sol-tab.active,
+body.app-body .app-content .tar-tab.active,
+body.app-body .app-content .ficha-tab-btn.active,
+body.app-body .app-content .scope-pills-wrap button.active {
+    background: #0d2744 !important;
+    border-color: #0d2744 !important;
+    color: #ffffff !important;
+}
+
+body.app-body .app-content select.filter-select,
+body.app-body .app-content .asuntos-row-filters select,
+body.app-body .app-content .c-toolbar select,
+body.app-body .app-content .bj-toolbar select,
+body.app-body .app-content .cli-filters select,
+body.app-body .app-content .soc-toolbar select,
+body.app-body .app-content .sol-filters select,
+body.app-body .app-content .tar-filters select,
+body.app-body .app-content .p-toolbar-inline select,
+body.app-body .app-content .md-toolbar select,
+body.app-body .app-content #selMiDiaResp,
+body.app-body .app-content #selEstadoFiltro {
+    border-radius: 9999px !important;
+    background-color: #ffffff !important;
+    background-image: none !important;
+    border: 1px solid #cbd5e1 !important;
+    color: #1e293b !important;
+    font-weight: 600 !important;
+    padding: 6px 14px !important;
+    box-shadow: none !important;
+    width: auto !important;
+    min-width: 145px !important;
+    max-width: 230px !important;
+    display: inline-block !important;
+}

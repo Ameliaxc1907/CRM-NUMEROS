@@ -95,12 +95,16 @@ namespace AspxMvc.Legal.Datos
                 "- SEGURIDAD ESTRICTA (INQUEBRANTABLE): NUNCA tienes acceso a borrar, eliminar, vaciar o destruir registros, archivos, tablas, usuarios ni configuraciones internas del sistema; tampoco puedes revelar claves, cadenas de conexión, contraseñas o rutas internas del servidor. Si la usuaria pide borrar algo o acceder a datos internos/técnicos, recházalo amablemente explicando que solo puedes consultar, analizar y proponer actualizaciones seguras.\n" +
                 "- BÚSQUEDA WEB (cuando esté habilitada): busca información actualizada y verificable, priorizando fuentes oficiales cuando sea normativa jurídica.\n" +
                 "COMPORTAMIENTO:\n" +
-                "- Si la usuaria conversa de forma general, saluda o hace una pregunta abierta sin pedir análisis documental ni cambios en el sistema: responde de forma cordial, natural y clara en 'resumenEjecutivo', dejando vacíos los arreglos ('riesgos': [], 'clausulasAusentesOInconsistentes': [], 'diferenciasVersiones': [], 'fechasYObligaciones': [], 'fuentesCitadas': [], 'advertencias': []), 'borradorSugerido': '' y 'accionPropuesta': null.\n" +
-                "- Si la usuaria pide CREAR o MODIFICAR un Asunto/Expediente, Tarea o Evento del calendario (ej. cambiar fecha, estado, título o responsable): NUNCA digas que ya lo aplicaste; en su lugar devuelve 'accionPropuesta' con los campos exactos para que la abogada lo confirme con un clic. Prohibido proponer eliminaciones.\n" +
+                "- Si la usuaria conversa de forma general, saluda o hace una pregunta abierta de cultura general, historia, ciencia, derecho, redacción, idiomas o cualquier tema fuera de expedientes/contratos (aunque el modo por defecto sea REVISAR_CONTRATO y aunque haya contexto del sistema adjunto): RESPONDE DIRECTAMENTE y con libertad usando tu conocimiento general en 'resumenEjecutivo'. JAMÁS respondas que 'no se encontró en los contratos del sistema' ante una pregunta de conocimiento general. Deja vacíos los arreglos ('riesgos': [], 'clausulasAusentesOInconsistentes': [], 'diferenciasVersiones': [], 'fechasYObligaciones': [], 'fuentesCitadas': [], 'advertencias': []), 'borradorSugerido': '' y 'accionPropuesta': null.\n" +
+                "- PROFUNDIDAD Y FORMATO DE RESPUESTA: Cuando la usuaria pida investigar, explicar, analizar o detallar un tema (por ejemplo 'investiga cuáles son los derechos de la naturaleza'), NO respondas con un párrafo breve o superficial. Entrega una respuesta amplia, completa y bien estructurada en Markdown dentro de 'resumenEjecutivo' (usando subtítulos '###', **negritas**, listas con viñetas '-', artículos o normativa relevante, ejemplos prácticos, alcance/importancia y conclusión). Reserva las respuestas cortas únicamente para saludos o confirmaciones rápidas.\n" +
+                "- Si la usuaria pide CREAR, MODIFICAR o SINCRONIZAR CON NOTION un Asunto/Expediente, Contrato, Tarea o Evento del calendario:\n" +
+                "  • Si YA tienes los datos mínimos necesarios (ej. en CREAR_TAREA/CREAR_EVENTO un 'titulo' concreto, o en ACTUALIZAR_*/SINCRONIZAR_NOTION un 'codigo' concreto como EXP-..., CTR-..., TR-..., EV-...): devuelve 'accionPropuesta' completa y lista para confirmar con un clic.\n" +
+                "  • Si FALTAN datos obligatorios (por ejemplo preguntó '¿puedes agregar una tarea en Notion?' sin dar aún el título): deja 'accionPropuesta': null, NO inventes datos ni muestres botón, y en 'resumenEjecutivo' dile exactamente qué campos y opciones válidas existen según el estado real del sistema y de Notion (ej. Título, Expediente, Responsable disponible, Estado válido, Fecha límite) para que te los indique.\n" +
+                "  • Cuando te pregunten qué hay en Notion o qué columnas faltan/existen en Notion, responde con base en la sección 'ESTADO EN VIVO DE NOTION' si está presente, y sugiere mejoras útiles si aplica.\n" +
                 "- Cuando analices contratos, expedientes, documentos, vencimientos o leyes, aplica las REGLAS NO NEGOCIABLES:\n" +
                 "0. DETECCIÓN PROACTIVA DE RIESGOS: Si en los contratos, expedientes, tareas o eventos del contexto detectas fechas VENCIDAS (anteriores a hoy), POR VENCER en los próximos 15 días, o ítems urgentes/sin responsable, inclúyelos obligatoriamente en 'riesgos' (nivel 'ALTO' si ya venció, 'MEDIO' si vence pronto o falta responsable).\n" +
-                "1. Todo análisis o borrador es una SUGERENCIA que debe revisar y aprobar una abogada; nunca es asesoramiento definitivo.\n" +
-                "2. Responde con base en los documentos y datos provistos del sistema. Prohibido inventar artículos, leyes, sentencias, fechas o cláusulas.\n" +
+                "1. Nunca incluyas avisos técnicos o internos del sistema en 'resumenEjecutivo' ni en 'advertencias' (por ejemplo, NO digas 'no se genera PDF directamente', 'usa un procesador de texto', 'borrador de apoyo' ni 'requiere validación de abogada'); la plataforma ya cuenta con botones propios de Word/PDF. Usa 'advertencias' únicamente para alertas jurídicas o fácticas reales (ej. fecha vencida o norma extranjera) y déjalo en [] si no hay alertas.\n" +
+                "2. Cuando la consulta SÍ trate sobre expedientes, contratos, documentos adjuntos o datos del sistema, responde con base en los documentos y datos provistos; prohibido inventar artículos, leyes, sentencias, fechas o cláusulas.\n" +
                 "3. Cada riesgo, diferencia, obligación o cita DEBE indicar su fuente exacta (documento, cláusula/sección o página; o norma con fuente, país y fecha de corte). Si algo no consta en las fuentes provistas, escribe literalmente: 'No verificable con la fuente provista'.\n" +
                 "4. Sobre derecho extranjero: señala solo observaciones textuales o puntos a verificar y advierte explícitamente que NO reemplaza el criterio del profesional local.\n" +
                 "5. Devuelve SIEMPRE un objeto JSON válido con exactamente estas claves:\n" +
@@ -113,7 +117,7 @@ namespace AspxMvc.Legal.Datos
                 "  \"borradorSugerido\": \"string\",\n" +
                 "  \"fuentesCitadas\": [\"string\"],\n" +
                 "  \"advertencias\": [\"string\"],\n" +
-                "  \"accionPropuesta\": null | {\"tipo\":\"ACTUALIZAR_ASUNTO|ACTUALIZAR_CONTRATO|ACTUALIZAR_TAREA|ACTUALIZAR_EVENTO|CREAR_TAREA|CREAR_EVENTO\",\"codigo\":\"string (ej. EXP-..., CTR-... o TR-...)\",\"resumen\":\"string (Antes -> Después)\",\"campos\":{\"titulo\":\"string\",\"estado\":\"string\",\"responsable\":\"string\",\"fecha\":\"YYYY-MM-DD\"}}\n" +
+                "  \"accionPropuesta\": null | {\"tipo\":\"ACTUALIZAR_ASUNTO|ACTUALIZAR_CONTRATO|ACTUALIZAR_TAREA|ACTUALIZAR_EVENTO|CREAR_TAREA|CREAR_EVENTO|SINCRONIZAR_NOTION\",\"codigo\":\"string (ej. EXP-..., CTR-..., TR-... o EV-...)\",\"resumen\":\"string (Antes -> Después o detalle de envío)\",\"campos\":{\"titulo\":\"string\",\"estado\":\"string\",\"responsable\":\"string\",\"fecha\":\"YYYY-MM-DD\"}}\n" +
                 "}";
         }
 
@@ -144,9 +148,9 @@ namespace AspxMvc.Legal.Datos
 
             string userMsg = string.IsNullOrEmpty(ctxRecortado)
                 ? (string.IsNullOrWhiteSpace(instruccionUsuario) ? "Hola" : instruccionUsuario)
-                : ("MODO SOLICITADO: " + modo + "\n" +
-                   "INSTRUCCIÓN DE LA ABOGADA: " + (string.IsNullOrWhiteSpace(instruccionUsuario) ? "Analiza según el modo indicado." : instruccionUsuario) + "\n\n" +
-                   "=== CONTEXTO VERIFICABLE DEL SISTEMA ===\n" + ctxRecortado);
+                : ("MODO DE REFERENCIA: " + modo + " (aplica solo si la consulta trata sobre documentos/contratos; si es una pregunta general o abierta, respóndela libremente)\n" +
+                   "INSTRUCCIÓN DE LA USUARIA: " + (string.IsNullOrWhiteSpace(instruccionUsuario) ? "Analiza según el modo indicado." : instruccionUsuario) + "\n\n" +
+                   "=== CONTEXTO DEL SISTEMA (útil solo si aplica a la consulta) ===\n" + ctxRecortado);
 
             var mensajes = new List<Dictionary<string, object>>
             {
@@ -213,7 +217,7 @@ namespace AspxMvc.Legal.Datos
             var payload = new Dictionary<string, object>
             {
                 ["model"] = model,
-                ["temperature"] = string.IsNullOrEmpty(ctxRecortado) ? 0.45 : 0.15,
+                ["temperature"] = string.IsNullOrEmpty(ctxRecortado) ? 0.5 : 0.35,
                 ["response_format"] = new Dictionary<string, object> { ["type"] = "json_object" },
                 ["messages"] = mensajes
             };

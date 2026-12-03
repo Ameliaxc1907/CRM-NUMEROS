@@ -171,13 +171,21 @@
        
         .asuntos-container .rfdSelect,
         .asuntos-container .rfdSelect_Silk,
-        .asuntos-container span.rfdSelect,
+        .asuntos-container span.rfdSelect {
+            display: none !important;
+        }
         .asuntos-container select.filter-select {
+            display: inline-block !important;
+            visibility: visible !important;
+            opacity: 1 !important;
+            position: static !important;
             width: auto !important;
-            min-width: 160px !important;
-            max-width: 220px !important;
+            min-width: 155px !important;
+            max-width: 215px !important;
             flex: 0 0 auto !important;
             margin: 0 !important;
+            height: 36px !important;
+            padding: 6px 28px 6px 12px !important;
         }
 
         /* ===== TOPBAR CABECERA ===== */

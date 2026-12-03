@@ -662,6 +662,7 @@
             <p>Resumen general de la firma</p>
         </div>
         <div class="legal-topbar-right">
+            <span role="button" tabindex="0" class="select-filter" style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;color:#64748b;font-weight:500;padding:8px 14px;min-width:190px;justify-content:flex-start;" onclick="abrirBuscadorGlobal()" title="Buscar expediente, documento o tarea (Ctrl+K)">🔍 Buscar expediente...</span>
             <a href="Cumplimiento.aspx" class="select-filter" style="display:inline-flex;align-items:center;gap:6px;text-decoration:none;color:#0F315F;font-weight:700;padding:8px 14px;" title="Matriz de Obligaciones y Trámites Públicos">Cumplimiento y Trámites</a>
             <div class="legal-dropdown-wrap">
                 <span role="button" tabindex="0" id="btnLegalPeriodo" class="select-filter" style="display:inline-flex;align-items:center;gap:8px;cursor:pointer;user-select:none;padding:8px 14px;" onclick="toggleLegalPopover('popLegalPeriodo', event)">
@@ -751,6 +752,10 @@
                         <div class="legal-menu-item" onclick="abrirModalPerfilLegal()">
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
                             <span>Editar perfil </span>
+                        </div>
+                        <div class="legal-menu-item" onclick="abrirModalConexionesLegal()">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+                            <span>Vincular cuenta (M365 / Google)</span>
                         </div>
                         <div class="legal-menu-sep"></div>
                         <div class="legal-menu-item" onclick="exportarResumenCsv()">
@@ -1394,6 +1399,191 @@
         </div>
     </div>
 </div>
+<div id="modalBuscadorGlobal" class="legal-profile-modal-bg" onclick="if(event.target===this)cerrarBuscadorGlobal();">
+    <div class="legal-profile-modal" style="max-width:680px;width:calc(100vw - 32px);">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;">
+            <h3 style="margin:0;">Buscar en el &Aacute;rea Legal</h3>
+            <span role="button" tabindex="0" class="legal-pm-btn legal-pm-btn--cancel" style="padding:5px 11px;font-size:12px;" onclick="cerrarBuscadorGlobal()">Cerrar</span>
+        </div>
+        <input type="search" id="txtBuscadorGlobal" placeholder="Buscar expediente, documento, correo, tarea..." autocomplete="off"
+               style="width:100%;padding:10px 14px;border:1px solid #cbd5e1;border-radius:10px;font-size:14px;margin-bottom:12px;box-sizing:border-box;"
+               oninput="programarBusquedaGlobal()" />
+        <div id="boxResultadosGlobales" style="max-height:380px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;">
+            <div style="font-size:13px;color:#64748b;padding:12px;text-align:center;">Escribe al menos 2 caracteres para buscar en todo el m&oacute;dulo.</div>
+        </div>
+    </div>
+</div>
+<script>
+    var _timerBusqGlobal = null;
+    function abrirBuscadorGlobal() {
+        if (typeof cerrarPopoversLegal === 'function') cerrarPopoversLegal();
+        var m = document.getElementById('modalBuscadorGlobal');
+        if (m) m.classList.add('open');
+        var inp = document.getElementById('txtBuscadorGlobal');
+        if (inp) setTimeout(function () { inp.focus(); }, 60);
+    }
+    function cerrarBuscadorGlobal() {
+        var m = document.getElementById('modalBuscadorGlobal');
+        if (m) m.classList.remove('open');
+    }
+    function programarBusquedaGlobal() {
+        clearTimeout(_timerBusqGlobal);
+        _timerBusqGlobal = setTimeout(ejecutarBusquedaGlobal, 260);
+    }
+    function ejecutarBusquedaGlobal() {
+        var q = (document.getElementById('txtBuscadorGlobal').value || '').trim();
+        var box = document.getElementById('boxResultadosGlobales');
+        if (!box) return;
+        if (q.length < 2) {
+            box.innerHTML = '<div style="font-size:13px;color:#64748b;padding:12px;text-align:center;">Escribe al menos 2 caracteres para buscar en todo el m&oacute;dulo.</div>';
+            return;
+        }
+        box.innerHTML = '<div style="font-size:13px;color:#64748b;padding:12px;text-align:center;">Buscando...</div>';
+        fetch('TransversalOperacion.ashx?op=buscar&q=' + encodeURIComponent(q), { credentials: 'same-origin' })
+            .then(function (r) { return r.json(); })
+            .then(function (res) {
+                if (!res || !res.success) {
+                    box.innerHTML = '<div style="color:#b42318;font-size:13px;padding:10px;">No se pudo completar la b&uacute;squeda.</div>';
+                    return;
+                }
+                var list = res.resultados || [];
+                if (!list.length) {
+                    box.innerHTML = '<div style="font-size:13px;color:#64748b;padding:14px;text-align:center;">Sin coincidencias para &ldquo;' + escOAuthHtml(q) + '&rdquo;.</div>';
+                    return;
+                }
+                box.innerHTML = list.map(function (it) {
+                    return '<a href="' + escOAuthHtml(it.url || '#') + '" style="text-decoration:none;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;background:#f8fafc;display:flex;justify-content:space-between;align-items:center;gap:10px;">' +
+                        '<div style="min-width:0;flex:1;">' +
+                            '<div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">' +
+                                '<span style="font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:#e0f2fe;color:#0369a1;">' + escOAuthHtml(it.tipo) + '</span>' +
+                                '<strong style="font-size:13.5px;color:#0d2744;">' + escOAuthHtml(it.titulo) + '</strong>' +
+                            '</div>' +
+                            '<div style="font-size:12px;color:#475569;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + escOAuthHtml(it.subtitulo) + '</div>' +
+                        '</div>' +
+                        '<span style="font-size:12px;font-weight:700;color:#0f7f8c;flex-shrink:0;">Abrir &rarr;</span>' +
+                    '</a>';
+                }).join('');
+            })
+            .catch(function () {
+                box.innerHTML = '<div style="color:#b42318;font-size:13px;padding:10px;">Error de conexi&oacute;n al buscar.</div>';
+            });
+    }
+    document.addEventListener('keydown', function (e) {
+        if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K')) {
+            e.preventDefault();
+            abrirBuscadorGlobal();
+        } else if (e.key === 'Escape') {
+            cerrarBuscadorGlobal();
+        }
+    });
+</script>
+<div id="modalConexionesLegal" class="legal-profile-modal-bg" onclick="if(event.target===this)cerrarModalConexionesLegal();">
+    <div class="legal-profile-modal" style="max-width:480px;">
+        <h3>Vincular cuenta personal</h3>
+        <p style="font-size:13px;color:#64748b;margin:0 0 14px;line-height:1.45;">
+            Conecta tu cuenta de Microsoft 365 o Google mediante inicio de sesi&oacute;n seguro para sincronizar calendario, Teams y correo a tu nombre.
+        </p>
+        <div id="boxConexionesEstado" style="display:flex;flex-direction:column;gap:10px;margin-bottom:14px;">
+            <div style="font-size:13px;color:#64748b;padding:12px;border:1px solid #e2e8f0;border-radius:10px;">Cargando estado...</div>
+        </div>
+        <div class="legal-pm-actions">
+            <span role="button" tabindex="0" class="legal-pm-btn legal-pm-btn--cancel" onclick="cerrarModalConexionesLegal()">Cerrar</span>
+        </div>
+    </div>
+</div>
+<script>
+    function abrirModalConexionesLegal() {
+        if (typeof cerrarPopoversLegal === 'function') cerrarPopoversLegal();
+        var m = document.getElementById('modalConexionesLegal');
+        if (m) m.classList.add('open');
+        cargarEstadoConexionesLegal();
+    }
+    function cerrarModalConexionesLegal() {
+        var m = document.getElementById('modalConexionesLegal');
+        if (m) m.classList.remove('open');
+    }
+    function escOAuthHtml(s) {
+        return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+    function renderTarjetaConexion(prov, titulo, sub, info) {
+        var con = info && info.conectado;
+        var badge = con
+            ? '<span style="font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:999px;background:#e6f4ec;color:#1d6f42;">Conectado</span>'
+            : '<span style="font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:999px;background:#fff3dc;color:#9a5b00;">Sin vincular</span>';
+        var det = con
+            ? ('<div style="font-size:12.5px;color:#0f172a;margin-top:4px;font-weight:600;">' + escOAuthHtml(info.correo || info.nombre || 'Cuenta vinculada') + '</div>' +
+               (info.fecha ? '<div style="font-size:11.5px;color:#64748b;">Vinculado: ' + escOAuthHtml(info.fecha) + '</div>' : ''))
+            : ('<div style="font-size:12px;color:#64748b;margin-top:4px;">' + escOAuthHtml(sub) + '</div>' +
+               ((info && !info.appConfigurada) ? '<div style="font-size:11.5px;color:#b42318;margin-top:3px;">Falta configurar Client ID / Secret en el servidor.</div>' : ''));
+        var btn = con
+            ? '<button type="button" onclick="desvincularOAuthLegal(\'' + prov + '\')" style="background:#fdecea;color:#b42318;border:1px solid #f5c2c0;border-radius:8px;padding:7px 12px;font-size:12.5px;font-weight:600;cursor:pointer;">Desvincular</button>'
+            : '<button type="button" onclick="iniciarOAuthLegal(\'' + prov + '\')" style="background:#0d2744;color:#fff;border:none;border-radius:8px;padding:8px 13px;font-size:12.5px;font-weight:600;cursor:pointer;">Iniciar sesi&oacute;n</button>';
+        return '<div style="border:1px solid #dde3ea;border-radius:12px;padding:12px 14px;background:#f8fafc;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">' +
+            '<div style="flex:1;min-width:200px;"><div style="display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px;color:#0d2744;"><span>' + escOAuthHtml(titulo) + '</span>' + badge + '</div>' + det + '</div>' +
+            '<div>' + btn + '</div></div>';
+    }
+    function cargarEstadoConexionesLegal() {
+        var box = document.getElementById('boxConexionesEstado');
+        if (!box) return;
+        fetch('VincularCuentaOAuth.ashx?op=estado', { credentials: 'same-origin' })
+            .then(function (r) { return r.json(); })
+            .then(function (res) {
+                if (!res || !res.success) {
+                    box.innerHTML = '<div style="color:#b42318;font-size:13px;">' + escOAuthHtml((res && res.error) || 'No se pudo consultar el estado.') + '</div>';
+                    return;
+                }
+                box.innerHTML =
+                    renderTarjetaConexion('MICROSOFT', 'Microsoft 365 / Teams / Outlook', 'Calendario, reuniones Teams y correo corporativo.', res.microsoft) +
+                    renderTarjetaConexion('GOOGLE', 'Google Calendar / Gmail', 'Calendario de Google y cuenta de trabajo.', res.google);
+            })
+            .catch(function () {
+                box.innerHTML = '<div style="color:#b42318;font-size:13px;">Error de conexi&oacute;n al consultar integraciones.</div>';
+            });
+    }
+    function iniciarOAuthLegal(prov) {
+        var w = 540, h = 660;
+        var left = Math.max(0, (window.screen.width - w) / 2);
+        var top = Math.max(0, (window.screen.height - h) / 2);
+        window.open('VincularCuentaOAuth.ashx?op=iniciar&prov=' + encodeURIComponent(prov),
+            'legalOAuthPopup', 'width=' + w + ',height=' + h + ',left=' + left + ',top=' + top + ',resizable=yes,scrollbars=yes');
+    }
+    function desvincularOAuthLegal(prov) {
+        Swal.fire({
+            title: 'Desvincular cuenta',
+            text: 'Se eliminará el acceso guardado para ' + prov + '.',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonText: 'Sí, desvincular',
+            cancelButtonText: 'Cancelar'
+        }).then(function (ans) {
+            if (!ans.isConfirmed) return;
+            var fd = new FormData();
+            fd.append('op', 'desvincular');
+            fd.append('prov', prov);
+            fetch('VincularCuentaOAuth.ashx', { method: 'POST', body: fd, credentials: 'same-origin' })
+                .then(function (r) { return r.json(); })
+                .then(function (res) {
+                    if (res && res.success) {
+                        cargarEstadoConexionesLegal();
+                        Swal.fire('Desvinculado', 'La cuenta fue desvinculada.', 'success');
+                    } else {
+                        Swal.fire('Error', (res && res.error) || 'No se pudo desvincular.', 'error');
+                    }
+                });
+        });
+    }
+    window.addEventListener('message', function (ev) {
+        if (ev.origin !== window.location.origin) return;
+        var d = ev.data;
+        if (!d || d.type !== 'legal-oauth-done') return;
+        cargarEstadoConexionesLegal();
+        if (d.ok) {
+            Swal.fire('Cuenta vinculada', (d.prov || '') + ': ' + (d.correo || d.nombre || 'Listo'), 'success');
+        } else {
+            Swal.fire('No se pudo vincular', d.mensaje || 'Intenta nuevamente.', 'warning');
+        }
+    });
+</script>
 <script>
 (function () {
     fetch('BibliotecaOperacion.ashx?accion=avisos_resumen', { credentials: 'same-origin' })

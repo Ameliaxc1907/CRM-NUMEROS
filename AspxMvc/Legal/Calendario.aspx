@@ -970,17 +970,105 @@
             });
         }
 
+        var _qrDataCache = null;
+
         function abrirModalQrSync() {
-            var urlSync = window.location.origin + window.location.pathname;
-            var qrImg = 'https://api.qrserver.com/v1/create-qr-code/?size=170x170&data=' + encodeURIComponent(urlSync);
+            _qrDataCache = null;
             Swal.fire({
-                title: 'Sincronizar Celular (QR)',
-                html: '<div style="font-size:12.5px;color:#475569;margin-bottom:12px;">Escanea este código desde tu móvil o usa los enlaces de <strong>Google Calendar / Outlook</strong> dentro de cada evento.</div>' +
-                      '<img src="' + qrImg + '" alt="QR Agenda Legal" style="width:170px;height:170px;border-radius:12px;border:1px solid #cbd5e1;padding:6px;background:#fff;margin:0 auto;" />' +
-                      '<div style="font-size:11px;color:#0f4c81;margin-top:10px;word-break:break-all;">' + escC(urlSync) + '</div>',
-                confirmButtonText: 'Listo',
-                confirmButtonColor: '#0f4c81'
+                title: 'Sincronizar Celular',
+                width: 450,
+                confirmButtonText: 'Cancelar',
+                confirmButtonColor: '#64748b',
+                html:
+                    '<div style="text-align:center;font-size:13px;color:#475569;margin-bottom:12px;">Elige tu dispositivo para generar el código QR:</div>' +
+                    '<div style="display:flex;gap:8px;justify-content:center;margin-bottom:12px;">' +
+                        '<button type="button" id="btnSelIos" onclick="selPlataformaQr(\'IOS\')" style="flex:1;padding:9px 12px;border-radius:9999px;border:1px solid #0d2744 !important;background:#0d2744 !important;background-image:none !important;color:#fff !important;font-weight:700;font-size:13px;cursor:pointer;"> Apple (iOS)</button>' +
+                        '<button type="button" id="btnSelAndroid" onclick="selPlataformaQr(\'ANDROID\')" style="flex:1;padding:9px 12px;border-radius:9999px;border:1px solid #cbd5e1 !important;background:#fff !important;background-image:none !important;color:#1e293b !important;font-weight:700;font-size:13px;cursor:pointer;">Android (Google)</button>' +
+                    '</div>' +
+                    '<input type="hidden" id="hdQrPlat" value="IOS" />' +
+                    '<button type="button" id="btnGenerarQrSync" onclick="generarQrSeleccionado(false)" style="width:100%;padding:10px 14px;border-radius:9999px;border:none !important;background:#0f7f8c !important;background-image:none !important;color:#fff !important;font-weight:700;font-size:13.5px;cursor:pointer;">Generar QR</button>' +
+                    '<div id="boxQrResultado" style="margin-top:14px;"></div>'
             });
+        }
+
+        function selPlataformaQr(plat) {
+            var hd = document.getElementById('hdQrPlat');
+            if (hd) hd.value = plat;
+            var bIos = document.getElementById('btnSelIos');
+            var bAnd = document.getElementById('btnSelAndroid');
+            if (bIos && bAnd) {
+                var isIos = plat === 'IOS';
+                bIos.style.setProperty('background', isIos ? '#0d2744' : '#ffffff', 'important');
+                bIos.style.setProperty('color', isIos ? '#ffffff' : '#1e293b', 'important');
+                bIos.style.setProperty('border-color', isIos ? '#0d2744' : '#cbd5e1', 'important');
+                bAnd.style.setProperty('background', !isIos ? '#0d2744' : '#ffffff', 'important');
+                bAnd.style.setProperty('color', !isIos ? '#ffffff' : '#1e293b', 'important');
+                bAnd.style.setProperty('border-color', !isIos ? '#0d2744' : '#cbd5e1', 'important');
+            }
+            if (_qrDataCache) renderResultadoQr(_qrDataCache);
+        }
+
+        function generarQrSeleccionado(regenerar) {
+            var box = document.getElementById('boxQrResultado');
+            if (box) box.innerHTML = '<div style="font-size:12.5px;color:#64748b;padding:12px;">Generando QR...</div>';
+            var op = regenerar ? 'regenerar_link' : 'obtener_link';
+            var opts = regenerar ? { method: 'POST', credentials: 'same-origin' } : { credentials: 'same-origin' };
+            fetch('AgendaMovilIcs.ashx?op=' + op, opts)
+                .then(function (r) { return r.json(); })
+                .then(function (res) {
+                    if (!res || !res.success) {
+                        if (box) box.innerHTML = '<div style="color:#b42318;font-size:12.5px;">' + escC((res && res.error) || 'No se pudo generar el código QR.') + '</div>';
+                        return;
+                    }
+                    _qrDataCache = res;
+                    renderResultadoQr(res);
+                })
+                .catch(function () {
+                    if (box) box.innerHTML = '<div style="color:#b42318;font-size:12.5px;">Error de conexión.</div>';
+                });
+        }
+
+        function renderResultadoQr(res) {
+            var box = document.getElementById('boxQrResultado');
+            if (!box) return;
+            var plat = (document.getElementById('hdQrPlat') ? document.getElementById('hdQrPlat').value : 'IOS') || 'IOS';
+            var feedUrl = res.feedUrl.replace(/^https?:\/\/[^\/]+/i, window.location.origin);
+            var webcalUrl = 'webcal://' + feedUrl.replace(/^https?:\/\//i, '');
+            var googleUrl = 'https://calendar.google.com/calendar/r?cid=' + encodeURIComponent(webcalUrl);
+            var targetQr = (plat === 'IOS') ? webcalUrl : googleUrl;
+            var qrImg = 'https://api.qrserver.com/v1/create-qr-code/?size=185x185&data=' + encodeURIComponent(targetQr);
+            var tituloPlat = (plat === 'IOS') ? 'Escanea con la cámara de tu iPhone / iPad' : 'Escanea con tu Android para abrir Google Calendar';
+            var btnDirecto = (plat === 'IOS')
+                ? '<a href="' + escC(webcalUrl) + '" style="background:#0d2744;color:#fff;text-decoration:none;padding:7px 14px;border-radius:9999px;font-size:12px;font-weight:700;"> Abrir en Apple Calendar</a>'
+                : '<a href="' + escC(googleUrl) + '" target="_blank" rel="noopener" style="background:#0f7f8c;color:#fff;text-decoration:none;padding:7px 14px;border-radius:9999px;font-size:12px;font-weight:700;">Abrir en Google Calendar</a>';
+
+            box.innerHTML =
+                '<div style="font-size:12px;color:#334155;font-weight:600;margin-bottom:8px;">' + tituloPlat + '</div>' +
+                '<img src="' + escC(qrImg) + '" alt="QR Agenda Legal" style="width:185px;height:185px;border-radius:12px;border:1px solid #cbd5e1;padding:6px;background:#fff;margin:0 auto;display:block;" />' +
+                '<div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:12px;">' +
+                    btnDirecto +
+                    '<a href="' + escC(feedUrl) + '" target="_blank" rel="noopener" style="background:#f8fafc;color:#0f172a;border:1px solid #cbd5e1;text-decoration:none;padding:7px 12px;border-radius:9999px;font-size:12px;font-weight:700;">⬇ Descargar .ICS</a>' +
+                '</div>' +
+                '<div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:8px;">' +
+                    '<button type="button" id="btnRefrescarQr" style="background:#fff !important;background-image:none !important;color:#0d2744 !important;border:1px solid #cbd5e1 !important;border-radius:9999px;padding:6px 14px;font-size:12px;font-weight:600;cursor:pointer;">🔄 Refrescar</button>' +
+                    '<button type="button" id="btnCopiarIcsLink" style="background:#fff !important;background-image:none !important;color:#0f4c81 !important;border:1px solid #cbd5e1 !important;border-radius:9999px;padding:6px 14px;font-size:12px;font-weight:600;cursor:pointer;">📋 Copiar enlace</button>' +
+                '</div>';
+
+            var btnCopy = document.getElementById('btnCopiarIcsLink');
+            if (btnCopy) {
+                btnCopy.onclick = function () {
+                    if (navigator.clipboard && navigator.clipboard.writeText) {
+                        navigator.clipboard.writeText(feedUrl).then(function () {
+                            btnCopy.textContent = '✓ Copiado';
+                            setTimeout(function () { btnCopy.textContent = '📋 Copiar enlace'; }, 1800);
+                        });
+                    }
+                };
+            }
+            var btnRef = document.getElementById('btnRefrescarQr');
+            if (btnRef) {
+                btnRef.onclick = function () { generarQrSeleccionado(true); };
+            }
         }
 
         var SVG_GLOBE = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;flex-shrink:0;"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>';
