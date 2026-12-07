@@ -1639,6 +1639,27 @@ WHERE O.Id=@orden AND ISNULL(V.estadoEliminado,'NO')<>'SI' AND ISNULL(V.estado,'
             }
         }
 
+        internal static void DevolverRentaNaturalesAComercial(int ventaId, string observacion, int usuario)
+        {
+            if (string.IsNullOrWhiteSpace(observacion))
+                throw new InvalidOperationException("Debe indicar el motivo o detalle para devolver la orden a Comercial.");
+
+            using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+            using (var transaccion = db.Database.BeginTransaction())
+            {
+                var venta = HistorialDevueltasService.CargarVenta(db, ventaId);
+                Autorizar(db, venta, usuario, "ANALISIS");
+                var orden = Cargar(db, ventaId);
+                if (orden.ServicioId != OrdenesDevolucionesService.ServicioReclamoRentaNaturalesId)
+                    throw new InvalidOperationException("Solo aplica para Reclamo de Renta Personas Naturales (servicio 69).");
+                ExigirEtapa(orden, EtapaAnalisisEnFlujo);
+
+                Guardar(db, venta, orden, "PENDIENTE_ACEPTACION", "COMERCIAL", null,
+                    orden.ValorRecuperable, orden.ValorServicioPropuesto, observacion.Trim(), null, usuario);
+                transaccion.Commit();
+            }
+        }
+
         internal static void ActualizarEtapaArrastre(Datos.DB_9AE444_facturacionAvEntities db, int ordenId, int usuario, bool cerrado)
         {
             int ventaId = db.Database.SqlQuery<int>("SELECT VentaId FROM dbo.GTORDENESDEVOLUCIONES WHERE Id=@orden",

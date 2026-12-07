@@ -261,10 +261,27 @@ namespace AspxMvc.GestionTributaria
                 new CasilleroRentaDefinicion
                 {
                     TipoContribuyente = TipoContribuyenteRenta.PersonaNatural, TipoFormulario = "102A/102",
+                    Casillero = "828", Descripcion = "(-) Rebaja por gastos personales",
+                    TipoDato = "MONEDA", AnioDesde = 2022, AnioHasta = null, EsCalculado = false, EsEditableAnalista = true,
+                    CondicionVigencia = "Vigente desde ejercicio 2022 (F102A y F102)", FuenteOficial = FuenteF102AOficial,
+                    PatronesTexto = new[] { @"Rebaja\s+(?:por\s+)?gastos\s+personales" }
+                },
+                new CasilleroRentaDefinicion
+                {
+                    TipoContribuyente = TipoContribuyenteRenta.PersonaNatural, TipoFormulario = "102A/102",
                     Casillero = "839", Descripcion = "Impuesto a la Renta causado",
                     TipoDato = "MONEDA", AnioDesde = 2010, AnioHasta = null, EsCalculado = true, EsEditableAnalista = true,
                     CondicionVigencia = "Vigente F102A y F102", FuenteOficial = FuenteF102AOficial,
                     PatronesTexto = new[] { @"Impuesto\s+a\s+la\s+Renta\s+causado" }
+                },
+                new CasilleroRentaDefinicion
+                {
+                    TipoContribuyente = TipoContribuyenteRenta.PersonaNatural, TipoFormulario = "102A/102",
+                    Casillero = "063", AliasCasillero = new[] { "63" },
+                    Descripcion = "(+) Impuesto a la Renta causado Régimen RIMPE",
+                    TipoDato = "MONEDA", AnioDesde = 2022, AnioHasta = null, EsCalculado = false, EsEditableAnalista = true,
+                    CondicionVigencia = "Vigente RIMPE Emprendedor (2022+)", FuenteOficial = FuenteF102Oficial,
+                    PatronesTexto = new[] { @"Impuesto\s+a\s+la\s+Renta\s+Causado\s+(?:del\s+)?R[ée]gimen\s+Simplificado|RIMPE" }
                 },
                 new CasilleroRentaDefinicion
                 {

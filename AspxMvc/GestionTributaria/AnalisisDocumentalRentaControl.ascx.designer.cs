@@ -46,5 +46,32 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.Literal litVersionesInformeWord;
         protected global::System.Web.UI.WebControls.Literal litVersionesDocumentos;
         protected global::System.Web.UI.WebControls.Literal litHistorialAnalisis;
+        protected global::System.Web.UI.WebControls.Literal litTipoIdentificacion;
+        protected global::System.Web.UI.WebControls.Label lblTituloCargaRenta;
+        protected global::System.Web.UI.WebControls.Panel pnlDependenciaRenta;
+        protected global::System.Web.UI.WebControls.DropDownList ddlAnioDepPre;
+        protected global::System.Web.UI.WebControls.CheckBox chkTieneDependenciaPre;
+        protected global::System.Web.UI.WebControls.Button btnGuardarDependenciaFlag;
+        protected global::System.Web.UI.WebControls.FileUpload fuDepPre;
+        protected global::System.Web.UI.WebControls.TextBox txtRucEmpleadorPre;
+        protected global::System.Web.UI.WebControls.TextBox txtNombreEmpleadorPre;
+        protected global::System.Web.UI.WebControls.TextBox txtRetencionesF107Pre;
+        protected global::System.Web.UI.WebControls.CheckBox chkReemplazarDepPre;
+        protected global::System.Web.UI.WebControls.Button btnSubirF107Pre;
+        protected global::System.Web.UI.WebControls.Button btnSubirRdepCompPre;
+        protected global::System.Web.UI.WebControls.Literal litTablaDependenciaPre;
+        protected global::System.Web.UI.WebControls.Literal litFeedbackDependenciaPre;
+        protected global::System.Web.UI.WebControls.Panel pnlCargaDependenciaPre;
+        protected global::System.Web.UI.WebControls.Button btnAnalizarDepPre;
+        protected global::System.Web.UI.WebControls.Panel pnlPreviewDepPre;
+        protected global::System.Web.UI.WebControls.HiddenField hfPreviewTokenDepPre;
+        protected global::System.Web.UI.WebControls.HiddenField hfPreviewAnioDepPre;
+        protected global::System.Web.UI.WebControls.Literal litPreviewEstadoDeteccionPre;
+        protected global::System.Web.UI.WebControls.DropDownList ddlTipoPreviewDepPre;
+        protected global::System.Web.UI.WebControls.TextBox txtIngresosDepPre;
+        protected global::System.Web.UI.WebControls.TextBox txtIessDepPre;
+        protected global::System.Web.UI.WebControls.TextBox txtImpuestoCausadoDepPre;
+        protected global::System.Web.UI.WebControls.Button btnConfirmarDepPre;
+        protected global::System.Web.UI.WebControls.Button btnCancelarPreviewDepPre;
     }
 }

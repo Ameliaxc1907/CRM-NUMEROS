@@ -32,7 +32,16 @@ namespace AspxMvc.GestionTributaria
             {
                 if (btnCargarDeclaracionRenta != null) sm.RegisterPostBackControl(btnCargarDeclaracionRenta);
                 if (btnSubirWordEditado != null) sm.RegisterPostBackControl(btnSubirWordEditado);
+                if (btnSubirF107Pre != null) sm.RegisterPostBackControl(btnSubirF107Pre);
+                if (btnSubirRdepCompPre != null) sm.RegisterPostBackControl(btnSubirRdepCompPre);
+                if (btnGuardarDependenciaFlag != null) sm.RegisterPostBackControl(btnGuardarDependenciaFlag);
+                if (btnAnalizarDepPre != null) sm.RegisterPostBackControl(btnAnalizarDepPre);
+                if (btnConfirmarDepPre != null) sm.RegisterPostBackControl(btnConfirmarDepPre);
+                if (btnCancelarPreviewDepPre != null) sm.RegisterPostBackControl(btnCancelarPreviewDepPre);
             }
+
+            if (chkTieneDependenciaPre != null) chkTieneDependenciaPre.InputAttributes["class"] = "rfdIgnore dep-chk-input";
+            if (chkReemplazarDepPre != null) chkReemplazarDepPre.InputAttributes["class"] = "rfdIgnore dep-chk-input";
         }
 
         public void Ocultar()
@@ -76,6 +85,12 @@ namespace AspxMvc.GestionTributaria
                 return;
             }
 
+            if (!IsPostBack && Page != null && !string.IsNullOrWhiteSpace(Request.QueryString["descargarDepId"]))
+            {
+                DescargarRespaldoDependencia(origenTipo, origenId, Request.QueryString["descargarDepId"].Trim());
+                return;
+            }
+
             pnlContenedorRenta.Visible = true;
             hfOrigenTipo.Value = origenTipo;
             hfOrigenId.Value = origenId.ToString(CultureInfo.InvariantCulture);
@@ -91,23 +106,50 @@ namespace AspxMvc.GestionTributaria
                 listaPeriodos.Add(DateTime.Today.Year);
             hfPeriodos.Value = string.Join(",", listaPeriodos);
 
-            lblServicio.Text = servicioId == OrdenesDevolucionesService.ServicioReclamoRentaNaturalesId
+            bool esNaturales = servicioId == OrdenesDevolucionesService.ServicioReclamoRentaNaturalesId;
+            lblServicio.Text = esNaturales
                 ? "RECLAMO DE RENTA NATURALES"
                 : "RECLAMO DE RENTA EMPRESAS";
             lblRazonSocial.Text = Server.HtmlEncode(string.IsNullOrWhiteSpace(razonSocial) ? "Contribuyente" : razonSocial);
             lblRuc.Text = Server.HtmlEncode(string.IsNullOrWhiteSpace(rucContribuyente) ? "N/D" : rucContribuyente);
+
+            string docSoloDigitos = new string((rucContribuyente ?? string.Empty).Where(char.IsDigit).ToArray());
+            bool esRucValido13 = docSoloDigitos.Length == 13 && docSoloDigitos.EndsWith("001", StringComparison.Ordinal);
+            if (litTipoIdentificacion != null)
+            {
+                litTipoIdentificacion.Text = (esNaturales && !esRucValido13 && docSoloDigitos.Length == 10)
+                    ? "CÉDULA"
+                    : "RUC";
+            }
+            if (lblTituloCargaRenta != null)
+            {
+                lblTituloCargaRenta.Text = esNaturales
+                    ? "Carga de Declaración de Impuesto a la Renta (Formulario 102 / 102A · PDF máx. 10 MB)"
+                    : "Carga de Declaración de Impuesto a la Renta (Formulario 101 / 1021 · PDF máx. 10 MB)";
+            }
+
             lblPeriodos.Text = Server.HtmlEncode(string.Join(", ", listaPeriodos));
             lblAnalista.Text = Server.HtmlEncode(analista);
             lblFechaAnalisis.Text = DateTime.Now.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture);
 
             pnlCargaDocRenta.Visible = !soloLectura;
             btnGuardarAnalisisRenta.Visible = !soloLectura;
+            if (pnlDependenciaRenta != null) pnlDependenciaRenta.Visible = esNaturales;
+            if (pnlCargaDependenciaPre != null) pnlCargaDependenciaPre.Visible = !soloLectura;
+            if (btnGuardarDependenciaFlag != null) btnGuardarDependenciaFlag.Visible = !soloLectura;
+            if (btnSubirF107Pre != null) btnSubirF107Pre.Visible = !soloLectura;
+            if (btnSubirRdepCompPre != null) btnSubirRdepCompPre.Visible = !soloLectura;
+            if (fuDepPre != null) fuDepPre.Enabled = !soloLectura;
+            if (chkTieneDependenciaPre != null) chkTieneDependenciaPre.Enabled = !soloLectura;
+            if (litFeedbackDependenciaPre != null) litFeedbackDependenciaPre.Text = string.Empty;
 
             ddlAnioCargaRenta.Items.Clear();
+            if (ddlAnioDepPre != null) ddlAnioDepPre.Items.Clear();
             foreach (int a in listaPeriodos)
             {
                 string s = a.ToString(CultureInfo.InvariantCulture);
                 ddlAnioCargaRenta.Items.Add(new ListItem(s, s));
+                if (ddlAnioDepPre != null) ddlAnioDepPre.Items.Add(new ListItem(s, s));
             }
 
             lblMensajeRenta.Visible = false;
@@ -450,6 +492,8 @@ namespace AspxMvc.GestionTributaria
 
             litTablaDeclaracionSri.Text = RenderizarTablaSri(matriz);
             litTablaAnalisisAjustes.Text = RenderizarTablaAnalisis(matriz, hfSoloLectura.Value == "1");
+            if (ServicioIdActual == OrdenesDevolucionesService.ServicioReclamoRentaNaturalesId)
+                RefrescarDependenciaPre(origenId, matriz);
             litVersionesDocumentos.Text = RenderizarVersiones(hfOrigenTipo.Value, origenId);
             litHistorialAnalisis.Text = RenderizarHistorial(hfOrigenTipo.Value, origenId);
             RefrescarInformeWord(hfOrigenTipo.Value, origenId);
@@ -719,6 +763,433 @@ namespace AspxMvc.GestionTributaria
             lblMensajeRenta.Visible = true;
             lblMensajeRenta.CssClass = esError ? "adr-msg-err" : "adr-msg-ok";
             lblMensajeRenta.Text = Server.HtmlEncode(texto);
+        }
+
+        private string RaizAplicacionPre
+        {
+            get { return Server != null ? Server.MapPath("~") : AppDomain.CurrentDomain.BaseDirectory; }
+        }
+
+        private string RutaTessDataPre
+        {
+            get { return Server != null ? Server.MapPath("~/tessdata") : null; }
+        }
+
+        protected void ddlAnioDepPre_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            if (litFeedbackDependenciaPre != null) litFeedbackDependenciaPre.Text = string.Empty;
+            RefrescarVista();
+        }
+
+        private void MostrarFeedbackDependencia(string texto, bool esError)
+        {
+            if (litFeedbackDependenciaPre != null)
+            {
+                litFeedbackDependenciaPre.Text = string.Format(
+                    CultureInfo.InvariantCulture,
+                    "<div class='dep-feedback {0}'>{1}</div>",
+                    esError ? "dep-feedback-err" : "dep-feedback-ok",
+                    Server.HtmlEncode(texto));
+            }
+            MostrarMensaje(texto, esError);
+        }
+
+        protected void btnGuardarDependenciaFlag_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                ValidarEdicionPermitidaBackend();
+                int origenId = int.Parse(hfOrigenId.Value, CultureInfo.InvariantCulture);
+                int anio = int.Parse(ddlAnioDepPre.SelectedValue, CultureInfo.InvariantCulture);
+                bool tiene = chkTieneDependenciaPre != null && chkTieneDependenciaPre.Checked;
+
+                RentaFormulario107Service.GuardarIndicadorDependencia(
+                    hfOrigenTipo.Value, origenId, anio, tiene, RaizAplicacionPre);
+
+                MostrarFeedbackDependencia(tiene
+                    ? "Marcado con relación de dependencia para el ejercicio " + anio + "."
+                    : "Marcado sin relación de dependencia para el ejercicio " + anio + ".", false);
+                RefrescarVista();
+            }
+            catch (Exception ex)
+            {
+                MostrarFeedbackDependencia(ex.Message, true);
+                RefrescarVista();
+            }
+        }
+
+        protected void btnSubirF107Pre_Click(object sender, EventArgs e)
+        {
+            ProcesarCargaDependencia(RentaFormulario107Service.TipoFormulario107);
+        }
+
+        protected void btnSubirRdepCompPre_Click(object sender, EventArgs e)
+        {
+            ProcesarCargaDependencia(RentaFormulario107Service.TipoRdepComplementario);
+        }
+
+        private static decimal? ParseDecimalOpcionalPre(string raw)
+        {
+            string s = (raw ?? string.Empty).Trim().Replace("$", string.Empty).Replace(" ", string.Empty).Replace(",", ".");
+            if (string.IsNullOrEmpty(s)) return null;
+            if (!decimal.TryParse(s, NumberStyles.Number, CultureInfo.InvariantCulture, out decimal val))
+                throw new InvalidOperationException("Valor numérico inválido en los datos de relación de dependencia: " + raw);
+            return decimal.Round(val, 2);
+        }
+
+        protected void btnAnalizarDepPre_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                ValidarEdicionPermitidaBackend();
+                if (fuDepPre == null || !fuDepPre.HasFile)
+                    throw new InvalidOperationException("Seleccione o arrastre un archivo PDF antes de analizar.");
+
+                int origenId = int.Parse(hfOrigenId.Value, CultureInfo.InvariantCulture);
+                int anio = int.Parse(ddlAnioDepPre.SelectedValue, CultureInfo.InvariantCulture);
+
+                byte[] bytes;
+                using (var ms = new MemoryStream())
+                {
+                    fuDepPre.PostedFile.InputStream.CopyTo(ms);
+                    bytes = ms.ToArray();
+                }
+
+                var analisis = RentaFormulario107Service.AnalizarDocumentoPrevio(
+                    bytes, fuDepPre.FileName, hfRuc.Value, anio, RutaTessDataPre);
+                if (!analisis.EsValido)
+                    throw new InvalidOperationException(string.Join(" ", analisis.Errores));
+
+                if (!string.IsNullOrWhiteSpace(hfPreviewTokenDepPre.Value))
+                    RentaFormulario107Service.EliminarBorradorPreview(hfOrigenTipo.Value, origenId, hfPreviewTokenDepPre.Value, RaizAplicacionPre);
+
+                string token = RentaFormulario107Service.GuardarBorradorPreview(
+                    hfOrigenTipo.Value, origenId, fuDepPre.FileName, bytes, RaizAplicacionPre);
+                hfPreviewTokenDepPre.Value = token;
+                hfPreviewAnioDepPre.Value = anio.ToString(CultureInfo.InvariantCulture);
+
+                if (ddlTipoPreviewDepPre != null)
+                {
+                    ddlTipoPreviewDepPre.SelectedValue = analisis.TipoDetectado == RentaFormulario107Service.TipoRdepComplementario
+                        ? RentaFormulario107Service.TipoRdepComplementario
+                        : RentaFormulario107Service.TipoFormulario107;
+                }
+
+                txtRucEmpleadorPre.Text = analisis.RucEmpleador ?? string.Empty;
+                txtNombreEmpleadorPre.Text = analisis.NombreEmpleador ?? string.Empty;
+                txtIngresosDepPre.Text = analisis.IngresosGravados.HasValue ? analisis.IngresosGravados.Value.ToString("0.00", CultureInfo.InvariantCulture) : string.Empty;
+                txtIessDepPre.Text = analisis.AportePersonalIess.HasValue ? analisis.AportePersonalIess.Value.ToString("0.00", CultureInfo.InvariantCulture) : string.Empty;
+                txtImpuestoCausadoDepPre.Text = analisis.ImpuestoCausado.HasValue ? analisis.ImpuestoCausado.Value.ToString("0.00", CultureInfo.InvariantCulture) : string.Empty;
+                txtRetencionesF107Pre.Text = analisis.RetencionesEfectuadas.HasValue ? analisis.RetencionesEfectuadas.Value.ToString("0.00", CultureInfo.InvariantCulture) : string.Empty;
+                if (chkReemplazarDepPre != null) chkReemplazarDepPre.Checked = false;
+
+                string badgeCls = analisis.TipoDetectado == RentaFormulario107Service.TipoNoIdentificado ? "dep-badge-warn" : "dep-badge-ok";
+                string advHtml = analisis.Advertencias.Count > 0
+                    ? "<div style='font-size:11.5px;color:#92400e;margin-top:4px;'>" + Server.HtmlEncode(string.Join(" ", analisis.Advertencias)) + "</div>"
+                    : string.Empty;
+                litPreviewEstadoDeteccionPre.Text = string.Format(
+                    CultureInfo.InvariantCulture,
+                    "<div style='margin-top:4px;'><span class='dep-badge {0}'>{1}</span> <span style='font-size:11.5px;color:#475569;'>Archivo: {2} · Ejercicio: {3}</span></div>{4}",
+                    badgeCls,
+                    Server.HtmlEncode(analisis.MensajeDeteccion),
+                    Server.HtmlEncode(fuDepPre.FileName),
+                    anio,
+                    advHtml);
+
+                pnlPreviewDepPre.Visible = true;
+                MostrarFeedbackDependencia("Documento analizado. Revise los datos extraídos y pulse 'Confirmar y guardar'.", false);
+                RefrescarVista();
+            }
+            catch (Exception ex)
+            {
+                MostrarFeedbackDependencia(ex.Message, true);
+                RefrescarVista();
+            }
+        }
+
+        protected void btnConfirmarDepPre_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                ValidarEdicionPermitidaBackend();
+                int origenId = int.Parse(hfOrigenId.Value, CultureInfo.InvariantCulture);
+                int anio = int.TryParse(hfPreviewAnioDepPre.Value, out int aPrev) && aPrev > 0
+                    ? aPrev
+                    : int.Parse(ddlAnioDepPre.SelectedValue, CultureInfo.InvariantCulture);
+
+                var borrador = RentaFormulario107Service.ObtenerBorradorPreview(
+                    hfOrigenTipo.Value, origenId, hfPreviewTokenDepPre.Value, RaizAplicacionPre);
+                if (borrador == null || borrador.Bytes == null || borrador.Bytes.Length == 0)
+                    throw new InvalidOperationException("La vista previa expiró o fue cancelada. Seleccione el archivo PDF nuevamente.");
+
+                string tipoSel = ddlTipoPreviewDepPre != null ? ddlTipoPreviewDepPre.SelectedValue : RentaFormulario107Service.TipoFormulario107;
+                var guardado = RentaFormulario107Service.GuardarDocumentoDependencia(
+                    hfOrigenTipo.Value,
+                    origenId,
+                    anio,
+                    tipoSel,
+                    borrador.NombreArchivo,
+                    borrador.Bytes,
+                    hfRuc.Value,
+                    txtRucEmpleadorPre.Text,
+                    txtNombreEmpleadorPre.Text,
+                    ParseDecimalOpcionalPre(txtRetencionesF107Pre.Text),
+                    chkReemplazarDepPre != null && chkReemplazarDepPre.Checked,
+                    UsuarioId,
+                    UsuarioNombre,
+                    RaizAplicacionPre,
+                    RutaTessDataPre,
+                    ParseDecimalOpcionalPre(txtIngresosDepPre.Text),
+                    ParseDecimalOpcionalPre(txtIessDepPre.Text),
+                    ParseDecimalOpcionalPre(txtImpuestoCausadoDepPre.Text));
+
+                RentaFormulario107Service.EliminarBorradorPreview(hfOrigenTipo.Value, origenId, hfPreviewTokenDepPre.Value, RaizAplicacionPre);
+                hfPreviewTokenDepPre.Value = string.Empty;
+                hfPreviewAnioDepPre.Value = string.Empty;
+                pnlPreviewDepPre.Visible = false;
+                txtRucEmpleadorPre.Text = string.Empty;
+                txtNombreEmpleadorPre.Text = string.Empty;
+                txtIngresosDepPre.Text = string.Empty;
+                txtIessDepPre.Text = string.Empty;
+                txtImpuestoCausadoDepPre.Text = string.Empty;
+                txtRetencionesF107Pre.Text = string.Empty;
+                if (chkReemplazarDepPre != null) chkReemplazarDepPre.Checked = false;
+
+                string labelTipo = tipoSel == RentaFormulario107Service.TipoRdepComplementario ? "RDEP complementario" : "Formulario 107";
+                MostrarFeedbackDependencia(labelTipo + " (" + anio + ") guardado correctamente. Empleador: "
+                    + (string.IsNullOrWhiteSpace(guardado.NombreEmpleador) ? guardado.RucEmpleador : guardado.NombreEmpleador) + ".", false);
+                RefrescarVista();
+            }
+            catch (Exception ex)
+            {
+                MostrarFeedbackDependencia(ex.Message, true);
+                RefrescarVista();
+            }
+        }
+
+        protected void btnCancelarPreviewDepPre_Click(object sender, EventArgs e)
+        {
+            if (int.TryParse(hfOrigenId.Value, out int origenId) && origenId > 0 && !string.IsNullOrWhiteSpace(hfPreviewTokenDepPre.Value))
+                RentaFormulario107Service.EliminarBorradorPreview(hfOrigenTipo.Value, origenId, hfPreviewTokenDepPre.Value, RaizAplicacionPre);
+            hfPreviewTokenDepPre.Value = string.Empty;
+            hfPreviewAnioDepPre.Value = string.Empty;
+            if (pnlPreviewDepPre != null) pnlPreviewDepPre.Visible = false;
+            RefrescarVista();
+        }
+
+        private void ProcesarCargaDependencia(string tipoRespaldo)
+        {
+            try
+            {
+                ValidarEdicionPermitidaBackend();
+                if (fuDepPre == null || !fuDepPre.HasFile)
+                    throw new InvalidOperationException("Seleccione el archivo PDF correspondiente antes de cargar.");
+
+                int origenId = int.Parse(hfOrigenId.Value, CultureInfo.InvariantCulture);
+                int anio = int.Parse(ddlAnioDepPre.SelectedValue, CultureInfo.InvariantCulture);
+
+                byte[] bytes;
+                using (var ms = new MemoryStream())
+                {
+                    fuDepPre.PostedFile.InputStream.CopyTo(ms);
+                    bytes = ms.ToArray();
+                }
+
+                decimal? retManual = null;
+                string rawRet = (txtRetencionesF107Pre != null ? txtRetencionesF107Pre.Text : string.Empty).Trim().Replace(",", ".");
+                if (!string.IsNullOrEmpty(rawRet))
+                {
+                    if (!decimal.TryParse(rawRet, NumberStyles.Number, CultureInfo.InvariantCulture, out decimal retParsed))
+                        throw new InvalidOperationException("Valor de retención IR inválido en relación de dependencia.");
+                    retManual = retParsed;
+                }
+
+                var guardado = RentaFormulario107Service.GuardarDocumentoDependencia(
+                    hfOrigenTipo.Value,
+                    origenId,
+                    anio,
+                    tipoRespaldo,
+                    fuDepPre.FileName,
+                    bytes,
+                    hfRuc.Value,
+                    txtRucEmpleadorPre != null ? txtRucEmpleadorPre.Text : null,
+                    txtNombreEmpleadorPre != null ? txtNombreEmpleadorPre.Text : null,
+                    retManual,
+                    chkReemplazarDepPre != null && chkReemplazarDepPre.Checked,
+                    UsuarioId,
+                    UsuarioNombre,
+                    RaizAplicacionPre,
+                    RutaTessDataPre);
+
+                if (txtRucEmpleadorPre != null) txtRucEmpleadorPre.Text = string.Empty;
+                if (txtNombreEmpleadorPre != null) txtNombreEmpleadorPre.Text = string.Empty;
+                if (txtRetencionesF107Pre != null) txtRetencionesF107Pre.Text = string.Empty;
+                if (chkReemplazarDepPre != null) chkReemplazarDepPre.Checked = false;
+
+                string labelTipo = tipoRespaldo == RentaFormulario107Service.TipoRdepComplementario
+                    ? "RDEP complementario"
+                    : "Formulario 107";
+                MostrarFeedbackDependencia(labelTipo + " (" + anio + ") cargado correctamente. Empleador: "
+                    + (string.IsNullOrWhiteSpace(guardado.NombreEmpleador) ? guardado.RucEmpleador : guardado.NombreEmpleador) + ".", false);
+                RefrescarVista();
+            }
+            catch (Exception ex)
+            {
+                MostrarFeedbackDependencia(ex.Message, true);
+                RefrescarVista();
+            }
+        }
+
+        private void DescargarRespaldoDependencia(string origenTipo, int origenId, string itemId)
+        {
+            var archivo = RentaFormulario107Service.ObtenerArchivoDocumento(origenTipo, origenId, itemId, RaizAplicacionPre);
+            if (archivo == null)
+            {
+                Response.StatusCode = 404;
+                Response.Write("Respaldo de relación de dependencia no encontrado.");
+                Context.ApplicationInstance.CompleteRequest();
+                return;
+            }
+
+            Response.Clear();
+            Response.ContentType = "application/pdf";
+            Response.AddHeader("Content-Disposition", "inline; filename=\"" + (archivo.NombreArchivo ?? "respaldo_dependencia.pdf") + "\"");
+            Response.BinaryWrite(archivo.Bytes);
+            Response.Flush();
+            Context.ApplicationInstance.CompleteRequest();
+        }
+
+        private void RefrescarDependenciaPre(int origenId, MatrizAnalisisRentaDto matriz)
+        {
+            if (pnlDependenciaRenta == null || litTablaDependenciaPre == null) return;
+            if (ServicioIdActual != OrdenesDevolucionesService.ServicioReclamoRentaNaturalesId)
+            {
+                pnlDependenciaRenta.Visible = false;
+                return;
+            }
+
+            pnlDependenciaRenta.Visible = true;
+            var store = RentaFormulario107Service.CargarStore(hfOrigenTipo.Value, origenId, RaizAplicacionPre);
+            bool flagSeleccionado = false;
+            if (chkTieneDependenciaPre != null && ddlAnioDepPre != null && int.TryParse(ddlAnioDepPre.SelectedValue, out int anioSel))
+            {
+                if (store.TieneDependenciaPorAnio != null && store.TieneDependenciaPorAnio.TryGetValue(anioSel, out bool v))
+                    flagSeleccionado = v;
+                chkTieneDependenciaPre.Checked = flagSeleccionado;
+            }
+            if (pnlCargaDependenciaPre != null)
+            {
+                bool soloLectura = hfSoloLectura.Value == "1";
+                bool hayPreview = pnlPreviewDepPre != null && pnlPreviewDepPre.Visible;
+                pnlCargaDependenciaPre.Visible = !soloLectura && (flagSeleccionado || hayPreview);
+            }
+
+            var fila846 = matriz != null && matriz.Filas != null
+                ? matriz.Filas.FirstOrDefault(f => string.Equals(f.Casillero, "846", StringComparison.OrdinalIgnoreCase))
+                : null;
+
+            var inv = CultureInfo.InvariantCulture;
+            var sb = new StringBuilder();
+
+            var periodos = (matriz != null && matriz.Periodos != null && matriz.Periodos.Count > 0)
+                ? matriz.Periodos
+                : ReclamoRentaPeriodosService.ParsearAnios(hfPeriodos.Value);
+
+            foreach (int anio in periodos)
+            {
+                decimal ret846 = 0m;
+                if (fila846 != null && fila846.PorAnio != null && fila846.PorAnio.TryGetValue(anio, out var celda846) && celda846 != null)
+                    ret846 = celda846.ValorAjustado ?? celda846.ValorDeclarado ?? 0m;
+
+                var conc = RentaFormulario107Service.ObtenerConciliacionEjercicio(
+                    hfOrigenTipo.Value, origenId, anio, ret846, RaizAplicacionPre);
+
+                string badgeSituacion = conc.TieneRelacionDependencia
+                    ? "<span class='dep-badge dep-badge-info'>Con relación de dependencia</span>"
+                    : "<span class='dep-badge dep-badge-muted'>Sin relación de dependencia</span>";
+
+                string badgeConc;
+                switch (conc.EstadoConciliacion)
+                {
+                    case "COINCIDENTE":
+                        badgeConc = "<span class='dep-badge dep-badge-ok'>Coincidente</span>";
+                        break;
+                    case "DIFERENCIA_DETECTADA":
+                        badgeConc = "<span class='dep-badge dep-badge-err'>Diferencia detectada</span>";
+                        break;
+                    case "PENDIENTE_REVISION":
+                        badgeConc = "<span class='dep-badge dep-badge-warn'>Pendiente de revisión</span>";
+                        break;
+                    default:
+                        badgeConc = "<span class='dep-badge dep-badge-muted'>Sin información suficiente</span>";
+                        break;
+                }
+
+                string estadoRdep = conc.CantidadRdepComplementarios > 0
+                    ? conc.CantidadRdepComplementarios + " adjunto(s) (opcional)"
+                    : "No adjunto (opcional)";
+
+                sb.Append("<div class='dep-year-card'>");
+                sb.Append("<div class='dep-year-top'>");
+                sb.AppendFormat(inv, "<div style='display:flex;align-items:center;gap:8px;flex-wrap:wrap;'><span class='dep-year-title'>Ejercicio {0}</span> {1} {2}</div>",
+                    anio, badgeSituacion, badgeConc);
+                sb.Append("<div class='dep-metrics'>");
+                sb.AppendFormat(inv, "<span class='dep-metric-item'>F107: <strong>{0}</strong></span>", conc.CantidadFormularios107);
+                sb.AppendFormat(inv, "<span class='dep-metric-item'>RDEP: <strong>{0}</strong></span>", Server.HtmlEncode(estadoRdep));
+                sb.AppendFormat(inv, "<span class='dep-metric-item'>Total F107: <strong>$ {0:N2}</strong></span>", conc.TotalRetenciones107);
+                sb.AppendFormat(inv, "<span class='dep-metric-item'>Casillero 846: <strong>$ {0:N2}</strong></span>", conc.RetencionesDeclaradas846);
+                sb.Append("</div></div>");
+
+                if (conc.EstadoConciliacion == "DIFERENCIA_DETECTADA")
+                {
+                    sb.AppendFormat(inv,
+                        "<div class='dep-alert-line'><strong>Advertencia de conciliación:</strong> Total Formularios 107: USD {0:N2} · Casillero 846: USD {1:N2} · Diferencia: USD {2:N2}. Revise sin modificar automáticamente la declaración ni duplicar retenciones.</div>",
+                        conc.TotalRetenciones107, conc.RetencionesDeclaradas846, Math.Abs(conc.Diferencia846));
+                }
+                else if (conc.Alertas != null && conc.Alertas.Count > 0)
+                {
+                    sb.AppendFormat("<div class='dep-alert-line'>{0}</div>",
+                        Server.HtmlEncode(string.Join(" | ", conc.Alertas)));
+                }
+
+                var itemsAnio = store.Documentos.Where(d => d.EsActivo && d.AnioFiscal == anio).OrderBy(d => d.TipoRespaldo).ThenBy(d => d.FechaCargaUtc).ToList();
+                if (itemsAnio.Count > 0)
+                {
+                    sb.Append("<div class='dep-doc-grid'>");
+                    foreach (var d in itemsAnio)
+                    {
+                        bool esRdep = d.TipoRespaldo == RentaFormulario107Service.TipoRdepComplementario;
+                        string tipoTxt = esRdep ? "RDEP Complementario (Opcional)" : "Formulario 107";
+                        string urlDesc = ResolveUrl("~/GestionTributaria/AnalisisDocumentalRenta.aspx?origen="
+                            + Server.UrlEncode(hfOrigenTipo.Value ?? string.Empty)
+                            + "&id=" + Server.UrlEncode(hfOrigenId.Value ?? string.Empty)
+                            + "&descargarDepId=" + Server.UrlEncode(d.Id ?? string.Empty));
+                        string emp = string.IsNullOrWhiteSpace(d.NombreEmpleador)
+                            ? (string.IsNullOrWhiteSpace(d.RucEmpleador) ? "Sin empleador identificado" : d.RucEmpleador)
+                            : (d.NombreEmpleador + (!string.IsNullOrWhiteSpace(d.RucEmpleador) ? " (" + d.RucEmpleador + ")" : string.Empty));
+                        string estCls = d.EstadoRevision == "VALIDADO" ? "dep-badge-ok" : (d.EstadoRevision == "OBSERVADO" ? "dep-badge-err" : "dep-badge-warn");
+
+                        sb.Append("<div class='dep-doc-card'>");
+                        sb.Append("<div class='dep-doc-card-top'>");
+                        sb.AppendFormat("<div><div style='font-size:11px;font-weight:700;color:#0284c7;text-transform:uppercase;'>{0} · {1}</div><div class='dep-doc-emp'>{2}</div></div>",
+                            Server.HtmlEncode(tipoTxt), anio, Server.HtmlEncode(emp));
+                        sb.AppendFormat("<span class='dep-badge {0}'>{1}</span>", estCls, Server.HtmlEncode(d.EstadoRevision ?? "CARGADO"));
+                        sb.Append("</div>");
+                        sb.AppendFormat("<div class='dep-doc-meta'>Archivo: <strong>{0}</strong> · {1:dd/MM/yyyy HH:mm}</div>",
+                            Server.HtmlEncode(d.NombreArchivo ?? "documento.pdf"), d.FechaCargaUtc.ToLocalTime());
+                        sb.AppendFormat(inv,
+                            "<div class='dep-doc-nums'><span>Retenido: <strong>$ {0:N2}</strong></span><span>Ingresos: $ {1:N2}</span><span>IESS: $ {2:N2}</span><span>IR Causado: $ {3:N2}</span></div>",
+                            d.RetencionesEfectuadas ?? 0m, d.IngresosGravados ?? 0m, d.AportePersonalIess ?? 0m, d.ImpuestoCausado ?? 0m);
+                        sb.AppendFormat("<div class='dep-doc-actions'><span>v{0}</span><a class='dep-doc-link' href='{1}' target='_blank'>Ver / Descargar PDF</a></div>",
+                            d.Version, urlDesc);
+                        sb.Append("</div>");
+                    }
+                    sb.Append("</div>");
+                }
+                sb.Append("</div>");
+            }
+
+            litTablaDependenciaPre.Text = sb.ToString();
         }
     }
 }

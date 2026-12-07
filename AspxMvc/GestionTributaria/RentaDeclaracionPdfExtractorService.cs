@@ -349,7 +349,7 @@ namespace AspxMvc.GestionTributaria
                 var codigos = new List<string> { def.Casillero };
                 if (def.AliasCasillero != null) codigos.AddRange(def.AliasCasillero);
 
-                decimal? encontrado = BuscarValorCasillero(lineas, codigos, def.PatronesTexto);
+                decimal? encontrado = BuscarValorCasillero(lineas, codigos, def.PatronesTexto, tipoContribuyente);
                 if (encontrado.HasValue)
                 {
                     item.ValorDeclarado = encontrado.Value;
@@ -374,19 +374,60 @@ namespace AspxMvc.GestionTributaria
             }
         }
 
-        private static decimal? BuscarValorCasillero(List<string> lineas, List<string> codigos, string[] patronesTexto)
+        private static decimal? BuscarValorCasillero(List<string> lineas, List<string> codigos, string[] patronesTexto, TipoContribuyenteRenta tipoContribuyente)
         {
-            const string patronNumero = @"(?:[$USD\s]*)?([0-9]{1,3}(?:[.,][0-9]{3})*(?:[.,][0-9]{1,2})|[0-9]+(?:[.,][0-9]{1,2})?)";
+            if (tipoContribuyente == TipoContribuyenteRenta.Sociedad)
+            {
+                const string patronNumeroSoc = @"(?:[$USD\s]*)?([0-9]{1,3}(?:[.,][0-9]{3})*(?:[.,][0-9]{1,2})|[0-9]+(?:[.,][0-9]{1,2})?)";
 
+                foreach (string linea in lineas)
+                {
+                    foreach (string codigo in codigos)
+                    {
+                        // 1. Formato clásico SRI: descripción + código + valor inmediato (ej. "Saldo utilidad gravable 849 80,152.47")
+                        string patronDirecto = @"\b" + Regex.Escape(codigo) + @"\s+" + patronNumeroSoc + @"(?:\s|$)";
+                        var m = Regex.Match(linea, patronDirecto, RegexOptions.IgnoreCase);
+
+                        // 2. Formato tabular: código al inicio + descripción + valor al final (ej. "849 Saldo utilidad gravable 80,152.47")
+                        if (!m.Success)
+                        {
+                            string patronTabular = @"^\s*" + Regex.Escape(codigo) + @"\b.+\s" + patronNumeroSoc + @"\s*$";
+                            m = Regex.Match(linea, patronTabular, RegexOptions.IgnoreCase);
+                        }
+
+                        if (!m.Success) continue;
+
+                        if (patronesTexto != null && patronesTexto.Length > 0)
+                        {
+                            bool coincideTexto = patronesTexto.Any(p => Regex.IsMatch(linea, p, RegexOptions.IgnoreCase));
+                            if (!coincideTexto)
+                            {
+                                // Aceptar si el código es >= 800 (sección de liquidación IR única)
+                                if (int.TryParse(codigo, out int num) && num < 800)
+                                    continue;
+                            }
+                        }
+
+                        decimal? parsed = ParsearImporteFlexible(m.Groups[1].Value);
+                        if (parsed.HasValue)
+                            return parsed.Value;
+                    }
+                }
+                return null;
+            }
+
+            const string patronNumero = @"(?:[$USD\s]*)?(-?[0-9]{1,3}(?:[.,][0-9]{3})*(?:[.,][0-9]{1,2})|-?[0-9]+(?:[.,][0-9]{1,2})?)";
+
+            decimal? coincidenciaSinPatron = null;
             foreach (string linea in lineas)
             {
                 foreach (string codigo in codigos)
                 {
-                    // 1. Formato clásico SRI: descripción + código + valor inmediato (ej. "Saldo utilidad gravable 849 80,152.47")
+                    // 1. Formato clásico SRI: descripción + código + valor inmediato (ej. "Impuesto a la Renta causado 839 100.00")
                     string patronDirecto = @"\b" + Regex.Escape(codigo) + @"\s+" + patronNumero + @"(?:\s|$)";
                     var m = Regex.Match(linea, patronDirecto, RegexOptions.IgnoreCase);
 
-                    // 2. Formato tabular: código al inicio + descripción + valor al final (ej. "849 Saldo utilidad gravable 80,152.47")
+                    // 2. Formato tabular: código al inicio + descripción + valor al final
                     if (!m.Success)
                     {
                         string patronTabular = @"^\s*" + Regex.Escape(codigo) + @"\b.+\s" + patronNumero + @"\s*$";
@@ -395,23 +436,24 @@ namespace AspxMvc.GestionTributaria
 
                     if (!m.Success) continue;
 
+                    decimal? parsed = ParsearImporteFlexible(m.Groups[1].Value);
+                    if (!parsed.HasValue) continue;
+
                     if (patronesTexto != null && patronesTexto.Length > 0)
                     {
                         bool coincideTexto = patronesTexto.Any(p => Regex.IsMatch(linea, p, RegexOptions.IgnoreCase));
-                        if (!coincideTexto)
-                        {
-                            // Aceptar si el código es >= 800 (sección de liquidación IR única)
-                            if (int.TryParse(codigo, out int num) && num < 800)
-                                continue;
-                        }
+                        if (coincideTexto)
+                            return parsed.Value;
+
+                        if (int.TryParse(codigo, out int num) && num >= 800 && !coincidenciaSinPatron.HasValue)
+                            coincidenciaSinPatron = parsed.Value;
+                        continue;
                     }
 
-                    decimal? parsed = ParsearImporteFlexible(m.Groups[1].Value);
-                    if (parsed.HasValue)
-                        return parsed.Value;
+                    return parsed.Value;
                 }
             }
-            return null;
+            return coincidenciaSinPatron;
         }
 
         private static decimal? ParsearImporteFlexible(string raw)

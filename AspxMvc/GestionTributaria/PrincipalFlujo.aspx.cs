@@ -1579,6 +1579,8 @@ namespace AspxMvc.GestionTributaria
                     {
                         if (idServParam == OrdenesDevolucionesService.ServicioReclamoRentaEmpresasId)
                             Response.Redirect("~/GestionTributaria/AnalisisRentaEmpresasFlujo.aspx?venta=" + cod);
+                        else if (idServParam == OrdenesDevolucionesService.ServicioReclamoRentaNaturalesId)
+                            Response.Redirect("~/GestionTributaria/AnalisisRentaNaturalesFlujo.aspx?venta=" + cod);
                         else
                             Response.Redirect("~/GestionTributaria/AnalisisReclamoRenta.aspx?venta=" + cod);
                     }

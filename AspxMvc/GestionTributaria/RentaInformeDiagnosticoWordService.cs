@@ -86,7 +86,7 @@ namespace AspxMvc.GestionTributaria
         public const string EstadoEnviadoComercial = "ENVIADO_COMERCIAL";
 
         private static readonly string[] CasillerosCuadro1Base = { "849", "850", "854", "857", "861", "866", "870" };
-        private static readonly string[] CasillerosCuadro1NaturalesBase = { "832", "839", "845", "846", "850", "851", "856", "869" };
+        private static readonly string[] CasillerosCuadro1NaturalesBase = { "832", "828", "839", "063", "845", "846", "850", "851", "856", "869" };
 
         public static string ResolverRutaPlantilla()
         {

@@ -1,0 +1,18 @@
+{
+  "OrdenId": 1001088,
+  "ObligadoContabilidad": false,
+  "FormularioTipo": "102A",
+  "RegimenTributario": "GENERAL",
+  "MotivoReclamo": "PAGO_EXCESO",
+  "ActividadEconomica": "",
+  "CapitalPropio": 50000.0,
+  "IngresosBrutosAnuales": 120000.0,
+  "CostosGastosAnuales": 80000.0,
+  "SugeridoObligadoRLRTI": false,
+  "MotivoSugerenciaRLRTI": "No obligado según Art. 37 RALRTI (no supera capital > $180,000, ingresos > $300,000 ni costos/gastos > $240,000).",
+  "ObservacionClasificacion": null,
+  "ConfirmadoPorAnalista": true,
+  "UsuarioConfirmaId": 54,
+  "UsuarioConfirmaNombre": "admin",
+  "FechaConfirmacionUtc": "2026-12-07T15:35:03.1155097Z"
+}

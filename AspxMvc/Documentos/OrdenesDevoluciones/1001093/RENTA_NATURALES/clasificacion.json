@@ -1,0 +1,18 @@
+{
+  "OrdenId": 1001093,
+  "ObligadoContabilidad": false,
+  "FormularioTipo": "102A",
+  "RegimenTributario": "GENERAL",
+  "MotivoReclamo": "PAGO_EXCESO",
+  "ActividadEconomica": "Servicios profesionales y relacion de dependencia",
+  "CapitalPropio": null,
+  "IngresosBrutosAnuales": null,
+  "CostosGastosAnuales": null,
+  "SugeridoObligadoRLRTI": false,
+  "MotivoSugerenciaRLRTI": "No obligado según Art. 37 RALRTI (no supera capital > $180,000, ingresos > $300,000 ni costos/gastos > $240,000).",
+  "ObservacionClasificacion": null,
+  "ConfirmadoPorAnalista": true,
+  "UsuarioConfirmaId": 54,
+  "UsuarioConfirmaNombre": "Admin Admin",
+  "FechaConfirmacionUtc": "2026-12-07T17:23:19.0964471Z"
+}

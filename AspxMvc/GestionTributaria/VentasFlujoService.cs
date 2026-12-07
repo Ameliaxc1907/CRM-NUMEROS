@@ -62,6 +62,34 @@ namespace AspxMvc
             PrepararVentaNueva(idVenta, idEmisor, estadoOrdenDevolucion, null, null);
         }
 
+        internal static void PrepararVentaDevolucionEnTransaccion(SqlConnection conexion, SqlTransaction transaccion,
+            Datos.GTCLIENTESSERVICIOS venta, int idEmisor, string estadoOrdenDevolucion,
+            decimal? valorSaldoFavorEstimado, int? ordenOrigenId = null)
+        {
+            if (venta == null || EsCotizacion(venta))
+                return;
+            string estadoFinalDevolucion = string.IsNullOrWhiteSpace(estadoOrdenDevolucion)
+                ? GestionTributaria.OrdenesDevolucionesService.EstadoProcesar
+                : estadoOrdenDevolucion;
+
+            if (EsCondicionSinAnticipo(venta))
+            {
+                string estadoAnterior = venta.estado;
+                venta.anticipo = 0m;
+                venta.estado = "COORDINADORC";
+                venta.estadoAprobado = EstadoIncompleta;
+                venta.aprobacion = "PENDIENTE COORDINADOR COMERCIAL";
+                GestionTributaria.OrdenesDevolucionesService.CrearOrdenDesdeVentaRegistrada(
+                    conexion, transaccion, venta.sec, idEmisor, estadoFinalDevolucion, valorSaldoFavorEstimado, ordenOrigenId);
+                GestionTributaria.VentaHistorialService.Registrar(venta.sec, idEmisor, estadoAnterior, "COORDINADORC",
+                    "Sin anticipo: requiere aprobación coordinador comercial", "COMERCIAL");
+                return;
+            }
+
+            GestionTributaria.OrdenesDevolucionesService.CrearOrdenDesdeVentaRegistrada(
+                conexion, transaccion, venta.sec, idEmisor, estadoFinalDevolucion, valorSaldoFavorEstimado, ordenOrigenId);
+        }
+
         internal static void PrepararVentaNueva(int idVenta, int idEmisor, string estadoOrdenDevolucion,
             decimal? valorSaldoFavorEstimado, int? ordenOrigenId = null)
         {

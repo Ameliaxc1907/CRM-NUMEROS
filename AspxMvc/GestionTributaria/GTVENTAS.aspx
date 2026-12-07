@@ -2771,13 +2771,88 @@
                                 </asp:Panel>
 
                                 <div class="form-item mt-3" id="divProyeccionAnioFiscal" runat="server" visible="false">
-                                    <label class="label-modern" style="color: #2a52be; font-weight: bold; font-size: 13px;">A&ntilde;o Fiscal <span style="color: red;">*</span></label>
+                                    <style>
+                                        .crm-renta-anios-panel {
+                                            margin-top: 8px;
+                                            padding: 12px 14px;
+                                            border: 1px solid #cbd5e1;
+                                            border-radius: 10px;
+                                            background: #f8fafc;
+                                        }
+                                        .crm-renta-anios-grid {
+                                            display: flex;
+                                            flex-wrap: wrap;
+                                            gap: 10px;
+                                        }
+                                        .crm-renta-anios-panel .crm-renta-anio-card {
+                                            display: inline-flex;
+                                            align-items: center;
+                                            justify-content: center;
+                                            gap: 8px;
+                                            min-width: 92px;
+                                            padding: 8px 14px;
+                                            border: 1.5px solid #cbd5e1;
+                                            border-radius: 10px;
+                                            background: #ffffff;
+                                            color: #334155;
+                                            font-size: 13px;
+                                            font-weight: 600;
+                                            cursor: pointer;
+                                            user-select: none;
+                                            transition: background-color .18s ease, border-color .18s ease, box-shadow .18s ease, color .18s ease, transform .12s ease;
+                                        }
+                                        .crm-renta-anios-panel .crm-renta-anio-card:hover {
+                                            border-color: #60a5fa;
+                                            background: #f0f7ff;
+                                            box-shadow: 0 2px 6px rgba(12, 74, 110, 0.10);
+                                        }
+                                        .crm-renta-anios-panel .crm-renta-anio-card:focus-within {
+                                            outline: 2px solid #2563eb;
+                                            outline-offset: 2px;
+                                        }
+                                        .crm-renta-anios-panel .crm-renta-anio-card.is-selected {
+                                            background: #e0f2fe;
+                                            border-color: #0284c7;
+                                            color: #0c4a6e;
+                                            font-weight: 700;
+                                            box-shadow: 0 2px 6px rgba(2, 132, 199, 0.16);
+                                        }
+                                        .crm-renta-anios-panel .crm-renta-anio-card.is-disabled {
+                                            opacity: 0.72;
+                                            cursor: not-allowed;
+                                        }
+                                        .crm-renta-anios-panel .crm-renta-anio-card input[type="checkbox"] {
+                                            width: 16px;
+                                            height: 16px;
+                                            margin: 0;
+                                            accent-color: #0c4a6e;
+                                            cursor: inherit;
+                                        }
+                                        .crm-renta-anios-resumen {
+                                            margin-top: 10px;
+                                            padding: 6px 10px;
+                                            border: 1px solid #bfdbfe;
+                                            border-radius: 6px;
+                                            background: #eff6ff;
+                                            font-size: 12.5px;
+                                            font-weight: 700;
+                                            color: #0c4a6e;
+                                            display: inline-block;
+                                        }
+                                        .crm-renta-anios-hint {
+                                            margin-top: 6px;
+                                            font-size: 11.5px;
+                                            color: #64748b;
+                                            line-height: 1.4;
+                                        }
+                                    </style>
+                                    <label class="label-modern" style="color: #0c4a6e; font-weight: 700; font-size: 13px; display: inline-flex; align-items: center; gap: 4px; margin-bottom: 4px;">A&ntilde;o Fiscal <span style="color: #dc2626;">*</span></label>
                                     <asp:HiddenField ID="hfRentaPeriodos" runat="server" />
                                     <telerik:RadDatePicker ID="txtProyeccionAnioFiscal" runat="server" Width="100%" Culture="es-EC" DateInput-DateFormat="yyyy" DateInput-DisplayDateFormat="yyyy"></telerik:RadDatePicker>
-                                    <div id="pnlRentaMultiAnios" style="display:none;margin-top:6px;padding:10px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc;">
-                                        <div id="divRentaAniosOpciones" style="display:flex;flex-wrap:wrap;gap:8px;"></div>
-                                        <div id="lblRentaAniosResumen" style="margin-top:8px;font-size:12px;font-weight:600;color:#0f4c81;"></div>
-                                        <div style="margin-top:4px;font-size:11px;color:#64748b;">Puede seleccionar uno o varios ejercicios fiscales (rango operativo: últimos 3 años + año actual).</div>
+                                    <div id="pnlRentaMultiAnios" class="crm-renta-anios-panel" style="display:none;">
+                                        <div id="divRentaAniosOpciones" class="crm-renta-anios-grid"></div>
+                                        <div id="lblRentaAniosResumen" class="crm-renta-anios-resumen"></div>
+                                        <div class="crm-renta-anios-hint">Puede seleccionar uno o varios ejercicios fiscales (rango operativo: &uacute;ltimos 3 a&ntilde;os + a&ntilde;o actual).</div>
                                     </div>
                                     <select id="pgFiscalYearSelect" name="pgFiscalYearSelect" class="input-modern-full" aria-label="Año Fiscal" style="display:none">
                                         <option value="">Seleccione a&ntilde;o</option>
@@ -5435,6 +5510,8 @@
                             var syncMulti = function () {
                                 var lista = [];
                                 multiOpc.querySelectorAll('input[type="checkbox"]').forEach(function (chk) {
+                                    var card = chk.parentElement;
+                                    if (card) card.classList.toggle('is-selected', chk.checked);
                                     if (chk.checked) {
                                         var val = parseInt(chk.value, 10);
                                         if (!isNaN(val) && lista.indexOf(val) === -1) lista.push(val);
@@ -5456,7 +5533,7 @@
                             multiOpc.innerHTML = '';
                             for (var a = actualAnio; a >= minAnio; a--) {
                                 var lbl = document.createElement('label');
-                                lbl.style.cssText = 'display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border:1px solid #93c5fd;border-radius:999px;background:#ffffff;font-size:13px;font-weight:600;color:#1e3a8a;cursor:' + (bloqueado ? 'not-allowed' : 'pointer') + ';';
+                                lbl.className = 'crm-renta-anio-card' + (elegidosSet[a] ? ' is-selected' : '') + (bloqueado ? ' is-disabled' : '');
                                 var chk = document.createElement('input');
                                 chk.type = 'checkbox';
                                 chk.value = String(a);
@@ -5464,7 +5541,9 @@
                                 chk.disabled = bloqueado;
                                 chk.addEventListener('change', syncMulti);
                                 lbl.appendChild(chk);
-                                lbl.appendChild(document.createTextNode(String(a)));
+                                var spanTxt = document.createElement('span');
+                                spanTxt.textContent = String(a);
+                                lbl.appendChild(spanTxt);
                                 multiOpc.appendChild(lbl);
                             }
                             syncMulti();

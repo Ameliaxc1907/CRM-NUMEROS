@@ -521,19 +521,26 @@ namespace AspxMvc.GestionTributaria
             {
                 if (matriz.TipoContribuyente == TipoContribuyenteRenta.PersonaNatural)
                 {
-                    decimal impCausadoAj = Valor("839", anio, true) + Valor("857", anio, true);
+                    decimal impCausadoBrutoDec = Valor("839", anio, false) + Valor("857", anio, false) + Valor("063", anio, false);
+                    decimal rebajaYExoDec = Valor("828", anio, false) + Valor("852", anio, false);
+                    decimal impCausadoDec = Math.Max(0m, impCausadoBrutoDec - rebajaYExoDec);
+
+                    decimal impCausadoBrutoAj = Valor("839", anio, true) + Valor("857", anio, true) + Valor("063", anio, true);
+                    decimal rebajaYExoAj = Valor("828", anio, true) + Valor("852", anio, true);
+                    decimal impCausadoAj = Math.Max(0m, impCausadoBrutoAj - rebajaYExoAj);
+
                     decimal retAj = Valor("845", anio, true) + Valor("846", anio, true)
                         + Valor("847", anio, true) + Valor("848", anio, true)
                         + Valor("849", anio, true) + Valor("858", anio, true);
                     decimal credAntAj = Valor("850", anio, true);
                     decimal credIsdAj = Valor("851", anio, true);
-                    decimal benefAj = Valor("852", anio, true) + Valor("840", anio, true) + Valor("843", anio, true);
+                    decimal anticiposAj = Valor("840", anio, true) + Valor("843", anio, true);
 
-                    decimal neto = impCausadoAj - retAj - credAntAj - credIsdAj - benefAj;
+                    decimal neto = impCausadoAj - retAj - credAntAj - credIsdAj - anticiposAj;
                     matriz.ResumenPorAnio[anio] = new ResumenCalculoPeriodoRentaDto
                     {
                         AnioFiscal = anio,
-                        ImpuestoCausadoDeclarado = Valor("839", anio, false) + Valor("857", anio, false),
+                        ImpuestoCausadoDeclarado = impCausadoDec,
                         RetencionesDeclarado = Valor("845", anio, false) + Valor("846", anio, false)
                             + Valor("847", anio, false) + Valor("848", anio, false)
                             + Valor("849", anio, false) + Valor("858", anio, false),

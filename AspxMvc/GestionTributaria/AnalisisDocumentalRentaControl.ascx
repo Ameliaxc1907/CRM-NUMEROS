@@ -106,7 +106,7 @@
                 <div><asp:Label ID="lblEstadoCarga" runat="server" CssClass="adr-badge adr-badge-info" /></div>
             </div>
             <div class="adr-excel-meta-grid">
-                <div class="adr-excel-meta-cell"><strong>RUC</strong><asp:Label ID="lblRuc" runat="server" /></div>
+                <div class="adr-excel-meta-cell"><strong><asp:Literal ID="litTipoIdentificacion" runat="server" Text="RUC" /></strong><asp:Label ID="lblRuc" runat="server" /></div>
                 <div class="adr-excel-meta-cell"><strong>Servicio</strong><asp:Label ID="lblServicio" runat="server" Text="RECLAMO DE RENTA EMPRESAS" /></div>
                 <div class="adr-excel-meta-cell"><strong>Ejercicios fiscales analizados</strong><asp:Label ID="lblPeriodos" runat="server" /></div>
                 <div class="adr-excel-meta-cell"><strong>Analista responsable</strong><asp:Label ID="lblAnalista" runat="server" /></div>
@@ -118,7 +118,7 @@
     <asp:Label ID="lblMensajeRenta" runat="server" Visible="false" />
 
     <asp:Panel ID="pnlCargaDocRenta" runat="server" CssClass="adr-upload-box">
-        <div style="font-size:12.5px;font-weight:800;color:#075985;">Carga de Declaración de Impuesto a la Renta (Formulario 101 / 1021 · PDF máx. 10 MB)</div>
+        <div style="font-size:12.5px;font-weight:800;color:#075985;"><asp:Label ID="lblTituloCargaRenta" runat="server" Text="Carga de Declaración de Impuesto a la Renta (Formulario 101 / 1021 · PDF máx. 10 MB)" /></div>
         <div class="adr-upload-grid">
             <div>
                 <label class="adr-field-lbl" for="<%= ddlAnioCargaRenta.ClientID %>">Ejercicio fiscal</label>
@@ -158,6 +158,559 @@
             </div>
         </FooterTemplate>
     </asp:Repeater>
+
+    <asp:Panel ID="pnlDependenciaRenta" runat="server" Visible="false" CssClass="dep-scope rfdIgnore">
+        <style>
+            .dep-scope {
+                border: 1px solid #cbd5e1;
+                border-radius: 10px;
+                padding: 16px 18px;
+                background: #f8fafc;
+                display: grid;
+                gap: 14px;
+                box-sizing: border-box;
+                margin-top: 6px;
+            }
+            .dep-scope *, .dep-scope *::before, .dep-scope *::after { box-sizing: border-box; }
+            .dep-scope .dep-header {
+                display: flex;
+                justify-content: space-between;
+                align-items: flex-start;
+                flex-wrap: wrap;
+                gap: 8px;
+                border-bottom: 1px solid #e2e8f0;
+                padding-bottom: 10px;
+            }
+            .dep-scope .dep-title {
+                font-size: 13px;
+                font-weight: 800;
+                color: #0f172a;
+                letter-spacing: .02em;
+                text-transform: uppercase;
+                margin: 0 0 3px 0;
+            }
+            .dep-scope .dep-subtitle {
+                font-size: 12px;
+                color: #475569;
+                line-height: 1.45;
+                margin: 0;
+            }
+            .dep-scope .dep-flag-bar {
+                display: flex;
+                align-items: flex-end;
+                justify-content: space-between;
+                flex-wrap: wrap;
+                gap: 12px;
+                background: #ffffff;
+                border: 1px solid #e2e8f0;
+                border-radius: 8px;
+                padding: 12px 14px;
+            }
+            .dep-scope .dep-flag-left {
+                display: flex;
+                align-items: flex-end;
+                flex-wrap: wrap;
+                gap: 12px;
+                flex: 1 1 auto;
+            }
+            .dep-scope .dep-field {
+                display: flex;
+                flex-direction: column;
+                gap: 5px;
+                min-width: 0;
+            }
+            .dep-scope .dep-field-lbl {
+                font-size: 11px;
+                font-weight: 700;
+                color: #475569;
+                text-transform: uppercase;
+                letter-spacing: .03em;
+                margin: 0;
+                white-space: nowrap;
+            }
+            .dep-scope select.dep-select,
+            .dep-scope input[type="text"].dep-input,
+            .dep-scope input[type="file"].dep-input {
+                height: 36px;
+                padding: 6px 10px;
+                border: 1px solid #cbd5e1;
+                border-radius: 6px;
+                font-size: 12.5px;
+                color: #0f172a;
+                background: #ffffff !important;
+                background-image: none !important;
+                box-shadow: none !important;
+                width: 100%;
+                transition: border-color .15s ease, box-shadow .15s ease;
+            }
+            .dep-scope input[type="file"].dep-input { padding: 5px 8px; }
+            .dep-scope select.dep-select:focus,
+            .dep-scope input[type="text"].dep-input:focus,
+            .dep-scope input[type="file"].dep-input:focus {
+                outline: none;
+                border-color: #2563eb;
+                box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.16) !important;
+            }
+            /* Checkbox corporativo moderno sin apariencia Telerik */
+            .dep-scope .rfdCheckboxChecked,
+            .dep-scope .rfdCheckboxUnchecked {
+                background: none !important;
+                padding-left: 0 !important;
+            }
+            .dep-scope .dep-chk-card {
+                display: inline-flex;
+                align-items: center;
+                gap: 10px;
+                min-height: 36px;
+                padding: 6px 14px;
+                border: 1px solid #cbd5e1;
+                border-radius: 8px;
+                background: #ffffff;
+                color: #1e293b;
+                font-size: 12.5px;
+                font-weight: 600;
+                cursor: pointer;
+                user-select: none;
+                transition: background-color .15s ease, border-color .15s ease, box-shadow .15s ease, color .15s ease;
+                margin: 0;
+            }
+            .dep-scope .dep-chk-card:hover {
+                background: #f8fafc;
+                border-color: #94a3b8;
+            }
+            .dep-scope .dep-chk-card:focus-within {
+                border-color: #2563eb;
+                box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18);
+            }
+            .dep-scope .dep-chk-card.is-checked {
+                background: #eff6ff;
+                border-color: #2563eb;
+                color: #0f172a;
+            }
+            .dep-scope .dep-chk-wrap {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+            }
+            .dep-scope input.dep-chk-input[type="checkbox"] {
+                -webkit-appearance: none !important;
+                -moz-appearance: none !important;
+                appearance: none !important;
+                position: relative !important;
+                width: 18px !important;
+                height: 18px !important;
+                min-width: 18px !important;
+                min-height: 18px !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                border: 1.5px solid #94a3b8 !important;
+                border-radius: 5px !important;
+                background: #ffffff !important;
+                background-image: none !important;
+                box-shadow: none !important;
+                cursor: pointer;
+                flex-shrink: 0;
+                transition: background-color .15s ease, border-color .15s ease;
+                opacity: 1 !important;
+                vertical-align: middle;
+            }
+            .dep-scope input.dep-chk-input[type="checkbox"]:checked {
+                background-color: #1d4ed8 !important;
+                border-color: #1d4ed8 !important;
+            }
+            .dep-scope input.dep-chk-input[type="checkbox"]:checked::after {
+                content: "";
+                position: absolute;
+                left: 5px;
+                top: 2px;
+                width: 5px;
+                height: 9px;
+                border: solid #ffffff;
+                border-width: 0 2px 2px 0;
+                transform: rotate(45deg);
+            }
+            .dep-scope input.dep-chk-input[type="checkbox"]:focus-visible {
+                outline: 2px solid #2563eb;
+                outline-offset: 2px;
+            }
+            .dep-scope .dep-btn {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                height: 36px;
+                padding: 0 14px;
+                border-radius: 6px;
+                border: 1px solid #cbd5e1;
+                background: #ffffff !important;
+                background-image: none !important;
+                color: #0f172a !important;
+                font-size: 12px;
+                font-weight: 700;
+                cursor: pointer;
+                white-space: nowrap;
+                box-shadow: none !important;
+                transition: background-color .15s ease, border-color .15s ease, color .15s ease;
+            }
+            .dep-scope .dep-btn:hover { background: #f1f5f9 !important; border-color: #94a3b8; }
+            .dep-scope .dep-btn:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.2) !important; }
+            .dep-scope .dep-btn-primary {
+                background: #0284c7 !important;
+                border-color: #0284c7 !important;
+                color: #ffffff !important;
+            }
+            .dep-scope .dep-btn-primary:hover {
+                background: #0369a1 !important;
+                border-color: #0369a1 !important;
+            }
+            .dep-scope .dep-btn-secondary {
+                background: #eff6ff !important;
+                border-color: #93c5fd !important;
+                color: #1e40af !important;
+            }
+            .dep-scope .dep-btn-secondary:hover {
+                background: #dbeafe !important;
+                border-color: #60a5fa !important;
+            }
+            .dep-scope .dep-upload-box {
+                background: #ffffff;
+                border: 1px dashed #93c5fd;
+                border-radius: 8px;
+                padding: 14px;
+                display: grid;
+                gap: 12px;
+            }
+            .dep-scope .dep-upload-fields {
+                display: grid;
+                grid-template-columns: minmax(210px, 1.4fr) minmax(130px, 0.8fr) minmax(180px, 1.3fr) minmax(115px, 0.6fr);
+                gap: 12px;
+                align-items: end;
+            }
+            .dep-scope .dep-upload-actions {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                flex-wrap: wrap;
+                gap: 10px;
+                padding-top: 10px;
+                border-top: 1px solid #f1f5f9;
+            }
+            .dep-scope .dep-btn-group {
+                display: flex;
+                align-items: center;
+                flex-wrap: wrap;
+                gap: 8px;
+            }
+            .dep-scope .dep-years-list {
+                display: grid;
+                gap: 10px;
+            }
+            .dep-scope .dep-year-card {
+                background: #ffffff;
+                border: 1px solid #cbd5e1;
+                border-radius: 8px;
+                padding: 12px 14px;
+                display: grid;
+                gap: 10px;
+            }
+            .dep-scope .dep-year-top {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                flex-wrap: wrap;
+                gap: 10px;
+            }
+            .dep-scope .dep-year-title {
+                font-size: 13px;
+                font-weight: 800;
+                color: #0f172a;
+            }
+            .dep-scope .dep-metrics {
+                display: flex;
+                align-items: center;
+                flex-wrap: wrap;
+                gap: 14px;
+                font-size: 12px;
+                color: #334155;
+                font-variant-numeric: tabular-nums;
+            }
+            .dep-scope .dep-metric-item {
+                display: inline-flex;
+                align-items: baseline;
+                gap: 5px;
+                background: #f8fafc;
+                border: 1px solid #e2e8f0;
+                border-radius: 6px;
+                padding: 4px 9px;
+            }
+            .dep-scope .dep-metric-item strong { color: #0f172a; }
+            .dep-scope .dep-badge {
+                display: inline-flex;
+                align-items: center;
+                padding: 3px 10px;
+                border-radius: 999px;
+                font-size: 11px;
+                font-weight: 700;
+                letter-spacing: .01em;
+                white-space: nowrap;
+            }
+            .dep-scope .dep-badge-ok { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+            .dep-scope .dep-badge-warn { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+            .dep-scope .dep-badge-err { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+            .dep-scope .dep-badge-info { background: #e0f2fe; color: #075985; border: 1px solid #bae6fd; }
+            .dep-scope .dep-badge-muted { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+            .dep-scope .dep-dropzone {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                flex-wrap: wrap;
+                gap: 12px;
+                border: 1.5px dashed #60a5fa;
+                border-radius: 8px;
+                background: #f8fbff;
+                padding: 12px 14px;
+                transition: border-color .15s ease, background-color .15s ease;
+            }
+            .dep-scope .dep-dropzone.is-dragover {
+                border-color: #1d4ed8;
+                background: #eff6ff;
+            }
+            .dep-scope .dep-dropzone-info {
+                display: flex;
+                flex-direction: column;
+                gap: 3px;
+                flex: 1 1 240px;
+            }
+            .dep-scope .dep-dropzone-title { font-size: 12.5px; font-weight: 700; color: #0f172a; }
+            .dep-scope .dep-dropzone-hint { font-size: 11.5px; color: #475569; }
+            .dep-scope .dep-preview-box {
+                background: #ffffff;
+                border: 1.5px solid #93c5fd;
+                border-radius: 8px;
+                padding: 14px;
+                display: grid;
+                gap: 12px;
+            }
+            .dep-scope .dep-preview-hdr {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                flex-wrap: wrap;
+                gap: 8px;
+                border-bottom: 1px solid #e2e8f0;
+                padding-bottom: 8px;
+            }
+            .dep-scope .dep-doc-grid {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+                gap: 10px;
+            }
+            .dep-scope .dep-doc-card {
+                border: 1px solid #e2e8f0;
+                border-radius: 8px;
+                background: #f8fafc;
+                padding: 10px 12px;
+                display: grid;
+                gap: 6px;
+            }
+            .dep-scope .dep-doc-card-top {
+                display: flex;
+                justify-content: space-between;
+                align-items: flex-start;
+                gap: 8px;
+            }
+            .dep-scope .dep-doc-emp { font-size: 12.5px; font-weight: 700; color: #0f172a; }
+            .dep-scope .dep-doc-meta { font-size: 11.5px; color: #475569; }
+            .dep-scope .dep-doc-nums {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 8px;
+                font-size: 11.5px;
+                color: #334155;
+                font-variant-numeric: tabular-nums;
+            }
+            .dep-scope .dep-doc-actions {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                flex-wrap: wrap;
+                gap: 8px;
+                padding-top: 6px;
+                border-top: 1px solid #e2e8f0;
+                font-size: 11.5px;
+            }
+            .dep-scope .dep-doc-link {
+                color: #0284c7;
+                font-weight: 700;
+                text-decoration: none;
+            }
+            .dep-scope .dep-doc-link:hover { text-decoration: underline; }
+            .dep-scope .dep-alert-line {
+                font-size: 12px;
+                color: #92400e;
+                background: #fffbeb;
+                border: 1px solid #fde68a;
+                border-radius: 6px;
+                padding: 7px 10px;
+            }
+            .dep-scope .dep-table-wrap { width: 100%; overflow-x: auto; }
+            .dep-scope .dep-feedback {
+                font-size: 12px;
+                font-weight: 600;
+                padding: 8px 12px;
+                border-radius: 6px;
+            }
+            .dep-scope .dep-feedback-ok { background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
+            .dep-scope .dep-feedback-err { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
+            @media (max-width: 960px) {
+                .dep-scope .dep-upload-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            }
+            @media (max-width: 640px) {
+                .dep-scope { padding: 12px; }
+                .dep-scope .dep-upload-fields { grid-template-columns: 1fr; }
+                .dep-scope .dep-flag-bar,
+                .dep-scope .dep-flag-left,
+                .dep-scope .dep-upload-actions { flex-direction: column; align-items: stretch; }
+                .dep-scope .dep-btn-group { width: 100%; }
+                .dep-scope .dep-btn { width: 100%; }
+            }
+        </style>
+        <div class="dep-header">
+            <div>
+                <h4 class="dep-title">DOCUMENTACIÓN DE RELACIÓN DE DEPENDENCIA (FORMULARIO 107 Y RDEP COMPLEMENTARIO)</h4>
+                <p class="dep-subtitle">Formulario 107: comprobante individual emitido por cada empleador (permite varios empleadores por año). RDEP: respaldo complementario opcional (no obligatorio para el trabajador).</p>
+            </div>
+        </div>
+        <asp:Literal ID="litFeedbackDependenciaPre" runat="server" />
+        <div class="dep-flag-bar">
+            <div class="dep-flag-left">
+                <div class="dep-field" style="min-width:120px;">
+                    <label class="dep-field-lbl" for="<%= ddlAnioDepPre.ClientID %>">Ejercicio fiscal</label>
+                    <asp:DropDownList ID="ddlAnioDepPre" runat="server" CssClass="dep-select rfdIgnore"
+                        AutoPostBack="true" OnSelectedIndexChanged="ddlAnioDepPre_SelectedIndexChanged" />
+                </div>
+                <label class="dep-chk-card" for="<%= chkTieneDependenciaPre.ClientID %>">
+                    <asp:CheckBox ID="chkTieneDependenciaPre" runat="server" CssClass="dep-chk-wrap rfdIgnore" />
+                    <span>¿Tuvo ingresos bajo relación de dependencia durante este ejercicio?</span>
+                </label>
+            </div>
+            <asp:Button ID="btnGuardarDependenciaFlag" runat="server" Text="Guardar respuesta"
+                CssClass="dep-btn rfdIgnore" CausesValidation="false" OnClick="btnGuardarDependenciaFlag_Click" />
+        </div>
+        <asp:Panel ID="pnlCargaDependenciaPre" runat="server" CssClass="dep-upload-box">
+            <div class="dep-dropzone" id="depDropzonePre">
+                <div class="dep-dropzone-info">
+                    <span class="dep-dropzone-title">Carga inteligente de respaldo (Formulario 107 o RDEP opcional)</span>
+                    <span class="dep-dropzone-hint">Seleccione o arrastre el PDF. El sistema identificará el tipo y extraerá los datos para su revisión antes de guardar.</span>
+                </div>
+                <div class="dep-btn-group" style="flex: 1 1 320px; justify-content: flex-end;">
+                    <asp:FileUpload ID="fuDepPre" runat="server" accept=".pdf,application/pdf" CssClass="dep-input rfdIgnore" style="max-width:290px;" />
+                    <asp:Button ID="btnAnalizarDepPre" runat="server" Text="Analizar documento PDF"
+                        CssClass="dep-btn dep-btn-primary rfdIgnore" CausesValidation="false" OnClick="btnAnalizarDepPre_Click" />
+                </div>
+            </div>
+        </asp:Panel>
+        <asp:Panel ID="pnlPreviewDepPre" runat="server" Visible="false" CssClass="dep-preview-box">
+            <asp:HiddenField ID="hfPreviewTokenDepPre" runat="server" />
+            <asp:HiddenField ID="hfPreviewAnioDepPre" runat="server" />
+            <div class="dep-preview-hdr">
+                <div>
+                    <div style="font-size:12.5px;font-weight:800;color:#0c4a6e;text-transform:uppercase;">Vista previa y confirmación de datos extraídos</div>
+                    <asp:Literal ID="litPreviewEstadoDeteccionPre" runat="server" />
+                </div>
+            </div>
+            <div class="dep-upload-fields">
+                <div class="dep-field">
+                    <label class="dep-field-lbl" for="<%= ddlTipoPreviewDepPre.ClientID %>">Tipo documental</label>
+                    <asp:DropDownList ID="ddlTipoPreviewDepPre" runat="server" CssClass="dep-select rfdIgnore">
+                        <asp:ListItem Value="FORMULARIO_107" Text="Formulario 107 (Empleador)" />
+                        <asp:ListItem Value="RDEP_COMPLEMENTARIO" Text="RDEP Complementario (Opcional)" />
+                    </asp:DropDownList>
+                </div>
+                <div class="dep-field">
+                    <label class="dep-field-lbl" for="<%= txtRucEmpleadorPre.ClientID %>">RUC empleador</label>
+                    <asp:TextBox ID="txtRucEmpleadorPre" runat="server" MaxLength="13" CssClass="dep-input rfdIgnore" placeholder="13 dígitos" />
+                </div>
+                <div class="dep-field">
+                    <label class="dep-field-lbl" for="<%= txtNombreEmpleadorPre.ClientID %>">Razón social empleador</label>
+                    <asp:TextBox ID="txtNombreEmpleadorPre" runat="server" MaxLength="180" CssClass="dep-input rfdIgnore" placeholder="Detectado del PDF" />
+                </div>
+                <div class="dep-field">
+                    <label class="dep-field-lbl" for="<%= txtRetencionesF107Pre.ClientID %>">Retención IR ($)</label>
+                    <asp:TextBox ID="txtRetencionesF107Pre" runat="server" CssClass="dep-input rfdIgnore" placeholder="0.00" />
+                </div>
+                <div class="dep-field">
+                    <label class="dep-field-lbl" for="<%= txtIngresosDepPre.ClientID %>">Ingresos gravados ($)</label>
+                    <asp:TextBox ID="txtIngresosDepPre" runat="server" CssClass="dep-input rfdIgnore" placeholder="0.00" />
+                </div>
+                <div class="dep-field">
+                    <label class="dep-field-lbl" for="<%= txtIessDepPre.ClientID %>">Aporte personal IESS ($)</label>
+                    <asp:TextBox ID="txtIessDepPre" runat="server" CssClass="dep-input rfdIgnore" placeholder="0.00" />
+                </div>
+                <div class="dep-field">
+                    <label class="dep-field-lbl" for="<%= txtImpuestoCausadoDepPre.ClientID %>">Impuesto causado ($)</label>
+                    <asp:TextBox ID="txtImpuestoCausadoDepPre" runat="server" CssClass="dep-input rfdIgnore" placeholder="0.00" />
+                </div>
+            </div>
+            <div class="dep-upload-actions">
+                <label class="dep-chk-card" for="<%= chkReemplazarDepPre.ClientID %>">
+                    <asp:CheckBox ID="chkReemplazarDepPre" runat="server" CssClass="dep-chk-wrap rfdIgnore" />
+                    <span>Reemplazar si ya existe para este empleador</span>
+                </label>
+                <div class="dep-btn-group">
+                    <asp:Button ID="btnConfirmarDepPre" runat="server" Text="Confirmar y guardar"
+                        CssClass="dep-btn dep-btn-primary rfdIgnore" CausesValidation="false" OnClick="btnConfirmarDepPre_Click" />
+                    <asp:Button ID="btnCancelarPreviewDepPre" runat="server" Text="Cancelar"
+                        CssClass="dep-btn rfdIgnore" CausesValidation="false" OnClick="btnCancelarPreviewDepPre_Click" />
+                </div>
+            </div>
+        </asp:Panel>
+        <div style="display:none;">
+            <asp:Button ID="btnSubirF107Pre" runat="server" Text="Cargar Formulario 107" CausesValidation="false" OnClick="btnSubirF107Pre_Click" />
+            <asp:Button ID="btnSubirRdepCompPre" runat="server" Text="Cargar RDEP (Opcional)" CausesValidation="false" OnClick="btnSubirRdepCompPre_Click" />
+        </div>
+        <div class="dep-years-list">
+            <asp:Literal ID="litTablaDependenciaPre" runat="server" />
+        </div>
+        <script type="text/javascript">
+            (function () {
+                function initDepSmartUi() {
+                    var cards = document.querySelectorAll('.dep-scope .dep-chk-card');
+                    for (var i = 0; i < cards.length; i++) {
+                        var card = cards[i];
+                        var inp = card.querySelector('input[type="checkbox"]');
+                        if (!inp) continue;
+                        inp.classList.add('rfdIgnore', 'dep-chk-input');
+                        card.classList.toggle('is-checked', !!inp.checked);
+                        if (!inp.getAttribute('data-dep-bound')) {
+                            inp.setAttribute('data-dep-bound', '1');
+                            inp.addEventListener('change', (function (c, el) {
+                                return function () { c.classList.toggle('is-checked', !!el.checked); };
+                            })(card, inp));
+                        }
+                    }
+                    var dz = document.getElementById('depDropzonePre');
+                    var fu = document.getElementById('<%= fuDepPre.ClientID %>');
+                    if (dz && fu && !dz.getAttribute('data-dz-bound')) {
+                        dz.setAttribute('data-dz-bound', '1');
+                        dz.addEventListener('dragover', function (e) { e.preventDefault(); dz.classList.add('is-dragover'); });
+                        dz.addEventListener('dragleave', function () { dz.classList.remove('is-dragover'); });
+                        dz.addEventListener('drop', function (e) {
+                            e.preventDefault();
+                            dz.classList.remove('is-dragover');
+                            if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+                                try { fu.files = e.dataTransfer.files; } catch (err) { }
+                            }
+                        });
+                    }
+                }
+                if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initDepSmartUi);
+                else initDepSmartUi();
+                if (window.Sys && Sys.WebForms && Sys.WebForms.PageRequestManager) {
+                    Sys.WebForms.PageRequestManager.getInstance().add_endRequest(initDepSmartUi);
+                }
+            })();
+        </script>
+    </asp:Panel>
 
     <div class="adr-tabs-bar">
         <div class="adr-tabs">

@@ -55,6 +55,7 @@ namespace AspxMvc
             public string Mes { get; set; }
             public string AnioHasta { get; set; }
             public string MesHasta { get; set; }
+            public List<int> PeriodosRenta { get; set; }
             public decimal TasaDevolucion { get; set; }
             public decimal ValorReclamo { get; set; }
             public decimal? ValorSaldoFavorEstimado { get; set; }
@@ -424,6 +425,7 @@ namespace AspxMvc
                 Mes = periodo.mes ?? "",
                 AnioHasta = periodo.anioHasta,
                 MesHasta = periodo.mesHasta ?? "",
+                PeriodosRenta = GestionTributaria.OrdenesDevolucionesService.EsReclamoRentaId(idServicio) ? LeerPeriodosRentaSeleccionados() : null,
                 TasaDevolucion = sinPrecioVenta ? 0m : v.validaNum(txtTasa.Text),
                 ValorReclamo = esPreanalisisReclamo
                     ? valorAproximadoPreanalisis
@@ -1050,6 +1052,38 @@ namespace AspxMvc
                             guardado.Key.Requisitos, idBorrador > 0);
                     }
 
+                    foreach (var guardado in guardados)
+                    {
+                        if (!esCotizacion && GestionTributaria.OrdenesDevolucionesService.EsReclamoRentaId(guardado.Key.IdServicio))
+                        {
+                            var periodosItem = (guardado.Key.PeriodosRenta != null && guardado.Key.PeriodosRenta.Count > 0)
+                                ? guardado.Key.PeriodosRenta
+                                : LeerPeriodosRentaSeleccionados();
+                            GestionTributaria.ReclamoRentaPeriodosService.GuardarPeriodosVenta(
+                                (SqlConnection)contexto.Database.Connection,
+                                (SqlTransaction)transaccion.UnderlyingTransaction,
+                                guardado.Value.sec,
+                                periodosItem,
+                                idUsuario);
+                        }
+                    }
+
+                    foreach (var guardado in guardados)
+                    {
+                        if (!esCotizacion && !guardarIncompleta
+                            && (guardado.Key.EsVentaDevoluciones || GestionTributaria.OrdenesDevolucionesService.EsServicioDevolucionId(guardado.Key.IdServicio)))
+                        {
+                            VentasFlujoService.PrepararVentaDevolucionEnTransaccion(
+                                (SqlConnection)contexto.Database.Connection,
+                                (SqlTransaction)transaccion.UnderlyingTransaction,
+                                guardado.Value,
+                                idUsuario,
+                                estadoOrdenDevolucion,
+                                guardado.Key.ValorSaldoFavorEstimado,
+                                guardado.Key.OrdenOrigenId);
+                        }
+                    }
+
                     contexto.SaveChanges();
                     if (EsSolicitudRenovacion)
                         GestionTributaria.RenovacionesService.VincularVenta(contexto, renovacionActual, idUsuario, guardados.Single().Value.sec, guardados.Single().Key.Periodicidad);
@@ -1117,7 +1151,9 @@ namespace AspxMvc
                     if (guardarIncompleta)
                         continue;
 
-                    VentasFlujoService.PrepararVentaNueva(idRegistro, idUsuario, estadoOrdenDevolucion, item.ValorSaldoFavorEstimado, item.OrdenOrigenId);
+                    bool esDevolucionPreparada = item.EsVentaDevoluciones || GestionTributaria.OrdenesDevolucionesService.EsServicioDevolucionId(item.IdServicio);
+                    if (!esDevolucionPreparada)
+                        VentasFlujoService.PrepararVentaNueva(idRegistro, idUsuario, estadoOrdenDevolucion, item.ValorSaldoFavorEstimado, item.OrdenOrigenId);
                     if (estadoOrdenDevolucion == GestionTributaria.OrdenesDevolucionesService.EstadoProcesar
                         && item.IdServicio == GestionTributaria.OrdenesDevolucionesService.ServicioIvaTerceraEdadId
                         && GrupoTerceraEdadVenta(item.IdCliente) == 1)

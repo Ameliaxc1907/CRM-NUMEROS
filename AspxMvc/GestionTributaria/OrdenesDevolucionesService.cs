@@ -1452,12 +1452,6 @@ END;",
             decimal? valorSaldoFavorEstimado, int? ordenOrigenId = null)
         {
             if (ventaId <= 0) return false;
-            if (string.IsNullOrEmpty(estadoOrden)) estadoOrden = EstadoPreanalisis;
-            if (estadoOrden != EstadoPreanalisis && estadoOrden != EstadoProcesar)
-                throw new InvalidOperationException("El tipo de orden no es valido.");
-            if (valorSaldoFavorEstimado.HasValue && valorSaldoFavorEstimado.Value <= 0)
-                throw new InvalidOperationException("El valor del saldo a favor estimado (casilla 869) debe ser mayor a cero.");
-
             using (SqlConnection conexion = new SqlConnection(CadenaConexion))
             {
                 conexion.Open();
@@ -1465,6 +1459,73 @@ END;",
                 {
                     try
                     {
+                        bool esRentaNotif;
+                        bool ok = CrearOrdenDesdeVentaRegistradaInterno(
+                            conexion, transaccion, ventaId, usuarioId, estadoOrden,
+                            valorSaldoFavorEstimado, ordenOrigenId, out esRentaNotif);
+                        transaccion.Commit();
+
+                        if (ok && esRentaNotif)
+                        {
+                            try
+                            {
+                                NotificacionesAutomaticasService.NotificarVendedorAsignado(ventaId, usuarioId,
+                                    "Nueva orden de devolucion de renta registrada para la venta #" + ventaId + ".");
+                            }
+                            catch (Exception exNotif)
+                            {
+                                System.Diagnostics.Trace.TraceWarning("Notificacion al vendedor fallo para venta {0}: {1}", ventaId, exNotif);
+                            }
+                        }
+                        return ok;
+                    }
+                    catch (SqlException ex) when (ex.Number == 51301)
+                    {
+                        if (transaccion != null && transaccion.Connection != null)
+                        {
+                            try { transaccion.Rollback(); } catch { }
+                        }
+                        throw new InvalidOperationException("Operacion rechazada por el motor de base de datos: Ya existe una orden activa para este cliente, servicio y ejercicio fiscal.", ex);
+                    }
+                    catch
+                    {
+                        if (transaccion != null && transaccion.Connection != null)
+                        {
+                            try { transaccion.Rollback(); } catch { }
+                        }
+                        throw;
+                    }
+                }
+            }
+        }
+
+        internal static bool CrearOrdenDesdeVentaRegistrada(SqlConnection conexion, SqlTransaction transaccion,
+            int ventaId, int usuarioId, string estadoOrden, decimal? valorSaldoFavorEstimado, int? ordenOrigenId = null)
+        {
+            if (ventaId <= 0) return false;
+            try
+            {
+                bool esRentaNotif;
+                return CrearOrdenDesdeVentaRegistradaInterno(
+                    conexion, transaccion, ventaId, usuarioId, estadoOrden,
+                    valorSaldoFavorEstimado, ordenOrigenId, out esRentaNotif);
+            }
+            catch (SqlException ex) when (ex.Number == 51301)
+            {
+                throw new InvalidOperationException("Operacion rechazada por el motor de base de datos: Ya existe una orden activa para este cliente, servicio y ejercicio fiscal.", ex);
+            }
+        }
+
+        private static bool CrearOrdenDesdeVentaRegistradaInterno(SqlConnection conexion, SqlTransaction transaccion,
+            int ventaId, int usuarioId, string estadoOrden, decimal? valorSaldoFavorEstimado, int? ordenOrigenId, out bool esRentaNotif)
+        {
+            esRentaNotif = false;
+            if (ventaId <= 0) return false;
+            if (string.IsNullOrEmpty(estadoOrden)) estadoOrden = EstadoPreanalisis;
+            if (estadoOrden != EstadoPreanalisis && estadoOrden != EstadoProcesar)
+                throw new InvalidOperationException("El tipo de orden no es valido.");
+            if (valorSaldoFavorEstimado.HasValue && valorSaldoFavorEstimado.Value <= 0)
+                throw new InvalidOperationException("El valor del saldo a favor estimado (casilla 869) debe ser mayor a cero.");
                         DataTable venta = Consultar(conexion, transaccion, @"
 SELECT TOP (1) sec, idCliente, idServicio, NumCotizacion, anio, mes, anioHasta, mesHasta,
        valorReclamo, TasaDevolucion, valor, iva, total, estado, estadoProceso,condicionesPago,aprobacion,
@@ -1483,6 +1544,7 @@ WHERE sec = @venta AND ISNULL(estadoEliminado, 'NO') <> 'SI';",
                         object descObj = Escalar(conexion, transaccion, "SELECT descripcion FROM GTSERVICIOS WITH (NOLOCK) WHERE idServicio = @servicio", new SqlParameter("@servicio", idServicio));
                         string nombreServicio = Convert.ToString(descObj);
                         bool esRenta = EsServicioRentaPorDescripcion(nombreServicio);
+                        esRentaNotif = esRenta;
 
                         string anio = Convert.ToString(venta.Rows[0]["anio"]);
                         string mes = Convert.ToString(venta.Rows[0]["mes"]);
@@ -1554,9 +1616,18 @@ WHERE sec = @venta AND ISNULL(estadoEliminado, 'NO') <> 'SI';",
                         {
                             if (!esRenta)
                                 throw new InvalidOperationException("El servicio seleccionado no corresponde a un servicio autorizado de devolucion de renta (RECLAMO DE RENTA NATURALES o RECLAMO DE RENTA EMPRESAS).");
-                            if (valorSaldoFavorEstimado == null || valorSaldoFavorEstimado.Value <= 0)
+
+                            decimal? saldoEstimadoEfectivo = valorSaldoFavorEstimado;
+                            if ((!saldoEstimadoEfectivo.HasValue || saldoEstimadoEfectivo.Value <= 0m) && estadoOrden == EstadoPreanalisis)
+                            {
+                                decimal valorReclamoVenta = venta.Rows[0]["valorReclamo"] == DBNull.Value ? 0m : Convert.ToDecimal(venta.Rows[0]["valorReclamo"]);
+                                if (valorReclamoVenta > 0m)
+                                    saldoEstimadoEfectivo = valorReclamoVenta;
+                            }
+                            if (saldoEstimadoEfectivo == null || saldoEstimadoEfectivo.Value <= 0)
                                 throw new InvalidOperationException("El valor del saldo a favor estimado (casilla 869) debe ser mayor a cero.");
 
+                            valorSaldoFavorEstimado = saldoEstimadoEfectivo;
                             string anioCalculado = !string.IsNullOrWhiteSpace(anio) ? anio.Trim() : fechaDesde.Year.ToString(CultureInfo.InvariantCulture);
                             ValidarOrdenNoDuplicada(conexion, transaccion, Convert.ToInt32(venta.Rows[0]["idCliente"]), idServicio, anioCalculado);
                         }
@@ -1630,7 +1701,6 @@ WHERE O.Id = @ordenOrigenId;", new SqlParameter("@ordenOrigenId", ordenOrigenId.
                             }
                             if (!pendienteCoordinador && string.Equals(Convert.ToString(venta.Rows[0]["estado"]), "COORDINADORC", StringComparison.OrdinalIgnoreCase))
                                 Ejecutar(conexion, transaccion, activarVentaSql, new SqlParameter("@venta", ventaId));
-                            transaccion.Commit();
                             return true;
                         }
 
@@ -1681,40 +1751,7 @@ END",
                             Ejecutar(conexion, transaccion, activarVentaSql, new SqlParameter("@venta", ventaId));
 
                         Cliente360ActividadService.RegistrarVenta(conexion, transaccion, ventaId, usuarioId, "Orden de devolucion incorporada desde venta");
-                        transaccion.Commit();
-
-                        if (esRenta)
-                        {
-                            try
-                            {
-                                NotificacionesAutomaticasService.NotificarVendedorAsignado(ventaId, usuarioId,
-                                    "Nueva orden de devolucion de renta registrada para la venta #" + ventaId + ".");
-                            }
-                            catch (Exception exNotif)
-                            {
-                                System.Diagnostics.Trace.TraceWarning("Notificacion al vendedor fallo para venta {0}: {1}", ventaId, exNotif);
-                            }
-                        }
                         return true;
-                    }
-                    catch (SqlException ex) when (ex.Number == 51301)
-                    {
-                        if (transaccion != null && transaccion.Connection != null)
-                        {
-                            try { transaccion.Rollback(); } catch { }
-                        }
-                        throw new InvalidOperationException("Operacion rechazada por el motor de base de datos: Ya existe una orden activa para este cliente, servicio y ejercicio fiscal.", ex);
-                    }
-                    catch
-                    {
-                        if (transaccion != null && transaccion.Connection != null)
-                        {
-                            try { transaccion.Rollback(); } catch { }
-                        }
-                        throw;
-                    }
-                }
-            }
         }
         private static void ExigirPreanalisisTerceraEdadGrupo2(SqlConnection conexion, SqlTransaction transaccion, int ventaId)
         {
