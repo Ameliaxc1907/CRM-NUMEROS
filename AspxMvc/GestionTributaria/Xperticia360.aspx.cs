@@ -3001,6 +3001,44 @@ ORDER BY IT.Id ASC", new SqlParameter("@clienteId", ClienteActual));
             return "•";
         }
         protected string Atributo(object valor) { return HttpUtility.HtmlAttributeEncode(Convert.ToString(valor)); }
+        // Presentación únicamente: no altera el dato almacenado (mes + año); solo lo distribuye en dos niveles cuando ambos existen.
+        protected string PeriodoHtml(object valor)
+        {
+            string texto = (Convert.ToString(valor) ?? String.Empty).Trim();
+            if (texto.Length == 0 || String.Equals(texto, "Sin período", StringComparison.OrdinalIgnoreCase))
+                return "<span class=\"x360-period-empty\" title=\"" + HttpUtility.HtmlAttributeEncode(texto.Length == 0 ? "Sin período" : texto) + "\">Sin período</span>";
+            var m = System.Text.RegularExpressions.Regex.Match(texto, @"^(?<p>\S+)\s+(?<a>\d{4})$");
+            string titulo = HttpUtility.HtmlAttributeEncode(texto);
+            if (m.Success)
+            {
+                string p = m.Groups["p"].Value;
+                int n;
+                string principal = p;
+                if (int.TryParse(p, out n) && n >= 1 && n <= 12)
+                {
+                    string nombreMes = new CultureInfo("es-EC").DateTimeFormat.GetMonthName(n);
+                    principal = nombreMes.Substring(0, 1).ToUpper(new CultureInfo("es-EC")) + nombreMes.Substring(1);
+                }
+                return "<span class=\"x360-period\" title=\"" + titulo + "\"><span class=\"x360-period-main\">" + HttpUtility.HtmlEncode(principal) + "</span><span class=\"x360-period-year\">Ejercicio " + m.Groups["a"].Value + "</span></span>";
+            }
+            if (System.Text.RegularExpressions.Regex.IsMatch(texto, @"^\d{4}$"))
+                return "<span class=\"x360-period\" title=\"" + titulo + "\"><span class=\"x360-period-year is-solo\">Ejercicio " + texto + "</span></span>";
+            return "<span class=\"x360-period\" title=\"" + titulo + "\"><span class=\"x360-period-main\">" + HttpUtility.HtmlEncode(texto) + "</span></span>";
+        }
+        protected string ClaseSolicitudServicio(object valor)
+        {
+            string e = (Convert.ToString(valor) ?? String.Empty).Trim().ToUpperInvariant();
+            string tono = e.Contains("PEND") ? "is-pending"
+                : (e.Contains("RECHAZ") || e.Contains("ELIMIN") || e.Contains("ANUL")) ? "is-danger"
+                : (e.Contains("PAGAD") || e.Contains("APROB") || e.Contains("ACTIV") || e.Contains("RESUELT")) ? "is-ok"
+                : "is-neutral";
+            return "x360-service-status " + tono;
+        }
+        protected string ClaseSaldoServicio(object valor)
+        {
+            decimal monto;
+            return Decimal.TryParse(Convert.ToString(valor), out monto) && monto > 0m ? "x360-services-money x360-services-balance is-due" : "x360-services-money x360-services-balance";
+        }
         protected string RutaArchivo(object valor)
         {
             string ruta = Convert.ToString(valor);

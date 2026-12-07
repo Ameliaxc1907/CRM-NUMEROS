@@ -4246,5 +4246,154 @@ html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) body.page-gtclient
     box-shadow: 0 0 0 3px rgba(49, 130, 246, 0.28) !important;
 }
 
+/* Cliente 360 - Sección Documentos modernizada */
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-documents-head {
+    border-bottom-color: var(--crm-border) !important;
+}
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-documents-head h3,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-docs-kpi strong {
+    color: var(--crm-text-heading) !important;
+}
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-documents-head p,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-docs-kpi small,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-docs-filter-field label,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-docs-filter-count,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-doc-filename,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-documents-table small {
+    color: var(--crm-text-secondary) !important;
+}
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-documents-icon,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-docs-count-pill {
+    background: var(--crm-bg-surface-2) !important;
+    color: var(--crm-text-link) !important;
+    border: 1px solid var(--crm-border) !important;
+}
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-docs-kpi,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-docs-filters-extra {
+    background: var(--crm-bg-surface-2) !important;
+    border-color: var(--crm-border) !important;
+}
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-docs-search-input,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-docs-filter-input {
+    background: var(--crm-bg-input) !important;
+    border-color: var(--crm-border-strong) !important;
+    color: var(--crm-text-primary) !important;
+}
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-docs-clear-link {
+    color: var(--crm-text-link) !important;
+}
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-documents-table {
+    border-color: var(--crm-border) !important;
+}
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-documents-table th {
+    background: var(--crm-bg-section-header) !important;
+    color: var(--crm-text-heading) !important;
+    border-bottom-color: var(--crm-border) !important;
+}
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-documents-table td {
+    background: var(--crm-bg-card) !important;
+    color: var(--crm-text-table) !important;
+    border-bottom-color: var(--crm-border) !important;
+}
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-documents-table tbody tr:nth-child(even) td {
+    background: var(--crm-bg-surface-2) !important;
+}
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-documents-table tbody tr:hover td {
+    background: var(--crm-bg-card-hover) !important;
+}
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-doc-ext {
+    background: var(--crm-bg-elevated) !important;
+    color: var(--crm-text-primary) !important;
+}
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-doc-badge.is-validado {
+    background: rgba(34, 197, 94, 0.18) !important; color: #86efac !important; border-color: rgba(134, 239, 172, 0.4) !important;
+}
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-doc-badge.is-registrado {
+    background: rgba(56, 189, 248, 0.18) !important; color: #7dd3fc !important; border-color: rgba(125, 211, 252, 0.4) !important;
+}
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-doc-badge.is-asignado {
+    background: rgba(129, 140, 248, 0.2) !important; color: #c7d2fe !important; border-color: rgba(199, 210, 254, 0.4) !important;
+}
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-doc-badge.is-resuelto {
+    background: rgba(16, 185, 129, 0.18) !important; color: #6ee7b7 !important; border-color: rgba(110, 231, 183, 0.4) !important;
+}
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-doc-badge.is-standby {
+    background: rgba(245, 158, 11, 0.18) !important; color: #fcd34d !important; border-color: rgba(252, 211, 77, 0.4) !important;
+}
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-doc-badge.is-neutral {
+    background: var(--crm-bg-elevated) !important; color: var(--crm-text-secondary) !important; border-color: var(--crm-border) !important;
+}
 
 
+
+
+/* Cliente 360 - Servicios y trámites refinado */
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-services-head {
+    background: var(--crm-bg-card) !important;
+}
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-services-title-icon,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-services-count {
+    background: var(--crm-bg-surface-2) !important;
+    color: var(--crm-text-link) !important;
+    border: 1px solid var(--crm-border) !important;
+}
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-services-head h3,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-service-name,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-period-main {
+    color: var(--crm-text-heading) !important;
+}
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-services-head p,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-period-year,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-period-empty,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-service-line-detail,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-services-date {
+    color: var(--crm-text-secondary) !important;
+}
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-period-year.is-solo {
+    color: var(--crm-text-heading) !important;
+}
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-services-date svg {
+    stroke: var(--crm-text-secondary) !important;
+}
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-services-view .x360-services-toolbar {
+    background: var(--crm-bg-surface-2) !important;
+    border-color: var(--crm-border) !important;
+}
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-services-view .x360-services-filter {
+    background: transparent !important;
+    border: 0 !important;
+    color: var(--crm-text-secondary) !important;
+}
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-services-view .x360-services-filter:hover {
+    background: var(--crm-bg-card-hover) !important;
+    color: var(--crm-text-primary) !important;
+}
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-services-view .x360-services-filter.is-active,
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-services-view .x360-services-filter.is-active:hover {
+    background: var(--crm-bg-elevated) !important;
+    color: var(--crm-text-link) !important;
+}
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-services-row:not(.x360-services-row-head):hover {
+    background: var(--crm-bg-card-hover) !important;
+}
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-service-kind {
+    background: rgba(129, 140, 248, 0.18) !important;
+    color: #c7d2fe !important;
+    border-color: rgba(199, 210, 254, 0.35) !important;
+}
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-services-balance.is-due {
+    color: #fbbf24 !important;
+}
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-service-result {
+    background: var(--crm-bg-surface-2) !important;
+    color: var(--crm-text-primary) !important;
+    border-color: var(--crm-border) !important;
+}
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-service-status.is-pending { background: rgba(245, 158, 11, 0.18) !important; color: #fcd34d !important; border-color: rgba(252, 211, 77, 0.4) !important; }
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-service-status.is-ok { background: rgba(34, 197, 94, 0.18) !important; color: #86efac !important; border-color: rgba(134, 239, 172, 0.4) !important; }
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-service-status.is-danger { background: rgba(239, 68, 68, 0.18) !important; color: #fca5a5 !important; border-color: rgba(252, 165, 165, 0.4) !important; }
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-service-status.is-neutral { background: var(--crm-bg-elevated) !important; color: var(--crm-text-secondary) !important; border-color: var(--crm-border) !important; }
+html[data-theme="dark"]:is(html, #_crm_d1_#_crm_d2_#_crm_d3_) .x360-service-baja:hover {
+    border-color: #f87171 !important;
+    color: #fca5a5 !important;
+}

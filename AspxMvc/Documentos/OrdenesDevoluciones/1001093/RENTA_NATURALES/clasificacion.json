@@ -1,7 +1,7 @@
 {
   "OrdenId": 1001093,
-  "ObligadoContabilidad": false,
-  "FormularioTipo": "102A",
+  "ObligadoContabilidad": true,
+  "FormularioTipo": "102",
   "RegimenTributario": "GENERAL",
   "MotivoReclamo": "PAGO_EXCESO",
   "ActividadEconomica": "Servicios profesionales y relacion de dependencia",
@@ -13,6 +13,6 @@
   "ObservacionClasificacion": null,
   "ConfirmadoPorAnalista": true,
   "UsuarioConfirmaId": 54,
-  "UsuarioConfirmaNombre": "Admin Admin",
-  "FechaConfirmacionUtc": "2026-12-07T17:23:19.0964471Z"
+  "UsuarioConfirmaNombre": "admin",
+  "FechaConfirmacionUtc": "2026-12-07T18:26:21.8355013Z"
 }
