@@ -3945,7 +3945,7 @@
                 '      <option value="LOCAL"' + (!esIntl ? ' selected' : '') + '>Local (Ecuador)</option><option value="INTERNACIONAL"' + (esIntl ? ' selected' : '') + '>Internacional</option>' +
                 '    </select></div>' +
                 '  <div><label style="font-size:0.78rem;font-weight:700;color:#334155;display:block;margin-bottom:4px;">Tipo / Materia</label>' +
-                '    <select id="swalEdMateria" class="swal2-input" style="width:100%;box-sizing:border-box;margin:0;height:38px;font-size:0.84rem;padding:4px 8px;">' + optsMat + '</select></div>' +
+                '    <input id="swalEdMateria" type="text" class="swal2-input" maxlength="80" autocomplete="off" style="width:100%;box-sizing:border-box;margin:0;height:38px;font-size:0.84rem;padding:4px 12px;" value="' + (a.materia || '').replace(/"/g, '&quot;') + '" placeholder="Escribir tipo / materia..." /></div>' +
                 '  <div><label style="font-size:0.78rem;font-weight:700;color:#334155;display:block;margin-bottom:4px;">Estado</label>' +
                 '    <select id="swalEdEstado" class="swal2-input" style="width:100%;box-sizing:border-box;margin:0;height:38px;font-size:0.84rem;padding:4px 8px;">' + optsEst + '</select></div>' +
                 '  <div><label style="font-size:0.78rem;font-weight:700;color:#334155;display:block;margin-bottom:4px;">Responsable</label>' +

@@ -459,7 +459,8 @@
         .no-seg-btn.active { background: #FFFFFF; color: #0F315F; box-shadow: 0 1px 3px rgba(15,23,42,0.1); }
         .no-btn-secondary { background: #FFFFFF; border: 1px solid #CBD5E1; color: #1E293B; padding: 8px 16px; border-radius: 9999px; font-size: 12px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
         .no-btn-secondary:hover { background: #F8FAFC; border-color: #94A3B8; }
-        .no-btn-hero { background: linear-gradient(135deg, #0F315F 0%, #0A54A9 100%); border: none; color: #FFFFFF; padding: 8px 18px; border-radius: 9999px; font-size: 12px; font-weight: 700; cursor: pointer; box-shadow: 0 4px 12px rgba(10,84,169,0.22); display: inline-flex; align-items: center; gap: 5px; }
+        .no-btn-hero { background-color: #084298; background-image: none; border: 1px solid #084298; color: #FFFFFF; padding: 7px 16px; border-radius: 9999px; font-size: 12.5px; font-weight: 700; cursor: pointer; box-shadow: none; display: inline-flex; align-items: center; gap: 5px; transition: background-color .15s ease; }
+        .no-btn-hero:hover { background-color: #06357a; border-color: #06357a; }
         .no-table-card { background: #FFFFFF; border-radius: 16px; border: 1.5px solid rgba(15, 49, 95, 0.14); box-shadow: 0 10px 28px rgba(15, 49, 95, 0.05); overflow: hidden; overflow-x: auto; margin-top: 14px; }
         .no-table { width: 100%; border-collapse: collapse; text-align: left; }
         .no-table thead th { background: #F8FAFC; padding: 12px 16px; font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: #64748B; border-bottom: 1px solid #E2E8F0; }

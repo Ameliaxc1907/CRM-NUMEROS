@@ -1,15 +1,21 @@
 <%@ WebHandler Language="C#" Class="TransversalOperacion" %>
 <%@ Assembly Name="AspxMvc" %>
+<%@ Assembly Name="EPPlus" %>
+<%@ Assembly Name="System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a" %>
 
 using System;
 using System.Collections.Generic;
 using System.Data.SqlClient;
+using System.Drawing;
+using System.Globalization;
 using System.IO;
 using System.IO.Compression;
 using System.Text;
 using System.Web;
 using System.Web.Script.Serialization;
 using System.Web.SessionState;
+using OfficeOpenXml;
+using OfficeOpenXml.Style;
 
 public class TransversalOperacion : IHttpHandler, IReadOnlySessionState
 {
@@ -70,7 +76,7 @@ public class TransversalOperacion : IHttpHandler, IReadOnlySessionState
                     return;
                 }
 
-                if (op == "auditoria_csv")
+                if (op == "auditoria_csv" || op == "auditoria_excel")
                 {
                     var rows = ConsultarAuditoria(con,
                         context.Request["q"],
@@ -79,23 +85,8 @@ public class TransversalOperacion : IHttpHandler, IReadOnlySessionState
                         context.Request["desde"],
                         context.Request["hasta"],
                         1000);
-                    RegistrarAuditoria(con, context, usuario, "EXPORTAR_AUDITORIA", "LegalAuditoria", 0, "Descarga CSV auditoría (" + rows.Count + " filas)");
-
-                    var sb = new StringBuilder();
-                    sb.AppendLine("Fecha,Usuario,Modulo,Accion,Entidad,RegistroId,Detalle,IP");
-                    foreach (var r in rows)
-                    {
-                        sb.AppendLine(string.Join(",",
-                            Csv(r["fecha"]), Csv(r["usuario"]), Csv(r["modulo"]),
-                            Csv(r["accion"]), Csv(r["entidad"]), Csv(r["registroId"]),
-                            Csv(r["detalle"]), Csv(r["ip"])));
-                    }
-                    byte[] bytes = Encoding.UTF8.GetPreamble().Length > 0
-                        ? Combine(Encoding.UTF8.GetPreamble(), Encoding.UTF8.GetBytes(sb.ToString()))
-                        : Encoding.UTF8.GetBytes(sb.ToString());
-                    context.Response.ContentType = "text/csv; charset=utf-8";
-                    context.Response.AddHeader("Content-Disposition", "attachment; filename=Auditoria_Legal_" + DateTime.Now.ToString("yyyyMMdd_HHmm") + ".csv");
-                    context.Response.BinaryWrite(bytes);
+                    RegistrarAuditoria(con, context, usuario, "EXPORTAR_AUDITORIA", "LegalAuditoria", 0, "Descarga Excel auditoría (" + rows.Count + " filas)");
+                    ExportarAuditoriaExcel(context, usuario, rows);
                     return;
                 }
 
@@ -285,19 +276,23 @@ public class TransversalOperacion : IHttpHandler, IReadOnlySessionState
             pars.Add(new SqlParameter("@Ent", "%" + entidad + "%"));
         }
         DateTime dDesde;
-        if (DateTime.TryParse(desde, out dDesde))
+        if (!string.IsNullOrWhiteSpace(desde) &&
+            (DateTime.TryParseExact(desde.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out dDesde) ||
+             DateTime.TryParse(desde, CultureInfo.CurrentCulture, DateTimeStyles.None, out dDesde)))
         {
             sql.Append(" AND FechaEvento >= @Desde ");
             pars.Add(new SqlParameter("@Desde", dDesde.Date));
         }
         DateTime dHasta;
-        if (DateTime.TryParse(hasta, out dHasta))
+        if (!string.IsNullOrWhiteSpace(hasta) &&
+            (DateTime.TryParseExact(hasta.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out dHasta) ||
+             DateTime.TryParse(hasta, CultureInfo.CurrentCulture, DateTimeStyles.None, out dHasta)))
         {
             sql.Append(" AND FechaEvento < @Hasta ");
             pars.Add(new SqlParameter("@Hasta", dHasta.Date.AddDays(1)));
         }
 
-        sql.Append(" ORDER BY AuditoriaId DESC");
+        sql.Append(" ORDER BY FechaEvento DESC, AuditoriaId DESC");
         var list = new List<Dictionary<string, object>>();
         using (var cmd = new SqlCommand(sql.ToString(), con))
         {
@@ -306,15 +301,19 @@ public class TransversalOperacion : IHttpHandler, IReadOnlySessionState
             {
                 while (r.Read())
                 {
+                    string rawAcc = r.GetString(3);
+                    string rawEnt = r.GetString(4);
+                    int regId = r.GetInt32(5);
+                    string rawDet = r.GetString(6);
                     list.Add(new Dictionary<string, object>
                     {
                         ["id"] = r.GetInt32(0),
                         ["usuario"] = r.GetString(1),
                         ["modulo"] = r.GetString(2),
-                        ["accion"] = r.GetString(3),
-                        ["entidad"] = r.GetString(4),
-                        ["registroId"] = r.GetInt32(5),
-                        ["detalle"] = r.GetString(6),
+                        ["accion"] = FormatearAccionAuditoria(rawAcc),
+                        ["entidad"] = FormatearEntidadAuditoria(rawEnt),
+                        ["registroId"] = regId,
+                        ["detalle"] = FormatearDetalleAuditoria(rawAcc, rawEnt, regId, rawDet),
                         ["ip"] = r.GetString(7),
                         ["fecha"] = r[8] != DBNull.Value ? Convert.ToDateTime(r[8]).ToString("dd/MM/yyyy HH:mm:ss") : ""
                     });
@@ -527,7 +526,7 @@ public class TransversalOperacion : IHttpHandler, IReadOnlySessionState
                             if (!usados.Add(entryName))
                                 entryName = "Documentos/" + r.GetInt32(0) + "_v" + ver + "_" + nom;
 
-                            var entry = zip.CreateEntry(entryName, CompressionLevel.Optimal);
+                            var entry = zip.CreateEntry(entryName, System.IO.Compression.CompressionLevel.Optimal);
                             using (var es = entry.Open()) es.Write(bin, 0, bin.Length);
                         }
                     }
@@ -544,7 +543,7 @@ public class TransversalOperacion : IHttpHandler, IReadOnlySessionState
 
     private static void AgregarTextoZip(ZipArchive zip, string nombre, string contenido)
     {
-        var entry = zip.CreateEntry(nombre, CompressionLevel.Optimal);
+        var entry = zip.CreateEntry(nombre, System.IO.Compression.CompressionLevel.Optimal);
         using (var s = entry.Open())
         {
             byte[] bom = Encoding.UTF8.GetPreamble();
@@ -558,6 +557,213 @@ public class TransversalOperacion : IHttpHandler, IReadOnlySessionState
     {
         foreach (char c in Path.GetInvalidFileNameChars()) s = s.Replace(c, '_');
         return string.IsNullOrWhiteSpace(s) ? "archivo" : s.Trim();
+    }
+
+    private static string FormatearEntidadAuditoria(string entidad)
+    {
+        string e = (entidad ?? "").Trim();
+        switch (e.ToUpperInvariant())
+        {
+            case "LEGALTAREAS": return "Tarea";
+            case "LEGALEXPEDIENTES": return "Expediente";
+            case "LEGALCONTRATOS": return "Contrato";
+            case "LEGAL_IAANALISIS": return "Consulta Themis IA";
+            case "LEGALAUDITORIA": return "Auditoría de seguridad";
+            case "LEGALTOKENSAGENDAMOVIL": return "Agenda móvil";
+            case "LEGALCUENTASOAUTH": return "Cuenta vinculada";
+            case "LEGALRESPONSABLES": return "Responsable";
+            case "LEGALSOLICITUDES": return "Solicitud";
+            case "LEGALCLIENTES": return "Cliente";
+            case "LEGALDOCUMENTOS":
+            case "LEGALEXPEDIENTEDOCS": return "Documento";
+            case "LEGALBITACORA": return "Bitácora";
+            case "LEGALPERFILESUSUARIO": return "Perfil de usuario";
+            case "LEGALNOTIFICACIONESLEIDAS": return "Notificaciones";
+            case "LEGALSMTP":
+            case "LEGALCONFIGVIDEO": return "Configuración de integraciones";
+            case "LEGALSOCIEDADES": return "Sociedad";
+            case "LEGALPODERES": return "Poder / Nombramiento";
+            case "LEGALACTAS": return "Acta societaria";
+            case "LEGALOBLIGACIONES": return "Obligación";
+            case "LEGALTRAMITES": return "Trámite público";
+            case "LEGALBIBLIOTECA": return "Biblioteca jurídica";
+        }
+        if (e.StartsWith("Legal_", StringComparison.OrdinalIgnoreCase)) e = e.Substring(6);
+        else if (e.StartsWith("Legal", StringComparison.OrdinalIgnoreCase) && e.Length > 5) e = e.Substring(5);
+        return System.Text.RegularExpressions.Regex.Replace(e.Replace("_", " "), "([a-z])([A-Z])", "$1 $2").Trim();
+    }
+
+    private static string FormatearAccionAuditoria(string accion)
+    {
+        string a = (accion ?? "").Trim().ToUpperInvariant();
+        switch (a)
+        {
+            case "CREAR": return "Creación";
+            case "ACTUALIZAR":
+            case "EDITAR": return "Actualización";
+            case "ELIMINAR": return "Eliminación";
+            case "CAMBIAR_ESTADO": return "Cambio de estado";
+            case "EXPORTAR_ZIP": return "Exportación de expediente (ZIP)";
+            case "EXPORTAR_AUDITORIA": return "Exportación de auditoría";
+            case "REGENERAR_TOKEN_ICS": return "Regeneración de enlace móvil";
+            case "IA_CREAR_TAREA": return "Tarea creada con Themis IA";
+            case "IA_ACTUALIZAR_CONTRATO": return "Contrato actualizado con Themis IA";
+            case "IA_ELIMINAR_CHAT": return "Eliminación de chat Themis IA";
+            case "IA_ANALISIS_REVISAR_CONTRATO": return "Revisión de contrato con IA";
+            case "IA_ANALISIS_COMPARAR_VERSIONES": return "Comparación de versiones con IA";
+            case "IA_ANALISIS_EXTRAER_FECHAS": return "Extracción de fechas con IA";
+            case "IA_ANALISIS_RESUMIR": return "Resumen con IA";
+            case "IA_ANALISIS_BORRADOR_BIBLIOTECA": return "Borrador legal con IA";
+            case "REASIGNAR": return "Reasignación de carga";
+            case "VINCULAR_OAUTH": return "Vinculación de cuenta";
+            case "DESVINCULAR_OAUTH": return "Desvinculación de cuenta";
+        }
+        if (string.IsNullOrEmpty(a)) return "Operación";
+        string txt = a.Replace("_", " ").ToLowerInvariant();
+        return char.ToUpperInvariant(txt[0]) + txt.Substring(1);
+    }
+
+    private static string FormatearDetalleAuditoria(string accion, string entidad, int regId, string detalle)
+    {
+        string a = (accion ?? "").Trim().ToUpperInvariant();
+        string d = (detalle ?? "").Trim();
+        string entNom = FormatearEntidadAuditoria(entidad).ToLowerInvariant();
+
+        if (a == "CAMBIAR_ESTADO" && !string.IsNullOrEmpty(d))
+        {
+            string limpio = d.Replace("EN_PROGRESO", "En progreso")
+                             .Replace("BLOQUEADA", "Bloqueada")
+                             .Replace("PENDIENTE", "Pendiente")
+                             .Replace("COMPLETADA", "Completada")
+                             .Replace("CANCELADA", "Cancelada")
+                             .Replace("EN_REVISION", "En revisión");
+            return "Estado actualizado a " + limpio;
+        }
+        if (a == "IA_ELIMINAR_CHAT" && !string.IsNullOrEmpty(d))
+            return "Se eliminó la conversación de Themis IA (ref. " + (d.Length > 8 ? d.Substring(0, 8) : d) + ")";
+        if (a == "IA_CREAR_TAREA" && !string.IsNullOrEmpty(d))
+            return "Tarea creada desde Themis IA: \"" + d + "\"";
+        if (a == "CREAR" && !string.IsNullOrEmpty(d))
+            return "Nuevo registro en " + entNom + ": \"" + d + "\"";
+        if (a == "ELIMINAR")
+            return (regId > 0) ? ("Se eliminó " + entNom + " #" + regId) : (string.IsNullOrEmpty(d) ? "Registro eliminado" : d);
+        if (a == "IA_ACTUALIZAR_CONTRATO" && !string.IsNullOrEmpty(d))
+            return "Contrato actualizado desde Themis IA (" + d + ")";
+
+        return string.IsNullOrEmpty(d) ? "Operación registrada" : d;
+    }
+
+    private static void ExportarAuditoriaExcel(HttpContext context, string usuario, List<Dictionary<string, object>> rows)
+    {
+        using (var pkg = new ExcelPackage())
+        {
+            var ws = pkg.Workbook.Worksheets.Add("Auditoría Legal");
+            ws.View.ShowGridLines = true;
+
+            ws.Row(1).Height = 28;
+            ws.Row(2).Height = 20;
+            ws.Row(3).Height = 14;
+            ws.Row(4).Height = 8;
+            ws.Row(5).Height = 24;
+
+            string logoPath = context.Server.MapPath("~/Legal/img/numeros-one-logo.jpg");
+            if (string.IsNullOrEmpty(logoPath) || !File.Exists(logoPath))
+                logoPath = context.Server.MapPath("~/imagenes/numeros-logo.png");
+            if (!string.IsNullOrEmpty(logoPath) && File.Exists(logoPath))
+            {
+                try
+                {
+                    using (var img = Image.FromFile(logoPath))
+                    {
+                        var pic = ws.Drawings.AddPicture("LogoEmpresa", img);
+                        pic.SetPosition(0, 4, 0, 6);
+                        pic.SetSize(115, 44);
+                    }
+                }
+                catch { }
+            }
+
+            ws.Cells["B1:H1"].Merge = true;
+            ws.Cells["B1"].Value = "AUDITORÍA DE SEGURIDAD — ÁREA LEGAL";
+            ws.Cells["B1"].Style.Font.Bold = true;
+            ws.Cells["B1"].Style.Font.Size = 14;
+            ws.Cells["B1"].Style.Font.Color.SetColor(Color.FromArgb(15, 23, 42));
+            ws.Cells["B1"].Style.VerticalAlignment = ExcelVerticalAlignment.Center;
+
+            ws.Cells["B2:H2"].Merge = true;
+            ws.Cells["B2"].Value = "Generado el " + DateTime.Now.ToString("dd/MM/yyyy HH:mm") + " por " + usuario + " · Registros: " + rows.Count;
+            ws.Cells["B2"].Style.Font.Size = 10;
+            ws.Cells["B2"].Style.Font.Color.SetColor(Color.FromArgb(100, 116, 139));
+            ws.Cells["B2"].Style.VerticalAlignment = ExcelVerticalAlignment.Center;
+
+            string[] headers = { "Fecha / Hora", "Usuario", "Módulo", "Acción", "Entidad", "Registro ID", "Detalle", "IP" };
+            for (int c = 0; c < headers.Length; c++)
+            {
+                var cell = ws.Cells[5, c + 1];
+                cell.Value = headers[c];
+                cell.Style.Font.Bold = true;
+                cell.Style.Font.Size = 10.5f;
+                cell.Style.Font.Color.SetColor(Color.White);
+                cell.Style.Fill.PatternType = ExcelFillStyle.Solid;
+                cell.Style.Fill.BackgroundColor.SetColor(Color.FromArgb(15, 23, 42));
+                cell.Style.HorizontalAlignment = (c == 5 || c == 7) ? ExcelHorizontalAlignment.Center : ExcelHorizontalAlignment.Left;
+                cell.Style.VerticalAlignment = ExcelVerticalAlignment.Center;
+                cell.Style.Border.BorderAround(ExcelBorderStyle.Thin, Color.FromArgb(15, 23, 42));
+            }
+
+            int rIdx = 6;
+            foreach (var r in rows)
+            {
+                ws.Row(rIdx).Height = 20;
+                ws.Cells[rIdx, 1].Value = Convert.ToString(r["fecha"] ?? "");
+                ws.Cells[rIdx, 2].Value = Convert.ToString(r["usuario"] ?? "");
+                ws.Cells[rIdx, 3].Value = Convert.ToString(r["modulo"] ?? "");
+                ws.Cells[rIdx, 4].Value = Convert.ToString(r["accion"] ?? "");
+                ws.Cells[rIdx, 5].Value = Convert.ToString(r["entidad"] ?? "");
+                ws.Cells[rIdx, 6].Value = r["registroId"];
+                ws.Cells[rIdx, 7].Value = Convert.ToString(r["detalle"] ?? "");
+                ws.Cells[rIdx, 8].Value = Convert.ToString(r["ip"] ?? "");
+
+                Color bg = (rIdx % 2 == 0) ? Color.White : Color.FromArgb(248, 250, 252);
+                for (int c = 1; c <= 8; c++)
+                {
+                    var cell = ws.Cells[rIdx, c];
+                    cell.Style.Font.Size = 10;
+                    cell.Style.Font.Color.SetColor(Color.FromArgb(30, 41, 59));
+                    cell.Style.Fill.PatternType = ExcelFillStyle.Solid;
+                    cell.Style.Fill.BackgroundColor.SetColor(bg);
+                    cell.Style.VerticalAlignment = ExcelVerticalAlignment.Center;
+                    cell.Style.Border.Bottom.Style = ExcelBorderStyle.Thin;
+                    cell.Style.Border.Bottom.Color.SetColor(Color.FromArgb(226, 232, 240));
+                    cell.Style.Border.Right.Style = ExcelBorderStyle.Thin;
+                    cell.Style.Border.Right.Color.SetColor(Color.FromArgb(226, 232, 240));
+                }
+                ws.Cells[rIdx, 2].Style.Font.Bold = true;
+                ws.Cells[rIdx, 4].Style.Font.Bold = true;
+                ws.Cells[rIdx, 4].Style.Font.Color.SetColor(Color.FromArgb(29, 78, 216));
+                ws.Cells[rIdx, 6].Style.HorizontalAlignment = ExcelHorizontalAlignment.Center;
+                ws.Cells[rIdx, 8].Style.HorizontalAlignment = ExcelHorizontalAlignment.Center;
+                ws.Cells[rIdx, 7].Style.WrapText = true;
+                rIdx++;
+            }
+
+            ws.Cells[5, 1, Math.Max(5, rIdx - 1), 8].AutoFilter = true;
+            ws.View.FreezePanes(6, 1);
+
+            ws.Column(1).Width = 19;
+            ws.Column(2).Width = 16;
+            ws.Column(3).Width = 11;
+            ws.Column(4).Width = 28;
+            ws.Column(5).Width = 22;
+            ws.Column(6).Width = 12;
+            ws.Column(7).Width = 44;
+            ws.Column(8).Width = 15;
+
+            byte[] xlsx = pkg.GetAsByteArray();
+            context.Response.ContentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+            context.Response.AddHeader("Content-Disposition", "attachment; filename=Auditoria_Legal_" + DateTime.Now.ToString("yyyyMMdd_HHmm") + ".xlsx");
+            context.Response.BinaryWrite(xlsx);
+        }
     }
 
     private static string Csv(object v)
@@ -579,8 +785,8 @@ public class TransversalOperacion : IHttpHandler, IReadOnlySessionState
         try
         {
             using (var cmd = new SqlCommand(@"
-                INSERT INTO dbo.LegalAuditoria (Usuario, Modulo, Accion, Entidad, RegistroId, Detalle, IpCliente)
-                VALUES (@U, 'LEGAL', @A, @E, @Id, @D, @Ip)", con))
+                INSERT INTO dbo.LegalAuditoria (Usuario, Modulo, Accion, Entidad, RegistroId, Detalle, IpCliente, FechaEvento)
+                VALUES (@U, 'LEGAL', @A, @E, @Id, @D, @Ip, DATEADD(HOUR, -5, GETUTCDATE()))", con))
             {
                 cmd.Parameters.AddWithValue("@U", usuario);
                 cmd.Parameters.AddWithValue("@A", accion);

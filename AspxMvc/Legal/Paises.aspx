@@ -15,7 +15,8 @@
         .p-head { display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 16px; }
         .p-head h1 { margin: 0; font-size: 1.55rem; font-weight: 800; color: #0F315F; }
         .p-head p { margin: 3px 0 0; font-size: 12.5px; color: #64748B; }
-        .p-btn-hero { display: inline-flex; align-items: center; gap: 6px; padding: 9px 18px; border-radius: 9999px; background: linear-gradient(135deg,#0F315F 0%,#0A54A9 100%); color: #fff; font-size: 12.5px; font-weight: 700; cursor: pointer; user-select: none; box-shadow: 0 4px 12px rgba(10,84,169,.22); border: none; }
+        .p-btn-hero { display: inline-flex; align-items: center; gap: 6px; padding: 7px 16px; border-radius: 9999px; background-color: #084298; background-image: none; color: #fff; font-size: 12.5px; font-weight: 700; cursor: pointer; user-select: none; box-shadow: none; border: 1px solid #084298; transition: background-color .15s ease; }
+        .p-btn-hero:hover { background-color: #06357a; border-color: #06357a; }
         .p-btn-sec { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 10px; background: #fff; border: 1px solid #CBD5E1; color: #1E293B; font-size: 12px; font-weight: 700; cursor: pointer; user-select: none; text-decoration: none; }
         .p-btn-sec:hover { border-color: #0A54A9; color: #0A54A9; background: #EFF6FF; }
 
@@ -621,7 +622,7 @@
                 '<div><label class="p-lbl">Profesional del directorio</label><select id="hnCor" class="p-inp" style="width:100%;" onchange="if(this.selectedIndex>0){document.getElementById(\'hnProf\').value=this.options[this.selectedIndex].text.split(\' · \')[1];}">' + optsCor(h ? h.corresponsalId : 0) + '</select></div>' +
                 '<div><label class="p-lbl">Profesional externo *</label><input id="hnProf" class="p-inp" style="width:100%;" value="' + escP(h ? h.profesional : '') + '" /></div></div>' +
                 '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;align-items:end;">' +
-                '<div><label class="p-lbl">Moneda (auto)</label><select id="hnMon" class="p-inp" style="width:100%;font-weight:700;" onchange="recalcularHonLive()">' + monOpts + '</select></div>' +
+                '<div><label class="p-lbl">Moneda</label><select id="hnMon" class="p-inp" style="width:100%;font-weight:700;" onchange="recalcularHonLive()">' + monOpts + '</select></div>' +
                 '<div><label class="p-lbl">Cotizado</label><input type="number" step="0.01" min="0" id="hnCot" class="p-inp" style="width:100%;" value="' + (h ? h.cotizado : 0) + '" oninput="recalcularHonLive()" /></div>' +
                 '<div><label class="p-lbl">Aprobado</label><input type="number" step="0.01" min="0" id="hnApr" class="p-inp" style="width:100%;" value="' + (h ? h.aprobado : 0) + '" oninput="recalcularHonLive()" /></div></div>' +
                 '<div class="items-end" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;align-items:end;">' +

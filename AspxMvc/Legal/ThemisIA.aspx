@@ -17,7 +17,8 @@
 </script>
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-    <link href="<%= ResolveUrl("~/Legal/themis-ia.css?v=20261203-v4") %>" rel="stylesheet" />
+    <script src="LegalSwalFix.js"></script>
+    <link href="<%= ResolveUrl("~/Legal/themis-ia.css?v=20261208-v6") %>" rel="stylesheet" />
 </asp:Content>
 <asp:Content ID="Content2" ContentPlaceHolderID="MainContent" runat="server">
     <div id="thRoot" class="themis-ui">
@@ -91,11 +92,25 @@
                                 <button type="button" class="th-modo-opt" data-val="BORRADOR_BIBLIOTECA">Borrador / Biblioteca</button>
                             </div>
                         </div>
-                        <select id="thExpediente" class="th-ctx-sel" title="Expediente"><option value="0">Sin expediente</option></select>
-                        <select id="thContrato" class="th-ctx-sel" title="Contrato"><option value="0">Sin contrato</option></select>
-                        <select id="thVersion1" class="th-ctx-sel" style="display:none;" title="Versión principal"><option value="0">Última versión</option></select>
-                        <select id="thVersion2" class="th-ctx-sel" style="display:none;" title="Comparar contra"><option value="0">Comparar vs...</option></select>
-                        <select id="thBiblioteca" class="th-ctx-sel" title="Biblioteca Jurídica"><option value="0">Biblioteca general</option></select>
+                        <div class="th-ctx-unified" id="thCtxUnified">
+                            <input type="search" id="thCtxSearch" class="th-ctx-search" placeholder="🔍 Buscar contrato, expediente o norma..." autocomplete="off" />
+                            <div id="thCtxMenu" class="th-ctx-menu">
+                                <div class="th-ctx-tabs" id="thCtxTabs">
+                                    <button type="button" class="th-ctx-tab active" data-tab="CTR">Contratos</button>
+                                    <button type="button" class="th-ctx-tab" data-tab="EXP">Expedientes</button>
+                                    <button type="button" class="th-ctx-tab" data-tab="BIB">Biblioteca</button>
+                                </div>
+                                <div class="th-ctx-list" id="thCtxList"></div>
+                            </div>
+                        </div>
+                        <div class="th-ctx-chips" id="thCtxChips"></div>
+                        <select id="thVersion1" class="th-ctx-sel th-ctx-ver" style="display:none;" title="Versión principal"><option value="0">Última versión</option></select>
+                        <select id="thVersion2" class="th-ctx-sel th-ctx-ver" style="display:none;" title="Comparar contra"><option value="0">Comparar vs...</option></select>
+                        <div style="display:none;">
+                            <select id="thExpediente" class="th-ctx-sel" title="Expediente"><option value="0">Sin expediente</option></select>
+                            <select id="thContrato" class="th-ctx-sel" title="Contrato"><option value="0">Sin contrato</option></select>
+                            <select id="thBiblioteca" class="th-ctx-sel" title="Biblioteca Jurídica"><option value="0">Biblioteca general</option></select>
+                        </div>
                     </div>
 
                     <div id="thFileChip" style="display:none;margin-bottom:8px;"></div>
@@ -1130,6 +1145,146 @@
                     }
                 });
             }
+
+            function normTxt(s) {
+                return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+            }
+
+            (function initUnifiedContextPicker() {
+                var searchInp = document.getElementById('thCtxSearch');
+                var menu = document.getElementById('thCtxMenu');
+                var list = document.getElementById('thCtxList');
+                var chips = document.getElementById('thCtxChips');
+                var tabsWrap = document.getElementById('thCtxTabs');
+                var selE = document.getElementById('thExpediente');
+                var selC = document.getElementById('thContrato');
+                var selB = document.getElementById('thBiblioteca');
+                if (!searchInp || !menu || !list || !chips || !selE || !selC || !selB) return;
+
+                var activeTab = 'CTR';
+
+                function seleccionarTab(tab) {
+                    activeTab = tab;
+                    Array.prototype.forEach.call(tabsWrap.querySelectorAll('.th-ctx-tab'), function (b) {
+                        b.classList.toggle('active', b.getAttribute('data-tab') === tab);
+                    });
+                    var ph = { CTR: '🔍 Buscar contrato...', EXP: '🔍 Buscar expediente...', BIB: '🔍 Buscar norma o criterio...' };
+                    searchInp.placeholder = ph[tab] || '🔍 Buscar...';
+                }
+
+                var modoSelEl = document.getElementById('thModo');
+                if (modoSelEl) {
+                    document.querySelectorAll('.th-modo-opt').forEach(function (o) {
+                        o.addEventListener('click', function () {
+                            var m = o.getAttribute('data-val');
+                            if (m === 'REVISAR_CONTRATO' || m === 'COMPARAR_VERSIONES') seleccionarTab('CTR');
+                            else if (m === 'BORRADOR_BIBLIOTECA') seleccionarTab('BIB');
+                            else seleccionarTab('EXP');
+                        });
+                    });
+                }
+
+                function setVal(sel, val) {
+                    sel.value = val;
+                    sel.dispatchEvent(new Event('change', { bubbles: true }));
+                    renderChips();
+                }
+
+                function renderChips() {
+                    chips.innerHTML = '';
+                    var items = [
+                        { sel: selC, icon: '📄' },
+                        { sel: selE, icon: '📁' },
+                        { sel: selB, icon: '⚖️' }
+                    ];
+                    items.forEach(function (it) {
+                        if (!it.sel.value || it.sel.value === '0') return;
+                        var opt = it.sel.options[it.sel.selectedIndex];
+                        var txt = opt ? opt.textContent : '';
+                        var chip = document.createElement('span');
+                        chip.className = 'th-ctx-chip';
+                        chip.innerHTML = '<span class="th-ctx-chip-txt" title="' + esc(txt) + '">' + it.icon + ' ' + esc(txt) + '</span>' +
+                            '<button type="button" class="th-ctx-chip-x" title="Quitar">×</button>';
+                        chip.querySelector('.th-ctx-chip-x').addEventListener('click', function () {
+                            setVal(it.sel, '0');
+                        });
+                        chips.appendChild(chip);
+                    });
+                }
+
+                function recolectarOpciones() {
+                    var arr = [];
+                    function pushFrom(sel) {
+                        Array.prototype.forEach.call(sel.options, function (opt) {
+                            if (!opt.value || opt.value === '0') return;
+                            arr.push({ sel: sel, val: opt.value, txt: opt.textContent || '' });
+                        });
+                    }
+                    if (activeTab === 'EXP') pushFrom(selE);
+                    else if (activeTab === 'CTR') pushFrom(selC);
+                    else pushFrom(selB);
+                    return arr;
+                }
+
+                function renderLista() {
+                    var q = normTxt(searchInp.value.trim());
+                    var opts = recolectarOpciones().filter(function (o) {
+                        return !q || normTxt(o.txt).indexOf(q) !== -1;
+                    });
+                    list.innerHTML = '';
+                    if (!opts.length) {
+                        list.innerHTML = '<div class="th-sel-empty">Sin coincidencias</div>';
+                        return;
+                    }
+                    opts.slice(0, 60).forEach(function (o) {
+                        var b = document.createElement('button');
+                        b.type = 'button';
+                        b.className = 'th-sel-opt' + (o.sel.value === o.val ? ' active' : '');
+                        b.textContent = o.txt;
+                        b.addEventListener('click', function () {
+                            setVal(o.sel, o.val);
+                            searchInp.value = '';
+                            menu.style.display = 'none';
+                        });
+                        list.appendChild(b);
+                    });
+                }
+
+                tabsWrap.addEventListener('click', function (e) {
+                    var t = e.target.closest('.th-ctx-tab');
+                    if (!t) return;
+                    e.stopPropagation();
+                    seleccionarTab(t.getAttribute('data-tab') || 'CTR');
+                    renderLista();
+                    searchInp.focus();
+                });
+
+                searchInp.addEventListener('focus', function () {
+                    renderLista();
+                    menu.style.display = 'block';
+                });
+                searchInp.addEventListener('input', function () {
+                    renderLista();
+                    menu.style.display = 'block';
+                });
+                searchInp.addEventListener('click', function (e) { e.stopPropagation(); });
+                searchInp.addEventListener('keydown', function (e) {
+                    if (e.key === 'Escape') { menu.style.display = 'none'; searchInp.blur(); }
+                });
+                menu.addEventListener('click', function (e) { e.stopPropagation(); });
+                document.addEventListener('click', function () { menu.style.display = 'none'; });
+
+                [selE, selC, selB].forEach(function (s) {
+                    s.addEventListener('change', renderChips);
+                    if (window.MutationObserver) {
+                        new MutationObserver(function () {
+                            renderChips();
+                            if (menu.style.display === 'block') renderLista();
+                        }).observe(s, { childList: true });
+                    }
+                });
+                renderChips();
+            })();
 
             cargarCatalogos();
         })();

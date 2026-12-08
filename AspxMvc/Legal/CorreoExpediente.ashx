@@ -2,10 +2,13 @@
 
 using System;
 using System.Collections.Generic;
+using System.Configuration;
 using System.Data.SqlClient;
 using System.IO;
 using System.Net;
+using System.Net.Http;
 using System.Net.Mail;
+using System.Text;
 using System.Web;
 using System.Web.Script.Serialization;
 using System.Web.SessionState;
@@ -402,6 +405,14 @@ public class CorreoExpediente : IHttpHandler, IRequiresSessionState
                     string codigoExp = data != null && data.ContainsKey("codigo") ? Convert.ToString(data["codigo"] ?? "").Trim() : "";
                     if (string.IsNullOrWhiteSpace(codigoExp)) codigoExp = "EXP-" + expedienteId;
 
+                    var oauthCta = ObtenerCuentaOAuthActiva(con, UsuarioActual(context));
+                    if (oauthCta != null)
+                    {
+                        int nuevosOauth = SincronizarCorreosOAuth(con, context, oauthCta, expedienteId, codigoExp, js);
+                        context.Response.Write(js.Serialize(new { success = true, nuevos = nuevosOauth, via = oauthCta.Proveedor }));
+                        return;
+                    }
+
                     string smtpHost = "", remCorreo = "", clave = "";
                     using (SqlCommand cmdS = new SqlCommand("SELECT TOP 1 Host, CorreoRemitente, ClaveApp FROM dbo.LegalConfigSmtp WHERE ConfigId = 1", con))
                     using (SqlDataReader rs = cmdS.ExecuteReader())
@@ -538,28 +549,37 @@ public class CorreoExpediente : IHttpHandler, IRequiresSessionState
                 {
                     if (string.IsNullOrWhiteSpace(para)) throw new InvalidOperationException("Ingresa al menos un destinatario.");
 
+                    var oauthCta = ObtenerCuentaOAuthActiva(con, UsuarioActual(context));
                     string host = "", remCorreo = "", remNombre = "Numeros-Asesoría Legal y Tributaria", clave = "";
                     int puerto = 587;
                     bool usarSsl = true;
 
-                    if (new SqlCommand("SELECT OBJECT_ID('dbo.LegalConfigSmtp','U')", con).ExecuteScalar() != DBNull.Value)
+                    if (oauthCta != null && !string.IsNullOrWhiteSpace(oauthCta.Correo))
                     {
-                        using (SqlCommand cmdS = new SqlCommand("SELECT TOP 1 Host, Puerto, CorreoRemitente, NombreRemitente, ClaveApp, UsarSsl FROM dbo.LegalConfigSmtp WHERE ConfigId = 1", con))
-                        using (SqlDataReader rs = cmdS.ExecuteReader())
+                        remCorreo = oauthCta.Correo;
+                        if (!string.IsNullOrWhiteSpace(oauthCta.Nombre)) remNombre = oauthCta.Nombre;
+                    }
+                    else
+                    {
+                        if (new SqlCommand("SELECT OBJECT_ID('dbo.LegalConfigSmtp','U')", con).ExecuteScalar() != DBNull.Value)
                         {
-                            if (rs.Read())
+                            using (SqlCommand cmdS = new SqlCommand("SELECT TOP 1 Host, Puerto, CorreoRemitente, NombreRemitente, ClaveApp, UsarSsl FROM dbo.LegalConfigSmtp WHERE ConfigId = 1", con))
+                            using (SqlDataReader rs = cmdS.ExecuteReader())
                             {
-                                host = Convert.ToString(rs["Host"]);
-                                puerto = Convert.ToInt32(rs["Puerto"]);
-                                remCorreo = Convert.ToString(rs["CorreoRemitente"]);
-                                remNombre = Convert.ToString(rs["NombreRemitente"]);
-                                clave = Convert.ToString(rs["ClaveApp"]);
-                                usarSsl = Convert.ToBoolean(rs["UsarSsl"]);
+                                if (rs.Read())
+                                {
+                                    host = Convert.ToString(rs["Host"]);
+                                    puerto = Convert.ToInt32(rs["Puerto"]);
+                                    remCorreo = Convert.ToString(rs["CorreoRemitente"]);
+                                    remNombre = Convert.ToString(rs["NombreRemitente"]);
+                                    clave = Convert.ToString(rs["ClaveApp"]);
+                                    usarSsl = Convert.ToBoolean(rs["UsarSsl"]);
+                                }
                             }
                         }
+                        if (string.IsNullOrWhiteSpace(host) || string.IsNullOrWhiteSpace(remCorreo) || string.IsNullOrWhiteSpace(clave))
+                            throw new InvalidOperationException("Vincula tu cuenta personal (Google / M365) o configura el correo en Configuración Legal.");
                     }
-                    if (string.IsNullOrWhiteSpace(host) || string.IsNullOrWhiteSpace(remCorreo) || string.IsNullOrWhiteSpace(clave))
-                        throw new InvalidOperationException("Configura primero la cuenta de correo en Configuración Legal.");
 
                     deFinal = remNombre + " <" + remCorreo + ">";
 
@@ -625,13 +645,20 @@ public class CorreoExpediente : IHttpHandler, IRequiresSessionState
                             }
                         }
 
-                        using (var smtp = new SmtpClient(host, puerto))
+                        if (oauthCta != null)
                         {
-                            smtp.EnableSsl = usarSsl;
-                            smtp.UseDefaultCredentials = false;
-                            smtp.Credentials = new NetworkCredential(remCorreo, clave);
-                            smtp.Timeout = 20000;
-                            smtp.Send(mail);
+                            EnviarCorreoOAuth(con, oauthCta, mail, js);
+                        }
+                        else
+                        {
+                            using (var smtp = new SmtpClient(host, puerto))
+                            {
+                                smtp.EnableSsl = usarSsl;
+                                smtp.UseDefaultCredentials = false;
+                                smtp.Credentials = new NetworkCredential(remCorreo, clave);
+                                smtp.Timeout = 20000;
+                                smtp.Send(mail);
+                            }
                         }
                     }
                 }
@@ -703,5 +730,294 @@ public class CorreoExpediente : IHttpHandler, IRequiresSessionState
             context.Response.StatusCode = 500;
             context.Response.Write(js.Serialize(new { success = false, error = "Ocurrió un error al procesar el correo." }));
         }
+    }
+
+    private sealed class CuentaOAuthInfo
+    {
+        public string UsuarioLogin { get; set; }
+        public string Proveedor { get; set; }
+        public string Correo { get; set; }
+        public string Nombre { get; set; }
+        public string AccessToken { get; set; }
+        public string RefreshToken { get; set; }
+        public DateTime ExpiraUtc { get; set; }
+    }
+
+    private static readonly HttpClient HttpOAuth = new HttpClient { Timeout = TimeSpan.FromSeconds(25) };
+
+    private static CuentaOAuthInfo ObtenerCuentaOAuthActiva(SqlConnection con, string usuario)
+    {
+        if (string.IsNullOrWhiteSpace(usuario)) return null;
+        try
+        {
+            if (new SqlCommand("SELECT OBJECT_ID('dbo.LegalCuentasOAuth','U')", con).ExecuteScalar() == DBNull.Value)
+                return null;
+            using (var cmd = new SqlCommand(@"
+                SELECT TOP 1 UsuarioLogin, Proveedor, ISNULL(CorreoVinculado,''), ISNULL(NombreVinculado,''),
+                       ISNULL(AccessToken,''), ISNULL(RefreshToken,''), ISNULL(ExpiraUtc, '2000-01-01')
+                FROM dbo.LegalCuentasOAuth
+                WHERE UsuarioLogin = @U AND ISNULL(Activo,0) = 1 AND ISNULL(AccessToken,'') <> ''
+                ORDER BY FechaVinculacion DESC", con))
+            {
+                cmd.Parameters.AddWithValue("@U", usuario);
+                using (var r = cmd.ExecuteReader())
+                {
+                    if (!r.Read()) return null;
+                    return new CuentaOAuthInfo
+                    {
+                        UsuarioLogin = r.GetString(0),
+                        Proveedor = r.GetString(1).ToUpperInvariant(),
+                        Correo = r.GetString(2),
+                        Nombre = r.GetString(3),
+                        AccessToken = r.GetString(4),
+                        RefreshToken = r.GetString(5),
+                        ExpiraUtc = r.GetDateTime(6)
+                    };
+                }
+            }
+        }
+        catch { return null; }
+    }
+
+    private static string AsegurarTokenOAuth(SqlConnection con, CuentaOAuthInfo cta, JavaScriptSerializer js)
+    {
+        if (cta.ExpiraUtc > DateTime.UtcNow.AddMinutes(2)) return cta.AccessToken;
+        if (string.IsNullOrWhiteSpace(cta.RefreshToken)) return cta.AccessToken;
+
+        string tokUrl, cid, csec;
+        if (cta.Proveedor == "GOOGLE")
+        {
+            tokUrl = "https://oauth2.googleapis.com/token";
+            cid = (ConfigurationManager.AppSettings["OAuth:GoogleClientId"] ?? "").Trim();
+            csec = (ConfigurationManager.AppSettings["OAuth:GoogleClientSecret"] ?? "").Trim();
+        }
+        else
+        {
+            string ten = (ConfigurationManager.AppSettings["OAuth:MicrosoftTenantId"] ?? "common").Trim();
+            if (string.IsNullOrEmpty(ten)) ten = "common";
+            tokUrl = "https://login.microsoftonline.com/" + Uri.EscapeDataString(ten) + "/oauth2/v2.0/token";
+            cid = (ConfigurationManager.AppSettings["OAuth:MicrosoftClientId"] ?? "").Trim();
+            csec = (ConfigurationManager.AppSettings["OAuth:MicrosoftClientSecret"] ?? "").Trim();
+        }
+        if (string.IsNullOrEmpty(cid) || string.IsNullOrEmpty(csec)) return cta.AccessToken;
+
+        var form = new FormUrlEncodedContent(new[]
+        {
+            new KeyValuePair<string, string>("client_id", cid),
+            new KeyValuePair<string, string>("client_secret", csec),
+            new KeyValuePair<string, string>("refresh_token", cta.RefreshToken),
+            new KeyValuePair<string, string>("grant_type", "refresh_token")
+        });
+        var resp = HttpOAuth.PostAsync(tokUrl, form).GetAwaiter().GetResult();
+        if (!resp.IsSuccessStatusCode) return cta.AccessToken;
+        var tok = js.Deserialize<Dictionary<string, object>>(resp.Content.ReadAsStringAsync().GetAwaiter().GetResult());
+        if (tok == null || !tok.ContainsKey("access_token")) return cta.AccessToken;
+
+        cta.AccessToken = Convert.ToString(tok["access_token"]);
+        int exp = tok.ContainsKey("expires_in") ? Convert.ToInt32(tok["expires_in"]) : 3600;
+        cta.ExpiraUtc = DateTime.UtcNow.AddSeconds(Math.Max(60, exp));
+        using (var cmd = new SqlCommand("UPDATE dbo.LegalCuentasOAuth SET AccessToken = @A, ExpiraUtc = @E WHERE UsuarioLogin = @U AND Proveedor = @P", con))
+        {
+            cmd.Parameters.AddWithValue("@A", cta.AccessToken);
+            cmd.Parameters.AddWithValue("@E", cta.ExpiraUtc);
+            cmd.Parameters.AddWithValue("@U", cta.UsuarioLogin);
+            cmd.Parameters.AddWithValue("@P", cta.Proveedor);
+            cmd.ExecuteNonQuery();
+        }
+        return cta.AccessToken;
+    }
+
+    private static void EnviarCorreoOAuth(SqlConnection con, CuentaOAuthInfo cta, MailMessage mail, JavaScriptSerializer js)
+    {
+        ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
+        string token = AsegurarTokenOAuth(con, cta, js);
+
+        if (cta.Proveedor == "GOOGLE")
+        {
+            var mime = MimeMessage.CreateFromMailMessage(mail);
+            byte[] rawBytes;
+            using (var ms = new MemoryStream())
+            {
+                mime.WriteTo(ms);
+                rawBytes = ms.ToArray();
+            }
+            string b64Url = Convert.ToBase64String(rawBytes).Replace('+', '-').Replace('/', '_').TrimEnd('=');
+            string payload = js.Serialize(new { raw = b64Url });
+            using (var req = new HttpRequestMessage(HttpMethod.Post, "https://gmail.googleapis.com/gmail/v1/users/me/messages/send"))
+            {
+                req.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
+                req.Content = new StringContent(payload, Encoding.UTF8, "application/json");
+                var resp = HttpOAuth.SendAsync(req).GetAwaiter().GetResult();
+                if (!resp.IsSuccessStatusCode)
+                    throw new InvalidOperationException("No se pudo enviar vía Gmail. Desvincula y vuelve a vincular tu cuenta Google para otorgar permiso de envío.");
+            }
+        }
+        else
+        {
+            var toList = new List<object>();
+            foreach (MailAddress a in mail.To) toList.Add(new { emailAddress = new { address = a.Address } });
+            var ccList = new List<object>();
+            foreach (MailAddress a in mail.CC) ccList.Add(new { emailAddress = new { address = a.Address } });
+            var atts = new List<object>();
+            foreach (Attachment att in mail.Attachments)
+            {
+                using (var ms = new MemoryStream())
+                {
+                    att.ContentStream.Position = 0;
+                    att.ContentStream.CopyTo(ms);
+                    atts.Add(new Dictionary<string, object>
+                    {
+                        ["@odata.type"] = "#microsoft.graph.fileAttachment",
+                        ["name"] = att.Name,
+                        ["contentType"] = att.ContentType != null ? att.ContentType.MediaType : "application/octet-stream",
+                        ["contentBytes"] = Convert.ToBase64String(ms.ToArray())
+                    });
+                }
+            }
+            string payload = js.Serialize(new
+            {
+                message = new
+                {
+                    subject = mail.Subject,
+                    body = new { contentType = "Text", content = mail.Body },
+                    toRecipients = toList,
+                    ccRecipients = ccList,
+                    attachments = atts
+                },
+                saveToSentItems = true
+            });
+            using (var req = new HttpRequestMessage(HttpMethod.Post, "https://graph.microsoft.com/v1.0/me/sendMail"))
+            {
+                req.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
+                req.Content = new StringContent(payload, Encoding.UTF8, "application/json");
+                var resp = HttpOAuth.SendAsync(req).GetAwaiter().GetResult();
+                if (!resp.IsSuccessStatusCode)
+                    throw new InvalidOperationException("No se pudo enviar vía Microsoft 365. Desvincula y vuelve a vincular tu cuenta para otorgar permiso de envío.");
+            }
+        }
+    }
+
+    private static int SincronizarCorreosOAuth(SqlConnection con, HttpContext context, CuentaOAuthInfo cta, int expedienteId, string codigoExp, JavaScriptSerializer js)
+    {
+        ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
+        string token = AsegurarTokenOAuth(con, cta, js);
+        var existentes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        using (var cmdEx = new SqlCommand("SELECT MensajeUid FROM dbo.LegalCorreos WHERE ExpedienteId = @E AND MensajeUid IS NOT NULL", con))
+        {
+            cmdEx.Parameters.AddWithValue("@E", expedienteId);
+            using (var rex = cmdEx.ExecuteReader())
+                while (rex.Read()) existentes.Add(Convert.ToString(rex["MensajeUid"]));
+        }
+
+        int nuevos = 0;
+        if (cta.Proveedor == "GOOGLE")
+        {
+            string listUrl = "https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=10&q=" + Uri.EscapeDataString("subject:" + codigoExp);
+            string listJson;
+            using (var req = new HttpRequestMessage(HttpMethod.Get, listUrl))
+            {
+                req.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
+                var resp = HttpOAuth.SendAsync(req).GetAwaiter().GetResult();
+                if (!resp.IsSuccessStatusCode)
+                    throw new InvalidOperationException("No se pudo leer Gmail. Desvincula y vuelve a vincular tu cuenta Google.");
+                listJson = resp.Content.ReadAsStringAsync().GetAwaiter().GetResult();
+            }
+            var obj = js.Deserialize<Dictionary<string, object>>(listJson);
+            if (obj == null || !obj.ContainsKey("messages") || !(obj["messages"] is System.Collections.ArrayList)) return 0;
+
+            foreach (Dictionary<string, object> mRef in (System.Collections.ArrayList)obj["messages"])
+            {
+                string gid = Convert.ToString(mRef["id"]);
+                string uidKey = "GMAIL-" + gid;
+                if (existentes.Contains(uidKey)) continue;
+
+                using (var reqMsg = new HttpRequestMessage(HttpMethod.Get, "https://gmail.googleapis.com/gmail/v1/users/me/messages/" + Uri.EscapeDataString(gid) + "?format=raw"))
+                {
+                    reqMsg.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
+                    var rMsg = HttpOAuth.SendAsync(reqMsg).GetAwaiter().GetResult();
+                    if (!rMsg.IsSuccessStatusCode) continue;
+                    var msgObj = js.Deserialize<Dictionary<string, object>>(rMsg.Content.ReadAsStringAsync().GetAwaiter().GetResult());
+                    if (msgObj == null || !msgObj.ContainsKey("raw")) continue;
+
+                    string raw = Convert.ToString(msgObj["raw"]).Replace('-', '+').Replace('_', '/');
+                    while (raw.Length % 4 != 0) raw += "=";
+                    byte[] rawBytes = Convert.FromBase64String(raw);
+                    using (var ms = new MemoryStream(rawBytes))
+                    {
+                        var mime = MimeMessage.Load(ms);
+                        string deAddr = mime.From != null ? mime.From.ToString() : "";
+                        if (deAddr.IndexOf(cta.Correo, StringComparison.OrdinalIgnoreCase) >= 0) continue;
+
+                        string cuerpoTxt = !string.IsNullOrWhiteSpace(mime.TextBody) ? mime.TextBody : "(Mensaje recibido)";
+                        string asuTxt = mime.Subject ?? "(Sin asunto)";
+                        DateTime fEnv = mime.Date != DateTimeOffset.MinValue ? mime.Date.UtcDateTime.AddHours(-5) : DateTime.UtcNow.AddHours(-5);
+
+                        using (var cmdIns = new SqlCommand(@"
+                            INSERT INTO dbo.LegalCorreos (ExpedienteId, Direccion, Categoria, De, Para, Cc, Asunto, Cuerpo, AdjuntosJson, EnBitacora, FechaEvento, MensajeUid)
+                            OUTPUT INSERTED.CorreoId
+                            VALUES (@E, 'RECIBIDO', 'Respuesta / Entrante', @De, @Para, '', @Asu, @Cue, '[]', 1, @Fec, @Uid)", con))
+                        {
+                            cmdIns.Parameters.AddWithValue("@E", expedienteId);
+                            cmdIns.Parameters.AddWithValue("@De", deAddr);
+                            cmdIns.Parameters.AddWithValue("@Para", cta.Correo);
+                            cmdIns.Parameters.AddWithValue("@Asu", asuTxt);
+                            cmdIns.Parameters.AddWithValue("@Cue", cuerpoTxt);
+                            cmdIns.Parameters.AddWithValue("@Fec", fEnv);
+                            cmdIns.Parameters.AddWithValue("@Uid", uidKey);
+                            int newMailId = Convert.ToInt32(cmdIns.ExecuteScalar());
+                            RegistrarAuditoria(con, context, UsuarioActual(context), "SINCRONIZAR_CORREO", newMailId, asuTxt);
+                        }
+                        existentes.Add(uidKey);
+                        nuevos++;
+                    }
+                }
+            }
+        }
+        else
+        {
+            string url = "https://graph.microsoft.com/v1.0/me/messages?$top=10&$search=" + Uri.EscapeDataString("\"subject:" + codigoExp + "\"");
+            using (var req = new HttpRequestMessage(HttpMethod.Get, url))
+            {
+                req.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
+                var resp = HttpOAuth.SendAsync(req).GetAwaiter().GetResult();
+                if (!resp.IsSuccessStatusCode) return 0;
+                var obj = js.Deserialize<Dictionary<string, object>>(resp.Content.ReadAsStringAsync().GetAwaiter().GetResult());
+                if (obj == null || !obj.ContainsKey("value") || !(obj["value"] is System.Collections.ArrayList)) return 0;
+                foreach (Dictionary<string, object> m in (System.Collections.ArrayList)obj["value"])
+                {
+                    string uidKey = "M365-" + Convert.ToString(m["id"]);
+                    if (existentes.Contains(uidKey)) continue;
+                    string asuTxt = Convert.ToString(m.ContainsKey("subject") ? m["subject"] : "(Sin asunto)");
+                    string cuerpoTxt = Convert.ToString(m.ContainsKey("bodyPreview") ? m["bodyPreview"] : "(Mensaje recibido)");
+                    string deAddr = cta.Correo;
+                    try
+                    {
+                        var frm = m["from"] as Dictionary<string, object>;
+                        var ea = frm["emailAddress"] as Dictionary<string, object>;
+                        deAddr = Convert.ToString(ea["address"]);
+                    }
+                    catch { }
+                    if (deAddr.IndexOf(cta.Correo, StringComparison.OrdinalIgnoreCase) >= 0) continue;
+
+                    using (var cmdIns = new SqlCommand(@"
+                        INSERT INTO dbo.LegalCorreos (ExpedienteId, Direccion, Categoria, De, Para, Cc, Asunto, Cuerpo, AdjuntosJson, EnBitacora, FechaEvento, MensajeUid)
+                        OUTPUT INSERTED.CorreoId
+                        VALUES (@E, 'RECIBIDO', 'Respuesta / Entrante', @De, @Para, '', @Asu, @Cue, '[]', 1, DATEADD(hour,-5,GETUTCDATE()), @Uid)", con))
+                    {
+                        cmdIns.Parameters.AddWithValue("@E", expedienteId);
+                        cmdIns.Parameters.AddWithValue("@De", deAddr);
+                        cmdIns.Parameters.AddWithValue("@Para", cta.Correo);
+                        cmdIns.Parameters.AddWithValue("@Asu", asuTxt);
+                        cmdIns.Parameters.AddWithValue("@Cue", cuerpoTxt);
+                        cmdIns.Parameters.AddWithValue("@Uid", uidKey);
+                        int newMailId = Convert.ToInt32(cmdIns.ExecuteScalar());
+                        RegistrarAuditoria(con, context, UsuarioActual(context), "SINCRONIZAR_CORREO", newMailId, asuTxt);
+                    }
+                    existentes.Add(uidKey);
+                    nuevos++;
+                }
+            }
+        }
+        return nuevos;
     }
 }

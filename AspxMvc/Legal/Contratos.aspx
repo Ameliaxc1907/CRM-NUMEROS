@@ -109,7 +109,8 @@
         .ctr-header { display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 16px; }
         .ctr-header h1 { margin: 0; font-size: 1.55rem; font-weight: 800; color: #0F315F; letter-spacing: -.02em; }
         .ctr-header p { margin: 3px 0 0; font-size: 12.5px; color: #64748B; }
-        .ctr-btn-hero { display: inline-flex; align-items: center; gap: 6px; padding: 9px 18px; border-radius: 9999px; background: linear-gradient(135deg, #0F315F 0%, #0A54A9 100%); color: #fff; font-size: 12.5px; font-weight: 700; cursor: pointer; user-select: none; box-shadow: 0 4px 12px rgba(10,84,169,.24); }
+        .ctr-btn-hero { display: inline-flex; align-items: center; gap: 6px; padding: 7px 16px; border-radius: 9999px; background-color: #084298; background-image: none; color: #fff; font-size: 12.5px; font-weight: 700; cursor: pointer; user-select: none; border: 1px solid #084298; box-shadow: none; transition: background-color .15s ease; }
+        .ctr-btn-hero:hover { background-color: #06357a; border-color: #06357a; }
         .ctr-btn-sec { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 9999px; background: #fff; border: 1px solid #CBD5E1; color: #1E293B; font-size: 12px; font-weight: 700; cursor: pointer; user-select: none; text-decoration: none; }
         .ctr-btn-sec:hover { border-color: #0A54A9; color: #0A54A9; background: #EFF6FF; }
 
@@ -507,7 +508,7 @@
                 '<div><label class="ctr-lbl">Abogada responsable</label><select id="ncResp" class="ctr-inp">' + respOpts + '</select></div></div>' +
                 '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">' +
                 '<div><label class="ctr-lbl">Ámbito</label><select id="ncAmb" class="ctr-inp"><option value="LOCAL">Local (Ecuador)</option><option value="INTERNACIONAL">Internacional</option></select></div>' +
-                '<div><label class="ctr-lbl">País (autocompleta ficha)</label><select id="ncPais" class="ctr-inp" onchange="autocompletarPaisCtr(this.value)">' + paisOpts + '</select></div></div>' +
+                '<div><label class="ctr-lbl">País</label><select id="ncPais" class="ctr-inp" onchange="autocompletarPaisCtr(this.value)">' + paisOpts + '</select></div></div>' +
                 '<div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;">' +
                 '<div style="font-size:11px;font-weight:800;color:#0F315F;">FICHA INTERNACIONAL / PARÁMETROS LEGALES</div>' +
                 '<div><label class="ctr-lbl">Grupo que contrata</label><input id="ncGrp" class="ctr-inp" maxlength="150" placeholder="Grupo que contrata (ej. Nipponflex)" /></div>' +

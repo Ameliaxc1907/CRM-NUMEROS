@@ -277,8 +277,16 @@ public class ThemisIaHandler : IHttpHandler, IReadOnlySessionState
                     string estado = (context.Request["estado"] ?? "").Trim();
                     string responsable = (context.Request["responsable"] ?? "").Trim();
                     string fechaTxt = (context.Request["fecha"] ?? "").Trim();
-                    DateTime fParsed;
-                    bool hasFecha = DateTime.TryParse(fechaTxt, out fParsed);
+                    DateTime fParsed = DateTime.MinValue;
+                    bool hasFecha = false;
+                    if (!string.IsNullOrWhiteSpace(fechaTxt))
+                    {
+                        if (!DateTime.TryParse(fechaTxt, out fParsed) || fParsed.Year < 2020 || fParsed.Year > 2050)
+                            throw new InvalidOperationException("La fecha '" + fechaTxt + "' no es válida. Usa una fecha real en formato AAAA-MM-DD (año entre 2020 y 2050).");
+                        if ((tipo == "CREAR_TAREA" || tipo == "CREAR_EVENTO") && fParsed.Date < DateTime.UtcNow.AddHours(-5).Date)
+                            throw new InvalidOperationException("La fecha '" + fParsed.ToString("dd/MM/yyyy") + "' ya pasó. Indica una fecha igual o posterior a hoy.");
+                        hasFecha = true;
+                    }
 
                     if (tipo == "ACTUALIZAR_ASUNTO")
                     {
@@ -726,6 +734,7 @@ public class ThemisIaHandler : IHttpHandler, IReadOnlySessionState
                         modoReal = "CHAT_CONVERSACIONAL";
 
                     string jsonResp = LegalAiService.ConsultarOpenAiJsonAsync(modoReal, ctxFinal, instFinal, historialChat, adjuntosBinarios, usarWeb).GetAwaiter().GetResult();
+                    jsonResp = ValidarYSanitizarAccionThemis(jsonResp, js);
 
                     string chatId = (context.Request["chatId"] ?? "").Trim();
                     if (string.IsNullOrEmpty(chatId))
@@ -1204,6 +1213,43 @@ public class ThemisIaHandler : IHttpHandler, IReadOnlySessionState
     {
         int n;
         return int.TryParse((s ?? "").Trim(), out n) ? n : 0;
+    }
+
+    private static string ValidarYSanitizarAccionThemis(string jsonResp, JavaScriptSerializer js)
+    {
+        if (string.IsNullOrWhiteSpace(jsonResp)) return jsonResp;
+        try
+        {
+            var root = js.Deserialize<Dictionary<string, object>>(jsonResp);
+            if (root == null || !root.ContainsKey("accionPropuesta") || root["accionPropuesta"] == null)
+                return jsonResp;
+
+            var acc = root["accionPropuesta"] as Dictionary<string, object>;
+            if (acc == null) return jsonResp;
+            string tipo = acc.ContainsKey("tipo") ? Convert.ToString(acc["tipo"] ?? "").Trim().ToUpperInvariant() : "";
+            var campos = acc.ContainsKey("campos") ? acc["campos"] as Dictionary<string, object> : null;
+            string fechaTxt = (campos != null && campos.ContainsKey("fecha") && campos["fecha"] != null)
+                ? Convert.ToString(campos["fecha"]).Trim() : "";
+
+            if (!string.IsNullOrEmpty(fechaTxt))
+            {
+                DateTime f;
+                DateTime hoy = DateTime.UtcNow.AddHours(-5).Date;
+                bool valida = DateTime.TryParse(fechaTxt, out f) && f.Year >= 2020 && f.Year <= 2050;
+                bool pasada = valida && (tipo == "CREAR_TAREA" || tipo == "CREAR_EVENTO") && f.Date < hoy;
+                if (!valida || pasada)
+                {
+                    root["accionPropuesta"] = null;
+                    string motivo = !valida
+                        ? ("La fecha indicada (`" + fechaTxt + "`) no es válida (el año debe tener 4 dígitos reales, por ejemplo `" + hoy.ToString("yyyy-MM-dd") + "`).")
+                        : ("La fecha indicada (`" + f.ToString("dd/MM/yyyy") + "`) ya pasó; para crear la tarea o reunión necesito una fecha igual o posterior a hoy (`" + hoy.ToString("yyyy-MM-dd") + "`).");
+                    root["resumenEjecutivo"] = motivo + "\n\nPor favor indícame la fecha correcta para continuar.";
+                    return js.Serialize(root);
+                }
+            }
+        }
+        catch { }
+        return jsonResp;
     }
 
     public bool IsReusable { get { return false; } }
