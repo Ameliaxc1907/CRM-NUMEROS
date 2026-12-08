@@ -188,9 +188,16 @@ namespace AspxMvc.GestionTributaria
             if (!string.IsNullOrEmpty(rucNorm))
             {
                 string raiz = raizAplicacion ?? HostingEnvironment.MapPath("~/") ?? AppDomain.CurrentDomain.BaseDirectory;
-                string dirSri = Path.Combine(raiz, "App_Data", "SriRecibidos", rucNorm);
-                if (Directory.Exists(dirSri))
+                var carpetas = new List<string> { rucNorm };
+                if (rucNorm.Length == 10)
+                    carpetas.Add(rucNorm + "001");
+                else if (rucNorm.Length == 13 && rucNorm.EndsWith("001", StringComparison.Ordinal))
+                    carpetas.Add(rucNorm.Substring(0, 10));
+
+                foreach (string carpeta in carpetas.Distinct(StringComparer.Ordinal))
                 {
+                    string dirSri = Path.Combine(raiz, "App_Data", "SriRecibidos", carpeta);
+                    if (!Directory.Exists(dirSri)) continue;
                     foreach (string xmlPath in Directory.GetFiles(dirSri, "*.xml"))
                     {
                         try
@@ -315,7 +322,11 @@ namespace AspxMvc.GestionTributaria
 
             string rucSujeto = NormalizarDigitos(Texto(infoComp, "identificacionSujetoRetenido"));
             string rucEsperado = NormalizarDigitos(rucContribuyente);
-            if (!string.IsNullOrEmpty(rucEsperado) && rucSujeto != rucEsperado)
+            bool coincideIdent = string.IsNullOrEmpty(rucEsperado)
+                || string.Equals(rucSujeto, rucEsperado, StringComparison.Ordinal)
+                || (rucEsperado.Length == 10 && rucSujeto.Length == 13 && rucSujeto.EndsWith("001", StringComparison.Ordinal) && rucSujeto.StartsWith(rucEsperado, StringComparison.Ordinal))
+                || (rucSujeto.Length == 10 && rucEsperado.Length == 13 && rucEsperado.EndsWith("001", StringComparison.Ordinal) && rucEsperado.StartsWith(rucSujeto, StringComparison.Ordinal));
+            if (!coincideIdent)
                 return res;
 
             string fechaStr = Texto(infoComp, "fechaEmision");
