@@ -110,7 +110,7 @@ namespace AspxMvc.GestionTributaria
             try
             {
                 DataTable dtServ = ObtenerPrimeraTabla(sql.EjecutarConsulta(
-                    "SELECT [idServicio], [descripcion] FROM [GTSERVICIOS] ORDER BY [descripcion]", null));
+                    "SELECT [idServicio], [descripcion] FROM [GTSERVICIOS] WHERE [idServicio] NOT IN (60,61,66,67,68,69) ORDER BY [descripcion]", null));
                 if (ddlFiltroServicio != null)
                 {
                     ddlFiltroServicio.Items.Clear();
@@ -476,7 +476,7 @@ namespace AspxMvc.GestionTributaria
 + " FROM VentasDevueltasHistorial H WHERE H.VentaId = GTCLIENTESSERVICIOS.sec AND H.Movimiento IN ('DEVOLUCION','RETORNO') ORDER BY H.Id DESC) UltHist"
  + " WHERE UPPER(LTRIM(RTRIM(ISNULL(GTCLIENTESSERVICIOS.estado,'')))) = 'PROCESADO'"
  + " AND ISNULL(GTCLIENTESSERVICIOS.estadoEliminado,'NO') <> 'SI'"
-  + " AND " + OrdenesDevolucionesGestionService.VentaArrastreEnFlujoSql.Replace("V.", "GTCLIENTESSERVICIOS.")
+  + " AND NOT EXISTS(SELECT 1 FROM dbo.GTORDENESDEVOLUCIONES O WHERE O.VentaId=GTCLIENTESSERVICIOS.sec)"
   + " " + cond
   + " ORDER BY GTCLIENTESSERVICIOS.sec DESC";
 

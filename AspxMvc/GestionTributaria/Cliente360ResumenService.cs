@@ -54,15 +54,41 @@ namespace AspxMvc.GestionTributaria
                 string exprNat = tieneInteraccion
                     ? @"CASE
                         WHEN EXISTS (SELECT 1 FROM dbo.Xperticia360Interaccion i WHERE i.AtencionId = a.Id AND i.ClienteId = a.ClienteId) THEN 'CONVERSACION'
+                        WHEN a.TipoAtencion IN (N'Propuesta comercial', N'Documento firmado del cliente', N'Contrato de servicios', N'Contrato firmado', N'Formulario 104 original')
+                             OR a.TipoAtencion LIKE N'Informe de Diagnóstico%'
+                             OR a.TipoAtencion LIKE N'Contrato%'
+                             OR a.TipoAtencion LIKE N'Propuesta%'
+                             OR a.TipoAtencion LIKE N'Documento firmado%'
+                             OR (a.TipoAtencion = N'Actividad automática' AND (a.Comentario LIKE '%documento%' OR a.Comentario LIKE '%archivo%' OR a.Comentario LIKE '%acta%' OR a.Comentario LIKE '%104%' OR a.Comentario LIKE '%Autorización firmada%')) THEN 'DOCUMENTO'
                         WHEN a.TipoAtencion = N'Actividad automática' AND (a.Comentario LIKE '%correo%' OR a.Comentario LIKE '%email%' OR a.Comentario LIKE '%WhatsApp%') THEN 'CONVERSACION'
-                        WHEN a.TipoAtencion = N'Actividad automática' AND (a.Comentario LIKE '%documento%' OR a.Comentario LIKE '%archivo%' OR a.Comentario LIKE '%acta%' OR a.Comentario LIKE '%104%') THEN 'DOCUMENTO'
-                        WHEN a.TipoAtencion = N'Actividad automática' THEN 'SISTEMA'
+                        WHEN a.TipoAtencion = N'Actividad automática'
+                             OR a.TipoAtencion LIKE N'Autorización%'
+                             OR a.TipoAtencion LIKE N'Acción automática%'
+                             OR a.TipoAtencion LIKE N'Gestión automática%'
+                             OR a.TipoAtencion LIKE N'Liquidación%'
+                             OR a.TipoAtencion LIKE N'Post-liquidación%'
+                             OR a.TipoAtencion LIKE N'Notificación%'
+                             OR a.TipoAtencion LIKE N'Interacción registrada:%'
+                             OR a.Comentario LIKE N'Acción automática:%' THEN 'SISTEMA'
                         ELSE 'CONVERSACION'
                        END"
                     : @"CASE
+                        WHEN a.TipoAtencion IN (N'Propuesta comercial', N'Documento firmado del cliente', N'Contrato de servicios', N'Contrato firmado', N'Formulario 104 original')
+                             OR a.TipoAtencion LIKE N'Informe de Diagnóstico%'
+                             OR a.TipoAtencion LIKE N'Contrato%'
+                             OR a.TipoAtencion LIKE N'Propuesta%'
+                             OR a.TipoAtencion LIKE N'Documento firmado%'
+                             OR (a.TipoAtencion = N'Actividad automática' AND (a.Comentario LIKE '%documento%' OR a.Comentario LIKE '%archivo%' OR a.Comentario LIKE '%acta%' OR a.Comentario LIKE '%104%' OR a.Comentario LIKE '%Autorización firmada%')) THEN 'DOCUMENTO'
                         WHEN a.TipoAtencion = N'Actividad automática' AND (a.Comentario LIKE '%correo%' OR a.Comentario LIKE '%email%' OR a.Comentario LIKE '%WhatsApp%') THEN 'CONVERSACION'
-                        WHEN a.TipoAtencion = N'Actividad automática' AND (a.Comentario LIKE '%documento%' OR a.Comentario LIKE '%archivo%' OR a.Comentario LIKE '%acta%' OR a.Comentario LIKE '%104%') THEN 'DOCUMENTO'
-                        WHEN a.TipoAtencion = N'Actividad automática' THEN 'SISTEMA'
+                        WHEN a.TipoAtencion = N'Actividad automática'
+                             OR a.TipoAtencion LIKE N'Autorización%'
+                             OR a.TipoAtencion LIKE N'Acción automática%'
+                             OR a.TipoAtencion LIKE N'Gestión automática%'
+                             OR a.TipoAtencion LIKE N'Liquidación%'
+                             OR a.TipoAtencion LIKE N'Post-liquidación%'
+                             OR a.TipoAtencion LIKE N'Notificación%'
+                             OR a.TipoAtencion LIKE N'Interacción registrada:%'
+                             OR a.Comentario LIKE N'Acción automática:%' THEN 'SISTEMA'
                         ELSE 'CONVERSACION'
                        END";
 
@@ -123,11 +149,21 @@ namespace AspxMvc.GestionTributaria
                         ? " AND NOT EXISTS (SELECT 1 FROM dbo.Xperticia360Interaccion ix WHERE ix.ClienteId = @cliente AND ix.OperacionId = CONVERT(uniqueidentifier, HASHBYTES('MD5', 'AspxMvc.Cobranza.CobranzaRecordatorio:' + CONVERT(varchar(20), cr.IdRecordatorio))))"
                         : "";
                     using (var cmd = new SqlCommand(@"SELECT
-                        (SELECT COUNT(1) FROM dbo.CobranzaGestion cg WHERE cg.IdCliente = @cliente" + filtroNoDupGes + @")
-                      + (SELECT COUNT(1) FROM dbo.CobranzaRecordatorio cr WHERE cr.IdCliente = @cliente AND ISNULL(cr.EsAutomatico, 0) = 0 AND ISNULL(cr.Descripcion, N'') LIKE N'%Gestión de Cartera%'" + filtroNoDupRec + ")", cn))
+                        (SELECT SUM(CASE WHEN UPPER(LTRIM(RTRIM(ISNULL(cg.TipoGestion, '')))) IN ('WHATSAPP', 'LLAMADA', 'CORREO', 'ACUERDO', 'RECORDATORIO', 'VISITA', 'REUNION', 'MENSAJE') THEN 1 ELSE 0 END)
+                         FROM dbo.CobranzaGestion cg WHERE cg.IdCliente = @cliente" + filtroNoDupGes + @")
+                      + (SELECT COUNT(1) FROM dbo.CobranzaRecordatorio cr WHERE cr.IdCliente = @cliente AND ISNULL(cr.EsAutomatico, 0) = 0 AND ISNULL(cr.Descripcion, N'') LIKE N'%Gestión de Cartera%'" + filtroNoDupRec + @"),
+                        (SELECT SUM(CASE WHEN UPPER(LTRIM(RTRIM(ISNULL(cg.TipoGestion, '')))) IN ('WHATSAPP', 'LLAMADA', 'CORREO', 'ACUERDO', 'RECORDATORIO', 'VISITA', 'REUNION', 'MENSAJE') THEN 0 ELSE 1 END)
+                         FROM dbo.CobranzaGestion cg WHERE cg.IdCliente = @cliente" + filtroNoDupGes + @")", cn))
                     {
                         cmd.Parameters.Add("@cliente", SqlDbType.Int).Value = clienteId;
-                        res.Conversaciones += Convert.ToInt32(cmd.ExecuteScalar(), CultureInfo.InvariantCulture);
+                        using (var rd = cmd.ExecuteReader())
+                        {
+                            if (rd.Read())
+                            {
+                                res.Conversaciones += rd.IsDBNull(0) ? 0 : Convert.ToInt32(rd.GetValue(0), CultureInfo.InvariantCulture);
+                                res.EventosAutomaticos += rd.IsDBNull(1) ? 0 : Convert.ToInt32(rd.GetValue(1), CultureInfo.InvariantCulture);
+                            }
+                        }
                     }
                 }
 

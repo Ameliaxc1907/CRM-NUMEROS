@@ -298,7 +298,7 @@
         /* El detalle completo es exclusivo de la pestaña Servicios y trámites. */
         .x360 #x360ServiciosTramitesCliente { display:none !important; }
         .x360.x360-view-servicios #x360ServiciosTramitesCliente { display:block !important; }
-        .x360-services-view { display:none !important;background:#fff;border:1px solid #dfe7fb;border-radius:12px;box-shadow:0 8px 22px rgba(27,55,121,.06);overflow:hidden; }
+        .x360-services-view { display:none !important;background:#fff;border:1px solid #dfe7fb;border-radius:12px;box-shadow:0 8px 22px rgba(27,55,121,.06);overflow:visible; }
         .x360.x360-view-servicios .x360-services-view { display:block !important; }
         .x360-quotes-view { display:none !important;margin:0 0 18px;background:#fff;border:1px solid #dfe7fb;border-radius:12px;box-shadow:0 8px 22px rgba(27,55,121,.06);overflow:hidden; }
         .x360.x360-view-cotizaciones .x360-quotes-view { display:block !important; }
@@ -321,7 +321,7 @@
         #x360ServiciosTramitesCliente .x360-services-filter { display:inline-flex !important;align-items:center;justify-content:center;background:#2864e8 !important;border-color:#2864e8 !important;color:#fff !important;box-shadow:none !important;text-decoration:none !important; }.x360-services-filter:hover,#x360ServiciosTramitesCliente .x360-services-filter.is-active { background:#164fe3 !important;border-color:#164fe3 !important;color:#fff !important;box-shadow:0 4px 10px rgba(22,79,227,.22) !important; }
         @media(max-width:760px) { .x360-services-head { padding:15px; }.x360-services-table { padding:0 15px 10px; }.x360-services-toolbar { padding:10px 15px; } }
         /* Refinamiento visual Servicios y trámites (solo presentación). */
-        .x360-services-head { align-items:center;padding:16px 21px 14px;background:#fff; }
+        .x360-services-head { align-items:center;padding:16px 21px 14px;background:#fff;border-radius:12px 12px 0 0; }
         .x360-services-title-wrap { display:flex;align-items:center;gap:12px; }
         .x360-services-head h3 { font-size:18px;line-height:1.2; }
         .x360-services-title-icon { margin-right:0;width:36px;height:36px;border-radius:9px;flex:none; }
@@ -332,11 +332,23 @@
         .x360-services-view .x360-services-filter:hover { background:#e6edff !important;color:#10237d !important;box-shadow:none !important; }
         .x360-services-view .x360-services-filter:focus-visible { outline:2px solid #1237e8;outline-offset:1px; }
         .x360-services-view .x360-services-filter.is-active,.x360-services-view .x360-services-filter.is-active:hover { background:#fff !important;color:#1237e8 !important;font-weight:700 !important;box-shadow:0 1px 3px rgba(18,55,232,.18) !important; }
-        .x360-services-row { grid-template-columns:.8fr 2fr .95fr .8fr .8fr 1.15fr .8fr .8fr .95fr .9fr 1.05fr;min-width:1280px;padding:12px 8px;gap:12px; }
+        .x360-services-row { grid-template-columns:.75fr 1.85fr .9fr .95fr 1.35fr .95fr .85fr .75fr .75fr 1.05fr .75fr .75fr .95fr .85fr 1fr;min-width:1780px;padding:12px 8px;gap:11px; }
         .x360-services-row:not(.x360-services-row-head):hover { background:#f7f9ff; }
         .x360-services-row-head { font-size:10.5px; }
         .x360-service-line-detail { font-size:11px;font-weight:700;color:#53649c;letter-spacing:.04em;text-transform:uppercase; }
         .x360-service-name { font-size:13px;line-height:1.35;overflow-wrap:break-word;word-break:normal;hyphens:manual;color:#10237d; }
+        .x360-service-area { display:inline-flex;width:max-content;max-width:100%;align-items:center;padding:3px 9px;border-radius:999px;background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;font-size:11px;font-weight:700; }
+        .x360-service-stage { font-size:12px;font-weight:600;color:#334155;line-height:1.3; }
+        .x360-srv-filters { position:relative;z-index:20;padding:14px 21px;background:#f8faff;border-top:1px solid #e8eefb;border-bottom:1px solid #e8eefb;display:grid;gap:12px;overflow:visible; }
+        .x360-srv-filters-grid { display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;align-items:end; }
+        .x360-srv-filters .x360-docs-filter-field { min-width:0; }
+        .x360-srv-filters .x360-docs-filter-input { width:100% !important;max-width:100% !important;min-width:0;height:38px;padding:6px 10px;box-sizing:border-box; }
+        .x360-srv-filter-actions { display:flex;gap:8px;align-items:center;justify-content:flex-end; }
+        .x360-srv-btn { height:36px;padding:0 16px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;color:#334155;font-size:12.5px;font-weight:700;cursor:pointer; }
+        .x360-srv-btn.primary { background:#2864e8;border-color:#2864e8;color:#fff; }
+        .x360-srv-btn:hover { filter:brightness(.96); }
+        @media(max-width:1024px) { .x360-srv-filters-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+        @media(max-width:600px) { .x360-srv-filters-grid { grid-template-columns:1fr; } }
         .x360-period { display:inline-flex;flex-direction:column;gap:1px;line-height:1.25; }
         .x360-period-main { font-size:12.5px;font-weight:700;color:#17347d; }
         .x360-period-year { font-size:11px;color:#64748b; }
@@ -344,13 +356,14 @@
         .x360-period-empty { color:#94a3b8;font-size:11.5px; }
         .x360-service-kind { background:#eef2ff;color:#3340a8;border:1px solid #dbe3ff;font-weight:600;letter-spacing:.02em; }
         .x360-services-money { text-align:right;font-variant-numeric:tabular-nums;justify-self:end; }
-        .x360-services-row-head > span:nth-child(5),.x360-services-row-head > span:nth-child(7),.x360-services-row-head > span:nth-child(8) { text-align:right;justify-self:end; }
+        .x360-services-row-head > span:nth-child(9),.x360-services-row-head > span:nth-child(11),.x360-services-row-head > span:nth-child(12) { text-align:right;justify-self:end; }
         .x360-services-balance { color:#0f8a5a; }
         .x360-services-balance.is-due { color:#b45309; }
         .x360-services-date { display:inline-flex;align-items:center;gap:6px; }
         .x360-services-date svg { width:13px;height:13px;flex:none;fill:none;stroke:#64748b;stroke-width:2;stroke-linecap:round;stroke-linejoin:round; }
         .x360-service-result { font-family:Consolas,'Courier New',monospace;font-size:11px;background:#f1f5f9;color:#334155;border:1px solid #e2e8f0;border-radius:6px;padding:3px 8px; }
         .x360-service-status { display:inline-flex;width:max-content;align-items:center;padding:3px 9px;border-radius:999px;font-size:10.5px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;border:1px solid transparent; }
+        .x360-service-status.is-info { background:#dbeafe;color:#1e40af;border-color:#93c5fd; }
         .x360-service-status.is-pending { background:#fef3c7;color:#92400e;border-color:#fcd34d; }
         .x360-service-status.is-ok { background:#dcfce7;color:#166534;border-color:#86efac; }
         .x360-service-status.is-danger { background:#fee2e2;color:#991b1b;border-color:#fca5a5; }
@@ -360,6 +373,62 @@
         .x360-service-baja:hover { border-color:#dc2626 !important;color:#b91c1c !important; }
         .x360-service-baja:focus-visible { outline:2px solid #1237e8;outline-offset:2px; }
         .x360-service-baja[disabled],.x360-service-baja.aspNetDisabled { opacity:.5;cursor:not-allowed; }
+        /* Refinamiento visual Pagos y cobranzas (solo presentación). */
+        .x360-payments-head { align-items:center;padding:16px 21px 14px;background:#fff; }
+        .x360-payments-title-wrap { display:flex;align-items:center;gap:12px; }
+        .x360-payments-head h3 { font-size:18px;line-height:1.2; }
+        .x360-payments-title-icon { margin-right:0;width:36px;height:36px;border-radius:9px;flex:none; }
+        .x360-payments-title-icon svg { width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round; }
+        .x360-payments-summary { gap:14px;padding:16px 21px; }
+        .x360-payment-summary-card { min-height:88px;padding:14px 18px;display:flex;flex-direction:column;justify-content:center;box-shadow:none; }
+        .x360-payment-summary-card small { font-size:10.5px; }
+        .x360-payment-summary-card strong { margin-top:8px;font-size:22px;padding-right:46px;overflow-wrap:anywhere;line-height:1.2; }
+        .x360-payment-summary-card:first-child strong { font-size:17px; }
+        .x360-payment-documents { padding:0 21px 18px; }
+        .x360-payment-row { grid-template-columns:.8fr 1.1fr 1.1fr 1.1fr 1.1fr .8fr;min-width:880px;padding:12px 10px;font-size:12.5px; }
+        .x360-payment-row:not(.x360-payment-row-head):nth-of-type(even) { background:#fbfcff; }
+        .x360-payment-row:not(.x360-payment-row-head):hover { background:#f2f6ff; }
+        .x360-payment-row-head { padding:10px;font-size:10.5px;border-bottom:1px solid #dbe3f8; }
+        .x360-payment-row-head > span:nth-child(4) { text-align:right;justify-self:end; }
+        .x360-payment-doc { font-variant-numeric:tabular-nums; }
+        .x360-payment-date { color:#40528f;white-space:nowrap; }
+        .x360-payment-money { text-align:right;justify-self:end;font-variant-numeric:tabular-nums;font-weight:700; }
+        .x360-payment-state { padding:4px 10px;font-size:10.5px;letter-spacing:.03em;text-transform:uppercase;border:1px solid transparent; }
+        .x360-payment-state.is-pending { background:#fef3c7;color:#92400e;border-color:#fcd34d; }
+        .x360-payment-state.is-partial { background:#e0f2fe;color:#075985;border-color:#7dd3fc; }
+        .x360-payment-state.is-paid { background:#dcfce7;color:#166534;border-color:#86efac; }
+        .x360-payment-state.is-overdue { background:#fee2e2;color:#991b1b;border-color:#fca5a5; }
+        .x360-payment-state.is-neutral { background:#f1f5f9;color:#475569;border-color:#cbd5e1; }
+        .x360-payment-overdue { display:inline-flex;align-items:center;gap:5px;font-variant-numeric:tabular-nums; }
+        .x360-payment-overdue svg { width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round; }
+        .x360-payment-overdue.is-late { color:#b45309;font-weight:700; }
+        .x360-payment-overdue.is-none { color:#64748b;font-weight:500; }
+        .x360-payment-empty { display:block;padding:32px 20px;color:#64748b;text-align:center;font-size:13px; }
+        .x360-payment-empty.x360-payment-error { color:#991b1b;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;margin-top:8px; }
+        /* Refinamiento visual Últimas conversaciones (Resumen). */
+        #x360GestionesCliente { height:auto !important;align-self:start; }
+        #x360GestionesCliente .x360-summary-panel-head { margin-bottom:6px;padding-bottom:10px;border-bottom:1px solid #e8eefb; }
+        .x360-conv-count { display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;background:#eef2ff;color:#1739ae;font-size:11px;font-weight:700;margin-left:6px; }
+        .x360-conv-history-link { font-size:12px;font-weight:600;color:#1237e8;text-decoration:none;white-space:nowrap; }
+        .x360-conv-history-link:hover { text-decoration:underline; }
+        .x360-conv-list { display:grid; }
+        .x360-conv-item { padding:10px 4px;border-bottom:1px solid #edf1fa;transition:background .15s ease; }
+        .x360-conv-item:last-child { border-bottom:0; }
+        .x360-conv-item:hover { background:#f8faff; }
+        .x360-conv-top { display:flex;align-items:flex-start;gap:10px; }
+        .x360-conv-icon { width:28px;height:28px;border-radius:8px;background:#eef2ff;color:#174fe4;display:inline-flex;align-items:center;justify-content:center;flex:none;margin-top:1px; }
+        .x360-conv-icon svg { width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round; }
+        .x360-conv-body { min-width:0;flex:1;display:grid;gap:3px; }
+        .x360-conv-title-row { display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap; }
+        .x360-conv-title-row strong { font-size:12.5px;color:#10237d;line-height:1.3; }
+        .x360-conv-badge { display:inline-flex;align-items:center;padding:2px 7px;border-radius:999px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.02em;border:1px solid transparent;white-space:nowrap; }
+        .x360-conv-badge.is-ok { background:#dcfce7;color:#166534;border-color:#86efac; }
+        .x360-conv-badge.is-pending { background:#fef3c7;color:#92400e;border-color:#fcd34d; }
+        .x360-conv-badge.is-neutral { background:#f1f5f9;color:#475569;border-color:#cbd5e1; }
+        .x360-conv-desc { margin:0;font-size:12px;color:#475569;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden; }
+        .x360-conv-meta { font-size:11px;color:#64748b;line-height:1.3; }
+        .x360-conv-empty { display:block;padding:18px 12px;text-align:center;color:#64748b;font-size:12.5px;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:8px;margin-top:6px; }
+        .x360-conv-empty.x360-conv-error { color:#991b1b;background:#fef2f2;border-color:#fecaca; }
     </style>
     <script>
         var x360DetalleOrigen = null;
@@ -829,23 +898,21 @@
             ['background', 'border-color', 'color', 'box-shadow'].forEach(function (p) { boton.style.removeProperty(p); });
             boton.setAttribute('aria-pressed', activo ? 'true' : 'false');
         }
+        function x360ContenedorServicios() {
+            return document.getElementById('pnlServiciosTramitesCliente') || document.getElementById('x360ServiciosTramitesCliente') || document.querySelector('.x360-services-view');
+        }
         function filtrarServiciosCliente(boton) {
-            var contenedor = document.getElementById('x360ServiciosTramitesCliente');
+            var contenedor = x360ContenedorServicios();
             if (!contenedor || !boton) return false;
             var linea = boton.getAttribute('data-linea') || '';
             var filtros = contenedor.querySelectorAll('.x360-services-filter');
             for (var i = 0; i < filtros.length; i++) { filtros[i].className = filtros[i].className.replace(' is-active', ''); pintarFiltroServicios(filtros[i], false); }
             boton.className += ' is-active'; pintarFiltroServicios(boton, true);
-            var filas = contenedor.querySelectorAll('.x360-services-row[data-linea]');
-            for (var j = 0; j < filas.length; j++) {
-                var lineaFila = filas[j].getAttribute('data-linea') || ((filas[j].querySelector('.x360-service-line-detail') || {}).textContent || '');
-                var visible = !linea || claveLineaServicio(lineaFila) === claveLineaServicio(linea);
-                if (visible) filas[j].removeAttribute('hidden'); else filas[j].setAttribute('hidden', 'hidden');
-            }
+            x360AplicarFiltrosServicios();
             return false;
         }
         function prepararFiltrosServicios() {
-            var contenedor = document.getElementById('x360ServiciosTramitesCliente');
+            var contenedor = x360ContenedorServicios();
             if (!contenedor) return;
             var filtros = contenedor.querySelectorAll('.x360-services-filter');
             var filas = contenedor.querySelectorAll('.x360-services-row[data-linea]');
@@ -860,8 +927,108 @@
                 pintarFiltroServicios(filtros[i], filtros[i].className.indexOf('is-active') >= 0);
             }
         }
+        function x360PoblarFiltrosServicios() {
+            var contenedor = x360ContenedorServicios();
+            if (!contenedor) return;
+            var filas = contenedor.querySelectorAll('.x360-services-row[data-linea]');
+            var selServ = document.getElementById('x360SrvServicio');
+            var selArea = document.getElementById('x360SrvArea');
+            var selEstado = document.getElementById('x360SrvEstado');
+            var selPeriodo = document.getElementById('x360SrvPeriodo');
+            if (!selServ || !selArea || !selEstado || !selPeriodo) return;
+            function llenarSelect(sel, etiquetaTodos, mapa) {
+                var actual = sel.value;
+                sel.innerHTML = '<option value="">' + etiquetaTodos + '</option>';
+                Object.keys(mapa).sort().forEach(function (k) {
+                    var opt = document.createElement('option');
+                    opt.value = k; opt.textContent = k;
+                    sel.appendChild(opt);
+                });
+                if (actual && mapa[actual]) sel.value = actual;
+            }
+            var mServ = {}, mArea = {}, mEst = {}, mPer = {};
+            for (var i = 0; i < filas.length; i++) {
+                var f = filas[i];
+                var sv = f.getAttribute('data-servicio') || ''; if (sv) mServ[sv] = 1;
+                var ar = f.getAttribute('data-area') || ''; if (ar) mArea[ar] = 1;
+                var es = f.getAttribute('data-estado') || ''; if (es) mEst[es] = 1;
+                var pe = f.getAttribute('data-periodo') || ''; if (pe) mPer[pe] = 1;
+            }
+            llenarSelect(selServ, 'Todos', mServ);
+            llenarSelect(selArea, 'Todas', mArea);
+            llenarSelect(selEstado, 'Todos', mEst);
+            llenarSelect(selPeriodo, 'Todos', mPer);
+            x360ActualizarEtapasPorArea();
+        }
+        function x360ActualizarEtapasPorArea() {
+            var contenedor = x360ContenedorServicios();
+            var selArea = document.getElementById('x360SrvArea');
+            var selEtapa = document.getElementById('x360SrvEtapa');
+            if (!contenedor || !selArea || !selEtapa) return;
+            var areaSel = selArea.value || '';
+            var actual = selEtapa.value;
+            var filas = contenedor.querySelectorAll('.x360-services-row[data-linea]');
+            var mEtapa = {};
+            for (var i = 0; i < filas.length; i++) {
+                var ar = filas[i].getAttribute('data-area') || '';
+                var et = filas[i].getAttribute('data-etapa') || '';
+                if (et && (!areaSel || ar === areaSel)) mEtapa[et] = 1;
+            }
+            selEtapa.innerHTML = '<option value="">Todas las etapas</option>';
+            Object.keys(mEtapa).sort().forEach(function (k) {
+                var opt = document.createElement('option');
+                opt.value = k; opt.textContent = k;
+                selEtapa.appendChild(opt);
+            });
+            if (actual && mEtapa[actual]) selEtapa.value = actual;
+        }
+        function x360AplicarFiltrosServicios() {
+            var contenedor = x360ContenedorServicios();
+            if (!contenedor) return false;
+            var activePill = contenedor.querySelector('.x360-services-filter.is-active');
+            var linea = activePill ? (activePill.getAttribute('data-linea') || '') : '';
+            var proc = (document.getElementById('x360SrvProceso') ? document.getElementById('x360SrvProceso').value : '').toLowerCase().trim();
+            var sv = document.getElementById('x360SrvServicio') ? document.getElementById('x360SrvServicio').value : '';
+            var ar = document.getElementById('x360SrvArea') ? document.getElementById('x360SrvArea').value : '';
+            var et = document.getElementById('x360SrvEtapa') ? document.getElementById('x360SrvEtapa').value : '';
+            var es = document.getElementById('x360SrvEstado') ? document.getElementById('x360SrvEstado').value : '';
+            var pe = document.getElementById('x360SrvPeriodo') ? document.getElementById('x360SrvPeriodo').value : '';
+            var fDesde = document.getElementById('x360SrvDesde') ? document.getElementById('x360SrvDesde').value : '';
+            var fHasta = document.getElementById('x360SrvHasta') ? document.getElementById('x360SrvHasta').value : '';
+            var filas = contenedor.querySelectorAll('.x360-services-row[data-linea]');
+            var visibles = 0;
+            for (var j = 0; j < filas.length; j++) {
+                var f = filas[j];
+                var ok = true;
+                if (linea && claveLineaServicio(f.getAttribute('data-linea') || '') !== claveLineaServicio(linea)) ok = false;
+                if (ok && sv && (f.getAttribute('data-servicio') || '') !== sv) ok = false;
+                if (ok && ar && (f.getAttribute('data-area') || '') !== ar) ok = false;
+                if (ok && et && (f.getAttribute('data-etapa') || '') !== et) ok = false;
+                if (ok && es && (f.getAttribute('data-estado') || '') !== es) ok = false;
+                if (ok && pe && (f.getAttribute('data-periodo') || '') !== pe) ok = false;
+                var fi = f.getAttribute('data-fecha-ingreso') || '';
+                if (ok && fDesde && (!fi || fi < fDesde)) ok = false;
+                if (ok && fHasta && (!fi || fi > fHasta)) ok = false;
+                if (ok && proc && (f.getAttribute('data-proceso') || '').toLowerCase().indexOf(proc) < 0) ok = false;
+                if (ok) { f.removeAttribute('hidden'); visibles++; } else { f.setAttribute('hidden', 'hidden'); }
+            }
+            var lblTotal = contenedor.querySelector('.x360-services-count span');
+            if (lblTotal) lblTotal.textContent = visibles;
+            var emptyJs = document.getElementById('x360SrvEmptyFiltro');
+            if (emptyJs) emptyJs.style.display = visibles === 0 ? 'block' : 'none';
+            return false;
+        }
+        function x360LimpiarFiltrosServicios() {
+            ['x360SrvProceso', 'x360SrvServicio', 'x360SrvArea', 'x360SrvEtapa', 'x360SrvEstado', 'x360SrvPeriodo', 'x360SrvDesde', 'x360SrvHasta'].forEach(function (id) {
+                var el = document.getElementById(id);
+                if (el) el.value = '';
+            });
+            x360ActualizarEtapasPorArea();
+            x360AplicarFiltrosServicios();
+            return false;
+        }
         function cargarCliente360() {
-            actualizarGraficoFinanciero(); actualizarGraficoResumen(); prepararResumenDashboard(); prepararNavegacionCliente(); prepararFiltrosServicios();
+            actualizarGraficoFinanciero(); actualizarGraficoResumen(); prepararResumenDashboard(); prepararNavegacionCliente(); prepararFiltrosServicios(); x360PoblarFiltrosServicios();
             x360EnviandoInteraccion = false; x360EnviandoTarea = false; x360ActualizarContexto(); x360ActualizarOtros(); x360ActualizarCorregirContexto(); x360ActualizarCorregirOtros(); x360ActualizarModoTarea();
             var detalleServicios = document.getElementById('x360ServiciosTramitesCliente') || document.querySelector('.x360-services-view');
             var abrirServicios = detalleServicios && detalleServicios.getAttribute('data-x360-open') === '1';
@@ -1133,23 +1300,39 @@
                 <section id="x360AccionesCliente" class="x360-summary-panel"><div class="x360-summary-panel-head"><h3><svg class="x360-summary-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"></rect><path d="M8 3v4m8-4v4M8 11h8m-8 4h4"></path></svg> Qué hay que hacer</h3><asp:LinkButton ID="lnkVerTodasAcciones" runat="server" OnClick="lnkKpiCompromisos_Click">Ver todas</asp:LinkButton></div><asp:Repeater ID="rptAccionesResumen" runat="server"><ItemTemplate><div class="x360-action-row"><div><strong><%# Encode(Eval("Titulo")) %></strong><span><%# Encode(Eval("Detalle")) %></span></div><em class='<%# Atributo(Eval("ClaseEstado")) %>'><%# Encode(Eval("Estado")) %></em></div></ItemTemplate></asp:Repeater><asp:Label ID="lblSinAccionesResumen" runat="server" CssClass="x360-summary-empty" Text="Sin compromisos pendientes ni alertas abiertas." Visible="false" /></section>
                 <section class="x360-summary-panel"><div class="x360-summary-panel-head"><h3><i class="fa fa-briefcase"></i> Servicios y trámites activos</h3><a href="#" onclick="abrirServiciosCliente();return false;">Ver todos</a></div><div class="x360-summary-service-head"><span><i class="fa fa-sitemap"></i> Línea de servicio</span><span><i class="fa fa-briefcase"></i> Servicio / trámite</span><span><i class="fa fa-flag"></i> Estado</span><span><i class="fa fa-clock-o"></i> Actualización</span></div><asp:Repeater ID="rptServiciosResumen" runat="server"><ItemTemplate><div class="x360-summary-service-row"><span class="x360-service-line"><i class="fa fa-sitemap"></i><%# Encode(Eval("Linea")) %></span><strong><%# Encode(Eval("Servicio")) %></strong><span class="x360-service-status"><%# Encode(Eval("Estado")) %></span><span><i class="fa fa-clock-o"></i> <%# FormatearFecha(Eval("Fecha")) %></span></div></ItemTemplate></asp:Repeater><div class="x360-summary-panel-footer"><i class="fa fa-refresh"></i> Información actualizada desde los servicios del cliente</div></section>
                 <section class="x360-summary-panel"><div class="x360-summary-panel-head"><h3><i class="fa fa-bar-chart"></i> Estado financiero</h3><a href="#" onclick="abrirServiciosCliente();return false;">Ver detalle financiero</a></div><div class="x360-summary-finance-visual"><div id="x360FinanceDonutResumen" class="x360-finance-donut" aria-label="Distribución financiera"><span>Resumen</span></div><div class="x360-summary-finance"><div><i class="fa fa-file-text-o"></i><span>Total facturado</span><strong class="x360-summary-finance-value"><asp:Label ID="lblTotalFacturadoDashboard" runat="server" /></strong></div><div><i class="fa fa-check-circle-o"></i><span>Total pagado</span><strong class="x360-summary-finance-value"><asp:Label ID="lblTotalPagadoDashboard" runat="server" /></strong></div><div class="x360-summary-finance-pending"><i class="fa fa-briefcase"></i><span>Pendiente de cobro</span><strong class="x360-summary-finance-value"><asp:Label ID="lblPendienteCobroDashboard" runat="server" /></strong></div></div></div></section>
-                <section id="x360GestionesCliente" class="x360-summary-panel"><div class="x360-summary-panel-head"><h3><svg class="x360-summary-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v14H5z"></path><path d="M8 10h8m-8 4h5"></path></svg> Últimas conversaciones</h3><asp:LinkButton ID="lnkVerConversacionesResumen" runat="server" OnClick="lnkKpiConversaciones_Click">Ver historial completo</asp:LinkButton></div><asp:Repeater ID="rptUltimasGestiones" runat="server"><ItemTemplate><div class="x360-management-row"><span class="x360-management-icon <%# ClaseIconoGestion(Eval("TipoAtencion")) %>"><%# SimboloGestion(Eval("TipoAtencion")) %></span><div><strong><%# Encode(Eval("NaturalezaVisible")) %> · <%# Encode(Eval("EtiquetaVisible")) %></strong><span><%# Encode(Eval("Comentario")) %></span></div><small><%# FormatearFecha(Eval("FechaOrden")) %><br /><%# Encode(Eval("UsuarioNombre")) %></small></div></ItemTemplate></asp:Repeater><asp:Label ID="lblSinGestionesResumen" runat="server" CssClass="x360-summary-empty" Text="Sin conversaciones registradas." Visible="false" /></section>
+                <section id="x360GestionesCliente" class="x360-summary-panel"><div class="x360-summary-panel-head"><h3><svg class="x360-summary-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg> Últimas conversaciones <span class="x360-conv-count"><asp:Label ID="lblUltimasConvCount" runat="server" Text="0" /></span></h3><asp:LinkButton ID="lnkVerConversacionesResumen" runat="server" OnClick="lnkKpiConversaciones_Click" CssClass="x360-conv-history-link">Ver historial completo</asp:LinkButton></div><div class="x360-conv-list"><asp:Repeater ID="rptUltimasGestiones" runat="server"><ItemTemplate><div class="x360-conv-item"><div class="x360-conv-top"><span class="x360-conv-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg></span><div class="x360-conv-body"><div class="x360-conv-title-row"><strong><%# Encode(FormatearTituloConversacion(Eval("NaturalezaVisible"), Eval("EtiquetaVisible"), Eval("Titulo"))) %></strong><span class='<%# ClaseEstadoConversacion(Eval("Estado")) %>'><%# Encode(Eval("Estado")) %></span></div><p class="x360-conv-desc" title='<%# Atributo(FormatearDetalleConversacion(Eval("ModuloOrigen"), Eval("Comentario"))) %>'><%# Encode(FormatearDetalleConversacion(Eval("ModuloOrigen"), Eval("Comentario"))) %></p><div class="x360-conv-meta"><%# Encode(FormatearMetaConversacion(Eval("FechaOrden"), Eval("UsuarioNombre"))) %></div></div></div></div></ItemTemplate></asp:Repeater></div><asp:Label ID="lblSinGestionesResumen" runat="server" CssClass="x360-conv-empty" Text="No hay conversaciones registradas para este cliente." Visible="false" /></section>
                 <section id="x360AlertasCliente" class="x360-summary-panel"><div class="x360-summary-panel-head"><h3><i class="fa fa-exclamation-circle"></i> Alertas importantes</h3></div><asp:Repeater ID="rptAlertasCliente" runat="server"><ItemTemplate><div class='x360-summary-alert <%# Atributo(Eval("Clase")) %>' role="button" tabindex="0" onclick="abrirAlertaCliente('<%# Atributo(Eval("TipoGestion")) %>','<%# Atributo(Eval("Destino")) %>','<%# Eval("ClienteId") %>','<%# Eval("VendedorId") %>','<%# JavaScript(Eval("VendedorNombre")) %>','<%# JavaScript(Eval("Mensaje")) %>','<%# Eval("DocumentoId") %>');" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();abrirAlertaCliente('<%# Atributo(Eval("TipoGestion")) %>','<%# Atributo(Eval("Destino")) %>','<%# Eval("ClienteId") %>','<%# Eval("VendedorId") %>','<%# JavaScript(Eval("VendedorNombre")) %>','<%# JavaScript(Eval("Mensaje")) %>','<%# Eval("DocumentoId") %>');}"><i class='x360-alert-symbol fa <%# Atributo(Eval("Icono")) %>' aria-hidden="true"></i><div><strong><%# Encode(Eval("Titulo")) %></strong><span><%# Encode(Eval("Detalle")) %></span></div><a href="#" onclick="abrirAlertaCliente('<%# Atributo(Eval("TipoGestion")) %>','<%# Atributo(Eval("Destino")) %>','<%# Eval("ClienteId") %>','<%# Eval("VendedorId") %>','<%# JavaScript(Eval("VendedorNombre")) %>','<%# JavaScript(Eval("Mensaje")) %>','<%# Eval("DocumentoId") %>');return false;"><%# Encode(Eval("Accion")) %> &rsaquo;</a></div></ItemTemplate></asp:Repeater><asp:Label ID="lblSinAlertasCliente" runat="server" CssClass="x360-summary-empty" Text="No hay alertas activas para este cliente." Visible="false" /></section>
             </div>
         </asp:Panel>
         <asp:Panel ID="pnlServiciosTramitesCliente" runat="server" ClientIDMode="Static" CssClass="x360-services-view" Visible="false">
             <div class="x360-services-head"><div class="x360-services-title-wrap"><span class="x360-services-title-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path><rect width="20" height="14" x="2" y="6" rx="2"></rect></svg></span><div><h3>Servicios y trámites</h3><p>Consulta los servicios y trámites activos registrados para este cliente.</p></div></div><span class="x360-services-count"><asp:Label ID="lblServiciosDetalleTotal" runat="server" /> registros</span></div>
             <div class="x360-services-toolbar" aria-label="Filtrar por línea de servicio"><asp:LinkButton ID="lnkFiltroServiciosTodos" runat="server" CssClass="x360-services-filter" CommandArgument="" OnClick="lnkFiltroServicios_Click">Todos</asp:LinkButton><asp:LinkButton ID="lnkFiltroServiciosTributaria" runat="server" CssClass="x360-services-filter" CommandArgument="TRIBUTARIA" OnClick="lnkFiltroServicios_Click">Tributaria</asp:LinkButton><asp:LinkButton ID="lnkFiltroServiciosLegales" runat="server" CssClass="x360-services-filter" CommandArgument="LEGALES" OnClick="lnkFiltroServicios_Click">Legales</asp:LinkButton><asp:LinkButton ID="lnkFiltroServiciosContabilidad" runat="server" CssClass="x360-services-filter" CommandArgument="CONTABILIDAD" OnClick="lnkFiltroServicios_Click">Contabilidad</asp:LinkButton><asp:LinkButton ID="lnkFiltroServiciosLaboral" runat="server" CssClass="x360-services-filter" CommandArgument="LABORAL" OnClick="lnkFiltroServicios_Click">Laboral</asp:LinkButton><asp:LinkButton ID="lnkFiltroServiciosMunicipal" runat="server" CssClass="x360-services-filter" CommandArgument="MUNICIPAL" OnClick="lnkFiltroServicios_Click">Municipal</asp:LinkButton><asp:LinkButton ID="lnkFiltroServiciosComplementarios" runat="server" CssClass="x360-services-filter" CommandArgument="COMPLEMENTARIOS" OnClick="lnkFiltroServicios_Click">Complementarios</asp:LinkButton><asp:LinkButton ID="lnkFiltroServiciosOtros" runat="server" CssClass="x360-services-filter" CommandArgument="OTROS" OnClick="lnkFiltroServicios_Click">Otros</asp:LinkButton></div>
-            <div class="x360-services-table"><div class="x360-services-row x360-services-row-head"><span>Línea</span><span>Servicio / trámite</span><span>Período</span><span>Tipo</span><span>Tarifa</span><span>Fecha</span><span>Valor</span><span>Saldo</span><span>Número de proceso</span><span>Solicitud</span><span>Acción</span></div><asp:Repeater ID="rptServiciosDetalle" runat="server" OnItemCommand="rptServiciosDetalle_ItemCommand"><ItemTemplate><div class='x360-services-row' data-linea='<%# Atributo(Eval("Linea")) %>'><span class="x360-service-line-detail"><%# Encode(Eval("Linea")) %></span><strong class="x360-service-name"><%# Encode(Eval("Servicio")) %></strong><span class="x360-service-period"><%# PeriodoHtml(Eval("Periodo")) %></span><span class="x360-service-kind"><%# Encode(Eval("Periodicidad")) %></span><span class="x360-services-money"><%# Moneda(Eval("Honorarios")) %></span><span class="x360-services-date"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2v4M16 2v4"></path><rect width="18" height="18" x="3" y="4" rx="2"></rect><path d="M3 10h18"></path></svg><%# FormatearFecha(Eval("Fecha")) %></span><span class="x360-services-money"><%# Moneda(Eval("Valor")) %></span><span class='<%# ClaseSaldoServicio(Eval("Saldo")) %>'><%# Moneda(Eval("Saldo")) %></span><span class="x360-service-result" title='<%# Atributo(Eval("NumeroProceso")) %>'><%# Encode(Eval("NumeroProceso")) %></span><span class='<%# ClaseSolicitudServicio(Eval("EstadoSolicitud")) %>'><%# Encode(Eval("EstadoSolicitud")) %></span><span><asp:LinkButton ID="btnSolicitarBajaX360" runat="server" CssClass="x360-btn-mini x360-service-baja" CommandName="SolicitarBaja" CommandArgument='<%# Eval("VentaId") %>' Visible='<%# PuedeSolicitarBajaFilaX360(Eval("VentaId")) %>' CausesValidation="false" ToolTip="Solicitar baja de este servicio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><path d="m9.5 12.5 5 5M14.5 12.5l-5 5"></path></svg>Solicitar baja</asp:LinkButton></span></div></ItemTemplate></asp:Repeater><asp:Label ID="lblSinServiciosDetalle" runat="server" CssClass="x360-services-empty" Text="Este cliente no registra servicios ni trámites activos." Visible="false" /></div>
+            <div id="x360SrvFilters" class="x360-srv-filters">
+                <div class="x360-srv-filters-grid">
+                    <div class="x360-docs-filter-field"><label for="x360SrvProceso">N° de proceso</label><input id="x360SrvProceso" type="text" class="x360-docs-filter-input" placeholder="Ej. 10243" onkeydown="if(event.key==='Enter'){event.preventDefault();x360AplicarFiltrosServicios();}" /></div>
+                    <div class="x360-docs-filter-field"><label for="x360SrvServicio">Servicio</label><select id="x360SrvServicio" class="x360-docs-filter-input"><option value="">Todos</option></select></div>
+                    <div class="x360-docs-filter-field"><label for="x360SrvArea">Área actual</label><select id="x360SrvArea" class="x360-docs-filter-input" onchange="x360ActualizarEtapasPorArea();"><option value="">Todas</option></select></div>
+                    <div class="x360-docs-filter-field"><label for="x360SrvEtapa">Etapa o proceso</label><select id="x360SrvEtapa" class="x360-docs-filter-input"><option value="">Todas las etapas</option></select></div>
+                    <div class="x360-docs-filter-field"><label for="x360SrvEstado">Estado</label><select id="x360SrvEstado" class="x360-docs-filter-input"><option value="">Todos</option></select></div>
+                    <div class="x360-docs-filter-field"><label for="x360SrvPeriodo">Período</label><select id="x360SrvPeriodo" class="x360-docs-filter-input"><option value="">Todos</option></select></div>
+                    <div class="x360-docs-filter-field"><label for="x360SrvDesde">Fecha de ingreso desde</label><input id="x360SrvDesde" type="date" class="x360-docs-filter-input" /></div>
+                    <div class="x360-docs-filter-field"><label for="x360SrvHasta">Fecha de ingreso hasta</label><input id="x360SrvHasta" type="date" class="x360-docs-filter-input" /></div>
+                </div>
+                <div class="x360-srv-filter-actions">
+                    <button type="button" class="x360-srv-btn" onclick="return x360LimpiarFiltrosServicios();">Limpiar</button>
+                    <button type="button" class="x360-srv-btn primary" onclick="return x360AplicarFiltrosServicios();">Buscar</button>
+                </div>
+            </div>
+            <div class="x360-services-table"><div class="x360-services-row x360-services-row-head"><span>Línea</span><span>Servicio / trámite</span><span>Período</span><span>Área actual</span><span>Etapa actual</span><span>Fecha de ingreso</span><span>Estado</span><span>Tipo</span><span>Tarifa</span><span>Fecha</span><span>Valor</span><span>Saldo</span><span>Número de proceso</span><span>Solicitud</span><span>Acción</span></div><asp:Repeater ID="rptServiciosDetalle" runat="server" OnItemCommand="rptServiciosDetalle_ItemCommand"><ItemTemplate><div class='x360-services-row' data-linea='<%# Atributo(Eval("Linea")) %>' data-servicio='<%# Atributo(Eval("Servicio")) %>' data-area='<%# Atributo(Eval("AreaActual")) %>' data-etapa='<%# Atributo(Eval("EtapaActual")) %>' data-estado='<%# Atributo(Eval("EstadoGestion")) %>' data-periodo='<%# Atributo(Eval("Periodo")) %>' data-fecha-ingreso='<%# FechaIso(Eval("FechaIngresoArea")) %>' data-proceso='<%# Atributo(Eval("NumeroProceso")) %>'><span class="x360-service-line-detail"><%# Encode(Eval("Linea")) %></span><strong class="x360-service-name"><%# Encode(Eval("Servicio")) %></strong><span class="x360-service-period"><%# PeriodoHtml(Eval("Periodo")) %></span><span class="x360-service-area"><%# Encode(Eval("AreaActual")) %></span><span class="x360-service-stage"><%# Encode(Eval("EtapaActual")) %></span><span class="x360-services-date"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2v4M16 2v4"></path><rect width="18" height="18" x="3" y="4" rx="2"></rect><path d="M3 10h18"></path></svg><%# FormatearFechaIngreso(Eval("FechaIngresoArea")) %></span><span><span class='<%# ClaseEstadoGestion(Eval("EstadoGestion")) %>'><%# Encode(Eval("EstadoGestion")) %></span></span><span class="x360-service-kind"><%# Encode(Eval("Periodicidad")) %></span><span class="x360-services-money"><%# Moneda(Eval("Honorarios")) %></span><span class="x360-services-date"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2v4M16 2v4"></path><rect width="18" height="18" x="3" y="4" rx="2"></rect><path d="M3 10h18"></path></svg><%# FormatearFecha(Eval("Fecha")) %></span><span class="x360-services-money"><%# Moneda(Eval("Valor")) %></span><span class='<%# ClaseSaldoServicio(Eval("Saldo")) %>'><%# Moneda(Eval("Saldo")) %></span><span class="x360-service-result" title='<%# Atributo(Eval("NumeroProceso")) %>'><%# Encode(Eval("NumeroProceso")) %></span><span class='<%# ClaseSolicitudServicio(Eval("EstadoSolicitud")) %>'><%# Encode(Eval("EstadoSolicitud")) %></span><span><asp:LinkButton ID="btnSolicitarBajaX360" runat="server" CssClass="x360-btn-mini x360-service-baja" CommandName="SolicitarBaja" CommandArgument='<%# Eval("VentaId") %>' Visible='<%# PuedeSolicitarBajaFilaX360(Eval("VentaId")) %>' CausesValidation="false" ToolTip="Solicitar baja de este servicio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><path d="m9.5 12.5 5 5M14.5 12.5l-5 5"></path></svg>Solicitar baja</asp:LinkButton></span></div></ItemTemplate></asp:Repeater><div id="x360SrvEmptyFiltro" class="x360-services-empty" style="display:none;">No existen servicios que coincidan con los filtros seleccionados.</div><asp:Label ID="lblSinServiciosDetalle" runat="server" CssClass="x360-services-empty" Text="Este cliente no registra servicios ni trámites activos." Visible="false" /></div>
         </asp:Panel>
         <asp:Panel ID="pnlCotizacionesCliente" runat="server" CssClass="x360-quotes-view" Visible="false">
             <div class="x360-quotes-head"><div><h3><i class="fa fa-file-text-o x360-services-title-icon"></i>Cotizaciones</h3><p>Consulta las cotizaciones registradas para este cliente.</p></div><span class="x360-quotes-count"><asp:Label ID="lblCotizacionesDetalleTotal" runat="server" /> registros</span></div>
             <div class="x360-quotes-table"><div class="x360-quotes-row x360-quotes-row-head"><span>N.º cotización</span><span>Línea</span><span>Servicio</span><span>Período</span><span>Tipo</span><span>Fecha</span><span>Valor</span><span>Estado</span><span>Aprobación</span></div><asp:Repeater ID="rptCotizacionesCliente" runat="server"><ItemTemplate><div class="x360-quotes-row"><strong><%# Encode(Eval("Numero")) %></strong><span><%# Encode(Eval("Linea")) %></span><strong><%# Encode(Eval("Servicio")) %></strong><span><%# Encode(Eval("Periodo")) %></span><span><%# Encode(Eval("Tipo")) %></span><span><i class="fa fa-clock-o"></i> <%# FormatearFecha(Eval("Fecha")) %></span><strong><%# Moneda(Eval("Valor")) %></strong><span class="x360-quote-state"><%# Encode(Eval("Estado")) %></span><span class="x360-quote-state"><%# Encode(Eval("Aprobacion")) %></span></div></ItemTemplate></asp:Repeater><asp:Label ID="lblSinCotizacionesCliente" runat="server" CssClass="x360-quotes-empty" Text="Este cliente no registra cotizaciones." Visible="false" /></div>
         </asp:Panel>
         <asp:Panel ID="pnlPagosCobranzaCliente" runat="server" ClientIDMode="Static" CssClass="x360-payments-view" Visible="false">
-            <div class="x360-payments-head"><div><h3><span class="x360-payments-title-icon" aria-hidden="true">$</span>Pagos y cobranzas</h3><p>Consulta el estado de cuenta y los documentos pendientes del cliente.</p></div><span class="x360-payments-count"><asp:Label ID="lblPagosCobranzaTotal" runat="server" /> documentos</span></div>
+            <div class="x360-payments-head"><div class="x360-payments-title-wrap"><span class="x360-payments-title-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"></path><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"></path></svg></span><div><h3>Pagos y cobranzas</h3><p>Consulta el estado de cuenta y los documentos pendientes del cliente.</p></div></div><span class="x360-payments-count"><asp:Label ID="lblPagosCobranzaTotal" runat="server" /> documentos</span></div>
             <div class="x360-payments-summary"><div class="x360-payment-summary-card"><small>Cliente</small><strong><asp:Label ID="lblPagosCobranzaCliente" runat="server" /></strong><span class="x360-payment-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"></circle><path d="M4.5 20c.8-4 3.4-6 7.5-6s6.7 2 7.5 6"></path></svg></span></div><div class="x360-payment-summary-card"><small>Total pendiente</small><strong><asp:Label ID="lblPagosCobranzaPendiente" runat="server" /></strong><span class="x360-payment-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v18M16 7.5c0-1.6-1.8-2.5-4-2.5S8 5.9 8 7.5 9.8 10 12 10s4 1 4 2.5S14.2 15 12 15s-4-.9-4-2.5"></path></svg></span></div><div class="x360-payment-summary-card"><small>Documentos vencidos</small><strong><asp:Label ID="lblPagosCobranzaVencidos" runat="server" /></strong><span class="x360-payment-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 4 21 20H3L12 4Z"></path><path d="M12 9v5m0 3h.01"></path></svg></span></div></div>
-            <div class="x360-payment-documents"><div class="x360-payment-row x360-payment-row-head"><span>Documento</span><span>Emisión</span><span>Vencimiento</span><span>Saldo pendiente</span><span>Estado</span><span>Días mora</span></div><asp:Repeater ID="rptPagosCobranzaCliente" runat="server"><ItemTemplate><div class="x360-payment-row"><strong><%# Encode(Eval("NumeroDocumento")) %></strong><span><%# FormatearFecha(Eval("FechaEmision")) %></span><span><%# FormatearFecha(Eval("FechaVencimiento")) %></span><span class="x360-payment-money"><%# Moneda(Eval("SaldoPendiente")) %></span><span class="x360-payment-state"><%# Encode(Eval("EstadoCobranza")) %></span><span class="x360-payment-overdue"><%# Encode(Eval("DiasMora")) %></span></div></ItemTemplate></asp:Repeater><asp:Label ID="lblSinPagosCobranzaCliente" runat="server" CssClass="x360-payment-empty" Text="Este cliente no registra documentos pendientes." Visible="false" /></div>
+            <div class="x360-payment-documents"><div class="x360-payment-row x360-payment-row-head"><span>Documento</span><span>Emisión</span><span>Vencimiento</span><span>Saldo pendiente</span><span>Estado</span><span>Días mora</span></div><asp:Repeater ID="rptPagosCobranzaCliente" runat="server"><ItemTemplate><div class="x360-payment-row"><strong class="x360-payment-doc"><%# Encode(Eval("NumeroDocumento")) %></strong><span class="x360-payment-date"><%# FormatearFecha(Eval("FechaEmision")) %></span><span class="x360-payment-date"><%# FormatearFecha(Eval("FechaVencimiento")) %></span><span class="x360-payment-money"><%# Moneda(Eval("SaldoPendiente")) %></span><span><span class='<%# ClaseEstadoCobranza(Eval("EstadoCobranza")) %>'><%# Encode(Eval("EstadoCobranza")) %></span></span><%# MoraHtml(Eval("DiasMora")) %></div></ItemTemplate></asp:Repeater><asp:Label ID="lblSinPagosCobranzaCliente" runat="server" CssClass="x360-payment-empty" Text="Este cliente no registra documentos pendientes." Visible="false" /></div>
         </asp:Panel>
         <asp:Panel ID="pnlDocumentosCliente" runat="server" ClientIDMode="Static" CssClass="x360-documents-view" Visible="false">
             <div class="x360-documents-head">

@@ -64,6 +64,7 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.Repeater rptAccionesResumen;
         protected global::System.Web.UI.WebControls.Label lblSinAccionesResumen;
         protected global::System.Web.UI.WebControls.LinkButton lnkVerConversacionesResumen;
+        protected global::System.Web.UI.WebControls.Label lblUltimasConvCount;
         protected global::System.Web.UI.WebControls.Label lblSinGestionesResumen;
 
         protected global::System.Web.UI.WebControls.LinkButton lnkFiltroServiciosTodos;

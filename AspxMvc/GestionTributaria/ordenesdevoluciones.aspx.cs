@@ -12,7 +12,9 @@ namespace AspxMvc.GestionTributaria
     {
         protected Panel pnlTabRegistradas;
         protected Panel pnlTabGestion;
+        protected Panel pnlTabEnAnalisis;
         protected OrdenesDevolucionesGestion gestionDevoluciones;
+        protected BandejaCasosAnalisis bandejaEnAnalisis;
         public string TabActiva { get; set; }
 
         private DataTable analistas;
@@ -41,6 +43,10 @@ namespace AspxMvc.GestionTributaria
                     gestionDevoluciones.Area = "ANALISIS";
                 }
             }
+            else if (tab == "enanalisis")
+            {
+                TabActiva = "enanalisis";
+            }
             else
             {
                 TabActiva = "registradas";
@@ -56,8 +62,8 @@ namespace AspxMvc.GestionTributaria
             }
             int usuario;
             UsuarioActual = int.TryParse(Convert.ToString(Session["userId"]), out usuario) ? usuario : 0;
-            if (TabActiva == "aceptadas" && !OrdenesDevolucionesGestionService.EsModuloAnalisis(Convert.ToString(Session["modulo"])))
-                throw new HttpException(403, "Órdenes Aceptadas está disponible en el módulo de Análisis.");
+            if ((TabActiva == "aceptadas" || TabActiva == "enanalisis") && !OrdenesDevolucionesGestionService.EsModuloAnalisis(Convert.ToString(Session["modulo"])))
+                throw new HttpException(403, "Órdenes en Análisis está disponible en el módulo de Análisis.");
             perfilActual = OrdenesDevolucionesGestionService.Perfil(UsuarioActual);
             if (perfilActual == 0 && Session["tipouser"] != null)
             {
@@ -68,11 +74,13 @@ namespace AspxMvc.GestionTributaria
                 MostrarMensaje("No tiene acceso a la bandeja de órdenes de Análisis.", false);
                 if (pnlTabRegistradas != null) pnlTabRegistradas.Visible = false;
                 if (pnlTabGestion != null) pnlTabGestion.Visible = false;
+                if (pnlTabEnAnalisis != null) pnlTabEnAnalisis.Visible = false;
                 return;
             }
 
             if (pnlTabRegistradas != null) pnlTabRegistradas.Visible = (TabActiva == "registradas");
             if (pnlTabGestion != null) pnlTabGestion.Visible = (TabActiva == "analisis" || TabActiva == "aceptadas");
+            if (pnlTabEnAnalisis != null) pnlTabEnAnalisis.Visible = (TabActiva == "enanalisis");
 
             if (!IsPostBack)
             {
@@ -101,6 +109,15 @@ namespace AspxMvc.GestionTributaria
                         {
                             if (pnlMensaje != null) pnlMensaje.Visible = false;
                             gestionDevoluciones.AbrirGestion(venta);
+                        }
+                    }
+                    else if (TabActiva == "enanalisis" && bandejaEnAnalisis != null)
+                    {
+                        int venta;
+                        if (int.TryParse(Request.QueryString["venta"], out venta) && venta > 0)
+                        {
+                            if (pnlMensaje != null) pnlMensaje.Visible = false;
+                            bandejaEnAnalisis.FiltrarPorVenta(venta);
                         }
                     }
                 }

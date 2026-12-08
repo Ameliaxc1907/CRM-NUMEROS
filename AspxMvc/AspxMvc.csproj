@@ -412,6 +412,7 @@
     <Content Include="GestionTributaria\OrdenesDevueltas.aspx" />
     <Content Include="GestionTributaria\AnalisisDocumentalRenta.aspx" />
     <Content Include="GestionTributaria\AnalisisDocumentalRentaControl.ascx" />
+    <Content Include="GestionTributaria\BandejaCasosAnalisis.ascx" />
     <Content Include="GestionTributaria\OrdenesDevolucionesGestion.ascx" />
     <Content Include="db\20261008_001_flujo_ordenes_devoluciones.sql" />
     <Content Include="db\20261030_001_servicios_saldo_favor_renta.sql" />
@@ -2031,6 +2032,7 @@
     <Compile Include="GestionTributaria\ArrastreIvaRepository.cs" />
     <Compile Include="GestionTributaria\ArrastreIvaConsolidacionService.cs" />
     <Compile Include="GestionTributaria\ArrastreIvaExportService.cs" />
+    <Compile Include="GestionTributaria\Cliente360ReportePdfService.cs" />
     <Compile Include="GestionTributaria\Xperticia360.aspx.cs">
       <DependentUpon>Xperticia360.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
@@ -2390,6 +2392,13 @@
       <DependentUpon>Liquidaciones.aspx</DependentUpon>
     </Compile>
     <Compile Include="GestionTributaria\OrdenesDevolucionesGestionService.cs" />
+    <Compile Include="GestionTributaria\BandejaCasosAnalisis.ascx.cs">
+      <DependentUpon>BandejaCasosAnalisis.ascx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\BandejaCasosAnalisis.ascx.designer.cs">
+      <DependentUpon>BandejaCasosAnalisis.ascx</DependentUpon>
+    </Compile>
     <Compile Include="GestionTributaria\OrdenesDevolucionesGestion.ascx.cs">
       <DependentUpon>OrdenesDevolucionesGestion.ascx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>

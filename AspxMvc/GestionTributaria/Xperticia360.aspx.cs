@@ -502,14 +502,42 @@ namespace AspxMvc.GestionTributaria
                         ISNULL(NULLIF(cs.proceso,''),'') AS NumeroProceso,
                         ISNULL(NULLIF(cs.estadoAprobado,''),'Pendiente') AS EstadoSolicitud,
                         COALESCE(NULLIF(vendedorCliente.idUsuario,0), NULLIF(usuarioCliente.usu_secuencial,0), NULLIF(clienteActual.idVendedor,0), 0) AS VendedorId,
-                        COALESCE(NULLIF(usuarioCliente.usu_nombre,''), NULLIF(vendedorCliente.nombre,''),'') AS VendedorNombre
+                        COALESCE(NULLIF(usuarioCliente.usu_nombre,''), NULLIF(vendedorCliente.nombre,''),'') AS VendedorNombre,
+                        ISNULL(clienteActual.numeroIdentificacion,'') AS ClienteIdentificacion,
+                        ISNULL(cs.asignacionUsuario,0) AS AsignacionUsuario,
+                        ISNULL(cs.estadoProceso,0) AS EstadoProcesoId,
+                        ISNULL(ep.descripcion,'') AS EstadoProcesoDesc,
+                        ISNULL(od.Estado,'') AS OrdenEstado,
+                        ISNULL(odg.Departamento,'') AS OrdenDepto,
+                        ISNULL(odg.Etapa,'') AS OrdenEtapa,
+                        ISNULL(odg.Aceptacion,'') AS OrdenAceptacion,
+                        odg.FechaActualizacion AS OrdenFechaAct,
+                        ISNULL(tram.estadoCrm,'') AS TramiteEstadoCrm,
+                        ISNULL(tram.estadoSri,'') AS TramiteEstadoSri,
+                        tram.fechaIngreso AS TramiteFechaIngreso,
+                        ISNULL(ultDev.Movimiento,'') AS UltDevMov,
+                        ingOdg.Fecha AS FechaIngresoOrden,
+                        ingDev.Fecha AS FechaIngresoDev,
+                        ultFlujo.fechaEmisor AS FechaFlujo,
+                        cs.fechaAnalisis AS FechaAnalisis,
+                        cs.FechaVenta AS FechaVenta,
+                        cs.fechaRegistro AS FechaRegistro,
+                        ISNULL(cs.EstadoBorradorDeclaracion,'') AS EstadoBorradorDeclaracion
                     FROM GTCLIENTESSERVICIOS cs
                     LEFT JOIN GTSERVICIOS gs ON gs.idServicio=cs.idServicio
                     LEFT JOIN GTSERVICIOSLINEA gl ON gl.idLinea=gs.linea
                     LEFT JOIN GTIVAPERIODICIDAD ip ON ip.idPeriodicidad=cs.periodicidad
+                    LEFT JOIN gtestadoproceso ep ON ep.idEstadoProc=cs.estadoProceso
                     LEFT JOIN CLIENTES clienteActual ON clienteActual.codCliente=cs.idCliente
                     LEFT JOIN VENDEDOR vendedorCliente ON clienteActual.idVendedor=vendedorCliente.sec OR clienteActual.idVendedor=vendedorCliente.idUsuario
                     LEFT JOIN Usuario usuarioCliente ON usuarioCliente.usu_secuencial=ISNULL(vendedorCliente.idUsuario,clienteActual.idVendedor)
+                    OUTER APPLY (SELECT TOP(1) o.Id, o.Estado FROM GTORDENESDEVOLUCIONES o WHERE o.VentaId=cs.sec ORDER BY o.Id DESC) od
+                    LEFT JOIN GTOrdenDevolucionGestion odg ON odg.OrdenId=od.Id
+                    OUTER APPLY (SELECT TOP(1) st.estadoCrm, st.estadoSri, st.fechaIngreso FROM AnalisisOportunidadTramite aot LEFT JOIN GTSEGUIMIENTOTRAMITES st ON st.idOportunidad=aot.Id AND st.activo=1 WHERE aot.VentaId=cs.sec ORDER BY st.sec DESC, aot.Id DESC) tram
+                    OUTER APPLY (SELECT TOP(1) vdh.Movimiento, vdh.Fecha FROM VentasDevueltasHistorial vdh WHERE vdh.VentaId=cs.sec ORDER BY vdh.Id DESC) ultDev
+                    OUTER APPLY (SELECT TOP(1) h.Fecha FROM GTOrdenDevolucionHistorial h WHERE h.OrdenId=od.Id AND h.Departamento=odg.Departamento AND h.Fecha > ISNULL((SELECT MAX(h2.Fecha) FROM GTOrdenDevolucionHistorial h2 WHERE h2.OrdenId=od.Id AND h2.Departamento<>odg.Departamento),'1900-01-01') ORDER BY h.Fecha ASC, h.Id ASC) ingOdg
+                    OUTER APPLY (SELECT TOP(1) vdh2.Fecha FROM VentasDevueltasHistorial vdh2 WHERE vdh2.VentaId=cs.sec AND vdh2.AreaDestino = CASE WHEN cs.estadoProceso IN (2,6) THEN N'Análisis' WHEN cs.estadoProceso=7 THEN N'Comercial' WHEN cs.estadoProceso IN (3,10) THEN N'Servicio al Cliente' WHEN cs.estadoProceso=11 THEN N'Cobranza' ELSE N'' END ORDER BY vdh2.Id DESC) ingDev
+                    OUTER APPLY (SELECT TOP(1) fe.fechaEmisor FROM GTFLUJOESTADO fe WHERE fe.idServicioFlujo=cs.sec AND fe.origen='FLUJO' ORDER BY fe.sec DESC) ultFlujo
                     OUTER APPLY (SELECT SUM(ISNULL(p.pago,0)) AS MontoPagado FROM GTPAGOSERVICIOS p WHERE p.idServicio=cs.sec AND ISNULL(p.estado,'') <> 'ELIMINADO') pagosSistema
                     OUTER APPLY (SELECT SUM(ISNULL(cp.MontoPagado,0)) AS MontoPagado FROM CobranzaDocumento d INNER JOIN CobranzaPago cp ON cp.IdDocumentoCartera=d.IdDocumentoCartera WHERE d.OrigenDocumento='GTCLIENTESSERVICIOS' AND d.IdOrigen=cs.sec AND ISNULL(cp.Estado,'REGISTRADO') NOT IN ('ANULADO','ELIMINADO')) pagosCobranza
                     WHERE cs.idCliente=@clienteId AND ISNULL(cs.estado,'') <> 'ELIMINADO'
@@ -536,7 +564,27 @@ namespace AspxMvc.GestionTributaria
                         '' AS NumeroProceso,
                         'Activo' AS EstadoSolicitud,
                         COALESCE(NULLIF(vendedorCliente.idUsuario,0), NULLIF(usuarioCliente.usu_secuencial,0), NULLIF(clienteActual.idVendedor,0), 0) AS VendedorId,
-                        COALESCE(NULLIF(usuarioCliente.usu_nombre,''), NULLIF(vendedorCliente.nombre,''),'') AS VendedorNombre
+                        COALESCE(NULLIF(usuarioCliente.usu_nombre,''), NULLIF(vendedorCliente.nombre,''),'') AS VendedorNombre,
+                        ISNULL(clienteActual.numeroIdentificacion,'') AS ClienteIdentificacion,
+                        0 AS AsignacionUsuario,
+                        0 AS EstadoProcesoId,
+                        '' AS EstadoProcesoDesc,
+                        '' AS OrdenEstado,
+                        '' AS OrdenDepto,
+                        '' AS OrdenEtapa,
+                        '' AS OrdenAceptacion,
+                        CAST(NULL AS datetime) AS OrdenFechaAct,
+                        '' AS TramiteEstadoCrm,
+                        '' AS TramiteEstadoSri,
+                        CAST(NULL AS datetime) AS TramiteFechaIngreso,
+                        '' AS UltDevMov,
+                        CAST(NULL AS datetime) AS FechaIngresoOrden,
+                        CAST(NULL AS datetime) AS FechaIngresoDev,
+                        CAST(NULL AS datetime) AS FechaFlujo,
+                        CAST(NULL AS datetime) AS FechaAnalisis,
+                        CAST(NULL AS datetime) AS FechaVenta,
+                        ps.fechaRegistro AS FechaRegistro,
+                        '' AS EstadoBorradorDeclaracion
                     FROM GTCLIENTEPERIODSERV ps
                     LEFT JOIN GTSERVICIOS gs ON gs.idServicio=ps.idServicio
                     LEFT JOIN GTSERVICIOSLINEA gl ON gl.idLinea=gs.linea
@@ -546,6 +594,7 @@ namespace AspxMvc.GestionTributaria
                     LEFT JOIN Usuario usuarioCliente ON usuarioCliente.usu_secuencial=ISNULL(vendedorCliente.idUsuario,clienteActual.idVendedor)
                     WHERE ps.idCliente=@clienteId AND ps.estado=1
                 ) resumen ORDER BY Fecha DESC", new SqlParameter("@clienteId", clienteId));
+            EnriquecerSeguimientoServicios(servicios);
             DataTable serviciosResumen = servicios.Clone();
             for (int i = 0; i < servicios.Rows.Count && i < 5; i++) serviciosResumen.ImportRow(servicios.Rows[i]);
             rptServiciosActivos.DataSource = serviciosResumen;
@@ -597,7 +646,27 @@ namespace AspxMvc.GestionTributaria
 
         private void CargarPagosCobranzaCliente(int clienteId)
         {
-            DataTable documentos = cobranzaDataAccess.ObtenerEstadoCuenta(clienteId);
+            DataTable documentos;
+            try
+            {
+                documentos = cobranzaDataAccess.ObtenerEstadoCuenta(clienteId);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceError("Cliente360 Pagos y cobranzas (cliente {0}): {1}", clienteId, ex);
+                rptPagosCobranzaCliente.DataSource = null;
+                rptPagosCobranzaCliente.DataBind();
+                lblPagosCobranzaCliente.Text = lblNombreCliente.Text;
+                lblPagosCobranzaTotal.Text = "0";
+                lblPagosCobranzaPendiente.Text = "No disponible";
+                lblPagosCobranzaVencidos.Text = "No disponible";
+                lblSinPagosCobranzaCliente.CssClass = "x360-payment-empty x360-payment-error";
+                lblSinPagosCobranzaCliente.Text = "No fue posible cargar la información de pagos y cobranzas. Intente actualizar la página; si el problema continúa, comuníquese con soporte.";
+                lblSinPagosCobranzaCliente.Visible = true;
+                return;
+            }
+            lblSinPagosCobranzaCliente.CssClass = "x360-payment-empty";
+            lblSinPagosCobranzaCliente.Text = "Este cliente no registra documentos pendientes.";
             decimal totalPendiente = 0m;
             int vencidos = 0;
 
@@ -931,7 +1000,7 @@ ORDER BY Nombre;", new SqlParameter("@cliente", clienteId));
             return ObtenerAtencionesConsulta(true, true, pagina * tamano, tamano);
         }
 
-        private DataTable ObtenerAtencionesConsulta(bool aplicarFiltro, bool aplicarVistaYPaginacion, int offset, int tamano)
+        private DataTable ObtenerAtencionesConsulta(bool aplicarFiltro, bool aplicarVistaYPaginacion, int offset, int tamano, string naturalezaFiltro = null)
         {
             bool conInteracciones = TablaInteraccionesExiste();
             bool tieneCrmCom;
@@ -966,9 +1035,22 @@ ORDER BY Nombre;", new SqlParameter("@cliente", clienteId));
                     COALESCE(CONVERT(datetime, SWITCHOFFSET(i.FechaConversacionUtc, '-05:00')), a.FechaAtencion) AS FechaOrden,
                     CASE
                         WHEN i.AtencionId IS NOT NULL THEN 'CONVERSACION'
+                        WHEN a.TipoAtencion IN (N'Propuesta comercial', N'Documento firmado del cliente', N'Contrato de servicios', N'Contrato firmado', N'Formulario 104 original')
+                             OR a.TipoAtencion LIKE N'Informe de Diagnóstico%'
+                             OR a.TipoAtencion LIKE N'Contrato%'
+                             OR a.TipoAtencion LIKE N'Propuesta%'
+                             OR a.TipoAtencion LIKE N'Documento firmado%'
+                             OR (a.TipoAtencion = N'Actividad automática' AND (a.Comentario LIKE '%documento%' OR a.Comentario LIKE '%archivo%' OR a.Comentario LIKE '%acta%' OR a.Comentario LIKE '%104%' OR a.Comentario LIKE '%Autorización firmada%')) THEN 'DOCUMENTO'
                         WHEN a.TipoAtencion = N'Actividad automática' AND (a.Comentario LIKE '%correo%' OR a.Comentario LIKE '%email%' OR a.Comentario LIKE '%WhatsApp%') THEN 'CONVERSACION'
-                        WHEN a.TipoAtencion = N'Actividad automática' AND (a.Comentario LIKE '%documento%' OR a.Comentario LIKE '%archivo%' OR a.Comentario LIKE '%acta%' OR a.Comentario LIKE '%104%') THEN 'DOCUMENTO'
-                        WHEN a.TipoAtencion = N'Actividad automática' THEN 'SISTEMA'
+                        WHEN a.TipoAtencion = N'Actividad automática'
+                             OR a.TipoAtencion LIKE N'Autorización%'
+                             OR a.TipoAtencion LIKE N'Acción automática%'
+                             OR a.TipoAtencion LIKE N'Gestión automática%'
+                             OR a.TipoAtencion LIKE N'Liquidación%'
+                             OR a.TipoAtencion LIKE N'Post-liquidación%'
+                             OR a.TipoAtencion LIKE N'Notificación%'
+                             OR a.TipoAtencion LIKE N'Interacción registrada:%'
+                             OR a.Comentario LIKE N'Acción automática:%' THEN 'SISTEMA'
                         ELSE 'CONVERSACION'
                     END AS NaturalezaCodigo
                 FROM Xperticia360Atencion a
@@ -997,9 +1079,22 @@ ORDER BY Nombre;", new SqlParameter("@cliente", clienteId));
                     0 AS ContactoVigente, CAST('' AS nvarchar(200)) AS ContactoNombre,
                     a.FechaAtencion AS FechaOrden,
                     CASE
+                        WHEN a.TipoAtencion IN (N'Propuesta comercial', N'Documento firmado del cliente', N'Contrato de servicios', N'Contrato firmado', N'Formulario 104 original')
+                             OR a.TipoAtencion LIKE N'Informe de Diagnóstico%'
+                             OR a.TipoAtencion LIKE N'Contrato%'
+                             OR a.TipoAtencion LIKE N'Propuesta%'
+                             OR a.TipoAtencion LIKE N'Documento firmado%'
+                             OR (a.TipoAtencion = N'Actividad automática' AND (a.Comentario LIKE '%documento%' OR a.Comentario LIKE '%archivo%' OR a.Comentario LIKE '%acta%' OR a.Comentario LIKE '%104%' OR a.Comentario LIKE '%Autorización firmada%')) THEN 'DOCUMENTO'
                         WHEN a.TipoAtencion = N'Actividad automática' AND (a.Comentario LIKE '%correo%' OR a.Comentario LIKE '%email%' OR a.Comentario LIKE '%WhatsApp%') THEN 'CONVERSACION'
-                        WHEN a.TipoAtencion = N'Actividad automática' AND (a.Comentario LIKE '%documento%' OR a.Comentario LIKE '%archivo%' OR a.Comentario LIKE '%acta%' OR a.Comentario LIKE '%104%') THEN 'DOCUMENTO'
-                        WHEN a.TipoAtencion = N'Actividad automática' THEN 'SISTEMA'
+                        WHEN a.TipoAtencion = N'Actividad automática'
+                             OR a.TipoAtencion LIKE N'Autorización%'
+                             OR a.TipoAtencion LIKE N'Acción automática%'
+                             OR a.TipoAtencion LIKE N'Gestión automática%'
+                             OR a.TipoAtencion LIKE N'Liquidación%'
+                             OR a.TipoAtencion LIKE N'Post-liquidación%'
+                             OR a.TipoAtencion LIKE N'Notificación%'
+                             OR a.TipoAtencion LIKE N'Interacción registrada:%'
+                             OR a.Comentario LIKE N'Acción automática:%' THEN 'SISTEMA'
                         ELSE 'CONVERSACION'
                     END AS NaturalezaCodigo
                 FROM Xperticia360Atencion a
@@ -1113,6 +1208,7 @@ ORDER BY Nombre;", new SqlParameter("@cliente", clienteId));
                         WHEN 'ACUERDO' THEN N'Gestión Cobranza: Acuerdo de pago'
                         WHEN 'ESTADO_CUENTA' THEN N'Gestión Cobranza: Estado de cuenta'
                         WHEN 'SUSPENSION' THEN N'Gestión Cobranza: Suspensión de servicio'
+                        WHEN 'REGISTRAR_PAGO' THEN N'Gestión Cobranza: Registro de pago'
                         ELSE LEFT(N'Gestión Cobranza: ' + ISNULL(cg.TipoGestion, N'Seguimiento'), 120) END AS Titulo,
                     CASE WHEN cg.ProximaFechaGestion IS NOT NULL
                          THEN N'Próxima acción: ' + CONVERT(nvarchar(16), cg.ProximaFechaGestion, 103) + N' ' + CONVERT(nvarchar(5), cg.ProximaFechaGestion, 108)
@@ -1131,6 +1227,7 @@ ORDER BY Nombre;", new SqlParameter("@cliente", clienteId));
                         WHEN 'ACUERDO' THEN N'Acuerdo de pago'
                         WHEN 'ESTADO_CUENTA' THEN N'Estado de cuenta'
                         WHEN 'SUSPENSION' THEN N'Suspensión de servicio'
+                        WHEN 'REGISTRAR_PAGO' THEN N'Registro de pago'
                         ELSE LEFT(ISNULL(NULLIF(LTRIM(RTRIM(cg.TipoGestion)), N''), N'Cobranza'), 100) END AS CanalOtro,
                     'COBRANZA' AS Motivo, CAST(NULL AS nvarchar(200)) AS MotivoOtro,
                     CASE WHEN cd.OrigenDocumento = 'GTCLIENTESSERVICIOS' THEN cd.IdOrigen ELSE NULL END AS VentaId, CAST(NULL AS int) AS ContactoId,
@@ -1144,7 +1241,10 @@ ORDER BY Nombre;", new SqlParameter("@cliente", clienteId));
                     ISNULL(NULLIF(LTRIM(RTRIM(cs.proceso)), ''), '') AS NumeroProceso,
                     ISNULL(NULLIF(LTRIM(RTRIM(gs.descripcion)), ''), '') AS ServicioNombre,
                     0 AS ContactoVigente, CAST('' AS nvarchar(200)) AS ContactoNombre,
-                    cg.FechaGestion AS FechaOrden, 'CONVERSACION' AS NaturalezaCodigo
+                    cg.FechaGestion AS FechaOrden,
+                    CASE WHEN UPPER(LTRIM(RTRIM(ISNULL(cg.TipoGestion, '')))) IN ('WHATSAPP', 'LLAMADA', 'CORREO', 'ACUERDO', 'RECORDATORIO', 'VISITA', 'REUNION', 'MENSAJE')
+                         THEN 'CONVERSACION'
+                         ELSE 'SISTEMA' END AS NaturalezaCodigo
                 FROM dbo.CobranzaGestion cg
                 LEFT JOIN dbo.CobranzaDocumento cd ON cd.IdDocumentoCartera = cg.IdDocumentoCartera AND cd.IdCliente = cg.IdCliente
                 LEFT JOIN dbo.GTCLIENTESSERVICIOS cs ON cs.sec = cd.IdOrigen AND cd.OrigenDocumento = 'GTCLIENTESSERVICIOS' AND cs.idCliente = cg.IdCliente
@@ -1187,6 +1287,12 @@ ORDER BY Nombre;", new SqlParameter("@cliente", clienteId));
                   AND ISNULL(cr.EsAutomatico, 0) = 0
                   AND ISNULL(cr.Descripcion, N'') LIKE N'%Gestión de Cartera%'" + filtroNoDuplicarInteraccionRec;
                 }
+            }
+
+            if (!String.IsNullOrWhiteSpace(naturalezaFiltro))
+            {
+                condiciones.Add("NaturalezaCodigo = @naturalezaFiltro");
+                parametros.Add(new SqlParameter("@naturalezaFiltro", naturalezaFiltro.Trim().ToUpperInvariant()));
             }
 
             if (aplicarVistaYPaginacion)
@@ -1293,7 +1399,9 @@ ORDER BY Nombre;", new SqlParameter("@cliente", clienteId));
                     ? (moduloOrigen == "CRM" ? "CRM · #" + row["OrigenId"] : "Servicio al Cliente · #" + row["OrigenId"])
                     : (nat == "DOCUMENTO"
                         ? "Evento documental"
-                        : (nat == "SISTEMA" ? "Actividad del sistema" : (esEstructurada ? "Conversación" : (esCorreoAutomatico ? "Comunicación automática" : "Conversación histórica"))));
+                        : (nat == "SISTEMA"
+                            ? (String.Equals(moduloOrigen, "COBRANZA", StringComparison.OrdinalIgnoreCase) ? "Gestión de cobranza" : "Gestión automática")
+                            : (esEstructurada ? "Conversación" : (esCorreoAutomatico ? "Comunicación automática" : "Conversación histórica"))));
                 row["ClaseNaturaleza"] = nat == "DOCUMENTO"
                     ? "x360-nature-badge x360-nature-documento"
                     : (nat == "SISTEMA" ? "x360-nature-badge x360-nature-sistema" : "x360-nature-badge");
@@ -1679,17 +1787,27 @@ ORDER BY IT.Id ASC", new SqlParameter("@clienteId", ClienteActual));
             DataTable resumen = ObtenerAtencionesConsulta(false, false, 0, 25);
             gvResumen.DataSource = resumen;
             gvResumen.DataBind();
-            DataTable ultimasGestiones = resumen.Clone();
-            foreach (DataRow row in resumen.Rows)
+            DataTable ultimasGestiones;
+            try
             {
-                if (String.Equals(Convert.ToString(row["NaturalezaCodigo"]), "CONVERSACION", StringComparison.OrdinalIgnoreCase))
-                {
-                    ultimasGestiones.ImportRow(row);
-                    if (ultimasGestiones.Rows.Count >= 4) break;
-                }
+                ultimasGestiones = ObtenerAtencionesConsulta(false, false, 0, 5, "CONVERSACION");
+                lblSinGestionesResumen.CssClass = "x360-conv-empty";
+                lblSinGestionesResumen.Text = "No hay conversaciones registradas para este cliente. Las interacciones de Comercial, Cobranza y Servicio al Cliente aparecerán aquí.";
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceError("Cliente360 Últimas conversaciones (cliente {0}): {1}", ClienteActual, ex);
+                ultimasGestiones = resumen.Clone();
+                lblSinGestionesResumen.CssClass = "x360-conv-empty x360-conv-error";
+                lblSinGestionesResumen.Text = "No fue posible recuperar las conversaciones recientes. Intente actualizar la página.";
             }
             rptUltimasGestiones.DataSource = ultimasGestiones;
             rptUltimasGestiones.DataBind();
+            int totalConv = ultimasGestiones.Rows.Count > 0 && ultimasGestiones.Columns.Contains("TotalFilas")
+                ? Convert.ToInt32(ultimasGestiones.Rows[0]["TotalFilas"])
+                : ultimasGestiones.Rows.Count;
+            if (lblUltimasConvCount != null)
+                lblUltimasConvCount.Text = totalConv == 0 ? "0" : (totalConv > ultimasGestiones.Rows.Count ? ultimasGestiones.Rows.Count + " de " + totalConv : totalConv.ToString(CultureInfo.InvariantCulture));
             lblSinGestionesResumen.Visible = ultimasGestiones.Rows.Count == 0;
             CargarProximasAccionesCliente();
             CargarPreferenciasCliente();
@@ -2828,45 +2946,21 @@ ORDER BY IT.Id ASC", new SqlParameter("@clienteId", ClienteActual));
             DataRow cliente = ObtenerClienteReporte().Rows[0];
             DataTable servicios = ObtenerServiciosReporte();
             DataTable atenciones = ObtenerAtencionesParaExportacion();
-            List<string> lineas = new List<string>();
-            AgregarLineaPdf(lineas, "REPORTE CLIENTE 360");
-            AgregarLineaPdf(lineas, "Fecha de emisión: " + DateTime.Now.ToString("dd/MM/yyyy HH:mm"));
-            AgregarLineaPdf(lineas, ResumenFiltrosExportacion());
-            AgregarLineaPdf(lineas, "");
-            AgregarLineaPdf(lineas, "DATOS DEL CLIENTE");
-            AgregarLineaPdf(lineas, "Cliente: " + Convert.ToString(cliente["Nombre"]));
-            AgregarLineaPdf(lineas, "Identificación: " + Convert.ToString(cliente["Identificacion"]));
-            AgregarLineaPdf(lineas, "Correo: " + Convert.ToString(cliente["Correo"]));
-            AgregarLineaPdf(lineas, "Teléfono: " + Convert.ToString(cliente["Telefono"]));
-            AgregarLineaPdf(lineas, "Dirección: " + Convert.ToString(cliente["Direccion"]));
-            AgregarLineaPdf(lineas, "Total facturado: " + lblTotalFacturado.Text + " | Total pagado: "
-                + lblTotalPagado.Text + " | Pendiente: " + lblPendienteCobro.Text);
-            AgregarLineaPdf(lineas, "");
-            AgregarLineaPdf(lineas, "SERVICIOS Y TRÁMITES");
-            foreach (DataRow servicio in servicios.Rows)
-                AgregarLineaPdf(lineas, FormatearFechaReporte(servicio["Fecha"]) + " | " + Convert.ToString(servicio["Servicio"])
-                    + " | " + Convert.ToString(servicio["Estado"]) + " | Valor: " + Moneda(servicio["Valor"])
-                    + " | Saldo: " + Moneda(servicio["Saldo"]));
-            if (servicios.Rows.Count == 0) AgregarLineaPdf(lineas, "Sin servicios registrados.");
-            AgregarLineaPdf(lineas, "");
-            AgregarLineaPdf(lineas, "GESTIONES");
-            foreach (DataRow atencion in atenciones.Rows)
-            {
-                AgregarLineaPdf(lineas, Convert.ToString(atencion["Fecha"]) + " | "
-                    + Convert.ToString(atencion["Origen"]) + " | " + Convert.ToString(atencion["Naturaleza"]) + " | "
-                    + Convert.ToString(atencion["Canal / Tipo"]) + " | " + Convert.ToString(atencion["Estado"]) + " | "
-                    + Convert.ToString(atencion["Autor"]));
-                if (!String.IsNullOrWhiteSpace(Convert.ToString(atencion["Contexto / Venta"])))
-                    AgregarLineaPdf(lineas, "  Contexto: " + Convert.ToString(atencion["Contexto / Venta"]));
-                if (!String.IsNullOrWhiteSpace(Convert.ToString(atencion["Título"])))
-                    AgregarLineaPdf(lineas, "  Título: " + Convert.ToString(atencion["Título"]));
-                AgregarLineaPdf(lineas, "  " + Convert.ToString(atencion["Contenido"]));
-                if (!String.IsNullOrWhiteSpace(Convert.ToString(atencion["Acuerdos"])))
-                    AgregarLineaPdf(lineas, "  Acuerdos: " + Convert.ToString(atencion["Acuerdos"]));
-            }
-            if (atenciones.Rows.Count == 0) AgregarLineaPdf(lineas, "Sin gestiones registradas.");
+            string rutaLogo = Server.MapPath("~/imagenes/numeros-logo.png");
+            byte[] pdf = Cliente360ReportePdfService.Generar(
+                ClienteActual,
+                cliente,
+                lblTotalFacturado.Text,
+                lblTotalPagado.Text,
+                lblPendienteCobro.Text,
+                ResumenFiltrosExportacion(),
+                servicios,
+                atenciones,
+                FormatearFechaReporte,
+                Moneda,
+                rutaLogo);
 
-            DescargarArchivo(ServicioPdfTexto.Crear(lineas), "application/pdf", "cliente-360-" + ClienteActual + ".pdf");
+            DescargarArchivo(pdf, "application/pdf", "cliente-360-" + ClienteActual + ".pdf");
         }
 
         private bool ValidarClienteParaReporte()
@@ -2971,6 +3065,162 @@ ORDER BY IT.Id ASC", new SqlParameter("@clienteId", ClienteActual));
             DateTime fecha;
             return DateTime.TryParse(Convert.ToString(valor), out fecha) ? fecha.ToString("dd MMM yyyy - HH:mm", new CultureInfo("es-EC")) : "Sin fecha";
         }
+        protected string FormatearFechaIngreso(object valor)
+        {
+            DateTime fecha;
+            return DateTime.TryParse(Convert.ToString(valor), out fecha) ? fecha.ToString("dd MMM yyyy", new CultureInfo("es-EC")) : "—";
+        }
+        protected string FechaIso(object valor)
+        {
+            DateTime fecha;
+            return DateTime.TryParse(Convert.ToString(valor), out fecha) ? fecha.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : String.Empty;
+        }
+        protected string ClaseEstadoGestion(object valor)
+        {
+            string estado = Convert.ToString(valor).Trim().ToUpperInvariant();
+            if (estado == "FINALIZADO" || estado == "ACTIVO") return "x360-service-status is-ok";
+            if (estado == "EN GESTIÓN") return "x360-service-status is-info";
+            if (estado == "CANCELADO" || estado == "RECHAZADO") return "x360-service-status is-danger";
+            if (estado == "PENDIENTE" || estado == "EN REVISIÓN" || estado == "DEVUELTO") return "x360-service-status is-pending";
+            return "x360-service-status is-neutral";
+        }
+        private static void EnriquecerSeguimientoServicios(DataTable servicios)
+        {
+            if (servicios == null) return;
+            if (!servicios.Columns.Contains("AreaActual")) servicios.Columns.Add("AreaActual", typeof(string));
+            if (!servicios.Columns.Contains("EtapaActual")) servicios.Columns.Add("EtapaActual", typeof(string));
+            if (!servicios.Columns.Contains("FechaIngresoArea")) servicios.Columns.Add("FechaIngresoArea", typeof(DateTime));
+            if (!servicios.Columns.Contains("EstadoGestion")) servicios.Columns.Add("EstadoGestion", typeof(string));
+            foreach (DataRow fila in servicios.Rows)
+            {
+                string tipo = Convert.ToString(fila["Tipo"]).Trim().ToUpperInvariant();
+                if (tipo == "SERVICIO")
+                {
+                    fila["AreaActual"] = "Sin área asignada";
+                    fila["EtapaActual"] = "Servicio periódico";
+                    fila["FechaIngresoArea"] = DBNull.Value;
+                    fila["EstadoGestion"] = "Activo";
+                    continue;
+                }
+                string area = ResolverAreaActual(fila);
+                fila["AreaActual"] = area;
+                fila["EtapaActual"] = ResolverEtapaActual(fila, area);
+                DateTime? fechaIngreso = ResolverFechaIngresoArea(fila);
+                fila["FechaIngresoArea"] = fechaIngreso.HasValue ? (object)fechaIngreso.Value : DBNull.Value;
+                fila["EstadoGestion"] = ResolverEstadoGestion(fila);
+            }
+        }
+        private static string ResolverAreaActual(DataRow fila)
+        {
+            string ordenDepto = Convert.ToString(fila["OrdenDepto"]).Trim().ToUpperInvariant();
+            if (ordenDepto == "ANALISIS") return "Análisis";
+            if (ordenDepto == "COMERCIAL") return "Comercial";
+            if (ordenDepto == "SERVICIO_CLIENTE") return "Servicio al Cliente";
+            if (ordenDepto == "COBRANZA") return "Cobranza";
+
+            int estadoProc = fila["EstadoProcesoId"] == DBNull.Value ? 0 : Convert.ToInt32(fila["EstadoProcesoId"]);
+            if (estadoProc == 2 || estadoProc == 6) return "Análisis";
+            if (estadoProc == 7) return "Comercial";
+            if (estadoProc == 3 || estadoProc == 10) return "Servicio al Cliente";
+            if (estadoProc == 11) return "Cobranza";
+            if (estadoProc == 1)
+            {
+                if (!String.IsNullOrWhiteSpace(Convert.ToString(fila["TramiteEstadoCrm"])) || !String.IsNullOrWhiteSpace(Convert.ToString(fila["TramiteEstadoSri"])))
+                    return "Análisis";
+                return "Finalizado";
+            }
+
+            string desc = Convert.ToString(fila["EstadoProcesoDesc"]).Trim();
+            if (!String.IsNullOrWhiteSpace(desc))
+                return CultureInfo.GetCultureInfo("es-EC").TextInfo.ToTitleCase(desc.ToLowerInvariant());
+
+            string estadoReg = Convert.ToString(fila["Estado"]).Trim().ToUpperInvariant();
+            if (estadoReg == "COORDINADORC") return "Comercial";
+            if (estadoReg == "REPOSITORIO_TRAMITE") return "Análisis";
+            return "Sin área asignada";
+        }
+        private static string ResolverEtapaActual(DataRow fila, string area)
+        {
+            string ordenEtapa = Convert.ToString(fila["OrdenEtapa"]).Trim().ToUpperInvariant();
+            string ordenDepto = Convert.ToString(fila["OrdenDepto"]).Trim().ToUpperInvariant();
+            if (!String.IsNullOrEmpty(ordenEtapa))
+            {
+                switch (ordenEtapa)
+                {
+                    case "EN_ANALISIS": return "Análisis: Preanálisis";
+                    case "PENDIENTE_ACEPTACION": return area + ": Pendiente de aceptación";
+                    case "RECHAZADA": return area + ": Rechazada";
+                    case "ACEPTADA": return ordenDepto == "ANALISIS" ? "Análisis: En análisis" : area + ": Aceptada";
+                    case "EN_COBRANZA": return "Cobranza: Gestión de cobro";
+                    case "ORDENES_ACEPTADAS": return "Análisis: Trámite SRI";
+                    case "EN_SEGUIMIENTO": return "Análisis: Seguimiento SRI";
+                    case "FINALIZADA": return "Finalizada";
+                    default: return area + ": " + ordenEtapa;
+                }
+            }
+            string ordenEstado = Convert.ToString(fila["OrdenEstado"]).Trim().ToUpperInvariant();
+            if (!String.IsNullOrEmpty(ordenEstado))
+            {
+                if (ordenEstado == "PREANALISIS") return "Análisis: Preanálisis";
+                if (ordenEstado == "PROCESAR") return "Análisis: En análisis";
+                if (ordenEstado == "CANCELAR") return "Cancelada";
+                if (ordenEstado == "FINALIZADO") return "Finalizada";
+            }
+            string tramCrm = Convert.ToString(fila["TramiteEstadoCrm"]).Trim();
+            string tramSri = Convert.ToString(fila["TramiteEstadoSri"]).Trim();
+            if (!String.IsNullOrEmpty(tramCrm) || !String.IsNullOrEmpty(tramSri))
+                return "Análisis: " + (!String.IsNullOrEmpty(tramCrm) ? tramCrm : tramSri);
+
+            string borrador = Convert.ToString(fila["EstadoBorradorDeclaracion"]).Trim();
+            if (!String.IsNullOrEmpty(borrador))
+                return "Análisis: Borrador (" + borrador + ")";
+
+            string estadoReg = Convert.ToString(fila["Estado"]).Trim().ToUpperInvariant();
+            if (estadoReg == "REPOSITORIO_TRAMITE") return "Análisis: Repositorio de trámites";
+
+            int estadoProc = fila["EstadoProcesoId"] == DBNull.Value ? 0 : Convert.ToInt32(fila["EstadoProcesoId"]);
+            int asignado = fila["AsignacionUsuario"] == DBNull.Value ? 0 : Convert.ToInt32(fila["AsignacionUsuario"]);
+            if (estadoProc == 1) return "Finalizado";
+            if (estadoProc == 2 || estadoProc == 6) return asignado > 0 ? "Análisis: En análisis" : "Análisis: Pendiente de análisis";
+            if (estadoProc == 7) return "Comercial: Gestión comercial";
+            if (estadoProc == 3 || estadoProc == 10) return "Servicio al Cliente: Atención de solicitud";
+            if (estadoProc == 11) return "Cobranza: Gestión de cobro";
+
+            string desc = Convert.ToString(fila["EstadoProcesoDesc"]).Trim();
+            if (!String.IsNullOrEmpty(desc)) return area + ": " + desc;
+            return "Registrado";
+        }
+        private static DateTime? ResolverFechaIngresoArea(DataRow fila)
+        {
+            string[] campos = { "FechaIngresoOrden", "FechaIngresoDev", "TramiteFechaIngreso", "OrdenFechaAct", "FechaFlujo", "FechaAnalisis", "FechaVenta", "FechaRegistro" };
+            foreach (string campo in campos)
+            {
+                if (fila.Table.Columns.Contains(campo) && fila[campo] != DBNull.Value)
+                {
+                    DateTime dt;
+                    if (DateTime.TryParse(Convert.ToString(fila[campo]), out dt) && dt.Year > 1900)
+                        return dt;
+                }
+            }
+            return null;
+        }
+        private static string ResolverEstadoGestion(DataRow fila)
+        {
+            string ordenEstado = Convert.ToString(fila["OrdenEstado"]).Trim().ToUpperInvariant();
+            string ordenEtapa = Convert.ToString(fila["OrdenEtapa"]).Trim().ToUpperInvariant();
+            string estadoReg = Convert.ToString(fila["Estado"]).Trim().ToUpperInvariant();
+            int estadoProc = fila["EstadoProcesoId"] == DBNull.Value ? 0 : Convert.ToInt32(fila["EstadoProcesoId"]);
+            int asignado = fila["AsignacionUsuario"] == DBNull.Value ? 0 : Convert.ToInt32(fila["AsignacionUsuario"]);
+            string ultDev = Convert.ToString(fila["UltDevMov"]).Trim().ToUpperInvariant();
+
+            if (ordenEstado == "CANCELAR" || estadoReg == "ANULADO") return "Cancelado";
+            if (ordenEtapa == "RECHAZADA") return "Rechazado";
+            if (estadoProc == 1 || ordenEstado == "FINALIZADO" || ordenEtapa == "FINALIZADA") return "Finalizado";
+            if ((ultDev == "DEVOLUCION" || ultDev == "RETORNO") && (estadoProc == 3 || estadoProc == 7 || estadoProc == 10 || estadoProc == 11)) return "Devuelto";
+            if (ordenEtapa == "PENDIENTE_ACEPTACION" || estadoReg == "REPOSITORIO_TRAMITE") return "En revisión";
+            if (asignado > 0 || ordenEtapa == "EN_ANALISIS" || ordenEtapa == "ORDENES_ACEPTADAS" || ordenEtapa == "EN_SEGUIMIENTO") return "En gestión";
+            return "Pendiente";
+        }
         protected string Moneda(object valor)
         {
             decimal monto;
@@ -3001,6 +3251,61 @@ ORDER BY IT.Id ASC", new SqlParameter("@clienteId", ClienteActual));
             return "•";
         }
         protected string Atributo(object valor) { return HttpUtility.HtmlAttributeEncode(Convert.ToString(valor)); }
+        // Presentación únicamente: el texto del estado se muestra tal cual; solo se asigna un tono visual.
+        protected string ClaseEstadoCobranza(object valor)
+        {
+            string e = (Convert.ToString(valor) ?? String.Empty).Trim().ToUpperInvariant();
+            string tono = e.Contains("PARCIAL") ? "is-partial"
+                : e.Contains("VENCID") ? "is-overdue"
+                : (e.Contains("COBRADO") || e.Contains("PAGAD")) ? "is-paid"
+                : e.Contains("PEND") ? "is-pending"
+                : "is-neutral";
+            return "x360-payment-state " + tono;
+        }
+        protected string MoraHtml(object valor)
+        {
+            int dias;
+            if (!Int32.TryParse(Convert.ToString(valor), out dias)) dias = 0;
+            if (dias > 0)
+                return "<span class=\"x360-payment-overdue is-late\" title=\"Documento vencido: " + dias + " día(s) de mora\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9\"></circle><path d=\"M12 7v5l3 2\"></path></svg>" + dias + "</span>";
+            return "<span class=\"x360-payment-overdue is-none\" title=\"Sin mora\">" + dias + "</span>";
+        }
+        protected string FormatearTituloConversacion(object naturalezaObj, object etiquetaObj, object tituloObj)
+        {
+            string nat = (Convert.ToString(naturalezaObj) ?? String.Empty).Trim();
+            string etq = (Convert.ToString(etiquetaObj) ?? String.Empty).Trim();
+            string tit = (Convert.ToString(tituloObj) ?? String.Empty).Trim();
+            var partes = new List<string>();
+            if (!String.IsNullOrEmpty(nat)) partes.Add(nat);
+            if (!String.IsNullOrEmpty(tit)) partes.Add(tit);
+            else if (!String.IsNullOrEmpty(etq)) partes.Add(etq);
+            return partes.Count > 0 ? String.Join(" · ", partes) : "Conversación";
+        }
+        protected string FormatearDetalleConversacion(object moduloObj, object comentarioObj)
+        {
+            string mod = (Convert.ToString(moduloObj) ?? String.Empty).Trim();
+            string com = (Convert.ToString(comentarioObj) ?? String.Empty).Trim();
+            string modVisible = mod == "COBRANZA" ? "Cobranza"
+                : mod == "COMERCIAL" ? "Comercial"
+                : mod == "SERVICIO_CLIENTE" ? "Servicio al Cliente"
+                : (mod == "XPERTICIA360" || mod == "CLIENTE360" ? "Cliente 360" : mod);
+            if (!String.IsNullOrEmpty(modVisible) && !String.IsNullOrEmpty(com))
+                return modVisible + " · " + com;
+            return !String.IsNullOrEmpty(com) ? com : modVisible;
+        }
+        protected string FormatearMetaConversacion(object fechaObj, object usuarioObj)
+        {
+            string fecha = FormatearFecha(fechaObj);
+            string usr = (Convert.ToString(usuarioObj) ?? String.Empty).Trim();
+            return !String.IsNullOrEmpty(usr) ? (fecha + " · Responsable: " + usr) : fecha;
+        }
+        protected string ClaseEstadoConversacion(object estadoObj)
+        {
+            string e = (Convert.ToString(estadoObj) ?? String.Empty).Trim().ToUpperInvariant();
+            if (e.Contains("RESUELT") || e.Contains("CERRAD") || e.Contains("COMPLET")) return "x360-conv-badge is-ok";
+            if (e.Contains("SEGUIMIENTO") || e.Contains("PEND")) return "x360-conv-badge is-pending";
+            return "x360-conv-badge is-neutral";
+        }
         // Presentación únicamente: no altera el dato almacenado (mes + año); solo lo distribuye en dos niveles cuando ambos existen.
         protected string PeriodoHtml(object valor)
         {

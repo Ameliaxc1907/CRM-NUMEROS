@@ -1,5 +1,6 @@
 <%@ Page Title="Órdenes devoluciones" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="ordenesdevoluciones.aspx.cs" Inherits="AspxMvc.GestionTributaria.OrdenesDevoluciones" %>
 <%@ Register Src="~/GestionTributaria/OrdenesDevolucionesGestion.ascx" TagPrefix="od" TagName="Gestion" %>
+<%@ Register Src="~/GestionTributaria/BandejaCasosAnalisis.ascx" TagPrefix="od" TagName="BandejaEnAnalisis" %>
 
 <asp:Content ID="ContentHead" ContentPlaceHolderID="head" runat="server">
     <style>
@@ -62,8 +63,11 @@
             <a href="<%= ResolveUrl("~/GestionTributaria/ordenesdevoluciones.aspx?tab=analisis") %>" class="od-tab <%= TabActiva == "analisis" ? "active" : "" %>">
                 2. Preanálisis y Expediente
             </a>
+            <a href="<%= ResolveUrl("~/GestionTributaria/ordenesdevoluciones.aspx?tab=enanalisis") %>" class="od-tab <%= TabActiva == "enanalisis" ? "active" : "" %>">
+                3. Gestión de Órdenes
+            </a>
             <a href="<%= ResolveUrl("~/GestionTributaria/ordenesdevoluciones.aspx?tab=aceptadas") %>" class="od-tab <%= TabActiva == "aceptadas" ? "active" : "" %>">
-                3. Aceptadas / Trámite SRI
+                4. Aceptadas / Trámite SRI
             </a>
         </nav>
 
@@ -118,6 +122,10 @@
 
         <asp:Panel ID="pnlTabGestion" runat="server" Visible="false">
             <od:Gestion ID="gestionDevoluciones" runat="server" />
+        </asp:Panel>
+
+        <asp:Panel ID="pnlTabEnAnalisis" runat="server" Visible="false">
+            <od:BandejaEnAnalisis ID="bandejaEnAnalisis" runat="server" />
         </asp:Panel>
     </div>
 </asp:Content>
