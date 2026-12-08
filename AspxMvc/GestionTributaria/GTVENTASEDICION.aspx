@@ -23,8 +23,23 @@
 
         function habilitarFechaEntregaEdicion(picker) {
             if (!picker) return;
-            if (picker.set_enabled) picker.set_enabled(true);
+            var puedeEditar = <%= PuedeEditarFechaEntrega ? "true" : "false" %>;
             var dateInput = picker.get_dateInput && picker.get_dateInput();
+            if (!puedeEditar) {
+                if (picker.set_enabled) picker.set_enabled(false);
+                if (dateInput) {
+                    if (dateInput.set_enabled) dateInput.set_enabled(false);
+                    if (dateInput.set_readOnly) dateInput.set_readOnly(true);
+                    var inputRo = dateInput.get_element && dateInput.get_element();
+                    if (inputRo && inputRo.tagName !== 'INPUT') inputRo = inputRo.querySelector('input');
+                    if (inputRo) {
+                        inputRo.setAttribute('readonly', 'readonly');
+                        inputRo.setAttribute('disabled', 'disabled');
+                    }
+                }
+                return;
+            }
+            if (picker.set_enabled) picker.set_enabled(true);
             if (!dateInput) return;
             if (dateInput.set_enabled) dateInput.set_enabled(true);
             if (dateInput.set_readOnly) dateInput.set_readOnly(false);
@@ -570,6 +585,80 @@
         }
 
         .checkbox-wrapper {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        /* Modernización visual Editar Venta (solo presentación) */
+        .commercial-workflow .main-container-modern {
+            max-width: 100% !important;
+            width: 100% !important;
+        }
+        .commercial-workflow .period-box {
+            background: #f8fbff !important;
+            border: 1px solid #dbe7f5 !important;
+            border-radius: 10px !important;
+            padding: 16px 18px !important;
+            width: 100% !important;
+            box-sizing: border-box !important;
+        }
+        .commercial-workflow #cblRentaPeriodosEdicion,
+        .commercial-workflow #chkRequisitos {
+            width: auto !important;
+            border-collapse: separate !important;
+            border-spacing: 12px 6px !important;
+        }
+        .commercial-workflow #cblRentaPeriodosEdicion td,
+        .commercial-workflow #chkRequisitos td {
+            display: inline-flex !important;
+            align-items: center !important;
+            gap: 8px !important;
+            padding: 4px 10px 4px 0 !important;
+            vertical-align: middle !important;
+        }
+        .commercial-workflow #cblRentaPeriodosEdicion input[type="checkbox"],
+        .commercial-workflow #chkRequisitos input[type="checkbox"],
+        .commercial-workflow .period-box input[type="checkbox"] {
+            position: static !important;
+            float: none !important;
+            accent-color: #0284c7;
+            width: 16px !important;
+            height: 16px !important;
+            margin: 0 !important;
+            flex: none !important;
+            opacity: 1 !important;
+            cursor: pointer;
+        }
+        .commercial-workflow input[type="checkbox"]:checked + label,
+        .commercial-workflow .period-box td label,
+        .commercial-workflow #cblRentaPeriodosEdicion label,
+        .commercial-workflow #chkRequisitos label {
+            position: static !important;
+            display: inline-block !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            background: transparent !important;
+            color: #1e293b !important;
+            font-weight: 600 !important;
+            font-size: 13px !important;
+            line-height: 1.3 !important;
+            cursor: pointer;
+        }
+        .commercial-workflow .RadComboBox,
+        .commercial-workflow .RadPicker {
+            width: 100% !important;
+        }
+        .commercial-workflow .RadComboBoxDropDown,
+        .commercial-workflow .RadCalendarPopup {
+            z-index: 10060 !important;
+        }
+        .commercial-workflow .RadPicker_Bootstrap .riTextBox[disabled],
+        .commercial-workflow .RadPicker_Default .riTextBox[disabled],
+        .commercial-workflow .RadPicker input[readonly] {
+            background-color: #f1f5f9 !important;
+            color: #64748b !important;
+            cursor: not-allowed !important;
+        }
             text-align: center;
             transform: scale(1.2);
         }

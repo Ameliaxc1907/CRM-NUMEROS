@@ -147,6 +147,40 @@ namespace AspxMvc.GestionTributaria
 
             return tabla;
         }
+        protected bool PuedeEditarFechaEntrega
+        {
+            get
+            {
+                int tipoUsuario = 0;
+                if (!int.TryParse(Convert.ToString(Session["tipouser"]), out tipoUsuario) || tipoUsuario <= 0)
+                {
+                    int userId = 0;
+                    if (int.TryParse(Convert.ToString(Session["userId"]), out userId) && userId > 0)
+                        tipoUsuario = OrdenesDevolucionesGestionService.Perfil(userId);
+                }
+                return tipoUsuario == 1 || tipoUsuario == 7 || tipoUsuario == 13;
+            }
+        }
+
+        private void AplicarPermisoFechaEntrega()
+        {
+            bool puedeEditar = PuedeEditarFechaEntrega;
+            txtFechaEntrega.Enabled = puedeEditar;
+            txtFechaEntrega.DateInput.Enabled = puedeEditar;
+            txtFechaEntrega.DateInput.ReadOnly = !puedeEditar;
+            txtFechaEntrega.DatePopupButton.Enabled = puedeEditar;
+            txtFechaEntrega.DatePopupButton.Visible = puedeEditar;
+            if (puedeEditar)
+                txtFechaEntrega.DateInput.Attributes.Remove("readonly");
+            else
+                txtFechaEntrega.DateInput.Attributes["readonly"] = "readonly";
+        }
+
+        protected void Page_PreRender(object sender, EventArgs e)
+        {
+            AplicarPermisoFechaEntrega();
+        }
+
         protected void Page_Load(object sender, EventArgs e)
         {
             if (Session["userName"] == null)
@@ -165,9 +199,7 @@ namespace AspxMvc.GestionTributaria
                 txtAnioInicio.Text = "";
                 ddlMesInicio.SelectedIndex = 0;
                 cargaEjecutivo();
-                txtFechaEntrega.Enabled = true;
-                txtFechaEntrega.DateInput.ReadOnly = false;
-                txtFechaEntrega.DateInput.Attributes.Remove("readonly");
+                AplicarPermisoFechaEntrega();
 
                 int idVentaParam = v.validaNumInt(Request.QueryString["idVenta"]);
                 if (idVentaParam > 0 && permiteEditarVenta(idVentaParam))
@@ -400,9 +432,7 @@ namespace AspxMvc.GestionTributaria
                         txtFechaEntrega.SelectedDate = fecha;
                     }
                 }
-                txtFechaEntrega.Enabled = true;
-                txtFechaEntrega.DateInput.ReadOnly = false;
-                txtFechaEntrega.DateInput.Attributes.Remove("readonly");
+                AplicarPermisoFechaEntrega();
             }
             catch
             {
@@ -831,9 +861,7 @@ namespace AspxMvc.GestionTributaria
                 {
                 }
                 txtFechaEntrega.SelectedDate = c.FechaEntrega;
-                txtFechaEntrega.Enabled = true;
-                txtFechaEntrega.DateInput.ReadOnly = false;
-                txtFechaEntrega.DateInput.Attributes.Remove("readonly");
+                AplicarPermisoFechaEntrega();
                 int idClienteServicio = v.validaNumInt(c.idCliente.ToString());
                 lblIdCliente.Text = idClienteServicio.ToString();
                 cargaFechaDeclaracionSRI();
@@ -1238,7 +1266,8 @@ namespace AspxMvc.GestionTributaria
 
                 c.Especificaciones = txtEspecificaciones.Text;
 
-                c.FechaEntrega = txtFechaEntrega.SelectedDate;
+                if (PuedeEditarFechaEntrega)
+                    c.FechaEntrega = txtFechaEntrega.SelectedDate;
 
                 c.idCliente = v.validaNumInt(txtNombreC.Entries[0].Value);
                 c.idServicio = v.validaNumInt(ddlServicios.SelectedValue);
@@ -1560,6 +1589,11 @@ namespace AspxMvc.GestionTributaria
         }
         void cargaFechaEntrega()
         {
+            if (!PuedeEditarFechaEntrega)
+            {
+                AplicarPermisoFechaEntrega();
+                return;
+            }
             using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
             {
                 try
@@ -1730,7 +1764,8 @@ namespace AspxMvc.GestionTributaria
 
                 c.Especificaciones = txtEspecificaciones.Text;
 
-                c.FechaEntrega = txtFechaEntrega.SelectedDate;
+                if (PuedeEditarFechaEntrega)
+                    c.FechaEntrega = txtFechaEntrega.SelectedDate;
 
                 c.idCliente = v.validaNumInt(txtNombreC.Entries[0].Value);
                 c.idServicio = v.validaNumInt(ddlServicios.SelectedValue);
@@ -2111,7 +2146,8 @@ namespace AspxMvc.GestionTributaria
 
                 c.Especificaciones = txtEspecificaciones.Text;
 
-                c.FechaEntrega = txtFechaEntrega.SelectedDate;
+                if (PuedeEditarFechaEntrega)
+                    c.FechaEntrega = txtFechaEntrega.SelectedDate;
 
                 c.idCliente = v.validaNumInt(txtNombreC.Entries[0].Value);
                 c.idServicio = v.validaNumInt(ddlServicios.SelectedValue);

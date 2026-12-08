@@ -134,7 +134,9 @@
         @media(max-width:1180px) { .x360-header { align-items:flex-start;gap:16px; }.x360-actions { flex-wrap:wrap;justify-content:flex-end; }.x360-grid { grid-template-columns:1fr; }.x360-search-row { grid-template-columns:minmax(260px,1fr) minmax(280px,1.2fr);gap:16px; } }
         @media(max-width:720px) { .x360 { padding:14px; }.x360-header { display:block;padding:16px; }.x360-actions { margin-top:16px; }.x360-btn { flex:1;text-align:center; }.x360-search-card { padding:14px; }.x360-steps { display:grid;grid-template-columns:1fr;gap:6px; }.x360-step { min-height:42px; }.x360-step-line { display:none; }.x360-search-row { display:block; }.x360-info { margin-top:12px; }.x360-stats { grid-template-columns:1fr; }.x360-panel-head { align-items:flex-start;gap:10px; }.x360-timeline-head { align-items:flex-start;flex-direction:column; }.x360-table { min-width:610px; } }
         /* Tratamiento visual de las áreas de información, formulario e historial. */
-        .app-content .x360 { max-width:1440px;margin:0 auto; }
+        .app-workspace { width:calc(100% - 20px) !important; max-width:none !important; padding:12px 0 28px !important; gap:14px !important; }
+        .app-content .x360 { width:100%; max-width:none !important; margin:0 !important; padding:14px 16px !important; }
+        @media(max-width:720px) { .app-content .x360 { padding:10px !important; } }
         .app-content .x360-grid { align-items:start;gap:20px; }.app-content .x360-grid > div { display:grid;gap:20px;align-content:start; }.app-content .x360-grid .x360-card { margin:0; }
         .app-content .x360-panel-head { padding-bottom:14px;border-bottom:1px solid #e4eafb; }.app-content .x360-panel-title { font-size:19px;color:#102b7d;letter-spacing:-.2px; }.app-content .x360-panel-title i { display:inline-flex;align-items:center;justify-content:center;width:31px;height:31px;border-radius:8px;background:#ebf1ff;color:#1237e8;font-size:15px; }
         .app-content .x360-client { padding:15px;border:1px solid #e3eafb;border-radius:12px;background:linear-gradient(135deg,#fbfcff,#f2f6ff); }.app-content .x360-avatar { border:5px solid #fff;box-shadow:0 8px 18px rgba(32,66,157,.12); }.app-content .x360-client-name { font-size:19px;color:#0e2975; }
@@ -332,14 +334,30 @@
         .x360-services-view .x360-services-filter:hover { background:#e6edff !important;color:#10237d !important;box-shadow:none !important; }
         .x360-services-view .x360-services-filter:focus-visible { outline:2px solid #1237e8;outline-offset:1px; }
         .x360-services-view .x360-services-filter.is-active,.x360-services-view .x360-services-filter.is-active:hover { background:#fff !important;color:#1237e8 !important;font-weight:700 !important;box-shadow:0 1px 3px rgba(18,55,232,.18) !important; }
-        .x360-services-row { grid-template-columns:.75fr 1.85fr .9fr .95fr 1.35fr .95fr .85fr .75fr .75fr 1.05fr .75fr .75fr .95fr .85fr 1fr;min-width:1780px;padding:12px 8px;gap:11px; }
-        .x360-services-row:not(.x360-services-row-head):hover { background:#f7f9ff; }
-        .x360-services-row-head { font-size:10.5px; }
+        .x360-services-table { padding:0 16px 16px;overflow-x:auto; }
+        .x360-services-row { grid-template-columns:.95fr .72fr 1.9fr .95fr 1.05fr 1.4fr .95fr .85fr .75fr .75fr 1.08fr .75fr .75fr .85fr 1fr;min-width:1840px;padding:13px 10px;gap:12px;border-bottom:1px solid #eef2fb;transition:background .15s ease; }
+        .x360-services-row:not(.x360-services-row-head):hover { background:#f6f9ff; }
+        .x360-services-row-head { font-size:10.5px;font-weight:700;color:#3b5284;background:#f4f7ff;border-top:1px solid #e2e8f5;border-bottom:1px solid #d5e0f5;border-radius:8px 8px 0 0;margin-top:10px;padding:11px 10px;letter-spacing:.04em; }
         .x360-service-line-detail { font-size:11px;font-weight:700;color:#53649c;letter-spacing:.04em;text-transform:uppercase; }
-        .x360-service-name { font-size:13px;line-height:1.35;overflow-wrap:break-word;word-break:normal;hyphens:manual;color:#10237d; }
-        .x360-service-area { display:inline-flex;width:max-content;max-width:100%;align-items:center;padding:3px 9px;border-radius:999px;background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;font-size:11px;font-weight:700; }
-        .x360-service-stage { font-size:12px;font-weight:600;color:#334155;line-height:1.3; }
-        .x360-srv-filters { position:relative;z-index:20;padding:14px 21px;background:#f8faff;border-top:1px solid #e8eefb;border-bottom:1px solid #e8eefb;display:grid;gap:12px;overflow:visible; }
+        .x360-service-name { font-size:13px;font-weight:700;line-height:1.38;overflow-wrap:break-word;word-break:normal;hyphens:manual;color:#10237d; }
+        .x360-service-area, .x360-stage-prefix, .x360-area-filter-dot { --area-accent:#2563c9; --area-soft:#e8f1ff; --area-border:#bfd4fa; }
+        .is-area-comercial { --area-accent:#2563c9; --area-soft:#e8f1ff; --area-border:#bfd4fa; }
+        .is-area-servicio-cliente { --area-accent:#15847e; --area-soft:#ddf4f1; --area-border:#a8e1da; }
+        .is-area-analisis { --area-accent:#7551bc; --area-soft:#eee8fb; --area-border:#d3c3f4; }
+        .is-area-contable { --area-accent:#cc6d18; --area-soft:#fff0de; --area-border:#f7d0a3; }
+        .is-area-administrativo { --area-accent:#485bb4; --area-soft:#e9ecfb; --area-border:#c4ccf3; }
+        .is-area-legal { --area-accent:#b77a13; --area-soft:#fff2d6; --area-border:#f3d89b; }
+        .is-area-cobranza { --area-accent:#168254; --area-soft:#def4e9; --area-border:#ade2c8; }
+        .is-area-empresa { --area-accent:#4b6986; --area-soft:#e8f0f7; --area-border:#c3d4e4; }
+        .x360-service-area { display:inline-flex;width:max-content;max-width:100%;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:var(--area-soft);color:var(--area-accent);border:1px solid var(--area-border);font-size:11px;font-weight:700;line-height:1.2;white-space:nowrap; }
+        .x360-area-dot { width:7px;height:7px;border-radius:50%;background:var(--area-accent);flex:none; }
+        .x360-area-filter-dot { display:none;width:9px;height:9px;border-radius:50%;background:var(--area-accent);vertical-align:middle;margin-left:5px;box-shadow:0 0 0 2px var(--area-soft); }
+        .x360-area-filter-dot.is-visible { display:inline-block; }
+        .x360-service-stage { font-size:12px;color:#334155;line-height:1.35; }
+        .x360-stage-wrap { display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px 6px; }
+        .x360-stage-prefix { display:inline-flex;align-items:center;padding:1px 7px;border-radius:6px;background:var(--area-soft);color:var(--area-accent);font-size:11px;font-weight:700;line-height:1.35; }
+        .x360-stage-detail { font-size:12px;font-weight:600;color:#1e293b; }
+        .x360-srv-filters { position:relative;z-index:20;padding:14px 16px;background:#f8faff;border-top:1px solid #e8eefb;border-bottom:1px solid #e8eefb;display:grid;gap:12px;overflow:visible; }
         .x360-srv-filters-grid { display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;align-items:end; }
         .x360-srv-filters .x360-docs-filter-field { min-width:0; }
         .x360-srv-filters .x360-docs-filter-input { width:100% !important;max-width:100% !important;min-width:0;height:38px;padding:6px 10px;box-sizing:border-box; }
@@ -356,15 +374,16 @@
         .x360-period-empty { color:#94a3b8;font-size:11.5px; }
         .x360-service-kind { background:#eef2ff;color:#3340a8;border:1px solid #dbe3ff;font-weight:600;letter-spacing:.02em; }
         .x360-services-money { text-align:right;font-variant-numeric:tabular-nums;justify-self:end; }
-        .x360-services-row-head > span:nth-child(9),.x360-services-row-head > span:nth-child(11),.x360-services-row-head > span:nth-child(12) { text-align:right;justify-self:end; }
+        .x360-services-row-head > span:nth-child(10),.x360-services-row-head > span:nth-child(12),.x360-services-row-head > span:nth-child(13) { text-align:right;justify-self:end; }
         .x360-services-balance { color:#0f8a5a; }
         .x360-services-balance.is-due { color:#b45309; }
         .x360-services-date { display:inline-flex;align-items:center;gap:6px; }
         .x360-services-date svg { width:13px;height:13px;flex:none;fill:none;stroke:#64748b;stroke-width:2;stroke-linecap:round;stroke-linejoin:round; }
         .x360-service-result { font-family:Consolas,'Courier New',monospace;font-size:11px;background:#f1f5f9;color:#334155;border:1px solid #e2e8f0;border-radius:6px;padding:3px 8px; }
         .x360-service-status { display:inline-flex;width:max-content;align-items:center;padding:3px 9px;border-radius:999px;font-size:10.5px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;border:1px solid transparent; }
-        .x360-service-status.is-info { background:#dbeafe;color:#1e40af;border-color:#93c5fd; }
-        .x360-service-status.is-pending { background:#fef3c7;color:#92400e;border-color:#fcd34d; }
+        .x360-service-status.is-info { background:#e8f1ff;color:#2563c9;border-color:#bfd4fa; }
+        .x360-service-status.is-returned { background:#fff0de;color:#cc6d18;border-color:#f7d0a3; }
+        .x360-service-status.is-pending { background:#fff2d6;color:#b77a13;border-color:#f3d89b; }
         .x360-service-status.is-ok { background:#dcfce7;color:#166534;border-color:#86efac; }
         .x360-service-status.is-danger { background:#fee2e2;color:#991b1b;border-color:#fca5a5; }
         .x360-service-status.is-neutral { background:#f1f5f9;color:#475569;border-color:#cbd5e1; }
@@ -960,12 +979,27 @@
             llenarSelect(selPeriodo, 'Todos', mPer);
             x360ActualizarEtapasPorArea();
         }
+        function x360ClaseAreaCss(area) {
+            var k = (area || '').toUpperCase().replace(/Á/g, 'A').replace(/É/g, 'E').replace(/Í/g, 'I').replace(/Ó/g, 'O').replace(/Ú/g, 'U').trim();
+            if (k === 'COMERCIAL') return 'is-area-comercial';
+            if (k === 'SERVICIO AL CLIENTE') return 'is-area-servicio-cliente';
+            if (k === 'ANALISIS') return 'is-area-analisis';
+            if (k === 'CONTABLE' || k === 'CONTABILIDAD') return 'is-area-contable';
+            if (k === 'ADMINISTRATIVO') return 'is-area-administrativo';
+            if (k === 'LEGAL' || k === 'LEGALES') return 'is-area-legal';
+            if (k === 'COBRANZA') return 'is-area-cobranza';
+            return 'is-area-empresa';
+        }
         function x360ActualizarEtapasPorArea() {
             var contenedor = x360ContenedorServicios();
             var selArea = document.getElementById('x360SrvArea');
             var selEtapa = document.getElementById('x360SrvEtapa');
+            var dotArea = document.getElementById('x360SrvAreaDot');
             if (!contenedor || !selArea || !selEtapa) return;
             var areaSel = selArea.value || '';
+            if (dotArea) {
+                dotArea.className = 'x360-area-filter-dot' + (areaSel ? ' is-visible ' + x360ClaseAreaCss(areaSel) : '');
+            }
             var actual = selEtapa.value;
             var filas = contenedor.querySelectorAll('.x360-services-row[data-linea]');
             var mEtapa = {};
@@ -1311,7 +1345,7 @@
                 <div class="x360-srv-filters-grid">
                     <div class="x360-docs-filter-field"><label for="x360SrvProceso">N° de proceso</label><input id="x360SrvProceso" type="text" class="x360-docs-filter-input" placeholder="Ej. 10243" onkeydown="if(event.key==='Enter'){event.preventDefault();x360AplicarFiltrosServicios();}" /></div>
                     <div class="x360-docs-filter-field"><label for="x360SrvServicio">Servicio</label><select id="x360SrvServicio" class="x360-docs-filter-input"><option value="">Todos</option></select></div>
-                    <div class="x360-docs-filter-field"><label for="x360SrvArea">Área actual</label><select id="x360SrvArea" class="x360-docs-filter-input" onchange="x360ActualizarEtapasPorArea();"><option value="">Todas</option></select></div>
+                    <div class="x360-docs-filter-field"><label for="x360SrvArea">Área actual<span id="x360SrvAreaDot" class="x360-area-filter-dot" aria-hidden="true"></span></label><select id="x360SrvArea" class="x360-docs-filter-input" onchange="x360ActualizarEtapasPorArea();"><option value="">Todas</option></select></div>
                     <div class="x360-docs-filter-field"><label for="x360SrvEtapa">Etapa o proceso</label><select id="x360SrvEtapa" class="x360-docs-filter-input"><option value="">Todas las etapas</option></select></div>
                     <div class="x360-docs-filter-field"><label for="x360SrvEstado">Estado</label><select id="x360SrvEstado" class="x360-docs-filter-input"><option value="">Todos</option></select></div>
                     <div class="x360-docs-filter-field"><label for="x360SrvPeriodo">Período</label><select id="x360SrvPeriodo" class="x360-docs-filter-input"><option value="">Todos</option></select></div>
@@ -1323,7 +1357,7 @@
                     <button type="button" class="x360-srv-btn primary" onclick="return x360AplicarFiltrosServicios();">Buscar</button>
                 </div>
             </div>
-            <div class="x360-services-table"><div class="x360-services-row x360-services-row-head"><span>Línea</span><span>Servicio / trámite</span><span>Período</span><span>Área actual</span><span>Etapa actual</span><span>Fecha de ingreso</span><span>Estado</span><span>Tipo</span><span>Tarifa</span><span>Fecha</span><span>Valor</span><span>Saldo</span><span>Número de proceso</span><span>Solicitud</span><span>Acción</span></div><asp:Repeater ID="rptServiciosDetalle" runat="server" OnItemCommand="rptServiciosDetalle_ItemCommand"><ItemTemplate><div class='x360-services-row' data-linea='<%# Atributo(Eval("Linea")) %>' data-servicio='<%# Atributo(Eval("Servicio")) %>' data-area='<%# Atributo(Eval("AreaActual")) %>' data-etapa='<%# Atributo(Eval("EtapaActual")) %>' data-estado='<%# Atributo(Eval("EstadoGestion")) %>' data-periodo='<%# Atributo(Eval("Periodo")) %>' data-fecha-ingreso='<%# FechaIso(Eval("FechaIngresoArea")) %>' data-proceso='<%# Atributo(Eval("NumeroProceso")) %>'><span class="x360-service-line-detail"><%# Encode(Eval("Linea")) %></span><strong class="x360-service-name"><%# Encode(Eval("Servicio")) %></strong><span class="x360-service-period"><%# PeriodoHtml(Eval("Periodo")) %></span><span class="x360-service-area"><%# Encode(Eval("AreaActual")) %></span><span class="x360-service-stage"><%# Encode(Eval("EtapaActual")) %></span><span class="x360-services-date"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2v4M16 2v4"></path><rect width="18" height="18" x="3" y="4" rx="2"></rect><path d="M3 10h18"></path></svg><%# FormatearFechaIngreso(Eval("FechaIngresoArea")) %></span><span><span class='<%# ClaseEstadoGestion(Eval("EstadoGestion")) %>'><%# Encode(Eval("EstadoGestion")) %></span></span><span class="x360-service-kind"><%# Encode(Eval("Periodicidad")) %></span><span class="x360-services-money"><%# Moneda(Eval("Honorarios")) %></span><span class="x360-services-date"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2v4M16 2v4"></path><rect width="18" height="18" x="3" y="4" rx="2"></rect><path d="M3 10h18"></path></svg><%# FormatearFecha(Eval("Fecha")) %></span><span class="x360-services-money"><%# Moneda(Eval("Valor")) %></span><span class='<%# ClaseSaldoServicio(Eval("Saldo")) %>'><%# Moneda(Eval("Saldo")) %></span><span class="x360-service-result" title='<%# Atributo(Eval("NumeroProceso")) %>'><%# Encode(Eval("NumeroProceso")) %></span><span class='<%# ClaseSolicitudServicio(Eval("EstadoSolicitud")) %>'><%# Encode(Eval("EstadoSolicitud")) %></span><span><asp:LinkButton ID="btnSolicitarBajaX360" runat="server" CssClass="x360-btn-mini x360-service-baja" CommandName="SolicitarBaja" CommandArgument='<%# Eval("VentaId") %>' Visible='<%# PuedeSolicitarBajaFilaX360(Eval("VentaId")) %>' CausesValidation="false" ToolTip="Solicitar baja de este servicio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><path d="m9.5 12.5 5 5M14.5 12.5l-5 5"></path></svg>Solicitar baja</asp:LinkButton></span></div></ItemTemplate></asp:Repeater><div id="x360SrvEmptyFiltro" class="x360-services-empty" style="display:none;">No existen servicios que coincidan con los filtros seleccionados.</div><asp:Label ID="lblSinServiciosDetalle" runat="server" CssClass="x360-services-empty" Text="Este cliente no registra servicios ni trámites activos." Visible="false" /></div>
+            <div class="x360-services-table"><div class="x360-services-row x360-services-row-head"><span>N.º de proceso</span><span>Línea</span><span>Servicio / trámite</span><span>Período</span><span>Área actual</span><span>Etapa actual</span><span>Fecha de ingreso</span><span>Estado</span><span>Tipo</span><span>Tarifa</span><span>Fecha</span><span>Valor</span><span>Saldo</span><span>Solicitud</span><span>Acción</span></div><asp:Repeater ID="rptServiciosDetalle" runat="server" OnItemCommand="rptServiciosDetalle_ItemCommand"><ItemTemplate><div class='x360-services-row' data-linea='<%# Atributo(Eval("Linea")) %>' data-servicio='<%# Atributo(Eval("Servicio")) %>' data-area='<%# Atributo(Eval("AreaActual")) %>' data-etapa='<%# Atributo(Eval("EtapaActual")) %>' data-estado='<%# Atributo(Eval("EstadoGestion")) %>' data-periodo='<%# Atributo(Eval("Periodo")) %>' data-fecha-ingreso='<%# FechaIso(Eval("FechaIngresoArea")) %>' data-proceso='<%# Atributo(Eval("NumeroProceso")) %>'><span class="x360-service-result" title='<%# Atributo(Eval("NumeroProceso")) %>'><%# Encode(Eval("NumeroProceso")) %></span><span class="x360-service-line-detail"><%# Encode(Eval("Linea")) %></span><strong class="x360-service-name"><%# Encode(Eval("Servicio")) %></strong><span class="x360-service-period"><%# PeriodoHtml(Eval("Periodo")) %></span><span class='<%# ClaseAreaServicio(Eval("AreaActual")) %>'><span class="x360-area-dot" aria-hidden="true"></span><%# Encode(Eval("AreaActual")) %></span><span class="x360-service-stage"><%# EtapaHtml(Eval("EtapaActual"), Eval("AreaActual")) %></span><span class="x360-services-date"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2v4M16 2v4"></path><rect width="18" height="18" x="3" y="4" rx="2"></rect><path d="M3 10h18"></path></svg><%# FormatearFechaIngreso(Eval("FechaIngresoArea")) %></span><span><span class='<%# ClaseEstadoGestion(Eval("EstadoGestion")) %>'><%# Encode(Eval("EstadoGestion")) %></span></span><span class="x360-service-kind"><%# Encode(Eval("Periodicidad")) %></span><span class="x360-services-money"><%# Moneda(Eval("Honorarios")) %></span><span class="x360-services-date"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2v4M16 2v4"></path><rect width="18" height="18" x="3" y="4" rx="2"></rect><path d="M3 10h18"></path></svg><%# FormatearFecha(Eval("Fecha")) %></span><span class="x360-services-money"><%# Moneda(Eval("Valor")) %></span><span class='<%# ClaseSaldoServicio(Eval("Saldo")) %>'><%# Moneda(Eval("Saldo")) %></span><span class='<%# ClaseSolicitudServicio(Eval("EstadoSolicitud")) %>'><%# Encode(Eval("EstadoSolicitud")) %></span><span><asp:LinkButton ID="btnSolicitarBajaX360" runat="server" CssClass="x360-btn-mini x360-service-baja" CommandName="SolicitarBaja" CommandArgument='<%# Eval("VentaId") %>' Visible='<%# PuedeSolicitarBajaFilaX360(Eval("VentaId")) %>' CausesValidation="false" ToolTip="Solicitar baja de este servicio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><path d="m9.5 12.5 5 5M14.5 12.5l-5 5"></path></svg>Solicitar baja</asp:LinkButton></span></div></ItemTemplate></asp:Repeater><div id="x360SrvEmptyFiltro" class="x360-services-empty" style="display:none;">No existen servicios que coincidan con los filtros seleccionados.</div><asp:Label ID="lblSinServiciosDetalle" runat="server" CssClass="x360-services-empty" Text="Este cliente no registra servicios ni trámites activos." Visible="false" /></div>
         </asp:Panel>
         <asp:Panel ID="pnlCotizacionesCliente" runat="server" CssClass="x360-quotes-view" Visible="false">
             <div class="x360-quotes-head"><div><h3><i class="fa fa-file-text-o x360-services-title-icon"></i>Cotizaciones</h3><p>Consulta las cotizaciones registradas para este cliente.</p></div><span class="x360-quotes-count"><asp:Label ID="lblCotizacionesDetalleTotal" runat="server" /> registros</span></div>

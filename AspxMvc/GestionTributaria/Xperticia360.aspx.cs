@@ -3081,8 +3081,32 @@ ORDER BY IT.Id ASC", new SqlParameter("@clienteId", ClienteActual));
             if (estado == "FINALIZADO" || estado == "ACTIVO") return "x360-service-status is-ok";
             if (estado == "EN GESTIÓN") return "x360-service-status is-info";
             if (estado == "CANCELADO" || estado == "RECHAZADO") return "x360-service-status is-danger";
-            if (estado == "PENDIENTE" || estado == "EN REVISIÓN" || estado == "DEVUELTO") return "x360-service-status is-pending";
+            if (estado == "DEVUELTO") return "x360-service-status is-returned";
+            if (estado == "PENDIENTE" || estado == "EN REVISIÓN") return "x360-service-status is-pending";
             return "x360-service-status is-neutral";
+        }
+        protected string ClaseAreaServicio(object valor)
+        {
+            string area = NormalizarClaveArea(Convert.ToString(valor));
+            if (area == "COMERCIAL") return "x360-service-area is-area-comercial";
+            if (area == "SERVICIO AL CLIENTE") return "x360-service-area is-area-servicio-cliente";
+            if (area == "ANALISIS") return "x360-service-area is-area-analisis";
+            if (area == "CONTABLE" || area == "CONTABILIDAD") return "x360-service-area is-area-contable";
+            if (area == "ADMINISTRATIVO") return "x360-service-area is-area-administrativo";
+            if (area == "LEGAL" || area == "LEGALES") return "x360-service-area is-area-legal";
+            if (area == "COBRANZA") return "x360-service-area is-area-cobranza";
+            return "x360-service-area is-area-empresa";
+        }
+        protected string EtapaHtml(object etapaObj, object areaObj)
+        {
+            string etapa = Convert.ToString(etapaObj ?? String.Empty).Trim();
+            if (String.IsNullOrEmpty(etapa)) return "<span class=\"x360-stage-detail\">—</span>";
+            return "<span class=\"x360-stage-detail\">" + HttpUtility.HtmlEncode(etapa) + "</span>";
+        }
+        private static string NormalizarClaveArea(string valor)
+        {
+            return (valor ?? String.Empty).Trim().ToUpperInvariant()
+                .Replace("Á", "A").Replace("É", "E").Replace("Í", "I").Replace("Ó", "O").Replace("Ú", "U");
         }
         private static void EnriquecerSeguimientoServicios(DataTable servicios)
         {
@@ -3147,47 +3171,47 @@ ORDER BY IT.Id ASC", new SqlParameter("@clienteId", ClienteActual));
             {
                 switch (ordenEtapa)
                 {
-                    case "EN_ANALISIS": return "Análisis: Preanálisis";
-                    case "PENDIENTE_ACEPTACION": return area + ": Pendiente de aceptación";
-                    case "RECHAZADA": return area + ": Rechazada";
-                    case "ACEPTADA": return ordenDepto == "ANALISIS" ? "Análisis: En análisis" : area + ": Aceptada";
-                    case "EN_COBRANZA": return "Cobranza: Gestión de cobro";
-                    case "ORDENES_ACEPTADAS": return "Análisis: Trámite SRI";
-                    case "EN_SEGUIMIENTO": return "Análisis: Seguimiento SRI";
+                    case "EN_ANALISIS": return "Preanálisis";
+                    case "PENDIENTE_ACEPTACION": return "Pendiente de aceptación";
+                    case "RECHAZADA": return "Rechazada";
+                    case "ACEPTADA": return ordenDepto == "ANALISIS" ? "En análisis" : "Aceptada";
+                    case "EN_COBRANZA": return "Gestión de cobro";
+                    case "ORDENES_ACEPTADAS": return "Trámite SRI";
+                    case "EN_SEGUIMIENTO": return "Seguimiento SRI";
                     case "FINALIZADA": return "Finalizada";
-                    default: return area + ": " + ordenEtapa;
+                    default: return ordenEtapa;
                 }
             }
             string ordenEstado = Convert.ToString(fila["OrdenEstado"]).Trim().ToUpperInvariant();
             if (!String.IsNullOrEmpty(ordenEstado))
             {
-                if (ordenEstado == "PREANALISIS") return "Análisis: Preanálisis";
-                if (ordenEstado == "PROCESAR") return "Análisis: En análisis";
+                if (ordenEstado == "PREANALISIS") return "Preanálisis";
+                if (ordenEstado == "PROCESAR") return "En análisis";
                 if (ordenEstado == "CANCELAR") return "Cancelada";
                 if (ordenEstado == "FINALIZADO") return "Finalizada";
             }
             string tramCrm = Convert.ToString(fila["TramiteEstadoCrm"]).Trim();
             string tramSri = Convert.ToString(fila["TramiteEstadoSri"]).Trim();
             if (!String.IsNullOrEmpty(tramCrm) || !String.IsNullOrEmpty(tramSri))
-                return "Análisis: " + (!String.IsNullOrEmpty(tramCrm) ? tramCrm : tramSri);
+                return !String.IsNullOrEmpty(tramCrm) ? tramCrm : tramSri;
 
             string borrador = Convert.ToString(fila["EstadoBorradorDeclaracion"]).Trim();
             if (!String.IsNullOrEmpty(borrador))
-                return "Análisis: Borrador (" + borrador + ")";
+                return "Borrador (" + borrador + ")";
 
             string estadoReg = Convert.ToString(fila["Estado"]).Trim().ToUpperInvariant();
-            if (estadoReg == "REPOSITORIO_TRAMITE") return "Análisis: Repositorio de trámites";
+            if (estadoReg == "REPOSITORIO_TRAMITE") return "Repositorio de trámites";
 
             int estadoProc = fila["EstadoProcesoId"] == DBNull.Value ? 0 : Convert.ToInt32(fila["EstadoProcesoId"]);
             int asignado = fila["AsignacionUsuario"] == DBNull.Value ? 0 : Convert.ToInt32(fila["AsignacionUsuario"]);
             if (estadoProc == 1) return "Finalizado";
-            if (estadoProc == 2 || estadoProc == 6) return asignado > 0 ? "Análisis: En análisis" : "Análisis: Pendiente de análisis";
-            if (estadoProc == 7) return "Comercial: Gestión comercial";
-            if (estadoProc == 3 || estadoProc == 10) return "Servicio al Cliente: Atención de solicitud";
-            if (estadoProc == 11) return "Cobranza: Gestión de cobro";
+            if (estadoProc == 2 || estadoProc == 6) return asignado > 0 ? "En análisis" : "Pendiente de análisis";
+            if (estadoProc == 7) return "Gestión comercial";
+            if (estadoProc == 3 || estadoProc == 10) return "Atención de solicitud";
+            if (estadoProc == 11) return "Gestión de cobro";
 
             string desc = Convert.ToString(fila["EstadoProcesoDesc"]).Trim();
-            if (!String.IsNullOrEmpty(desc)) return area + ": " + desc;
+            if (!String.IsNullOrEmpty(desc)) return desc;
             return "Registrado";
         }
         private static DateTime? ResolverFechaIngresoArea(DataRow fila)
