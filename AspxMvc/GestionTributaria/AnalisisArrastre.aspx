@@ -1265,62 +1265,127 @@
                             <asp:FileUpload ID="fuCargaMensualBridge" runat="server" AllowMultiple="true" style="display:none;" />
                             <asp:HiddenField ID="hdnMapaCargaMensual" runat="server" />
                             <asp:Button ID="btnProcesarCargaMensual" runat="server" Text="Procesar" style="display:none;" OnClick="btnProcesarCargaMensual_Click" CausesValidation="false" />
+                            <asp:Timer ID="tmrConsultaSriIva" runat="server" Interval="5000" Enabled="false" OnTick="tmrConsultaSriIva_Tick" />
 
-                            <div class="aa-toolbar">
-                                <div class="aa-toolbar-group">
-                                    <label style="font-weight:700; font-size:0.78rem;">LISTADO SRI (EXCEL/CSV/TXT):</label>
-                                    <asp:FileUpload ID="fuExcelSri" runat="server" CssClass="aa-input" accept=".xlsx,.xls,.csv,.txt" style="padding-top:4px;" />
-                                    <asp:Button ID="btnCargarExcelSri" runat="server" Text="Importar SRI" CssClass="aa-btn aa-btn-primary" OnClick="btnCargarExcelSri_Click" OnClientClick="prepararEnvioHoja4();" />
+                            <!-- Zona 1: Consulta Automática al SRI -->
+                            <div style="background:#f0f9ff; border:1px solid #bae6fd; border-radius:8px; padding:12px 14px; margin-bottom:12px;">
+                                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+                                    <div>
+                                        <div style="font-size:0.88rem; font-weight:700; color:#0c4a6e;">
+                                            <i class="fa fa-cloud-download"></i> Consulta automática al SRI (Retenciones de IVA)
+                                        </div>
+                                        <div style="font-size:0.75rem; color:#475569; margin-top:2px;">
+                                            Descarga comprobantes electrónicos de retención de IVA desde el SRI y los distribuye automáticamente en los meses de la orden.
+                                        </div>
+                                    </div>
+                                    <div style="display:flex; align-items:center; gap:8px;">
+                                        <asp:Button ID="btnConsultarRetencionesSriIva" runat="server" Text="Consultar retenciones del SRI"
+                                            CssClass="aa-btn aa-btn-primary"
+                                            style="font-weight:700; padding:7px 14px;"
+                                            OnClick="btnConsultarRetencionesSriIva_Click"
+                                            OnClientClick="prepararEnvioHoja4();"
+                                            CausesValidation="false" />
+                                    </div>
                                 </div>
-                                <div class="aa-toolbar-group">
-                                    <label style="font-weight:700; font-size:0.78rem;">Archivos XML masivos:</label>
-                                    <asp:FileUpload ID="fuXmlRetenciones" runat="server" AllowMultiple="true" CssClass="aa-input" style="padding-top:4px;" />
-                                    <asp:Button ID="btnCargarXml" runat="server" Text="Cargar XMLs" CssClass="aa-btn aa-btn-secondary" OnClick="btnCargarXml_Click" OnClientClick="prepararEnvioHoja4();" />
+                                <asp:Panel ID="pnlEstadoConsultaSriIva" runat="server" Visible="false"
+                                    style="margin-top:8px; padding:8px 10px; border-radius:6px; background:#ffffff; border:1px solid #bae6fd; font-size:0.78rem; color:#0f172a;">
+                                    <asp:Literal ID="litEstadoConsultaSriIva" runat="server" />
+                                </asp:Panel>
+                            </div>
+
+                            <!-- Zona 2: Carga Manual y Masiva de Archivos / Comprobantes Físicos -->
+                            <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:8px; padding:12px 14px; margin-bottom:12px;">
+                                <div style="font-size:0.82rem; font-weight:700; color:#334155; margin-bottom:8px;">
+                                    <i class="fa fa-folder-open-o"></i> Carga manual y masiva de respaldos
                                 </div>
-                                <div class="aa-toolbar-group">
-                                    <label style="font-weight:700; font-size:0.78rem;">Comprobantes PDF (RIDE / Físicos):</label>
-                                    <asp:FileUpload ID="fuPdfRetenciones" runat="server" AllowMultiple="true" CssClass="aa-input" style="padding-top:4px;" />
-                                    <asp:Button ID="btnCargarPdf" runat="server" Text="Cargar PDFs" CssClass="aa-btn aa-btn-secondary" OnClick="btnCargarPdf_Click" OnClientClick="prepararEnvioHoja4();" ToolTip="Procesa comprobantes PDF digitales RIDE o físicos escaneados" />
+                                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:10px; align-items:end;">
+                                    <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:6px; padding:8px 10px;">
+                                        <label style="font-weight:700; font-size:0.74rem; color:#334155; display:block; margin-bottom:4px;">LISTADO SRI (EXCEL / CSV / TXT):</label>
+                                        <div style="display:flex; gap:6px; align-items:center;">
+                                            <asp:FileUpload ID="fuExcelSri" runat="server" CssClass="aa-input" accept=".xlsx,.xls,.csv,.txt" style="padding-top:4px; flex:1; min-width:0;" />
+                                            <asp:Button ID="btnCargarExcelSri" runat="server" Text="Importar SRI" CssClass="aa-btn aa-btn-primary" OnClick="btnCargarExcelSri_Click" OnClientClick="prepararEnvioHoja4();" />
+                                        </div>
+                                    </div>
+                                    <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:6px; padding:8px 10px;">
+                                        <label style="font-weight:700; font-size:0.74rem; color:#334155; display:block; margin-bottom:4px;">ARCHIVOS XML / ZIP MASIVOS:</label>
+                                        <div style="display:flex; gap:6px; align-items:center;">
+                                            <asp:FileUpload ID="fuXmlRetenciones" runat="server" AllowMultiple="true" CssClass="aa-input" style="padding-top:4px; flex:1; min-width:0;" />
+                                            <asp:Button ID="btnCargarXml" runat="server" Text="Cargar XMLs" CssClass="aa-btn aa-btn-secondary" OnClick="btnCargarXml_Click" OnClientClick="prepararEnvioHoja4();" />
+                                        </div>
+                                    </div>
+                                    <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:6px; padding:8px 10px;">
+                                        <label style="font-weight:700; font-size:0.74rem; color:#334155; display:block; margin-bottom:4px;">COMPROBANTES PDF (RIDE / FÍSICOS):</label>
+                                        <div style="display:flex; gap:6px; align-items:center;">
+                                            <asp:FileUpload ID="fuPdfRetenciones" runat="server" AllowMultiple="true" CssClass="aa-input" style="padding-top:4px; flex:1; min-width:0;" />
+                                            <asp:Button ID="btnCargarPdf" runat="server" Text="Cargar PDFs" CssClass="aa-btn aa-btn-secondary" OnClick="btnCargarPdf_Click" OnClientClick="prepararEnvioHoja4();" ToolTip="Procesa comprobantes PDF digitales RIDE o físicos escaneados" />
+                                        </div>
+                                    </div>
                                 </div>
-                                <div class="aa-toolbar-group" style="margin-left:auto;">
-                                    <asp:Button ID="btnLimpiarRetenciones" runat="server" Text="Limpiar" CssClass="aa-btn"
-                                        style="background:#fff1f2; border:1px solid #fecdd3; color:#be123c; font-weight:700;"
-                                        OnClick="btnLimpiarRetenciones_Click"
-                                        OnClientClick="return confirmarLimpiarRetenciones(this);"
-                                        CausesValidation="false"
-                                        ToolTip="Retira los archivos seleccionados y los comprobantes pendientes sin auditar de esta sección" />
+
+                                <!-- Ingreso Manual de Comprobante Físico -->
+                                <details style="margin-top:10px; font-size:0.82rem; border:1px solid #e2e8f0; border-radius:6px; padding:8px 12px; background:#f8fafc;">
+                                    <summary style="font-weight:700; color:#0369a1; cursor:pointer;">+ Registrar Comprobante de Retención Físico (Preimpreso)</summary>
+                                    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(130px, 1fr)); gap:8px; margin-top:8px;">
+                                        <div><label style="font-size:0.70rem; font-weight:700;">RUC Emisor:</label><asp:TextBox ID="txtManRuc" runat="server" CssClass="aa-input" MaxLength="13" /></div>
+                                        <div><label style="font-size:0.70rem; font-weight:700;">Razón Social:</label><asp:TextBox ID="txtManRazon" runat="server" CssClass="aa-input" /></div>
+                                        <div><label style="font-size:0.70rem; font-weight:700;">N° Retención (001-001-...):</label><asp:TextBox ID="txtManRetencion" runat="server" CssClass="aa-input" /></div>
+                                        <div><label style="font-size:0.70rem; font-weight:700;">N° Autorización:</label><asp:TextBox ID="txtManAutorizacion" runat="server" CssClass="aa-input" /></div>
+                                        <div><label style="font-size:0.70rem; font-weight:700;">Fecha Emisión:</label><asp:TextBox ID="txtManFecha" runat="server" CssClass="aa-input" placeholder="dd/MM/yyyy" /></div>
+                                        <div><label style="font-size:0.70rem; font-weight:700;">Base Imp.:</label><asp:TextBox ID="txtManBase" runat="server" CssClass="aa-input" /></div>
+                                        <div>
+                                            <label style="font-size:0.70rem; font-weight:700;">% Ret:</label>
+                                            <asp:DropDownList ID="ddlManPorc" runat="server" CssClass="aa-input">
+                                                <asp:ListItem Value="30" Text="30 % (Bienes)" />
+                                                <asp:ListItem Value="70" Text="70 % (Servicios)" />
+                                                <asp:ListItem Value="100" Text="100 % (Honorarios/Liq)" />
+                                                <asp:ListItem Value="20" Text="20 %" />
+                                                <asp:ListItem Value="10" Text="10 %" />
+                                            </asp:DropDownList>
+                                        </div>
+                                        <div><label style="font-size:0.70rem; font-weight:700;">Valor Ret:</label><asp:TextBox ID="txtManValor" runat="server" CssClass="aa-input" /></div>
+                                        <div style="display:flex; align-items:flex-end;">
+                                            <asp:Button ID="btnAgregarManual" runat="server" Text="Guardar Físico" CssClass="aa-btn aa-btn-primary" OnClick="btnAgregarManual_Click" OnClientClick="prepararEnvioHoja4();" style="width:100%;" />
+                                        </div>
+                                    </div>
+                                </details>
+
+                                <div style="margin-top:6px;">
+                                    <asp:Label ID="lblMensajeExcelSri" runat="server" style="font-size:0.80rem; font-weight:600; display:block;" />
+                                    <asp:Label ID="lblMensajeCargaXml" runat="server" style="font-size:0.80rem; font-weight:600; display:block;" />
+                                    <asp:Label ID="lblMensajeCargaPdf" runat="server" style="font-size:0.80rem; font-weight:600; display:block;" />
+                                    <asp:Label ID="lblMensajeCargaMensual" runat="server" style="font-size:0.80rem; font-weight:600; display:block;" />
+                                    <asp:Label ID="lblMensajeRevisionComprobantes" runat="server" style="font-size:0.82rem; font-weight:700; display:block;" />
                                 </div>
                             </div>
 
-                            <div>
-                                <asp:Label ID="lblMensajeExcelSri" runat="server" style="font-size:0.82rem; font-weight:600; display:block; margin-bottom:4px;" />
-                                <asp:Label ID="lblMensajeCargaXml" runat="server" style="font-size:0.82rem; font-weight:600; display:block; margin-bottom:4px;" />
-                                <asp:Label ID="lblMensajeCargaPdf" runat="server" style="font-size:0.82rem; font-weight:600; display:block; margin-bottom:4px;" />
-                                <asp:Label ID="lblMensajeCargaMensual" runat="server" style="font-size:0.82rem; font-weight:600; display:block; margin-bottom:4px;" />
-                                <asp:Label ID="lblMensajeRevisionComprobantes" runat="server" style="font-size:0.84rem; font-weight:700; display:block; margin-bottom:6px;" />
-                            </div>
-
-                            <!-- Barra Unificada de Gestión Masiva, Selección Global, Aprobar Todo y Guardar Incompleto -->
+                            <!-- Zona 3: Acciones Globales, Cotejo y Gestión Mensual Unificada -->
                             <div id="divToolbarGlobal41" style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:12px 14px; margin-bottom:12px;">
                                 <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:8px;">
                                     <div>
                                         <h4 style="font-size:0.88rem; font-weight:700; color:#0f172a; margin:0;">
                                             <i class="fa fa-calendar"></i> Gestión mensual unificada por período fiscal
                                         </h4>
-                                        <span style="font-size:0.75rem; color:#475569;">Cada bloque mensual concentra carga documental (XML/ZIP/PDF), detalle de comprobantes, selección y aprobación.</span>
+                                        <span style="font-size:0.75rem; color:#475569;">Coteje fuentes, incorpore archivos por mes, guarde avances y apruebe los comprobantes elegibles.</span>
                                     </div>
-                                    <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
-                                        <button type="button" class="aa-btn aa-btn-secondary" onclick="procesarCargaMensualTodos();" style="font-size:0.78rem;">
+                                    <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
+                                        <asp:Button ID="btnConciliarMultiFuente" runat="server" Text="Revisar cotejo de fuentes" CssClass="aa-btn aa-btn-secondary" style="font-size:0.76rem;" OnClick="btnConciliarMultiFuente_Click" OnClientClick="prepararEnvioHoja4();" CausesValidation="false" />
+                                        <button type="button" class="aa-btn aa-btn-secondary" onclick="procesarCargaMensualTodos();" style="font-size:0.76rem;">
                                             <i class="fa fa-upload"></i> Incorporar todos los meses con archivos
                                         </button>
                                         <asp:Button ID="btnGuardarIncompleto" runat="server" Text="GUARDAR INCOMPLETO" CssClass="aa-btn aa-btn-secondary"
-                                            style="font-size:0.78rem; font-weight:700; border-color:#0284c7; color:#0369a1;"
+                                            style="font-size:0.76rem; font-weight:700; border-color:#0284c7; color:#0369a1;"
                                             OnClick="btnGuardarIncompleto_Click" OnClientClick="prepararEnvioHoja4();" CausesValidation="false"
                                             ToolTip="Guarda el avance actual, selecciones y observaciones sin aprobar comprobantes pendientes" />
                                         <asp:Button ID="btnAprobarTodo" runat="server" Text="APROBAR TODO" CssClass="aa-btn aa-btn-primary"
-                                            style="font-size:0.78rem; font-weight:700; background:#15803d; border-color:#15803d;"
+                                            style="font-size:0.76rem; font-weight:700; background:#15803d; border-color:#15803d;"
                                             OnClick="btnAprobarTodo_Click" OnClientClick="return confirmarAprobarTodo41(this);" CausesValidation="false"
                                             ToolTip="Aprueba en todos los meses únicamente los comprobantes elegibles que cumplen validaciones" />
+                                        <asp:Button ID="btnLimpiarRetenciones" runat="server" Text="Limpiar" CssClass="aa-btn"
+                                            style="font-size:0.76rem; background:#fff1f2; border:1px solid #fecdd3; color:#be123c; font-weight:700;"
+                                            OnClick="btnLimpiarRetenciones_Click"
+                                            OnClientClick="return confirmarLimpiarRetenciones(this);"
+                                            CausesValidation="false"
+                                            ToolTip="Retira los archivos seleccionados y los comprobantes pendientes sin auditar de esta sección" />
                                     </div>
                                 </div>
                                 <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; padding-top:8px; border-top:1px solid #e2e8f0; font-size:0.78rem;">
@@ -1347,38 +1412,9 @@
                                         Válidos en selección: <strong id="lblGlobalValidos41" style="color:#1d4ed8;">0</strong>
                                     </div>
                                 </div>
-                            </div>
-
-                            <!-- Ingreso Manual de Comprobante Físico -->
-                            <details style="margin-bottom:12px; font-size:0.82rem; border:1px solid #e2e8f0; border-radius:6px; padding:8px 12px; background:#f8fafc;">
-                                <summary style="font-weight:700; color:#0369a1; cursor:pointer;">+ Registrar Comprobante de Retención Físico (Preimpreso)</summary>
-                                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(130px, 1fr)); gap:8px; margin-top:8px;">
-                                    <div><label style="font-size:0.70rem; font-weight:700;">RUC Emisor:</label><asp:TextBox ID="txtManRuc" runat="server" CssClass="aa-input" MaxLength="13" /></div>
-                                    <div><label style="font-size:0.70rem; font-weight:700;">Razón Social:</label><asp:TextBox ID="txtManRazon" runat="server" CssClass="aa-input" /></div>
-                                    <div><label style="font-size:0.70rem; font-weight:700;">N° Retención (001-001-...):</label><asp:TextBox ID="txtManRetencion" runat="server" CssClass="aa-input" /></div>
-                                    <div><label style="font-size:0.70rem; font-weight:700;">N° Autorización:</label><asp:TextBox ID="txtManAutorizacion" runat="server" CssClass="aa-input" /></div>
-                                    <div><label style="font-size:0.70rem; font-weight:700;">Fecha Emisión:</label><asp:TextBox ID="txtManFecha" runat="server" CssClass="aa-input" placeholder="dd/MM/yyyy" /></div>
-                                    <div><label style="font-size:0.70rem; font-weight:700;">Base Imp.:</label><asp:TextBox ID="txtManBase" runat="server" CssClass="aa-input" /></div>
-                                    <div>
-                                        <label style="font-size:0.70rem; font-weight:700;">% Ret:</label>
-                                        <asp:DropDownList ID="ddlManPorc" runat="server" CssClass="aa-input">
-                                            <asp:ListItem Value="30" Text="30 % (Bienes)" />
-                                            <asp:ListItem Value="70" Text="70 % (Servicios)" />
-                                            <asp:ListItem Value="100" Text="100 % (Honorarios/Liq)" />
-                                            <asp:ListItem Value="20" Text="20 %" />
-                                            <asp:ListItem Value="10" Text="10 %" />
-                                        </asp:DropDownList>
-                                    </div>
-                                    <div><label style="font-size:0.70rem; font-weight:700;">Valor Ret:</label><asp:TextBox ID="txtManValor" runat="server" CssClass="aa-input" /></div>
-                                    <div style="display:flex; align-items:flex-end;">
-                                        <asp:Button ID="btnAgregarManual" runat="server" Text="Guardar Físico" CssClass="aa-btn aa-btn-primary" OnClick="btnAgregarManual_Click" OnClientClick="prepararEnvioHoja4();" style="width:100%;" />
-                                    </div>
+                                <div style="font-size:0.73rem; color:#64748b; margin-top:6px;">
+                                    El cotejo técnico y la aprobación del asesor son estados distintos. Para aprobar con discrepancias o rechazar/justificar, ingrese el motivo en la fila.
                                 </div>
-                            </details>
-
-                            <div class="aa-toolbar">
-                                <asp:Button ID="btnConciliarMultiFuente" runat="server" Text="Revisar cotejo de fuentes" CssClass="aa-btn aa-btn-secondary" OnClick="btnConciliarMultiFuente_Click" OnClientClick="prepararEnvioHoja4();" CausesValidation="false" />
-                                <span>El cotejo técnico y la aprobación del asesor son estados distintos. Para aprobar con discrepancias o rechazar/justificar, ingrese el motivo en la fila.</span>
                             </div>
                             <asp:Label ID="lblMensajeRevisionTabla" runat="server" EnableViewState="false" style="display:block; margin:4px 0 8px 0; font-size:0.80rem; font-weight:700;" />
 
@@ -2937,23 +2973,15 @@
             function aplicarRestauracionScrollYMeses() {
                 if (!document.getElementById('divSeccionRetenciones41')) return;
                 try {
-                    var mesesStr = null;
                     var hMeses = document.getElementById('<%= hdnMesesAbiertos41.ClientID %>');
-                    if (hMeses && hMeses.value) mesesStr = hMeses.value;
-                    else {
-                        var rawM = sessionStorage.getItem(SK_MESES);
-                        if (rawM) {
-                            var arr = JSON.parse(rawM);
-                            if (Array.isArray(arr)) mesesStr = arr.join(',');
-                        }
-                    }
-                    if (mesesStr !== null && mesesStr !== '') {
+                    if (hMeses) {
                         var setM = {};
-                        mesesStr.split(',').forEach(function (k) { if (k) setM[k] = true; });
+                        (hMeses.value || '').split(',').forEach(function (k) { if (k) setM[k] = true; });
+                        sessionStorage.setItem(SK_MESES, JSON.stringify(Object.keys(setM)));
                         var bloques = document.querySelectorAll('#divSeccionRetenciones41 details.aa-mayor-mes-bloque[data-periodo]');
                         for (var i = 0; i < bloques.length; i++) {
                             var per = bloques[i].getAttribute('data-periodo');
-                            if (per && setM[per]) bloques[i].open = true;
+                            if (per) bloques[i].open = !!setM[per];
                         }
                     }
 

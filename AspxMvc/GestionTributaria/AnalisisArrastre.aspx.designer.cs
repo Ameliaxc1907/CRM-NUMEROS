@@ -193,6 +193,10 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.Label lblMensajeCargaXml;
 
         protected global::System.Web.UI.UpdatePanel upRetenciones41;
+        protected global::System.Web.UI.WebControls.Button btnConsultarRetencionesSriIva;
+        protected global::System.Web.UI.WebControls.Panel pnlEstadoConsultaSriIva;
+        protected global::System.Web.UI.WebControls.Literal litEstadoConsultaSriIva;
+        protected global::System.Web.UI.Timer tmrConsultaSriIva;
         protected global::System.Web.UI.WebControls.FileUpload fuPdfRetenciones;
         protected global::System.Web.UI.WebControls.Button btnCargarPdf;
         protected global::System.Web.UI.WebControls.Label lblMensajeCargaPdf;

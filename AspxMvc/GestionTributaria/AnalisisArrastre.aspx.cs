@@ -173,6 +173,7 @@ namespace AspxMvc.GestionTributaria
 
                 CargarDatosTramite(VentaId);
                 ActivarPestana("INGRESO");
+                SincronizarEstadoConsultaSriIva();
             }
             else if (EsIvaNaturales && ViewState["ObligacionContableVenta"] == null)
             {
@@ -638,6 +639,9 @@ namespace AspxMvc.GestionTributaria
 
         #region Pestaña 2: Comprobantes SRI y XML
 
+        private HashSet<string> _periodosRecienAfectados41;
+        private bool _evaluarContraccionPorCierre41;
+
         private void CargarComprobantes()
         {
             try
@@ -682,14 +686,15 @@ namespace AspxMvc.GestionTributaria
                 var periodosVenta = ObtenerPeriodosFiscalesVentaActual();
                 HashSet<int> idsSelGuardados;
                 HashSet<string> mesesAbiertosGuardados;
-                ObtenerEstadoSeleccion41(targetId, out idsSelGuardados, out mesesAbiertosGuardados);
+                bool estadoMesesInicializado;
+                ObtenerEstadoSeleccion41(targetId, out idsSelGuardados, out mesesAbiertosGuardados, out estadoMesesInicializado);
                 _idsSeleccionadosRender41 = idsSelGuardados;
 
                 if (compsOperativos.Count > 0 || periodosVenta.Count > 0)
                 {
                     if (pnlSinComprobantes != null) pnlSinComprobantes.Visible = (compsOperativos.Count == 0 && compsRechazados.Count == 0);
                     var gruposMes = AgruparRetencionesOperativasPorMes(
-                        periodosVenta, compsOperativos, _resultadosPorMesCarga, mesesAbiertosGuardados, compsRechazados);
+                        periodosVenta, compsOperativos, _resultadosPorMesCarga, mesesAbiertosGuardados, compsRechazados, _periodosRecienAfectados41, estadoMesesInicializado, _evaluarContraccionPorCierre41);
 
                     if (litTotalElegiblesGlobal41 != null)
                         litTotalElegiblesGlobal41.Text = gruposMes.Sum(g => g.CantidadAprobables).ToString(CultureInfo.InvariantCulture);
@@ -700,6 +705,15 @@ namespace AspxMvc.GestionTributaria
                         rptComprobantesPorMes.DataSource = gruposMes;
                         rptComprobantesPorMes.DataBind();
                     }
+
+                    // Sincronizar meses abiertos con la decisión del servidor (contrae automáticamente meses 100% aprobados o rechazados)
+                    var abiertosActuales = gruposMes
+                        .Where(g => g.AbrirDetalle && !string.IsNullOrEmpty(g.ClavePeriodo))
+                        .Select(g => g.ClavePeriodo)
+                        .ToList();
+                    if (hdnMesesAbiertos41 != null)
+                        hdnMesesAbiertos41.Value = string.Join(",", abiertosActuales);
+                    Session["Arrastre41_MesesAbiertos_" + targetId] = new HashSet<string>(abiertosActuales, StringComparer.OrdinalIgnoreCase);
                 }
                 else
                 {
@@ -981,7 +995,10 @@ namespace AspxMvc.GestionTributaria
             List<ArrastreComprobanteDto> comprobantes,
             Dictionary<string, List<string>> resultadosPorMesCarga = null,
             HashSet<string> mesesAbiertosGuardados = null,
-            List<ArrastreComprobanteDto> comprobantesRechazados = null)
+            List<ArrastreComprobanteDto> comprobantesRechazados = null,
+            HashSet<string> periodosRecienAfectados = null,
+            bool estadoMesesInicializado = false,
+            bool contraerSiFinalizado = false)
         {
             var activos = (comprobantes ?? new List<ArrastreComprobanteDto>())
                 .Where(c => c != null && !string.Equals(c.EstadoAprobacion, EstadoAprobacionComprobante.Rechazado, StringComparison.OrdinalIgnoreCase))
@@ -1023,6 +1040,21 @@ namespace AspxMvc.GestionTributaria
                 }
 
                 bool abrirPorUsuario = mesesAbiertosGuardados != null && mesesAbiertosGuardados.Contains(b.ClavePeriodo);
+                bool recienAfectado = (periodosRecienAfectados != null && periodosRecienAfectados.Contains(b.ClavePeriodo))
+                    || (periodosRecienAfectados == null && tieneResultadoCarga);
+                bool tienePendientes = pendientesMes > 0;
+                bool todosAprobados = delMes.Count > 0 && pendientesMes == 0 && aprobadosMes == delMes.Count;
+                bool todosRechazados = delMes.Count == 0 && rechMes > 0;
+
+                bool abrirDetalle;
+                if (recienAfectado)
+                    abrirDetalle = true; // Se expande selectivamente el período que recibió nuevos comprobantes
+                else if (contraerSiFinalizado && (todosAprobados || todosRechazados))
+                    abrirDetalle = false; // Tras aprobar/rechazar, si quedó 100% aprobado o rechazado se contrae automáticamente
+                else if (!estadoMesesInicializado)
+                    abrirDetalle = tienePendientes && !(todosAprobados || todosRechazados); // Carga inicial: abre solo los que tienen pendientes
+                else
+                    abrirDetalle = abrirPorUsuario; // Postbacks/actualizaciones: cada período conserva exactamente su estado individual anterior
 
                 resultado.Add(new RetencionMensualGrupoItem
                 {
@@ -1037,7 +1069,7 @@ namespace AspxMvc.GestionTributaria
                     CantidadObservadosRechazados = obsRechMes,
                     TotalRetenido = delMes.Sum(x => x.ValorRetenidoTotal),
                     ResultadoCargaHtml = htmlCarga,
-                    AbrirDetalle = delMes.Count > 0 || tieneResultadoCarga || abrirPorUsuario,
+                    AbrirDetalle = abrirDetalle,
                     Comprobantes = delMes
                 });
             }
@@ -1068,10 +1100,11 @@ namespace AspxMvc.GestionTributaria
             return resultado;
         }
 
-        private void ObtenerEstadoSeleccion41(int ordenId, out HashSet<int> idsSel, out HashSet<string> mesesAbiertos)
+        private void ObtenerEstadoSeleccion41(int ordenId, out HashSet<int> idsSel, out HashSet<string> mesesAbiertos, out bool estadoMesesInicializado)
         {
             idsSel = new HashSet<int>();
             mesesAbiertos = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            estadoMesesInicializado = IsPostBack;
 
             if (hdnIdsSeleccionados41 != null && !string.IsNullOrWhiteSpace(hdnIdsSeleccionados41.Value))
             {
@@ -1086,19 +1119,27 @@ namespace AspxMvc.GestionTributaria
                 idsSel = new HashSet<int>(sessSel);
             }
 
-            if (hdnMesesAbiertos41 != null && !string.IsNullOrWhiteSpace(hdnMesesAbiertos41.Value))
+            if (IsPostBack && hdnMesesAbiertos41 != null)
             {
-                foreach (var m in hdnMesesAbiertos41.Value.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries))
+                foreach (var m in (hdnMesesAbiertos41.Value ?? string.Empty).Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries))
                 {
                     if (!string.IsNullOrWhiteSpace(m)) mesesAbiertos.Add(m.Trim());
                 }
+            }
+            else if (!IsPostBack && Session != null && Session["Arrastre41_MesesAbiertos_" + ordenId] is HashSet<string> sessMeses)
+            {
+                mesesAbiertos = new HashSet<string>(sessMeses, StringComparer.OrdinalIgnoreCase);
             }
 
             if (idsSel.Count == 0 && !IsPostBack)
             {
                 new ArrastreIvaRepository().ObtenerAvanceIncompletoRetenciones(ordenId, out HashSet<int> bdIds, out HashSet<string> bdMeses);
                 if (bdIds.Count > 0) idsSel = bdIds;
-                if (mesesAbiertos.Count == 0 && bdMeses.Count > 0) mesesAbiertos = bdMeses;
+                if (!estadoMesesInicializado && bdMeses.Count > 0)
+                {
+                    mesesAbiertos = bdMeses;
+                    estadoMesesInicializado = true;
+                }
             }
         }
 
@@ -1467,6 +1508,155 @@ namespace AspxMvc.GestionTributaria
             }
         }
 
+        protected void btnConsultarRetencionesSriIva_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                int targetId = TargetOrdenId;
+                if (targetId <= 0)
+                {
+                    MostrarEstadoConsultaSri("El trámite actual no cuenta con una Orden de Devolución asociada.", false);
+                    return;
+                }
+
+                int ventaId = VentaId > 0 ? VentaId : ArrastreIvaRepository.ObtenerVentaIdDeOrden(targetId);
+                int clienteId = 0;
+                string ruc = string.Empty;
+
+                using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+                {
+                    var venta = db.GTCLIENTESSERVICIOS.FirstOrDefault(v => v.sec == ventaId
+                        && (v.estadoEliminado == null || v.estadoEliminado != "SI"));
+                    if (venta != null && venta.idCliente.HasValue)
+                    {
+                        clienteId = venta.idCliente.Value;
+                        var cliente = db.CLIENTES.FirstOrDefault(c => c.codCliente == clienteId);
+                        if (cliente != null)
+                            ruc = (cliente.numeroIdentificacion ?? string.Empty).Trim();
+                    }
+                }
+
+                if (clienteId <= 0 || string.IsNullOrWhiteSpace(ruc))
+                {
+                    MostrarEstadoConsultaSri("No se encontró el contribuyente o RUC asociado a la orden.", false);
+                    return;
+                }
+
+                var periodos = ObtenerPeriodosVigentesParaSri(targetId);
+                if (periodos.Count == 0)
+                {
+                    MostrarEstadoConsultaSri("No existen períodos fiscales vigentes configurados para consultar en el SRI.", false);
+                    return;
+                }
+
+                ArrastreIvaSriService.IniciarConsultaSri(
+                    targetId,
+                    ventaId,
+                    clienteId,
+                    ruc,
+                    ObtenerUsuarioActualId(),
+                    periodos);
+
+                SincronizarEstadoConsultaSriIva();
+            }
+            catch (Exception ex)
+            {
+                MostrarEstadoConsultaSri("No se pudo iniciar la consulta al SRI: " + ex.Message, false);
+            }
+        }
+
+        protected void tmrConsultaSriIva_Tick(object sender, EventArgs e)
+        {
+            bool sigueEnCurso = SincronizarEstadoConsultaSriIva();
+            if (!sigueEnCurso)
+            {
+                int targetId = TargetOrdenId;
+                var estado = ArrastreIvaSriService.ObtenerEstadoConsulta(targetId);
+                if (estado != null && estado.RequiereRecarga)
+                {
+                    ArrastreIvaSriService.LimpiarBanderaRecarga(targetId);
+                    _periodosRecienAfectados41 = new HashSet<string>(
+                        estado.PeriodosAfectados ?? new List<string>(),
+                        StringComparer.OrdinalIgnoreCase);
+                    CargarComprobantes();
+                }
+            }
+        }
+
+        private bool SincronizarEstadoConsultaSriIva()
+        {
+            int targetId = TargetOrdenId;
+            if (targetId <= 0)
+            {
+                if (tmrConsultaSriIva != null) tmrConsultaSriIva.Enabled = false;
+                return false;
+            }
+
+            var estado = ArrastreIvaSriService.ObtenerEstadoConsulta(targetId);
+            if (estado == null)
+            {
+                if (tmrConsultaSriIva != null) tmrConsultaSriIva.Enabled = false;
+                if (pnlEstadoConsultaSriIva != null) pnlEstadoConsultaSriIva.Visible = false;
+                return false;
+            }
+
+            if (tmrConsultaSriIva != null) tmrConsultaSriIva.Enabled = estado.EnCurso;
+            if (btnConsultarRetencionesSriIva != null) btnConsultarRetencionesSriIva.Enabled = !estado.EnCurso;
+
+            if (estado.EnCurso)
+            {
+                MostrarEstadoConsultaSri(estado.Mensaje + " (consultando en segundo plano…)", true);
+                return true;
+            }
+
+            if (estado.RequiereRecarga)
+            {
+                ArrastreIvaSriService.LimpiarBanderaRecarga(targetId);
+                _periodosRecienAfectados41 = new HashSet<string>(
+                    estado.PeriodosAfectados ?? new List<string>(),
+                    StringComparer.OrdinalIgnoreCase);
+                CargarComprobantes();
+            }
+
+            MostrarEstadoConsultaSri(estado.Mensaje, estado.Exitoso);
+            return false;
+        }
+
+        private void MostrarEstadoConsultaSri(string mensaje, bool esPositivo)
+        {
+            if (pnlEstadoConsultaSriIva != null)
+            {
+                pnlEstadoConsultaSriIva.Visible = !string.IsNullOrWhiteSpace(mensaje);
+                pnlEstadoConsultaSriIva.Style["border-color"] = esPositivo ? "#bae6fd" : "#fecdd3";
+                pnlEstadoConsultaSriIva.Style["background"] = esPositivo ? "#ffffff" : "#fff1f2";
+                pnlEstadoConsultaSriIva.Style["color"] = esPositivo ? "#0c4a6e" : "#be123c";
+            }
+            if (litEstadoConsultaSriIva != null)
+            {
+                litEstadoConsultaSriIva.Text = Server.HtmlEncode(mensaje ?? string.Empty);
+            }
+        }
+
+        private List<Tuple<int, int>> ObtenerPeriodosVigentesParaSri(int ordenId)
+        {
+            var periodosVigentes = new ArrastreIvaRepository().ObtenerPeriodos(ordenId) ?? new List<ArrastrePeriodoDto>();
+            if (periodosVigentes.Count > 0)
+            {
+                return periodosVigentes
+                    .Where(p => p.Anio > 0 && p.Mes >= 1 && p.Mes <= 12)
+                    .Select(p => Tuple.Create(p.Anio, p.Mes))
+                    .Distinct()
+                    .ToList();
+            }
+
+            var periodosVenta = ObtenerPeriodosFiscalesVentaActual() ?? new List<PeriodoCargaMensualItem>();
+            return periodosVenta
+                .Where(p => p != null && p.Anio > 0 && p.Mes >= 1 && p.Mes <= 12)
+                .Select(p => Tuple.Create(p.Anio, p.Mes))
+                .Distinct()
+                .ToList();
+        }
+
         protected void btnCargarXml_Click(object sender, EventArgs e)
         {
             if (fuXmlRetenciones == null || !fuXmlRetenciones.HasFiles)
@@ -1522,6 +1712,12 @@ namespace AspxMvc.GestionTributaria
                     ? Color.FromArgb(22, 101, 52)
                     : (resultado.DuplicadosDetectados > 0 ? Color.FromArgb(180, 83, 9) : Color.FromArgb(185, 28, 28));
 
+                _periodosRecienAfectados41 = new HashSet<string>(
+                    resultado.Detalles
+                        .Where(d => d.ComprobantesPersistidos > 0 && d.Anio > 0 && d.Mes >= 1 && d.Mes <= 12)
+                        .Select(d => string.Format(CultureInfo.InvariantCulture, "{0:0000}-{1:00}", d.Anio, d.Mes)),
+                    StringComparer.OrdinalIgnoreCase);
+
                 CargarComprobantes();
             }
             catch (Exception ex)
@@ -1555,6 +1751,7 @@ namespace AspxMvc.GestionTributaria
                 int escaneados = 0;
                 int errores = 0;
                 var erroresDetalle = new List<string>();
+                var periodosPdf = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
                 foreach (var file in fuPdfRetenciones.PostedFiles)
                 {
@@ -1599,6 +1796,8 @@ namespace AspxMvc.GestionTributaria
 
                                 repo.IncorporarComprobante(targetId, comp, usuarioId);
                                 cargados++;
+                                if (comp.PeriodoFiscalAnio > 0 && comp.PeriodoFiscalMes >= 1 && comp.PeriodoFiscalMes <= 12)
+                                    periodosPdf.Add(string.Format(CultureInfo.InvariantCulture, "{0:0000}-{1:00}", comp.PeriodoFiscalAnio, comp.PeriodoFiscalMes));
                             }
                         }
                         else
@@ -1628,6 +1827,7 @@ namespace AspxMvc.GestionTributaria
                     ? Color.FromArgb(22, 101, 52)
                     : Color.FromArgb(185, 28, 28);
 
+                _periodosRecienAfectados41 = periodosPdf;
                 CargarComprobantes();
             }
             catch (Exception ex)
@@ -1722,6 +1922,13 @@ namespace AspxMvc.GestionTributaria
                     ? Color.FromArgb(22, 101, 52)
                     : Color.FromArgb(185, 28, 28);
 
+                _periodosRecienAfectados41 = incorporados > 0
+                    ? new HashSet<string>(
+                        (comprobantesSri ?? new List<ArrastreComprobanteDto>())
+                            .Where(c => c != null && c.PeriodoFiscalAnio > 0 && c.PeriodoFiscalMes >= 1 && c.PeriodoFiscalMes <= 12)
+                            .Select(c => string.Format(CultureInfo.InvariantCulture, "{0:0000}-{1:00}", c.PeriodoFiscalAnio, c.PeriodoFiscalMes)),
+                        StringComparer.OrdinalIgnoreCase)
+                    : new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 CargarComprobantes();
                 ActualizarEstadoEtapas(targetId, AplicaCriterioContable);
             }
@@ -1859,6 +2066,10 @@ namespace AspxMvc.GestionTributaria
                 txtManBase.Text = "";
                 txtManValor.Text = "";
 
+                _periodosRecienAfectados41 = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+                {
+                    string.Format(CultureInfo.InvariantCulture, "{0:0000}-{1:00}", comp.PeriodoFiscalAnio, comp.PeriodoFiscalMes)
+                };
                 CargarComprobantes();
             }
             catch (Exception ex)
@@ -2050,6 +2261,7 @@ namespace AspxMvc.GestionTributaria
                 Session["Arrastre41_Seleccion_" + targetId] = new HashSet<int>();
 
                 MostrarMensajeRevisionComprobantes(msg, color, false);
+                _evaluarContraccionPorCierre41 = true;
                 CargarComprobantes();
                 ActualizarEstadoEtapas(targetId, AplicaCriterioContable);
             }
@@ -2160,6 +2372,7 @@ namespace AspxMvc.GestionTributaria
                     MostrarMensajeRevisionComprobantes(msgFail, Color.FromArgb(185, 28, 28), true);
                 }
 
+                _evaluarContraccionPorCierre41 = true;
                 CargarComprobantes();
                 ActualizarEstadoEtapas(TargetOrdenId, AplicaCriterioContable);
             }
@@ -2210,6 +2423,7 @@ namespace AspxMvc.GestionTributaria
                     lblMensajeRevisionTabla.ForeColor = Color.FromArgb(22, 101, 52);
                 }
                 MostrarExito(msgAccion);
+                _evaluarContraccionPorCierre41 = (e.CommandName == "Aprobar" || e.CommandName == "Rechazar");
                 CargarComprobantes();
                 ActualizarEstadoEtapas(TargetOrdenId, AplicaCriterioContable);
             }

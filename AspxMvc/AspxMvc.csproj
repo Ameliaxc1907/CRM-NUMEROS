@@ -2030,6 +2030,7 @@
     <Compile Include="GestionTributaria\ArrastreIvaExtractorService.cs" />
     <Compile Include="GestionTributaria\ArrastreIvaPdfExtractorService.cs" />
     <Compile Include="GestionTributaria\ArrastreIvaRepository.cs" />
+    <Compile Include="GestionTributaria\ArrastreIvaSriService.cs" />
     <Compile Include="GestionTributaria\ArrastreIvaConsolidacionService.cs" />
     <Compile Include="GestionTributaria\ArrastreIvaExportService.cs" />
     <Compile Include="GestionTributaria\Cliente360ReportePdfService.cs" />
