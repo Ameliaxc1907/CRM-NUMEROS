@@ -308,7 +308,7 @@ namespace AspxMvc.GestionTributaria
                     idRep,
                     actContrib,
                     actEcon,
-                    ResolverCorreoValido(correoPri, correoOfi),
+                    ResolverCorreoCliente(cn, clienteId, correoPri, correoOfi),
                     forzarReconsultaSri,
                     proveedorSriOverride,
                     out sriDto,
@@ -581,7 +581,7 @@ namespace AspxMvc.GestionTributaria
                     idRep,
                     actContrib,
                     actEcon,
-                    ResolverCorreoValido(correoPri, correoOfi),
+                    ResolverCorreoCliente(cn, clienteId, correoPri, correoOfi),
                     forzarReconsulta,
                     proveedorSriOverride,
                     out sriDto,
@@ -1467,7 +1467,36 @@ namespace AspxMvc.GestionTributaria
             return ResolverCorreoValido(correosCrm);
         }
 
-        private static string ResolverCorreoValido(params string[] candidatos)
+        internal static string ResolverCorreoCliente(SqlConnection cn, int clienteId, string correoPrincipal, string correoOficina)
+        {
+            string correo = ResolverCorreoValido(correoPrincipal, correoOficina);
+            if (correo.Length > 0)
+                return correo;
+
+            using (var cmd = new SqlCommand(@"
+                SELECT E.descripcion
+                FROM dbo.GTEMAILPARAM E
+                LEFT JOIN dbo.GTCONTACTOS C ON C.sec=E.idContacto AND C.idCliente=@cliente AND C.estado=1
+                WHERE E.estado=1
+                  AND ((ISNULL(E.idContacto,0)=0 AND E.idCliente=@cliente)
+                    OR (C.sec IS NOT NULL AND (ISNULL(E.idCliente,0)=0 OR E.idCliente=@cliente)))
+                ORDER BY CASE WHEN C.sec IS NULL THEN 0 ELSE 1 END, E.sec DESC;", cn))
+            {
+                cmd.Parameters.Add("@cliente", SqlDbType.Int).Value = clienteId;
+                using (var rd = cmd.ExecuteReader())
+                {
+                    while (rd.Read())
+                    {
+                        correo = ResolverCorreoValido(Convert.ToString(rd[0]));
+                        if (correo.Length > 0)
+                            return correo;
+                    }
+                }
+            }
+            return string.Empty;
+        }
+
+        internal static string ResolverCorreoValido(params string[] candidatos)
         {
             if (candidatos == null) return string.Empty;
             foreach (string raw in candidatos)
@@ -1478,6 +1507,8 @@ namespace AspxMvc.GestionTributaria
                 {
                     string c = parte.Trim();
                     if (EsEmailValido(c)) return c;
+                    foreach (string separado in c.Split((char[])null, StringSplitOptions.RemoveEmptyEntries))
+                        if (EsEmailValido(separado)) return separado;
                 }
             }
             return string.Empty;

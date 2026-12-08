@@ -366,6 +366,7 @@ namespace AspxMvc.Clases
             string sql = @"UPDATE D SET Activo=CASE WHEN G.Aceptacion='ACEPTADA'
                     AND D.SaldoPendiente>0
                     AND ((G.Etapa IN ('EN_COBRANZA','ORDENES_ACEPTADAS','EN_SEGUIMIENTO') AND O.Estado IN ('PREANALISIS','PROCESAR'))
+                        OR (G.Etapa='ACEPTADA' AND G.Departamento='ANALISIS' AND O.Estado='PROCESAR' AND V.idServicio IN (66,67,68,69))
                         OR (G.Etapa='FINALIZADA' AND O.Estado='FINALIZADO'))
                     AND ISNULL(V.estado,'') NOT IN ('ELIMINADO','COTIZACION') AND ISNULL(V.estadoEliminado,'NO')<>'SI'
                     AND (LTRIM(RTRIM(ISNULL(V.condicionesPago,'')))<>'3'

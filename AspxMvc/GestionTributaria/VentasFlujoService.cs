@@ -74,20 +74,20 @@ namespace AspxMvc
 
             if (EsCondicionSinAnticipo(venta))
             {
-                string estadoAnterior = venta.estado;
                 venta.anticipo = 0m;
                 venta.estado = "COORDINADORC";
                 venta.estadoAprobado = EstadoIncompleta;
                 venta.aprobacion = "PENDIENTE COORDINADOR COMERCIAL";
-                GestionTributaria.OrdenesDevolucionesService.CrearOrdenDesdeVentaRegistrada(
-                    conexion, transaccion, venta.sec, idEmisor, estadoFinalDevolucion, valorSaldoFavorEstimado, ordenOrigenId);
-                GestionTributaria.VentaHistorialService.Registrar(venta.sec, idEmisor, estadoAnterior, "COORDINADORC",
-                    "Sin anticipo: requiere aprobación coordinador comercial", "COMERCIAL");
-                return;
             }
 
             GestionTributaria.OrdenesDevolucionesService.CrearOrdenDesdeVentaRegistrada(
                 conexion, transaccion, venta.sec, idEmisor, estadoFinalDevolucion, valorSaldoFavorEstimado, ordenOrigenId);
+        }
+
+        internal static void RegistrarHistorialSinAnticipo(int ventaId, int usuarioId, string estadoAnterior)
+        {
+            GestionTributaria.VentaHistorialService.Registrar(ventaId, usuarioId, estadoAnterior, "COORDINADORC",
+                "Sin anticipo: requiere aprobación coordinador comercial", "COMERCIAL");
         }
 
         internal static void PrepararVentaNueva(int idVenta, int idEmisor, string estadoOrdenDevolucion,
@@ -117,8 +117,7 @@ namespace AspxMvc
                         "Venta sin anticipo pendiente de aprobaciÃ³n, cliente: " + cliente,
                         "VENTAS", null, null);
                     db.SaveChanges();
-                    GestionTributaria.VentaHistorialService.Registrar(idVenta, idEmisor, estadoAnterior, "COORDINADORC",
-                        "Sin anticipo: requiere aprobación coordinador comercial", "COMERCIAL");
+                    RegistrarHistorialSinAnticipo(idVenta, idEmisor, estadoAnterior);
                     if (esDevolucion)
                         GestionTributaria.OrdenesDevolucionesService.CrearOrdenDesdeVentaRegistrada(
                             idVenta, idEmisor, estadoFinalDevolucion, valorSaldoFavorEstimado, ordenOrigenId);

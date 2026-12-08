@@ -159,13 +159,9 @@ namespace AspxMvc.GestionTributaria
             if (e.Row.RowType != DataControlRowType.DataRow)
                 return;
             DataRowView fila = (DataRowView)e.Row.DataItem;
-            DropDownList estado = (DropDownList)e.Row.FindControl("ddlEstadoFila");
-            if (estado != null)
-            {
-                string estadoFila = Convert.ToString(fila["Estado"]);
-                if (estado.Items.FindByValue(estadoFila) != null)
-                    estado.SelectedValue = estadoFila;
-            }
+            string estadoFila = Convert.ToString(fila["Estado"]);
+            bool esPreanalisis = estadoFila == OrdenesDevolucionesService.EstadoPreanalisis;
+            bool esProcesar = estadoFila == OrdenesDevolucionesService.EstadoProcesar;
 
             DropDownList analista = (DropDownList)e.Row.FindControl("ddlAnalista");
             if (analista != null)
@@ -192,20 +188,17 @@ namespace AspxMvc.GestionTributaria
             bool activa = estadoProc == 2 || estadoProc == 6;
             bool sinGestion = string.IsNullOrWhiteSpace(Convert.ToString(fila["EtapaGestion"]));
             int? responsable = fila["asignacionUsuario"] == DBNull.Value ? (int?)null : Convert.ToInt32(fila["asignacionUsuario"]);
-            bool puedeGestionar = activa && (Convert.ToString(fila["Estado"]) == "PREANALISIS" || Convert.ToString(fila["Estado"]) == "PROCESAR")
+            bool puedeGestionar = activa && (esPreanalisis || esProcesar)
                 && OrdenesDevolucionesGestionService.PuedeGestionarAnalisis(perfilActual, UsuarioActual, responsable);
 
+            DropDownList estado = (DropDownList)e.Row.FindControl("ddlEstadoFila");
             if (estado != null)
             {
-                estado.Enabled = puedeGestionar && sinGestion;
-                bool gestionDisp = false;
-                if (fila["GestionDisponible"] != DBNull.Value)
-                    bool.TryParse(Convert.ToString(fila["GestionDisponible"]), out gestionDisp);
-                if (gestionDisp && Convert.ToString(fila["Estado"]) != "FINALIZADO")
+                estado.Enabled = esPreanalisis && puedeGestionar && sinGestion;
+                if (!estado.Enabled)
                 {
-                    var itemFinalizado = estado.Items.FindByValue("FINALIZADO");
-                    if (itemFinalizado != null)
-                        estado.Items.Remove(itemFinalizado);
+                    estado.Items.Clear();
+                    estado.Items.Add(estadoFila);
                 }
             }
 
@@ -218,20 +211,20 @@ namespace AspxMvc.GestionTributaria
 
             LinkButton btnGestionar = (LinkButton)e.Row.FindControl("btnGestionarOrden");
             if (btnGestionar != null)
-                btnGestionar.Visible = puedeGestionar && sinGestion && Convert.ToString(fila["Estado"]) == "PREANALISIS";
+                btnGestionar.Visible = puedeGestionar && sinGestion && esPreanalisis;
 
             Panel pnlGestion = (Panel)e.Row.FindControl("pnlGestionProcesar");
             int servicioId = Convert.ToInt32(fila["ServicioId"]);
             bool esArrastre = ArrastreIvaRepository.EsServicioAutorizado(servicioId);
             if (pnlGestion != null)
-                pnlGestion.Visible = puedeGestionar && sinGestion && Convert.ToString(fila["Estado"]) == "PROCESAR" && !esArrastre;
+                pnlGestion.Visible = puedeGestionar && sinGestion && esProcesar && !esArrastre;
             HyperLink flujo = (HyperLink)e.Row.FindControl("lnkFlujoArrastre");
             if (flujo != null)
             {
                 string etapa = Convert.ToString(fila["EtapaGestion"]);
                 bool analisisRentaPendiente = OrdenesDevolucionesService.EsReclamoRentaId(servicioId)
                     && etapa == "ACEPTADA";
-                flujo.Visible = puedeGestionar && Convert.ToString(fila["Estado"]) == "PROCESAR"
+                flujo.Visible = puedeGestionar && esProcesar
                     && (analisisRentaPendiente || (esArrastre && (sinGestion || etapa == "ACEPTADA")));
                 flujo.NavigateUrl = "~/GestionTributaria/PrincipalFlujo.aspx?servicio=" + Convert.ToInt32(fila["VentaId"]);
             }
@@ -242,10 +235,12 @@ namespace AspxMvc.GestionTributaria
             try
             {
                 DropDownList lista = (DropDownList)sender;
+                if (lista.SelectedValue != OrdenesDevolucionesService.EstadoCancelar)
+                    return;
                 GridViewRow fila = (GridViewRow)lista.NamingContainer;
                 int ordenId = Convert.ToInt32(gvOrdenes.DataKeys[fila.RowIndex].Values["OrdenId"]);
-                OrdenesDevolucionesService.ActualizarEstado(ordenId, lista.SelectedValue, UsuarioActual);
-                MostrarMensaje("Estado actualizado correctamente.", true);
+                OrdenesDevolucionesService.CancelarPreanalisis(ordenId, UsuarioActual);
+                MostrarMensaje("Orden cancelada. Ya no aparece entre las órdenes activas.", true);
             }
             catch (Exception ex)
             {
