@@ -845,6 +845,7 @@ namespace AspxMvc
             List<KeyValuePair<VentaServicioPendiente, Datos.GTCLIENTESSERVICIOS>> guardados =
                 new List<KeyValuePair<VentaServicioPendiente, Datos.GTCLIENTESSERVICIOS>>();
             var renovacionesGrupo1PorItem = new Dictionary<VentaServicioPendiente, int>();
+            Dictionary<int, string> estadosIniciales;
 
             try
             {
@@ -959,9 +960,7 @@ namespace AspxMvc
 
                     contexto.SaveChanges();
 
-                    foreach (var guardado in guardados)
-                        GestionTributaria.VentaHistorialService.Registrar(guardado.Value.sec, idUsuario, null, guardado.Value.estado,
-                            "Venta registrada por Comercial", "COMERCIAL");
+                    estadosIniciales = guardados.ToDictionary(guardado => guardado.Value.sec, guardado => guardado.Value.estado);
 
                     foreach (var guardado in guardados.Where(g => g.Key.ObligadoContabilidadIva.HasValue))
                         GestionTributaria.ArrastreIvaRepository.GuardarObligacionContable(
@@ -1119,6 +1118,13 @@ namespace AspxMvc
             {
                 VentaServicioPendiente item = guardado.Key;
                 int idRegistro = guardado.Value.sec;
+
+                // El historial usa otra conexión y su clave foránea requiere que la venta esté confirmada.
+                string estadoInicial = estadosIniciales[idRegistro];
+                GestionTributaria.VentaHistorialService.Registrar(idRegistro, idUsuario, null, estadoInicial,
+                    "Venta registrada por Comercial", "COMERCIAL");
+                if (guardado.Value.estado == "COORDINADORC" && estadoInicial != guardado.Value.estado)
+                    VentasFlujoService.RegistrarHistorialSinAnticipo(idRegistro, idUsuario, estadoInicial);
 
                 try
                 {

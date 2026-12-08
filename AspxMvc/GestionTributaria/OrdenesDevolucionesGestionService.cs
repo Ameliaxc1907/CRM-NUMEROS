@@ -26,7 +26,7 @@ namespace AspxMvc.GestionTributaria
                             AND (V.idServicio IN (66,67) OR (V.idServicio IN (68,69)
                                 AND G.Aceptacion='ACEPTADA'))))))";
         internal const string ServicioDevolucionLiquidacionSql = "(S.idServicio IN (68,69,97,98) OR UPPER(S.descripcion) LIKE '%RENTA%')";
-        // V es la venta. 60 y 61 Grupo 2 (nuevos) cobran al aceptar propuesta; 61 Grupo 1 (antiguos) y 66-69 sin negociación cobran tras acreditación.
+        // V es la venta. Los reclamos con anticipo confirmado mantienen el cobro directo del saldo al avanzar desde Cobranza.
         internal const string CobroDevolucionHabilitadoSql = @"(V.idServicio NOT IN (60,61,66,67,68,69)
             OR (V.idServicio=60
                 AND (EXISTS(SELECT 1 FROM dbo.GTORDENESDEVOLUCIONES O0
@@ -47,6 +47,17 @@ namespace AspxMvc.GestionTributaria
                 AND EXISTS(SELECT 1 FROM dbo.GTORDENESDEVOLUCIONES OA
                     JOIN dbo.GTOrdenDevolucionGestion GA ON GA.OrdenId=OA.Id
                     WHERE OA.VentaId=V.sec AND GA.Departamento='COBRANZA' AND GA.Etapa='EN_COBRANZA' AND GA.Aceptacion='ACEPTADA'))
+            OR (V.idServicio IN (66,67,68,69) AND LTRIM(RTRIM(V.condicionesPago))='2'
+                AND ISNULL(V.NegociacionConNumeros,0)=0
+                AND EXISTS(SELECT 1 FROM dbo.GTORDENESDEVOLUCIONES OP
+                    JOIN dbo.GTOrdenDevolucionGestion GP ON GP.OrdenId=OP.Id
+                    WHERE OP.VentaId=V.sec AND OP.Estado='PROCESAR' AND GP.Aceptacion='ACEPTADA'
+                        AND ((GP.Etapa='ACEPTADA' AND GP.Departamento='ANALISIS')
+                            OR GP.Etapa IN ('ORDENES_ACEPTADAS','EN_SEGUIMIENTO')))
+                AND EXISTS(SELECT 1 FROM dbo.CobranzaDocumento DP
+                    JOIN dbo.CobranzaPago PP ON PP.IdDocumentoCartera=DP.IdDocumentoCartera AND PP.IdCliente=DP.IdCliente
+                    WHERE DP.OrigenDocumento='GTCLIENTESSERVICIOS' AND DP.IdOrigen=V.sec AND DP.IdCliente=V.idCliente
+                        AND PP.MontoPagado>0 AND PP.Estado NOT IN ('ANULADO','ELIMINADO')))
             OR (((V.idServicio=61 AND EXISTS(SELECT 1 FROM dbo.GTCLIENTEGRUPOTERCERAEDAD C1 WHERE C1.ClienteId=V.idCliente AND C1.Grupo=1))
                     OR (V.idServicio IN (66,67,68,69) AND ISNULL(V.NegociacionConNumeros,0)=0))
                 AND EXISTS(SELECT 1 FROM dbo.AnalisisOportunidadTramite A

@@ -163,9 +163,52 @@ public static class OrdenesCarteraChecks
         }
         Console.WriteLine("Ambas rutas crean la orden con triggers activos y conservan el bloqueo de duplicados.");
     }
+    static void AnticipoReclamoConSaldo()
+    {
+        var cartera = new CobranzaDataAccess();
+        int id = Seed(67, "EN_COBRANZA");
+        Sql("UPDATE dbo.GTCLIENTESSERVICIOS SET anticipo=0,estadoProceso=11 WHERE sec=" + id
+            + "; UPDATE dbo.GTOrdenDevolucionGestion SET Departamento='COBRANZA' WHERE OrdenId=" + id
+            + "; UPDATE dbo.GTORDENESDEVOLUCIONES SET Estado='PREANALISIS' WHERE Id=" + id
+            + "; UPDATE dbo.GTSEGUIMIENTOTRAMITES SET fechaAcreditacionFinal=NULL WHERE idOportunidad=" + id);
+        Sync(cartera); Balance(id,100,true);
+
+        Sql("INSERT dbo.CobranzaPago SELECT IdDocumentoCartera,IdCliente,30,'REGISTRADO' FROM dbo.CobranzaDocumento WHERE IdOrigen=" + id
+            + "; UPDATE dbo.GTCLIENTESSERVICIOS SET estadoProceso=6 WHERE sec=" + id
+            + "; UPDATE dbo.GTORDENESDEVOLUCIONES SET Estado='PROCESAR' WHERE Id=" + id
+            + "; UPDATE dbo.GTOrdenDevolucionGestion SET Etapa='ACEPTADA',Departamento='ANALISIS' WHERE OrdenId=" + id);
+        Sync(cartera); Balance(id,70,true);
+        var pendientes = cartera.ObtenerDocumentosPendientesPago(id);
+        Check(pendientes.Rows.Count == 1 && Convert.ToDecimal(pendientes.Rows[0]["SaldoPendiente"]) == 70,
+            "Cobranza puede elegir el saldo después de asignar el anticipo");
+
+        var liquidacion = service.Assembly.GetType("AspxMvc.GestionTributaria.DevolucionLiquidacionService",true);
+        using (var cn = new SqlConnection(connection))
+        {
+            cn.Open();
+            using (var tx = cn.BeginTransaction())
+                Invoke(liquidacion,null,"ExigirVentaSinRetencion",cn,tx,id);
+        }
+        foreach (string etapa in new[] {"ORDENES_ACEPTADAS","EN_SEGUIMIENTO"})
+        {
+            Sql("UPDATE dbo.GTOrdenDevolucionGestion SET Etapa='" + etapa + "' WHERE OrdenId=" + id);
+            Sync(cartera); Balance(id,70,true);
+        }
+
+        Sql("UPDATE dbo.GTCLIENTESSERVICIOS SET NegociacionConNumeros=1 WHERE sec=" + id);
+        Sync(cartera); Balance(id,70,false);
+        Sql("UPDATE dbo.GTCLIENTESSERVICIOS SET NegociacionConNumeros=0 WHERE sec=" + id
+            + "; UPDATE dbo.CobranzaPago SET Estado='ANULADO' WHERE IdCliente=" + id);
+        Sync(cartera); Balance(id,100,false);
+        Sql("UPDATE dbo.CobranzaPago SET Estado='REGISTRADO' WHERE IdCliente=" + id
+            + "; INSERT dbo.CobranzaPago SELECT IdDocumentoCartera,IdCliente,70,'REGISTRADO' FROM dbo.CobranzaDocumento WHERE IdOrigen=" + id);
+        Sync(cartera); Balance(id,0,false);
+        Console.WriteLine("Reclamo de IVA con anticipo: disponibilidad, saldo y validación de cobro correctos.");
+    }
     static void Cases()
     {
         var cartera = new CobranzaDataAccess();
+        int primerId = nextId + 1;
         foreach (int servicio in new[] {60,61,66,67,68,69})
             foreach (string etapa in new[] {"EN_COBRANZA","ORDENES_ACEPTADAS","EN_SEGUIMIENTO"})
                 foreach (string condicion in new[] {"1","2","3"})
@@ -174,7 +217,7 @@ public static class OrdenesCarteraChecks
                     if (servicio == 61) Sql("INSERT dbo.GTPAGOSERVICIOS VALUES(" + id + ",50,'REGISTRADO')");
                 }
         Sync(cartera);
-        for (int id = 1; id <= nextId; id++) Balance(id, 50, true);
+        for (int id = primerId; id <= nextId; id++) Balance(id, 50, true);
 
         int anterior = Seed(60, "EN_SEGUIMIENTO", "2", false);
         Sync(cartera); Sync(cartera);
@@ -423,7 +466,7 @@ public static class OrdenesCarteraChecks
         bool creada = false;
         try {
             Sql("CREATE DATABASE [" + database + "]",builder.ConnectionString); creada=true;
-            Schema(args[0]); Cases(); RutasIniciales(); PermisosIniciales(); PeriodosFiscales(); ReceptoresServicioCliente(); CreacionConTrigger(args[0]); Console.WriteLine(checks + " comprobaciones SQL correctas; base aislada de LocalDB."); return 0;
+            Schema(args[0]); AnticipoReclamoConSaldo(); Cases(); RutasIniciales(); PermisosIniciales(); PeriodosFiscales(); ReceptoresServicioCliente(); CreacionConTrigger(args[0]); Console.WriteLine(checks + " comprobaciones SQL correctas; base aislada de LocalDB."); return 0;
         }
         catch (Exception ex) { Console.Error.WriteLine(ex); return 1; }
         finally {

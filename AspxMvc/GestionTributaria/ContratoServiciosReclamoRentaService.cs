@@ -231,7 +231,7 @@ namespace AspxMvc.GestionTributaria
                     idRep,
                     actContrib,
                     actEcon,
-                    ResolverCorreoCliente(cn, clienteId, servicioId, correoPri, correoOfi),
+                    ContratoServiciosRetencionIvaService.ResolverCorreoCliente(cn, clienteId, correoPri, correoOfi),
                     forzarReconsultaSri,
                     proveedorSriOverride,
                     out sriDto,
@@ -487,7 +487,7 @@ namespace AspxMvc.GestionTributaria
                     idRep,
                     actContrib,
                     actEcon,
-                    ResolverCorreoCliente(cn, clienteId, servicioId, correoPri, correoOfi),
+                    ContratoServiciosRetencionIvaService.ResolverCorreoCliente(cn, clienteId, correoPri, correoOfi),
                     forzarReconsulta,
                     proveedorSriOverride,
                     out sriDto,
@@ -1392,7 +1392,7 @@ namespace AspxMvc.GestionTributaria
                 {
                     object mailInst = cmdInst.ExecuteScalar();
                     if (mailInst != null && mailInst != DBNull.Value)
-                        correoAsesor = ResolverCorreoValido(Convert.ToString(mailInst));
+                        correoAsesor = ContratoServiciosRetencionIvaService.ResolverCorreoValido(Convert.ToString(mailInst));
                 }
                 if (string.IsNullOrWhiteSpace(correoAsesor))
                     correoAsesor = "servicioalcliente@numerosasesores.com";
@@ -1407,49 +1407,7 @@ namespace AspxMvc.GestionTributaria
             if (norm.Contains("SILVANA") && norm.Contains("MORALES"))
                 return "smorales@numerosasesores.com";
 
-            return ResolverCorreoValido(correosCrm);
-        }
-
-        private static string ResolverCorreoCliente(SqlConnection cn, int clienteId, int servicioId, string correoPrincipal, string correoOficina)
-        {
-            string correo = ResolverCorreoValido(correoPrincipal, correoOficina);
-            if (correo.Length > 0 || servicioId != OrdenesDevolucionesService.ServicioReclamoRentaNaturalesId)
-                return correo;
-
-            using (var cmd = new SqlCommand(@"
-                SELECT descripcion
-                FROM dbo.GTEMAILPARAM
-                WHERE idCliente=@cliente AND estado=1 AND area='natural'
-                ORDER BY sec DESC;", cn))
-            {
-                cmd.Parameters.Add("@cliente", SqlDbType.Int).Value = clienteId;
-                using (var rd = cmd.ExecuteReader())
-                {
-                    while (rd.Read())
-                    {
-                        correo = ResolverCorreoValido(Convert.ToString(rd[0]));
-                        if (correo.Length > 0)
-                            return correo;
-                    }
-                }
-            }
-            return string.Empty;
-        }
-
-        private static string ResolverCorreoValido(params string[] candidatos)
-        {
-            if (candidatos == null) return string.Empty;
-            foreach (string raw in candidatos)
-            {
-                string limpio = (raw ?? string.Empty).Trim();
-                if (string.IsNullOrWhiteSpace(limpio)) continue;
-                foreach (string parte in limpio.Split(new[] { ';', ',', ' ' }, StringSplitOptions.RemoveEmptyEntries))
-                {
-                    string c = parte.Trim();
-                    if (ContratoServiciosRetencionIvaService.EsEmailValido(c)) return c;
-                }
-            }
-            return string.Empty;
+            return ContratoServiciosRetencionIvaService.ResolverCorreoValido(correosCrm);
         }
 
         private static decimal ObtenerMontoAnticipoPersistido(SqlConnection cn, int ventaId, int clienteId, decimal anticipoColumnaVenta)

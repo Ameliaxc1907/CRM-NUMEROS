@@ -369,3 +369,5 @@ AspxMvc/App_Data/CrmWorkerFinalizacion.json
 
 # Configuracion con credenciales (no versionar)
 /AspxMvc/Web.config
+/AspxMvc/archivosCobranza/comprobantes/202612
+/AspxMvc/DocumentosCRM/Firmas

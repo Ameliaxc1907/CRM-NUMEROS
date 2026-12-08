@@ -13,7 +13,6 @@ namespace AspxMvc.GestionTributaria
         internal const string EstadoPreanalisis = "PREANALISIS";
         internal const string EstadoProcesar = "PROCESAR";
         internal const string EstadoCancelar = "CANCELAR";
-        internal const string EstadoFinalizado = "FINALIZADO";
         internal const int ServicioIvaDiscapacitadosId = 60;
         internal const int ServicioIvaTerceraEdadId = 61;
 
@@ -1289,21 +1288,26 @@ END",
                 filtro += " AND G.OrdenId IS NULL AND (V.idServicio NOT IN (66,67) OR O.Estado='PREANALISIS')";
             return Consultar(@"
 SELECT O.Id AS OrdenId,V.sec AS VentaId,V.idServicio AS ServicioId,V.proceso AS Proceso,V.NumCotizacion,
-       ISNULL(Vendedor.Nombre,'Sin asignar') AS Vendedor,
+       COALESCE(NULLIF(LTRIM(RTRIM(VendedorCliente.usu_nombre)), ''),
+                VendedorVenta.Nombre, NULLIF(LTRIM(RTRIM(UsuarioVendedorVenta.usu_nombre)), ''),
+                'Sin asignar') AS Vendedor,
        ISNULL(Ejecutivo.usu_nombre,'Sin asignar') AS Ejecutivo,
        V.FechaVenta AS Ingreso,V.FechaEntrega AS EntregaMax,
        ISNULL(C.codigo,'') AS Codigo,C.nombreRazonSocial AS Cliente,
        S.descripcion AS Servicio,V.Detalle,V.Especificaciones,ISNULL(V.valorReclamo,0) AS ValorSolicitado,
        O.FechaDesde,O.FechaHasta,O.Estado,V.estadoProceso,V.asignacionUsuario,
        ISNULL(Analista.usu_nombre,'Sin asignar') AS Analista," + (gestionDisponible ? "ISNULL(G.Etapa,'')" : "CAST('' AS varchar(25))")
-       + " AS EtapaGestion,CAST(" + (gestionDisponible ? "1" : "0") + @" AS bit) AS GestionDisponible
+       + @" AS EtapaGestion
 FROM GTORDENESDEVOLUCIONES O WITH (NOLOCK) " + (gestionDisponible ? "LEFT JOIN dbo.GTOrdenDevolucionGestion G WITH (NOLOCK) ON G.OrdenId=O.Id " : "") + @"
 INNER JOIN GTCLIENTESSERVICIOS V WITH (NOLOCK) ON V.sec=O.VentaId
 INNER JOIN CLIENTES C WITH (NOLOCK) ON C.codCliente=V.idCliente
 INNER JOIN GTSERVICIOS S WITH (NOLOCK) ON S.idServicio=V.idServicio
-OUTER APPLY (SELECT TOP (1) VE.nombre FROM VENDEDOR VE
-             WHERE VE.idUsuario=V.idVendedor1 OR VE.sec=V.idVendedor1
-             ORDER BY CASE WHEN VE.idUsuario=V.idVendedor1 THEN 0 ELSE 1 END) Vendedor
+LEFT JOIN Usuario VendedorCliente ON VendedorCliente.usu_secuencial=NULLIF(C.idVendedor,0)
+OUTER APPLY (SELECT TOP (1) LTRIM(RTRIM(VE.nombre)) AS Nombre FROM VENDEDOR VE
+             WHERE (VE.idUsuario=V.idVendedor1 OR VE.sec=V.idVendedor1)
+               AND V.idVendedor1>0 AND NULLIF(LTRIM(RTRIM(VE.nombre)), '') IS NOT NULL
+             ORDER BY CASE WHEN VE.idUsuario=V.idVendedor1 THEN 0 ELSE 1 END, VE.sec) VendedorVenta
+LEFT JOIN Usuario UsuarioVendedorVenta ON UsuarioVendedorVenta.usu_secuencial=NULLIF(V.idVendedor1,0)
 LEFT JOIN Usuario Ejecutivo ON Ejecutivo.usu_secuencial=V.idEjecutivoCuenta
 LEFT JOIN Usuario Analista ON Analista.usu_secuencial=V.asignacionUsuario
 WHERE ISNULL(V.estadoEliminado,'NO')<>'SI'
@@ -1347,44 +1351,34 @@ ORDER BY CASE O.Estado WHEN 'PROCESAR' THEN 1 WHEN 'PREANALISIS' THEN 2 WHEN 'CA
             return orden;
         }
 
-        internal static void ActualizarEstado(int ordenId, string estado, int usuarioId)
+        internal static void CancelarPreanalisis(int ordenId, int usuarioId)
         {
-            if (estado != EstadoPreanalisis && estado != EstadoProcesar && estado != EstadoCancelar && estado != EstadoFinalizado)
-                throw new InvalidOperationException("El estado seleccionado no es válido.");
-
             using (SqlConnection conexion = new SqlConnection(CadenaConexion))
             {
                 conexion.Open();
                 using (SqlTransaction transaccion = conexion.BeginTransaction())
                 {
                     DataRow orden = AutorizarGestionAnalisis(conexion, transaccion, ordenId, usuarioId);
+                    if (Convert.ToString(orden["EstadoOrden"]) != EstadoPreanalisis)
+                        throw new InvalidOperationException("Solo se pueden cancelar órdenes en preanálisis desde esta bandeja.");
                     int ventaId = Convert.ToInt32(orden["VentaId"]);
-                    if (estado == EstadoProcesar && Convert.ToString(orden["EstadoOrden"]) == EstadoPreanalisis
-                        && EsServicioReclamoId(Convert.ToInt32(orden["idServicio"])))
-                        throw new InvalidOperationException("Complete el preanálisis y registre la aceptación del cliente desde Comercial o Servicio al Cliente antes de procesar.");
                     object gestion = Escalar(conexion, transaccion, @"IF OBJECT_ID('dbo.GTOrdenDevolucionGestion','U') IS NULL SELECT 0;
-                        ELSE SELECT COUNT(*) FROM dbo.GTORDENESDEVOLUCIONES O JOIN dbo.GTCLIENTESSERVICIOS V ON V.sec=O.VentaId
-                        WHERE O.Id=@orden AND (EXISTS(SELECT 1 FROM dbo.GTOrdenDevolucionGestion G WHERE G.OrdenId=O.Id)
-                            OR (@estado='FINALIZADO' AND ISNULL(V.EsVentaDevoluciones,0)=1))",
-                        new SqlParameter("@orden", ordenId), new SqlParameter("@estado", estado));
+                        ELSE SELECT COUNT(*) FROM dbo.GTOrdenDevolucionGestion WITH (UPDLOCK,HOLDLOCK) WHERE OrdenId=@orden;",
+                        new SqlParameter("@orden", ordenId));
                     if (Convert.ToInt32(gestion) > 0)
-                        throw new InvalidOperationException("Esta orden tiene una gestión en curso. Continúe desde su bandeja; solo se finaliza manualmente después de CONTESTACIÓN.");
-                    if (estado == EstadoProcesar) ExigirPreanalisisTerceraEdadGrupo2(conexion, transaccion, ventaId);
+                        throw new InvalidOperationException("Esta orden tiene una gestión en curso. Continúe desde su bandeja.");
                     Ejecutar(conexion, transaccion, @"
 UPDATE GTORDENESDEVOLUCIONES
 SET Estado=@estado,FechaActualizacion=GETDATE(),ActualizadoPor=@usuario
 WHERE Id=@orden;",
-                        new SqlParameter("@estado", estado), new SqlParameter("@usuario", usuarioId), new SqlParameter("@orden", ordenId));
+                        new SqlParameter("@estado", EstadoCancelar), new SqlParameter("@usuario", usuarioId), new SqlParameter("@orden", ordenId));
                     Ejecutar(conexion, transaccion, @"
-UPDATE V SET estadoProceso=CASE WHEN @estado IN ('CANCELAR','FINALIZADO') THEN 1 ELSE 6 END,
-             estado=CASE WHEN @estado='CANCELAR' THEN 'ORDEN_DEVOLUCION_CANCELADA'
-                         WHEN @estado='FINALIZADO' THEN 'ORDEN_DEVOLUCION_FINALIZADA'
-                         ELSE 'PROCESADO' END,
-             FechaFinalizacionAnalisis=CASE WHEN @estado='FINALIZADO' THEN GETDATE() ELSE NULL END
+UPDATE V SET estadoProceso=1, estado='ORDEN_DEVOLUCION_CANCELADA', FechaFinalizacionAnalisis=NULL
 FROM GTCLIENTESSERVICIOS V
 INNER JOIN GTORDENESDEVOLUCIONES O ON O.VentaId=V.sec
-WHERE O.Id=@orden;", new SqlParameter("@estado", estado), new SqlParameter("@orden", ordenId));
-                    Cliente360ActividadService.RegistrarVenta(conexion, transaccion, ventaId, usuarioId, "Estado de devolución actualizado"); transaccion.Commit();
+WHERE O.Id=@orden;", new SqlParameter("@orden", ordenId));
+                    Cliente360ActividadService.RegistrarVenta(conexion, transaccion, ventaId, usuarioId, "Orden de devolución cancelada");
+                    transaccion.Commit();
                 }
             }
         }
