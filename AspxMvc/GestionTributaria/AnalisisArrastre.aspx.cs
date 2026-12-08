@@ -853,6 +853,38 @@ namespace AspxMvc.GestionTributaria
             return lista;
         }
 
+        public static int ParsearMesVenta(object valor)
+        {
+            string raw = Convert.ToString(valor, CultureInfo.InvariantCulture);
+            if (string.IsNullOrWhiteSpace(raw)) return 0;
+            raw = raw.Trim();
+
+            int num;
+            if (int.TryParse(raw, NumberStyles.Integer, CultureInfo.InvariantCulture, out num))
+                return (num >= 1 && num <= 12) ? num : 0;
+
+            string norm = raw.ToUpperInvariant()
+                .Replace("Á", "A").Replace("É", "E").Replace("Í", "I")
+                .Replace("Ó", "O").Replace("Ú", "U");
+
+            switch (norm)
+            {
+                case "ENERO": case "ENE": return 1;
+                case "FEBRERO": case "FEB": return 2;
+                case "MARZO": case "MAR": return 3;
+                case "ABRIL": case "ABR": return 4;
+                case "MAYO": case "MAY": return 5;
+                case "JUNIO": case "JUN": return 6;
+                case "JULIO": case "JUL": return 7;
+                case "AGOSTO": case "AGO": return 8;
+                case "SEPTIEMBRE": case "SETIEMBRE": case "SEP": case "SET": return 9;
+                case "OCTUBRE": case "OCT": return 10;
+                case "NOVIEMBRE": case "NOV": return 11;
+                case "DICIEMBRE": case "DIC": return 12;
+                default: return 0;
+            }
+        }
+
         private List<PeriodoCargaMensualItem> ObtenerPeriodosFiscalesVentaActual()
         {
             int ventaId = VentaId;
@@ -869,11 +901,11 @@ namespace AspxMvc.GestionTributaria
                         && (v.estadoEliminado == null || v.estadoEliminado != "SI"));
                     if (venta != null)
                     {
-                        int aI = 0, mI = 0, aF = 0, mF = 0;
-                        int.TryParse(Convert.ToString(venta.anio, CultureInfo.InvariantCulture), out aI);
-                        int.TryParse(Convert.ToString(venta.mes, CultureInfo.InvariantCulture), out mI);
-                        int.TryParse(Convert.ToString(venta.anioHasta, CultureInfo.InvariantCulture), out aF);
-                        int.TryParse(Convert.ToString(venta.mesHasta, CultureInfo.InvariantCulture), out mF);
+                        int aI = 0, aF = 0;
+                        int.TryParse((Convert.ToString(venta.anio, CultureInfo.InvariantCulture) ?? string.Empty).Trim(), out aI);
+                        int mI = ParsearMesVenta(venta.mes);
+                        int.TryParse((Convert.ToString(venta.anioHasta, CultureInfo.InvariantCulture) ?? string.Empty).Trim(), out aF);
+                        int mF = ParsearMesVenta(venta.mesHasta);
 
                         var deVenta = GenerarListaPeriodosVenta(aI, mI, aF, mF);
                         if (deVenta.Count > 0) return deVenta;
@@ -1639,21 +1671,25 @@ namespace AspxMvc.GestionTributaria
 
         private List<Tuple<int, int>> ObtenerPeriodosVigentesParaSri(int ordenId)
         {
+            var combinados = new HashSet<Tuple<int, int>>();
+
             var periodosVigentes = new ArrastreIvaRepository().ObtenerPeriodos(ordenId) ?? new List<ArrastrePeriodoDto>();
-            if (periodosVigentes.Count > 0)
+            foreach (var p in periodosVigentes)
             {
-                return periodosVigentes
-                    .Where(p => p.Anio > 0 && p.Mes >= 1 && p.Mes <= 12)
-                    .Select(p => Tuple.Create(p.Anio, p.Mes))
-                    .Distinct()
-                    .ToList();
+                if (p != null && p.Anio > 0 && p.Mes >= 1 && p.Mes <= 12)
+                    combinados.Add(Tuple.Create(p.Anio, p.Mes));
             }
 
             var periodosVenta = ObtenerPeriodosFiscalesVentaActual() ?? new List<PeriodoCargaMensualItem>();
-            return periodosVenta
-                .Where(p => p != null && p.Anio > 0 && p.Mes >= 1 && p.Mes <= 12)
-                .Select(p => Tuple.Create(p.Anio, p.Mes))
-                .Distinct()
+            foreach (var p in periodosVenta)
+            {
+                if (p != null && p.Anio > 0 && p.Mes >= 1 && p.Mes <= 12)
+                    combinados.Add(Tuple.Create(p.Anio, p.Mes));
+            }
+
+            return combinados
+                .OrderBy(t => t.Item1)
+                .ThenBy(t => t.Item2)
                 .ToList();
         }
 
