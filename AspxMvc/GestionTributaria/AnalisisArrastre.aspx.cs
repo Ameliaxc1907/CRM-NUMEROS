@@ -1554,6 +1554,7 @@ namespace AspxMvc.GestionTributaria
                 int ventaId = VentaId > 0 ? VentaId : ArrastreIvaRepository.ObtenerVentaIdDeOrden(targetId);
                 int clienteId = 0;
                 string ruc = string.Empty;
+                bool esPersonaNatural = EsIvaNaturales;
 
                 using (var db = new Datos.DB_9AE444_facturacionAvEntities())
                 {
@@ -1564,13 +1565,18 @@ namespace AspxMvc.GestionTributaria
                         clienteId = venta.idCliente.Value;
                         var cliente = db.CLIENTES.FirstOrDefault(c => c.codCliente == clienteId);
                         if (cliente != null)
-                            ruc = (cliente.numeroIdentificacion ?? string.Empty).Trim();
+                        {
+                            string identificacionOriginal = (cliente.numeroIdentificacion ?? string.Empty).Trim();
+                            if (!string.IsNullOrWhiteSpace(cliente.personaNatural))
+                                esPersonaNatural = !string.Equals(cliente.personaNatural.Trim(), "NO", StringComparison.OrdinalIgnoreCase);
+                            ruc = ArrastreIvaSriService.NormalizarIdentificacionParaConsultaSri(identificacionOriginal, esPersonaNatural);
+                        }
                     }
                 }
 
                 if (clienteId <= 0 || string.IsNullOrWhiteSpace(ruc))
                 {
-                    MostrarEstadoConsultaSri("No se encontró el contribuyente o RUC asociado a la orden.", false);
+                    MostrarEstadoConsultaSri("El contribuyente debe tener una cédula válida (Persona Natural) o RUC de 13 dígitos para consultar retenciones en el SRI.", false);
                     return;
                 }
 

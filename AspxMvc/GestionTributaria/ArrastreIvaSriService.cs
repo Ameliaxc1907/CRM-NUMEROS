@@ -44,6 +44,21 @@ namespace AspxMvc.GestionTributaria
             return clienteId > 0 && ConsultasActivas.ContainsKey(clienteId);
         }
 
+        public static string NormalizarIdentificacionParaConsultaSri(string identificacion, bool esPersonaNatural)
+        {
+            string id = (identificacion ?? string.Empty).Trim();
+            if (string.IsNullOrEmpty(id))
+                return string.Empty;
+
+            if (ConsultaIdentificacionService.EsRucValido(id))
+                return id;
+
+            if (esPersonaNatural && id.Length == 10 && RdepStore.ValidarCedula(id))
+                return id + "001";
+
+            return string.Empty;
+        }
+
         public static EstadoConsultaSriIvaDto ObtenerEstadoConsulta(int ordenId)
         {
             if (ordenId <= 0) return null;
