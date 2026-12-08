@@ -15,7 +15,8 @@
         .c-head { display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 16px; background: #ffffff; border: 1.5px solid #E2E8F0; padding: 18px 22px; border-radius: 16px; color: #0f172a; }
         .c-head h1 { margin: 0; font-size: 1.55rem; font-weight: 800; color: #0f172a !important; }
         .c-head p { margin: 3px 0 0; font-size: 12.5px; color: #64748B !important; }
-        .c-btn-hero { display: inline-flex; align-items: center; gap: 6px; padding: 9px 18px; border-radius: 9999px; background: linear-gradient(135deg,#0F315F 0%,#0A54A9 100%); color: #fff; font-size: 12.5px; font-weight: 700; cursor: pointer; user-select: none; box-shadow: 0 4px 12px rgba(10,84,169,.22); border: none; }
+        .c-btn-hero { display: inline-flex; align-items: center; gap: 6px; padding: 7px 16px; border-radius: 9999px; background-color: #084298; background-image: none; color: #fff; font-size: 12.5px; font-weight: 700; cursor: pointer; user-select: none; box-shadow: none; border: 1px solid #084298; transition: background-color .15s ease; }
+        .c-btn-hero:hover { background-color: #06357a; border-color: #06357a; }
         .c-btn-sec { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 10px; background: #fff; border: 1px solid #CBD5E1; color: #1E293B; font-size: 12px; font-weight: 700; cursor: pointer; user-select: none; text-decoration: none; }
         .c-btn-sec:hover { border-color: #0A54A9; color: #0A54A9; background: #EFF6FF; }
         .c-btn-ok { background: #047857; color: #fff; border: 1px solid #047857; }

@@ -5,6 +5,212 @@
         Session["modulo"] = "LEGAL";
         base.OnPreInit(e);
     }
+
+    private const string CadenaLegalDash = @"Data Source=68.178.204.190;Initial Catalog=SistemaJuridicoLocal;User ID=numericasoft;Password=NumericaEcuador2026$;Connect Timeout=15;";
+
+    protected string ObtenerGaugeAvanceHtml()
+    {
+        int totalT = 0, compT = 0, pendT = 0;
+        try
+        {
+            using (var con = new System.Data.SqlClient.SqlConnection(CadenaLegalDash))
+            {
+                con.Open();
+                using (var cmd = new System.Data.SqlClient.SqlCommand(@"
+                    SELECT COUNT(*),
+                           SUM(CASE WHEN UPPER(ISNULL(Estado,'')) IN ('COMPLETADA','CERRADA') THEN 1 ELSE 0 END),
+                           SUM(CASE WHEN UPPER(ISNULL(Estado,'')) NOT IN ('COMPLETADA','CERRADA','CANCELADA') THEN 1 ELSE 0 END)
+                    FROM dbo.LegalTareas", con))
+                using (var r = cmd.ExecuteReader())
+                {
+                    if (r.Read())
+                    {
+                        totalT = r[0] != DBNull.Value ? Convert.ToInt32(r[0]) : 0;
+                        compT = r[1] != DBNull.Value ? Convert.ToInt32(r[1]) : 0;
+                        pendT = r[2] != DBNull.Value ? Convert.ToInt32(r[2]) : 0;
+                    }
+                }
+            }
+        }
+        catch { }
+        int pct = totalT > 0 ? (int)Math.Round(compT * 100.0 / totalT) : 0;
+        double arcLen = 220.0;
+        double fillLen = Math.Round((Math.Min(100, Math.Max(0, pct)) / 100.0) * arcLen, 1);
+        return
+            "<div style='display:flex;flex-direction:column;align-items:center;padding:4px 0 6px;'>" +
+            "<svg viewBox='0 0 180 102' style='width:180px;height:102px;'>" +
+            "<path d='M 20 90 A 70 70 0 0 1 160 90' fill='none' stroke='#E2E8F0' stroke-width='14' stroke-linecap='round'/>" +
+            "<path d='M 20 90 A 70 70 0 0 1 160 90' fill='none' stroke='#084298' stroke-width='14' stroke-linecap='round' stroke-dasharray='" + fillLen.ToString(System.Globalization.CultureInfo.InvariantCulture) + " 220'/>" +
+            "<text x='90' y='78' text-anchor='middle' font-size='22' font-weight='800' fill='#0F172A'>" + pct + "%</text>" +
+            "<text x='90' y='94' text-anchor='middle' font-size='10' font-weight='600' fill='#64748B'>Avance de tareas</text>" +
+            "</svg>" +
+            "<div style='display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;margin-top:4px;'>" +
+            "<div style='background:#EFF6FF;border:1px solid #BFDBFE;border-radius:10px;padding:7px 10px;text-align:center;'>" +
+            "<div style='font-size:10.5px;color:#475569;font-weight:600;'>Completadas</div>" +
+            "<div style='font-size:15px;font-weight:800;color:#084298;'>" + compT + "</div></div>" +
+            "<div style='background:#FFFBEB;border:1px solid #FDE68A;border-radius:10px;padding:7px 10px;text-align:center;'>" +
+            "<div style='font-size:10.5px;color:#475569;font-weight:600;'>Por atender</div>" +
+            "<div style='font-size:15px;font-weight:800;color:#B45309;'>" + pendT + "</div></div></div></div>";
+    }
+
+    protected string ObtenerEmbudoFlujoHtml()
+    {
+        int sol = 0, ctrRev = 0, ctrFirma = 0, tram = 0;
+        try
+        {
+            using (var con = new System.Data.SqlClient.SqlConnection(CadenaLegalDash))
+            {
+                con.Open();
+                using (var cmd = new System.Data.SqlClient.SqlCommand(@"
+                    SELECT
+                        (SELECT COUNT(*) FROM dbo.LegalSolicitudes WHERE UPPER(ISNULL(Estado,'')) NOT IN ('FINALIZADA','RECHAZADA','CONVERTIDA')),
+                        (SELECT COUNT(*) FROM dbo.LegalContratos WHERE UPPER(ISNULL(EtapaActual,'')) NOT IN ('FIRMA','ARCHIVO','FIRMADO')),
+                        (SELECT COUNT(*) FROM dbo.LegalContratos WHERE UPPER(ISNULL(EtapaActual,'')) IN ('FIRMA','APROBACION')),
+                        (SELECT COUNT(*) FROM dbo.LegalTramitesPublicos WHERE UPPER(ISNULL(Estado,'')) NOT IN ('FINALIZADO','CERRADO'))", con))
+                using (var r = cmd.ExecuteReader())
+                {
+                    if (r.Read())
+                    {
+                        sol = Convert.ToInt32(r[0]);
+                        ctrRev = Convert.ToInt32(r[1]);
+                        ctrFirma = Convert.ToInt32(r[2]);
+                        tram = Convert.ToInt32(r[3]);
+                    }
+                }
+            }
+        }
+        catch { }
+        int mx = Math.Max(1, Math.Max(Math.Max(sol, ctrRev), Math.Max(ctrFirma, tram)));
+        Func<string, int, string, string, string> bar = (lbl, val, bg, fg) =>
+        {
+            int h = Math.Max(18, (int)Math.Round(val * 54.0 / mx));
+            return "<div style='display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;'>" +
+                   "<div style='font-size:15px;font-weight:800;color:#0F172A;'>" + val + "</div>" +
+                   "<div style='width:100%;height:" + h + "px;border-radius:8px 8px 4px 4px;background:" + bg + ";'></div>" +
+                   "<div style='font-size:10.5px;font-weight:700;color:" + fg + ";text-align:center;line-height:1.15;'>" + lbl + "</div></div>";
+        };
+        return "<div style='display:grid;grid-template-columns:repeat(4,1fr);gap:8px;align-items:end;height:106px;padding:4px 0 2px;'>" +
+               bar("Solicitudes", sol, "#DBEAFE", "#1E40AF") +
+               bar("Contratos", ctrRev, "#93C5FD", "#1E3A8A") +
+               bar("En Firma", ctrFirma, "#2563EB", "#084298") +
+               bar("Trámites", tram, "#0D9488", "#0F766E") +
+               "</div>";
+    }
+
+    protected string ObtenerAgendaHoyHtml()
+    {
+        var sb = new System.Text.StringBuilder();
+        try
+        {
+            using (var con = new System.Data.SqlClient.SqlConnection(CadenaLegalDash))
+            {
+                con.Open();
+                string sql = @"
+                    SELECT TOP 4 ev.IdEvento, ISNULL(ev.Titulo,''), ISNULL(ev.TipoActuacion,''), ISNULL(ev.CodigoExpediente,''),
+                           ev.FechaEvento, ISNULL(ev.HoraInicioTexto, RIGHT('0' + CAST(ISNULL(ev.HoraInicio,9) AS VARCHAR(2)), 2) + ':00') AS HoraTxt,
+                           ISNULL(ev.Modalidad,'NINGUNA') AS Modalidad, ISNULL(ev.EnlaceODireccion,'') AS Enlace
+                    FROM dbo.Legal_CalendarioEventos ev
+                    WHERE ev.FechaEvento >= CAST(DATEADD(HOUR, -5, GETUTCDATE()) AS DATE)
+                      AND UPPER(ISNULL(ev.EstadoEvento,'')) NOT IN ('CUMPLIDO','CANCELADO')
+                    ORDER BY ev.FechaEvento ASC, ISNULL(ev.HoraInicio,9) ASC";
+                using (var cmd = new System.Data.SqlClient.SqlCommand(sql, con))
+                using (var r = cmd.ExecuteReader())
+                {
+                    int n = 0;
+                    while (r.Read())
+                    {
+                        n++;
+                        string tit = Convert.ToString(r[1]);
+                        string tipo = Convert.ToString(r[2]);
+                        string cod = Convert.ToString(r[3]);
+                        DateTime fec = Convert.ToDateTime(r[4]);
+                        string hora = Convert.ToString(r[5]);
+                        string mod = Convert.ToString(r[6]).ToUpperInvariant();
+                        string enl = Convert.ToString(r[7]);
+                        bool esVirtual = (mod == "ZOOM" || mod == "TEAMS") && enl.StartsWith("http", StringComparison.OrdinalIgnoreCase);
+
+                        sb.Append("<div style='display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #F1F5F9;'>");
+                        sb.Append("<div style='min-width:0;flex:1;'>");
+                        sb.Append("<div style='font-size:12.5px;font-weight:700;color:#0F172A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;'>" + HttpUtility.HtmlEncode(tit) + "</div>");
+                        sb.Append("<div style='font-size:11px;color:#64748B;margin-top:2px;'>" + fec.ToString("dd/MM") + " · " + HttpUtility.HtmlEncode(hora) + (string.IsNullOrEmpty(cod) ? "" : (" · " + HttpUtility.HtmlEncode(cod))) + " · " + HttpUtility.HtmlEncode(tipo) + "</div>");
+                        sb.Append("</div>");
+                        if (esVirtual)
+                            sb.Append("<a href='" + HttpUtility.HtmlAttributeEncode(enl) + "' target='_blank' rel='noopener' style='flex-shrink:0;padding:4px 10px;border-radius:9999px;background:#EFF6FF;color:#084298;font-size:11px;font-weight:700;text-decoration:none;border:1px solid #BFDBFE;'>Unirse</a>");
+                        else
+                            sb.Append("<span style='flex-shrink:0;padding:3px 9px;border-radius:9999px;background:#F8FAFC;color:#475569;font-size:10.5px;font-weight:700;border:1px solid #E2E8F0;'>" + HttpUtility.HtmlEncode(mod == "NINGUNA" ? "Agenda" : mod) + "</span>");
+                        sb.Append("</div>");
+                    }
+                    if (n == 0)
+                        sb.Append("<div style='padding:14px 0;text-align:center;color:#64748B;font-size:12px;'>Sin citas o actuaciones próximas.</div>");
+                }
+            }
+        }
+        catch
+        {
+            sb.Append("<div style='padding:10px 0;color:#64748B;font-size:12px;'>No disponible</div>");
+        }
+        return sb.ToString();
+    }
+
+    protected string ObtenerSolicitudesYPapelesHtml()
+    {
+        var sb = new System.Text.StringBuilder();
+        try
+        {
+            using (var con = new System.Data.SqlClient.SqlConnection(CadenaLegalDash))
+            {
+                con.Open();
+                int totalItems = 0;
+                string sqlSol = @"
+                    SELECT TOP 2 CodigoSolicitud, Titulo, Estado, CanalOrigen
+                    FROM dbo.LegalSolicitudes
+                    WHERE UPPER(ISNULL(Estado,'')) NOT IN ('FINALIZADA','RECHAZADA','CONVERTIDA')
+                    ORDER BY SolicitudId DESC";
+                using (var cmd = new System.Data.SqlClient.SqlCommand(sqlSol, con))
+                using (var r = cmd.ExecuteReader())
+                {
+                    while (r.Read())
+                    {
+                        totalItems++;
+                        sb.Append("<a href='Solicitudes.aspx' style='display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #F1F5F9;text-decoration:none;'>");
+                        sb.Append("<div style='min-width:0;flex:1;'><div style='font-size:12.5px;font-weight:700;color:#0F172A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;'>" + HttpUtility.HtmlEncode(Convert.ToString(r[1])) + "</div>");
+                        sb.Append("<div style='font-size:11px;color:#64748B;'>Solicitud · " + HttpUtility.HtmlEncode(Convert.ToString(r[0])) + " (" + HttpUtility.HtmlEncode(Convert.ToString(r[3])) + ")</div></div>");
+                        sb.Append("<span style='flex-shrink:0;padding:2px 8px;border-radius:9999px;background:#FEF3C7;color:#B45309;font-size:10.5px;font-weight:700;'>" + HttpUtility.HtmlEncode(Convert.ToString(r[2])) + "</span>");
+                        sb.Append("</a>");
+                    }
+                }
+
+                string sqlDoc = @"
+                    SELECT TOP 3 d.AsuntoId, d.DocumentoRequerido, ISNULL(d.TerceroNombre,'Tercero'), d.FechaInsistir
+                    FROM dbo.LegalDocumentosPendientes d
+                    WHERE UPPER(ISNULL(d.Estado,'PENDIENTE')) = 'PENDIENTE'
+                    ORDER BY ISNULL(d.FechaInsistir, '2099-12-31') ASC";
+                using (var cmd = new System.Data.SqlClient.SqlCommand(sqlDoc, con))
+                using (var r = cmd.ExecuteReader())
+                {
+                    while (r.Read())
+                    {
+                        totalItems++;
+                        int asuId = Convert.ToInt32(r[0]);
+                        string fIns = r[3] != DBNull.Value ? Convert.ToDateTime(r[3]).ToString("dd/MM") : "Pronto";
+                        sb.Append("<a href='FichaAsunto.aspx?id=EXP-" + asuId + "' style='display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #F1F5F9;text-decoration:none;'>");
+                        sb.Append("<div style='min-width:0;flex:1;'><div style='font-size:12.5px;font-weight:700;color:#0F172A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;'>" + HttpUtility.HtmlEncode(Convert.ToString(r[1])) + "</div>");
+                        sb.Append("<div style='font-size:11px;color:#64748B;'>Por recibir de " + HttpUtility.HtmlEncode(Convert.ToString(r[2])) + "</div></div>");
+                        sb.Append("<span style='flex-shrink:0;padding:2px 8px;border-radius:9999px;background:#EFF6FF;color:#1D4ED8;font-size:10.5px;font-weight:700;'>Insistir " + fIns + "</span>");
+                        sb.Append("</a>");
+                    }
+                }
+
+                if (totalItems == 0)
+                    sb.Append("<div style='padding:14px 0;text-align:center;color:#64748B;font-size:12px;'>Sin solicitudes ni papeles pendientes por insistir.</div>");
+            }
+        }
+        catch
+        {
+            sb.Append("<div style='padding:10px 0;color:#64748B;font-size:12px;'>No disponible</div>");
+        }
+        return sb.ToString();
+    }
 </script>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
@@ -760,7 +966,7 @@
                         <div class="legal-menu-sep"></div>
                         <div class="legal-menu-item" onclick="exportarResumenCsv()">
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                            <span>Exportar resumen (CSV)</span>
+                            <span>Exportar resumen (Excel)</span>
                         </div>
                         <div class="legal-menu-item" onclick="imprimirResumenEjecutivo()">
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
@@ -853,32 +1059,35 @@
 
         <div class="legal-right-stack">
 
-            <!-- ASUNTOS POR PAÍS -->
-            <div class="panel-card" style="cursor: pointer;" onclick="window.location.href='Paises.aspx'" title="Ver gestión completa por país">
+            <!-- AVANCE SEMANAL + AGENDA DE HOY -->
+            <div class="panel-card">
                 <div class="panel-card-header" style="display:flex; justify-content:space-between; align-items:center;">
-                    <h2>Asuntos por país</h2>
-                    <span style="font-size: 0.75rem; color: #2563eb; font-weight: 600;">Ver matriz →</span>
+                    <h2>Pulso operativo y agenda</h2>
+                    <a href="Calendario.aspx" style="font-size: 0.75rem; color: #2563eb; font-weight: 600; text-decoration:none;">Ver calendario →</a>
                 </div>
-                <div class="panel-card-body">
-                    <div id="svgPaisesWrap" style="width:100%;display:flex;justify-content:center;"></div>
-                    <div id="legendPaisesCols" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(78px,1fr));gap:12px;margin-top:12px;padding-top:12px;border-top:1px solid #F1F5F9;">
-                        <%= HtmlPaisesLeyenda %>
+                <div class="panel-card-body" style="padding-top:6px;padding-bottom:8px;">
+                    <%= ObtenerGaugeAvanceHtml() %>
+                    <div style="margin-top:8px;border-top:1px solid #F1F5F9;padding-top:6px;">
+                        <%= ObtenerAgendaHoyHtml() %>
                     </div>
                 </div>
             </div>
 
-            <!-- CARGA DE TRABAJO POR ABOGADA -->
-            <div class="panel-card" title="Conteo combinado de Asuntos + Tareas asignadas en el período seleccionado">
-                <div class="panel-card-header" style="display:flex;flex-direction:column;align-items:flex-start;gap:2px;">
-                    <h2>Carga de trabajo por abogada</h2>
-                    <span style="font-size:11.5px;color:#64748B;font-weight:500;">Suma de Asuntos + Tareas asignadas (<%= HttpUtility.HtmlEncode(PeriodoEtiqueta) %>)</span>
+            <!-- FLUJO EN CURSO + SOLICITUDES Y PAPELES -->
+            <div class="panel-card">
+                <div class="panel-card-header" style="display:flex; justify-content:space-between; align-items:center;">
+                    <h2>Flujo activo y pendientes</h2>
+                    <a href="Solicitudes.aspx" style="font-size: 0.75rem; color: #2563eb; font-weight: 600; text-decoration:none;">Ver solicitudes →</a>
                 </div>
-                <div class="panel-card-body" id="cargaAbogadasWrap">
-                    <%= HtmlCargaAbogadas %>
+                <div class="panel-card-body" style="padding-top:6px;padding-bottom:8px;">
+                    <%= ObtenerEmbudoFlujoHtml() %>
+                    <div style="margin-top:8px;border-top:1px solid #F1F5F9;padding-top:6px;">
+                        <%= ObtenerSolicitudesYPapelesHtml() %>
+                    </div>
                 </div>
                 <div class="panel-card-footer">
-                    <span>Solo responsables activos · <%= HttpUtility.HtmlEncode(PeriodoEtiqueta) %></span>
-                    <a href="Configuracion.aspx">Gestionar responsables →</a>
+                    <span>Operación diaria · Flujo y terceros</span>
+                    <a href="Reportes.aspx">Ir a Reportes →</a>
                 </div>
             </div>
 
@@ -1351,30 +1560,7 @@
 
     function exportarResumenCsv() {
         cerrarPopoversLegal();
-        var filas = [['Fecha', 'Asunto / Materia', 'Cliente', 'Estado']];
-        var trs = document.querySelectorAll('.pending-table tbody tr');
-        for (var i = 0; i < trs.length; i++) {
-            var tds = trs[i].querySelectorAll('td');
-            if (tds.length >= 4) {
-                var f = tds[0].textContent.replace(/\s+/g, ' ').trim();
-                var a = tds[1].textContent.replace(/\s+/g, ' ').trim();
-                var c = tds[2].textContent.replace(/\s+/g, ' ').trim();
-                var s = tds[3].textContent.replace(/\s+/g, ' ').trim();
-                filas.push([f, a, c, s]);
-            }
-        }
-        var csv = filas.map(function (r) {
-            return r.map(function (v) { return '"' + String(v).replace(/"/g, '""') + '"'; }).join(',');
-        }).join('\r\n');
-        var blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
-        var url = URL.createObjectURL(blob);
-        var aTag = document.createElement('a');
-        aTag.href = url;
-        aTag.download = 'resumen-area-legal.csv';
-        document.body.appendChild(aTag);
-        aTag.click();
-        document.body.removeChild(aTag);
-        URL.revokeObjectURL(url);
+        window.location.href = 'ReportesOperacion.ashx?op=exportar_excel&tipo=GERENCIAL';
     }
 </script>
 

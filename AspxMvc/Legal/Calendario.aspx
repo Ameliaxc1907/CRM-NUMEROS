@@ -40,8 +40,8 @@
         .cal-dot { width: 9px; height: 9px; border-radius: 9999px; display: inline-block; flex-shrink: 0; }
 
         /* BOTONES E INPUTS */
-        .cal-btn-hero { display: inline-flex; align-items: center; gap: 6px; padding: 8px 18px; border-radius: 9999px; background: linear-gradient(135deg, #0b2545 0%, #0f4c81 100%); color: #FFFFFF !important; font-size: 12.5px; font-weight: 700; cursor: pointer; user-select: none; border: none; box-shadow: 0 4px 12px rgba(15, 76, 129, .24); white-space: nowrap; }
-        .cal-btn-hero:hover { opacity: .95; transform: translateY(-1px); }
+        .cal-btn-hero { display: inline-flex; align-items: center; gap: 6px; padding: 7px 16px; border-radius: 9999px; background-color: #084298; background-image: none; color: #FFFFFF !important; font-size: 12.5px; font-weight: 700; cursor: pointer; user-select: none; border: 1px solid #084298; box-shadow: none; white-space: nowrap; transition: background-color .15s ease; }
+        .cal-btn-hero:hover { background-color: #06357a; border-color: #06357a; }
         .cal-btn-sec { display: inline-flex; align-items: center; gap: 5px; padding: 6px 12px; border-radius: 9px; background: #FFFFFF; border: 1px solid #CBD5E1; color: #0b2545; font-size: 12px; font-weight: 700; cursor: pointer; user-select: none; text-decoration: none; white-space: nowrap; }
         .cal-btn-sec:hover { background: #EFF6FF; border-color: #0f4c81; color: #0f4c81; }
         .cal-inp { height: 36px; padding: 0 12px; border: 1px solid #cbd5e1 !important; border-radius: 10px; font-size: 13px; color: #0F172A; background: #FFFFFF !important; box-sizing: border-box; box-shadow: none !important; outline: none !important; }
@@ -314,6 +314,7 @@
                             <button type="button" class="cal-view-btn active" data-v="SEMANA" onclick="cambiarVistaCal('SEMANA', this)">Semana</button>
                             <button type="button" class="cal-view-btn" data-v="MES" onclick="cambiarVistaCal('MES', this)">Mes</button>
                         </div>
+                        <span role="button" tabindex="0" class="cal-btn-sec" onclick="sincronizarCalendarioOAuth(this)" title="Sincronizar con Google Calendar / Microsoft 365">🔄 Sincronizar</span>
                         <span role="button" tabindex="0" class="cal-btn-gold" onclick="abrirModalAgendar('PLAZO', '')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="12" y1="14" x2="12" y2="18"/><line x1="10" y1="16" x2="14" y2="16"/></svg> Agendar</span>
                     </div>
                 </div>
@@ -1587,16 +1588,7 @@
         var listaCorreosInv = [];
 
         function alCambiarExpedienteModal() {
-            var cod = (document.getElementById('agExpediente').value || '').trim();
-            if (!cod) return;
-            var asu = (CAL_DATA.asuntos || []).find(function (a) { return a.codigo === cod; });
-            if (!asu || !asu.correos || !asu.correos.length) return;
-            asu.correos.forEach(function (em) {
-                if (em && !listaCorreosInv.some(function (x) { return x.toLowerCase() === em.toLowerCase(); })) {
-                    listaCorreosInv.push(em);
-                }
-            });
-            renderChipsCorreosInv();
+            // No precargar correos por defecto; el usuario los agrega manualmente.
         }
 
         function agregarCorreoInvitado() {
@@ -1740,6 +1732,9 @@
                     cerrarModalAgendar();
                     if (fechaGuardada) saltarAFecha(fechaGuardada);
                     else renderCalendario();
+                    if (res.idEvento) {
+                        fetch('CalendarioSyncOAuth.ashx?op=push_uno&idEvento=' + encodeURIComponent(res.idEvento), { credentials: 'same-origin' }).catch(function () { });
+                    }
                     if (document.getElementById('chkDescargarIcs').checked && res.idEvento) {
                         window.location.href = 'Calendario?op=descargar_ics&id=' + res.idEvento;
                     }
@@ -1756,6 +1751,26 @@
                 _guardandoEv = false;
                 if (btnG) { btnG.style.opacity = '1'; btnG.style.pointerEvents = ''; btnG.textContent = 'Guardar en Agenda'; }
             });
+        }
+
+        function sincronizarCalendarioOAuth(btn) {
+            if (btn) { btn.style.opacity = '0.6'; btn.style.pointerEvents = 'none'; }
+            fetch('CalendarioSyncOAuth.ashx?op=sync', { credentials: 'same-origin' })
+                .then(function (r) { return r.json(); })
+                .then(function (res) {
+                    if (!res || !res.success) {
+                        Swal.fire({ icon: (res && res.sinCuenta) ? 'info' : 'error', title: 'Sincronización', text: (res && res.error) || 'No se pudo sincronizar el calendario.' });
+                        return;
+                    }
+                    Swal.fire({ icon: 'success', title: 'Calendario sincronizado', text: res.mensaje || 'Eventos actualizados.', timer: 2200, showConfirmButton: false });
+                    if (res.importados > 0) setTimeout(function () { window.location.reload(); }, 1400);
+                })
+                .catch(function () {
+                    Swal.fire({ icon: 'error', title: 'Sin conexión', text: 'No se pudo conectar con Google / Microsoft 365.' });
+                })
+                .finally(function () {
+                    if (btn) { btn.style.opacity = '1'; btn.style.pointerEvents = ''; }
+                });
         }
 
         /* ===== FICHA DE EVENTO Y MINUTA -> TAREAS ===== */

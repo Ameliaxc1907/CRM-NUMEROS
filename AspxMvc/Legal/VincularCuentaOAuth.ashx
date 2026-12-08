@@ -110,7 +110,7 @@ public class VincularCuentaOAuth : IHttpHandler, IRequiresSessionState
                             return;
                         }
                         string tenant = string.IsNullOrEmpty(msTenant) ? "common" : msTenant;
-                        string scopes = Uri.EscapeDataString("openid profile email offline_access User.Read Calendars.ReadWrite OnlineMeetings.ReadWrite Mail.Read");
+                        string scopes = Uri.EscapeDataString("openid profile email offline_access User.Read Calendars.ReadWrite OnlineMeetings.ReadWrite Mail.Read Mail.Send");
                         string url = "https://login.microsoftonline.com/" + Uri.EscapeDataString(tenant) +
                                      "/oauth2/v2.0/authorize?client_id=" + Uri.EscapeDataString(msClientId) +
                                      "&response_type=code" +
@@ -131,7 +131,7 @@ public class VincularCuentaOAuth : IHttpHandler, IRequiresSessionState
                                 "Falta configurar Google OAuth (OAuth:GoogleClientId y OAuth:GoogleClientSecret) en Web.config.");
                             return;
                         }
-                        string scopes = Uri.EscapeDataString("openid email profile https://www.googleapis.com/auth/calendar");
+                        string scopes = Uri.EscapeDataString("openid email profile https://www.googleapis.com/auth/calendar https://www.googleapis.com/auth/gmail.send https://www.googleapis.com/auth/gmail.readonly");
                         string url = "https://accounts.google.com/o/oauth2/v2/auth?client_id=" + Uri.EscapeDataString(ggClientId) +
                                      "&response_type=code" +
                                      "&redirect_uri=" + Uri.EscapeDataString(redirectUri) +

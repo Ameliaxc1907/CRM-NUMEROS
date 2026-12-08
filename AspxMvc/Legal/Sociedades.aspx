@@ -9,8 +9,8 @@
         .soc-head { display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 14px; background: #FFFFFF; border: 1.5px solid #E2E8F0; border-radius: 16px; padding: 16px 22px; }
         .soc-head h1 { margin: 0; font-size: 1.45rem; font-weight: 800; color: #0F172A; }
         .soc-head p { margin: 3px 0 0; font-size: 12.5px; color: #64748B; }
-        .soc-btn-hero { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: 9999px; background: #0f4c81; color: #fff !important; font-size: 12.5px; font-weight: 700; cursor: pointer; user-select: none; box-shadow: 0 4px 12px rgba(15,76,129,.22); border: none; text-decoration: none; white-space: nowrap; }
-        .soc-btn-hero:hover { opacity: .95; transform: translateY(-1px); }
+        .soc-btn-hero { display: inline-flex; align-items: center; gap: 6px; padding: 7px 16px; border-radius: 9999px; background-color: #084298; background-image: none; color: #fff !important; font-size: 12.5px; font-weight: 700; cursor: pointer; user-select: none; box-shadow: none; border: 1px solid #084298; text-decoration: none; white-space: nowrap; transition: background-color .15s ease; }
+        .soc-btn-hero:hover { background-color: #06357a; border-color: #06357a; }
         .soc-btn-sec { display: inline-flex; align-items: center; gap: 5px; padding: 6px 11px; border-radius: 9px; background: #fff; border: 1px solid #CBD5E1; color: #1E293B; font-size: 11.5px; font-weight: 700; cursor: pointer; user-select: none; text-decoration: none; transition: all .14s; white-space: nowrap; }
         .soc-btn-sec:hover { border-color: #0A54A9; color: #0A54A9; background: #EFF6FF; }
         .soc-btn-del { color: #DC2626; border-color: #FECACA; background: #FEF2F2; }
@@ -395,7 +395,7 @@
                         <input type="text" id="socRazon" class="soc-inp" style="width:100%;" />
                     </div>
                     <div>
-                        <label class="soc-lbl">Código Societario (Autogenerado)</label>
+                        <label class="soc-lbl">Código Societario</label>
                         <input type="text" id="socCodigo" tabindex="-1" class="soc-inp font-code" style="width:100%;background-color:#F1F5F9 !important;color:#64748B !important;pointer-events:none;user-select:none;" readonly="readonly" />
                     </div>
                 </div>
@@ -661,7 +661,7 @@
                         <select id="actSociedad" class="soc-inp" style="width:100%;"></select>
                     </div>
                     <div>
-                        <label class="soc-lbl">Número de Acta (Autogenerado)</label>
+                        <label class="soc-lbl">Número de Acta</label>
                         <input type="text" id="actNumero" tabindex="-1" class="soc-inp font-code" style="width:100%;background-color:#F1F5F9 !important;color:#64748B !important;pointer-events:none;user-select:none;" readonly="readonly" />
                     </div>
                 </div>

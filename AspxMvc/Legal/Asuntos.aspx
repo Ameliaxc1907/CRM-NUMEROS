@@ -180,12 +180,18 @@
             opacity: 1 !important;
             position: static !important;
             width: auto !important;
-            min-width: 155px !important;
-            max-width: 215px !important;
+            min-width: 165px !important;
+            max-width: 220px !important;
             flex: 0 0 auto !important;
             margin: 0 !important;
-            height: 36px !important;
-            padding: 6px 28px 6px 12px !important;
+            height: 38px !important;
+            min-height: 38px !important;
+            border-radius: 9999px !important;
+            border: 1px solid #cbd5e1 !important;
+            background-color: #ffffff !important;
+            padding: 0 30px 0 14px !important;
+            box-sizing: border-box !important;
+            box-shadow: none !important;
         }
 
         /* ===== TOPBAR CABECERA ===== */
@@ -216,40 +222,46 @@
             gap: 10px;
         }
         .btn-new-asunto {
-            background: #2563eb;
+            background-color: #084298 !important;
+            background-image: none !important;
             color: #ffffff !important;
-            border: 1px solid #2563eb;
-            border-radius: 8px;
-            padding: 8px 18px;
-            font-size: 0.83rem;
-            font-weight: 600;
+            border: 1px solid #084298 !important;
+            border-radius: 9999px !important;
+            padding: 8px 18px !important;
+            font-size: 0.83rem !important;
+            font-weight: 700 !important;
             cursor: pointer;
-            display: inline-flex;
+            display: inline-flex !important;
             align-items: center;
             gap: 6px;
-            text-decoration: none;
-            transition: background 0.15s;
+            text-decoration: none !important;
+            box-shadow: none !important;
+            transition: background-color 0.15s;
         }
         .btn-new-asunto:hover {
-            background: #1d4ed8;
-            text-decoration: none;
+            background-color: #06357a !important;
+            border-color: #06357a !important;
+            text-decoration: none !important;
         }
         .btn-more-dots {
-            width: 36px;
-            height: 36px;
-            border-radius: 8px;
-            border: 1px solid #d1d5db;
-            background: #ffffff;
-            color: #374151;
-            display: flex;
+            width: 38px !important;
+            height: 38px !important;
+            border-radius: 9999px !important;
+            border: 1px solid #cbd5e1 !important;
+            background: #ffffff !important;
+            background-image: none !important;
+            color: #374151 !important;
+            display: inline-flex !important;
             align-items: center;
             justify-content: center;
             font-size: 1.15rem;
             cursor: pointer;
-            transition: background 0.15s;
+            box-shadow: none !important;
+            transition: background-color 0.15s, border-color 0.15s;
         }
         .btn-more-dots:hover {
-            background: #f9fafb;
+            background: #f8fafc !important;
+            border-color: #084298 !important;
         }
         .more-menu-wrap { position: relative; display: inline-flex; }
         .more-menu-dropdown {
@@ -257,32 +269,34 @@
             position: absolute;
             right: 0;
             top: calc(100% + 6px);
-            min-width: 270px;
-            background: #ffffff;
-            border: 1px solid #e2e8f0;
-            border-radius: 10px;
-            box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
+            min-width: 265px;
+            background: #ffffff !important;
+            border: 1px solid #e2e8f0 !important;
+            border-radius: 12px !important;
+            box-shadow: 0 12px 28px rgba(15, 23, 42, 0.12) !important;
             padding: 6px;
-            z-index: 60;
+            z-index: 600;
         }
         .more-menu-dropdown.open { display: flex; flex-direction: column; gap: 2px; }
         .more-menu-item {
-            display: flex;
+            display: flex !important;
             align-items: center;
-            gap: 9px;
+            gap: 10px;
             width: 100%;
-            text-align: left;
-            background: transparent;
-            border: none;
-            border-radius: 7px;
-            padding: 9px 11px;
-            font-size: 0.83rem;
-            font-weight: 600;
-            color: #1e293b;
+            text-align: left !important;
+            background: transparent !important;
+            background-image: none !important;
+            border: none !important;
+            border-radius: 8px !important;
+            padding: 9px 12px !important;
+            font-size: 0.83rem !important;
+            font-weight: 600 !important;
+            color: #1e293b !important;
+            box-shadow: none !important;
             cursor: pointer;
-            transition: background 0.12s, color 0.12s;
+            transition: background-color 0.12s, color 0.12s;
         }
-        .more-menu-item:hover { background: #eff6ff; color: #1d4ed8; }
+        .more-menu-item:hover { background: #eff6ff !important; color: #084298 !important; }
 
         /* ===== TOOLBAR DE FILTROS  ===== */
         .asuntos-toolbar {
@@ -308,28 +322,33 @@
             flex-shrink: 0;
         }
         .pill-item {
-            border: 1px solid #cbd5e1;
-            background: #ffffff;
-            color: #334155;
-            font-size: 0.82rem;
-            font-weight: 600;
-            padding: 7px 16px;
-            border-radius: 8px;
+            display: inline-flex !important;
+            align-items: center !important;
+            height: 38px !important;
+            border: 1px solid #cbd5e1 !important;
+            background: #ffffff !important;
+            color: #334155 !important;
+            font-size: 0.82rem !important;
+            font-weight: 600 !important;
+            padding: 0 16px !important;
+            border-radius: 9999px !important;
             cursor: pointer;
+            box-shadow: none !important;
+            box-sizing: border-box !important;
             transition: all 0.15s;
         }
         .pill-item:hover {
             background: #f8fafc;
         }
         .pill-item.active {
-            background: #2563eb;
-            border-color: #2563eb;
-            color: #ffffff;
+            background: #084298 !important;
+            border-color: #084298 !important;
+            color: #ffffff !important;
         }
         .pill-intl-tint {
-            background: #eff6ff;
-            border-color: #bfdbfe;
-            color: #1d4ed8;
+            background: #eff6ff !important;
+            border-color: #bfdbfe !important;
+            color: #1d4ed8 !important;
         }
 
         /* Selects de Filtros */
@@ -358,20 +377,25 @@
             display: flex;
             align-items: center;
         }
-        .search-input-field {
-            width: 100%;
-            border: 1px solid #d1d5db;
-            border-radius: 8px;
-            padding: 7px 38px 7px 14px;
-            font-size: 0.82rem;
-            color: #1f2937;
-            background: #ffffff;
-            outline: none;
+        .asuntos-container input.search-input-field {
+            width: 100% !important;
+            height: 38px !important;
+            min-height: 38px !important;
+            border: 1px solid #cbd5e1 !important;
+            border-radius: 9999px !important;
+            padding: 0 40px 0 16px !important;
+            font-size: 0.82rem !important;
+            color: #1f2937 !important;
+            background: #ffffff !important;
+            box-shadow: none !important;
+            box-sizing: border-box !important;
+            margin: 0 !important;
+            outline: none !important;
             transition: border-color 0.15s;
         }
-        .search-input-field:focus {
-            border-color: #2563eb;
-            box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.1);
+        .asuntos-container input.search-input-field:focus {
+            border-color: #084298 !important;
+            box-shadow: 0 0 0 2px rgba(8, 66, 152, 0.1) !important;
         }
         .search-icon-inside {
             position: absolute;
@@ -510,23 +534,23 @@
             <p>Gestiona todos los asuntos de la firma</p>
         </div>
         <div class="asuntos-topbar-right">
-            <button type="button" class="btn-new-asunto" onclick="abrirModalNuevoAsunto()">
+            <span role="button" tabindex="0" class="btn-new-asunto" onclick="abrirModalNuevoAsunto()">
                 ＋ Nuevo asunto
-            </button>
+            </span>
             <div class="more-menu-wrap" id="wrapMoreAsuntos">
-                <button type="button" class="btn-more-dots" id="btnMoreAsuntos" aria-haspopup="true" aria-expanded="false" onclick="toggleMenuMoreAsuntos(event)">
+                <span role="button" tabindex="0" class="btn-more-dots" id="btnMoreAsuntos" aria-haspopup="true" aria-expanded="false" onclick="toggleMenuMoreAsuntos(event)">
                     ⋮
-                </button>
+                </span>
                 <div id="menuMoreAsuntos" class="more-menu-dropdown" role="menu">
-                    <button type="button" class="more-menu-item" role="menuitem" onclick="cerrarMenuMoreAsuntos(); exportarAsuntosExcel();">
+                    <span role="menuitem" tabindex="0" class="more-menu-item" onclick="cerrarMenuMoreAsuntos(); exportarAsuntosExcel();">
                         <span>📊</span><span>Exportar catálogo de asuntos (Excel)</span>
-                    </button>
-                    <button type="button" class="more-menu-item" role="menuitem" onclick="cerrarMenuMoreAsuntos(); abrirModalReasignacionMasiva();">
+                    </span>
+                    <span role="menuitem" tabindex="0" class="more-menu-item" onclick="cerrarMenuMoreAsuntos(); abrirModalReasignacionMasiva();">
                         <span>🔄</span><span>Reasignación masiva de expedientes</span>
-                    </button>
-                    <button type="button" class="more-menu-item" role="menuitem" onclick="cerrarMenuMoreAsuntos(); window.location.href='Reportes.aspx';">
+                    </span>
+                    <span role="menuitem" tabindex="0" class="more-menu-item" onclick="cerrarMenuMoreAsuntos(); window.location.href='Reportes.aspx';">
                         <span>📈</span><span>Informe consolidado de carga procesal</span>
-                    </button>
+                    </span>
                 </div>
             </div>
         </div>
@@ -654,6 +678,39 @@
             }
         }
 
+        window.obtenerMateriasAsuntos = function () {
+            var base = ['Contrato', 'Notarial', 'Tributario', 'Judicial', 'SRI', 'Societario', 'Laboral'];
+            var vistas = {};
+            var lista = [];
+            function agregar(val) {
+                var v = (val || '').trim();
+                if (!v || v === '—' || v === '-') return;
+                var k = v.toLowerCase();
+                if (!vistas[k]) { vistas[k] = true; lista.push(v); }
+            }
+            for (var i = 0; i < base.length; i++) agregar(base[i]);
+            if (tbody) {
+                var trs = tbody.querySelectorAll('tr[data-tipo]');
+                for (var j = 0; j < trs.length; j++) agregar(trs[j].getAttribute('data-tipo'));
+            }
+            return lista;
+        };
+
+        window.sincronizarFiltroTipoAsunto = function () {
+            if (!fltTipo) return;
+            var actual = fltTipo.value || '';
+            var materias = window.obtenerMateriasAsuntos();
+            fltTipo.innerHTML = '<option value="">Tipo de asunto: Todos</option>';
+            for (var i = 0; i < materias.length; i++) {
+                var opt = document.createElement('option');
+                opt.value = materias[i];
+                opt.textContent = materias[i];
+                fltTipo.appendChild(opt);
+            }
+            if (actual) fltTipo.value = actual;
+        };
+        window.sincronizarFiltroTipoAsunto();
+
         function aplicarFiltros() {
             var rows = tbody.querySelectorAll('tr');
             var paisVal = (fltPais.value || '').toLowerCase();
@@ -723,10 +780,49 @@
         });
     })();
 
+    function activarPredictorTab(inputEl, catalogo) {
+        if (!inputEl || !catalogo || !catalogo.length) return;
+        var wrap = inputEl.parentNode;
+        if (!wrap) return;
+        wrap.style.position = 'relative';
+        var ghost = document.createElement('span');
+        ghost.style.cssText = 'position:absolute;left:0;top:0;right:0;bottom:0;display:flex;align-items:center;padding:0 12px;font-size:0.84rem;color:#94a3b8;pointer-events:none;white-space:nowrap;overflow:hidden;z-index:1;';
+        inputEl.style.position = 'relative';
+        inputEl.style.zIndex = '2';
+        inputEl.style.background = 'transparent';
+        wrap.insertBefore(ghost, inputEl);
+
+        function sugerir() {
+            var v = inputEl.value || '';
+            if (!v) { ghost.textContent = ''; return ''; }
+            var vl = v.toLowerCase();
+            for (var i = 0; i < catalogo.length; i++) {
+                if (catalogo[i].toLowerCase().indexOf(vl) === 0 && catalogo[i].length > v.length) {
+                    ghost.textContent = v + catalogo[i].slice(v.length);
+                    return catalogo[i];
+                }
+            }
+            ghost.textContent = '';
+            return '';
+        }
+        inputEl.addEventListener('input', sugerir);
+        inputEl.addEventListener('keydown', function (e) {
+            if (e.key === 'Tab') {
+                var m = sugerir();
+                if (m) {
+                    e.preventDefault();
+                    inputEl.value = m;
+                    ghost.textContent = '';
+                }
+            }
+        });
+        inputEl.addEventListener('blur', function () { ghost.textContent = ''; });
+    }
+
     function abrirModalNuevoAsunto() {
-        var optsClientes = '';
-        var optsPaises = '';
-        var optsResp = '';
+        var optsClientes = '<option value="">-- Seleccionar cliente --</option>';
+        var optsPaises = '<option value="">-- Seleccionar país --</option>';
+        var optsResp = '<option value="">-- Seleccionar responsable --</option>';
         if (LEGAL_CATALOGOS && LEGAL_CATALOGOS.clientes) {
             for (var i = 0; i < LEGAL_CATALOGOS.clientes.length; i++) {
                 var c = LEGAL_CATALOGOS.clientes[i];
@@ -762,10 +858,7 @@
                 '      <option value="LOCAL">Local (Ecuador)</option><option value="INTERNACIONAL">Internacional</option>' +
                 '    </select></div>' +
                 '  <div><label style="font-size:0.78rem;font-weight:700;color:#334155;display:block;margin-bottom:4px;">Tipo / Materia</label>' +
-                '    <select id="swalAsuntoMateria" class="swal2-input" style="width:100%;box-sizing:border-box;margin:0;height:38px;font-size:0.84rem;padding:4px 8px;">' +
-                '      <option value="Contrato">Contrato</option><option value="Judicial">Judicial</option><option value="Notarial">Notarial</option>' +
-                '      <option value="Tributario">Tributario</option><option value="Societario">Societario</option><option value="Laboral">Laboral</option>' +
-                '    </select></div>' +
+                '    <div style="position:relative;"><input id="swalAsuntoMateria" type="text" class="swal2-input" maxlength="80" autocomplete="off" style="width:100%;box-sizing:border-box;margin:0;height:38px;font-size:0.84rem;padding:4px 12px;" placeholder="Ej. Contrato, Judicial..." /></div></div>' +
                 '  <div><label style="font-size:0.78rem;font-weight:700;color:#334155;display:block;margin-bottom:4px;">Estado</label>' +
                 '    <select id="swalAsuntoEstado" class="swal2-input" style="width:100%;box-sizing:border-box;margin:0;height:38px;font-size:0.84rem;padding:4px 8px;">' +
                 '      <option value="ACTIVO">Activo</option><option value="En revisión">En revisión</option><option value="En proceso">En proceso</option>' +
@@ -782,10 +875,12 @@
             cancelButtonText: 'Cancelar',
             confirmButtonColor: '#2563eb',
             didOpen: function () {
+                var mats = window.obtenerMateriasAsuntos ? window.obtenerMateriasAsuntos() : ['Contrato', 'Judicial', 'Notarial', 'Tributario', 'Societario', 'Laboral'];
+                activarPredictorTab(document.getElementById('swalAsuntoMateria'), mats);
                 var selPais = document.getElementById('swalAsuntoPais');
                 var selAmb = document.getElementById('swalAsuntoAmbito');
                 function syncAmbitoDesdePais() {
-                    if (!selPais || !selAmb || selPais.selectedIndex < 0) return;
+                    if (!selPais || !selAmb || selPais.selectedIndex < 0 || !selPais.value) return;
                     var pTxt = (selPais.options[selPais.selectedIndex].text || '').trim().toLowerCase();
                     selAmb.value = (pTxt === 'ecuador') ? 'LOCAL' : 'INTERNACIONAL';
                 }
@@ -801,23 +896,32 @@
                             }
                         }
                     });
-                    syncAmbitoDesdePais();
                 }
             },
             preConfirm: function () {
                 var titulo = document.getElementById('swalAsuntoTitulo').value.trim();
+                var clienteId = parseInt(document.getElementById('swalAsuntoCliente').value, 10) || 0;
+                var paisId = parseInt(document.getElementById('swalAsuntoPais').value, 10) || 0;
                 if (titulo.length < 3) {
                     Swal.showValidationMessage('Ingrese el título del asunto (mínimo 3 caracteres).');
                     return false;
                 }
+                if (!clienteId) {
+                    Swal.showValidationMessage('Seleccione un cliente.');
+                    return false;
+                }
+                if (!paisId) {
+                    Swal.showValidationMessage('Seleccione un país.');
+                    return false;
+                }
                 return {
                     titulo: titulo,
-                    clienteId: parseInt(document.getElementById('swalAsuntoCliente').value, 10) || 1,
-                    paisId: parseInt(document.getElementById('swalAsuntoPais').value, 10) || 1,
+                    clienteId: clienteId,
+                    paisId: paisId,
                     ambito: document.getElementById('swalAsuntoAmbito').value,
-                    materia: document.getElementById('swalAsuntoMateria').value,
+                    materia: document.getElementById('swalAsuntoMateria').value.trim() || 'General',
                     estado: document.getElementById('swalAsuntoEstado').value,
-                    responsable: document.getElementById('swalAsuntoResp').value.trim() || 'Abogada 1',
+                    responsable: document.getElementById('swalAsuntoResp').value.trim(),
                     fechaCierre: document.getElementById('swalAsuntoVence').value
                 };
             }
@@ -853,6 +957,7 @@
                     '<td>' + d.responsable + '</td>' +
                     '<td>' + d.vence + '</td>';
                 tbody.insertBefore(tr, tbody.firstChild);
+                if (window.sincronizarFiltroTipoAsunto) window.sincronizarFiltroTipoAsunto();
                 if (window.aplicarFiltrosAsuntos) window.aplicarFiltrosAsuntos();
                 Swal.fire({ icon: 'success', title: 'Guardado', text: 'Asunto ' + d.codigoIdentificador + ' agregado a la lista.', timer: 2000, showConfirmButton: false });
             }).catch(function () {

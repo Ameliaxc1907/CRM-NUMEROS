@@ -193,18 +193,51 @@
                     while (r.Read())
                     {
                         string usr = Convert.ToString(r["Usuario"]);
-                        string acc = Convert.ToString(r["Accion"]).ToUpperInvariant();
-                        string ent = Convert.ToString(r["Entidad"]);
-                        if (ent.StartsWith("Legal", StringComparison.OrdinalIgnoreCase) && ent.Length > 5) ent = ent.Substring(5);
-                        if (ent == "Bitacora") ent = "Bitácora";
-                        else if (ent == "PerfilesUsuario") ent = "Perfil";
-                        else if (ent == "NotificacionesLeidas") ent = "Notificaciones";
-                        string reg = r["RegistroId"] != DBNull.Value ? ("#" + r["RegistroId"]) : "";
+                        string rawAcc = Convert.ToString(r["Accion"]).ToUpperInvariant();
+                        string rawEnt = Convert.ToString(r["Entidad"]);
+                        int regId = r["RegistroId"] != DBNull.Value ? Convert.ToInt32(r["RegistroId"]) : 0;
+                        string reg = regId > 0 ? ("#" + regId) : "";
                         string det = Convert.ToString(r["Detalle"]);
                         string ip = Convert.ToString(r["IpCliente"]);
                         DateTime f = Convert.ToDateTime(r["FechaEvento"]);
 
-                        string cls = acc == "CREAR" ? "aud-add" : (acc == "ELIMINAR" ? "aud-del" : (acc.StartsWith("CONVERTIR") ? "aud-conv" : "aud-upd"));
+                        string ent = rawEnt;
+                        if (ent.Equals("LegalTareas", StringComparison.OrdinalIgnoreCase)) ent = "Tarea";
+                        else if (ent.Equals("LegalExpedientes", StringComparison.OrdinalIgnoreCase)) ent = "Expediente";
+                        else if (ent.Equals("LegalContratos", StringComparison.OrdinalIgnoreCase)) ent = "Contrato";
+                        else if (ent.Equals("Legal_IaAnalisis", StringComparison.OrdinalIgnoreCase)) ent = "Consulta Themis IA";
+                        else if (ent.Equals("LegalAuditoria", StringComparison.OrdinalIgnoreCase)) ent = "Auditoría de seguridad";
+                        else if (ent.Equals("LegalTokensAgendaMovil", StringComparison.OrdinalIgnoreCase)) ent = "Agenda móvil";
+                        else if (ent.Equals("LegalCuentasOAuth", StringComparison.OrdinalIgnoreCase)) ent = "Cuenta vinculada";
+                        else if (ent.Equals("LegalResponsables", StringComparison.OrdinalIgnoreCase)) ent = "Responsable";
+                        else if (ent.Equals("LegalBitacora", StringComparison.OrdinalIgnoreCase)) ent = "Bitácora";
+                        else if (ent.Equals("LegalPerfilesUsuario", StringComparison.OrdinalIgnoreCase)) ent = "Perfil de usuario";
+                        else if (ent.Equals("LegalNotificacionesLeidas", StringComparison.OrdinalIgnoreCase)) ent = "Notificaciones";
+                        else if (ent.StartsWith("Legal_", StringComparison.OrdinalIgnoreCase)) ent = ent.Substring(6);
+                        else if (ent.StartsWith("Legal", StringComparison.OrdinalIgnoreCase) && ent.Length > 5) ent = ent.Substring(5);
+
+                        string acc = rawAcc == "CAMBIAR_ESTADO" ? "Cambio de estado"
+                            : (rawAcc == "CREAR" ? "Creación"
+                            : (rawAcc == "ELIMINAR" ? "Eliminación"
+                            : (rawAcc == "ACTUALIZAR" || rawAcc == "EDITAR" ? "Actualización"
+                            : (rawAcc == "EXPORTAR_ZIP" ? "Exportación de expediente (ZIP)"
+                            : (rawAcc == "EXPORTAR_AUDITORIA" ? "Exportación de auditoría"
+                            : (rawAcc == "REGENERAR_TOKEN_ICS" ? "Regeneración de enlace móvil"
+                            : (rawAcc == "IA_CREAR_TAREA" ? "Tarea creada con Themis IA"
+                            : (rawAcc == "IA_ELIMINAR_CHAT" ? "Eliminación de chat Themis IA"
+                            : (rawAcc == "IA_ACTUALIZAR_CONTRATO" ? "Contrato actualizado con Themis IA"
+                            : rawAcc.Replace("_", " "))))))))));
+
+                        if (rawAcc == "CAMBIAR_ESTADO" && !string.IsNullOrEmpty(det))
+                            det = "Estado actualizado a " + det.Replace("EN_PROGRESO", "En progreso").Replace("BLOQUEADA", "Bloqueada").Replace("PENDIENTE", "Pendiente").Replace("COMPLETADA", "Completada");
+                        else if (rawAcc == "IA_ELIMINAR_CHAT" && !string.IsNullOrEmpty(det))
+                            det = "Se eliminó la conversación de Themis IA (ref. " + (det.Length > 8 ? det.Substring(0, 8) : det) + ")";
+                        else if (rawAcc == "CREAR" && !string.IsNullOrEmpty(det))
+                            det = "Nuevo registro en " + ent.ToLowerInvariant() + ": \"" + det + "\"";
+                        else if (rawAcc == "ELIMINAR" && regId > 0)
+                            det = "Se eliminó " + ent.ToLowerInvariant() + " #" + regId;
+
+                        string cls = rawAcc == "CREAR" ? "aud-add" : (rawAcc == "ELIMINAR" ? "aud-del" : (rawAcc.StartsWith("CONVERTIR") ? "aud-conv" : "aud-upd"));
 
                         sb.Append("<tr>")
                           .Append("<td style='white-space:nowrap;color:#64748B;font-size:12px;'>" + f.ToString("dd/MM/yyyy HH:mm") + "</td>")
@@ -260,6 +293,53 @@
             padding: 16px 20px; border-bottom: 1px solid #f1f5f9;
         }
         .resp-card-header h2 { margin: 0; font-size: 16px; font-weight: 800; color: #0f172a; }
+        .aud-card-header {
+            display: flex; flex-direction: column; gap: 12px;
+            padding: 16px 20px; border-bottom: 1px solid #f1f5f9;
+        }
+        .aud-card-header h2 { margin: 0; font-size: 16px; font-weight: 800; color: #0f172a; }
+        .aud-toolbar {
+            display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; width: 100%;
+        }
+        .aud-field { display: flex; flex-direction: column; gap: 4px; }
+        .aud-field--q { flex: 1 1 260px; min-width: 200px; }
+        .aud-field--date { flex: 0 0 144px; width: 144px; }
+        .aud-lbl {
+            font-size: 11px; font-weight: 700; color: #64748b;
+            text-transform: uppercase; letter-spacing: .04em; margin: 0; line-height: 1.1;
+        }
+        .aud-inp {
+            height: 36px !important; min-height: 36px !important; max-width: none !important; width: 100% !important;
+            padding: 6px 11px !important; border: 1px solid #cbd5e1 !important;
+            border-radius: 8px !important; font-size: 13px !important;
+            background: #fff !important; color: #0f172a !important;
+            box-shadow: none !important; margin: 0 !important; box-sizing: border-box !important;
+        }
+        .aud-btn {
+            display: inline-flex !important; align-items: center; justify-content: center; gap: 5px;
+            height: 36px !important; padding: 0 14px !important; border-radius: 8px !important;
+            font-size: 13px !important; font-weight: 700 !important; cursor: pointer; white-space: nowrap;
+            text-decoration: none !important; box-sizing: border-box !important;
+        }
+        .aud-btn--pri { background: #0f172a !important; color: #fff !important; border: 1px solid #0f172a !important; }
+        .aud-btn--sec { background: #f8fafc !important; color: #334155 !important; border: 1px solid #cbd5e1 !important; }
+        .aud-pager {
+            display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+            gap: 10px; padding: 12px 20px; border-top: 1px solid #f1f5f9; background: #f8fafc;
+        }
+        .aud-pager-info { font-size: 12.5px; color: #64748b; font-weight: 600; }
+        .aud-pager-btns { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+        .aud-pg-btn {
+            min-width: 32px; height: 32px; padding: 0 8px !important;
+            border: 1px solid #cbd5e1 !important; border-radius: 7px !important;
+            background: #fff !important; color: #334155 !important;
+            font-size: 12.5px !important; font-weight: 700 !important; cursor: pointer;
+            display: inline-flex !important; align-items: center; justify-content: center;
+        }
+        .aud-pg-btn:hover:not(:disabled) { border-color: #0f172a !important; color: #0f172a !important; }
+        .aud-pg-btn.active { background: #0f172a !important; color: #fff !important; border-color: #0f172a !important; }
+        .aud-pg-btn:disabled { opacity: .45; cursor: default; }
+        .aud-pg-dots { padding: 0 4px; color: #94a3b8; font-size: 12.5px; font-weight: 700; }
         .resp-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
         .resp-table th {
             text-align: left; padding: 11px 20px; font-size: 11px; text-transform: uppercase;
@@ -373,15 +453,24 @@
         </div>
 
         <div class="resp-card" style="margin-top:18px;">
-            <div class="resp-card-header" style="flex-wrap:wrap;gap:10px;">
+            <div class="aud-card-header">
                 <h2>Auditoría de seguridad</h2>
-                <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-                    <input type="search" id="audQ" placeholder="Usuario, detalle o entidad..." style="padding:6px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:12.5px;" />
-                    <input type="text" id="audAccion" placeholder="Acción (ej. EXPORTAR, OAUTH)" style="padding:6px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:12.5px;width:170px;" />
-                    <input type="date" id="audDesde" title="Desde" style="padding:5px 8px;border:1px solid #cbd5e1;border-radius:8px;font-size:12.5px;" />
-                    <input type="date" id="audHasta" title="Hasta" style="padding:5px 8px;border:1px solid #cbd5e1;border-radius:8px;font-size:12.5px;" />
-                    <span role="button" tabindex="0" class="btn-save-legal" style="padding:6px 12px;font-size:12.5px;cursor:pointer;" onclick="filtrarAuditoriaLegal()">Filtrar</span>
-                    <span role="button" tabindex="0" class="btn-cancel-legal" style="padding:6px 12px;font-size:12.5px;cursor:pointer;" onclick="exportarAuditoriaCsv()">⬇ CSV</span>
+                <div class="aud-toolbar">
+                    <div class="aud-field aud-field--q">
+                        <label class="aud-lbl" for="audQ">Buscar</label>
+                        <input type="search" id="audQ" class="aud-inp" maxlength="120" placeholder="Usuario, acción, detalle o entidad..." />
+                    </div>
+                    <div class="aud-field aud-field--date">
+                        <label class="aud-lbl" for="audDesde">Desde</label>
+                        <input type="date" id="audDesde" class="aud-inp" min="2000-01-01" title="Fecha inicial" />
+                    </div>
+                    <div class="aud-field aud-field--date">
+                        <label class="aud-lbl" for="audHasta">Hasta</label>
+                        <input type="date" id="audHasta" class="aud-inp" min="2000-01-01" title="Fecha final" />
+                    </div>
+                    <span role="button" tabindex="0" class="aud-btn aud-btn--pri" onclick="filtrarAuditoriaLegal()">Filtrar</span>
+                    <span role="button" tabindex="0" class="aud-btn aud-btn--sec" onclick="limpiarFiltrosAuditoria()" title="Limpiar filtros">Limpiar</span>
+                    <span role="button" tabindex="0" class="aud-btn aud-btn--sec" onclick="exportarAuditoriaCsv()">⬇ Excel</span>
                 </div>
             </div>
             <table class="resp-table">
@@ -399,26 +488,94 @@
                     <%= HtmlFilasAuditoria %>
                 </tbody>
             </table>
+            <div id="audPager" class="aud-pager" style="display:none;"></div>
         </div>
         <script>
             function escAudHtml(s) {
                 return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
             }
+            function hoyIsoAuditoria() {
+                var d = new Date();
+                var m = String(d.getMonth() + 1).padStart(2, '0');
+                var day = String(d.getDate()).padStart(2, '0');
+                return d.getFullYear() + '-' + m + '-' + day;
+            }
+            function esFechaIsoValida(iso) {
+                if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return false;
+                var p = iso.split('-');
+                var y = parseInt(p[0], 10), m = parseInt(p[1], 10), d = parseInt(p[2], 10);
+                if (y < 2000 || m < 1 || m > 12 || d < 1 || d > 31) return false;
+                var dt = new Date(y, m - 1, d);
+                return dt.getFullYear() === y && dt.getMonth() === (m - 1) && dt.getDate() === d;
+            }
+            function avisarAuditoria(msg) {
+                if (window.Swal) Swal.fire({ icon: 'warning', title: 'Filtro inválido', text: msg });
+            }
+            function validarFiltrosAuditoria() {
+                var q = (document.getElementById('audQ').value || '').trim();
+                var d1 = (document.getElementById('audDesde').value || '').trim();
+                var d2 = (document.getElementById('audHasta').value || '').trim();
+                var hoy = hoyIsoAuditoria();
+
+                if (q.length > 120) { avisarAuditoria('El texto de búsqueda no puede superar 120 caracteres.'); return false; }
+                if (d1) {
+                    if (!esFechaIsoValida(d1)) { avisarAuditoria('La fecha "Desde" no es válida.'); return false; }
+                    if (d1 > hoy) { avisarAuditoria('La fecha "Desde" no puede ser futura (mayor a hoy).'); return false; }
+                }
+                if (d2) {
+                    if (!esFechaIsoValida(d2)) { avisarAuditoria('La fecha "Hasta" no es válida.'); return false; }
+                    if (d2 > hoy) { avisarAuditoria('La fecha "Hasta" no puede ser futura (mayor a hoy).'); return false; }
+                }
+                if (d1 && d2 && d1 > d2) {
+                    avisarAuditoria('La fecha "Desde" no puede ser mayor que la fecha "Hasta".');
+                    return false;
+                }
+                return true;
+            }
+            (function initLimitesFechaAuditoria() {
+                var hoy = hoyIsoAuditoria();
+                var f1 = document.getElementById('audDesde');
+                var f2 = document.getElementById('audHasta');
+                if (f1) f1.max = hoy;
+                if (f2) f2.max = hoy;
+                if (f1 && f2) {
+                    f1.addEventListener('change', function () {
+                        f2.min = f1.value || '2000-01-01';
+                    });
+                    f2.addEventListener('change', function () {
+                        f1.max = (f2.value && f2.value < hoy) ? f2.value : hoy;
+                    });
+                }
+                ['audQ', 'audDesde', 'audHasta'].forEach(function (id) {
+                    var el = document.getElementById(id);
+                    if (el) el.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); filtrarAuditoriaLegal(); } });
+                });
+            })();
+            function limpiarFiltrosAuditoria() {
+                var hoy = hoyIsoAuditoria();
+                document.getElementById('audQ').value = '';
+                var f1 = document.getElementById('audDesde');
+                var f2 = document.getElementById('audHasta');
+                f1.value = ''; f1.max = hoy;
+                f2.value = ''; f2.min = '2000-01-01'; f2.max = hoy;
+                filtrarAuditoriaLegal();
+            }
             function construirParamsAuditoria() {
                 var p = new URLSearchParams();
                 var q = (document.getElementById('audQ').value || '').trim();
-                var acc = (document.getElementById('audAccion').value || '').trim();
                 var d1 = document.getElementById('audDesde').value || '';
                 var d2 = document.getElementById('audHasta').value || '';
                 if (q) p.set('q', q);
-                if (acc) p.set('accion', acc);
                 if (d1) p.set('desde', d1);
                 if (d2) p.set('hasta', d2);
                 return p.toString();
             }
             function filtrarAuditoriaLegal() {
+                if (!validarFiltrosAuditoria()) return;
                 var tb = document.getElementById('tbodyAuditoriaLegal');
+                var pager = document.getElementById('audPager');
                 if (!tb) return;
+                if (pager) pager.style.display = 'none';
                 tb.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#64748b;padding:12px;">Consultando auditoría...</td></tr>';
                 var qs = construirParamsAuditoria();
                 fetch('TransversalOperacion.ashx?op=auditoria' + (qs ? ('&' + qs) : ''), { credentials: 'same-origin' })
@@ -439,9 +596,52 @@
                                 '<td>' + escAudHtml(x.entidad) + (x.registroId ? (' #' + x.registroId) : '') + '</td>' +
                                 '<td>' + escAudHtml(x.detalle) + '</td><td>' + escAudHtml(x.ip) + '</td></tr>';
                         }).join('');
+                        paginarAuditoriaLegal(1);
+                    })
+                    .catch(function () {
+                        tb.innerHTML = '<tr><td colspan="6" style="color:#dc2626;text-align:center;padding:12px;">Error de conexión al consultar la auditoría.</td></tr>';
                     });
             }
+            var AUD_PAGE_SIZE = 15;
+            function paginarAuditoriaLegal(pagina) {
+                var tb = document.getElementById('tbodyAuditoriaLegal');
+                var pager = document.getElementById('audPager');
+                if (!tb || !pager) return;
+                var trs = Array.prototype.filter.call(tb.querySelectorAll('tr'), function (tr) {
+                    var td = tr.querySelector('td');
+                    return td && !td.hasAttribute('colspan');
+                });
+                var total = trs.length;
+                if (total <= 0) { pager.style.display = 'none'; pager.innerHTML = ''; return; }
+                var totalPags = Math.max(1, Math.ceil(total / AUD_PAGE_SIZE));
+                var pag = Math.min(Math.max(1, parseInt(pagina, 10) || 1), totalPags);
+                var ini = (pag - 1) * AUD_PAGE_SIZE;
+                var fin = Math.min(ini + AUD_PAGE_SIZE, total);
+
+                trs.forEach(function (tr, idx) {
+                    tr.style.display = (idx >= ini && idx < fin) ? '' : 'none';
+                });
+
+                var pags = [];
+                for (var i = 1; i <= totalPags; i++) {
+                    if (i === 1 || i === totalPags || (i >= pag - 1 && i <= pag + 1)) pags.push(i);
+                    else if (pags[pags.length - 1] !== '...') pags.push('...');
+                }
+
+                var htmlBtns = '<button type="button" class="aud-pg-btn" ' + (pag <= 1 ? 'disabled' : '') + ' onclick="paginarAuditoriaLegal(' + (pag - 1) + ')" title="Anterior">&lsaquo;</button>';
+                pags.forEach(function (p) {
+                    if (p === '...') htmlBtns += '<span class="aud-pg-dots">&hellip;</span>';
+                    else htmlBtns += '<button type="button" class="aud-pg-btn' + (p === pag ? ' active' : '') + '" onclick="paginarAuditoriaLegal(' + p + ')">' + p + '</button>';
+                });
+                htmlBtns += '<button type="button" class="aud-pg-btn" ' + (pag >= totalPags ? 'disabled' : '') + ' onclick="paginarAuditoriaLegal(' + (pag + 1) + ')" title="Siguiente">&rsaquo;</button>';
+
+                pager.innerHTML = '<span class="aud-pager-info">Mostrando ' + (ini + 1) + '–' + fin + ' de ' + total + ' registros</span>' +
+                    '<div class="aud-pager-btns">' + htmlBtns + '</div>';
+                pager.style.display = 'flex';
+            }
+            paginarAuditoriaLegal(1);
             function exportarAuditoriaCsv() {
+                if (!validarFiltrosAuditoria()) return;
                 var qs = construirParamsAuditoria();
                 window.location.href = 'TransversalOperacion.ashx?op=auditoria_csv' + (qs ? ('&' + qs) : '');
             }
