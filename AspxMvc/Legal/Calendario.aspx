@@ -3,6 +3,7 @@
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
     <link href="LegalTypography.css" rel="stylesheet" />
     <script src="LegalSwalFix.js"></script>
+    <script src="LegalImportModal.js?v=20261209"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <style>
         .cal-wrap { width: 100%; background: #F8FAFC; padding: 16px 20px 28px; box-sizing: border-box; color: #0F172A; }
@@ -293,7 +294,8 @@
                             <span style="background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;border-radius:9999px;padding:2px 8px;font-size:10px;font-weight:800;">● .ICS Activo</span>
                         </div>
                         <div style="font-size:11px;color:#64748B;">Sincronización Google / Outlook / Móvil</div>
-                        <span role="button" tabindex="0" onclick="abrirModalQrSync()" style="display:flex;align-items:center;justify-content:center;gap:7px;background:#0f4c81;color:#ffffff;border-radius:12px;padding:9px 12px;font-size:12px;font-weight:700;cursor:pointer;text-align:center;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg> Sincronizar Celular (QR)</span>
+                        <span id="btnQrSyncCal" role="button" tabindex="0" onclick="abrirModalQrSync()" style="display:flex;align-items:center;justify-content:center;gap:7px;background:#0f4c81;color:#ffffff;border-radius:12px;padding:9px 12px;font-size:12px;font-weight:700;cursor:pointer;text-align:center;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg> Sincronizar Celular (QR)</span>
+                        <span id="lblCalSyncOk" style="display:none;align-items:center;justify-content:center;gap:6px;background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;border-radius:12px;padding:8px 12px;font-size:12px;font-weight:700;text-align:center;">Calendario conectado y sincronizado</span>
                         <span role="button" tabindex="0" onclick="abrirModalResumenDiario()" style="display:flex;align-items:center;justify-content:center;gap:7px;background:#f8fafc;color:#0f4c81;border:1px solid #bfdbfe;border-radius:12px;padding:8px 12px;font-size:12px;font-weight:700;cursor:pointer;text-align:center;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg> Resumen Diario de Alertas</span>
                     </div>
                 </div>
@@ -314,6 +316,7 @@
                             <button type="button" class="cal-view-btn active" data-v="SEMANA" onclick="cambiarVistaCal('SEMANA', this)">Semana</button>
                             <button type="button" class="cal-view-btn" data-v="MES" onclick="cambiarVistaCal('MES', this)">Mes</button>
                         </div>
+                        <span role="button" tabindex="0" class="cal-btn-sec" onclick="LegalImport.abrir({ modulo: 'CALENDARIO', onSuccess: function(){ location.reload(); } })">Importar</span>
                         <span role="button" tabindex="0" class="cal-btn-sec" onclick="sincronizarCalendarioOAuth(this)" title="Sincronizar con Google Calendar / Microsoft 365">🔄 Sincronizar</span>
                         <span role="button" tabindex="0" class="cal-btn-gold" onclick="abrirModalAgendar('PLAZO', '')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="12" y1="14" x2="12" y2="18"/><line x1="10" y1="16" x2="14" y2="16"/></svg> Agendar</span>
                     </div>
@@ -1008,6 +1011,19 @@
             }
             if (_qrDataCache) renderResultadoQr(_qrDataCache);
         }
+
+        function verificarEstadoQrCal() {
+            fetch('VincularCuentaOAuth.ashx?op=estado', { credentials: 'same-origin' })
+                .then(function (r) { return r.json(); })
+                .then(function (res) {
+                    var con = res && res.success && ((res.google && res.google.conectado) || (res.microsoft && res.microsoft.conectado));
+                    var b = document.getElementById('btnQrSyncCal');
+                    var l = document.getElementById('lblCalSyncOk');
+                    if (b) b.style.display = con ? 'none' : 'flex';
+                    if (l) l.style.display = con ? 'flex' : 'none';
+                }).catch(function () { });
+        }
+        document.addEventListener('DOMContentLoaded', verificarEstadoQrCal);
 
         function generarQrSeleccionado(regenerar) {
             var box = document.getElementById('boxQrResultado');

@@ -144,6 +144,7 @@
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
     <link href="LegalTypography.css" rel="stylesheet" />
     <script src="LegalSwalFix.js"></script>
+    <script src="LegalImportModal.js?v=20261209"></script>
     <style>
         .cli-container { width: 100%; background: #F8FAFC; padding: 16px 20px 24px; box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; color: #0f172a; }
         .cli-header { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
@@ -290,7 +291,10 @@
                 <h1>Clientes</h1>
                 <p>Directorio de empresas y personas locales e internacionales</p>
             </div>
-            <span role="button" tabindex="0" class="btn-cli-primary" onclick="abrirModalCliente(0)">＋ Nuevo cliente</span>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                <span role="button" tabindex="0" class="btn-cli-primary" style="background:#fff;color:#0F172A;border:1px solid #CBD5E1;" onclick="LegalImport.abrir({ modulo: 'CLIENTES', onSuccess: function(){ location.reload(); } })">Importar</span>
+                <span role="button" tabindex="0" class="btn-cli-primary" onclick="abrirModalCliente(0)">＋ Nuevo cliente</span>
+            </div>
         </div>
 
         <div class="cli-kpi-strip">

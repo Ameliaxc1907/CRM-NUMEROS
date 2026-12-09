@@ -379,7 +379,7 @@ namespace AspxMvc.Legal
                             cmd.Parameters.AddWithValue("@Tip", tipoPer);
                             cmd.Parameters.AddWithValue("@Pct", pct);
                             cmd.Parameters.AddWithValue("@Cap", capAp);
-                            cmd.Parameters.AddWithValue("@Fec", fIng.HasValue ? (object)fIng.Value : (object)DateTime.Today);
+                            cmd.Parameters.AddWithValue("@Fec", fIng.HasValue ? (object)fIng.Value : DBNull.Value);
                             cmd.ExecuteNonQuery();
                         }
 

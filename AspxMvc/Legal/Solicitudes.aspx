@@ -252,6 +252,7 @@
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
     <link href="LegalTypography.css" rel="stylesheet" />
     <script src="LegalSwalFix.js"></script>
+    <script src="LegalImportModal.js?v=20261209"></script>
     <style>
         .sol-container { width: 100%; background: #F8FAFC; padding: 16px 20px 24px; box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; color: #0f172a; }
         .sol-header { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
@@ -452,7 +453,10 @@
                 <h1>Bandeja de Solicitudes</h1>
                 <p>Registro centralizado de pedidos por WhatsApp, correo, reunión o gerencia antes de convertirse en trámite o tarea</p>
             </div>
-            <span role="button" tabindex="0" class="btn-sol-primary" onclick="abrirModalSolicitud(0)">＋ Nueva solicitud</span>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                <span role="button" tabindex="0" class="btn-sol-primary" style="background:#fff;color:#0F172A;border:1px solid #CBD5E1;" onclick="LegalImport.abrir({ modulo: 'SOLICITUDES', onSuccess: function(){ location.reload(); } })">Importar</span>
+                <span role="button" tabindex="0" class="btn-sol-primary" onclick="abrirModalSolicitud(0)">＋ Nueva solicitud</span>
+            </div>
         </div>
 
         <div class="sol-kpi-strip">

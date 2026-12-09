@@ -3,6 +3,7 @@
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
     <link href="LegalTypography.css" rel="stylesheet" />
     <script src="LegalSwalFix.js"></script>
+    <script src="LegalImportModal.js?v=20261209"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <style>
         .soc-wrap { width: 100%; background: #F8FAFC; padding: 18px 22px 34px; box-sizing: border-box; color: #0F172A; }
@@ -195,6 +196,7 @@
                 <p>Fichas societarias, composición accionaria, vencimiento de nombramientos/poderes (alertas 90/60 días) y libro digital de actas</p>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                <span role="button" tabindex="0" class="soc-btn-sec" onclick="LegalImport.abrir({ modulo: 'SOCIEDADES', onSuccess: function(){ location.reload(); } })">Importar</span>
                 <a class="soc-btn-sec" href="Sociedades?op=exportar_excel">📊 Exportar Resumen (.xls)</a>
                 <span role="button" tabindex="0" id="btnAccionContextual" class="soc-btn-hero" onclick="ejecutarAccionContextual()">＋ Nueva Sociedad</span>
             </div>

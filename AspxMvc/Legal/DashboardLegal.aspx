@@ -961,7 +961,7 @@
                         </div>
                         <div class="legal-menu-item" onclick="abrirModalConexionesLegal()">
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
-                            <span>Vincular cuenta (M365 / Google)</span>
+                            <span>Mis conexiones</span>
                         </div>
                         <div class="legal-menu-sep"></div>
                         <div class="legal-menu-item" onclick="exportarResumenCsv()">
@@ -1664,10 +1664,10 @@
     });
 </script>
 <div id="modalConexionesLegal" class="legal-profile-modal-bg" onclick="if(event.target===this)cerrarModalConexionesLegal();">
-    <div class="legal-profile-modal" style="max-width:480px;">
-        <h3>Vincular cuenta personal</h3>
+    <div class="legal-profile-modal" style="max-width:520px;">
+        <h3>Mis conexiones</h3>
         <p style="font-size:13px;color:#64748b;margin:0 0 14px;line-height:1.45;">
-            Conecta tu cuenta de Microsoft 365 o Google mediante inicio de sesi&oacute;n seguro para sincronizar calendario, Teams y correo a tu nombre.
+            Conecta, cambia o desconecta tu cuenta de Microsoft 365 o Google para autorizar correo y calendario según necesites.
         </p>
         <div id="boxConexionesEstado" style="display:flex;flex-direction:column;gap:10px;margin-bottom:14px;">
             <div style="font-size:13px;color:#64748b;padding:12px;border:1px solid #e2e8f0;border-radius:10px;">Cargando estado...</div>
@@ -1700,10 +1700,19 @@
             ? ('<div style="font-size:12.5px;color:#0f172a;margin-top:4px;font-weight:600;">' + escOAuthHtml(info.correo || info.nombre || 'Cuenta vinculada') + '</div>' +
                (info.fecha ? '<div style="font-size:11.5px;color:#64748b;">Vinculado: ' + escOAuthHtml(info.fecha) + '</div>' : ''))
             : ('<div style="font-size:12px;color:#64748b;margin-top:4px;">' + escOAuthHtml(sub) + '</div>' +
-               ((info && !info.appConfigurada) ? '<div style="font-size:11.5px;color:#b42318;margin-top:3px;">Falta configurar Client ID / Secret en el servidor.</div>' : ''));
+               ((info && !info.appConfigurada) ? '<div style="font-size:11.5px;color:#9a5b00;margin-top:3px;">Disponible al habilitar la integraci&oacute;n corporativa.</div>' : ''));
+        var selId = 'selAlc_' + prov;
+        var alcanceSel = '<select id="' + selId + '" style="border:1px solid #cbd5e1;border-radius:8px;padding:5px 8px;font-size:11.5px;color:#0f172a;background:#fff;">' +
+            '<option value="ambos">Correo y calendario</option>' +
+            '<option value="calendario">Solo calendario</option>' +
+            '<option value="correo">Solo correo</option>' +
+            '</select>';
         var btn = con
-            ? '<button type="button" onclick="desvincularOAuthLegal(\'' + prov + '\')" style="background:#fdecea;color:#b42318;border:1px solid #f5c2c0;border-radius:8px;padding:7px 12px;font-size:12.5px;font-weight:600;cursor:pointer;">Desvincular</button>'
-            : '<button type="button" onclick="iniciarOAuthLegal(\'' + prov + '\')" style="background:#0d2744;color:#fff;border:none;border-radius:8px;padding:8px 13px;font-size:12.5px;font-weight:600;cursor:pointer;">Iniciar sesi&oacute;n</button>';
+            ? ('<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">' +
+               '<button type="button" onclick="iniciarOAuthLegal(\'' + prov + '\')" style="background:#fff;color:#0d2744;border:1px solid #cbd5e1;border-radius:8px;padding:6px 11px;font-size:12px;font-weight:600;cursor:pointer;">Cambiar</button>' +
+               '<button type="button" onclick="desvincularOAuthLegal(\'' + prov + '\')" style="background:#fdecea;color:#b42318;border:1px solid #f5c2c0;border-radius:8px;padding:6px 11px;font-size:12px;font-weight:600;cursor:pointer;">Desconectar</button></div>')
+            : ('<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">' + alcanceSel +
+               '<button type="button" onclick="iniciarOAuthLegal(\'' + prov + '\')" style="background:#0d2744;color:#fff;border:none;border-radius:8px;padding:7px 13px;font-size:12px;font-weight:600;cursor:pointer;">Conectar</button></div>');
         return '<div style="border:1px solid #dde3ea;border-radius:12px;padding:12px 14px;background:#f8fafc;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">' +
             '<div style="flex:1;min-width:200px;"><div style="display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px;color:#0d2744;"><span>' + escOAuthHtml(titulo) + '</span>' + badge + '</div>' + det + '</div>' +
             '<div>' + btn + '</div></div>';
@@ -1727,10 +1736,12 @@
             });
     }
     function iniciarOAuthLegal(prov) {
+        var sel = document.getElementById('selAlc_' + prov);
+        var alc = sel ? sel.value : 'ambos';
         var w = 540, h = 660;
         var left = Math.max(0, (window.screen.width - w) / 2);
         var top = Math.max(0, (window.screen.height - h) / 2);
-        window.open('VincularCuentaOAuth.ashx?op=iniciar&prov=' + encodeURIComponent(prov),
+        window.open('VincularCuentaOAuth.ashx?op=iniciar&prov=' + encodeURIComponent(prov) + '&alcance=' + encodeURIComponent(alc),
             'legalOAuthPopup', 'width=' + w + ',height=' + h + ',left=' + left + ',top=' + top + ',resizable=yes,scrollbars=yes');
     }
     function desvincularOAuthLegal(prov) {

@@ -104,6 +104,7 @@
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
     <link href="LegalTypography.css" rel="stylesheet" />
     <script src="LegalSwalFix.js"></script>
+    <script src="LegalImportModal.js?v=20261209"></script>
     <style>
         .ctr-wrap { width: 100%; background: #F8FAFC; padding: 18px 22px 28px; box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; color: #0F172A; }
         .ctr-header { display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 16px; }
@@ -189,6 +190,7 @@
                 <p>Flujo real de 9 etapas, custodia actual, versionamiento inmutable, comparador de cambios y firma digital (FirmaEC)</p>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <span role="button" tabindex="0" class="ctr-btn-sec" onclick="LegalImport.abrir({ modulo: 'CONTRATOS', onSuccess: function(){ location.reload(); } })">Importar</span>
                 <span role="button" tabindex="0" class="ctr-btn-hero" onclick="abrirDrawerNuevoContrato(0)">+ Nuevo Contrato</span>
             </div>
         </div>

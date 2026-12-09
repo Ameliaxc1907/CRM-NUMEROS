@@ -154,6 +154,7 @@
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
     <link href="LegalTypography.css" rel="stylesheet" />
     <script src="LegalSwalFix.js"></script>
+    <script src="LegalImportModal.js?v=20261209"></script>
     <style>
        
         .asuntos-container, .asuntos-container * {
@@ -534,6 +535,9 @@
             <p>Gestiona todos los asuntos de la firma</p>
         </div>
         <div class="asuntos-topbar-right">
+            <span role="button" tabindex="0" class="btn-new-asunto" style="background:#fff;color:#0F172A;border:1px solid #CBD5E1;" onclick="LegalImport.abrir({ modulo: 'ASUNTOS', onSuccess: function(){ location.reload(); } })">
+                Importar
+            </span>
             <span role="button" tabindex="0" class="btn-new-asunto" onclick="abrirModalNuevoAsunto()">
                 ＋ Nuevo asunto
             </span>
