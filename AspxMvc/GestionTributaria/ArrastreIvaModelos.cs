@@ -1388,8 +1388,20 @@ namespace AspxMvc.GestionTributaria
 
         public ArrastreSolicitudParametrosDto()
         {
-            Ciudad = "Guayaquil";
-            FormaReintegro = "ACREDITACION_CUENTA";
+            Ciudad = "Quito";
+            Parroquia = "Bellavista";
+            Barrio = "Bellavista";
+            Sector = "Bellavista";
+            CallePrincipal = "Av. Eloy Alfaro";
+            Interseccion = "6 de Diciembre";
+            CasaNumero = string.Empty;
+            Edificio = "Monasterio Plaza Piso 6 Ofic. 625";
+            ReferenciaUbicacion = "Edificio esquinero de color naranja diagonal al CNE";
+            Telefono = "06040959";
+            Celular = "0998771928";
+            Email = "mpincay@numerosasesores.com";
+            Direccion = "Av. Eloy Alfaro";
+            FormaReintegro = "NOTA_CREDITO";
             TipoCuenta = "CORRIENTE";
             FechaPresentacion = DateTime.Today;
             ExplicacionNoCompensacion = "Debido a la estructura de costos y compras gravadas con tarifa positiva, sumado a la retención recurrente de IVA por agentes de retención en proporción superior al impuesto causado, el saldo acumulado no podrá ser compensado dentro de los seis meses inmediatos siguientes, configurando la presunción legal del Art. 69 de la Ley de Régimen Tributario Interno.";

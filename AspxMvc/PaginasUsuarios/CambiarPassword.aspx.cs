@@ -9,7 +9,7 @@ namespace AspxMvc.PaginasUsuarios
 {
     public class CambiarPassword : Page
     {
-        protected TextBox PasswordActual, PasswordNueva, PasswordConfirmacion;
+        protected TextBox PasswordNueva, PasswordConfirmacion;
         protected Label MensajeError;
 
         private int UsuarioId { get { return Convert.ToInt32(Session["userId"]); } }
@@ -31,7 +31,7 @@ namespace AspxMvc.PaginasUsuarios
             if (!IsPostBack)
             {
                 ViewState["PasswordFormulario"] = true;
-                PasswordActual.Focus();
+                PasswordNueva.Focus();
             }
         }
 
@@ -43,10 +43,10 @@ namespace AspxMvc.PaginasUsuarios
             try
             {
                 string error;
-                if (CambioPasswordService.Cambiar(UsuarioId, PasswordActual.Text,
+                if (CambioPasswordService.CambiarSinActual(UsuarioId,
                     PasswordNueva.Text, PasswordConfirmacion.Text, out error))
                 {
-                    PasswordActual.Text = PasswordNueva.Text = PasswordConfirmacion.Text = string.Empty;
+                    PasswordNueva.Text = PasswordConfirmacion.Text = string.Empty;
                     Volver();
                     return;
                 }

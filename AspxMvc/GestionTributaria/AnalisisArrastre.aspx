@@ -517,7 +517,7 @@
             border: 1px solid #e2e8f0;
             border-radius: 6px;
             padding: 6px 10px;
-            min-width: 170px;
+            min-width: 155px;
             flex: 1;
         }
         .aa-step-badge {
@@ -781,6 +781,140 @@
             background-color: #005a9c !important;
             color: #ffffff !important;
         }
+        /* Contraste de encabezados de sección en Formulario 104 */
+        html body #aaPage table tr.aa-grp-row td,
+        html body #aaPage table tr.aa-grp-row td i,
+        html body tr.aa-grp-row td,
+        html body tr.aa-grp-row td i {
+            color: #ffffff !important;
+            -webkit-text-fill-color: #ffffff !important;
+        }
+        /* Mejora visual: Registro de Comprobante de Retención Físico (Preimpreso) */
+        .aa-manual-ret-box {
+            margin-top: 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            padding: 10px 14px;
+            background: #f8fafc;
+        }
+        .aa-manual-ret-summary {
+            font-size: 0.84rem;
+            font-weight: 700;
+            color: #0369a1;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            user-select: none;
+        }
+        .aa-manual-ret-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px solid #e2e8f0;
+        }
+        .aa-manual-ret-row-1 {
+            display: grid;
+            grid-template-columns: 1fr 1.6fr 1.15fr 1.35fr;
+            gap: 10px;
+            align-items: end;
+        }
+        .aa-manual-ret-row-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1.15fr 1fr 150px;
+            gap: 10px;
+            align-items: end;
+        }
+        .aa-manual-ret-field {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
+        .aa-manual-ret-field label {
+            font-size: 0.72rem;
+            font-weight: 700;
+            color: #334155;
+            margin: 0 0 4px 0;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .aa-manual-ret-field .aa-input {
+            width: 100%;
+            height: 34px;
+            box-sizing: border-box;
+            font-size: 0.80rem;
+        }
+        .aa-manual-ret-actions .aa-btn-primary {
+            width: 100%;
+            height: 34px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.80rem;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+        @media (max-width: 960px) {
+            .aa-manual-ret-row-1,
+            .aa-manual-ret-row-2 {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+            .aa-manual-ret-actions {
+                grid-column: 1 / -1;
+            }
+        }
+        @media (max-width: 560px) {
+            .aa-manual-ret-row-1,
+            .aa-manual-ret-row-2 {
+                grid-template-columns: 1fr;
+            }
+        }
+        /* Unificación visual de botones (estilo celeste CRM) — Gestión mensual unificada */
+        html body #divToolbarGlobal41 .aa-btn,
+        html body #divToolbarGlobal41 input.aa-btn,
+        html body #divToolbarGlobal41 button.aa-btn,
+        html body .aa-mes-actions-row .aa-btn,
+        html body .aa-mes-actions-row button.aa-btn {
+            background: #e0f2fe !important;
+            background-image: none !important;
+            border: 1px solid #7dd3fc !important;
+            color: #0369a1 !important;
+            border-radius: 6px !important;
+            height: 34px !important;
+            padding: 0 14px !important;
+            font-size: 12px !important;
+            font-weight: 600 !important;
+            line-height: 1 !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            gap: 6px !important;
+            box-shadow: 0 1px 2px rgba(3, 105, 161, 0.10) !important;
+            cursor: pointer !important;
+            transition: background-color .15s ease, border-color .15s ease !important;
+        }
+        html body #divToolbarGlobal41 .aa-btn:hover,
+        html body #divToolbarGlobal41 input.aa-btn:hover,
+        html body #divToolbarGlobal41 button.aa-btn:hover,
+        html body .aa-mes-actions-row .aa-btn:hover,
+        html body .aa-mes-actions-row button.aa-btn:hover {
+            background: #bae6fd !important;
+            border-color: #38bdf8 !important;
+            color: #0c4a6e !important;
+        }
+        html body #divToolbarGlobal41 .aa-btn:focus-visible,
+        html body .aa-mes-actions-row .aa-btn:focus-visible {
+            outline: 2px solid rgba(2, 132, 199, 0.35) !important;
+            outline-offset: 2px !important;
+        }
+        html body #divToolbarGlobal41 .aa-btn:disabled,
+        html body .aa-mes-actions-row .aa-btn:disabled {
+            opacity: 0.55 !important;
+            cursor: not-allowed !important;
+        }
     </style>
 </asp:Content>
 
@@ -853,7 +987,7 @@
             <div class="aa-workflow-guide">
                 <div class="aa-guide-header">
                     <span class="aa-guide-title"><i class="fa fa-compass"></i> Secuencia Metodológica del Análisis &middot; Modelo Cadena de IVA</span>
-                    <span class="aa-guide-hint">Navegue libremente por las 8 hojas &middot; El cálculo se actualiza conforme se incorporan insumos</span>
+                    <span class="aa-guide-hint">Navegue libremente por los 9 pasos &middot; El cálculo se actualiza conforme se incorporan insumos</span>
                 </div>
                 <div class="aa-guide-steps">
                     <div class="aa-step-item">
@@ -898,6 +1032,14 @@
                             <span class="aa-step-title">8 &middot; 5. LIQUIDACIÓN</span>
                             <span class="aa-step-sub">Sustitutiva y Resumen</span>
                             <asp:Label ID="lblStatusPasoResumen" runat="server" CssClass="step-status-badge pending" Text="Pendiente" />
+                        </div>
+                    </div>
+                    <div class="aa-step-arrow"><i class="fa fa-angle-right"></i></div>
+                    <div class="aa-step-item">
+                        <div class="aa-step-badge">6</div>
+                        <div class="aa-step-info">
+                            <span class="aa-step-title">9. ENTREGABLES Y CIERRE</span>
+                            <span class="aa-step-sub">Documentos y cierre</span>
                         </div>
                     </div>
                 </div>
@@ -1323,28 +1465,32 @@
                                 </div>
 
                                 <!-- Ingreso Manual de Comprobante Físico -->
-                                <details style="margin-top:10px; font-size:0.82rem; border:1px solid #e2e8f0; border-radius:6px; padding:8px 12px; background:#f8fafc;">
-                                    <summary style="font-weight:700; color:#0369a1; cursor:pointer;">+ Registrar Comprobante de Retención Físico (Preimpreso)</summary>
-                                    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(130px, 1fr)); gap:8px; margin-top:8px;">
-                                        <div><label style="font-size:0.70rem; font-weight:700;">RUC Emisor:</label><asp:TextBox ID="txtManRuc" runat="server" CssClass="aa-input" MaxLength="13" /></div>
-                                        <div><label style="font-size:0.70rem; font-weight:700;">Razón Social:</label><asp:TextBox ID="txtManRazon" runat="server" CssClass="aa-input" /></div>
-                                        <div><label style="font-size:0.70rem; font-weight:700;">N° Retención (001-001-...):</label><asp:TextBox ID="txtManRetencion" runat="server" CssClass="aa-input" /></div>
-                                        <div><label style="font-size:0.70rem; font-weight:700;">N° Autorización:</label><asp:TextBox ID="txtManAutorizacion" runat="server" CssClass="aa-input" /></div>
-                                        <div><label style="font-size:0.70rem; font-weight:700;">Fecha Emisión:</label><asp:TextBox ID="txtManFecha" runat="server" CssClass="aa-input" placeholder="dd/MM/yyyy" /></div>
-                                        <div><label style="font-size:0.70rem; font-weight:700;">Base Imp.:</label><asp:TextBox ID="txtManBase" runat="server" CssClass="aa-input" /></div>
-                                        <div>
-                                            <label style="font-size:0.70rem; font-weight:700;">% Ret:</label>
-                                            <asp:DropDownList ID="ddlManPorc" runat="server" CssClass="aa-input">
-                                                <asp:ListItem Value="30" Text="30 % (Bienes)" />
-                                                <asp:ListItem Value="70" Text="70 % (Servicios)" />
-                                                <asp:ListItem Value="100" Text="100 % (Honorarios/Liq)" />
-                                                <asp:ListItem Value="20" Text="20 %" />
-                                                <asp:ListItem Value="10" Text="10 %" />
-                                            </asp:DropDownList>
+                                <details class="aa-manual-ret-box">
+                                    <summary class="aa-manual-ret-summary">+ Registrar Comprobante de Retención Físico (Preimpreso)</summary>
+                                    <div class="aa-manual-ret-grid">
+                                        <div class="aa-manual-ret-row-1">
+                                            <div class="aa-manual-ret-field"><label for="<%= txtManRuc.ClientID %>">RUC emisor:</label><asp:TextBox ID="txtManRuc" runat="server" CssClass="aa-input" MaxLength="13" /></div>
+                                            <div class="aa-manual-ret-field"><label for="<%= txtManRazon.ClientID %>">Razón social:</label><asp:TextBox ID="txtManRazon" runat="server" CssClass="aa-input" /></div>
+                                            <div class="aa-manual-ret-field"><label for="<%= txtManRetencion.ClientID %>">N.º de retención (001-001-...):</label><asp:TextBox ID="txtManRetencion" runat="server" CssClass="aa-input" placeholder="001-001-000000000" /></div>
+                                            <div class="aa-manual-ret-field"><label for="<%= txtManAutorizacion.ClientID %>">N.º de autorización:</label><asp:TextBox ID="txtManAutorizacion" runat="server" CssClass="aa-input" /></div>
                                         </div>
-                                        <div><label style="font-size:0.70rem; font-weight:700;">Valor Ret:</label><asp:TextBox ID="txtManValor" runat="server" CssClass="aa-input" /></div>
-                                        <div style="display:flex; align-items:flex-end;">
-                                            <asp:Button ID="btnAgregarManual" runat="server" Text="Guardar Físico" CssClass="aa-btn aa-btn-primary" OnClick="btnAgregarManual_Click" OnClientClick="prepararEnvioHoja4();" style="width:100%;" />
+                                        <div class="aa-manual-ret-row-2">
+                                            <div class="aa-manual-ret-field"><label for="<%= txtManFecha.ClientID %>">Fecha de emisión:</label><asp:TextBox ID="txtManFecha" runat="server" CssClass="aa-input" placeholder="dd/MM/yyyy" /></div>
+                                            <div class="aa-manual-ret-field"><label for="<%= txtManBase.ClientID %>">Base imponible:</label><asp:TextBox ID="txtManBase" runat="server" CssClass="aa-input" /></div>
+                                            <div class="aa-manual-ret-field">
+                                                <label for="<%= ddlManPorc.ClientID %>">Porcentaje de retención:</label>
+                                                <asp:DropDownList ID="ddlManPorc" runat="server" CssClass="aa-input">
+                                                    <asp:ListItem Value="30" Text="30 % (Bienes)" />
+                                                    <asp:ListItem Value="70" Text="70 % (Servicios)" />
+                                                    <asp:ListItem Value="100" Text="100 % (Honorarios/Liq)" />
+                                                    <asp:ListItem Value="20" Text="20 %" />
+                                                    <asp:ListItem Value="10" Text="10 %" />
+                                                </asp:DropDownList>
+                                            </div>
+                                            <div class="aa-manual-ret-field"><label for="<%= txtManValor.ClientID %>">Valor de retención:</label><asp:TextBox ID="txtManValor" runat="server" CssClass="aa-input" /></div>
+                                            <div class="aa-manual-ret-actions">
+                                                <asp:Button ID="btnAgregarManual" runat="server" Text="Guardar Físico" CssClass="aa-btn aa-btn-primary" OnClick="btnAgregarManual_Click" OnClientClick="prepararEnvioHoja4();" />
+                                            </div>
                                         </div>
                                     </div>
                                 </details>
@@ -1437,7 +1583,7 @@
                                                 </span>
                                             </summary>
                                             <div style="padding:10px 12px; background:#ffffff; border-bottom:1px solid #e2e8f0;">
-                                                <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+                                                <div class="aa-mes-actions-row" style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
                                                     <input type="file" multiple="multiple" accept=".xml,.zip,.pdf" class="aa-input aa-mes-file-input" data-periodo='<%# Eval("ClavePeriodo") %>' onchange="agregarArchivosAColaMensual(this);" style="padding-top:4px; max-width:340px;" />
                                                     <button type="button" class="aa-btn aa-btn-primary" data-periodo='<%# Eval("ClavePeriodo") %>' onclick="procesarCargaMensualMes(this);" style="font-size:0.76rem;">
                                                         <i class="fa fa-check"></i> Incorporar archivos de <%# Eval("NombreMes") %>
@@ -2196,7 +2342,7 @@
                             </div>
                             <div>
                                 <label style="font-size:0.73rem; font-weight:600; color:#475569; display:block; margin-bottom:2px;">Ciudad de Emisi&oacute;n:</label>
-                                <asp:TextBox ID="txtSolCiudad" runat="server" CssClass="aa-input" style="width:100%; font-size:0.82rem;" Text="Guayaquil" />
+                                <asp:TextBox ID="txtSolCiudad" runat="server" CssClass="aa-input" style="width:100%; font-size:0.82rem;" Text="Quito" />
                             </div>
                             <div>
                                 <label style="font-size:0.73rem; font-weight:600; color:#475569; display:block; margin-bottom:2px;">Fecha Estimada de Presentaci&oacute;n:</label>
@@ -2869,8 +3015,14 @@
             };
 
             window.limpiarColaMensual = function (btn) {
-                var periodo = btn.getAttribute('data-periodo');
+                var el = btn && btn.getAttribute ? btn : null;
+                var periodo = el ? (el.getAttribute('data-periodo') || (el.closest && el.closest('[data-periodo]') ? el.closest('[data-periodo]').getAttribute('data-periodo') : '')) : '';
+                if (!periodo) return;
                 window._colaArchivosPorMes[periodo] = [];
+                var fileInput = document.querySelector('.aa-mes-file-input[data-periodo="' + periodo + '"]');
+                if (fileInput) {
+                    try { fileInput.value = ''; } catch (e) {}
+                }
                 actualizarVistaColaMes(periodo);
             };
 

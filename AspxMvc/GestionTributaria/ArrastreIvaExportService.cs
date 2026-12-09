@@ -1568,12 +1568,21 @@ namespace AspxMvc.GestionTributaria
 
         public static string ConvertirNumeroALetras(decimal numero)
         {
-            if (numero < 0) numero = Math.Abs(numero);
+            numero = Math.Round(Math.Abs(numero), 2, MidpointRounding.AwayFromZero);
             long entero = (long)Math.Truncate(numero);
-            int centavos = (int)Math.Round((numero - entero) * 100);
+            int centavos = (int)Math.Round((numero - entero) * 100m, MidpointRounding.AwayFromZero);
+            if (centavos >= 100)
+            {
+                entero += centavos / 100;
+                centavos %= 100;
+            }
             string letras = NumeroEnteroALetras(entero);
             if (string.IsNullOrEmpty(letras)) letras = "CERO";
-            return string.Format("{0} DÓLARES CON {1:00}/100", letras, centavos);
+            string moneda = entero == 1 ? "DÓLAR" : "DÓLARES";
+            string letrasCentavos = NumeroEnteroALetras(centavos);
+            if (string.IsNullOrEmpty(letrasCentavos)) letrasCentavos = "CERO";
+            string textoCentavos = centavos == 1 ? "CENTAVO" : "CENTAVOS";
+            return string.Format("{0} {1} CON {2} {3}", letras, moneda, letrasCentavos, textoCentavos);
         }
 
         private static string NumeroEnteroALetras(long valor)
@@ -2075,6 +2084,26 @@ namespace AspxMvc.GestionTributaria
             return valorPorDefecto;
         }
 
+        private static void MarcarCasillaEnParrafo(XElement p, XNamespace w)
+        {
+            if (p == null) return;
+            foreach (var r in p.Elements(w + "r"))
+            {
+                var t = r.Element(w + "t");
+                if (t == null) continue;
+                if (t.Value.IndexOf("(___)", StringComparison.Ordinal) >= 0)
+                {
+                    t.Value = t.Value.Replace("(___)", "(_X_)");
+                    return;
+                }
+                if (t.Value.Trim() == "___")
+                {
+                    t.Value = "_X_";
+                    return;
+                }
+            }
+        }
+
         public static byte[] GenerarSolicitudDevolucionDocx(ArrastreConsolidacionDto consolidado, Datos.CLIENTES cliente, ArrastreSolicitudParametrosDto param, string templatePath = null)
         {
             if (string.IsNullOrEmpty(templatePath))
@@ -2176,34 +2205,22 @@ namespace AspxMvc.GestionTributaria
             desdeMes = CultureInfo.CurrentCulture.TextInfo.ToTitleCase(desdeMes);
             hastaMes = CultureInfo.CurrentCulture.TextInfo.ToTitleCase(hastaMes);
 
-            string callePrincipal = !string.IsNullOrWhiteSpace(param.CallePrincipal)
-                ? param.CallePrincipal
-                : (!string.IsNullOrWhiteSpace(param.Direccion) ? param.Direccion : (cliente != null ? (!string.IsNullOrWhiteSpace(cliente.direccion) ? cliente.direccion : cliente.direccionOfi) : ""));
-
-            string ciudad = !string.IsNullOrWhiteSpace(param.Ciudad)
-                ? param.Ciudad
-                : ExtraerCiudadDeDireccion(callePrincipal, "Quito");
-
-            string parroquia = !string.IsNullOrWhiteSpace(param.Parroquia) ? param.Parroquia : "";
-            string sector = !string.IsNullOrWhiteSpace(param.Sector) ? param.Sector : "";
-            string interseccion = !string.IsNullOrWhiteSpace(param.Interseccion) ? param.Interseccion : "";
-            string casaNo = !string.IsNullOrWhiteSpace(param.CasaNumero) ? param.CasaNumero : "S/N";
-            string edificio = !string.IsNullOrWhiteSpace(param.Edificio) ? param.Edificio : "";
-            string referencia = !string.IsNullOrWhiteSpace(param.ReferenciaUbicacion)
-                ? param.ReferenciaUbicacion
-                : (cliente != null ? cliente.referencia : "");
-
-            string telefono = !string.IsNullOrWhiteSpace(param.Telefono)
-                ? param.Telefono
-                : (cliente != null ? (!string.IsNullOrWhiteSpace(cliente.telefonoConvencional) ? cliente.telefonoConvencional : cliente.celular) : "");
-
-            string celular = !string.IsNullOrWhiteSpace(param.Celular)
-                ? param.Celular
-                : (cliente != null ? cliente.celular : "");
-
-            string email = !string.IsNullOrWhiteSpace(param.Email)
-                ? param.Email
-                : (cliente != null ? (!string.IsNullOrWhiteSpace(cliente.correo) ? cliente.correo : cliente.emailOfi) : "");
+            var defSol = new ArrastreSolicitudParametrosDto();
+            string callePrincipal = !string.IsNullOrWhiteSpace(param.CallePrincipal) ? param.CallePrincipal : defSol.CallePrincipal;
+            string ciudad = !string.IsNullOrWhiteSpace(param.Ciudad) ? param.Ciudad : defSol.Ciudad;
+            string parroquia = !string.IsNullOrWhiteSpace(param.Parroquia) ? param.Parroquia : defSol.Parroquia;
+            string barrio = !string.IsNullOrWhiteSpace(param.Barrio) ? param.Barrio : defSol.Barrio;
+            string sector = !string.IsNullOrWhiteSpace(param.Sector) ? param.Sector : defSol.Sector;
+            string interseccion = !string.IsNullOrWhiteSpace(param.Interseccion) ? param.Interseccion : defSol.Interseccion;
+            string casaNo = !string.IsNullOrWhiteSpace(param.CasaNumero) ? param.CasaNumero : "";
+            string formaReintegro = string.Equals(param.FormaReintegro, "ACREDITACION_CUENTA", StringComparison.OrdinalIgnoreCase)
+                ? "ACREDITACION_CUENTA"
+                : "NOTA_CREDITO";
+            string edificio = !string.IsNullOrWhiteSpace(param.Edificio) ? param.Edificio : defSol.Edificio;
+            string referencia = !string.IsNullOrWhiteSpace(param.ReferenciaUbicacion) ? param.ReferenciaUbicacion : defSol.ReferenciaUbicacion;
+            string telefono = !string.IsNullOrWhiteSpace(param.Telefono) ? param.Telefono : defSol.Telefono;
+            string celular = !string.IsNullOrWhiteSpace(param.Celular) ? param.Celular : defSol.Celular;
+            string email = !string.IsNullOrWhiteSpace(param.Email) ? param.Email : defSol.Email;
 
             var fieldValues = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
             {
@@ -2218,9 +2235,10 @@ namespace AspxMvc.GestionTributaria
                 { "AÑO", desdeAnio },
                 { "HASTA_MES", hastaMes },
                 { "AÑO1", hastaAnio },
-                { "NOTA_DE_CREDITO", param.FormaReintegro == "NOTA_CREDITO" ? "X" : " " },
+                { "NOTA_DE_CREDITO", formaReintegro == "NOTA_CREDITO" ? "X" : " " },
                 { "CORREO", email },
                 { "PARROQUIA", parroquia },
+                { "BARRIO", barrio },
                 { "SECTOR", sector },
                 { "CALLE_PRINCIPAL", callePrincipal },
                 { "INTERSECCIÓN", interseccion },
@@ -2229,7 +2247,7 @@ namespace AspxMvc.GestionTributaria
                 { "REFERENCIA_DE_UBICACIÓN", referencia },
                 { "TELÉFONO", telefono },
                 { "CELULAR", celular },
-                { "EMAIL", email }
+                { "EMAIL", "" }
             };
 
             using (var ms = new MemoryStream())
@@ -2289,28 +2307,23 @@ namespace AspxMvc.GestionTributaria
                                     }
                                 }
                             }
-                            else if (pVal.IndexOf("Nota de Crédito Desmaterializada", StringComparison.OrdinalIgnoreCase) >= 0)
+                            else if (pVal.IndexOf("Nota de Crédito Desmaterializada", StringComparison.OrdinalIgnoreCase) >= 0
+                                && pVal.IndexOf("Nota:", StringComparison.OrdinalIgnoreCase) < 0)
                             {
-                                foreach (var r in p.Elements(w + "r"))
-                                {
-                                    var t = r.Element(w + "t");
-                                    if (t != null)
-                                    {
-                                        if (param.FormaReintegro == "NOTA_CREDITO" && t.Value.IndexOf("Nota de Crédito Desmaterializada (___)", StringComparison.OrdinalIgnoreCase) >= 0)
-                                            t.Value = t.Value.Replace("(___)", "(_X_)");
-                                        else if (param.FormaReintegro == "ACREDITACION_CUENTA" && t.Value.IndexOf("Acreditación en cuenta (___)", StringComparison.OrdinalIgnoreCase) >= 0)
-                                            t.Value = t.Value.Replace("(___)", "(_X_)");
-                                    }
-                                }
+                                if (formaReintegro == "NOTA_CREDITO")
+                                    MarcarCasillaEnParrafo(p, w);
                             }
                             else if (pVal.IndexOf("dirección de correo electrónico:", StringComparison.OrdinalIgnoreCase) >= 0)
                             {
                                 foreach (var r in p.Elements(w + "r"))
                                 {
                                     var t = r.Element(w + "t");
-                                    if (t != null && t.Value.IndexOf("_____________________________________________________", StringComparison.OrdinalIgnoreCase) >= 0)
+                                    if (t != null
+                                        && t.Value.IndexOf("correo electrónico", StringComparison.OrdinalIgnoreCase) >= 0
+                                        && t.Value.IndexOf("_____________________________________________________", StringComparison.OrdinalIgnoreCase) >= 0)
                                     {
                                         t.Value = t.Value.Replace("_____________________________________________________", "___" + email + "__________");
+                                        break;
                                     }
                                 }
                             }
@@ -2323,7 +2336,7 @@ namespace AspxMvc.GestionTributaria
                             if (tVal.IndexOf("INFORMACIÓN PARA ACREDITACIÓN EN CUENTA", StringComparison.OrdinalIgnoreCase) >= 0)
                             {
                                 var rows = tbl.Elements(w + "tr").ToList();
-                                if (rows.Count >= 5 && param.FormaReintegro == "ACREDITACION_CUENTA")
+                                if (rows.Count >= 5 && formaReintegro == "ACREDITACION_CUENTA")
                                 {
                                     var r0 = rows[0].Elements(w + "tc").ToList();
                                     if (r0.Count >= 3 && !string.IsNullOrEmpty(param.InstitucionFinanciera)) AsignarTextoCelda(r0[2], w, param.InstitucionFinanciera);
@@ -2360,7 +2373,7 @@ namespace AspxMvc.GestionTributaria
                                     {
                                         if (!string.IsNullOrEmpty(ciudad)) AsignarTextoCelda(r0[2], w, ciudad);
                                         if (!string.IsNullOrEmpty(parroquia)) AsignarTextoCelda(r0[4], w, parroquia);
-                                        if (!string.IsNullOrEmpty(param.Barrio)) AsignarTextoCelda(r0[6], w, param.Barrio);
+                                        if (!string.IsNullOrEmpty(barrio)) AsignarTextoCelda(r0[6], w, barrio);
                                     }
                                     var r1 = rows[1].Elements(w + "tc").ToList();
                                     if (r1.Count >= 7)
@@ -2385,7 +2398,6 @@ namespace AspxMvc.GestionTributaria
                                     {
                                         if (!string.IsNullOrEmpty(telefono)) AsignarTextoCelda(r4[2], w, telefono);
                                         if (!string.IsNullOrEmpty(celular)) AsignarTextoCelda(r4[4], w, celular);
-                                        if (!string.IsNullOrEmpty(email)) AsignarTextoCelda(r4[6], w, email);
                                     }
                                 }
                             }
@@ -2439,20 +2451,15 @@ namespace AspxMvc.GestionTributaria
                         }
 
                         // Datos de acreditación en cuenta si aplica
-                        if (param.FormaReintegro == "ACREDITACION_CUENTA")
+                        if (formaReintegro == "ACREDITACION_CUENTA")
                         {
                             foreach (var p in xdoc.Descendants(w + "p"))
                             {
-                                if (p.Value.IndexOf("Acreditación en cuenta", StringComparison.OrdinalIgnoreCase) >= 0)
+                                string pTxt = p.Value;
+                                if (pTxt.IndexOf("Acreditación en cuenta", StringComparison.OrdinalIgnoreCase) >= 0
+                                    && pTxt.IndexOf("Nota:", StringComparison.OrdinalIgnoreCase) < 0)
                                 {
-                                    foreach (var r in p.Elements(w + "r"))
-                                    {
-                                        var t = r.Element(w + "t");
-                                        if (t != null && t.Value.IndexOf("(___)") >= 0)
-                                        {
-                                            t.Value = t.Value.Replace("(___)", "( X )");
-                                        }
-                                    }
+                                    MarcarCasillaEnParrafo(p, w);
                                 }
                             }
                         }

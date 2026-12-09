@@ -211,17 +211,21 @@
         .x360-btn-mini:hover { background:#edf2ff; }
         .RadForm_Silk .x360-btn-primary, input.x360-btn-primary { background:#1237e8 !important;border-color:#1237e8 !important;color:#fff !important;font-weight:700 !important; }
         .RadForm_Silk .x360-btn-primary:hover, input.x360-btn-primary:hover { background:#0e2cc2 !important;border-color:#0e2cc2 !important; }
-        .x360-context-strip { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:18px;align-items:stretch; }
-        .x360-context-strip > .x360-card { margin-top:0 !important;display:flex;flex-direction:column;min-width:0;padding:16px; }
+        .x360-context-strip { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-bottom:18px;align-items:start; }
+        .x360-context-strip > .x360-card { margin-top:0 !important;display:flex;flex-direction:column;min-width:0;padding:14px 16px; }
+        .x360-context-strip > :nth-child(3) { grid-column:1 / -1; }
         .x360-context-strip .x360-panel-head { flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px; }
         .x360-context-strip .x360-panel-title { font-size:13px;gap:7px;margin:0; }
-        @media(max-width:1120px) { .x360-context-strip { grid-template-columns:1fr; } }
+        .x360-context-strip .x360-btn-mini { padding:4px 9px;font-size:11px;line-height:1.25; }
+        .x360-auto-alerts-grid { display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px; }
+        .x360-auto-alerts-grid .x360-change-item { margin-bottom:0; }
+        @media(max-width:760px) { .x360-context-strip { grid-template-columns:1fr; } }
         .x360-panel-title i { display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:8px;background:#eef3ff;color:#1237e8;font-size:13px;flex:none; }
         .x360-card-actions { display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;padding-top:8px;border-top:1px dashed #e6ecf8; }
         .x360-tags { display:flex;flex-wrap:wrap;gap:6px;margin:8px 0; }
         .x360-tag { line-height:1.35; }
         .x360-modal-wide { width:min(720px,calc(100vw - 24px)) !important;max-height:88vh;overflow-y:auto;position:fixed !important;top:50% !important;left:50% !important;transform:translate(-50%,-50%) !important; }
-        .x360-change-item { padding:10px 12px;border:1px solid #e1e8f8;border-radius:8px;background:#f8faff;margin-bottom:9px;font-size:12px;color:#233d83; }
+        .x360-change-item { padding:9px 11px;border:1px solid #e1e8f8;border-radius:8px;background:#f8faff;margin-bottom:8px;font-size:12px;color:#233d83; }
         .x360-change-head { display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:5px; }
         .x360-change-diff { display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px; }
         @media(max-width:640px) { .x360-change-diff { grid-template-columns:1fr; } }
@@ -302,7 +306,7 @@
         .x360.x360-view-servicios #x360ServiciosTramitesCliente { display:block !important; }
         .x360-services-view { display:none !important;background:#fff;border:1px solid #dfe7fb;border-radius:12px;box-shadow:0 8px 22px rgba(27,55,121,.06);overflow:visible; }
         .x360.x360-view-servicios .x360-services-view { display:block !important; }
-        .x360-quotes-view { display:none !important;margin:0 0 18px;background:#fff;border:1px solid #dfe7fb;border-radius:12px;box-shadow:0 8px 22px rgba(27,55,121,.06);overflow:hidden; }
+        .x360-quotes-view { display:none !important;margin:0 0 18px;background:#fff;border:1px solid #dfe7fb;border-radius:12px;box-shadow:0 8px 22px rgba(27,55,121,.06);overflow:visible; }
         .x360.x360-view-cotizaciones .x360-quotes-view { display:block !important; }
         .x360-payments-view { display:none !important;margin:0 0 18px;background:#fff;border:1px solid #dfe7fb;border-radius:12px;box-shadow:0 8px 22px rgba(27,55,121,.06);overflow:hidden; }
         .x360.x360-view-pagos .x360-payments-view { display:block !important; }
@@ -310,10 +314,33 @@
         .x360-payments-head h3 { margin:0;color:#102b73;font-size:19px; }.x360-payments-head p { margin:5px 0 0;color:#677ba6;font-size:12px; }.x360-payments-count { padding:7px 10px;border-radius:999px;background:#e8efff;color:#174fe4;font-size:11px;font-weight:bold;white-space:nowrap; }.x360-payments-title-icon { display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;margin-right:8px;border-radius:8px;background:#e8efff;color:#174fe4;font-family:Arial,sans-serif;font-size:17px;font-weight:bold;line-height:1;vertical-align:middle; }
         .x360-payments-summary { display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:12px;padding:17px 21px; }.x360-payment-summary-card { position:relative;min-height:96px;padding:16px 18px;border:1px solid #dfe7fb;border-left:4px solid #1a5be8;border-radius:10px;background:#fff; }.x360-payment-summary-card:nth-child(2) { border-left-color:#13a878;background:#fbfffd; }.x360-payment-summary-card:nth-child(3) { border-left-color:#e49000;background:#fffdf8; }.x360-payment-summary-card small { display:block;color:#6076a4;font-size:10px;font-weight:bold;letter-spacing:.06em;text-transform:uppercase; }.x360-payment-summary-card strong { display:block;margin-top:13px;color:#102b73;font-size:23px;line-height:1.15; }.x360-payment-icon { position:absolute;right:16px;top:15px;width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;background:#e7efff;color:#1855dc; }.x360-payment-icon svg { width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round; }.x360-payment-summary-card:nth-child(2) .x360-payment-icon { background:#dcf7ed;color:#0a9b6b; }.x360-payment-summary-card:nth-child(3) .x360-payment-icon { background:#fff0d4;color:#d78000; }
         .x360-payment-documents { padding:0 21px 16px;overflow-x:auto; }.x360-payment-row { display:grid;grid-template-columns:.8fr 1fr 1fr 1.15fr 1.15fr .7fr;gap:12px;align-items:center;min-width:850px;padding:13px 9px;border-bottom:1px solid #edf1fa;color:#415b93;font-size:12px; }.x360-payment-row-head { padding-top:12px;color:#6478aa;text-transform:uppercase;font-size:10px;font-weight:bold;letter-spacing:.04em; }.x360-payment-row strong { color:#102b73; }.x360-payment-money { color:#00895d;font-weight:bold; }.x360-payment-state { display:inline-flex;width:max-content;padding:5px 8px;border-radius:999px;background:#e8efff;color:#164fe3;font-size:10px;font-weight:bold; }.x360-payment-overdue { color:#d97400;font-weight:bold; }.x360-payment-empty { padding:35px;color:#7685a5;text-align:center;font-size:13px; }
-        .x360-quotes-head { display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding:19px 21px 15px;border-bottom:1px solid #e9eef9;background:linear-gradient(110deg,#fff 0%,#f4f7ff 100%); }
-        .x360-quotes-head h3 { margin:0;color:#102b73;font-size:19px; }.x360-quotes-head p { margin:5px 0 0;color:#677ba6;font-size:12px; }
-        .x360-quotes-count { padding:7px 10px;border-radius:999px;background:#e8efff;color:#174fe4;font-size:11px;font-weight:bold;white-space:nowrap; }
-        .x360-quotes-table { padding:0 21px 12px;overflow-x:auto; }.x360-quotes-row { display:grid;grid-template-columns:.85fr 1.1fr 1.3fr .9fr .9fr .9fr .9fr .85fr .95fr;gap:10px;align-items:center;min-width:1060px;padding:13px 7px;border-bottom:1px solid #edf1fa;color:#415b93;font-size:12px; }.x360-quotes-row-head { padding-top:12px;color:#6478aa;text-transform:uppercase;font-size:10px;font-weight:bold;letter-spacing:.04em; }.x360-quotes-row strong { color:#102b73; }.x360-quote-state { display:inline-flex;width:max-content;padding:5px 8px;border-radius:999px;background:#e8efff;color:#164fe3;font-size:10px;font-weight:bold; }.x360-quotes-empty { padding:35px;color:#7685a5;text-align:center;font-size:13px; }
+        .x360-quotes-head { display:flex;justify-content:space-between;align-items:center;gap:16px;padding:16px 21px 14px;border-bottom:1px solid #e9eef9;background:linear-gradient(110deg,#fff 0%,#f7f9ff 100%);border-radius:12px 12px 0 0; }
+        .x360-quotes-title-wrap { display:flex;align-items:center;gap:12px; }
+        .x360-quotes-title-icon { display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:9px;background:#e8efff;color:#174fe4;flex:none; }
+        .x360-quotes-title-icon svg { width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round; }
+        .x360-quotes-head h3 { margin:0;color:#102b73;font-size:18px;line-height:1.2; }.x360-quotes-head p { margin:4px 0 0;color:#677ba6;font-size:12px; }
+        .x360-quotes-count { padding:6px 11px;border-radius:999px;background:#e8efff;color:#174fe4;font-size:11px;font-weight:bold;white-space:nowrap; }
+        .x360-quotes-table { padding:0 21px 14px;overflow-x:auto; }
+        .x360-quotes-row { display:grid;grid-template-columns:.85fr .95fr 1.8fr .85fr .8fr .9fr .9fr .85fr .95fr;gap:12px;align-items:center;min-width:960px;padding:12px 10px;border-bottom:1px solid #edf1fa;color:#415b93;font-size:12px;transition:background-color .15s ease; }
+        .x360-quotes-row:not(.x360-quotes-row-head):nth-child(even) { background:#fafcff; }
+        .x360-quotes-row:not(.x360-quotes-row-head):hover { background:#f3f7ff; }
+        .x360-quotes-row:last-of-type { border-bottom:0; }
+        .x360-quotes-row-head { padding:12px 10px 10px;color:#6478aa;text-transform:uppercase;font-size:10px;font-weight:bold;letter-spacing:.04em;background:transparent; }
+        .x360-quotes-row-head .x360-quotes-col-right { text-align:right; }
+        .x360-quotes-row strong { color:#102b73; }
+        .x360-quote-num { font-weight:700;color:#102b73;letter-spacing:.01em;white-space:nowrap; }
+        .x360-quote-line { display:inline-flex;width:max-content;max-width:100%;padding:3px 8px;border-radius:6px;background:#f1f5fe;color:#35538d;font-size:11px;font-weight:600; }
+        .x360-quote-service { font-weight:600;color:#17347d;white-space:normal;word-break:break-word;line-height:1.35; }
+        .x360-quote-period { color:#4a6091;white-space:nowrap; }
+        .x360-quote-type { display:inline-flex;width:max-content;padding:4px 8px;border-radius:999px;background:#eef3ff;color:#2452c9;font-size:10px;font-weight:bold;white-space:nowrap; }
+        .x360-quote-date { display:inline-flex;align-items:center;gap:5px;color:#536995;white-space:nowrap; }
+        .x360-quote-date svg { width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;color:#7a90bd;flex:none; }
+        .x360-quote-money { text-align:right;color:#0f8a5a;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap; }
+        .x360-quote-state { display:inline-flex;width:max-content;padding:4px 9px;border-radius:999px;background:#e8efff;color:#164fe3;font-size:10px;font-weight:bold;white-space:nowrap; }
+        .x360-quote-approval { display:inline-flex;width:max-content;padding:4px 9px;border-radius:999px;background:#f1f5f9;color:#475569;font-size:10px;font-weight:600;white-space:nowrap; }
+        .x360-quotes-empty { display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:44px 24px;color:#475569;text-align:center;font-size:14px;font-weight:600; }
+        .x360-quotes-empty::before { content:"";width:44px;height:44px;border-radius:12px;background-color:#94a3b8;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z'/%3E%3Cpolyline points='14 2 14 8 20 8'/%3E%3Ccircle cx='11.5' cy='14.5' r='2.5'/%3E%3Cpath d='M13.25 16.25 15 18'/%3E%3C/svg%3E") center/24px 24px no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z'/%3E%3Cpolyline points='14 2 14 8 20 8'/%3E%3Ccircle cx='11.5' cy='14.5' r='2.5'/%3E%3Cpath d='M13.25 16.25 15 18'/%3E%3C/svg%3E") center/24px 24px no-repeat;margin-bottom:4px; }
+        .x360-quotes-empty::after { content:"Las cotizaciones asociadas a este cliente aparecerán aquí cuando existan.";font-size:12px;font-weight:400;color:#7685a5;max-width:420px;line-height:1.45; }
         .x360-services-head { display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding:19px 21px 15px;border-bottom:1px solid #e9eef9;background:linear-gradient(110deg,#fff 0%,#f4f7ff 100%); }
         .x360-services-head h3 { margin:0;color:#102b73;font-size:19px; }.x360-services-head p { margin:5px 0 0;color:#677ba6;font-size:12px; }
         .x360-services-title-icon { display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;margin-right:8px;border-radius:8px;background:#e8efff;color:#174fe4;font-size:16px;line-height:1;vertical-align:middle; }
@@ -448,6 +475,31 @@
         .x360-conv-meta { font-size:11px;color:#64748b;line-height:1.3; }
         .x360-conv-empty { display:block;padding:18px 12px;text-align:center;color:#64748b;font-size:12.5px;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:8px;margin-top:6px; }
         .x360-conv-empty.x360-conv-error { color:#991b1b;background:#fef2f2;border-color:#fecaca; }
+        /* Modernización visual de controles — Registrar interacción */
+        .x360 .x360-radio-group { display:flex;flex-direction:column;gap:8px; }
+        .x360 .x360-radio-group label { display:inline-flex;align-items:center;gap:8px;margin:0;font-size:12px;font-weight:500;color:#1e3a8a;cursor:pointer;line-height:1.35; }
+        .x360 .x360-radio-group input[type="radio"] { accent-color:#174fe4;width:16px;height:16px;margin:0;cursor:pointer;flex:none; }
+        .x360 .x360-docs-checklist input[type="checkbox"] { accent-color:#174fe4;width:15px;height:15px;margin:0;cursor:pointer;flex:none; }
+        .x360 .x360-editor-toolbar { display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:6px 8px;background:#f8faff !important;border-bottom:1px solid #dfe7fb !important; }
+        .x360 .x360-editor-btn { display:inline-flex !important;align-items:center !important;justify-content:center !important;gap:4px !important;height:30px !important;min-width:30px !important;padding:0 8px !important;border:1px solid #dbe4f5 !important;border-radius:6px !important;background:#fff !important;color:#1e3a8a !important;font-size:12px !important;font-weight:700 !important;line-height:1 !important;box-shadow:none !important;cursor:pointer !important;transition:background-color .15s ease,color .15s ease,border-color .15s ease; }
+        .x360 .x360-editor-btn:hover,.x360 .x360-editor-btn:focus-visible { background:#e8efff !important;color:#174fe4 !important;border-color:#93c5fd !important;outline:2px solid rgba(23,79,228,.2) !important;outline-offset:1px !important; }
+        .x360 .x360-editor-btn.is-active { background:#dbeafe !important;color:#1d4ed8 !important;border-color:#3b82f6 !important;box-shadow:inset 0 0 0 1px rgba(59,130,246,.25) !important; }
+        .x360 .x360-editor-btn:active { background:#dbe7ff !important; }
+        .x360 .x360-editor-btn svg { width:15px !important;height:15px !important;min-width:15px !important;min-height:15px !important;display:block !important;fill:none !important;stroke:currentColor !important;stroke-width:2 !important;stroke-linecap:round !important;stroke-linejoin:round !important;flex:none !important; }
+        .x360 .x360-template-bar .x360-btn-mini { height:34px !important;padding:0 12px !important;border-radius:8px !important;border:1px solid #cbd5e1 !important;background:#f8fafc !important;color:#1e3a8a !important;font-size:12px !important;font-weight:600 !important;box-shadow:none !important; }
+        .x360 .x360-template-bar .x360-btn-mini:hover { background:#eef3ff !important;border-color:#93c5fd !important;color:#174fe4 !important; }
+        .x360 .x360-file-wrap { position:relative;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 10px;border:1px dashed #cbd5e1;border-radius:8px;background:#f8fafc; }
+        .x360 .x360-file-native { position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none; }
+        .x360 .x360-file-trigger { display:inline-flex !important;align-items:center !important;gap:6px !important;height:30px !important;padding:0 12px !important;border:1px solid #cbd5e1 !important;border-radius:6px !important;background:#fff !important;color:#1e3a8a !important;font-size:12px !important;font-weight:600 !important;box-shadow:none !important;cursor:pointer !important; }
+        .x360 .x360-file-trigger:hover { background:#eef3ff !important;border-color:#93c5fd !important;color:#174fe4 !important; }
+        .x360 .x360-file-trigger svg { width:14px !important;height:14px !important;fill:none !important;stroke:currentColor !important;stroke-width:2 !important;stroke-linecap:round !important;stroke-linejoin:round !important; }
+        .x360 .x360-file-name { font-size:12px;color:#64748b;word-break:break-word; }
+        .x360 .x360-docs-picker { border:1px solid #dbe4f5 !important;border-radius:8px !important;background:#fbfdff !important;padding:6px !important; }
+        .x360 .x360-docs-checklist label { display:flex !important;align-items:flex-start !important;gap:8px !important;padding:5px 7px !important;border-radius:6px !important;font-size:11.5px !important;line-height:1.35 !important;color:#1e3a8a !important;word-break:break-word !important;cursor:pointer !important; }
+        .x360 .x360-docs-checklist label:hover { background:#eef3ff !important; }
+        .x360 .x360-btn-primary { height:38px !important;border-radius:8px !important;background:#174fe4 !important;border:1px solid #174fe4 !important;color:#fff !important;font-size:13px !important;font-weight:600 !important;box-shadow:0 2px 6px rgba(23,79,228,.22) !important;cursor:pointer !important;transition:background-color .15s ease,box-shadow .15s ease; }
+        .x360 .x360-btn-primary:hover,.x360 .x360-btn-primary:focus-visible { background:#123fc2 !important;border-color:#123fc2 !important;box-shadow:0 4px 10px rgba(23,79,228,.28) !important; }
+        .x360 .x360-btn-primary:disabled { opacity:.6 !important;cursor:not-allowed !important; }
     </style>
     <script>
         var x360DetalleOrigen = null;
@@ -766,6 +818,44 @@
                 cnt.className = plano.length > 2000 ? 'x360-editor-counter is-over' : 'x360-editor-counter';
             }
         }
+        function x360ActualizarEstadoToolbar(editorId) {
+            var ed = document.getElementById(editorId);
+            if (!ed) return;
+            var wrap = ed.closest ? ed.closest('.x360-editor-wrap') : ed.parentNode;
+            if (!wrap) return;
+            var btns = wrap.querySelectorAll('.x360-editor-btn[data-cmd]');
+            var sel = window.getSelection ? window.getSelection() : null;
+            var blockTag = '';
+            if (sel && sel.rangeCount > 0 && ed.contains(sel.anchorNode)) {
+                var node = sel.anchorNode.nodeType === 3 ? sel.anchorNode.parentNode : sel.anchorNode;
+                while (node && node !== ed) {
+                    var t = (node.tagName || '').toLowerCase();
+                    if (t === 'h3' || t === 'h4') { blockTag = t; break; }
+                    node = node.parentNode;
+                }
+            }
+            if (!blockTag) {
+                try { blockTag = (document.queryCommandValue('formatBlock') || '').toLowerCase().replace(/[<>]/g, ''); } catch (e) {}
+            }
+            for (var i = 0; i < btns.length; i++) {
+                var b = btns[i];
+                var c = b.getAttribute('data-cmd');
+                var v = (b.getAttribute('data-val') || '').toLowerCase();
+                var active = false;
+                if (c === 'formatBlock') {
+                    active = (blockTag === v);
+                } else if (c === 'bold' || c === 'italic' || c === 'underline' || c === 'insertUnorderedList' || c === 'insertOrderedList') {
+                    try { active = !!document.queryCommandState(c); } catch (e) { active = false; }
+                }
+                if (active) {
+                    if (b.className.indexOf('is-active') === -1) b.className += ' is-active';
+                    b.setAttribute('aria-pressed', 'true');
+                } else {
+                    b.className = b.className.replace(/\bis-active\b/g, '').trim();
+                    b.setAttribute('aria-pressed', 'false');
+                }
+            }
+        }
         function x360AplicarFormato(editorId, cmd, val, hiddenId, textId, counterId) {
             var ed = document.getElementById(editorId);
             if (!ed) return;
@@ -774,14 +864,29 @@
                 var tbl = '<table><thead><tr><th>Columna 1</th><th>Columna 2</th></tr></thead><tbody><tr><td></td><td></td></tr></tbody></table><p><br /></p>';
                 document.execCommand('insertHTML', false, tbl);
             } else if (cmd === 'CLEAR') {
+                var sel = window.getSelection ? window.getSelection() : null;
+                if (sel && sel.rangeCount > 0 && sel.isCollapsed && ed.contains(sel.anchorNode)) {
+                    var blk = sel.anchorNode.nodeType === 3 ? sel.anchorNode.parentNode : sel.anchorNode;
+                    while (blk && blk !== ed && !/^(p|div|h3|h4|li|td|th)$/i.test(blk.tagName || '')) {
+                        blk = blk.parentNode;
+                    }
+                    if (blk && blk !== ed) {
+                        var r = document.createRange();
+                        r.selectNodeContents(blk);
+                        sel.removeAllRanges();
+                        sel.addRange(r);
+                    }
+                }
                 document.execCommand('removeFormat', false, null);
                 document.execCommand('formatBlock', false, 'p');
+                if (sel && sel.rangeCount > 0) sel.collapseToEnd();
             } else if (cmd === 'formatBlock') {
                 document.execCommand('formatBlock', false, val);
             } else {
                 document.execCommand(cmd, false, val || null);
             }
             x360SincronizarEditor(editorId, hiddenId, textId, counterId);
+            x360ActualizarEstadoToolbar(editorId);
         }
         function x360InsertarPlantilla(editorId, selectId, hiddenId, textId, counterId) {
             var sel = document.getElementById(selectId);
@@ -1360,8 +1465,8 @@
             <div class="x360-services-table"><div class="x360-services-row x360-services-row-head"><span>N.º de proceso</span><span>Línea</span><span>Servicio / trámite</span><span>Período</span><span>Área actual</span><span>Etapa actual</span><span>Fecha de ingreso</span><span>Estado</span><span>Tipo</span><span>Tarifa</span><span>Fecha</span><span>Valor</span><span>Saldo</span><span>Solicitud</span><span>Acción</span></div><asp:Repeater ID="rptServiciosDetalle" runat="server" OnItemCommand="rptServiciosDetalle_ItemCommand"><ItemTemplate><div class='x360-services-row' data-linea='<%# Atributo(Eval("Linea")) %>' data-servicio='<%# Atributo(Eval("Servicio")) %>' data-area='<%# Atributo(Eval("AreaActual")) %>' data-etapa='<%# Atributo(Eval("EtapaActual")) %>' data-estado='<%# Atributo(Eval("EstadoGestion")) %>' data-periodo='<%# Atributo(Eval("Periodo")) %>' data-fecha-ingreso='<%# FechaIso(Eval("FechaIngresoArea")) %>' data-proceso='<%# Atributo(Eval("NumeroProceso")) %>'><span class="x360-service-result" title='<%# Atributo(Eval("NumeroProceso")) %>'><%# Encode(Eval("NumeroProceso")) %></span><span class="x360-service-line-detail"><%# Encode(Eval("Linea")) %></span><strong class="x360-service-name"><%# Encode(Eval("Servicio")) %></strong><span class="x360-service-period"><%# PeriodoHtml(Eval("Periodo")) %></span><span class='<%# ClaseAreaServicio(Eval("AreaActual")) %>'><span class="x360-area-dot" aria-hidden="true"></span><%# Encode(Eval("AreaActual")) %></span><span class="x360-service-stage"><%# EtapaHtml(Eval("EtapaActual"), Eval("AreaActual")) %></span><span class="x360-services-date"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2v4M16 2v4"></path><rect width="18" height="18" x="3" y="4" rx="2"></rect><path d="M3 10h18"></path></svg><%# FormatearFechaIngreso(Eval("FechaIngresoArea")) %></span><span><span class='<%# ClaseEstadoGestion(Eval("EstadoGestion")) %>'><%# Encode(Eval("EstadoGestion")) %></span></span><span class="x360-service-kind"><%# Encode(Eval("Periodicidad")) %></span><span class="x360-services-money"><%# Moneda(Eval("Honorarios")) %></span><span class="x360-services-date"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2v4M16 2v4"></path><rect width="18" height="18" x="3" y="4" rx="2"></rect><path d="M3 10h18"></path></svg><%# FormatearFecha(Eval("Fecha")) %></span><span class="x360-services-money"><%# Moneda(Eval("Valor")) %></span><span class='<%# ClaseSaldoServicio(Eval("Saldo")) %>'><%# Moneda(Eval("Saldo")) %></span><span class='<%# ClaseSolicitudServicio(Eval("EstadoSolicitud")) %>'><%# Encode(Eval("EstadoSolicitud")) %></span><span><asp:LinkButton ID="btnSolicitarBajaX360" runat="server" CssClass="x360-btn-mini x360-service-baja" CommandName="SolicitarBaja" CommandArgument='<%# Eval("VentaId") %>' Visible='<%# PuedeSolicitarBajaFilaX360(Eval("VentaId")) %>' CausesValidation="false" ToolTip="Solicitar baja de este servicio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><path d="m9.5 12.5 5 5M14.5 12.5l-5 5"></path></svg>Solicitar baja</asp:LinkButton></span></div></ItemTemplate></asp:Repeater><div id="x360SrvEmptyFiltro" class="x360-services-empty" style="display:none;">No existen servicios que coincidan con los filtros seleccionados.</div><asp:Label ID="lblSinServiciosDetalle" runat="server" CssClass="x360-services-empty" Text="Este cliente no registra servicios ni trámites activos." Visible="false" /></div>
         </asp:Panel>
         <asp:Panel ID="pnlCotizacionesCliente" runat="server" CssClass="x360-quotes-view" Visible="false">
-            <div class="x360-quotes-head"><div><h3><i class="fa fa-file-text-o x360-services-title-icon"></i>Cotizaciones</h3><p>Consulta las cotizaciones registradas para este cliente.</p></div><span class="x360-quotes-count"><asp:Label ID="lblCotizacionesDetalleTotal" runat="server" /> registros</span></div>
-            <div class="x360-quotes-table"><div class="x360-quotes-row x360-quotes-row-head"><span>N.º cotización</span><span>Línea</span><span>Servicio</span><span>Período</span><span>Tipo</span><span>Fecha</span><span>Valor</span><span>Estado</span><span>Aprobación</span></div><asp:Repeater ID="rptCotizacionesCliente" runat="server"><ItemTemplate><div class="x360-quotes-row"><strong><%# Encode(Eval("Numero")) %></strong><span><%# Encode(Eval("Linea")) %></span><strong><%# Encode(Eval("Servicio")) %></strong><span><%# Encode(Eval("Periodo")) %></span><span><%# Encode(Eval("Tipo")) %></span><span><i class="fa fa-clock-o"></i> <%# FormatearFecha(Eval("Fecha")) %></span><strong><%# Moneda(Eval("Valor")) %></strong><span class="x360-quote-state"><%# Encode(Eval("Estado")) %></span><span class="x360-quote-state"><%# Encode(Eval("Aprobacion")) %></span></div></ItemTemplate></asp:Repeater><asp:Label ID="lblSinCotizacionesCliente" runat="server" CssClass="x360-quotes-empty" Text="Este cliente no registra cotizaciones." Visible="false" /></div>
+            <div class="x360-quotes-head"><div class="x360-quotes-title-wrap"><span class="x360-quotes-title-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg></span><div><h3>Cotizaciones</h3><p>Consulta las cotizaciones registradas para este cliente.</p></div></div><span class="x360-quotes-count"><asp:Label ID="lblCotizacionesDetalleTotal" runat="server" /> registros</span></div>
+            <div class="x360-quotes-table"><div class="x360-quotes-row x360-quotes-row-head"><span>N.º cotización</span><span>Línea</span><span>Servicio</span><span>Período</span><span>Tipo</span><span>Fecha</span><span class="x360-quotes-col-right">Valor</span><span>Estado</span><span>Aprobación</span></div><asp:Repeater ID="rptCotizacionesCliente" runat="server"><ItemTemplate><div class="x360-quotes-row"><strong class="x360-quote-num"><%# Encode(Eval("Numero")) %></strong><span class="x360-quote-line"><%# Encode(Eval("Linea")) %></span><strong class="x360-quote-service"><%# Encode(Eval("Servicio")) %></strong><span class="x360-quote-period"><%# Encode(Eval("Periodo")) %></span><span><span class="x360-quote-type"><%# Encode(Eval("Tipo")) %></span></span><span class="x360-quote-date"><svg viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg><%# FormatearFecha(Eval("Fecha")) %></span><strong class="x360-quote-money"><%# Moneda(Eval("Valor")) %></strong><span><span class="x360-quote-state"><%# Encode(Eval("Estado")) %></span></span><span><span class="x360-quote-approval"><%# Encode(Eval("Aprobacion")) %></span></span></div></ItemTemplate></asp:Repeater><asp:Label ID="lblSinCotizacionesCliente" runat="server" CssClass="x360-quotes-empty" Text="Este cliente no registra cotizaciones." Visible="false" /></div>
         </asp:Panel>
         <asp:Panel ID="pnlPagosCobranzaCliente" runat="server" ClientIDMode="Static" CssClass="x360-payments-view" Visible="false">
             <div class="x360-payments-head"><div class="x360-payments-title-wrap"><span class="x360-payments-title-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"></path><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"></path></svg></span><div><h3>Pagos y cobranzas</h3><p>Consulta el estado de cuenta y los documentos pendientes del cliente.</p></div></div><span class="x360-payments-count"><asp:Label ID="lblPagosCobranzaTotal" runat="server" /> documentos</span></div>
@@ -1510,18 +1615,18 @@
                             <button type="button" class="x360-btn-mini" onclick="x360InsertarPlantilla('x360EditorNota','x360PlantillaNota','<%= hfResumenHtml.ClientID %>','<%= txtComentario.ClientID %>','x360ContadorNota')">Insertar</button>
                         </div>
                         <div class="x360-editor-wrap">
-                            <div class="x360-editor-toolbar" role="toolbar" aria-label="Formato de nota">
-                                <button type="button" class="x360-editor-btn" title="Título" onclick="x360AplicarFormato('x360EditorNota','formatBlock','h3','<%= hfResumenHtml.ClientID %>','<%= txtComentario.ClientID %>','x360ContadorNota')">H3</button>
-                                <button type="button" class="x360-editor-btn" title="Subtítulo" onclick="x360AplicarFormato('x360EditorNota','formatBlock','h4','<%= hfResumenHtml.ClientID %>','<%= txtComentario.ClientID %>','x360ContadorNota')">H4</button>
-                                <button type="button" class="x360-editor-btn" title="Negrita" onclick="x360AplicarFormato('x360EditorNota','bold',null,'<%= hfResumenHtml.ClientID %>','<%= txtComentario.ClientID %>','x360ContadorNota')">B</button>
-                                <button type="button" class="x360-editor-btn" title="Cursiva" onclick="x360AplicarFormato('x360EditorNota','italic',null,'<%= hfResumenHtml.ClientID %>','<%= txtComentario.ClientID %>','x360ContadorNota')"><em>I</em></button>
-                                <button type="button" class="x360-editor-btn" title="Subrayado" onclick="x360AplicarFormato('x360EditorNota','underline',null,'<%= hfResumenHtml.ClientID %>','<%= txtComentario.ClientID %>','x360ContadorNota')"><u>U</u></button>
-                                <button type="button" class="x360-editor-btn" title="Lista con viñetas" onclick="x360AplicarFormato('x360EditorNota','insertUnorderedList',null,'<%= hfResumenHtml.ClientID %>','<%= txtComentario.ClientID %>','x360ContadorNota')">&bull; Lista</button>
-                                <button type="button" class="x360-editor-btn" title="Lista numerada" onclick="x360AplicarFormato('x360EditorNota','insertOrderedList',null,'<%= hfResumenHtml.ClientID %>','<%= txtComentario.ClientID %>','x360ContadorNota')">1. Lista</button>
-                                <button type="button" class="x360-editor-btn" title="Insertar tabla sencilla" onclick="x360AplicarFormato('x360EditorNota','TABLE',null,'<%= hfResumenHtml.ClientID %>','<%= txtComentario.ClientID %>','x360ContadorNota')">Tabla</button>
-                                <button type="button" class="x360-editor-btn" title="Limpiar formato" onclick="x360AplicarFormato('x360EditorNota','CLEAR',null,'<%= hfResumenHtml.ClientID %>','<%= txtComentario.ClientID %>','x360ContadorNota')">Limpiar</button>
+                            <div class="x360-editor-toolbar" role="toolbar" aria-label="Formato de nota" onmousedown="if(event.target&&event.target.closest&&event.target.closest('.x360-editor-btn'))event.preventDefault();">
+                                <button type="button" class="x360-editor-btn" data-cmd="formatBlock" data-val="h3" aria-pressed="false" aria-label="Título H3" title="Título (H3)" onclick="x360AplicarFormato('x360EditorNota','formatBlock','h3','<%= hfResumenHtml.ClientID %>','<%= txtComentario.ClientID %>','x360ContadorNota')">H3</button>
+                                <button type="button" class="x360-editor-btn" data-cmd="formatBlock" data-val="h4" aria-pressed="false" aria-label="Subtítulo H4" title="Subtítulo (H4)" onclick="x360AplicarFormato('x360EditorNota','formatBlock','h4','<%= hfResumenHtml.ClientID %>','<%= txtComentario.ClientID %>','x360ContadorNota')">H4</button>
+                                <button type="button" class="x360-editor-btn" data-cmd="bold" aria-pressed="false" aria-label="Negrita" title="Negrita" onclick="x360AplicarFormato('x360EditorNota','bold',null,'<%= hfResumenHtml.ClientID %>','<%= txtComentario.ClientID %>','x360ContadorNota')">B</button>
+                                <button type="button" class="x360-editor-btn" data-cmd="italic" aria-pressed="false" aria-label="Cursiva" title="Cursiva" onclick="x360AplicarFormato('x360EditorNota','italic',null,'<%= hfResumenHtml.ClientID %>','<%= txtComentario.ClientID %>','x360ContadorNota')"><em>I</em></button>
+                                <button type="button" class="x360-editor-btn" data-cmd="underline" aria-pressed="false" aria-label="Subrayado" title="Subrayado" onclick="x360AplicarFormato('x360EditorNota','underline',null,'<%= hfResumenHtml.ClientID %>','<%= txtComentario.ClientID %>','x360ContadorNota')"><u>U</u></button>
+                                <button type="button" class="x360-editor-btn" data-cmd="insertUnorderedList" aria-pressed="false" aria-label="Lista con viñetas" title="Lista con viñetas" onclick="x360AplicarFormato('x360EditorNota','insertUnorderedList',null,'<%= hfResumenHtml.ClientID %>','<%= txtComentario.ClientID %>','x360ContadorNota')"><svg viewBox="0 0 24 24" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg></button>
+                                <button type="button" class="x360-editor-btn" data-cmd="insertOrderedList" aria-pressed="false" aria-label="Lista numerada" title="Lista numerada" onclick="x360AplicarFormato('x360EditorNota','insertOrderedList',null,'<%= hfResumenHtml.ClientID %>','<%= txtComentario.ClientID %>','x360ContadorNota')"><svg viewBox="0 0 24 24" aria-hidden="true"><line x1="10" y1="6" x2="21" y2="6"></line><line x1="10" y1="12" x2="21" y2="12"></line><line x1="10" y1="18" x2="21" y2="18"></line><path d="M4 6h1v4"></path><path d="M4 10h2"></path><path d="M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"></path></svg></button>
+                                <button type="button" class="x360-editor-btn" aria-label="Insertar tabla" title="Insertar tabla sencilla" onclick="x360AplicarFormato('x360EditorNota','TABLE',null,'<%= hfResumenHtml.ClientID %>','<%= txtComentario.ClientID %>','x360ContadorNota')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18"></path><rect width="18" height="18" x="3" y="3" rx="2"></rect><path d="M3 9h18"></path><path d="M3 15h18"></path></svg></button>
+                                <button type="button" class="x360-editor-btn" aria-label="Limpiar formato" title="Limpiar formato" onclick="x360AplicarFormato('x360EditorNota','CLEAR',null,'<%= hfResumenHtml.ClientID %>','<%= txtComentario.ClientID %>','x360ContadorNota')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"></path><path d="M22 21H7"></path><path d="m5 11 9 9"></path></svg></button>
                             </div>
-                            <div id="x360EditorNota" class="x360-rich-editor" contenteditable="true" data-placeholder="Escribe aquí los detalles relevantes de la conversación..."></div>
+                            <div id="x360EditorNota" class="x360-rich-editor" contenteditable="true" data-placeholder="Escribe aquí los detalles relevantes de la conversación..." onkeyup="x360ActualizarEstadoToolbar('x360EditorNota')" onmouseup="x360ActualizarEstadoToolbar('x360EditorNota')" onfocus="x360ActualizarEstadoToolbar('x360EditorNota')" oninput="x360ActualizarEstadoToolbar('x360EditorNota')"></div>
                         </div>
                         <asp:HiddenField ID="hfResumenHtml" runat="server" />
                         <asp:TextBox ID="txtComentario" runat="server" TextMode="MultiLine" style="display:none;" />
@@ -1538,7 +1643,11 @@
                     </div>
                     <div class="x360-form-group">
                         <label class="x360-label" for="<%= fuAdjunto.ClientID %>">Subir respaldo nuevo <span class="x360-muted">(opcional)</span></label>
-                        <asp:FileUpload ID="fuAdjunto" runat="server" CssClass="x360-file" />
+                        <div class="x360-file-wrap">
+                            <asp:FileUpload ID="fuAdjunto" runat="server" CssClass="x360-file x360-file-native" onchange="var n=this.files&&this.files.length?this.files[0].name:'Ningún archivo seleccionado';var el=document.getElementById('x360FileSelectedName');if(el)el.textContent=n;" />
+                            <button type="button" class="x360-file-trigger" onclick="document.getElementById('<%= fuAdjunto.ClientID %>').click()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>Seleccionar archivo</button>
+                            <span id="x360FileSelectedName" class="x360-file-name">Ningún archivo seleccionado</span>
+                        </div>
                         <p class="x360-help">PDF, Word, Excel, imagen o ZIP. Máximo 10 MB. Se conservará también en Documentos.</p>
                     </div>
                     <div class="x360-form-group">
@@ -1680,7 +1789,8 @@
                     </asp:Repeater>
                     <asp:Label ID="lblSinAlertasManuales" runat="server" CssClass="x360-help" Visible="false" Text="No hay alertas manuales activas para este cliente." />
                     <div style="margin-top:10px;padding-top:10px;border-top:1px solid #e6ecf8;">
-                        <div class="x360-label" style="margin-bottom:6px;">Avisos automáticos del sistema</div>
+                        <div class="x360-label" style="margin-bottom:8px;">Avisos automáticos del sistema</div>
+                        <div class="x360-auto-alerts-grid">
                         <asp:Repeater ID="rptAlertasAutomaticas" runat="server">
                             <ItemTemplate>
                                 <div class="x360-change-item" style="background:#fffdf6;border-color:#f6df9d;">
@@ -1702,6 +1812,7 @@
                                 </div>
                             </ItemTemplate>
                         </asp:Repeater>
+                        </div>
                         <asp:Label ID="lblSinAlertasAutomaticas" runat="server" CssClass="x360-help" Visible="false" Text="Sin avisos automáticos vigentes." />
                     </div>
                 </asp:Panel>

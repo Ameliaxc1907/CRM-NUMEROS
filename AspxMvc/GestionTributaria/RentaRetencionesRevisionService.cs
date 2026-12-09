@@ -107,15 +107,32 @@ namespace AspxMvc.GestionTributaria
             return false;
         }
 
+        internal static string NormalizarIdentificacionConsultaSri69(string identificacion, int servicioId)
+        {
+            string id = (identificacion ?? string.Empty).Trim();
+            if (string.IsNullOrEmpty(id))
+                return string.Empty;
+
+            if (ConsultaIdentificacionService.EsRucValido(id))
+                return id;
+
+            if (servicioId == OrdenesDevolucionesService.ServicioReclamoRentaNaturalesId)
+            {
+                string digitos = new string(id.Where(char.IsDigit).ToArray());
+                if (digitos.Length == 10 && RdepStore.ValidarCedula(digitos))
+                    return digitos + "001";
+            }
+
+            return string.Empty;
+        }
+
         internal static void IniciarConsultaSri(ContextoOrdenRentaFlujoDto ctx, string raiz)
         {
             if (ctx.Periodos.Count == 0)
                 throw new InvalidOperationException("La orden no tiene ejercicios fiscales para consultar.");
             bool esNatural = ctx.ServicioId == OrdenesDevolucionesService.ServicioReclamoRentaNaturalesId;
-            string digitos = new string((ctx.Ruc ?? string.Empty).Where(char.IsDigit).ToArray());
-            bool identValida = ConsultaIdentificacionService.EsRucValido(ctx.Ruc)
-                || (esNatural && digitos.Length == 10 && ConsultaIdentificacionService.EsRucValido(digitos + "001"));
-            if (!identValida)
+            string rucConsulta = NormalizarIdentificacionConsultaSri69(ctx.Ruc, ctx.ServicioId);
+            if (string.IsNullOrEmpty(rucConsulta))
                 throw new InvalidOperationException(esNatural
                     ? "El cliente debe tener un RUC o cédula válida para consultar retenciones."
                     : "El cliente debe tener un RUC válido para consultar retenciones.");
@@ -128,9 +145,9 @@ namespace AspxMvc.GestionTributaria
             bool encolada = false;
             try
             {
-                var peticion = ObtenerPeticionSri(ctx.ClienteId, ctx.Ruc);
+                var peticion = ObtenerPeticionSri(ctx.ClienteId, rucConsulta);
                 HttpRuntime.Cache.Insert(claveEstado, "Iniciando la consulta al SRI…");
-                HostingEnvironment.QueueBackgroundWorkItem(token => ConsultarEjerciciosSri(ctx, api, peticion, raiz, claveEstado, token));
+                HostingEnvironment.QueueBackgroundWorkItem(token => ConsultarEjerciciosSri(ctx, rucConsulta, api, peticion, raiz, claveEstado, token));
                 encolada = true;
             }
             finally
@@ -179,7 +196,7 @@ namespace AspxMvc.GestionTributaria
             throw new InvalidOperationException("El cliente no tiene credenciales del SRI completas en su ficha.");
         }
 
-        private static async Task ConsultarEjerciciosSri(ContextoOrdenRentaFlujoDto ctx, Uri api, SriConsultaPeticion peticion,
+        private static async Task ConsultarEjerciciosSri(ContextoOrdenRentaFlujoDto ctx, string rucConsulta, Uri api, SriConsultaPeticion peticion,
             string raiz, string claveEstado, CancellationToken cancelacion)
         {
             var resultados = new List<string>();
@@ -209,15 +226,15 @@ namespace AspxMvc.GestionTributaria
                         resultados.Add(anio + ": el portal del SRI requiere completar una verificación manual. La búsqueda se detuvo.");
                         break;
                     }
-                    if (!string.IsNullOrWhiteSpace(respuesta.RUC) && !IdentificacionesEquivalentes(respuesta.RUC, ctx.Ruc))
+                    if (!string.IsNullOrWhiteSpace(respuesta.RUC) && !IdentificacionesEquivalentes(respuesta.RUC, rucConsulta))
                     {
                         resultados.Add(anio + ": el RUC devuelto por el SRI no coincide con el cliente de la orden.");
                         break;
                     }
 
-                    string rucAlmacenamiento = !string.IsNullOrWhiteSpace(respuesta.RUC) && IdentificacionesEquivalentes(respuesta.RUC, ctx.Ruc)
+                    string rucAlmacenamiento = !string.IsNullOrWhiteSpace(respuesta.RUC) && IdentificacionesEquivalentes(respuesta.RUC, rucConsulta)
                         ? respuesta.RUC.Trim()
-                        : ctx.Ruc;
+                        : rucConsulta;
                     int documentos = ConsolidarXmlRetenciones(respuesta.Comprobantes, rucAlmacenamiento, anio, out int sinXml);
                     if (!respuesta.Exitoso)
                     {

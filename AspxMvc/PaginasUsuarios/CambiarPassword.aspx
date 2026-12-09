@@ -27,15 +27,6 @@
                     <p class="password-description">La contraseña asignada por el administrador es temporal. Crea una contraseña personal para continuar.</p>
                     <asp:Label ID="MensajeError" runat="server" CssClass="password-error" Visible="false" role="alert" />
                     <div class="password-field">
-                        <asp:Label runat="server" AssociatedControlID="PasswordActual" Text="Contraseña actual" />
-                        <div class="password-input">
-                            <asp:TextBox ID="PasswordActual" runat="server" TextMode="Password" EnableViewState="false" MaxLength="80" autocomplete="current-password" required="required" />
-                            <button type="button" class="password-eye" aria-label="Mostrar contraseña actual" aria-pressed="false">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /><path class="password-eye-slash" d="m3 3 18 18" /></svg>
-                            </button>
-                        </div>
-                    </div>
-                    <div class="password-field">
                         <asp:Label runat="server" AssociatedControlID="PasswordNueva" Text="Nueva contraseña" />
                         <div class="password-input">
                             <asp:TextBox ID="PasswordNueva" runat="server" TextMode="Password" EnableViewState="false" MaxLength="27" autocomplete="new-password" required="required" aria-describedby="password-help" />

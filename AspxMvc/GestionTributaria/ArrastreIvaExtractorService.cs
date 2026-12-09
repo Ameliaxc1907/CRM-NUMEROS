@@ -8,6 +8,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
+using ExcelDataReader;
 using OfficeOpenXml;
 
 namespace AspxMvc.GestionTributaria
@@ -900,143 +901,82 @@ namespace AspxMvc.GestionTributaria
             }
 
             // 2. Archivo Excel (.xlsx, .xlsm, .xls)
-            var comprobantes = new List<ArrastreComprobanteDto>();
+            byte[] excelBuffer;
+            if (stream is MemoryStream msExcel)
+            {
+                excelBuffer = msExcel.ToArray();
+            }
+            else
+            {
+                using (var memExcel = new MemoryStream())
+                {
+                    stream.CopyTo(memExcel);
+                    excelBuffer = memExcel.ToArray();
+                }
+            }
+            if (excelBuffer.Length == 0) return resultado;
+
+            bool esFirmaOle2 = excelBuffer.Length >= 4
+                && excelBuffer[0] == 0xD0 && excelBuffer[1] == 0xCF
+                && excelBuffer[2] == 0x11 && excelBuffer[3] == 0xE0;
+            bool esFirmaZip = excelBuffer.Length >= 4
+                && excelBuffer[0] == 0x50 && excelBuffer[1] == 0x4B
+                && excelBuffer[2] == 0x03 && excelBuffer[3] == 0x04;
+
+            if (esFirmaOle2 || (ext == ".xls" && !esFirmaZip))
+            {
+                try
+                {
+                    return ExtraerListadoSriDesdeExcelBinario(excelBuffer, ordenId, usuarioId, nombreArchivo, resultado);
+                }
+                catch (InvalidOperationException)
+                {
+                    throw;
+                }
+                catch (Exception exBin)
+                {
+                    if (esFirmaOle2)
+                    {
+                        System.Diagnostics.Trace.TraceError("Error al leer Excel binario (.xls) SRI: {0}", exBin);
+                        throw new InvalidOperationException("No se pudo abrir el archivo Excel binario (.xls): " + exBin.Message, exBin);
+                    }
+                    // Si es .xls pero no es binario OLE2 (ej. CSV/TSV renombrado a .xls), intentar texto delimitado
+                    return ExtraerListadoSriDesdeTexto(excelBuffer, ordenId, usuarioId, nombreArchivo);
+                }
+            }
+
             try
             {
-                using (var pkg = new ExcelPackage(stream))
+                using (var msOpen = new MemoryStream(excelBuffer, false))
+                using (var pkg = new ExcelPackage(msOpen))
                 {
                     if (pkg.Workbook.Worksheets.Count == 0) return resultado;
 
-                    // Buscar la primera hoja que contenga datos o la hoja Levantamiento / Retenciones
-                    ExcelWorksheet ws = pkg.Workbook.Worksheets.FirstOrDefault(w => 
+                    // Buscar la primera hoja que contenga datos o la hoja Levantamiento / Retenciones / XML_TO_XLS
+                    ExcelWorksheet ws = pkg.Workbook.Worksheets.FirstOrDefault(w =>
                         w.Name.IndexOf("Levantamiento", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                        w.Name.IndexOf("Retenci", StringComparison.OrdinalIgnoreCase) >= 0) ?? pkg.Workbook.Worksheets[1];
+                        w.Name.IndexOf("Retenci", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                        w.Name.IndexOf("XML_TO_XLS", StringComparison.OrdinalIgnoreCase) >= 0) ?? pkg.Workbook.Worksheets[1];
 
                     if (ws == null || ws.Dimension == null) return resultado;
 
                     int totalRows = ws.Dimension.Rows;
                     int totalCols = ws.Dimension.Columns;
-
-                    // Identificar fila de encabezados
-                    int headerRow = 0;
-                    int colRuc = 0, colRazon = 0, colFecha = 0, colComp = 0, colSec = 0, colAut = 0, colBase = 0, colPorc = 0, colValor = 0, colTipo = 0, colImpuesto = 0;
-
-                    for (int r = 1; r <= Math.Min(totalRows, 25); r++)
+                    var filas = new List<string[]>(totalRows);
+                    for (int r = 1; r <= totalRows; r++)
                     {
+                        var fila = new string[totalCols];
+                        bool tieneDato = false;
                         for (int c = 1; c <= totalCols; c++)
                         {
-                            string val = (ws.Cells[r, c].Text ?? "").Trim().ToUpperInvariant();
-                            if (val.Contains("IMPUESTO") || val.Contains("TRIBUTO")) colImpuesto = c;
-                            else if (val.Contains("RUC") || val.Contains("IDENTIFICACI")) colRuc = c;
-                            else if (val.Contains("RAZON") || val.Contains("RAZÓN") || val.Contains("EMISOR") || val.Contains("NOMBRE") || val.Contains("PROVEEDOR")) colRazon = c;
-                            else if (val.Contains("FECHA")) colFecha = c;
-                            else if (val.Contains("TIPO")) colTipo = c;
-                            else if (val.Contains("SERIE") || val.Contains("ESTAB")) colComp = c;
-                            else if (val.Contains("SECUENCIAL") || val.Contains("NUMERO") || val.Contains("NÚMERO") || val == "COMPROBANTE" || val.Contains("NRO"))
-                            {
-                                if (colComp <= 0) colComp = c;
-                                else if (colSec <= 0) colSec = c;
-                            }
-                            else if (val.Contains("AUTORIZA") || val.Contains("CLAVE")) colAut = c;
-                            else if (val.Contains("BASE")) colBase = c;
-                            else if (val.Contains("%") || val.Contains("PORCENT")) colPorc = c;
-                            else if (val.Contains("VALOR") || val.Contains("RETENIDO") || val.Contains("MONTO") || val.Contains("VAL. RET")) colValor = c;
+                            string txt = (ws.Cells[r, c].Text ?? string.Empty).Trim();
+                            fila[c - 1] = txt;
+                            if (!string.IsNullOrEmpty(txt)) tieneDato = true;
                         }
-
-                        if (colRuc > 0 && colValor > 0)
-                        {
-                            headerRow = r;
-                            break;
-                        }
+                        if (tieneDato) filas.Add(fila);
                     }
-
-                    // Regla CP12: Si no se identifican columnas obligatorias, no asumir ni inventar columnas
-                    if (headerRow == 0 || colRuc == 0 || colValor == 0)
-                    {
-                        throw new InvalidOperationException("No se pudieron identificar las columnas obligatorias en el archivo de listado SRI (se requiere RUC y Valor Retenido). Formato no reconocido.");
-                    }
-
-                    for (int r = headerRow + 1; r <= totalRows; r++)
-                    {
-                        string ruc = (colRuc > 0 ? ws.Cells[r, colRuc].Text : "").Trim();
-                        if (string.IsNullOrEmpty(ruc) || ruc.Length < 10) continue;
-
-                        if (colTipo > 0)
-                        {
-                            string tipoDoc = (ws.Cells[r, colTipo].Text ?? "").ToUpperInvariant();
-                            if (!string.IsNullOrEmpty(tipoDoc) && (tipoDoc.Contains("FACTURA") || tipoDoc.Contains("NOTA DE CR") || tipoDoc.Contains("LIQUIDACION") || tipoDoc.Contains("GUIA")))
-                                continue;
-                        }
-                        if (colImpuesto > 0 && EsFilaImpuestoNoIva(ws.Cells[r, colImpuesto].Text))
-                            continue;
-
-                        string razon = (colRazon > 0 ? ws.Cells[r, colRazon].Text : "").Trim();
-                        string fechaText = (colFecha > 0 ? ws.Cells[r, colFecha].Text : "").Trim();
-                        string compNum = (colComp > 0 ? ws.Cells[r, colComp].Text : "").Trim();
-                        string secNum = (colSec > 0 ? ws.Cells[r, colSec].Text : "").Trim();
-                        string autText = (colAut > 0 ? ws.Cells[r, colAut].Text : "").Trim();
-                        decimal baseImp = (colBase > 0 ? ParseDecimal(ws.Cells[r, colBase].Text) : 0);
-                        decimal porc = (colPorc > 0 ? ParseDecimal(ws.Cells[r, colPorc].Text) : 0);
-                        decimal valRet = (colValor > 0 ? ParseDecimal(ws.Cells[r, colValor].Text) : 0);
-
-                        if (valRet <= 0 && baseImp <= 0) continue;
-
-                        DateTime fecha = DateTime.Today;
-                        if (DateTime.TryParse(fechaText, out DateTime dtParsed))
-                        {
-                            fecha = dtParsed;
-                        }
-                        else if (DateTime.TryParseExact(fechaText, new[] { "dd/MM/yyyy", "d/M/yyyy", "yyyy-MM-dd" }, CultureInfo.InvariantCulture, DateTimeStyles.None, out dtParsed))
-                        {
-                            fecha = dtParsed;
-                        }
-
-                        string estab = "001", pto = "001", secuencial = "000000001";
-                        if (!string.IsNullOrEmpty(compNum) && compNum.Contains("-"))
-                        {
-                            var parts = compNum.Split('-');
-                            if (parts.Length >= 2) estab = parts[0].PadLeft(3, '0');
-                            if (parts.Length >= 2) pto = parts[1].PadLeft(3, '0');
-                            if (parts.Length >= 3) secuencial = parts[2].PadLeft(9, '0');
-                        }
-                        else if (!string.IsNullOrEmpty(secNum))
-                        {
-                            secuencial = secNum.PadLeft(9, '0');
-                        }
-
-                        var dto = new ArrastreComprobanteDto
-                        {
-                            OrdenId = ordenId,
-                            RucEmisor = ruc,
-                            RazonSocialEmisor = !string.IsNullOrEmpty(razon) ? razon : "Agente SRI",
-                            TipoComprobanteRetenido = "01",
-                            EstablecimientoRetencion = estab,
-                            PuntoEmisionRetencion = pto,
-                            SecuencialRetencion = secuencial,
-                            FechaEmisionRetencion = fecha,
-                            FechaPagoEfectiva = fecha,
-                            PeriodoFiscalAnio = fecha.Year,
-                            PeriodoFiscalMes = fecha.Month,
-                            NumeroAutorizacionSRI = autText,
-                            ClaveAccesoSRI = autText.Length == 49 ? autText : null,
-                            NumeroAutorizacionFisica = autText.Length != 49 ? autText : null,
-                            EsElectronico = autText.Length == 49,
-                            TipoEmision = autText.Length == 49 ? "E" : "F",
-                            BaseImponible = baseImp,
-                            PorcentajeRetencion = porc > 0 ? porc : (baseImp > 0 && valRet > 0 ? Math.Round((valRet / baseImp) * 100m, 2) : 0),
-                            ValorRetenidoTotal = valRet,
-                            ExisteEnLevantamientoSri = true,
-                            ExisteEnXml = false,
-                            OrigenDato = "SRI_EXCEL",
-                            EstadoAuditoria = EstadoAprobacionComprobante.Pendiente, // CP15: PENDIENTE DE APROBACIÓN
-                            EstadoConciliacion = EstadoConciliacionComprobante.SinRespaldo,
-                            ObservacionConciliacion = "Importado desde listado digital SRI sin XML de sustento inicial",
-                            UsuarioCarga = usuarioId,
-                            FechaCarga = DateTime.Now
-                        };
-
-                        comprobantes.Add(dto);
-                    }
+                    if (filas.Count < 2) return resultado;
+                    return ExtraerListadoSriDesdeFilas(filas, ordenId, usuarioId, nombreArchivo, esTextoDelimitado: false, resultado: resultado);
                 }
             }
             catch (InvalidOperationException)
@@ -1045,15 +985,10 @@ namespace AspxMvc.GestionTributaria
             }
             catch (Exception ex)
             {
-                // Fallback a texto delimitado por si el archivo tenía extensión .xls pero era CSV
+                // Fallback a texto delimitado si no es un paquete OpenXML válido
                 try
                 {
-                    stream.Position = 0;
-                    using (var mem = new MemoryStream())
-                    {
-                        stream.CopyTo(mem);
-                        return ExtraerListadoSriDesdeTexto(mem.ToArray(), ordenId, usuarioId, nombreArchivo);
-                    }
+                    return ExtraerListadoSriDesdeTexto(excelBuffer, ordenId, usuarioId, nombreArchivo);
                 }
                 catch
                 {
@@ -1061,12 +996,89 @@ namespace AspxMvc.GestionTributaria
                     throw;
                 }
             }
+        }
 
-            resultado.Comprobantes = comprobantes;
-            resultado.TotalFilasDetectadas = comprobantes.Count;
-            resultado.ComprobantesValidos = comprobantes.Count;
-            resultado.PeriodosIdentificados = FormatearPeriodosIdentificados(comprobantes);
+        private ResultadoExtraccionListadoSriDto ExtraerListadoSriDesdeExcelBinario(
+            byte[] buffer, int ordenId, int usuarioId, string nombreArchivo, ResultadoExtraccionListadoSriDto resultado)
+        {
+            var hojas = new List<Tuple<string, List<string[]>>>();
+            var config = new ExcelReaderConfiguration { FallbackEncoding = Encoding.GetEncoding(1252) };
+            using (var ms = new MemoryStream(buffer, false))
+            using (var reader = ExcelReaderFactory.CreateReader(ms, config))
+            {
+                do
+                {
+                    string nombreHoja = reader.Name ?? "Hoja";
+                    var filas = new List<string[]>();
+                    int rowLimit = 0;
+                    while (reader.Read() && rowLimit < 50000)
+                    {
+                        rowLimit++;
+                        int fieldCount = reader.FieldCount;
+                        if (fieldCount <= 0) continue;
+                        var fila = new string[fieldCount];
+                        bool tieneDato = false;
+                        for (int c = 0; c < fieldCount; c++)
+                        {
+                            string txt = FormatearCeldaExcelDataReader(reader.GetValue(c));
+                            fila[c] = txt;
+                            if (!string.IsNullOrEmpty(txt)) tieneDato = true;
+                        }
+                        if (tieneDato) filas.Add(fila);
+                    }
+                    if (filas.Count >= 2)
+                        hojas.Add(Tuple.Create(nombreHoja, filas));
+                }
+                while (reader.NextResult());
+            }
+
+            if (hojas.Count == 0)
+                throw new InvalidOperationException("El archivo Excel (.xls) no contiene hojas con encabezados y filas de comprobantes.");
+
+            var ordenadas = hojas
+                .OrderByDescending(h =>
+                    h.Item1.IndexOf("Levantamiento", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    h.Item1.IndexOf("Retenci", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    h.Item1.IndexOf("XML_TO_XLS", StringComparison.OrdinalIgnoreCase) >= 0)
+                .ToList();
+
+            Exception ultimoError = null;
+            foreach (var hoja in ordenadas)
+            {
+                try
+                {
+                    var resHoja = new ResultadoExtraccionListadoSriDto();
+                    return ExtraerListadoSriDesdeFilas(hoja.Item2, ordenId, usuarioId, nombreArchivo, esTextoDelimitado: false, resultado: resHoja);
+                }
+                catch (InvalidOperationException exHoja)
+                {
+                    ultimoError = exHoja;
+                }
+            }
+
+            if (ultimoError != null)
+                throw ultimoError;
+
             return resultado;
+        }
+
+        private static string FormatearCeldaExcelDataReader(object valor)
+        {
+            if (valor == null || valor == DBNull.Value) return string.Empty;
+            if (valor is DateTime dt)
+                return dt.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
+            if (valor is double d)
+            {
+                if (double.IsNaN(d) || double.IsInfinity(d)) return string.Empty;
+                if (Math.Truncate(d) == d && Math.Abs(d) >= 1000000000d)
+                    return d.ToString("0", CultureInfo.InvariantCulture);
+                return d.ToString(CultureInfo.InvariantCulture).Trim();
+            }
+            if (valor is float f)
+                return f.ToString(CultureInfo.InvariantCulture).Trim();
+            if (valor is decimal dec)
+                return dec.ToString(CultureInfo.InvariantCulture).Trim();
+            return Convert.ToString(valor, CultureInfo.InvariantCulture).Trim();
         }
 
         private List<ArrastreComprobanteDto> ExtraerListadoSriDesdeCsv(byte[] buffer, int ordenId, int usuarioId, string nombreArchivo)
@@ -1290,19 +1302,42 @@ namespace AspxMvc.GestionTributaria
             char delimitador = DetectarDelimitadorListadoSri(lineas, nombreArchivo);
             resultado.DelimitadorDetectado = delimitador == '\t' ? "TAB" : delimitador.ToString();
 
+            var filas = new List<string[]>(lineas.Length);
+            for (int r = 0; r < lineas.Length; r++)
+                filas.Add(ParsearLineaCsv(lineas[r], delimitador));
+
+            return ExtraerListadoSriDesdeFilas(filas, ordenId, usuarioId, nombreArchivo, esTextoDelimitado: true, resultado: resultado);
+        }
+
+        private ResultadoExtraccionListadoSriDto ExtraerListadoSriDesdeFilas(
+            List<string[]> filas, int ordenId, int usuarioId, string nombreArchivo,
+            bool esTextoDelimitado, ResultadoExtraccionListadoSriDto resultado)
+        {
             int headerRow = -1;
             int colRuc = -1, colRazon = -1, colTipo = -1, colSerie = -1, colSec = -1,
                 colClave = -1, colAutFecha = -1, colFechaEmision = -1, colReceptor = -1,
                 colValSinImp = -1, colIva = -1, colImporteTotal = -1, colDocMod = -1,
-                colBase = -1, colPorc = -1, colValorRet = -1, colImpuesto = -1;
+                colBase = -1, colPorc = -1, colValorRet = -1, colImpuesto = -1,
+                colEstab = -1, colPtoEmi = -1, colNumDoc = -1, colAutorizacion = -1;
+            int[] colCodRetBloque = new[] { -1, -1, -1, -1 };
+            int[] colBaseBloque = new[] { -1, -1, -1, -1 };
+            int[] colPorcBloque = new[] { -1, -1, -1, -1 };
+            int[] colValRetBloque = new[] { -1, -1, -1, -1 };
+            int[] colDocSustBloque = new[] { -1, -1, -1, -1 };
             string[] encabezadosNormalizados = null;
 
-            for (int r = 0; r < Math.Min(lineas.Length, 25); r++)
+            for (int r = 0; r < Math.Min(filas.Count, 25); r++)
             {
-                string[] celdas = ParsearLineaCsv(lineas[r], delimitador);
+                string[] celdas = filas[r];
                 int ruc = -1, razon = -1, tipo = -1, serie = -1, sec = -1, clave = -1,
                     autFecha = -1, fecEmis = -1, receptor = -1, valSinImp = -1, iva = -1,
-                    impTotal = -1, docMod = -1, baseCol = -1, porcCol = -1, valRet = -1, impCol = -1;
+                    impTotal = -1, docMod = -1, baseCol = -1, porcCol = -1, valRet = -1, impCol = -1,
+                    estabCol = -1, ptoEmiCol = -1, numDocCol = -1, autorizCol = -1;
+                var codB = new[] { -1, -1, -1, -1 };
+                var baseB = new[] { -1, -1, -1, -1 };
+                var porcB = new[] { -1, -1, -1, -1 };
+                var valB = new[] { -1, -1, -1, -1 };
+                var sustB = new[] { -1, -1, -1, -1 };
                 var norms = new string[celdas.Length];
 
                 for (int c = 0; c < celdas.Length; c++)
@@ -1311,19 +1346,30 @@ namespace AspxMvc.GestionTributaria
                     norms[c] = norm;
                     if (string.IsNullOrEmpty(norm)) continue;
 
-                    // 12 columnas oficiales listado SRI TXT/TSV
-                    if (norm == "RUC_EMISOR" || norm == "RUC_AGENTE" || norm == "RUC") ruc = c;
-                    else if (norm == "RAZON_SOCIAL_EMISOR" || norm == "RAZON_SOCIAL" || norm.Contains("RAZON") || norm == "EMISOR" || norm == "NOMBRE" || norm == "PROVEEDOR") razon = c;
-                    else if (norm == "TIPO_COMPROBANTE" || norm == "TIPO") tipo = c;
-                    else if (norm == "SERIE_COMPROBANTE" || norm.Contains("SERIE") || norm.Contains("ESTAB")) serie = c;
-                    else if (norm == "CLAVE_ACCESO" || norm.Contains("CLAVE_DE_ACCESO")) clave = c;
-                    else if (norm == "FECHA_AUTORIZACION") autFecha = c;
-                    else if (norm == "FECHA_EMISION" || norm == "FECHA") fecEmis = c;
-                    else if (norm == "IDENTIFICACION_RECEPTOR" || norm == "RUC_RECEPTOR") receptor = c;
+                    // Bloques de retención XML_TO_XLS (Codigo1..4, BaseImponible1..4, PorRet1..4, ValorRet1..4, NumDocSustento1..4)
+                    if (norm == "CODIGO1" || norm == "CODIGO2" || norm == "CODIGO3" || norm == "CODIGO4") { codB[norm[norm.Length - 1] - '1'] = c; continue; }
+                    if (norm == "BASEIMPONIBLE1" || norm == "BASEIMPONIBLE2" || norm == "BASEIMPONIBLE3" || norm == "BASEIMPONIBLE4") { baseB[norm[norm.Length - 1] - '1'] = c; continue; }
+                    if (norm == "PORRET1" || norm == "PORRET2" || norm == "PORRET3" || norm == "PORRET4") { porcB[norm[norm.Length - 1] - '1'] = c; continue; }
+                    if (norm == "VALORRET1" || norm == "VALORRET2" || norm == "VALORRET3" || norm == "VALORRET4") { valB[norm[norm.Length - 1] - '1'] = c; continue; }
+                    if (norm == "NUMDOCSUSTENTO1" || norm == "NUMDOCSUSTENTO2" || norm == "NUMDOCSUSTENTO3" || norm == "NUMDOCSUSTENTO4") { sustB[norm[norm.Length - 1] - '1'] = c; continue; }
+
+                    // Encabezados oficiales SRI TXT/TSV y XML_TO_XLS
+                    if (norm == "RUC_EMISOR" || norm == "RUCEMISOR" || norm == "RUC_AGENTE" || norm == "RUC") ruc = c;
+                    else if (norm == "RAZON_SOCIAL_EMISOR" || norm == "RAZONSOCIALEMISOR" || norm == "RAZON_SOCIAL" || norm == "EMISOR" || norm == "NOMBRE" || norm == "PROVEEDOR") razon = c;
+                    else if (norm == "TIPO_COMPROBANTE" || norm == "TIPOCOMPROB" || norm == "TIPO") tipo = c;
+                    else if (norm == "ESTAB") estabCol = c;
+                    else if (norm == "PUNTOEMISION" || norm == "PUNTO_EMISION") ptoEmiCol = c;
+                    else if (norm == "NUMERODOCUMENTO" || norm == "NUMERO_DOCUMENTO") numDocCol = c;
+                    else if (norm == "SERIE_COMPROBANTE" || norm.Contains("SERIE")) serie = c;
+                    else if (norm == "CLAVE_ACCESO" || norm == "CLAVEACCESO" || norm.Contains("CLAVE_DE_ACCESO")) clave = c;
+                    else if (norm == "AUTORIZACION") autorizCol = c;
+                    else if (norm == "FECHA_AUTORIZACION" || norm == "FECHAAUTORIZACION") autFecha = c;
+                    else if (norm == "FECHA_EMISION" || norm == "FECHAEMISION" || norm == "FECHA") fecEmis = c;
+                    else if (norm == "IDENTIFICACION_RECEPTOR" || norm == "RUC_RECEPTOR" || norm == "RUCRECEPTOR" || norm == "IDENTIFICACIONSUJETORET") { if (receptor < 0) receptor = c; }
                     else if (norm == "VALOR_SIN_IMPUESTOS") valSinImp = c;
-                    else if (norm == "IVA") iva = c;
-                    else if (norm == "IMPORTE_TOTAL") impTotal = c;
-                    else if (norm == "NUMERO_DOCUMENTO_MODIFICADO" || norm == "DOCUMENTO_MODIFICADO") docMod = c;
+                    else if (norm == "IVA" || norm == "IVA_TOTAL") iva = c;
+                    else if (norm == "IMPORTE_TOTAL" || norm == "TOTAL") impTotal = c;
+                    else if (norm == "NUMERO_DOCUMENTO_MODIFICADO" || norm == "DOCUMENTO_MODIFICADO" || norm == "NUMDOCMODIFICADO") docMod = c;
                     // Alias de listados Excel/CSV tradicionales
                     else if (norm.Contains("IMPUESTO") || norm.Contains("TRIBUTO")) impCol = c;
                     else if (norm.Contains("SECUENCIAL") || norm == "COMPROBANTE" || norm == "NUMERO" || norm == "NRO")
@@ -1332,29 +1378,41 @@ namespace AspxMvc.GestionTributaria
                         else if (sec < 0) sec = c;
                     }
                     else if (norm.Contains("AUTORIZA") && autFecha < 0 && clave < 0) clave = c;
-                    else if (norm.Contains("BASE")) baseCol = c;
+                    else if (norm.Contains("BASE") && !norm.StartsWith("BASENOOBJ") && !norm.StartsWith("BASECERO") && !norm.StartsWith("BASEIVA") && !norm.StartsWith("BASE_NETA"))
+                    {
+                        if (baseCol < 0) baseCol = c;
+                    }
                     else if (norm.Contains("%") || norm.Contains("PORCENT")) porcCol = c;
-                    else if (norm.Contains("RETENIDO") || norm == "VALOR" || norm == "VAL_RET" || norm == "MONTO") valRet = c;
-                    else if (norm.Contains("RUC") && receptor != c && ruc < 0) ruc = c;
-                    else if (norm.Contains("FECHA") && autFecha != c && fecEmis < 0) fecEmis = c;
+                    else if (norm.Contains("RETENIDO") || norm == "VALOR_RET" || norm == "VAL_RET" || norm == "VALOR" || norm == "MONTO")
+                    {
+                        if (valRet < 0) valRet = c;
+                    }
+                    else if (norm.Contains("RAZON") && !norm.Contains("RECEPTOR") && !norm.Contains("SUJETORET") && razon < 0) razon = c;
+                    else if (norm.Contains("RUC") && !norm.Contains("RECEPTOR") && ruc < 0) ruc = c;
+                    else if (norm.Contains("FECHA") && !norm.Contains("SUSTENTO") && autFecha != c && fecEmis < 0) fecEmis = c;
                 }
 
+                bool esXmlToXls = ruc >= 0 && fecEmis >= 0 && (clave >= 0 || autorizCol >= 0)
+                    && (valB[0] >= 0 || codB[0] >= 0) && estabCol >= 0 && ptoEmiCol >= 0 && numDocCol >= 0;
                 bool esSriTxt = ruc >= 0 && clave >= 0 && fecEmis >= 0 && serie >= 0;
                 bool esSriLegacy = ruc >= 0 && valRet >= 0;
-                if (esSriTxt || esSriLegacy)
+                if (esXmlToXls || esSriTxt || esSriLegacy)
                 {
                     headerRow = r;
                     colRuc = ruc; colRazon = razon; colTipo = tipo; colSerie = serie; colSec = sec;
-                    colClave = clave; colAutFecha = autFecha; colFechaEmision = fecEmis; colReceptor = receptor;
+                    colClave = clave >= 0 ? clave : autorizCol; colAutFecha = autFecha; colFechaEmision = fecEmis; colReceptor = receptor;
                     colValSinImp = valSinImp; colIva = iva; colImporteTotal = impTotal; colDocMod = docMod;
                     colBase = baseCol; colPorc = porcCol; colValorRet = valRet; colImpuesto = impCol;
+                    colEstab = estabCol; colPtoEmi = ptoEmiCol; colNumDoc = numDocCol; colAutorizacion = autorizCol;
+                    colCodRetBloque = codB; colBaseBloque = baseB; colPorcBloque = porcB; colValRetBloque = valB; colDocSustBloque = sustB;
                     encabezadosNormalizados = norms;
                     break;
                 }
             }
 
             string ext = Path.GetExtension(nombreArchivo ?? "").ToLowerInvariant();
-            bool modoTxtRecibidos = colClave >= 0 && (colTipo >= 0 || colReceptor >= 0 || ext == ".txt" || ext == ".tsv");
+            bool formatoXmlToXls = colValRetBloque[0] >= 0 && colEstab >= 0 && colPtoEmi >= 0 && colNumDoc >= 0;
+            bool modoTxtRecibidos = !formatoXmlToXls && colClave >= 0 && (colTipo >= 0 || colReceptor >= 0 || ext == ".txt" || ext == ".tsv") && esTextoDelimitado;
 
             if (headerRow < 0)
             {
@@ -1377,7 +1435,7 @@ namespace AspxMvc.GestionTributaria
                         "Faltan columnas obligatorias en el listado TXT del SRI: " + string.Join(", ", faltantes) + ".");
                 }
             }
-            else if (colRuc < 0 || colValorRet < 0)
+            else if (!formatoXmlToXls && (colRuc < 0 || colValorRet < 0))
             {
                 throw new InvalidOperationException(
                     "No se pudieron identificar las columnas obligatorias en el archivo de listado SRI (se requiere RUC y Valor Retenido). Formato no reconocido.");
@@ -1388,13 +1446,13 @@ namespace AspxMvc.GestionTributaria
 
             var clavesArchivo = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-            for (int r = headerRow + 1; r < lineas.Length; r++)
+            for (int r = headerRow + 1; r < filas.Count; r++)
             {
                 resultado.TotalFilasDetectadas++;
                 int numFila = r + 1;
-                string[] celdas = ParsearLineaCsv(lineas[r], delimitador);
+                string[] celdas = filas[r];
 
-                int indiceMaxOblig = new[] { colRuc, colTipo, colSerie, colClave, colFechaEmision, colReceptor, colValorRet }.Where(i => i >= 0).Max();
+                int indiceMaxOblig = new[] { colRuc, colTipo, colSerie, colClave, colFechaEmision, colReceptor, colValorRet, colEstab, colPtoEmi, colNumDoc }.Where(i => i >= 0).Max();
                 if (celdas.Length <= indiceMaxOblig)
                 {
                     resultado.RegistrosConErrores++;
@@ -1425,7 +1483,7 @@ namespace AspxMvc.GestionTributaria
                     continue;
                 }
 
-                if (colImpuesto >= 0 && colImpuesto < celdas.Length && EsFilaImpuestoNoIva(celdas[colImpuesto]))
+                if (!formatoXmlToXls && colImpuesto >= 0 && colImpuesto < celdas.Length && EsFilaImpuestoNoIva(celdas[colImpuesto]))
                     continue;
 
                 string receptorRaw = (colReceptor >= 0 && colReceptor < celdas.Length) ? celdas[colReceptor].Trim() : "";
@@ -1438,8 +1496,10 @@ namespace AspxMvc.GestionTributaria
                 }
 
                 string autRaw = (colClave >= 0 && colClave < celdas.Length) ? celdas[colClave].Trim() : "";
+                if (string.IsNullOrEmpty(autRaw) && colAutorizacion >= 0 && colAutorizacion < celdas.Length)
+                    autRaw = celdas[colAutorizacion].Trim();
                 string claveSoloDigitos = Regex.Replace(autRaw, @"[^0-9]", "");
-                if (modoTxtRecibidos)
+                if (modoTxtRecibidos || (formatoXmlToXls && !string.IsNullOrEmpty(claveSoloDigitos)))
                 {
                     if (claveSoloDigitos.Length != 49)
                     {
@@ -1456,14 +1516,32 @@ namespace AspxMvc.GestionTributaria
                     }
                 }
 
-                string compNum = (colSerie >= 0 && colSerie < celdas.Length) ? celdas[colSerie].Trim() : "";
-                string secNum = (colSec >= 0 && colSec < celdas.Length) ? celdas[colSec].Trim() : "";
                 string estab, pto, secuencial;
-                if (!ParsearSerieComprobanteSri(compNum, secNum, out estab, out pto, out secuencial))
+                if (formatoXmlToXls)
                 {
-                    resultado.RegistrosConErrores++;
-                    resultado.Errores.Add("Fila " + numFila + ": SERIE_COMPROBANTE inválida (\"" + compNum + "\").");
-                    continue;
+                    string eRaw = Regex.Replace(celdas[colEstab] ?? "", @"[^0-9]", "");
+                    string pRaw = Regex.Replace(celdas[colPtoEmi] ?? "", @"[^0-9]", "");
+                    string sRaw = Regex.Replace(celdas[colNumDoc] ?? "", @"[^0-9]", "");
+                    if (string.IsNullOrEmpty(eRaw) || string.IsNullOrEmpty(pRaw) || string.IsNullOrEmpty(sRaw))
+                    {
+                        resultado.RegistrosConErrores++;
+                        resultado.Errores.Add("Fila " + numFila + ": Estab / PuntoEmision / NumeroDocumento incompletos.");
+                        continue;
+                    }
+                    estab = eRaw.Length > 3 ? eRaw.Substring(eRaw.Length - 3) : eRaw.PadLeft(3, '0');
+                    pto = pRaw.Length > 3 ? pRaw.Substring(pRaw.Length - 3) : pRaw.PadLeft(3, '0');
+                    secuencial = sRaw.Length > 9 ? sRaw.Substring(sRaw.Length - 9) : sRaw.PadLeft(9, '0');
+                }
+                else
+                {
+                    string compNum = (colSerie >= 0 && colSerie < celdas.Length) ? celdas[colSerie].Trim() : "";
+                    string secNum = (colSec >= 0 && colSec < celdas.Length) ? celdas[colSec].Trim() : "";
+                    if (!ParsearSerieComprobanteSri(compNum, secNum, out estab, out pto, out secuencial))
+                    {
+                        resultado.RegistrosConErrores++;
+                        resultado.Errores.Add("Fila " + numFila + ": SERIE_COMPROBANTE inválida (\"" + compNum + "\").");
+                        continue;
+                    }
                 }
 
                 string fechaEmisionText = (colFechaEmision >= 0 && colFechaEmision < celdas.Length) ? celdas[colFechaEmision].Trim() : "";
@@ -1502,29 +1580,75 @@ namespace AspxMvc.GestionTributaria
                 string ivaRaw = (colIva >= 0 && colIva < celdas.Length) ? celdas[colIva].Trim() : "";
                 string impTotRaw = (colImporteTotal >= 0 && colImporteTotal < celdas.Length) ? celdas[colImporteTotal].Trim() : "";
 
-                decimal baseImp = (colBase >= 0 && colBase < celdas.Length) ? ParseDecimal(celdas[colBase]) : 0m;
-                decimal porc = (colPorc >= 0 && colPorc < celdas.Length) ? ParseDecimal(celdas[colPorc]) : 0m;
-                decimal valRet = (colValorRet >= 0 && colValorRet < celdas.Length) ? ParseDecimal(celdas[colValorRet]) : 0m;
-
+                decimal baseImp = 0m;
+                decimal porc = 0m;
+                decimal valRet = 0m;
                 decimal? valRetSriNullable = null;
-                if (!modoTxtRecibidos)
+
+                if (formatoXmlToXls)
                 {
-                    if (valRet <= 0 && baseImp <= 0)
+                    bool tieneBloqueIva = false;
+                    for (int b = 0; b < 4; b++)
                     {
-                        resultado.RegistrosConErrores++;
-                        resultado.Errores.Add("Fila " + numFila + ": sin valor retenido ni base imponible.");
-                        continue;
+                        int idxCod = colCodRetBloque[b];
+                        int idxBase = colBaseBloque[b];
+                        int idxPorc = colPorcBloque[b];
+                        int idxVal = colValRetBloque[b];
+                        if (idxCod < 0 && idxVal < 0) continue;
+
+                        string codVal = (idxCod >= 0 && idxCod < celdas.Length) ? (celdas[idxCod] ?? "").Trim() : "";
+                        decimal bVal = (idxBase >= 0 && idxBase < celdas.Length) ? ParseDecimal(celdas[idxBase]) : 0m;
+                        decimal pVal = (idxPorc >= 0 && idxPorc < celdas.Length) ? ParseDecimal(celdas[idxPorc]) : 0m;
+                        decimal vVal = (idxVal >= 0 && idxVal < celdas.Length) ? ParseDecimal(celdas[idxVal]) : 0m;
+                        if (string.IsNullOrEmpty(codVal) && bVal <= 0m && vVal <= 0m) continue;
+
+                        if (!string.IsNullOrEmpty(codVal))
+                        {
+                            string codNorm = codVal.Trim().ToUpperInvariant();
+                            if (codNorm == "1.0" || codNorm == "6.0") codNorm = codNorm.Substring(0, 1);
+                            else if (codNorm == "2.0") codNorm = "2";
+                            if (EsFilaImpuestoNoIva(codNorm) || (codNorm != "2" && !codNorm.Contains("IVA")))
+                                continue;
+                        }
+
+                        tieneBloqueIva = true;
+                        baseImp += bVal;
+                        valRet += vVal;
+                        if (porc <= 0m && pVal > 0m) porc = pVal;
+                        if (string.IsNullOrEmpty(docModificado) && colDocSustBloque[b] >= 0 && colDocSustBloque[b] < celdas.Length)
+                            docModificado = (celdas[colDocSustBloque[b]] ?? "").Trim();
                     }
+
+                    if (!tieneBloqueIva || (valRet <= 0m && baseImp <= 0m))
+                        continue;
+
                     valRetSriNullable = valRet;
                 }
                 else
                 {
-                    // En formato TXT Recibidos del SRI, si las columnas económicas vienen vacías no se inventa ningún valor ($0.00 inventado).
-                    // Solo se toma valor retenido si existe explícitamente una columna de retención con importe válido > 0.
-                    if (colValorRet >= 0 && valRet > 0m)
+                    baseImp = (colBase >= 0 && colBase < celdas.Length) ? ParseDecimal(celdas[colBase]) : 0m;
+                    porc = (colPorc >= 0 && colPorc < celdas.Length) ? ParseDecimal(celdas[colPorc]) : 0m;
+                    valRet = (colValorRet >= 0 && colValorRet < celdas.Length) ? ParseDecimal(celdas[colValorRet]) : 0m;
+
+                    if (!modoTxtRecibidos)
+                    {
+                        if (valRet <= 0 && baseImp <= 0)
+                        {
+                            resultado.RegistrosConErrores++;
+                            resultado.Errores.Add("Fila " + numFila + ": sin valor retenido ni base imponible.");
+                            continue;
+                        }
                         valRetSriNullable = valRet;
+                    }
                     else
-                        valRet = 0m;
+                    {
+                        // En formato TXT Recibidos del SRI, si las columnas económicas vienen vacías no se inventa ningún valor ($0.00 inventado).
+                        // Solo se toma valor retenido si existe explícitamente una columna de retención con importe válido > 0.
+                        if (colValorRet >= 0 && valRet > 0m)
+                            valRetSriNullable = valRet;
+                        else
+                            valRet = 0m;
+                    }
                 }
 
                 bool sinImportesTxt = modoTxtRecibidos

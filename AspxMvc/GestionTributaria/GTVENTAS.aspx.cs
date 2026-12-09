@@ -1497,8 +1497,15 @@ namespace AspxMvc
                 return false;
 
             string estado = NormalizarTextoCotizacion(cotizacion.estadoAprobado);
-            return string.Equals(cotizacion.estado, "COTIZACION", StringComparison.OrdinalIgnoreCase)
-                && estado != "CONVERTIDA" && cotizacion.vendido != true;
+            if (!string.Equals(cotizacion.estado, "COTIZACION", StringComparison.OrdinalIgnoreCase)
+                || estado == "CONVERTIDA"
+                || cotizacion.vendido == true)
+                return false;
+
+            int ordenesAsociadas = db.Database.SqlQuery<int>(
+                "SELECT COUNT(1) FROM dbo.GTORDENESDEVOLUCIONES WITH (NOLOCK) WHERE VentaId = @venta",
+                new System.Data.SqlClient.SqlParameter("@venta", cotizacion.sec)).SingleOrDefault();
+            return ordenesAsociadas == 0;
         }
 
         bool PuedeUsarCotizacion(Datos.GTCLIENTESSERVICIOS cotizacion)

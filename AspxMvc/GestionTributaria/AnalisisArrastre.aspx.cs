@@ -6446,22 +6446,22 @@ namespace AspxMvc.GestionTributaria
                         txtSolCedulaRepresentante.Text = cedVal;
                     }
                 }
-                if (txtSolEmail != null && string.IsNullOrEmpty(txtSolEmail.Text) && clienteData != null)
+                var defaultsSol = new ArrastreSolicitudParametrosDto();
+                if (txtSolEmail != null && string.IsNullOrEmpty(txtSolEmail.Text))
                 {
-                    txtSolEmail.Text = !string.IsNullOrWhiteSpace(clienteData.correo) ? clienteData.correo : (clienteData.emailOfi ?? "");
+                    txtSolEmail.Text = defaultsSol.Email;
                 }
-                if (txtSolTelefono != null && string.IsNullOrEmpty(txtSolTelefono.Text) && clienteData != null)
+                if (txtSolTelefono != null && string.IsNullOrEmpty(txtSolTelefono.Text))
                 {
-                    txtSolTelefono.Text = !string.IsNullOrWhiteSpace(clienteData.telefonoConvencional) ? clienteData.telefonoConvencional : (clienteData.celular ?? "");
+                    txtSolTelefono.Text = defaultsSol.Telefono;
                 }
-                if (txtSolDireccion != null && string.IsNullOrEmpty(txtSolDireccion.Text) && clienteData != null)
+                if (txtSolDireccion != null && string.IsNullOrEmpty(txtSolDireccion.Text))
                 {
-                    txtSolDireccion.Text = !string.IsNullOrWhiteSpace(clienteData.direccion) ? clienteData.direccion : (clienteData.direccionOfi ?? "");
+                    txtSolDireccion.Text = defaultsSol.CallePrincipal;
                 }
-                if (txtSolCiudad != null && string.IsNullOrEmpty(txtSolCiudad.Text) && clienteData != null)
+                if (txtSolCiudad != null && string.IsNullOrEmpty(txtSolCiudad.Text))
                 {
-                    string dir = !string.IsNullOrWhiteSpace(clienteData.direccion) ? clienteData.direccion : clienteData.direccionOfi;
-                    txtSolCiudad.Text = ArrastreIvaExportService.ExtraerCiudadDeDireccion(dir, "Guayaquil");
+                    txtSolCiudad.Text = defaultsSol.Ciudad;
                 }
                 decimal montoDefault = con.CreditoElegibleArt69 > 0 ? con.CreditoElegibleArt69 : con.SaldoFinalRetenciones617;
                 if (txtSolMontoSolicitado != null && (string.IsNullOrEmpty(txtSolMontoSolicitado.Text) || txtSolMontoSolicitado.Text == "0.00" || txtSolMontoSolicitado.Text == "0"))
@@ -6481,14 +6481,6 @@ namespace AspxMvc.GestionTributaria
                 if (txtSolFechaPresentacion != null && string.IsNullOrEmpty(txtSolFechaPresentacion.Text))
                 {
                     txtSolFechaPresentacion.Text = DateTime.Today.ToString("dd/MM/yyyy");
-                }
-                if (txtSolBanco != null && string.IsNullOrEmpty(txtSolBanco.Text))
-                {
-                    txtSolBanco.Text = "BANCO DE GUAYAQUIL";
-                }
-                if (txtSolNumeroCuenta != null && string.IsNullOrEmpty(txtSolNumeroCuenta.Text))
-                {
-                    txtSolNumeroCuenta.Text = "1055443322";
                 }
                 if (txtCdMarca != null && string.IsNullOrEmpty(txtCdMarca.Text))
                 {
@@ -6939,7 +6931,7 @@ namespace AspxMvc.GestionTributaria
                     Telefono = txtSolTelefono != null ? txtSolTelefono.Text.Trim() : "",
                     Direccion = txtSolDireccion != null ? txtSolDireccion.Text.Trim() : "",
                     CallePrincipal = txtSolDireccion != null ? txtSolDireccion.Text.Trim() : "",
-                    Ciudad = txtSolCiudad != null ? txtSolCiudad.Text.Trim() : "Guayaquil",
+                    Ciudad = txtSolCiudad != null && !string.IsNullOrWhiteSpace(txtSolCiudad.Text) ? txtSolCiudad.Text.Trim() : "Quito",
                     FechaPresentacion = fechaPres ?? DateTime.Today,
                     BancoNombre = banco,
                     BancoTipoCuenta = ddlSolTipoCuenta != null ? ddlSolTipoCuenta.SelectedValue : "CORRIENTE",
@@ -7018,6 +7010,12 @@ namespace AspxMvc.GestionTributaria
                                 fechaPres = parsedF;
                             }
 
+                            string bancoLote = txtSolBanco != null ? txtSolBanco.Text.Trim() : "";
+                            string numCtaLote = txtSolNumeroCuenta != null ? txtSolNumeroCuenta.Text.Trim() : "";
+                            string formaReintegroLote = (!string.IsNullOrWhiteSpace(bancoLote) && !string.IsNullOrWhiteSpace(numCtaLote))
+                                ? "ACREDITACION_CUENTA"
+                                : "NOTA_CREDITO";
+
                             var param = new ArrastreSolicitudParametrosDto
                             {
                                 RucSujetoPasivo = txtSolRucSujeto != null ? txtSolRucSujeto.Text.Trim() : "",
@@ -7029,11 +7027,13 @@ namespace AspxMvc.GestionTributaria
                                 Email = txtSolEmail != null ? txtSolEmail.Text.Trim() : "",
                                 Telefono = txtSolTelefono != null ? txtSolTelefono.Text.Trim() : "",
                                 Direccion = txtSolDireccion != null ? txtSolDireccion.Text.Trim() : "",
-                                Ciudad = txtSolCiudad != null ? txtSolCiudad.Text.Trim() : "Guayaquil",
+                                CallePrincipal = txtSolDireccion != null ? txtSolDireccion.Text.Trim() : "",
+                                Ciudad = txtSolCiudad != null && !string.IsNullOrWhiteSpace(txtSolCiudad.Text) ? txtSolCiudad.Text.Trim() : "Quito",
                                 FechaPresentacion = fechaPres ?? DateTime.Today,
-                                BancoNombre = txtSolBanco != null ? txtSolBanco.Text.Trim() : "",
+                                BancoNombre = bancoLote,
                                 BancoTipoCuenta = ddlSolTipoCuenta != null ? ddlSolTipoCuenta.SelectedValue : "CORRIENTE",
-                                BancoNumeroCuenta = txtSolNumeroCuenta != null ? txtSolNumeroCuenta.Text.Trim() : "",
+                                BancoNumeroCuenta = numCtaLote,
+                                FormaReintegro = formaReintegroLote,
                                 MontoSolicitado = montoSolicitado,
                                 MontoSolicitadoLetras = ArrastreIvaExportService.ConvertirNumeroALetras(montoSolicitado),
                                 ExplicacionNoCompensacion = txtSolExplicacion != null ? txtSolExplicacion.Text.Trim() : ""

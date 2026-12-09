@@ -103,14 +103,11 @@ namespace AspxMvc.GestionTributaria
                 WHERE ISNULL(GTCLIENTESSERVICIOS.estado,'') <> 'ELIMINADO'
                   AND ISNULL(GTCLIENTESSERVICIOS.estadoEliminado,'NO') <> 'SI'
                   AND NULLIF(LTRIM(RTRIM(GTCLIENTESSERVICIOS.NumCotizacion)),'') IS NOT NULL
-                  AND (
-                      UPPER(LTRIM(RTRIM(ISNULL(GTCLIENTESSERVICIOS.estado,'')))) = 'COTIZACION'
-                      OR NOT EXISTS (
-                          SELECT 1
-                          FROM GTCLIENTESSERVICIOS CotizacionNueva
-                          WHERE UPPER(LTRIM(RTRIM(ISNULL(CotizacionNueva.estado,'')))) = 'COTIZACION'
-                            AND LTRIM(RTRIM(ISNULL(CotizacionNueva.NumCotizacion,''))) = LTRIM(RTRIM(ISNULL(GTCLIENTESSERVICIOS.NumCotizacion,'')))
-                      )
+                  AND UPPER(LTRIM(RTRIM(ISNULL(GTCLIENTESSERVICIOS.estado,'')))) = 'COTIZACION'
+                  AND NOT EXISTS (
+                      SELECT 1
+                      FROM dbo.GTORDENESDEVOLUCIONES od WITH (NOLOCK)
+                      WHERE od.VentaId = GTCLIENTESSERVICIOS.sec
                   ) " + filtros + @"
                 ORDER BY GTCLIENTESSERVICIOS.sec DESC";
         }

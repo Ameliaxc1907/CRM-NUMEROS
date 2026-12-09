@@ -560,9 +560,9 @@ ORDER BY O.Id DESC;";
                 }
             }
 
-            mensajeResultado = string.Format(
-                "Se registró la solicitud de preanálisis del reclamo (Orden #{0}, Referencia #{1}, Cotización: {2}).",
-                ordenIdGenerada, ventaId, numeroCotizacionGenerado);
+            mensajeResultado = string.IsNullOrWhiteSpace(numeroCotizacionGenerado)
+                ? string.Format("Se registró la solicitud de preanálisis del reclamo (Orden #{0}, Referencia #{1}, Proceso: {2}).", ordenIdGenerada, ventaId, procesoGenerado)
+                : string.Format("Se registró la solicitud de preanálisis del reclamo (Orden #{0}, Referencia #{1}, Cotización: {2}).", ordenIdGenerada, ventaId, numeroCotizacionGenerado);
 
             return ventaId;
         }
@@ -1162,12 +1162,15 @@ VALUES
                             int ventaId = Convert.ToInt32(comando.ExecuteScalar(), CultureInfo.InvariantCulture);
 
                             numeroCotizacionGenerado = string.IsNullOrWhiteSpace(numeroCotizacion)
-                                ? "DEV-" + hoy.Year.ToString(CultureInfo.InvariantCulture) + "-" + ventaId.ToString("D6", CultureInfo.InvariantCulture)
+                                ? string.Empty
                                 : numeroCotizacion.Trim();
 
-                            Ejecutar(conexion, transaccion,
-                                "UPDATE GTCLIENTESSERVICIOS SET NumCotizacion=@cotizacion WHERE sec=@venta",
-                                new SqlParameter("@cotizacion", numeroCotizacionGenerado), new SqlParameter("@venta", ventaId));
+                            if (!string.IsNullOrWhiteSpace(numeroCotizacionGenerado))
+                            {
+                                Ejecutar(conexion, transaccion,
+                                    "UPDATE GTCLIENTESSERVICIOS SET NumCotizacion=@cotizacion WHERE sec=@venta",
+                                    new SqlParameter("@cotizacion", numeroCotizacionGenerado), new SqlParameter("@venta", ventaId));
+                            }
 
                             int ordenId = Convert.ToInt32(Escalar(conexion, transaccion, @"
 INSERT INTO GTORDENESDEVOLUCIONES
@@ -1698,14 +1701,8 @@ WHERE O.Id = @ordenOrigenId;", new SqlParameter("@ordenOrigenId", ordenOrigenId.
                             return true;
                         }
 
-                        string cotizacion = Convert.ToString(venta.Rows[0]["NumCotizacion"]);
-                        if (string.IsNullOrWhiteSpace(cotizacion))
-                        {
-                            cotizacion = "DEV-" + hoy.Year.ToString(CultureInfo.InvariantCulture) + "-" + ventaId.ToString("D6", CultureInfo.InvariantCulture);
-                            Ejecutar(conexion, transaccion,
-                                "UPDATE GTCLIENTESSERVICIOS SET NumCotizacion = @cotizacion WHERE sec = @venta;",
-                                new SqlParameter("@cotizacion", cotizacion), new SqlParameter("@venta", ventaId));
-                        }
+                        // Las órdenes de Venta Devoluciones no deben generar ni asignar numeración de cotización comercial (DEV-...).
+                        // Solo se conserva NumCotizacion si el registro ya proviene de una cotización comercial existente.
 
                         int ordenId = Convert.ToInt32(Escalar(conexion, transaccion, @"
 INSERT INTO GTORDENESDEVOLUCIONES
