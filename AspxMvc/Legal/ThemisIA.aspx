@@ -16,20 +16,29 @@
     }
 </script>
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script src="LegalSwalFix.js"></script>
-    <link href="<%= ResolveUrl("~/Legal/themis-ia.css?v=20261208-v6") %>" rel="stylesheet" />
+    <link href="<%= ResolveUrl("~/Legal/themis-ia.css?v=20261209-v3") %>" rel="stylesheet" />
 </asp:Content>
 <asp:Content ID="Content2" ContentPlaceHolderID="MainContent" runat="server">
-    <div id="thRoot" class="themis-ui">
-        <!-- Panel de historial -->
+    <div id="thRoot" class="themis-ui rail-hidden ctx-hidden" data-user-initial="<%= HttpUtility.HtmlAttributeEncode(NombreUsuario.Substring(0, 1).ToUpperInvariant()) %>">
+        <!-- 1. Historial plegable -->
         <aside class="th-rail" id="thRail" aria-label="Historial de consultas">
-            <button type="button" id="thBtnNew" class="th-btn-new">+ Nueva consulta</button>
+            <div class="th-rail-brand">
+                <span>Historial de consultas</span>
+            </div>
+            <button type="button" id="thBtnNew" class="th-btn-new">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                Nueva consulta
+            </button>
 
             <input type="search" id="thSearchHist" class="th-search-inp" placeholder="Buscar en mis consultas" aria-label="Buscar en mis consultas" />
 
             <div class="th-hist-list" id="thHistorial">
-                <div style="font-size:13px;color:var(--text-sec);padding:6px;">Cargando...</div>
+                <div style="font-size:12.5px;color:var(--text-sec);padding:6px;">Cargando...</div>
             </div>
 
             <div class="th-rail-foot">
@@ -48,36 +57,149 @@
             </div>
         </aside>
 
-        <!-- Área principal de conversación -->
+        <!-- 2. Área principal -->
         <section class="th-main is-home" id="thMain">
             <header class="th-topbar">
                 <div class="th-topbar-left">
-                    <button type="button" id="thBtnMobHist" class="th-icon-btn th-mob-hist" aria-label="Mostrar historial">☰</button>
-                    <h2 class="th-brand-title">Themis</h2>
-                    <span class="th-model-pill" id="thModelPill">Asistente jurídico</span>
+                    <button type="button" id="thBtnToggleRail" class="th-icon-btn" title="Historial de consultas" aria-label="Historial de consultas" aria-controls="thRail" aria-expanded="false">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></svg>
+                    </button>
+                    <div class="th-topbar-brand">
+                        <span class="th-brand-mark" aria-hidden="true">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="M7 21h10"/><path d="M12 3v18"/><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/></svg>
+                        </span>
+                        <div>
+                            <h2 class="th-brand-title">Themis IA</h2>
+                            <span class="th-brand-subtitle">Tu asistente jurídico inteligente</span>
+                        </div>
+                    </div>
+                    <button type="button" id="thBtnNewInline" class="th-btn-outline" title="Iniciar nueva consulta">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                        Nueva
+                    </button>
                 </div>
+
                 <div class="th-topbar-right">
-                    <button type="button" id="thBtnToggleRail" class="th-icon-btn" title="Mostrar u ocultar historial" aria-label="Mostrar u ocultar historial">◧</button>
-                    <button type="button" id="thBtnFull" class="th-icon-btn" title="Pantalla completa" aria-label="Pantalla completa">⛶</button>
+                    <div class="th-model-wrap" id="thModelWrapTop">
+                        <button type="button" class="th-model-pill th-model-trigger" aria-haspopup="true" aria-expanded="false">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 2a4.5 4.5 0 0 0-3.89 2.25L4.5 10.5a4.5 4.5 0 0 0 0 4.5l3.61 6.25A4.5 4.5 0 0 0 12 22a4.5 4.5 0 0 0 3.89-2.25L19.5 13.5a4.5 4.5 0 0 0 0-4.5L15.89 2.75A4.5 4.5 0 0 0 12 2Z"/><circle cx="12" cy="12" r="2.2"/></svg>
+                            <span class="th-model-name">OpenAI</span>
+                            <span id="thModelPill" style="display:none;font-size:11px;color:var(--text-sec);font-weight:500;"></span>
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                        </button>
+                        <div class="th-model-menu" role="menu">
+                            <button type="button" class="th-model-opt active" data-provider="openai">
+                                <span>OpenAI <small id="thModelSub" style="color:var(--text-sec);display:block;font-weight:400;"></small></span>
+                                <span class="th-model-tag">Activo</span>
+                            </button>
+                            <button type="button" class="th-model-opt" disabled title="Disponible al configurar clave en Configuración">
+                                <span>Claude (Anthropic)</span>
+                                <span class="th-model-tag soon">Próximamente</span>
+                            </button>
+                            <button type="button" class="th-model-opt" disabled title="Disponible al configurar clave en Configuración">
+                                <span>Gemini</span>
+                                <span class="th-model-tag soon">Próximamente</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <button type="button" id="thBtnCtxDrawer" class="th-btn-outline" aria-controls="thContextDrawer" aria-expanded="false" title="Panel de contexto jurídico">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5"/><path d="m3 16 9 5 9-5"/></svg>
+                        Contexto jurídico
+                    </button>
+
+                    <button type="button" id="thBtnFull" class="th-icon-btn" title="Pantalla completa" aria-label="Pantalla completa">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+                    </button>
                 </div>
             </header>
 
             <div id="thAlertKey" class="th-alert-key" style="display:none;">
-                <strong>Falta la OpenAI API Key:</strong> pega tu clave real en <code>Web.config</code> (clave <code>OpenAI:ApiKey</code>) para activar consultas en vivo.
+                <strong>Falta la OpenAI API Key:</strong> configura <code>OpenAI:ApiKey</code> en <code>Web.config</code> para activar las consultas en vivo.
             </div>
 
             <div class="th-stream" id="thStream">
+                <!-- Pantalla de bienvenida (Ref 1) -->
                 <div class="th-welcome" id="thWelcome">
-                    <div class="th-home-hello">
-                        <img src="<%= ResolveUrl("~/Legal/img/themis-avatar.png") %>" alt="Themis IA" class="th-avatar-lg" />
-                        <h1 id="thSaludo"><%= Server.HtmlEncode(SaludoLocal) %>, <%= Server.HtmlEncode(NombreUsuario) %></h1>
+                    <div class="th-welcome-top">
+                        <div class="th-home-hello">
+                            <img src="<%= ResolveUrl("~/Legal/img/themis-avatar.png") %>" alt="Themis IA" class="th-avatar-lg" />
+                            <div class="th-hero-copy">
+                                <div class="th-hero-brand">
+                                    <h1>Themis <span>IA</span></h1>
+                                    <p>Tu asistente jurídico inteligente</p>
+                                </div>
+                                <div class="th-hero-greeting">
+                                    <h2 id="thSaludo">¡<%= HttpUtility.HtmlEncode(SaludoLocal) %>, <%= HttpUtility.HtmlEncode(NombreUsuario) %>!</h2>
+                                    <p>¿En qué puedo ayudarte hoy?</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="th-welcome-model th-model-wrap" id="thModelWrapWelcome">
+                            <button type="button" class="th-model-pill th-model-trigger" aria-haspopup="true" aria-expanded="false">
+                                <span class="th-model-label">Modelo de IA</span>
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 2a4.5 4.5 0 0 0-3.89 2.25L4.5 10.5a4.5 4.5 0 0 0 0 4.5l3.61 6.25A4.5 4.5 0 0 0 12 22a4.5 4.5 0 0 0 3.89-2.25L19.5 13.5a4.5 4.5 0 0 0 0-4.5L15.89 2.75A4.5 4.5 0 0 0 12 2Z"/><circle cx="12" cy="12" r="2.2"/></svg>
+                                <span class="th-model-name">OpenAI</span>
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                            </button>
+                            <div class="th-model-menu" role="menu">
+                                <button type="button" class="th-model-opt active" data-provider="openai">
+                                    <span>OpenAI <small class="th-model-sub-w" style="color:var(--text-sec);display:block;font-weight:400;"></small></span>
+                                    <span class="th-model-tag">Activo</span>
+                                </button>
+                                <button type="button" class="th-model-opt" disabled>
+                                    <span>Claude (Anthropic)</span>
+                                    <span class="th-model-tag soon">Próximamente</span>
+                                </button>
+                                <button type="button" class="th-model-opt" disabled>
+                                    <span>Gemini</span>
+                                    <span class="th-model-tag soon">Próximamente</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="th-home-actions" aria-label="Accesos rápidos">
+                        <button type="button" data-mode="REVISAR_CONTRATO" data-context="CTR">
+                            <span class="th-action-icon" aria-hidden="true">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/></svg>
+                            </span>
+                            <span class="th-action-lbl">Consultar contratos</span>
+                            <svg class="th-action-chev" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+                        </button>
+                        <button type="button" data-mode="RESUMIR" data-context="EXP">
+                            <span class="th-action-icon" aria-hidden="true">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/></svg>
+                            </span>
+                            <span class="th-action-lbl">Buscar expedientes</span>
+                            <svg class="th-action-chev" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+                        </button>
+                        <button type="button" data-mode="RESUMIR" data-attach>
+                            <span class="th-action-icon" aria-hidden="true">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M9 13h6M9 17h6M9 9h1"/></svg>
+                            </span>
+                            <span class="th-action-lbl">Resumir documentos</span>
+                            <svg class="th-action-chev" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+                        </button>
+                        <button type="button" data-mode="EXTRAER_FECHAS" data-context="CTR">
+                            <span class="th-action-icon" aria-hidden="true">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"/></svg>
+                            </span>
+                            <span class="th-action-lbl">Revisar vencimientos</span>
+                            <svg class="th-action-chev" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+                        </button>
                     </div>
                 </div>
 
+                <!-- Hilo de conversación (Ref 2) -->
                 <div class="th-thread" id="thThread" style="display:none;"></div>
             </div>
 
-            <!-- Compositor fijo abajo -->
+            <!-- Flujo visual de revisión contractual (Ref 3) -->
+            <div class="th-review-view" id="thReviewView" aria-label="Revisión contractual"></div>
+
+            <!-- Compositor compacto fijo abajo -->
             <div class="th-composer-wrap">
                 <div class="th-composer">
                     <div id="thCtxPanel" class="th-ctx-pills" style="display:none;">
@@ -93,7 +215,7 @@
                             </div>
                         </div>
                         <div class="th-ctx-unified" id="thCtxUnified">
-                            <input type="search" id="thCtxSearch" class="th-ctx-search" placeholder="🔍 Buscar contrato, expediente o norma..." autocomplete="off" />
+                            <input type="search" id="thCtxSearch" class="th-ctx-search" placeholder="Buscar contrato, expediente o norma..." autocomplete="off" />
                             <div id="thCtxMenu" class="th-ctx-menu">
                                 <div class="th-ctx-tabs" id="thCtxTabs">
                                     <button type="button" class="th-ctx-tab active" data-tab="CTR">Contratos</button>
@@ -114,16 +236,22 @@
                     </div>
 
                     <div id="thFileChip" style="display:none;margin-bottom:8px;"></div>
-                    <textarea id="thPrompt" class="th-prompt-inp" rows="2" placeholder="Escribe tu consulta legal o pide revisar un contrato…"></textarea>
+                    <textarea id="thPrompt" class="th-prompt-inp" rows="1" aria-label="Consulta jurídica" placeholder="Escribe aquí tu instrucción o consulta jurídica..."></textarea>
 
                     <div class="th-composer-foot">
                         <div class="th-attach-zone">
                             <input type="file" id="thArchivo" accept=".pdf,.docx,.txt,.csv,.md,.png,.jpg,.jpeg,.webp" style="display:none;" />
-                            <button type="button" id="thBtnAttach" class="th-btn-attach" title="Adjuntar PDF, Word, texto o imagen">📎 Adjuntar</button>
-                            <button type="button" id="thBtnCtx" class="th-btn-attach" aria-expanded="false" title="Seleccionar expediente, contrato o biblioteca">📄 Contexto</button>
-                            <button type="button" id="thBtnWeb" class="th-btn-attach" data-on="0" aria-pressed="false" title="Buscar leyes o artículos vigentes en internet">🌐 Web</button>
+                            <button type="button" id="thBtnAttach" class="th-btn-attach" aria-label="Adjuntar archivo" title="Adjuntar PDF, Word, texto o imagen">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+                            </button>
+                            <button type="button" id="thBtnCtx" class="th-btn-attach" aria-label="Seleccionar contexto" aria-controls="thCtxPanel" aria-expanded="false" title="Seleccionar expediente, contrato o biblioteca">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/></svg>
+                            </button>
                         </div>
-                        <button type="button" id="thBtnEnviar" class="th-btn-send">Enviar →</button>
+                        <button type="button" id="thBtnEnviar" class="th-btn-send">
+                            Enviar
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
+                        </button>
                     </div>
                 </div>
 
@@ -132,22 +260,89 @@
                 </div>
             </div>
         </section>
+
+        <!-- 3. Panel derecho desplegable de Contexto jurídico (Ref 2) -->
+        <aside class="th-ctx-drawer" id="thContextDrawer" aria-label="Contexto jurídico">
+            <div class="th-ctx-drawer-head">
+                <div class="th-ctx-drawer-title">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5"/><path d="m3 16 9 5 9-5"/></svg>
+                    <span>Contexto jurídico</span>
+                </div>
+                <button type="button" id="thBtnCloseCtxDrawer" class="th-icon-btn" style="width:28px;height:28px;" title="Cerrar panel" aria-label="Cerrar panel de contexto">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <div id="thCtxDrawerBody"></div>
+        </aside>
     </div>
 
     <script>
         (function () {
             var HANDLER = '<%= ResolveUrl("~/Legal/ThemisIaHandler.ashx") %>';
+            var URL_CONTRATOS = '<%= ResolveUrl("~/Legal/Contratos.aspx") %>';
+            var URL_ASUNTOS = '<%= ResolveUrl("~/Legal/Asuntos.aspx") %>';
+            var URL_FICHA = '<%= ResolveUrl("~/Legal/FichaAsunto.aspx") %>';
+            var AVATAR_URL = '<%= ResolveUrl("~/Legal/img/themis-avatar.png") %>';
+
+            var ICO = {
+                doc: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/></svg>',
+                folder: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/></svg>',
+                eye: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>',
+                compare: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>',
+                shield: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/></svg>',
+                check: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 6 9 17l-5-5"/></svg>',
+                checks: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 7 17l-5-5"/><path d="m22 10-7.5 7.5L13 16"/></svg>',
+                info: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>',
+                chevDown: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>',
+                chevRight: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>',
+                extLink: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="M10 14 21 3"/></svg>',
+                edit: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>',
+                trash: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>',
+                back: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>',
+                clock: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>',
+                layers: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5"/></svg>',
+                userCheck: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="m16 11 2 2 4-4"/></svg>',
+                download: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>',
+                printer: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3h12v6"/><rect x="6" y="14" width="12" height="8"/></svg>',
+                fileClip: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>'
+            };
+
             (function () {
                 var h = new Date().getHours();
                 var sal = h < 12 ? 'Buenos días' : (h < 19 ? 'Buenas tardes' : 'Buenas noches');
                 var el = document.getElementById('thSaludo');
-                if (el) el.textContent = sal + ', <%= Server.HtmlEncode(NombreUsuario) %>';
+                if (el) el.textContent = '¡' + sal + ', <%= HttpUtility.JavaScriptStringEncode(NombreUsuario) %>!';
             })();
-            var AVATAR_URL = '<%= ResolveUrl("~/Legal/img/themis-avatar.png") %>';
-            var DATA = { expedientes: [], contratos: [], biblioteca: [], historial: [] };
-            var CONVERSACION = [];
+
+            var DATA = { expedientes: [], contratos: [], biblioteca: [], historial: [], modelo: 'OpenAI' };
             var CHAT_ID_ACTUAL = '';
+            var vistaChat = 0;
             var TAB_SEQ = 0;
+            var ULTIMO_ITEM_ACTIVO = null;
+            var confirmacionThemis = '';
+
+            function leerRespuestaThemis(respuesta) {
+                if (respuesta.status === 401 || respuesta.redirected)
+                    throw new Error('La sesión puede haber expirado. Recarga la página e inicia sesión.');
+                if (!/application\/json/i.test(respuesta.headers.get('Content-Type') || ''))
+                    throw new Error('El servidor devolvió una página en lugar de una respuesta de Themis. Código HTTP ' + respuesta.status + '.');
+                return respuesta.json();
+            }
+
+            function enviarCambio(fd) {
+                if (!confirmacionThemis) return Promise.resolve({ success: false, error: 'Recarga la página para habilitar la confirmación.' });
+                fd.append('confirmacion', confirmacionThemis);
+                return fetch(HANDLER, { method: 'POST', body: fd }).then(leerRespuestaThemis)
+                    .catch(function (error) { return { success: false, error: error.message }; });
+            }
+
+            function confirmarCambio(fd, titulo, detalle) {
+                return Swal.fire({ title: titulo, text: detalle, icon: 'question', showCancelButton: true,
+                    confirmButtonText: 'Confirmar operación', cancelButtonText: 'Cancelar' })
+                    .then(function (respuesta) {
+                        return respuesta.isConfirmed ? enviarCambio(fd) : { success: false, cancelada: true };
+                    });
+            }
 
             function esc(s) {
                 return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -162,11 +357,11 @@
 
             function renderMarkdown(md) {
                 var lines = String(md || '').replace(/\r\n/g, '\n').split('\n');
-                var html = [], inUl = false, inOl = false, inTbl = false, tblHeadDone = false;
+                var html = [], inUl = false, inOl = false, inTbl = false;
                 function closeLists() {
                     if (inUl) { html.push('</ul>'); inUl = false; }
                     if (inOl) { html.push('</ol>'); inOl = false; }
-                    if (inTbl) { html.push('</tbody></table></div>'); inTbl = false; tblHeadDone = false; }
+                    if (inTbl) { html.push('</tbody></table></div>'); inTbl = false; }
                 }
                 for (var i = 0; i < lines.length; i++) {
                     var ln = lines[i], tr = ln.trim();
@@ -174,11 +369,12 @@
                     if (/^\|.+\|$/.test(tr)) {
                         if (inUl) { html.push('</ul>'); inUl = false; }
                         if (inOl) { html.push('</ol>'); inOl = false; }
-                        if (/^\|[\s:-]+\|$/.test(tr.replace(/\|/g, '|').replace(/[^|\s:-]/g, ''))) { continue; }
+                        if (/^\|?(\s*:?-{2,}:?\s*\|)+\s*:?-{2,}:?\s*\|?$/.test(tr)) { continue; }
                         var cells = tr.slice(1, -1).split('|').map(function (c) { return renderInlineMd(c.trim()); });
+                        if (cells.every(function (c) { return /^:?-{2,}:?$/.test(c.trim()); })) { continue; }
                         if (!inTbl) {
                             html.push('<div class="th-md-tbl-wrap"><table class="th-md-tbl"><thead><tr>' + cells.map(function (c) { return '<th>' + c + '</th>'; }).join('') + '</tr></thead><tbody>');
-                            inTbl = true; tblHeadDone = true;
+                            inTbl = true;
                         } else {
                             html.push('<tr>' + cells.map(function (c) { return '<td>' + c + '</td>'; }).join('') + '</tr>');
                         }
@@ -212,12 +408,24 @@
                 return html.join('');
             }
 
-            // Drawer móvil historial <=980px
-            document.getElementById('thBtnMobHist').addEventListener('click', function () {
-                document.getElementById('thRail').classList.toggle('open');
+            // Selectores discretos de modelo (Welcome + Topbar)
+            document.querySelectorAll('.th-model-wrap').forEach(function (wrap) {
+                var trig = wrap.querySelector('.th-model-trigger');
+                var menu = wrap.querySelector('.th-model-menu');
+                if (!trig || !menu) return;
+                trig.addEventListener('click', function (e) {
+                    e.stopPropagation();
+                    var open = menu.classList.toggle('open');
+                    trig.setAttribute('aria-expanded', open ? 'true' : 'false');
+                });
+                menu.addEventListener('click', function (e) { e.stopPropagation(); });
+            });
+            document.addEventListener('click', function () {
+                document.querySelectorAll('.th-model-menu.open').forEach(function (m) { m.classList.remove('open'); });
+                document.querySelectorAll('.th-model-trigger').forEach(function (t) { t.setAttribute('aria-expanded', 'false'); });
             });
 
-            // Switch accesible PII sincronizado con #thChkPii
+            // Switch PII
             var chkPii = document.getElementById('thChkPii');
             var swPii = document.getElementById('thSwitchPii');
             swPii.addEventListener('click', function () {
@@ -226,7 +434,7 @@
                 swPii.setAttribute('aria-checked', chkPii.value === '1' ? 'true' : 'false');
             });
 
-            // Buscador visual en historial
+            // Buscador en historial
             document.getElementById('thSearchHist').addEventListener('input', function () {
                 var q = (this.value || '').trim().toLowerCase();
                 document.querySelectorAll('#thHistorial .th-hist-item').forEach(function (el) {
@@ -245,14 +453,14 @@
                     label = opt ? opt.textContent : val;
                 }
                 modoBtn.textContent = label + ' ▾';
-                modoMenu.style.display = 'none';
+                modoMenu.classList.remove('open');
                 actualizarVisibilidadVersiones();
             }
             modoBtn.addEventListener('click', function (e) {
                 e.stopPropagation();
-                modoMenu.style.display = (modoMenu.style.display === 'block') ? 'none' : 'block';
+                modoMenu.classList.toggle('open');
             });
-            document.addEventListener('click', function () { modoMenu.style.display = 'none'; });
+            document.addEventListener('click', function () { modoMenu.classList.remove('open'); });
             modoMenu.querySelectorAll('.th-modo-opt').forEach(function (o) {
                 o.addEventListener('click', function () { setModo(o.getAttribute('data-val'), o.textContent); });
             });
@@ -260,8 +468,110 @@
             function actualizarVisibilidadVersiones() {
                 var cId = parseInt(document.getElementById('thContrato').value, 10) || 0;
                 var modo = document.getElementById('thModo').value;
-                document.getElementById('thVersion1').style.display = cId > 0 ? 'inline-block' : 'none';
-                document.getElementById('thVersion2').style.display = (cId > 0 && modo === 'COMPARAR_VERSIONES') ? 'inline-block' : 'none';
+                var v1 = document.getElementById('thVersion1');
+                var v2 = document.getElementById('thVersion2');
+                var comparar = cId > 0 && modo === 'COMPARAR_VERSIONES';
+                v1.style.display = cId > 0 ? 'inline-block' : 'none';
+                v2.style.display = comparar ? 'inline-block' : 'none';
+                if (comparar && v1.value === '0' && v1.options.length > 1) v1.selectedIndex = 1;
+                if (comparar && v2.value === '0' && v2.options.length > 2)
+                    v2.selectedIndex = v1.selectedIndex === 1 ? 2 : 1;
+            }
+
+            // Panel derecho Contexto jurídico (Ref 2)
+            function renderContextoDrawer(item) {
+                if (item) ULTIMO_ITEM_ACTIVO = item;
+                var body = document.getElementById('thCtxDrawerBody');
+                if (!body) return;
+
+                var cId = (item && Number(item.contratoId)) || parseInt(document.getElementById('thContrato').value, 10) || 0;
+                var eId = (item && Number(item.expedienteId)) || parseInt(document.getElementById('thExpediente').value, 10) || 0;
+                var bId = parseInt(document.getElementById('thBiblioteca').value, 10) || 0;
+
+                var contrato = cId ? (DATA.contratos || []).find(function (x) { return x.id === cId; }) : null;
+                var expediente = eId ? (DATA.expedientes || []).find(function (x) { return x.id === eId; }) : null;
+                var bib = bId ? (DATA.biblioteca || []).find(function (x) { return x.id === bId; }) : null;
+
+                if (!contrato && !expediente && !bib) {
+                    body.innerHTML =
+                        '<div class="th-ctx-card">' +
+                            '<div style="font-size:13px;color:var(--text-sec);line-height:1.5;">No hay un contrato, expediente o documento fijado en esta conversación.</div>' +
+                            '<button type="button" class="th-btn-sec" id="thBtnPickCtxFromDrawer" style="width:100%;justify-content:center;">Seleccionar contexto</button>' +
+                        '</div>';
+                    var bPick = document.getElementById('thBtnPickCtxFromDrawer');
+                    if (bPick) {
+                        bPick.addEventListener('click', function () {
+                            var ctxBtn = document.getElementById('thBtnCtx');
+                            if (ctxBtn && ctxBtn.getAttribute('aria-expanded') !== 'true') ctxBtn.click();
+                            var s = document.getElementById('thCtxSearch');
+                            if (s) s.focus();
+                        });
+                    }
+                    return;
+                }
+
+                var html = '<div class="th-ctx-card">';
+                if (contrato) {
+                    var ver = (contrato.versiones && contrato.versiones[0]) ? contrato.versiones[0] : null;
+                    html +=
+                        '<div>' +
+                            '<div style="font-size:11.5px;font-weight:700;color:var(--text-sec);margin-bottom:6px;">Contrato identificado</div>' +
+                            '<a class="th-ctx-doc-item" href="' + URL_CONTRATOS + '">' +
+                                '<span class="th-ctx-doc-ico">' + ICO.doc + '</span>' +
+                                '<div style="min-width:0;flex:1;">' +
+                                    '<div style="font-size:13px;font-weight:700;color:var(--navy);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(contrato.titulo || contrato.codigo) + '</div>' +
+                                    '<div style="font-size:11.5px;color:var(--text-sec);">' + esc(contrato.codigo) + '</div>' +
+                                '</div>' +
+                                '<span style="color:var(--text-sec);">' + ICO.chevRight + '</span>' +
+                            '</a>' +
+                        '</div>' +
+                        (ver ? '<div class="th-ctx-kv"><span class="th-ctx-k">Versión actual</span><span class="th-pill th-pill-blue">' + esc(ver.numero) + '</span></div>' : '') +
+                        '<div class="th-ctx-kv"><span class="th-ctx-k">Estado</span><span class="th-pill th-pill-ok">' + esc(contrato.etapa || 'En análisis') + '</span></div>' +
+                        '<div class="th-ctx-kv"><span class="th-ctx-k">Módulo</span><span class="th-ctx-v">Contratos</span></div>';
+                } else if (expediente) {
+                    html +=
+                        '<div>' +
+                            '<div style="font-size:11.5px;font-weight:700;color:var(--text-sec);margin-bottom:6px;">Expediente identificado</div>' +
+                            '<a class="th-ctx-doc-item" href="' + URL_FICHA + '?id=' + expediente.id + '">' +
+                                '<span class="th-ctx-doc-ico">' + ICO.folder + '</span>' +
+                                '<div style="min-width:0;flex:1;">' +
+                                    '<div style="font-size:13px;font-weight:700;color:var(--navy);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(expediente.titulo || expediente.codigo) + '</div>' +
+                                    '<div style="font-size:11.5px;color:var(--text-sec);">' + esc(expediente.codigo + ' · ' + (expediente.pais || '')) + '</div>' +
+                                '</div>' +
+                                '<span style="color:var(--text-sec);">' + ICO.chevRight + '</span>' +
+                            '</a>' +
+                        '</div>' +
+                        '<div class="th-ctx-kv"><span class="th-ctx-k">Estado</span><span class="th-pill th-pill-ok">' + esc(expediente.estado || 'Activo') + '</span></div>' +
+                        '<div class="th-ctx-kv"><span class="th-ctx-k">Responsable</span><span class="th-ctx-v">' + esc(expediente.responsable || 'Sin asignar') + '</span></div>' +
+                        '<div class="th-ctx-kv"><span class="th-ctx-k">Módulo</span><span class="th-ctx-v">Asuntos</span></div>';
+                } else if (bib) {
+                    html +=
+                        '<div>' +
+                            '<div style="font-size:11.5px;font-weight:700;color:var(--text-sec);margin-bottom:6px;">Documento de biblioteca</div>' +
+                            '<div class="th-ctx-doc-item">' +
+                                '<span class="th-ctx-doc-ico">' + ICO.doc + '</span>' +
+                                '<div style="min-width:0;flex:1;">' +
+                                    '<div style="font-size:13px;font-weight:700;color:var(--navy);">' + esc(bib.titulo) + '</div>' +
+                                    '<div style="font-size:11.5px;color:var(--text-sec);">' + esc((bib.pais || '') + ' · ' + (bib.categoria || '')) + '</div>' +
+                                '</div>' +
+                            '</div>' +
+                        '</div>';
+                }
+
+                html += '<div class="th-ctx-sep">Vinculación</div>';
+                if (expediente) {
+                    html += '<div class="th-ctx-link-row"><span class="th-ctx-k">Expediente</span><a href="' + URL_FICHA + '?id=' + expediente.id + '">' + esc(expediente.codigo) + ' ' + ICO.extLink + '</a></div>';
+                }
+                if (contrato) {
+                    var cntVer = (contrato.versiones && contrato.versiones.length) || 0;
+                    html += '<div class="th-ctx-link-row"><span class="th-ctx-k">Versiones</span><a href="' + URL_CONTRATOS + '">' + cntVer + ' archivo(s) ' + ICO.extLink + '</a></div>';
+                }
+                var objPriv = contrato || expediente;
+                if (objPriv) {
+                    html += '<div class="th-ctx-kv"><span class="th-ctx-k">Uso de IA</span><span class="th-pill ' + (objPriv.iaHabilitada ? 'th-pill-ok' : 'th-pill-red') + '">' + (objPriv.iaHabilitada ? 'Autorizado' : 'Bloqueado') + '</span></div>';
+                }
+                html += '</div>';
+                body.innerHTML = html;
             }
 
             function actualizarPrivacidadUI() {
@@ -270,6 +580,7 @@
                 var btn = document.getElementById('thPrivBtn');
                 var lbl = document.querySelector('#thPrivRow span');
                 var obj = cId ? DATA.contratos.find(function (x) { return x.id === cId; }) : (eId ? DATA.expedientes.find(function (x) { return x.id === eId; }) : null);
+                renderContextoDrawer(ULTIMO_ITEM_ACTIVO);
                 if (!obj) {
                     lbl.textContent = 'Privacidad (General)';
                     btn.textContent = 'Permitido';
@@ -279,27 +590,25 @@
                 }
                 lbl.textContent = cId ? 'Privacidad (Contrato)' : 'Privacidad (Expediente)';
                 btn.textContent = obj.iaHabilitada ? 'Permitido' : 'Bloqueado';
-                btn.className = 'th-priv-pill ' + (obj.iaHabilitada ? 'th-priv-ok' : 'th-priv-off');
+                btn.className = 'th-priv-pill ' + (obj.iaHabilitada ? 'th-priv-ok' : 'th-priv-lock');
                 btn.onclick = function () {
                     var fd = new FormData();
                     fd.append('op', 'toggle_privacidad');
                     fd.append('tipo', cId ? 'CONTRATO' : 'EXPEDIENTE');
                     fd.append('id', cId || eId);
                     fd.append('habilitada', obj.iaHabilitada ? '0' : '1');
-                    var pageUnloading = false;
-                window.addEventListener('beforeunload', function () { pageUnloading = true; });
-                fetch(HANDLER, { method: 'POST', body: fd })
-                        .then(function (r) { return r.json(); })
+                    confirmarCambio(fd, obj.iaHabilitada ? '¿Bloquear el uso de IA?' : '¿Permitir el uso de IA?', obj.codigo)
                         .then(function (res) {
                             if (res.success) {
                                 obj.iaHabilitada = res.habilitada;
                                 actualizarPrivacidadUI();
-                            }
+                            } else if (!res.cancelada) Swal.fire('Atención', res.error, 'warning');
                         });
                 };
             }
 
             document.getElementById('thExpediente').addEventListener('change', actualizarPrivacidadUI);
+            document.getElementById('thBiblioteca').addEventListener('change', function () { renderContextoDrawer(ULTIMO_ITEM_ACTIVO); });
             document.getElementById('thContrato').addEventListener('change', function () {
                 var cId = parseInt(this.value, 10) || 0;
                 var v1 = document.getElementById('thVersion1');
@@ -318,20 +627,44 @@
                 actualizarPrivacidadUI();
             });
 
-            document.getElementById('thBtnNew').addEventListener('click', function () {
-                CONVERSACION = [];
+            function limpiarSeleccion() {
+                ['thExpediente', 'thContrato', 'thBiblioteca'].forEach(function (id) {
+                    var selector = document.getElementById(id);
+                    selector.value = '0';
+                    selector.dispatchEvent(new Event('change', { bubbles: true }));
+                });
+                var archivo = document.getElementById('thArchivo');
+                archivo.value = '';
+                archivo.dispatchEvent(new Event('change'));
+                var contexto = document.getElementById('thBtnCtx');
+                if (contexto.getAttribute('aria-expanded') === 'true') contexto.click();
+            }
+
+            function resetearAHome() {
+                vistaChat++;
                 CHAT_ID_ACTUAL = '';
-                document.getElementById('thMain').classList.add('is-home');
-                document.getElementById('thWelcome').style.display = 'block';
+                ULTIMO_ITEM_ACTIVO = null;
+                limpiarSeleccion();
+                setModo('REVISAR_CONTRATO');
+                var main = document.getElementById('thMain');
+                main.classList.remove('is-reviewing');
+                main.classList.add('is-home');
+                document.getElementById('thWelcome').style.display = 'flex';
                 document.getElementById('thThread').style.display = 'none';
                 document.getElementById('thThread').innerHTML = '';
-                document.getElementById('thRail').classList.remove('open');
+                document.getElementById('thRoot').classList.add('ctx-hidden');
+                document.getElementById('thBtnCtxDrawer').setAttribute('aria-expanded', 'false');
+                cerrarHistorial();
                 renderHistorial();
+                renderContextoDrawer(null);
                 var p = document.getElementById('thPrompt');
                 p.value = '';
-                p.placeholder = 'Escribe tu consulta legal o pide revisar un contrato…';
+                p.placeholder = 'Escribe aquí tu instrucción o consulta jurídica...';
                 p.focus();
-            });
+            }
+
+            document.getElementById('thBtnNew').addEventListener('click', resetearAHome);
+            document.getElementById('thBtnNewInline').addEventListener('click', resetearAHome);
 
             document.getElementById('thBtnCtx').addEventListener('click', function () {
                 var panel = document.getElementById('thCtxPanel');
@@ -340,12 +673,19 @@
                 this.setAttribute('aria-expanded', show ? 'true' : 'false');
             });
 
-            document.getElementById('thBtnWeb').addEventListener('click', function () {
-                var on = this.getAttribute('data-on') === '1';
-                this.setAttribute('data-on', on ? '0' : '1');
-                this.setAttribute('aria-pressed', on ? 'false' : 'true');
-                this.textContent = on ? '🌐 Web' : '🌐 Web activa';
-            });
+            // Toggle Contexto jurídico drawer
+            var btnCtxDrawer = document.getElementById('thBtnCtxDrawer');
+            var btnCloseCtxDrawer = document.getElementById('thBtnCloseCtxDrawer');
+            function toggleCtxDrawer(forceOpen) {
+                var root = document.getElementById('thRoot');
+                var isHidden = typeof forceOpen === 'boolean' ? !forceOpen : root.classList.toggle('ctx-hidden');
+                if (typeof forceOpen === 'boolean') {
+                    root.classList.toggle('ctx-hidden', isHidden);
+                }
+                btnCtxDrawer.setAttribute('aria-expanded', String(!isHidden));
+            }
+            btnCtxDrawer.addEventListener('click', function () { toggleCtxDrawer(); });
+            btnCloseCtxDrawer.addEventListener('click', function () { toggleCtxDrawer(false); });
 
             document.getElementById('thBtnAttach').addEventListener('click', function () {
                 document.getElementById('thArchivo').click();
@@ -357,10 +697,10 @@
                     var ext = (fname.split('.').pop() || 'DOC').toUpperCase();
                     chip.style.display = 'flex';
                     chip.innerHTML =
-                        '<span style="display:inline-flex;align-items:center;gap:8px;background:var(--surface-alt);border:1px solid var(--border);border-radius:10px;padding:6px 10px;font-size:12.5px;font-weight:600;color:var(--text);">' +
+                        '<span style="display:inline-flex;align-items:center;gap:8px;background:var(--surface-alt);border:1px solid var(--border);border-radius:10px;padding:5px 10px;font-size:12.5px;font-weight:600;color:var(--text);">' +
                             '<span style="background:var(--navy);color:#fff;font-size:10px;font-weight:700;padding:2px 6px;border-radius:5px;">' + esc(ext) + '</span>' +
                             '<span>' + esc(fname) + '</span>' +
-                            '<span style="cursor:pointer;color:var(--risk-high-fg);font-weight:700;margin-left:2px;" id="thRmFile" title="Quitar archivo">✕</span>' +
+                            '<button type="button" id="thRmFile" style="border:none;background:transparent;color:var(--red-fg);font-weight:700;padding:0 2px;" title="Quitar archivo">' + ICO.trash + '</button>' +
                         '</span>';
                     document.getElementById('thRmFile').onclick = function () {
                         document.getElementById('thArchivo').value = '';
@@ -373,46 +713,55 @@
                 }
             });
 
-            function cargarCatalogos() {
-                fetch(HANDLER + '?op=catalogos')
-                    .then(function (r) { return r.json(); })
+            var estadoCatalogo = {};
+            function cargarSeccion(seccion, aplicar) {
+                if (estadoCatalogo[seccion] === 'cargando') return;
+                estadoCatalogo[seccion] = 'cargando';
+                fetch(HANDLER + '?op=catalogos&seccion=' + seccion, { cache: 'no-store' })
+                    .then(leerRespuestaThemis)
                     .then(function (res) {
-                        if (!res || !res.success) {
-                            document.getElementById('thHistorial').innerHTML = '<div style="font-size:12.5px;color:var(--risk-high-fg);padding:6px;">No se pudo cargar historial.</div>';
-                            return;
-                        }
-                        DATA = res;
-                        document.getElementById('thModelPill').textContent = 'Asistente jurídico';
-                        document.getElementById('thAlertKey').style.display = res.apiKeyConfigurada ? 'none' : 'block';
-
-                        var selC = document.getElementById('thContrato');
-                        selC.innerHTML = '<option value="0">Sin contrato</option>';
-                        (res.contratos || []).forEach(function (c) {
-                            selC.insertAdjacentHTML('beforeend', '<option value="' + c.id + '">' + esc(c.codigo + ' · ' + c.titulo) + '</option>');
-                        });
-
-                        var selE = document.getElementById('thExpediente');
-                        selE.innerHTML = '<option value="0">Sin expediente</option>';
-                        (res.expedientes || []).forEach(function (e) {
-                            selE.insertAdjacentHTML('beforeend', '<option value="' + e.id + '">' + esc(e.codigo + ' · ' + e.titulo) + '</option>');
-                        });
-
-                        var selB = document.getElementById('thBiblioteca');
-                        selB.innerHTML = '<option value="0">Biblioteca general</option>';
-                        (res.biblioteca || []).forEach(function (b) {
-                            selB.insertAdjacentHTML('beforeend', '<option value="' + b.id + '">' + esc('[' + b.pais + '] ' + b.titulo) + '</option>');
-                        });
-
-                        renderHistorial();
-                        actualizarPrivacidadUI();
-                        try {
-                            var cidParam = new URLSearchParams(window.location.search || '').get('chatId');
-                            if (cidParam) mostrarConversacion(cidParam);
-                        } catch (e) { }
+                        if (!res || !res.success) throw new Error((res && res.error) || 'No se pudo cargar el catálogo.');
+                        aplicar(res);
+                        estadoCatalogo[seccion] = 'listo';
                     })
-                    .catch(function () {
-                        document.getElementById('thHistorial').innerHTML = '<div style="font-size:12.5px;color:var(--text-sec);padding:6px;">Sin historial disponible.</div>';
+                    .catch(function (error) {
+                        estadoCatalogo[seccion] = error.message || 'No se pudo cargar el catálogo.';
+                        if (seccion === 'historial') document.getElementById('thHistorial').textContent = estadoCatalogo[seccion];
+                    })
+                    .then(function () { document.dispatchEvent(new Event('themis-catalogo')); });
+            }
+
+            function cargarOpciones(seccion) {
+                var campos = { contratos: ['thContrato', 'Sin contrato'], expedientes: ['thExpediente', 'Sin expediente'], biblioteca: ['thBiblioteca', 'Biblioteca general'] };
+                cargarSeccion(seccion, function (res) {
+                    var selector = document.getElementById(campos[seccion][0]);
+                    DATA[seccion] = res.registros || [];
+                    selector.options.length = 0;
+                    selector.add(new Option(campos[seccion][1], '0'));
+                    DATA[seccion].forEach(function (registro) {
+                        var etiqueta = seccion === 'biblioteca' ? '[' + registro.pais + '] ' + registro.titulo : registro.codigo + ' · ' + registro.titulo;
+                        selector.add(new Option(etiqueta, registro.id));
                     });
+                });
+            }
+
+            function cargarCatalogos() {
+                ['contratos', 'expedientes', 'biblioteca'].forEach(cargarOpciones);
+                cargarSeccion('configuracion', function (res) {
+                    confirmacionThemis = res.confirmacion || '';
+                    DATA.modelo = res.modelo || 'OpenAI';
+                    ['#thModelSub', '.th-model-sub-w', '#thModelPill'].forEach(function (selector) {
+                        var etiqueta = document.querySelector(selector);
+                        if (etiqueta) etiqueta.textContent = DATA.modelo;
+                    });
+                    document.getElementById('thAlertKey').style.display = res.apiKeyConfigurada ? 'none' : 'block';
+                });
+                cargarSeccion('historial', function (res) {
+                    DATA.historial = res.registros || [];
+                    renderHistorial();
+                    var cidParam = new URLSearchParams(window.location.search || '').get('chatId');
+                    if (cidParam) mostrarConversacion(cidParam);
+                });
             }
 
             function etiquetaModo(m) {
@@ -445,7 +794,7 @@
                     mapa[cid].items.push(h);
                 });
 
-                var html = '<div class="th-rail-lbl">Hoy / Recientes</div>';
+                var html = '<div class="th-hist-group">Recientes</div>';
                 html += grupos.map(function (g) {
                     var h = g.ultimo;
                     var tituloMostrar = (h.tituloContexto && h.tituloContexto !== 'Consulta Themis IA')
@@ -455,14 +804,14 @@
                     var horaCorta = (h.fechaCreacion || '').split(' ').pop() || h.fechaCreacion;
                     var modoLbl = etiquetaModo(h.modo);
                     return '<div class="th-hist-item' + actCls + '" data-cid="' + esc(g.chatId) + '" data-search="' + esc(tituloMostrar + ' ' + modoLbl) + '">' +
-                        '<div class="th-hist-top">' +
+                        '<div class="th-hist-txt">' +
                             '<div class="th-hist-title" title="' + esc(tituloMostrar) + '">' + esc(tituloMostrar) + '</div>' +
-                            '<div class="th-hist-actions">' +
-                                '<button type="button" class="th-hist-act ren" data-cid="' + esc(g.chatId) + '" data-tit="' + esc(tituloMostrar) + '" aria-label="Renombrar consulta" title="Renombrar">✎</button>' +
-                                '<button type="button" class="th-hist-act del" data-cid="' + esc(g.chatId) + '" aria-label="Eliminar consulta" title="Eliminar">✕</button>' +
-                            '</div>' +
+                            '<div class="th-hist-meta">' + esc(horaCorta) + ' · ' + esc(modoLbl) + '</div>' +
                         '</div>' +
-                        '<div class="th-hist-meta"><span>' + esc(horaCorta) + '</span><span>·</span><span>' + esc(modoLbl) + '</span></div>' +
+                        '<div class="th-hist-acts">' +
+                            '<button type="button" class="th-hist-act ren" data-cid="' + esc(g.chatId) + '" data-tit="' + esc(tituloMostrar) + '" aria-label="Renombrar consulta" title="Renombrar">' + ICO.edit + '</button>' +
+                            '<button type="button" class="th-hist-act del" data-cid="' + esc(g.chatId) + '" aria-label="Eliminar consulta" title="Eliminar">' + ICO.trash + '</button>' +
+                        '</div>' +
                     '</div>';
                 }).join('');
                 wrap.innerHTML = html;
@@ -471,7 +820,6 @@
                     el.addEventListener('click', function (ev) {
                         if (ev.target && ev.target.closest && ev.target.closest('.th-hist-act')) return;
                         mostrarConversacion(el.getAttribute('data-cid'));
-                        document.getElementById('thRail').classList.remove('open');
                         renderHistorial();
                     });
                 });
@@ -494,10 +842,7 @@
                             fd.append('op', 'renombrar_chat');
                             fd.append('chatId', cid);
                             fd.append('titulo', ans.value.trim());
-                            var pageUnloading = false;
-                window.addEventListener('beforeunload', function () { pageUnloading = true; });
-                fetch(HANDLER, { method: 'POST', body: fd })
-                                .then(function (r) { return r.json(); })
+                            enviarCambio(fd)
                                 .then(function (res) {
                                     if (!res.success) return;
                                     (DATA.historial || []).forEach(function (x) {
@@ -518,7 +863,7 @@
                             text: 'Se borrará este historial de consultas en Themis IA.',
                             icon: 'warning',
                             showCancelButton: true,
-                            confirmButtonColor: '#b42318',
+                            confirmButtonColor: '#B91C1C',
                             confirmButtonText: 'Sí, eliminar',
                             cancelButtonText: 'Cancelar'
                         }).then(function (ans) {
@@ -526,16 +871,13 @@
                             var fd = new FormData();
                             fd.append('op', 'eliminar_chat');
                             fd.append('chatId', cid);
-                            var pageUnloading = false;
-                window.addEventListener('beforeunload', function () { pageUnloading = true; });
-                fetch(HANDLER, { method: 'POST', body: fd })
-                                .then(function (r) { return r.json(); })
+                            enviarCambio(fd)
                                 .then(function (res) {
                                     if (!res.success) return;
                                     DATA.historial = (DATA.historial || []).filter(function (x) {
                                         return (x.chatId || ('msg_' + x.analisisId)) !== cid;
                                     });
-                                    if (CHAT_ID_ACTUAL === cid) document.getElementById('thBtnNew').click();
+                                    if (CHAT_ID_ACTUAL === cid) resetearAHome();
                                     renderHistorial();
                                 });
                         });
@@ -543,89 +885,407 @@
                 });
             }
 
+            // Flujo visual de revisión contractual (Ref 3)
+            function abrirVistaRevision(item, wrapNode) {
+                var r = item.resultado || {};
+                if (typeof r === 'string') { try { r = JSON.parse(r); } catch (e) { r = { resumenEjecutivo: r }; } }
+                if (r.requiereRevision !== true && item.estadoRevision !== 'APROBADO_ABOGADA') return;
+                var diffs = r.diferenciasVersiones || [];
+                var borrador = (r.borradorSugerido || '').trim();
+                var contrato = (DATA.contratos || []).find(function (x) { return x.id === Number(item.contratoId); });
+                var expediente = (DATA.expedientes || []).find(function (x) { return x.id === Number(item.expedienteId); });
+                var ver = contrato && contrato.versiones && contrato.versiones[0];
+
+                var docNombre = contrato ? (contrato.titulo || contrato.codigo) : (item.tituloContexto || 'Documento jurídico');
+                var clienteNombre = expediente ? (expediente.codigo + ' · ' + expediente.titulo) : (contrato ? contrato.codigo : 'General');
+                var verTxt = ver ? (ver.numero + (ver.fecha ? ' · ' + ver.fecha : '')) : 'Propuesta inicial';
+                var aprobado = item.estadoRevision === 'APROBADO_ABOGADA';
+                var modTxt = item.modelo || DATA.modelo || 'OpenAI';
+
+                var diffHtml = '';
+                if (diffs.length) {
+                    diffHtml = diffs.map(function (d) {
+                        return '<div style="margin-bottom:14px;">' +
+                            '<div style="font-size:12.5px;font-weight:700;color:var(--navy);margin-bottom:6px;">' + esc(d.aspecto || 'Modificación contractual') + '</div>' +
+                            '<div class="th-diff-grid">' +
+                                '<div class="th-diff-col">' +
+                                    '<div class="th-diff-col-head">Texto actual</div>' +
+                                    '<div class="th-diff-col-body">' + esc(d.antes || 'Sin texto previo registrado.') + '</div>' +
+                                '</div>' +
+                                '<div class="th-diff-col proposed">' +
+                                    '<div class="th-diff-col-head">' + ICO.check + ' Texto propuesto</div>' +
+                                    '<div class="th-diff-col-body">' +
+                                        '<div class="th-diff-highlight">' + esc(d.ahora || '') + '</div>' +
+                                        (d.impacto ? '<div style="margin-top:8px;font-size:12px;color:var(--text-sec);">Impacto: ' + esc(d.impacto) + '</div>' : '') +
+                                    '</div>' +
+                                '</div>' +
+                            '</div></div>';
+                    }).join('');
+                } else {
+                    var textoActual = 'El análisis no incluyó un fragmento de referencia para comparar.';
+                    var textoPropuesto = borrador || r.resumenEjecutivo || 'Sin borrador textual.';
+                    diffHtml = '<div class="th-diff-grid">' +
+                        '<div class="th-diff-col">' +
+                            '<div class="th-diff-col-head">Texto actual</div>' +
+                            '<div class="th-diff-col-body">' + esc(textoActual) + '</div>' +
+                        '</div>' +
+                        '<div class="th-diff-col proposed">' +
+                            '<div class="th-diff-col-head">' + ICO.check + ' Texto propuesto</div>' +
+                            '<div class="th-diff-col-body">' +
+                                '<div class="th-diff-highlight">' + esc(textoPropuesto) + '</div>' +
+                            '</div>' +
+                        '</div>' +
+                    '</div>';
+                }
+
+                var revEl = document.getElementById('thReviewView');
+                revEl.innerHTML =
+                    '<div class="th-rev-header">' +
+                        '<div class="th-rev-back-title">' +
+                            '<button type="button" class="th-icon-btn" id="thRevBackTop" title="Volver">' + ICO.back + '</button>' +
+                            '<h2>Propuesta de modificación contractual</h2>' +
+                        '</div>' +
+                        '<span class="th-model-pill" style="cursor:default !important;"><span class="th-model-label">Modelo de IA</span>' + esc(modTxt) + '</span>' +
+                    '</div>' +
+
+                    '<div class="th-rev-hero">' +
+                        '<img src="' + AVATAR_URL + '" class="th-avatar-sm" style="width:68px;height:68px;" alt="Themis IA" />' +
+                        '<div class="th-rev-hero-bubble">' +
+                            '<h3>He preparado una propuesta de modificación</h3>' +
+                            '<p>Para <strong>' + esc(docNombre) + '</strong>. Revisa la comparación y decide si deseas aprobarla.</p>' +
+                        '</div>' +
+                    '</div>' +
+
+                    '<div class="th-rev-meta-bar">' +
+                        '<div class="th-rev-meta-item"><span class="th-rev-meta-ico">' + ICO.doc + '</span><div><div class="th-rev-meta-lbl">Documento</div><div class="th-rev-meta-val">' + esc(docNombre) + '</div></div></div>' +
+                        '<div class="th-rev-meta-item"><span class="th-rev-meta-ico">' + ICO.folder + '</span><div><div class="th-rev-meta-lbl">Referencia</div><div class="th-rev-meta-val">' + esc(clienteNombre) + '</div></div></div>' +
+                        '<div class="th-rev-meta-item"><span class="th-rev-meta-ico">' + ICO.layers + '</span><div><div class="th-rev-meta-lbl">Versión actual</div><div class="th-rev-meta-val">' + esc(verTxt) + '</div></div></div>' +
+                    '</div>' +
+
+                    '<div class="th-rev-grid">' +
+                        '<div class="th-rev-card">' +
+                            '<div class="th-rev-card-head">' +
+                                '<span class="th-proposal-ico" style="background:var(--gold-bg);color:var(--gold);">' + ICO.doc + '</span>' +
+                                '<div><h4>Propuesta de cambio</h4><p>' + esc(item.prompt || 'Comparación de propuesta generada') + '</p></div>' +
+                            '</div>' +
+                            diffHtml +
+                        '</div>' +
+
+                        '<div class="th-rev-side">' +
+                            '<div class="th-rev-card th-rev-card-gold">' +
+                                '<div class="th-rev-card-head" style="margin-bottom:6px;">' +
+                                    '<span class="th-proposal-ico" style="background:var(--gold-bg);color:var(--gold);">' + ICO.shield + '</span>' +
+                                    '<div><h4>Revisión del análisis</h4><p>La aprobación registra la revisión del resultado. El texto del contrato se gestiona en Contratos.</p></div>' +
+                                '</div>' +
+                                '<ul class="th-trace-list">' +
+                                    '<li><span style="color:var(--blue);">' + ICO.clock + '</span><span>Se registrará en la auditoría de análisis jurídicos.</span></li>' +
+                                    '<li><span style="color:var(--blue);">' + ICO.layers + '</span><span>Se conservarán todas las versiones anteriores.</span></li>' +
+                                    '<li><span style="color:var(--blue);">' + ICO.userCheck + '</span><span>Quedará trazabilidad del usuario que autoriza.</span></li>' +
+                                '</ul>' +
+                            '</div>' +
+
+                            '<div class="th-rev-card">' +
+                                '<div class="th-rev-card-head" style="margin-bottom:8px;">' +
+                                    '<span class="th-proposal-ico">' + ICO.doc + '</span>' +
+                                    '<div><h4>Auditoría</h4></div>' +
+                                '</div>' +
+                                '<div class="th-ctx-kv"><span class="th-ctx-k">Generado por</span><span class="th-ctx-v">Themis IA (' + esc(modTxt) + ')</span></div>' +
+                                '<div class="th-ctx-kv"><span class="th-ctx-k">Fecha y hora</span><span class="th-ctx-v">' + esc(item.fechaCreacion || 'Ahora') + '</span></div>' +
+                                '<div class="th-ctx-kv"><span class="th-ctx-k">Estado</span>' +
+                                    (aprobado
+                                        ? '<span class="th-pill th-pill-ok">Aprobado (' + esc(item.aprobadoPor || '') + ')</span>'
+                                        : '<span class="th-pill th-pill-warn">Pendiente de autorización</span>') +
+                                '</div>' +
+                            '</div>' +
+                        '</div>' +
+                    '</div>' +
+
+                    '<div class="th-rev-footer">' +
+                        '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+                            '<button type="button" class="th-btn-sec" id="thRevBackFoot">' + ICO.back + ' Volver a la conversación</button>' +
+                            (contrato ? '<a class="th-btn-sec" style="text-decoration:none;" href="' + URL_CONTRATOS + '">Ir a Contratos ' + ICO.extLink + '</a>' : '') +
+                        '</div>' +
+                        '<div class="th-rev-footer-acts">' +
+                            '<button type="button" class="th-btn-danger" id="thRevReject">' + ICO.trash + ' Rechazar</button>' +
+                            '<button type="button" class="th-btn-sec" id="thRevEdit">' + ICO.edit + ' Editar propuesta</button>' +
+                            '<button type="button" class="th-btn-primary" id="thRevApprove"' + (aprobado ? ' disabled' : '') + '>' + ICO.check + (aprobado ? ' Aprobado' : ' Registrar aprobación') + '</button>' +
+                        '</div>' +
+                    '</div>';
+
+                document.getElementById('thMain').classList.add('is-reviewing');
+
+                function cerrarRevision() {
+                    document.getElementById('thMain').classList.remove('is-reviewing');
+                }
+                document.getElementById('thRevBackTop').addEventListener('click', cerrarRevision);
+                document.getElementById('thRevBackFoot').addEventListener('click', cerrarRevision);
+
+                document.getElementById('thRevReject').addEventListener('click', function () {
+                    Swal.fire({
+                        title: 'Propuesta descartada',
+                        text: 'No se aplicaron cambios. Puedes indicar un nuevo ajuste en la conversación.',
+                        icon: 'info',
+                        confirmButtonText: 'Volver al chat'
+                    }).then(function () { cerrarRevision(); });
+                });
+
+                document.getElementById('thRevEdit').addEventListener('click', function () {
+                    Swal.fire({
+                        title: 'Editar propuesta',
+                        input: 'textarea',
+                        inputValue: borrador || r.resumenEjecutivo || '',
+                        inputAttributes: { rows: 6 },
+                        showCancelButton: true,
+                        confirmButtonText: 'Enviar ajuste al compositor',
+                        cancelButtonText: 'Cancelar'
+                    }).then(function (ans) {
+                        if (!ans.isConfirmed) return;
+                        cerrarRevision();
+                        ['thContrato', 'thExpediente'].forEach(function (id) {
+                            var selector = document.getElementById(id);
+                            selector.value = (id === 'thContrato' ? item.contratoId : item.expedienteId) || '0';
+                            if (!selector.value) selector.value = '0';
+                            selector.dispatchEvent(new Event('change', { bubbles: true }));
+                        });
+                        var p = document.getElementById('thPrompt');
+                        p.value = 'Ajusta esta propuesta manteniendo el contexto:\n' + (ans.value || '').trim();
+                        p.focus();
+                    });
+                });
+
+                var btnApp = document.getElementById('thRevApprove');
+                if (btnApp && !aprobado) {
+                    btnApp.addEventListener('click', function () {
+                        aprobarAnalisis(item, wrapNode, function () {
+                            cerrarRevision();
+                        });
+                    });
+                }
+            }
+
+            function aprobarAnalisis(item, wrapNode, onDone) {
+                Swal.fire({
+                    title: 'Aprobar propuesta revisada',
+                    text: 'Se registrará en auditoría que la abogada revisó y autorizó este resultado.',
+                    input: 'text',
+                    inputPlaceholder: 'Observación opcional...',
+                    icon: 'question',
+                    showCancelButton: true,
+                    confirmButtonText: 'Sí, aprobar',
+                    cancelButtonText: 'Cancelar'
+                }).then(function (ans) {
+                    if (!ans.isConfirmed) return;
+                    var fd = new FormData();
+                    fd.append('op', 'aprobar');
+                    fd.append('analisisId', item.analisisId);
+                    fd.append('observacion', ans.value || '');
+                    enviarCambio(fd)
+                        .then(function (res) {
+                            if (!res.success) { Swal.fire('Atención', res.error || 'No se pudo aprobar', 'warning'); return; }
+                            item.estadoRevision = 'APROBADO_ABOGADA';
+                            item.aprobadoPor = res.aprobadoPor;
+                            item.fechaAprobacion = res.fecha;
+                            if (wrapNode && wrapNode.parentNode) {
+                                var nuevoNodo = renderRespuestaNodo(item);
+                                wrapNode.parentNode.replaceChild(nuevoNodo, wrapNode);
+                            }
+                            renderHistorial();
+                            Swal.fire('Aprobado', 'Constancia registrada en auditoría.', 'success').then(function () {
+                                if (onDone) onDone();
+                            });
+                        });
+                });
+            }
+
             function renderRespuestaNodo(item) {
                 var r = item.resultado || {};
                 if (typeof r === 'string') { try { r = JSON.parse(r); } catch (e) { r = { resumenEjecutivo: r }; } }
 
-                var riesgos = r.riesgos || [];
-                var clausulas = r.clausulasAusentesOInconsistentes || [];
-                var diffs = r.diferenciasVersiones || [];
+                var requiereRevision = r.requiereRevision === true;
+                var mostrarRevision = r.esRevisionDocumental === true || item.estadoRevision === 'APROBADO_ABOGADA';
+                var riesgos = mostrarRevision && r.riesgos || [];
+                var clausulas = mostrarRevision && r.clausulasAusentesOInconsistentes || [];
+                var diffs = mostrarRevision && r.diferenciasVersiones || [];
                 var fechas = r.fechasYObligaciones || [];
                 var fuentes = r.fuentesCitadas || [];
+                var referenciasWeb = (r.referenciasWeb || []).filter(function (referencia) {
+                    return referencia && /^https?:\/\//i.test(referencia.url || '');
+                });
+                var enlacesWeb = referenciasWeb.length ? '<div class="th-web-refs"><div class="th-web-refs-title">Fuentes oficiales verificadas</div><ul>' +
+                    referenciasWeb.map(function (referencia) {
+                        return '<li><a href="' + esc(referencia.url) + '" target="_blank" rel="noopener noreferrer">' +
+                            esc(referencia.titulo || referencia.url) + '</a></li>';
+                    }).join('') + '</ul></div>' : '';
                 var advs = (r.advertencias || []).filter(function (a) {
                     return !/(no se genera.*pdf|procesador de texto|borrador de apoyo|validaci[oó]n de abogada|plantilla b[aá]sica|debe ser revisado.*abogado)/i.test(String(a || ''));
                 });
                 var borrador = (r.borradorSugerido || '').trim();
-
-                var accion = (r.accionPropuesta && r.accionPropuesta.tipo) ? r.accionPropuesta : null;
+                var accion = (r.accionValidada === true && r.accionPropuesta && r.accionPropuesta.tipo) ? r.accionPropuesta : null;
                 var promptLower = (item.prompt || '').toLowerCase();
                 var textoAccion = accion ? ((accion.tipo || '') + ' ' + (accion.resumen || '')) : '';
                 var esOperacionExterna = /\b(notion|calendario|reunion|reunión|agenda|agendar|tarea)\b/i.test(promptLower + ' ' + textoAccion)
                     && !riesgos.length && !clausulas.length && !diffs.length && !borrador;
-                var pideExportar = /\b(pdf|word|doc|docx|exporta|exportar|descarga|descargar|imprim|informe|reporte|resumen|contrato|borrador|clausul|cláusul|riesgo)\b/i.test(promptLower);
                 var tieneContenidoDocumental = riesgos.length || clausulas.length || diffs.length || fechas.length || borrador;
-                var tieneContextoFormal = (parseInt(item.contratoId, 10) > 0 || parseInt(item.expedienteId, 10) > 0)
-                    || /\b(contrato|cláusula|clausula|expediente|adenda|rescisi|incumplim|revisar documento|comparar versi)\b/i.test(promptLower);
-                var tieneEstructurado = Boolean(tieneContenidoDocumental || (tieneContextoFormal && fuentes.length && !esOperacionExterna && !accion));
+                var esPropuestaContractual = mostrarRevision && Boolean((borrador || diffs.length) && !esOperacionExterna);
+                var pideExportar = /\b(pdf|word|doc|docx|exporta|exportar|descarga|descargar|imprim|informe|reporte|contrato|borrador|clausul|cláusul|riesgo)\b/i.test(promptLower);
 
                 var wrap = document.createElement('div');
                 wrap.className = 'th-msg-ai';
 
                 function buildAccionHtml(ac) {
                     if (!ac) return '';
-                    return '<div class="th-item th-accion-box" style="margin-top:12px;border-left:4px solid var(--teal);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">' +
-                        '<div><div style="font-size:12px;font-weight:700;color:var(--teal);">Acción propuesta (' + esc(ac.codigo || ac.tipo) + ')</div>' +
-                        '<div style="font-size:13.5px;margin-top:2px;">' + esc(ac.resumen || '') + '</div></div>' +
-                        '<button type="button" class="th-btn-approve th-btn-aplicar">✓ Aplicar cambio</button>' +
+                    var estEj = r.estadoEjecucion || 'PENDIENTE';
+                    var yaEjec = estEj === 'EJECUTADA';
+                    var yaRech = estEj === 'RECHAZADA';
+                    var badge = yaEjec ? '<span class="th-pill th-pill-ok">Aplicada</span>'
+                        : (yaRech ? '<span class="th-pill th-pill-red">Rechazada</span>'
+                        : '<span class="th-pill th-pill-warn">Pendiente de aprobación</span>');
+                    var reg = ac.registroAfectado || ac.codigo || ac.tipo;
+                    var act = ac.estadoActual || (String(ac.tipo || '').indexOf('CREAR_') === 0 ? 'Nuevo registro' : 'Registro existente');
+                    var cam = ac.cambioPropuesto || ac.resumen || '';
+                    var dst = ac.destino || (ac.tipo === 'SINCRONIZAR_NOTION' ? 'Notion + Auditoría' : 'Módulo Legal');
+                    return '<div class="th-proposal-card th-action-card">' +
+                        '<div class="th-action-card-head">' +
+                            '<strong>Propuesta de operación (' + esc(ac.tipo) + ')</strong>' + badge +
+                        '</div>' +
+                        '<div class="th-action-grid">' +
+                            '<div><span>Registro afectado</span><strong>' + esc(reg) + '</strong></div>' +
+                            '<div><span>Destino</span><strong>' + esc(dst) + '</strong></div>' +
+                            '<div><span>Información actual</span><strong>' + esc(act) + '</strong></div>' +
+                            '<div><span>Cambio propuesto</span><strong>' + esc(cam) + '</strong></div>' +
+                        '</div>' +
+                        '<div class="th-proposal-actions" style="margin-top:10px;">' +
+                            '<button type="button" class="th-btn-primary th-btn-aplicar"' + ((yaEjec || yaRech) ? ' disabled' : '') + '>' + ICO.check + (yaEjec ? ' Aplicada' : ' Aprobar y aplicar') + '</button>' +
+                            '<button type="button" class="th-btn-danger th-btn-rechazar-acc"' + ((yaEjec || yaRech) ? ' disabled' : '') + '>' + ICO.trash + (yaRech ? ' Rechazada' : ' Rechazar') + '</button>' +
+                        '</div>' +
                     '</div>';
                 }
 
                 function bindAccion(container, ac) {
                     if (!ac) return;
                     var btnAcc = container.querySelector('.th-btn-aplicar');
-                    if (!btnAcc) return;
-                    btnAcc.addEventListener('click', function () {
-                        var fd = new FormData();
-                        fd.append('op', 'aplicar_accion');
-                        fd.append('tipo', ac.tipo || '');
-                        fd.append('codigo', ac.codigo || '');
-                        var cmp = ac.campos || {};
-                        fd.append('titulo', cmp.titulo || '');
-                        fd.append('estado', cmp.estado || '');
-                        fd.append('responsable', cmp.responsable || '');
-                        fd.append('fecha', cmp.fecha || '');
-                        btnAcc.disabled = true;
-                        btnAcc.textContent = 'Aplicando…';
-                        var pageUnloading = false;
-                window.addEventListener('beforeunload', function () { pageUnloading = true; });
-                fetch(HANDLER, { method: 'POST', body: fd })
-                            .then(function (resp) { return resp.json(); })
-                            .then(function (res) {
-                                if (res.success) {
-                                    btnAcc.textContent = '✓ Aplicado';
-                                    Swal.fire('Actualizado', res.mensaje || 'Cambio aplicado correctamente.', 'success');
-                                } else {
-                                    btnAcc.disabled = false;
-                                    btnAcc.textContent = '✓ Aplicar cambio';
-                                    Swal.fire('No permitido', res.error || 'No se pudo aplicar el cambio.', 'warning');
-                                }
-                            });
-                    });
+                    var btnRech = container.querySelector('.th-btn-rechazar-acc');
+                    if (btnAcc) {
+                        btnAcc.addEventListener('click', function () {
+                            var fd = new FormData();
+                            fd.append('op', 'aplicar_accion');
+                            fd.append('analisisId', item.analisisId);
+                            btnAcc.disabled = true;
+                            if (btnRech) btnRech.disabled = true;
+                            var campos = ac.campos || {};
+                            var detalle = [ac.registroAfectado || ac.codigo || ac.tipo, ac.cambioPropuesto || ac.resumen, campos.fecha]
+                                .filter(Boolean).join(' · ');
+                            confirmarCambio(fd, '¿Aprobar y aplicar operación?', detalle)
+                                .then(function (res) {
+                                    if (res.success) {
+                                        r.estadoEjecucion = 'EJECUTADA';
+                                        btnAcc.textContent = 'Aplicada';
+                                        Swal.fire('Actualizado', res.mensaje || 'Cambio aplicado correctamente.', 'success');
+                                    } else {
+                                        btnAcc.disabled = false;
+                                        if (btnRech) btnRech.disabled = false;
+                                        if (!res.cancelada) Swal.fire('No permitido', res.error || 'No se pudo aplicar el cambio.', 'warning');
+                                    }
+                                });
+                        });
+                    }
+                    if (btnRech) {
+                        btnRech.addEventListener('click', function () {
+                            var fd = new FormData();
+                            fd.append('op', 'rechazar_accion');
+                            fd.append('analisisId', item.analisisId);
+                            btnRech.disabled = true;
+                            if (btnAcc) btnAcc.disabled = true;
+                            confirmarCambio(fd, '¿Rechazar esta propuesta?', 'La operación no se ejecutará y quedará constancia en auditoría.')
+                                .then(function (res) {
+                                    if (res.success) {
+                                        r.estadoEjecucion = 'RECHAZADA';
+                                        btnRech.textContent = 'Rechazada';
+                                        Swal.fire('Rechazada', res.mensaje || 'Propuesta rechazada.', 'info');
+                                    } else {
+                                        btnRech.disabled = false;
+                                        if (btnAcc) btnAcc.disabled = false;
+                                        if (!res.cancelada) Swal.fire('Atención', res.error || 'No se pudo rechazar.', 'warning');
+                                    }
+                                });
+                        });
+                    }
                 }
 
-                if (!tieneEstructurado) {
+                var horaMsg = (item.fechaCreacion || '').split(' ').pop() || item.fechaCreacion || '';
+
+                // Caso 1: Conversación natural / consulta de registros / investigación
+                if (!mostrarRevision && !tieneContenidoDocumental && !fuentes.length) {
                     var txtResp = r.resumenEjecutivo || 'Listo. ¿En qué más te ayudo?';
+                    var mdHtml = renderMarkdown(txtResp);
+                    var tieneTabla = mdHtml.indexOf('th-md-tbl') !== -1;
+
+                    // Acciones contextuales únicamente cuando hay tabla de registros o códigos autorizados
+                    var ctxActionsHtml = '';
+                    if (tieneTabla) {
+                        var codExpMatches = (txtResp.match(/\bEXP-[A-Z0-9-]+\b/gi) || []).filter(function (v, i, a) { return a.indexOf(v.toUpperCase()) === i; });
+                        var codCtrMatches = (txtResp.match(/\bCTR-[A-Z0-9-]+\b/gi) || []).filter(function (v, i, a) { return a.indexOf(v.toUpperCase()) === i; });
+                        var linksReg = '';
+                        codExpMatches.slice(0, 3).forEach(function (cod) {
+                            var eo = (DATA.expedientes || []).find(function (e) { return (e.codigo || '').toUpperCase() === cod.toUpperCase(); });
+                            if (eo) linksReg += '<a class="th-btn-sm" href="' + URL_FICHA + '?id=' + eo.id + '">Ficha ' + esc(cod.toUpperCase()) + ' ' + ICO.extLink + '</a>';
+                        });
+                        if (codCtrMatches.length) {
+                            linksReg += '<a class="th-btn-sm" href="' + URL_CONTRATOS + '">Ir a Contratos ' + ICO.extLink + '</a>';
+                        }
+                        ctxActionsHtml = '<div class="th-shortcuts">' +
+                            linksReg +
+                            '<button type="button" class="th-btn-sm th-btn-export-tbl">' + ICO.download + ' Exportar listado</button>' +
+                            '<button type="button" class="th-btn-sm th-btn-follow-tbl">' + ICO.edit + ' Proponer seguimiento</button>' +
+                        '</div>';
+                    }
+
                     wrap.innerHTML =
-                        '<img src="' + AVATAR_URL + '" class="th-avatar-sm" alt="Themis" />' +
-                        '<div class="th-ai-card" style="padding:14px 18px;">' +
-                            '<div class="th-prose">' + renderMarkdown(txtResp) + '</div>' +
+                        '<img src="' + AVATAR_URL + '" class="th-avatar-sm" alt="Themis IA" />' +
+                        '<div class="th-ai-body">' +
+                            '<div class="th-ai-head"><h3 class="th-ai-title">Themis IA</h3><time class="th-ai-sub">' + esc(horaMsg) + '</time></div>' +
+                            '<div class="th-prose">' + mdHtml + '</div>' + enlacesWeb +
+                            ctxActionsHtml +
                             buildAccionHtml(accion) +
                         '</div>';
                     bindAccion(wrap, accion);
+
+                    var btnExpTbl = wrap.querySelector('.th-btn-export-tbl');
+                    if (btnExpTbl) {
+                        btnExpTbl.addEventListener('click', function () {
+                            var tbl = wrap.querySelector('table.th-md-tbl');
+                            if (!tbl) return;
+                            var csvRows = [];
+                            tbl.querySelectorAll('tr').forEach(function (trEl) {
+                                var cols = [];
+                                trEl.querySelectorAll('th,td').forEach(function (cell) {
+                                    cols.push('"' + (cell.textContent || '').replace(/"/g, '""').trim() + '"');
+                                });
+                                if (cols.length) csvRows.push(cols.join(';'));
+                            });
+                            var blob = new Blob(['\ufeff' + csvRows.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+                            var url = URL.createObjectURL(blob);
+                            var a = document.createElement('a');
+                            a.href = url;
+                            a.download = 'Themis_Listado.csv';
+                            document.body.appendChild(a);
+                            a.click();
+                            document.body.removeChild(a);
+                            setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+                        });
+                    }
+                    var btnFolTbl = wrap.querySelector('.th-btn-follow-tbl');
+                    if (btnFolTbl) {
+                        btnFolTbl.addEventListener('click', function () {
+                            var p = document.getElementById('thPrompt');
+                            p.value = 'Propón una tarea o evento de seguimiento para el registro prioritario de este listado.';
+                            p.focus();
+                        });
+                    }
                     return wrap;
                 }
 
-                // Contadores calculados en cliente a partir de riesgos reales
+                // Caso 2: Propuesta de modificación contractual o análisis estructurado
                 var cAlto = 0, cMedio = 0, cBajo = 0;
                 riesgos.forEach(function (x) {
                     var nv = (x.nivel || '').toUpperCase();
@@ -634,144 +1294,150 @@
                     else cBajo++;
                 });
 
-                var verdictCls = cAlto > 0 ? 'high' : (cMedio > 0 ? 'med' : '');
-                var verdictTxt = cAlto > 0
-                    ? (cAlto + (cAlto === 1 ? ' riesgo alto requiere atención' : ' riesgos altos requieren atención'))
-                    : (cMedio > 0 ? (cMedio + ' observación(es) de nivel medio por revisar') : 'Sin riesgos altos detectados');
-                if (clausulas.length > 0) verdictTxt += ' · ' + clausulas.length + ' cláusula(s) por revisar';
-
-                var estadoHtml = item.estadoRevision === 'APROBADO_ABOGADA'
-                    ? '<span class="th-pill th-pill-ok">✓ Aprobado por ' + esc(item.aprobadoPor) + ' (' + esc(item.fechaAprobacion) + ')</span>'
-                    : '<span class="th-pill th-pill-warn">Pendiente de revisión</span>' +
-                      ' <button type="button" class="th-btn-approve">✓ Aprobar como abogada</button>';
-
-                var tid = ++TAB_SEQ;
                 var bodyHtml =
-                    '<div class="th-ai-head">' +
-                        '<div>' +
-                            '<h3 class="th-ai-title">' + esc(item.tituloContexto || etiquetaModo(item.modo)) + '</h3>' +
-                            '<div class="th-ai-sub">Respondido ' + esc(item.fechaCreacion || 'Ahora') + '</div>' +
-                        '</div>' +
-                        '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' + estadoHtml + '</div>' +
-                    '</div>' +
-                    '<div class="th-verdict ' + verdictCls + '">' +
-                        '<span class="th-verdict-txt">' + esc(verdictTxt) + '</span>' +
-                        '<div class="th-verdict-counts">' +
-                            '<span class="th-pill th-pill-red">' + cAlto + ' Alto</span>' +
-                            '<span class="th-pill th-pill-warn">' + cMedio + ' Medio</span>' +
-                            '<span class="th-pill th-pill-ok">' + cBajo + ' Bajo</span>' +
-                        '</div>' +
-                    '</div>' +
-                    '<div class="th-tabs" role="tablist" aria-label="Secciones del análisis">' +
-                        '<button type="button" class="th-tab" role="tab" id="tab-res-' + tid + '" aria-controls="panel-res-' + tid + '" aria-selected="true" tabindex="0">Resumen</button>' +
-                        '<button type="button" class="th-tab" role="tab" id="tab-rie-' + tid + '" aria-controls="panel-rie-' + tid + '" aria-selected="false" tabindex="-1">Riesgos (' + riesgos.length + ')</button>' +
-                        '<button type="button" class="th-tab" role="tab" id="tab-cla-' + tid + '" aria-controls="panel-cla-' + tid + '" aria-selected="false" tabindex="-1">Cláusulas faltantes (' + clausulas.length + ')</button>' +
-                        '<button type="button" class="th-tab" role="tab" id="tab-fue-' + tid + '" aria-controls="panel-fue-' + tid + '" aria-selected="false" tabindex="-1">Fuentes (' + (fuentes.length + fechas.length) + ')</button>' +
+                    '<div class="th-ai-head"><h3 class="th-ai-title">Themis IA</h3><time class="th-ai-sub">' + esc(horaMsg) + '</time></div>' +
+                    (r.resumenEjecutivo ? '<div class="th-prose">' + renderMarkdown(r.resumenEjecutivo) + '</div>' : '') + enlacesWeb;
+
+                // Tarjeta contextual compacta tipo Ref 2 cuando hay propuesta/borrador/comparación
+                if (esPropuestaContractual) {
+                    var aprobado = item.estadoRevision === 'APROBADO_ABOGADA';
+                    var subProp = item.tituloContexto && item.tituloContexto !== 'Consulta Themis IA'
+                        ? item.tituloContexto
+                        : (borrador ? 'Borrador / Cláusula sugerida' : 'Comparación de versiones');
+                    bodyHtml +=
+                        '<div class="th-proposal-card">' +
+                            '<div class="th-proposal-row">' +
+                                '<div class="th-proposal-left">' +
+                                    '<span class="th-proposal-ico">' + ICO.doc + '</span>' +
+                                    '<div style="min-width:0;">' +
+                                        '<div class="th-proposal-title">Propuesta de modificación</div>' +
+                                        '<div class="th-proposal-sub">' + esc(subProp) + '</div>' +
+                                    '</div>' +
+                                '</div>' +
+                                '<div class="th-proposal-right">' +
+                                    (aprobado
+                                        ? '<span class="th-pill th-pill-ok">Aprobada (' + esc(item.aprobadoPor || '') + ')</span>'
+                                        : '<span class="th-pill th-pill-ok">Lista para revisar</span>') +
+                                    '<button type="button" class="th-icon-btn th-btn-toggle-prev" style="width:28px;height:28px;border:none !important;" title="Ver vista previa">' + ICO.chevDown + '</button>' +
+                                '</div>' +
+                            '</div>' +
+                            '<div class="th-proposal-preview" style="display:none;">' + esc(borrador || (diffs[0] ? diffs[0].ahora : '')) + '</div>' +
+                            '<div class="th-proposal-actions">' +
+                                '<button type="button" class="th-btn-primary th-btn-open-review">' + ICO.eye + ' Revisar propuesta</button>' +
+                                (diffs.length ? '<button type="button" class="th-btn-sec th-btn-open-compare">' + ICO.compare + ' Comparar cambios</button>' : '') +
+                                (requiereRevision && !aprobado ? '<button type="button" class="th-btn-sec th-btn-review">' + ICO.userCheck + ' Registrar aprobación</button>' : '') +
+                            '</div>' +
+                            (!aprobado
+                                ? '<div class="th-amber-note">' + ICO.info + '<span>La aprobación quedará registrada en el historial del análisis.</span></div>'
+                                : '') +
+                        '</div>';
+                }
+
+                // Secciones tabuladas si hay riesgos, cláusulas o fechas
+                if (mostrarRevision || fechas.length || fuentes.length) {
+                    var tid = ++TAB_SEQ;
+                    var verdictCls = cAlto > 0 ? 'high' : (cMedio > 0 ? 'med' : '');
+                    var verdictTxt = cAlto > 0
+                        ? (cAlto + (cAlto === 1 ? ' riesgo alto requiere atención' : ' riesgos altos requieren atención'))
+                        : (cMedio > 0 ? (cMedio + ' observación(es) de nivel medio por revisar') : 'Sin riesgos altos detectados');
+                    if (clausulas.length > 0) verdictTxt += ' · ' + clausulas.length + ' cláusula(s) por revisar';
+
+                    bodyHtml +=
+                        '<div class="th-tabs" role="tablist" aria-label="Secciones del análisis">' +
+                            '<button type="button" class="th-tab" role="tab" id="tab-res-' + tid + '" aria-controls="panel-res-' + tid + '" aria-selected="true" tabindex="0">Resumen</button>' +
+                            (mostrarRevision ? '<button type="button" class="th-tab" role="tab" id="tab-rie-' + tid + '" aria-controls="panel-rie-' + tid + '" aria-selected="false" tabindex="-1">Riesgos (' + riesgos.length + ')</button>' +
+                            '<button type="button" class="th-tab" role="tab" id="tab-cla-' + tid + '" aria-controls="panel-cla-' + tid + '" aria-selected="false" tabindex="-1">Cláusulas (' + clausulas.length + ')</button>' : '') +
+                            '<button type="button" class="th-tab" role="tab" id="tab-fue-' + tid + '" aria-controls="panel-fue-' + tid + '" aria-selected="false" tabindex="-1">Fechas y fuentes (' + (fechas.length + fuentes.length) + ')</button>' +
+                        '</div>';
+
+                    bodyHtml += '<div class="th-tabpanel" role="tabpanel" id="panel-res-' + tid + '" aria-labelledby="tab-res-' + tid + '">' +
+                        (mostrarRevision ? '<div class="th-verdict ' + verdictCls + '">' +
+                            '<span class="th-verdict-txt">' + esc(verdictTxt) + '</span>' +
+                            '<div class="th-verdict-counts">' +
+                                '<span class="th-pill th-pill-red">' + cAlto + ' Alto</span>' +
+                                '<span class="th-pill th-pill-warn">' + cMedio + ' Medio</span>' +
+                                '<span class="th-pill th-pill-ok">' + cBajo + ' Bajo</span>' +
+                            '</div>' +
+                        '</div>' : '') +
+                        (fuentes.length ? '<span class="th-cite-chip">' + esc(fuentes[0]) + '</span>' : '') +
                     '</div>';
 
-                // Panel Resumen
-                bodyHtml += '<div class="th-tabpanel" role="tabpanel" id="panel-res-' + tid + '" aria-labelledby="tab-res-' + tid + '">';
-                if (r.resumenEjecutivo)
-                    bodyHtml += '<div class="th-prose">' + renderMarkdown(r.resumenEjecutivo) + '</div>';
-                if (diffs.length) {
-                    bodyHtml += '<div style="margin-top:14px;">' + diffs.map(function (x) {
-                        return '<details class="th-det" open><summary><span>' + esc(x.aspecto) + '</span><span class="th-pill th-pill-blue">Cambio</span></summary>' +
-                            '<div class="th-det-body"><div><strong>Antes:</strong> ' + esc(x.antes) + '</div><div><strong>Ahora:</strong> ' + esc(x.ahora) + '</div>' +
-                            '<span class="th-cite-chip">' + esc(x.impacto) + '</span></div></details>';
-                    }).join('') + '</div>';
-                }
-                if (borrador)
-                    bodyHtml += '<div style="margin-top:14px;"><div style="font-weight:700;font-size:13px;margin-bottom:6px;">Primer borrador sugerido</div><div class="th-item" style="white-space:pre-wrap;">' + esc(borrador) + '</div></div>';
-                if (fuentes.length)
-                    bodyHtml += '<div style="margin-top:10px;"><span class="th-cite-chip">' + esc(fuentes[0]) + '</span></div>';
-                bodyHtml += '</div>';
-
-                // Panel Riesgos
-                bodyHtml += '<div class="th-tabpanel" role="tabpanel" id="panel-rie-' + tid + '" aria-labelledby="tab-rie-' + tid + '" hidden>';
-                if (!riesgos.length) bodyHtml += '<div class="th-prose" style="color:var(--text-sec);">No se detectaron riesgos en este análisis.</div>';
-                else bodyHtml += riesgos.map(function (x, idx) {
-                    var nv = (x.nivel || 'BAJO').toUpperCase();
-                    var cls = nv === 'ALTO' ? 'th-pill-red' : (nv === 'MEDIO' ? 'th-pill-warn' : 'th-pill-ok');
-                    var lbl = nv === 'ALTO' ? 'Alto' : (nv === 'MEDIO' ? 'Medio' : 'Bajo');
-                    return '<details class="th-det"' + (idx === 0 ? ' open' : '') + '>' +
-                        '<summary><span>' + esc(x.titulo) + '</span><span class="th-pill ' + cls + '">' + lbl + '</span></summary>' +
-                        '<div class="th-det-body"><div>' + esc(x.detalle) + '</div>' +
-                        '<span class="th-cite-chip">Fuente: ' + esc(x.cita || 'No verificable con la fuente provista') + '</span></div>' +
-                    '</details>';
-                }).join('');
-                bodyHtml += '</div>';
-
-                // Panel Cláusulas faltantes
-                bodyHtml += '<div class="th-tabpanel" role="tabpanel" id="panel-cla-' + tid + '" aria-labelledby="tab-cla-' + tid + '" hidden>';
-                if (!clausulas.length) bodyHtml += '<div class="th-prose" style="color:var(--text-sec);">No se reportaron cláusulas ausentes o inconsistentes.</div>';
-                else bodyHtml += clausulas.map(function (x, idx) {
-                    return '<details class="th-det"' + (idx === 0 ? ' open' : '') + '>' +
-                        '<summary><span>' + esc(x.clausula) + '</span><span class="th-pill th-pill-warn">Por revisar</span></summary>' +
-                        '<div class="th-det-body"><div>' + esc(x.detalle) + '</div>' +
-                        '<span class="th-cite-chip">Fuente: ' + esc(x.cita || 'No verificable con la fuente provista') + '</span></div>' +
-                    '</details>';
-                }).join('');
-                bodyHtml += '</div>';
-
-                // Panel Fuentes y Fechas/Obligaciones reales
-                bodyHtml += '<div class="th-tabpanel" role="tabpanel" id="panel-fue-' + tid + '" aria-labelledby="tab-fue-' + tid + '" hidden>';
-                if (fechas.length) {
-                    bodyHtml += fechas.map(function (x, i) {
-                        return '<div class="th-item" style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;">' +
-                            '<div style="flex:1;min-width:200px;"><span class="th-pill th-pill-blue">' + esc(x.fecha || 'Sin fecha') + '</span> <strong>' + esc(x.obligacion) + '</strong>' +
-                            '<div style="font-size:12px;color:var(--text-sec);margin-top:3px;">Responsable: ' + esc(x.responsable || 'Por asignar') + '</div>' +
-                            '<span class="th-cite-chip">' + esc(x.cita || '-') + '</span></div>' +
-                            '<div style="display:flex;gap:6px;">' +
-                                '<button type="button" class="th-btn-sm th-btn-tarea" data-tidx="' + i + '">+ Tarea</button>' +
-                                '<button type="button" class="th-btn-sm th-btn-cal" data-cidx="' + i + '">+ Calendario</button>' +
-                            '</div></div>';
+                    if (mostrarRevision) {
+                    bodyHtml += '<div class="th-tabpanel" role="tabpanel" id="panel-rie-' + tid + '" aria-labelledby="tab-rie-' + tid + '" hidden>';
+                    if (!riesgos.length) bodyHtml += '<div class="th-prose" style="color:var(--text-sec);">No se detectaron riesgos en este análisis.</div>';
+                    else bodyHtml += riesgos.map(function (x, idx) {
+                        var nv = (x.nivel || 'BAJO').toUpperCase();
+                        var cls = nv === 'ALTO' ? 'th-pill-red' : (nv === 'MEDIO' ? 'th-pill-warn' : 'th-pill-ok');
+                        var lbl = nv === 'ALTO' ? 'Alto' : (nv === 'MEDIO' ? 'Medio' : 'Bajo');
+                        return '<details class="th-det"' + (idx === 0 ? ' open' : '') + '>' +
+                            '<summary><span>' + esc(x.titulo) + '</span><span class="th-pill ' + cls + '">' + lbl + '</span></summary>' +
+                            '<div class="th-det-body"><div>' + esc(x.detalle) + '</div><span class="th-cite-chip">Fuente: ' + esc(x.cita || 'No verificable con la fuente provista') + '</span></div>' +
+                        '</details>';
                     }).join('');
+                    bodyHtml += '</div>';
+
+                    bodyHtml += '<div class="th-tabpanel" role="tabpanel" id="panel-cla-' + tid + '" aria-labelledby="tab-cla-' + tid + '" hidden>';
+                    if (!clausulas.length) bodyHtml += '<div class="th-prose" style="color:var(--text-sec);">No se reportaron cláusulas ausentes o inconsistentes.</div>';
+                    else bodyHtml += clausulas.map(function (x, idx) {
+                        return '<details class="th-det"' + (idx === 0 ? ' open' : '') + '>' +
+                            '<summary><span>' + esc(x.clausula) + '</span><span class="th-pill th-pill-warn">Por revisar</span></summary>' +
+                            '<div class="th-det-body"><div>' + esc(x.detalle) + '</div><span class="th-cite-chip">Fuente: ' + esc(x.cita || 'No verificable con la fuente provista') + '</span></div>' +
+                        '</details>';
+                    }).join('');
+                    bodyHtml += '</div>';
+
+                    }
+                    bodyHtml += '<div class="th-tabpanel" role="tabpanel" id="panel-fue-' + tid + '" aria-labelledby="tab-fue-' + tid + '" hidden>';
+                    if (fechas.length) {
+                        bodyHtml += fechas.map(function (x, i) {
+                            return '<div class="th-item" style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;">' +
+                                '<div style="flex:1;min-width:200px;"><span class="th-pill th-pill-blue">' + esc(x.fecha || 'Sin fecha') + '</span> <strong>' + esc(x.obligacion) + '</strong>' +
+                                '<div style="font-size:12px;color:var(--text-sec);margin-top:3px;">Responsable: ' + esc(x.responsable || 'Por asignar') + '</div>' +
+                                '<span class="th-cite-chip">' + esc(x.cita || '-') + '</span></div>' +
+                                (r.permiteObligaciones === true && x.cita ? '<div style="display:flex;gap:6px;">' +
+                                    '<button type="button" class="th-btn-sm th-btn-tarea" data-tidx="' + i + '">+ Tarea</button>' +
+                                    '<button type="button" class="th-btn-sm th-btn-cal" data-cidx="' + i + '">+ Calendario</button>' +
+                                '</div>' : '') + '</div>';
+                        }).join('');
+                    }
+                    if (fuentes.length) bodyHtml += '<div class="th-item">' + fuentes.map(function (f) { return '• ' + esc(f); }).join('<br/>') + '</div>';
+                    if (advs.length) bodyHtml += '<div class="th-item" style="background:var(--gold-bg);color:var(--gold-fg);">' + advs.map(function (a) { return esc(a); }).join('<br/>') + '</div>';
+                    bodyHtml += '</div>';
                 }
-                if (fuentes.length)
-                    bodyHtml += '<div class="th-item">' + fuentes.map(function (f) { return '• ' + esc(f); }).join('<br/>') + '</div>';
-                if (advs.length)
-                    bodyHtml += '<div class="th-item" style="background:var(--risk-med-bg);color:var(--risk-med-fg);">' + advs.map(function (a) { return '⚠ ' + esc(a); }).join('<br/>') + '</div>';
-                if (!fechas.length && !fuentes.length && !advs.length)
-                    bodyHtml += '<div class="th-prose" style="color:var(--text-sec);">Sin fuentes adicionales registradas.</div>';
-                bodyHtml += '</div>';
 
-                // Atajos reales existentes + redirección 1-clic a Contratos / Expedientes detectados
-                var linksHtml = '';
-                var textoBusquedaCods = (r.resumenEjecutivo || '') + ' ' + (fuentes || []).join(' ') + ' ' + (item.tituloContexto || '');
-                var codsCtr = (textoBusquedaCods.match(/CTR-[A-Z0-9-]+/gi) || []).filter(function (v, i, a) { return a.indexOf(v.toUpperCase()) === i && a.findIndex(function (x) { return x.toUpperCase() === v.toUpperCase(); }) === i; });
-                var codsExp = (textoBusquedaCods.match(/EXP-[A-Z0-9-]+/gi) || []).filter(function (v, i, a) { return a.findIndex(function (x) { return x.toUpperCase() === v.toUpperCase(); }) === i; });
-                codsCtr.slice(0, 3).forEach(function (cod) {
-                    linksHtml += '<a class="th-btn-sm" style="text-decoration:none;display:inline-flex;align-items:center;" href="<%= ResolveUrl("~/Legal/Contratos.aspx") %>">↗ Ir a ' + esc(cod.toUpperCase()) + '</a>';
-                });
-                codsExp.slice(0, 3).forEach(function (cod) {
-                    var expObj = (DATA.expedientes || []).find(function (e) { return (e.codigo || '').toUpperCase() === cod.toUpperCase(); });
-                    var hrefExp = expObj ? ('<%= ResolveUrl("~/Legal/FichaAsunto.aspx") %>?id=' + expObj.id) : '<%= ResolveUrl("~/Legal/Asuntos.aspx") %>';
-                    linksHtml += '<a class="th-btn-sm" style="text-decoration:none;display:inline-flex;align-items:center;" href="' + hrefExp + '">↗ Ir a ' + esc(cod.toUpperCase()) + '</a>';
-                });
-
-                var permitirExportar = !esOperacionExterna && (borrador || riesgos.length || clausulas.length || diffs.length || pideExportar);
+                // Atajos de exportación y navegación reales
                 var shortcutsHtml = '';
-                if (!esOperacionExterna && tieneContenidoDocumental) {
-                    shortcutsHtml += '<button type="button" class="th-btn-sm th-btn-copy-res">Copiar resumen</button>';
+                if (!esOperacionExterna && tieneContenidoDocumental) shortcutsHtml += '<button type="button" class="th-btn-sm th-btn-copy-res">Copiar resumen</button>';
+                if (borrador) shortcutsHtml += '<button type="button" class="th-btn-sm th-btn-copy">Copiar borrador</button>';
+                if (!esOperacionExterna && (borrador || riesgos.length || clausulas.length || diffs.length || pideExportar)) {
+                    shortcutsHtml += '<button type="button" class="th-btn-sm th-btn-word">' + ICO.download + ' Word</button>' +
+                        '<button type="button" class="th-btn-sm th-btn-pdf">' + ICO.printer + ' PDF</button>';
                 }
-                if (borrador) {
-                    shortcutsHtml += '<button type="button" class="th-btn-sm th-btn-copy">Copiar borrador</button>';
-                }
-                if (permitirExportar) {
-                    shortcutsHtml += '<button type="button" class="th-btn-sm th-btn-word">⬇ Word</button>' +
-                        '<button type="button" class="th-btn-sm th-btn-pdf">🖨 PDF</button>';
-                }
-                shortcutsHtml += linksHtml;
-
-                if (shortcutsHtml) {
-                    bodyHtml += '<div class="th-shortcuts">' + shortcutsHtml + '</div>';
-                }
-
+                if (shortcutsHtml) bodyHtml += '<div class="th-shortcuts">' + shortcutsHtml + '</div>';
+                if (requiereRevision && !esPropuestaContractual && item.estadoRevision !== 'APROBADO_ABOGADA')
+                    bodyHtml += '<button type="button" class="th-btn-sec th-btn-review">Registrar aprobación</button>';
                 bodyHtml += buildAccionHtml(accion);
-                wrap.innerHTML = '<img src="' + AVATAR_URL + '" class="th-avatar-sm" alt="Themis" /><div class="th-ai-card">' + bodyHtml + '</div>';
+
+                wrap.innerHTML = '<img src="' + AVATAR_URL + '" class="th-avatar-sm" alt="Themis IA" /><div class="th-ai-body">' + bodyHtml + '</div>';
                 bindAccion(wrap, accion);
 
-                // Lógica de pestañas accesibles
+                // Eventos de tarjeta de propuesta
+                var btnPrev = wrap.querySelector('.th-btn-toggle-prev');
+                var boxPrev = wrap.querySelector('.th-proposal-preview');
+                if (btnPrev && boxPrev) {
+                    btnPrev.addEventListener('click', function () {
+                        boxPrev.style.display = (boxPrev.style.display === 'none') ? 'block' : 'none';
+                    });
+                }
+                var btnRevOpen = wrap.querySelector('.th-btn-open-review');
+                if (btnRevOpen) btnRevOpen.addEventListener('click', function () { abrirVistaRevision(item, wrap); });
+                var btnCmpOpen = wrap.querySelector('.th-btn-open-compare');
+                if (btnCmpOpen) btnCmpOpen.addEventListener('click', function () { abrirVistaRevision(item, wrap); });
+
+                var btnAp = wrap.querySelector('.th-btn-review');
+                if (btnAp) btnAp.addEventListener('click', function () { aprobarAnalisis(item, wrap); });
+
+                // Tabs accesibles
                 var tabs = wrap.querySelectorAll('[role="tab"]');
                 var panels = wrap.querySelectorAll('[role="tabpanel"]');
                 function activarTab(tabEl) {
@@ -790,59 +1456,18 @@
                     });
                 });
 
-                var btnAp = wrap.querySelector('.th-btn-approve');
-                if (btnAp) {
-                    btnAp.addEventListener('click', function () {
-                        Swal.fire({
-                            title: 'Aprobar versión revisada',
-                            text: 'Se registrará en auditoría que una abogada revisó y aprobó este resultado.',
-                            input: 'text',
-                            inputPlaceholder: 'Observación opcional...',
-                            icon: 'question',
-                            showCancelButton: true,
-                            confirmButtonText: 'Sí, aprobar',
-                            cancelButtonText: 'Cancelar'
-                        }).then(function (ans) {
-                            if (!ans.isConfirmed) return;
-                            var fd = new FormData();
-                            fd.append('op', 'aprobar');
-                            fd.append('analisisId', item.analisisId);
-                            fd.append('observacion', ans.value || '');
-                            var pageUnloading = false;
-                window.addEventListener('beforeunload', function () { pageUnloading = true; });
-                fetch(HANDLER, { method: 'POST', body: fd })
-                                .then(function (resp) { return resp.json(); })
-                                .then(function (res) {
-                                    if (!res.success) { Swal.fire('Error', res.error || 'No se pudo aprobar', 'error'); return; }
-                                    item.estadoRevision = 'APROBADO_ABOGADA';
-                                    item.aprobadoPor = res.aprobadoPor;
-                                    item.fechaAprobacion = res.fecha;
-                                    var nuevoNodo = renderRespuestaNodo(item);
-                                    wrap.parentNode.replaceChild(nuevoNodo, wrap);
-                                    renderHistorial();
-                                    Swal.fire('Aprobado', 'Constancia registrada en auditoría.', 'success');
-                                });
-                        });
-                    });
-                }
-
                 wrap.querySelectorAll('.th-btn-tarea').forEach(function (btnT) {
                     btnT.addEventListener('click', function () {
                         var ob = fechas[parseInt(btnT.getAttribute('data-tidx'), 10)];
                         if (!ob) return;
                         var fd = new FormData();
                         fd.append('op', 'crear_tarea');
-                        fd.append('expedienteId', item.expedienteId || document.getElementById('thExpediente').value || 0);
-                        fd.append('titulo', ob.obligacion || '');
-                        fd.append('responsable', ob.responsable || 'Por asignar');
-                        fd.append('fecha', ob.fecha || '');
-                        fd.append('cita', ob.cita || '');
-                        var pageUnloading = false;
-                window.addEventListener('beforeunload', function () { pageUnloading = true; });
-                fetch(HANDLER, { method: 'POST', body: fd })
-                            .then(function (resp) { return resp.json(); })
+                        fd.append('analisisId', item.analisisId);
+                        fd.append('indice', btnT.getAttribute('data-tidx'));
+                        confirmarCambio(fd, '¿Crear esta tarea?', [ob.obligacion, ob.responsable, ob.fecha].filter(Boolean).join(' · '))
                             .then(function (res) {
-                                if (res.success) { btnT.textContent = '✓ Tarea #' + res.tareaId; btnT.disabled = true; }
+                                if (res.success) { btnT.textContent = 'Tarea #' + res.tareaId; btnT.disabled = true; }
+                                else if (!res.cancelada) Swal.fire('Atención', res.error || 'No se pudo crear la tarea.', 'warning');
                             });
                     });
                 });
@@ -853,15 +1478,12 @@
                         if (!ob) return;
                         var fd = new FormData();
                         fd.append('op', 'crear_evento');
-                        fd.append('expedienteId', item.expedienteId || document.getElementById('thExpediente').value || 0);
-                        fd.append('titulo', ob.obligacion || '');
-                        fd.append('fecha', ob.fecha || '');
-                        var pageUnloading = false;
-                window.addEventListener('beforeunload', function () { pageUnloading = true; });
-                fetch(HANDLER, { method: 'POST', body: fd })
-                            .then(function (resp) { return resp.json(); })
+                        fd.append('analisisId', item.analisisId);
+                        fd.append('indice', btnC.getAttribute('data-cidx'));
+                        confirmarCambio(fd, '¿Agendar este evento?', ob.obligacion + ' · ' + (ob.fecha || 'Sin fecha'))
                             .then(function (res) {
-                                if (res.success) { btnC.textContent = '✓ Agendado'; btnC.disabled = true; }
+                                if (res.success) { btnC.textContent = 'Agendado'; btnC.disabled = true; }
+                                else if (!res.cancelada) Swal.fire('Atención', res.error || 'No se pudo agendar.', 'warning');
                             });
                     });
                 });
@@ -870,7 +1492,7 @@
                 if (btnCopyRes && navigator.clipboard) {
                     btnCopyRes.addEventListener('click', function () {
                         navigator.clipboard.writeText(r.resumenEjecutivo || '').then(function () {
-                            btnCopyRes.textContent = '✓ Copiado';
+                            btnCopyRes.textContent = 'Copiado';
                             setTimeout(function () { btnCopyRes.textContent = 'Copiar resumen'; }, 1600);
                         });
                     });
@@ -879,7 +1501,7 @@
                 if (btnCopy && navigator.clipboard) {
                     btnCopy.addEventListener('click', function () {
                         navigator.clipboard.writeText(borrador).then(function () {
-                            btnCopy.textContent = '✓ Copiado';
+                            btnCopy.textContent = 'Copiado';
                             setTimeout(function () { btnCopy.textContent = 'Copiar borrador'; }, 1600);
                         });
                     });
@@ -889,28 +1511,16 @@
                     var estLbl = item.estadoRevision === 'APROBADO_ABOGADA'
                         ? ('Aprobado por ' + esc(item.aprobadoPor) + ' (' + esc(item.fechaAprobacion) + ')')
                         : 'Borrador de apoyo · Pendiente de validación por abogada';
-                    var logoUrl = '<%= Request.Url.GetLeftPart(UriPartial.Authority) + ResolveUrl("~/Legal/img/numeros-one-logo.jpg") %>';
                     var d = '<!DOCTYPE html><html><head><meta charset="utf-8"><title>' + esc(item.tituloContexto || 'Documento Legal') + '</title>' +
-                        '<style>body{font-family:Calibri,Arial,sans-serif;color:#16222f;margin:32px;line-height:1.5;}h1{color:#0d2744;font-size:20px;margin-bottom:4px;}h2{color:#143a63;font-size:14px;border-bottom:1px solid #dde3ea;padding-bottom:4px;margin-top:18px;}.meta{font-size:12px;color:#4a5a6b;margin-bottom:16px;}.box{background:#f7f9fb;border:1px solid #dde3ea;padding:10px 12px;margin:8px 0;border-radius:6px;}</style></head><body>' +
-                        '<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #0d2744;padding-bottom:10px;margin-bottom:14px;">' +
-                        '<img src="' + logoUrl + '" alt="Números One · Asesoría Legal y Tributaria" style="height:50px;width:auto;" />' +
-                        '<div style="font-size:11.5px;color:#4a5a6b;text-align:right;"><strong>N&Uacute;MEROS ONE</strong><br/>Asesor&iacute;a Legal y Tributaria</div></div>' +
-                        '<h1>' + esc(item.tituloContexto || 'Análisis Jurídico - Themis') + '</h1>' +
+                        '<style>body{font-family:Calibri,Arial,sans-serif;color:#0F172A;margin:32px;line-height:1.5;}h1{color:#0B2545;font-size:20px;margin-bottom:4px;}h2{color:#1D63B8;font-size:14px;border-bottom:1px solid #E2E8F0;padding-bottom:4px;margin-top:18px;}.meta{font-size:12px;color:#64748B;margin-bottom:16px;}.box{background:#F8FAFC;border:1px solid #E2E8F0;padding:10px 12px;margin:8px 0;border-radius:6px;}</style></head><body>' +
+                        '<div style="border-bottom:2px solid #0B2545;padding-bottom:10px;margin-bottom:14px;"><strong>Themis IA</strong></div>' +
+                        '<h1>' + esc(item.tituloContexto || 'Análisis Jurídico - Themis IA') + '</h1>' +
                         '<div class="meta">Fecha: ' + esc(item.fechaCreacion || 'Ahora') + ' · Estado: <strong>' + estLbl + '</strong></div>';
                     if (r.resumenEjecutivo) d += '<h2>Resumen / Análisis</h2><p>' + esc(r.resumenEjecutivo).replace(/\n/g, '<br/>') + '</p>';
-                    if (riesgos.length) {
-                        d += '<h2>Riesgos detectados</h2>';
-                        riesgos.forEach(function (x) { d += '<div class="box"><strong>[' + esc(x.nivel) + '] ' + esc(x.titulo) + '</strong><br/>' + esc(x.detalle) + '<br/><em>Fuente: ' + esc(x.cita) + '</em></div>'; });
-                    }
-                    if (clausulas.length) {
-                        d += '<h2>Cláusulas faltantes o inconsistentes</h2>';
-                        clausulas.forEach(function (x) { d += '<div class="box"><strong>' + esc(x.clausula) + '</strong><br/>' + esc(x.detalle) + '<br/><em>Fuente: ' + esc(x.cita) + '</em></div>'; });
-                    }
-                    if (fechas.length) {
-                        d += '<h2>Fechas y obligaciones</h2>';
-                        fechas.forEach(function (x) { d += '<div class="box"><strong>' + esc(x.fecha) + '</strong> — ' + esc(x.obligacion) + ' (Resp: ' + esc(x.responsable) + ')</div>'; });
-                    }
-                    if (borrador) d += '<h2>Primer borrador sugerido</h2><div class="box" style="white-space:pre-wrap;">' + esc(borrador) + '</div>';
+                    if (riesgos.length) { d += '<h2>Riesgos detectados</h2>'; riesgos.forEach(function (x) { d += '<div class="box"><strong>[' + esc(x.nivel) + '] ' + esc(x.titulo) + '</strong><br/>' + esc(x.detalle) + '<br/><em>Fuente: ' + esc(x.cita) + '</em></div>'; }); }
+                    if (clausulas.length) { d += '<h2>Cláusulas faltantes o inconsistentes</h2>'; clausulas.forEach(function (x) { d += '<div class="box"><strong>' + esc(x.clausula) + '</strong><br/>' + esc(x.detalle) + '<br/><em>Fuente: ' + esc(x.cita) + '</em></div>'; }); }
+                    if (fechas.length) { d += '<h2>Fechas y obligaciones</h2>'; fechas.forEach(function (x) { d += '<div class="box"><strong>' + esc(x.fecha) + '</strong> — ' + esc(x.obligacion) + ' (Resp: ' + esc(x.responsable) + ')</div>'; }); }
+                    if (borrador) d += '<h2>Borrador sugerido</h2><div class="box" style="white-space:pre-wrap;">' + esc(borrador) + '</div>';
                     if (fuentes.length) d += '<h2>Fuentes citadas</h2><ul>' + fuentes.map(function (f) { return '<li>' + esc(f) + '</li>'; }).join('') + '</ul>';
                     d += '</body></html>';
                     return d;
@@ -946,6 +1556,21 @@
                 return wrap;
             }
 
+            function crearNodoUsuario(texto, hora, fileName) {
+                var uDiv = document.createElement('div');
+                uDiv.className = 'th-msg-user';
+                var ini = document.getElementById('thRoot').getAttribute('data-user-initial') || 'U';
+                var fHtml = fileName ? ('<div class="th-user-file">' + ICO.fileClip + ' ' + esc(fileName) + '</div>') : '';
+                var tHtml = texto ? ('<div>' + esc(texto).replace(/\n/g, '<br/>') + '</div>') : '';
+                uDiv.innerHTML =
+                    '<div class="th-user-bubble">' +
+                        fHtml + tHtml +
+                        '<div class="th-user-meta"><span>' + esc(hora || '') + '</span>' + ICO.checks + '</div>' +
+                    '</div>' +
+                    '<span class="th-user-avatar" aria-hidden="true">' + esc(ini) + '</span>';
+                return uDiv;
+            }
+
             function mostrarConversacion(chatId) {
                 var items = (DATA.historial || []).filter(function (x) {
                     return (x.chatId || ('msg_' + x.analisisId)) === chatId;
@@ -953,34 +1578,48 @@
                 if (!items.length) return;
 
                 CHAT_ID_ACTUAL = chatId;
-                document.getElementById('thMain').classList.remove('is-home');
+                vistaChat++;
+                ULTIMO_ITEM_ACTIVO = null;
+                limpiarSeleccion();
+                setModo('REVISAR_CONTRATO');
+                cerrarHistorial();
+                var main = document.getElementById('thMain');
+                main.classList.remove('is-home', 'is-reviewing');
                 document.getElementById('thWelcome').style.display = 'none';
-                document.getElementById('thPrompt').placeholder = 'Responder a Themis…';
+                document.getElementById('thPrompt').placeholder = 'Escribe tu consulta jurídica...';
                 var thread = document.getElementById('thThread');
                 thread.style.display = 'flex';
                 thread.innerHTML = '';
-                CONVERSACION = [];
 
                 items.forEach(function (item) {
-                    if (item.prompt) {
-                        var uDiv = document.createElement('div');
-                        uDiv.className = 'th-msg-user';
-                        uDiv.textContent = item.prompt;
-                        thread.appendChild(uDiv);
-                        CONVERSACION.push({ role: 'user', content: item.prompt });
-                    }
-                    var r = item.resultado || {};
-                    if (typeof r === 'string') { try { r = JSON.parse(r); } catch (e) { r = { resumenEjecutivo: r }; } }
-                    if (r.resumenEjecutivo) CONVERSACION.push({ role: 'assistant', content: r.resumenEjecutivo });
+                    var hora = (item.fechaCreacion || '').split(' ').pop() || item.fechaCreacion || '';
+                    if (item.prompt) thread.appendChild(crearNodoUsuario(item.prompt, hora, ''));
                     thread.appendChild(renderRespuestaNodo(item));
                 });
 
+                var lastItem = items[items.length - 1];
+                renderContextoDrawer(lastItem);
+                toggleCtxDrawer(Boolean(lastItem && (Number(lastItem.contratoId) > 0 || Number(lastItem.expedienteId) > 0)));
+
                 var stream = document.getElementById('thStream');
-                requestAnimationFrame(function () { stream.scrollTop = stream.scrollHeight; });
+                mostrarInicioRespuesta(stream, thread.lastElementChild);
+            }
+
+            function mostrarInicioRespuesta(stream, respuesta) {
+                if (!respuesta) return;
+                var turno = respuesta.previousElementSibling;
+                var inicio = turno && turno.classList.contains('th-msg-user') ? turno : respuesta;
+                requestAnimationFrame(function () {
+                    if (stream.contains(inicio)) {
+                        stream.scrollTop += inicio.getBoundingClientRect().top - stream.getBoundingClientRect().top - 18;
+                    }
+                });
             }
 
             function enviarConsulta() {
                 var btn = document.getElementById('thBtnEnviar');
+                if (btn.disabled) return;
+                var vistaEnvio = vistaChat;
                 var promptInp = document.getElementById('thPrompt');
                 var promptTxt = (promptInp.value || '').trim();
                 var arch = document.getElementById('thArchivo');
@@ -988,48 +1627,51 @@
                 var eId = parseInt(document.getElementById('thExpediente').value, 10) || 0;
                 var bId = parseInt(document.getElementById('thBiblioteca').value, 10) || 0;
 
+                var modo = document.getElementById('thModo').value;
+                var v1 = Number(document.getElementById('thVersion1').value);
+                var v2 = Number(document.getElementById('thVersion2').value);
+                if (modo === 'COMPARAR_VERSIONES' && (!cId || !v1 || !v2 || v1 === v2)) {
+                    Swal.fire('Comparar versiones', 'Selecciona un contrato y dos versiones distintas.', 'info');
+                    return;
+                }
+                if (modo === 'COMPARAR_VERSIONES' && (eId || bId || (arch.files && arch.files.length))) {
+                    Swal.fire('Comparar versiones', 'Retira el adjunto o cualquier otro contexto para comparar las dos versiones.', 'info');
+                    return;
+                }
+
                 if (!promptTxt && (!arch.files || !arch.files.length) && !cId && !eId && !bId) {
                     promptInp.focus();
                     return;
                 }
-                try {
-                    if (document.body) document.body.classList.remove('app-is-loading');
-                    if (window.AppGlobalLoader && window.AppGlobalLoader.hide) window.AppGlobalLoader.hide();
-                    if (window.parent && window.parent.AppGlobalLoader && window.parent.AppGlobalLoader.hide) window.parent.AppGlobalLoader.hide();
-                } catch (e) { }
 
-                document.getElementById('thMain').classList.remove('is-home');
+                var main = document.getElementById('thMain');
+                main.classList.remove('is-home', 'is-reviewing');
                 document.getElementById('thWelcome').style.display = 'none';
-                promptInp.placeholder = 'Responder a Themis…';
+                promptInp.placeholder = 'Escribe tu consulta jurídica...';
+                var contextButton = document.getElementById('thBtnCtx');
+                if (contextButton.getAttribute('aria-expanded') === 'true') contextButton.click();
                 var thread = document.getElementById('thThread');
                 thread.style.display = 'flex';
                 var stream = document.getElementById('thStream');
 
+                var nowStr = new Date().toLocaleTimeString('es-EC', { hour: '2-digit', minute: '2-digit' });
                 var fileAdj = (arch.files && arch.files.length > 0) ? arch.files[0] : null;
                 if (promptTxt || fileAdj) {
-                    var uDiv = document.createElement('div');
-                    uDiv.className = 'th-msg-user';
-                    var uHtml = '';
-                    if (fileAdj) {
-                        uHtml += '<div style="display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,0.16);padding:4px 9px;border-radius:8px;font-size:12px;font-weight:600;margin-bottom:' + (promptTxt ? '6px' : '0') + ';">📎 ' + esc(fileAdj.name) + '</div>';
-                    }
-                    if (promptTxt) uHtml += '<div>' + esc(promptTxt).replace(/\n/g, '<br/>') + '</div>';
-                    uDiv.innerHTML = uHtml;
-                    thread.appendChild(uDiv);
+                    thread.appendChild(crearNodoUsuario(promptTxt, nowStr, fileAdj ? fileAdj.name : ''));
                 }
 
                 var typing = document.createElement('div');
                 typing.className = 'th-msg-ai';
                 typing.innerHTML =
-                    '<img src="' + AVATAR_URL + '" class="th-avatar-sm" alt="Themis" />' +
-                    '<div class="th-ai-card" style="padding:12px 16px;">' +
-                        '<div class="th-typing">Themis está analizando…</div>' +
-                    '</div>';
+                    '<img src="' + AVATAR_URL + '" class="th-avatar-sm" alt="Themis IA" />' +
+                    '<div class="th-ai-body"><div class="th-ai-head"><h3 class="th-ai-title">Themis IA</h3></div>' +
+                    '<div class="th-prose" style="color:var(--text-sec);">Analizando consulta jurídica...</div></div>';
                 thread.appendChild(typing);
                 stream.scrollTop = stream.scrollHeight;
 
                 var fd = new FormData();
                 fd.append('op', 'analizar');
+                fd.append('proveedor', 'openai');
                 fd.append('chatId', CHAT_ID_ACTUAL);
                 fd.append('modo', document.getElementById('thModo').value);
                 fd.append('contratoId', cId);
@@ -1039,20 +1681,14 @@
                 fd.append('bibliotecaId', bId);
                 fd.append('instruccion', promptTxt);
                 fd.append('ocultarPii', document.getElementById('thChkPii').value === '1' ? '1' : '0');
-                fd.append('usarWeb', document.getElementById('thBtnWeb').getAttribute('data-on') === '1' ? '1' : '0');
-                fd.append('historialChat', JSON.stringify(CONVERSACION.slice(-8)));
                 if (fileAdj) fd.append('archivo', fileAdj);
 
-                arch.value = '';
-                var chipEl = document.getElementById('thFileChip');
-                if (chipEl) { chipEl.style.display = 'none'; chipEl.innerHTML = ''; }
+                limpiarSeleccion();
+                setModo('REVISAR_CONTRATO');
                 promptInp.value = '';
                 btn.disabled = true;
 
                 try {
-                    if ('Notification' in window && Notification.permission === 'default') {
-                        Notification.requestPermission();
-                    }
                     var maxId = 0;
                     (DATA.historial || []).forEach(function (h) { if ((h.analisisId || 0) > maxId) maxId = h.analisisId; });
                     localStorage.setItem('themis_pending_req', JSON.stringify({ chatId: CHAT_ID_ACTUAL || '', ultimoId: maxId, ts: Date.now() }));
@@ -1061,45 +1697,40 @@
                 var pageUnloading = false;
                 window.addEventListener('beforeunload', function () { pageUnloading = true; });
                 fetch(HANDLER, { method: 'POST', body: fd })
-                    .then(function (r) { return r.json(); })
+                    .then(leerRespuestaThemis)
                     .then(function (res) {
                         try { localStorage.removeItem('themis_pending_req'); } catch (e) { }
                         btn.disabled = false;
                         if (!res.success) {
-                            typing.innerHTML = '<img src="' + AVATAR_URL + '" class="th-avatar-sm" alt="Themis" /><div class="th-ai-card" style="background:var(--risk-med-bg);color:var(--risk-med-fg);padding:12px 16px;"><div>' + esc(res.error || 'No pude completar el análisis.') + '</div></div>';
+                            if (vistaEnvio !== vistaChat) return;
+                            typing.innerHTML = '<img src="' + AVATAR_URL + '" class="th-avatar-sm" alt="Themis IA" /><div class="th-ai-body"><div class="th-item" style="background:var(--gold-bg);color:var(--gold-fg);">' + esc(res.error || 'No pude completar el análisis.') + '</div></div>';
                             stream.scrollTop = stream.scrollHeight;
                             return;
                         }
-                        if (res.chatId) CHAT_ID_ACTUAL = res.chatId;
                         var nuevo = {
-                            chatId: res.chatId || CHAT_ID_ACTUAL,
+                            chatId: res.chatId,
                             analisisId: res.analisisId,
-                            expedienteId: eId,
-                            contratoId: cId,
-                            modo: document.getElementById('thModo').value,
+                            expedienteId: res.expedienteId || eId,
+                            contratoId: res.contratoId || cId,
+                            modo: res.modo,
                             tituloContexto: res.tituloContexto,
                             prompt: promptTxt,
                             modelo: res.modelo,
                             estadoRevision: res.estadoRevision,
-                            fechaCreacion: res.fechaCreacion || 'Ahora',
+                            fechaCreacion: res.fechaCreacion || nowStr,
                             resultado: res.resultado
                         };
-                        if (promptTxt) CONVERSACION.push({ role: 'user', content: promptTxt });
-                        var rr = res.resultado || {};
-                        if (typeof rr === 'string') { try { rr = JSON.parse(rr); } catch (e) { rr = { resumenEjecutivo: rr }; } }
-                        if (rr.resumenEjecutivo) CONVERSACION.push({ role: 'assistant', content: rr.resumenEjecutivo });
+                        DATA.historial.unshift(nuevo);
+                        if (vistaEnvio !== vistaChat) { renderHistorial(); return; }
+                        CHAT_ID_ACTUAL = res.chatId;
 
                         var nodo = renderRespuestaNodo(nuevo);
                         if (typing.parentNode) typing.parentNode.replaceChild(nodo, typing);
                         else thread.appendChild(nodo);
-                        requestAnimationFrame(function () { stream.scrollTop = stream.scrollHeight; });
+                        mostrarInicioRespuesta(stream, nodo);
 
-                        if (document.hidden && window.themisNotifyBrowser) {
-                            var prev = (rr.resumenEjecutivo || 'Tu consulta está lista.').slice(0, 110);
-                            window.themisNotifyBrowser('Themis ha respondido', prev);
-                        }
-
-                        DATA.historial.unshift(nuevo);
+                        renderContextoDrawer(nuevo);
+                        toggleCtxDrawer(Number(nuevo.contratoId) > 0 || Number(nuevo.expedienteId) > 0);
                         renderHistorial();
                     })
                     .catch(function (err) {
@@ -1107,12 +1738,30 @@
                             try { localStorage.removeItem('themis_pending_req'); } catch (e) { }
                         }
                         btn.disabled = false;
-                        typing.innerHTML = '<img src="' + AVATAR_URL + '" class="th-avatar-sm" alt="Themis" /><div class="th-ai-card" style="background:var(--risk-high-bg);color:var(--risk-high-fg);padding:12px 16px;"><div>Error de conexión: ' + esc(err.message || 'No fue posible consultar a Themis IA') + '</div></div>';
+                        if (vistaEnvio !== vistaChat) return;
+                        typing.innerHTML = '<img src="' + AVATAR_URL + '" class="th-avatar-sm" alt="Themis IA" /><div class="th-ai-body"><div class="th-item" style="background:var(--red-bg);color:var(--red-fg);">Error de conexión: ' + esc(err.message || 'No fue posible consultar a Themis IA') + '</div></div>';
                         stream.scrollTop = stream.scrollHeight;
                     });
             }
 
             document.getElementById('thBtnEnviar').addEventListener('click', enviarConsulta);
+            document.querySelectorAll('#thWelcome [data-mode]').forEach(function (shortcut) {
+                shortcut.addEventListener('click', function (event) {
+                    event.stopPropagation();
+                    var mode = shortcut.getAttribute('data-mode');
+                    var opt = modoMenu.querySelector('[data-val="' + mode + '"]');
+                    if (opt) opt.click();
+                    if (shortcut.hasAttribute('data-attach')) {
+                        document.getElementById('thBtnAttach').click();
+                        return;
+                    }
+                    var contextButton = document.getElementById('thBtnCtx');
+                    if (contextButton.getAttribute('aria-expanded') !== 'true') contextButton.click();
+                    var tabBtn = document.querySelector('#thCtxTabs [data-tab="' + shortcut.getAttribute('data-context') + '"]');
+                    if (tabBtn) tabBtn.click();
+                    document.getElementById('thCtxSearch').focus();
+                });
+            });
             document.getElementById('thPrompt').addEventListener('keydown', function (e) {
                 if (e.key === 'Enter' && !e.shiftKey) {
                     e.preventDefault();
@@ -1123,25 +1772,30 @@
             var thRootEl = document.getElementById('thRoot');
             var btnToggleRail = document.getElementById('thBtnToggleRail');
             var btnFull = document.getElementById('thBtnFull');
-            if (btnToggleRail && thRootEl) {
-                btnToggleRail.addEventListener('click', function () {
-                    var hid = thRootEl.classList.toggle('rail-hidden');
-                    btnToggleRail.title = hid ? 'Mostrar historial' : 'Ocultar historial';
-                });
+            function cerrarHistorial() {
+                thRootEl.classList.add('rail-hidden');
+                btnToggleRail.setAttribute('aria-expanded', 'false');
             }
+            btnToggleRail.addEventListener('click', function (e) {
+                e.stopPropagation();
+                var hidden = thRootEl.classList.toggle('rail-hidden');
+                btnToggleRail.setAttribute('aria-expanded', String(!hidden));
+            });
+            document.addEventListener('keydown', function (event) {
+                if (event.key === 'Escape' && !thRootEl.classList.contains('rail-hidden')) {
+                    cerrarHistorial();
+                    btnToggleRail.focus();
+                }
+            });
             if (btnFull && thRootEl) {
                 btnFull.addEventListener('click', function () {
-                    var full = thRootEl.classList.toggle('is-fullscreen');
-                    btnFull.textContent = full ? '✕' : '⛶';
-                    btnFull.title = full ? 'Salir de pantalla completa (Esc)' : 'Pantalla completa';
+                    thRootEl.classList.toggle('is-fullscreen');
                     var st = document.getElementById('thStream');
                     if (st) requestAnimationFrame(function () { st.scrollTop = st.scrollHeight; });
                 });
                 document.addEventListener('keydown', function (e) {
                     if (e.key === 'Escape' && thRootEl.classList.contains('is-fullscreen')) {
                         thRootEl.classList.remove('is-fullscreen');
-                        btnFull.textContent = '⛶';
-                        btnFull.title = 'Pantalla completa';
                     }
                 });
             }
@@ -1168,21 +1822,18 @@
                     Array.prototype.forEach.call(tabsWrap.querySelectorAll('.th-ctx-tab'), function (b) {
                         b.classList.toggle('active', b.getAttribute('data-tab') === tab);
                     });
-                    var ph = { CTR: '🔍 Buscar contrato...', EXP: '🔍 Buscar expediente...', BIB: '🔍 Buscar norma o criterio...' };
-                    searchInp.placeholder = ph[tab] || '🔍 Buscar...';
+                    var ph = { CTR: 'Buscar contrato...', EXP: 'Buscar expediente...', BIB: 'Buscar norma o criterio...' };
+                    searchInp.placeholder = ph[tab] || 'Buscar...';
                 }
 
-                var modoSelEl = document.getElementById('thModo');
-                if (modoSelEl) {
-                    document.querySelectorAll('.th-modo-opt').forEach(function (o) {
-                        o.addEventListener('click', function () {
-                            var m = o.getAttribute('data-val');
-                            if (m === 'REVISAR_CONTRATO' || m === 'COMPARAR_VERSIONES') seleccionarTab('CTR');
-                            else if (m === 'BORRADOR_BIBLIOTECA') seleccionarTab('BIB');
-                            else seleccionarTab('EXP');
-                        });
+                document.querySelectorAll('.th-modo-opt').forEach(function (o) {
+                    o.addEventListener('click', function () {
+                        var m = o.getAttribute('data-val');
+                        if (m === 'REVISAR_CONTRATO' || m === 'COMPARAR_VERSIONES') seleccionarTab('CTR');
+                        else if (m === 'BORRADOR_BIBLIOTECA') seleccionarTab('BIB');
+                        else seleccionarTab('EXP');
                     });
-                }
+                });
 
                 function setVal(sel, val) {
                     sel.value = val;
@@ -1193,9 +1844,9 @@
                 function renderChips() {
                     chips.innerHTML = '';
                     var items = [
-                        { sel: selC, icon: '📄' },
-                        { sel: selE, icon: '📁' },
-                        { sel: selB, icon: '⚖️' }
+                        { sel: selC, lbl: 'Contrato' },
+                        { sel: selE, lbl: 'Expediente' },
+                        { sel: selB, lbl: 'Biblioteca' }
                     ];
                     items.forEach(function (it) {
                         if (!it.sel.value || it.sel.value === '0') return;
@@ -1203,11 +1854,9 @@
                         var txt = opt ? opt.textContent : '';
                         var chip = document.createElement('span');
                         chip.className = 'th-ctx-chip';
-                        chip.innerHTML = '<span class="th-ctx-chip-txt" title="' + esc(txt) + '">' + it.icon + ' ' + esc(txt) + '</span>' +
-                            '<button type="button" class="th-ctx-chip-x" title="Quitar">×</button>';
-                        chip.querySelector('.th-ctx-chip-x').addEventListener('click', function () {
-                            setVal(it.sel, '0');
-                        });
+                        chip.innerHTML = '<span title="' + esc(txt) + '">' + esc(it.lbl) + ': ' + esc(txt) + '</span>' +
+                            '<button type="button" class="th-ctx-chip-x" title="Quitar">' + ICO.trash + '</button>';
+                        chip.querySelector('.th-ctx-chip-x').addEventListener('click', function () { setVal(it.sel, '0'); });
                         chips.appendChild(chip);
                     });
                 }
@@ -1228,12 +1877,24 @@
 
                 function renderLista() {
                     var q = normTxt(searchInp.value.trim());
-                    var opts = recolectarOpciones().filter(function (o) {
-                        return !q || normTxt(o.txt).indexOf(q) !== -1;
-                    });
+                    var opts = recolectarOpciones().filter(function (o) { return !q || normTxt(o.txt).indexOf(q) !== -1; });
                     list.innerHTML = '';
-                    if (!opts.length) {
-                        list.innerHTML = '<div class="th-sel-empty">Sin coincidencias</div>';
+                    var seccion = { CTR: 'contratos', EXP: 'expedientes', BIB: 'biblioteca' }[activeTab];
+                    var estado = estadoCatalogo[seccion];
+                    if (estado !== 'listo' || !opts.length) {
+                        var aviso = document.createElement('div');
+                        aviso.className = 'th-sel-empty';
+                        aviso.textContent = estado === 'cargando' || !estado ? 'Cargando ' + seccion + '…' :
+                            (estado !== 'listo' ? estado : (q ? 'Sin coincidencias' : 'No hay registros en este catálogo.'));
+                        list.appendChild(aviso);
+                        if (estado && estado !== 'cargando' && estado !== 'listo') {
+                            var reintentar = document.createElement('button');
+                            reintentar.type = 'button';
+                            reintentar.className = 'th-sel-opt';
+                            reintentar.textContent = 'Reintentar';
+                            reintentar.addEventListener('click', function () { cargarOpciones(seccion); renderLista(); });
+                            list.appendChild(reintentar);
+                        }
                         return;
                     }
                     opts.slice(0, 60).forEach(function (o) {
@@ -1250,6 +1911,11 @@
                     });
                 }
 
+                document.addEventListener('themis-catalogo', function () {
+                    if (menu.style.display === 'block') renderLista();
+                    renderContextoDrawer(ULTIMO_ITEM_ACTIVO);
+                });
+
                 tabsWrap.addEventListener('click', function (e) {
                     var t = e.target.closest('.th-ctx-tab');
                     if (!t) return;
@@ -1259,18 +1925,10 @@
                     searchInp.focus();
                 });
 
-                searchInp.addEventListener('focus', function () {
-                    renderLista();
-                    menu.style.display = 'block';
-                });
-                searchInp.addEventListener('input', function () {
-                    renderLista();
-                    menu.style.display = 'block';
-                });
+                searchInp.addEventListener('focus', function () { renderLista(); menu.style.display = 'block'; });
+                searchInp.addEventListener('input', function () { renderLista(); menu.style.display = 'block'; });
                 searchInp.addEventListener('click', function (e) { e.stopPropagation(); });
-                searchInp.addEventListener('keydown', function (e) {
-                    if (e.key === 'Escape') { menu.style.display = 'none'; searchInp.blur(); }
-                });
+                searchInp.addEventListener('keydown', function (e) { if (e.key === 'Escape') { menu.style.display = 'none'; searchInp.blur(); } });
                 menu.addEventListener('click', function (e) { e.stopPropagation(); });
                 document.addEventListener('click', function () { menu.style.display = 'none'; });
 

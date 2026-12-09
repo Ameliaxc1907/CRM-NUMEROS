@@ -11,6 +11,7 @@
     <link href="LegalTypography.css" rel="stylesheet" />
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script src="LegalSwalFix.js"></script>
+    <script src="LegalImportModal.js?v=20261209"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
     <style>
         .bj-scope button,
@@ -389,6 +390,7 @@
                     <div class="bj-country-pop-list" id="listPaisesPop"></div>
                 </div>
             </div>
+            <button type="button" class="bj-btn-secondary" onclick="LegalImport.abrir({ modulo: 'BIBLIOTECA', onSuccess: function(){ location.reload(); } })">Importar</button>
             <button type="button" class="bj-btn-primary" onclick="abrirModalDocumento(null)"><i data-lucide="plus" class="bj-ico"></i> Nuevo documento</button>
         </div>
     </div>

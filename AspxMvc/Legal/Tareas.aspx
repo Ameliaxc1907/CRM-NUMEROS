@@ -263,6 +263,7 @@
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
     <link href="LegalTypography.css" rel="stylesheet" />
     <script src="LegalSwalFix.js"></script>
+    <script src="LegalImportModal.js?v=20261209"></script>
     <style>
         .tar-container { width: 100%; background: #F8FAFC; padding: 16px 20px 24px; box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; color: #0f172a; }
         .tar-header { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
@@ -496,6 +497,7 @@
                     <span role="button" tabindex="0" class="no-seg-btn tar-tab" data-vista="MIDIA" onclick="cambiarVistaTareas('MIDIA', this)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/></svg>Mi Día</span>
                 </div>
                 <span role="button" tabindex="0" class="no-btn-secondary tar-tab" data-vista="PLANTILLAS" onclick="cambiarVistaTareas('PLANTILLAS', this)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>Plantillas de Trámite</span>
+                <span role="button" tabindex="0" class="no-btn-secondary" onclick="LegalImport.abrir({ modulo: 'TAREAS', onSuccess: function(){ location.reload(); } })">Importar</span>
                 <span role="button" tabindex="0" class="no-btn-hero" onclick="abrirModalTarea(0)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Nueva Tarea</span>
             </div>
         </div>

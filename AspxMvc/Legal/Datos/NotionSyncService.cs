@@ -748,24 +748,7 @@ namespace AspxMvc.Legal.Datos
             if (schema.StatusOptions != null && schema.StatusOptions.Count > 0)
                 sb.AppendLine("  Opciones válidas de Estado: " + string.Join(", ", schema.StatusOptions));
 
-            var rows = await ConsultarDatabaseNotionAsync(token, dbId).ConfigureAwait(false);
-            if (rows == null || rows.Count == 0) { sb.AppendLine("  (Sin registros recientes)"); return; }
-
-            int cnt = 0;
-            foreach (var item in rows)
-            {
-                if (cnt >= 8) break;
-                var page = item as Dictionary<string, object>;
-                if (page == null) continue;
-                if (page.ContainsKey("archived") && Convert.ToBoolean(page["archived"])) continue;
-                if (page.ContainsKey("in_trash") && Convert.ToBoolean(page["in_trash"])) continue;
-                var props = page.ContainsKey("properties") ? page["properties"] as Dictionary<string, object> : null;
-                string tit, est, fec, resp, url;
-                LeerPropiedadesPagina(props, out tit, out est, out fec, out resp, out url);
-                if (string.IsNullOrWhiteSpace(tit)) continue;
-                sb.AppendLine("  • " + tit + (string.IsNullOrEmpty(est) ? "" : " | Estado: " + est) + (string.IsNullOrEmpty(fec) ? "" : " | Fecha: " + fec) + (string.IsNullOrEmpty(resp) ? "" : " | Resp: " + resp));
-                cnt++;
-            }
+            sb.AppendLine("  Themis dispone de la estructura de esta base. Las fichas se consultan desde Notion.");
         }
     }
 }

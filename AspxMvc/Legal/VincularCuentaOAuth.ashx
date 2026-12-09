@@ -101,16 +101,22 @@ public class VincularCuentaOAuth : IHttpHandler, IRequiresSessionState
                     context.Session["LegalOAuthState"] = state;
                     context.Session["LegalOAuthProv"] = prov;
 
+                    string alcance = (context.Request["alcance"] ?? "ambos").Trim().ToLowerInvariant();
                     if (prov == "MICROSOFT")
                     {
                         if (string.IsNullOrEmpty(msClientId) || string.IsNullOrEmpty(msClientSecret))
                         {
                             EscribirHtmlPopup(context, false, prov, "", "",
-                                "Falta configurar Microsoft 365 / Teams (Client ID y Client Secret) en Configuración del Área Legal o Web.config.");
+                                "La integración con Microsoft 365 aún no está habilitada por la administración.");
                             return;
                         }
                         string tenant = string.IsNullOrEmpty(msTenant) ? "common" : msTenant;
-                        string scopes = Uri.EscapeDataString("openid profile email offline_access User.Read Calendars.ReadWrite OnlineMeetings.ReadWrite Mail.Read Mail.Send");
+                        string msScopeStr = alcance == "calendario"
+                            ? "openid profile email offline_access User.Read Calendars.ReadWrite OnlineMeetings.ReadWrite"
+                            : (alcance == "correo"
+                                ? "openid profile email offline_access User.Read Mail.Read Mail.Send"
+                                : "openid profile email offline_access User.Read Calendars.ReadWrite OnlineMeetings.ReadWrite Mail.Read Mail.Send");
+                        string scopes = Uri.EscapeDataString(msScopeStr);
                         string url = "https://login.microsoftonline.com/" + Uri.EscapeDataString(tenant) +
                                      "/oauth2/v2.0/authorize?client_id=" + Uri.EscapeDataString(msClientId) +
                                      "&response_type=code" +
@@ -128,10 +134,15 @@ public class VincularCuentaOAuth : IHttpHandler, IRequiresSessionState
                         if (string.IsNullOrEmpty(ggClientId) || string.IsNullOrEmpty(ggClientSecret))
                         {
                             EscribirHtmlPopup(context, false, prov, "", "",
-                                "Falta configurar Google OAuth (OAuth:GoogleClientId y OAuth:GoogleClientSecret) en Web.config.");
+                                "La integración con Google aún no está habilitada por la administración.");
                             return;
                         }
-                        string scopes = Uri.EscapeDataString("openid email profile https://www.googleapis.com/auth/calendar https://www.googleapis.com/auth/gmail.send https://www.googleapis.com/auth/gmail.readonly");
+                        string ggScopeStr = alcance == "calendario"
+                            ? "openid email profile https://www.googleapis.com/auth/calendar"
+                            : (alcance == "correo"
+                                ? "openid email profile https://www.googleapis.com/auth/gmail.send https://www.googleapis.com/auth/gmail.readonly"
+                                : "openid email profile https://www.googleapis.com/auth/calendar https://www.googleapis.com/auth/gmail.send https://www.googleapis.com/auth/gmail.readonly");
+                        string scopes = Uri.EscapeDataString(ggScopeStr);
                         string url = "https://accounts.google.com/o/oauth2/v2/auth?client_id=" + Uri.EscapeDataString(ggClientId) +
                                      "&response_type=code" +
                                      "&redirect_uri=" + Uri.EscapeDataString(redirectUri) +

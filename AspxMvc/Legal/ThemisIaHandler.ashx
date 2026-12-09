@@ -4,9 +4,13 @@
 using System;
 using System.Collections.Generic;
 using System.Data.SqlClient;
+using System.Globalization;
+using System.Security.Cryptography;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Web;
 using System.Web.Script.Serialization;
+using System.Web.Security;
 using System.Web.SessionState;
 using AspxMvc.Legal.Datos;
 
@@ -18,30 +22,68 @@ public class ThemisIaHandler : IHttpHandler, IReadOnlySessionState
     public void ProcessRequest(HttpContext context)
     {
         context.Response.ContentType = "application/json; charset=utf-8";
+        context.Response.TrySkipIisCustomErrors = true;
+        context.Response.SuppressFormsAuthenticationRedirect = true;
+        context.Response.Cache.SetCacheability(HttpCacheability.NoCache);
+        context.Response.Cache.SetNoStore();
         var js = new JavaScriptSerializer { MaxJsonLength = int.MaxValue };
 
         object sesUsu = (context.Session != null)
             ? (context.Session["userName"] ?? context.Session["usuario"] ?? context.Session["userId"])
             : null;
-        if (sesUsu == null)
+        string usuario = Convert.ToString(sesUsu).Trim();
+        if (string.IsNullOrWhiteSpace(usuario))
         {
             context.Response.StatusCode = 401;
             context.Response.Write(js.Serialize(new { success = false, error = "Sesión expirada. Recarga la página." }));
             return;
         }
 
-        string usuario = Convert.ToString(sesUsu).Trim();
         string op = (context.Request["op"] ?? "catalogos").Trim().ToLowerInvariant();
+        if (op != "catalogos" && op != "estado_pendiente" && context.Request.HttpMethod != "POST")
+        {
+            context.Response.StatusCode = 405;
+            return;
+        }
 
         try
         {
+            if (!ThemisPoliticaHerramientas.TieneRol(context.User, "RolAcceso", false))
+                throw new UnauthorizedAccessException("Tu cuenta no tiene acceso a Themis IA.");
+            bool lectura = op == "catalogos" || op == "estado_pendiente" || op == "analizar";
+            if (!lectura)
+            {
+                if (!ValidarConfirmacion(context, usuario))
+                    throw new UnauthorizedAccessException("Confirma la operación desde Themis IA.");
+                if (op != "renombrar_chat" && op != "eliminar_chat" &&
+                    !ThemisPoliticaHerramientas.TieneRol(context.User, "RolOperaciones", true))
+                    throw new UnauthorizedAccessException("La operación requiere un rol autorizado por la administración del CRM.");
+            }
+
+            string seccion = (context.Request["seccion"] ?? "configuracion").Trim().ToLowerInvariant();
+            if (op == "catalogos" && seccion == "configuracion")
+            {
+                string confirmacion = HttpServerUtility.UrlTokenEncode(MachineKey.Protect(
+                    Encoding.UTF8.GetBytes(context.Session.SessionID + "\n" + usuario), "Legal.Themis.Confirmacion"));
+                context.Response.Write(js.Serialize(new
+                {
+                    success = true,
+                    modelo = LegalAiService.ObtenerModeloConfigurado(),
+                    proveedores = ThemisOrquestadorIa.ListarProveedores(),
+                    apiKeyConfigurada = LegalAiService.TieneApiKeyConfigurada(),
+                    webAutomatica = ThemisPoliticaHerramientas.WebHabilitada,
+                    confirmacion = confirmacion
+                }));
+                return;
+            }
+
             using (var con = new SqlConnection(CadenaConexionLegal))
             {
                 con.Open();
 
                 if (op == "catalogos")
                 {
-                    context.Response.Write(js.Serialize(ObtenerCatalogos(con)));
+                    context.Response.Write(js.Serialize(ObtenerCatalogos(con, usuario, seccion)));
                     return;
                 }
 
@@ -52,11 +94,12 @@ public class ThemisIaHandler : IHttpHandler, IReadOnlySessionState
                     using (var cmdP = new SqlCommand(@"
                         SELECT TOP 1 AnalisisId, ISNULL(TituloContexto,''), RespuestaJson, ISNULL(ChatId,'')
                         FROM dbo.Legal_IaAnalisis
-                        WHERE AnalisisId > @UltimoId AND (@ChatId = '' OR ChatId = @ChatId)
+                        WHERE UsuarioSolicita = @U AND AnalisisId > @UltimoId AND (@ChatId = '' OR ChatId = @ChatId)
                         ORDER BY AnalisisId DESC", con))
                     {
                         cmdP.Parameters.AddWithValue("@UltimoId", ultimoId);
                         cmdP.Parameters.AddWithValue("@ChatId", chatId);
+                        cmdP.Parameters.AddWithValue("@U", usuario);
                         using (var rp = cmdP.ExecuteReader())
                         {
                             if (rp.Read())
@@ -90,6 +133,8 @@ public class ThemisIaHandler : IHttpHandler, IReadOnlySessionState
                 if (op == "toggle_privacidad")
                 {
                     string tipo = (context.Request["tipo"] ?? "").Trim().ToUpperInvariant();
+                    if (tipo != "CONTRATO" && tipo != "EXPEDIENTE")
+                        throw new InvalidOperationException("Tipo de registro inválido.");
                     int id = ParseInt(context.Request["id"]);
                     bool hab = (context.Request["habilitada"] ?? "1") == "1" || string.Equals(context.Request["habilitada"], "true", StringComparison.OrdinalIgnoreCase);
                     if (id <= 0) throw new InvalidOperationException("Registro inválido.");
@@ -113,6 +158,10 @@ public class ThemisIaHandler : IHttpHandler, IReadOnlySessionState
                     int analisisId = ParseInt(context.Request["analisisId"]);
                     string obs = (context.Request["observacion"] ?? "").Trim();
                     if (analisisId <= 0) throw new InvalidOperationException("Análisis inválido.");
+                    var analisis = LeerResultadoPropio(con, js, analisisId, usuario);
+                    object requiereRevision;
+                    if (!analisis.TryGetValue("requiereRevision", out requiereRevision) || !object.Equals(requiereRevision, true))
+                        throw new InvalidOperationException("Este resultado no requiere aprobación.");
 
                     DateTime ahoraEc = DateTime.UtcNow.AddHours(-5);
                     using (var cmd = new SqlCommand(@"
@@ -121,7 +170,7 @@ public class ThemisIaHandler : IHttpHandler, IReadOnlySessionState
                             AprobadoPor = @U,
                             FechaAprobacion = @Fec,
                             ObservacionAbogada = @Obs
-                        WHERE AnalisisId = @Id", con))
+                        WHERE AnalisisId = @Id AND UsuarioSolicita = @U AND EstadoRevision = 'PENDIENTE_REVISION'", con))
                     {
                         cmd.Parameters.AddWithValue("@U", usuario);
                         cmd.Parameters.AddWithValue("@Fec", ahoraEc);
@@ -145,11 +194,12 @@ public class ThemisIaHandler : IHttpHandler, IReadOnlySessionState
                     using (var cmd = new SqlCommand(@"
                         UPDATE dbo.Legal_IaAnalisis
                         SET TituloContexto = @Tit
-                        WHERE ChatId = @Cid OR ('msg_' + CAST(AnalisisId AS NVARCHAR(20))) = @Cid", con))
+                        WHERE UsuarioSolicita = @U AND (ChatId = @Cid OR ('msg_' + CAST(AnalisisId AS NVARCHAR(20))) = @Cid)", con))
                     {
                         cmd.Parameters.AddWithValue("@Tit", nuevoTitulo);
                         cmd.Parameters.AddWithValue("@Cid", chatId);
-                        cmd.ExecuteNonQuery();
+                        cmd.Parameters.AddWithValue("@U", usuario);
+                        if (cmd.ExecuteNonQuery() == 0) throw new InvalidOperationException("No se encontró la consulta.");
                     }
                     RegistrarAuditoria(con, context, usuario, "IA_RENOMBRAR_CHAT", "Legal_IaAnalisis", 0, chatId + " -> " + nuevoTitulo);
                     context.Response.Write(js.Serialize(new { success = true, titulo = nuevoTitulo }));
@@ -163,10 +213,11 @@ public class ThemisIaHandler : IHttpHandler, IReadOnlySessionState
 
                     using (var cmd = new SqlCommand(@"
                         DELETE FROM dbo.Legal_IaAnalisis
-                        WHERE ChatId = @Cid OR ('msg_' + CAST(AnalisisId AS NVARCHAR(20))) = @Cid", con))
+                        WHERE UsuarioSolicita = @U AND (ChatId = @Cid OR ('msg_' + CAST(AnalisisId AS NVARCHAR(20))) = @Cid)", con))
                     {
                         cmd.Parameters.AddWithValue("@Cid", chatId);
-                        cmd.ExecuteNonQuery();
+                        cmd.Parameters.AddWithValue("@U", usuario);
+                        if (cmd.ExecuteNonQuery() == 0) throw new InvalidOperationException("No se encontró la consulta.");
                     }
                     RegistrarAuditoria(con, context, usuario, "IA_ELIMINAR_CHAT", "Legal_IaAnalisis", 0, chatId);
                     context.Response.Write(js.Serialize(new { success = true }));
@@ -175,11 +226,13 @@ public class ThemisIaHandler : IHttpHandler, IReadOnlySessionState
 
                 if (op == "crear_tarea")
                 {
-                    int expId = ParseInt(context.Request["expedienteId"]);
-                    string titulo = (context.Request["titulo"] ?? "").Trim();
-                    string resp = (context.Request["responsable"] ?? "Por asignar").Trim();
-                    string fechaTxt = (context.Request["fecha"] ?? "").Trim();
-                    string cita = (context.Request["cita"] ?? "").Trim();
+                    int expId;
+                    var obligacion = LeerObligacionPropia(con, js, context.Request, usuario, out expId);
+                    string titulo = Texto(obligacion, "obligacion");
+                    string resp = Texto(obligacion, "responsable");
+                    if (resp.Length == 0) resp = "Por asignar";
+                    string fechaTxt = Texto(obligacion, "fecha");
+                    string cita = Texto(obligacion, "cita");
                     if (string.IsNullOrWhiteSpace(titulo)) throw new InvalidOperationException("Título obligatorio.");
 
                     DateTime fLim;
@@ -219,13 +272,15 @@ public class ThemisIaHandler : IHttpHandler, IReadOnlySessionState
 
                 if (op == "crear_evento")
                 {
-                    int expId = ParseInt(context.Request["expedienteId"]);
-                    string titulo = (context.Request["titulo"] ?? "").Trim();
-                    string fechaTxt = (context.Request["fecha"] ?? "").Trim();
+                    int expId;
+                    var obligacion = LeerObligacionPropia(con, js, context.Request, usuario, out expId);
+                    string titulo = Texto(obligacion, "obligacion");
+                    string fechaTxt = Texto(obligacion, "fecha");
                     if (string.IsNullOrWhiteSpace(titulo)) throw new InvalidOperationException("Título obligatorio.");
 
                     DateTime fEv;
-                    if (!DateTime.TryParse(fechaTxt, out fEv)) fEv = DateTime.UtcNow.AddHours(-5).Date.AddDays(1);
+                    if (!FechaIsoValida(fechaTxt, out fEv) || fEv.Date < DateTime.UtcNow.AddHours(-5).Date)
+                        throw new InvalidOperationException("La obligación necesita una fecha exacta y vigente (AAAA-MM-DD) para agendarse.");
 
                     string codExp = "";
                     if (expId > 0)
@@ -269,19 +324,56 @@ public class ThemisIaHandler : IHttpHandler, IReadOnlySessionState
                     return;
                 }
 
+                if (op == "rechazar_accion")
+                {
+                    int analisisId = ParseInt(context.Request["analisisId"]);
+                    var resultado = LeerResultadoPropio(con, js, analisisId, usuario);
+                    if (!object.Equals(Campo(resultado, "accionValidada"), true))
+                        throw new InvalidOperationException("No existe una propuesta activa para rechazar.");
+                    string estEj = Texto(resultado, "estadoEjecucion");
+                    if (estEj == "EJECUTADA")
+                        throw new InvalidOperationException("La propuesta ya fue aplicada y no puede rechazarse.");
+                    if (estEj == "RECHAZADA")
+                        throw new InvalidOperationException("Esta propuesta ya fue rechazada.");
+
+                    MarcarEstadoPropuesta(con, js, analisisId, usuario, resultado, "RECHAZADA");
+                    RegistrarAuditoria(con, context, usuario, "IA_RECHAZAR_ACCION", "Legal_IaAnalisis", analisisId, "Propuesta rechazada");
+                    context.Response.Write(js.Serialize(new { success = true, mensaje = "Propuesta rechazada y registrada en auditoría." }));
+                    return;
+                }
+
                 if (op == "aplicar_accion")
                 {
-                    string tipo = (context.Request["tipo"] ?? "").Trim().ToUpperInvariant();
-                    string codigo = (context.Request["codigo"] ?? "").Trim();
-                    string titulo = (context.Request["titulo"] ?? "").Trim();
-                    string estado = (context.Request["estado"] ?? "").Trim();
-                    string responsable = (context.Request["responsable"] ?? "").Trim();
-                    string fechaTxt = (context.Request["fecha"] ?? "").Trim();
+                    int analisisIdAcc = ParseInt(context.Request["analisisId"]);
+                    var resultado = LeerResultadoPropio(con, js, analisisIdAcc, usuario);
+                    string estEj = Texto(resultado, "estadoEjecucion");
+                    if (estEj == "EJECUTADA")
+                        throw new InvalidOperationException("Esta propuesta ya fue aplicada anteriormente. No se permiten ejecuciones duplicadas.");
+                    if (estEj == "RECHAZADA")
+                        throw new InvalidOperationException("Esta propuesta fue rechazada. Solicita una nueva.");
+                    object fecPropObj;
+                    if (resultado.TryGetValue("fechaCreacionRegistro", out fecPropObj) && fecPropObj is DateTime)
+                    {
+                        if ((DateTime.UtcNow.AddHours(-5) - (DateTime)fecPropObj).TotalHours > 24)
+                            throw new InvalidOperationException("La propuesta ha expirado (vigencia máxima de 24 horas). Solicita una nueva.");
+                    }
+                    var propuesta = Campo(resultado, "accionPropuesta") as Dictionary<string, object>;
+                    if (!object.Equals(Campo(resultado, "accionValidada"), true) || !EsAccionValida(propuesta))
+                        throw new InvalidOperationException("La propuesta no está disponible. Solicita una nueva.");
+                    var camposPropuesta = Campo(propuesta, "campos") as Dictionary<string, object>;
+                    string tipo = Texto(propuesta, "tipo");
+                    string codigo = Texto(propuesta, "codigo").ToUpperInvariant();
+                    string titulo = Texto(camposPropuesta, "titulo");
+                    string estado = Texto(camposPropuesta, "estado");
+                    string responsable = Texto(camposPropuesta, "responsable");
+                    string fechaTxt = Texto(camposPropuesta, "fecha");
+                    if (codigo.StartsWith("EXP-", StringComparison.Ordinal))
+                        ValidarPrivacidad(con, AutoDetectarExpediente(con, codigo), 0);
                     DateTime fParsed = DateTime.MinValue;
                     bool hasFecha = false;
                     if (!string.IsNullOrWhiteSpace(fechaTxt))
                     {
-                        if (!DateTime.TryParse(fechaTxt, out fParsed) || fParsed.Year < 2020 || fParsed.Year > 2050)
+                        if (!FechaIsoValida(fechaTxt, out fParsed))
                             throw new InvalidOperationException("La fecha '" + fechaTxt + "' no es válida. Usa una fecha real en formato AAAA-MM-DD (año entre 2020 y 2050).");
                         if ((tipo == "CREAR_TAREA" || tipo == "CREAR_EVENTO") && fParsed.Date < DateTime.UtcNow.AddHours(-5).Date)
                             throw new InvalidOperationException("La fecha '" + fParsed.ToString("dd/MM/yyyy") + "' ya pasó. Indica una fecha igual o posterior a hoy.");
@@ -330,7 +422,7 @@ public class ThemisIaHandler : IHttpHandler, IReadOnlySessionState
                         }
                         NotionSyncService.SincronizarAsuntoAsync(expId, codigo.ToUpperInvariant(), newTit, newEst, newResp, newFec);
                         RegistrarAuditoria(con, context, usuario, "IA_ACTUALIZAR_ASUNTO", "LegalExpedientes", expId, codigo);
-                        context.Response.Write(js.Serialize(new { success = true, mensaje = "Expediente " + codigo + " actualizado." }));
+                        ResponderAccionAplicada(con, js, context, analisisIdAcc, usuario, resultado, "Expediente " + codigo + " actualizado.");
                         return;
                     }
 
@@ -346,7 +438,7 @@ public class ThemisIaHandler : IHttpHandler, IReadOnlySessionState
                         using (var cmdGet = new SqlCommand(@"
                             SELECT t.Titulo, ISNULL(t.Estado,'PENDIENTE'), ISNULL(t.Responsable,''), t.FechaLimite, ISNULL(e.CodigoIdentificador,'')
                             FROM dbo.LegalTareas t LEFT JOIN dbo.LegalExpedientes e ON e.ExpedienteId=t.ExpedienteId
-                            WHERE t.TareaId=@Id", con))
+                            WHERE t.TareaId=@Id AND ISNULL(e.IaHabilitada,1)=1", con))
                         {
                             cmdGet.Parameters.AddWithValue("@Id", tId);
                             using (var r = cmdGet.ExecuteReader())
@@ -380,7 +472,7 @@ public class ThemisIaHandler : IHttpHandler, IReadOnlySessionState
                         }
                         NotionSyncService.SincronizarTareaAsync(tId, codExp, newTit, newEst, newResp, newLim);
                         RegistrarAuditoria(con, context, usuario, "IA_ACTUALIZAR_TAREA", "LegalTareas", tId, newTit);
-                        context.Response.Write(js.Serialize(new { success = true, mensaje = "Tarea #" + tId + " actualizada." }));
+                        ResponderAccionAplicada(con, js, context, analisisIdAcc, usuario, resultado, "Tarea #" + tId + " actualizada.");
                         return;
                     }
 
@@ -395,7 +487,7 @@ public class ThemisIaHandler : IHttpHandler, IReadOnlySessionState
                         DateTime curFec = DateTime.Today;
                         using (var cmdGet = new SqlCommand(@"
                             SELECT Titulo, ISNULL(EstadoEvento,'PENDIENTE'), ISNULL(TipoActuacion,'REUNION'), ISNULL(CodigoExpediente,''), FechaEvento, ISNULL(HoraInicioTexto,''), ISNULL(EnlaceODireccion,'')
-                            FROM dbo.Legal_CalendarioEventos WHERE IdEvento=@Id", con))
+                            FROM dbo.Legal_CalendarioEventos ev WHERE IdEvento=@Id AND NOT EXISTS (SELECT 1 FROM dbo.LegalExpedientes e WHERE e.CodigoIdentificador=ev.CodigoExpediente AND e.IaHabilitada=0)", con))
                         {
                             cmdGet.Parameters.AddWithValue("@Id", evId);
                             using (var r = cmdGet.ExecuteReader())
@@ -428,7 +520,7 @@ public class ThemisIaHandler : IHttpHandler, IReadOnlySessionState
                         }
                         NotionSyncService.SincronizarEventoAsync(evId, curTipo, curCod, newTit, newEst, "", newFec, curHora, curEnl);
                         RegistrarAuditoria(con, context, usuario, "IA_ACTUALIZAR_EVENTO", "Legal_CalendarioEventos", evId, newTit);
-                        context.Response.Write(js.Serialize(new { success = true, mensaje = "Evento #" + evId + " actualizado." }));
+                        ResponderAccionAplicada(con, js, context, analisisIdAcc, usuario, resultado, "Evento #" + evId + " actualizado.");
                         return;
                     }
 
@@ -470,7 +562,7 @@ public class ThemisIaHandler : IHttpHandler, IReadOnlySessionState
                             cmdUpd.ExecuteNonQuery();
                         }
                         RegistrarAuditoria(con, context, usuario, "IA_ACTUALIZAR_CONTRATO", "LegalContratos", ctrId, codigo);
-                        context.Response.Write(js.Serialize(new { success = true, mensaje = "Contrato " + codigo + " actualizado." }));
+                        ResponderAccionAplicada(con, js, context, analisisIdAcc, usuario, resultado, "Contrato " + codigo + " actualizado.");
                         return;
                     }
 
@@ -503,7 +595,7 @@ public class ThemisIaHandler : IHttpHandler, IReadOnlySessionState
                         }
                         NotionSyncService.SincronizarTareaAsync(newId, codExp, titulo, "PENDIENTE", respFinal, hasFecha ? (DateTime?)fParsed.Date : null);
                         RegistrarAuditoria(con, context, usuario, "IA_CREAR_TAREA", "LegalTareas", newId, titulo);
-                        context.Response.Write(js.Serialize(new { success = true, mensaje = "Tarea #" + newId + " creada." }));
+                        ResponderAccionAplicada(con, js, context, analisisIdAcc, usuario, resultado, "Tarea #" + newId + " creada.");
                         return;
                     }
 
@@ -537,7 +629,7 @@ public class ThemisIaHandler : IHttpHandler, IReadOnlySessionState
                         }
                         NotionSyncService.SincronizarEventoAsync(evId, "REUNION", codigo, titulo, "PENDIENTE", "", fEv, hIniTxt, "");
                         RegistrarAuditoria(con, context, usuario, "IA_CREAR_EVENTO", "Legal_CalendarioEventos", evId, titulo);
-                        context.Response.Write(js.Serialize(new { success = true, mensaje = "Evento #" + evId + " creado para el " + fEv.ToString("dd/MM/yyyy") + " " + hIniTxt + "." }));
+                        ResponderAccionAplicada(con, js, context, analisisIdAcc, usuario, resultado, "Evento #" + evId + " creado para el " + fEv.ToString("dd/MM/yyyy") + " " + hIniTxt + ".");
                         return;
                     }
 
@@ -557,7 +649,7 @@ public class ThemisIaHandler : IHttpHandler, IReadOnlySessionState
                                 }
                             }
                             RegistrarAuditoria(con, context, usuario, "IA_SYNC_NOTION", "LegalExpedientes", 0, codUp);
-                            context.Response.Write(js.Serialize(new { success = true, mensaje = "Expediente " + codUp + " enviado a Notion." }));
+                            ResponderAccionAplicada(con, js, context, analisisIdAcc, usuario, resultado, "Expediente " + codUp + " enviado a Notion.");
                             return;
                         }
                         if (codUp.StartsWith("TR-"))
@@ -565,7 +657,7 @@ public class ThemisIaHandler : IHttpHandler, IReadOnlySessionState
                             int tId = 0;
                             var mT = System.Text.RegularExpressions.Regex.Match(codUp, @"\d+");
                             if (mT.Success) int.TryParse(mT.Value, out tId);
-                            using (var cmd = new SqlCommand("SELECT t.TareaId, ISNULL(e.CodigoIdentificador,''), t.Titulo, ISNULL(t.Estado,'PENDIENTE'), ISNULL(t.Responsable,''), t.FechaLimite FROM dbo.LegalTareas t LEFT JOIN dbo.LegalExpedientes e ON e.ExpedienteId=t.ExpedienteId WHERE t.TareaId=@Id", con))
+                            using (var cmd = new SqlCommand("SELECT t.TareaId, ISNULL(e.CodigoIdentificador,''), t.Titulo, ISNULL(t.Estado,'PENDIENTE'), ISNULL(t.Responsable,''), t.FechaLimite FROM dbo.LegalTareas t LEFT JOIN dbo.LegalExpedientes e ON e.ExpedienteId=t.ExpedienteId WHERE t.TareaId=@Id AND ISNULL(e.IaHabilitada,1)=1", con))
                             {
                                 cmd.Parameters.AddWithValue("@Id", tId);
                                 using (var r = cmd.ExecuteReader())
@@ -575,7 +667,7 @@ public class ThemisIaHandler : IHttpHandler, IReadOnlySessionState
                                 }
                             }
                             RegistrarAuditoria(con, context, usuario, "IA_SYNC_NOTION", "LegalTareas", tId, codUp);
-                            context.Response.Write(js.Serialize(new { success = true, mensaje = "Tarea " + codUp + " enviada a Notion." }));
+                            ResponderAccionAplicada(con, js, context, analisisIdAcc, usuario, resultado, "Tarea " + codUp + " enviada a Notion.");
                             return;
                         }
                         if (codUp.StartsWith("EV-"))
@@ -583,7 +675,7 @@ public class ThemisIaHandler : IHttpHandler, IReadOnlySessionState
                             int evId = 0;
                             var mE = System.Text.RegularExpressions.Regex.Match(codUp, @"\d+");
                             if (mE.Success) int.TryParse(mE.Value, out evId);
-                            using (var cmd = new SqlCommand("SELECT IdEvento, ISNULL(TipoActuacion,'REUNION'), ISNULL(CodigoExpediente,''), Titulo, ISNULL(EstadoEvento,'PENDIENTE'), FechaEvento, ISNULL(HoraInicioTexto,''), ISNULL(EnlaceODireccion,'') FROM dbo.Legal_CalendarioEventos WHERE IdEvento=@Id", con))
+                            using (var cmd = new SqlCommand("SELECT IdEvento, ISNULL(TipoActuacion,'REUNION'), ISNULL(CodigoExpediente,''), Titulo, ISNULL(EstadoEvento,'PENDIENTE'), FechaEvento, ISNULL(HoraInicioTexto,''), ISNULL(EnlaceODireccion,'') FROM dbo.Legal_CalendarioEventos ev WHERE IdEvento=@Id AND NOT EXISTS (SELECT 1 FROM dbo.LegalExpedientes e WHERE e.CodigoIdentificador=ev.CodigoExpediente AND e.IaHabilitada=0)", con))
                             {
                                 cmd.Parameters.AddWithValue("@Id", evId);
                                 using (var r = cmd.ExecuteReader())
@@ -593,7 +685,7 @@ public class ThemisIaHandler : IHttpHandler, IReadOnlySessionState
                                 }
                             }
                             RegistrarAuditoria(con, context, usuario, "IA_SYNC_NOTION", "Legal_CalendarioEventos", evId, codUp);
-                            context.Response.Write(js.Serialize(new { success = true, mensaje = "Evento " + codUp + " enviado a Notion." }));
+                            ResponderAccionAplicada(con, js, context, analisisIdAcc, usuario, resultado, "Evento " + codUp + " enviado a Notion.");
                             return;
                         }
                         throw new InvalidOperationException("Solo puedes sincronizar con Notion expedientes (EXP-), tareas (TR-) o eventos (EV-).");
@@ -612,39 +704,39 @@ public class ThemisIaHandler : IHttpHandler, IReadOnlySessionState
                     string modo = (context.Request["modo"] ?? "REVISAR_CONTRATO").Trim().ToUpperInvariant();
                     string instruccion = (context.Request["instruccion"] ?? "").Trim();
                     string textoManual = (context.Request["textoExtra"] ?? "").Trim();
+                    string chatId = (context.Request["chatId"] ?? "").Trim();
+                    if (chatId.Length > 32) throw new InvalidOperationException("Consulta inválida.");
+                    if (modo != "REVISAR_CONTRATO" && modo != "COMPARAR_VERSIONES" &&
+                        modo != "EXTRAER_FECHAS" && modo != "RESUMIR" && modo != "BORRADOR_BIBLIOTECA")
+                        throw new InvalidOperationException("Modo de consulta inválido.");
+                    bool numeroAislado = Regex.IsMatch(instruccion, @"^(?:\d[\d\s.,-]*|\d{3,}[a-zA-Z]{2,})$") &&
+                        textoManual.Length == 0 && context.Request.Files.Count == 0;
+                    if (numeroAislado) ctrId = expId = bibId = verId1 = verId2 = 0;
 
-                    if (ctrId == 0 && !string.IsNullOrWhiteSpace(instruccion))
-                        ctrId = AutoDetectarContrato(con, instruccion);
-                    if (expId == 0 && !string.IsNullOrWhiteSpace(instruccion))
-                        expId = AutoDetectarExpediente(con, instruccion);
+                    int contratoMencionado = AutoDetectarContrato(con, instruccion);
+                    int expedienteMencionado = AutoDetectarExpediente(con, instruccion);
+                    if ((ctrId > 0 && contratoMencionado > 0 && ctrId != contratoMencionado) ||
+                        (expId > 0 && expedienteMencionado > 0 && expId != expedienteMencionado))
+                        throw new InvalidOperationException("El código indicado y el registro seleccionado son diferentes.");
+                    if (ctrId == 0) ctrId = contratoMencionado;
+                    if (expId == 0) expId = expedienteMencionado;
 
-                    // Validar candados de privacidad
-                    if (expId > 0)
-                    {
-                        using (var cmdP = new SqlCommand("SELECT ISNULL(IaHabilitada,1) FROM dbo.LegalExpedientes WHERE ExpedienteId=@Id", con))
-                        {
-                            cmdP.Parameters.AddWithValue("@Id", expId);
-                            object v = cmdP.ExecuteScalar();
-                            if (v != null && v != DBNull.Value && !Convert.ToBoolean(v))
-                                throw new InvalidOperationException("El uso de IA está bloqueado por privacidad en este expediente.");
-                        }
-                    }
-                    if (ctrId > 0)
-                    {
-                        using (var cmdP = new SqlCommand("SELECT ISNULL(IaHabilitada,1) FROM dbo.LegalContratos WHERE ContratoId=@Id", con))
-                        {
-                            cmdP.Parameters.AddWithValue("@Id", ctrId);
-                            object v = cmdP.ExecuteScalar();
-                            if (v != null && v != DBNull.Value && !Convert.ToBoolean(v))
-                                throw new InvalidOperationException("El uso de IA está bloqueado por privacidad en este contrato.");
-                        }
-                    }
+                    bool comparar = modo == "COMPARAR_VERSIONES";
+                    if (comparar && (ctrId <= 0 || verId1 <= 0 || verId2 <= 0 || verId1 == verId2))
+                        throw new InvalidOperationException("Selecciona un contrato y dos versiones distintas para comparar.");
+                    if (comparar && (expId > 0 || bibId > 0 || textoManual.Length > 0 || context.Request.Files.Count > 0))
+                        throw new InvalidOperationException("La comparación usa solo las dos versiones seleccionadas. Retira el contexto adicional.");
+                    if (!comparar) verId2 = 0;
+                    ValidarPrivacidad(con, expId, ctrId);
+                    if (ctrId <= 0 && (verId1 > 0 || verId2 > 0))
+                        throw new InvalidOperationException("Selecciona el contrato de las versiones indicadas.");
 
                     string tituloContexto = "Consulta Themis IA";
                     var sbCtx = new StringBuilder();
-                    AgregarResumenGlobalLegal(con, sbCtx);
 
-                    if (!string.IsNullOrWhiteSpace(instruccion) && instruccion.ToLowerInvariant().Contains("notion"))
+                    bool pideNotion = Regex.IsMatch(instruccion, @"\bnotion\b", RegexOptions.IgnoreCase) &&
+                        Regex.IsMatch(instruccion, @"\b(sincroniz\w*|consulta\w*|muestra|revisa\w*|estado|columnas|qu[eé] hay)\b", RegexOptions.IgnoreCase);
+                    if (pideNotion && !comparar)
                     {
                         try
                         {
@@ -654,16 +746,27 @@ public class ThemisIaHandler : IHttpHandler, IReadOnlySessionState
                         catch { }
                     }
 
-                    if (expId > 0)
-                        AgregarContextoExpediente(con, expId, sbCtx, ref tituloContexto);
+                    bool ocultarPii = (context.Request["ocultarPii"] ?? "1") == "1" || string.Equals(context.Request["ocultarPii"], "true", StringComparison.OrdinalIgnoreCase);
+                    var historialParaCtx = LeerHistorialPropio(con, js, chatId, usuario, expId, ctrId, true, ocultarPii);
 
-                    if (ctrId > 0)
-                        AgregarContextoContrato(con, ctrId, verId1, verId2, sbCtx, ref tituloContexto);
+                    if (comparar)
+                        AgregarContextoContrato(con, ctrId, verId1, verId2, comparar, sbCtx, ref tituloContexto);
+                    else
+                    {
+                        if (expId > 0) AgregarContextoExpediente(con, expId, sbCtx, ref tituloContexto);
+                        if (ctrId > 0) AgregarContextoContrato(con, ctrId, verId1, verId2, false, sbCtx, ref tituloContexto);
+                        if (bibId > 0) AgregarContextoBiblioteca(con, bibId, sbCtx, ref tituloContexto);
+                        else if (modo == "BORRADOR_BIBLIOTECA" && Regex.IsMatch(instruccion, @"\b(biblioteca|normativa|criterios)\b", RegexOptions.IgnoreCase))
+                            AgregarTopBiblioteca(con, sbCtx);
 
-                    if (bibId > 0)
-                        AgregarContextoBiblioteca(con, bibId, sbCtx, ref tituloContexto);
-                    else if (modo == "BORRADOR_BIBLIOTECA")
-                        AgregarTopBiblioteca(con, sbCtx);
+                        if (!numeroAislado)
+                        {
+                            string ctxAutonomo = ThemisConsultasService.ConstruirContextoAutonomo(con, usuario, instruccion, historialParaCtx, ref tituloContexto);
+                            if (!string.IsNullOrEmpty(ctxAutonomo)) sbCtx.AppendLine(ctxAutonomo);
+                            if (Regex.IsMatch(instruccion, @"\b(notion|google|gmail|outlook|microsoft|365|teams|zoom|calendar|correo)\b", RegexOptions.IgnoreCase))
+                                sbCtx.AppendLine(ThemisConsultasService.ConstruirResumenIntegracionesUsuario(con, usuario));
+                        }
+                    }
 
                     var adjuntosBinarios = new List<LegalAiService.AdjuntoBinario>();
                     if (context.Request.Files != null && context.Request.Files.Count > 0)
@@ -706,37 +809,46 @@ public class ThemisIaHandler : IHttpHandler, IReadOnlySessionState
                         sbCtx.AppendLine(textoManual);
                     }
 
-                    string ctxFinal = sbCtx.ToString();
-                    string instFinal = instruccion;
-                    bool ocultarPii = (context.Request["ocultarPii"] ?? "1") == "1" || string.Equals(context.Request["ocultarPii"], "true", StringComparison.OrdinalIgnoreCase);
-                    if (ocultarPii)
-                    {
-                        ctxFinal = System.Text.RegularExpressions.Regex.Replace(ctxFinal, @"\b\d{10,13}\b", "[ID-PROTEGIDO]");
-                        ctxFinal = System.Text.RegularExpressions.Regex.Replace(ctxFinal, @"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", "[CORREO-PROTEGIDO]");
-                        instFinal = System.Text.RegularExpressions.Regex.Replace(instFinal, @"\b\d{10,13}\b", "[ID-PROTEGIDO]");
-                    }
+                    bool tieneDocumento = expId > 0 || ctrId > 0 || bibId > 0 ||
+                        adjuntosBinarios.Count > 0 || textoManual.Length > 0 ||
+                        (modo == "BORRADOR_BIBLIOTECA" && !pideNotion && sbCtx.Length > 0);
+                    bool pideRiesgos = Regex.IsMatch(instruccion, @"\b(riesgos?|incumplimientos?|inconsistencias?|cl[aá]usulas? faltantes?)\b", RegexOptions.IgnoreCase);
+                    bool consultaFechas = modo == "EXTRAER_FECHAS" ||
+                        Regex.IsMatch(instruccion, @"\b(vencimientos?|fechas?|plazos?)\b", RegexOptions.IgnoreCase);
+                    bool pideRevision = tieneDocumento && (comparar || pideRiesgos || (!consultaFechas && (instruccion.Length == 0 ||
+                        Regex.IsMatch(instruccion, @"\b(revis\w*|analiz\w*|compar\w*|borrador|redact\w*|prop[oó]n\w*)\b", RegexOptions.IgnoreCase))));
+                    bool pideAccion = !comparar && Regex.IsMatch(instruccion, @"\b(crea\w*|agend\w*|registr\w*|actualiz\w*|modific\w*|sincroniz\w*|agreg\w*)\b", RegexOptions.IgnoreCase) &&
+                        Regex.IsMatch(instruccion, @"\b(tareas?|eventos?|reuni[oó]n|calendario|asuntos?|expedientes?|contratos?|notion)\b", RegexOptions.IgnoreCase) &&
+                        !Regex.IsMatch(instruccion, @"\b(?:no\s+(?:quiero\s+que\s+)?|sin\s+)(?:cre[ae]\w*|agend\w*|registr\w*|actualiz\w*|modific\w*|sincroniz\w*|agreg\w*)\b", RegexOptions.IgnoreCase);
+                    string ctxFinal = ocultarPii ? OcultarDatos(sbCtx.ToString()) : sbCtx.ToString();
+                    string instFinal = ocultarPii ? OcultarDatos(instruccion) : instruccion;
+                    var historialChat = (!tieneDocumento && !pideNotion && !pideAccion)
+                        ? historialParaCtx
+                        : LeerHistorialPropio(con, js, chatId, usuario, expId, ctrId, false, ocultarPii);
 
-                    var historialChat = new List<Dictionary<string, string>>();
-                    string histJson = (context.Request["historialChat"] ?? "").Trim();
-                    if (!string.IsNullOrEmpty(histJson))
-                    {
-                        try
+                    string proveedorReq = (context.Request["proveedor"] ?? "openai").Trim().ToLowerInvariant();
+                    IThemisProveedorIa provIa = ThemisOrquestadorIa.ResolverProveedor(proveedorReq);
+                    bool usarWeb = !comparar && !pideAccion && ThemisPoliticaHerramientas.TieneRol(context.User, "RolWeb", false);
+                    string modoReal = tieneDocumento ? modo : "CHAT_CONVERSACIONAL";
+                    string jsonResp = numeroAislado
+                        ? js.Serialize(new { resumenEjecutivo = "¿Qué necesitas hacer con ese número? Para una consulta del sistema, selecciona el registro o indica su código completo." })
+                        : ThemisOrquestadorIa.EjecutarAsync(new SolicitudIaThemis
                         {
-                            var arr = js.Deserialize<List<Dictionary<string, string>>>(histJson);
-                            if (arr != null) historialChat = arr;
-                        }
-                        catch { }
-                    }
+                            ProveedorId = provIa.Id,
+                            Modo = modoReal,
+                            ContextoTexto = ctxFinal,
+                            InstruccionUsuario = instFinal,
+                            HistorialMensajes = historialChat,
+                            AdjuntosBinarios = adjuntosBinarios,
+                            UsarWeb = usarWeb,
+                            RevisionDocumental = pideRevision,
+                            PermitePropuesta = pideAccion
+                        }).GetAwaiter().GetResult();
+                    bool reutilizable = (expId > 0 || ctrId > 0) && bibId == 0 && context.Request.Files.Count == 0 &&
+                        textoManual.Length == 0 && !pideNotion && !pideAccion;
+                    jsonResp = NormalizarResultado(jsonResp, js, tieneDocumento, pideRevision,
+                        pideAccion ? instruccion : "", !pideNotion && !pideAccion, reutilizable);
 
-                    bool usarWeb = (context.Request["usarWeb"] ?? "0") == "1" || string.Equals(context.Request["usarWeb"], "true", StringComparison.OrdinalIgnoreCase);
-                    string modoReal = modo;
-                    if (ctrId == 0 && expId == 0 && bibId == 0 && adjuntosBinarios.Count == 0 && (context.Request.Files == null || context.Request.Files.Count == 0) && EsCharlaBreve(instFinal))
-                        modoReal = "CHAT_CONVERSACIONAL";
-
-                    string jsonResp = LegalAiService.ConsultarOpenAiJsonAsync(modoReal, ctxFinal, instFinal, historialChat, adjuntosBinarios, usarWeb).GetAwaiter().GetResult();
-                    jsonResp = ValidarYSanitizarAccionThemis(jsonResp, js);
-
-                    string chatId = (context.Request["chatId"] ?? "").Trim();
                     if (string.IsNullOrEmpty(chatId))
                         chatId = Guid.NewGuid().ToString("N").Substring(0, 12);
 
@@ -753,17 +865,17 @@ public class ThemisIaHandler : IHttpHandler, IReadOnlySessionState
                         cmdIns.Parameters.AddWithValue("@Exp", expId > 0 ? (object)expId : DBNull.Value);
                         cmdIns.Parameters.AddWithValue("@Ctr", ctrId > 0 ? (object)ctrId : DBNull.Value);
                         cmdIns.Parameters.AddWithValue("@Ver", verId1 > 0 ? (object)verId1 : DBNull.Value);
-                        cmdIns.Parameters.AddWithValue("@Modo", modo);
+                        cmdIns.Parameters.AddWithValue("@Modo", modoReal);
                         cmdIns.Parameters.AddWithValue("@Tit", tituloContexto);
                         cmdIns.Parameters.AddWithValue("@Prompt", string.IsNullOrEmpty(instruccion) ? (object)DBNull.Value : instruccion);
                         cmdIns.Parameters.AddWithValue("@Resp", jsonResp);
-                        cmdIns.Parameters.AddWithValue("@Mod", LegalAiService.ObtenerModeloConfigurado());
+                        cmdIns.Parameters.AddWithValue("@Mod", provIa.ModeloActivo);
                         cmdIns.Parameters.AddWithValue("@Usr", usuario);
                         cmdIns.Parameters.AddWithValue("@Fec", ahoraEc);
                         analisisId = Convert.ToInt32(cmdIns.ExecuteScalar());
                     }
 
-                    RegistrarAuditoria(con, context, usuario, "IA_ANALISIS_" + modo, "Legal_IaAnalisis", analisisId, tituloContexto);
+                    RegistrarAuditoria(con, context, usuario, "IA_ANALISIS_" + modoReal, "Legal_IaAnalisis", analisisId, tituloContexto);
 
                     object parsed = null;
                     try { parsed = js.DeserializeObject(jsonResp); } catch { }
@@ -772,8 +884,12 @@ public class ThemisIaHandler : IHttpHandler, IReadOnlySessionState
                         success = true,
                         chatId = chatId,
                         analisisId = analisisId,
+                        expedienteId = expId,
+                        contratoId = ctrId,
+                        modo = modoReal,
                         tituloContexto = tituloContexto,
-                        modelo = LegalAiService.ObtenerModeloConfigurado(),
+                        modelo = provIa.ModeloActivo,
+                        proveedor = provIa.Id,
                         estadoRevision = "PENDIENTE_REVISION",
                         fechaCreacion = ahoraEc.ToString("dd/MM/yyyy HH:mm"),
                         resultado = parsed ?? jsonResp
@@ -789,19 +905,51 @@ public class ThemisIaHandler : IHttpHandler, IReadOnlySessionState
             context.Response.StatusCode = 400;
             context.Response.Write(js.Serialize(new { success = false, error = ex.Message }));
         }
-        catch (Exception ex)
+        catch (UnauthorizedAccessException ex)
+        {
+            context.Response.StatusCode = 403;
+            context.Response.Write(js.Serialize(new { success = false, error = ex.Message }));
+        }
+        catch (Exception)
         {
             context.Response.StatusCode = 500;
-            context.Response.Write(js.Serialize(new { success = false, error = "Error en Themis IA: " + ex.Message }));
+            context.Response.Write(js.Serialize(new { success = false, error = "No se pudo completar la operación en Themis IA." }));
         }
     }
 
-    private static object ObtenerCatalogos(SqlConnection con)
+    private static bool ValidarConfirmacion(HttpContext context, string usuario)
+    {
+        string token = context.Request.Form["confirmacion"] ?? "";
+        if (token.Length == 0 || token.Length > 512) return false;
+        try
+        {
+            byte[] datos = MachineKey.Unprotect(HttpServerUtility.UrlTokenDecode(token), "Legal.Themis.Confirmacion");
+            return datos != null && string.Equals(Encoding.UTF8.GetString(datos),
+                context.Session.SessionID + "\n" + usuario, StringComparison.Ordinal);
+        }
+        catch (CryptographicException) { return false; }
+        catch (ArgumentException) { return false; }
+    }
+
+    private static object ObtenerCatalogos(SqlConnection con, string usuario, string seccion)
+    {
+        switch (seccion)
+        {
+            case "expedientes": return new { success = true, registros = ObtenerExpedientes(con) };
+            case "contratos": return new { success = true, registros = ObtenerContratos(con) };
+            case "biblioteca": return new { success = true, registros = ObtenerBiblioteca(con) };
+            case "historial": return new { success = true, registros = ObtenerHistorial(con, usuario) };
+            default: throw new InvalidOperationException("Catálogo desconocido.");
+        }
+    }
+
+    private static List<object> ObtenerExpedientes(SqlConnection con)
     {
         var expedientes = new List<object>();
+        string privacidad = TieneColumnaPrivacidad(con, "dbo.LegalExpedientes") ? "ISNULL(e.IaHabilitada,1)" : "CAST(0 AS bit)";
         using (var cmd = new SqlCommand(@"
             SELECT TOP 150 e.ExpedienteId, ISNULL(e.CodigoIdentificador,''), ISNULL(e.Titulo,''), ISNULL(e.Materia,''),
-                   ISNULL(p.Nombre,'Ecuador'), ISNULL(e.Estado,''), ISNULL(e.AbogadaResponsable,''), ISNULL(e.IaHabilitada,1)
+                   ISNULL(p.Nombre,'Ecuador'), ISNULL(e.Estado,''), ISNULL(e.AbogadaResponsable,''), " + privacidad + @"
             FROM dbo.LegalExpedientes e
             LEFT JOIN dbo.LegalPaises p ON p.PaisId = e.PaisId
             ORDER BY e.ExpedienteId DESC", con))
@@ -822,7 +970,11 @@ public class ThemisIaHandler : IHttpHandler, IReadOnlySessionState
                 });
             }
         }
+        return expedientes;
+    }
 
+    private static List<object> ObtenerContratos(SqlConnection con)
+    {
         var versionesPorCtr = new Dictionary<int, List<object>>();
         using (var cmdV = new SqlCommand(@"
             SELECT VersionId, ContratoId, ISNULL(NumeroVersion,''), ISNULL(NombreArchivo,''), FechaSubida
@@ -844,8 +996,9 @@ public class ThemisIaHandler : IHttpHandler, IReadOnlySessionState
         }
 
         var contratos = new List<object>();
+        string privacidad = TieneColumnaPrivacidad(con, "dbo.LegalContratos") ? "ISNULL(IaHabilitada,1)" : "CAST(0 AS bit)";
         using (var cmdC = new SqlCommand(@"
-            SELECT TOP 150 ContratoId, ISNULL(CodigoContrato,''), ISNULL(Titulo,''), ISNULL(EtapaActual,''), ISNULL(IaHabilitada,1)
+            SELECT TOP 150 ContratoId, ISNULL(CodigoContrato,''), ISNULL(Titulo,''), ISNULL(EtapaActual,''), " + privacidad + @"
             FROM dbo.LegalContratos ORDER BY ContratoId DESC", con))
         using (var rc = cmdC.ExecuteReader())
         {
@@ -863,7 +1016,11 @@ public class ThemisIaHandler : IHttpHandler, IReadOnlySessionState
                 });
             }
         }
+        return contratos;
+    }
 
+    private static List<object> ObtenerBiblioteca(SqlConnection con)
+    {
         var biblioteca = new List<object>();
         using (var cmdB = new SqlCommand(@"
             SELECT TOP 100 DocumentoId, ISNULL(Pais,''), ISNULL(Categoria,''), ISNULL(Titulo,''), ISNULL(FuenteDetalle,'')
@@ -882,15 +1039,21 @@ public class ThemisIaHandler : IHttpHandler, IReadOnlySessionState
                 });
             }
         }
+        return biblioteca;
+    }
 
+    private static List<object> ObtenerHistorial(SqlConnection con, string usuario)
+    {
         var historial = new List<object>();
         using (var cmdH = new SqlCommand(@"
             SELECT TOP 80 AnalisisId, ISNULL(ExpedienteId,0), ISNULL(ContratoId,0), ModoAnalisis, ISNULL(TituloContexto,''),
                    ISNULL(PromptUsuario,''), RespuestaJson, ISNULL(ModeloUsado,''), EstadoRevision, ISNULL(AprobadoPor,''),
                    FechaAprobacion, FechaCreacion, ISNULL(ChatId, 'msg_' + CAST(AnalisisId AS NVARCHAR(20)))
-            FROM dbo.Legal_IaAnalisis ORDER BY AnalisisId DESC", con))
-        using (var rh = cmdH.ExecuteReader())
+            FROM dbo.Legal_IaAnalisis WHERE UsuarioSolicita = @U ORDER BY AnalisisId DESC", con))
         {
+            cmdH.Parameters.AddWithValue("@U", usuario);
+            using (var rh = cmdH.ExecuteReader())
+            {
             var js = new JavaScriptSerializer { MaxJsonLength = int.MaxValue };
             while (rh.Read())
             {
@@ -913,68 +1076,22 @@ public class ThemisIaHandler : IHttpHandler, IReadOnlySessionState
                     chatId = rh.GetString(12)
                 });
             }
+            }
         }
-
-        return new
-        {
-            success = true,
-            apiKeyConfigurada = LegalAiService.TieneApiKeyConfigurada(),
-            modelo = LegalAiService.ObtenerModeloConfigurado(),
-            expedientes = expedientes,
-            contratos = contratos,
-            biblioteca = biblioteca,
-            historial = historial
-        };
-    }
-
-    private static bool EsCharlaBreve(string texto)
-    {
-        string low = (texto ?? "").Trim().ToLowerInvariant();
-        if (string.IsNullOrEmpty(low) || low.Length > 45) return false;
-        string[] palabras = { "hola", "buenos dias", "buenos días", "buenas tardes", "buenas noches", "ok", "gracias", "muchas gracias", "listo", "perfecto", "entendido", "genial", "vale", "chau", "adios", "adiós" };
-        foreach (string p in palabras)
-            if (low == p || low.StartsWith(p + ",") || low.StartsWith(p + " ") || low.EndsWith(" " + p)) return true;
-        return false;
+        return historial;
     }
 
     private static int AutoDetectarContrato(SqlConnection con, string texto)
     {
-        var mCod = System.Text.RegularExpressions.Regex.Match(texto, @"CTR-[A-Z0-9-]+", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-        if (mCod.Success)
+        string codigo = CodigoUnico(texto, "CTR");
+        if (codigo.Length > 0)
         {
             using (var cmd = new SqlCommand("SELECT TOP 1 ContratoId FROM dbo.LegalContratos WHERE UPPER(CodigoContrato)=@C", con))
             {
-                cmd.Parameters.AddWithValue("@C", mCod.Value.ToUpperInvariant());
+                cmd.Parameters.AddWithValue("@C", codigo);
                 object o = cmd.ExecuteScalar();
                 if (o != null && o != DBNull.Value) return Convert.ToInt32(o);
-            }
-        }
-        var mNum = System.Text.RegularExpressions.Regex.Match(texto, @"contrato\s*(?:n[uú]mero|nro|#)?\s*(\d+)", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-        if (mNum.Success)
-        {
-            int n;
-            if (int.TryParse(mNum.Groups[1].Value, out n) && n > 0)
-            {
-                using (var cmd = new SqlCommand("SELECT TOP 1 ContratoId FROM dbo.LegalContratos WHERE ContratoId=@Id OR CodigoContrato LIKE @Pat", con))
-                {
-                    cmd.Parameters.AddWithValue("@Id", n);
-                    cmd.Parameters.AddWithValue("@Pat", "%-" + n.ToString("000"));
-                    object o = cmd.ExecuteScalar();
-                    if (o != null && o != DBNull.Value) return Convert.ToInt32(o);
-                }
-            }
-        }
-        if (texto.ToLowerInvariant().Contains("contrato"))
-        {
-            using (var cmd = new SqlCommand("SELECT ContratoId, ISNULL(Titulo,'') FROM dbo.LegalContratos ORDER BY ContratoId DESC", con))
-            using (var r = cmd.ExecuteReader())
-            {
-                string low = texto.ToLowerInvariant();
-                while (r.Read())
-                {
-                    string tit = r.GetString(1).Trim().ToLowerInvariant();
-                    if (tit.Length >= 4 && low.Contains(tit)) return r.GetInt32(0);
-                }
+                throw new InvalidOperationException("No se encontró el contrato indicado.");
             }
         }
         return 0;
@@ -982,69 +1099,31 @@ public class ThemisIaHandler : IHttpHandler, IReadOnlySessionState
 
     private static int AutoDetectarExpediente(SqlConnection con, string texto)
     {
-        var mCod = System.Text.RegularExpressions.Regex.Match(texto, @"EXP-[A-Z0-9-]+", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-        if (mCod.Success)
+        string codigo = CodigoUnico(texto, "EXP");
+        if (codigo.Length > 0)
         {
             using (var cmd = new SqlCommand("SELECT TOP 1 ExpedienteId FROM dbo.LegalExpedientes WHERE UPPER(CodigoIdentificador)=@C", con))
             {
-                cmd.Parameters.AddWithValue("@C", mCod.Value.ToUpperInvariant());
+                cmd.Parameters.AddWithValue("@C", codigo);
                 object o = cmd.ExecuteScalar();
                 if (o != null && o != DBNull.Value) return Convert.ToInt32(o);
+                throw new InvalidOperationException("No se encontró el expediente indicado.");
             }
         }
         return 0;
     }
 
-    private static void AgregarResumenGlobalLegal(SqlConnection con, StringBuilder sb)
+    private static string CodigoUnico(string texto, string prefijo)
     {
-        DateTime ahoraEc = DateTime.UtcNow.AddHours(-5);
-        sb.AppendLine("=== RESUMEN EN VIVO DEL ÁREA LEGAL (HORA ECUADOR: " + ahoraEc.ToString("yyyy-MM-dd HH:mm") + ") ===");
-        using (var cmdC = new SqlCommand("SELECT TOP 20 ContratoId, ISNULL(CodigoContrato,''), ISNULL(Titulo,''), ISNULL(EtapaActual,''), FechaVencimiento, ISNULL(ValidacionFirma,''), ISNULL(IaHabilitada,1) FROM dbo.LegalContratos ORDER BY ContratoId DESC", con))
-        using (var rc = cmdC.ExecuteReader())
+        string codigo = "";
+        foreach (Match coincidencia in Regex.Matches(texto, @"\b" + prefijo + @"-[A-Z0-9]+(?:-[A-Z0-9]+)*\b", RegexOptions.IgnoreCase))
         {
-            sb.AppendLine("Contratos:");
-            while (rc.Read())
-            {
-                string venc = rc.IsDBNull(4) ? "Sin vencimiento" : rc.GetDateTime(4).ToString("yyyy-MM-dd");
-                string val = rc.GetString(5);
-                sb.AppendLine("- #" + rc.GetInt32(0) + " [" + rc.GetString(1) + "] " + rc.GetString(2) + " | Etapa: " + rc.GetString(3) + " | Vence: " + venc + (string.IsNullOrEmpty(val) ? "" : " | Firma/Aprob: " + val) + (rc.GetBoolean(6) ? "" : " | IA BLOQUEADA"));
-            }
+            string nuevo = coincidencia.Value.ToUpperInvariant();
+            if (codigo.Length > 0 && codigo != nuevo)
+                throw new InvalidOperationException("Indica un solo registro de cada tipo por consulta.");
+            codigo = nuevo;
         }
-        using (var cmdE = new SqlCommand("SELECT TOP 20 e.CodigoIdentificador, e.Titulo, ISNULL(e.Estado,''), ISNULL(p.Nombre,'Ecuador'), ISNULL(e.AbogadaResponsable,''), e.FechaCierre FROM dbo.LegalExpedientes e LEFT JOIN dbo.LegalPaises p ON p.PaisId=e.PaisId ORDER BY e.ExpedienteId DESC", con))
-        using (var re = cmdE.ExecuteReader())
-        {
-            sb.AppendLine("Expedientes:");
-            while (re.Read())
-                sb.AppendLine("- [" + re.GetString(0) + "] " + re.GetString(1) + " | " + re.GetString(3) + " | Estado: " + re.GetString(2) + " | Resp: " + re.GetString(4) + (re.IsDBNull(5) ? "" : " | Cierre: " + re.GetDateTime(5).ToString("yyyy-MM-dd")));
-        }
-        using (var cmdT = new SqlCommand("SELECT TOP 15 TareaId, Titulo, ISNULL(Estado,''), ISNULL(Responsable,''), FechaLimite FROM dbo.LegalTareas WHERE Estado <> 'COMPLETADA' ORDER BY TareaId DESC", con))
-        using (var rt = cmdT.ExecuteReader())
-        {
-            sb.AppendLine("Tareas abiertas:");
-            while (rt.Read())
-                sb.AppendLine("- [TR-" + rt.GetInt32(0) + "] " + rt.GetString(1) + " (" + rt.GetString(2) + ", Resp: " + rt.GetString(3) + (rt.IsDBNull(4) ? "" : ", Vence: " + rt.GetDateTime(4).ToString("yyyy-MM-dd")) + ")");
-        }
-        using (var cmdEv = new SqlCommand("SELECT TOP 10 IdEvento, Titulo, ISNULL(TipoActuacion,''), FechaEvento, ISNULL(HoraInicioTexto,'') FROM dbo.Legal_CalendarioEventos WHERE EstadoEvento='PENDIENTE' ORDER BY FechaEvento ASC", con))
-        using (var rev = cmdEv.ExecuteReader())
-        {
-            sb.AppendLine("Próximos eventos:");
-            while (rev.Read())
-                sb.AppendLine("- [EV-" + rev.GetInt32(0) + "] " + rev.GetString(1) + " (" + rev.GetString(2) + " · " + rev.GetDateTime(3).ToString("yyyy-MM-dd") + " " + rev.GetString(4) + ")");
-        }
-        using (var cmdR = new SqlCommand("SELECT TOP 20 Nombre, ISNULL(Cargo,'') FROM dbo.LegalResponsables WHERE ISNULL(Activo,1)=1 ORDER BY Nombre", con))
-        using (var rr = cmdR.ExecuteReader())
-        {
-            var lstR = new List<string>();
-            while (rr.Read()) lstR.Add(rr.GetString(0) + (string.IsNullOrEmpty(rr.GetString(1)) ? "" : " (" + rr.GetString(1) + ")"));
-            if (lstR.Count > 0) sb.AppendLine("Abogadas/Responsables disponibles: " + string.Join(", ", lstR));
-        }
-        using (var cmdCl = new SqlCommand("SELECT TOP 20 NombreRazonSocial, ISNULL(TipoCliente,'') FROM dbo.LegalClientes WHERE ISNULL(Activo,1)=1 ORDER BY ClienteId DESC", con))
-        using (var rcl = cmdCl.ExecuteReader())
-        {
-            var lstC = new List<string>();
-            while (rcl.Read()) lstC.Add(rcl.GetString(0));
-            if (lstC.Count > 0) sb.AppendLine("Clientes activos (solo nombres, sin datos personales): " + string.Join(", ", lstC));
-        }
+        return codigo;
     }
 
     private static void AgregarContextoExpediente(SqlConnection con, int expId, StringBuilder sb, ref string tituloCtx)
@@ -1104,7 +1183,7 @@ public class ThemisIaHandler : IHttpHandler, IReadOnlySessionState
         }
     }
 
-    private static void AgregarContextoContrato(SqlConnection con, int ctrId, int verId1, int verId2, StringBuilder sb, ref string tituloCtx)
+    private static void AgregarContextoContrato(SqlConnection con, int ctrId, int verId1, int verId2, bool comparar, StringBuilder sb, ref string tituloCtx)
     {
         using (var cmd = new SqlCommand("SELECT ISNULL(CodigoContrato,''), ISNULL(Titulo,''), ISNULL(EtapaActual,'') FROM dbo.LegalContratos WHERE ContratoId=@Id", con))
         {
@@ -1130,15 +1209,16 @@ public class ThemisIaHandler : IHttpHandler, IReadOnlySessionState
             }
         }
 
-        if (verId1 > 0) AgregarTextoVersion(con, verId1, "VERSIÓN PRINCIPAL / ACTUAL", sb);
-        if (verId2 > 0 && verId2 != verId1) AgregarTextoVersion(con, verId2, "VERSIÓN ANTERIOR / COMPARADA", sb);
+        if (verId1 > 0) AgregarTextoVersion(con, ctrId, verId1, "PRIMERA VERSIÓN SELECCIONADA", comparar, sb);
+        if (verId2 > 0) AgregarTextoVersion(con, ctrId, verId2, "SEGUNDA VERSIÓN SELECCIONADA", comparar, sb);
     }
 
-    private static void AgregarTextoVersion(SqlConnection con, int verId, string etiqueta, StringBuilder sb)
+    private static void AgregarTextoVersion(SqlConnection con, int ctrId, int verId, string etiqueta, bool exigirTexto, StringBuilder sb)
     {
-        using (var cmd = new SqlCommand("SELECT NumeroVersion, NombreArchivo, ISNULL(TextoComparar,''), Contenido FROM dbo.LegalContratoVersiones WHERE VersionId=@V", con))
+        using (var cmd = new SqlCommand("SELECT NumeroVersion, NombreArchivo, ISNULL(TextoComparar,''), Contenido FROM dbo.LegalContratoVersiones WHERE VersionId=@V AND ContratoId=@C", con))
         {
             cmd.Parameters.AddWithValue("@V", verId);
+            cmd.Parameters.AddWithValue("@C", ctrId);
             using (var r = cmd.ExecuteReader())
             {
                 if (r.Read())
@@ -1148,10 +1228,16 @@ public class ThemisIaHandler : IHttpHandler, IReadOnlySessionState
                     string txt = r.GetString(2);
                     if (string.IsNullOrWhiteSpace(txt) && !r.IsDBNull(3))
                         txt = LegalAiService.ExtraerTextoArchivo((byte[])r[3], nom);
+                    if (exigirTexto && string.IsNullOrWhiteSpace(txt))
+                        throw new InvalidOperationException("La versión " + num + " no tiene texto extraíble para comparar. Selecciona otra versión.");
 
                     sb.AppendLine("=== " + etiqueta + " (" + num + " · " + nom + ") ===");
+                    // Reserva espacio para ambas versiones dentro del límite de contexto del servicio.
+                    if (exigirTexto && txt.Length > 19000)
+                        txt = txt.Substring(0, 19000) + "\n[Texto de la versión recortado]";
                     sb.AppendLine(string.IsNullOrWhiteSpace(txt) ? "(Sin texto extraíble en esta versión)" : txt);
                 }
+                else throw new InvalidOperationException("La versión indicada no pertenece al contrato seleccionado.");
             }
         }
     }
@@ -1215,41 +1301,258 @@ public class ThemisIaHandler : IHttpHandler, IReadOnlySessionState
         return int.TryParse((s ?? "").Trim(), out n) ? n : 0;
     }
 
-    private static string ValidarYSanitizarAccionThemis(string jsonResp, JavaScriptSerializer js)
+    private static void ValidarPrivacidad(SqlConnection con, int expId, int ctrId)
     {
-        if (string.IsNullOrWhiteSpace(jsonResp)) return jsonResp;
-        try
+        if (expId > 0)
         {
-            var root = js.Deserialize<Dictionary<string, object>>(jsonResp);
-            if (root == null || !root.ContainsKey("accionPropuesta") || root["accionPropuesta"] == null)
-                return jsonResp;
+            if (!TieneColumnaPrivacidad(con, "dbo.LegalExpedientes"))
+                throw new InvalidOperationException("El sistema no puede verificar el permiso de IA del expediente.");
+            ValidarRegistroIa(con, "SELECT ISNULL(IaHabilitada,1) FROM dbo.LegalExpedientes WHERE ExpedienteId=@Id", expId, "expediente");
+        }
+        if (ctrId > 0)
+        {
+            if (!TieneColumnaPrivacidad(con, "dbo.LegalContratos"))
+                throw new InvalidOperationException("El sistema no puede verificar el permiso de IA del contrato.");
+            ValidarRegistroIa(con, "SELECT ISNULL(IaHabilitada,1) FROM dbo.LegalContratos WHERE ContratoId=@Id", ctrId, "contrato");
+        }
+    }
 
-            var acc = root["accionPropuesta"] as Dictionary<string, object>;
-            if (acc == null) return jsonResp;
-            string tipo = acc.ContainsKey("tipo") ? Convert.ToString(acc["tipo"] ?? "").Trim().ToUpperInvariant() : "";
-            var campos = acc.ContainsKey("campos") ? acc["campos"] as Dictionary<string, object> : null;
-            string fechaTxt = (campos != null && campos.ContainsKey("fecha") && campos["fecha"] != null)
-                ? Convert.ToString(campos["fecha"]).Trim() : "";
+    private static bool TieneColumnaPrivacidad(SqlConnection con, string tabla)
+    {
+        using (var cmd = new SqlCommand("SELECT COL_LENGTH(@Tabla, 'IaHabilitada')", con))
+        {
+            cmd.Parameters.AddWithValue("@Tabla", tabla);
+            object valor = cmd.ExecuteScalar();
+            return valor != null && valor != DBNull.Value;
+        }
+    }
 
-            if (!string.IsNullOrEmpty(fechaTxt))
+    private static void ValidarRegistroIa(SqlConnection con, string sql, int id, string tipo)
+    {
+        using (var cmd = new SqlCommand(sql, con))
+        {
+            cmd.Parameters.AddWithValue("@Id", id);
+            object valor = cmd.ExecuteScalar();
+            if (valor == null || valor == DBNull.Value || !Convert.ToBoolean(valor))
+                throw new InvalidOperationException("El " + tipo + " no está disponible para Themis IA.");
+        }
+    }
+
+    private static string OcultarDatos(string texto)
+    {
+        string ids = Regex.Replace(texto, @"\b\d{10,13}\b", "[ID-PROTEGIDO]");
+        return Regex.Replace(ids, @"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", "[CORREO-PROTEGIDO]");
+    }
+
+    private static object Campo(Dictionary<string, object> valor, string clave)
+    {
+        object resultado;
+        return valor != null && valor.TryGetValue(clave, out resultado) ? resultado : null;
+    }
+
+    private static string Texto(Dictionary<string, object> valor, string clave)
+    {
+        return (Campo(valor, clave) as string ?? "").Trim();
+    }
+
+    private static Dictionary<string, object> LeerResultadoPropio(SqlConnection con, JavaScriptSerializer js, int id, string usuario)
+    {
+        using (var cmd = new SqlCommand(@"
+            SELECT RespuestaJson, ISNULL(ExpedienteId,0), ISNULL(ContratoId,0), FechaCreacion
+            FROM dbo.Legal_IaAnalisis WHERE AnalisisId = @Id AND UsuarioSolicita = @U", con))
+        {
+            cmd.Parameters.AddWithValue("@Id", id);
+            cmd.Parameters.AddWithValue("@U", usuario);
+            Dictionary<string, object> resultado;
+            int expediente, contrato;
+            DateTime fechaCreacion;
+            using (var r = cmd.ExecuteReader())
             {
-                DateTime f;
-                DateTime hoy = DateTime.UtcNow.AddHours(-5).Date;
-                bool valida = DateTime.TryParse(fechaTxt, out f) && f.Year >= 2020 && f.Year <= 2050;
-                bool pasada = valida && (tipo == "CREAR_TAREA" || tipo == "CREAR_EVENTO") && f.Date < hoy;
-                if (!valida || pasada)
+                if (!r.Read()) throw new InvalidOperationException("No se encontró el resultado.");
+                resultado = js.Deserialize<Dictionary<string, object>>(r.GetString(0));
+                expediente = r.GetInt32(1);
+                contrato = r.GetInt32(2);
+                fechaCreacion = r.IsDBNull(3) ? DateTime.UtcNow.AddHours(-5) : r.GetDateTime(3);
+            }
+            ValidarPrivacidad(con, expediente, contrato);
+            if (resultado == null) throw new InvalidOperationException("Resultado inválido.");
+            resultado["expedienteConfirmado"] = expediente;
+            resultado["fechaCreacionRegistro"] = fechaCreacion;
+            return resultado;
+        }
+    }
+
+    private static List<Dictionary<string, string>> LeerHistorialPropio(
+        SqlConnection con, JavaScriptSerializer js, string chatId, string usuario, int expId, int ctrId, bool general, bool ocultarPii)
+    {
+        var historial = new List<Dictionary<string, string>>();
+        if (chatId.Length == 0) return historial;
+        using (var cmd = new SqlCommand(@"
+            SELECT TOP 4 ISNULL(PromptUsuario,''), RespuestaJson, ISNULL(ExpedienteId,0), ISNULL(ContratoId,0)
+            FROM dbo.Legal_IaAnalisis
+            WHERE UsuarioSolicita=@U AND (ChatId=@C OR (ChatId IS NULL AND 'msg_' + CAST(AnalisisId AS NVARCHAR(20))=@C))
+            ORDER BY AnalisisId DESC", con))
+        {
+            cmd.Parameters.AddWithValue("@U", usuario);
+            cmd.Parameters.AddWithValue("@C", chatId);
+            using (var r = cmd.ExecuteReader())
+            {
+                if (!r.HasRows) throw new InvalidOperationException("No se encontró la consulta.");
+                while (r.Read())
                 {
-                    root["accionPropuesta"] = null;
-                    string motivo = !valida
-                        ? ("La fecha indicada (`" + fechaTxt + "`) no es válida (el año debe tener 4 dígitos reales, por ejemplo `" + hoy.ToString("yyyy-MM-dd") + "`).")
-                        : ("La fecha indicada (`" + f.ToString("dd/MM/yyyy") + "`) ya pasó; para crear la tarea o reunión necesito una fecha igual o posterior a hoy (`" + hoy.ToString("yyyy-MM-dd") + "`).");
-                    root["resumenEjecutivo"] = motivo + "\n\nPor favor indícame la fecha correcta para continuar.";
-                    return js.Serialize(root);
+                    if (r.GetInt32(2) != expId || r.GetInt32(3) != ctrId) continue;
+                    Dictionary<string, object> resultado;
+                    try { resultado = js.Deserialize<Dictionary<string, object>>(r.GetString(1)); }
+                    catch (ArgumentException) { continue; }
+                    if (general ? !object.Equals(Campo(resultado, "consultaGeneral"), true) :
+                        !object.Equals(Campo(resultado, "contextoReutilizable"), true)) continue;
+                    string resumen = Texto(resultado, "resumenEjecutivo");
+                    string prompt = r.GetString(0);
+                    if (resumen.Length > 0)
+                        historial.Add(new Dictionary<string, string> { ["role"] = "assistant", ["content"] = ocultarPii ? OcultarDatos(resumen) : resumen });
+                    if (prompt.Length > 0)
+                        historial.Add(new Dictionary<string, string> { ["role"] = "user", ["content"] = ocultarPii ? OcultarDatos(prompt) : prompt });
                 }
             }
         }
-        catch { }
-        return jsonResp;
+        historial.Reverse();
+        return historial;
+    }
+
+    private static bool FechaIsoValida(string texto, out DateTime fecha)
+    {
+        return DateTime.TryParseExact(texto, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out fecha) &&
+            fecha.Year >= 2020 && fecha.Year <= 2050;
+    }
+
+    private static Dictionary<string, object> LeerObligacionPropia(SqlConnection con, JavaScriptSerializer js, HttpRequest request, string usuario, out int expId)
+    {
+        var resultado = LeerResultadoPropio(con, js, ParseInt(request["analisisId"]), usuario);
+        int indice;
+        var obligaciones = Campo(resultado, "fechasYObligaciones") as System.Collections.IList;
+        if (!object.Equals(Campo(resultado, "permiteObligaciones"), true) || obligaciones == null ||
+            !int.TryParse(request["indice"], out indice) || indice < 0 || indice >= obligaciones.Count)
+            throw new InvalidOperationException("La obligación no está disponible.");
+        var obligacion = obligaciones[indice] as Dictionary<string, object>;
+        if (obligacion == null || Texto(obligacion, "cita").Length == 0)
+            throw new InvalidOperationException("La obligación requiere una fuente.");
+        expId = (int)resultado["expedienteConfirmado"];
+        return obligacion;
+    }
+
+    private static bool EsAccionValida(Dictionary<string, object> accion)
+    {
+        string tipo = Texto(accion, "tipo");
+        string codigo = Texto(accion, "codigo").ToUpperInvariant();
+        var campos = Campo(accion, "campos") as Dictionary<string, object>;
+        bool crea = tipo == "CREAR_TAREA" || tipo == "CREAR_EVENTO";
+        string fecha = Texto(campos, "fecha");
+        DateTime valor;
+        if (fecha.Length > 0 && (!FechaIsoValida(fecha, out valor) || (crea && valor.Date < DateTime.UtcNow.AddHours(-5).Date)))
+            return false;
+        bool expediente = Regex.IsMatch(codigo, @"^EXP-[A-Z0-9]+(?:-[A-Z0-9]+)*$");
+        bool contrato = Regex.IsMatch(codigo, @"^CTR-[A-Z0-9]+(?:-[A-Z0-9]+)*$");
+        bool tarea = Regex.IsMatch(codigo, @"^TR-[1-9]\d*$");
+        bool evento = Regex.IsMatch(codigo, @"^EV-[1-9]\d*$");
+        if (crea) return Texto(campos, "titulo").Length > 0 && (codigo.Length == 0 || expediente);
+        switch (tipo)
+        {
+            case "ACTUALIZAR_ASUNTO": return expediente;
+            case "ACTUALIZAR_CONTRATO": return contrato;
+            case "ACTUALIZAR_TAREA": return tarea;
+            case "ACTUALIZAR_EVENTO": return evento;
+            case "SINCRONIZAR_NOTION": return expediente || tarea || evento;
+            default: return false;
+        }
+    }
+
+    private static void MarcarEstadoPropuesta(
+        SqlConnection con, JavaScriptSerializer js, int analisisId, string usuario,
+        Dictionary<string, object> resultado, string nuevoEstado)
+    {
+        resultado["estadoEjecucion"] = nuevoEstado;
+        resultado["fechaEstadoEjecucion"] = DateTime.UtcNow.AddHours(-5).ToString("dd/MM/yyyy HH:mm");
+        resultado["usuarioEstadoEjecucion"] = usuario;
+        string jsonActualizado = js.Serialize(resultado);
+
+        using (var cmd = new SqlCommand(@"
+            UPDATE dbo.Legal_IaAnalisis
+            SET RespuestaJson = @Json,
+                EstadoRevision = CASE WHEN @Est = 'EJECUTADA' THEN 'APROBADO_ABOGADA' ELSE EstadoRevision END,
+                AprobadoPor = CASE WHEN @Est = 'EJECUTADA' THEN @U ELSE AprobadoPor END,
+                FechaAprobacion = CASE WHEN @Est = 'EJECUTADA' THEN @Fec ELSE FechaAprobacion END
+            WHERE AnalisisId = @Id AND UsuarioSolicita = @U", con))
+        {
+            cmd.Parameters.AddWithValue("@Json", jsonActualizado);
+            cmd.Parameters.AddWithValue("@Est", nuevoEstado);
+            cmd.Parameters.AddWithValue("@U", usuario);
+            cmd.Parameters.AddWithValue("@Fec", DateTime.UtcNow.AddHours(-5));
+            cmd.Parameters.AddWithValue("@Id", analisisId);
+            cmd.ExecuteNonQuery();
+        }
+    }
+
+    private static void ResponderAccionAplicada(
+        SqlConnection con, JavaScriptSerializer js, HttpContext context, int analisisId, string usuario,
+        Dictionary<string, object> resultado, string mensaje)
+    {
+        MarcarEstadoPropuesta(con, js, analisisId, usuario, resultado, "EJECUTADA");
+        context.Response.Write(js.Serialize(new { success = true, mensaje = mensaje }));
+    }
+
+    private static string NormalizarResultado(string json, JavaScriptSerializer js, bool documento, bool revision, string instruccionAccion, bool sinOperacion, bool contextoReutilizable)
+    {
+        var resultado = js.Deserialize<Dictionary<string, object>>(json) ?? new Dictionary<string, object>();
+        if (!revision)
+        {
+            foreach (var campo in new[] { "riesgos", "clausulasAusentesOInconsistentes", "diferenciasVersiones" })
+                resultado[campo] = new object[0];
+            if (!documento) resultado["borradorSugerido"] = "";
+        }
+        if (!documento) resultado["fechasYObligaciones"] = new object[0];
+        var propuesta = Campo(resultado, "accionPropuesta") as Dictionary<string, object>;
+        string tipo = Texto(propuesta, "tipo");
+        string verbo = tipo.StartsWith("CREAR_", StringComparison.Ordinal) ? @"crea|agend|registr|agreg" :
+            tipo.StartsWith("ACTUALIZAR_", StringComparison.Ordinal) ? @"actualiz|modific" : @"sincroniz";
+        string objeto = tipo.EndsWith("_TAREA", StringComparison.Ordinal) ? @"tareas?" :
+            tipo.EndsWith("_EVENTO", StringComparison.Ordinal) ? @"eventos?|reuni[oó]n|calendario" :
+            tipo == "ACTUALIZAR_CONTRATO" ? @"contratos?" : tipo == "ACTUALIZAR_ASUNTO" ? @"asuntos?|expedientes?" : @"notion";
+        string codigo = Texto(propuesta, "codigo");
+        bool valida = EsAccionValida(propuesta) &&
+            (codigo.Length == 0 || Regex.IsMatch(instruccionAccion, @"(?<![\w-])" + Regex.Escape(codigo) + @"(?![\w-])", RegexOptions.IgnoreCase)) &&
+            Regex.IsMatch(instruccionAccion, @"\b(?:" + verbo + @")\w*\b", RegexOptions.IgnoreCase) &&
+            Regex.IsMatch(instruccionAccion, @"\b(?:" + objeto + @")\b", RegexOptions.IgnoreCase);
+        if (!valida) resultado["accionPropuesta"] = null;
+        else if (propuesta != null)
+        {
+            if (Texto(propuesta, "registroAfectado").Length == 0)
+                propuesta["registroAfectado"] = string.IsNullOrEmpty(codigo) ? tipo : codigo;
+            if (Texto(propuesta, "cambioPropuesto").Length == 0)
+                propuesta["cambioPropuesto"] = Texto(propuesta, "resumen");
+            if (Texto(propuesta, "destino").Length == 0)
+                propuesta["destino"] = tipo == "SINCRONIZAR_NOTION" ? "Notion + Auditoría Legal" : "Módulo Legal (+ Notion si aplica)";
+            if (Texto(propuesta, "estadoActual").Length == 0)
+                propuesta["estadoActual"] = tipo.StartsWith("CREAR_", StringComparison.Ordinal) ? "Nuevo registro" : "Registro existente";
+            resultado["estadoEjecucion"] = "PENDIENTE";
+        }
+        if (instruccionAccion.Length > 0 && propuesta != null && !valida)
+            resultado["resumenEjecutivo"] = "La propuesta no reúne los datos necesarios. Indica el registro con su código completo y confirma los campos y fechas (AAAA-MM-DD) antes de continuar.";
+        resultado["accionValidada"] = valida;
+        resultado["permiteObligaciones"] = documento && sinOperacion;
+        bool esRevision = revision && sinOperacion;
+        resultado["esRevisionDocumental"] = esRevision;
+        resultado["requiereRevision"] = esRevision && (Texto(resultado, "borradorSugerido").Length > 0 ||
+            ArrayConContenido(resultado, "riesgos") || ArrayConContenido(resultado, "clausulasAusentesOInconsistentes") ||
+            ArrayConContenido(resultado, "diferenciasVersiones") || ArrayConContenido(resultado, "fuentesCitadas"));
+        resultado["consultaGeneral"] = !documento && sinOperacion;
+        resultado["contextoReutilizable"] = contextoReutilizable;
+        return js.Serialize(resultado);
+    }
+
+    private static bool ArrayConContenido(Dictionary<string, object> resultado, string clave)
+    {
+        var valores = Campo(resultado, clave) as System.Collections.IList;
+        return valores != null && valores.Count > 0;
     }
 
     public bool IsReusable { get { return false; } }

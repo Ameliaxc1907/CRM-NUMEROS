@@ -651,6 +651,14 @@ public class CorreoExpediente : IHttpHandler, IRequiresSessionState
                         }
                         else
                         {
+                            bool esPersonalDev = remCorreo.EndsWith("@gmail.com", StringComparison.OrdinalIgnoreCase)
+                                || remCorreo.EndsWith("@hotmail.com", StringComparison.OrdinalIgnoreCase)
+                                || remCorreo.EndsWith("@outlook.com", StringComparison.OrdinalIgnoreCase)
+                                || remCorreo.EndsWith("@yahoo.com", StringComparison.OrdinalIgnoreCase);
+                            bool esDev = context.Request.IsLocal || context.IsDebuggingEnabled;
+                            if (esPersonalDev && !esDev)
+                                throw new InvalidOperationException("El correo personal configurado solo puede utilizarse en DEV. Conecta tu cuenta en «Mis conexiones».");
+
                             using (var smtp = new SmtpClient(host, puerto))
                             {
                                 smtp.EnableSsl = usarSsl;
