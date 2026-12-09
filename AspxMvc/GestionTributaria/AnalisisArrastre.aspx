@@ -1407,6 +1407,8 @@
                             <asp:FileUpload ID="fuCargaMensualBridge" runat="server" AllowMultiple="true" style="display:none;" />
                             <asp:HiddenField ID="hdnMapaCargaMensual" runat="server" />
                             <asp:Button ID="btnProcesarCargaMensual" runat="server" Text="Procesar" style="display:none;" OnClick="btnProcesarCargaMensual_Click" CausesValidation="false" />
+                            <asp:HiddenField ID="hdnPeriodoVaciarCola" runat="server" />
+                            <asp:Button ID="btnVaciarColaMensual" runat="server" Text="Vaciar" style="display:none;" OnClick="btnVaciarColaMensual_Click" CausesValidation="false" />
                             <asp:Timer ID="tmrConsultaSriIva" runat="server" Interval="5000" Enabled="false" OnTick="tmrConsultaSriIva_Tick" />
 
                             <!-- Zona 1: Consulta Automática al SRI -->
@@ -1695,6 +1697,7 @@
                             <asp:PostBackTrigger ControlID="btnCargarXml" />
                             <asp:PostBackTrigger ControlID="btnCargarPdf" />
                             <asp:PostBackTrigger ControlID="btnProcesarCargaMensual" />
+                            <asp:PostBackTrigger ControlID="btnVaciarColaMensual" />
                         </Triggers>
                     </asp:UpdatePanel>
                 </div>
@@ -3024,6 +3027,13 @@
                     try { fileInput.value = ''; } catch (e) {}
                 }
                 actualizarVistaColaMes(periodo);
+                var hdnPeriodo = document.getElementById('<%= hdnPeriodoVaciarCola.ClientID %>');
+                var btnVaciar = document.getElementById('<%= btnVaciarColaMensual.ClientID %>');
+                if (hdnPeriodo && btnVaciar) {
+                    if (typeof window.prepararEnvioHoja4 === 'function') window.prepararEnvioHoja4();
+                    hdnPeriodo.value = periodo;
+                    btnVaciar.click();
+                }
             };
 
             function enviarArchivosCola(periodos) {

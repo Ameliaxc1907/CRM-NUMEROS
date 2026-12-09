@@ -885,6 +885,43 @@ WHERE Id=(SELECT TOP (1) Id FROM dbo.GTArrastreIvaPeriodo WHERE OrdenId=@orden A
             return eliminados;
         }
 
+        public int EliminarComprobantesPorPeriodo(int ordenId, int anio, int mes)
+        {
+            if (ordenId <= 0 || anio <= 0 || mes < 1 || mes > 12 || !TablasDisponiblesEnBd())
+                return 0;
+
+            using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+            using (var tx = db.Database.BeginTransaction())
+            {
+                db.Database.ExecuteSqlCommand(@"
+                    SET QUOTED_IDENTIFIER ON;
+                    SET ANSI_NULLS ON;
+                    DELETE m
+                    FROM dbo.GTArrastreIvaMovimientoComprobante m
+                    INNER JOIN dbo.GTArrastreIvaComprobante c ON c.Id = m.ComprobanteId
+                    WHERE c.OrdenId = @ordenId
+                      AND c.PeriodoFiscalAnio = @anio
+                      AND c.PeriodoFiscalMes = @mes;",
+                    new SqlParameter("@ordenId", ordenId),
+                    new SqlParameter("@anio", anio),
+                    new SqlParameter("@mes", mes));
+
+                int eliminados = db.Database.ExecuteSqlCommand(@"
+                    SET QUOTED_IDENTIFIER ON;
+                    SET ANSI_NULLS ON;
+                    DELETE FROM dbo.GTArrastreIvaComprobante
+                    WHERE OrdenId = @ordenId
+                      AND PeriodoFiscalAnio = @anio
+                      AND PeriodoFiscalMes = @mes;",
+                    new SqlParameter("@ordenId", ordenId),
+                    new SqlParameter("@anio", anio),
+                    new SqlParameter("@mes", mes));
+
+                tx.Commit();
+                return eliminados;
+            }
+        }
+
         #region Resolución de Órdenes y Comprobantes en SQL Server
 
         public static int ResolverOrdenId(int ordenId, int ventaId)

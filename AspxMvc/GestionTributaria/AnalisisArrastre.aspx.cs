@@ -1540,6 +1540,45 @@ namespace AspxMvc.GestionTributaria
             }
         }
 
+        protected void btnVaciarColaMensual_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                int targetId = TargetOrdenId;
+                if (targetId <= 0)
+                {
+                    MostrarError("El trámite actual (Venta #" + VentaId + ") no cuenta con una Orden de Devolución asociada en GTORDENESDEVOLUCIONES.");
+                    return;
+                }
+
+                string periodo = hdnPeriodoVaciarCola != null ? (hdnPeriodoVaciarCola.Value ?? string.Empty).Trim() : string.Empty;
+                var partes = periodo.Split('-');
+                int anio, mes;
+                if (partes.Length != 2 || !int.TryParse(partes[0], out anio) || !int.TryParse(partes[1], out mes) || mes < 1 || mes > 12)
+                    return;
+
+                var repo = new ArrastreIvaRepository();
+                int eliminados = repo.EliminarComprobantesPorPeriodo(targetId, anio, mes);
+
+                if (_resultadosPorMesCarga != null)
+                    _resultadosPorMesCarga.Remove(periodo);
+
+                if (lblMensajeCargaMensual != null)
+                {
+                    lblMensajeCargaMensual.Text = eliminados > 0
+                        ? string.Format("Se eliminaron {0} retención(es) del período {1:00}/{2:0000}.", eliminados, mes, anio)
+                        : string.Format("Cola vaciada para el período {0:00}/{1:0000}.", mes, anio);
+                    lblMensajeCargaMensual.ForeColor = Color.FromArgb(22, 101, 52);
+                }
+
+                CargarComprobantes();
+            }
+            catch (Exception ex)
+            {
+                MostrarError("Error al vaciar retenciones del período: " + ex.Message);
+            }
+        }
+
         protected void btnConsultarRetencionesSriIva_Click(object sender, EventArgs e)
         {
             try

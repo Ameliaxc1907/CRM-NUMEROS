@@ -205,10 +205,12 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.Label lblMensajeRevisionTabla;
         protected global::System.Web.UI.WebControls.FileUpload fuCargaMensualBridge;
         protected global::System.Web.UI.WebControls.HiddenField hdnMapaCargaMensual;
+        protected global::System.Web.UI.WebControls.HiddenField hdnPeriodoVaciarCola;
         protected global::System.Web.UI.WebControls.HiddenField hdnIdsSeleccionados41;
         protected global::System.Web.UI.WebControls.HiddenField hdnMesesAbiertos41;
         protected global::System.Web.UI.WebControls.HiddenField hdnScrollPos41;
         protected global::System.Web.UI.WebControls.Button btnProcesarCargaMensual;
+        protected global::System.Web.UI.WebControls.Button btnVaciarColaMensual;
         protected global::System.Web.UI.WebControls.Button btnGuardarIncompleto;
         protected global::System.Web.UI.WebControls.Button btnAprobarTodo;
         protected global::System.Web.UI.WebControls.Literal litTotalElegiblesGlobal41;
