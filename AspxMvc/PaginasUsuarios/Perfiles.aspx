@@ -1,486 +1,173 @@
 ﻿<%@ Page Title="" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="Perfiles.aspx.cs" Inherits="AspxMvc.PaginasUsuarios.Perfiles" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
-        <style>
-            .header-minimalist {
-                background-color: #ffffff;
-                padding: 20px 10px;
-                border-radius: 12px;
-                border: 1px solid #e2e8f0; /* Un borde gris muy suave */
-                box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05); /* Sombra casi imperceptible */
-                width: 100%;
-                max-width: 1200px;
-                display: flex;
-                justify-content: center;
-                align-items: center;
-                box-sizing: border-box;
-                margin-bottom: 30px;
-                margin: 0 auto;
-            }
-
-            .header-content {
-                text-align: center;
-            }
-
-            .header-subtitle {
-                display: block;
-                color: #64748b; /* Gris azulado suave */
-                font-size: 0.85rem;
-                font-weight: 600;
-                text-transform: uppercase;
-                letter-spacing: 0.1em;
-                margin-bottom: 4px;
-            }
-
-            .main-title {
-                color: #0f172a; /* Azul muy oscuro, casi negro */
-                font-family: 'Inter', 'Segoe UI', sans-serif;
-                font-weight: 800;
-                font-size: 2.2rem;
-                margin: 0;
-                letter-spacing: -0.02em;
-            }
-
-            .status-badge {
-                display: inline-block;
-                margin-top: 15px;
-                padding: 4px 12px;
-                background-color: #f1f5f9;
-                color: #475569;
-                border-radius: 9999px;
-                font-size: 0.75rem;
-                font-weight: 500;
-                border: 1px solid #e2e8f0;
-            }
-        </style>
-        <style>
-            .main-container-modern {
-                width: 100%;
-                max-width: 1200px;
-                margin: 0 auto;
-                padding: 20px;
-                background: #ffffff;
-                border-radius: 12px;
-                box-shadow: 0 5px 15px rgba(0,0,0,0.05);
-            }
-
-            .row-grid {
-                display: grid;
-                grid-template-columns: 1fr 350px; /* Columna principal y lateral fija */
-                gap: 30px;
-                margin-bottom: 20px;
-            }
-
-            .row-flex {
-                display: flex;
-                margin-bottom: 20px;
-            }
-
-            .form-group {
-                margin-bottom: 15px;
-            }
-
-            .label-modern {
-                display: block;
-                font-weight: 600;
-                color: #475569;
-                font-size: 0.85rem;
-                margin-bottom: 5px;
-            }
-
-            .input-modern {
-                border: 1px solid #e2e8f0;
-                border-radius: 6px;
-                padding: 8px;
-                color: #1e293b;
-            }
-
-            .section-divider {
-                border-bottom: 1px solid #f1f5f9;
-                margin: 25px 0;
-                position: relative;
-            }
-
-                .section-divider span {
-                    background: #fff;
-                    padding-right: 15px;
-                    color: #64748b;
-                    font-weight: 700;
-                    text-transform: uppercase;
-                    font-size: 0.8rem;
-                }
-
-            .btn-modern-action {
-                background: #f1f5f9;
-                padding: 10px 20px;
-                border-radius: 8px;
-                text-decoration: none;
-                color: #475569;
-                font-weight: 600;
-                display: inline-block;
-                transition: 0.3s;
-            }
-
-                .btn-modern-action:hover {
-                    background: #e2e8f0;
-                }
-
-            .text-help {
-                font-size: 0.75rem;
-                color: #94a3b8;
-                font-style: italic;
-            }
-
-            /* Ajuste para pantallas pequeñas */
-            @media (max-width: 900px) {
-                .row-grid {
-                    grid-template-columns: 1fr;
-                }
-            }
-        </style>
-        <style>
-            .main-card-service {
-                background: #fff;
-                border-radius: 15px;
-                box-shadow: 0 10px 25px rgba(0,0,0,0.05);
-                border: 1px solid #edf2f7;
-                overflow: hidden;
-                margin-top: 25px;
-            }
-
-            .section-header-modern {
-                background-color: #4B6D80;
-                padding: 12px;
-                text-align: center;
-            }
-
-                .section-header-modern h3 {
-                    color: white !important;
-                    margin: 0;
-                    font-size: 1.1rem;
-                    letter-spacing: 1px;
-                }
-
-            .service-grid-layout {
-                display: grid;
-                grid-template-columns: 1fr 1fr;
-                gap: 25px;
-                padding: 25px;
-            }
-
-            .label-modern {
-                display: block;
-                font-size: 0.8rem;
-                font-weight: 700;
-                color: #4a5568;
-                margin-bottom: 6px;
-                text-transform: uppercase;
-            }
-
-            .input-modern-full {
-                width: 100%;
-                padding: 8px 12px;
-                border: 1px solid #e2e8f0;
-                border-radius: 6px;
-                outline: none;
-            }
-
-            .price-summary-card {
-                background: #f8fafc;
-                padding: 15px;
-                border-radius: 10px;
-                margin-top: 20px;
-                border-left: 4px solid #4B6D80;
-            }
-
-            .price-row {
-                display: flex;
-                justify-content: space-between;
-                align-items: center;
-                margin-bottom: 8px;
-            }
-
-            .total-row {
-                border-top: 2px solid #e2e8f0;
-                margin-top: 10px;
-                padding-top: 10px;
-            }
-
-            .total-amount {
-                font-size: 1.4rem;
-                font-weight: 800;
-                color: #1a202c;
-            }
-
-            .requirements-panel {
-                background: antiquewhite;
-                border-radius: 8px;
-                margin-top: 15px;
-                padding: 10px;
-            }
-
-            .req-title {
-                text-align: center;
-                font-weight: bold;
-                background: #17a2b8;
-                color: white;
-                border-radius: 4px;
-                margin-bottom: 10px;
-                padding: 5px;
-            }
-
-            .flex-row-wrap {
-                display: flex;
-                flex-wrap: wrap;
-                gap: 8px;
-                align-items: center;
-            }
-
-            .input-modern-small {
-                width: 60px;
-                border-radius: 4px;
-                border: 1px solid #ccc;
-                padding: 4px;
-            }
-
-            .input-modern-mid {
-                border-radius: 4px;
-                border: 1px solid #ccc;
-                padding: 4px;
-            }
-
-            .input-price {
-                width: 100px;
-                text-align: right;
-                border-radius: 6px;
-                border: 1px solid #cbd5e0;
-                padding: 5px;
-            }
-
-            .textarea-style {
-                font-family: sans-serif;
-                resize: vertical;
-            }
-
-            @media (max-width: 850px) {
-                .service-grid-layout {
-                    grid-template-columns: 1fr;
-                }
-            }
-        </style>
-        <style>
-            .summary-container-modern {
-                margin-top: 30px;
-                padding: 20px;
-                background: #fdfdfd;
-                border-radius: 15px;
-            }
-
-            .section-divider-center {
-                text-align: center;
-                border-bottom: 2px solid #eef2f7;
-                line-height: 0.1em;
-                margin: 20px 0 30px;
-            }
-
-                .section-divider-center span {
-                    background: #fdfdfd;
-                    padding: 0 20px;
-                    color: #4B6D80;
-                    font-weight: bold;
-                    text-transform: uppercase;
-                    letter-spacing: 1.5px;
-                }
-
-            .grids-layout {
-                display: flex;
-                flex-direction: column;
-                gap: 20px;
-                align-items: center;
-            }
-
-            .grid-box {
-                width: 100%;
-                max-width: 1000px;
-                overflow-x: auto;
-            }
-
-            .modern-radgrid {
-                border: none !important;
-                box-shadow: 0 4px 12px rgba(0,0,0,0.05);
-                border-radius: 8px;
-            }
-
-            /* Estilos de Botones */
-            .actions-footer {
-                display: flex;
-                justify-content: center;
-                gap: 15px;
-                margin-top: 40px;
-                padding: 20px;
-                border-top: 1px solid #eee;
-            }
-
-            .btn-modern {
-                padding: 10px 25px;
-                border: none;
-                border-radius: 6px;
-                font-weight: 600;
-                cursor: pointer;
-                transition: all 0.3s ease;
-            }
-
-            .btn-primary {
-                background: #4B6D80;
-                color: white;
-            }
-
-            .btn-wait {
-                background: #cbd5e0;
-                color: #2d3748;
-            }
-
-            .btn-flow {
-                background: #e8f2ff;
-                color: #1e527a;
-            }
-
-            .btn-update {
-                background: #3182ce;
-                color: white;
-            }
-
-            .btn-cancel {
-                background: #e53e3e;
-                color: white;
-            }
-
-            .btn-modern:hover {
-                transform: translateY(-2px);
-                box-shadow: 0 4px 8px rgba(0,0,0,0.15);
-                filter: brightness(1.1);
-            }
-
-            .grid-select {
-                padding: 4px;
-                border-radius: 4px;
-                font-size: 11px;
-            }
-        </style>
-        <style>
-            .window-content-wrapper {
-                padding: 20px;
-                background-color: #ffffff;
-            }
-
-            .modal-footer-actions {
-                margin-top: 20px;
-                text-align: center;
-                padding: 15px;
-                border-top: 1px solid #eee;
-            }
-
-            .grid-textarea-light {
-                width: 100%;
-                min-width: 200px;
-                border: 1px solid #dcdfe6;
-                border-radius: 4px;
-                padding: 5px;
-                font-family: inherit;
-                font-size: 12px;
-                resize: vertical;
-            }
-
-            .checkbox-wrapper {
-                text-align: center;
-                transform: scale(1.2);
-            }
-
-            .select-link {
-                color: #3182ce !important;
-                font-weight: bold;
-                text-decoration: none;
-            }
-
-                .select-link:hover {
-                    text-decoration: underline;
-                }
-
-            .id-label-hidden {
-                display: none;
-            }
-        </style>
-
+    <link href="../Content/perfiles-modern.css?v=20261210g" rel="stylesheet" />
 </asp:Content>
+
 <asp:Content ID="Content2" ContentPlaceHolderID="MainContent" runat="server">
 
     <telerik:RadAjaxLoadingPanel ID="RadAjaxLoadingPanel1" runat="server" Skin="Default" BackgroundTransparency="80" Modal="True"></telerik:RadAjaxLoadingPanel>
     <telerik:RadAjaxPanel ID="RadAjaxPanel1" runat="server" LoadingPanelID="RadAjaxLoadingPanel1">
 
-        <br />
-        <div class="main-container-modern">
-            <header class="header-minimalist">
-                <div class="header-content">
-                    <span class="header-subtitle">Configuración de Sistema</span>
-                    <h2 class="main-title">ADMINISTRACIÓN PERFILES USUARIOS</h2>
-                    <div class="status-badge">Módulo de Seguridad</div>
-                    <p><asp:HyperLink ID="OrdenSidebarLink" runat="server" NavigateUrl="~/PaginasUsuarios/OrdenSidebar.aspx" CssClass="btn-modern-action" Text="Ordenar sidebar por perfil" Visible="false" /></p>
+        <div id="pfProfilesPage" class="pf-page">
+
+            <header class="pf-hero">
+                <div class="pf-hero-main">
+                    <span class="pf-kicker">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                            <line x1="4" y1="21" x2="4" y2="14" /><line x1="4" y1="10" x2="4" y2="3" />
+                            <line x1="12" y1="21" x2="12" y2="12" /><line x1="12" y1="8" x2="12" y2="3" />
+                            <line x1="20" y1="21" x2="20" y2="16" /><line x1="20" y1="12" x2="20" y2="3" />
+                            <line x1="1" y1="14" x2="7" y2="14" /><line x1="9" y1="8" x2="15" y2="8" /><line x1="17" y1="16" x2="23" y2="16" />
+                        </svg>
+                        Configuración de sistema
+                    </span>
+                    <h1 class="pf-title">Administración de perfiles de usuarios</h1>
+                    <p class="pf-subtitle">Administra los accesos de cada perfil desde la estructura del menú del sistema.</p>
+                    <div class="pf-meta">
+                        <span class="pf-chip">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                                <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1 1 0 0 1 1.52 0C14.5 3.8 17 5 19 5a1 1 0 0 1 1 1z" />
+                                <path d="m9 12 2 2 4-4" />
+                            </svg>
+                            Módulo de Seguridad
+                        </span>
+                    </div>
+                </div>
+                <div class="pf-hero-side">
+                    <asp:HyperLink ID="OrdenSidebarLink" runat="server" NavigateUrl="~/PaginasUsuarios/OrdenSidebar.aspx" CssClass="pf-btn pf-btn-secondary" Text="Ordenar sidebar por perfil" Visible="false" />
                 </div>
             </header>
 
-            <div class="row-grid">
-                <div class="main-card-service" style="margin-top: 0;">
-                    <div class="section-header-modern">
-                        <h3>TIPOS DE USUARIOS</h3>
-                    </div>
-                    <div style="padding: 25px;">
-                        <div class="form-group">
-                            <label class="label-modern">Seleccione el Perfil</label>
-                            <asp:DropDownList ID="ddlTIpoUsuario" runat="server"
-                                CssClass="input-modern-full"
-                                DataSourceID="SqlTipo"
-                                DataTextField="descripcion"
-                                DataValueField="idTipoUsuario"
-                                AutoPostBack="True"
-                                OnSelectedIndexChanged="ddlTIpoUsuario_SelectedIndexChanged">
-                            </asp:DropDownList>
+            <div class="pf-layout">
+
+                <div class="pf-col-side">
+
+                    <section class="pf-panel pf-panel-profile" aria-labelledby="pfProfileHeading">
+                        <div class="pf-panel-head">
+                            <span class="pf-panel-icon" aria-hidden="true">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                                    <circle cx="9" cy="7" r="4" />
+                                    <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+                                    <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                                </svg>
+                            </span>
+                            <div>
+                                <h2 id="pfProfileHeading">Tipos de usuarios</h2>
+                                <p>Selecciona el perfil que deseas revisar.</p>
+                            </div>
                         </div>
+                        <div class="pf-panel-body">
+                            <label class="pf-field">
+                                <span class="pf-field-label">Seleccione el perfil</span>
+                                <span id="pfProfileField">
+                                    <asp:DropDownList ID="ddlTIpoUsuario" runat="server"
+                                        CssClass="pf-select"
+                                        DataSourceID="SqlTipo"
+                                        DataTextField="descripcion"
+                                        DataValueField="idTipoUsuario"
+                                        AutoPostBack="True"
+                                        OnSelectedIndexChanged="ddlTIpoUsuario_SelectedIndexChanged">
+                                    </asp:DropDownList>
+                                </span>
+                            </label>
 
-                        <p class="text-help">Seleccione un perfil para cargar sus permisos actuales en el árbol de la derecha.</p>
+                            <p class="pf-help">Al cambiar de perfil se cargan sus permisos actuales en el árbol de permisos.</p>
 
-                        <asp:SqlDataSource ID="SqlTipo" runat="server"
-                            ConnectionString="<%$ ConnectionStrings:DB_9AE444_facturacionAvConnectionString %>"
-                            SelectCommand="SELECT [descripcion], [idTipoUsuario] FROM [USUARIOTIPO] where estado = 'true'"></asp:SqlDataSource>
-                    </div>
+                            <asp:SqlDataSource ID="SqlTipo" runat="server"
+                                ConnectionString="<%$ ConnectionStrings:DB_9AE444_facturacionAvConnectionString %>"
+                                SelectCommand="SELECT [descripcion], [idTipoUsuario] FROM [USUARIOTIPO] where estado = 'true'"></asp:SqlDataSource>
+                        </div>
+                    </section>
+
+                    <section class="pf-panel pf-panel-guide" aria-labelledby="pfGuideHeading">
+                        <div class="pf-panel-head">
+                            <span class="pf-panel-icon pf-panel-icon--teal" aria-hidden="true">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                                    <circle cx="12" cy="12" r="10" />
+                                    <path d="M12 16v-4" />
+                                    <path d="M12 8h.01" />
+                                </svg>
+                            </span>
+                            <div>
+                                <h2 id="pfGuideHeading">Guía rápida</h2>
+                                <p>Cómo leer y usar el árbol de permisos.</p>
+                            </div>
+                        </div>
+                        <div class="pf-panel-body">
+                            <p class="pf-guide-copy">Los módulos agrupan las opciones del sistema. Marca una casilla para asignar el permiso al perfil seleccionado.</p>
+
+                            <div class="pf-legend-list" role="list" aria-label="Estados de los permisos">
+                                <span class="pf-legend-item" role="listitem">
+                                    <span class="pf-legend-box pf-legend-box--on" aria-hidden="true"></span>
+                                    Asignado
+                                </span>
+                                <span class="pf-legend-item" role="listitem">
+                                    <span class="pf-legend-box" aria-hidden="true"></span>
+                                    No asignado
+                                </span>
+                            </div>
+
+                            <div class="pf-guide-foot">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                                    <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1 1 0 0 1 1.52 0C14.5 3.8 17 5 19 5a1 1 0 0 1 1 1z" />
+                                    <path d="m9 12 2 2 4-4" />
+                                </svg>
+                                <span>Los cambios se guardan con <strong>Guardar cambios</strong>. Si cambias de perfil sin guardar, se descartan.</span>
+                            </div>
+                        </div>
+                    </section>
+
                 </div>
 
-                <div class="main-card-service" style="margin-top: 0;">
-                    <div class="section-header-modern">
-                        <h3>PERMISOS DEL PERFIL</h3>
-                    </div>
-
-                    <div style="padding: 20px; min-height: 300px;">
-                        <div class="requirements-panel">
-                            <div class="req-title">Estructura de Menú</div>
-                            <asp:TreeView ID="TreeView1" runat="server" Height="100%" ShowCheckBoxes="All" Width="100%" ImageSet="Arrows">
-                                <ParentNodeStyle Font-Bold="True" ForeColor="#4B6D80" />
-                                <HoverNodeStyle Font-Underline="True" ForeColor="#3182ce" />
-                                <SelectedNodeStyle Font-Underline="True" ForeColor="#3182ce" />
-                                <NodeStyle Font-Names="Inter, Segoe UI, sans-serif" Font-Size="9pt" ForeColor="#1e293b" HorizontalPadding="5px" NodeSpacing="5px" VerticalPadding="2px" />
-                            </asp:TreeView>
-                        </div>
-
-                        <div class="actions-footer">
-                            <asp:Button ID="grabar" runat="server" Text="Guardar Cambios"
-                                CssClass="btn-modern btn-primary"
-                                OnClick="grabar_Click" />
+                <section class="pf-panel pf-panel-perms" aria-labelledby="pfPermsHeading">
+                    <div class="pf-panel-head">
+                        <span class="pf-panel-icon pf-panel-icon--teal" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                                <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1 1 0 0 1 1.52 0C14.5 3.8 17 5 19 5a1 1 0 0 1 1 1z" />
+                                <path d="m9 12 2 2 4-4" />
+                            </svg>
+                        </span>
+                        <div>
+                            <h2 id="pfPermsHeading">Permisos del perfil</h2>
+                            <p>Revisa y ajusta las opciones disponibles para este perfil.</p>
                         </div>
                     </div>
-                </div>
+
+                    <div class="pf-tree-toolbar">
+                        <span class="pf-tree-title">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                                <path d="M21 12h-8" /><path d="M21 6H8" /><path d="M21 18h-8" />
+                                <path d="M3 6v4c0 1.1.9 2 2 2h3" /><path d="M3 10v6c0 1.1.9 2 2 2h3" />
+                            </svg>
+                            Estructura de menú
+                        </span>
+                        <span class="pf-tree-count" id="pfTreeCount" aria-live="polite">88 opciones</span>
+                    </div>
+
+                    <div class="pf-tree-scroll" id="pfTreeHost">
+                        <asp:TreeView ID="TreeView1" runat="server" ShowCheckBoxes="All" ImageSet="Arrows" CssClass="pf-tree">
+                            <ParentNodeStyle Font-Bold="True" ForeColor="#4B6D80" />
+                            <HoverNodeStyle Font-Underline="True" ForeColor="#3182ce" />
+                            <SelectedNodeStyle Font-Underline="True" ForeColor="#3182ce" />
+                            <NodeStyle Font-Names="Inter, Segoe UI, sans-serif" Font-Size="9pt" ForeColor="#1e293b" HorizontalPadding="5px" NodeSpacing="5px" VerticalPadding="2px" />
+                        </asp:TreeView>
+                    </div>
+
+                    <div class="pf-panel-footer">
+                        <span class="pf-footer-hint">Los cambios sin guardar se pierden al cambiar de perfil.</span>
+                        <asp:Button ID="grabar" runat="server" Text="Guardar cambios"
+                            CssClass="pf-btn pf-btn-save"
+                            OnClick="grabar_Click" />
+                    </div>
+                </section>
+
             </div>
         </div>
 
-
-
     </telerik:RadAjaxPanel>
+
+    <script src="../Scripts/perfiles-modern.js?v=20261210f"></script>
+
 </asp:Content>

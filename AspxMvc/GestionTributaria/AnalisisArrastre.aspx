@@ -1423,13 +1423,37 @@
                                         </div>
                                     </div>
                                     <div style="display:flex; align-items:center; gap:8px;">
+                                        <span id="spnCargandoSriIva" style="display:none; color:#0369a1; font-size:0.85rem;" aria-hidden="true">
+                                            <i class="fa fa-spinner fa-spin"></i>
+                                        </span>
                                         <asp:Button ID="btnConsultarRetencionesSriIva" runat="server" Text="Consultar retenciones del SRI"
                                             CssClass="aa-btn aa-btn-primary"
-                                            style="font-weight:700; padding:7px 14px;"
+                                            style="font-weight:700; padding:7px 14px; min-width:215px; text-align:center;"
                                             OnClick="btnConsultarRetencionesSriIva_Click"
-                                            OnClientClick="prepararEnvioHoja4();"
+                                            OnClientClick="return iniciarConsultaSriIvaCliente(this);"
                                             CausesValidation="false" />
                                     </div>
+                                    <script type="text/javascript">
+                                        function iniciarConsultaSriIvaCliente(btn) {
+                                            if (!btn) return true;
+                                            if (btn.getAttribute('data-consultando') === '1' || btn.disabled) {
+                                                return false;
+                                            }
+                                            if (typeof window.prepararEnvioHoja4 === 'function') {
+                                                window.prepararEnvioHoja4();
+                                            }
+                                            btn.setAttribute('data-consultando', '1');
+                                            btn.value = 'Consultando SRI...';
+                                            btn.style.opacity = '0.72';
+                                            btn.style.cursor = 'wait';
+                                            var spn = document.getElementById('spnCargandoSriIva');
+                                            if (spn) spn.style.display = 'inline-block';
+                                            setTimeout(function () {
+                                                try { btn.disabled = true; } catch (e) { }
+                                            }, 0);
+                                            return true;
+                                        }
+                                    </script>
                                 </div>
                                 <asp:Panel ID="pnlEstadoConsultaSriIva" runat="server" Visible="false"
                                     style="margin-top:8px; padding:8px 10px; border-radius:6px; background:#ffffff; border:1px solid #bae6fd; font-size:0.78rem; color:#0f172a;">

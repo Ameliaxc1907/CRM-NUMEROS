@@ -1,0 +1,1095 @@
+/* ============================================================================
+   Números One · Configuración → Usuarios → Perfiles
+   Modernización visual de "Administración de perfiles de usuarios".
+   Solo presentación: no altera controles, eventos, postbacks ni datos.
+   ============================================================================ */
+
+.pf-page {
+    --pf-surface: var(--crm-bg-card, #ffffff);
+    --pf-surface-soft: var(--crm-bg-surface-2, #f1f5f9);
+    --pf-input: var(--crm-bg-input, #ffffff);
+    --pf-border: var(--crm-border, #d5e0ea);
+    --pf-border-soft: #e7eef4;
+    --pf-border-strong: var(--crm-border-strong, #9fb3c3);
+    --pf-text: var(--crm-text-primary, #102033);
+    --pf-heading: var(--crm-text-heading, #0f172a);
+    --pf-muted: var(--crm-text-secondary, #5d6d80);
+    --pf-primary: var(--crm-brand-blue, #0e6687);
+    --pf-primary-dark: var(--crm-brand-blue-hover, #0a354d);
+    --pf-primary-soft: var(--crm-brand-blue-soft, #e8f2ff);
+    --pf-teal: #0f8b9e;
+    --pf-teal-soft: #e7f7f9;
+    --pf-hover: #eaf3f8;
+    --pf-checked-bg: #f8fbfd;
+    --pf-ring: 0 0 0 3px rgba(14, 102, 135, 0.20);
+    --pf-shadow: 0 24px 48px -34px rgba(13, 37, 56, 0.45);
+    --pf-radius: 16px;
+    --pf-radius-sm: 11px;
+    --pf-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m9 18 6-6-6-6' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    --pf-chevron-down: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    --pf-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
+    --pf-sort: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 4v16M7 20l-4-4M7 4l4 4M17 20V4M17 4l4 4M17 20l-4-4' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+
+    width: 100%;
+    max-width: 1560px;
+    margin: 0 auto;
+    padding: 0 0 28px;
+    color: var(--pf-text);
+    font-family: var(--corp-font, 'Inter', 'Segoe UI', Tahoma, sans-serif);
+    -webkit-font-smoothing: antialiased;
+}
+
+.pf-page,
+.pf-page *,
+.pf-page *::before,
+.pf-page *::after {
+    box-sizing: border-box;
+}
+
+/* --------------------------------------------------------------------------
+   Encabezado
+   -------------------------------------------------------------------------- */
+.pf-hero {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 28px;
+    padding: 22px 26px 20px;
+    background: var(--pf-surface);
+    border: 1px solid var(--pf-border);
+    border-radius: var(--pf-radius);
+    box-shadow: var(--pf-shadow);
+    overflow: hidden;
+}
+
+.pf-hero::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--pf-teal) 0%, var(--pf-primary) 42%, rgba(14, 102, 135, 0) 88%);
+}
+
+.pf-hero::after {
+    content: "";
+    position: absolute;
+    right: -90px;
+    top: -130px;
+    width: 330px;
+    height: 330px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(15, 139, 158, 0.10) 0%, rgba(15, 139, 158, 0) 70%);
+    pointer-events: none;
+}
+
+.pf-hero-main {
+    position: relative;
+    min-width: 0;
+}
+
+.pf-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+    color: var(--pf-muted);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+}
+
+.pf-kicker svg {
+    width: 16px;
+    height: 16px;
+    color: var(--pf-teal);
+}
+
+.pf-title {
+    margin: 0;
+    color: var(--pf-heading);
+    font-size: clamp(24px, 2.1vw, 31px);
+    font-weight: 800;
+    line-height: 1.14;
+    letter-spacing: -0.025em;
+}
+
+.pf-subtitle {
+    max-width: 720px;
+    margin: 9px 0 0;
+    color: var(--pf-muted);
+    font-size: 13px;
+    line-height: 1.55;
+}
+
+.pf-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 16px;
+}
+
+.pf-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 11px;
+    border: 1px solid var(--pf-border);
+    border-radius: 999px;
+    background: var(--pf-surface-soft);
+    color: var(--pf-muted);
+    font-size: 11.5px;
+    font-weight: 650;
+    line-height: 1.4;
+}
+
+.pf-chip svg {
+    width: 14px;
+    height: 14px;
+    color: var(--pf-primary);
+}
+
+.pf-hero-side {
+    position: relative;
+    flex: 0 0 auto;
+    padding-top: 4px;
+}
+
+/* --------------------------------------------------------------------------
+   Botones
+   -------------------------------------------------------------------------- */
+#pfProfilesPage .pf-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    min-height: 40px;
+    padding: 0 16px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 700;
+    line-height: 1.2;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
+}
+
+#pfProfilesPage .pf-btn-secondary {
+    background: var(--pf-surface-soft);
+    border-color: var(--pf-border);
+    color: var(--pf-text);
+}
+
+#pfProfilesPage .pf-btn-secondary::before {
+    content: "";
+    width: 15px;
+    height: 15px;
+    background-color: var(--pf-primary);
+    -webkit-mask: var(--pf-sort) center / contain no-repeat;
+    mask: var(--pf-sort) center / contain no-repeat;
+}
+
+#pfProfilesPage .pf-btn-secondary:hover {
+    background: var(--pf-primary-soft);
+    border-color: var(--pf-primary);
+    color: var(--pf-primary-dark);
+    transform: translateY(-1px);
+}
+
+#pfProfilesPage .pf-btn-secondary:focus-visible {
+    outline: none;
+    box-shadow: var(--pf-ring);
+}
+
+#pfProfilesPage .pf-btn-save {
+    min-height: 42px;
+    min-width: 168px;
+    padding: 0 20px 0 42px;
+    border: 1px solid var(--pf-primary-dark) !important;
+    background-color: var(--pf-primary) !important;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z'/%3E%3Cpath d='M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7'/%3E%3Cpath d='M7 3v4a1 1 0 0 0 1 1h7'/%3E%3C/svg%3E") !important;
+    background-repeat: no-repeat !important;
+    background-position: 16px center !important;
+    background-size: 16px 16px !important;
+    box-shadow: 0 12px 22px -14px rgba(14, 102, 135, 0.85);
+    color: #ffffff !important;
+    font-size: 12.5px !important;
+    font-weight: 700 !important;
+    -webkit-appearance: none !important;
+    appearance: none !important;
+}
+
+#pfProfilesPage .pf-btn-save:hover {
+    border-color: var(--pf-primary-dark) !important;
+    background-color: var(--pf-primary-dark) !important;
+    color: #ffffff !important;
+    transform: translateY(-1px);
+    box-shadow: 0 16px 26px -14px rgba(14, 102, 135, 0.9) !important;
+}
+
+#pfProfilesPage .pf-btn-save:focus-visible {
+    outline: none !important;
+    box-shadow: var(--pf-ring) !important;
+}
+
+#pfProfilesPage .pf-btn-save:active {
+    transform: translateY(0);
+}
+
+/* --------------------------------------------------------------------------
+   Distribución
+   -------------------------------------------------------------------------- */
+.pf-layout {
+    display: grid;
+    grid-template-columns: minmax(330px, 0.42fr) minmax(0, 0.58fr);
+    gap: 22px;
+    align-items: stretch;
+    margin-top: 22px;
+}
+
+.pf-col-side {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+    min-width: 0;
+    align-self: stretch;
+}
+
+.pf-panel {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    background: var(--pf-surface);
+    border: 1px solid var(--pf-border);
+    border-radius: var(--pf-radius);
+    box-shadow: var(--pf-shadow);
+    overflow: hidden;
+}
+
+.pf-panel-guide {
+    flex: 1 1 auto;
+}
+
+.pf-panel-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 13px;
+    padding: 20px 22px 17px;
+    border-bottom: 1px solid var(--pf-border-soft);
+}
+
+.pf-panel-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 40px;
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    background: var(--pf-primary-soft);
+    color: var(--pf-primary);
+}
+
+.pf-panel-icon--teal {
+    background: var(--pf-teal-soft);
+    color: var(--pf-teal);
+}
+
+.pf-panel-icon svg {
+    width: 20px;
+    height: 20px;
+}
+
+.pf-panel-head h2 {
+    margin: 0;
+    padding-bottom: 0 !important;
+    border-bottom: 0 !important;
+    color: var(--pf-heading) !important;
+    font-size: 15.5px;
+    font-weight: 750;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+}
+
+.pf-panel-head p {
+    margin: 3px 0 0;
+    color: var(--pf-muted);
+    font-size: 12.5px;
+    line-height: 1.5;
+}
+
+.pf-panel-body {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    flex: 1 1 auto;
+    padding: 20px 22px 22px;
+}
+
+/* --------------------------------------------------------------------------
+   Selector de perfil
+   -------------------------------------------------------------------------- */
+.pf-field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+/* RadFormDecorator aplica margin-bottom:auto a los label del formulario. */
+#pfProfilesPage label.pf-field {
+    margin: 0 !important;
+}
+
+.pf-field-label {
+    color: var(--pf-muted);
+    font-size: 10.5px;
+    font-weight: 750;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+}
+
+#pfProfileField {
+    position: relative;
+    display: block;
+}
+
+#pfProfileField::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    right: 15px;
+    width: 18px;
+    height: 18px;
+    transform: translateY(-50%);
+    background-color: var(--pf-muted);
+    -webkit-mask: var(--pf-chevron-down) center / contain no-repeat;
+    mask: var(--pf-chevron-down) center / contain no-repeat;
+    pointer-events: none;
+    transition: transform 0.16s ease;
+}
+
+#pfProfileField:focus-within::after {
+    background-color: var(--pf-primary);
+}
+
+#pfProfilesPage #pfProfileField select.pf-select {
+    display: block;
+    width: 100%;
+    height: 46px !important;
+    min-height: 46px !important;
+    padding: 0 44px 0 14px !important;
+    appearance: none !important;
+    -webkit-appearance: none !important;
+    border: 1px solid var(--pf-border) !important;
+    border-radius: 12px !important;
+    background-color: var(--pf-input) !important;
+    background-image: none !important;
+    color: var(--pf-text) !important;
+    font-family: inherit !important;
+    font-size: 13.5px !important;
+    font-weight: 650 !important;
+    line-height: 1.2 !important;
+    cursor: pointer;
+    box-shadow: 0 1px 2px rgba(13, 37, 56, 0.04) !important;
+    transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
+}
+
+#pfProfilesPage #pfProfileField select.pf-select:hover {
+    border-color: var(--pf-primary) !important;
+    box-shadow: 0 6px 14px -10px rgba(13, 37, 56, 0.45) !important;
+}
+
+#pfProfilesPage #pfProfileField select.pf-select:focus,
+#pfProfilesPage #pfProfileField select.pf-select:focus-visible {
+    outline: none !important;
+    border-color: var(--pf-primary) !important;
+    background-color: var(--pf-input) !important;
+    box-shadow: var(--pf-ring) !important;
+}
+
+#pfProfilesPage #pfProfileField select.pf-select:disabled {
+    cursor: not-allowed;
+    opacity: 0.62;
+}
+
+#pfProfileField select option {
+    color: var(--pf-text);
+    background: var(--pf-input);
+}
+
+.pf-help {
+    margin: 0;
+    color: var(--pf-muted);
+    font-size: 12.5px;
+    line-height: 1.55;
+}
+
+/* --------------------------------------------------------------------------
+   Guía / leyenda
+   -------------------------------------------------------------------------- */
+.pf-guide-copy {
+    margin: 0;
+    color: var(--pf-muted);
+    font-size: 12.5px;
+    line-height: 1.55;
+}
+
+.pf-legend-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+}
+
+.pf-legend-item {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 10px 11px;
+    border: 1px solid var(--pf-border);
+    border-radius: 10px;
+    background: var(--pf-surface);
+    color: var(--pf-text);
+    font-size: 12px;
+    font-weight: 550;
+    line-height: 1.35;
+}
+
+.pf-legend-box {
+    position: relative;
+    flex: 0 0 18px;
+    width: 18px;
+    height: 18px;
+    border: 1.5px solid var(--pf-border-strong);
+    border-radius: 5px;
+    background: var(--pf-input);
+}
+
+.pf-legend-box--on {
+    border-color: var(--pf-primary);
+    background: var(--pf-primary);
+}
+
+.pf-legend-box--on::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--pf-check) center / 12px 12px no-repeat;
+}
+
+.pf-guide-foot {
+    display: flex;
+    gap: 10px;
+    margin-top: auto;
+    padding: 12px 13px;
+    border: 1px solid rgba(15, 139, 158, 0.22);
+    border-radius: 11px;
+    background: var(--pf-teal-soft);
+    color: var(--pf-text);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.pf-guide-foot svg {
+    flex: 0 0 16px;
+    width: 16px;
+    height: 16px;
+    margin-top: 1px;
+    color: var(--pf-teal);
+}
+
+.pf-guide-foot strong {
+    font-weight: 750;
+}
+
+/* --------------------------------------------------------------------------
+   Panel de permisos y árbol
+   -------------------------------------------------------------------------- */
+.pf-panel-perms {
+    min-height: 0;
+}
+
+.pf-tree-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 22px;
+    border-bottom: 1px solid var(--pf-border-soft);
+    background: var(--pf-surface-soft);
+}
+
+.pf-tree-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--pf-text);
+    font-size: 12.5px;
+    font-weight: 700;
+    line-height: 1.3;
+}
+
+.pf-tree-title svg {
+    width: 16px;
+    height: 16px;
+    color: var(--pf-teal);
+}
+
+.pf-tree-count {
+    flex: 0 0 auto;
+    padding: 4px 10px;
+    border: 1px solid rgba(14, 102, 135, 0.18);
+    border-radius: 999px;
+    background: var(--pf-primary-soft);
+    color: var(--pf-primary-dark);
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.4;
+    white-space: nowrap;
+}
+
+.pf-tree-scroll {
+    flex: 1 1 auto;
+    max-height: clamp(300px, 44vh, 480px);
+    padding: 10px 14px 14px;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--pf-border-strong) transparent;
+}
+
+.pf-tree-scroll::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+}
+
+.pf-tree-scroll::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.pf-tree-scroll::-webkit-scrollbar-thumb {
+    border: 3px solid transparent;
+    border-radius: 999px;
+    background-clip: content-box;
+    background-color: var(--pf-border-strong);
+}
+
+#pfTreeHost {
+    min-width: 0;
+}
+
+#pfTreeHost .pf-tree {
+    width: 100%;
+    color: var(--pf-text);
+    font-family: inherit;
+}
+
+#pfTreeHost .pf-tree table {
+    width: 100%;
+    border-collapse: collapse;
+    border-width: 0;
+}
+
+/* Tablas de indentación del TreeView sin expansión (p. ej. Permisos Usuarios). */
+#pfTreeHost .pf-tree td > table {
+    width: 15px !important;
+    border-collapse: collapse;
+}
+
+#pfTreeHost .pf-tree td {
+    vertical-align: middle;
+}
+
+#pfTreeHost .pf-tree tr[style*="height:5px"] {
+    height: 2px !important;
+    font-size: 0;
+    line-height: 0;
+}
+
+#pfTreeHost .pf-tree tr[style*="height:5px"] td {
+    height: 2px;
+    padding: 0 !important;
+    background: transparent !important;
+}
+
+#pfTreeHost .pf-tree tr {
+    transition: background-color 0.12s ease;
+}
+
+/* Fila seleccionada y hover */
+#pfTreeHost .pf-tree tr.pf-row-checked td {
+    background: var(--pf-checked-bg);
+}
+
+#pfTreeHost .pf-tree tr:hover td,
+#pfTreeHost .pf-tree tr:focus-within td {
+    background: var(--pf-hover);
+}
+
+#pfTreeHost .pf-tree a[href^="javascript:__doPostBack"]:focus-visible {
+    outline: none;
+    border-radius: 6px;
+    box-shadow: var(--pf-ring);
+}
+
+#pfTreeHost .pf-tree tr:hover td:first-child {
+    border-radius: 8px 0 0 8px;
+}
+
+#pfTreeHost .pf-tree tr:hover td:last-child {
+    border-radius: 0 8px 8px 0;
+}
+
+#pfTreeHost .pf-tree tr.pf-row-checked td:first-child {
+    border-radius: 8px 0 0 8px;
+}
+
+#pfTreeHost .pf-tree tr.pf-row-checked td:last-child {
+    border-radius: 0 8px 8px 0;
+}
+
+/* Indentación / celdas */
+#pfTreeHost td[onmouseover],
+#pfTreeHost td.pf-node-cell {
+    width: 100%;
+    padding: 5px 10px 5px 0;
+    border-radius: 8px;
+    white-space: nowrap;
+}
+
+#pfTreeHost td[data-pf-depth="0"] {
+    padding-top: 9px;
+}
+
+#pfTreeHost td[data-pf-depth="2"] {
+    padding-top: 4px;
+    padding-bottom: 4px;
+}
+
+#pfTreeHost .pf-tree img[alt=""] {
+    width: 22px;
+    height: 22px;
+    visibility: hidden;
+}
+
+/* Expansión / contracción */
+#pfTreeHost .pf-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    margin: 0 2px 0 0;
+    border-radius: 6px;
+    color: var(--pf-muted);
+    text-decoration: none;
+    vertical-align: middle;
+    transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+#pfTreeHost .pf-toggle img {
+    display: none !important;
+}
+
+#pfTreeHost .pf-toggle::before {
+    content: "";
+    width: 14px;
+    height: 14px;
+    background-color: currentColor;
+    -webkit-mask: var(--pf-chevron) center / contain no-repeat;
+    mask: var(--pf-chevron) center / contain no-repeat;
+    transform: rotate(0deg);
+    transition: transform 0.16s ease;
+}
+
+#pfTreeHost .pf-toggle:hover {
+    background: var(--pf-primary-soft);
+    color: var(--pf-primary);
+}
+
+#pfTreeHost .pf-toggle:focus-visible {
+    outline: none;
+    box-shadow: var(--pf-ring);
+}
+
+#pfTreeHost .pf-toggle[data-pf-expanded="true"]::before {
+    transform: rotate(90deg);
+}
+
+/* Respaldo sin JavaScript: el título alternativo del icono refleja el estado. */
+@supports selector(:has(*)) {
+    #pfTreeHost .pf-toggle:has(img[title^="Contraer"])::before,
+    #pfTreeHost .pf-toggle:has(img[alt^="Contraer"])::before {
+        transform: rotate(90deg);
+    }
+}
+
+/* Casillas nativas, sin duplicar controles */
+#pfTreeHost input[type="checkbox"] {
+    display: inline-block !important;
+    position: static !important;
+    left: auto !important;
+    top: auto !important;
+    width: 18px !important;
+    height: 18px !important;
+    margin: 0 10px 0 0 !important;
+    padding: 0 !important;
+    appearance: none !important;
+    -webkit-appearance: none !important;
+    border: 1.5px solid var(--pf-border-strong) !important;
+    border-radius: 5px !important;
+    background-color: var(--pf-input) !important;
+    background-image: none !important;
+    box-shadow: inset 0 1px 1px rgba(13, 37, 56, 0.05) !important;
+    color: var(--pf-text) !important;
+    cursor: pointer;
+    opacity: 1 !important;
+    visibility: visible !important;
+    clip: auto !important;
+    clip-path: none !important;
+    vertical-align: middle;
+    transition: background-color 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+#pfTreeHost input[type="checkbox"]:hover {
+    border-color: var(--pf-primary) !important;
+}
+
+#pfTreeHost input[type="checkbox"]:checked {
+    border-color: var(--pf-primary) !important;
+    background-color: var(--pf-primary) !important;
+    background-image: var(--pf-check) !important;
+    background-repeat: no-repeat !important;
+    background-position: center !important;
+    background-size: 12px 12px !important;
+}
+
+#pfTreeHost input[type="checkbox"]:focus-visible {
+    outline: none !important;
+    border-color: var(--pf-primary) !important;
+    box-shadow: var(--pf-ring) !important;
+}
+
+#pfTreeHost input[type="checkbox"]:disabled {
+    cursor: not-allowed;
+    opacity: 0.55 !important;
+}
+
+#pfTreeHost label[id^="_rfdSkinned"],
+#pfTreeHost .rfdCheckboxChecked,
+#pfTreeHost .rfdCheckboxUnchecked,
+#pfTreeHost .rfdRadioChecked,
+#pfTreeHost .rfdRadioUnchecked {
+    display: none !important;
+}
+
+/* Etiquetas de nodo */
+#pfTreeHost .pf-tree a[href^="javascript:__doPostBack"] {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 24px;
+    padding: 1px 0;
+    border: 0;
+    background: none;
+    color: var(--pf-muted) !important;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 550;
+    line-height: 1.35;
+    letter-spacing: 0;
+    text-decoration: none !important;
+    text-transform: none;
+}
+
+/* TreeView sin clases de estilo renderiza <font>/<b>; se hereda el estilo moderno. */
+#pfTreeHost .pf-tree a font,
+#pfTreeHost .pf-tree a b,
+#pfTreeHost .pf-tree a strong {
+    color: inherit !important;
+    font-family: inherit !important;
+    font-size: inherit !important;
+    font-weight: inherit !important;
+    line-height: inherit !important;
+}
+
+#pfTreeHost .pf-tree a[href^="javascript:__doPostBack"]:hover {
+    color: var(--pf-primary) !important;
+    text-decoration: none !important;
+}
+
+#pfTreeHost .pf-tree a[data-pf-depth="0"] {
+    color: var(--pf-text) !important;
+    font-size: 13.5px;
+    font-weight: 700;
+}
+
+#pfTreeHost .pf-tree a[data-pf-depth="1"] {
+    color: var(--pf-text) !important;
+    font-size: 13px;
+    font-weight: 550;
+}
+
+#pfTreeHost .pf-tree a[data-pf-depth="2"] {
+    font-weight: 500;
+}
+
+#pfTreeHost .pf-tree a[data-pf-depth="1"]::before,
+#pfTreeHost .pf-tree a[data-pf-depth="2"]::before {
+    content: "";
+    flex: 0 0 4px;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--pf-border-strong);
+}
+
+#pfTreeHost .pf-tree a[data-pf-depth="2"]::before {
+    width: 3px;
+    height: 3px;
+    flex-basis: 3px;
+    opacity: 0.7;
+}
+
+#pfTreeHost .pf-node-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 24px;
+    width: 24px;
+    height: 24px;
+    border-radius: 7px;
+    background: var(--pf-primary-soft);
+    color: var(--pf-primary);
+}
+
+#pfTreeHost .pf-node-icon svg {
+    width: 14px;
+    height: 14px;
+}
+
+#pfTreeHost tr.pf-row-checked a[data-pf-depth="0"],
+#pfTreeHost tr.pf-row-checked a[data-pf-depth="1"] {
+    color: var(--pf-heading) !important;
+}
+
+/* --------------------------------------------------------------------------
+   Pie del panel
+   -------------------------------------------------------------------------- */
+.pf-panel-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 14px 22px;
+    border-top: 1px solid var(--pf-border-soft);
+    background: var(--pf-surface-soft);
+}
+
+.pf-footer-hint {
+    color: var(--pf-muted);
+    font-size: 11.5px;
+    line-height: 1.45;
+}
+
+/* --------------------------------------------------------------------------
+   Carga AJAX (solo esta página)
+   -------------------------------------------------------------------------- */
+[id$="RadAjaxLoadingPanel1"] .raDiv {
+    background-image: none !important;
+}
+
+[id$="RadAjaxLoadingPanel1"] .raDiv::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    width: 34px;
+    height: 34px;
+    margin: auto;
+    border: 3px solid rgba(14, 102, 135, 0.18);
+    border-top-color: var(--pf-primary, #0e6687);
+    border-radius: 50%;
+    animation: pf-spin 0.75s linear infinite;
+}
+
+[id$="RadAjaxLoadingPanel1"] .raColor.raTransp {
+    background: rgba(13, 37, 56, 0.10) !important;
+}
+
+@keyframes pf-spin {
+    to { transform: rotate(360deg); }
+}
+
+/* --------------------------------------------------------------------------
+   Modo oscuro
+   -------------------------------------------------------------------------- */
+html[data-theme="dark"] .pf-page {
+    --pf-border-soft: #32465e;
+    --pf-hover: rgba(96, 165, 250, 0.14);
+    --pf-checked-bg: rgba(59, 130, 246, 0.07);
+    --pf-teal: #2dd4bf;
+    --pf-teal-soft: rgba(45, 212, 191, 0.12);
+    --pf-ring: 0 0 0 3px rgba(96, 165, 250, 0.32);
+    --pf-shadow: 0 26px 56px -36px rgba(0, 0, 0, 0.85);
+}
+
+html[data-theme="dark"] .pf-hero::before {
+    background: linear-gradient(90deg, #2dd4bf 0%, #3b82f6 42%, rgba(59, 130, 246, 0) 88%);
+}
+
+html[data-theme="dark"] .pf-hero::after {
+    background: radial-gradient(circle, rgba(59, 130, 246, 0.16) 0%, rgba(59, 130, 246, 0) 70%);
+}
+
+html[data-theme="dark"] #pfProfilesPage .pf-btn-save {
+    border-color: #2563eb;
+    background-color: #3b82f6;
+}
+
+html[data-theme="dark"] #pfProfilesPage .pf-btn-save:hover {
+    border-color: #1d4ed8;
+    background-color: #2563eb;
+}
+
+html[data-theme="dark"] .pf-tree-count {
+    border-color: rgba(96, 165, 250, 0.35);
+    color: #93c5fd;
+}
+
+html[data-theme="dark"] .pf-guide-foot {
+    border-color: rgba(45, 212, 191, 0.28);
+}
+
+html[data-theme="dark"] #pfTreeHost input[type="checkbox"] {
+    background-color: var(--pf-input) !important;
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35) !important;
+}
+
+html[data-theme="dark"] #pfTreeHost input[type="checkbox"]:checked {
+    background-color: var(--pf-primary) !important;
+    border-color: var(--pf-primary) !important;
+}
+
+html[data-theme="dark"] #pfTreeHost .pf-node-icon {
+    background: rgba(59, 130, 246, 0.18);
+    color: #60a5fa;
+}
+
+html[data-theme="dark"] #pfTreeHost .pf-tree a[href^="javascript:__doPostBack"] {
+    color: #c3d0df !important;
+}
+
+html[data-theme="dark"] #pfTreeHost .pf-tree a[data-pf-depth="0"],
+html[data-theme="dark"] #pfTreeHost .pf-tree a[data-pf-depth="1"],
+html[data-theme="dark"] #pfTreeHost tr.pf-row-checked a[data-pf-depth="0"],
+html[data-theme="dark"] #pfTreeHost tr.pf-row-checked a[data-pf-depth="1"] {
+    color: #f1f5f9 !important;
+}
+
+html[data-theme="dark"] [id$="RadAjaxLoadingPanel1"] .raDiv::after {
+    border-color: rgba(255, 255, 255, 0.18);
+    border-top-color: #60a5fa;
+}
+
+html[data-theme="dark"] [id$="RadAjaxLoadingPanel1"] .raColor.raTransp {
+    background: rgba(0, 0, 0, 0.30) !important;
+}
+
+/* --------------------------------------------------------------------------
+   Responsive
+   -------------------------------------------------------------------------- */
+@media (max-width: 1180px) {
+    .pf-layout {
+        grid-template-columns: 1fr;
+    }
+
+    .pf-col-side {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+
+    .pf-panel-guide {
+        min-height: 0;
+    }
+
+    .pf-tree-scroll {
+        max-height: 54vh;
+    }
+}
+
+@media (max-width: 760px) {
+    .pf-hero {
+        flex-direction: column;
+        gap: 16px;
+        padding: 20px;
+    }
+
+    .pf-hero-side {
+        width: 100%;
+        padding-top: 0;
+    }
+
+    #pfProfilesPage .pf-btn-secondary {
+        width: 100%;
+    }
+
+    .pf-col-side {
+        grid-template-columns: 1fr;
+    }
+
+    .pf-panel-head,
+    .pf-panel-body {
+        padding-left: 16px;
+        padding-right: 16px;
+    }
+
+    .pf-tree-toolbar {
+        padding: 11px 16px;
+    }
+
+    .pf-tree-scroll {
+        max-height: 56vh;
+        padding: 8px 10px 12px;
+    }
+
+    .pf-panel-footer {
+        flex-direction: column;
+        align-items: stretch;
+        padding: 14px 16px;
+    }
+
+    #pfProfilesPage .pf-btn-save {
+        width: 100%;
+    }
+
+    .pf-subtitle {
+        font-size: 12.5px;
+    }
+
+    .pf-legend-list {
+        grid-template-columns: 1fr;
+    }
+
+    #pfTreeHost td[onmouseover],
+    #pfTreeHost td.pf-node-cell {
+        padding-right: 4px;
+        white-space: normal !important;
+        overflow-wrap: anywhere;
+    }
+
+    #pfTreeHost .pf-tree a[href^="javascript:__doPostBack"] {
+        white-space: normal;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .pf-page *,
+    .pf-page *::before,
+    .pf-page *::after {
+        transition: none !important;
+        animation: none !important;
+    }
+}

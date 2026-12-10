@@ -1586,7 +1586,13 @@ namespace AspxMvc.GestionTributaria
                 int targetId = TargetOrdenId;
                 if (targetId <= 0)
                 {
-                    MostrarEstadoConsultaSri("El trámite actual no cuenta con una Orden de Devolución asociada.", false);
+                    MostrarEstadoConsultaSri("No se puede iniciar la consulta.", "El trámite actual no cuenta con una Orden de Devolución asociada.", TipoResultadoConsultaSriIva.ErrorInesperado);
+                    return;
+                }
+
+                if (ArrastreIvaSriService.ConsultaOrdenEnCurso(targetId))
+                {
+                    SincronizarEstadoConsultaSriIva();
                     return;
                 }
 
@@ -1615,14 +1621,14 @@ namespace AspxMvc.GestionTributaria
 
                 if (clienteId <= 0 || string.IsNullOrWhiteSpace(ruc))
                 {
-                    MostrarEstadoConsultaSri("El contribuyente debe tener una cédula válida (Persona Natural) o RUC de 13 dígitos para consultar retenciones en el SRI.", false);
+                    MostrarEstadoConsultaSri("Identificación no válida.", "El contribuyente debe tener una cédula válida (Persona Natural) o RUC de 13 dígitos para consultar retenciones en el SRI.", TipoResultadoConsultaSriIva.ErrorInesperado);
                     return;
                 }
 
                 var periodos = ObtenerPeriodosVigentesParaSri(targetId);
                 if (periodos.Count == 0)
                 {
-                    MostrarEstadoConsultaSri("No existen períodos fiscales vigentes configurados para consultar en el SRI.", false);
+                    MostrarEstadoConsultaSri("Sin períodos configurados.", "No existen períodos fiscales vigentes configurados para consultar en el SRI.", TipoResultadoConsultaSriIva.Incompleto);
                     return;
                 }
 
@@ -1638,7 +1644,7 @@ namespace AspxMvc.GestionTributaria
             }
             catch (Exception ex)
             {
-                MostrarEstadoConsultaSri("No se pudo iniciar la consulta al SRI: " + ex.Message, false);
+                MostrarEstadoConsultaSri("No se pudo iniciar la consulta al SRI.", ex.Message, TipoResultadoConsultaSriIva.ErrorInesperado);
             }
         }
 
@@ -1666,23 +1672,32 @@ namespace AspxMvc.GestionTributaria
             if (targetId <= 0)
             {
                 if (tmrConsultaSriIva != null) tmrConsultaSriIva.Enabled = false;
+                RestaurarBotonConsultaSriIva(false);
                 return false;
             }
 
             var estado = ArrastreIvaSriService.ObtenerEstadoConsulta(targetId);
             if (estado == null)
             {
-                if (tmrConsultaSriIva != null) tmrConsultaSriIva.Enabled = false;
-                if (pnlEstadoConsultaSriIva != null) pnlEstadoConsultaSriIva.Visible = false;
-                return false;
+                bool activaSinCache = ArrastreIvaSriService.ConsultaOrdenEnCurso(targetId);
+                if (tmrConsultaSriIva != null) tmrConsultaSriIva.Enabled = activaSinCache;
+                RestaurarBotonConsultaSriIva(activaSinCache);
+                if (pnlEstadoConsultaSriIva != null) pnlEstadoConsultaSriIva.Visible = activaSinCache;
+                if (activaSinCache)
+                    MostrarEstadoConsultaSri("Consultando retenciones en el SRI…", "La consulta está en progreso.", TipoResultadoConsultaSriIva.EnCurso);
+                return activaSinCache;
             }
 
-            if (tmrConsultaSriIva != null) tmrConsultaSriIva.Enabled = estado.EnCurso;
-            if (btnConsultarRetencionesSriIva != null) btnConsultarRetencionesSriIva.Enabled = !estado.EnCurso;
+            bool enCurso = estado.EnCurso || ArrastreIvaSriService.ConsultaOrdenEnCurso(targetId);
+            if (tmrConsultaSriIva != null) tmrConsultaSriIva.Enabled = enCurso;
+            RestaurarBotonConsultaSriIva(enCurso);
 
-            if (estado.EnCurso)
+            if (enCurso)
             {
-                MostrarEstadoConsultaSri(estado.Mensaje + " (consultando en segundo plano…)", true);
+                MostrarEstadoConsultaSri(
+                    !string.IsNullOrWhiteSpace(estado.TituloMensaje) ? estado.TituloMensaje : "Consultando retenciones en el SRI…",
+                    estado.Mensaje,
+                    TipoResultadoConsultaSriIva.EnCurso);
                 return true;
             }
 
@@ -1695,22 +1710,74 @@ namespace AspxMvc.GestionTributaria
                 CargarComprobantes();
             }
 
-            MostrarEstadoConsultaSri(estado.Mensaje, estado.Exitoso);
+            MostrarEstadoConsultaSri(estado.TituloMensaje, estado.Mensaje, estado.TipoResultado);
             return false;
         }
 
-        private void MostrarEstadoConsultaSri(string mensaje, bool esPositivo)
+        private void RestaurarBotonConsultaSriIva(bool enCurso)
         {
+            if (btnConsultarRetencionesSriIva == null) return;
+            btnConsultarRetencionesSriIva.Enabled = !enCurso;
+            btnConsultarRetencionesSriIva.Text = enCurso ? "Consultando SRI..." : "Consultar retenciones del SRI";
+            if (enCurso)
+            {
+                btnConsultarRetencionesSriIva.Attributes["data-consultando"] = "1";
+                btnConsultarRetencionesSriIva.Style["opacity"] = "0.72";
+                btnConsultarRetencionesSriIva.Style["cursor"] = "wait";
+            }
+            else
+            {
+                btnConsultarRetencionesSriIva.Attributes.Remove("data-consultando");
+                btnConsultarRetencionesSriIva.Style.Remove("opacity");
+                btnConsultarRetencionesSriIva.Style.Remove("cursor");
+            }
+        }
+
+        private void MostrarEstadoConsultaSri(string titulo, string mensaje, TipoResultadoConsultaSriIva tipo)
+        {
+            string bg = "#f0f9ff";
+            string border = "#7dd3fc";
+            string color = "#0c4a6e";
+
+            if (tipo == TipoResultadoConsultaSriIva.Exito)
+            {
+                bg = "#f0fdf4";
+                border = "#86efac";
+                color = "#166534";
+            }
+            else if (tipo == TipoResultadoConsultaSriIva.Incompleto
+                || tipo == TipoResultadoConsultaSriIva.CaptchaRequerido
+                || tipo == TipoResultadoConsultaSriIva.BloqueoTemporal)
+            {
+                bg = "#fffbeb";
+                border = "#fcd34d";
+                color = "#92400e";
+            }
+            else if (tipo != TipoResultadoConsultaSriIva.EnCurso)
+            {
+                bg = "#fef2f2";
+                border = "#fca5a5";
+                color = "#991b1b";
+            }
+
             if (pnlEstadoConsultaSriIva != null)
             {
-                pnlEstadoConsultaSriIva.Visible = !string.IsNullOrWhiteSpace(mensaje);
-                pnlEstadoConsultaSriIva.Style["border-color"] = esPositivo ? "#bae6fd" : "#fecdd3";
-                pnlEstadoConsultaSriIva.Style["background"] = esPositivo ? "#ffffff" : "#fff1f2";
-                pnlEstadoConsultaSriIva.Style["color"] = esPositivo ? "#0c4a6e" : "#be123c";
+                pnlEstadoConsultaSriIva.Visible = !string.IsNullOrWhiteSpace(titulo) || !string.IsNullOrWhiteSpace(mensaje);
+                pnlEstadoConsultaSriIva.Style["border-color"] = border;
+                pnlEstadoConsultaSriIva.Style["background"] = bg;
+                pnlEstadoConsultaSriIva.Style["color"] = color;
             }
             if (litEstadoConsultaSriIva != null)
             {
-                litEstadoConsultaSriIva.Text = Server.HtmlEncode(mensaje ?? string.Empty);
+                string tituloHtml = !string.IsNullOrWhiteSpace(titulo)
+                    ? "<strong>" + (tipo == TipoResultadoConsultaSriIva.EnCurso ? "<i class='fa fa-spinner fa-spin'></i> " : "") + Server.HtmlEncode(titulo) + "</strong>"
+                    : string.Empty;
+                string cuerpoHtml = !string.IsNullOrWhiteSpace(mensaje)
+                    ? Server.HtmlEncode(mensaje)
+                    : string.Empty;
+                litEstadoConsultaSriIva.Text = (!string.IsNullOrEmpty(tituloHtml) && !string.IsNullOrEmpty(cuerpoHtml))
+                    ? tituloHtml + "<div style='margin-top:2px;'>" + cuerpoHtml + "</div>"
+                    : (tituloHtml + cuerpoHtml);
             }
         }
 

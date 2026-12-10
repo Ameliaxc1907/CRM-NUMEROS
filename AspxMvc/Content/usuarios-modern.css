@@ -1,0 +1,1030 @@
+/* ============================================================================
+   Números One · Configuración → Usuarios
+   Administración Usuarios + Permisos Usuarios.
+   Extiende la identidad visual de Administración de Perfiles sin tocar lógica.
+   ============================================================================ */
+
+/* --------------------------------------------------------------------------
+   Botones y campos compartidos
+   -------------------------------------------------------------------------- */
+#pfProfilesPage .pf-btn {
+    min-height: 42px;
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 700;
+}
+
+#pfProfilesPage .pf-btn-primary {
+    border: 1px solid var(--pf-primary-dark) !important;
+    background-color: var(--pf-primary) !important;
+    color: #ffffff !important;
+    box-shadow: 0 12px 22px -14px rgba(14, 102, 135, 0.85);
+}
+
+#pfProfilesPage .pf-btn-primary:hover {
+    border-color: var(--pf-primary-dark) !important;
+    background-color: var(--pf-primary-dark) !important;
+    color: #ffffff !important;
+    transform: translateY(-1px);
+}
+
+#pfProfilesPage .pf-btn-neutral {
+    border: 1px solid var(--pf-border) !important;
+    background-color: var(--pf-surface-soft) !important;
+    color: var(--pf-text) !important;
+}
+
+#pfProfilesPage .pf-btn-neutral:hover {
+    border-color: var(--pf-primary) !important;
+    background-color: var(--pf-primary-soft) !important;
+    color: var(--pf-primary-dark) !important;
+    transform: translateY(-1px);
+}
+
+#pfProfilesPage .pf-btn-danger {
+    border: 1px solid #8f1c13 !important;
+    background-color: #b42318 !important;
+    color: #ffffff !important;
+    box-shadow: 0 10px 20px -14px rgba(180, 35, 24, 0.9);
+}
+
+#pfProfilesPage .pf-btn-danger:hover {
+    border-color: #73160f !important;
+    background-color: #921d14 !important;
+    color: #ffffff !important;
+    transform: translateY(-1px);
+}
+
+#pfProfilesPage .pf-btn-primary:focus-visible,
+#pfProfilesPage .pf-btn-neutral:focus-visible,
+#pfProfilesPage .pf-btn-danger:focus-visible {
+    outline: none !important;
+    box-shadow: var(--pf-ring) !important;
+}
+
+/* Iconos en <input type=submit> mediante background-image. */
+#pfProfilesPage .usu-icon-search,
+#pfProfilesPage .usu-icon-upload {
+    padding-left: 42px !important;
+    background-repeat: no-repeat !important;
+    background-position: 15px center !important;
+    background-size: 16px 16px !important;
+}
+
+#pfProfilesPage .usu-icon-search {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cpath d='m21 21-4.3-4.3'/%3E%3C/svg%3E") !important;
+}
+
+#pfProfilesPage .usu-icon-upload {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 16V4'/%3E%3Cpath d='m6 10 6-6 6 6'/%3E%3Cpath d='M20 20H4'/%3E%3C/svg%3E") !important;
+}
+
+#pfProfilesPage .usu-icon-key,
+#pfProfilesPage .usu-icon-plus {
+    padding-left: 40px !important;
+    background-repeat: no-repeat !important;
+    background-position: 14px center !important;
+    background-size: 15px 15px !important;
+}
+
+#pfProfilesPage .usu-icon-key {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230e6687' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='7.5' cy='15.5' r='5.5'/%3E%3Cpath d='m21 2-9.6 9.6'/%3E%3Cpath d='m15.5 7.5 3 3L22 7l-3-3'/%3E%3C/svg%3E") !important;
+}
+
+#pfProfilesPage .usu-icon-plus {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23102033' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E") !important;
+}
+
+#pfProfilesPage .usu-icon-x {
+    padding-left: 40px !important;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 6 6 18M6 6l12 12'/%3E%3C/svg%3E") !important;
+    background-repeat: no-repeat !important;
+    background-position: 14px center !important;
+    background-size: 14px 14px !important;
+}
+
+/* Inputs y selects */
+#pfProfilesPage .usu-input,
+#pfProfilesPage .usu-select,
+#pfProfilesPage .usu-search-input {
+    width: 100% !important;
+    height: 46px !important;
+    min-height: 46px !important;
+    padding: 0 14px !important;
+    border: 1px solid var(--pf-border) !important;
+    border-radius: 12px !important;
+    background-color: var(--pf-input) !important;
+    color: var(--pf-text) !important;
+    font-family: inherit !important;
+    font-size: 13.5px !important;
+    font-weight: 600 !important;
+    line-height: 1.2 !important;
+    box-shadow: 0 1px 2px rgba(13, 37, 56, 0.04) !important;
+    transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+#pfProfilesPage .usu-input:hover,
+#pfProfilesPage .usu-select:hover,
+#pfProfilesPage .usu-search-input:hover {
+    border-color: var(--pf-primary) !important;
+}
+
+#pfProfilesPage .usu-input:focus,
+#pfProfilesPage .usu-input:focus-visible,
+#pfProfilesPage .usu-select:focus,
+#pfProfilesPage .usu-select:focus-visible,
+#pfProfilesPage .usu-search-input:focus,
+#pfProfilesPage .usu-search-input:focus-visible {
+    outline: none !important;
+    border-color: var(--pf-primary) !important;
+    box-shadow: var(--pf-ring) !important;
+}
+
+#pfProfilesPage .usu-input:disabled,
+#pfProfilesPage .usu-select:disabled {
+    cursor: not-allowed;
+    opacity: 0.62;
+}
+
+#pfProfilesPage .usu-select {
+    appearance: none !important;
+    -webkit-appearance: none !important;
+    padding-right: 44px !important;
+    background-image: var(--pf-chevron-down) !important;
+    background-repeat: no-repeat !important;
+    background-position: right 14px center !important;
+    background-size: 18px 18px !important;
+    cursor: pointer;
+}
+
+#pfProfilesPage .usu-select option {
+    background: var(--pf-input);
+    color: var(--pf-text);
+}
+
+/* --------------------------------------------------------------------------
+   Administración Usuarios
+   -------------------------------------------------------------------------- */
+.pf-admin .usu-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+    margin-top: 22px;
+}
+
+.pf-admin .usu-search-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 12px;
+    align-items: end;
+}
+
+.pf-admin .usu-search-field {
+    position: relative;
+}
+
+.pf-admin .usu-search-field::before {
+    content: "";
+    position: absolute;
+    left: 14px;
+    top: 50%;
+    width: 17px;
+    height: 17px;
+    transform: translateY(-50%);
+    background-color: var(--pf-muted);
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='11' cy='11' r='8' fill='none' stroke='%23000' stroke-width='2'/%3E%3Cpath d='m21 21-4.3-4.3' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='11' cy='11' r='8' fill='none' stroke='%23000' stroke-width='2'/%3E%3Cpath d='m21 21-4.3-4.3' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat;
+    pointer-events: none;
+}
+
+#pfProfilesPage .usu-search-input {
+    padding-left: 42px !important;
+}
+
+.pf-admin .usu-results-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 22px;
+    border-top: 1px solid var(--pf-border-soft);
+    border-bottom: 1px solid var(--pf-border-soft);
+    background: var(--pf-surface-soft);
+}
+
+.pf-admin .usu-results-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--pf-text);
+    font-size: 12.5px;
+    font-weight: 700;
+}
+
+.pf-admin .usu-results-title svg {
+    width: 16px;
+    height: 16px;
+    color: var(--pf-teal);
+}
+
+.pf-admin .usu-grid-wrap {
+    padding: 0 22px 22px;
+    overflow-x: auto;
+}
+
+.pf-admin .usu-empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    padding: 32px 20px;
+    border: 1px dashed var(--pf-border);
+    border-radius: 14px;
+    background: var(--pf-surface-soft);
+    color: var(--pf-muted);
+    text-align: center;
+}
+
+.pf-admin .usu-empty-state svg {
+    width: 28px;
+    height: 28px;
+    margin-bottom: 4px;
+    color: var(--pf-teal);
+}
+
+.pf-admin .usu-empty-state strong {
+    color: var(--pf-text);
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.pf-admin .usu-empty-state span {
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+/* GridView */
+#pfProfilesPage .usu-grid {
+    width: 100%;
+    min-width: 760px;
+    border-collapse: separate;
+    border-spacing: 0 6px;
+    font-family: inherit;
+}
+
+#pfProfilesPage .usu-grid th {
+    padding: 10px 12px;
+    border: 1px solid var(--pf-border-soft);
+    border-left: 0;
+    background: var(--pf-surface-soft);
+    color: var(--pf-muted) !important;
+    font-size: 10.5px;
+    font-weight: 750;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    text-align: left;
+    white-space: nowrap;
+}
+
+#pfProfilesPage .usu-grid th:first-child {
+    border-left: 1px solid var(--pf-border-soft);
+    border-radius: 10px 0 0 10px;
+}
+
+#pfProfilesPage .usu-grid th:last-child {
+    border-radius: 0 10px 10px 0;
+}
+
+#pfProfilesPage .usu-grid td {
+    padding: 11px 12px;
+    border-top: 1px solid var(--pf-border-soft);
+    border-bottom: 1px solid var(--pf-border-soft);
+    background: var(--pf-surface);
+    color: var(--pf-text);
+    font-size: 12.5px;
+    line-height: 1.4;
+    vertical-align: middle;
+}
+
+#pfProfilesPage .usu-grid td:first-child {
+    border-left: 1px solid var(--pf-border-soft);
+    border-radius: 10px 0 0 10px;
+}
+
+#pfProfilesPage .usu-grid td:last-child {
+    border-right: 1px solid var(--pf-border-soft);
+    border-radius: 0 10px 10px 0;
+}
+
+#pfProfilesPage .usu-grid tr:hover td {
+    background: var(--pf-hover);
+}
+
+#pfProfilesPage .usu-grid tr:first-child td:first-child {
+    border-radius: 10px 0 0 10px;
+}
+
+#pfProfilesPage .usu-grid .usu-grid-select {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 30px;
+    padding: 0 11px;
+    border: 1px solid rgba(14, 102, 135, 0.28);
+    border-radius: 8px;
+    background: var(--pf-primary-soft);
+    color: var(--pf-primary-dark) !important;
+    font-size: 11.5px;
+    font-weight: 750;
+    text-decoration: none !important;
+    white-space: nowrap;
+}
+
+#pfProfilesPage .usu-grid .usu-grid-select:hover {
+    background: var(--pf-primary);
+    color: #ffffff !important;
+}
+
+#pfProfilesPage .usu-grid-empty td {
+    padding: 26px 16px !important;
+    border: 1px dashed var(--pf-border) !important;
+    border-radius: 12px !important;
+    background: transparent !important;
+    color: var(--pf-muted) !important;
+    text-align: center;
+    font-size: 12.5px;
+}
+
+#pfProfilesPage .usu-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 10.5px;
+    font-weight: 750;
+    line-height: 1.4;
+    white-space: nowrap;
+}
+
+#pfProfilesPage .usu-badge::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+#pfProfilesPage .usu-badge--on {
+    border: 1px solid rgba(31, 122, 77, 0.24);
+    background: var(--crm-success-soft, #e9f7ef);
+    color: var(--crm-success, #1f7a4d);
+}
+
+#pfProfilesPage .usu-badge--off {
+    border: 1px solid rgba(180, 35, 24, 0.22);
+    background: var(--crm-danger-soft, #fff1f0);
+    color: var(--crm-danger, #b42318);
+}
+
+/* Carga masiva */
+.pf-admin .usu-upload-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 18px;
+    align-items: end;
+}
+
+.pf-admin .usu-file {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-height: 88px;
+    padding: 15px 16px;
+    border: 1.5px dashed var(--pf-border-strong);
+    border-radius: 14px;
+    background: var(--pf-surface-soft);
+    cursor: pointer;
+    transition: border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.pf-admin .usu-file:hover,
+.pf-admin .usu-file:focus-within {
+    border-color: var(--pf-primary);
+    background: var(--pf-primary-soft);
+    box-shadow: var(--pf-ring);
+}
+
+.pf-admin .usu-file.has-file {
+    border-style: solid;
+    border-color: var(--pf-teal);
+    background: var(--pf-teal-soft);
+}
+
+.pf-admin .usu-file-input {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    width: 100% !important;
+    height: 100% !important;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.pf-admin .usu-file-input:focus-visible {
+    outline: none;
+}
+
+.pf-admin .usu-file-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 44px;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: var(--pf-primary-soft);
+    color: var(--pf-primary);
+}
+
+.pf-admin .usu-file.has-file .usu-file-icon {
+    background: var(--pf-teal-soft);
+    color: var(--pf-teal);
+}
+
+.pf-admin .usu-file-icon svg {
+    width: 22px;
+    height: 22px;
+}
+
+.pf-admin .usu-file-body {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.pf-admin .usu-file-title {
+    color: var(--pf-text);
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.pf-admin .usu-file-name {
+    overflow: hidden;
+    color: var(--pf-muted);
+    font-size: 12px;
+    line-height: 1.4;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.pf-admin .usu-file.has-file .usu-file-name {
+    color: var(--pf-primary-dark);
+    font-weight: 650;
+}
+
+.pf-admin .usu-file-hint {
+    color: var(--pf-muted);
+    font-size: 11px;
+    line-height: 1.4;
+}
+
+.pf-admin .usu-file-cta {
+    flex: 0 0 auto;
+    margin-left: auto;
+    padding: 8px 12px;
+    border: 1px solid var(--pf-border);
+    border-radius: 9px;
+    background: var(--pf-surface);
+    color: var(--pf-primary-dark);
+    font-size: 11.5px;
+    font-weight: 750;
+    white-space: nowrap;
+}
+
+.pf-admin .usu-upload-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    align-items: stretch;
+    min-width: 190px;
+}
+
+.pf-admin .usu-upload-note {
+    margin: 0;
+    color: var(--pf-muted);
+    font-size: 11.5px;
+    line-height: 1.5;
+}
+
+.pf-admin .usu-result-block {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 18px;
+}
+
+.pf-admin .usu-result-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--pf-muted);
+    font-size: 10.5px;
+    font-weight: 750;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.pf-admin .usu-result-label svg {
+    width: 14px;
+    height: 14px;
+    color: var(--pf-teal);
+}
+
+#pfProfilesPage .usu-result {
+    width: 100% !important;
+    min-height: 168px;
+    padding: 14px 16px !important;
+    border: 1px solid var(--pf-border) !important;
+    border-radius: 12px !important;
+    background: var(--pf-surface-soft) !important;
+    color: var(--pf-text) !important;
+    font-family: ui-monospace, Consolas, 'Courier New', monospace !important;
+    font-size: 12px !important;
+    line-height: 1.55 !important;
+    resize: vertical;
+    box-shadow: inset 0 1px 2px rgba(13, 37, 56, 0.04) !important;
+}
+
+/* Modo edición */
+.pf-admin .usu-edit-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 16px 20px;
+    border: 1px solid rgba(180, 111, 20, 0.26);
+    border-radius: var(--pf-radius);
+    background: var(--crm-warning-soft, #fff4e3);
+    box-shadow: var(--pf-shadow);
+}
+
+.pf-admin .usu-edit-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+}
+
+.pf-admin .usu-edit-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--crm-warning, #b46f14);
+    font-size: 13px;
+    font-weight: 750;
+}
+
+.pf-admin .usu-edit-title svg {
+    width: 16px;
+    height: 16px;
+}
+
+.pf-admin .usu-edit-text {
+    color: var(--pf-text);
+    font-size: 12.5px;
+    line-height: 1.5;
+}
+
+/* Formulario */
+.pf-admin .usu-form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px 22px;
+}
+
+.pf-admin .usu-form-col {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+}
+
+.pf-admin .usu-form .pf-field {
+    gap: 7px;
+}
+
+.pf-admin .usu-form .pf-help {
+    margin-top: -1px;
+    font-size: 11.5px;
+}
+
+.pf-admin .usu-hidden-panel {
+    display: none !important;
+}
+
+.pf-admin .usu-form-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 15px 22px;
+    border-top: 1px solid var(--pf-border-soft);
+    background: var(--pf-surface-soft);
+}
+
+.pf-admin .usu-form-footer-hint {
+    color: var(--pf-muted);
+    font-size: 11.5px;
+    line-height: 1.45;
+}
+
+.pf-admin .usu-form-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: flex-end;
+}
+
+/* --------------------------------------------------------------------------
+   Permisos Usuarios
+   -------------------------------------------------------------------------- */
+.pf-permisos .usu-autocomplete-control {
+    width: 100% !important;
+    min-height: 46px !important;
+    padding: 4px 10px !important;
+    border: 1px solid var(--pf-border) !important;
+    border-radius: 12px !important;
+    background: var(--pf-input) !important;
+    box-shadow: 0 1px 2px rgba(13, 37, 56, 0.04) !important;
+    transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.pf-permisos .usu-autocomplete-control:focus-within {
+    border-color: var(--pf-primary) !important;
+    box-shadow: var(--pf-ring) !important;
+}
+
+#pfProfilesPage .usu-autocomplete-control .racTokenList {
+    display: flex !important;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    min-height: 36px;
+}
+
+#pfProfilesPage .usu-autocomplete-control .racInput {
+    flex: 1 1 120px !important;
+    width: auto !important;
+    min-width: 90px !important;
+    height: 34px !important;
+    min-height: 34px !important;
+    margin: 0 !important;
+    padding: 0 6px !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    color: var(--pf-text) !important;
+    font-family: inherit !important;
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    box-shadow: none !important;
+}
+
+#pfProfilesPage .usu-autocomplete-control .racInput:focus {
+    outline: none !important;
+    box-shadow: none !important;
+}
+
+#pfProfilesPage .usu-autocomplete-control .racTagList > span,
+#pfProfilesPage .usu-autocomplete-control .racToken,
+#pfProfilesPage .usu-autocomplete-control .racTag {
+    display: inline-flex !important;
+    align-items: center;
+    gap: 5px;
+    max-width: 100%;
+    min-height: 27px;
+    padding: 0 8px;
+    border: 1px solid rgba(14, 102, 135, 0.20);
+    border-radius: 7px;
+    background: var(--pf-primary-soft) !important;
+    color: var(--pf-primary-dark) !important;
+    font-size: 11.5px;
+    font-weight: 700;
+    line-height: 1.4;
+}
+
+#pfProfilesPage .usu-autocomplete-control .racToken.racHovered,
+#pfProfilesPage .usu-autocomplete-control .racToken.racFocused,
+#pfProfilesPage .usu-autocomplete-control .racToken.racSelected {
+    border-color: var(--pf-primary) !important;
+    background: var(--pf-primary) !important;
+    color: #ffffff !important;
+}
+
+#pfProfilesPage .usu-autocomplete-control .racToken *,
+#pfProfilesPage .usu-autocomplete-control .racToken a,
+#pfProfilesPage .usu-autocomplete-control .racTagRemove,
+#pfProfilesPage .usu-autocomplete-control .racTagList a {
+    color: inherit !important;
+    text-decoration: none !important;
+}
+
+#pfProfilesPage .RadAutoCompleteBoxPopup {
+    border: 1px solid var(--pf-border) !important;
+    border-radius: 12px !important;
+    background: var(--pf-surface) !important;
+    box-shadow: var(--pf-shadow) !important;
+    overflow: hidden;
+}
+
+#pfProfilesPage .RadAutoCompleteBoxPopup .racItem {
+    padding: 9px 12px !important;
+    color: var(--pf-text) !important;
+    font-size: 12.5px !important;
+}
+
+#pfProfilesPage .RadAutoCompleteBoxPopup .racHovered,
+#pfProfilesPage .RadAutoCompleteBoxPopup .racSelected {
+    background: var(--pf-primary-soft) !important;
+    color: var(--pf-primary-dark) !important;
+}
+
+.pf-permisos .usu-list-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 2px;
+    padding-top: 14px;
+    border-top: 1px solid var(--pf-border-soft);
+}
+
+.pf-permisos .usu-list-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--pf-text);
+    font-size: 12.5px;
+    font-weight: 700;
+}
+
+.pf-permisos .usu-list-title svg {
+    width: 15px;
+    height: 15px;
+    color: var(--pf-teal);
+}
+
+.pf-permisos .usu-list-count {
+    padding: 3px 9px;
+    border: 1px solid rgba(14, 102, 135, 0.18);
+    border-radius: 999px;
+    background: var(--pf-primary-soft);
+    color: var(--pf-primary-dark);
+    font-size: 10.5px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+#pfProfilesPage .usu-user-list {
+    width: 100% !important;
+    min-height: 168px !important;
+    padding: 6px !important;
+    border: 1px solid var(--pf-border) !important;
+    border-radius: 12px !important;
+    background: var(--pf-input) !important;
+    color: var(--pf-text) !important;
+    font-family: inherit !important;
+    font-size: 12.5px !important;
+    outline: none !important;
+    box-shadow: 0 1px 2px rgba(13, 37, 56, 0.04) !important;
+}
+
+#pfProfilesPage .usu-user-list:focus,
+#pfProfilesPage .usu-user-list:focus-visible {
+    border-color: var(--pf-primary) !important;
+    box-shadow: var(--pf-ring) !important;
+}
+
+#pfProfilesPage .usu-user-list option {
+    padding: 8px 10px;
+    border-radius: 7px;
+    color: var(--pf-text);
+}
+
+#pfProfilesPage .usu-user-list option:checked {
+    background: var(--pf-primary) !important;
+    color: #ffffff !important;
+}
+
+.pf-permisos .usu-selected-hint {
+    margin: 0;
+    color: var(--pf-muted);
+    font-size: 11.5px;
+    line-height: 1.5;
+}
+
+.pf-permisos .pf-col-side > .pf-panel {
+    flex: 1 1 auto;
+}
+
+.pf-permisos .usu-side-note {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: auto;
+    padding-top: 14px;
+    border-top: 1px solid var(--pf-border-soft);
+}
+
+.pf-permisos .pf-tree-scroll {
+    max-height: clamp(320px, 47vh, 560px);
+}
+
+/* --------------------------------------------------------------------------
+   Progreso de postbacks
+   -------------------------------------------------------------------------- */
+.usu-progress-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 10050;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: rgba(13, 37, 56, 0.38);
+    backdrop-filter: blur(2px);
+}
+
+.usu-progress-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 20px;
+    border: 1px solid var(--crm-border, #d5e0ea);
+    border-radius: 14px;
+    background: var(--crm-bg-card, #ffffff);
+    box-shadow: 0 26px 56px -30px rgba(0, 0, 0, 0.7);
+    color: var(--crm-text-primary, #102033);
+    font-family: var(--corp-font, 'Inter', 'Segoe UI', sans-serif);
+    font-size: 13px;
+    font-weight: 650;
+}
+
+.usu-spinner {
+    width: 22px;
+    height: 22px;
+    border: 2.5px solid rgba(14, 102, 135, 0.18);
+    border-top-color: #0e6687;
+    border-radius: 50%;
+    animation: usu-spin 0.8s linear infinite;
+}
+
+@keyframes usu-spin {
+    to { transform: rotate(360deg); }
+}
+
+html[data-theme="dark"] .usu-progress-card {
+    border-color: #455b73;
+    background: #1b2b3e;
+    color: #f1f5f9;
+}
+
+html[data-theme="dark"] .usu-spinner {
+    border-color: rgba(255, 255, 255, 0.18);
+    border-top-color: #60a5fa;
+}
+
+/* --------------------------------------------------------------------------
+   Modo oscuro
+   -------------------------------------------------------------------------- */
+html[data-theme="dark"] #pfProfilesPage .usu-icon-key {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2360a5fa' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='7.5' cy='15.5' r='5.5'/%3E%3Cpath d='m21 2-9.6 9.6'/%3E%3Cpath d='m15.5 7.5 3 3L22 7l-3-3'/%3E%3C/svg%3E") !important;
+}
+
+html[data-theme="dark"] #pfProfilesPage .usu-icon-plus {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23e2eaf3' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E") !important;
+}
+
+html[data-theme="dark"] .pf-admin .usu-file {
+    background: var(--pf-surface-soft);
+}
+
+html[data-theme="dark"] .pf-admin .usu-file:hover,
+html[data-theme="dark"] .pf-admin .usu-file:focus-within {
+    background: var(--pf-hover);
+}
+
+html[data-theme="dark"] #pfProfilesPage .usu-user-list option {
+    background: var(--pf-input);
+    color: var(--pf-text);
+}
+
+html[data-theme="dark"] #pfProfilesPage .usu-grid th {
+    border-color: var(--pf-border) !important;
+    background: #26394f !important;
+    color: #c3d0df !important;
+}
+
+html[data-theme="dark"] #pfProfilesPage .usu-grid td {
+    border-color: var(--pf-border) !important;
+    background: #1b2b3e !important;
+    color: #f1f5f9 !important;
+}
+
+html[data-theme="dark"] #pfProfilesPage .usu-user-list option:checked {
+    background: var(--pf-primary) !important;
+    color: #ffffff !important;
+}
+
+/* --------------------------------------------------------------------------
+   Responsive
+   -------------------------------------------------------------------------- */
+@media (max-width: 980px) {
+    .pf-admin .usu-upload-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .pf-admin .usu-upload-actions {
+        min-width: 0;
+    }
+
+    .pf-admin .usu-upload-actions .pf-btn {
+        width: 100%;
+    }
+}
+
+@media (max-width: 760px) {
+    .pf-admin .usu-search-row {
+        grid-template-columns: 1fr;
+    }
+
+    .pf-admin .usu-search-row .pf-btn {
+        width: 100%;
+    }
+
+    .pf-admin .usu-form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .pf-admin .usu-form-footer {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .pf-admin .usu-form-actions {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .pf-admin .usu-form-actions .pf-btn {
+        width: 100%;
+    }
+
+    .pf-admin .usu-edit-banner {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .pf-admin .usu-edit-banner .pf-btn {
+        width: 100%;
+    }
+
+    .pf-admin .usu-results-toolbar {
+        padding-left: 16px;
+        padding-right: 16px;
+    }
+
+    .pf-admin .usu-grid-wrap {
+        padding-left: 16px;
+        padding-right: 16px;
+    }
+
+    .pf-admin .usu-file {
+        align-items: flex-start;
+        flex-wrap: wrap;
+    }
+
+    .pf-admin .usu-file-cta {
+        margin-left: 58px;
+    }
+
+    .pf-permisos .pf-tree-scroll {
+        max-height: 58vh;
+    }
+}
+
+@media (max-width: 560px) {
+    .pf-admin .usu-file-cta {
+        margin-left: 0;
+        width: 100%;
+        text-align: center;
+    }
+
+    .pf-permisos .usu-list-head {
+        flex-wrap: wrap;
+    }
+}

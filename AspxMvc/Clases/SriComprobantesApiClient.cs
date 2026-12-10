@@ -94,16 +94,27 @@ namespace AspxMvc.Clases
                     string body = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
                     if (!response.IsSuccessStatusCode)
                     {
-                        resultado.EsErrorCredenciales = EsErrorCredenciales(ExtraerMensajeRespuesta(body, response.StatusCode), response.StatusCode);
-                        resultado.RequiereVerificacionManual = response.StatusCode == HttpStatusCode.Conflict;
+                        string detalleBody = ExtraerMensajeRespuestaDetallado(body, response.StatusCode);
+                        resultado.EsErrorCredenciales = EsErrorCredenciales(detalleBody, response.StatusCode);
+                        resultado.EsSesionExpirada = EsSesionExpirada(detalleBody);
+                        resultado.EsBloqueoTemporal = EsBloqueoTemporal(detalleBody);
+                        resultado.RequiereVerificacionManual = response.StatusCode == HttpStatusCode.Conflict || EsCaptchaRequerido(detalleBody);
+                        resultado.ServicioNoDisponible = response.StatusCode == HttpStatusCode.BadGateway
+                            || response.StatusCode == HttpStatusCode.ServiceUnavailable
+                            || response.StatusCode == HttpStatusCode.GatewayTimeout
+                            || response.StatusCode == HttpStatusCode.InternalServerError;
+                        resultado.Mensaje = ExtraerMensajeRespuesta(body, response.StatusCode);
                         return resultado;
                     }
 
                     var json = JObject.Parse(body);
                     string estado = (string)json.GetValue("mensaje", StringComparison.OrdinalIgnoreCase);
+                    string textoClasificacion = ExtraerMensajeRespuestaDetallado(body, response.StatusCode);
                     JToken lista = json.GetValue("listaComprobantes", StringComparison.OrdinalIgnoreCase);
-                    resultado.EsErrorCredenciales = EsErrorCredenciales(estado, response.StatusCode);
-                    resultado.RequiereVerificacionManual = (estado ?? string.Empty).IndexOf("captcha", StringComparison.OrdinalIgnoreCase) >= 0;
+                    resultado.EsErrorCredenciales = EsErrorCredenciales(textoClasificacion, response.StatusCode);
+                    resultado.EsSesionExpirada = EsSesionExpirada(textoClasificacion);
+                    resultado.EsBloqueoTemporal = EsBloqueoTemporal(textoClasificacion);
+                    resultado.RequiereVerificacionManual = EsCaptchaRequerido(textoClasificacion);
                     resultado.Exitoso = string.IsNullOrWhiteSpace(estado)
                         || estado.StartsWith("Proceso completo", StringComparison.OrdinalIgnoreCase)
                         || EsRespuestaSinDatos(estado, response.StatusCode);
@@ -172,9 +183,12 @@ namespace AspxMvc.Clases
                     string body = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
                     if (!response.IsSuccessStatusCode)
                     {
+                        string detalleBody = ExtraerMensajeRespuestaDetallado(body, response.StatusCode);
                         resultado.Mensaje = ExtraerMensajeRespuesta(body, response.StatusCode);
-                        resultado.EsErrorCredenciales = EsErrorCredenciales(resultado.Mensaje, response.StatusCode);
-                        resultado.RequiereVerificacionManual = response.StatusCode == HttpStatusCode.Conflict;
+                        resultado.EsErrorCredenciales = EsErrorCredenciales(detalleBody, response.StatusCode);
+                        resultado.EsSesionExpirada = EsSesionExpirada(detalleBody);
+                        resultado.EsBloqueoTemporal = EsBloqueoTemporal(detalleBody);
+                        resultado.RequiereVerificacionManual = response.StatusCode == HttpStatusCode.Conflict || EsCaptchaRequerido(detalleBody);
                         resultado.ServicioNoDisponible = response.StatusCode == HttpStatusCode.BadGateway
                             || response.StatusCode == HttpStatusCode.ServiceUnavailable
                             || response.StatusCode == HttpStatusCode.GatewayTimeout
@@ -184,6 +198,7 @@ namespace AspxMvc.Clases
 
                     var json = JObject.Parse(body);
                     string estado = (string)json.GetValue("mensaje", StringComparison.OrdinalIgnoreCase);
+                    string textoClasificacion = ExtraerMensajeRespuestaDetallado(body, response.StatusCode);
                     JToken lista = json.GetValue("listaComprobantes", StringComparison.OrdinalIgnoreCase);
                     JToken numCompToken = json.GetValue("numeroComprobantes", StringComparison.OrdinalIgnoreCase);
                     if (numCompToken != null)
@@ -196,8 +211,10 @@ namespace AspxMvc.Clases
                     }
 
                     resultado.Mensaje = estado;
-                    resultado.EsErrorCredenciales = EsErrorCredenciales(estado, response.StatusCode);
-                    resultado.RequiereVerificacionManual = (estado ?? string.Empty).IndexOf("captcha", StringComparison.OrdinalIgnoreCase) >= 0;
+                    resultado.EsErrorCredenciales = EsErrorCredenciales(textoClasificacion, response.StatusCode);
+                    resultado.EsSesionExpirada = EsSesionExpirada(textoClasificacion);
+                    resultado.EsBloqueoTemporal = EsBloqueoTemporal(textoClasificacion);
+                    resultado.RequiereVerificacionManual = EsCaptchaRequerido(textoClasificacion);
                     resultado.SinDatos = EsRespuestaSinDatos(estado, response.StatusCode);
 
                     string estadoLower = (estado ?? string.Empty).Trim().ToLowerInvariant();
@@ -934,22 +951,106 @@ namespace AspxMvc.Clases
             return body.Trim();
         }
 
-        static bool EsErrorCredenciales(string mensaje, HttpStatusCode statusCode)
+        static string NormalizarTextoSinTildes(string valor)
+        {
+            if (string.IsNullOrWhiteSpace(valor))
+                return string.Empty;
+
+            return valor.Trim().ToLowerInvariant()
+                .Replace("á", "a").Replace("é", "e").Replace("í", "i")
+                .Replace("ó", "o").Replace("ú", "u").Replace("ü", "u")
+                .Replace("ñ", "n");
+        }
+
+        static string ExtraerMensajeRespuestaDetallado(string body, HttpStatusCode statusCode)
+        {
+            if (string.IsNullOrWhiteSpace(body))
+                return ExtraerMensajeRespuesta(body, statusCode);
+
+            try
+            {
+                JObject json = JObject.Parse(body);
+                var partes = new List<string>();
+                foreach (string clave in new[] { "detalle", "Detalle", "mensaje", "Mensaje", "message", "Message", "error", "Error" })
+                {
+                    string valor = (json[clave] ?? string.Empty).ToString().Trim();
+                    if (!string.IsNullOrWhiteSpace(valor) && !partes.Contains(valor))
+                        partes.Add(valor);
+                }
+                if (partes.Count > 0)
+                    return string.Join(" | ", partes);
+            }
+            catch
+            {
+            }
+
+            return body.Trim();
+        }
+
+        internal static bool EsErrorCredenciales(string mensaje, HttpStatusCode statusCode)
         {
             if (statusCode == HttpStatusCode.Unauthorized || statusCode == HttpStatusCode.Forbidden)
                 return true;
 
-            string texto = (mensaje ?? string.Empty).Trim().ToLowerInvariant();
+            string texto = NormalizarTextoSinTildes(mensaje);
             if (texto.Length == 0)
                 return false;
 
             return texto.Contains("usuario no encontrado") ||
-                   texto.Contains("usuario o clave inval") ||
+                   texto.Contains("usuario o clave") ||
+                   texto.Contains("usuario o contrasena") ||
                    texto.Contains("usuario y password son requeridos") ||
+                   texto.Contains("usuario y contrasena") ||
                    texto.Contains("clave incorrect") ||
+                   texto.Contains("clave inval") ||
+                   texto.Contains("contrasena incorrect") ||
+                   texto.Contains("contrasena inval") ||
                    texto.Contains("password incorrect") ||
                    texto.Contains("credenciales sri incorrectas") ||
-                   texto.Contains("credenciales sri rechazadas");
+                   texto.Contains("credenciales sri rechazadas") ||
+                   texto.Contains("credenciales incorrect") ||
+                   texto.Contains("credenciales inval") ||
+                   texto.Contains("credenciales no valid") ||
+                   texto.Contains("error de autenticacion") ||
+                   texto.Contains("autenticacion fallid") ||
+                   texto.Contains("fallo de autenticacion") ||
+                   texto.Contains("no se pudo autenticar") ||
+                   texto.Contains("login fallid") ||
+                   texto.Contains("datos de ingreso incorrect") ||
+                   texto.Contains("clave de acceso al portal") ||
+                   (texto.Contains("sri") && texto.Contains("rechazo") && (texto.Contains("usuario") || texto.Contains("clave") || texto.Contains("contrasena") || texto.Contains("credencial")));
+        }
+
+        internal static bool EsSesionExpirada(string mensaje)
+        {
+            string texto = NormalizarTextoSinTildes(mensaje);
+            if (texto.Length == 0) return false;
+            return texto.Contains("sesion expirad") ||
+                   texto.Contains("sesion caducad") ||
+                   texto.Contains("session expired") ||
+                   texto.Contains("vuelva a iniciar sesion") ||
+                   texto.Contains("sesion cerrada");
+        }
+
+        internal static bool EsBloqueoTemporal(string mensaje)
+        {
+            string texto = NormalizarTextoSinTildes(mensaje);
+            if (texto.Length == 0) return false;
+            return texto.Contains("bloqueo temporal") ||
+                   texto.Contains("bloqueada temporalmente") ||
+                   texto.Contains("cuenta bloqueada") ||
+                   texto.Contains("demasiados intentos") ||
+                   texto.Contains("intente mas tarde");
+        }
+
+        internal static bool EsCaptchaRequerido(string mensaje)
+        {
+            string texto = NormalizarTextoSinTildes(mensaje);
+            if (texto.Length == 0) return false;
+            return texto.Contains("captcha") ||
+                   texto.Contains("verificacion manual") ||
+                   texto.Contains("validacion adicional") ||
+                   texto.Contains("no soy un robot");
         }
 
         static bool EsRespuestaSinDatos(string mensaje, HttpStatusCode statusCode)
@@ -1047,6 +1148,8 @@ namespace AspxMvc.Clases
         public bool Exitoso { get; set; }
         public bool SinDatos { get; set; }
         public bool EsErrorCredenciales { get; set; }
+        public bool EsSesionExpirada { get; set; }
+        public bool EsBloqueoTemporal { get; set; }
         public bool RequiereVerificacionManual { get; set; }
         public bool ServicioNoDisponible { get; set; }
         public int CodigoEstadoHttp { get; set; }

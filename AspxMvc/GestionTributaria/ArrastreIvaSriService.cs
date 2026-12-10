@@ -31,11 +31,28 @@ namespace AspxMvc.GestionTributaria
         public string MotivoExclusion { get; set; }
     }
 
+    public enum TipoResultadoConsultaSriIva
+    {
+        EnCurso = 0,
+        Exito = 1,
+        Incompleto = 2,
+        CredencialesIncorrectas = 3,
+        SesionExpirada = 4,
+        CaptchaRequerido = 5,
+        BloqueoTemporal = 6,
+        ErrorConexion = 7,
+        ErrorInternoSri500 = 8,
+        ServicioNoDisponible = 9,
+        ErrorInesperado = 10
+    }
+
     public sealed class EstadoConsultaSriIvaDto
     {
         public bool EnCurso { get; set; }
         public bool Exitoso { get; set; }
         public bool RequiereRecarga { get; set; }
+        public TipoResultadoConsultaSriIva TipoResultado { get; set; }
+        public string TituloMensaje { get; set; }
         public string Mensaje { get; set; }
         public string DetalleTecnico { get; set; }
         public int NuevosIncorporados { get; set; }
@@ -47,6 +64,7 @@ namespace AspxMvc.GestionTributaria
         public int FaltantesSegunSri { get; set; }
         public int Errores { get; set; }
         public int PendientesOConError { get { return SinXml + FaltantesSegunSri + Errores; } }
+        public List<int> AniosConsultados { get; set; } = new List<int>();
         public List<string> PeriodosAfectados { get; set; } = new List<string>();
         public List<AuditoriaClaveAccesoSriIvaDto> TrazabilidadClaves { get; set; } = new List<AuditoriaClaveAccesoSriIvaDto>();
     }
@@ -72,12 +90,17 @@ namespace AspxMvc.GestionTributaria
 
     public static class ArrastreIvaSriService
     {
-        private static readonly ConcurrentDictionary<int, byte> ConsultasActivas = new ConcurrentDictionary<int, byte>();
+        private static readonly ConcurrentDictionary<int, byte> OrdenesActivas = new ConcurrentDictionary<int, byte>();
         private const string CachePrefix = "ArrastreIvaSri:";
+
+        public static bool ConsultaOrdenEnCurso(int ordenId)
+        {
+            return ordenId > 0 && OrdenesActivas.ContainsKey(ordenId);
+        }
 
         public static bool ConsultaEnCurso(int clienteId)
         {
-            return clienteId > 0 && ConsultasActivas.ContainsKey(clienteId);
+            return false;
         }
 
         public static string NormalizarIdentificacionParaConsultaSri(string identificacion, bool esPersonaNatural)
@@ -157,7 +180,7 @@ namespace AspxMvc.GestionTributaria
             var endpoints = ObtenerEndpointsCandidatos();
             var peticion = ObtenerPeticionSri(clienteId, ruc);
 
-            if (!ConsultasActivas.TryAdd(clienteId, 0))
+            if (!OrdenesActivas.TryAdd(ordenId, 0))
                 return;
 
             string claveEstado = CachePrefix + ordenId;
@@ -171,6 +194,8 @@ namespace AspxMvc.GestionTributaria
                         EnCurso = true,
                         Exitoso = false,
                         RequiereRecarga = false,
+                        TipoResultado = TipoResultadoConsultaSriIva.EnCurso,
+                        TituloMensaje = "Consultando retenciones en el SRI…",
                         Mensaje = "Iniciando la consulta de retenciones de IVA al SRI…"
                     },
                     null,
@@ -191,7 +216,7 @@ namespace AspxMvc.GestionTributaria
                 if (!encolada)
                 {
                     HttpRuntime.Cache.Remove(claveEstado);
-                    ConsultasActivas.TryRemove(clienteId, out _);
+                    OrdenesActivas.TryRemove(ordenId, out _);
                 }
             }
         }
@@ -1032,21 +1057,45 @@ namespace AspxMvc.GestionTributaria
 
                     if (respuesta.EsErrorCredenciales)
                     {
-                        mensajesPorAnio.Add(anio + ": el SRI rechazó las credenciales del contribuyente (HTTP " + respuesta.CodigoEstadoHttp + "). Se detuvo la consulta.");
+                        resumen.TipoResultado = TipoResultadoConsultaSriIva.CredencialesIncorrectas;
+                        resumen.TituloMensaje = "No se pudo autenticar en el SRI.";
+                        mensajesPorAnio.Add("Las credenciales registradas no son válidas o el SRI rechazó la autenticación (ejercicio " + anio + "). Verifique el usuario y la contraseña e intente nuevamente.");
                         diagnosticos.Add(string.Format(CultureInfo.InvariantCulture, "Etapa={0} | HTTP={1} | Error=Credenciales rechazadas por SRI", etapaActual, respuesta.CodigoEstadoHttp));
+                        errorCriticoODescargaIncompleta = true;
+                        break;
+                    }
+                    if (respuesta.EsSesionExpirada)
+                    {
+                        resumen.TipoResultado = TipoResultadoConsultaSriIva.SesionExpirada;
+                        resumen.TituloMensaje = "Sesión expirada en el SRI.";
+                        mensajesPorAnio.Add("La sesión con el portal del SRI expiró al consultar el ejercicio " + anio + ". Es necesario volver a autenticar e intentar nuevamente.");
+                        diagnosticos.Add(string.Format(CultureInfo.InvariantCulture, "Etapa={0} | HTTP={1} | Error=Sesión expirada", etapaActual, respuesta.CodigoEstadoHttp));
+                        errorCriticoODescargaIncompleta = true;
+                        break;
+                    }
+                    if (respuesta.EsBloqueoTemporal)
+                    {
+                        resumen.TipoResultado = TipoResultadoConsultaSriIva.BloqueoTemporal;
+                        resumen.TituloMensaje = "Bloqueo temporal de sesión en el SRI.";
+                        mensajesPorAnio.Add("El portal del SRI reportó un bloqueo temporal de sesión o exceso de intentos (ejercicio " + anio + "). Intente nuevamente más tarde.");
+                        diagnosticos.Add(string.Format(CultureInfo.InvariantCulture, "Etapa={0} | HTTP={1} | Error=Bloqueo temporal", etapaActual, respuesta.CodigoEstadoHttp));
                         errorCriticoODescargaIncompleta = true;
                         break;
                     }
                     if (respuesta.RequiereVerificacionManual)
                     {
-                        mensajesPorAnio.Add(anio + ": el portal del SRI requiere verificación manual / captcha (HTTP " + respuesta.CodigoEstadoHttp + "). La consulta se detuvo.");
+                        resumen.TipoResultado = TipoResultadoConsultaSriIva.CaptchaRequerido;
+                        resumen.TituloMensaje = "El SRI requiere una validación adicional (CAPTCHA).";
+                        mensajesPorAnio.Add("El portal del SRI solicitó verificación manual / CAPTCHA en el ejercicio " + anio + ". Complete la verificación e intente nuevamente.");
                         diagnosticos.Add(string.Format(CultureInfo.InvariantCulture, "Etapa={0} | HTTP={1} | Error=Captcha/Verificación manual", etapaActual, respuesta.CodigoEstadoHttp));
                         errorCriticoODescargaIncompleta = true;
                         break;
                     }
                     if (!string.IsNullOrWhiteSpace(respuesta.RUC) && !IdentificacionCorrespondeContribuyente(respuesta.RUC, ruc))
                     {
-                        mensajesPorAnio.Add(anio + ": el RUC devuelto por el SRI (" + respuesta.RUC.Trim() + ") no coincide con el contribuyente de la orden.");
+                        resumen.TipoResultado = TipoResultadoConsultaSriIva.ErrorInesperado;
+                        resumen.TituloMensaje = "El RUC devuelto por el SRI no coincide con el contribuyente.";
+                        mensajesPorAnio.Add("El RUC devuelto por el SRI (" + respuesta.RUC.Trim() + ") no coincide con el contribuyente de la orden.");
                         diagnosticos.Add(string.Format(CultureInfo.InvariantCulture, "Etapa={0} | HTTP={1} | Error=RUC mismatch", etapaActual, respuesta.CodigoEstadoHttp));
                         errorCriticoODescargaIncompleta = true;
                         break;
@@ -1112,15 +1161,41 @@ namespace AspxMvc.GestionTributaria
 
                     if (!respuesta.Exitoso)
                     {
-                        string motivoHttp = respuesta.CodigoEstadoHttp == (int)HttpStatusCode.GatewayTimeout
-                            ? "el portal del SRI no respondió a tiempo (HTTP 504)"
-                            : "la automatización del SRI no completó la consulta (HTTP " + respuesta.CodigoEstadoHttp + ")";
-                        mensajesPorAnio.Add(anio + ": INCOMPLETO — " + motivoHttp
-                            + (lote.Nuevos > 0 ? ". Se incorporaron parcialmente " + lote.Nuevos + " comprobante(s) de IVA." : "."));
+                        if (respuesta.CodigoEstadoHttp == (int)HttpStatusCode.InternalServerError)
+                        {
+                            resumen.TipoResultado = TipoResultadoConsultaSriIva.ErrorInternoSri500;
+                            resumen.TituloMensaje = "Error interno del servicio del SRI (HTTP 500).";
+                            mensajesPorAnio.Add(string.Format(
+                                CultureInfo.InvariantCulture,
+                                "El servicio del SRI devolvió un error interno (HTTP 500) al consultar el ejercicio {0}. Se recuperaron {1} comprobante(s) de IVA antes de la interrupción; puede reintentar en unos momentos.",
+                                anio, lote.Nuevos));
+                        }
+                        else if (respuesta.CodigoEstadoHttp == (int)HttpStatusCode.BadGateway
+                            || respuesta.CodigoEstadoHttp == (int)HttpStatusCode.ServiceUnavailable
+                            || respuesta.CodigoEstadoHttp == (int)HttpStatusCode.GatewayTimeout)
+                        {
+                            resumen.TipoResultado = TipoResultadoConsultaSriIva.ServicioNoDisponible;
+                            resumen.TituloMensaje = "El servicio del SRI no está disponible temporalmente.";
+                            mensajesPorAnio.Add(string.Format(
+                                CultureInfo.InvariantCulture,
+                                "El portal o servicio del SRI no está disponible temporalmente (HTTP {0}) en el ejercicio {1}. Se recuperaron {2} comprobante(s) de IVA; intente nuevamente en unos minutos.",
+                                respuesta.CodigoEstadoHttp, anio, lote.Nuevos));
+                        }
+                        else
+                        {
+                            resumen.TipoResultado = TipoResultadoConsultaSriIva.Incompleto;
+                            resumen.TituloMensaje = "Consulta incompleta: se requiere revisión.";
+                            mensajesPorAnio.Add(string.Format(
+                                CultureInfo.InvariantCulture,
+                                "La consulta del ejercicio {0} finalizó de forma incompleta (HTTP {1}). Se recuperaron {2} comprobante(s) de IVA; intente nuevamente.",
+                                anio, respuesta.CodigoEstadoHttp, lote.Nuevos));
+                        }
                         diagnosticos.Add(string.Format(CultureInfo.InvariantCulture, "Etapa={0} | HTTP={1} | Estado=No exitoso", etapaActual, respuesta.CodigoEstadoHttp));
                         errorCriticoODescargaIncompleta = true;
                         break;
                     }
+
+                    resumen.AniosConsultados.Add(anio);
 
                     string sufijoPendientes = pendientesAnio > 0
                         ? string.Format(
@@ -1143,22 +1218,34 @@ namespace AspxMvc.GestionTributaria
                 }
 
                 resumen.Exitoso = !errorCriticoODescargaIncompleta;
+                if (resumen.Exitoso)
+                {
+                    resumen.TipoResultado = TipoResultadoConsultaSriIva.Exito;
+                    resumen.TituloMensaje = "Consulta de retenciones finalizada correctamente.";
+                }
+                else if (resumen.TipoResultado == TipoResultadoConsultaSriIva.EnCurso)
+                {
+                    resumen.TipoResultado = TipoResultadoConsultaSriIva.Incompleto;
+                    resumen.TituloMensaje = "Consulta incompleta: se requiere revisión.";
+                }
             }
             catch (OperationCanceledException exCancel) when (cancelacion.IsCancellationRequested)
             {
-                string msg = "Consulta interrumpida por cancelación del servidor.";
-                mensajesPorAnio.Add(msg);
+                resumen.TipoResultado = TipoResultadoConsultaSriIva.Incompleto;
+                resumen.TituloMensaje = "Consulta interrumpida.";
+                mensajesPorAnio.Add("La consulta fue interrumpida por el servidor. Puede volver a intentarlo.");
                 diagnosticos.Add("Etapa=" + etapaActual + " | Tipo=" + exCancel.GetType().Name);
                 resumen.Exitoso = false;
             }
             catch (OperationCanceledException exTimeout)
             {
-                string msg = string.Format(
+                resumen.TipoResultado = TipoResultadoConsultaSriIva.ServicioNoDisponible;
+                resumen.TituloMensaje = "El servicio del SRI agotó el tiempo de espera.";
+                mensajesPorAnio.Add(string.Format(
                     CultureInfo.InvariantCulture,
-                    "La automatización del SRI agotó el tiempo de espera en {0} (ejercicio {1}).",
+                    "El servicio del SRI no respondió a tiempo durante {0} (ejercicio {1}). Intente nuevamente en unos minutos.",
                     etapaActual,
-                    anioActual);
-                mensajesPorAnio.Add(msg);
+                    anioActual));
                 diagnosticos.Add("Etapa=" + etapaActual + " | Tipo=" + exTimeout.GetType().Name + " | " + ObtenerMensajeExcepcionSeguro(exTimeout));
                 resumen.Exitoso = false;
             }
@@ -1166,13 +1253,10 @@ namespace AspxMvc.GestionTributaria
             {
                 string detalle = ObtenerMensajeExcepcionSeguro(exHttp);
                 string endpointsTxt = string.Join(", ", endpoints.Select(u => u.AbsoluteUri));
-                string msg = string.Format(
-                    CultureInfo.InvariantCulture,
-                    "No se pudo conectar con el servicio de consulta al SRI ({0}) en {1}: {2}",
-                    endpointsTxt,
-                    etapaActual,
-                    detalle);
-                mensajesPorAnio.Add(msg);
+                resumen.TipoResultado = TipoResultadoConsultaSriIva.ErrorConexion;
+                resumen.TituloMensaje = "Error de conexión con el SRI.";
+                mensajesPorAnio.Add("No se pudo establecer comunicación con el servicio de consulta al SRI. Verifique que el servicio esté disponible e intente nuevamente.");
+                diagnosticos.Add(string.Format(CultureInfo.InvariantCulture, "Etapa={0} | Endpoints={1} | [{2}] {3}", etapaActual, endpointsTxt, exHttp.GetType().Name, detalle));
                 System.Diagnostics.Trace.TraceError(
                     "Consulta retenciones IVA SRI fallida (orden={0}, venta={1}, etapa={2}, endpoints={3}): [{4}] {5}",
                     ordenId, ventaId, etapaActual, endpointsTxt, exHttp.GetType().Name, detalle);
@@ -1181,15 +1265,13 @@ namespace AspxMvc.GestionTributaria
             catch (Exception ex)
             {
                 string detalle = ObtenerMensajeExcepcionSeguro(ex);
+                resumen.TipoResultado = TipoResultadoConsultaSriIva.ErrorInesperado;
+                resumen.TituloMensaje = "Error inesperado al consultar el SRI.";
                 System.Diagnostics.Trace.TraceError(
                     "Consulta retenciones IVA SRI error (orden={0}, venta={1}, etapa={2}, anio={3}): [{4}] {5}",
                     ordenId, ventaId, etapaActual, anioActual, ex.GetType().Name, detalle);
-                mensajesPorAnio.Add(string.Format(
-                    CultureInfo.InvariantCulture,
-                    "Error en {0}: [{1}] {2}",
-                    etapaActual,
-                    ex.GetType().Name,
-                    detalle));
+                mensajesPorAnio.Add("Ocurrió un error inesperado al procesar la consulta al SRI. Intente nuevamente o revise el registro técnico del servidor.");
+                diagnosticos.Add(string.Format(CultureInfo.InvariantCulture, "Etapa={0} | Anio={1} | [{2}] {3}", etapaActual, anioActual, ex.GetType().Name, detalle));
                 resumen.Exitoso = false;
             }
             finally
@@ -1198,9 +1280,7 @@ namespace AspxMvc.GestionTributaria
                 resumen.PeriodosAfectados = periodosAfectados.ToList();
                 resumen.RequiereRecarga = (resumen.NuevosIncorporados > 0 || resumen.ComplementadosDesdeXml > 0);
                 resumen.DetalleTecnico = diagnosticos.Count > 0 ? string.Join(" · ", diagnosticos) : string.Empty;
-                resumen.Mensaje = mensajesPorAnio.Count > 0
-                    ? string.Join(" · ", mensajesPorAnio)
-                    : "Consulta finalizada sin comprobantes disponibles.";
+                resumen.Mensaje = ConstruirMensajeFinalAsesor(resumen, mensajesPorAnio);
 
                 HttpRuntime.Cache.Insert(
                     claveEstado,
@@ -1209,7 +1289,7 @@ namespace AspxMvc.GestionTributaria
                     DateTime.UtcNow.AddHours(2),
                     System.Web.Caching.Cache.NoSlidingExpiration);
 
-                ConsultasActivas.TryRemove(clienteId, out _);
+                OrdenesActivas.TryRemove(ordenId, out _);
             }
         }
 
@@ -1229,6 +1309,56 @@ namespace AspxMvc.GestionTributaria
             return string.Join(" -> ", partes);
         }
 
+        internal static string ConstruirMensajeFinalAsesor(EstadoConsultaSriIvaDto resumen, List<string> mensajesPorAnio)
+        {
+            if (resumen == null)
+                return string.Empty;
+
+            if (resumen.TipoResultado == TipoResultadoConsultaSriIva.CredencialesIncorrectas
+                || resumen.TipoResultado == TipoResultadoConsultaSriIva.SesionExpirada
+                || resumen.TipoResultado == TipoResultadoConsultaSriIva.BloqueoTemporal
+                || resumen.TipoResultado == TipoResultadoConsultaSriIva.CaptchaRequerido
+                || resumen.TipoResultado == TipoResultadoConsultaSriIva.ErrorConexion
+                || resumen.TipoResultado == TipoResultadoConsultaSriIva.ErrorInternoSri500
+                || resumen.TipoResultado == TipoResultadoConsultaSriIva.ServicioNoDisponible
+                || resumen.TipoResultado == TipoResultadoConsultaSriIva.ErrorInesperado)
+            {
+                return mensajesPorAnio != null && mensajesPorAnio.Count > 0
+                    ? string.Join(" ", mensajesPorAnio)
+                    : resumen.TituloMensaje;
+            }
+
+            string aniosTxt = resumen.AniosConsultados != null && resumen.AniosConsultados.Count > 0
+                ? string.Join(", ", resumen.AniosConsultados.OrderByDescending(a => a))
+                : "-";
+
+            if (resumen.Exitoso)
+            {
+                return string.Format(
+                    CultureInfo.InvariantCulture,
+                    "Años consultados: {0}. Se encontraron {1} retención(es) nueva(s) de IVA, {2} complementada(s), {3} ya existente(s), {4} sin IVA (Renta/otros), {5} fuera de período y {6} pendiente(s) de descarga.",
+                    aniosTxt,
+                    resumen.NuevosIncorporados,
+                    resumen.ComplementadosDesdeXml,
+                    resumen.YaExistentesOmitidos,
+                    resumen.SinRetencionIva,
+                    resumen.FueraDePeriodo,
+                    resumen.PendientesOConError);
+            }
+
+            string detalleAnios = mensajesPorAnio != null && mensajesPorAnio.Count > 0
+                ? " Detalle: " + string.Join(" · ", mensajesPorAnio)
+                : string.Empty;
+
+            return string.Format(
+                CultureInfo.InvariantCulture,
+                "Se recuperaron {0} retención(es) nueva(s) de IVA y {1} complementada(s), pero quedaron {2} pendiente(s) o con error. Puede volver a intentar la consulta.{3}",
+                resumen.NuevosIncorporados,
+                resumen.ComplementadosDesdeXml,
+                resumen.PendientesOConError,
+                detalleAnios);
+        }
+
         private static void ActualizarEstadoParcial(string claveEstado, string mensaje)
         {
             HttpRuntime.Cache.Insert(
@@ -1238,6 +1368,8 @@ namespace AspxMvc.GestionTributaria
                     EnCurso = true,
                     Exitoso = false,
                     RequiereRecarga = false,
+                    TipoResultado = TipoResultadoConsultaSriIva.EnCurso,
+                    TituloMensaje = "Consultando retenciones en el SRI…",
                     Mensaje = mensaje
                 },
                 null,
